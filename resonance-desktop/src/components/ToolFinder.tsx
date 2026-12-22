@@ -33,11 +33,14 @@ const entries=[
   // The header: Shuffle, its options panel and scene history.
   // Hide or show the side panels: tabs at the stage corners on desktop, the dock on phones.
   ...tools('Panels','Scene panel|Editor panel'),
-  ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer')
+  ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer'),
+  // Randomize, beside Shuffle: a scene drawn from every setting.
+  ...tools('Shuffle','Randomize scene')
 ]
 // Header tools and their panel (Shuffle options) sit outside the editor tabs.
-const header=new Set(['Back','Forward','Shuffle options'])
+const header=new Set(['Back','Forward','Shuffle options','Randomize scene'])
 const aliases:Record<string,string>={
+  'Randomize scene':'random randomise randomize everything surprise dice roll wild chaos any settings all tabs new scene unchecked',
   'Pace':'slower faster slow down speed up tempo calmer quicker',
   'Density':'fewer notes more notes less busy sparse sparser thinner thin out full fuller simpler calmer voices parts',
   'Feel depth':'deep deeper body bass low lower heavier weight resonance pad',

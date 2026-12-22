@@ -1,6 +1,7 @@
 import {maxArtLayers} from './art.ts'
 import {moods} from './discovery.ts'
 import {validLook,validSound} from './kits.ts'
+import {randomVersions,validRandomOptions} from './randomize.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
 import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,ladderGroupKinds,bassNotes,bassDynamicsModes,type Score} from './score.ts'
 
@@ -41,6 +42,9 @@ export function validateScore(s:Score):Score{
   check(s.melodyShape===undefined||melodyShapes.includes(s.melodyShape))
   check(s.discoveryVersion===undefined||[1,2,3,4,5,6].includes(s.discoveryVersion))
   check(s.cleanLadder===undefined||typeof s.cleanLadder==='boolean')
+  // Randomize (randomize.ts): its version and stored options, which reach the generator from links.
+  check(s.randomVersion===undefined||(randomVersions as readonly number[]).includes(s.randomVersion))
+  check(s.randomOptions===undefined||s.randomVersion!==undefined&&validRandomOptions(s.randomOptions))
   check(s.sweepOrder===undefined||s.sweepOrder==='Rising'||s.sweepOrder==='Falling')
   check(s.sweeps===undefined||Number.isInteger(s.sweeps)&&valid(s.sweeps,1,8))
   check(s.ladderGroups===undefined||Array.isArray(s.ladderGroups)&&s.ladderGroups.length>=1&&s.ladderGroups.length<=maxVoices&&s.ladderGroups.every(g=>
