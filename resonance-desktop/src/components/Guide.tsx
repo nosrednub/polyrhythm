@@ -11,7 +11,7 @@ const steps:Step[]=[
   {tab:'Layers',title:'Hear one part',text:'Choose a numbered voice and press Solo. Open Step pattern to shape its turns, then Clear solos to hear the whole scene again.',
     group:'Choose a group and press Solo. Change its Layer instrument, then Clear solos to hear it in the pattern.',
     talk:'Choose a Conversation part, such as Voice or Canons, and press Solo or Mute. Change its Layer instrument, then Clear solos.'},
-  {tab:'Visuals',title:'See it differently',text:'Choose Spokes in View, where each voice breathes in and out from the centre, or Cascade for falling lights. Chains threads each voice group on one line, and Bass currents move the large shapes behind.',
+  {tab:'Visuals',title:'See it differently',text:'Choose Spokes in View, where each voice breathes in and out from the centre, or Cascade for falling lights. Chains threads each voice group on one line, and Bass currents move the large shapes behind. If the picture stutters, set Detail to Light.',
     group:'Try Petals under Path. Switch to 3D, then drag the stage or turn Camera tilt and Camera turn, and press Reset camera. Bass currents move the large shapes behind.',
     talk:'Each note is a seed on the spiral: Spiral angle turns it, Attention threads link each note to earlier ones and Lattice shows the harmony map behind the iris.'},
   {tab:'Rhythm',title:'Place strike points',text:'A diamond marks a strike, and its ring shrinks as the note comes. Under Strike points, Points per turn adds points, such as the other side of each path, and Rotate points moves them.',

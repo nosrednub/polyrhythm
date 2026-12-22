@@ -7,12 +7,16 @@ import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible
 import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextMeeting,phase,returnBeats,cycleBeats,since} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
 import {voiceLanes,spokeLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
+import {DetailGovernor,detailCaps} from './detail.ts'
 
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement){
   const view=canvas.ownerDocument?.defaultView
   const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
   const c=canvas.getContext('2d')!,tau=2*Math.PI
   let w=0,h=0,id=0,last='',points:number[][]=[]
+  // Detail (detail.ts): Auto steps down while frames run long. Captures always draw in full.
+  const governor=new DetailGovernor(),touch=view?.matchMedia?.('(pointer:coarse)')
+  let detail=0,stamped=-1
   // Size the backing store to the CSS box at the device pixel ratio (capped at 2 for fill
   // cost) and set the matching transform. Run on every frame as well as on resize: iOS
   // Safari can discard and restore a canvas (memory pressure, background tabs), which
@@ -21,7 +25,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   // A fixed canvas (video capture) keeps the size its owner gave it, at scale 1.
   function fit(){
     if(fixed){w=canvas.width;h=canvas.height;c.setTransform(1,0,0,1,0,0);return}
-    const d=Math.min(view?.devicePixelRatio??devicePixelRatio,2)
+    const d=Math.min(view?.devicePixelRatio??devicePixelRatio,touch?.matches?detailCaps.touchDpr[detail]:2)
     const cw=canvas.clientWidth,ch=canvas.clientHeight,bw=Math.round(cw*d),bh=Math.round(ch*d)
     if(canvas.width!==bw)canvas.width=bw
     if(canvas.height!==bh)canvas.height=bh
@@ -60,8 +64,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       c.rotate(.43*Math.sin(spin)+j*.7)
       bloom(0,0,R*1.55,tint,strength*.29)
       c.strokeStyle=tint
-      for(let k=0;k<38;k++){
-        const f=k/37
+      const filaments=detailCaps.filaments[detail]
+      for(let k=0;k<filaments;k++){
+        const f=k/(filaments-1)
         c.globalAlpha=strength*(.075+.18*Math.sin(f*Math.PI)**3)
         c.lineWidth=.75
         c.beginPath()
@@ -106,6 +111,11 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       }
     }
     flash=night?.picture.flash??1
+    // Frame times feed Auto, except under Night's own lower frame rate.
+    if(!fixed&&stamp!==undefined){
+      detail=governor.feed(night||stamped<0?0:stamp-stamped)
+      stamped=stamp
+    }
     fit()
     if(!w||!h)return
     c.globalAlpha=1;c.globalCompositeOperation='source-over'
@@ -153,8 +163,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       }
       c.save()
       c.lineWidth=.65
-      for(let j=0;j<44;j++){
-        const z=j/44
+      const waves=detailCaps.waves[detail]
+      for(let j=0;j<waves;j++){
+        const z=j/waves
         c.strokeStyle='#b0cddf'
         c.globalAlpha=.025+.045*Math.sin(Math.PI*z)
         c.beginPath()
@@ -170,14 +181,17 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       if(chordLabel)chordLabel.textContent=''
       currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,s.root,Infinity,R)
     }
-    for(let j=0;j<(s.stars??100)*3;j++){
+    for(let j=0;j<Math.round((s.stars??100)*3*detailCaps.stars[detail]);j++){
       const [x,y,a]=stars[j]
       disk(x*w,y*h,a*.85+.18,'#c7dcff55')
     }
     c.save();c.translate(w/2,h/2)
     bloom(0,0,R*1.25,'#244c77',.23)
     auditionPoints=[]
-    for(const art of artLayers(s)){
+    const stack=artLayers(s)
+    // Forecasts of shape layers no longer in the scene go, with the scene they hold.
+    if(forecasts.size>stack.length)for(const key of forecasts.keys())if(!stack.some(a=>a.id===key))forecasts.delete(key)
+    for(const art of stack){
       if(art.hidden)continue
       const layer=artClock(s,art)
       for(let j=art.repeats-1;j>=0;j--){
@@ -199,7 +213,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   function foreground(s:Player['score'],b:number,R:number,art:number,ratio:number){
     const bpm=playbackBpm(s),pal=palettes[s.palette]
     if(s.conversation){
-      drawConversation(c,s,b,R,w,h)
+      drawConversation(c,s,b,R,w,h,detail)
       points=[]
       return
     }

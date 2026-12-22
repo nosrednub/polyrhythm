@@ -1,0 +1,87 @@
+// Detail (Visuals): how much the stage draws. Full and Light are fixed; Auto starts at Full and
+// steps down while frames run long, then probes back up. A device setting, kept on this
+// device and never in a scene, so a shared scene looks its best wherever it opens.
+export const detailModes=['Auto','Full','Light'] as const
+export type DetailMode=typeof detailModes[number]
+const detailKey='resonance.detail.v1'
+// Levels 0 (Full) to 3 (Light). What each level draws, per index. In Playwright's headless shell
+// (software raster) at phone size under a 4x CPU throttle, the pixel ratio and the background
+// (currents, waves, stars) each cost about half the frame and the flower almost nothing, so the
+// background goes first, then the pixel ratio; the flower only dims sooner. Real phones raster
+// on the GPU and may differ.
+export const detailLevels=4
+export const detailCaps={
+  // Bass current filaments and harmony waves (orbits.ts), and the share of stars drawn.
+  filaments:[38,19,12,12],waves:[44,22,14,14],stars:[1,.6,.4,.4],
+  // Device pixel ratio cap on touch screens.
+  touchDpr:[2,2,1.5,1],
+  // Conversation: every seed is drawn; the newest `seedKeep` at full strength, the next
+  // `seedFade` dimming and shrinking to `seedFloor`, where the oldest stay, so the flower
+  // keeps its shape.
+  seedKeep:[89,89,55,34],seedFade:[55,55,34,21],seedFloor:[.3,.3,.22,.18],
+  // Canon reflections, for the newest notes only.
+  reflections:[89,89,55,34],
+  // Faint attention threads, and how far back the threads look for them.
+  threads:[14,14,8,5],threadReach:[89,89,55,34],
+  // Lattice note names and dots.
+  latticeNames:[true,true,false,false],latticeDots:[true,true,true,false]
+}
+export const detailSetting={mode:readDetail()}
+export function readDetail():DetailMode{
+  // Outside a page (the engine tests) there is no device to remember.
+  if(typeof document==='undefined')return 'Auto'
+  try{const v=localStorage.getItem(detailKey);return detailModes.includes(v as DetailMode)?v as DetailMode:'Auto'}catch{return 'Auto'}
+}
+export function writeDetail(mode:DetailMode){
+  detailSetting.mode=mode
+  try{if(mode==='Auto')localStorage.removeItem(detailKey);else localStorage.setItem(detailKey,mode)}catch{/* storage is optional */}
+}
+// Auto: fed the time between frames (ms). Every `window` frames the median is compared with
+// the budget: over it, one step down. While within it, after `probe` ms one step back up;
+// if that step goes over again at once, back down, and the next probe waits twice as long
+// (up to two minutes). Steps that gain nothing carry on down; if even Light gains nothing (a
+// display that runs at 30 Hz, say) it goes back to Full and takes that frame time as the
+// display's own. Gaps over 250 ms (a hidden tab, a pause in drawing) are ignored. Pure
+// arithmetic on the deltas: no clocks of its own.
+export class DetailGovernor {
+  level=0
+  budget=22
+  window=30
+  probe=6000
+  private deltas:number[]=[]
+  private t=0
+  private changed=0
+  private down?:{from:number}
+  private up?:{at:number}
+  private floor=0
+  mode:()=>DetailMode
+  constructor(mode:()=>DetailMode=()=>detailSetting.mode){this.mode=mode}
+  current(){const m=this.mode();return m==='Full'?0:m==='Light'?detailLevels-1:this.level}
+  feed(dt:number){
+    if(!(dt>0&&dt<250))return this.current()
+    this.t+=dt
+    if(this.mode()!=='Auto')return this.current()
+    this.deltas.push(dt)
+    if(this.deltas.length<this.window)return this.level
+    const sorted=this.deltas.sort((a,b)=>a-b),m=sorted[sorted.length>>1]
+    this.deltas=[]
+    const over=m>this.budget&&!(this.floor&&m<=this.floor*1.1)
+    if(this.down){
+      // A window after a step down: did drawing less help at all?
+      if(m<this.down.from*.9||!over)this.down=undefined
+      else if(this.level>=detailLevels-1){
+        this.floor=this.down.from;this.level=0;this.down=undefined;this.changed=this.t
+        return this.level
+      }
+    }
+    if(over){
+      if(this.up&&this.t-this.up.at<=this.probe/2)this.probe=Math.min(120000,this.probe*2)
+      this.up=undefined
+      if(this.level<detailLevels-1){this.level++;this.changed=this.t;this.down??={from:m}}
+    }else{
+      if(this.up&&this.t-this.up.at>this.probe/2)this.up=undefined
+      if(this.level>0&&this.t-this.changed>=this.probe){this.level--;this.changed=this.t;this.up={at:this.t}}
+    }
+    return this.level
+  }
+}

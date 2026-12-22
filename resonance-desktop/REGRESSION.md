@@ -271,3 +271,12 @@ The user found Edit shapes disjointed: they clicked Edit shapes on the left, the
   - "…a one-layer scene shows Add layer" is renamed to "…shows Add shape".
   - The phone notes test finds Send back's note under the header with the Scene panel open, not in the editor.
   - New tests: "Edit shapes: 14184 picks Halo in Layers…" (desktop) and "phone: Layers, then Edit shapes…".
+
+## Long sessions and Detail (2026-12-22)
+
+The user asked for memory management in long sessions and to "remove older pieces" that build up in Between the Words. Decisions, and what they change:
+
+- **Conversation caches.** Conversations are cached four per scene and twelve in all, least recently used first out. Before, a scene kept every conversation it had played (about 210 KB each, so about 18 MB over an 8-hour Night). Rebuilding one takes a few milliseconds and gives identical notes, so nothing audible changes. `memory.test.mjs` checks the bound and that playback never has to rebuild.
+- **The Conversation view, older pieces.** Every seed is still drawn. Past the newest 89 (at Full; 34 at Light) older seeds dim and shrink to a floor, so the flower keeps its shape and the newest notes stand out. Dropping the oldest seeds altogether was tried and read as a ring rather than a sunflower, so they stay. Canon reflections are drawn for the newest 89 notes only (they were drawn for every note, as faint traces), and attention threads look back at most 89 notes (they could reach the first note). The caps follow note order, so a seek still draws what playback does.
+- **Detail (Visuals), new.** Auto, Full or Light, a device setting kept in this browser (`resonance.detail.v1`), never in a scene, so scenes, presets, favorites, backups and discovery numbers are unchanged. Auto lowers the background, then the pixel ratio on touch screens, then the Conversation flower while frames run long. Recordings always draw in full. Full looks as before apart from the seed dimming and caps above.
+- **No preset or fixture changed.**

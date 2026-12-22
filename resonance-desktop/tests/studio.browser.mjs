@@ -12,19 +12,33 @@ import {latestVersion} from '../src/engine/share.ts'
 import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
 import {Player} from '../src/engine/audio.ts'
+import {detailCaps} from '../src/visualizers/detail.ts'
+import {talkCacheLimit,talkMemoLimit} from '../src/engine/voice.ts'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
   await server.listen()
   browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio']})
 })
-after(async()=>{await browser?.close();await server?.close()})
+// Every test closes its pages (each page is its own context): none may be left holding a renderer.
+after(async()=>{const open=browser?.contexts().length??0;await browser?.close();await server?.close();assert.equal(open,0,'browser contexts left open')})
+// The renderer's JS heap at the end of a test, in MB (Chrome's performance.memory). The heaviest
+// scenes (Randomize, 88 voices, three shapes) use about 45 MB; a runaway leak shows far above.
+const heapCeiling=256
+const jsHeap=page=>page.evaluate(()=>performance.memory?.usedJSHeapSize/1048576).catch(()=>undefined)
 async function studio(t,scene='Sixfold',init){
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
+  // A renderer crash (out of memory, say) is named as one, not left as a timeout.
+  page.on('crash',()=>errors.push('renderer crashed'))
   page.setDefaultTimeout(2500)
-  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  t.after(async()=>{
+    const heap=await jsHeap(page)
+    await page.close()
+    assert.deepEqual(errors,[])
+    assert.ok(!(heap>heapCeiling),'renderer JS heap '+Math.round(heap)+' MB at the end of the test')
+  })
   if(init)await page.addInitScript(init)
   await page.goto(server.resolvedUrls.local[0])
   const button=name=>page.getByRole('button',{name,exact:true})
@@ -370,7 +384,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   }
   const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
   const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
-  const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Pitch layout']
+  const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
   const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
   await tools('Feel',feel)
   await tools('Rhythm',['Turns pattern','Orbital voices','Rotate points','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
@@ -2612,4 +2626,121 @@ test('Edit shapes: 14184 picks Halo in Layers and edits only its properties on t
   await click('Edit shapes')
   assert.equal(await page.locator('aside .shapeTitle').count(),0)
   assert.deepEqual(await score(),opened)
+})
+
+// Simulated hours in seconds: the audio clock runs window.skew seconds ahead, and every note's
+// start and stop are moved back onto the real clock, each ending within 60 ms, so its onended
+// runs as it would have hours later. Night's timer and other constant sources keep their times.
+function fastClock(){
+  window.skew=0
+  window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  const back=t=>Math.max(0,t-window.skew)
+  for(const m of ['setValueAtTime','linearRampToValueAtTime','exponentialRampToValueAtTime']){const f=AudioParam.prototype[m];AudioParam.prototype[m]=function(v,t){return f.call(this,v,back(t))}}
+  {const f=AudioParam.prototype.setTargetAtTime;AudioParam.prototype.setTargetAtTime=function(v,t,c){return f.call(this,v,back(t),c)}}
+  {const f=AudioParam.prototype.setValueCurveAtTime;AudioParam.prototype.setValueCurveAtTime=function(v,t,d){return f.call(this,v,back(t),d)}}
+  for(const m of ['cancelScheduledValues','cancelAndHoldAtTime']){const f=AudioParam.prototype[m];if(f)AudioParam.prototype[m]=function(t){return f.call(this,back(t))}}
+  {const f=ConstantSourceNode.prototype.start;ConstantSourceNode.prototype.start=function(t=0){return f.call(this,back(t))}}
+  {const f=ConstantSourceNode.prototype.stop;ConstantSourceNode.prototype.stop=function(t=0){return f.call(this,back(t))}}
+  const real=n=>n.context.currentTime-window.skew
+  for(const kind of [OscillatorNode,AudioBufferSourceNode]){
+    const start=kind.prototype.start,stop=kind.prototype.stop
+    kind.prototype.start=function(t=0,...r){return start.call(this,Math.min(back(t),real(this)+.02),...r)}
+    kind.prototype.stop=function(t=0){return stop.call(this,Math.min(back(t),real(this)+.06))}
+  }
+}
+// Memory (docs/FEATURES.md, DETAIL): heap after GC, DOM nodes and listeners stay flat through
+// conversations of Between the Words, two hours of Long Arc and thirty scene changes (presets
+// and Randomize), the Mixer's voices drain, and the Conversation view draws within its caps.
+test('long sessions stay bounded: heap, DOM nodes, listeners, voices and Conversation draw counts',async t=>{
+  const page=await browser.newPage({viewport:{width:1440,height:940}})
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  page.setDefaultTimeout(10000)
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  await page.addInitScript(fastClock)
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
+  const cdp=await page.context().newCDPSession(page)
+  await cdp.send('Performance.enable')
+  const button=name=>page.getByRole('button',{name,exact:true})
+  const preset=label=>page.getByRole('combobox',{name:'Preset',exact:true}).selectOption({label})
+  const counters=()=>page.evaluate(()=>window.__resonance.counters())
+  async function sample(){
+    await cdp.send('HeapProfiler.collectGarbage')
+    await cdp.send('HeapProfiler.collectGarbage')
+    const {metrics}=await cdp.send('Performance.getMetrics')
+    const m=Object.fromEntries(metrics.map(x=>[x.name,x.value]))
+    return {heap:m.JSHeapUsedSize/1048576,nodes:m.Nodes,listeners:m.JSEventListeners}
+  }
+  const drawn=[]
+  // Move the clock on in steps; after each, wait for the scheduler to pass it and two frames.
+  async function advance(seconds,step){
+    for(let at=0;at<seconds;at+=step){
+      const from=(await counters()).cursor
+      await page.evaluate(s=>{window.skew+=s},step)
+      await page.waitForFunction(from=>window.__resonance.counters().cursor>from,from)
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+      const c=await counters()
+      if(c.talk.memo)drawn.push(c)
+    }
+  }
+  await button('Skip').click()
+  await preset('Between the Words')
+  await button('Play').click()
+  await button('Pause').waitFor()
+  // One conversation (328 s), then the baseline.
+  await advance(328,8)
+  const first=await sample()
+  // Three more conversations, two hours of Long Arc, then thirty scene changes.
+  await advance(3*328,8)
+  await preset('Long Arc')
+  await advance(7200,40)
+  const labels=await page.getByRole('combobox',{name:'Preset',exact:true}).locator('option').allTextContents()
+  for(let i=0;i<30;i++){
+    // Randomize (d) from the stage, or a preset.
+    if(i%3===2){await page.locator('canvas').first().click({position:{x:5,y:5}});await page.keyboard.press('d')}
+    else await preset(labels[i%labels.length])
+    await advance(20,10)
+  }
+  await preset('Between the Words')
+  await advance(60,10)
+  // The voices drain once playback stops.
+  await button('Pause').click()
+  await page.waitForFunction(()=>{const c=window.__resonance.counters();return !c.strikes&&!c.voices&&!c.sources&&!c.starts})
+  const last=await sample()
+  const growth={heap:+(last.heap-first.heap).toFixed(2),nodes:last.nodes-first.nodes,listeners:last.listeners-first.listeners}
+  assert.ok(growth.heap<15,'heap grew '+growth.heap+' MB: '+JSON.stringify({first,last}))
+  // Recent discoveries lists up to 20 Randomize scenes: a few dozen nodes, then no more.
+  assert.ok(Math.abs(growth.nodes)<250,'DOM nodes changed by '+growth.nodes)
+  assert.ok(growth.listeners<60,'listeners grew by '+growth.listeners)
+  // The Conversation view: never more than Full's caps, and the caches hold a few conversations.
+  assert.ok(drawn.length>100,'Conversation frames sampled: '+drawn.length)
+  for(const c of drawn){
+    assert.ok(c.drawn.seeds<=c.drawn.total&&c.drawn.reflections<=4*detailCaps.reflections[0]&&c.drawn.threads<=7+detailCaps.threads[0],JSON.stringify(c.drawn))
+    assert.ok(c.talk.memo<=talkMemoLimit&&c.talk.score<=talkCacheLimit,JSON.stringify(c.talk))
+  }
+  assert.ok(drawn.some(c=>c.drawn.seeds>=55),'a full flower was drawn')
+})
+test('Detail: Light draws a lighter Between the Words and stays on this device, not in the scene',async t=>{
+  // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
+  const {page,click,score,field}=await studio(t,'Between the Words',()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  await page.goto(page.url().split('?')[0]+'?debug')
+  await click('Visuals')
+  const detail=field('Detail')
+  assert.equal(await detail.inputValue(),'Auto')
+  await detail.selectOption('Light')
+  await click('Play')
+  await page.getByRole('button',{name:'Pause',exact:true}).waitFor()
+  await page.evaluate(()=>{window.skew+=300})
+  // Every seed said is drawn; reflections only for the newest 34 notes.
+  await page.waitForFunction(()=>{const d=window.__resonance.counters().drawn;return d.detail===3&&d.seeds>100&&d.reflections<=4*34})
+  await click('Pause')
+  assert.equal(JSON.stringify(await score()).includes('etail'),false,'not saved with the scene')
+  await page.reload()
+  await click('Visuals')
+  assert.equal(await field('Detail').inputValue(),'Light')
+  await field('Detail').selectOption('Auto')
+  assert.equal(await page.evaluate(()=>localStorage.getItem('resonance.detail.v1')),null)
 })

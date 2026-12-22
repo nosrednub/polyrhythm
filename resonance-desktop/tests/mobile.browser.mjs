@@ -18,7 +18,8 @@ before(async()=>{
   await server.listen()
   browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio']})
 })
-after(async()=>{await browser?.close();await server?.close()})
+// Every test closes its contexts: none may be left holding a renderer.
+after(async()=>{const open=browser?.contexts().length??0;await browser?.close();await server?.close();assert.equal(open,0,'browser contexts left open')})
 
 const devices={phone:[390,844],landscape:[844,390],tablet:[820,1180]}
 async function studio(t,device='phone',scene='Sixfold',userAgent,init){
@@ -27,6 +28,8 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
   const page=await context.newPage()
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
+  // A renderer crash (out of memory, say) is named as one, not left as a timeout.
+  page.on('crash',()=>errors.push('renderer crashed'))
   page.setDefaultTimeout(3000)
   t.after(async()=>{await context.close();assert.deepEqual(errors,[])})
   if(init)await page.addInitScript(init)
@@ -113,7 +116,7 @@ async function reachable(page,names,where){
 
 const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
 const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
-const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Pitch layout']
+const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
 const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
 for(const device of Object.keys(devices))
 test(device+': every editor and the desktop control inventory are reachable by touch',async t=>{
@@ -436,7 +439,8 @@ test('Play reports audio that does not start, and the next tap starts it',async 
 // transform through reflows, panels, rotation and a canvas reset (as iOS does when it
 // discards and restores a canvas), so it never draws at the wrong scale or into a corner.
 test('the stage canvas keeps its size and scale through reflows, rotation and a context reset',async t=>{
-  const {page,tap,button}=await studio(t)
+  // Detail Full: Auto may lower the pixel ratio on a slow machine (detail.ts).
+  const {page,tap,button}=await studio(t,'phone','Sixfold',undefined,()=>localStorage.setItem('resonance.detail.v1','Full'))
   async function check(where){
     const r=await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
       const c=document.querySelector('canvas[aria-label="Harmonic orbits"]'),m=c.getContext('2d').getTransform()
