@@ -380,6 +380,7 @@ export default function App(){
   }
   // Edit shapes (Layers header): the selected layer's frame on the stage and its properties in the editor.
   function edit(on:boolean){
+    if(on&&makingNow.current)settleMaker()
     draw(false);showDesign(on)
     if(on){openSheet('editor');showPanel('editor');showPanel('scene')}
     inspector.current?.scrollTo({top:0})
