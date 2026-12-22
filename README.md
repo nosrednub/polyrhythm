@@ -4,7 +4,7 @@ Resonance is a generative music playground that runs in your browser. Each voice
 
 **Play it in your browser: https://nosrednub.github.io/polyrhythm/**
 
-There is also a smaller, self-contained portable player at https://nosrednub.github.io/polyrhythm/player.html. It has playback controls and a subset of the scenes, and it works as a single offline HTML file.
+There is also a smaller, self-contained portable player at https://nosrednub.github.io/polyrhythm/player.html. It has the built-in scenes with a reduced set of controls, and it works as a single offline HTML file.
 
 Sound starts after your first click, because browsers don't allow pages to play audio on their own. Start with your device volume low.
 
@@ -86,6 +86,8 @@ The Mix tab balances three groups: struck notes, ambience (bass, chord pad and A
 **Shuffle** (top bar) creates a new scene from a random discovery number. Library → Recent discoveries keeps your last twenty. You can type a number into Library → Discovery number and press Recall discovery to get the same scene back. Numbers reproduce shuffles made with version 0.8 and later.
 
 ### Shapes and layers
+
+For individual voices, the **Layers** tab edits one voice at a time: its name, role (melody, bass or drum), instrument, volume, pan, solo, speed and timing, plus a **Step pattern** of up to 16 steps with rests, accents, pitch, probability, velocity and gate. For repeating groups, Layers sets the instrument, volume, pan, solo and mute of each group.
 
 **Edit shapes** turns the stage into a layered drawing. **Duplicate shape** adds a new musical layer you can move, resize and rotate on the stage. **Draw path** lets you click out your own outline, with the first point as the strike point. **Edit path points** lets you drag, insert and delete vertices. Each shape can be repeated as offset copies or in a ring, and Send back and Bring forward change the drawing order. Up to twelve layers are supported.
 
