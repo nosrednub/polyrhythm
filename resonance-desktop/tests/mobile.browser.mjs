@@ -508,8 +508,16 @@ test('phone: Night opens from the tools, reveals its controls on the first tap, 
   await button('Pause').tap()
   await transportVisible(page,'after Night')
 })
+// Records presses, keys and clicks, so a failed Undo says whether its click arrived and what came before it.
+function watchTaps(){
+  window.taps=[]
+  const note=(e,what)=>{const el=e.target.closest?.('button,[role=slider]')??e.target;window.taps.push(what+' '+(el.getAttribute?.('aria-label')||el.tagName)+(e.pointerId===undefined?'':' #'+e.pointerId)+' @'+Math.round(e.timeStamp))}
+  for(const type of ['pointerdown','pointerup','pointercancel','keydown','click'])document.addEventListener(type,e=>note(e,type),true)
+  addEventListener('click',e=>note(e,'click delivered'))
+}
+const tapLog=page=>page.evaluate(()=>window.taps.slice(-14).join(', ')+' · status: '+document.querySelector('section [role=status]').textContent)
 test('phone: Feel is first in the dock, its dials drag by touch as one undo step, and moods fit',async t=>{
-  const {page,tap,drag,touch,panel,score}=await studio(t,'phone','Prism')
+  const {page,tap,drag,touch,panel,score}=await studio(t,'phone','Prism',undefined,watchTaps)
   assert.deepEqual(await page.locator('.dock button').allTextContents(),['Scene','Feel','Rhythm','Layers','Music','Mix','Visuals'])
   await panel('Feel')
   const dial=page.getByRole('slider',{name:'Space',exact:true})
@@ -530,7 +538,7 @@ test('phone: Feel is first in the dock, its dials drag by touch as one undo step
     const end=Date.now()+5000
     let got=await score()
     while(JSON.stringify(got)!==JSON.stringify(want)&&Date.now()<end){await page.waitForTimeout(50);got=await score()}
-    assert.deepEqual(got,want,what)
+    assert.deepEqual(got,want,JSON.stringify(got)===JSON.stringify(want)?what:what+' · '+await tapLog(page))
   }
   await tap('Undo')
   await becomes(after,'one Undo removes the round-trip drag')
@@ -548,6 +556,27 @@ test('phone: Feel is first in the dock, its dials drag by touch as one undo step
   assert.equal(await page.locator('.moods').getByRole('button',{name:'Night',exact:true}).getAttribute('aria-pressed'),'true')
   await audit(page,'phone Feel')
   await transportVisible(page,'phone Feel')
+})
+// A drag is one undo step from press to lift. A key pressed mid-drag (a tablet keyboard's Shift)
+// used to end the step, so each later move took its own step and one Undo only stepped back a notch.
+test('phone: a dial drag stays one undo step when a key is pressed during it',async t=>{
+  const {page,tap,touch,panel,score}=await studio(t,'phone','Prism',undefined,watchTaps)
+  await panel('Feel')
+  const dial=page.getByRole('slider',{name:'Space',exact:true})
+  await dial.scrollIntoViewIfNeeded()
+  const before=await score(),box=await dial.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
+  await touch('touchStart',x,y)
+  for(let i=1;i<=3;i++)await touch('touchMove',x,y-12*i)
+  await page.keyboard.down('Shift')
+  for(let i=4;i<=6;i++)await touch('touchMove',x,y-12*i)
+  await page.keyboard.up('Shift')
+  await touch('touchEnd')
+  const dragged=await score()
+  assert.ok(dragged.space>before.space,'Space rose')
+  await tap('Undo')
+  await page.locator('section [role=status]').filter({hasText:/^Undone$/}).waitFor()
+  assert.deepEqual(await score(),before,'one Undo removes the whole drag · '+await tapLog(page))
+  assert.equal(await page.getByRole('button',{name:'Undo',exact:true}).isDisabled(),true,'and it was the only step')
 })
 test('iPhone: the Night mode sheet says that sound stops when the screen locks',async t=>{
   const {page,tap}=await studio(t,'phone','Long Arc','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')

@@ -68,7 +68,10 @@ export default function App(){
   const [selected,select]=useState(0)
   const [drawing,draw]=useState(false)
   const [design,showDesign]=useState(()=>guideTab(step)==='Design')
-  const history=useRef<{past:Score[];future:Score[];dragging:boolean}>({past:[],future:[],dragging:false})
+  // Undo steps. A press on a draggable control (dial, slider, stage, shape handle) opens a
+  // gesture: its first edit takes one step and the rest of the drag joins it, until that same
+  // pointer lifts. A key or a second finger mid-drag does not split it.
+  const history=useRef<{past:Score[];future:Score[];gesture:{id:number;taken:boolean}|null}>({past:[],future:[],gesture:null})
   const layer=artLayers(score).find(v=>v.id===selected)??artLayers(score).find(v=>!v.id)!
   const active=layer.content??score
   function update(stack:ArtLayer[]){setScore({...score,stack})}
@@ -88,7 +91,8 @@ export default function App(){
     const h=history.current,from=back?h.past:h.future,to=back?h.future:h.past
     const target=from.pop()
     if(!target)return
-    to.push(player.score);h.dragging=false
+    to.push(player.score)
+    if(h.gesture)h.gesture.taken=false
     player.update(target);set(target)
     if(!artLayers(target).some(l=>l.id===selected))select(0)
     writeScenes('last',[target,baseline.current])
@@ -169,7 +173,8 @@ export default function App(){
     // Opening another scene: the one left, with its edits and undo steps, goes on Back.
     if(restart){trail.current=leave(trail.current,here(),s);keepTrail()}
     if(restart){h.past=[];h.future=[];select(0);draw(false);showDesign(false)}
-    else if(!h.dragging){
+    else if(!h.gesture?.taken){
+      if(h.gesture)h.gesture.taken=true
       h.past.push(player.score)
       if(h.past.length>50)h.past.shift()
       h.future=[]
@@ -196,7 +201,7 @@ export default function App(){
     if(!target)return
     trail.current=next;keepTrail()
     inform('');select(0);draw(false);showDesign(false)
-    history.current={past:[...target.past],future:[...target.future],dragging:false}
+    history.current={past:[...target.past],future:[...target.future],gesture:null}
     baseline.current=target.baseline
     choose(target.slot>=0&&JSON.stringify(all[target.slot])===JSON.stringify(target.baseline)?target.slot:-1)
     const s=fresh(target.score)
@@ -310,21 +315,16 @@ export default function App(){
       say(next?'Renamed '+next.name:'Deleted '+target.name)
     }catch{say('Could not change the preset. Reload and try again.')}
   }
-  function startAction(){history.current.dragging=false}
+  function press(e:React.PointerEvent){
+    const h=history.current,target=e.target as HTMLElement
+    if(target.closest('.handles,canvas,.dial,input[type=range]')&&!target.closest('.night'))h.gesture={id:e.pointerId,taken:false}
+    // A new press elsewhere ends the gesture; a second finger during a touch drag does not.
+    else if(e.isPrimary||h.gesture?.id===e.pointerId)h.gesture=null
+  }
+  // A mouse that moves with no button held has lifted somewhere the page did not see.
+  function lift(e:React.PointerEvent){if(history.current.gesture?.id===e.pointerId&&(e.type!=='pointermove'||e.pointerType==='mouse'&&!e.buttons))history.current.gesture=null}
   const closeOptions=useCallback(()=>showOptions(false),[])
-  return <main onPointerDownCapture={startAction} onPointerMoveCapture={e=>{
-    if(e.buttons&&e.currentTarget.contains(e.target as Node)){
-      const target=e.target as HTMLElement
-      if(target.closest('.handles,canvas,.dial,input[type=range]')&&!target.closest('.night')&&!history.current.dragging){
-        // Capture a single document state for a continuous pointer gesture.
-        const h=history.current
-        h.past.push(player.score)
-        if(h.past.length>50)h.past.shift()
-        h.future=[];h.dragging=true
-      }
-    }
-  }} onPointerUpCapture={startAction} onPointerCancelCapture={startAction}
-  onKeyDownCapture={startAction} className={(zen?'workspace zen':'workspace')+(sheet?' sheet-'+sheet+(tall?' sheet-full':''):'')+(tools?' tools-open':'')+(night==='on'?' nightMode':'')}>
+  return <main onPointerDownCapture={press} onPointerMoveCapture={lift} onPointerUpCapture={lift} onPointerCancelCapture={lift} className={(zen?'workspace zen':'workspace')+(sheet?' sheet-'+sheet+(tall?' sheet-full':''):'')+(tools?' tools-open':'')+(night==='on'?' nightMode':'')}>
     <Tooltips/>
     <header><strong><b>◎</b> Resonance</strong>
       <button aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
