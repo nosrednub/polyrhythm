@@ -115,16 +115,18 @@ export function voiceWeights(cands:number[],o:{prev?:number;prevStep:number;prev
 // Conversations are rebuilt from the beat alone (a few ms each), so only a few are kept:
 // least recently used first out. Playback reads the one sounding, the one before (its
 // release and late canons) and the one after (look-ahead); a seek adds one. Before this cap a
-// long session kept every conversation it had played, about 200 KB each.
-export const talkCacheLimit=4
+// long session kept every conversation it had played, about 200 KB each. The shared memo
+// holds more: shape layers get a new score object on every call (art.ts artClock), so two
+// Conversation layers share it.
+export const talkCacheLimit=4,talkMemoLimit=12
 const talkMemo=new Map<string,TalkConversation>()
 const talkScoreMemo=new WeakMap<Score,Map<number,TalkConversation>>()
 export const talkCacheStats={builds:0}
 // Insert or refresh key as the newest entry, dropping the oldest past the limit.
-function talkKeep<K,V>(map:Map<K,V>,key:K,value:V){
+function talkKeep<K,V>(map:Map<K,V>,key:K,value:V,limit=talkCacheLimit){
   map.delete(key)
   map.set(key,value)
-  while(map.size>talkCacheLimit)map.delete(map.keys().next().value as K)
+  while(map.size>limit)map.delete(map.keys().next().value as K)
 }
 // Entries held now: the shared memo, and the per-score map of one score.
 export function talkCacheSize(s?:Score){return {memo:talkMemo.size,score:s?talkScoreMemo.get(s)?.size??0:0}}
@@ -150,7 +152,7 @@ export function talkConversation(s:Score,n:number):TalkConversation{
     hit=buildConversation(s,n)
     talkCacheStats.builds++
   }
-  talkKeep(talkMemo,key,hit)
+  talkKeep(talkMemo,key,hit,talkMemoLimit)
   if(!own)talkScoreMemo.set(s,own=new Map())
   talkKeep(own,n,hit)
   return hit

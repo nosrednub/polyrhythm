@@ -139,7 +139,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### CONVERSATION-VIEW · The Conversation view
 - where: desktop: stage, and Visuals (Conversation view) · phone: stage and Visuals panel
-- does: Draws the iris (rings, beads, the line), each note as a seed on a spiral (Spiral angle), canons as rotated reflections, Attention threads (Off, Subtle, Full) and the Lattice harmony map; Cue lead shows the next note's cloud of candidates, Pitch layout orders it, Chains joins the last notes, Links brightens the lattice path. Only the newest seeds are drawn (144 at Full detail): the oldest dim, shrink a little and drop out, reflections show for the newest notes only and threads reach back a set number of notes (see DETAIL); all of it follows note order, so a seek draws what playback does.
+- does: Draws the iris (rings, beads, the line), each note as a seed on a spiral (Spiral angle), canons as rotated reflections, Attention threads (Off, Subtle, Full) and the Lattice harmony map; Cue lead shows the next note's cloud of candidates, Pitch layout orders it, Chains joins the last notes, Links brightens the lattice path. Every seed stays, but past the newest 89 (at Full detail) the older ones dim and shrink a little, so the flower keeps its shape and the newest notes stand out; reflections show for the newest notes only and threads reach back a set number of notes (see DETAIL). All of it follows note order, so a seek draws what playback does.
 - find: Spiral angle | Attention threads | Lattice
 - test: studio.browser.mjs :: Conversation: choose it, play, watch the notes said grow, and it survives a reload
 - test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
@@ -889,15 +889,16 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### DETAIL · Detail (how much the stage draws)
 - where: desktop and phone: Visuals → Color & light (every arrangement)
-- does: Auto (default), Full or Light, kept on this device and never in the scene. Full draws everything at today's look, with the Conversation view's caps (the newest 144 seeds, the oldest fading out; reflections for the newest 89 notes; threads within 89 notes). Light keeps 55 seeds, 21 reflections and fewer threads, hides the lattice's note names and dots, and draws fewer stars, bass current filaments and harmony waves, at a lower pixel ratio on touch screens. Auto steps down one level at a time while frames run long (median over 22 ms) and probes back up, waiting longer after each failed probe; steps that gain nothing carry on down, and if even Light gains nothing (a 30 Hz display) it returns to Full. Captures and recordings always draw in full. Long sessions stay bounded: conversations are cached four at a time, and the ?debug readout lists voices, strikes, recent strikes, cached conversations and what the Conversation view drew.
+- does: Auto (default), Full or Light, kept on this device and never in the scene. Full draws everything at today's look; in the Conversation view the newest 89 seeds are at full strength and older ones dim to a floor, reflections show for the newest 89 notes and threads look back 89 notes. Light draws fewer bass current filaments, harmony waves and stars, uses a lower pixel ratio on touch screens (these two cost the most), dims older seeds sooner, keeps reflections and threads to the newest 34 notes and hides the lattice's note names and dots. Auto steps down one level at a time while frames run long (median over 22 ms): the background first, then the pixel ratio, then the flower; it probes back up, waiting longer after each failed probe; steps that gain nothing carry on down, and if even Light gains nothing (a 30 Hz display) it returns to Full. Captures and recordings always draw in full. Long sessions stay bounded: conversations are cached four per scene and twelve in all, and the ?debug readout lists voices, strikes, recent strikes, cached conversations and what the Conversation view drew.
 - find: Detail
 - test: memory.test.mjs :: Auto detail steps down while frames run long, probes back up with backoff and leaves a 30 Hz display alone
-- test: memory.test.mjs :: the Conversation view draws at most its caps at every detail level, the oldest seeds first to go
+- test: memory.test.mjs :: the Conversation view keeps every seed and caps reflections and threads at every detail level
 - test: memory.test.mjs :: the conversation caches keep a few conversations however long the session or however many seeks
 - test: memory.test.mjs :: playing straight through builds each conversation once: the cap never makes playback rebuild one
+- test: memory.test.mjs :: two Conversation shape layers play straight through without rebuilding each other's conversations
 - test: memory.test.mjs :: the Mixer's voice maps return to empty once the notes end, through long plays of dense scenes
 - test: studio.browser.mjs :: long sessions stay bounded: heap, DOM nodes, listeners, voices and Conversation draw counts
-- test: studio.browser.mjs :: Detail: Light draws fewer seeds in Between the Words and stays on this device, not in the scene
+- test: studio.browser.mjs :: Detail: Light draws a lighter Between the Words and stays on this device, not in the scene
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
 
 ### CHAINS · Chains

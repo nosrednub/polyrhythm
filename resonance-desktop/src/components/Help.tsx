@@ -232,7 +232,7 @@ const tips:Record<string,string>={
   View:'Choose a path for the voices. Follow geometry uses each view’s own targets. Strings and pendulums play on the return pass too. Spokes moves each voice in and out along its own spoke and plays it at the rim; copies of a voice group become arms evenly round the centre.',
   Palette:'Choose a color family for all voices. Sound stays the same.',
   'Star field':'Adjust the density of background stars.',
-  'Detail':'How much the stage draws on this device. Auto draws less when the picture falls behind and more again when it can. Full draws everything; Light keeps fewer seeds, threads, stars and currents. Kept on this device, not in the scene.',
+  'Detail':'How much the stage draws on this device. Auto draws less when the picture falls behind and more again when it can. Full draws everything; Light draws fewer currents, stars, reflections and threads, dims older seeds sooner and uses fewer pixels on phones. Kept on this device, not in the scene.',
   'Orbit flattening':'Compress the circular paths vertically into ellipses.',
   Trail:'Length of the fading path behind a voice or the lifetime of a ripple.',
   Bloom:'Intensity of the soft light around each voice.',

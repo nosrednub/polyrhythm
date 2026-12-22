@@ -13,7 +13,7 @@ import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
 import {Player} from '../src/engine/audio.ts'
 import {detailCaps} from '../src/visualizers/detail.ts'
-import {talkCacheLimit} from '../src/engine/voice.ts'
+import {talkCacheLimit,talkMemoLimit} from '../src/engine/voice.ts'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
@@ -2525,12 +2525,12 @@ test('long sessions stay bounded: heap, DOM nodes, listeners, voices and Convers
   // The Conversation view: never more than Full's caps, and the caches hold a few conversations.
   assert.ok(drawn.length>100,'Conversation frames sampled: '+drawn.length)
   for(const c of drawn){
-    assert.ok(c.drawn.seeds<=detailCaps.seeds[0]&&c.drawn.reflections<=4*detailCaps.reflections[0]&&c.drawn.threads<=7+detailCaps.threads[0],JSON.stringify(c.drawn))
-    assert.ok(c.talk.memo<=talkCacheLimit&&c.talk.score<=talkCacheLimit,JSON.stringify(c.talk))
+    assert.ok(c.drawn.seeds<=233&&c.drawn.reflections<=4*detailCaps.reflections[0]&&c.drawn.threads<=7+detailCaps.threads[0],JSON.stringify(c.drawn))
+    assert.ok(c.talk.memo<=talkMemoLimit&&c.talk.score<=talkCacheLimit,JSON.stringify(c.talk))
   }
   assert.ok(drawn.some(c=>c.drawn.seeds>=55),'a full flower was drawn')
 })
-test('Detail: Light draws fewer seeds in Between the Words and stays on this device, not in the scene',async t=>{
+test('Detail: Light draws a lighter Between the Words and stays on this device, not in the scene',async t=>{
   // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
   const {page,click,score,field}=await studio(t,'Between the Words',()=>{
     window.skew=0
@@ -2544,7 +2544,8 @@ test('Detail: Light draws fewer seeds in Between the Words and stays on this dev
   await click('Play')
   await page.getByRole('button',{name:'Pause',exact:true}).waitFor()
   await page.evaluate(()=>{window.skew+=300})
-  await page.waitForFunction(()=>{const d=window.__resonance.counters().drawn;return d.detail===3&&d.seeds===55})
+  // Every seed said is drawn; reflections only for the newest 34 notes.
+  await page.waitForFunction(()=>{const d=window.__resonance.counters().drawn;return d.detail===3&&d.seeds>100&&d.reflections<=4*34})
   await click('Pause')
   assert.equal(JSON.stringify(await score()).includes('etail'),false,'not saved with the scene')
   await page.reload()

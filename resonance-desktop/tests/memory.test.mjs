@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {Player} from '../src/engine/audio.ts'
 import {presets,longArc,playbackBpm} from '../src/engine/score.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
-import {talkConversation,talkHits,talkNow,talkClockOf,talkCacheSize,talkCacheStats,talkCacheLimit} from '../src/engine/voice.ts'
+import {talkConversation,talkHits,talkNow,talkClockOf,talkCacheSize,talkCacheStats,talkCacheLimit,talkMemoLimit} from '../src/engine/voice.ts'
 import {drawConversation,conversationDrawn} from '../src/visualizers/conversation.ts'
 import {DetailGovernor,detailCaps,detailLevels} from '../src/visualizers/detail.ts'
 
@@ -20,7 +20,7 @@ test('the conversation caches keep a few conversations however long the session 
   // Seeks anywhere in the first hundred conversations, by a fixed sequence.
   for(let i=0;i<60;i++)talkNow(s,((i*7919)%100)*k.T+(i*37)%k.T)
   const size=talkCacheSize(s)
-  assert.ok(size.score<=talkCacheLimit&&size.memo<=talkCacheLimit,JSON.stringify(size))
+  assert.ok(size.score<=talkCacheLimit&&size.memo<=talkMemoLimit,JSON.stringify(size))
   assert.ok(talkCacheLimit>=3,'playback reads the conversation before, the one sounding and the next')
 })
 
@@ -33,6 +33,15 @@ test('playing straight through builds each conversation once: the cap never make
   const builds=talkCacheStats.builds-before
   assert.ok(builds<=4,'built '+builds+' conversations for three played')
   assert.ok(talkCacheSize(s).score<=talkCacheLimit)
+})
+test('two Conversation shape layers play straight through without rebuilding each other\'s conversations',()=>{
+  // Shape layers get a new score object on every call (art.ts artClock), so only the shared memo holds them.
+  const a=own(between,{conversation:{...between.conversation,seed:5151}}),b=own(between,{conversation:{...between.conversation,seed:6161}})
+  const k=talkClockOf(a),bpm=playbackBpm(a),step=.025*bpm/60,before=talkCacheStats.builds
+  for(let t=0;t<3*k.T;t+=step)for(const s of [a,b]){talkHits({...s},t,t+.12*bpm/60);talkNow({...s},t)}
+  const builds=talkCacheStats.builds-before
+  assert.ok(builds<=8,'built '+builds+' conversations for three played in each of two layers')
+  assert.ok(talkCacheSize().memo<=talkMemoLimit)
 })
 
 // A fake AudioContext on a virtual clock whose sources end, as real ones do, once the clock
@@ -89,18 +98,26 @@ test('the Mixer\'s voice maps return to empty once the notes end, through long p
     m.bank.syncBudgetMs=Infinity
     p.playing=true
     p.seek(0)
-    let most=0
+    const peak={strikes:0,voices:0,sources:0,starts:0,bed:0}
     // 25 ms scheduler ticks on the audio clock, as play() runs them.
     for(let i=1;i*.025<=seconds;i++){
       clock.now=i*.025
       p.tick()
       run()
-      most=Math.max(most,m.strikes.size)
+      for(const [k,v] of Object.entries(sizes(m)))peak[k]=Math.max(peak[k],v)
     }
-    assert.ok(most>0,name+' played')
-    // While playing, the strikes held stay within the polyphony budget.
-    assert.ok(most<=m.maxBudget,name+': '+most+' strikes held')
+    assert.ok(peak.strikes>0,name+' played')
+    // While playing, what is held stays within the polyphony budget (sources cost at least one
+    // unit each) plus the chord bed: nothing piles up over the session.
+    assert.ok(peak.sources<=m.maxBudget&&peak.strikes<=m.maxBudget,name+': '+JSON.stringify(peak))
+    // Voices are the sources, the bed and Resonance blooms (four oscillators, ringing 14 s).
+    assert.ok(peak.bed<=48&&peak.voices<=peak.sources+peak.bed+32,name+': '+JSON.stringify(peak))
     assert.ok(p.recent.length<200,name+': recent '+p.recent.length)
+    // Without a stop: once the last notes have rung out, only a held chord bed remains.
+    clock.now+=60
+    run()
+    const rest=sizes(m)
+    assert.deepEqual({strikes:rest.strikes,sources:rest.sources,voices:rest.voices-rest.bed,starts:rest.starts-rest.bed},{strikes:0,sources:0,voices:0,starts:0},name+' rung out')
     p.pause()
     clock.now+=30
     run()
@@ -120,7 +137,7 @@ function canvas(){
   },set(target,key,value){target[key]=value;return true}})
   return {c,counts}
 }
-test('the Conversation view draws at most its caps at every detail level, the oldest seeds first to go',()=>{
+test('the Conversation view keeps every seed and caps reflections and threads at every detail level',()=>{
   for(const context of [144,233]){
     const s=own(between,{conversation:{...between.conversation,context,canons:4,threads:'Full'}})
     const k=talkClockOf(s),total=k.S*k.N
@@ -134,12 +151,14 @@ test('the Conversation view draws at most its caps at every detail level, the ol
       const n={...conversationDrawn,arcs:counts.arc}
       drawConversation(canvas().c,s,b,300,800,800,d)
       assert.deepEqual({...conversationDrawn,arcs:n.arcs},n,'the same beat draws the same')
-      assert.equal(n.seeds,Math.min(total,detailCaps.seeds[d]),context+' at level '+d)
+      // Every seed stays (the flower keeps its shape); the oldest only dim.
+      assert.equal(n.seeds,total,context+' at level '+d)
       assert.ok(n.reflections<=4*detailCaps.reflections[d],context+' reflections '+n.reflections)
       assert.ok(n.threads>0&&n.threads<=7+detailCaps.threads[d],context+' threads '+n.threads)
       drawn.push(n)
     }
-    for(let d=1;d<detailLevels;d++)assert.ok(drawn[d].arcs<drawn[d-1].arcs||drawn[d].arcs===drawn[d-1].arcs&&d===1,'level '+d+' draws less: '+drawn.map(x=>x.arcs))
+    for(let d=1;d<detailLevels;d++)assert.ok(drawn[d].arcs<=drawn[d-1].arcs,'level '+d+' draws no more: '+drawn.map(x=>x.arcs))
+    assert.ok(drawn[3].arcs<drawn[0].arcs*.75,'Light draws less: '+drawn.map(x=>x.arcs))
   }
 })
 

@@ -4,21 +4,26 @@
 export const detailModes=['Auto','Full','Light'] as const
 export type DetailMode=typeof detailModes[number]
 const detailKey='resonance.detail.v1'
-// Levels 0 (Full) to 3 (Light). What each level draws, per index.
+// Levels 0 (Full) to 3 (Light). What each level draws, per index. Measured at phone size under
+// a 4x CPU throttle, the pixel ratio and the background (currents, waves, stars) each cost about
+// half the frame and the flower almost nothing, so the background goes first, then the pixel
+// ratio; the flower only dims sooner.
 export const detailLevels=4
 export const detailCaps={
-  // Conversation: seeds drawn, newest first; the oldest of them fade out over `seedFade`.
-  seeds:[144,120,89,55],seedFade:[55,44,34,21],
-  // Canon reflections, for the newest notes only.
-  reflections:[89,55,34,21],
-  // Faint attention threads, and how far back the threads look for them.
-  threads:[14,8,5,3],threadReach:[89,55,34,21],
-  // Lattice note names and dots.
-  latticeNames:[true,true,false,false],latticeDots:[true,true,true,false],
   // Bass current filaments and harmony waves (orbits.ts), and the share of stars drawn.
-  filaments:[38,30,19,12],waves:[44,33,22,14],stars:[1,1,.6,.4],
+  filaments:[38,19,12,12],waves:[44,22,14,14],stars:[1,.6,.4,.4],
   // Device pixel ratio cap on touch screens.
-  touchDpr:[2,2,1.5,1]
+  touchDpr:[2,2,1.5,1],
+  // Conversation: every seed is drawn; the newest `seedKeep` at full strength, the next
+  // `seedFade` dimming and shrinking to `seedFloor`, where the oldest stay, so the flower
+  // keeps its shape.
+  seedKeep:[89,89,55,34],seedFade:[55,55,34,21],seedFloor:[.3,.3,.22,.18],
+  // Canon reflections, for the newest notes only.
+  reflections:[89,89,55,34],
+  // Faint attention threads, and how far back the threads look for them.
+  threads:[14,14,8,5],threadReach:[89,89,55,34],
+  // Lattice note names and dots.
+  latticeNames:[true,true,false,false],latticeDots:[true,true,true,false]
 }
 export const detailSetting={mode:readDetail()}
 export function readDetail():DetailMode{

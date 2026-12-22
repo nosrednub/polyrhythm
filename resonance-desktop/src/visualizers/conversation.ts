@@ -11,8 +11,9 @@ import {detailCaps} from './detail.ts'
 // 5. the iris, rings and beads round a vertical line, flashing where they agree;
 // 6. the probability cloud, the candidates of the next note before it sounds.
 // Everything is drawn from (score, beat) alone, so a seek shows what playback does.
-// Detail (detail.ts) caps what is drawn: only the newest seeds, the oldest of them fading out,
-// reflections and threads for the newest notes only. The caps depend on note order alone.
+// Detail (detail.ts) sets how soon the oldest seeds dim and shrink (every seed stays, so the
+// flower keeps its shape) and caps reflections and threads to the newest notes. All of it
+// depends on note order alone.
 const talkTau=Math.PI*2,talkRoot3=Math.sqrt(3)/2
 // What the last frame drew (the ?debug counters and the long-session test read it).
 export const conversationDrawn={seeds:0,reflections:0,threads:0,detail:0}
@@ -132,7 +133,7 @@ export function drawConversation(c:CanvasRenderingContext2D,s:Score,b:number,R:n
     return [(x*co-y*si)*k,(x*si+y*co)*k]
   }
   const fade=(1-out)**1.5
-  const d=Math.max(0,Math.min(detailCaps.seeds.length-1,Math.round(detail)))
+  const d=Math.max(0,Math.min(detailCaps.seedKeep.length-1,Math.round(detail)))
   conversationDrawn.detail=d
 
   // 1. Lattice field.
@@ -194,11 +195,11 @@ export function drawConversation(c:CanvasRenderingContext2D,s:Score,b:number,R:n
   const voice=conv.voice
   const shown=Math.min(said,voice.length)
   const canonCount=Math.min(talk.canons,canonVoices.length)
-  // Seeds drawn: the newest `keep`, the oldest `fadeN` of them dimming as they near the cut.
-  const keep=detailCaps.seeds[d],fadeN=detailCaps.seedFade[d],first=Math.max(0,shown-keep)
-  const kept=(g:number)=>{const r=shown-1-g;return r<keep-fadeN?1:Math.max(0,(keep-r)/(fadeN+1))}
+  // Seeds: the newest `keep` at full strength, then `fadeN` dimming to the floor.
+  const keep=detailCaps.seedKeep[d],fadeN=detailCaps.seedFade[d],floor=detailCaps.seedFloor[d]
+  const kept=(g:number)=>{const r=shown-1-g;return r<keep?1:1-(1-floor)*Math.min(1,(r-keep+1)/fadeN)}
   // Reflections: the canons of the newest notes only, thinning out toward the cut.
-  const mirror=detailCaps.reflections[d],mirrorFrom=Math.max(first,shown-mirror)
+  const mirror=detailCaps.reflections[d],mirrorFrom=Math.max(0,shown-mirror)
   let seeds=0,mirrored=0,threaded=0
   // 3. Reflections first, behind the flower itself.
   for(let j=0;j<canonCount;j++){
@@ -244,10 +245,10 @@ export function drawConversation(c:CanvasRenderingContext2D,s:Score,b:number,R:n
       }
     }
   }
-  // 2. The flower: settled seeds, then the newest ones blooming. The oldest dim, shrink a
-  // little and drop out past the cap, so the flower keeps its shape as it grows.
-  for(let g=first;g<shown;g++){
-    const v=voice[g],a=age(v.beat),[x,y]=drift(...seedAt(g)),dim=kept(g),r=seedSize(v.count??2)*(.7+.3*dim)
+  // 2. The flower: settled seeds, then the newest ones blooming. The oldest dim and shrink a
+  // little, so the flower keeps its shape as it grows and the newest notes stand out.
+  for(let g=0;g<shown;g++){
+    const v=voice[g],a=age(v.beat),[x,y]=drift(...seedAt(g)),dim=kept(g),r=seedSize(v.count??2)*(.6+.4*dim)
     const grow=a<.15?a/.15:1,swell=1+.8*Math.exp(-a*3)
     const col=colours[((v.midi%12)+12)%12]
     if(a<2&&glow){

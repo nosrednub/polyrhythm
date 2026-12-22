@@ -459,7 +459,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       <label>Detail<Hint name="Detail"/><select value={detail} onChange={e=>{const m=e.target.value as DetailMode;writeDetail(m);setDetail(m)}}>
         {detailModes.map(m=><option key={m}>{m}</option>)}
       </select></label>
-      <p>How much the stage draws, on this device. Auto draws less while the picture can't keep up and more again when it can. Light keeps fewer seeds, threads, stars and currents.</p>
+      <p>How much the stage draws, on this device. Auto draws less while the picture can't keep up and more again when it can. Light draws fewer currents, stars, reflections and threads and dims older seeds sooner.</p>
       <hr/><strong {...section('Strike points')}>Strike points & pitch layout</strong>
       {talking?<p>The cloud of the next note’s possible pitches appears Cue lead seconds before it sounds, each as bright as it is likely. Pitch layout puts low candidates nearer the iris (Low inside) or further out (High inside).</p>
       :grouped?<><LapPoints score={s} change={change}/>
