@@ -1525,6 +1525,10 @@ class Mixer {
   echo=this.ctx.createGain()
   strikes=new Map                                   ()
   voices=new Map                         ()
+  // Start time of every voice, and which voices form the sustained bass and pad,
+  // so a live edit can keep what is already sounding instead of cutting it.
+  starts=new Map                       ()
+  bed=new Set                ()
   output=this.ctx.createDynamicsCompressor()
   // Resonance (opt-in): soft saturation before the limiter, a bank of tuned
   // sympathetic resonators and a low bloom when many notes land together.
@@ -1615,7 +1619,10 @@ class Mixer {
       if(age>.15)return
       duration=Math.min(duration,9)
     }
-    const fade=ring?Math.min(.06,duration/3):Math.min(2.8,chordLength(s)*30/playbackBpm(s))
+    // Entering a chord part-way (resume, live edit) fades in quickly rather than over the
+    // chord's full crossfade, so the bed doesn't drop out for seconds.
+    const late=(b-chord.start)*60/playbackBpm(s)>.2
+    const fade=ring?Math.min(.06,duration/3):Math.min(late?.35:2.8,chordLength(s)*30/playbackBpm(s))
     const a=this.ctx
     function hz(midi       ){return 440*2**((midi-69)/12)}
     const tone=(freq       ,gain       ,pan       ,target         )=>{
@@ -1629,7 +1636,9 @@ class Mixer {
       if(Number.isFinite(duration))env.gain.linearRampToValueAtTime(0,t+duration+fade)
       osc.connect(env).connect(stereo).connect(target)
       this.voices.set(osc,env)
-      osc.onended=()=>{this.voices.delete(osc);osc.disconnect();env.disconnect();stereo.disconnect()}
+      this.starts.set(osc,t)
+      this.bed.add(osc)
+      osc.onended=()=>{this.voices.delete(osc);this.starts.delete(osc);this.bed.delete(osc);osc.disconnect();env.disconnect();stereo.disconnect()}
       osc.start(t)
       if(Number.isFinite(duration))osc.stop(t+duration+fade+.02)
     }
@@ -1716,7 +1725,8 @@ class Mixer {
       g.gain.setTargetAtTime(0,t+.08,2.4)
       o.connect(g).connect(p).connect(this.bus)
       this.voices.set(o,g)
-      o.onended=()=>{this.voices.delete(o);o.disconnect();g.disconnect();p.disconnect()}
+      this.starts.set(o,t)
+      o.onended=()=>{this.voices.delete(o);this.starts.delete(o);o.disconnect();g.disconnect();p.disconnect()}
       o.start(t);o.stop(t+14)
     }
   }
@@ -1782,10 +1792,7 @@ class Mixer {
       const now=a.currentTime
       for(const osc of this.strikes.get(oldest) ){
         const g=this.voices.get(osc)
-        if(!g)continue
-        g.gain.cancelScheduledValues(now)
-        g.gain.setTargetAtTime(.00001,now,.008)
-        osc.stop(now+.04)
+        if(g)release(osc,g,now,.012)
       }
       this.strikes.delete(oldest)
     }
@@ -1812,8 +1819,9 @@ class Mixer {
       o.connect(g).connect(pan)
       group.push(o)
       this.voices.set(o,g)
+      this.starts.set(o,t)
       o.onended=()=>{
-        this.voices.delete(o);o.disconnect();g.disconnect()
+        this.voices.delete(o);this.starts.delete(o);o.disconnect();g.disconnect()
         if(!--active){pan.disconnect();this.strikes.delete(pan)}
       }
       o.start(t);o.stop(end+.03)
@@ -1824,14 +1832,30 @@ class Mixer {
     this.onset={t:-1,count:0,bloomed:false}
     this.breeze(0)
     this.resetDuck(now)
-    for(const [osc,g] of this.voices){
-      g.gain.cancelScheduledValues(now)
-      g.gain.setTargetAtTime(.00001,now,.008)
-      osc.stop(now+.04)
-    }
+    for(const [osc,g] of this.voices)release(osc,g,now,.015)
     this.strikes.clear()
     this.voices.clear()
+    this.starts.clear()
+    this.bed.clear()
   }
+  // A live edit: notes already sounding ring out naturally, notes scheduled for later are
+  // cancelled before they start, and the sustained bed stays when its chord is unchanged.
+  retime(keepBed        ){
+    const now=this.ctx.currentTime
+    for(const [osc,g] of this.voices){
+      if(this.bed.has(osc)){if(!keepBed)release(osc,g,now,.08);continue}
+      if((this.starts.get(osc)??0)>now+1e-4)osc.stop(now)
+    }
+  }
+}
+// Fade a voice from wherever its envelope is right now. cancelScheduledValues alone
+// jumps a ramp in progress back to its previous value, which clicks.
+function release(osc               ,g         ,now       ,tc       ){
+  const p=g.gain                                                            
+  if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(now)
+  else{const v=p.value;p.cancelScheduledValues(now);p.setValueAtTime(v,now)}
+  p.setTargetAtTime(0,now,tc)
+  try{osc.stop(now+tc*8)}catch{}
 }
 // A name edit has no sound. Keep the current attack and scheduler cursor.
 function ensembleAudioChanged(a                  ,b                  ){
@@ -1908,7 +1932,24 @@ class Player {
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||
       (old.view!==s.view&&(s.trigger==='Geometry'||retraces(old)||retraces(s)))||old.grid!==s.grid||old.settle!==s.settle||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
       (old.layers!==s.layers&&old.layers.some((l,i)=>i<s.count&&voiceChanged(l,s.layers[i]))))
-      this.seek(s.ensemble?.clock==='Timer'&&old.ensemble?.clock==='Timer'?b:b*cycleBeats(s)/cycleBeats(old),elapsed)
+      this.retime(s.ensemble?.clock==='Timer'&&old.ensemble?.clock==='Timer'?b:b*cycleBeats(s)/cycleBeats(old),elapsed,old)
+  }
+  // Like seek, for edits made while playing: keeps sounding notes and an unchanged chord bed.
+          retime(b       ,elapsed       ,old      ){
+    const s=this.score
+    if(!this.playing||!this.mixer){this.seek(b,elapsed);return}
+    const was=chordWindow(old,b),now=chordWindow(s,b)
+    const keep=!!s.progression?.length&&!!old.progression?.length&&s.ensemble?.texture!=='Notes only'&&
+      was.index===now.index&&was.start===now.start&&was.end===now.end&&playbackBpm(old)===playbackBpm(s)&&
+      ['progression','voicings','root','scale','octave','bassSound','bassOctave','bassOffset'].every(k=>old[k               ]===s[k               ])&&
+      old.ensemble?.texture===s.ensemble?.texture&&this.lastChord===was.index
+    this.mixer.retime(keep)
+    this.elapsedAnchor=elapsed
+    this.recent=[]
+    this.cursor=this.anchor=b
+    this.origin=this.mixer.ctx.currentTime+.035
+    this.lastChord=keep?now.index:-1
+    this.tick()
   }
   tick(){
     if(!this.playing||!this.mixer)return

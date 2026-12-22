@@ -165,7 +165,7 @@ test('retiming the main layer keeps the transport position and chord timing',()=
   function run(edit){
     const player=new Player(s),ctx={currentTime:30},chords=[]
     player.playing=true
-    player.mixer={ctx,mix(){},breeze(){},stop(){},trigger(){},sustain:(_,b,t)=>chords.push([b,t])}
+    player.mixer={ctx,mix(){},breeze(){},stop(){},retime(){},trigger(){},sustain:(_,b,t)=>chords.push([b,t])}
     player.seek(30)
     ctx.currentTime+=.035
     const at=player.beat()

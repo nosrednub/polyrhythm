@@ -156,9 +156,10 @@ test('quantization snaps to beat fractions and leaves full reunion untouched',()
 test('names and visuals do not interrupt held notes, tempo edits preserve cycle position',()=>{
   const player=new Player({...makeScore('Live'),seconds:30})
   const ctx={currentTime:10}
+  // Live edits reschedule through retime (which keeps sounding notes) rather than stop.
   let stops=0
   player.playing=true
-  player.mixer={ctx,mix(){},trigger(){},stop(){stops++}}
+  player.mixer={ctx,mix(){},trigger(){},stop(){stops++},retime(){stops++}}
   const next=structuredClone(player.score)
   next.layers[1].name='Strings'
   player.update({...next,view:'Ripples'})

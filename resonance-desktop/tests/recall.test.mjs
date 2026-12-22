@@ -55,7 +55,7 @@ test('virtual slow clocks keep onset, cue and chord timing in real seconds',()=>
 test('rate changes preserve motion phase, and background time stops with pause',()=>{
   const p=new Player(longArc)
   const ctx={currentTime:10}
-  p.mixer={ctx,stop(){},mix(){},trigger(){},sustain(){}}
+  p.mixer={ctx,stop(){},retime(){},mix(){},trigger(){},sustain(){}}
   p.playing=true
   const before=p.beat()
   p.update({...longArc,slowdown:64})

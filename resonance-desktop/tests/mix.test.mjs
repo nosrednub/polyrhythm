@@ -106,3 +106,37 @@ test('resonance round-trips through saved scenes and rejects out-of-range values
   assert.equal(validateScore(s).resonance,75)
   assert.throws(()=>validateScore({...s,resonance:140}))
 })
+
+test('a live edit keeps sounding notes and the chord bed, and cancels only notes not yet started',async t=>{
+  const stops=new Map()
+  const param=()=>({value:1,events:[],setTargetAtTime(...a){this.events.push(['target',...a])},cancelScheduledValues(){},cancelAndHoldAtTime(n){this.events.push(['hold',n])},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}})
+  const node=()=>{const n={connect:x=>x,disconnect(){},gain:param(),delayTime:param(),frequency:param(),Q:param(),pan:{},threshold:{},ratio:{},attack:{},release:{},start(t){n.started=t},stop(t){stops.set(n,t)}};return n}
+  const previous=globalThis.AudioContext
+  t.after(()=>{if(previous)globalThis.AudioContext=previous;else delete globalThis.AudioContext})
+  const ctx={}
+  globalThis.AudioContext=class{
+    constructor(){Object.assign(ctx,{self:this})}
+    currentTime=10;state='running';sampleRate=48000
+    createGain=node;createConvolver=node;createDelay=node;createBiquadFilter=node;createWaveShaper=node
+    createDynamicsCompressor=node;createStereoPanner=node;createOscillator=node
+    createBuffer(){return {getChannelData:()=>new Float32Array(8)}}
+  }
+  const p=new Player(tidalLoom)
+  await p.unlock()
+  const m=p.mixer
+  m.sustain(tidalLoom,0,9.5,20)
+  m.trigger(tidalLoom,0,0,9.9)
+  m.trigger(tidalLoom,1,0,10.08)
+  const bed=[...m.bed],played=[...m.voices.keys()].filter(o=>!m.bed.has(o)&&o.started<10),pending=[...m.voices.keys()].filter(o=>o.started>10)
+  assert.ok(bed.length&&played.length&&pending.length)
+  stops.clear()
+  m.retime(true)
+  assert.ok(pending.every(o=>stops.get(o)===10),'future notes are cancelled before they start')
+  assert.ok(played.every(o=>!stops.has(o)),'sounding notes ring out')
+  assert.ok(bed.every(o=>!stops.has(o)),'an unchanged chord bed keeps playing')
+  m.retime(false)
+  for(const o of bed){
+    assert.ok(stops.get(o)>10,'a changed bed fades rather than cuts')
+    assert.deepEqual(m.voices.get(o).gain.events.slice(-2).map(e=>e[0]),['hold','target'])
+  }
+})
