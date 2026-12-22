@@ -1,6 +1,6 @@
 # Resonance · Harmonic Orbits
 
-**Live site:** https://nosrednub.github.io/polyrhythm/ (portable player: https://nosrednub.github.io/polyrhythm/player.html). See the [repository README](../README.md) for an overview with screenshots.
+**Live site:** https://nosrednub.com/polyrhythm/ (portable player: https://nosrednub.com/polyrhythm/player.html). See the [repository README](../README.md) for an overview with screenshots.
 
 Version 0.10.0 includes shape layers, custom paths, editable chord voicings, the pattern builder, interactive 3D, two-way transport speed, bass-linked background motion, reproducible discoveries and backup files. [ROADMAP.md](ROADMAP.md) owns the full product scope. [HANDOFF.md](HANDOFF.md) records verification and next actions.
 
