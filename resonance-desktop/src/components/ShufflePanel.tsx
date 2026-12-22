@@ -2,7 +2,7 @@ import {useEffect,useRef} from 'react'
 import {moods} from '../engine/discovery.ts'
 import {maxArtLayers} from '../engine/art.ts'
 import {arrangements,customised,fewestNotes,lendsRhythm,mostNotes,shuffleDefaults,type ShuffleSettings} from '../engine/shuffle.ts'
-import {keys,type Score} from '../engine/score.ts'
+import {keys,maxVoices,type Score} from '../engine/score.ts'
 import {Hint} from './Help.tsx'
 import {OpenDiscovery} from './OpenDiscovery.tsx'
 import type {Link} from '../engine/share.ts'
@@ -47,6 +47,7 @@ export function ShufflePanel({settings,change,score,layers,shuffle,more,addLayer
       <input type="range" aria-label="Most notes" min={fewestNotes} max={most} value={high}
         onChange={e=>{const v=+e.target.value;set({notes:[Math.min(low,v),v]})}}/>
     </label>
+    <p className="notesCap">{most<maxVoices?'Up to '+most+' on this phone, where more can stutter.':'Up to '+most+', one per piano key.'} Past 30, voices add slower echoes of the scene’s waves and patterns add groups, so it stays calm.</p>
     <small>Keep from this scene<Hint name="Keep from this scene"/></small>
     <div className="keeps">
       {keep('Keep key',settings.keepKey,v=>({keepKey:v}),'Home note '+keys[score.root]+'; new chords')}

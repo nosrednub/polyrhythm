@@ -1074,6 +1074,29 @@ test('Shuffle options steer every shuffle, persist through reload, and a steered
   await click('Shuffle')
   assert.equal((await score()).discoveryOptions,undefined)
 })
+test('Notes 50–60 in Shuffle options gives 50 to 60 voices or pattern notes, up to 88 on a computer, and recalls exactly',async t=>{
+  const {page,click,score}=await studio(t)
+  const {panel,recall}=shufflePanel(page)
+  await click('Shuffle options')
+  const fewest=panel.getByRole('slider',{name:'Fewest notes',exact:true}),most=panel.getByRole('slider',{name:'Most notes',exact:true})
+  assert.deepEqual([await fewest.getAttribute('max'),await most.getAttribute('max')],['88','88'])
+  assert.match(await panel.locator('.notesCap').innerText(),/Up to 88/)
+  await most.fill('60')
+  await fewest.fill('50')
+  assert.equal(await panel.locator('.notesRange output').innerText(),'50–60')
+  for(let n=0;n<3;n++){
+    await click('Shuffle')
+    const s=await score()
+    assert.deepEqual(s.discoveryOptions,{notes:[50,60]})
+    const size=s.ensemble?s.ensemble.notes*s.ensemble.groups*s.ensemble.copies:s.count
+    assert.ok(size>=50&&size<=60,`seed ${s.seed}: ${size}`)
+    if(!s.ensemble)assert.ok(s.layers.length>=s.count)
+    assert.deepEqual(await recall(s),s)
+  }
+  await page.reload()
+  await click('Shuffle options')
+  assert.equal(await panel.locator('.notesRange output').innerText(),'50–60','the range persists')
+})
 test('Back and Forward return scenes as they were left, with their undo steps, and survive a reload',async t=>{
   const {page,click,button,score}=await studio(t)
   const back=button('Back to previous scene'),forward=button('Forward to next scene')

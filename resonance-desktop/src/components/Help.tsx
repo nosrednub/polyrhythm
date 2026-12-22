@@ -200,7 +200,7 @@ const tips:Record<string,string>={
   'Close shuffle options':'Close the panel. Your choices stay set for every Shuffle.',
   'Shuffle mood':'Shuffle only progressions of this mood. Any lets Shuffle choose. The Feel moods change the open scene instead.',
   Arrangement:'Voices: every note is its own voice at its own speed. Patterns: a phrase repeated by groups along a shape. Any lets Shuffle choose.',
-  'Notes range':'About how many voices, or notes in all for patterns, a shuffle aims for. Patterns start at about 20. Fewer is calmer.',
+  'Notes range':'About how many voices, or notes in all for patterns, a shuffle aims for: up to 88 on a computer, 48 on a phone. Patterns start at about 20. Past 30, voices add slower echoes of the scene’s waves and patterns add groups or copies of the phrase, each with distinct notes. Fewer is calmer.',
   'Fewest notes':'The fewest voices or pattern notes a shuffle aims for.','Most notes':'The most voices or pattern notes a shuffle aims for.',
   'Keep from this scene':'Carry parts of the open scene into the next shuffle. The new scene stores them, so its number still rebuilds it.',
   'Keep key':'Shuffle in the same home note as this scene. The chords and mode are new.',
@@ -286,7 +286,13 @@ export function Tooltips(){
       if(next)press=window.setTimeout(()=>{held=true;text=next;current=el;place(el)},550)
     }
     const moved=(e:PointerEvent)=>{if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)clearTimeout(press)}
-    const up=()=>clearTimeout(press)
+    // Decide from the events' own timestamps, not from when the timer happened to run: on a busy
+    // page (slow phone, CI) the 550 ms timer can fire before a quick tap's pointerup is processed,
+    // which would swallow an ordinary tap. A press shorter than the threshold always clicks.
+    const up=(e:PointerEvent)=>{
+      clearTimeout(press)
+      if(held&&e.timeStamp-touched<550){held=false;if(current&&text)hide()}
+    }
     const swallow=(e:MouseEvent)=>{if(held){held=false;e.preventDefault();e.stopPropagation()}}
     const place=(el:HTMLElement)=>{
       const r=el.getBoundingClientRect()

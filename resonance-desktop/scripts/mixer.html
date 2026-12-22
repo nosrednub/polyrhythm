@@ -7,7 +7,8 @@
 <body>
 <pre id="out">Run node scripts/mixer.mjs</pre>
 <script type="module">
-import {Mixer,trims} from '/src/engine/audio.ts'
+import {Mixer,trims,strikePlan,strikeNotes,devicePolyphony,detectDevice} from '/src/engine/audio.ts'
+import {recallDiscovery} from '/src/engine/discovery.ts'
 import {makeScore,longArc,note,instruments,withVoices} from '/src/engine/score.ts'
 import {artOrigin} from '/src/engine/art.ts'
 import {renderedInstruments,layerFor} from '/src/engine/instruments.ts'
@@ -132,6 +133,34 @@ window.voices=async function(){
     const full=await chord(sound,n,j=>note(s,j,0,0,s).midi,{score:s,resonance,runs:1})
     const dry=await chord(sound,n,j=>note(s,j,0,0,s).midi,{score:s,resonance,runs:1,dry:true})
     rows.push({sound,resonance,voices:n,peak:full.peak,rms:full.rms,dryPeak:dry.peak,dryRms:dry.rms,load:full.load,realtimeX:full.realtimeX})
+  }
+  return rows
+}
+// A steered Shuffle at 88 voices (Discovery v4, notes [88, 88], Voices): every voice at once,
+// each in its own instrument (its notes pre-rendered, as the scheduler pre-warms them), through
+// the full chain and dry, at a computer's and a phone's starting budget. A full alignment never
+// happens in the scene itself (its waves sweep in order, and grown voices rest), so this is the
+// loudest case it could reach. load is in oscillator units, as in voices().
+window.shuffled=async function(seeds=[11,222,3333]){
+  const rows=[]
+  for(const seed of seeds){
+    const s=recallDiscovery(seed,55,4,{notes:[88,88],arrangement:'Voices'})
+    for(const [device,budget] of [['computer',devicePolyphony({...detectDevice(),mobile:false,cores:8})],['phone',devicePolyphony({...detectDevice(),mobile:true,cores:6})]]){
+      const run=async dry=>{
+        const m=offlineMixer(6,{dry,budget})
+        m.mix(s,false)
+        for(let i=0;i<s.count;i++)for(const n of strikeNotes(strikePlan(s,i,0,0,s)))m.bank.render(n.model,m.bank.anchor(n.midi),n.layer)
+        const t0=performance.now()
+        for(let i=0;i<s.count;i++)m.trigger(s,i,0,at,0,s)
+        const load=m.summary().load,strikes=m.strikes.size
+        const buf=await m.ctx.startRendering()
+        return {...stats(buf,at,at+2),load,strikes,fallbacks:m.renderedStats.fallbacks,renderMs:performance.now()-t0}
+      }
+      const full=await run(false),dry=await run(true)
+      rows.push({seed,voices:s.count,device,budget,instruments:new Set(s.layers.slice(0,s.count).map(l=>l.sound)).size,
+        peak:+full.peak.toFixed(3),rms:+full.rms.toFixed(4),dryPeak:+dry.peak.toFixed(3),dryRms:+dry.rms.toFixed(4),
+        load:+full.load.toFixed(1),strikes:full.strikes,fallbacks:full.fallbacks,realtimeX:+(6000/full.renderMs).toFixed(1)})
+    }
   }
   return rows
 }
