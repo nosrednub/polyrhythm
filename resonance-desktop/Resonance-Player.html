@@ -1228,10 +1228,137 @@ function applyProgression(s      ,text       ,smooth        )                   
   return {progression:chords.map(c=>c.degree),voicings,savedProgression:undefined}
 }
 
+// Keep sound and Keep look (Shuffle options): what a scene carries into the
+// next shuffle. A kit is plain data stored in the new scene's
+// discoveryOptions, so its number and options rebuild it exactly (see
+// discoveryV4). Only fields that change no pitch or timing travel: never the
+// octave, bass octave, harmony, mode, melody shape or envelope, which the
+// clean ladder and the strike budget are built on. The view does change the
+// timing (pendulums strike twice a lap), so discoveryV4 takes it as an input.
+
+
+// Register bands, low to high, as in a v4 scene (v4Groups in discovery.ts).
+const bands=['bass','low','arp','mid','high']         
+                                     
+const soundFields=['sound','overlay','blend','bassSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
+  'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery']         
+const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds']         
+                                          
+                                        
+                                                                                                      
+                                                                              
+const geometries           =['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade']
+
+// A voice group's band from its register and kind (score.ts names them the same way).
+function bandOf(g            )     {
+  return g.kind==='chord'?'arp':g.kind==='steps'?(g.floor>=64?'high':'mid'):g.above||g.floor>=40?'low':'bass'
+}
+// Pattern groups in a v4 scene run from high (first third) to low (last third).
+function groupBand(g       ,groups       )     {
+  return g<groups/3?'high':g<2*groups/3?'arp':'low'
+}
+// The nearest band that has an instrument. The bass only ever takes a bass.
+const kitNearest                    ={bass:['bass'],low:['low','arp','mid'],arp:['arp','mid','low','high'],mid:['mid','arp','high','low'],high:['high','mid','arp']}
+function kitPick(kit         ,band     ){
+  for(const b of kitNearest[band])if(kit.bands[b])return kit.bands[b]
+}
+function bandSound(kit         ,band     ){return kitPick(kit,band)}
+const kitOwn=(s      ,x                               )=>!x||x==='Inherit'?s.sound:x
+
+function soundOf(s      )         {
+  const found                                 ={}
+  const put=(band     ,x           )=>{if(!found[band])found[band]=x}
+  if(s.ensemble){
+    const n=s.ensemble.groups
+    for(let g=0;g<n;g++)put(groupBand(g,n),kitOwn(s,s.ensemble.groupLayers?.[g]?.sound))
+  }else if(s.ladderGroups?.length){
+    let from=0
+    for(const g of s.ladderGroups){if(from<s.count)put(bandOf(g),kitOwn(s,s.layers[from].sound));from+=g.size}
+  }else{
+    const live=s.layers.slice(0,s.count).map((l,i)=>({l,i}))
+    const bass=live.find(v=>v.l.role==='Bass')
+    if(bass)put('bass',kitOwn(s,bass.l.sound))
+    const melody=live.filter(v=>v.l.role!=='Bass')
+    const third=(k       )=>melody[Math.min(melody.length-1,Math.floor(k*melody.length/3))]
+    if(melody.length){
+      put('low',kitOwn(s,third(0).l.sound))
+      put('arp',kitOwn(s,third(1).l.sound));put('mid',kitOwn(s,third(1).l.sound))
+      put('high',kitOwn(s,melody[melody.length-1].l.sound))
+    }
+  }
+  const mix                                    ={}
+  for(const k of soundFields)if(s[k]!==undefined)mix[k]=s[k]
+  return {bands:found,mix:mix                   }
+}
+function lookOf(s      )        {
+  const fields                                   ={}
+  for(const k of lookFields)if(s[k]!==undefined)fields[k]=s[k]
+  return {view:s.view??'Orbits',fields:fields                     }
+}
+// Copy a kit's fields onto a scene: absent in the kit means absent (the
+// default) in the scene too, so the result sounds or looks the same.
+function kitCopy                  (s      ,keys             ,from                           ){
+  const out=s                                     
+  for(const k of keys){if(k in from)out[k]=from[k];else delete out[k]}
+}
+function applySound(s      ,kit         )      {
+  const out      ={...s}
+  kitCopy(out,soundFields,kit.mix)
+  if(out.ensemble){
+    const n=out.ensemble.groups,layers={...out.ensemble.groupLayers}
+    for(let g=0;g<n;g++){const x=kitPick(kit,groupBand(g,n));if(x)layers[g]={...layers[g],sound:x}}
+    out.ensemble={...out.ensemble,groupLayers:layers}
+  }else if(out.ladderGroups?.length){
+    const groups=out.ladderGroups
+    out.layers=out.layers.map((l,i)=>{
+      if(i>=out.count)return l
+      const x=kitPick(kit,bandOf(groups[laneGroup(groups,i).group]))
+      return x?{...l,sound:x}:l
+    })
+  }
+  return out
+}
+function applyLook(s      ,kit        )      {
+  // The view is already in place: discoveryV4 takes it as an input.
+  const out      ={...s}
+  kitCopy(out,lookFields,kit.fields)
+  return out
+}
+
+// Kits arrive from storage and backups: check every value before use.
+const kitWithin=(v        ,min       ,max       )=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
+const kitPlain=(v        )                            =>!!v&&typeof v==='object'&&!Array.isArray(v)
+const soundRanges                                            ={blend:[0,100],resonance:[0,100],air:[0,100],bass:[0,100],pad:[0,100],
+  space:[0,100],delay:[0,100],echoTime:[50,1600],feedback:[0,82],tone:[300,10000],notesLevel:[0,200],ambienceLevel:[0,100],
+  effectsLevel:[0,100],duckDepth:[0,15],duckRecovery:[100,2500]}
+const lookRanges                                           ={trail:[0,100],glow:[0,100],links:[0,100],stars:[0,100],ellipse:[0,100],
+  currentDepth:[0,100],currentPeriod:[12,180],cueSeconds:[0,6]}
+const kitInstrument=(v        )=>instruments.includes(v              )
+function validSound(k        ){
+  if(!kitPlain(k)||!kitPlain(k.bands)||!kitPlain(k.mix)||Object.keys(k).length!==2)return false
+  if(!Object.entries(k.bands).every(([b,x])=>bands.includes(b        )&&kitInstrument(x)))return false
+  return Object.entries(k.mix).every(([f,v])=>{
+    if(f==='sound'||f==='overlay')return kitInstrument(v)
+    if(f==='bassSound')return typeof v==='string'&&Object.hasOwn(bassPatches,v)
+    const r=soundRanges[f              ]
+    return !!r&&kitWithin(v,...r)
+  })&&kitInstrument(k.mix.sound)
+}
+function validLook(k        ){
+  if(!kitPlain(k)||!kitPlain(k.fields)||Object.keys(k).length!==2||!geometries.includes(k.view            ))return false
+  return Object.entries(k.fields).every(([f,v])=>{
+    if(f==='palette')return typeof v==='string'&&Object.hasOwn(palettes,v)
+    if(f==='pitchLayout')return pitchLayouts.includes(v                               )
+    const r=lookRanges[f             ]
+    return !!r&&kitWithin(v,...r)
+  })
+}
+
 // Discovery v2 and v3: curated harmony, intentional rhythm and register.
 // A pure function of (seed, volume). Never reorder or edit the tables below:
 // every entry, weight and draw order is part of what a discovery number means.
 // Add new material only in a new generator version.
+
 
 
 
@@ -1591,8 +1718,12 @@ function peakStrikes(turns         ,seconds       ,swings       ,life       ){
 // v3 scene; with them the same number and options give the same scene, and
 // the score keeps the options so it can be rebuilt.
                                                                                          
+// v4 only: sound and look carry another scene's instruments, mix and visuals
+// (kits.ts, Keep sound and Keep look). The look's view is an input, since a
+// swinging view strikes twice a lap; the rest is laid over the finished scene.
                                    
                                                                                                         
+                               
  
                                                                      
 function rhythmOf(s      )                          {
@@ -1760,6 +1891,12 @@ const v4Ensembles                       ={
   Cathedral:[{bass:'Warm Bass',low:'Soft Pad',arp:'Singing Bowl',mid:'Soft Pad',high:'Celesta'},{bass:'Soft Pad',low:'Singing Bowl',arp:'Soft Pad',mid:'Singing Bowl',high:'Celesta'}],
 }
 function discoveryV4(seed       ,volume       ,request                  )      {
+  const s=composeV4(seed,volume,request),o=s.discoveryOptions
+  if(!o?.sound&&!o?.look)return s
+  const looked=o.look?applyLook(s,o.look):s
+  return o.sound?applySound(looked,o.sound):looked
+}
+function composeV4(seed       ,volume       ,request                  )      {
   if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
   const {keepRhythmFrom,...rest}=request??{}
   const kept=keepRhythmFrom?rhythmOf(keepRhythmFrom):rest.rhythm
@@ -1774,7 +1911,7 @@ function discoveryV4(seed       ,volume       ,request                  )      {
   const drawnRoot=r.int(0,11),root=options.key??drawnRoot
   const scale=entry.mode
   const drawnView=r.pick(style.views.filter(v=>v==='Orbits'||v==='Pendulums'||v==='Strings'))
-  const view=options.rhythm?.view??drawnView
+  const view=options.rhythm?.view??options.look?.view??drawnView
   const drawnGrouped=r.next()<.2
   const grouped=options.rhythm?false:options.arrangement?options.arrangement==='Patterns':drawnGrouped
   const bands=r.pick(v4Ensembles[entry.mood])
