@@ -59,3 +59,20 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # Desktop and phone browser suites (Playwright with the runner's installed Chrome).
+  # Reported separately; deploys don't wait on it while its stability on CI is proven.
+  browser-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: resonance-desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: resonance-desktop/package-lock.json
+      - run: npm ci
+      - run: npm run test:studio
