@@ -89,7 +89,7 @@ export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stack
   </>
   // Copies share rings: drawing only, Individual voices.
   const view=s.view??'Orbits',copies=!grouped&&hasCopies(s)
-  const ringsText=!copies?'No voice group here copies another, so each keeps its own rings.'
+  const ringsText=!copies?'No voice group here repeats another at a different angle, so each keeps its own rings.'
     :view==='Ripples'?'Ripples keeps a pool for each voice, because a pool shows no phase.'
     :view==='Orbits'&&s.trigger==='Intersection'?'Path intersections keep each voice’s own circle.'
     :s.shareRings?'Voice groups that are copies share one set of rings, so their arms turn as true rotations.'

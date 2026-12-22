@@ -505,12 +505,12 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       c.globalAlpha=.004*s.links*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))
       c.lineWidth=.8;c.strokeStyle=pal[i%pal.length];c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
     }
-    if(s.chains)strands()
+    if(s.chains)chainLines()
     points.forEach((_,i)=>{if(!lanes?.[i].bass)planet(i)})
     // Chains (Visuals): one thin line through each voice group in lane order,
     // low to high with Low inside, under the bodies. Bass voices keep their
     // own lanes at the flanks and stay out.
-    function strands(){
+    function chainLines(){
       const groups=new Map<number,number[]>()
       for(let i=0;i<s.count;i++){
         if(lanes?.[i].bass)continue

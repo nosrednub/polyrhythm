@@ -1,5 +1,5 @@
 import {note,baseVoices,laneGroup,ladderLane,type Score,type Geometry} from '../engine/score.ts'
-import {rate,pathCircle} from '../engine/rhythm.ts'
+import {rate,pathCircle,phase} from '../engine/rhythm.ts'
 
 // Bass voices get their own lane in every individual-voices view: larger,
 // drawn behind the melody, away from the melody's strike line. Lanes only
@@ -78,7 +78,8 @@ export function laneOrder(s:Score,voices:number[]){
 // block of lanes, so their arms sit at equal radii or rod lengths and turn as
 // true rotations. The k-th lane of each copy is the k-th lane of the block,
 // so pitch still rises along every arm. Ripples keeps a pool per voice (a
-// pool shows no phase) and path intersections keep their circles. Off,
+// pool shows no phase) and path intersections keep their circles; copies
+// that start at the same angle keep their own lanes. Off,
 // absent or with no copies each voice keeps its own lane. Drawing only.
 // Returns each lane-order position's slot and the number of slots.
 export function ringSlots(s:Score,order:number[],view:Geometry=s.view??'Orbits'){
@@ -87,18 +88,24 @@ export function ringSlots(s:Score,order:number[],view:Geometry=s.view??'Orbits')
   if(!groups?.length)return {at,rings:order.length}
   const members=new Map<number,number[]>()
   order.forEach((i,j)=>{const g=laneGroup(groups,i).group;members.set(g,[...members.get(g)??[],j])})
-  const blocks=new Map<string,number>()
+  // Blocks by speeds; a copy that starts beside one already on a block
+  // (the same angle on the same lane) takes a block of its own, so no body
+  // ever hides another.
+  const blocks=new Map<string,{start:number;angles:string[][]}[]>()
   let rings=0
   for(const list of members.values()){
-    const key=list.map(j=>rate(s,order[j])).join()
-    let start=blocks.get(key)
-    if(start===undefined){blocks.set(key,start=rings);rings+=list.length}
+    const key=list.map(j=>rate(s,order[j])).join(),options=blocks.get(key)??[]
+    const angles=list.map(j=>(((phase(s,order[j],0)%1)+1)%1).toFixed(9))
+    let block=options.find(b=>b.angles.every(a=>a.every((x,k)=>x!==angles[k])))
+    if(!block){options.push(block={start:rings,angles:[]});blocks.set(key,options);rings+=list.length}
+    block.angles.push(angles)
+    const start=block.start
     list.forEach((j,k)=>{at[j]=start+k})
   }
   return {at,rings}
 }
-// Whether any voice group of a scene is a copy of another, so Copies share
-// rings moves the drawing (asked of Strings, a view where copies always share).
+// Whether any voice group of a scene is a copy of another at another angle,
+// so Copies share rings moves the drawing (asked of Strings, a view where copies always share).
 export function hasCopies(s:Score){
   const melody=laneOrder(s,Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass'))
   return ringSlots({...s,shareRings:true},melody,'Strings').rings<melody.length

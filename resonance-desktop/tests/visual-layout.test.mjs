@@ -184,6 +184,18 @@ test('Copies share rings off or absent draws exactly as before and never moves a
     assert.deepEqual(crossings(on,0,end),crossings(base,0,end),'seed '+seed+' '+view)
     for(let i=0;i<s.count;i++)assert.deepEqual(note(on,i,3,1),note(base,i,3,1))
   }
+  // Copies that start at the same angle would hide each other: they keep their own lanes.
+  for(const seed of [76,69739])for(const view of allViews){
+    const s={...recallDiscovery(seed,55,5),view},zeroed={...s,layers:s.layers.map(l=>({...l,phase:0}))}
+    assert.deepEqual(voiceLanes({...zeroed,shareRings:true},view,812,612,300),voiceLanes(zeroed,view,812,612,300),seed+' '+view)
+    assert.equal(hasCopies(zeroed),false)
+    // Shared, no two bodies start on one point.
+    if(view==='Orbits'||view==='Pendulums'){
+      const on={...s,shareRings:true},lanes=voiceLanes(on,view,812,612,300)
+      const melody=Array.from({length:s.count},(_,i)=>i).filter(i=>!lanes[i].bass)
+      assert.equal(new Set(melody.map(i=>lanePoint(view,lanes[i],phase(on,i,0),812,612,300).map(x=>round(x,2)).join())).size,melody.length,seed+' '+view)
+    }
+  }
   // A scene without bass lanes shares through its slots, and keeps them apart on Ripples.
   const plain={...recallDiscovery(76,55,5),view:'Orbits'}
   plain.layers=plain.layers.map(l=>l.role==='Bass'?{...l,role:undefined}:l)

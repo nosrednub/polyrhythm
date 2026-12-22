@@ -665,7 +665,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHARE-RINGS · Copies share rings
 - where: desktop and phone: Visuals → Strike points & pitch layout (Individual voices)
-- does: A switch, off by default: voice groups that are copies of each other (the same speeds, voice for voice) draw on one block of lanes, so their arms sit at equal radii, rod lengths or string places and turn as true rotations; pitch still rises from inside out; Ripples and Path intersections keep their own places, with a note; saved with the scene and carried by Keep look; only the drawing moves.
+- does: A switch, off by default: voice groups that are copies of each other (the same speeds, voice for voice) draw on one block of lanes, so their arms sit at equal radii, rod lengths or string places and turn as true rotations; pitch still rises from inside out; copies that start at the same angle keep their own lanes, so no body hides another; Ripples and Path intersections keep their own places, with a note; saved with the scene and carried by Keep look; only the drawing moves.
 - find: Copies share rings
 - test: visual-layout.test.mjs :: Copies share rings: copies sit at equal distances on every view but Ripples, still rising inside to outside
 - test: visual-layout.test.mjs :: Copies share rings off or absent draws exactly as before and never moves a strike

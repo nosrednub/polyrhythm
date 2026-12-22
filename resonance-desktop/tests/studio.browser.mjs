@@ -377,7 +377,7 @@ test('Copies share rings switches on in Visuals, explains itself and is kept thr
   await click('Visuals')
   // A scene without copied groups says so; nothing is written until the user switches.
   assert.equal(await button('Copies share rings').getAttribute('aria-pressed'),'false')
-  await page.getByText('No voice group here copies another',{exact:false}).waitFor()
+  await page.getByText('No voice group here repeats another at a different angle',{exact:false}).waitFor()
   assert.equal((await score()).shareRings,undefined)
   // Discovery 76: three copied groups, 120° apart on Orbits.
   await page.goto(server.resolvedUrls.local[0]+'?d=76&v=5')
