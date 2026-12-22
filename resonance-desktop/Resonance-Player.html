@@ -1451,8 +1451,24 @@ function voiceWeights(cands         ,o
     return w/(1+1.5*x**4)
   })
 }
+// Conversations are rebuilt from the beat alone (a few ms each), so only a few are kept:
+// least recently used first out. Playback reads the one sounding, the one before (its
+// release and late canons) and the one after (look-ahead); a seek adds one. Before this cap a
+// long session kept every conversation it had played, about 200 KB each. The shared memo
+// holds more: shape layers get a new score object on every call (art.ts artClock), so two
+// Conversation layers share it.
+const talkCacheLimit=4,talkMemoLimit=12
 const talkMemo=new Map                         ()
 const talkScoreMemo=new WeakMap                                    ()
+const talkCacheStats={builds:0}
+// Insert or refresh key as the newest entry, dropping the oldest past the limit.
+function talkKeep     (map         ,key  ,value  ,limit=talkCacheLimit){
+  map.delete(key)
+  map.set(key,value)
+  while(map.size>limit)map.delete(map.keys().next().value     )
+}
+// Entries held now: the shared memo, and the per-score map of one score.
+function talkCacheSize(s       ){return {memo:talkMemo.size,score:s?talkScoreMemo.get(s)?.size??0:0}}
 function talkKey(s      ){
   const c=s.conversation 
   return JSON.stringify([c.phrase,c.rings,c.agree,c.window,c.context,c.temperature,c.low,c.high,c.seed,pitchedTicks(s),
@@ -1464,16 +1480,20 @@ function talkKey(s      ){
 function talkConversation(s      ,n       )                 {
   let own=talkScoreMemo.get(s)
   const mine=own?.get(n)
-  if(mine)return mine
+  if(mine){
+    // Most recent last, so a long session drops the conversations it has left behind.
+    if(own .size>1){own .delete(n);own .set(n,mine)}
+    return mine
+  }
   const key=talkKey(s)+'|'+n
   let hit=talkMemo.get(key)
   if(!hit){
     hit=buildConversation(s,n)
-    if(talkMemo.size>24)talkMemo.clear()
-    talkMemo.set(key,hit)
+    talkCacheStats.builds++
   }
+  talkKeep(talkMemo,key,hit,talkMemoLimit)
   if(!own)talkScoreMemo.set(s,own=new Map())
-  own.set(n,hit)
+  talkKeep(own,n,hit)
   return hit
 }
 function buildConversation(s      ,n       )                 {
@@ -6696,6 +6716,95 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
   }
 }
 
+// Detail (Visuals): how much the stage draws. Full and Light are fixed; Auto starts at Full and
+// steps down while frames run long, then probes back up. A device setting, kept on this
+// device and never in a scene, so a shared scene looks its best wherever it opens.
+const detailModes=['Auto','Full','Light']         
+                                                 
+const detailKey='resonance.detail.v1'
+// Levels 0 (Full) to 3 (Light). What each level draws, per index. In Playwright's headless shell
+// (software raster) at phone size under a 4x CPU throttle, the pixel ratio and the background
+// (currents, waves, stars) each cost about half the frame and the flower almost nothing, so the
+// background goes first, then the pixel ratio; the flower only dims sooner. Real phones raster
+// on the GPU and may differ.
+const detailLevels=4
+const detailCaps={
+  // Bass current filaments and harmony waves (orbits.ts), and the share of stars drawn.
+  filaments:[38,19,12,12],waves:[44,22,14,14],stars:[1,.6,.4,.4],
+  // Device pixel ratio cap on touch screens.
+  touchDpr:[2,2,1.5,1],
+  // Conversation: every seed is drawn; the newest `seedKeep` at full strength, the next
+  // `seedFade` dimming and shrinking to `seedFloor`, where the oldest stay, so the flower
+  // keeps its shape.
+  seedKeep:[89,89,55,34],seedFade:[55,55,34,21],seedFloor:[.3,.3,.22,.18],
+  // Canon reflections, for the newest notes only.
+  reflections:[89,89,55,34],
+  // Faint attention threads, and how far back the threads look for them.
+  threads:[14,14,8,5],threadReach:[89,89,55,34],
+  // Lattice note names and dots.
+  latticeNames:[true,true,false,false],latticeDots:[true,true,true,false]
+}
+const detailSetting={mode:readDetail()}
+function readDetail()           {
+  // Outside a page (the engine tests) there is no device to remember.
+  if(typeof document==='undefined')return 'Auto'
+  try{const v=localStorage.getItem(detailKey);return detailModes.includes(v              )?v              :'Auto'}catch{return 'Auto'}
+}
+function writeDetail(mode           ){
+  detailSetting.mode=mode
+  try{if(mode==='Auto')localStorage.removeItem(detailKey);else localStorage.setItem(detailKey,mode)}catch{/* storage is optional */}
+}
+// Auto: fed the time between frames (ms). Every `window` frames the median is compared with
+// the budget: over it, one step down. While within it, after `probe` ms one step back up;
+// if that step goes over again at once, back down, and the next probe waits twice as long
+// (up to two minutes). Steps that gain nothing carry on down; if even Light gains nothing (a
+// display that runs at 30 Hz, say) it goes back to Full and takes that frame time as the
+// display's own. Gaps over 250 ms (a hidden tab, a pause in drawing) are ignored. Pure
+// arithmetic on the deltas: no clocks of its own.
+class DetailGovernor {
+  level=0
+  budget=22
+  window=30
+  probe=6000
+          deltas         =[]
+          t=0
+          changed=0
+          down               
+          up             
+          floor=0
+  mode               
+  constructor(mode               =()=>detailSetting.mode){this.mode=mode}
+  current(){const m=this.mode();return m==='Full'?0:m==='Light'?detailLevels-1:this.level}
+  feed(dt       ){
+    if(!(dt>0&&dt<250))return this.current()
+    this.t+=dt
+    if(this.mode()!=='Auto')return this.current()
+    this.deltas.push(dt)
+    if(this.deltas.length<this.window)return this.level
+    const sorted=this.deltas.sort((a,b)=>a-b),m=sorted[sorted.length>>1]
+    this.deltas=[]
+    const over=m>this.budget&&!(this.floor&&m<=this.floor*1.1)
+    if(this.down){
+      // A window after a step down: did drawing less help at all?
+      if(m<this.down.from*.9||!over)this.down=undefined
+      else if(this.level>=detailLevels-1){
+        this.floor=this.down.from;this.level=0;this.down=undefined;this.changed=this.t
+        return this.level
+      }
+    }
+    if(over){
+      if(this.up&&this.t-this.up.at<=this.probe/2)this.probe=Math.min(120000,this.probe*2)
+      this.up=undefined
+      if(this.level<detailLevels-1){this.level++;this.changed=this.t;this.down??={from:m}}
+    }else{
+      if(this.up&&this.t-this.up.at>this.probe/2)this.up=undefined
+      if(this.level>0&&this.t-this.changed>=this.probe){this.level--;this.changed=this.t;this.up={at:this.t}}
+    }
+    return this.level
+  }
+}
+
+
 
 
 
@@ -6708,7 +6817,45 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
 // 5. the iris, rings and beads round a vertical line, flashing where they agree;
 // 6. the probability cloud, the candidates of the next note before it sounds.
 // Everything is drawn from (score, beat) alone, so a seek shows what playback does.
+// Detail (detail.ts) sets how soon the oldest seeds dim and shrink (every seed stays, so the
+// flower keeps its shape) and caps reflections and threads to the newest notes. All of it
+// depends on note order alone.
 const talkTau=Math.PI*2,talkRoot3=Math.sqrt(3)/2
+// What the last frame drew (the ?debug counters and the long-session test read it).
+const conversationDrawn={seeds:0,reflections:0,threads:0,detail:0,total:0}
+// Glows: one radial gradient per colour and canvas, at unit size, scaled where it is drawn.
+const talkGlows=new WeakMap                                                     ()
+function talkGlow(c                         ,x       ,y       ,k       ,col       ){
+  let own=talkGlows.get(c)
+  if(!own)talkGlows.set(c,own=new Map())
+  let gr=own.get(col)
+  if(!gr){gr=c.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,col);gr.addColorStop(1,col+'00');own.set(col,gr)}
+  c.save();c.translate(x,y);c.scale(k,k);c.fillStyle=gr
+  c.beginPath();c.arc(0,0,1,0,talkTau);c.fill();c.restore()
+}
+// Attention threads of note n, worked out once per note rather than every frame.
+                                    
+const talkThreadMemo=new WeakMap                                          ()
+function talkThreads(s      ,voice           ,n       ,many       ,reach       ){
+  const key=n+'|'+many+'|'+reach,hit=talkThreadMemo.get(voice)
+  if(hit?.key===key)return hit.lines
+  const last=voice[n],from=Math.max(0,n-reach)
+  const chord=chordAt(s,last.beat+1e-6),root=((chord.bass%12)+12)%12,pc=(m       )=>((m%12)+12)%12
+  const lines           =[]
+  // Three heads: the bass, the previous notes, the last time this pitch was heard.
+  let found=0
+  for(let g=n-1;g>=from&&found<3;g--)if(pc(voice[g].midi)===root){lines.push([g,[.55,.3,.18][found],'#f2cf8a']);found++}
+  for(let k=1;k<=2&&n-k>=0;k++)lines.push([n-k,k===1?.6:.3,'#8fd6cf'])
+  found=0
+  for(let g=n-1;g>=from&&found<2;g--)if(pc(voice[g].midi)===pc(last.midi)){lines.push([g,found?.25:.6,'#b9a3ff']);found++}
+  // The faint field: earlier notes weighed by nearness in pitch and time.
+  const field                      =[]
+  for(let g=from;g<n;g++)field.push({g,w:Math.exp(-Math.abs(voice[g].midi-last.midi)/4)*Math.exp(-(n-g)/30)})
+  field.sort((x,y)=>y.w-x.w||x.g-y.g)
+  for(const f of field.slice(0,many))lines.push([f.g,.05+.12*f.w,'#c9dbe8'])
+  talkThreadMemo.set(voice,{key,lines})
+  return lines
+}
 // Pitch-class colours: the palette as a gradient round the circle of fifths.
 const talkColours=new Map                 ()
 function talkMix(a       ,b       ,f       ){
@@ -6766,7 +6913,7 @@ function triadPoints(t      )                  {
 }
 const talkEase=(x       )=>x<=0?0:x>=1?1:x*x*(3-2*x)
 
-function drawConversation(c                         ,s      ,b       ,R       ,w       ,h       ){
+function drawConversation(c                         ,s      ,b       ,R       ,w       ,h       ,detail=0){
   const talk=s.conversation ,now=talkNow(s,b),{clock,local,q,release,said}=now,conv=now.talk
   const spb=60/playbackBpm(s),colours=pitchColours(s.palette),pal=palettes[s.palette]??palettes.Dusk
   const rings=talk.rings,nr=rings.length,glow=(s.glow??72)/100
@@ -6792,6 +6939,8 @@ function drawConversation(c                         ,s      ,b       ,R       ,w
     return [(x*co-y*si)*k,(x*si+y*co)*k]
   }
   const fade=(1-out)**1.5
+  const d=Math.max(0,Math.min(detailCaps.seedKeep.length-1,Math.round(detail)))
+  conversationDrawn.detail=d;conversationDrawn.total=total
 
   // 1. Lattice field.
   if(talk.lattice!==false){
@@ -6800,6 +6949,7 @@ function drawConversation(c                         ,s      ,b       ,R       ,w
     const since=Math.max(0,(b-chordNow.start)*spb),move=chordNow.index?talkEase(since/3.2):1
     const sp=R*.46,fx=prev.cx+(cur.cx-prev.cx)*move,fy=prev.cy+(cur.cy-prev.cy)*move
     const [ox,oy]=latticeXY(fx,fy,sp)
+    const names=detailCaps.latticeNames[d],dots=detailCaps.latticeDots[d]
     c.save()
     c.translate(-ox,-oy)
     // The visible patch of lattice.
@@ -6836,10 +6986,11 @@ function drawConversation(c                         ,s      ,b       ,R       ,w
     c.font=Math.max(8,Math.round(R*.034))+'px system-ui, sans-serif';c.textAlign='center';c.textBaseline='middle'
     for(let a=ca-span;a<=ca+span;a++)for(let bb=cb-span;bb<=cb+span;bb++){
       const [x,y]=latticeXY(a,bb,sp),pc=latticePc(a,bb),mine=own.has(a+','+bb)
-      if(Math.abs(x-ox)>w/2+20||Math.abs(y-oy)>h/2+20)continue
+      if(Math.abs(x-ox)>w/2+20||Math.abs(y-oy)>h/2+20||!dots&&!mine)continue
       c.globalAlpha=mine?.55*move+.1:.12
       c.fillStyle=mine?'#f3dcae':colours[pc]
       c.beginPath();c.arc(x,y,mine?2.6:1.6,0,talkTau);c.fill()
+      if(!names&&!mine)continue
       c.globalAlpha=mine?.5*move+.08:.1
       c.fillText(keys[pc],x,y-R*.045)
     }
@@ -6850,18 +7001,28 @@ function drawConversation(c                         ,s      ,b       ,R       ,w
   const voice=conv.voice
   const shown=Math.min(said,voice.length)
   const canonCount=Math.min(talk.canons,canonVoices.length)
+  // Seeds: the newest `keep` at full strength, then `fadeN` dimming to the floor.
+  const keep=detailCaps.seedKeep[d],fadeN=detailCaps.seedFade[d],floor=detailCaps.seedFloor[d]
+  const kept=(g       )=>{const r=shown-1-g;return r<keep?1:1-(1-floor)*Math.min(1,(r-keep+1)/fadeN)}
+  // Reflections: the canons of the newest notes only, thinning out toward the cut.
+  const mirror=detailCaps.reflections[d],mirrorFrom=Math.max(0,shown-mirror)
+  let seeds=0,mirrored=0,threaded=0
   // 3. Reflections first, behind the flower itself.
   for(let j=0;j<canonCount;j++){
     const turn=talkTau*(j+1)/(canonCount+1),co=Math.cos(turn),si=Math.sin(turn)
     for(const note of conv.canons[j]){
       if(note.beat>b)break
-      const g=note.index ,[sx,sy]=seedAt(g),[x,y]=drift(sx*co-sy*si,sx*si+sy*co),a=age(note.beat)
+      const g=note.index 
+      if(g<mirrorFrom)continue
+      const thin=Math.min(1,(g-mirrorFrom+1)/Math.max(1,mirror/3))*kept(g)
+      const [sx,sy]=seedAt(g),[x,y]=drift(sx*co-sy*si,sx*si+sy*co),a=age(note.beat)
       // A glimmer as the canon sounds, then only a faint trace: the other
       // conversations are glimpsed, never in the way of this one.
       const r=seedSize(voice[g]?.count??2)*(.45+.5*Math.exp(-a*1.5))*(a<.12?a/.12:1)
-      c.globalAlpha=(.07+.6*Math.exp(-a*1.2))*fade
+      c.globalAlpha=(.07*thin+.6*Math.exp(-a*1.2))*fade
       c.strokeStyle=colours[((note.midi%12)+12)%12];c.lineWidth=.8
       c.beginPath();c.arc(x,y,r,0,talkTau);c.stroke()
+      mirrored++
     }
   }
   // Chains: the latest sentence, the last dozen notes joined in order, oldest faintest.
@@ -6879,43 +7040,34 @@ function drawConversation(c                         ,s      ,b       ,R       ,w
     const n=shown-1,last=voice[n],a=age(last.beat),hold=.8+3.2*(s.trail??65)/100
     if(a<hold){
       const fadeT=Math.exp(-a/hold*2.2)*fade,[x0,y0]=drift(...seedAt(n))
-      const chord=chordAt(s,last.beat+1e-6),root=((chord.bass%12)+12)%12,pc=(m       )=>((m%12)+12)%12
-      const lines                         =[]
-      // Three heads: the bass, the previous notes, the last time this pitch was heard.
-      let found=0
-      for(let g=n-1;g>=0&&found<3;g--)if(pc(voice[g].midi)===root){lines.push([g,[.55,.3,.18][found],'#f2cf8a']);found++}
-      for(let k=1;k<=2&&n-k>=0;k++)lines.push([n-k,k===1?.6:.3,'#8fd6cf'])
-      found=0
-      for(let g=n-1;g>=0&&found<2;g--)if(pc(voice[g].midi)===pc(last.midi)){lines.push([g,found?.25:.6,'#b9a3ff']);found++}
-      // The faint field: earlier notes weighed by nearness in pitch and time.
-      const many=threads==='Full'?14:5
-      const field=voice.slice(0,n).map((v,g)=>({g,w:Math.exp(-Math.abs(v.midi-last.midi)/4)*Math.exp(-(n-g)/30)}))
-        .sort((x,y)=>y.w-x.w||x.g-y.g).slice(0,many)
-      for(const f of field)lines.push([f.g,.05+.12*f.w,'#c9dbe8'])
+      const many=Math.min(threads==='Full'?14:5,detailCaps.threads[d])
+      const lines=talkThreads(s,voice,n,many,detailCaps.threadReach[d])
       c.lineWidth=threads==='Full'?.9:.75
       for(const [g,strength,col] of lines){
+        threaded++
         const [x1,y1]=drift(...seedAt(g)),mx=(x0+x1)/2*.55,my=(y0+y1)/2*.55
         c.globalAlpha=strength*fadeT;c.strokeStyle=col
         c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(mx,my,x1,y1);c.stroke()
       }
     }
   }
-  // 2. The flower: settled seeds, then the newest ones blooming.
+  // 2. The flower: settled seeds, then the newest ones blooming. The oldest dim and shrink a
+  // little, so the flower keeps its shape as it grows and the newest notes stand out.
   for(let g=0;g<shown;g++){
-    const v=voice[g],a=age(v.beat),[x,y]=drift(...seedAt(g)),r=seedSize(v.count??2)
+    const v=voice[g],a=age(v.beat),[x,y]=drift(...seedAt(g)),dim=kept(g),r=seedSize(v.count??2)*(.6+.4*dim)
     const grow=a<.15?a/.15:1,swell=1+.8*Math.exp(-a*3)
     const col=colours[((v.midi%12)+12)%12]
     if(a<2&&glow){
-      const k=r*(4+6*glow)*Math.exp(-a*1.2),gr=c.createRadialGradient(x,y,0,x,y,k)
-      gr.addColorStop(0,col);gr.addColorStop(1,col+'00')
-      c.globalAlpha=.5*glow*Math.exp(-a*1.5)*fade;c.fillStyle=gr
-      c.beginPath();c.arc(x,y,k,0,talkTau);c.fill()
+      c.globalAlpha=.5*glow*Math.exp(-a*1.5)*fade
+      talkGlow(c,x,y,r*(4+6*glow)*Math.exp(-a*1.2),col)
     }
-    c.globalAlpha=.88*fade;c.fillStyle=col
+    c.globalAlpha=.88*fade*dim;c.fillStyle=col
     c.beginPath();c.arc(x,y,r*grow*swell,0,talkTau);c.fill()
     // Full agreements, where the chord moves, wear a thin gold ring.
-    if(v.count===nr){c.globalAlpha=.5*fade;c.strokeStyle='#f3dcae';c.lineWidth=1;c.beginPath();c.arc(x,y,r*grow*swell+2.5,0,talkTau);c.stroke()}
+    if(v.count===nr){c.globalAlpha=.5*fade*dim;c.strokeStyle='#f3dcae';c.lineWidth=1;c.beginPath();c.arc(x,y,r*grow*swell+2.5,0,talkTau);c.stroke()}
+    seeds++
   }
+  conversationDrawn.seeds=seeds;conversationDrawn.reflections=mirrored;conversationDrawn.threads=threaded
 
   // 5. The iris.
   const u=release?0:(local-q*clock.P)/clock.P
@@ -6945,10 +7097,8 @@ function drawConversation(c                         ,s      ,b       ,R       ,w
       }
     }
     if(lit>.05&&glow){
-      const k=br*5,gr=c.createRadialGradient(x,y,0,x,y,k)
-      gr.addColorStop(0,col);gr.addColorStop(1,col+'00')
-      c.globalAlpha=.55*lit*glow;c.fillStyle=gr
-      c.beginPath();c.arc(x,y,k,0,talkTau);c.fill()
+      c.globalAlpha=.55*lit*glow
+      talkGlow(c,x,y,br*5,col)
     }
     c.globalAlpha=.7+.3*lit;c.fillStyle=col
     c.beginPath();c.arc(x,y,br,0,talkTau);c.fill()
@@ -7364,11 +7514,15 @@ function spokeLanes(s      ,w       ,h       ,R       )       {
                                               
 
 
+
 function mountOrbits(canvas                  ,player       ,timer            ,progress            ,fixed=false,partial             ,chordLabel             ){
   const view=canvas.ownerDocument?.defaultView
   const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
   const c=canvas.getContext('2d') ,tau=2*Math.PI
   let w=0,h=0,id=0,last='',points           =[]
+  // Detail (detail.ts): Auto steps down while frames run long. Captures always draw in full.
+  const governor=new DetailGovernor(),touch=view?.matchMedia?.('(pointer:coarse)')
+  let detail=0,stamped=-1
   // Size the backing store to the CSS box at the device pixel ratio (capped at 2 for fill
   // cost) and set the matching transform. Run on every frame as well as on resize: iOS
   // Safari can discard and restore a canvas (memory pressure, background tabs), which
@@ -7377,7 +7531,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
   // A fixed canvas (video capture) keeps the size its owner gave it, at scale 1.
   function fit(){
     if(fixed){w=canvas.width;h=canvas.height;c.setTransform(1,0,0,1,0,0);return}
-    const d=Math.min(view?.devicePixelRatio??devicePixelRatio,2)
+    const d=Math.min(view?.devicePixelRatio??devicePixelRatio,touch?.matches?detailCaps.touchDpr[detail]:2)
     const cw=canvas.clientWidth,ch=canvas.clientHeight,bw=Math.round(cw*d),bh=Math.round(ch*d)
     if(canvas.width!==bw)canvas.width=bw
     if(canvas.height!==bh)canvas.height=bh
@@ -7416,8 +7570,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       c.rotate(.43*Math.sin(spin)+j*.7)
       bloom(0,0,R*1.55,tint,strength*.29)
       c.strokeStyle=tint
-      for(let k=0;k<38;k++){
-        const f=k/37
+      const filaments=detailCaps.filaments[detail]
+      for(let k=0;k<filaments;k++){
+        const f=k/(filaments-1)
         c.globalAlpha=strength*(.075+.18*Math.sin(f*Math.PI)**3)
         c.lineWidth=.75
         c.beginPath()
@@ -7462,6 +7617,11 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       }
     }
     flash=night?.picture.flash??1
+    // Frame times feed Auto, except under Night's own lower frame rate.
+    if(!fixed&&stamp!==undefined){
+      detail=governor.feed(night||stamped<0?0:stamp-stamped)
+      stamped=stamp
+    }
     fit()
     if(!w||!h)return
     c.globalAlpha=1;c.globalCompositeOperation='source-over'
@@ -7509,8 +7669,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       }
       c.save()
       c.lineWidth=.65
-      for(let j=0;j<44;j++){
-        const z=j/44
+      const waves=detailCaps.waves[detail]
+      for(let j=0;j<waves;j++){
+        const z=j/waves
         c.strokeStyle='#b0cddf'
         c.globalAlpha=.025+.045*Math.sin(Math.PI*z)
         c.beginPath()
@@ -7526,14 +7687,17 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       if(chordLabel)chordLabel.textContent=''
       currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,s.root,Infinity,R)
     }
-    for(let j=0;j<(s.stars??100)*3;j++){
+    for(let j=0;j<Math.round((s.stars??100)*3*detailCaps.stars[detail]);j++){
       const [x,y,a]=stars[j]
       disk(x*w,y*h,a*.85+.18,'#c7dcff55')
     }
     c.save();c.translate(w/2,h/2)
     bloom(0,0,R*1.25,'#244c77',.23)
     auditionPoints=[]
-    for(const art of artLayers(s)){
+    const stack=artLayers(s)
+    // Forecasts of shape layers no longer in the scene go, with the scene they hold.
+    if(forecasts.size>stack.length)for(const key of forecasts.keys())if(!stack.some(a=>a.id===key))forecasts.delete(key)
+    for(const art of stack){
       if(art.hidden)continue
       const layer=artClock(s,art)
       for(let j=art.repeats-1;j>=0;j--){
@@ -7555,7 +7719,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
   function foreground(s                ,b       ,R       ,art       ,ratio       ){
     const bpm=playbackBpm(s),pal=palettes[s.palette]
     if(s.conversation){
-      drawConversation(c,s,b,R,w,h)
+      drawConversation(c,s,b,R,w,h,detail)
       points=[]
       return
     }
