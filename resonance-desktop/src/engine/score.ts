@@ -2,7 +2,10 @@ import {ensembleRate,population,ensembleDefaults,conductor,orbitTiming,motifDegr
 import type {ArtLayer} from './art.ts'
 import {shapedPitch} from './shape.ts'
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
-export const instruments = ['Glass', 'Felt', 'Marimba', 'Pad', 'Sine', 'Triangle', 'Square', 'Saw'] as const
+// Append only: the first eight are the legacy oscillator patches; the rest are rendered
+// instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one.
+export const instruments = ['Glass', 'Felt', 'Marimba', 'Pad', 'Sine', 'Triangle', 'Square', 'Saw',
+  'Felt Piano', 'Glass Bell', 'Celesta', 'Wood Marimba', 'Vibraphone', 'Harp', 'Kalimba', 'Singing Bowl', 'Soft Pad', 'Warm Bass'] as const
 export type Instrument = typeof instruments[number]
 export const keys = 'C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' ')
 export const scales: Record<string,number[]> = {

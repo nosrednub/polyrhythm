@@ -17,9 +17,9 @@ before(async()=>{
 after(async()=>{await browser?.close();await server?.close()})
 
 const devices={phone:[390,844],landscape:[844,390],tablet:[820,1180]}
-async function studio(t,device='phone',scene='Sixfold'){
+async function studio(t,device='phone',scene='Sixfold',userAgent){
   const [width,height]=devices[device]
-  const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2})
+  const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2,userAgent})
   const page=await context.newPage()
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
@@ -378,6 +378,23 @@ test('the guide names the Scene panel for shapes on a phone',async t=>{
   const pattern=await page.locator('.guide').innerText()
   assert.match(pattern,/Build a pattern/)
   assert.match(pattern,/Repeating groups in the Scene panel/)
+})
+test('phone: rendered instruments play from a cold bank (no strike-time renders, every other key)',async t=>{
+  const phone='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36'
+  const {page,panel,tap,button,score}=await studio(t,'phone','Sixfold',phone)
+  const field=name=>page.locator('label').filter({has:page.locator('[data-help="'+name+'"]')}).locator('select')
+  // The Mixer's device test (audio.ts detectDevice) sees a phone: small bank, no strike-time renders.
+  assert.equal(await page.evaluate(()=>navigator.userAgentData?.mobile??/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)),true)
+  await panel('Music')
+  await field('Instrument').selectOption('Felt Piano')
+  await field('Second voice').selectOption('Singing Bowl')
+  await tap('Play')
+  await button('Pause').waitFor()
+  await page.waitForTimeout(1200)
+  await tap('Pause')
+  await button('Play').waitFor()
+  const s=await score()
+  assert.deepEqual([s.sound,s.overlay],['Felt Piano','Singing Bowl'])
 })
 test('the production build is an installable web app that works offline',async t=>{
   const out=mkdtempSync(join(tmpdir(),'resonance-build-'))

@@ -143,7 +143,7 @@ const tips:Record<string,string>={
   Key:'The home pitch of the scale and chord sequence.',
   'Base octave':'Move the melodic voices together to a higher or lower register.',
   Scale:'Choose the pitch set used by the voices and the chord menus.',
-  Instrument:'Default instrument for voices set to Inherit. With several shapes it sets the main layer; each shape has its own Shape instrument.',
+  Instrument:'Default instrument for voices set to Inherit. Rendered instruments (Felt Piano, Glass Bell, Harp and others) are modelled acoustic sounds, rendered once per note; Original sounds are the simple synth tones of earlier scenes. With several shapes it sets the main layer; each shape has its own Shape instrument.',
   'Second voice':'Layer another instrument over each melodic hit. Use Blend to balance them.',
   Blend:'At zero you hear only the primary instrument. At 100% you hear only the second.',
   Attack:'Time in milliseconds for each note to reach its peak. Higher values soften the onset.',
