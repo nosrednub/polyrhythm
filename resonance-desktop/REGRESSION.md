@@ -43,7 +43,7 @@ The built-in presets were changed on purpose to meet the calm bar in `docs/music
 | Northern Lights | Chaos 0, Harmony 0, octave 4, open Lydian voicing F4 A4 B4 D5 E5 G5 A5 B5 | Voices 4–5 started on E4/F4, a semitone; chaos added shared notes. The raised fourth (B) is kept | 68 → 100 |
 | Ember Dance | Bounce and chaos 28 removed, Pentatonic shape, octave 4; tempo kept | 17 % semitone and 33 % minor-ninth coincidences. Still deliberately lively: 4.2 strikes a second, listed in the musicality test | 58 → 99 |
 | Deep Space | Two bass-role voices on E2 and B2, others D4 G4 B4; chaos 0 | E2–G2 mud in a quarter of coincidences | 69 → 100 |
-| Prism | Wander and chaos removed, Chord arpeggio shape (the whole-tone augmented triad), 56 BPM, octave 4 | Six duplicate notes, order 0.62, 4.7 strikes a second | 60 → 100 |
+| Prism | Wander and chaos removed, Chord arpeggio shape (the whole-tone augmented triad), six voices instead of ten, octave 4; tempo kept | Six duplicate notes, order 0.62, 4.7 strikes a second | 60 → 100 |
 | Still Water (opening scene) | Chords last the 48 s cycle (were 24 s); voicing D3 A3 D4 F4 | Chords under 40 s; struck notes rubbed the pad; low third | 89 → 100 |
 | Five · Seven · Eleven | Voicing D3 A3 F4 | Low D3–F3 third at every reunion | 95 → 100 |
 | Three against Two | Chords last the 60 s cycle (were 30 s); voicing D3 A3 | Chords under 40 s; pad rubs; low third | 91 → 100 |
@@ -55,6 +55,14 @@ The built-in presets were changed on purpose to meet the calm bar in `docs/music
 | Long Arc | Pentatonic shape | 30 voices on a 15-note melody shared notes in pairs; order τ 0.01 | 67 → 100 |
 | Sixfold | Broken-chord phrases, 48 s lap (a chord per 48 s, was 24 s) | Scale-run phrases rubbed the pad in a quarter of strikes | 94 → 100 |
 
+Thirty distinct consonant notes need about six octaves, so the two thirty-voice journeys span wider than Discovery v3 (MIDI 28–104): Quiet Symmetry C1–C8 (24–108) and Long Arc D2–C8 (38–108); Tidal Loom reaches 106. Their lowest voices are the slowest and strike a few times a cycle. The pad-clear voice ladder (below) keeps 33–103 but holds at most about 24 voices for these progressions.
+
 The default Custom phrase for new patterns changed from 1 3 5 7 9 7 5 3 (which repeats notes) to 1 3 5 8 10 12 7 4. Discovery v2 and v3 set their own phrase and Sixfold uses another order, so no discovery number or preset changes because of it.
 
 Engine tests that used a preset only as a fixture (timing goldens, the Great Convergence scheduler checks, Sixfold pattern checks, Low Tide targets, the Prism drawing check) now read the 0.10 presets from `tests/fixtures/presets-0.10.json`, through `tests/presets-0.10.mjs`. The pitch goldens in `scripts/pitch-golden.mjs` do the same. These are the exact presets users may have saved, so the goldens are unchanged. Tests about a preset's own design (Still Water's chords, Three against Two's hand count, The Great Convergence's turns) were updated to the new values.
+
+## Discovery v4 (2026-12-21)
+
+Shuffle now builds Discovery v4 numbers. v1, v2 and v3 numbers recall exactly as before: their fixtures are unchanged, and a sound snapshot of 200 seeds per version (onset times, pitches and velocities) was identical before and after. The Version menu defaults to v4. Recall v3, v2 or v1 for older numbers.
+
+v4 adds four optional score fields that older scenes never set: `cleanLadder`, `wave`, `waveLane` and `sweeps`. Without them the ladder, `note()` and velocities behave as before. The ladder's DP was factored into `nearestNotes` without changing its result. `tests/discovery-v4.test.mjs` pins twelve v4 numbers in `tests/fixtures/discovery-v4.json`. Design and measurements are in `docs/musicality.md` (Discovery v4).

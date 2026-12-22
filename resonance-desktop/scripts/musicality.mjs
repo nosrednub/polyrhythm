@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Musicality report for presets and Shuffle discoveries. See docs/musicality.md.
 //   node scripts/musicality.mjs preset "Long Arc"
-//   node scripts/musicality.mjs discovery 24680 --version 3
+//   node scripts/musicality.mjs discovery 24680 --version 4
 //   node scripts/musicality.mjs all [--seeds 40] [--json]
 // Options: --seconds N (window length), --cycles N, --json.
-import {analyze,summary,calm} from '../src/engine/musicality.ts'
+import {analyze,summary,calm,sweepWindow,sweepEvents} from '../src/engine/musicality.ts'
 import {presets} from '../src/engine/score.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 
@@ -20,14 +20,14 @@ const json=args.includes('--json')
 if(json)args.splice(args.indexOf('--json'),1)
 const seconds=flag('seconds'),cycles=flag('cycles')
 const window={...(seconds?{seconds:+seconds}:{}),...(cycles?{cycles:+cycles}:{})}
-const version=+flag('version',3)
+const version=+flag('version',4)
 const sample=+flag('seeds',40)
 const [command,target]=args
 
 const pct=x=>x===null||x===undefined?'–':Math.round(x*100)+'%'
 const num=(x,d=2)=>x===null||x===undefined||!Number.isFinite(x)?'–':String(Math.round(x*10**d)/10**d)
 function usage(){
-  console.log('Usage:\n  node scripts/musicality.mjs preset "Long Arc"\n  node scripts/musicality.mjs discovery 24680 --version 3\n  node scripts/musicality.mjs all [--seeds 40] [--json]\nOptions: --seconds N, --cycles N, --json')
+  console.log('Usage:\n  node scripts/musicality.mjs preset "Long Arc"\n  node scripts/musicality.mjs discovery 24680 --version 4\n  node scripts/musicality.mjs all [--seeds 40] [--json]\nOptions: --seconds N, --cycles N, --json')
   process.exit(1)
 }
 function detail(r){
@@ -40,6 +40,20 @@ function detail(r){
   console.log(`  melody   ${m.steps} steps: stepwise ${pct(m.stepwise)}, leaps over a fifth ${pct(m.leaps)}, mean ${num(m.meanLeap)} st; neighbour voices ${pct(m.neighbourVoice)}; reversals ${pct(m.reversals)}`)
   console.log(`  pacing   ${c.chords} chords; shortest ${num(c.chordMin,1)} s, median ${num(c.chordMedian,1)} s; ${num(c.changesPerMinute)} changes/min; ${c.chromaticChords} chromatic`)
   console.log(r.flags.length?'  flags\n'+r.flags.map(f=>'   - '+f).join('\n'):'  meets the calm bar')
+}
+// Sweeps in the first minute and the half-minute either side of the first
+// sweep event (Discovery v4), in real seconds.
+function sweeps(s){
+  if(s.ensemble)return null
+  const first=sweepWindow(s,0,60),at=sweepEvents(s)[0]
+  const event=at===undefined?null:sweepWindow(s,at-30,at+30)
+  return {first,event,at}
+}
+function sweepLine(w){
+  if(!w)return
+  const f=w.first,e=w.event
+  console.log(`  sweeps   first minute: neighbour voices ${pct(f.neighbourVoice)}, stepwise ${pct(f.stepwise)}`+
+    (e?`; around the sweep at ${Math.round(w.at)} s: neighbour voices ${pct(e.neighbourVoice)}, stepwise ${pct(e.stepwise)}`:''))
 }
 function table(rows){
   if(json){console.log(JSON.stringify(rows,null,1));return}
@@ -63,23 +77,37 @@ if(command==='preset'){
   detail(analyze(s,window))
 }else if(command==='discovery'){
   const seed=Number(target)
-  if(![1,2,3].includes(version))usage()
-  detail(analyze(recallDiscovery(seed,55,version),window))
+  if(![1,2,3,4].includes(version))usage()
+  const s=recallDiscovery(seed,55,version)
+  detail(analyze(s,window))
+  if(!json)sweepLine(sweeps(s))
 }else if(command==='all'){
   const rows=[]
   for(const p of presets)rows.push({source:'preset',...summary(analyze(p,window))})
-  for(const v of [1,2,3])for(const seed of seeds(sample))
-    rows.push({source:`v${v} ${seed}`,...summary(analyze(recallDiscovery(seed,55,v),window))})
+  const melody={}
+  for(const v of [1,2,3,4])for(const seed of seeds(sample)){
+    const s=recallDiscovery(seed,55,v)
+    rows.push({source:`v${v} ${seed}`,...summary(analyze(s,window))})
+    const w=sweeps(s)
+    if(w)(melody['v'+v]??=[]).push(w)
+  }
   rows.sort((a,b)=>a.score-b.score||a.name.localeCompare(b.name))
   table(rows)
   if(!json){
     console.log('\nAverage score by source (calm bar in docs/musicality.md):')
-    for(const g of ['preset','v1','v2','v3']){
+    for(const g of ['preset','v1','v2','v3','v4']){
       const sub=rows.filter(r=>r.source.startsWith(g))
       const fails={}
       for(const r of sub)for(const f of r.fails)fails[f]=(fails[f]??0)+1
       const top=Object.entries(fails).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,n])=>`${k} ${n}/${sub.length}`).join(', ')
       console.log(`  ${g.padEnd(7)} ${num(sub.reduce((a,r)=>a+r.score,0)/sub.length,1)}  ${top||'no failures'}`)
+    }
+    console.log('Sweeps, individual voices (neighbour voices / stepwise):')
+    const mean=v=>v.length?v.reduce((a,b)=>a+b,0)/v.length:NaN
+    for(const [g,list] of Object.entries(melody)){
+      const events=list.filter(w=>w.event)
+      console.log(`  ${g.padEnd(7)} first minute ${pct(mean(list.map(w=>w.first.neighbourVoice)))} / ${pct(mean(list.map(w=>w.first.stepwise)))}`+
+        (events.length?`; around the first sweep event ${pct(mean(events.map(w=>w.event.neighbourVoice)))} / ${pct(mean(events.map(w=>w.event.stepwise)))}`:''))
     }
     console.log('Calm limits: '+Object.entries(calm).map(([k,v])=>k+' '+v).join(', '))
   }

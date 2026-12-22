@@ -45,7 +45,7 @@ const aliases:Record<string,string>={
   'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous',
   'Saved scenes':'presets favorites manage','Rename':'preset favorite name title','Delete':'preset favorite remove',
   'Lap seconds':'speed duration tempo',
-  'Discovery number':'shuffle seed recall','Discovery version':'v1 v2 v3 generator older shuffle number recall','Recall discovery':'shuffle seed number','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
+  'Discovery number':'shuffle seed recall','Discovery version':'v1 v2 v3 v4 generator older shuffle number recall','Recall discovery':'shuffle seed number','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
 }
 const prerequisites:Record<string,[string,string]>={
   'Bass interval':['Role','Select Bass as the voice role.'],

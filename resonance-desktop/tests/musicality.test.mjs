@@ -8,8 +8,8 @@
 // a change pass without saying why in the comment beside it.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {analyze,onsets,clusters,dyadRoughness,roughness,muddy,kendall,intervalContent,layout,chordSlots,calm} from '../src/engine/musicality.ts'
-import {presets,makeScore} from '../src/engine/score.ts'
+import {analyze,onsets,clusters,dyadRoughness,roughness,muddy,kendall,intervalContent,layout,chordSlots,calm,sweepWindow,sweepEvents} from '../src/engine/musicality.ts'
+import {presets,makeScore,roughLimits,chordLength,playbackBpm} from '../src/engine/score.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 
 const seeds=n=>Array.from({length:n},(_,i)=>i*197%100000)
@@ -78,6 +78,16 @@ test('checker: catches doubled voices and wrapped degrees',()=>{
   assert.ok(analyze(thirteen).flags.some(f=>f.includes('share a note')))
   const [first,last]=layout(thirteen).filter(v=>v.i===0||v.i===12)
   assert.equal(first.midi,last.midi)
+})
+
+test('checker: the roughness limits of the clean ladder match dyadRoughness',()=>{
+  // roughLimits[gap] is the lowest lower note whose interval is no rougher
+  // than the calm limit; one semitone lower it is rougher (or the floor).
+  for(let gap=1;gap<12;gap++){
+    const lo=roughLimits[gap]
+    for(let a=lo;a<=100;a++)assert.ok(dyadRoughness(a,a+gap)<=calm.roughnessP95,`${gap} at ${a}`)
+    if(lo>20)assert.ok(dyadRoughness(lo-1,lo-1+gap)>calm.roughnessP95,`${gap} at ${lo-1}`)
+  }
 })
 
 // ------------------------------------------------------------- Shuffle (v3)
@@ -221,4 +231,66 @@ test('Discovery v1 and v2: known issues have not got worse',t=>{
       assert.ok(within({...now,id,value:now.worst},known.worst),`v${version} ${id}: worst ${now.worst}, recorded ${known.worst}`)
     }
   }
+})
+
+// ------------------------------------------------------------- Shuffle (v4)
+
+// Discovery v4 over the same 200 seeds, each analysed over its whole cycle
+// and progression (up to an hour), not only the first ten minutes: the full
+// calm bar with no known issues, and pad rubs at most 2 %.
+const whole=s=>{
+  if(s.ensemble)return {}
+  const span=Math.max(s.seconds,s.progression.length*chordLength(s)*60/playbackBpm(s))
+  return {seconds:span,maxSeconds:span}
+}
+test('Shuffle v4, 200 seeds: the whole calm bar over the whole cycle, and no pad rubs',()=>{
+  let struck=0,multi=0
+  for(const seed of seeds(200)){
+    const s=recallDiscovery(seed,55,4),r=analyze(s,whole(s)),where='v4 seed '+seed
+    struck+=r.onsets;multi+=r.harmony.multiClusters
+    assert.deepEqual(r.checks.filter(c=>!c.pass).map(c=>`${c.id} ${c.value}`),[],where)
+    assert.ok(r.harmony.bedRubClusters<=.02,`${where}: pad rubs ${r.harmony.bedRubClusters}`)
+    assert.equal(r.score,100,where)
+  }
+  assert.ok(struck>200000&&multi>2000,`non-vacuous: ${struck} strikes, ${multi} coincidences`)
+})
+
+// Sweeps (individual voices; pattern phrases are pad arpeggios by design).
+// Windows are fixed in real seconds: the first minute, and the half-minute
+// either side of the first sweep event (5–10 minutes in). Neighbour voices:
+// successive single strikes from neighbouring lanes; stepwise: successive
+// tops moving at most two semitones.
+//
+// Known shortfall: the brief asked for 50 % stepwise. The clean ladder bars
+// whole steps below E4 and thirds below A3 (roughness), so only about 57 % of
+// the wave's own gaps are whole steps; with the wrap from top to bottom of
+// each sweep and the slow voices passing through, v4 reaches about 48–50 %
+// on average and 27–31 % on the worst seeds. These are floors, not targets.
+test('Shuffle v4 sweeps: mostly neighbouring voices in the first minute and around sweep events',t=>{
+  const first=[],event=[]
+  for(const seed of seeds(200)){
+    const s=recallDiscovery(seed,55,4)
+    if(s.ensemble)continue
+    const at=sweepEvents(s)[0]
+    assert.ok(at>=300&&at<=660,`seed ${seed}: first sweep at ${at} s`)
+    first.push(sweepWindow(s,0,60));event.push(sweepWindow(s,at-30,at+30))
+  }
+  const mean=(list,k)=>list.reduce((a,w)=>a+w[k],0)/list.length
+  const least=(list,k)=>Math.min(...list.map(w=>w[k]))
+  assert.ok(first.length>140,String(first.length))
+  for(const [name,list] of [['first minute',first],['around the first sweep',event]]){
+    assert.ok(least(list,'neighbourVoice')>=.6,`${name}: worst neighbour share ${least(list,'neighbourVoice')}`)
+    assert.ok(mean(list,'neighbourVoice')>=.85,`${name}: mean neighbour share ${mean(list,'neighbourVoice')}`)
+    assert.ok(mean(list,'stepwise')>=.45,`${name}: mean stepwise ${mean(list,'stepwise')}`)
+    assert.ok(least(list,'stepwise')>=.25,`${name}: worst stepwise ${least(list,'stepwise')}`)
+    t.diagnostic(`${name}: neighbours ${mean(list,'neighbourVoice').toFixed(2)} (worst ${least(list,'neighbourVoice')}), stepwise ${mean(list,'stepwise').toFixed(2)} (worst ${least(list,'stepwise')})`)
+  }
+  // v4 is more ordered than v3 over its first ten minutes as a whole, too.
+  const tenMinutes=v=>{
+    const r=seeds(60).map(seed=>recallDiscovery(seed,55,v)).filter(s=>!s.ensemble).map(s=>report(v,s.seed).melody)
+    return {neighbours:r.reduce((a,m)=>a+m.neighbourVoice,0)/r.length,leap:r.reduce((a,m)=>a+m.meanLeap,0)/r.length}
+  }
+  const [v3,v4]=[tenMinutes(3),tenMinutes(4)]
+  assert.ok(v4.neighbours>v3.neighbours+.05,JSON.stringify({v3,v4}))
+  assert.ok(v4.leap<v3.leap,JSON.stringify({v3,v4}))
 })

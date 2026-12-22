@@ -18,7 +18,7 @@ The checker is pure and never changes a score.
 ```
 cd resonance-desktop
 node scripts/musicality.mjs preset "Long Arc"            # full report for one preset
-node scripts/musicality.mjs discovery 24680 --version 3  # one Shuffle number (v1, v2 or v3)
+node scripts/musicality.mjs discovery 24680 --version 4  # one Shuffle number (v1–v4; v4 is the default)
 node scripts/musicality.mjs all --seeds 40               # every preset plus 40 seeds per version, worst first
 ```
 
@@ -26,6 +26,8 @@ Options:
 
 - `--seconds N` or `--cycles N` changes the window.
 - `--json` prints raw data.
+
+`discovery` also prints a sweeps line (individual voices): neighbour voices and stepwise in the first minute and in the half-minute either side of the first sweep event. `all` ends with the same averages per version.
 
 The tests are in `tests/musicality.test.mjs` and run with `npm run test:engine`.
 
@@ -85,6 +87,34 @@ The report also records information that is not graded:
 - melody: steps between the top notes of successive coincidences (stepwise ≤ 2 semitones, leaps over a fifth), how often successive single strikes come from neighbouring voices, and contour reversals
 - chord changes per minute and chromatic chords
 
+## Sweeps
+
+`sweepWindow(score, from, to)` gives the melody measures of the report (neighbour voices, stepwise) inside a stretch of real time, and `sweepEvents(score)` lists the sweep events of a Discovery v4 scene. These are not graded in the score. They measure what the ear hears as a pendulum-wave sweep: successive strikes from neighbouring voices moving by step.
+
+A pendulum wave is only in order near the moments its voices line up. With turn counts spaced d apart, the voices of a wave of n stay in order for about (gap between line-ups) ÷ (n − 1) on each side, whatever the cycle length. Ordered time is therefore roughly 3–4 ÷ (n − 1) of the whole, which is why Discovery v4 keeps its wave to 8–10 voices and puts the slower voices outside it.
+
+## Discovery v4
+
+Shuffle uses v4. v1–v3 numbers recall unchanged.
+
+- **Wave.** 8–10 voices on consecutive clean ladder notes from E4 up, turn counts a, a + d, a + 2d … (d = 2, 3 or 4, a and d coprime). The wave lines up d times a cycle (2d on Pendulums and Strings) without striking together. Line-ups are 60 s × (wave − 1) apart, so each sweep stays in order for about a minute. Full reunions fall on every d-th line-up.
+- **Swell.** Strikes within (gap ÷ (wave − 1)) of a sweep event are up to a quarter louder (`swell()` in score.ts, from `score.sweeps`). Reunions are not boosted.
+- **Slow voices.** One to three bass voices and up to seven low voices sit below the wave, and the rest sit above it. They pass alone every 80 s to 4 minutes.
+- **Clean ladder** (`score.cleanLadder`).
+  - No rung lies a semitone or a minor ninth from any sounding pad or bass pitch. This filters actual pitches, not pitch classes: a maj7 pad holds both the root and the seventh.
+  - No two rungs are a minor ninth apart.
+  - No pair within an octave is below its low interval limit, or below the lowest note at which it is no rougher than 0.6 (`roughLimits`, derived from `dyadRoughness` and checked by a test).
+- **Patterns** (20 % of numbers, or on request). Each phrase takes voicing steps that every chord can sound clear of the pad and bass.
+- **Pitch settings.** `melodyShape: 'As composed'` (the ladder) and `pitchLayout: 'Low inside'` are written out.
+- **Steering.** Mood, arrangement, notes, key and keepRhythmFrom work as in v3. A kept rhythm keeps lane order and as many voices as the clean ladder holds.
+
+Measured on the 200 test seeds (`node scripts/musicality.mjs all --seeds 40` gives the same picture):
+
+- **Calm bar.** Every seed scores 100 over its whole cycle and progression (up to an hour), with no pad rubs.
+- **Order within each window.** Neighbour voices average 0.89 in the first minute and 0.90 around the first sweep event (worst 0.85).
+- **Order over ten minutes.** Neighbour voices are 0.33 against v3's 0.22, and the mean leap is 9.0 semitones against 11.0.
+- **Stepwise.** It averages 0.50 in the first minute and 0.48 around the event (worst about 0.29). Stepwise is limited by pitch spacing. The clean ladder bars whole steps below E4 and thirds below A3, so only about 57 % of the wave's own gaps are whole steps, and each sweep wraps from top to bottom.
+
 ## Tests and known issues
 
 `tests/musicality.test.mjs` contains four kinds of test.
@@ -105,6 +135,7 @@ The report also records information that is not graded:
 
   Misses are listed in `v3Known` with the number of seeds and the worst value.
 - **Presets.** Every preset must pass a looser baseline: it sounds, it stays in key, it is not harsh (semitone share ≤ 20 %, roughness ≤ 1.1) and it is not frantic (≤ 8 strikes per second). Misses against the calm bar are recorded in `presetKnown` with the measured value and a comment naming the musical problem.
+- **Shuffle v4, 200 seeds.** These are analysed over the whole cycle and progression. They must meet the whole calm bar with no known issues and pad rubs of 2 % or less. Individual-voice scenes must also meet the sweep floors: neighbour voices of at least 0.6 on every seed and 0.85 on average in both windows, and stepwise of at least 0.45 on average and 0.25 on every seed. v4 must also be more ordered than v3 over ten minutes. `tests/discovery-v4.test.mjs` checks the scene itself: the clean ladder for every progression, key and wave; the patterns against the pad; the wave rhythm; the swell; steering; and the pinned numbers.
 - **v1 and v2.** These versions are recall-only, so their misses are recorded as ceilings (number of seeds, worst value) in `legacyKnown`.
 
 Known issues are ceilings. Improvements pass, and the test prints a diagnostic asking for the entry to be tightened. A scene that gets worse, or a new kind of miss, fails. Do not raise a recorded value without a comment saying why.

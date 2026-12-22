@@ -596,14 +596,14 @@ test('Freeze on a shape layer keeps the transport running for the whole scene',a
   await click('Restart')
   assert.equal((await score()).stack[1].content.epoch,undefined)
 })
-test('Shuffle builds a v3 discovery that survives reload, and Recall rebuilds v3, v2 and v1 numbers',async t=>{
+test('Shuffle builds a v4 discovery that survives reload, and Recall rebuilds v4, v3, v2 and v1 numbers',async t=>{
   const {page,click,menu,field,score}=await studio(t)
   const library=async()=>{if(!await page.locator('.library details').evaluate(d=>d.open))await page.locator('.library summary').click()}
   await click('Shuffle')
   const shuffled=await score()
-  assert.equal(shuffled.discoveryVersion,3)
+  assert.equal(shuffled.discoveryVersion,4)
   const voices=shuffled.ensemble?shuffled.ensemble.notes*shuffled.ensemble.groups*shuffled.ensemble.copies:shuffled.count
-  assert.ok(voices>=16&&voices<=30,String(voices))
+  assert.ok(voices>=12&&voices<=30,String(voices))
   const [,number,title]=shuffled.name.match(/^Discovery (\d+) · (.+)$/)
   assert.ok(title.length>0)
   assert.ok(shuffled.progression.length>=4&&Object.keys(shuffled.voicings).length===shuffled.progression.length)
@@ -615,7 +615,7 @@ test('Shuffle builds a v3 discovery that survives reload, and Recall rebuilds v3
   await library()
   await field('Recent discoveries').locator('option').filter({hasText:shuffled.name}).waitFor({state:'attached'})
   await page.locator('.library input[type=number]').fill(number)
-  assert.equal(await menu('Discovery version').inputValue(),'3')
+  assert.equal(await menu('Discovery version').inputValue(),'4')
   await click('Recall discovery')
   assert.deepEqual(await score(),shuffled)
   await library()
@@ -640,6 +640,13 @@ test('Shuffle builds a v3 discovery that survives reload, and Recall rebuilds v3
   assert.ok(fresh.ensemble||fresh.count>=16&&fresh.count<=30)
   // Fewer Orbital voices hide the fastest voices and keep the bass.
   if(!fresh.ensemble)assert.equal(fresh.layers[0].role,'Bass')
+  await library()
+  await menu('Discovery version').selectOption('4')
+  await click('Recall discovery')
+  const current=await score()
+  assert.match(current.name,/^Discovery 15316 · /)
+  assert.equal(current.discoveryVersion,4)
+  assert.ok(current.ensemble||current.cleanLadder&&current.layers[0].role==='Bass')
   await click('Play')
   await page.waitForTimeout(400)
   await click('Pause')

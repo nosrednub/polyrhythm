@@ -19,15 +19,14 @@ const v1=JSON.parse(readFileSync(new URL('./fixtures/discovery-v1.json',import.m
 const v3Pinned=JSON.parse(readFileSync(new URL('./fixtures/discovery-v3.json',import.meta.url),'utf8'))
 const v2=JSON.parse(readFileSync(new URL('./fixtures/discovery-v2.json',import.meta.url),'utf8'))
 
-test('v3 is deterministic, Shuffle uses it, and v1 and v2 numbers still recall unchanged',()=>{
+// Shuffle moved to v4 (discovery-v4.test.mjs); v3 numbers recall unchanged.
+test('v3 is deterministic, recalls by version, and v1 and v2 numbers still recall unchanged',()=>{
   const a=discoveryV3(41207,40)
   discoveryV3(3,9);surprise(12);discoveryV2(41207,40)
   assert.deepEqual(discoveryV3(41207,40),a)
-  assert.deepEqual(recallDiscovery(41207,40),a)
   assert.deepEqual(recallDiscovery(41207,40,3),a)
   assert.deepEqual({...discoveryV3(41207,90),volume:40},a)
   assert.equal(a.discoveryVersion,3)
-  assert.equal(surprise(33).discoveryVersion,3)
   assert.equal(surprise(33).volume,33)
   for(const bad of [-1,12.5,100000,NaN])assert.throws(()=>discoveryV3(bad,50))
   for(const [seed,scene] of Object.entries(v2))assert.equal(JSON.stringify(recallDiscovery(+seed,55,2)),JSON.stringify(scene))
