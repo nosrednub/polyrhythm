@@ -17,7 +17,7 @@ type SoundField=typeof soundFields[number]
 type LookField=typeof lookFields[number]
 export interface SoundKit {bands:Partial<Record<Band,Instrument>>;mix:Partial<Pick<Score,SoundField>>}
 export interface LookKit {view:Geometry;fields:Partial<Pick<Score,LookField>>}
-export const geometries:Geometry[]=['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade']
+export const geometries:Geometry[]=['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade','Spokes']
 
 // A voice group's band from its register and kind (score.ts names them the same way).
 export function bandOf(g:LadderGroup):Band{

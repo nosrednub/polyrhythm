@@ -193,7 +193,7 @@ test('View rhythm shows the Bell and Bow dials and stores the figure',async t=>{
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.bow===0)
   assert.deepEqual((await score()).figure,{bell:31,bow:0})
 })
-test('all six individual views, five trigger choices, typed rhythms and instrument menus are reachable',async t=>{
+test('all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable',async t=>{
   const {page,click,field,score}=await studio(t,'Still Water')
   await page.locator('summary').filter({hasText:'Rhythm'}).click()
   await page.getByLabel('Turns pattern',{exact:true}).fill('5 7 11')
@@ -204,7 +204,7 @@ test('all six individual views, five trigger choices, typed rhythms and instrume
     assert.equal((await score()).trigger,mode)
   }
   await click('Visuals')
-  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous']){
+  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes']){
     await field('View').selectOption(view)
     assert.equal((await score()).view,view)
   }
@@ -339,7 +339,7 @@ test('palette opens the requested editor and preserves both arrangements across 
   }
   await click('3D')
   const pattern=await score()
-  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Pendulums']){
+  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Pendulums']){
     await click('Choose '+view)
     assert.equal((await score()).view,view)
   }

@@ -27,6 +27,9 @@ export interface Lane {
   // Melody voices: the lane's place, innermost first (copies that share
   // rings share it); -1 for bass lanes.
   slot:number
+  // Spokes (spokeLanes): the spoke's angle, the band's outer edge (the rim,
+  // where the play point strikes) and its length inward.
+  spoke?:number;rim?:number;depth?:number
 }
 
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -130,7 +133,8 @@ export function ringSlots(s:Score,order:number[],view:Geometry=s.view??'Orbits')
   for(const list of members.values()){
     const key=list.map(j=>rate(s,order[j])).join(),options=blocks.get(key)??[]
     const angles=list.map(j=>(((phase(s,order[j],0)%1)+1)%1).toFixed(9))
-    let block=options.find(b=>b.angles.every(a=>a.every((x,k)=>x!==angles[k])))
+    // On Spokes every copy has its own spoke, so copies at one angle share too.
+    let block=options.find(b=>view==='Spokes'||b.angles.every(a=>a.every((x,k)=>x!==angles[k])))
     if(!block){options.push(block={start:rings,angles:[]});blocks.set(key,options);rings+=list.length}
     block.angles.push(angles)
     const start=block.start
@@ -142,7 +146,7 @@ export function ringSlots(s:Score,order:number[],view:Geometry=s.view??'Orbits')
 // so Copies share rings moves the drawing (asked of Strings, a view where copies always share).
 export function hasCopies(s:Score){
   const melody=laneOrder(s,Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass'))
-  return ringSlots({...s,shareRings:true},melody,'Strings').rings<melody.length
+  return ringSlots({...s,shareRings:true},melody,s.view==='Spokes'?'Spokes':'Strings').rings<melody.length
 }
 // A voice's group for Chains (Visuals): its voice group on a clean ladder,
 // its copy of the ladder past baseVoices voices, else 0: without groups the
@@ -263,6 +267,11 @@ export function laneLocal(view:Geometry,l:Lane,turn:number,w:number,h:number,R:n
     }
     case 'Lissajous':return [R*l.scale*Math.sin(3*t+l.shift*Math.PI)*Math.min(1.45,w/h),R*l.scale*Math.sin(2*t)]
     case 'Ripples':return l.pool
+    case 'Spokes':{
+      // In and out along the spoke: the rim at the play point, the inner end half a turn later.
+      const r=(l.rim??0)-(l.depth??0)*(1-Math.cos(t))/2,a=l.spoke??0
+      return [r*Math.cos(a),r*Math.sin(a)]
+    }
     case 'Pendulums':{
       const theta=Math.sin(t)*l.swing
       return [l.length*Math.sin(theta),-R*.97+l.length*Math.cos(theta)]
@@ -273,4 +282,65 @@ export function laneLocal(view:Geometry,l:Lane,turn:number,w:number,h:number,R:n
 // Where a voice on this lane is drawn at a phase, on the stage.
 export function lanePoint(view:Geometry,l:Lane,turn:number,w:number,h:number,R:number){
   return applyFrame(l.frame,laneLocal(view,l,turn,w,h,R))
+}
+
+// Spokes: each voice moves in and out along its own spoke, within its own
+// band: the rim (the band's outer edge, where the play point strikes) rises
+// with the lane, so low notes sit near the centre and high notes near the
+// edge. Voice groups that are copies (the same speeds, as ringSlots reads
+// them) are arms evenly round the circle, 1/G of a turn apart, each a narrow
+// fan of neighbouring spokes in lane order; a group with no copies spreads
+// its voices evenly round the whole circle. With Copies share rings the arms
+// sit on one block of bands, so the figure has G-fold symmetry. Bass voices
+// take large bodies on short spokes round the centre. Drawing only: timing
+// never reads a lane, and every scene, with or without bass, takes these lanes.
+export function spokeLanes(s:Score,w:number,h:number,R:number):Lane[]{
+  const n=s.count,weights=bassWeights(s)??Array.from({length:n},()=>0)
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
+  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[a]-weights[b]||a-b)
+  const m=melody.length,nb=basses.length,{at,rings}=ringSlots(s,melody,'Spokes')
+  const lanes:Lane[]=[]
+  const blank=(bass:number):Lane=>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
+    scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n)),slot:-1})
+  // Groups in lane order, then families of copies by speeds, in group order.
+  const groups=new Map<number,number[]>()
+  melody.forEach(i=>{const g=voiceGroup(s,i),list=groups.get(g);if(list)list.push(i);else groups.set(g,[i])})
+  const families=new Map<string,number[]>()
+  for(const g of [...groups.keys()].sort((a,b)=>a-b)){
+    const key=groups.get(g)!.map(i=>rate(s,i)).join(),list=families.get(key)
+    if(list)list.push(g);else families.set(key,[g])
+  }
+  const angle=new Map<number,number>(),spread=new Set<number>()
+  ;[...families.values()].forEach((copies,f)=>{
+    const base=-Math.PI/2+f*2.399963,G=copies.length
+    copies.forEach((g,c)=>{
+      const list=groups.get(g)!,K=list.length
+      if(G===1){list.forEach((i,k)=>{angle.set(i,base+2*Math.PI*k/K);if(K>2)spread.add(i)});return}
+      const fan=Math.min(.6,.4*2*Math.PI/G)
+      list.forEach((i,k)=>angle.set(i,base+2*Math.PI*c/G+(K>1?(k/(K-1)-.5)*fan:0)))
+    })
+  })
+  // Bands: rims from the hub to the edge, rising with the slot. A group
+  // spread round the circle keeps its voices apart by angle, so its bands
+  // sit closer (when arms share the stage); each band is a few rims deep
+  // (neighbouring spokes keep the voices apart), never reaching into the bass.
+  const weight=new Array<number>(rings).fill(0)
+  melody.forEach((i,j)=>{weight[at[j]]=Math.max(weight[at[j]],spread.has(i)&&spread.size<m?.45:1)})
+  const inner=nb?.36:.14,outer=.97,total=weight.reduce((a,x)=>a+x,0)||1,unit=(outer-inner)/total,floor=R*(nb?.3:.05)
+  let sum=0
+  const rims=weight.map(x=>R*(inner+unit*(sum+=x)))
+  const deep=R*clamp(3*unit,.1,.26)
+  melody.forEach((i,j)=>{
+    const q=at[j],l=blank(0),rim=rims[q]
+    Object.assign(l,{slot:q,spoke:angle.get(i)??0,rim,depth:Math.max(R*.02,Math.min(deep,rim-floor))})
+    lanes[i]=l
+  })
+  basses.forEach((i,k)=>{
+    const l=blank(weights[i]),step=nb>1?k/(nb-1):0
+    // Opposite sides, the heaviest furthest out; with no melody they share the stage.
+    const rim=R*(m?.17+.1*step:.4+.5*step)
+    Object.assign(l,{spoke:(k%2?Math.PI:0)+(k>>1)*.5,rim,depth:rim*(m?.62:.7)})
+    lanes[i]=l
+  })
+  return lanes
 }

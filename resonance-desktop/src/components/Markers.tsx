@@ -67,8 +67,10 @@ export function triggerText(s:Score){
   if(s.trigger==='View')switch(s.view){
     case 'Pendulums':return 'Each pendulum rings a bell beside the centre on both swings: a long-short lilt, still two notes a turn. Bass voices keep the centre.'
     case 'Strings':return 'A slanted bow plays each string on both passes. The fastest string of each group plays evenly; slower strings lilt more. Changing a voice’s turns, or the voice count, can move the others in its group. Bass voices keep the centre.'
+    case 'Spokes':return 'Spokes keeps the plain gate: each voice plays once a turn at the rim of its band. Choose Pendulums or Strings to hear a figure of their own.'
     default:return 'This view has no rhythm of its own yet, so it plays at the play point. Choose Pendulums or Strings to hear theirs.'
   }
+  if(s.view==='Spokes'&&(!s.trigger||s.trigger==='Top'))return 'Each voice moves in and out along its spoke and plays once a turn as it reaches the rim of its band. A faint ring marks each rim.'
   if(s.trigger==='Custom')return 'Diamonds mark the selected positions. A closing ring predicts a sounding hit. Edit individual voices in Layers.'
   if(s.trigger==='Geometry'){
     if(s.targets?.[s.view??'Orbits'])return 'Active targets are marked with diamonds. A shrinking ring signals an approaching note.'
@@ -76,6 +78,7 @@ export function triggerText(s:Score){
       case 'Strings':return 'Each string sounds at the upper and lower ends of its travel.'
       case 'Pendulums':return 'Each pendulum sounds as it reverses direction at either end.'
       case 'Cascade':return 'Each falling light plays when it touches its landing pool.'
+      case 'Spokes':return 'Each voice plays at both ends of its band: at the rim and at the hub end.'
       case 'Lissajous':return 'Each curve plays at all four crossings of its horizontal axis.'
       case 'Ripples':return 'Each pool releases a wave twice per turn.'
       default:return 'An orbit plays at the top and bottom of its path.'
@@ -100,6 +103,7 @@ const locations={
   Strings:[['Top',75],['Middle',0,50],['Bottom',25]],
   Orbits:[['Top',0],['Right',25],['Bottom',50],['Left',75]],
   Cascade:[['Release',0],['Midair',25,75],['Landing',50]],
+  Spokes:[['Rim',0],['Midway',25,75],['Hub',50]],
   Lissajous:[['Crossing 1',0],['Crossing 2',25],['Crossing 3',50],['Crossing 4',75]],
   Ripples:[['Pulse 1',0],['Pulse 2',25],['Pulse 3',50],['Pulse 4',75]]
 } as const

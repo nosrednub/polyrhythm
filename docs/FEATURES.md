@@ -84,11 +84,15 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PRESET-MENU · Composition menu and built-in scenes
 - where: desktop: scene rail, Composition · phone: Scene panel
-- does: Opens one of the eighteen built-in scenes or a saved preset (★); Long Arc opens first.
+- does: Opens one of the nineteen built-in scenes or a saved preset (★); Long Arc opens first. Many Voices, One Breath (Spokes, 48 voices) is the newest.
 - controls: Composition | Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
 - test: musicality.test.mjs :: presets: the calm bar, or a known issue that has not got worse
 - test: studio.browser.mjs :: navigation remains available when moving between compositions
+- test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: a Spokes preset of 48 voices that fits a phone and saves as it is
+- test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: the breath conducts, a chord every ninth breath
+- test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: six arms of one run, a sixth of a turn apart, drawn as six-fold symmetric arms
+- test: many-voices-one-breath.test.mjs :: Many Voices, One Breath scores 100 on the calm bar over its whole cycle
 
 ### UNDO · Undo and Redo
 - where: desktop and phone: header ↶ ↷, Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z
@@ -381,14 +385,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - does: Types turn counts (e.g. 5 7 11) or Randomize, then Apply rhythm.
 - find: Turns pattern | Randomize
 - controls: Rhythm | Apply rhythm
-- test: studio.browser.mjs :: all six individual views, five trigger choices, typed rhythms and instrument menus are reachable
+- test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: engine.test.mjs :: custom counts reveal earlier reunions and respect phase and speed limits
 
 ### NOTE-TRIGGER · Note trigger
 - where: desktop: Rhythm and Visuals · phone: same panels
 - does: Play point, Follow geometry, Custom points, Angular coincidence, Path intersections or View rhythm decide where notes sound.
 - find: Note trigger
-- test: studio.browser.mjs :: all six individual views, five trigger choices, typed rhythms and instrument menus are reachable
+- test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: coincidence.test.mjs :: overtakes play both participants, group meetings fire once per voice
 - test: view-rhythms.test.mjs :: each view and trigger strikes exactly as pinned for presets and discovery numbers
 
@@ -412,7 +416,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### VIEW-RHYTHM · View rhythm (Bell, Bow)
 - where: desktop and phone: Rhythm and Visuals, Note trigger = View rhythm (dial on Pendulums or Strings)
-- does: Gives Pendulums a long-short bell lilt and Strings a bow lilt that grows from the fastest to the slowest voice of each group, still two strikes a turn; other views keep the play point.
+- does: Gives Pendulums a long-short bell lilt and Strings a bow lilt that grows from the fastest to the slowest voice of each group, still two strikes a turn; other views, Spokes included, keep the play point.
 - find: Bell angle | Bow angle
 - test: view-figures.test.mjs :: View rhythm strikes exactly as pinned for presets and discovery numbers
 - test: view-figures.test.mjs :: Bell lilts every melody voice 1/3 then 2/3 of a turn, and the bass keeps the centre
@@ -553,7 +557,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - where: desktop and phone: Music
 - does: The melody instrument (rendered or original synth sounds), a blended second voice, Attack and Release.
 - find: Instrument | Second voice | Blend | Attack | Release
-- test: studio.browser.mjs :: all six individual views, five trigger choices, typed rhythms and instrument menus are reachable
+- test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: voices.test.mjs :: legacy instruments build exactly the oscillator graph they always did
 - test: voices.test.mjs :: second voice and Resonance body mix buffers and oscillators by what each sound is
 
@@ -601,7 +605,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - does: The sustained bass under the chords: instrument, octave and a semitone offset.
 - find: Bass instrument | Bass octave | Bass tuning
 - test: simulation.test.mjs :: bass sounds one octave below the melody
-- test: studio.browser.mjs :: all six individual views, five trigger choices, typed rhythms and instrument menus are reachable
+- test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
 
 ### ECHO · Echo time and wet filter
 - where: desktop and phone: Music
@@ -688,7 +692,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHARE-RINGS · Copies share rings
 - where: desktop and phone: Visuals → Strike points & pitch layout (Individual voices)
-- does: A switch, off by default: voice groups that are copies of each other (the same speeds, voice for voice) draw on one block of lanes, so their arms sit at equal radii, rod lengths or string places and turn as true rotations; pitch still rises from inside out; copies that start at the same angle keep their own lanes, so no body hides another; Ripples and Path intersections keep their own places, with a note; saved with the scene and carried by Keep look; only the drawing moves.
+- does: A switch, off by default: voice groups that are copies of each other (the same speeds, voice for voice) draw on one block of lanes, so their arms sit at equal radii, rod lengths or string places and turn as true rotations; pitch still rises from inside out; copies that start at the same angle keep their own lanes, so no body hides another (on Spokes each copy has its own spoke, so they share too); Ripples and Path intersections keep their own places, with a note; saved with the scene and carried by Keep look; only the drawing moves.
 - find: Copies share rings
 - test: visual-layout.test.mjs :: Copies share rings: copies sit at equal distances on every view but Ripples, still rising inside to outside
 - test: visual-layout.test.mjs :: Copies share rings off or absent draws exactly as before and never moves a strike
@@ -725,10 +729,16 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### VIEWS · Individual views
 - where: desktop: Visuals and the shape palette · phone: Visuals and Scene panel
-- does: Orbits, Pendulums, Strings, Ripples, Lissajous and Cascade; Orbit flattening (Visuals → Camera & depth) tilts the rings on Orbits, with a note on other views and with Path intersections, and a note that the full 3D camera is in Repeating groups; switching keeps the music running.
+- does: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade and Spokes (each voice moves in and out along its own spoke and plays at the rim of its band, low notes near the centre; copies of a voice group are arms evenly round the centre; Follow geometry adds the hub end; View rhythm keeps the plain gate there; bass voices breathe on short spokes inside); Orbit flattening (Visuals → Camera & depth) tilts the rings on Orbits, with a note on other views and with Path intersections, and a note that the full 3D camera is in Repeating groups; switching keeps the music running.
 - find: View | Orbit flattening
-- test: studio.browser.mjs :: all six individual views, five trigger choices, typed rhythms and instrument menus are reachable
+- test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: markers.test.mjs :: geometry uses reversals on strings, symmetry axes on curves and landings in Cascade
+- test: spokes.test.mjs :: Spokes strikes exactly as pinned under every Note trigger
+- test: spokes.test.mjs :: Spokes plays once a turn at the rim, rim and hub under Follow geometry, and keeps the plain gate under View rhythm
+- test: spokes.test.mjs :: Spokes lanes: rims rise with pitch along each arm, every strike lands on its rim, the bass sits inside
+- test: spokes.test.mjs :: Spokes arms: copies sit evenly round the centre and, with Copies share rings, at equal rims
+- test: spokes.test.mjs :: Spokes at 88 voices: every voice on its own spoke and band, one finite frame with a ring per band
+- test: spokes.test.mjs :: Spokes is saved and validated, and Keep look from a Spokes scene builds a scene that recalls exactly
 - test: view-rhythms.test.mjs :: under Play point the four rotary views strike identically, and Pendulums and Strings match each other at twice the rate
 - test: view-rhythms.test.mjs :: Long Arc strikes per cycle match the views plan table
 - test: studio.browser.mjs :: Camera tilt and Camera turn move the same camera as a drag on the stage; 2D and older scenes keep theirs

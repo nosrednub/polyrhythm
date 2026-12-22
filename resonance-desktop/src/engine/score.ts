@@ -53,7 +53,7 @@ export function makeScore(name:string) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'
+export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
 // Speed order draws the fastest voice inside (individual voices; repeating
 // groups, whose notes share one path, draw it as Low inside).
@@ -292,8 +292,46 @@ export const presets:Score[] = [
   // chord tones in place of scale runs that rubbed the pad.
   preset('Sixfold',{...slowScene('Sixfold',24,[2,3,4,5]),ensemble:{...ensembleDefaults,clock:'Strike',lap:48,order:'Broken chord'},
     progression:[0,5,2,6,3,1,4,2],chordSpan:1,bassSound:'Bowed bass',bassOctave:-1,
-    bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16})
+    bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16}),
+  manyVoices()
 ]
+// Many Voices, One Breath (docs/compositions/many-voices-one-breath.md), on
+// Spokes: a slow breath at the centre, six arms of six voices, and starlight.
+// - The breath: two Bass voices. The conductor strikes 8 times a 12-minute
+//   cycle, once per chord (90 s); the breath strikes every 10 s, nine times
+//   a chord, so every change lands on both.
+// - Six arms, copies of one run of turns (26–31, fastest first, so every
+//   sweep climbs outward), each a sixth of a turn behind the last: one
+//   voice's six copies play round the circle in turn and never in unison.
+//   Alternate arms take chord tones (Felt Piano) and steps (Celesta).
+// - Starlight: ten slow, quiet Glass Bell voices (6–15 turns) on the outer bands.
+// - E♭ Lydian, eight related chords, bass-led: E♭maj9 Cm11 A♭maj7♯11 Gm9
+//   Fadd9/A B♭sus4 E♭/G A♭6/9, voiced as Shuffle voices its pads.
+// Forty-eight voices, the most a phone plays.
+function manyVoices():Score{
+  const arms=6,arm=6,stars=10,count=2+arms*arm+stars
+  const chord:LadderGroup={size:arm,floor:55,top:84,kind:'chord'},steps:LadderGroup={size:arm,floor:64,top:91,kind:'steps'}
+  const s=grouped(preset('Many Voices, One Breath',{view:'Spokes',count,seconds:720,bpm:30,root:3,scale:'Lydian',octave:3,
+    sound:'Felt Piano',chaos:0,harmony:100,palette:'Dusk',progression:[0,5,2,2,1,4,0,2],chordSpan:1/8,
+    voicings:{0:{root:3,tones:[12,16,19,23,26],label:'maj9'},1:{root:0,tones:[12,15,19,22,26,29],label:'m11'},
+      2:{root:8,tones:[0,7,11,16,18],label:'maj7♯11'},3:{root:7,tones:[0,10,15,19,26],label:'m9'},
+      4:{root:5,tones:[0,14,16,19],label:'add9/A',bass:9},5:{root:10,tones:[-5,5,12],label:'sus4'},
+      6:{root:3,tones:[12,16,19],label:'/G',bass:7},7:{root:8,tones:[-5,9,12,14,16],label:'6/9'}},
+    bassSound:'Sub bass',bassOctave:-1,bass:58,pad:40,resonance:60,air:8,
+    attack:40,release:7000,space:82,delay:16,echoTime:700,feedback:30,tone:3000,ambienceLevel:55,effectsLevel:62,
+    trail:55,glow:48,links:16,stars:30,cueSeconds:3,currentDepth:30,currentPeriod:60,
+    pitchLayout:'Low inside',shareRings:true,chains:true,
+    layers:Array.from({length:count},(_,i)=>defaultLayer(i))}),
+    [bass(2),chord,steps,chord,steps,chord,steps,{size:stars,floor:70,top:96,kind:'steps'}])
+  s.layers.forEach((l,i)=>{
+    if(i<2)return Object.assign(l,{turns:i?72:8,sound:i?'Soft Pad':'Warm Bass',volume:i?54:66,pan:0})
+    if(i>=2+arms*arm){const k=i-2-arms*arm;return Object.assign(l,{turns:15-k,sound:'Glass Bell',volume:34,pan:Math.round(60*Math.sin(k*2.39996))})}
+    // Arm g sits at g sixths of a turn round the stage and pans with it.
+    const g=Math.floor((i-2)/arm),k=(i-2)%arm
+    Object.assign(l,{turns:31-k,phase:60*g,sound:g%2?'Celesta':'Felt Piano',volume:48-2*k,pan:Math.round(50*Math.sin(Math.PI*g/3))})
+  })
+  return s
+}
 function voicesTurned(s:Score,first:number){
   for(let i=0;i<s.count;i++)s.layers[i].turns=first+i
   return s

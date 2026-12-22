@@ -62,7 +62,7 @@ const aliases:Record<string,string>={
   'Pitch layout':'low notes inside high notes outside order lanes pitch position inner outer pendulum length left right speed order fastest slowest rod order rods wave',
   'Melody shape':'scale steps chord arpeggio pentatonic ordered notes logical order distinct pitches jumping random',
   'Bass currents':'background animation','Air':'noise texture','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue',
-  'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous',
+  'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous spokes starburst radial rays arms',
   'Saved scenes':'presets favorites manage save export keep store','Rename':'preset favorite name title','Delete':'preset favorite remove',
   'Lap seconds':'speed duration tempo','Jump to':'sections contents overview map navigate scroll where find top whole scene this shape',
   'Save as preset':'save keep store name my scene preset copy','Reset preset':'revert discard undo changes original reload',

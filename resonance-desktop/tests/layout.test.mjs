@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
-import {presets,note,palettes,scales,chordAt,pitchLayouts,melodyShapes} from '../src/engine/score.ts'
+import {presets,note,palettes,scales,chordAt,pitchLayouts,melodyShapes,baseVoices} from '../src/engine/score.ts'
 import {turns} from '../src/engine/rhythm.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {validateScore,parseBackup} from '../src/engine/library.ts'
@@ -56,7 +56,7 @@ test('saved scenes without the new fields sound identical, and Pitch layout neve
 
 // Draw one still frame through a recording canvas and read where each voice's
 // own path was drawn: the orbit ellipse, or the pendulum's swing arc.
-const colours=Array.from({length:30},(_,i)=>'#'+(0x203040+i*0x050709).toString(16).padStart(6,'0'))
+const colours=Array.from({length:88},(_,i)=>'#'+(0x203040+i*0x020305).toString(16).padStart(6,'0'))
 palettes.LayoutTest=colours
 function drawn(s,view){
   const calls=[]
@@ -69,7 +69,8 @@ function drawn(s,view){
   },set(target,key,value){target[key]=value;return true}})
   const canvas={width:1200,height:800,getContext:()=>ctx}
   const element=()=>({textContent:'',title:'',style:{}})
-  const player={score:{...s,view,palette:'LayoutTest'},beat:()=>0,recent:[],playing:false,elapsed:()=>0,audition:async()=>{}}
+  // Copies share rings strokes a shared lane once: read each voice's own lane.
+  const player={score:{...s,view,palette:'LayoutTest',shareRings:undefined},beat:()=>0,recent:[],playing:false,elapsed:()=>0,audition:async()=>{}}
   const saved=[globalThis.requestAnimationFrame,globalThis.cancelAnimationFrame,globalThis.ResizeObserver]
   globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{}
   globalThis.ResizeObserver=class{observe(){}disconnect(){}}
@@ -154,7 +155,8 @@ const beatsOf=s=>{
   const span=(s.seconds?s.seconds*s.bpm/60:s.cycle)*(s.chordSpan??.5)
   return Array.from({length:40},(_,j)=>j*span*.37+.01)
 }
-const shapeScenes=[...presets.filter(p=>!p.ensemble),...v3.filter(s=>!s.ensemble).slice(0,25)]
+// Up to baseVoices voices: past them a Melody shape plays in groups (many-voices.test.mjs).
+const shapeScenes=[...presets.filter(p=>!p.ensemble&&p.count<=baseVoices),...v3.filter(s=>!s.ensemble).slice(0,25)]
 test('each Melody shape gives melody voices ascending, distinct pitches in voice order (by speed with a sweep order)',()=>{
   for(const base of shapeScenes)for(const melodyShape of melodyShapes.slice(1))for(const mode of ['Fixed','Rise','Fall','Bounce','Wander']){
     // Chaos, Harmony and pattern pitch shifts must not break the order.

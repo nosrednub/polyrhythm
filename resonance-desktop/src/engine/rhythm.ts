@@ -68,7 +68,7 @@ function warped(s:Score,i:number){return shaped(s)||!!(s.layers[i].shift||s.laye
 const topKnot=[0]
 function knots(s:Score,i:number){
   if(!placed(s))return topKnot
-  const fold=s.view==='Cascade'?1:.5
+  const fold=foldAt(s)
   const all=targetTurns(s,i).flatMap(m=>retraces(s)?[m,fold-m]:[m]).map(m=>m-Math.floor(m)).sort((a,b)=>a-b)
   const unique=all.filter((m,j)=>!j||m-all[j-1]>1e-9)
   return unique.length?unique:topKnot
@@ -418,6 +418,8 @@ export function markerPositions(s:Score,i:number):number[]{
       case 'Strings':case 'Pendulums':return [25,75]
       case 'Lissajous':return [0,25,50,75]
       case 'Cascade':return [50]
+      // Spokes: the rim and the hub, the two ends of each voice's band.
+      case 'Spokes':return [0,50]
       case 'Ripples':return [0,50]
       default:return [0,50]
     }
@@ -475,8 +477,13 @@ export function sweepRate(s:Score){
   return s.trigger==='Custom'?(s.sweep??0)/cycleBeats(s):0
 }
 export function retraces(s:Score){
-  return s.view==='Pendulums'||s.view==='Strings'||s.view==='Cascade'
+  return s.view==='Pendulums'||s.view==='Strings'||s.view==='Cascade'||s.view==='Spokes'
 }
+// Where a retraced path meets a marker m the second time, at fold − m: a swing
+// (sin 2πp) passes m and 1/2 − m; a drop and a spoke (in and out along
+// cos 2πp) pass m and 1 − m, so the play point (0) is one strike a turn at
+// the drop's top and the spoke's rim.
+function foldAt(s:Score){return s.view==='Cascade'||s.view==='Spokes'?1:.5}
 export function targetTurns(s:Score,i:number){
   if(s.trigger==='Angle')return []
   if(s.trigger==='Intersection')return pathMarkers(s,i)
@@ -512,7 +519,7 @@ function markerHits(s:Score,from:number,to:number){
         }
         for(const mark of markers){
           solve(mark,sweep)
-          if(retraces(s))solve((s.view==='Cascade'?1:.5)-mark,-sweep)
+          if(retraces(s))solve(foldAt(s)-mark,-sweep)
         }
         for(const beat of times)hits.push({i,k,beat})
       }
