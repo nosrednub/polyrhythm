@@ -1784,6 +1784,8 @@ const partials                          ={
 const wave                              ={Triangle:'triangle',Square:'square',Saw:'sawtooth'}
 class Mixer {
   ctx=new AudioContext()
+  // Set while this context is slower to start than Player.startWait; another Play replaces it.
+  slow=false
   bus=this.ctx.createGain()
   notes=this.ctx.createGain()
   ambience=this.ctx.createGain()
@@ -2269,18 +2271,31 @@ class Mixer {
     this.onset={t:-1,count:0,bloomed:false}
     this.breeze(0)
     this.resetDuck(now)
+    // The main-thread clock can trail the audio thread by up to one output buffer (always
+    // just after a context starts). Chrome then moves a curve given for `now` later, onto
+    // the zero after it, which throws. Start the fade that far ahead; it still ends at `end`.
+    const quantum=128/this.ctx.sampleRate
+    const lead=Math.min(.012,quantum+Math.max(quantum,(this.ctx                         ).baseLatency||0))
     for(const gate of [this.transport,this.transportBed]){
       const p=gate.gain
-      // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
-      // (a second stop within 35 ms), hold the current level and fall exponentially.
-      if(open){p.cancelScheduledValues(now);p.setValueCurveAtTime(fadeCurve,now,end-now)}
-      else if(fading)p.cancelScheduledValues(end+.0005)
-      else{hold(p,now);p.setTargetAtTime(0,now,.002)}
-      p.setValueAtTime(0,end+.001)
-      // Notes reopen at once for the next scene's first strike; the ambience (air, the
-      // bed's slow fade-in) reopens over 30 ms so continuous noise doesn't puff back.
-      if(gate===this.transport)p.linearRampToValueAtTime(1,end+.005)
-      else p.setValueCurveAtTime(riseCurve,end+.002,.03)
+      try{
+        // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
+        // (a second stop within 35 ms), hold the current level and fall exponentially.
+        if(open){p.cancelScheduledValues(now);p.setValueCurveAtTime(fadeCurve,now+lead,end-now-lead)}
+        else if(fading)p.cancelScheduledValues(end+.0005)
+        else{hold(p,now);p.setTargetAtTime(0,now,.002)}
+        p.setValueAtTime(0,end+.001)
+        // Notes reopen at once for the next scene's first strike; the ambience (air, the
+        // bed's slow fade-in) reopens over 30 ms so continuous noise doesn't puff back.
+        if(gate===this.transport)p.linearRampToValueAtTime(1,end+.005)
+        else p.setValueCurveAtTime(riseCurve,end+.002,.03)
+      }catch{
+        // A clock lag beyond the lead: drop what was scheduled and fall and reopen
+        // exponentially, so the stop still completes.
+        p.cancelScheduledValues(now)
+        p.setTargetAtTime(0,now,.004)
+        p.setTargetAtTime(1,end+.002,.004)
+      }
     }
     this.silent=end
     this.reopened=end+.032
@@ -2438,6 +2453,23 @@ function voiceChanged(before               ,after               ){
   for(const key of keys)if(!perNote.has(key)&&before[key]!==after[key])return true
   return false
 }
+// Safari can leave resume() pending indefinitely: outside a tap, while another app or
+// tab holds the audio session, or when the output will not start. A start that has not
+// finished after `wait` calls `slow`, so the caller can say so and offer another tap,
+// but keeps waiting: a busy machine can take seconds to open its audio device.
+class AudioStartError extends Error {
+  reason       
+  constructor(reason       ){super('Audio did not start ('+reason+')');this.reason=reason}
+}
+                                                    
+async function startContext(ctx          ,wait=2500,slow          ){
+  if(ctx.state==='running')return
+  const timer=setTimeout(()=>slow?.(),wait)
+  try{await ctx.resume()}
+  catch(e){throw new AudioStartError(e instanceof Error?e.name:'refused')}
+  finally{clearTimeout(timer)}
+  if(ctx.state!=='running')throw new AudioStartError(ctx.state)
+}
 class Player {
   score      
   mixer       
@@ -2457,16 +2489,25 @@ class Player {
   }
   elapsed(){return this.elapsedAnchor+this.runningSeconds()}
   beat(){return this.anchor+this.runningSeconds()*playbackBpm(this.score)/60}
-  async unlock(){
+  // How long a start may take before the caller hears that it is slow.
+  startWait=2500
+  async unlock(slow          ){
+    // A context that was slow to start and still is not running is replaced, so another
+    // tap starts from scratch.
+    if(this.mixer?.slow&&this.mixer.ctx.state!=='running'){this.mixer.close();this.mixer=undefined}
     this.mixer??=new Mixer()
-    if(this.mixer.ctx.state!=='running')await this.mixer.ctx.resume()
-    this.mixer.mix(this.score,this.muted)
+    const mixer=this.mixer
+    await startContext(mixer.ctx,this.startWait,()=>{mixer.slow=true;slow?.()})
+    mixer.slow=false
+    if(this.mixer===mixer)mixer.mix(this.score,this.muted)
   }
-  async play(){
+  // `slow` runs if audio has not started after startWait; the start keeps waiting.
+  async play(slow          ){
     if(this.playing)return
     const id=++this.revision
-    await this.unlock()
-    if(id!==this.revision)return
+    // A newer play or a pause supersedes this start, including its failure.
+    try{await this.unlock(()=>{if(id===this.revision)slow?.()})}catch(e){if(id===this.revision)throw e;return}
+    if(id!==this.revision||!this.mixer||this.mixer.ctx.state!=='running')return
     this.playing=true
     this.seek(this.anchor,this.elapsedAnchor)
     this.timer=window.setInterval(()=>this.tick(),25)
@@ -2886,14 +2927,24 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
   const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
   const c=canvas.getContext('2d') ,tau=2*Math.PI
   let w=0,h=0,id=0,last='',points           =[]
-  const resize=new ResizeObserver(()=>{
+  // Size the backing store to the CSS box at the device pixel ratio (capped at 2 for fill
+  // cost) and set the matching transform. Run on every frame as well as on resize: iOS
+  // Safari can discard and restore a canvas (memory pressure, background tabs), which
+  // resets its transform, and a missed resize (rotation, toolbar collapse, a reflowed
+  // transport row) would otherwise draw at the wrong scale until the next one.
+  // A fixed canvas (video capture) keeps the size its owner gave it, at scale 1.
+  function fit(){
+    if(fixed){w=canvas.width;h=canvas.height;c.setTransform(1,0,0,1,0,0);return}
     const d=Math.min(view?.devicePixelRatio??devicePixelRatio,2)
-    w=canvas.clientWidth;h=canvas.clientHeight
-    canvas.width=w*d;canvas.height=h*d;c.setTransform(d,0,0,d,0,0)
-  })
-  if(fixed){
-    w=canvas.width;h=canvas.height
-  }else resize.observe(canvas)
+    const cw=canvas.clientWidth,ch=canvas.clientHeight,bw=Math.round(cw*d),bh=Math.round(ch*d)
+    if(canvas.width!==bw)canvas.width=bw
+    if(canvas.height!==bh)canvas.height=bh
+    w=cw;h=ch
+    c.setTransform(cw?bw/cw:d,0,0,ch?bh/ch:d,0,0)
+  }
+  const resize=new ResizeObserver(fit)
+  if(fixed)fit()
+  else resize.observe(canvas)
   const stars=Array.from({length:300},(_,i)=>[randomAt(2,i),randomAt(5,i),randomAt(9,i)])
   function disk(x       ,y       ,r       ,fill                      ){
     c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=fill;c.fill()
@@ -2955,7 +3006,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
   let auditionPoints           =[]
   function draw(){
     id=frame(draw)
+    fit()
     if(!w||!h)return
+    c.globalAlpha=1;c.globalCompositeOperation='source-over'
     const s=player.score,bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
     const sync=s.ensemble?cycleBeats(s):reunionBeats(s,b), period=sync??cycleBeats(s)
     const local=since(s,b),lap=local%period+(local<0?period:0)
