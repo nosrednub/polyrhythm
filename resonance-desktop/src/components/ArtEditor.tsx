@@ -9,7 +9,11 @@ export function bounded(n:number,a:number,b:number){return Math.min(b,Math.max(a
 type EditProps={
   score:Score;layer:ArtLayer;select:(id:number)=>void
   update:(stack:ArtLayer[])=>void;change:(patch:Partial<Score>)=>void
+  pointTool?:PointTool;setPointTool?:(tool:PointTool)=>void
 }
+// Touch has no Alt or Shift, so a tap on a point can be set to remove it or move the strike gate.
+type PointTool='move'|'remove'|'gate'
+const touch=()=>matchMedia('(pointer:coarse)').matches
 function useArtEdit({score,layer,update,change}:EditProps){
   const stack=artLayers(score),source=layer.content??score
   function patch(values:Partial<ArtLayer>){
@@ -77,7 +81,10 @@ export function ArtEditor(props:EditProps&{draw:()=>void}){
     <div className="pair">{num('sx','Width %',8,300,100)}{num('sy','Height %',8,300,100)}{num('angle','Angle °',-360,360)}</div>
     {p&&<div className="pathTools">
       {source.camera?<button onClick={()=>change({camera:undefined})}>Switch to 2D to edit points</button>:
-        p.anchors?<><button onClick={()=>anchors()}>Restore template</button><p>Drag points to reshape. Click a midpoint to insert. Alt-click a point to remove it. Shift-click a point to move the gold strike gate.</p></>:
+        p.anchors?<><button onClick={()=>anchors()}>Restore template</button><p>Drag points to reshape. Click a midpoint to insert. Alt-click a point to remove it. Shift-click a point to move the gold strike gate.</p>
+          {touch()&&props.setPointTool&&<div className="mixChoices pointTools" role="group" aria-label="Tap a point to">
+            {([['move','Drag point'],['remove','Remove point'],['gate','Set strike gate']] as const).map(([k,name])=>
+              <button key={k} aria-pressed={(props.pointTool??'move')===k} onClick={()=>props.setPointTool!(k)}>{name}</button>)}</div>}</>:
           <button onClick={convert}>Edit path points</button>}
     </div>}
     <hr/><strong>Visual repeats</strong>
@@ -96,7 +103,7 @@ export function ArtEditor(props:EditProps&{draw:()=>void}){
 }
 
 export function Handles(props:EditProps){
-  const {layer:l}=props,{patch,anchors,source}=useArtEdit(props)
+  const {layer:l,pointTool='move'}=props,{patch,anchors,source}=useArtEdit(props)
   const frame=artTransform(l,0),gate=source.ensemble?.anchorGate??0
   const vertices=!source.camera?source.ensemble?.anchors:undefined
   const ref=useRef<SVGSVGElement>(null)
@@ -108,7 +115,8 @@ export function Handles(props:EditProps){
   function start(e:PointerEvent,type:string,index=0){
     e.preventDefault();e.stopPropagation()
     const [x0,y0]=coord(e)
-    if(type==='node'&&e.shiftKey&&vertices){anchors(vertices,index);return}
+    if(type==='node'&&pointTool!=='move'&&e.pointerType!=='mouse')type=pointTool==='gate'?'gate':'remove'
+    if((type==='gate'||type==='node'&&e.shiftKey)&&vertices){anchors(vertices,index);return}
     if(type==='remove'&&vertices){
       if(vertices.length>3)anchors(vertices.filter((_,j)=>j!==index),index===gate?0:gate-Number(index<gate))
       return
@@ -144,12 +152,16 @@ export function Handles(props:EditProps){
     <g transform={'translate('+frame.x*100+' '+frame.y*100+') rotate('+l.angle+')'}>
       <rect className="move" aria-label="Move shape" x={-x} y={-y} width={2*x} height={2*y} onPointerDown={e=>start(e,'move')}/>
       <path d={'M0 '+(-y)+' v-6'}/>
+      <circle className="hit" cy={-y-6} r={2.2} onPointerDown={e=>start(e,'rotate')}/>
+      {[[x,y],[-x,y],[x,-y],[-x,-y]].map(([a,b],i)=><circle className="hit" key={i} cx={a} cy={b} r={2} onPointerDown={e=>start(e,'resize')}/>)}
       <circle aria-label="Rotate shape" cy={-y-6} r={2.2} onPointerDown={e=>start(e,'rotate')}/>
       {[[x,y],[-x,y],[x,-y],[-x,-y]].map(([a,b],i)=><rect key={i} aria-label="Resize shape" x={a-2} y={b-2} width={4} height={4}
         style={{cursor:a*b>0?'nwse-resize':'nesw-resize'}} onPointerDown={e=>start(e,'resize')}/>)}
       {vertices?.map(([u,v],i)=>{
         const [a,b]=vertices[(i+1)%vertices.length]
         return <g key={i}>
+          <circle className="hit" cx={x*(u+a)/2} cy={y*(v+b)/2} r={1.6} onPointerDown={e=>start(e,'add',i)}/>
+          <circle className="hit" cx={u*x} cy={v*y} r={2.3} onPointerDown={e=>start(e,e.altKey?'remove':'node',i)}/>
           <circle className="midpoint" aria-label="Insert point" cx={x*(u+a)/2} cy={y*(v+b)/2} r={1.6} onPointerDown={e=>start(e,'add',i)}/>
           <circle className={i===gate?'node gate':'node'} aria-label={'Path point '+(i+1)} cx={u*x} cy={v*y} r={2.3}
             onPointerDown={e=>start(e,e.altKey?'remove':'node',i)}/>
@@ -163,10 +175,11 @@ export function Handles(props:EditProps){
 export function Pen({score,layer,select,update,close}:EditProps&{close:()=>void}){
   const [points,setPoints]=useState<[number,number][]>([])
   const [hover,setHover]=useState<[number,number]>()
-  const svg=useRef<SVGSVGElement>(null)
+  const svg=useRef<SVGSVGElement>(null),reach=useRef(.045)
   function local(e:PointerEvent){
     const r=svg.current!.getBoundingClientRect()
     const radius=Math.min(r.width,r.height)*.436
+    reach.current=e.pointerType==='mouse'?.045:Math.max(.045,22/radius)
     return [bounded((e.clientX-r.left-r.width/2)/radius,-1.5,1.5),
       bounded((e.clientY-r.top-r.height/2)/radius,-1.5,1.5)] as [number,number]
   }
@@ -192,7 +205,7 @@ export function Pen({score,layer,select,update,close}:EditProps&{close:()=>void}
     <svg ref={svg} aria-label="Draw a path" onPointerMove={e=>setHover(local(e))}
       onPointerDown={e=>{
         const a=local(e)
-        if(points.length>=3&&Math.hypot(a[0]-points[0][0],a[1]-points[0][1])<.045)finish()
+        if(points.length>=3&&Math.hypot(a[0]-points[0][0],a[1]-points[0][1])<reach.current)finish()
         else if(points.length<128)setPoints([...points,a])
       }}>
       <svg x="50%" y="50%" overflow="visible">

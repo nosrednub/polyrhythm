@@ -1,0 +1,130 @@
+/* Phones, tablets and touch. Loaded last. Everything that changes layout sits inside a
+   media query that cannot match the 1280 px and wider desktop studio. */
+
+/* Desktop: the header tools sit inline exactly as before; phone-only parts stay hidden. */
+.headerTools{display:contents}
+.workspace header :where(.headerTools)>button,.workspace header :where(.headerTools)>.recorder>button{min-height:34px;padding:7px 13px;font-size:13px}
+@media(max-width:1120px){.workspace header :where(.headerTools)>button,.workspace header :where(.headerTools)>.recorder>button{padding:6px 8px}}
+@media(max-width:1150px){.workspace header :where(.headerTools) button{padding-inline:7px}}
+.dock,.sheetBar,.moreTools,.handles .hit{display:none}
+
+/* Touch: 44 px targets, 16 px inputs so iOS does not zoom, tap equivalents for hover. */
+@media(pointer:coarse){
+  button,select,summary{min-height:44px!important;-webkit-tap-highlight-color:transparent}
+  input[type=text],input[type=number],input[type=search],select,textarea,.finder input{font-size:16px!important}
+  .finder input,input[type=text],input[type=number]{min-height:44px}
+  input[type=range],.workspace .master input[type=range]{height:40px}
+  .rail button{min-height:13px!important}
+  .rail button:before{content:'';position:absolute;inset:-15px}
+  .hint{position:relative;width:22px;height:22px;font-size:13px}
+  .hint:after{content:'';position:absolute;inset:-11px}
+  .handles .hit{display:inline;fill:transparent;stroke:transparent;stroke-width:44px;pointer-events:all}
+  .handles .hit:hover{fill:transparent}
+  .steps{grid-template-columns:repeat(4,1fr)}
+  .shortcuts{display:none}
+  .exit{min-width:44px}
+  .zen .exit{opacity:.7;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right))}
+  canvas,.dial [role=slider],.rail,.handles,.pen,.dock{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .pointTools{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
+
+/* Phones and narrow tablets: header, stage and transport on one screen, a dock of
+   panels at the bottom, and one panel (scene or editor) open at a time. */
+@media(max-width:980px){
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  .workspace:not(.zen){--sheet:clamp(250px,46dvh,calc(100dvh - 250px));
+    display:flex;flex-direction:column;height:100dvh;min-height:0;max-width:none;
+    padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  .workspace header{flex:none;flex-wrap:wrap;height:auto;row-gap:6px;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px}
+  .workspace header strong{font-size:20px;margin-right:0}
+  .workspace header b{margin-right:8px}
+  .workspace header>button,.workspace .moreTools{min-width:44px;padding:6px}
+  .workspace .moreTools{display:inline-block;font-size:18px;line-height:1}
+  .workspace .finder{width:auto;flex:1 1 120px;margin:0}
+  .finder kbd{display:none}
+  .results{position:fixed;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));width:auto;max-height:38dvh;margin-top:6px;z-index:20}
+  .workspace .headerTools{display:none}
+  .workspace.tools-open .headerTools{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;order:10}
+  .workspace.tools-open .headerTools>*{flex:1 1 auto}
+  .workspace.tools-open .headerTools .recorder>button{width:100%}
+  .recorder .panel{position:fixed;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));width:auto;max-height:calc(100dvh - 150px)}
+
+  .workspace:not(.zen) section{flex:1 1 0;min-height:0;height:auto;position:relative;order:0;grid-template-columns:minmax(0,1fr)}
+  .workspace .heading.row{flex-wrap:nowrap;gap:10px;padding:8px 12px 4px}
+  .workspace .heading.row>div:first-child{min-width:0;flex:1}
+  .workspace .heading.row>div:first-child>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .workspace .master{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:0 8px;padding:4px 14px}
+  .workspace .master input{margin:0}
+  .workspace .master output{order:1;min-width:3.2em;text-align:right}
+  .workspace h1{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:none}
+  .workspace .heading .pace{display:block;min-width:0;flex:0 1 auto}
+  .workspace .pace small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .workspace .pace>div{margin-top:4px}
+  .workspace .stats{font-size:13px}
+  .workspace .stats small{margin:2px 0 6px;font-size:8px;letter-spacing:.5px}
+  .workspace footer{padding:6px 0 4px;gap:8px}
+  .workspace section>[role=status]{padding:0 12px 6px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .workspace:is(.sheet-scene,.sheet-editor) section>:is(.stats,.track){display:none}
+
+  .workspace:not(.zen) :is(.sceneRail,aside){display:none;order:1;flex:none;height:var(--sheet);position:static;
+    border:0;border-top:1px solid #39434e;border-radius:14px 14px 0 0;box-shadow:0 -12px 40px #0006}
+  .workspace.sheet-full:not(.zen) :is(.sceneRail,aside){flex:1 1 0;height:auto;min-height:0}
+  .workspace.sheet-scene:not(.zen) .sceneRail{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+  .workspace.sheet-editor:not(.zen) aside{display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+  .workspace aside nav{display:none}
+  .sheetBar{display:flex;align-items:center;gap:8px;padding:2px 6px 2px 4px;background:#131b25;border-bottom:1px solid var(--line);border-radius:14px 14px 0 0;flex:none}
+  .sceneRail .sheetBar{position:sticky;top:0;z-index:3}
+  .sheetBar strong{flex:1;font-size:14px;font-weight:550;color:#f2d6ac}
+  .sheetBar button{border:0;background:none;min-width:44px;font-size:20px;padding:4px 10px;color:var(--dim)}
+  .sheetBar .grip{display:grid;place-items:center}
+  .sheetBar .grip i{display:block;width:34px;height:4px;border-radius:2px;background:#ffffff38}
+  .sheetBar .grip[aria-expanded=true] i{background:var(--mint)}
+  .sceneRail .artRail{min-height:auto;flex:none}
+  .sceneRail .shapePalette{overflow:visible}
+  .sceneRail .saveActions{position:sticky;bottom:0;margin-top:auto;background:#10161e;z-index:2}
+  .libraryBody{position:static;width:auto;max-width:none;max-height:none;margin-top:6px;box-shadow:none}
+  .scenePicker .library summary{max-width:none}
+  .inspector{padding:16px 14px}
+
+  .workspace:not(.zen) .dock{display:flex;order:3;flex:none;background:#131b25;border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom)}
+  .dock button{flex:1;min-width:0;min-height:52px;border:0;border-radius:0;background:none;padding:6px 2px;font-size:12px;font-weight:500;color:var(--dim);border-top:2px solid transparent}
+  .dock button[aria-pressed=true]{color:#f2d6ac;border-top-color:var(--mint);background:#d9c09a0c}
+}
+/* Portrait: an enlarged panel keeps only the transport above it. */
+@media(max-width:980px) and (min-height:541px){
+  .workspace.sheet-full:not(.zen) section{flex:none}
+  .workspace.sheet-full section>:not(footer,[role=status]){display:none}
+}
+@media(max-width:430px){
+  .workspace .pace select{width:66px}
+  .workspace .pace button{padding-inline:9px}
+  .workspace footer{gap:6px}
+  .workspace .play{min-width:72px}
+  .workspace header strong{font-size:0}
+  .workspace header b{margin:0 4px 0 2px}
+}
+/* Landscape phones: stage on the left, the open panel beside it, the dock on the right edge. */
+@media(max-width:980px) and (max-height:540px){
+  .workspace:not(.zen){display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto minmax(0,1fr)}
+  .workspace header{grid-column:1/-1;padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}
+  .workspace:not(.zen) section{grid-column:1;grid-row:2}
+  .workspace:not(.zen) :is(.sceneRail,aside){grid-column:2;grid-row:2;width:min(400px,46vw);height:auto;min-height:0;
+    border-top:0;border-left:1px solid #39434e;border-radius:0;box-shadow:-12px 0 40px #0006}
+  .workspace.sheet-full:not(.zen){grid-template-columns:auto minmax(0,1fr) auto}
+  .workspace.sheet-full:not(.zen) :is(.sceneRail,aside){width:auto}
+  .workspace.sheet-full section>:not(footer){display:none}
+  .workspace.sheet-full:not(.zen) section{display:flex;align-items:center}
+  .workspace.sheet-full footer{flex-direction:column;padding:6px 8px}
+  .sheetBar{border-radius:0}
+  .workspace section>:is(.stats,.track){display:none}
+  .workspace .heading.row{padding:4px 12px 0}
+  .workspace .heading small{display:none}
+  .workspace .heading .pace small{display:none}
+  .workspace h1{font-size:18px;margin:0}
+  .workspace footer{padding:4px 0 2px}
+  .workspace:not(.zen) .dock{grid-column:3;grid-row:2;flex-direction:column;width:calc(76px + env(safe-area-inset-right));
+    margin-right:calc(-1 * env(safe-area-inset-right));padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0;border-top:0;border-left:1px solid var(--line);overflow-y:auto}
+  .dock button{border-top:0;border-left:2px solid transparent;min-height:44px}
+  .dock button[aria-pressed=true]{border-left-color:var(--mint)}
+}
