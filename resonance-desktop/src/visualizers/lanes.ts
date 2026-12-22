@@ -1,0 +1,140 @@
+import {note,type Score,type Geometry} from '../engine/score.ts'
+import {rate,pathCircle} from '../engine/rhythm.ts'
+
+// Bass voices get their own lane in every individual-voices view: larger,
+// drawn behind the melody, away from the melody's strike line. Lanes only
+// move drawing. Timing never reads them, so the drawn strike point is
+// always lanePoint() of the voice's phase, the same function for the body,
+// its target diamonds, countdown rings and impacts.
+
+// A rigid drawing transform: rotate by angle, then move to (x,y).
+export interface Frame {x:number;y:number;angle:number}
+export interface Lane {
+  // 0 for melody voices; a bass voice's weight, .35 to 1, grows as it sits
+  // lower under the melody and turns more slowly than it.
+  bass:number
+  frame?:Frame
+  // Orbits: centre and radii.
+  cx:number;cy:number;r:number;ry:number
+  // Pendulums: rod length and swing amplitude in radians.
+  length:number;swing:number
+  // Strings and Cascade: the vertical line, and where Cascade drops land.
+  x:number;floor:number
+  // Lissajous: size and phase offset, in half turns.
+  scale:number;shift:number
+  // Ripples: pool centre and size.
+  pool:[number,number];poolRadius:number
+}
+
+const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
+function median(values:number[]){
+  const v=[...values].sort((a,b)=>a-b)
+  return v.length%2?v[v.length>>1]:(v[v.length/2-1]+v[v.length/2])/2
+}
+// Weights of the voices with the Bass role, or null when a scene has none.
+export function bassWeights(s:Score):number[]|null{
+  const n=s.count,voices=s.layers.slice(0,n)
+  if(!voices.some(l=>l.role==='Bass'))return null
+  const melody=voices.map((_,i)=>i).filter(i=>voices[i].role!=='Bass')
+  const tuned=melody.filter(i=>voices[i].role!=='Drum')
+  const pitch=(i:number)=>note(s,i,0,0).midi
+  const top=tuned.length?median(tuned.map(pitch)):undefined
+  const pace=melody.length?median(melody.map(i=>rate(s,i))):undefined
+  return voices.map((l,i)=>{
+    if(l.role!=='Bass')return 0
+    const interval=l.bassInterval??(s.octave>1?-12:0)
+    const low=clamp(top===undefined?-interval/24:(top-pitch(i))/24)
+    const slow=pace?clamp(1-rate(s,i)/pace):0
+    return clamp(.35+.45*low+.3*slow,.35,1)
+  })
+}
+
+// Lanes for every voice of a scene with Bass voices, or null so a scene
+// without them takes the original drawing path unchanged.
+export function voiceLanes(s:Score,view:Geometry,w:number,h:number,R:number):Lane[]|null{
+  const weights=bassWeights(s)
+  if(!weights)return null
+  const n=s.count
+  const melody=weights.map((_,i)=>i).filter(i=>!weights[i])
+  // Heavier voices sit furthest out in the bass band.
+  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[a]-weights[b]||a-b)
+  const m=melody.length,nb=basses.length
+  const aspect=Math.min(1.45,w/h)
+  const lanes:Lane[]=[]
+  const blank=(bass:number):Lane=>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
+    scale:0,shift:0,pool:[0,0],poolRadius:R*.064})
+  melody.forEach((i,j)=>{
+    const lane=m>1?j/(m-1):.5,l=blank(0)
+    const slot=(j+1)/m
+    l.r=R*(.12+.74*slot);l.ry=l.r*(1-s.ellipse/100)
+    l.length=R*(.36+1.04*slot)
+    l.x=(lane-.5)*w*.6
+    l.floor=R*(.52+.18*Math.sin(2*Math.PI*lane*1.5)+.1*Math.cos(2*Math.PI*lane*3))
+    l.scale=.36+.5*lane;l.shift=lane
+    const angle=j*2.399963+s.seed%37,radius=R*.7*Math.sqrt((j+.5)/m)
+    l.pool=[Math.cos(angle)*radius*Math.min(1.75,w/h),Math.sin(angle)*radius]
+    lanes[i]=l
+  })
+  basses.forEach((i,k)=>{
+    const weight=weights[i],l=blank(weight)
+    // Alternate sides, the first on the left, stepping inward when crowded.
+    const side=k%2?1:-1,row=k>>1
+    // Orbits: an outer band beyond a gap, striking at the bottom.
+    // With no melody to clear, the bass voices share the whole stage.
+    const step=nb>1?k/(nb-1):0
+    l.r=R*(m?.97+.11*step:.3+.74*step);l.ry=l.r*(1-s.ellipse/100)
+    // Angle meetings join voices at equal angles, so the band only widens there.
+    if(view==='Orbits'&&s.trigger!=='Angle')l.frame={x:0,y:0,angle:Math.PI}
+    // Pendulums: longer strings below the melody's, on the same pivot and axis.
+    l.length=R*(m?1.64+.26*step:.9+1*step)
+    // Strings and Cascade: heavier lines on the outer flanks.
+    l.x=side*w*(.44-.05*row)
+    l.floor=R*(.84+.08*weight)
+    // Lissajous: the largest figure, behind the others, struck at its sides.
+    l.scale=.98+.1*weight;l.shift=.5+k
+    // Ripples: wide pools at the flanks.
+    l.pool=[side*Math.max(R*.9,Math.min(w/2-R*.34,R*1.5*aspect)),(row%2?-1:1)*row*R*.55]
+    l.poolRadius=R*.064*(1.6+weight)
+    lanes[i]=l
+  })
+  // Intersection meetings lie on the original path circles, so those stay.
+  if(view==='Orbits'&&s.trigger==='Intersection')for(let i=0;i<n;i++){
+    const circle=pathCircle(s,i)
+    Object.assign(lanes[i],{cx:circle.x*R,cy:circle.y*R,r:R*circle.radius,ry:R*circle.radius,frame:undefined})
+  }
+  return lanes
+}
+
+// Bass voices take a pale tint of their palette colour.
+export function pale(col:string,amount=.55){
+  const v=parseInt(col.slice(1,7),16)
+  const mix=(c:number)=>Math.round(c+(255-c)*amount).toString(16).padStart(2,'0')
+  return '#'+mix(v>>16&255)+mix(v>>8&255)+mix(v&255)
+}
+export function applyFrame(f:Frame|undefined,[x,y]:number[]):[number,number]{
+  if(!f)return [x,y]
+  const co=Math.cos(f.angle),si=Math.sin(f.angle)
+  return [f.x+x*co-y*si,f.y+x*si+y*co]
+}
+// The lane's own point for a phase, before its frame.
+export function laneLocal(view:Geometry,l:Lane,turn:number,w:number,h:number,R:number):[number,number]{
+  const t=2*Math.PI*turn
+  switch(view){
+    case 'Strings':return [l.x,R*.83*Math.sin(t)]
+    case 'Cascade':{
+      const u=turn-Math.floor(turn),distance=Math.abs(2*u-1)
+      return [l.x,-R*.86+(l.floor+R*.86)*(1-distance)**2]
+    }
+    case 'Lissajous':return [R*l.scale*Math.sin(3*t+l.shift*Math.PI)*Math.min(1.45,w/h),R*l.scale*Math.sin(2*t)]
+    case 'Ripples':return l.pool
+    case 'Pendulums':{
+      const theta=Math.sin(t)*l.swing
+      return [l.length*Math.sin(theta),-R*.97+l.length*Math.cos(theta)]
+    }
+    default:return [l.cx+l.r*Math.sin(t),l.cy-l.ry*Math.cos(t)]
+  }
+}
+// Where a voice on this lane is drawn at a phase, on the stage.
+export function lanePoint(view:Geometry,l:Lane,turn:number,w:number,h:number,R:number){
+  return applyFrame(l.frame,laneLocal(view,l,turn,w,h,R))
+}
