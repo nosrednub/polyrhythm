@@ -169,6 +169,15 @@ A seventh Individual-voices view, **Spokes** (`view: 'Spokes'`). Each voice move
 - **Keep look.** `geometries` in kits.ts now includes Spokes, so Keep look from a Spokes scene builds a Discovery v5 scene on Spokes (one strike a turn, as on Orbits) that validates and recalls. Shuffle never draws Spokes by itself; Discovery v6 will.
 - **Older app versions refuse such scenes**, as with any new value: a scene or Keep look kit with `view: 'Spokes'` fails `validateScore` in builds before this one.
 
+## Points per turn and Rotate points (2026-12-22)
+
+Reported: Long Arc's strike points sit on the right of each figure, so its slow, long paths wait a long time between notes, and there was no plain option to move them. New controls at the top of Strike points (Rhythm and Visuals, every trigger): **Points per turn** (One point, Two points · both sides, Three points, Four points) and a **Rotate points** dial (0–359°), with the strikes a second they give and Edit points… to open the Custom points editor. Nothing else changes.
+
+- **Stored as Custom points.** A choice writes `trigger: 'Custom'` and evenly spaced shared `markers` (percent of a turn, first marker = the rotation), so timing, drawing and audio read the list they always read and every voice still completes whole turns: the scene returns exactly. No new score field. One point at 0° without Point motion writes Play point (`trigger: 'Top'`), which strikes exactly as Custom `[0]` (tested). A count clears voice overrides; Rotate points turns them with the shared points. Bass voices follow the points too (unlike View rhythm).
+- **Swings.** On Pendulums and Strings a point is met on both passes unless it is an end, so One point (the centre) is two strikes a turn, and Two points · both sides at 0° or 180° becomes the two ends (90°). The readout counts real strikes.
+- **Long Arc.** Two points · both sides doubles its strikes (0.15 to 0.31 a second over a cycle) and halves the gaps on its slowest voice (15 to 7.5 minutes), keeping the first strikes at 3 s to 3 min. One point at 180° (left only) delays the slowest first strike to about 12.5 minutes, because Glide starts every voice just short of the play point. Every preset count meets the calm bar.
+- **Backups.** Rotated points can sit between 99 % and 100 % of a turn, and thirds are fractional, so marker validation now allows any value below 100 (was 0–99). A backup holding such a point is refused by older builds. Scenes, presets and discovery numbers that do not use the controls are unchanged: `view-rhythms.json`, `view-figures.json`, `view-spokes.json` and `layout-crossings.json` are byte-identical.
+
 ## New built-in preset: Many Voices, One Breath (2026-12-22)
 
 A deliberate addition, appended after Sixfold, so every existing preset keeps its place and data. It is a Spokes scene of 48 voices (the phone cap) in E♭ Lydian with a 12-minute cycle: a breath and a conductor at the centre, six arms that are copies of one run of turns (31–26), each a sixth of a turn behind the last, and ten slow starlight voices. Notes: [docs/compositions/many-voices-one-breath.md](../docs/compositions/many-voices-one-breath.md).

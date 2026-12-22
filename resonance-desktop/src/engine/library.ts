@@ -9,8 +9,9 @@ const valid=(v:unknown,min=0,max=100)=>typeof v==='number'&&Number.isFinite(v)&&
 function check(ok:unknown):asserts ok{
   if(!ok)throw Error('Invalid Resonance backup. No scenes imported.')
 }
+// Percent of a turn, below a whole turn: rotated points (Rotate points) can sit past 99.
 function markers(v:unknown){
-  check(v===undefined||Array.isArray(v)&&v.length<=8&&v.every(n=>valid(n,0,99)))
+  check(v===undefined||Array.isArray(v)&&v.length<=8&&v.every(n=>valid(n,0,100)&&n<100))
 }
 function ranges(data:object,limits:Record<string,number[]>){
   for(const [key,value] of Object.entries(data)){
