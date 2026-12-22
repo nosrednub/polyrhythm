@@ -16,7 +16,7 @@ import {detailCaps} from './detail.ts'
 // depends on note order alone.
 const talkTau=Math.PI*2,talkRoot3=Math.sqrt(3)/2
 // What the last frame drew (the ?debug counters and the long-session test read it).
-export const conversationDrawn={seeds:0,reflections:0,threads:0,detail:0}
+export const conversationDrawn={seeds:0,reflections:0,threads:0,detail:0,total:0}
 // Glows: one radial gradient per colour and canvas, at unit size, scaled where it is drawn.
 const talkGlows=new WeakMap<CanvasRenderingContext2D,Map<string,CanvasGradient>>()
 function talkGlow(c:CanvasRenderingContext2D,x:number,y:number,k:number,col:string){
@@ -134,7 +134,7 @@ export function drawConversation(c:CanvasRenderingContext2D,s:Score,b:number,R:n
   }
   const fade=(1-out)**1.5
   const d=Math.max(0,Math.min(detailCaps.seedKeep.length-1,Math.round(detail)))
-  conversationDrawn.detail=d
+  conversationDrawn.detail=d;conversationDrawn.total=total
 
   // 1. Lattice field.
   if(talk.lattice!==false){

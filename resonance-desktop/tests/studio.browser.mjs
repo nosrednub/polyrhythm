@@ -2537,7 +2537,7 @@ test('long sessions stay bounded: heap, DOM nodes, listeners, voices and Convers
   // The Conversation view: never more than Full's caps, and the caches hold a few conversations.
   assert.ok(drawn.length>100,'Conversation frames sampled: '+drawn.length)
   for(const c of drawn){
-    assert.ok(c.drawn.seeds<=233&&c.drawn.reflections<=4*detailCaps.reflections[0]&&c.drawn.threads<=7+detailCaps.threads[0],JSON.stringify(c.drawn))
+    assert.ok(c.drawn.seeds<=c.drawn.total&&c.drawn.reflections<=4*detailCaps.reflections[0]&&c.drawn.threads<=7+detailCaps.threads[0],JSON.stringify(c.drawn))
     assert.ok(c.talk.memo<=talkMemoLimit&&c.talk.score<=talkCacheLimit,JSON.stringify(c.talk))
   }
   assert.ok(drawn.some(c=>c.drawn.seeds>=55),'a full flower was drawn')

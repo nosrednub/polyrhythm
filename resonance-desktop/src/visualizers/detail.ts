@@ -4,10 +4,11 @@
 export const detailModes=['Auto','Full','Light'] as const
 export type DetailMode=typeof detailModes[number]
 const detailKey='resonance.detail.v1'
-// Levels 0 (Full) to 3 (Light). What each level draws, per index. Measured at phone size under
-// a 4x CPU throttle, the pixel ratio and the background (currents, waves, stars) each cost about
-// half the frame and the flower almost nothing, so the background goes first, then the pixel
-// ratio; the flower only dims sooner.
+// Levels 0 (Full) to 3 (Light). What each level draws, per index. In Playwright's headless shell
+// (software raster) at phone size under a 4x CPU throttle, the pixel ratio and the background
+// (currents, waves, stars) each cost about half the frame and the flower almost nothing, so the
+// background goes first, then the pixel ratio; the flower only dims sooner. Real phones raster
+// on the GPU and may differ.
 export const detailLevels=4
 export const detailCaps={
   // Bass current filaments and harmony waves (orbits.ts), and the share of stars drawn.
