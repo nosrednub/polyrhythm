@@ -21,6 +21,7 @@ Resonance is a generative polyrhythm studio (React + TypeScript + Vite PWA) in `
 ## Before delivery
 
 - Work in `resonance-desktop/`. Run `npm ci` once, then `npm run check` before handing off. That runs the player bundle, the build, the engine suite and both browser suites.
+- On the user's Mac, run every browser test or script with Playwright's headless shell, never Google Chrome.app: even headless, Chrome.app takes keyboard focus when it starts. Export `BROWSER_PATH` to the shell's binary (under `~/Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell`). The test harness uses it when set. CI leaves it unset and uses Chrome.
 - For a quicker loop:
   - `npx tsc --noEmit -p .`
   - `npm run test:engine`
