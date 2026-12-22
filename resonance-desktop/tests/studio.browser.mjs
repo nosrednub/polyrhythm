@@ -1283,7 +1283,10 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   await check('Visuals','Individual voices',['Views','Camera & depth','Color & light','Strike points'])
   await click('Music')
   await click('On')
-  await check('Music','Whole scene',['Instruments','Key & scale','Chords','Melody','Echo'])
+  // Without chords Bass & pad keeps Bass voice octave (Individual voices); the sustained bass and pad go.
+  await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
+  assert.equal(await page.locator('aside [data-help="Bass octave"]').count(),0)
+  assert.equal(await page.locator('aside [data-help="Bass voice octave"]').count(),1)
   await preset('Sixfold')
   await check('Visuals','Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
   await check('Rhythm','Repeating groups',[])

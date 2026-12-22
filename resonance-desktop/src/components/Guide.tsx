@@ -4,7 +4,7 @@ const steps=[
   ['Rhythm','Read a strike','A diamond marks a trigger. The ring shrinks as the note approaches, then expands on impact. Try Low Tide under Composition and toggle the left edge, center and right edge.'],
   ['Music','Follow the chords','Enable Chord progression in Music. Choose a Bass instrument and try Deep (−1). Instrument at the top changes the melody independently.'],
   ['Mix','Bring notes forward','Compare Original and Clear notes while playing. Lower Ambience to soften the sustained sound. Raise Ducking to make the background recede at each strike.'],
-  ['Layers','Hear one part','Choose a numbered voice and press Solo. Open Step pattern to shape individual turns. Clear solos to hear the whole scene again.'],
+  ['Layers','Hear one part','Choose a numbered voice and press Solo. Open Step pattern to shape individual turns. Clear solos to hear the whole scene again. In Individual voices, Add bass voice strikes each chord’s bass; turn on Changes chord to let its strikes move the harmony.'],
   ['Visuals','See the same music differently','Try Bass currents and Pass time. These large shapes follow the root but travel at their own pace. Try Cascade and Follow geometry for falling lights, Spokes for voices that breathe in and out from the centre, and Chains to thread each voice group on one line.'],
   ['Rhythm','Build a pattern','Choose Repeating groups {shapes}. Compare Lock speeds with Restore drift. Switch to Individual voices to return to your original arrangement.'],
   ['Music','Choose when harmony moves','In Repeating groups, enable Chord progression. Strike follows the ringed note. Try Hold, Timer or Cycle on the same path. Notes only removes the extra chord sound.'],

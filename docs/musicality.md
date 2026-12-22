@@ -232,6 +232,17 @@ Shuffle uses v5; v1–v4 numbers recall unchanged (Library → Version). v4 drew
 
 Measured over 200 seeds: the whole calm bar over the whole cycle with no misses and no pad rubs, mean 1.8 strikes a second (between alignments p95 at most 5), first-minute neighbour share 0.89 (worst 0.81), first sweep rising 1.000, later sweeps 0.971. `tests/discovery-v5.test.mjs` checks the relations (every band's turns are the run or twice it, fastest first), even starting phases, the bass–chord alignment, rising sweeps, the notes range and exact recall; `tests/fixtures/discovery-v5.json` pins eleven v5 numbers.
 
+## Bass voices
+
+Options on any Individual-voices scene (Layers and Music; `tests/bass-voices.test.mjs`). Every field is optional and leaving it out sounds as before.
+
+- **Add bass voice** appends a Bass voice on the chord's bass note (`bassNote: 'Chord root'`: the sustained bass's pitch, at Bass octave and Bass tuning), so the chords stay bass-led in any scene. Its turns make one strike last the scene's chord length, at least 40 s where the cycle allows. Every other voice keeps its timing, lane and note, ladder scenes included: a Chord root voice takes no rung.
+- **Changes chord** (`changesChord`): each strike of the voice moves the progression on, so chord boundaries are its strike beats (`chordLeader`, `strikeWindow` in score.ts; `turnPoints` in rhythm.ts gives the places in a turn where it strikes, second passes included on retraced views). Audio, the chord readout, Next change and the pad bed all read `chordWindow`, so they agree. The slowest such voice leads. Music warns when its chords are shorter than the calm bar's 40 s.
+- **Bass dynamics** (`bassDynamics`): Cycle arc (0.55 just after the voices meet, a raised cosine to 1 at their return) or Meetings (1 on a return, else 0.6–0.9 with the largest set of melody voices at one phase). A gain of at most 1 on Steady's velocity, so peaks never rise.
+- **Bass voice octave** (`bassVoiceOctave`, −3 to +1): Bass voices only. Set, a note below A0 (MIDI 21) folds up an octave. The sustained bass keeps −1 to +1: Deep (−1) already reaches G0–F♯1.
+
+Measured: Long Arc with a chord-changing bass added keeps every check (its 64-turn bass changes chord every 56 s, as before). Low Tide's slowest possible bass strikes twice a turn on Pendulums, so its chords last 32 s and the shortest-chord check flags it, as Music says. Over the same two chords its other checks match the scene on its own clock; the second chord, B♭, rubs Low Tide's melody against the pad (23 % bed rubs) either way, which the default one-cycle window never reaches.
+
 ## Tests and known issues
 
 `tests/musicality.test.mjs` contains four kinds of test.
