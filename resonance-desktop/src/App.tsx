@@ -28,6 +28,8 @@ import {cleanAddress,readLink,sceneOf,linkTitle,type Link} from './engine/share.
 import {readPanels,writePanels,sidePanels,type Panel} from './panels.ts'
 import {buildRandom,randomRequest} from './engine/shuffle.ts'
 import {newRandomSeed} from './engine/randomize.ts'
+import {LayersPanel} from './components/LayersPanel.tsx'
+import {lockedBy,lockedText} from './engine/stack.ts'
 
 export default function App(){
   // Find a tool's note: in the editor, or under the header while a phone shows the Scene panel or ⋯ tools instead.
@@ -80,6 +82,8 @@ export default function App(){
   const baseline=useRef(initial[1]??player.score)
   const [score,set]=useState(player.score)
   const [selected,select]=useState(0)
+  // A group picked in Layers (scene rail): the editor's Layers tab selects it. n makes each pick new.
+  const [groupFocus,focusGroup]=useState<{group:number;n:number}>()
   const [drawing,draw]=useState(false)
   const [design,showDesign]=useState(()=>guideTab(step)==='Design')
   // Undo steps. A press on a draggable control (dial, slider, stage, shape handle) opens a
@@ -88,8 +92,14 @@ export default function App(){
   const history=useRef<{past:Score[];future:Score[];gesture:{id:number;taken:boolean}|null}>({past:[],future:[],gesture:null})
   const layer=artLayers(score).find(v=>v.id===selected)??artLayers(score).find(v=>!v.id)!
   const active=layer.content??score
-  function update(stack:ArtLayer[]){setScore({...score,stack})}
+  // A locked layer (Layers) refuses edits from the editor, Edit shapes and the stage, with a note.
+  function update(stack:ArtLayer[]){
+    const locked=lockedBy(artLayers(score),stack)
+    if(locked){inform(lockedText(locked));return}
+    setScore({...score,stack})
+  }
   function change(patch:Partial<Score>){
+    if(layer.lock){inform(lockedText(layer));return}
     if(!layer.content){setScore({...score,...patch});return}
     const local={...layer.content,...patch}
     const shared:Partial<Score>={}
@@ -250,6 +260,18 @@ export default function App(){
   }
   const randomizer=useRef(randomize)
   randomizer.current=randomize
+  // Layers: a row makes the editor edit that layer (Edit shapes follows it); a group row also
+  // opens Layers on that group. On a phone the Scene panel stays open.
+  function pickLayer(id:number,group?:number){
+    const next=artLayers(score).find(a=>a.id===id)
+    if(!next)return
+    select(id);inform('')
+    focusGroup(group===undefined?undefined:{group,n:(groupFocus?.n??0)+1})
+    if(group!==undefined)editTab('Layers',sidePanels())
+    else if(!design&&globalTab)editTab('Rhythm',sidePanels())
+    else showPanel('editor')
+    say('Editing '+next.title+(next.lock?' · locked':''))
+  }
   function addLayer(){
     if(!canAddLayer(score)){say('This scene already holds 12 shape layers.');return}
     const {scene}=buildShuffle(randomSeed(),score.volume,layerRequest(score,shuffling))
@@ -389,6 +411,10 @@ export default function App(){
       <Library score={score} saved={saved} open={openScene} openLink={openLink} recent={recent} updateRecent={updateRecent} restore={restore} say={say} editPreset={editPreset} retitle={retitle}/>
       </div>
       <div className="artRail">
+        <LayersPanel score={score} selected={layer.id} playing={playing} beat={()=>player.beat()} pick={pickLayer}
+          commit={(next,message)=>{setScore(next);say(message)}} add={()=>{
+            draw(false);showDesign(true);openSheet('editor');showPanel('editor');inspector.current?.scrollTo({top:0})
+            inform('Add a layer: Draw path or Duplicate shape here, or Add as layer in Shuffle options for a shuffled one.')}}/>
         <button aria-label="Edit shapes" className="designButton" aria-pressed={design} onClick={()=>{draw(false);showDesign(!design);if(!design){openSheet('editor');showPanel('editor')}inspector.current?.scrollTo({top:0})}}>
           <span>Edit shapes</span><span>{artLayers(score).length} {score.stack?.length&&score.stack.length>1?'layers':'layer'}</span>
         </button>
@@ -437,7 +463,7 @@ export default function App(){
           if(e.timeStamp-p.t<350){p.t=0;p.toggled=e.timeStamp;focus(v=>!v)}else p.t=e.timeStamp
         }}
         onDoubleClick={e=>{if(e.timeStamp-taps.current.toggled>700)focus(v=>!v)}} ref={sky} aria-label="Harmonic orbits"/>
-      {editing&&(drawing?<Pen {...artProps} close={()=>draw(false)}/>:<Handles {...artProps}/>)}
+      {editing&&(drawing?<Pen {...artProps} close={()=>draw(false)}/>:!layer.lock&&<Handles {...artProps}/>)}
       {/* Desktop: hide or show each side panel. A hidden panel leaves a labelled handle here. */}
       <button className="panelToggle scene" data-tool="Scene panel" aria-label="Scene panel" aria-expanded={!hidden.scene} onClick={()=>togglePanel('scene')}>
         <span aria-hidden="true">{hidden.scene?'›':'‹'}</span>{hidden.scene&&<small aria-hidden="true">Scene</small>}</button>
@@ -471,17 +497,13 @@ export default function App(){
       {design&&drawing?<><strong>Draw a new shape</strong>
         <p>Click the stage to place a gold strike point. Add at least two more points, then click the first point or Close path.</p>
         <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} draw={()=>draw(true)}/>:<>
+      {/* Which layer Rhythm, Layers and Visuals edit: picked in Layers (scene rail, or the Scene panel on phones). */}
       {!!score.stack&&<button className="layerContext" onClick={()=>{showDesign(true);inspector.current?.scrollTo({top:0})}}>
-        {globalTab?'Composition · shared settings':'Editing · '+layer.title}　↗</button>}
-      {/* Edit layer: picks which shape layer the tabs edit, from the same selection as Edit shapes (selected). */}
-      {!!score.stack&&score.stack.length>1&&!globalTab&&<label className="layerPick">Edit layer<Hint name="Edit layer"/>
-        <select aria-label="Edit layer" value={layer.id} onChange={e=>select(+e.target.value)}>
-          {[...artLayers(score)].reverse().map(v=>{const c=v.content??score
-            return <option key={v.id} value={v.id}>{v.title} · {c.ensemble?c.ensemble.anchors?'Drawn path':c.ensemble.path+' path':c.view??'Orbits'}</option>})}
-        </select></label>}
+        {globalTab?'Composition · shared settings':'Editing · '+layer.title+(layer.lock?' · locked':'')}　↗</button>}
+      {layer.lock&&!globalTab&&<p className="lockedLayer">{layer.title} is locked, so these settings stay as they are. Unlock it in Layers to edit it. Music, Mix and Feel still reach every layer.</p>}
       <Guide grouped={!!editorScore.ensemble} step={step} go={go}/>
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>}
-      <Controls key={layer.id} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{
+      <Controls key={layer.id} focus={groupFocus} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.
         const beat=player.beat()*active.bpm/score.bpm*layer.rate,grid=active.grid
         const timed=retime(active,grid?Math.floor(beat/grid+1e-9)*grid:beat,action,true)

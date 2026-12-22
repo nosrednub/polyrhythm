@@ -1,12 +1,14 @@
-import {useState} from 'react'
+import {useEffect,useState} from 'react'
 import {type Score} from '../engine/score.ts'
 import {InstrumentOptions} from './InstrumentOptions.tsx'
 import {type GroupLayer,type Ensemble} from '../engine/ensemble.ts'
 import {Hint} from './Help.tsx'
 import {Dial} from './Dial.tsx'
 
-export function GroupLayers({pattern:p,change}:{pattern:Ensemble;change:(patch:Partial<Score>)=>void}){
-  const [selected,select]=useState(0)
+export function GroupLayers({pattern:p,change,focus}:{pattern:Ensemble;change:(patch:Partial<Score>)=>void;focus?:{group:number;n:number}}){
+  // A group picked in Layers (scene rail) opens here.
+  const [selected,select]=useState(focus?.group??0)
+  useEffect(()=>{if(focus)select(focus.group)},[focus?.n])
   const group=Math.min(selected,p.groups-1)
   const layer=p.groupLayers?.[group]??{}
   const solo=p.soloGroup===group

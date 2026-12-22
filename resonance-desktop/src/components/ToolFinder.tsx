@@ -35,11 +35,18 @@ const entries=[
   ...tools('Panels','Scene panel|Editor panel'),
   ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer'),
   // Randomize, beside Shuffle: a scene drawn from every setting.
-  ...tools('Shuffle','Randomize scene')
+  ...tools('Shuffle','Randomize scene'),
+  // Layers, in the scene rail (the Scene panel on phones): pick, show, solo, lock and order shape layers and their groups.
+  ...tools('Scene','Layers panel|Layer visibility|Solo layer|Lock layer|Layer order|Layer groups')
 ]
 // Header tools and their panel (Shuffle options) sit outside the editor tabs.
 const header=new Set(['Back','Forward','Shuffle options','Randomize scene'])
 const aliases:Record<string,string>={
+  'Layers panel':'layer list photoshop stack shapes pick choose select which layer edit layer foreground background front back',
+  'Layer visibility':'eye hide layer show layer hidden visible mute layer silence shape layer off',
+  'Solo layer':'solo shape hear only this layer listen alone isolate','Lock layer':'lock protect freeze edits read only padlock keep safe',
+  'Layer order':'reorder drag move front back foreground background stack order z order bring forward send back up down',
+  'Layer groups':'groups voice groups pattern groups expand collapse children bands bass arpeggio solo group mute group',
   'Randomize scene':'random randomise randomize everything surprise dice roll wild chaos any settings all tabs new scene unchecked',
   'Pace':'slower faster slow down speed up tempo calmer quicker',
   'Density':'fewer notes more notes less busy sparse sparser thinner thin out full fuller simpler calmer voices parts',
@@ -129,7 +136,11 @@ const prerequisites:Record<string,[string,string]>={
   'Reset camera':['3D','Switch to 3D.'],Zoom:['3D','Switch to 3D.'],'3D depth':['3D','Switch to 3D.'],
   'Camera tilt':['3D','Switch to 3D.'],'Camera turn':['3D','Switch to 3D.'],
   Sides:['Path','Choose Polygon, Star or Petals.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
-  Mute:['Unmute','This layer is already muted.']
+  Mute:['Unmute','This layer is already muted.'],
+  // Layers shows rows from two shape layers; with one it is a single line with Add layer.
+  'Layer visibility':['Layers panel','Add another layer first.'],'Solo layer':['Layers panel','Add another layer first.'],
+  'Lock layer':['Layers panel','Add another layer first.'],'Layer order':['Layers panel','Add another layer first.'],
+  'Layer groups':['Layers panel','Shown when a layer has voice groups or pattern groups.']
 }
 // What to do first when an editor control is shown disabled: [with one shape layer or voice, or in Individual voices; otherwise].
 const unavailable:Record<string,string[]>={
@@ -201,7 +212,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       return
     }
     const other=entry.family&&entry.family!==currentFamily(entry)
-    // In a scene of several shapes another layer may already be of that family: Edit layer picks it.
+    // In a scene of several shapes another layer may already be of that family: Layers (scene rail) picks it.
     const owner=other&&entry.tab!=='Music'&&(master.stack?.length??0)>1?artLayers(master).find(a=>((a.content??master).ensemble?'Repeating groups':'Individual voices')===entry.family):undefined
     let tab=entry.tab
     if(['Bass root','Chord pad'].includes(entry.name)&&(!master.progression||master.ensemble?.texture==='Notes only'))tab='Music'
@@ -210,7 +221,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
     const library=tab==='Library'||tab==='Scene'
     if(!library)editTab(tab)
     // On phones the scene rail is a panel of its own; open it for library and arrangement choices.
-    if(library||other&&!owner)showScene?.()
+    if(library||other)showScene?.()
     input.current?.blur()
     requestAnimationFrame(()=>{
       const panel=document.querySelector(tab==='Scene'?'.sceneRail':library?'.library':'aside')!
@@ -220,8 +231,8 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       if(library&&target?.matches(':disabled'))target=undefined
       let message=''
       if(owner){
-        target=document.querySelector<HTMLElement>('[aria-label="Edit layer"]')??undefined
-        message='Choose '+owner.title+' in Edit layer, then open '+entry.tab+'.'
+        target=document.querySelector<HTMLElement>('.layersPanel [data-layer="'+owner.id+'"] .layerName')??undefined
+        message='Choose '+owner.title+' in Layers, then open '+entry.tab+'.'
       }else if(other){
         target=document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
         message=(entry.tab==='Music'&&master!==score?'Select the main layer in Edit shapes. ':'')+'Choose '+entry.family+(phone?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
@@ -237,7 +248,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
           message='Turn on Chord progression in Music.'
         }
       }
-      inform(message?entry.name+' · '+message:'',phone&&(library||other&&!owner)?'scene':undefined)
+      inform(message?entry.name+' · '+message:'',phone&&(library||other)?'scene':undefined)
       if(!target)return
       const details=target.closest('details')
       if(details)details.open=true

@@ -7,13 +7,16 @@ export interface ArtLayer {
   x:number;y:number;sx:number;sy:number;angle:number
   radial?:boolean;radius?:number;repeats:number;shrink:number;spin:number;dx:number;dy:number
   rate:number;level:number;transpose:number;hidden:boolean;mute:boolean
+  // Layers panel, stored only while on (absent: as before). solo: any solo silences the shapes
+  // without one. lock: Rhythm, Layers, Visuals, Edit shapes and the stage leave the layer alone.
+  solo?:boolean;lock?:boolean
 }
 export const artOrigin:ArtLayer={id:0,title:'Main',x:0,y:0,sx:1,sy:1,angle:0,
   repeats:1,shrink:85,spin:0,dx:0,dy:0,rate:1,level:100,transpose:0,hidden:false,mute:false}
 export const maxArtLayers=12
 export function artLayers(s:Score){return s.stack??[artOrigin]}
-export function duplicateArt(s:Score,layer:ArtLayer):ArtLayer{
-  const {stack,...content}=layer.content??s
+export function duplicateArt(s:Score,from:ArtLayer):ArtLayer{
+  const {stack,...content}=from.content??s,{solo:_solo,lock:_lock,...layer}=from
   const id=Math.max(...artLayers(s).map(v=>v.id))+1
   return {...layer,id,title:'Shape '+(id+1),content:structuredClone(content),
     x:Math.min(1.5,layer.x+.22),y:Math.min(1.5,layer.y+.12),hidden:false,
@@ -42,9 +45,9 @@ export function shareMusic(s:Score,patch:Partial<Score>):Score{
   const keys=sharedMusic.filter(k=>k in patch),next={...s,...patch}
   return keys.length&&s.stack?{...next,stack:s.stack.map(a=>a.content?{...a,content:{...a.content,...Object.fromEntries(keys.map(k=>[k,patch[k]]))}}:a)}:next
 }
-// Individual-voice solos silence the bass and pad. Any solo, voice or group, silences shapes without one.
+// Individual-voice solos silence the bass and pad. Any solo, shape, voice or group, silences shapes without one.
 export function voiceSolo(s:Score){return !s.ensemble&&s.layers.some((v,i)=>v.solo&&i<s.count)}
 export function soloShapes(master:Score){
-  const on=artLayers(master).filter(a=>{const c=a.content??master;return !a.mute&&a.level&&(voiceSolo(c)||c.ensemble?.soloGroup!==undefined)})
+  const on=artLayers(master).filter(a=>{const c=a.content??master;return !a.mute&&a.level&&(a.solo||voiceSolo(c)||c.ensemble?.soloGroup!==undefined)})
   return on.length?new Set(on.map(a=>a.id)):undefined
 }

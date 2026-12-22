@@ -35,7 +35,7 @@ How an entry reaches its control (`src/components/ToolFinder.tsx`):
 
 - **Entries** are `tools(tab, 'Name|Name|…', family?)` calls in the `entries` array. `tab` is the editor tab (Feel, Rhythm, Layers, Music, Mix, Visuals), `Design` (Edit shapes), `Library` (the Library in the scene rail, the Scene panel on phones), `Scene` (anywhere in the scene rail: saving, favorites and backups) `Shuffle` (the header tools and the Shuffle options panel) or `Panels` (the side panel tabs at the stage corners; the dock on phones).
 - **Matching a control.** In an editor tab the finder looks in the editor (`aside`) for `[data-help="Name"]` (the `?` of a `<Hint name="Name"/>` inside the control's label, dial or row), then for a button or `<summary>` whose text is exactly the name. Library entries look inside `.library` and Scene entries in the whole `.sceneRail`, also matching `data-tool`; both skip disabled matches. Shuffle entries look for `[data-tool="Name"]` anywhere. So an entry's name must equal its Hint name, its button text or its `data-tool`.
-- **Families.** An entry with a family (`Individual voices` or `Repeating groups`) belongs to one arrangement. In the other arrangement the finder focuses the arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Edit shapes."). In a scene of several shapes where another layer already has that arrangement, it focuses Edit layer instead and says "Choose ‹layer› in Edit layer, then open ‹tab›." Results from the other family rank lower and are labelled with the family.
+- **Families.** An entry with a family (`Individual voices` or `Repeating groups`) belongs to one arrangement. In the other arrangement the finder focuses the arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Edit shapes."). In a scene of several shapes where another layer already has that arrangement, it opens the scene rail (the Scene panel on phones), focuses that layer's row in Layers and says "Choose ‹layer› in Layers, then open ‹tab›." Results from the other family rank lower and are labelled with the family.
 - **Prerequisites.** When a control is not shown yet (Freeze before anything drifts, Zoom in 2D), `prerequisites` maps the entry to the control that unlocks it and a note, e.g. `Zoom: ['3D','Switch to 3D.']`; the finder focuses that control and shows "Zoom · Switch to 3D." in the editor. An entry with no prerequisite whose control is missing falls back to Chord sound or Chord progression; the browser sweep treats that as a lost control.
 - **Header tools.** Back, Forward and Shuffle options are in `header`; on phones the finder opens the ⋯ tools for them, and for the panel's own controls it also opens Shuffle options. A disabled header tool shows "Available after going Back.", "Available after opening another scene." or "Not available in this scene."
 - **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."
@@ -475,7 +475,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: lap-points.test.mjs :: drawn points sit where the notes strike, on every path, direction and rotation
 - test: lap-points.test.mjs :: strike rate grows with the points, and Sixfold with Two points meets the calm bar
 - test: lap-points.test.mjs :: 14184: Two points on the Halo pendulum strike at both ends, keep the calm bar and load from a backup
-- test: studio.browser.mjs :: 14184: Edit layer picks the Halo pendulum, Two points · both sides strikes at both ends and survives a reload
+- test: studio.browser.mjs :: 14184: Layers picks the Halo pendulum, Two points · both sides strikes at both ends and survives a reload
 
 ### VIEW-TRIGGERS · View triggers (Follow geometry)
 - where: desktop and phone: Rhythm, Note trigger = Follow geometry
@@ -897,11 +897,23 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ## Edit shapes
 
+### LAYERS-PANEL · Layers (shape layers and their groups)
+- where: desktop: scene rail, under Composition, above Edit shapes · phone: Scene panel, same place
+- does: Lists the scene's shape layers front first, like layers in an image editor: a live thumbnail, the name ("Halo · Pendulum path · 12 notes"; double-click or F2 renames) and an eye (hides and silences the layer), Solo (any solo silences the layers without one; bass and pad carry on) and a lock (Rhythm, Layers, Visuals, Edit shapes, the shape palette and the stage refuse edits to it with a note; Music, Mix and Feel still reach every layer). Selecting a row makes Rhythm, Layers and Visuals edit that layer and the line at the top of the editor names it ("Editing · Halo", "· locked"). Drag a thumbnail, or focus it and press the up and down arrows, to change the drawing order. The arrow opens the layer's voice groups (Bass, Low, Arpeggio, Middle, High) or pattern groups as indented rows: selecting one opens it in Layers, and S and M solo or mute it. Duplicate layer copies the selected layer just in front of it; Delete layer removes it (not the main layer, not while locked). With one layer it is a single line, "1 layer · Add layer" (Add layer opens Edit shapes), plus the groups. Every change is one Undo step. Solo and lock are stored with the layer only while on (`solo`, `lock`); scenes without them play exactly as before. Expanded rows are not saved.
+- find: Layers panel | Layer visibility | Solo layer | Lock layer | Layer order | Layer groups
+- controls: Add layer | Duplicate layer | Delete layer
+- test: studio.browser.mjs :: Layers: 14184 shows two rows, picks the pendulum, hides, solos, reorders and locks it, and Undo restores each step
+- test: studio.browser.mjs :: Layers: voice and pattern groups open as rows that select, solo and mute a group, and a one-layer scene shows Add layer
+- test: mobile.browser.mjs :: phone: the Layers list in the Scene panel picks a layer and fits touch targets
+- test: layers-panel.test.mjs :: the scheduler skips a shape layer hidden with the eye and plays only soloed layers
+- test: layers-panel.test.mjs :: absent solo and lock leave a scene unchanged; on, they are stored, validated and dropped by copies
+- test: layers-panel.test.mjs :: voice groups and pattern groups solo and mute as a whole, and rows move front and back
+
 ### SHAPE-LAYERS · Shape layers
 - where: desktop: Edit shapes (scene rail) · phone: Scene panel → Edit shapes
-- does: Duplicate shape adds an independent musical layer (up to twelve) to move, resize, rotate, name, order or delete; Fit to stage resets it. With two or more layers, Edit layer at the top of Rhythm, Layers and Visuals picks the layer those tabs edit (the same selection as Edit shapes).
+- does: Duplicate shape adds an independent musical layer (up to twelve) to move, resize, rotate, name, order or delete; Fit to stage resets it. Rhythm, Layers and Visuals edit the layer selected here or in Layers (LAYERS-PANEL, the same selection); the line at the top of those tabs names it.
 - find: Duplicate shape | Send back | Bring forward | Delete shape | Fit to stage | Layer name | Width % | Height % | Angle °
-- controls: Edit shapes | Rate × | Edit layer
+- controls: Edit shapes | Rate ×
 - test: studio.browser.mjs :: shape handles, editable points, repetition and layer order survive undo and reload
 - test: art.test.mjs :: layer copies are independent, repeats use the same strike clock
 - test: mobile.browser.mjs :: shape handles, point tools, trigger markers and the pen work by touch

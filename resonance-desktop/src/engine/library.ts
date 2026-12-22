@@ -82,6 +82,7 @@ export function validateScore(s:Score):Score{
       check((a.radial===undefined||typeof a.radial==='boolean')&&(a.radius===undefined||valid(a.radius,0,1.5)))
       check(valid(a.dx,-2,2)&&valid(a.dy,-2,2)&&valid(a.rate,.0625,8)&&valid(a.level,0,150)&&valid(a.transpose,-36,36))
       check(typeof a.hidden==='boolean'&&typeof a.mute==='boolean')
+      check((a.solo===undefined||typeof a.solo==='boolean')&&(a.lock===undefined||typeof a.lock==='boolean'))
       if(!a.id)check(a.content===undefined&&a.rate===1)
       else{
         check(a.content&&a.content.stack===undefined)

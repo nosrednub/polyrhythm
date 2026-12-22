@@ -12,7 +12,8 @@ import {Dial} from './Dial.tsx'
 import {Pattern} from './Pattern.tsx'
 import {editLayers,addBass,type Edit} from '../engine/layers.ts'
 import {cycleBeats,maxTurns,turns,rate,freeRunning,startPlan,armsReturn} from '../engine/rhythm.ts'
-import {useState} from 'react'
+import {useEffect,useState} from 'react'
+import {groupStart} from '../engine/stack.ts'
 import {chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentOptions} from './InstrumentOptions.tsx'
 import {Jump,section} from './Jump.tsx'
@@ -20,8 +21,10 @@ import {ShapesPlace} from './Guide.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
 import {hasCopies,speedMatchesPitch} from '../visualizers/lanes.ts'
 
-export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{stacked?:boolean;tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;jump?:(to:typeof startChoices[number])=>void;change:(patch:Partial<Score>)=>void}){
-  const [selected,select]=useState(0)
+export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,focus}:{stacked?:boolean;focus?:{group:number;n:number};tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;jump?:(to:typeof startChoices[number])=>void;change:(patch:Partial<Score>)=>void}){
+  // A voice group picked in Layers (scene rail) selects its first voice.
+  const [selected,select]=useState(()=>focus&&!s.ensemble?groupStart(s,focus.group):0)
+  useEffect(()=>{if(focus&&!s.ensemble)select(groupStart(s,focus.group))},[focus?.n])
   // The most voices this device offers (a scene that has more keeps them).
   const [cap]=useState(()=>voiceCap(detectDevice()))
   const i=Math.min(selected,s.count-1),l=s.layers[i]
@@ -141,7 +144,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
     Visuals:[arrangement,[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
   return <>
     {jumps[tab]&&<Jump scope={jumps[tab][0]} sections={jumps[tab][1]}/>}
-    {s.ensemble&&tab==='Layers'&&<GroupLayers pattern={s.ensemble} change={change}/>}
+    {s.ensemble&&tab==='Layers'&&<GroupLayers pattern={s.ensemble} change={change} focus={focus}/>}
     {grouped&&(tab==='Rhythm'||tab==='Visuals')&&<Builder tab={tab} score={s} change={change}/>}
     {grouped&&tab==='Rhythm'&&<><hr/><strong {...section('Strike points')}>Strike points</strong><LapPoints score={s} change={change}/></>}
     {!grouped&&tab==='Rhythm'&&<>

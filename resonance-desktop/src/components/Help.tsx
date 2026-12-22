@@ -135,7 +135,15 @@ const tips:Record<string,string>={
   'Points per turn':'Strike every voice at one to four evenly spaced points a turn. Two points · both sides adds the opposite side, so slow voices play twice as often. Bass voices follow the points too. One point at 0° is Play point.',
   'Points per lap':'Repeating groups: every note strikes at one to four evenly spaced points a lap. On the Pendulum path Two points · both sides strikes at both ends of the swing. Every corner strikes at each corner of a polygon, star or drawn path of up to 24 points. One point is the single strike point as before.',
   'Rotate lap points':'Move the strike points along the path, in degrees of a lap. The points stay evenly spaced, and every note still returns once a lap.',
-  'Edit layer':'Choose which shape layer Rhythm, Layers and Visuals edit, such as a pendulum pattern in front of orbits. It is the same choice as selecting a layer in Edit shapes.',
+  'Layers panel':'The shape layers of this scene, front first, like layers in an image editor. Select a row and Rhythm, Layers and Visuals edit that layer. Each row has an eye, Solo and a lock; the arrow opens its voice or pattern groups.',
+  'Layer visibility':'The eye hides a layer and silences its strikes. Its motion keeps time, so it comes back in step. The chords, bass and pad carry on.',
+  'Solo layer':'Hear only the layers with a solo. Solos of voices or groups inside a layer count too. The chords, bass and pad carry on.',
+  'Lock layer':'Keep this layer as it is: Rhythm, Layers, Visuals, Edit shapes and the stage leave it alone and say so. The eye, Solo, order and name still work, and Music, Mix and Feel still reach every layer.',
+  'Layer order':'Drag a thumbnail up or down to draw that layer in front of or behind the others, or focus it and press the up and down arrow keys. Each move is one Undo step.',
+  'Layer groups':'Show the voice groups or pattern groups inside a layer. Select one to open it in Layers, or solo or mute it here.',
+  'Add layer':'Open Edit shapes to draw a path or duplicate a shape as a new layer. Add as layer in Shuffle options adds a shuffled one.',
+  'Duplicate layer':'Copy the selected layer, with its own rhythm and sound, just in front of it. Undo removes it.',
+  'Delete layer':'Remove the selected layer and its sound. The main layer sets the clock and stays; a locked layer must be unlocked first. Undo brings it back.',
   'Rotate points':'Turn where every point sits on its path, in degrees of a turn. 0° is the play point. Whole turns stay whole, so the scene still returns exactly.',
   'Trigger points':'One trip across the track is one turn. Add up to eight points. Removing every point silences strikes without muting the pad.',
   'Point motion':'Move all trigger points against the voices. Each sweep adds one encounter per point per cycle. Zero holds them still.',
@@ -291,6 +299,12 @@ function message(el:HTMLElement){
     'Set Depth, Space and Warmth to the '+name+' mood. Pace, Density and Drift stay as they are.'
   if(el.closest('.shuffleMoods'))return name==='Any'?'Let Shuffle choose any mood.':'Shuffle only '+name+' progressions. The open scene does not change until you shuffle.'
   if(el.closest('.shuffleArrangement'))return tips.Arrangement
+  // Layers rows carry the layer's name in their labels.
+  const layers=el.closest('.layersPanel')&&['layerName','layerEye','layerSolo','layerLock','layerGrip','layerCaret','groupName','groupSolo','groupMute'].find(c=>el.classList.contains(c))
+  if(layers)return {layerName:'Edit this layer in Rhythm, Layers and Visuals. Double-click or press F2 to rename it.',layerEye:tips['Layer visibility'],
+    layerSolo:tips['Solo layer'],layerLock:tips['Lock layer'],layerGrip:tips['Layer order'],layerCaret:tips['Layer groups'],
+    groupName:'Open this group in Layers.',groupSolo:'Hear only this group over the accompaniment. Shapes without a solo rest.',
+    groupMute:'Silence this group. It keeps moving.'}[layers]
   if(el.closest('.voices'))return 'Select '+(el.title||name)+' to edit its sound, timing and pattern.'
   if(el.closest('.speedGrid'))return 'Open this voice in Layers to change its speed.'
   if(el.closest('.layerActions')===null&&el.closest('aside')&&['Mute','Unmute'].includes(name))return 'Toggle this voice without stopping the others.'

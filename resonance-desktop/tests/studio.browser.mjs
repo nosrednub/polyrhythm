@@ -1471,22 +1471,22 @@ test('Long Arc: Two points · both sides and Rotate points put strikes on the le
   await stored(`(s=>s.trigger==='Top')(${read})`)
 })
 // Discovery 14184 (v6): Orbits voices behind a Halo pattern on the Pendulum path.
-// Edit layer picks the pattern; Two points · both sides strikes at both ends of its swing.
-test('14184: Edit layer picks the Halo pendulum, Two points · both sides strikes at both ends and survives a reload',async t=>{
+// Layers picks the pattern; Two points · both sides strikes at both ends of its swing.
+test('14184: Layers picks the Halo pendulum, Two points · both sides strikes at both ends and survives a reload',async t=>{
   const {page,click,button,menu}=await studio(t)
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
   const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
   await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
   await stored(`${read}.name.startsWith('Discovery 14184')`)
   await click('Visuals')
-  // The main layer (Orbits) is edited first; Edit layer lists the front layer first.
-  const pick=menu('Edit layer')
-  assert.deepEqual(await pick.locator('option').allTextContents(),['Halo · Pendulum path','Main · Orbits'])
+  // The main layer (Orbits) is edited first; Layers lists the front layer first.
+  const rows=page.locator('.layerRows .layerName')
+  assert.deepEqual(await rows.evaluateAll(list=>list.map(b=>b.innerText.replace(/\s+/g,' ').trim())),['Halo Pendulum path · 12 notes','Main Orbits · 13 voices'])
   // Find a tool leads to the pattern layer, not to converting the orbits.
-  await findNote(page,'Points per lap','Choose Halo in Edit layer, then open Rhythm.')
-  await page.locator('[aria-label="Edit layer"]:focus').waitFor()
+  await findNote(page,'Points per lap','Choose Halo in Layers, then open Rhythm.')
+  await page.locator('[data-layer="1"] .layerName:focus').waitFor()
   assert.equal(await button('Points per lap').count()+await page.locator('aside [data-help="Points per lap"]').count(),0)
-  await pick.selectOption({label:'Halo · Pendulum path'})
+  await rows.filter({hasText:'Halo'}).click()
   await page.getByText('This shape · Repeating groups').waitFor()
   assert.equal(await button('One point').getAttribute('aria-pressed'),'true')
   assert.match(await page.locator('aside').innerText(),/0° is the left end of the swing/)
@@ -1501,7 +1501,7 @@ test('14184: Edit layer picks the Halo pendulum, Two points · both sides strike
   assert.deepEqual([...sides].sort(),[-1,1])
   await page.reload()
   await click('Visuals')
-  await menu('Edit layer').selectOption({label:'Halo · Pendulum path'})
+  await page.locator('.layerRows .layerName').filter({hasText:'Halo'}).click()
   await page.getByText('This shape · Repeating groups').waitFor()
   assert.equal(await button('Two points · both sides').getAttribute('aria-pressed'),'true')
   // Back to one point stores neither field.

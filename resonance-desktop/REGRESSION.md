@@ -214,3 +214,14 @@ A deliberate change to this preset after the user's feedback: the arms should be
   - discovery-v5 no longer claims the default.
   - discovery and discovery-v4 test an invalid version with 7 instead of 6.
   - visual-layout's helpers moved to tests/layout-helpers.mjs, shared with discovery-v6.
+
+## Layers panel replaces the Edit layer menu (2026-12-22)
+
+The user asked for a Photoshop-style list of layers in the left rail, where each shape or group can be picked individually. It replaces the small Edit layer menu at the top of Rhythm, Layers and Visuals.
+
+- **What goes.** The Edit layer menu (`.layerPick`, Help key "Edit layer"). Picking a layer now happens in Layers, in the scene rail on desktop and in the Scene panel on phones. Edit shapes still picks layers too. The line at the top of the editor ("Editing · Halo") still names the layer, and adds "· locked" for a locked one.
+- **Find a tool.** In a scene of several shapes, an entry for the other arrangement used to focus Edit layer and say "Choose ‹layer› in Edit layer, then open ‹tab›." It now opens the scene rail, focuses that layer's row in Layers, and says "Choose ‹layer› in Layers, then open ‹tab›." On a phone the note shows under the header with the Scene panel open.
+- **Settings and saved scenes.** Edit layer stored nothing, so no setting is affected. Two optional layer fields are new: `solo` and `lock`. Each is written only while it is on. Scenes, presets, favorites, backups and discovery numbers without them load and play exactly as before. Older builds load a scene that has them and ignore them.
+- **Solo across shapes.** Solo across shapes now also counts a layer's own Solo. Before, only voice and group solos counted. Scenes without the field are unchanged.
+- **Tests that moved.**
+  - `14184: Edit layer picks the Halo pendulum…` is now `14184: Layers picks the Halo pendulum…`. It picks the layer from its row and checks the new Find a tool note.
