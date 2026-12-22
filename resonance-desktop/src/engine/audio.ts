@@ -1101,18 +1101,23 @@ export class Player {
     this.recent=this.recent.filter(h=>h.beat>=b-6*bpm/60)
     const solos=soloShapes(s)
     let late=0
+    // Every strike of every shape layer in this window, in layer order. Night strums notes that
+    // land together from low to high, across layers too.
+    const strikes:{score:Score;art:ArtLayer;hit:Crossing;beat:number;t:number;i:number;midi:number}[]=[]
+    const ceiling=this.mixer.night?.ceiling
     for(const art of artLayers(s)){
       if(art.mute||!art.level||solos&&!solos.has(art.id))continue
       const {score,ratio}=artClock(s,art)
-      let hits=crossings(score,start*ratio,end*ratio)
-      // Night strums notes that land together from low to high.
-      if(this.mixer.night)hits=nightOrder(hits.map(hit=>({hit,t:hit.beat/ratio*60/bpm,i:hit.i,midi:strikePlan(score,hit.i,hit.k,hit.beat/ratio,s,art,this.mixer!.night!.ceiling).midi}))).map(x=>x.hit)
-      for(const hit of hits){
+      for(const hit of crossings(score,start*ratio,end*ratio)){
         const beat=hit.beat/ratio,t=this.origin+(beat-this.anchor)*60/bpm
-        this.recent.push(art.id?{...hit,beat,art:art.id}:hit)
-        if(t<a.currentTime-.003)late++
-        this.mixer.trigger(score,hit.i,hit.k,Math.max(a.currentTime,t),beat,s,art)
+        strikes.push({score,art,hit,beat,t,i:hit.i,midi:ceiling===undefined?0:strikePlan(score,hit.i,hit.k,beat,s,art,ceiling).midi})
       }
+    }
+    if(ceiling!==undefined)nightOrder(strikes)
+    for(const {score,art,hit,beat,t} of strikes){
+      this.recent.push(art.id?{...hit,beat,art:art.id}:hit)
+      if(t<a.currentTime-.003)late++
+      this.mixer.trigger(score,hit.i,hit.k,Math.max(a.currentTime,t),beat,s,art)
     }
     this.cursor=end
     if(end>this.warmedTo-warmLead*bpm/60)this.warm(Math.max(end,this.warmedTo),end+warmSeconds*bpm/60)

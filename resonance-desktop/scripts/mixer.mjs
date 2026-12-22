@@ -6,7 +6,7 @@
 // alignment: Long Arc's 30 voices at once, legacy Felt against Felt Piano (with and without
 //   Resonance), through the full chain: peak (must stay below 1), RMS and render time.
 // night: the same alignment with each Night preset (peak, onset spread, spectral centroid) and a
-//   null test that leaving Night restores the original signal bit for bit.
+//   null test that leaving Night restores the original signal (within the render's repeat noise).
 // dense: all 88 keys at once. budget: how many strikes one polyphony budget holds, and their cost.
 import {chromium} from 'playwright-core'
 import {createServer} from 'vite'

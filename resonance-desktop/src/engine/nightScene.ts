@@ -56,7 +56,7 @@ export function gentleScene(day:Score,o:NightOptions,base?:Score):Score{
   return {...s,resonance:0,glow:Math.min(s.glow,35),trail:Math.min(s.trail,45),links:Math.min(s.links,10),
     stars:Math.min(s.stars??100,25),currentDepth:Math.min(s.currentDepth??50,35),...(o.warm?{palette:'Ember'}:{})}
 }
-// Wind down: one voice (or group) fewer at each step, slowing as it goes, then the notes fade
+// Wind down: one voice (or group) fewer at each step, slowing in two steps, then the notes fade
 // out over 16 steps while Air comes up (or the pad carries on, with chords). Every scene in the
 // list is built from the gentle scene, so the steps never drift from it.
 export const windDownEnding=16
@@ -67,7 +67,12 @@ export function windDownStages(gentle:Score,base?:Score):Score[]{
     if(soundingParts(next)<soundingParts(out.at(-1)!))out.push(next)
   }
   const drops=out.length-1,slowest=Math.max(8,from.pace-15)
-  for(let k=1;k<=drops;k++)out[k]=atMost(out[k],'pace',from.pace-(from.pace-slowest)*k/drops,base)
+  // The pace falls in two steps only: a new speed retimes the chord bed (it fades back in), while
+  // a step that only rests a voice keeps the bed ringing.
+  for(let k=1;k<=drops;k++){
+    const j=Math.min(2,Math.floor(3*k/(drops+1)))
+    if(j)out[k]=atMost(out[k],'pace',from.pace-(from.pace-slowest)*j/2,base)
+  }
   const last=out[drops],level=last.notesLevel??clearMix.notesLevel,chords=!!last.progression?.length&&last.ensemble?.texture!=='Notes only'
   for(let e=1;e<=windDownEnding;e++)out.push({...last,notesLevel:Math.round(level*(1-e/windDownEnding)**2),
     ...(chords?{}:{air:Math.max(last.air??0,Math.round(14*Math.min(1,e/8)))})})

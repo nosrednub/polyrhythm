@@ -239,7 +239,7 @@ export default function App(){
   return <main onPointerDownCapture={startAction} onPointerMoveCapture={e=>{
     if(e.buttons&&e.currentTarget.contains(e.target as Node)){
       const target=e.target as HTMLElement
-      if(target.closest('.handles,canvas,.dial,input[type=range]')&&!history.current.dragging){
+      if(target.closest('.handles,canvas,.dial,input[type=range]')&&!target.closest('.night')&&!history.current.dragging){
         // Capture a single document state for a continuous pointer gesture.
         const h=history.current
         h.past.push(player.score)

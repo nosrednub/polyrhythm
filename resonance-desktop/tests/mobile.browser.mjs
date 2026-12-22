@@ -520,3 +520,11 @@ test('phone: Feel is first in the dock, its dials drag by touch as one undo step
   await audit(page,'phone Feel')
   await transportVisible(page,'phone Feel')
 })
+test('iPhone: the Night mode sheet says that sound stops when the screen locks',async t=>{
+  const {page,tap}=await studio(t,'phone','Long Arc','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')
+  await tap('More tools')
+  await tap('Night mode')
+  const sheet=page.getByRole('dialog',{name:'Night mode'})
+  assert.match(await sheet.innerText(),/sound stops when the screen locks\. Keep the screen on \(Night dims it\) and plug in/)
+  await audit(page,'iPhone Night sheet')
+})

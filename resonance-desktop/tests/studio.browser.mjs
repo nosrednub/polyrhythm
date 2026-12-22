@@ -974,3 +974,32 @@ test('Feel tips name its own dials, and Density offers to clear a solo it needs 
   assert.match(tip,/Body underneath the notes/)
   assert.doesNotMatch(tip,/folds in space/)
 })
+test('Night: when the timer runs out the picture goes black, sound stops, the screen is released and the scene is untouched',async t=>{
+  const {page,click}=await studio(t,'Long Arc')
+  const before=await stored(page)
+  await fakeWakeLock(page)
+  // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
+  await page.evaluate(()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  await click('Night mode')
+  const sheet=page.getByRole('dialog',{name:'Night mode'})
+  await sheet.getByRole('button',{name:'Sleep sounds',exact:true}).click()
+  await sheet.getByRole('button',{name:'15 min',exact:true}).click()
+  await sheet.getByRole('button',{name:'Start Sleep sounds'}).click()
+  await page.waitForFunction(()=>document.querySelector('footer .play').textContent==='Pause')
+  await page.evaluate(()=>{window.skew=15*60+1})
+  await page.waitForFunction(()=>document.querySelector('footer .play').textContent==='Play')
+  await page.waitForFunction(()=>+document.querySelector('.nightDim').style.opacity===1)
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.nightControls')).visibility==='hidden')
+  assert.equal(await page.evaluate(()=>window.locks.every(l=>l.released)),true,'the screen may sleep')
+  // A tap shows Play again; the scene and saved data are as they were.
+  const box=await page.locator('.nightCatch').boundingBox()
+  await page.mouse.click(box.x+box.width/2,box.y+box.height/3)
+  await page.locator('.nightControls').getByRole('button',{name:'Play again'}).waitFor()
+  await page.locator('.nightControls').getByText('Ended',{exact:true}).waitFor()
+  assert.deepEqual(await stored(page),before)
+  await page.locator('.nightControls').getByRole('button',{name:'Exit Night'}).click()
+  assert.deepEqual(await stored(page),before)
+})

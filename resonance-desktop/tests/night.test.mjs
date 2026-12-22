@@ -357,3 +357,45 @@ test('Night text makes no health or loudness promises',()=>{
     assert.equal(shown.match(banned),null,file)
   }
 })
+
+test('Wind down keeps the chord bed ringing through its steps, except at its two changes of pace',async t=>{
+  const {clock,p,m,session}=await night(t,tidalLoom,'Wind down',60)
+  p.playing=true
+  p.startNight(session)
+  const kept=[]
+  const retime=m.retime.bind(m)
+  m.retime=keep=>{kept.push(keep);retime(keep)}
+  const stages=new Set()
+  for(let x=0;x<=session.timer.fadeStart;x+=5){clock.now=x;p.tick();stages.add(session.stage(x))}
+  assert.ok(stages.size>windDownEnding,'the descent ran through its steps')
+  const speeds=new Set(windDownStages(gentleScene(tidalLoom,nightDefaults('Wind down',tidalLoom))).map(s=>s.slowdown??1))
+  assert.ok(speeds.size<=3,'two changes of pace at most')
+  assert.ok(kept.filter(k=>!k).length<=speeds.size-1,JSON.stringify(kept))
+  assert.ok(kept.filter(k=>k).length>=3,'voice steps keep the bed')
+})
+
+test('notes from different shape layers that land together share one strum, low to high',async t=>{
+  const {duplicateArt,artLayers}=await import('../src/engine/art.ts')
+  const base=plain({count:4})
+  const layered={...base,stack:[...artLayers(base),{...duplicateArt(base,artLayers(base)[0]),id:1}]}
+  const {p,m,session,clock}=await night(t,layered,'Screen saver',0)
+  const seen=[]
+  const trigger=m.trigger.bind(m)
+  m.trigger=(s,i,k,at,b,h,art)=>{seen.push({at,art:art?.id??0,i});trigger(s,i,k,at,b,h,art)}
+  p.playing=true
+  p.startNight(session)
+  clock.now=.05
+  p.tick()
+  const first=seen.filter(x=>x.at<.2)
+  assert.ok(new Set(first.map(x=>x.art)).size===2,'both layers strike at the start: '+JSON.stringify(first))
+  const starts=[...m.strikes.values()].map(g=>Math.min(...g.map(o=>o.started))).sort((a,b)=>a-b)
+  assert.ok(starts.length>=2)
+  // One roll: each start later than the last, the first gap at least 20 ms, all within the strum.
+  for(let j=1;j<starts.length;j++)assert.ok(starts[j]>starts[j-1],starts.join(', '))
+  assert.ok(starts[1]-starts[0]>=.02-1e-9)
+  assert.ok(starts.at(-1)-starts[0]<=nightSounds['Screen saver'].strum+1e-9)
+  // Low to high across both layers.
+  const pitches=[...m.strikes.values()].map(g=>Math.min(...g.map(o=>o.frequency.value)))
+  const order=[...m.strikes.values()].map((g,j)=>[Math.min(...g.map(o=>o.started)),pitches[j]]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])
+  for(let j=1;j<order.length;j++)assert.ok(order[j]>=order[j-1]-1e-9,order.join(', '))
+})

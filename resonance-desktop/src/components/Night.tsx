@@ -51,9 +51,11 @@ export function Night({player,base,running,setRunning,close,start,stopped,say}:{
     player.muted=fresh.preset==='Screen saver'&&!fresh.sound?true:l.muted
     l.session=nightSession({...fresh},mixer.ctx.currentTime,base())
     l.light=fresh.light
+    // The end stays dark: controls hidden (a tap shows Play again), the screen free to sleep.
     player.onNightEnd=()=>{
-      end(true);show(true);clearTimeout(timer.current)
+      end(true);show(false);clearTimeout(timer.current)
       live.current.release();live.current.release=()=>{};setAwake('')
+      audioSession(false)
       stopped()
     }
     player.startNight(l.session)
