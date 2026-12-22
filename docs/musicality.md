@@ -168,6 +168,25 @@ Measured on the 200 test seeds:
   Mixed over all strikes, neighbour voices are 0.47 in the first minute and 0.76 around the event.
 - **Stepwise by kind.** The stepwise waves reach 0.48. The arpeggio wave moves by chord tones by design (0.21). Only about 57 % of the clean gaps above E4 are whole steps, and the ladder bars whole steps below E4 and thirds below A3.
 
+### Steered past 30 notes
+
+Shuffle's Notes range reaches the device's voice cap (88 on a computer, 48 on a phone; `voiceCap`). One clean ladder holds about 42 voices at most and the phrase table 30 notes, so a v4 request whose range reaches past 30 grows the scene to a size drawn in the range (voices: the generator's own draw; patterns: a stream of its own), inside `discoveryV4`, so the number and its options recall it exactly. Requests up to 30 build what they always did.
+
+- **Voices.** The scene grows as raising its voice count does (`withVoices`: copies of its melodic waves, distinct notes within each group). Then each added group becomes a slower canon of the wave it copies: the same notes on its own run of turns d apart (so it lines up at the same sweep events), at least twice as slow, in its wave's instrument 6 lower. Simply growing failed the bar on density: 45 voices 3.6–4.6 strikes a second, 60 voices 5.8–7.3, 88 voices 11–14, with betweenP95 and silence failing from 60. So the added groups share what is left of 2.5 strikes a second (`grownStrikes`) after the generated voices; where no run that slow is free, a fixed rest pattern thins a group (each voice strikes once in every m passes, m ≤ 16 and never more than its passes in a cycle, so every voice sounds every cycle); if the generated voices were already busy, the whole cycle slows in proportion (within an hour). The calm bar is unchanged.
+- **Patterns.** More groups (up to 12) or copies of the phrase (up to 3; each copy is its own line, so notes stay distinct within it), the size nearest the drawn one. A grown phrase also takes no semitone or minor ninth between any two of its notes. A three-note phrase repeats as little as the range allows; with arrangement Any it gives way to voices, as does a size no phrase multiplies to (61). An explicit Patterns request for a size no phrase reaches takes the largest under it (88: 80–88).
+
+Measured (20 seeds × 6 moods for each, whole cycle):
+
+| Request | Voices: strikes a second (max) | Score | Added voices' share of strikes |
+| --- | --- | --- | --- |
+| [40, 60] | 2.51 | 100 | median 7 %, at most 40 % |
+| [60, 88] | 2.53 | 100 | median 12 %, at most 41 % |
+| [88, 88] | 2.59 | 100 | median 17 %, at most 41 % |
+
+Patterns at [40, 60] and [60, 88] run 1.4–2.2 strikes a second. Every case keeps pad rubs at 0, one note per voice within each group and melody within E2–C7. Release is trimmed for the strikes that ring together (rested passes count as none): 3.0–4.2 s at 88 voices. An 88-voice steered shuffle with every voice struck at once peaks at 0.12–0.17 through the full chain (dry 0.29–0.49) and loads 264 oscillator units, inside a phone's starting budget of about 416, with no fallbacks (`node scripts/mixer.mjs --voices`).
+
+Known issue: an explicit Patterns request of 60 or more whose phrase has only three notes can pass the roughness limit at coincidences (0.62–0.75 in 8 of 600 such shuffles). `tests/steered-voices.test.mjs` bounds it (at most 2 %, at most 0.8) and checks the rest.
+
 ## Tests and known issues
 
 `tests/musicality.test.mjs` contains four kinds of test.
