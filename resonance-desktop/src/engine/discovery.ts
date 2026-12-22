@@ -775,6 +775,7 @@ function groupedV4(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands
     }))picks.push(k)
     return picks
   }
+  // A grown pattern tries the highest octave first: the higher, the cleaner its pairs.
   const octaves=(grown?[4,3,2]:[3,4,2]).map(octave=>({octave,picks:usable(octave)}))
   const [least,most]=range??[20,30]
   const shapes:[number,number][]=[[chosen[0],chosen[1]],...([...v3Patterns,[4,5],[4,6],[4,7],[3,7]] as [number,number][])
@@ -792,11 +793,10 @@ function groupedV4(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands
   // within it), to a size drawn in the range on a stream of its own.
   let copies=1
   if(grown){
-    const least=Math.max(range[0],notes*groups)
+    const least=Math.max(range[0],notes*groups),within=patternFits(notes,groups,[least,range[1]])
     // None in range (a size no phrase multiplies to): the largest under it.
-    const under=patternFits(notes,groups,[notes*groups,range[1]])
-    const fits=patternFits(notes,groups,[least,range[1]]).length?patternFits(notes,groups,[least,range[1]]):
-      under.filter(([k,c])=>k*c===Math.max(...under.map(([k,c])=>k*c)))
+    const under=patternFits(notes,groups,[notes*groups,range[1]]),largest=Math.max(0,...under.map(([k,c])=>k*c))
+    const fits=within.length?within:under.filter(([k,c])=>k*c===largest)
     if(fits.length){
       const target=generator(s.seed!,0x9c0b1e55).int(least,range[1])
       ;[groups,copies]=fits.reduce((a,b)=>Math.abs(notes*b[0]*b[1]-target)<Math.abs(notes*a[0]*a[1]-target)?b:a)
@@ -834,10 +834,11 @@ export function patternFits(n:number,g:number,[lo,hi]:[number,number]):[number,n
 // Notes asked past what one clean ladder holds (Discovery v4 with options):
 // the scene grows as raising its voice count does (withVoices: copies of its
 // melodic waves, distinct notes within each group), then each copy is timed
-// as a slower canon of the wave it copies: the same notes, f times slower (f
-// is 2 for each wave's first copy, 3 for its second), on its own run of turns
-// d apart, so it lines up at the same sweep events. A copy plays its wave's
-// instrument, a little quieter. Draws nothing: the size was drawn in range.
+// as a slower canon of the wave it copies: the same notes, at least twice as
+// slow (three times for a wave's second copy) and slower still to share the
+// strikes left under grownStrikes, on its own run of turns d apart, so it
+// lines up at the same sweep events. A copy plays its wave's instrument, a
+// little quieter. Draws nothing: the size was drawn in range.
 export const canonQuieter=6
 // Strikes a second a grown scene aims at: under the calm bar's mean (3).
 export const grownStrikes=2.5
