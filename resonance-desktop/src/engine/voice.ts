@@ -112,8 +112,22 @@ export function voiceWeights(cands:number[],o:{prev?:number;prevStep:number;prev
     return w/(1+1.5*x**4)
   })
 }
+// Conversations are rebuilt from the beat alone (a few ms each), so only a few are kept:
+// least recently used first out. Playback reads the one sounding, the one before (its
+// release and late canons) and the one after (look-ahead); a seek adds one. Before this cap a
+// long session kept every conversation it had played, about 200 KB each.
+export const talkCacheLimit=4
 const talkMemo=new Map<string,TalkConversation>()
 const talkScoreMemo=new WeakMap<Score,Map<number,TalkConversation>>()
+export const talkCacheStats={builds:0}
+// Insert or refresh key as the newest entry, dropping the oldest past the limit.
+function talkKeep<K,V>(map:Map<K,V>,key:K,value:V){
+  map.delete(key)
+  map.set(key,value)
+  while(map.size>talkCacheLimit)map.delete(map.keys().next().value as K)
+}
+// Entries held now: the shared memo, and the per-score map of one score.
+export function talkCacheSize(s?:Score){return {memo:talkMemo.size,score:s?talkScoreMemo.get(s)?.size??0:0}}
 function talkKey(s:Score){
   const c=s.conversation!
   return JSON.stringify([c.phrase,c.rings,c.agree,c.window,c.context,c.temperature,c.low,c.high,c.seed,pitchedTicks(s),
@@ -125,16 +139,20 @@ function talkKey(s:Score){
 export function talkConversation(s:Score,n:number):TalkConversation{
   let own=talkScoreMemo.get(s)
   const mine=own?.get(n)
-  if(mine)return mine
+  if(mine){
+    // Most recent last, so a long session drops the conversations it has left behind.
+    if(own!.size>1){own!.delete(n);own!.set(n,mine)}
+    return mine
+  }
   const key=talkKey(s)+'|'+n
   let hit=talkMemo.get(key)
   if(!hit){
     hit=buildConversation(s,n)
-    if(talkMemo.size>24)talkMemo.clear()
-    talkMemo.set(key,hit)
+    talkCacheStats.builds++
   }
+  talkKeep(talkMemo,key,hit)
   if(!own)talkScoreMemo.set(s,own=new Map())
-  own.set(n,hit)
+  talkKeep(own,n,hit)
   return hit
 }
 function buildConversation(s:Score,n:number):TalkConversation{

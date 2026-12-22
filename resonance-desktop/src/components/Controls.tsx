@@ -21,6 +21,7 @@ import {ShapesPlace} from './Guide.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
 import {hasCopies,speedMatchesPitch} from '../visualizers/lanes.ts'
 import {TalkRhythm,TalkMusic,TalkVisuals,TalkParts} from './Conversation.tsx'
+import {detailModes,detailSetting,writeDetail,type DetailMode} from '../visualizers/detail.ts'
 
 export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,focus}:{stacked?:boolean;focus?:{group:number;n:number};tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;jump?:(to:typeof startChoices[number])=>void;change:(patch:Partial<Score>)=>void}){
   // A voice group picked in Layers (scene rail) selects its first voice.
@@ -28,6 +29,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   useEffect(()=>{if(focus&&!s.ensemble&&!s.conversation)select(groupStart(s,focus.group))},[focus?.n])
   // The most voices this device offers (a scene that has more keeps them).
   const [cap]=useState(()=>voiceCap(detectDevice()))
+  // Detail is this device's, not the scene's (detail.ts).
+  const [detail,setDetail]=useState(detailSetting.mode)
   const i=Math.min(selected,s.count-1),l=s.layers[i]
   const layer=(patch:Partial<Layer>)=>change({
     ...('drift' in patch||'multiplier' in patch||'phase' in patch?{settle:false}:{}),
@@ -453,6 +456,10 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       <p>{talking?'Chains joins the last dozen notes in the order they were said. Links sets how bright the lattice path is.':grouped?'Chains shows each group’s strand, the line Links draws, even with Links at zero.':'Chains threads each voice group on one thin line, low notes to high.'}</p>
       {slider('Star field',s.stars??100,0,100,stars=>change({stars}))}
       <div className="dials">{dial('currentDepth','Bass currents',50)}{dial('currentPeriod','Pass time',48,12,180,' s')}</div>
+      <label>Detail<Hint name="Detail"/><select value={detail} onChange={e=>{const m=e.target.value as DetailMode;writeDetail(m);setDetail(m)}}>
+        {detailModes.map(m=><option key={m}>{m}</option>)}
+      </select></label>
+      <p>How much the stage draws, on this device. Auto draws less while the picture can't keep up and more again when it can. Light keeps fewer seeds, threads, stars and currents.</p>
       <hr/><strong {...section('Strike points')}>Strike points & pitch layout</strong>
       {talking?<p>The cloud of the next note’s possible pitches appears Cue lead seconds before it sounds, each as bright as it is likely. Pitch layout puts low candidates nearer the iris (Low inside) or further out (High inside).</p>
       :grouped?<><LapPoints score={s} change={change}/>
