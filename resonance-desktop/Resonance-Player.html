@@ -460,7 +460,9 @@ function talkSeed(c             ,n       ){return talkHash(c.seed,n)%100000}
 // instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one.
 const instruments = ['Glass', 'Felt', 'Marimba', 'Pad', 'Sine', 'Triangle', 'Square', 'Saw',
   'Felt Piano', 'Glass Bell', 'Celesta', 'Wood Marimba', 'Vibraphone', 'Harp', 'Kalimba', 'Singing Bowl', 'Soft Pad', 'Warm Bass']         
-                                                   
+// A built-in sound, or one of the user's sounds by id (sounds.ts), whose spec the scene keeps in userSounds.
+                                                          
+                                                             
 const keys = 'C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' ')
 const scales                          = {
   Minor:[0,2,3,5,7,8,10], Major:[0,2,4,5,7,9,11], Pentatonic:[0,2,4,7,9],
@@ -553,6 +555,9 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                                       
                                              
                
+                                                                                                
+                                                              
+                                                            
                                                                                   
                                                       
                    
@@ -2174,6 +2179,7 @@ function applyProgression(s      ,text       ,smooth        )                   
 // timing (pendulums strike twice a lap), so discoveryV4 takes it as an input.
 
 
+
 // Register bands, low to high, as in a v4 scene (v4Groups in discovery.ts).
 const bands=['bass','low','arp','mid','high']         
                                      
@@ -2200,7 +2206,9 @@ function kitPick(kit         ,band     ){
   for(const b of kitNearest[band])if(kit.bands[b])return kit.bands[b]
 }
 function bandSound(kit         ,band     ){return kitPick(kit,band)}
-const kitOwn=(s      ,x                               )=>!x||x==='Inherit'?s.sound:x
+// A user sound (sounds.ts) travels as its base: links and kits carry built-in names only.
+const kitBuiltIn=(s      ,x           )           =>isSoundRef(x)?sceneSound(x,s.userSounds)?.base??missingSoundBase:x
+const kitOwn=(s      ,x                               )=>kitBuiltIn(s,!x||x==='Inherit'?s.sound:x)
 
 function soundOf(s      )         {
   const found                                 ={}
@@ -2224,7 +2232,7 @@ function soundOf(s      )         {
     }
   }
   const mix                                    ={}
-  for(const k of soundFields)if(s[k]!==undefined)mix[k]=s[k]
+  for(const k of soundFields)if(s[k]!==undefined)mix[k]=k==='sound'||k==='overlay'?kitBuiltIn(s,s[k]              ):s[k]
   return {bands:found,mix:mix                   }
 }
 function lookOf(s      )        {
@@ -2270,7 +2278,7 @@ const soundRanges                                            ={blend:[0,100],res
   effectsLevel:[0,100],duckDepth:[0,15],duckRecovery:[100,2500],chorus:[0,100],chorusRate:[.05,1],reflections:[0,100],roomSize:[50,150],shimmer:[0,100]}
 const lookRanges                                           ={trail:[0,100],glow:[0,100],links:[0,100],stars:[0,100],ellipse:[0,100],
   currentDepth:[0,100],currentPeriod:[12,180],cueSeconds:[0,6]}
-const kitInstrument=(v        )=>instruments.includes(v              )
+const kitInstrument=(v        )=>instruments.includes(v                     )
 function validSound(k        ){
   if(!kitPlain(k)||!kitPlain(k.bands)||!kitPlain(k.mix)||Object.keys(k).length!==2)return false
   if(!Object.entries(k.bands).every(([b,x])=>bands.includes(b        )&&kitInstrument(x)))return false
@@ -4547,15 +4555,27 @@ const renderedInstruments=['Felt Piano','Glass Bell','Celesta','Wood Marimba','V
                                                                  
 // 'Body' is internal: the Resonance body partials (sub octave and a detuned unison) as one buffer.
                                                
+// A user sound (sounds.ts): a rendered instrument with designed parameters, named
+// base~hash of its canonical parameters, registered in designedModels when first used.
+                                                          
+                                             
 
 // One decaying sinusoid. Frequencies are in Hz, t60 in seconds (time to fall 60 dB).
 // rise > 0 gives a smooth onset (the difference of two decays, about 95% risen after `rise`
 // seconds), used for pads and sympathetic strings; the partial then starts at exactly zero.
                                                                                        
                                                                               
-                                                                                                                  
+// swell (designed sounds): a raised-cosine fade-in of the whole note over that many seconds.
+                                                                                                                                
                         
-                
+                 
+                                                                                              
+              
+                                                                                           
+                                                           
+                          
+              
+              
                 
                                                                        
                    
@@ -4715,6 +4735,14 @@ const models                        ={
     }}
 }
 
+// Designed models by name (sounds.ts registers them); built-in models are in `models`.
+const designedModels=new Map              ()
+function modelOf(name           )      {
+  const m=(models                        )[name]??designedModels.get(name)
+  if(!m)throw Error('Unknown instrument '+name)
+  return m
+}
+
                                
                                       
                    
@@ -4749,10 +4777,10 @@ function lcg(s       ){
                                                                                      
                  
  
-function renderNote(model                ,midi       ,layer       ,sampleRate       ,o              ={})             {
-  const m=typeof model==='string'?models[model]:model
+function renderNote(model                 ,midi       ,layer       ,sampleRate       ,o              ={})             {
+  const m=typeof model==='string'?modelOf(model):model
   // Seeded by model and pitch only: the layers share phases and noise and differ in brightness.
-  const f0=noteHz(midi),rand=lcg(seed(m.name,midi))
+  const f0=noteHz(midi),rand=lcg(seed(m.seed??m.name,midi))
   const v=m.voice(f0,midi,layerBrightness[clampTo(Math.round(layer),0,velocityLayers-1)],rand)
   const all=v.partials.filter(p=>p.freq<.45*sampleRate&&p.amp>1e-5&&p.t60>0)
   const total=all.reduce((s,p)=>s+p.amp,0)
@@ -4771,6 +4799,7 @@ function renderNote(model                ,midi       ,layer       ,sampleRate   
   let seconds=.25
   for(const p of parts)seconds=Math.max(seconds,p.t60*Math.log(p.amp/floor)/Math.log(1000)+(p.rise??0))
   for(const b of v.noise??[])seconds=Math.max(seconds,b.decay*9)
+  if(v.swell)seconds=Math.max(seconds,v.swell+.25)
   seconds=Math.min(m.maxSeconds,seconds)
   const n=Math.ceil(seconds*sr)
   const acc=new Float64Array(n)
@@ -4810,6 +4839,10 @@ function renderNote(model                ,midi       ,layer       ,sampleRate   
       acc[i]*=1-depth*d*(.5-.5*Math.cos(dw*(i-start)))
     }
   }
+  if(v.swell){
+    const k=Math.min(n,Math.round(v.swell*sr))
+    for(let i=0;i<k;i++)acc[i]*=.5-.5*Math.cos(Math.PI*i/k)
+  }
   // DC blocker (one-pole high-pass near 8 Hz), then onset and tail windows.
   const R=1-2*Math.PI*8/sr
   let x1=0,y1=0
@@ -4844,7 +4877,7 @@ function renderNote(model                ,midi       ,layer       ,sampleRate   
 
 // The samples live only in the AudioBuffer; the entry keeps the note's metadata.
                                                   
-                                                                                                                              
+                                                                                                                               
                               
                                                                                          
                      
@@ -4874,7 +4907,7 @@ class InstrumentBank {
   renders=0
   renderMs=0
   cache=new Map                  ()
-  pending=new Map                                                   ()
+  pending=new Map                                                    ()
           draining=false
   constructor(ctx              ,o            ={}){
     this.ctx=ctx
@@ -4889,13 +4922,13 @@ class InstrumentBank {
     const s=this.stride,base=lowestKey
     return clampTo(base+Math.round((midi-base)/s)*s,lowestKey,highestKey)
   }
-  key(model          ,midi       ,layer       ){return `${model}|${midi}|${layer}|${this.ctx.sampleRate}`}
-  get(model          ,midi       ,layer       ){
+  key(model           ,midi       ,layer       ){return `${model}|${midi}|${layer}|${this.ctx.sampleRate}`}
+  get(model           ,midi       ,layer       ){
     const k=this.key(model,midi,layer),e=this.cache.get(k)
     if(e){this.cache.delete(k);this.cache.set(k,e)}
     return e
   }
-  render(model          ,midi       ,layer       )          {
+  render(model           ,midi       ,layer       )          {
     const hit=this.get(model,midi,layer)
     if(hit)return hit
     const t0=now()
@@ -4913,6 +4946,11 @@ class InstrumentBank {
     this.evict(key)
     return e
   }
+  // Forget every note of one sound (a superseded draft in the Sound designer), queued ones too.
+  drop(model           ){
+    for(const [k,e] of this.cache)if(e.model===model){this.cache.delete(k);this.bytes-=e.bytes}
+    for(const [k,p] of this.pending)if(p.model===model)this.pending.delete(k)
+  }
   // Drop least recently used notes until within budget (never the one just made).
   evict(keep        ){
     for(const [k,e] of this.cache){
@@ -4926,7 +4964,7 @@ class InstrumentBank {
   // synchronous render (if allowed and within the sync budget); otherwise the note is queued
   // and any cached layer of the anchor or a cached neighbour within two semitones stands in,
   // repitched. Undefined when nothing is cached: the caller falls back to oscillators.
-  resolve(model          ,midi       ,velocity       )                                        {
+  resolve(model           ,midi       ,velocity       )                                        {
     const layer=layerFor(velocity),a=this.anchor(midi)
     const at=(key       )=>{
       const e=this.get(model,key,layer)??this.get(model,key,1)??this.get(model,key,2)??this.get(model,key,0)
@@ -4948,13 +4986,13 @@ class InstrumentBank {
     for(const d of [1,-1,2,-2]){const n=at(a+d);if(n)return n}
     return undefined
   }
-  request(model          ,midi       ,layer       ){
+  request(model           ,midi       ,layer       ){
     const k=this.key(model,midi,layer)
     if(!this.cache.has(k)&&!this.pending.has(k))this.pending.set(k,{model,midi,layer})
     void this.drain()
   }
   // Render a scene's pitch set ahead of time in idle slices, so the UI never stalls.
-  prewarm(notes                                ,layers         =[0,1,2]){
+  prewarm(notes                                 ,layers         =[0,1,2]){
     for(const {model,midi} of notes)for(const l of layers)this.request(model,this.anchor(midi),l)
     return this.drain()
   }
@@ -4989,7 +5027,7 @@ function idle(fn                                    ){
 // ---------- Playback: one buffer source and one gain per strike ----------
 
                               
-                      
+                       
              
                                                                             
                  
@@ -5075,6 +5113,210 @@ function hold(p           ,t       ){
   const q=p                                                            
   if(q.cancelAndHoldAtTime)q.cancelAndHoldAtTime(t)
   else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t)}
+}
+
+// User sounds (Sound designer): a built-in rendered instrument with designed parameters,
+// stored as a small versioned spec. Rendering wraps the base model's voice() and reshapes the
+// partials it returns, so a sound is as deterministic as its base and costs the same per strike.
+// Neutral parameters render the base exactly. A scene refers to a sound as 'user:<id>' and
+// keeps a copy of its spec in userSounds, so it plays the same in any browser.
+
+                                     
+
+const soundVersion=1
+const soundExciters=['Strike','Pluck','Bow']         
+                                                     
+                              
+                                                                                                    
+                                                                                                                   
+ 
+                                                                                                  
+                                     
+                                                      
+// The dials, in panel order. Absent or at its default, a parameter leaves the base unchanged.
+const soundDials                                                                                               =[
+  {key:'brightness',label:'Brightness',min:-100,max:100,step:1,unit:'',neutral:0},
+  {key:'partials',label:'Overtones',min:1,max:32,step:1,unit:'',neutral:32},
+  {key:'stretch',label:'Stretch',min:-100,max:100,step:1,unit:'',neutral:0},
+  {key:'decay',label:'Ring time',min:25,max:300,step:5,unit:'%',neutral:100},
+  {key:'decayTilt',label:'High fade',min:-100,max:100,step:1,unit:'',neutral:0},
+  {key:'attack',label:'Swell',min:0,max:2000,step:10,unit:' ms',neutral:0},
+  {key:'hardness',label:'Hardness',min:-100,max:100,step:1,unit:'',neutral:0},
+  {key:'body',label:'Body',min:0,max:100,step:1,unit:'%',neutral:0},
+  {key:'detune',label:'Detune',min:0,max:100,step:1,unit:'%',neutral:0},
+  {key:'release',label:'Tail',min:25,max:400,step:5,unit:'%',neutral:100},
+  {key:'velocity',label:'Touch',min:0,max:200,step:5,unit:'%',neutral:100},
+  {key:'level',label:'Sound level',min:-12,max:6,step:.5,unit:' dB',neutral:0}
+]
+const soundDialOf=Object.fromEntries(soundDials.map(d=>[d.key,d]))                                                  
+const soundNameLimit=60
+const soundLimit=64
+const soundIdPattern=/^[a-z0-9]{4,24}$/
+const soundPlain=(v        )                            =>!!v&&typeof v==='object'&&!Array.isArray(v)
+function soundError()      {return Error('Invalid Resonance sound.')}
+function soundRef(id       )         {return `user:${id}`}
+function isSoundRef(v        )              {return typeof v==='string'&&v.startsWith('user:')&&soundIdPattern.test(v.slice(5))}
+function validSoundId(id        )             {return typeof id==='string'&&soundIdPattern.test(id)}
+function newSoundId(){
+  return (Date.now().toString(36)+Math.floor(Math.random()*36**6).toString(36).padStart(6,'0')).slice(-14)
+}
+// Read a spec from storage, a file, a backup or a scene. Throws on anything else. A spec from a
+// newer version keeps its base and name; `newer:'reject'` (files) refuses it instead.
+function readSound(x        ,newer                ='keep')          {
+  const check=(ok        )=>{if(!ok)throw soundError()}
+  check(soundPlain(x))
+  const v=x                          
+  check(Object.keys(v).every(k=>['format','version','name','base','params'].includes(k)))
+  check(v.format===undefined||v.format==='resonance-sound')
+  check(Number.isInteger(v.version)&&(v.version          )>=1&&(v.version          )<=1000)
+  check(typeof v.name==='string'&&v.name.trim().length>0&&Array.from(v.name).length<=soundNameLimit)
+  check((renderedInstruments                      ).includes(v.base))
+  check(soundPlain(v.params))
+  const p=v.params                          
+  if((v.version          )>soundVersion){
+    if(newer==='reject')throw Error('This sound needs a newer version of Resonance.')
+    return {version:v.version          ,name:v.name          ,base:v.base                      ,params:{}}
+  }
+  for(const [k,value] of Object.entries(p)){
+    if(k==='exciter'){check((soundExciters                      ).includes(value));continue}
+    const d=soundDialOf[k                ]
+    check(d&&typeof value==='number'&&Number.isFinite(value)&&value>=d.min&&value<=d.max)
+  }
+  return cleanSound({version:soundVersion,name:v.name          ,base:v.base                      ,params:p               })
+}
+// Canonical form: defaults left out, values on their dial steps, keys in panel order.
+function cleanSound(spec          )          {
+  const params            ={}
+  for(const d of soundDials){
+    const raw=spec.params[d.key]
+    if(raw===undefined)continue
+    const value=Math.round(Math.min(d.max,Math.max(d.min,raw))/d.step)*d.step
+    if(Math.abs(value-d.neutral)>1e-9)params[d.key]=Math.round(value*1000)/1000
+  }
+  if(spec.params.exciter)params.exciter=spec.params.exciter
+  return {version:spec.version,name:spec.name,base:spec.base,params}
+}
+function soundParam(spec          ,key             ){return spec.params[key]??soundDialOf[key].neutral}
+// The bank name of a spec's render: its base and a hash of its canonical parameters (not its name).
+function soundKey(spec          )             {
+  const clean=cleanSound(spec),text='v'+clean.version+'|'+clean.base+'|'+JSON.stringify(clean.params)
+  let h=2166136261
+  for(const c of text)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0
+  return `${clean.base}~${h.toString(16).padStart(8,'0')}`
+}
+// What a spec plays: its designed model, registered on first use; a newer spec plays its base.
+function soundModel(spec          )                                {
+  if(spec.version>soundVersion)return spec.base
+  const name=soundKey(spec)
+  if(!designedModels.has(name))designedModels.set(name,designModel(cleanSound(spec),name))
+  return name
+}
+// A scene's sound for a strike: user refs resolve through the scene's copies (the main layer's
+// first, then a shape's own). A ref with no copy anywhere plays Felt Piano.
+const missingSoundBase                   ='Felt Piano'
+function sceneSound(ref         ,...maps                                       )                    {
+  const id=ref.slice(5)
+  for(const m of maps)if(m&&Object.hasOwn(m,id))return m[id]
+}
+
+// ---------- Rendering: reshape the base's partials ----------
+
+function designModel(spec          ,name             )      {
+  const base=models[spec.base]
+  const q=(key             )=>soundParam(spec,key)
+  const decay=q('decay')/100,touch=q('velocity')/100,attack=q('attack')/1000,exciter=spec.params.exciter
+  const moving=q('detune')>0||q('body')>0||attack>0||exciter==='Bow'
+  return {...base,name,seed:base.name,base:spec.base,gain:10**(q('level')/20),tail:q('release')/100,
+    summary:spec.name+' (designed from '+spec.base+')',
+    maxSeconds:Math.min(16,base.maxSeconds*Math.max(1,decay*(exciter==='Bow'?1.4:1))),
+    attack:Math.max(base.attack,attack,exciter==='Bow'?.1:0),
+    ripple:base.ripple+(moving?4:0),
+    voice(f0,midi,bright,rand){
+      // Touch: how much the velocity layers differ in brightness (100% as built).
+      const b=touch===1?bright:Math.min(1.2,Math.max(.05,.68+(bright-.68)*touch))
+      return shapeSound(base.voice(f0,midi,b,rand),f0,spec,rand)
+    }}
+}
+// Every change is skipped at its neutral value, so neutral parameters return the base's voicing.
+function shapeSound(v         ,f0       ,spec          ,rand           )         {
+  const q=(key             )=>soundParam(spec,key)
+  const brightness=q('brightness')/100,stretch=q('stretch')/100,count=q('partials'),decay=q('decay')/100
+  const tilt=q('decayTilt')/100,attack=q('attack')/1000,hard=q('hardness')/100,body=q('body')/100,detune=q('detune')/100
+  const exciter=spec.params.exciter
+  let partials=v.partials,noise=v.noise
+  const ratio=(p         )=>p.freq/f0
+  // Overtones: keep partials up to that number (the fundamental always stays).
+  if(count<32)partials=partials.filter(p=>ratio(p)<1.5||ratio(p)<=count+.5)
+  partials=partials.map(p=>{
+    const r=ratio(p),up=Math.max(1,r)
+    let {freq,amp,t60,rise}=p
+    // Stretch spreads (or squeezes) the overtones; the fundamental stays in tune.
+    if(stretch&&r>1)freq=f0*r**(1+.05*stretch)
+    if(brightness)amp*=up**(1.2*brightness)
+    if(hard)amp*=up**(.4*hard)
+    if(exciter==='Pluck')amp*=Math.abs(Math.sin(Math.PI*r*.2))+.08
+    if(body)amp*=1+.8*body*Math.exp(-(Math.log2(freq/280)**2)/.5)
+    if(decay!==1)t60*=decay
+    if(tilt)t60*=up**(-.7*tilt)
+    if(exciter==='Bow'){t60*=1.4;rise=Math.max(rise??0,.12-.05*hard)}
+    return {...p,freq,amp,t60,rise}
+  })
+  // Exciter: the base's own transient, a hammer, a fingertip, or none for a bow.
+  if(exciter==='Strike')noise=[{level:.06,decay:.003,low:200,high:3000},{level:.03,decay:.01,low:30,high:250}]
+  else if(exciter==='Pluck')noise=[{level:.025,decay:.002,low:800,high:5000}]
+  else if(exciter==='Bow')noise=[]
+  if(noise&&(hard||attack))noise=noise.map(n=>({...n,level:n.level*Math.max(0,1+.6*hard)/(1+attack/.015),high:Math.min(16000,n.high*2**(1.5*hard))}))
+  // Body: undamped strings an octave, a twelfth and two octaves up answer slowly.
+  if(body){
+    const ring=Math.max(...partials.map(p=>p.t60))*.9
+    partials=[...partials,...[[2,.1],[3,.06],[4,.035]].map(([r,a])=>({freq:f0*r,amp:a*body,t60:ring,rise:.2,phase:rand()*6.283}))]
+  }
+  // Detune: the six strongest partials gain a slightly flat and a slightly sharp copy.
+  if(detune){
+    const cents=18*detune,strongest=[...partials].sort((a,b)=>b.amp-a.amp).slice(0,6)
+    partials=[...partials,...strongest.flatMap(p=>[-1,1].map(s=>({...p,freq:p.freq*2**(s*cents/1200),amp:p.amp*.3,phase:rand()*6.283})))]
+  }
+  // Swell: the whole note fades in, every partial and transient alike.
+  return attack?{...v,partials,noise,swell:attack}:{...v,partials,noise}
+}
+
+// ---------- Scenes: which sounds a scene uses, and its copies of them ----------
+
+// Every user sound a scene (and its shapes) refers to, including arrangements kept aside.
+function soundRefs(s      ,out=new Set        ())            {
+  const add=(v        )=>{if(isSoundRef(v))out.add(v.slice(5))}
+  add(s.sound);add(s.overlay)
+  for(const l of s.layers)add(l.sound)
+  for(const e of [s.ensemble,s.savedEnsemble])for(const g of Object.values(e?.groupLayers??{}))add(g?.sound)
+  for(const c of [s.conversation,s.savedConversation])for(const p of Object.values(c?.parts??{}))add(p?.sound)
+  for(const a of s.stack??[])if(a.content)soundRefs(a.content,out)
+  return out
+}
+// Keep a copy of every sound the scene uses (its own copy first, then a shape's, then the
+// library's) and drop copies it no longer uses. Returns the same scene when nothing changes.
+function embedSounds(s      ,library                                 )      {
+  const refs=soundRefs(s),have=s.userSounds??{}
+  const next                         ={}
+  const shapes=(s.stack??[]).map(a=>a.content?.userSounds)
+  for(const id of [...refs].sort()){
+    const spec=sceneSound(soundRef(id),have,...shapes)??library(id)
+    if(spec)next[id]=spec
+  }
+  const same=Object.keys(next).length===Object.keys(have).length&&Object.entries(next).every(([id,spec])=>have[id]===spec)
+  if(same)return s
+  const {userSounds:_,...rest}=s
+  return Object.keys(next).length?{...rest,userSounds:next}:rest         
+}
+// A scene's copies, checked like everything else a scene stores (library.ts validateScore).
+function validSoundCopies(v        ){
+  if(!soundPlain(v)||Object.keys(v).length>soundLimit)return false
+  try{
+    for(const [id,spec] of Object.entries(v)){
+      if(!validSoundId(id))return false
+      readSound(spec)
+    }
+  }catch{return false}
+  return true
 }
 
 // Night mode (Screen saver, Wind down, Sleep sounds): the pure pieces the Mixer, the Player
@@ -5217,6 +5459,7 @@ function nightOrder                                           (hits    ){
 
 
 
+
 const partials                          ={
   Glass:[[1,1,1],[2.01,.22,.5],[3.98,.095,.25]],
   Felt:[[1,1,1],[2,.28,.47],[3,.11,.19],[4,.04,.12]],
@@ -5238,6 +5481,17 @@ const legacyOf=(name       )=>isRendered(name)?fallbackPatch[name]:name
 // and the three velocity layers (so long-ringing bells and pads are not louder over time).
 const trims                                  ={'Felt Piano':2.51,'Glass Bell':.93,Celesta:.93,'Wood Marimba':1.68,
   Vibraphone:1.02,Harp:1.51,Kalimba:1.25,'Singing Bowl':.9,'Soft Pad':1.02,'Warm Bass':.98}
+// A user sound (sounds.ts) plays at its base's trim times its own level, and its Tail scales the
+// damper the scene's Release sets. Built-in sounds: their trim, and Release as it is.
+function soundTrim(m           ){const d=designedModels.get(m);return d?.base?trims[d.base]*(d.gain??1):trims[m                      ]}
+function soundTail(m           ){return designedModels.get(m)?.tail??1}
+const soundBase=(m           )=>m.split('~')[0]                      
+// The rendered model a sound plays, if any: a built-in rendered instrument, or a user sound's
+// design from the scene's copies (the main layer's, then a shape's own).
+function playable(name                 ,s      ,master      )                     {
+  if(isSoundRef(name)){const spec=sceneSound(name,master.userSounds,s.userSounds);return spec?soundModel(spec):missingSoundBase}
+  return isRendered(name)?name:undefined
+}
 // The Body buffer (Resonance body for rendered sounds) plays at the legacy partials' absolute
 // level; this trim matches its measured dry energy to the legacy body oscillators (`--body`).
 const bodyTrim=.84
@@ -5265,15 +5519,15 @@ function strikePlan(s      ,i       ,k       ,b=0,harmony=s,art          ,ceilin
   const blend=s.overlay&&!drum?(s.blend??30)/100:0
   const body=Math.min(100,s.resonance??0)/100
   // Drums keep the oscillator pitch sweep, whatever the instrument.
-  const main=!drum&&isRendered(voice)?voice:undefined
-  const second=blend&&isRendered(s.overlay)?s.overlay:undefined
+  const main=!drum?playable(voice,s,harmony):undefined
+  const second=blend?playable(s.overlay,s,harmony):undefined
   return {l,voice,hit,midi,velocity:hit.velocity*(art?.level??100)/100,gate:hit.gate,drum,blend,body,main,second}
 }
 // The rendered notes (model, key, velocity layer) a strike will ask the bank for.
 function strikeNotes(plan                              ){
   const {l,main,second,body,midi,hit}=plan
   if(l.muted||!l.volume)return []
-  const layer=layerFor(hit.velocity),out                                             =[]
+  const layer=layerFor(hit.velocity),out                                              =[]
   if(main)out.push({model:main,midi,layer})
   if(second)out.push({model:second,midi,layer})
   if(main&&body)out.push({model:'Body',midi,layer:bodyLayer})
@@ -5865,9 +6119,9 @@ class Mixer {
     const parts=main?[]:patch(legacyOf(voice),1-blend)
     if(s.overlay&&blend&&!second)parts.push(...patch(s.overlay,blend))
     if(body&&!drum&&!main)parts.push(...bodyParts)
-    const buffers                                                                                 =[]
-    if(main)buffers.push({model:main,share:(1-blend)*trims[main],length:1,fallback:patch(fallbackPatch[main],1-blend)})
-    if(second)buffers.push({model:second,share:blend*trims[second],length:1,fallback:patch(fallbackPatch[second],blend)})
+    const buffers                                                                                  =[]
+    if(main)buffers.push({model:main,share:(1-blend)*soundTrim(main),length:soundTail(main),fallback:patch(fallbackPatch[soundBase(main)],1-blend)})
+    if(second)buffers.push({model:second,share:blend*soundTrim(second),length:soundTail(second),fallback:patch(fallbackPatch[soundBase(second)],blend)})
     if(main&&body)buffers.push({model:'Body',share:body*bodyTrim,length:2.6,absolute:true,fallback:bodyParts})
     this.countOnset(s,t)
     // Bound the cost in dense, fast coincidence scenes: retire the quietest sounding strikes
@@ -5941,6 +6195,22 @@ class Mixer {
       this.sources.set(source,{start:t,cost:bufferCost,level:now=>h.level(now),release:(now,tc)=>h.release(now,tc)})
     }
     if(this.shimmer&&!drum)this.halo(s,l,midi,t,velocity*balance,attackMs,gate,load)
+  }
+  // Sound designer: play one note of a sound at `when` through the notes bus, with the scene's
+  // Release (x the sound's Tail). It is rendered first when not cached, phones included. The
+  // last draft's notes are dropped when another draft plays, unless the scene uses it.
+  previewModel            
+  previews=0
+  preview(spec          ,midi       ,velocity       ,s      ,when=this.ctx.currentTime){
+    const model=soundModel(spec),bank=this.bank,key=bank.anchor(midi),layer=layerFor(velocity)
+    const used=(m           )=>[s,...(s.stack??[]).map(a=>a.content)].some(c=>Object.values(c?.userSounds??{}).some(v=>soundKey(v)===m))
+    if(this.previewModel&&this.previewModel!==model&&this.previewModel.includes('~')&&!used(this.previewModel))bank.drop(this.previewModel)
+    this.previewModel=model
+    if(!bank.get(model,key,layer))bank.render(model,key,layer)
+    const R=Math.max(.06,s.release/1000*soundTail(model))
+    const h=playNote(this.ctx,bank,{instrument:model,midi,velocity,gain:.0016*75*velocity*soundTrim(model),pan:0,when,gateSeconds:.5*R,releaseSeconds:R/11.5},this.notes)
+    if(h)this.previews++
+    return h
   }
   // Cost of a strike's sources in oscillator units.
   cost(group                           ){
@@ -6275,9 +6545,10 @@ async function startContext(ctx          ,wait=2500,slow          ){
 }
 // Whether any voice of the scene (or of its shapes) can play a rendered instrument.
 function usesRendered(s      )        {
-  if(isRendered(s.sound)||isRendered(s.overlay))return true
-  if(s.ensemble?Object.values(s.ensemble.groupLayers??{}).some(g=>isRendered(g?.sound)):s.layers.some((l,i)=>i<s.count&&isRendered(l.sound)))return true
-  if(s.conversation&&Array.from({length:9},(_,i)=>talkPart(s,i).sound).some(isRendered))return true
+  const renders=(name                 )=>isRendered(name)||isSoundRef(name)
+  if(renders(s.sound)||renders(s.overlay))return true
+  if(s.ensemble?Object.values(s.ensemble.groupLayers??{}).some(g=>renders(g?.sound)):s.layers.some((l,i)=>i<s.count&&renders(l.sound)))return true
+  if(s.conversation&&Array.from({length:9},(_,i)=>talkPart(s,i).sound).some(renders))return true
   return !!s.stack?.some(a=>a.content&&usesRendered(a.content))
 }
 // Pre-warm window: render the notes of the next 30 s of playback ahead of time, refreshed
@@ -6285,7 +6556,7 @@ function usesRendered(s      )        {
 const warmSeconds=30,warmLead=10,warmLimit=4000
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
 const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
-  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation']         
+  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','userSounds']         
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 class Player {
   // The scene as the user has it (what App saves), and what actually plays: the same object,
@@ -6522,6 +6793,15 @@ class Player {
     if(!art||art.mute||!art.level)return
     const {score}=artClock(this.played,art)
     if(i<score.count&&!score.ensemble)this.mixer?.trigger(score,i,0,this.mixer.ctx.currentTime,this.beat(),this.played,art)
+  }
+  // Sound designer: hear a sound, one note or a chord (`spread` seconds between its notes),
+  // even while paused. Returns how many notes were scheduled.
+  async preview(spec          ,notes         ,velocity=.75,spread=0){
+    await this.unlock()
+    const m=this.mixer
+    if(!m)return 0
+    const t=m.ctx.currentTime+.01
+    return notes.filter((midi,i)=>m.preview(spec,midi,velocity,this.played,t+i*spread)).length
   }
   dispose(){clearTimeout(this.warmTimer);this.pause();this.mixer?.close();this.mixer=undefined}
 }
