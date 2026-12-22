@@ -60,12 +60,13 @@ Imagine a set of planets orbiting a centre. One makes 5 turns in two minutes, an
 
 That is the core idea, and the rest of the app builds on it. Voices can be orbits, pendulums, vibrating strings, ripples, falling drops or Lissajous figures. Notes come from a key and scale, follow a chord progression, and sit in order on the stage: low notes inside, high notes outside, like a pendulum wave. In every built-in scene and every new shuffle, the first time a group lines up its notes sweep upward from inside to outside. They are played by instruments synthesized in the browser over a sustained bass and chord pad. The timing runs on the Web Audio clock, so what you see and what you hear stay together.
 
-The studio ships with eighteen built-in scenes (Composition, top left; Scene on phones). A few good ones to start with:
+The studio ships with nineteen built-in scenes (Composition, top left; Scene on phones). A few good ones to start with:
 
 - **Long Arc**: thirty voices on Lissajous curves that slowly separate and realign over one hour.
 - **Still Water**: four orbits making 2, 3, 4 and 5 turns in 48 seconds, over a low root and a sustained pad.
 - **Tidal Loom**: twenty-four strings over five minutes.
 - **Low Tide**, **First Rain** and **Crossing Light**: pendulums, falling drops and moving targets.
+- **Many Voices, One Breath**: forty-eight voices on Spokes. A slow breath at the centre sets the chords; six arms play one pendulum wave round the circle in turn, with starlight on the edge, over a 12-minute cycle ([notes](docs/compositions/many-voices-one-breath.md)).
 - **Sixfold**: an example of repeating groups, a phrase copied around a path with gentle drift.
 - **Five · Seven · Eleven** and **Three against Two**: classic polyrhythms you can hear clearly.
 

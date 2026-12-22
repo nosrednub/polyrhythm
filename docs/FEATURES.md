@@ -84,11 +84,15 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PRESET-MENU · Composition menu and built-in scenes
 - where: desktop: scene rail, Composition · phone: Scene panel
-- does: Opens one of the eighteen built-in scenes or a saved preset (★); Long Arc opens first.
+- does: Opens one of the nineteen built-in scenes or a saved preset (★); Long Arc opens first. Many Voices, One Breath (Spokes, 48 voices) is the newest.
 - controls: Composition | Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
 - test: musicality.test.mjs :: presets: the calm bar, or a known issue that has not got worse
 - test: studio.browser.mjs :: navigation remains available when moving between compositions
+- test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: a Spokes preset of 48 voices that fits a phone and saves as it is
+- test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: the breath conducts, a chord every ninth breath
+- test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: six arms of one run, a sixth of a turn apart, drawn as six-fold symmetric arms
+- test: many-voices-one-breath.test.mjs :: Many Voices, One Breath scores 100 on the calm bar over its whole cycle
 
 ### UNDO · Undo and Redo
 - where: desktop and phone: header ↶ ↷, Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z

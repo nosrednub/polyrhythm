@@ -49,7 +49,8 @@ test('presets, discoveries and backups round-trip byte for byte',()=>{
   assert.ok(saved.length>=10)
   const scenes=[...presets,...saved,...[1,2,3,4].flatMap(v=>seeds(25).map(seed=>recallDiscovery(seed,55,v)))]
   for(const s of scenes){
-    assert.equal(s.layers.length,baseVoices,s.name)
+    // baseVoices layers, or as many as a larger scene shows (Many Voices, One Breath: 48).
+    assert.equal(s.layers.length,Math.max(baseVoices,s.count),s.name)
     assert.equal(json(validateScore(JSON.parse(json(s)))),json(s),s.name)
   }
   const backup={format:'resonance-v1',favorites:scenes.slice(0,8),recent:scenes.slice(8,16),saved:scenes.slice(16,40),current:scenes[3]}

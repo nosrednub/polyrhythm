@@ -344,7 +344,7 @@ test('checker: sweep order reads a rising, a falling and an interleaved line',()
   assert.equal(laneBands({...s,pitchLayout:'High inside'}),0)
 })
 test('presets with voice groups: every first sweep climbs, each group one band, timing untouched',t=>{
-  assert.equal(grouped.length,4)
+  assert.equal(grouped.length,5)
   for(const s of grouped){
     const o=sweepOrder(s)
     assert.ok(o.first>=.9&&o.firstWorst>=.9,s.name+' '+JSON.stringify(o))

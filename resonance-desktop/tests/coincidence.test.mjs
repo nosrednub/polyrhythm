@@ -129,7 +129,8 @@ test('Discovery 76 counts down to its arms and its next meeting',()=>{
   }
 })
 test('scenes without starting offsets keep their alignment readouts',()=>{
-  const scenes=[...presets]
+  // Many Voices, One Breath starts its arms at offsets (many-voices-one-breath.test.mjs).
+  const scenes=presets.filter(p=>p.settle||!p.layers.slice(0,p.count).some(l=>l.phase%360))
   for(const v of [1,2,3,4])for(let seed=0;seed<40;seed++)scenes.push(recallDiscovery(seed*2477%100000,70,v))
   for(const s of scenes){
     assert.ok(!armsReturn(s),s.name)

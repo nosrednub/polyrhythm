@@ -168,3 +168,16 @@ A seventh Individual-voices view, **Spokes** (`view: 'Spokes'`). Each voice move
 - **Copies share rings** on Spokes also shares copies that start at the same angle: each copy has a spoke of its own, so no body hides another. Other views keep their rule.
 - **Keep look.** `geometries` in kits.ts now includes Spokes, so Keep look from a Spokes scene builds a Discovery v5 scene on Spokes (one strike a turn, as on Orbits) that validates and recalls. Shuffle never draws Spokes by itself; Discovery v6 will.
 - **Older app versions refuse such scenes**, as with any new value: a scene or Keep look kit with `view: 'Spokes'` fails `validateScore` in builds before this one.
+
+## New built-in preset: Many Voices, One Breath (2026-12-22)
+
+A deliberate addition, appended after Sixfold, so every existing preset keeps its place and data. It is a Spokes scene of 48 voices (the phone cap) in E♭ Lydian with a 12-minute cycle: a breath and a conductor at the centre, six arms that are copies of one run of turns (31–26), each a sixth of a turn behind the last, and ten slow starlight voices. Notes: [docs/compositions/many-voices-one-breath.md](../docs/compositions/many-voices-one-breath.md).
+
+- **Calm bar** 100 over the whole cycle (`many-voices-one-breath.test.mjs`, and the preset loop in `musicality.test.mjs`).
+- **Tests adjusted for the first preset with more than 30 voices and with starting offsets**, each keeping its purpose:
+  - `many-voices.test.mjs` round-trip: presets store baseVoices layers, or as many as they show.
+  - `engine.test.mjs` "every preset converges": each voice returns to its starting angle (turns plus its offset).
+  - `coincidence.test.mjs` "scenes without starting offsets keep their alignment readouts" now selects those scenes; the new preset's readouts are checked in its own test.
+  - `layout.test.mjs`: the drawing reader turns Copies share rings off to read each voice's own lane and has a colour for each of 88 voices; the Melody shape order test covers presets up to 30 voices (larger ones play shapes in groups, covered in `many-voices.test.mjs`).
+  - `musicality.test.mjs`: five presets now have voice groups.
+- **No fixture changed.** `presets-0.10.json` is untouched: it records the presets as shipped in 0.10.

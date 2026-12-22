@@ -10,7 +10,8 @@ import {frozenPreset} from './presets-0.10.mjs'
 const convergence=frozenPreset('The Great Convergence')
 
 test('every preset converges at the specified beat',()=>{
- for(const s of presets)for(let i=0;i<s.count;i++)assert.ok(Math.abs(phase(s,i,cycleBeats(s))-(s.layers[i].turns??s.cycle/4+i))<1e-9)
+ // Back at its starting angle: turns a cycle past its starting offset (Long Arc glides its offsets away).
+ for(const s of presets)for(let i=0;i<s.count;i++)assert.ok(Math.abs(phase(s,i,cycleBeats(s))-(s.layers[i].turns??s.cycle/4+i)-(s.settle?0:s.layers[i].phase/360))<1e-9)
  const s=presets.find(p=>p.name==='The Great Convergence')
  assert.equal(timeLabel(s.cycle*60/s.bpm),'05:00')
 })
