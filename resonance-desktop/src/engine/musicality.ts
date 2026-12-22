@@ -1,0 +1,413 @@
+// Musicality checker. Pure functions that listen to a Score the way the audio
+// engine would (crossings → note → real seconds) and measure what makes calm,
+// intentional generative music: few pitches, one pitch per voice, clean
+// coincidences, low-register space, sparse hits between alignments, pitch
+// ordered with position, and slow harmony. Thresholds and their reasons are in
+// docs/musicality.md. Nothing here changes a score or the sound.
+import {note,chordAt,chordWindow,chordLength,playbackBpm,scales,expandScore,type Score} from './score.ts'
+import {crossings,cycleBeats} from './rhythm.ts'
+import {population} from './ensemble.ts'
+
+export interface Window {
+  // Real seconds to analyse, or whole cycles; default one cycle.
+  seconds?:number; cycles?:number
+  // Upper bound in real seconds (default 600: ten minutes of listening).
+  maxSeconds?:number
+}
+export interface Onset {
+  i:number; k:number; beat:number; t:number; midi:number
+  // A group is the set of voices that must not share a note: one copy of one
+  // ensemble group, or every voice of an individual-voices scene.
+  group:number; position:number; bass:boolean
+  chord:number; inChord:boolean|null; inScale:boolean
+}
+
+export const clusterTolerance=.03
+export const maxWindowSeconds=600
+const pc=(n:number)=>((n%12)+12)%12
+const quantile=(values:number[],q:number)=>{
+  if(!values.length)return 0
+  const v=[...values].sort((a,b)=>a-b)
+  return v[Math.min(v.length-1,Math.floor(q*(v.length-1)+.5))]
+}
+const median=(v:number[])=>quantile(v,.5)
+const mean=(v:number[])=>v.length?v.reduce((a,b)=>a+b,0)/v.length:0
+const round=(x:number,d=3)=>Number.isFinite(x)?Math.round(x*10**d)/10**d:x
+
+export function secondsPerBeat(s:Score){return 60/playbackBpm(s)}
+export function voiceCount(s:Score){return s.ensemble?population(s.ensemble):s.count}
+export function windowBeats(s:Score,w:Window={}){
+  const cycle=cycleBeats(s)*secondsPerBeat(s)
+  const wanted=w.seconds??(w.cycles??1)*cycle
+  return Math.min(wanted,w.maxSeconds??maxWindowSeconds)/secondsPerBeat(s)
+}
+function hasBed(s:Score){return !!s.progression?.length&&s.ensemble?.texture!=='Notes only'}
+// Voices the audio engine would drop entirely, or treats as unpitched.
+function silent(s:Score,i:number){
+  if(s.ensemble)return false
+  const l=s.layers[i]
+  return !l||!l.volume||l.role==='Drum'
+}
+function groupOf(s:Score,i:number){return s.ensemble?Math.floor(i/s.ensemble.notes):0}
+function positionOf(s:Score,i:number){return s.ensemble?i%s.ensemble.notes:i}
+function isBass(s:Score,i:number){return !s.ensemble&&s.layers[i]?.role==='Bass'}
+function chordTones(s:Score,beat:number){
+  if(!s.progression?.length)return null
+  const c=chordAt(s,beat)
+  return {index:c.index,pcs:new Set([...c.pad.map(pc),pc(c.bass)]),bed:hasBed(s)?[c.bass,...c.pad]:[]}
+}
+function scaleSet(s:Score){return new Set((scales[s.scale]??scales.Major).map(x=>pc(s.root+x)))}
+
+// Every pitched strike in the window, in real time order.
+export function onsets(score:Score,w:Window={}):Onset[]{
+  const s=expandScore(score),spb=secondsPerBeat(s),inScale=scaleSet(s)
+  const out:Onset[]=[]
+  for(const h of crossings(s,0,windowBeats(s,w))){
+    if(silent(s,h.i))continue
+    const midi=note(s,h.i,h.k,h.beat).midi,tones=chordTones(s,h.beat)
+    out.push({i:h.i,k:h.k,beat:h.beat,t:h.beat*spb,midi,group:groupOf(s,h.i),position:positionOf(s,h.i),
+      bass:isBass(s,h.i),chord:tones?.index??0,inChord:tones?tones.pcs.has(pc(midi)):null,inScale:inScale.has(pc(midi))})
+  }
+  return out.sort((a,b)=>a.t-b.t||a.midi-b.midi)
+}
+
+// Group onsets that sound together. Each cluster spans at most `tolerance`
+// seconds from its first onset, so a dense run never chains into one cluster.
+export function clusters(list:Onset[],tolerance=clusterTolerance):Onset[][]{
+  const out:Onset[][]=[]
+  let current:Onset[]=[]
+  for(const o of list){
+    if(current.length&&o.t-current[0].t>tolerance){out.push(current);current=[]}
+    current.push(o)
+  }
+  if(current.length)out.push(current)
+  return out
+}
+
+// Sensory roughness (Plomp–Levelt as parameterised by Sethares), six
+// harmonic partials falling 0.88 per partial. Normalised so a minor second
+// at middle C is 1; an octave is near 0.
+const partials=Array.from({length:6},(_,n)=>[n+1,.88**n])
+const hz=(m:number)=>440*2**((m-69)/12)
+function rawDyad(a:number,b:number){
+  let d=0
+  for(const [na,aa] of partials)for(const [nb,ab] of partials){
+    const f1=hz(a)*na,f2=hz(b)*nb,lo=Math.min(f1,f2),diff=Math.abs(f2-f1)
+    const s=.24/(.0207*lo+18.96)
+    d+=Math.min(aa,ab)*(Math.exp(-3.51*s*diff)-Math.exp(-5.75*s*diff))
+  }
+  return d
+}
+const dyadMemo=new Map<number,number>()
+const unison=rawDyad(60,60)
+const reference=rawDyad(60,61)-unison
+export function dyadRoughness(a:number,b:number){
+  if(a>b)[a,b]=[b,a]
+  if(a===b)return 0
+  const key=a*256+b
+  let v=dyadMemo.get(key)
+  if(v===undefined){
+    // Remove the self-interaction of shared partials so a unison is 0.
+    v=Math.max(0,(rawDyad(a,b)-(rawDyad(a,a)+rawDyad(b,b))/2)/reference)
+    dyadMemo.set(key,v)
+  }
+  return v
+}
+// A coincidence is as rough as its roughest pair: the worst rub is what the
+// ear catches, and a large chord of wide intervals is not diluted into calm,
+// nor a big consonant reunion penalised for its size.
+export function roughness(midis:number[]){
+  const n=[...new Set(midis)].sort((a,b)=>a-b)
+  let worst=0
+  for(let x=0;x<n.length;x++)for(let y=x+1;y<n.length;y++)worst=Math.max(worst,dyadRoughness(n[x],n[y]))
+  return worst
+}
+
+// Low interval limits (the lowest a lower note may sit before an interval
+// turns to mud), as taught in arranging texts, in MIDI of the lower note.
+// Index = interval in semitones; octaves and wider have no limit.
+export const lowIntervalLimits=[0,52,51,48,46,46,47,34,43,41,41,41]
+export function muddy(lo:number,hi:number){
+  const gap=hi-lo
+  return gap>0&&gap<12&&lo<lowIntervalLimits[gap]
+}
+export function intervalContent(midis:number[]){
+  const n=[...new Set(midis)].sort((a,b)=>a-b)
+  let semitones=0,minorNinths=0,tritones=0,mud=0
+  for(let x=0;x<n.length;x++)for(let y=x+1;y<n.length;y++){
+    const gap=n[y]-n[x]
+    if(gap===1)semitones++
+    if(gap===13)minorNinths++
+    if(gap%12===6)tritones++
+  }
+  for(let x=1;x<n.length;x++)if(muddy(n[x-1],n[x]))mud++
+  return {semitones,minorNinths,tritones,mud}
+}
+
+// Kendall's tau between position and pitch (ties count as neither), from -1
+// (falling) to 1 (rising). Fewer than two voices gives 1.
+export function kendall(xs:number[],ys:number[]){
+  let c=0,d=0,n=0
+  for(let a=0;a<xs.length;a++)for(let b=a+1;b<xs.length;b++){
+    const s=Math.sign(xs[b]-xs[a])*Math.sign(ys[b]-ys[a])
+    n++
+    if(s>0)c++;else if(s<0)d++
+  }
+  return n?(c-d)/n:1
+}
+
+// One sample per chord of the progression (its first pass), plus the start.
+export function chordSlots(s:Score){
+  const slots=[0]
+  if(!s.progression?.length)return slots
+  let w=chordWindow(s,0)
+  for(let c=0;c<s.progression.length&&Number.isFinite(w.end);c++){
+    slots.push((w.start+w.end)/2)
+    w=chordWindow(s,w.end)
+  }
+  return slots
+}
+
+// The pitch each voice is assigned at a moment (its first step), by group.
+export function layout(score:Score,beat=0){
+  const s=expandScore(score),voices=voiceCount(s),out:{i:number;midi:number;group:number;position:number;bass:boolean}[]=[]
+  for(let i=0;i<voices;i++){
+    if(silent(s,i)||(!s.ensemble&&s.layers[i].muted))continue
+    out.push({i,midi:note(s,i,0,beat).midi,group:groupOf(s,i),position:positionOf(s,i),bass:isBass(s,i)})
+  }
+  return out
+}
+function byGroup<T extends {group:number}>(list:T[]){
+  const m=new Map<number,T[]>()
+  for(const x of list){if(!m.has(x.group))m.set(x.group,[]);m.get(x.group)!.push(x)}
+  return [...m.values()]
+}
+
+export interface Report {
+  name:string; voices:number; seconds:number; onsets:number
+  pitch:{
+    distinctPitches:number; pitchClasses:number; low:number; high:number; range:number
+    // Voices whose assigned note equals another voice's in their group, worst chord.
+    duplicateVoices:number
+    // Share of voices that, within one chord, strike a note another voice of their group also strikes.
+    sharedPitchVoices:number
+    // Distinct notes per voice per chord (1 = one pitch per voice).
+    pitchesPerVoice:number
+    // Position vs pitch for melody voices: worst |tau| over chords and groups, and at scene start.
+    order:number; orderAtStart:number
+    lowShare:number
+  }
+  harmony:{
+    multiClusters:number
+    semitoneClusters:number; minorNinthClusters:number; tritoneClusters:number; mudClusters:number
+    bedRubClusters:number
+    roughnessMean:number; roughnessP95:number
+    // Strikes off the sounding chord, and off both the chord and the scale.
+    outsideChord:number|null; outsideHarmony:number
+  }
+  rhythm:{
+    perSecondMean:number; perSecondP95:number; perSecondMax:number; betweenP95:number
+    clusterShares:{one:number;few:number;several:number;many:number}
+    // Between alignments: the largest coincidence, and the share of strikes in coincidences of one to three.
+    betweenLargest:number; betweenSparse:number
+    silence:number
+    subAlignments:number; subAlignmentsPerMinute:number; reunions:number
+  }
+  melody:{steps:number; stepwise:number; leaps:number; meanLeap:number; neighbourVoice:number; reversals:number}
+  pacing:{chords:number; chordMin:number; chordMedian:number; changesPerMinute:number; chromaticChords:number}
+  checks:Check[]; score:number; flags:string[]
+}
+export interface Check {id:string;label:string;value:number;limit:number;kind:'max'|'min';weight:number;span:number;pass:boolean;penalty:number}
+
+// The calm bar. Each limit is explained in docs/musicality.md.
+export const calm={
+  duplicateVoices:0, sharedPitchVoices:.02, pitchesPerVoice:1.5, order:.8,
+  semitoneClusters:.02, minorNinthClusters:.05, mudClusters:.05, bedRubClusters:.1,
+  roughnessP95:.6, outsideHarmony:.05,
+  perSecondMean:3, betweenP95:5, betweenSparse:.8, silence:.25,
+  chordMin:40
+}
+
+export function analyze(score:Score,w:Window={}):Report{
+  const s=expandScore(score),voices=voiceCount(s)
+  const list=onsets(s,w),spb=secondsPerBeat(s)
+  const seconds=windowBeats(s,w)*spb
+  const groups=clusters(list)
+
+  // Pitch: static layout at every chord, then what is actually struck.
+  let duplicateVoices=0,order=1,orderAtStart=1
+  for(const [n,beat] of chordSlots(s).entries()){
+    const lay=layout(s,beat)
+    let dup=0
+    for(const g of byGroup(lay)){
+      const counts=new Map<number,number>()
+      for(const v of g)counts.set(v.midi,(counts.get(v.midi)??0)+1)
+      dup+=g.filter(v=>counts.get(v.midi)!>1).length
+      const melody=g.filter(v=>!v.bass)
+      const tau=Math.abs(kendall(melody.map(v=>v.position),melody.map(v=>v.midi)))
+      order=Math.min(order,tau)
+      if(!n)orderAtStart=Math.min(orderAtStart,tau)
+    }
+    duplicateVoices=Math.max(duplicateVoices,dup)
+  }
+  const perVoiceChord=new Map<string,Set<number>>()
+  for(const o of list){
+    const key=o.i+'|'+o.chord
+    if(!perVoiceChord.has(key))perVoiceChord.set(key,new Set())
+    perVoiceChord.get(key)!.add(o.midi)
+  }
+  const sharing=new Set<string>()
+  const byChordGroup=new Map<string,Map<number,Set<number>>>()
+  for(const o of list){
+    const key=o.chord+'|'+o.group
+    if(!byChordGroup.has(key))byChordGroup.set(key,new Map())
+    const m=byChordGroup.get(key)!
+    if(!m.has(o.midi))m.set(o.midi,new Set())
+    m.get(o.midi)!.add(o.i)
+  }
+  for(const m of byChordGroup.values())for(const who of m.values())if(who.size>1)for(const i of who)sharing.add(String(i))
+  const heard=new Set(list.map(o=>o.i))
+  const midis=list.map(o=>o.midi)
+
+  // Harmony at coincidences.
+  const multi=groups.filter(c=>new Set(c.map(o=>o.midi)).size>1)
+  const rough:number[]=[]
+  let semi=0,m9=0,tt=0,mud=0,bedRub=0
+  for(const c of groups){
+    const notes=c.map(o=>o.midi)
+    const bed=chordTones(s,c[0].beat)?.bed??[]
+    if(bed.some(b=>notes.some(n=>Math.abs(n-b)===1||Math.abs(n-b)===13)))bedRub++
+    if(new Set(notes).size<2)continue
+    const iv=intervalContent(notes)
+    if(iv.semitones)semi++
+    if(iv.minorNinths)m9++
+    if(iv.tritones)tt++
+    if(iv.mud)mud++
+    rough.push(roughness(notes))
+  }
+  const frac=(x:number,of:number)=>of?x/of:0
+
+  // Rhythm and density.
+  const bins=Math.max(1,Math.ceil(seconds-1e-9)),perSecond=new Array(bins).fill(0)
+  for(const o of list)perSecond[Math.min(bins-1,Math.floor(o.t))]++
+  const align=Math.max(4,Math.ceil(voices/3))
+  const alignments=groups.filter(c=>new Set(c.map(o=>o.i)).size>=align)
+  const reunions=groups.filter(c=>new Set(c.map(o=>o.i)).size>=voices).length
+  const busy=new Set(alignments.map(c=>Math.floor(c[0].t)))
+  const between=perSecond.filter((_,j)=>!busy.has(j))
+  const quarter=Math.max(1,Math.ceil(seconds*4-1e-9)),filled=new Set(list.map(o=>Math.floor(o.t*4)))
+  const share=(lo:number,hi:number)=>frac(groups.filter(c=>c.length>=lo&&c.length<=hi).reduce((a,c)=>a+c.length,0),list.length)
+  const quiet=groups.filter(c=>new Set(c.map(o=>o.i)).size<align)
+
+  // Melody: the top note of successive clusters, and single strikes in lane order.
+  const tops=groups.map(c=>c[c.length-1])
+  const steps=tops.slice(1).map((o,j)=>o.midi-tops[j].midi).filter(d=>d)
+  let reversals=0
+  for(let j=1;j<steps.length;j++)if(Math.sign(steps[j])!==Math.sign(steps[j-1]))reversals++
+  let neighbours=0,pairs=0
+  for(let j=1;j<groups.length;j++){
+    const a=groups[j-1],b=groups[j]
+    if(a.length!==1||b.length!==1)continue
+    pairs++
+    if(a[0].group===b[0].group&&Math.abs(a[0].position-b[0].position)<=1)neighbours++
+  }
+
+  // Harmony pacing, from the chord clock rather than the window.
+  const chordSeconds:number[]=[]
+  let chromatic=0
+  if(s.progression?.length){
+    const inScale=scaleSet(s)
+    let at=0
+    for(let c=0;c<s.progression.length;c++){
+      const win=chordWindow(s,at)
+      chordSeconds.push((win.end-win.start)*spb)
+      const chord=chordAt(s,(win.start+Math.min(win.end,win.start+1e6))/2)
+      if(chord.pad.some(p=>!inScale.has(pc(p))))chromatic++
+      if(!Number.isFinite(win.end))break
+      at=win.end
+    }
+  }
+  // The first window of a Strike clock can be short; the steady length is chordLength.
+  const steady=s.progression?.length&&s.ensemble?.clock!=='Hold'?chordLength(s)*spb:Infinity
+  const chordMin=chordSeconds.length?Math.min(...chordSeconds.slice(chordSeconds.length>1?1:0),steady):Infinity
+  const chordMedian=chordSeconds.length?median(chordSeconds):Infinity
+
+  const report:Omit<Report,'checks'|'score'|'flags'>={
+    name:s.name,voices,seconds:round(seconds,1),onsets:list.length,
+    pitch:{distinctPitches:new Set(midis).size,pitchClasses:new Set(midis.map(pc)).size,
+      low:midis.length?Math.min(...midis):0,high:midis.length?Math.max(...midis):0,
+      range:midis.length?Math.max(...midis)-Math.min(...midis):0,
+      duplicateVoices,sharedPitchVoices:round(frac(sharing.size,heard.size)),
+      pitchesPerVoice:round(mean([...perVoiceChord.values()].map(v=>v.size))),
+      order:round(order),orderAtStart:round(orderAtStart),lowShare:round(frac(midis.filter(m=>m<48).length,midis.length))},
+    harmony:{multiClusters:multi.length,
+      semitoneClusters:round(frac(semi,multi.length)),minorNinthClusters:round(frac(m9,multi.length)),
+      tritoneClusters:round(frac(tt,multi.length)),mudClusters:round(frac(mud,multi.length)),
+      bedRubClusters:round(frac(bedRub,groups.length)),
+      roughnessMean:round(mean(rough)),roughnessP95:round(quantile(rough,.95)),
+      outsideChord:s.progression?.length?round(frac(list.filter(o=>o.inChord===false).length,list.length)):null,
+      outsideHarmony:round(frac(list.filter(o=>!o.inScale&&o.inChord!==true).length,list.length))},
+    rhythm:{perSecondMean:round(frac(list.length,seconds),2),perSecondP95:quantile(perSecond,.95),perSecondMax:Math.max(0,...perSecond),
+      betweenP95:quantile(between,.95),
+      clusterShares:{one:round(share(1,1)),few:round(share(2,3)),several:round(share(4,8)),many:round(share(9,Infinity))},
+      betweenLargest:Math.max(0,...quiet.map(c=>c.length)),
+      betweenSparse:round(frac(quiet.filter(c=>c.length<=3).reduce((a,c)=>a+c.length,0),quiet.reduce((a,c)=>a+c.length,0))),
+      silence:round(1-filled.size/quarter),
+      subAlignments:alignments.length,subAlignmentsPerMinute:round(alignments.length/seconds*60,2),reunions},
+    melody:{steps:steps.length,stepwise:round(frac(steps.filter(d=>Math.abs(d)<=2).length,steps.length)),
+      leaps:round(frac(steps.filter(d=>Math.abs(d)>7).length,steps.length)),
+      meanLeap:round(mean(steps.map(Math.abs)),2),neighbourVoice:round(frac(neighbours,pairs)),
+      reversals:round(frac(reversals,Math.max(1,steps.length-1)))},
+    pacing:{chords:s.progression?.length??0,chordMin:round(chordMin,1),chordMedian:round(chordMedian,1),
+      changesPerMinute:Number.isFinite(chordMedian)?round(60/chordMedian,2):0,chromaticChords:chromatic}
+  }
+  const checks=grade(report)
+  const flags=checks.filter(c=>!c.pass).map(c=>describe(c))
+  const total=Math.max(0,Math.round(100-checks.reduce((a,c)=>a+c.penalty,0)))
+  return {...report,checks,score:total,flags}
+}
+
+// Each check costs up to `weight` points; the full cost is reached `span`
+// beyond the limit, so the score grades how far a scene misses the bar.
+function check(id:string,label:string,value:number,limit:number,kind:'max'|'min',weight:number,span:number):Check{
+  const over=kind==='max'?value-limit:limit-value
+  const pass=!(over>1e-9)
+  return {id,label,value,limit,kind,weight,span,pass,penalty:pass?0:weight*Math.min(1,over/span)}
+}
+function grade(r:Omit<Report,'checks'|'score'|'flags'>):Check[]{
+  const p=r.pitch,h=r.harmony,y=r.rhythm
+  const list=[
+    check('duplicateVoices','voices share a note with another voice of their group',p.duplicateVoices,calm.duplicateVoices,'max',15,Math.max(2,r.voices/4)),
+    check('sharedPitchVoices','of voices strike a note another voice of their group also strikes in the same chord',p.sharedPitchVoices,calm.sharedPitchVoices,'max',10,.3),
+    check('pitchesPerVoice','distinct notes per voice per chord',p.pitchesPerVoice,calm.pitchesPerVoice,'max',8,2),
+    check('order','position-to-pitch order (|Kendall tau|, worst chord and group)',p.order,calm.order,'min',8,.8),
+    check('semitoneClusters','of coincidences contain a semitone rub',h.semitoneClusters,calm.semitoneClusters,'max',12,.2),
+    check('minorNinthClusters','of coincidences contain a minor ninth',h.minorNinthClusters,calm.minorNinthClusters,'max',6,.2),
+    check('mudClusters','of coincidences break a low interval limit (mud)',h.mudClusters,calm.mudClusters,'max',8,.3),
+    check('bedRubClusters','of strikes rub a semitone or minor ninth against the pad or bass',h.bedRubClusters,calm.bedRubClusters,'max',4,.3),
+    check('roughnessP95','roughness at coincidences, 95th percentile (minor second at C4 = 1)',h.roughnessP95,calm.roughnessP95,'max',8,.3),
+    check('outsideHarmony','of strikes fall outside both the sounding chord and the scale',h.outsideHarmony,calm.outsideHarmony,'max',5,.2),
+    check('perSecondMean','strikes per second on average',y.perSecondMean,calm.perSecondMean,'max',6,6),
+    check('betweenP95','strikes per second between alignments, 95th percentile',y.betweenP95,calm.betweenP95,'max',6,6),
+    check('betweenSparse','of strikes between alignments fall alone or in twos and threes',y.betweenSparse,calm.betweenSparse,'min',6,.4),
+    check('silence','of quarter seconds are silent',y.silence,calm.silence,'min',4,.25),
+    check('chordMin','seconds, shortest chord',r.pacing.chordMin,calm.chordMin,'min',6,35),
+  ]
+  return list
+}
+const percent=(x:number)=>Math.round(x*100)+' %'
+function describe(c:Check){
+  const shares=['sharedPitchVoices','semitoneClusters','minorNinthClusters','mudClusters','bedRubClusters','outsideHarmony','silence','betweenSparse']
+  const v=shares.includes(c.id)?percent(c.value):String(round(c.value,2))
+  const l=shares.includes(c.id)?percent(c.limit):String(c.limit)
+  return `${v} ${c.label} (${c.kind==='max'?'limit':'at least'} ${l})`
+}
+
+// One line per score for tables.
+export function summary(r:Report){
+  return {name:r.name,score:r.score,voices:r.voices,seconds:r.seconds,
+    dup:r.pitch.duplicateVoices,shared:r.pitch.sharedPitchVoices,perVoice:r.pitch.pitchesPerVoice,order:r.pitch.order,
+    semi:r.harmony.semitoneClusters,m9:r.harmony.minorNinthClusters,mud:r.harmony.mudClusters,rough:r.harmony.roughnessP95,
+    rate:r.rhythm.perSecondMean,p95:r.rhythm.betweenP95,big:r.rhythm.betweenLargest,sparse:r.rhythm.betweenSparse,step:r.melody.stepwise,nb:r.melody.neighbourVoice,silence:r.rhythm.silence,
+    chord:r.pacing.chordMin,fails:r.checks.filter(c=>!c.pass).map(c=>c.id)}
+}
