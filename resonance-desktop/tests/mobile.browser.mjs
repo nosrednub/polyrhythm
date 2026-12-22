@@ -31,9 +31,16 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
   // A renderer crash (out of memory, say) is named as one, not left as a timeout.
   page.on('crash',()=>errors.push('renderer crashed'))
   page.setDefaultTimeout(3000)
-  t.after(async()=>{await context.close();assert.deepEqual(errors,[])})
+  t.after(async()=>{
+    const end=await touchState(page).catch(()=>undefined)
+    if(end&&!end.touch)errors.push('touch emulation dropped during the test · '+JSON.stringify(end))
+    await context.close();assert.deepEqual(errors,[])
+  })
   if(init)await page.addInitScript(init)
+  await page.addInitScript(watchPointer)
   await page.goto(server.resolvedUrls.local[0])
+  const start=await touchState(page)
+  assert.ok(start.touch,'touch emulation missing at load · '+JSON.stringify(start))
   const cdp=await context.newCDPSession(page)
   // CPU_THROTTLE=4 runs the page as on a slow CI machine, to stress timing-sensitive tests.
   if(process.env.CPU_THROTTLE)await cdp.send('Emulation.setCPUThrottlingRate',{rate:Number(process.env.CPU_THROTTLE)})
@@ -61,6 +68,19 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
   await preset(scene)
   return {page,button,tap,score,drag,poke,touch,panel,preset}
 }
+// Each studio is a touch device: (pointer:coarse) and (hover:none) hold from load to the end of
+// the test. Page script cannot change emulation, so a failed check or audit says whether the
+// browser's emulation (with when it changed and the last taps) or the touch stylesheet went missing.
+function watchPointer(){
+  const log=window.pointerLog=[]
+  for(const q of ['(pointer:coarse)','(hover:none)'])matchMedia(q).addEventListener('change',e=>log.push(q+' '+e.matches+' @'+Math.round(e.timeStamp)))
+}
+const touchState=page=>page.evaluate(()=>{
+  const coarse=matchMedia('(pointer:coarse)').matches,hover=matchMedia('(hover:none)').matches
+  let rules=0
+  for(const sheet of document.styleSheets)try{for(const r of sheet.cssRules)if(r.media?.mediaText.includes('pointer: coarse'))rules++}catch{/* cross-origin */}
+  return {touch:coarse&&hover,coarse,hover,touchPoints:navigator.maxTouchPoints,touchRules:rules,sheets:document.styleSheets.length,changes:window.pointerLog,taps:window.taps?.slice(-8)}
+})
 // Every visible control is at least 44 px, inputs use 16 px text, and nothing scrolls sideways.
 async function audit(page,where){
   const problems=await page.evaluate(()=>{
@@ -86,7 +106,7 @@ async function audit(page,where){
     }
     return bad
   })
-  assert.deepEqual(problems,[],where)
+  assert.deepEqual(problems,[],problems.length?where+' · '+JSON.stringify(await touchState(page)):where)
 }
 async function transportVisible(page,where){
   for(const name of ['Play','Restart']){
