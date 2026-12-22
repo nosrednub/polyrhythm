@@ -185,6 +185,16 @@ test('all six individual views, five trigger choices, typed rhythms and instrume
   await field('Bass instrument').selectOption('Pipe organ')
   const s=await score()
   assert.deepEqual([s.sound,s.overlay,s.bassSound],['Marimba','Sine','Pipe organ'])
+  // Rendered instruments sit in their own group in every instrument menu and play.
+  assert.deepEqual(await field('Instrument').locator('optgroup').evaluateAll(g=>g.map(x=>x.label)),['Rendered instruments','Original sounds'])
+  await field('Instrument').selectOption('Felt Piano')
+  await field('Second voice').selectOption('Glass Bell')
+  await click('Play')
+  await page.waitForFunction(()=>document.querySelector('.play')?.textContent==='Pause')
+  await page.waitForTimeout(400)
+  await click('Pause')
+  const r=await score()
+  assert.deepEqual([r.sound,r.overlay],['Felt Piano','Glass Bell'])
 })
 test('backup restores the opened pattern, favorites and numbered discovery after clearing local data',async t=>{
   const {page,click,button,menu,field,preset,score}=await studio(t)

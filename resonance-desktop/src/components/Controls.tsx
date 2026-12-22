@@ -11,7 +11,8 @@ import {Pattern} from './Pattern.tsx'
 import {editLayers,type Edit} from '../engine/layers.ts'
 import {cycleBeats,maxTurns,turns,rate,freeRunning} from '../engine/rhythm.ts'
 import {useState} from 'react'
-import {pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,maxVoices,keys,chordAt,chordLength,scales,instruments,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+import {pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+import {InstrumentOptions} from './InstrumentOptions.tsx'
 
 export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;change:(patch:Partial<Score>)=>void}){
   const [selected,select]=useState(0)
@@ -179,9 +180,10 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
     {tab==='Music'&&<>
       <strong>Note instruments</strong>
       {s.stack?.some(v=>v.id)&&<p>Every shape follows these Music settings, except Instrument, which sets the main layer. Each shape has its own Shape instrument in Design.</p>}
-      <div className="pair">{field('sound','Instrument',instruments)}
+      <div className="pair"><label>Instrument<Hint name="Instrument"/><select value={s.sound} onChange={e=>change({sound:e.target.value as Score['sound']})}>
+          <InstrumentOptions/></select></label>
         <label>Second voice<Hint name="Second voice"/><select value={s.overlay??'Off'} onChange={e=>change({overlay:e.target.value==='Off'?undefined:e.target.value as Score['overlay']})}>
-          {['Off',...instruments].map(v=><option key={v}>{v}</option>)}
+          <InstrumentOptions first="Off"/>
         </select></label></div>
       <hr/><div className="row"><strong>Chord progression<Hint name="Chord progression"/></strong>
         <button aria-pressed={!!s.progression} onClick={()=>change(s.progression
@@ -262,7 +264,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
       {s.trigger==='Custom'&&<Markers key={'markers'+i} score={s} voice={i} update={markers=>layer({markers})}/>}
       <Pattern key={i} steps={l.steps} set={steps=>layer({steps})}/>
       <label>Layer instrument<Hint name="Layer instrument"/><select value={l.sound} onChange={e=>layer({sound:e.target.value as Layer['sound']})}>
-        {['Inherit',...instruments].map(v=><option key={v}>{v}</option>)}</select></label>
+        <InstrumentOptions first="Inherit"/></select></label>
       {slider('Volume',l.volume,0,100,volume=>layer({volume}))}
       {slider('Scale degree index',l.degree,0,11,degree=>layer({degree}),'')}
       {shaped&&l.role!=='Bass'&&l.role!=='Drum'&&<p>Melody shape ({s.melodyShape}) sets this voice’s pitch from its place among the voices. Scale degree index and Pitch shift apply with As composed.</p>}

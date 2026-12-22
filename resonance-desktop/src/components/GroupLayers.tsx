@@ -1,5 +1,6 @@
 import {useState} from 'react'
-import {instruments,type Score} from '../engine/score.ts'
+import {type Score} from '../engine/score.ts'
+import {InstrumentOptions} from './InstrumentOptions.tsx'
 import {type GroupLayer,type Ensemble} from '../engine/ensemble.ts'
 import {Hint} from './Help.tsx'
 import {Dial} from './Dial.tsx'
@@ -28,7 +29,7 @@ export function GroupLayers({pattern:p,change}:{pattern:Ensemble;change:(patch:P
     </div>
     <label>Layer instrument<Hint name="Layer instrument"/>
       <select aria-label="Layer instrument" value={layer.sound??'Inherit'} onChange={e=>edit({sound:e.target.value as GroupLayer['sound']})}>
-        {['Inherit',...instruments].map(sound=><option key={sound}>{sound}</option>)}
+        <InstrumentOptions first="Inherit"/>
       </select>
     </label>
     <div className="dials">

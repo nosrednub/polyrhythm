@@ -36,8 +36,8 @@ export const velocityLayers=3
 export const layerBrightness=[.38,.68,1]
 export function layerFor(velocity:number){return velocity<.6?0:velocity<.82?1:2}
 export const lowestKey=21,highestKey=108
-const clamp=(x:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,x))
-const hz=(midi:number)=>440*2**((midi-69)/12)
+const clampTo=(x:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,x))
+const noteHz=(midi:number)=>440*2**((midi-69)/12)
 // Register scaling of decay times: halves every `per` semitones above `ref`.
 const register=(midi:number,ref:number,per:number)=>2**(-(midi-ref)/per)
 
@@ -45,7 +45,7 @@ export const models:Record<ModelName,Model>={
   'Felt Piano':{name:'Felt Piano',maxSeconds:10,fadeIn:.0015,attack:.01,ripple:1.5,
     summary:'Soft felt piano: stretched string partials (stiffness B rises with pitch), soft-hammer rolloff and 1/8 strike-point comb, two-stage decay (prompt + aftersound), delayed sympathetic octave/twelfth shimmer, low hammer thump.',
     voice(f0,midi,bright,rand){
-      const B=1.1e-4*2**((midi-21)/19),T=clamp(10.5*register(midi,21,24),1.1,10),partials:Partial[]=[]
+      const B=1.1e-4*2**((midi-21)/19),T=clampTo(10.5*register(midi,21,24),1.1,10),partials:Partial[]=[]
       const tilt=2.7-1.25*bright
       for(let k=1;k<=28;k++){
         const f=f0*k*Math.sqrt((1+B*k*k)/(1+B))
@@ -57,12 +57,12 @@ export const models:Record<ModelName,Model>={
       }
       // Undamped strings an octave and a twelfth up answer slowly and ring on quietly.
       partials.push({freq:f0*2,amp:.025,t60:T*.9,rise:.18,phase:rand()*6.283},{freq:f0*3,amp:.015,t60:T*.7,rise:.25,phase:rand()*6.283})
-      return {partials,noise:[{level:.03+.07*bright,decay:.009,low:40,high:(500+2200*bright)*clamp(f0/262,.6,1.6)}]}
+      return {partials,noise:[{level:.03+.07*bright,decay:.009,low:40,high:(500+2200*bright)*clampTo(f0/262,.6,1.6)}]}
     }},
   'Glass Bell':{name:'Glass Bell',maxSeconds:12,fadeIn:.0015,attack:.006,ripple:2,
     summary:'Glass bell: free-ringing modal partials (1, 2, 2.76, 4.07, 5.4, 6.9, 8.93) with a slightly split 2.76 doublet, upper modes decaying faster, a brief glassy tick; brightness raises the inharmonic modes.',
     voice(f0,midi,bright,rand){
-      const T=clamp(13*register(midi,48,26),2.2,12)
+      const T=clampTo(13*register(midi,48,26),2.2,12)
       const modes:[number,number][]=[[1,1],[2,.34],[2.76,.2],[4.07,.12],[5.4,.09],[6.9,.05],[8.93,.035]]
       const partials:Partial[]=[]
       modes.forEach(([r,a],j)=>{
@@ -75,7 +75,7 @@ export const models:Record<ModelName,Model>={
   'Celesta':{name:'Celesta',maxSeconds:7,fadeIn:.0012,attack:.004,ripple:1.5,
     summary:'Celesta: hammered steel plates over tuned resonators: strong fundamental, resonator-reinforced octave, short-lived inharmonic plate modes (5.8, 9.6), felt hammer click.',
     voice(f0,midi,bright,rand){
-      const T=clamp(5.5*register(midi,60,28),1.2,6.5)
+      const T=clampTo(5.5*register(midi,60,28),1.2,6.5)
       const partials:Partial[]=[
         {freq:f0,amp:1,t60:T},
         {freq:f0*2,amp:.18+.14*bright,t60:T*.55,phase:rand()*6.283},
@@ -88,7 +88,7 @@ export const models:Record<ModelName,Model>={
   'Wood Marimba':{name:'Wood Marimba',maxSeconds:4.5,fadeIn:.0018,attack:.004,ripple:1.5,
     summary:'Marimba: rosewood bar modes 1 : 3.93 : 9.2 (tuned bar), tube resonator lengthening the fundamental, fast-decaying upper modes, mallet click whose hardness follows velocity.',
     voice(f0,midi,bright,rand){
-      const T=clamp(2.8*register(midi,45,22),.45,3.6)
+      const T=clampTo(2.8*register(midi,45,22),.45,3.6)
       const partials:Partial[]=[
         {freq:f0,amp:1,t60:T},
         {freq:f0*3.93,amp:(.12+.22*bright)*Math.min(1,4000/(f0*3.93)),t60:T/3.2,phase:rand()*6.283},
@@ -98,7 +98,7 @@ export const models:Record<ModelName,Model>={
   'Vibraphone':{name:'Vibraphone',maxSeconds:9,fadeIn:.0015,attack:.005,ripple:2.5,
     summary:'Vibraphone: aluminium bar modes 1 : 4 : 10, long resonant fundamental, 5.2 Hz motor tremolo fading in after the strike, soft yarn mallet.',
     voice(f0,midi,bright,rand){
-      const T=clamp(7.5*register(midi,53,30),2,9)
+      const T=clampTo(7.5*register(midi,53,30),2,9)
       const partials:Partial[]=[
         {freq:f0,amp:1,t60:T},
         {freq:f0*3.99,amp:.12+.22*bright,t60:T/2.6,phase:rand()*6.283},
@@ -108,7 +108,7 @@ export const models:Record<ModelName,Model>={
   'Harp':{name:'Harp',maxSeconds:9,fadeIn:.0012,attack:.004,ripple:1.5,
     summary:'Harp: additive plucked string (pluck point 0.18 shapes the spectrum), per-partial decay rising with frequency, near-harmonic with tiny stiffness, finger noise.',
     voice(f0,midi,bright,rand){
-      const T=clamp(9*register(midi,40,22),1.2,9),B=4e-5,partials:Partial[]=[]
+      const T=clampTo(9*register(midi,40,22),1.2,9),B=4e-5,partials:Partial[]=[]
       const tilt=1.55-.6*bright
       for(let k=1;k<=24;k++){
         const f=f0*k*Math.sqrt((1+B*k*k)/(1+B))
@@ -121,7 +121,7 @@ export const models:Record<ModelName,Model>={
   'Kalimba':{name:'Kalimba',maxSeconds:5,fadeIn:.0015,attack:.004,ripple:1.5,
     summary:'Kalimba: steel tine (cantilever) with a strong inharmonic overtone near 6.1x and a faint 17.4x mode that die quickly over a warm fundamental, thumb click.',
     voice(f0,midi,bright,rand){
-      const T=clamp(3.8*register(midi,60,30),1,4.6)
+      const T=clampTo(3.8*register(midi,60,30),1,4.6)
       const partials:Partial[]=[
         {freq:f0,amp:1,t60:T},
         {freq:f0*6.12,amp:(.22+.3*bright)*Math.min(1,5000/(f0*6.12)),t60:T/5,phase:rand()*6.283},
@@ -132,7 +132,7 @@ export const models:Record<ModelName,Model>={
   'Singing Bowl':{name:'Singing Bowl',maxSeconds:12,fadeIn:.002,attack:.008,ripple:3.5,
     summary:'Singing bowl: inharmonic shell modes 1 : 2.71 : 5.15 : 8.43, each a split doublet that beats slowly (0.6-2.4 Hz), very long decay, padded striker.',
     voice(f0,midi,bright,rand){
-      const T=clamp(11.5*register(midi,48,30),4,11.5)
+      const T=clampTo(11.5*register(midi,48,30),4,11.5)
       const modes:[number,number,number][]=[[1,1,.6],[2.71,.42,1.1],[5.15,.2,1.7],[8.43,.09,2.4]]
       const partials:Partial[]=[]
       modes.forEach(([r,a,split],j)=>{
@@ -144,7 +144,7 @@ export const models:Record<ModelName,Model>={
   'Soft Pad':{name:'Soft Pad',maxSeconds:10,fadeIn:.003,attack:.6,ripple:3,
     summary:'Pad: slow 0.35 s swell, harmonics each a detuned cluster of three (-5, 0, +7 cents: unequal chorus beats), spectral tilt and low-pass cutoff that open with velocity, slow fade.',
     voice(f0,midi,bright,rand){
-      const fc=500+1700*bright,partials:Partial[]=[],T=clamp(10*register(midi,48,48),6,10)
+      const fc=500+1700*bright,partials:Partial[]=[],T=clampTo(10*register(midi,48,48),6,10)
       for(let k=1;k<=10;k++){
         const f=f0*k
         if(f>8000)break
@@ -158,7 +158,7 @@ export const models:Record<ModelName,Model>={
   'Warm Bass':{name:'Warm Bass',maxSeconds:7,fadeIn:.003,attack:.02,ripple:1.5,
     summary:'Bass: deep sine fundamental with a 6 ms soft onset and soft 2nd-5th harmonics that fade faster and grow with velocity, faint finger thump; for bass-role voices.',
     voice(f0,midi,bright){
-      const T=clamp(6*register(midi,36,24),2,7)
+      const T=clampTo(6*register(midi,36,24),2,7)
       const partials:Partial[]=[{freq:f0,amp:1,t60:T,rise:.006}]
       const upper=[.32,.13,.05,.02]
       upper.forEach((a,j)=>{
@@ -215,8 +215,8 @@ export interface RenderOptions {
 export function renderNote(model:Model|ModelName,midi:number,layer:number,sampleRate:number,o:RenderOptions={}):RenderedNote{
   const m=typeof model==='string'?models[model]:model
   // Seeded by model and pitch only: the layers share phases and noise and differ in brightness.
-  const f0=hz(midi),rand=lcg(seed(m.name,midi))
-  const v=m.voice(f0,midi,layerBrightness[clamp(Math.round(layer),0,velocityLayers-1)],rand)
+  const f0=noteHz(midi),rand=lcg(seed(m.name,midi))
+  const v=m.voice(f0,midi,layerBrightness[clampTo(Math.round(layer),0,velocityLayers-1)],rand)
   const all=v.partials.filter(p=>p.freq<.45*sampleRate&&p.amp>1e-5&&p.t60>0)
   const total=all.reduce((s,p)=>s+p.amp,0)
   let sr=sampleRate
@@ -350,7 +350,7 @@ export class InstrumentBank {
   // The rendered key that stands for a (possibly fractional, out-of-range) pitch.
   anchor(midi:number){
     const s=this.stride,base=lowestKey
-    return clamp(base+Math.round((midi-base)/s)*s,lowestKey,highestKey)
+    return clampTo(base+Math.round((midi-base)/s)*s,lowestKey,highestKey)
   }
   key(model:ModelName,midi:number,layer:number){return `${model}|${midi}|${layer}|${this.ctx.sampleRate}`}
   get(model:ModelName,midi:number,layer:number){
@@ -533,8 +533,8 @@ export function playNote(ctx:PlayContext,bank:InstrumentBank,r:NoteRequest,desti
   }
   return handle
 }
-// Same rule as audio.ts: hold the current value, then only setTargetAtTime.
-function hold(p:AudioParam,t:number){
+// Hold a parameter at its current value; follow it only with setTargetAtTime (shared with audio.ts).
+export function hold(p:AudioParam,t:number){
   const q=p as AudioParam&{cancelAndHoldAtTime?:(t:number)=>AudioParam}
   if(q.cancelAndHoldAtTime)q.cancelAndHoldAtTime(t)
   else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t)}
