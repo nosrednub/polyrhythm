@@ -4,6 +4,7 @@ import {artTransform,artLayers,duplicateArt,maxArtLayers,type ArtLayer} from '..
 import {instruments,type Score} from '../engine/score.ts'
 import {outline} from '../visualizers/ensemble.ts'
 import {Hint} from './Help.tsx'
+import {ShapesPlace} from './Guide.tsx'
 
 export function bounded(n:number,a:number,b:number){return Math.min(b,Math.max(a,n))}
 type EditProps={
@@ -58,7 +59,7 @@ export function ArtEditor(props:EditProps&{draw:()=>void}){
     <div className="pair artAdd">
       <button disabled={stack.length>=maxArtLayers} onClick={props.draw}>Draw path</button>
       <button disabled={stack.length>=maxArtLayers} onClick={duplicate}>Duplicate shape</button></div>
-    <p>The front layer is first. Select a layer, then choose a shape on the left or edit its rhythm.</p>
+    <p>The front layer is first. Select a layer, then choose a shape <ShapesPlace/> or edit its rhythm.</p>
     <div className="artList">{[...stack].reverse().map(v=>{
       const s=v.content??props.score
       return <button aria-pressed={l.id===v.id} key={v.id} onClick={()=>select(v.id)}>

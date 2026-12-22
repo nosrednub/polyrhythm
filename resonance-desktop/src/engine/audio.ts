@@ -12,6 +12,8 @@ const partials:Record<string,number[][]>={
 const wave:Record<string,OscillatorType>={Triangle:'triangle',Square:'square',Saw:'sawtooth'}
 class Mixer {
   ctx=new AudioContext()
+  // Set when this context did not start in time; the next Play replaces it.
+  failed=false
   bus=this.ctx.createGain()
   notes=this.ctx.createGain()
   ambience=this.ctx.createGain()
@@ -666,6 +668,25 @@ function voiceChanged(before:Partial<Layer>,after:Partial<Layer>){
   for(const key of keys)if(!perNote.has(key)&&before[key]!==after[key])return true
   return false
 }
+// Safari can leave resume() pending indefinitely: outside a tap, while another app or
+// tab holds the audio session, or when the output will not start. Wait a short while,
+// then report it, so the transport never sits waiting with no message.
+export class AudioStartError extends Error {
+  reason:string
+  constructor(reason:string){super('Audio did not start ('+reason+')');this.reason=reason}
+}
+type Startable={state:string;resume():Promise<void>}
+export async function startContext(ctx:Startable,wait=2500){
+  if(ctx.state==='running')return
+  let timer:ReturnType<typeof setTimeout>|undefined
+  const late=new Promise<'late'>(done=>{timer=setTimeout(()=>done('late'),wait)})
+  try{
+    if(await Promise.race([ctx.resume().then(()=>'started' as const),late])==='late')throw new AudioStartError('timeout')
+  }catch(e){
+    throw e instanceof AudioStartError?e:new AudioStartError(e instanceof Error?e.name:'refused')
+  }finally{clearTimeout(timer)}
+  if(ctx.state!=='running')throw new AudioStartError(ctx.state)
+}
 export class Player {
   score:Score
   mixer?:Mixer
@@ -685,15 +706,23 @@ export class Player {
   }
   elapsed(){return this.elapsedAnchor+this.runningSeconds()}
   beat(){return this.anchor+this.runningSeconds()*playbackBpm(this.score)/60}
+  // How long a start may take before the caller is told audio did not start.
+  startWait=2500
   async unlock(){
+    // A context that failed to start is replaced, so the next tap starts from scratch.
+    if(this.mixer?.failed&&this.mixer.ctx.state!=='running'){this.mixer.close();this.mixer=undefined}
     this.mixer??=new Mixer()
-    if(this.mixer.ctx.state!=='running')await this.mixer.ctx.resume()
-    this.mixer.mix(this.score,this.muted)
+    const mixer=this.mixer
+    try{await startContext(mixer.ctx,this.startWait)}
+    catch(e){if(this.mixer===mixer)mixer.failed=true;throw e}
+    mixer.failed=false
+    mixer.mix(this.score,this.muted)
   }
   async play(){
     if(this.playing)return
     const id=++this.revision
-    await this.unlock()
+    // A newer play or a pause supersedes this start, including its failure.
+    try{await this.unlock()}catch(e){if(id===this.revision)throw e;return}
     if(id!==this.revision)return
     this.playing=true
     this.seek(this.anchor,this.elapsedAnchor)

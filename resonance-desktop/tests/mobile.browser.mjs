@@ -292,6 +292,65 @@ test('play pauses cleanly when the phone hides the page',async t=>{
   await button('Play').waitFor()
   assert.match(await page.locator('section [role=status]').innerText(),/background/)
 })
+// iOS Safari can leave resume() pending for good. Play must say so and try again on the next tap.
+test('Play reports audio that does not start, and the next tap starts it',async t=>{
+  const {page,tap,button}=await studio(t)
+  await page.evaluate(()=>{
+    window.stuck=true
+    window.AudioContext=class extends AudioContext{
+      get state(){return window.stuck?'suspended':super.state}
+      resume(){return window.stuck?new Promise(()=>{}):super.resume()}
+    }
+  })
+  const status=page.locator('section [role=status]')
+  await tap('Play')
+  assert.match(await status.innerText(),/Starting audio/)
+  await status.filter({hasText:'did not start'}).waitFor({timeout:6000})
+  assert.ok(await button('Play').isVisible())
+  await page.evaluate(()=>{window.stuck=false})
+  await tap('Play')
+  await button('Pause').waitFor()
+  assert.equal(await status.innerText(),'Playing')
+})
+// The stage keeps a backing store of its CSS size x pixel ratio (at most 2) and the matching
+// transform through reflows, panels, rotation and a canvas reset (as iOS does when it
+// discards and restores a canvas), so it never draws at the wrong scale or into a corner.
+test('the stage canvas keeps its size and scale through reflows, rotation and a context reset',async t=>{
+  const {page,tap,button}=await studio(t)
+  async function check(where){
+    const r=await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      const c=document.querySelector('canvas[aria-label="Harmonic orbits"]'),m=c.getContext('2d').getTransform()
+      done({w:c.width,h:c.height,cw:c.clientWidth,ch:c.clientHeight,d:Math.min(devicePixelRatio,2),a:m.a,b:m.b,c:m.c,dd:m.d,e:m.e,f:m.f})
+    }))))
+    const what=where+' '+JSON.stringify(r)
+    assert.ok(r.cw>0&&r.ch>0,what)
+    assert.equal(r.w,Math.round(r.cw*r.d),what)
+    assert.equal(r.h,Math.round(r.ch*r.d),what)
+    assert.ok(Math.abs(r.a*r.cw-r.w)<1e-6&&Math.abs(r.dd*r.ch-r.h)<1e-6&&!r.b&&!r.c&&!r.e&&!r.f,what)
+  }
+  await check('scene panel open')
+  await tap('Mute');await button('Unmute').waitFor()
+  await check('muted')
+  await tap('Scene')
+  await check('panel closed')
+  await tap('More tools')
+  await check('tools open')
+  await tap('More tools')
+  await page.setViewportSize({width:844,height:390})
+  await check('landscape')
+  await page.setViewportSize({width:390,height:844})
+  await check('portrait again')
+  await page.evaluate(()=>{const c=document.querySelector('canvas[aria-label="Harmonic orbits"]');c.width=c.width})
+  await check('after a context reset')
+})
+test('the guide names the Scene panel for shapes on a phone',async t=>{
+  const {page,tap}=await studio(t)
+  await tap('More tools')
+  await tap('Guide')
+  const text=await page.locator('.guide').innerText()
+  assert.match(text,/a shape in the Scene panel/)
+  assert.doesNotMatch(text,/on the left/)
+})
 test('the production build is an installable web app that works offline',async t=>{
   const out=mkdtempSync(join(tmpdir(),'resonance-build-'))
   t.after(()=>rmSync(out,{recursive:true,force:true}))
