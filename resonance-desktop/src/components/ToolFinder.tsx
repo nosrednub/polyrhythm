@@ -177,7 +177,7 @@ const aliases:Record<string,string>={
   'Line width':'thickness thin thick lines stroke pen width harmonograph',
   'Symmetry':'kaleidoscope copies rotate mirror mandala rotated harmonograph',
   'Open discovery':'open discovery number enter type paste link shared url address id code seed recall go to another browser friend',
-  'Share':'share link url address send copy friend another browser device phone discovery number version',
+  'Share':'share link url address send copy friend another browser device phone discovery number version edited scene whole scene send my edits send my sounds',
   'Back':'previous scene go back history lost scene return undo shuffle before last scene','Forward':'next scene history redo shuffle',
   'Shuffle options':'steer shuffle settings choose mood keep random new scene','Shuffle mood':'shuffle dawn night tide glass ember cathedral character',
   'Arrangement':'shuffle voices patterns groups repeating individual','Notes range':'shuffle how many notes voices fewer more size density count',

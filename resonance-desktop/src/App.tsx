@@ -201,15 +201,24 @@ export default function App(){
     window.addEventListener('keydown',onKey)
     return ()=>{document.removeEventListener('fullscreenchange',onFull);lifecycle();debug();cleanup();player.dispose();window.removeEventListener('keydown',onKey)}
   },[player])
-  // A share link (?d=…&v=… or ?p=…) opens its scene once, on top of the last
-  // scene, which stays on Back. The address is cleaned so a reload does not
-  // open the link again.
-  const [arrival]=useState(()=>readLink(location.search))
+  // A share link (?d=…&v=…, ?p=… or a whole scene in #sv=1&s=…) opens its
+  // scene once, on top of the last scene, which stays on Back. The address is
+  // cleaned so a reload does not open the link again. A whole-scene link
+  // opened in a tab already showing the app changes only the fragment, so
+  // hashchange reads it too.
+  const [arrival]=useState(()=>readLink(location.search,location.hash))
+  const arrive=useRef(arrival)
   useEffect(()=>{
-    if(!arrival)return
-    window.history.replaceState(window.history.state,'',cleanAddress(location.href))
-    if('error' in arrival){say(arrival.error+' Showing your last scene.');return}
-    if(!openLink(arrival.link,true))say('This link could not be opened. Showing your last scene.')
+    function land(read:ReturnType<typeof readLink>){
+      if(!read)return
+      window.history.replaceState(window.history.state,'',cleanAddress(location.href))
+      if('error' in read){say(read.error+' Showing your last scene.');return}
+      if(!openLink(read.link,true))say('This link could not be opened. Showing your last scene.')
+    }
+    land(arrive.current);arrive.current=undefined
+    const onHash=()=>land(readLink('',location.hash))
+    window.addEventListener('hashchange',onHash)
+    return ()=>window.removeEventListener('hashchange',onHash)
   },[])
   // The open scene as it is now, to come back to.
   function here():Visit{
@@ -490,12 +499,13 @@ export default function App(){
   function openLink(link:Link,shared=false){
     let scene:Score
     try{scene=sceneOf(link,player.score.volume)}catch{
-      if(!shared)say('Could not open '+(link.kind==='preset'?link.name:link.kind==='random'?linkTitle(link):'Discovery '+link.seed+' v'+link.version)+'.')
+      if(!shared)say('Could not open '+(link.kind==='discovery'?'Discovery '+link.seed+' v'+link.version:linkTitle(link))+'.')
       return false
     }
     if(link.kind==='preset'){
       choose(presets.indexOf(scene));setScore(scene,true)
-    }else openScene(scene)
+    // A whole scene is an edited or made one, not a discovery to list in Recent.
+    }else openScene(scene,link.kind!=='scene')
     say((shared?'Opened shared link · ':'Loaded ')+scene.name+(link.kind==='discovery'?' · v'+link.version:''))
     return true
   }

@@ -37,7 +37,7 @@ const steps:Step[]=[
   {tab:'Rhythm',title:'Let rings talk',text:'Choose Conversation {shapes}, or Between the Words under Composition: rings that agree make a voice. In Rhythm, Agreement sets how many rings must line up for each note.',
     talk:'Rings that agree make the voice. Agreement sets how many must line up, Context length how long a conversation lasts, and Temperature in Music how adventurous it is.'},
   {tab:'Design',title:'Arrange shapes',text:'Layers {shapes} lists every layer, front first. Choose Add shape and pick a shape, or Duplicate shape. Edit (the pencil in the Layers header) is on: drag the dashed frame, stretch a corner or turn the round handle, and set its size, repeats and sound in the editor. Pick another row and the editor follows it. Send back and Bring forward change the order; so does dragging a thumbnail. For a 2D group, try Edit path points. The eye, Solo and the lock sit on each row, and the arrow opens its groups.'},
-  {tab:'Feel',title:'Keep and share',text:'Favorite {shapes} keeps an exact copy, and Share, beside it, copies a link that opens this scene in any browser. Open discovery # in Library opens a number or link someone sends you. Export a backup before clearing browser data.'},
+  {tab:'Feel',title:'Keep and share',text:'Favorite {shapes} keeps an exact copy, and Share, beside it, copies a link that opens this scene in any browser, edits included. Open discovery # in Library opens a number or link someone sends you. Export a backup before clearing browser data.'},
   {tab:'Feel',title:'Find any tool',text:'Find a tool, at the top, searches every control by name or plain words, such as slower or bass, and opens it.{slash} Guide restarts this tour.'}
 ]
 const key='resonance.guide.v1'

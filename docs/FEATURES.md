@@ -394,7 +394,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHARE-LINK · Share a discovery
 - where: desktop: Share beside Favorite in the scene rail · phone: Scene panel → Share
-- does: Copies (or, on phones, shares) a link such as ?d=69739&v=6 that opens the exact discovery in any browser; steered shuffles carry their options; built-in compositions share by name; edited scenes link to their original and point to Export backup. A link without v (?d=69739) opens the v5 scene, as it did before v6. Random scenes share as ?r=123456&rv=1 (with o= for kept parts).
+- does: Copies (or, on phones, shares) a link such as ?d=69739&v=6 that opens the exact discovery in any browser; steered shuffles carry their options; built-in compositions share by name. A link without v (?d=69739) opens the v5 scene, as it did before v6. Random scenes share as ?r=123456&rv=1 (with o= for kept parts). Any other scene (edited, New scene, own preset, user sounds) shares whole in #sv=1&s=… and the note gives its length; one over 7,000 characters points to Export backup. Damaged, cut-short and newer whole-scene links are refused with a reason.
 - find: Share
 - controls: Copy link
 - test: share.test.mjs :: a plain discovery link round-trips and opens the same scene as Library
@@ -406,8 +406,17 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: share.test.mjs :: options that the score validator refuses never reach a generator
 - test: share.test.mjs :: cleaning the address removes only share parameters
 - test: share.test.mjs :: the latest version is the newest generator, and every version has a label
+- test: scene-link.test.mjs :: the deflate codec reads and writes standard deflate-raw, as zlib does
+- test: scene-link.test.mjs :: the deflate codec reads what CompressionStream writes
+- test: scene-link.test.mjs :: a whole scene round-trips: presets, edits, Randomize, New scene, Conversation, Harmonograph and user sounds
+- test: scene-link.test.mjs :: link lengths stay well under the limit for real scenes; a scene too long for a link goes by backup
+- test: scene-link.test.mjs :: unedited discoveries, random scenes and presets keep their short links
+- test: scene-link.test.mjs :: a damaged, cut short, oversize or newer whole-scene link is refused with a reason
+- test: scene-link.test.mjs :: pasted whole-scene links open from Open discovery, and the address is cleaned of them
+- test: scene-link.test.mjs :: a pinned sv=1 link keeps opening the identical scene
 - test: studio.browser.mjs :: a discovery link opens that exact scene, cleans the address and keeps the last scene on Back
 - test: studio.browser.mjs :: Share copies a link that opens the same discovery in another browser; edits and presets are handled
+- test: studio.browser.mjs :: an edited Low Tide shares whole: another browser opens the identical scene with its sounds at its own volume; a damaged link says so
 - test: mobile.browser.mjs :: phone: a shared link opens its scene over the last one, and Share uses the share sheet
 
 ### OPEN-DISCOVERY · Open discovery #

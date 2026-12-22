@@ -215,9 +215,10 @@ test('a scene keeps copies of the sounds it plays through save, validation, back
   // Bad copies and refs are refused like any other bad field.
   for(const bad of [{...kept,userSounds:{[id]:{...sound,base:'Organ'}}},{...kept,userSounds:{'NO':sound}},{...kept,userSounds:[sound]},{...kept,sound:'user:'}])
     assert.throws(()=>validateScore(JSON.parse(JSON.stringify(bad))))
-  // Share links never carry edits; Keep sound carries the sound as its base.
+  // A share link carries the whole scene with its sounds; Keep sound carries the sound as its base.
   const found=recallDiscovery(4242,70,6),shared={...found,sound:soundRef(id),userSounds:{[id]:sound}}
-  assert.match(shareInfo(shared,'https://example.test/').note,/edits aren’t in the link/)
+  const info=shareInfo(shared,'https://example.test/')
+  assert.ok(info.whole);assert.match(info.note,/whole scene[\s\S]*sounds included/)
   const kit=soundOf(shared)
   assert.equal(kit.mix.sound,'Glass Bell')
   assert.ok(validSound(kit),'a kit from a scene with user sounds stays valid')

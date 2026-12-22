@@ -47,7 +47,10 @@ test('an edited discovery links to the scene it came from and says so',()=>{
   const {link,exact}=linkFor(edited)
   assert.equal(exact,false)
   assert.deepEqual(link,{kind:'discovery',seed:99,version:latestVersion})
-  assert.match(shareInfo(edited,page).note,/edits aren’t in the link/)
+  // Share sends the whole edited scene, and says how to get the number as first shuffled.
+  const info=shareInfo(edited,page)
+  assert.ok(info.whole&&info.url.startsWith(page+'#sv=1&s='))
+  assert.match(info.note,new RegExp('^This link carries the whole scene \\('+info.url.length.toLocaleString('en-US')+' characters\\)[\\s\\S]*type 99 with v'+latestVersion+' into Open discovery'))
   // A volume change is the listener's, not an edit.
   assert.equal(linkFor({...scene,volume:90}).exact,true)
 })
@@ -62,8 +65,9 @@ test('built-in compositions share by name; other scenes have no link',()=>{
   assert.equal(linkFor({...preset,bpm:preset.bpm+1}).exact,false)
   const own={...preset,name:'My mix'}
   assert.deepEqual(linkFor(own),{exact:false})
-  assert.equal(shareInfo(own,page).url,undefined)
-  assert.match(shareInfo(own,page).note,/Export backup/)
+  // Share sends any other scene whole.
+  assert.ok(shareInfo(own,page).url.startsWith(page+'#sv=1&s='))
+  assert.match(shareInfo(own,page).note,/whole scene/)
 })
 test('bad, unknown and oversize links are refused with a reason',()=>{
   assert.equal(readLink(''),undefined)

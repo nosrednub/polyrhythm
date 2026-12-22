@@ -153,7 +153,8 @@ The options are kept in your browser, and each new scene stores them, so its num
 - A discovery's link carries its number (`d`), its version (`v`) and, for a steered shuffle, its Shuffle options (`o`). The version tag beside the title (for example **v6**) is the one to quote with the number. A link without a version opens the v5 scene, as it did before v6.
 - A built-in composition shares its name, for example `?p=Low+Tide`.
 - A random scene shares its number and generator version, for example `?r=123456&rv=1`, plus `o` for what it kept. Type *Random 123456* into Open discovery # to open the plain draw.
-- Edits are not in links. An edited discovery links to the scene as first shuffled, and Share says so. To send an edited scene or your own preset, use Library → Export backup and send the file.
+- Any other scene shares whole: an edited discovery or preset, a New scene, your own preset, a scene playing your own sounds. The link carries the scene itself, edits and sounds included, after `#sv=1&s=` (compressed, usually 1,000–4,000 characters), and Share says how long it is. It sits after `#`, so the scene is never sent to the web server. An edited discovery's note also gives its number, for the scene as first shuffled.
+- A scene too long for a link (over 7,000 characters, such as one with many shapes) goes by file instead: Share says so; use Library → Export backup and send the file.
 
 To open a number someone told you, type it into **Open discovery #** at the top of Library or in Shuffle options, choose its version (the newest is the default) and press Open. You can paste a whole link there too, which is how to open one inside the installed app, where there is no address bar. Find a tool knows *share*, *link*, *number* and *open discovery*.
 
