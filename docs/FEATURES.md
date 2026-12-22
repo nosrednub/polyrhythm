@@ -85,10 +85,11 @@ Known gaps (reported, not yet fixed in the app):
 
 ### UNDO · Undo and Redo
 - where: desktop and phone: header ↶ ↷, Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z
-- does: Steps back and forward through the last 50 edits; a drag is one step.
+- does: Steps back and forward through the last 50 edits; a drag is one step from press to lift, even if a key is pressed during it.
 - controls: Undo | Redo
 - test: studio.browser.mjs :: shape handles, editable points, repetition and layer order survive undo and reload
 - test: studio.browser.mjs :: a Feel drag is one undo step, and dragging back to where it started leaves the scene identical
+- test: mobile.browser.mjs :: phone: a dial drag stays one undo step when a key is pressed during it
 
 ### SHORTCUTS · Keyboard shortcuts
 - where: desktop: Space, R, M, Z, F, Escape, / (listed under the editor)
