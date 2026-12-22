@@ -1708,3 +1708,42 @@ test('a bad link says why and keeps the last scene; Open discovery takes a numbe
   await search.press('Enter')
   await page.locator('.library .shareScene:focus').waitFor()
 })
+// The notes gate reopens after a scene change even when the next scene's first strike is far
+// off. Chrome stops processing a node once its inputs end and skipped the gate's reopen, so
+// every note after Many Voices, One Breath to Sixfold was silent while the bed played on.
+// Rendered offline in Chrome: the real Player and Mixer, ticked on the audio clock.
+test('notes still sound after changing scene to one whose first strike comes later',async t=>{
+  const page=await browser.newPage()
+  t.after(()=>page.close())
+  await page.goto(new URL('scripts/mixer.html',server.resolvedUrls.local[0]).href)
+  const result=await page.evaluate(async()=>{
+    const {Mixer,Player}=await import('/src/engine/audio.ts'),{presets}=await import('/src/engine/score.ts'),{fresh}=await import('/src/engine/rhythm.ts')
+    const scene=name=>fresh(presets.find(p=>p.name===name)),rate=48000,seconds=5,change=2
+    const Real=window.AudioContext
+    window.AudioContext=class extends OfflineAudioContext{constructor(){super(2,seconds*rate,rate)}}
+    let m;try{m=new Mixer()}finally{window.AudioContext=Real}
+    const p=new Player(scene('Many Voices, One Breath'))
+    p.mixer=m;p.playing=true
+    m.mix(p.played,false);p.seek()
+    const ctx=m.ctx,probe=ctx.createAnalyser(),wave=new Float32Array(probe.fftSize)
+    m.transport.connect(probe)
+    const strikes=[],peaks=[]
+    const trigger=m.trigger.bind(m)
+    m.trigger=(s,i,k,t,...rest)=>{if(s.name==='Sixfold')strikes.push(t);return trigger(s,i,k,t,...rest)}
+    for(let n=1;n*.025<seconds-.1;n++){
+      const t=n*.025
+      ctx.suspend(t).then(()=>{
+        if(Math.abs(t-change)<.01)p.update(scene('Sixfold'),true)
+        p.tick()
+        if(t>change+1.2){probe.getFloatTimeDomainData(wave);peaks.push(Math.max(...wave.map(Math.abs)))}
+        ctx.resume()
+      })
+    }
+    await ctx.startRendering()
+    return {first:strikes[0]-change,strikes:strikes.length,gate:m.transport.gain.value,peak:Math.max(...peaks)}
+  })
+  // Sixfold's first strike lands after the scheduler's look-ahead: the case that went silent.
+  assert.ok(result.first>.5&&result.strikes>0,JSON.stringify(result))
+  assert.equal(result.gate,1)
+  assert.ok(result.peak>.01,JSON.stringify(result))
+})
