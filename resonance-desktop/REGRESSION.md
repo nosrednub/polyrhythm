@@ -271,3 +271,13 @@ The user found Edit shapes disjointed: they clicked Edit shapes on the left, the
   - "…a one-layer scene shows Add layer" is renamed to "…shows Add shape".
   - The phone notes test finds Send back's note under the header with the Scene panel open, not in the editor.
   - New tests: "Edit shapes: 14184 picks Halo in Layers…" (desktop) and "phone: Layers, then Edit shapes…".
+
+## New scene kind and built-in preset: Harmonograph, Pendulum Garden (2026-12-22)
+
+A deliberate addition. Harmonograph is a fourth arrangement beside Individual voices, Repeating groups and Conversation (`score.harmonograph`, optional: a scene without it sounds and looks exactly as before). Pendulum Garden is appended after Between the Words, so every existing preset keeps its place and data. Notes: [docs/compositions/pendulum-garden.md](../docs/compositions/pendulum-garden.md).
+
+- **Saved scenes.** Switching to Harmonograph keeps the scene's voices, pattern and conversation (`savedEnsemble`, `savedConversation`); switching away keeps the harmonograph (`savedHarmonograph`). Backups validate both, and reject a scene that is a Conversation and a Harmonograph at once. A shape layer never holds a harmonograph: Duplicate shape from one copies its voices, with the harmonograph kept as `savedHarmonograph`.
+- **Calm bar** 100 over six drawings (`harmonograph.test.mjs`, and the preset loop in `musicality.test.mjs`, which reads one drawing). The checker reads harmonograph scenes as described in [musicality.md](../docs/musicality.md#harmonograph-scenes).
+- **Tests adjusted, each keeping its purpose:** the lane and sweep tests (`layout.test.mjs`, the first-sweep test in `musicality.test.mjs`) and "every preset converges" (`engine.test.mjs`) skip harmonograph scenes, whose pendulums are swung again each drawing (checked in `harmonograph.test.mjs`); the register test knows a harmonograph's lanes and its bass pen; `many-voices-one-breath.test.mjs` checks the last two presets are Between the Words and Pendulum Garden.
+- **No existing fixture changed.** A new fixture, `pendulum-garden.json`, pins the first drawing.
+

@@ -20,7 +20,7 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex')
 const fixture=name=>JSON.parse(readFileSync(new URL('./fixtures/'+name,import.meta.url),'utf8'))
 const layouts=[undefined,...pitchLayouts],shapes=[undefined,...melodyShapes]
 const v3=Array.from({length:100},(_,n)=>recallDiscovery(n*997%100000,55,3))
-const voiceScenes=[...presets.filter(p=>!p.ensemble&&!p.conversation),...v3.filter(s=>!s.ensemble)]
+const voiceScenes=[...presets.filter(p=>!p.ensemble&&!p.conversation&&!p.harmonograph),...v3.filter(s=>!s.ensemble)]
 const groupScenes=[...presets.filter(p=>p.ensemble),...v3.filter(s=>s.ensemble)]
 // A voice's register as the listener hears it at the start, without motion.
 const register=(s,i)=>note({...s,mode:'Fixed',chaos:0},i,0,0).midi
@@ -104,7 +104,7 @@ test('Low inside: inner orbits and short pendulums play low, in every preset and
   }
 })
 test('High inside reverses the lanes and Voice order keeps the voice numbers',()=>{
-  for(const s of [...presets.filter(p=>!p.ensemble&&!p.conversation),...voiceScenes.slice(-12)])for(const view of ['Orbits','Pendulums']){
+  for(const s of [...presets.filter(p=>!p.ensemble&&!p.conversation&&!p.harmonograph),...voiceScenes.slice(-12)])for(const view of ['Orbits','Pendulums']){
     if(view==='Orbits'&&s.trigger==='Intersection')continue
     assertOrdered(s,drawn({...s,pitchLayout:'High inside'},view),-1,s.name+' high '+view)
     const size=drawn({...s,pitchLayout:'Voice order'},view)
@@ -156,7 +156,7 @@ const beatsOf=s=>{
   return Array.from({length:40},(_,j)=>j*span*.37+.01)
 }
 // Up to baseVoices voices: past them a Melody shape plays in groups (many-voices.test.mjs).
-const shapeScenes=[...presets.filter(p=>!p.ensemble&&!p.conversation&&p.count<=baseVoices),...v3.filter(s=>!s.ensemble).slice(0,25)]
+const shapeScenes=[...presets.filter(p=>!p.ensemble&&!p.conversation&&!p.harmonograph&&p.count<=baseVoices),...v3.filter(s=>!s.ensemble).slice(0,25)]
 test('each Melody shape gives melody voices ascending, distinct pitches in voice order (by speed with a sweep order)',()=>{
   for(const base of shapeScenes)for(const melodyShape of melodyShapes.slice(1))for(const mode of ['Fixed','Rise','Fall','Bounce','Wander']){
     // Chaos, Harmony and pattern pitch shifts must not break the order.

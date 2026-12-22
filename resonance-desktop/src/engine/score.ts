@@ -4,6 +4,8 @@ import {shapedPitch,shapedVoices} from './shape.ts'
 import {turns,rate,phase,turnPoints,turnBeat,returnBeats,cycleBeats,since} from './rhythm.ts'
 import {talkChordWindow,talkNote,phraseBeatsOf} from './voice.ts'
 import {conversationDefaults,type Conversation} from './iris.ts'
+import {penChordWindow,penNote,penBeats} from './harmonograph.ts'
+import {harmonographDefaults,type Harmonograph} from './pendulum.ts'
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
 // instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one.
@@ -93,6 +95,9 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Conversation (iris.ts, voice.ts): a third arrangement with its own strikes,
   // notes and chord clock. savedConversation keeps it while another arrangement plays.
   conversation?:Conversation; savedConversation?:Conversation
+  // Harmonograph (pendulum.ts, harmonograph.ts): a fourth arrangement, damped
+  // pendulums drawing with pens. savedHarmonograph keeps it while another plays.
+  harmonograph?:Harmonograph; savedHarmonograph?:Harmonograph
   discoveryVersion?:1|2|3|4|5|6; ladder?:number; discoveryOptions?:import('./discovery.ts').DiscoveryOptions; slowdown?:number; currentDepth?:number; currentPeriod?:number
   // Randomize (randomize.ts): the generator version and the options it was
   // drawn with (device voice cap, kept key, sound, look or rhythm). Absent on
@@ -322,7 +327,8 @@ export const presets:Score[] = [
     progression:[0,5,2,6,3,1,4,2],chordSpan:1,bassSound:'Bowed bass',bassOctave:-1,
     bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16}),
   manyVoices(),
-  betweenTheWords()
+  betweenTheWords(),
+  pendulumGarden()
 ]
 // Many Voices, One Breath (docs/compositions/many-voices-one-breath.md), on
 // Spokes: a slow breath at the centre, six arms of six voices, and starlight.
@@ -387,6 +393,25 @@ function betweenTheWords():Score{
     conversation:{...conversationDefaults,canons:3,seed:7}})
   return s
 }
+// Pendulum Garden (docs/compositions/pendulum-garden.md): a Harmonograph.
+// Three pens on damped pendulums swinging fifths and fourths, each figure
+// turning once a drawing; a pen rings its two bells (x low, y high) where it
+// crosses the centre lines, loud at the swing and soft as it settles. A slow
+// bass pen strikes each chord's bass at its six turns, a Soft Pad bed sounds at
+// each swing, and every 96 s drawing is one chord: E♭ major on six warm shapes,
+// the whole walk once in 9.6 minutes.
+function pendulumGarden():Score{
+  return preset('Pendulum Garden',{bpm:60,seconds:96,root:3,scale:'Major',octave:3,sound:'Vibraphone',chaos:0,harmony:100,
+    palette:'Dusk',progression:[0,3,1,4,5,3],chordSpan:1,
+    voicings:{0:{root:3,tones:[12,16,19,23,26],label:'maj9'},1:{root:8,tones:[0,7,11,16,18],label:'maj7♯11'},
+      2:{root:5,tones:[0,10,15,19,26],label:'m9'},3:{root:10,tones:[-5,5,12],label:'sus4'},
+      4:{root:0,tones:[12,15,19,22,26,29],label:'m11'},5:{root:8,tones:[-5,9,12,14,16],label:'6/9'}},
+    bassSound:'Bowed bass',bassOctave:-1,bass:40,pad:28,resonance:30,air:6,
+    attack:18,release:6000,space:78,delay:10,echoTime:800,feedback:24,tone:3400,ambienceLevel:52,effectsLevel:60,
+    chorus:12,reflections:24,roomSize:115,shimmer:14,
+    trail:60,glow:56,links:0,stars:24,cueSeconds:2,currentDepth:18,currentPeriod:80,
+    harmonograph:{...harmonographDefaults,seed:1}})
+}
 function voicesTurned(s:Score,first:number){
   for(let i=0;i<s.count;i++)s.layers[i].turns=first+i
   return s
@@ -446,7 +471,7 @@ export function playbackBpm(s:Score){return s.bpm*effectiveSpeed(s)}
 // harmony scene, so shapes follow the main scene's bass. Repeating groups
 // have their own clock (Advance by).
 export function chordLeader(s:Score){
-  if(s.ensemble||s.conversation)return -1
+  if(s.ensemble||s.conversation||s.harmonograph)return -1
   let lead=-1,slowest=Infinity
   for(let i=0;i<s.count;i++){
     const l=s.layers[i]
@@ -458,6 +483,7 @@ export function chordLeader(s:Score){
 }
 export function chordLength(s:Score){
   if(s.conversation)return phraseBeatsOf(s)
+  if(s.harmonograph)return penBeats(s)
   const p=s.ensemble,lead=chordLeader(s)
   if(lead>=0)return 1/(rate(s,lead)*turnPoints(s,lead).length)
   if(p){
@@ -470,6 +496,7 @@ export function chordLength(s:Score){
 // Compute boundaries from absolute time so a seek has the same harmony as playback.
 export function chordWindow(s:Score,b:number){
   if(s.conversation)return talkChordWindow(s,b)
+  if(s.harmonograph)return penChordWindow(s,b)
   const lead=chordLeader(s)
   if(lead>=0)return strikeWindow(s,lead,b)
   const p=s.ensemble,length=chordLength(s)
@@ -544,6 +571,7 @@ export function voicedPitch(octave:number,v:Voicing,n:number){
 export function harmonyBeat(s:Score,beat:number){return s.sweepOrder?beat+1e-6:beat}
 export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
   if(s.conversation)return talkNote(s,i,k)
+  if(s.harmonograph)return penNote(s,i,k)
   if(s.ensemble){
     const p=s.ensemble,scale=scales[s.scale],len=scale.length
     // Let the selected strike resolve the old chord or introduce the next one.

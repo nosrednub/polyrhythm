@@ -163,9 +163,27 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Conversation: choose it, play, watch the notes said grow, and it survives a reload
 - test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
 
+### HARMONOGRAPH · Harmonograph scenes and Pendulum Garden
+- where: engine: a scene kind of its own (`score.harmonograph`), drawn by the Harmonograph view
+- does: Damped pendulums draw with one to four pens; each pen's x and y are a lateral swing of a musical ratio (octave, fifth, fourth, thirds) plus a small rotary swing, and the figure turns by the Detune each drawing. A pen strikes where it crosses a centre line (or turns), found exactly per drawing: x crossings ring its lower note, y crossings its higher one, from the chord's clean pool, loud at the swing and soft as it settles. A bass pen strikes the chord's bass at its six turns, a bed sounds at each swing, and each drawing is one chord; the next drawing takes the next ratios and phases of a fixed seeded sequence. Pendulum Garden is the built-in piece. Seekable and exact.
+- test: harmonograph.test.mjs :: Harmonograph: strike times equal brute-force sampled crossings and turns
+- test: harmonograph.test.mjs :: Harmonograph: seeking gives the same strikes and notes as playing through
+- test: harmonograph.test.mjs :: Harmonograph: drawing boundaries are exact: one chord a drawing, strikes before the quiet, bass and bed at each swing
+- test: harmonograph.test.mjs :: Harmonograph: deterministic for each seed, and each drawing takes the next seed and its ratios
+- test: harmonograph.test.mjs :: Harmonograph: velocity follows the swing left: each drawing starts strong and decays to quiet
+- test: harmonograph.test.mjs :: Harmonograph: one note a lane a drawing, rising from x to y and from the inner pen out, from the clean pool
+- test: harmonograph.test.mjs :: Pendulum Garden scores 100 on the calm bar over six drawings, calmer than two strikes a second
+- test: harmonograph.test.mjs :: Pendulum Garden is pinned: its first drawing never changes
+- test: harmonograph.test.mjs :: Harmonograph: the drawing cache is bounded
+- test: harmonograph.test.mjs :: Harmonograph: parts mute, solo and change sound without moving any note; pens past the count and the bass pen off are silent
+- test: harmonograph.test.mjs :: Harmonograph scenes validate, round-trip through a backup and keep their own voices
+- test: harmonograph.test.mjs :: Harmonograph in Layers: one row, its pens as child rows with solo and mute
+- test: harmonograph.test.mjs :: Shuffle options read a Harmonograph: it lends no rhythm, and Keep sound and Keep look still work
+- test: harmonograph.test.mjs :: Harmonograph: every harmony walk plays in its own chords and keeps the calm bar
+
 ### PRESET-MENU · Composition menu and built-in scenes
 - where: desktop: scene rail, Composition · phone: Scene panel
-- does: Opens one of the twenty built-in scenes or a saved preset (★); Long Arc opens first. Between the Words (a Conversation) is the newest, after Many Voices, One Breath (Spokes, 48 voices).
+- does: Opens one of the twenty-one built-in scenes or a saved preset (★); Long Arc opens first. Pendulum Garden (a Harmonograph) is the newest, after Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
 - controls: Composition | Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
 - test: musicality.test.mjs :: presets: the calm bar, or a known issue that has not got worse

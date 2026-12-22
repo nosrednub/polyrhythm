@@ -12,6 +12,8 @@ import {artClock,artLayers} from './art.ts'
 import {laneOrder,basePitch} from '../visualizers/lanes.ts'
 import {talkLayer} from './voice.ts'
 import {talkRoot} from './iris.ts'
+import {penLayer,penBeats} from './harmonograph.ts'
+import {penBassLane,penBedLane,penStride} from './pendulum.ts'
 
 export interface Window {
   // Real seconds to analyse, or whole cycles; default one cycle.
@@ -40,7 +42,12 @@ const mean=(v:number[])=>v.length?v.reduce((a,b)=>a+b,0)/v.length:0
 const round=(x:number,d=3)=>Number.isFinite(x)?Math.round(x*10**d)/10**d:x
 
 export function secondsPerBeat(s:Score){return 60/playbackBpm(s)}
-export function voiceCount(s:Score){return s.conversation?s.conversation.rings.length:s.ensemble?population(s.ensemble):s.count}
+export function voiceCount(s:Score){return s.conversation?s.conversation.rings.length:s.harmonograph?penLaneList(s).length:s.ensemble?population(s.ensemble):s.count}
+// A Harmonograph's voices: each pen's x and y lanes, and the bass pen when it plays.
+function penLaneList(s:Score){
+  const c=s.harmonograph!,pens=Math.max(1,Math.min(4,c.pens))
+  return [...Array.from({length:2*pens},(_,i)=>i),...c.bass?[penBassLane]:[]]
+}
 export function windowBeats(s:Score,w:Window={}){
   const cycle=cycleBeats(s)*secondsPerBeat(s)
   const wanted=w.seconds??(w.cycles??1)*cycle
@@ -51,6 +58,7 @@ function hasBed(s:Score){return !!s.progression?.length&&s.ensemble?.texture!=='
 function silent(s:Score,i:number){
   // Conversation ticks without an instrument are a Drum strike, unpitched.
   if(s.conversation){const l=talkLayer(s,i);return !l.volume||l.role==='Drum'}
+  if(s.harmonograph)return !penLayer(s,i).volume
   if(s.ensemble)return false
   const l=s.layers[i]
   return !l||!l.volume||l.role==='Drum'
@@ -60,6 +68,8 @@ function silent(s:Score,i:number){
 // ladder forms past baseVoices voices (shapeGroup, ladderLane).
 function groupOf(s:Score,i:number){
   if(s.conversation)return i
+  // A Harmonograph's pens are one group of rising lanes; the bass pen and the bed their own.
+  if(s.harmonograph)return i<penBassLane?0:i
   if(s.ensemble)return Math.floor(i/s.ensemble.notes)
   const shaped=shapeGroup(s,i)
   if(shaped!==undefined)return shaped
@@ -67,14 +77,15 @@ function groupOf(s:Score,i:number){
   return s.ladder?ladderLane(s,i).group:0
 }
 function positionOf(s:Score,i:number){return s.ensemble?i%s.ensemble.notes:i}
-function isBass(s:Score,i:number){return s.conversation?i===talkRoot:!s.ensemble&&s.layers[i]?.role==='Bass'}
+function isBass(s:Score,i:number){return s.conversation?i===talkRoot:s.harmonograph?i===penBassLane:!s.ensemble&&s.layers[i]?.role==='Bass'}
 // A Conversation is one melodic line with its canons, not voices on fixed
 // notes: each pitch a part plays is its own lane, as each note of a phrase is
 // in Repeating groups, and each part is its own group. So the per-voice checks
 // (one pitch per voice, shared notes, order) have nothing to hold, and every
 // harmony, bed, rhythm and pacing check reads the voice, canons, bed, root and
 // bowl together. docs/musicality.md explains why.
-function laneOf(s:Score,i:number,midi:number){return s.conversation?i*128+midi:i}
+// A Harmonograph's bed sounds the chord: each of its notes is a lane of its own.
+function laneOf(s:Score,i:number,midi:number){return s.conversation||s.harmonograph&&i===penBedLane?i*128+midi:i}
 function chordTones(s:Score,beat:number){
   if(!s.progression?.length)return null
   const c=chordAt(s,beat)
@@ -232,6 +243,12 @@ export function chordSlots(s:Score){
 export function layout(score:Score,beat=0){
   const s=expandScore(score),voices=voiceCount(s),out:{i:number;midi:number;group:number;position:number;bass:boolean}[]=[]
   if(s.conversation)return out
+  if(s.harmonograph){
+    // One note a lane a drawing: the lane's note in the drawing at this beat (a k that names no strike).
+    const k=(Math.floor(beat/penBeats(s)+1e-12)+1)*penStride-1
+    for(const i of penLaneList(s))if(!silent(s,i))out.push({i,midi:note(s,i,k,beat).midi,group:groupOf(s,i),position:positionOf(s,i),bass:isBass(s,i)})
+    return out
+  }
   for(let i=0;i<voices;i++){
     if(silent(s,i)||(!s.ensemble&&s.layers[i].muted))continue
     out.push({i,midi:note(s,i,0,beat).midi,group:groupOf(s,i),position:positionOf(s,i),bass:isBass(s,i)})

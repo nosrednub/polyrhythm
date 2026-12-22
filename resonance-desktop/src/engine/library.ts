@@ -4,6 +4,7 @@ import {validLook,validSound} from './kits.ts'
 import {randomVersions,validRandomOptions} from './randomize.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
 import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns} from './iris.ts'
+import {penParts,maxPens,ratioSets,strikeModes,lineFades,penSymmetries} from './pendulum.ts'
 import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,ladderGroupKinds,bassNotes,bassDynamicsModes,type Score} from './score.ts'
 
 const prefix='resonance.library.v1.'
@@ -86,8 +87,8 @@ export function validateScore(s:Score):Score{
       check((a.solo===undefined||typeof a.solo==='boolean')&&(a.lock===undefined||typeof a.lock==='boolean'))
       if(!a.id)check(a.content===undefined&&a.rate===1)
       else{
-        // A shape layer holds individual voices or a pattern, never a Conversation.
-        check(a.content&&a.content.stack===undefined&&a.content.conversation===undefined)
+        // A shape layer holds individual voices or a pattern, never a Conversation or a Harmonograph.
+        check(a.content&&a.content.stack===undefined&&a.content.conversation===undefined&&a.content.harmonograph===undefined)
         validateScore(a.content)
       }
     }
@@ -133,6 +134,30 @@ export function validateScore(s:Score):Score{
     check(p.noteDrift===undefined||valid(p.noteDrift,0,2500))
     check(valid(p.drift,0,2500)&&valid(p.twist,-180,180)&&valid(p.depth))
     check(Array.isArray(p.motif)&&whole(p.motif.length,pointBudget)&&p.motif.every(n=>whole(n,28)))
+  }
+  // One arrangement plays at a time.
+  check(!(s.conversation&&s.harmonograph))
+  // Harmonograph (pendulum.ts), playing or kept while another arrangement plays.
+  for(const c of [s.harmonograph,s.savedHarmonograph]){
+    if(c===undefined)continue
+    const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&valid(v,min,max)
+    check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['pens','ratios','detune','period','strike','bass','low','high','seed','rig','fade','width','symmetry','parts','soloPart'].includes(k)))
+    check(whole(c.pens,1,maxPens)&&ratioSets.some(r=>r.name===c.ratios)&&valid(c.detune,0,6)&&Number.isInteger(c.detune*2)&&valid(c.period,40,600))
+    check((c.strike===undefined||strikeModes.includes(c.strike))&&typeof c.bass==='boolean')
+    check(whole(c.low,40,96)&&whole(c.high,c.low+7,96)&&whole(c.seed,0,1e9))
+    check((c.rig===undefined||typeof c.rig==='boolean')&&(c.fade===undefined||lineFades.includes(c.fade)))
+    check((c.width===undefined||valid(c.width,.5,4))&&(c.symmetry===undefined||(penSymmetries as readonly number[]).includes(c.symmetry)))
+    check(c.soloPart===undefined||whole(c.soloPart,0,penParts.length-1))
+    if(c.parts!==undefined){
+      check(c.parts&&typeof c.parts==='object'&&!Array.isArray(c.parts))
+      for(const [key,l] of Object.entries(c.parts)){
+        check(String(Number(key))===key&&whole(Number(key),0,penParts.length-1)&&l&&typeof l==='object')
+        check(Object.keys(l).every(k=>['sound','muted','pan','volume'].includes(k)))
+        check(l.sound===undefined||l.sound==='Inherit'||instruments.includes(l.sound))
+        check(l.muted===undefined||typeof l.muted==='boolean')
+        ranges(l,{volume:[0,100],pan:[-100,100]})
+      }
+    }
   }
   // Conversation (iris.ts), playing or kept while another arrangement plays.
   for(const c of [s.conversation,s.savedConversation]){

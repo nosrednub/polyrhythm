@@ -52,7 +52,7 @@ const pcOf=(m:number)=>((m%12)+12)%12
 // With Scale follows chord (a Harmony walk sets it) a custom chord brings its
 // own scale, as the voice ladder's does (score.ts ladderPitch).
 const talkPools=new Map<string,{pool:number[];tones:Set<number>;bed:number[];root:number;fifth:number;scale:Set<number>}>()
-function chordPool(s:Score,b:number){
+export function chordPool(s:Score,b:number){
   const chord=chordAt(s,b),scale=scales[s.scale]
   const root=chord.custom?.root??s.root+scale[chord.degree%scale.length]
   const scalePcs=s.scaleFollowsChord&&chord.custom?chordMode(chord.custom).map(x=>(chord.custom!.root+x)%12):scale.map(x=>(s.root+x)%12)
