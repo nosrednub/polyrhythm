@@ -512,7 +512,7 @@ function groupedV3(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands
 // below: they are part of what a v4 number means.
 export const sweepSeconds=60
 export const v4Notes:[number,number]=[16,22]
-function gcd(a:number,b:number):number{return b?gcd(b,a%b):a}
+function commonFactor(a:number,b:number):number{return b?commonFactor(b,a%b):a}
 export function discoveryV4(seed:number,volume:number,request?:DiscoveryRequest):Score{
   if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
   const {keepRhythmFrom,...rest}=request??{}
@@ -590,11 +590,11 @@ export function discoveryV4(seed:number,volume:number,request?:DiscoveryRequest)
     // A v4 wave keeps its sweep events (and swell) under new harmony.
     const steps=new Set(turns.slice(low+1,low+wave).map((n,i)=>n-turns[low+i]))
     const step=[...steps][0]
-    if(steps.size===1&&step>=2&&step<=4&&gcd(turns[low],step)===1)s.sweeps=step
+    if(steps.size===1&&step>=2&&step<=4&&commonFactor(turns[low],step)===1)s.sweeps=step
   }else{
     s.seconds=Math.min(3600,spacing*d*swings)
     let a=Math.max(d+1,Math.round((rate*s.seconds/swings-d*wave*(wave-1)/2)/wave))
-    while(gcd(a,d)!==1)a++
+    while(commonFactor(a,d)!==1)a++
     const waveTurns=Array.from({length:wave},(_,i)=>a+d*i)
     // Slow voices pass alone between sweeps: below the wave from about every
     // four minutes (the lowest) to every eighty seconds, above it from about
