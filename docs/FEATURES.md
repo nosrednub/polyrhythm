@@ -676,6 +676,18 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mix.test.mjs :: mix levels are independent and simultaneous strikes duck the pad only once
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
 
+### SPACE-DEPTH · Chorus, Reflections and Shimmer
+- where: desktop and phone: Mix, Space & depth
+- does: Opt-in depth for every scene, each 0–100% and off by default (absent or 0 builds nothing and sounds exactly as before). Chorus: three slow, detuned doublings of the notes (9–25 ms, panned apart) for width, with Chorus rate (0.05–1 Hz). Reflections: eight decaying early reflections 7–67 ms after each note, alternately left and right and slightly darkened, with Room size (50–150%) spacing them. Shimmer: quiet partials an octave and a twelfth above each strike (its own 2nd and 3rd harmonics), with a slow attack, into the reverb alone; Night halves it. All three return through Effects; live edits glide, and a new Room size dips the taps and jumps while silent.
+- find: Chorus | Chorus rate | Reflections | Room size | Shimmer
+- test: depth.test.mjs :: chorus, reflections and shimmer absent or at 0 build no nodes and leave the original graph
+- test: depth.test.mjs :: space and depth build once, move only their sends, and retime the room while silent
+- test: depth.test.mjs :: shimmer adds two partials per strike to the reverb alone, inside the budget, and fades on a hard stop
+- test: depth.test.mjs :: space and depth round-trip through saved scenes, sound kits and Night
+- test: studio.browser.mjs :: chorus, reflections and shimmer measured offline: energy where expected, peaks under the ceiling, no clicks
+- test: studio.browser.mjs :: Space & depth dials set Chorus, Chorus rate, Reflections, Room size and Shimmer, and they persist through reload
+- test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
+
 ### DUCKING · Ducking
 - where: desktop and phone: Mix (needs Chord progression)
 - does: Briefly lowers the ambience at each strike so notes stay clear; Recovery sets how fast it returns.

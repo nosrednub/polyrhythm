@@ -110,7 +110,7 @@ async function reachable(page,names,where){
 }
 
 const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
-const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Master volume']
+const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
 const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Pitch layout']
 const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
 for(const device of Object.keys(devices))

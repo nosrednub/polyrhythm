@@ -304,7 +304,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
     assert.deepEqual(expected.filter(name=>!actual.includes(name)),[],tab+' missing controls')
   }
   const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
-  const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Master volume']
+  const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
   const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Pitch layout']
   const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
   await tools('Feel',feel)
@@ -1249,7 +1249,7 @@ test('Jump to scrolls each section of the long tabs into view and says what each
     }
   }
   await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
-  await check('Mix','Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels'])
+  await check('Mix','Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth'])
   await check('Rhythm','Individual voices',['Voices','Strike points','Cycle & tempo','Variation'])
   await check('Layers','Individual voices',['Voice','Sound','Pitch','Steps','Timing'])
   await check('Visuals','Individual voices',['Views','Camera & depth','Color & light','Strike points'])
@@ -1746,4 +1746,143 @@ test('notes still sound after changing scene to one whose first strike comes lat
   assert.ok(result.first>.5&&result.strikes>0,JSON.stringify(result))
   assert.equal(result.gate,1)
   assert.ok(result.peak>.01,JSON.stringify(result))
+})
+// Space & depth (Mix), rendered offline in Chrome through the real Mixer: each effect adds energy
+// where it should, peaks stay under the ceiling, and live edits never click.
+test('chorus, reflections and shimmer measured offline: energy where expected, peaks under the ceiling, no clicks',async t=>{
+  const page=await browser.newPage()
+  t.after(()=>page.close())
+  await page.goto(new URL('scripts/mixer.html',server.resolvedUrls.local[0]).href)
+  const r=await page.evaluate(async()=>{
+    const {Mixer}=await import('/src/engine/audio.ts'),{makeScore,longArc,note}=await import('/src/engine/score.ts'),{artOrigin}=await import('/src/engine/art.ts')
+    const rate=48000,at=.25
+    const offline=seconds=>{
+      const Real=window.AudioContext
+      window.AudioContext=class extends OfflineAudioContext{constructor(){super(2,Math.ceil(seconds*rate),rate)}}
+      try{return new Mixer()}finally{window.AudioContext=Real}
+    }
+    // One plain voice, struck at `midi`.
+    const plain=extra=>{
+      const s={...makeScore('Depth'),sound:'Sine',chaos:0,harmony:100,resonance:0,attack:3,release:150,volume:55,...extra}
+      s.layers=s.layers.map(l=>({...l,volume:80,pan:0,steps:[{velocity:100}]}))
+      return s
+    }
+    const strike=(m,s,midi,when)=>m.trigger(s,0,0,when,0,s,{...artOrigin,transpose:midi-note(s,0,0,0,s).midi})
+    // probe: a node played alone instead of the full chain. edits: [time, scene] applied live.
+    async function render(s,seconds,{probe,strikes,edits=[]}={}){
+      const m=offline(seconds)
+      m.mix(s,false)
+      if(probe){m.ceiling.disconnect();probe(m).connect(m.ctx.destination)}
+      strikes(m)
+      for(const [when,next] of edits)m.ctx.suspend(when).then(()=>{m.mix(next,false);m.ctx.resume()})
+      return m.ctx.startRendering()
+    }
+    const energy=(buf,from,to)=>{
+      let sum=0
+      for(let c=0;c<2;c++){const x=buf.getChannelData(c);for(let i=Math.round(from*rate);i<Math.min(x.length,Math.round(to*rate));i++)sum+=x[i]*x[i]}
+      return sum
+    }
+    const peak=buf=>Math.max(...[0,1].map(c=>buf.getChannelData(c).reduce((a,x)=>Math.max(a,Math.abs(x)),0)))
+    // Power at one frequency (Goertzel, Hann window), both channels.
+    const tone=(buf,hz,from,to)=>{
+      let sum=0
+      for(let c=0;c<2;c++){
+        const x=buf.getChannelData(c),a=Math.round(from*rate),n=Math.round((to-from)*rate),w=2*Math.cos(2*Math.PI*hz/rate)
+        let s1=0,s2=0
+        for(let i=0;i<n;i++){const s0=x[a+i]*(.5-.5*Math.cos(2*Math.PI*i/(n-1)))+w*s1-s2;s2=s1;s1=s0}
+        sum+=s1*s1+s2*s2-w*s1*s2
+      }
+      return sum
+    }
+    const db=(a,b)=>Math.round(100*10*Math.log10(a/b))/100
+    // The largest sample-to-sample step in [from, to).
+    const jump=(buf,from,to)=>{
+      let most=0
+      for(let c=0;c<2;c++){const x=buf.getChannelData(c);for(let i=Math.round(from*rate)+1;i<Math.round(to*rate);i++)most=Math.max(most,Math.abs(x[i]-x[i-1]))}
+      return most
+    }
+    const out={}
+    // Reflections: the return alone is silent until 7 ms after the strike, and nearly all of it
+    // falls between 7 and 80 ms. In the full chain they add energy there and nothing before.
+    const short=plain({reflections:100})
+    const taps=await render(short,1,{probe:m=>m.reflectFx.gate,strikes:m=>strike(m,short,69,at)})
+    const total=energy(taps,0,1)
+    out.reflections={before7ms:energy(taps,0,at+.0069)/total,share7to80ms:Math.round(1000*energy(taps,at+.007,at+.08)/total)/1000}
+    const dry=await render(plain({}),1,{strikes:m=>strike(m,plain({}),69,at)})
+    const wet=await render(short,1,{strikes:m=>strike(m,short,69,at)})
+    const diff=(a,b,from,to)=>{let sum=0;for(let c=0;c<2;c++){const x=a.getChannelData(c),y=b.getChannelData(c);for(let i=Math.round(from*rate);i<Math.round(to*rate);i++)sum+=(x[i]-y[i])**2}return sum}
+    out.reflections.addedBefore7ms=diff(wet,dry,0,at+.0069)
+    out.reflections.gain7to80msDb=db(energy(wet,at+.007,at+.08),energy(dry,at+.007,at+.08))
+    // Shimmer: in the reverb return, energy at 2x and 3x the note; the fundamental barely moves.
+    const held=extra=>plain({attack:8,release:2300,...extra}),f=220
+    const ret=async s=>render(s,2.6,{probe:m=>m.wet,strikes:m=>strike(m,s,57,at)})
+    const [off,on]=[await ret(held({})),await ret(held({shimmer:100}))]
+    out.shimmer=Object.fromEntries([1,2,3].map(k=>['x'+k+'Db',db(tone(on,f*k,at+.3,at+2.2),tone(off,f*k,at+.3,at+2.2))]))
+    // How loud the halo is beside the note's own reverb, and in the whole mix.
+    Object.assign(out.shimmer,{octaveVsNoteDb:db(tone(on,2*f,at+.3,at+2.2),tone(on,f,at+.3,at+2.2)),twelfthVsNoteDb:db(tone(on,3*f,at+.3,at+2.2),tone(on,f,at+.3,at+2.2))})
+    const mixes=await Promise.all([held({}),held({shimmer:100})].map(s=>render(s,2.6,{strikes:m=>strike(m,s,57,at)})))
+    out.shimmer.mixGainDb=db(energy(mixes[1],at,at+2.3),energy(mixes[0],at,at+2.3))
+    out.shimmer.tailGainDb=db(energy(mixes[1],at+.5,at+2.3),energy(mixes[0],at+.5,at+2.3))
+    out.shimmer.mixOctaveVsNoteDb=db(tone(mixes[1],2*f,at,at+2.3),tone(mixes[1],f,at,at+2.3))
+    out.shimmer.mixTwelfthVsNoteDb=db(tone(mixes[1],3*f,at,at+2.3),tone(mixes[1],f,at,at+2.3))
+    // Reverb at 0: Shimmer goes to the reverb alone, so the output is the same as without it.
+    const [a,b]=[held({space:0}),held({space:0,shimmer:100})]
+    const nulls=await Promise.all([a,b].map(s=>render(s,2.6,{strikes:m=>strike(m,s,57,at)})))
+    out.shimmer.reverbOffDifference=Math.max(...[0,1].map(c=>nulls[0].getChannelData(c).reduce((most,x,i)=>Math.max(most,Math.abs(x-nulls[1].getChannelData(c)[i])),0)))
+    // Chorus: wider. The side (left minus right) of a centred held note grows against its middle.
+    const side=buf=>{let s=0,m=0;const x=buf.getChannelData(0),y=buf.getChannelData(1);for(let i=Math.round((at+.1)*rate);i<Math.round((at+2)*rate);i++){s+=(x[i]-y[i])**2;m+=(x[i]+y[i])**2}return s/m}
+    const widths=await Promise.all([held({}),held({chorus:100})].map(s=>render(s,2.6,{strikes:m=>strike(m,s,57,at)})))
+    out.chorus={sideVsMidDb:db(side(widths[0]),1),sideVsMidChorusDb:db(side(widths[1]),1),mixGainDb:db(energy(widths[1],at,at+2.3),energy(widths[0],at,at+2.3))}
+    // Long Arc's 30 voices at once, full chain, with all three at 100 and without.
+    const arc=extra=>({...longArc,sound:'Felt',...extra})
+    const align=s=>render(s,3,{strikes:m=>{for(let j=0;j<30;j++)m.trigger(s,j,0,at,0,s)}})
+    const [plainArc,deepArc]=[await align(arc({})),await align(arc({chorus:100,reflections:100,shimmer:100}))]
+    out.alignment={peak:+peak(plainArc).toFixed(3),peakDepth:+peak(deepArc).toFixed(3),rmsGainDb:db(energy(deepArc,at,at+2),energy(plainArc,at,at+2))}
+    // Live edits on a held note: Chorus on, Reflections on, Shimmer on, a bigger room, a faster
+    // chorus, then all off. The largest step stays near the untouched render's.
+    const pad=plain({sound:'Pad',attack:8,release:12000})
+    const edits=[[1,{...pad,chorus:100}],[1.4,{...pad,chorus:100,reflections:100}],[1.8,{...pad,chorus:100,reflections:100,shimmer:100}],
+      [2.2,{...pad,chorus:100,reflections:100,shimmer:100,roomSize:150}],[2.6,{...pad,chorus:100,chorusRate:1,reflections:100,shimmer:100,roomSize:150}],[3,{...pad,chorusRate:1,roomSize:150}]]
+    const still=await render(pad,3.6,{strikes:m=>strike(m,pad,45,.2)})
+    const moved=await render(pad,3.6,{strikes:m=>strike(m,pad,45,.2),edits})
+    out.clicks={level:peak(still),still:jump(still,.9,3.5),edited:jump(moved,.9,3.5),edits:edits.map(([when])=>jump(moved,when-.005,when+.12))}
+    return out
+  })
+  t.diagnostic(JSON.stringify(r))
+  const {reflections:e,shimmer:h,alignment:p,clicks:c,chorus:w}=r
+  assert.ok(w.sideVsMidChorusDb>w.sideVsMidDb+4,'chorus widens a centred note')
+  assert.ok(e.before7ms<1e-9&&e.addedBefore7ms<1e-9,'no reflection before 7 ms')
+  assert.ok(e.share7to80ms>.9&&e.gain7to80msDb>1,'reflections fill 7-80 ms')
+  assert.ok(h.x2Db>20&&h.x3Db>20&&Math.abs(h.x1Db)<1,'shimmer adds the octave and twelfth, not the fundamental')
+  assert.ok(h.mixOctaveVsNoteDb<-3&&h.mixTwelfthVsNoteDb<h.mixOctaveVsNoteDb,'a halo, quieter than the note')
+  assert.ok(h.tailGainDb>.5,'and heard in the tail')
+  assert.ok(h.reverbOffDifference<1e-5,'with Reverb at 0 shimmer adds nothing: it is in the reverb alone')
+  assert.ok(p.peak<.9&&p.peakDepth<.9,'a full alignment stays under the ceiling\'s knee')
+  // A step as large as the chorus or reflections switched on at once would be tens of times this.
+  assert.ok(c.level>30*c.still,'the held note is loud enough to show a click')
+  assert.ok(c.edited<2*c.still&&c.edits.every(x=>x<2*c.still),'live edits never step')
+})
+test('Space & depth dials set Chorus, Chorus rate, Reflections, Room size and Shimmer, and they persist through reload',async t=>{
+  const {page,click,score}=await studio(t,'Low Tide')
+  await click('Mix')
+  const dial=name=>page.getByRole('slider',{name,exact:true})
+  const before=await score()
+  for(const k of ['chorus','chorusRate','reflections','roomSize','shimmer'])assert.ok(!(k in before),k+' is absent until chosen')
+  assert.deepEqual(await Promise.all(['Chorus','Chorus rate','Reflections','Room size','Shimmer'].map(n=>dial(n).getAttribute('aria-valuenow'))),['0','0.25','0','100','0'])
+  const keys=async(name,...list)=>{await dial(name).focus();for(const key of list)await page.keyboard.press(key)}
+  await keys('Chorus','End','ArrowDown','ArrowDown')
+  await keys('Chorus rate','ArrowUp','ArrowUp')
+  await keys('Reflections','End')
+  await keys('Room size','Home','ArrowUp')
+  await keys('Shimmer','ArrowUp','ArrowUp','ArrowUp')
+  const want={chorus:98,chorusRate:.35,reflections:100,roomSize:51,shimmer:3}
+  const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0])
+  await page.waitForFunction(w=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return Object.entries(w).every(([k,v])=>s[k]===v)},want)
+  await page.reload()
+  await click('Mix')
+  const after=await stored()
+  assert.deepEqual(Object.fromEntries(Object.keys(want).map(k=>[k,after[k]])),want)
+  assert.equal(await dial('Chorus rate').getAttribute('aria-valuetext'),'0.35 Hz')
+  assert.equal(await dial('Room size').getAttribute('aria-valuenow'),'51')
+  assert.equal(await dial('Shimmer').getAttribute('aria-valuenow'),'3')
 })

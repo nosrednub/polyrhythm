@@ -11,7 +11,7 @@ import {bassPatches,instruments,laneGroup,palettes,pitchLayouts,type Geometry,ty
 export const bands=['bass','low','arp','mid','high'] as const
 export type Band=typeof bands[number]
 export const soundFields=['sound','overlay','blend','bassSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
-  'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery'] as const
+  'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery','chorus','chorusRate','reflections','roomSize','shimmer'] as const
 export const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains'] as const
 type SoundField=typeof soundFields[number]
 type LookField=typeof lookFields[number]
@@ -100,7 +100,7 @@ const kitWithin=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.i
 const kitPlain=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v)
 const soundRanges:Partial<Record<SoundField,[number,number]>>={blend:[0,100],resonance:[0,100],air:[0,100],bass:[0,100],pad:[0,100],
   space:[0,100],delay:[0,100],echoTime:[50,1600],feedback:[0,82],tone:[300,10000],notesLevel:[0,200],ambienceLevel:[0,100],
-  effectsLevel:[0,100],duckDepth:[0,15],duckRecovery:[100,2500]}
+  effectsLevel:[0,100],duckDepth:[0,15],duckRecovery:[100,2500],chorus:[0,100],chorusRate:[.05,1],reflections:[0,100],roomSize:[50,150],shimmer:[0,100]}
 const lookRanges:Partial<Record<LookField,[number,number]>>={trail:[0,100],glow:[0,100],links:[0,100],stars:[0,100],ellipse:[0,100],
   currentDepth:[0,100],currentPeriod:[12,180],cueSeconds:[0,6]}
 const kitInstrument=(v:unknown)=>instruments.includes(v as Instrument)

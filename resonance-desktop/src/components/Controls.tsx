@@ -124,7 +124,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
   const bass=!!s.progression&&s.ensemble?.texture!=='Notes only'
   const jumps:Record<string,[string,string[]]>={
     Music:['Whole scene',['Instruments','Key & scale','Chords',...bass?['Bass & pad']:[],'Melody','Echo']],
-    Mix:['Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels']],
+    Mix:['Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth']],
     Rhythm:[arrangement,grouped?[]:['Voices','Strike points','Cycle & tempo','Variation']],
     Layers:[arrangement,grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
     Visuals:[arrangement,[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
@@ -213,7 +213,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
         {dial('ambienceLevel','Ambience',clearMix.ambienceLevel)}
         {dial('effectsLevel','Effects',clearMix.effectsLevel)}
       </div>
-      <p>Ambience controls bass, chord pad and Air. Effects controls the reverb and echo returns.</p>
+      <p>Ambience controls bass, chord pad and Air. Effects controls the reverb, echo, chorus, reflections and shimmer returns.</p>
       <hr/><strong {...section('Body & bloom')}>Resonance</strong>
       <div className="dials">{dial('resonance','Resonance',0)}</div>
       <p>Adds low body under each note, low strings in the key that ring in sympathy, and a deep bloom when many notes land together. It also softens ducking and limiting. 0% is the original sound.</p>
@@ -231,6 +231,11 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
         s.ensemble?.texture==='Notes only'&&<p>Choose a chord sound in Music to hear bass and pad.</p>}
       <hr/><strong {...section('Effect levels')}>Effects levels</strong>
       <div className="dials">{dial('space','Reverb',46)}{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}</div>
+      <hr/><strong {...section('Space & depth')}>Space & depth</strong>
+      <div className="dials">{dial('chorus','Chorus',0)}
+        <Dial label="Chorus rate" value={s.chorusRate??.25} min={.05} max={1} step={.05} unit=" Hz" format={v=>v.toFixed(2)} set={v=>change({chorusRate:Math.round(v*100)/100})}/>
+        {dial('reflections','Reflections',0)}{dial('roomSize','Room size',100,50,150)}{dial('shimmer','Shimmer',0)}</div>
+      <p>Chorus adds slow, slightly detuned copies of the notes, panned apart, for width. Reflections adds the first echoes of a room before the reverb; Room size spaces them. Shimmer adds a soft halo an octave and a twelfth above each note, heard only in the reverb, so it needs Reverb above 0. All three return through Effects. 0% is the original sound.</p>
       <p>Drag up or down to adjust. Save as preset keeps your mix with this scene.</p>
     </>}
     {tab==='Music'&&<>
