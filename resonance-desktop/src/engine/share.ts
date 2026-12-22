@@ -17,6 +17,8 @@ export const unversionedLink:DiscoveryVersion=5
 // The o parameter: base64url JSON. Every option a shuffle can store comes to
 // under 1,000 characters; anything much longer is not a link this app made.
 export const optionsLimit=2000
+// A random scene's options can carry a kept rhythm of 88 voices: allow more.
+export const randomOptionsLimit=4000
 export const shareParams=['d','v','o','p','r','rv'] as const
 export type Link={kind:'discovery';seed:number;version:DiscoveryVersion;options?:DiscoveryOptions}|{kind:'preset';name:string}
   // Randomize (randomize.ts): ?r=123456&rv=1, with o= for its stored options.
@@ -65,9 +67,9 @@ export function readLink(search:string):{link:Link}|{error:string}|undefined{
   if(!options||typeof options!=='object'||Array.isArray(options))return {error:'Link not opened: its options are damaged.'}
   return {link:{...link,options:options as DiscoveryOptions}}
 }
-function readOptions(o:string|null):{options?:unknown}|{error:string}{
+function readOptions(o:string|null,limit:number):{options?:unknown}|{error:string}{
   if(o===null||o==='')return {}
-  if(o.length>optionsLimit)return {error:'Link not opened: its options are too long.'}
+  if(o.length>limit)return {error:'Link not opened: its options are too long.'}
   let options:unknown
   try{options=JSON.parse(decode(o))}catch{return {error:'Link not opened: its options are damaged.'}}
   if(!options||typeof options!=='object'||Array.isArray(options))return {error:'Link not opened: its options are damaged.'}
@@ -80,7 +82,7 @@ function readRandom(q:URLSearchParams):{link:Link}|{error:string}{
   if(!/^\d{1,4}$/.test(v)||!(randomVersions as readonly number[]).includes(version))return {error:/^\d{1,4}$/.test(v)&&version>latestRandom?
     'Link needs Randomize v'+version+' (this app has v'+latestRandom+'): reload to update, then open it again.':
     'Link not opened: unknown random version.'}
-  const read=readOptions(q.get('o'))
+  const read=readOptions(q.get('o'),randomOptionsLimit)
   if('error' in read)return read
   if(read.options!==undefined&&!validRandomOptions(read.options))return {error:'Link not opened: its options are damaged.'}
   const link:Link={kind:'random',seed:Number(r),version:version as RandomVersion}
@@ -148,7 +150,7 @@ function randomLinkFor(score:Score):{link?:Link;exact:boolean}{
   const seed=score.seed
   if(!(randomVersions as readonly number[]).includes(score.randomVersion!)||!Number.isInteger(seed)||seed<0||seed>=randomSeeds)return {exact:false}
   const base:Link={kind:'random',seed,version:score.randomVersion!}
-  const o=score.randomOptions,fits=!!o&&Object.keys(o).length>0&&encode(JSON.stringify(o)).length<=optionsLimit
+  const o=score.randomOptions,fits=!!o&&Object.keys(o).length>0&&encode(JSON.stringify(o)).length<=randomOptionsLimit
   for(const link of fits?[{...base,options:o},base]:[base]){
     try{return {link,exact:same(sceneOf(link,score.volume),score)}}catch{/* try the plain seed */}
   }

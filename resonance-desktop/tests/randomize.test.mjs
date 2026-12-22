@@ -5,13 +5,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {randomV1,recallRandom,validRandomOptions,validRandomRhythm,randomBands,randomCeiling,randomSize,randomTriggers,randomSeeds,pairwiseVoices,randomLayerNotes} from '../src/engine/randomize.ts'
+import {randomV1,recallRandom,validRandomOptions,validRandomRhythm,randomBands,randomCeiling,randomShapeCeiling,randomSize,randomTriggers,randomSeeds,pairwiseVoices,randomLayerNotes} from '../src/engine/randomize.ts'
+import {artClock} from '../src/engine/art.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {geometries,soundOf,lookOf} from '../src/engine/kits.ts'
 import {paths,population} from '../src/engine/ensemble.ts'
 import {crossings} from '../src/engine/rhythm.ts'
 import {maxVoices,playbackBpm,presets} from '../src/engine/score.ts'
-import {readLink,readTyped,sceneOf,linkFor,urlFor,shareInfo,cleanAddress} from '../src/engine/share.ts'
+import {readLink,readTyped,sceneOf,linkFor,urlFor,shareInfo,cleanAddress,randomOptionsLimit} from '../src/engine/share.ts'
 import {buildRandom,randomRequest,rhythmKit,shuffleDefaults} from '../src/engine/shuffle.ts'
 import {discoveryV6} from '../src/engine/discovery.ts'
 
@@ -113,16 +114,55 @@ test('the phone cap (48) bounds every draw, is stored on the scene and its link,
   assert.deepEqual(sceneOf(readLink(new URL(url).search).link,30),{...s,volume:30})
 })
 
-test('the busiest draws stay near the density ceiling: no flood of strikes at 88 voices',t=>{
-  let worst=0,at
+// Strikes a second over the first seconds of a shape as it plays.
+const perSecond=(s,seconds=20)=>crossings(s,0,seconds*playbackBpm(s)/60).length/seconds
+const played=s=>(s.stack??[{id:0}]).map(a=>a.id?artClock(s,a).score:s)
+test('the busiest draws stay near the density ceiling: no flood of strikes at 88 voices, shapes included',t=>{
+  let worst=0,at,whole=0,wholeAt
   for(const {seed,s} of all){
-    if(s.ensemble)continue
-    const seconds=20,beats=seconds*playbackBpm(s)/60
-    const rate=crossings(s,0,beats).length/seconds
+    const rate=perSecond(s)
     if(rate>worst){worst=rate;at=seed}
+    const shapes=played(s),sum=shapes.reduce((a,x)=>a+perSecond(x),0),limit=randomCeiling+(shapes.length-1)*randomShapeCeiling
+    assert.ok(sum<=limit*1.25,seed+': '+sum+' strikes a second over '+shapes.length+' shapes')
+    if(sum>whole){whole=sum;wholeAt=seed}
   }
-  t.diagnostic('busiest main shape: '+worst.toFixed(1)+' strikes a second (seed '+at+'), ceiling '+randomCeiling)
+  t.diagnostic('busiest main shape: '+worst.toFixed(1)+' strikes a second (seed '+at+'), ceiling '+randomCeiling+'; busiest whole scene '+whole.toFixed(1)+' (seed '+wholeAt+')')
   assert.ok(worst<=randomCeiling*1.25,String(worst))
+})
+
+test('every random scene sounds in its first minute, nearly all within 20 seconds',t=>{
+  let late=0
+  for(const {seed,s} of all){
+    const hits=crossings(s,0,60*playbackBpm(s)/60)
+    assert.ok(hits.length>0,'seed '+seed+' is silent for a minute')
+    if(hits[0].beat*60/playbackBpm(s)>20)late++
+  }
+  t.diagnostic(late+' of '+all.length+' first strike after 20 s')
+  assert.ok(late<=all.length*.02,String(late))
+})
+
+test('a kept rhythm of 70 voices or more, on every trigger, stays near the ceiling and drops what it cannot hold',()=>{
+  const big=all.filter(({s})=>!s.ensemble&&s.count>=70).slice(0,8)
+  assert.ok(big.length>=5)
+  const triggers=new Set()
+  for(const {s:from} of big){
+    const rhythm=rhythmKit(from)
+    assert.ok(rhythm,'a random voices scene lends its rhythm')
+    for(const seed of seeds(40)){
+      const s=randomV1(seed,55,{rhythm})
+      triggers.add(s.trigger??'Top')
+      assert.deepEqual(s.layers.slice(0,s.count).map(l=>l.turns),rhythm.turns)
+      assert.ok(!['Angle','Intersection'].includes(s.trigger),'no pairwise trigger over '+s.count+' voices')
+      assert.ok(perSecond(s)<=randomCeiling*1.25,seed+' '+perSecond(s))
+    }
+  }
+  assert.ok(triggers.size>=3,[...triggers].join())
+  // The largest kept rhythm still fits in a link, which rebuilds it exactly.
+  const widest={...big[0].s,count:88,seconds:3600,layers:Array.from({length:88},(_,i)=>({...big[0].s.layers[i%big[0].s.count],turns:19000+i,phase:359.987654321-i}))}
+  const s=randomV1(5,55,randomRequest({...shuffleDefaults,keepKey:true,keepSound:true,keepLook:true,keepRhythm:true},widest,88).options)
+  const {link,exact}=linkFor(s),o=new URL(urlFor(link,page)).searchParams.get('o')
+  assert.ok(exact&&link.options&&o.length<=randomOptionsLimit,String(o?.length))
+  assert.deepEqual(sceneOf(readLink(new URL(urlFor(link,page)).search).link,55),s)
 })
 
 test('Keep key, sound, look and rhythm carry into the random scene, are stored on it, and recall exactly',()=>{

@@ -207,11 +207,12 @@ export function addAsLayer(master:Score,scene:Score):Score{
 // key, sound, look and rhythm of the open scene. Mood, arrangement and notes
 // range steer Shuffle only. The device's voice cap is stored too, so the
 // scene rebuilds the same on a computer.
+// Starting angles to a hundredth of a degree, so a kept rhythm fits in a link.
 export function rhythmKit(s:Score):RandomRhythm|undefined{
   if(s.ensemble||s.count>maxVoices)return
   const shown=s.layers.slice(0,s.count)
   const kit:RandomRhythm={view:s.view??'Orbits',bpm:s.bpm,...s.seconds?{seconds:s.seconds}:{cycle:s.cycle},
-    turns:shown.map((_,i)=>turnsAt(s,i)),phases:shown.map(l=>l.phase)}
+    turns:shown.map((_,i)=>turnsAt(s,i)),phases:shown.map(l=>Math.round(l.phase*100)/100%360)}
   return validRandomRhythm(kit)?kit:undefined
 }
 export function randomRequest(settings:ShuffleSettings,current:Score,most=mostNotes()):{options:RandomOptions;lost:string[]}{
@@ -223,7 +224,8 @@ export function randomRequest(settings:ShuffleSettings,current:Score,most=mostNo
   if(look&&validLook(look))o.look=look;else if(look)lost.push('look not kept')
   if(settings.keepRhythm){
     const rhythm=rhythmKit(current)
-    if(rhythm)o.rhythm=rhythm;else lost.push('rhythm not kept: it needs a voices scene')
+    if(rhythm&&rhythm.turns.length>most)lost.push('rhythm not kept: more voices than this device plays')
+    else if(rhythm)o.rhythm=rhythm;else lost.push('rhythm not kept: it needs a voices scene')
   }
   return {options:o,lost}
 }

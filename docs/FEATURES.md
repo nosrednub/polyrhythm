@@ -216,7 +216,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: randomize.test.mjs :: views and paths are drawn evenly (1000 seeds): voices and patterns about half each, every view and path within 5 points of its share
 - test: randomize.test.mjs :: random v1 is pinned: fixture seeds rebuild the same scenes forever
 - test: randomize.test.mjs :: the phone cap (48) bounds every draw, is stored on the scene and its link, and rebuilds the same on a computer
-- test: randomize.test.mjs :: the busiest draws stay near the density ceiling: no flood of strikes at 88 voices
+- test: randomize.test.mjs :: the busiest draws stay near the density ceiling: no flood of strikes at 88 voices, shapes included
+- test: randomize.test.mjs :: every random scene sounds in its first minute, nearly all within 20 seconds
+- test: randomize.test.mjs :: a kept rhythm of 70 voices or more, on every trigger, stays near the ceiling and drops what it cannot hold
 - test: randomize.test.mjs :: Keep key, sound, look and rhythm carry into the random scene, are stored on it, and recall exactly
 - test: randomize.test.mjs :: Randomize follows Shuffle options’ Keep toggles, names what it could not keep, and every request builds
 - test: randomize.test.mjs :: a random scene shares as ?r=…&rv=1, its link rebuilds it exactly, and bad random links are refused

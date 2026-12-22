@@ -2016,6 +2016,12 @@ test('Randomize draws a scene from every tab, keeps the volume, survives reload,
   await other.waitForFunction(n=>localStorage.getItem('resonance.library.v1.last')?.includes('Random #'+n),next.seed)
   assert.deepEqual({...await last(other),volume:next.volume},next)
   assert.equal(other.url(),home,'the address is cleaned')
+  // Open discovery # takes "Random <number>".
+  await page.locator('.library summary').first().click()
+  await page.locator('.library .openDiscovery input').fill('Random '+drawn.seed)
+  await page.locator('.library .openDiscovery').getByRole('button',{name:'Open',exact:true}).click()
+  await page.waitForFunction(seed=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].seed===seed,drawn.seed)
+  assert.deepEqual(await score(),drawn)
 })
 test('Randomize keeps what Shuffle options keep, says so, and a kept scene still shares exactly',async t=>{
   const {page,click,score}=await studio(t,'Low Tide',copyOnly)
@@ -2049,11 +2055,15 @@ test('random scenes of every view and path, 3D, three shapes and over 70 voices 
   // Seeds picked for their kind; each opens as its link rebuilds it.
   const seeds={Pendulums:0,'Pendulum path 3D':1,'Star path 3D':2,'Circle path, three shapes':4,Cascade:10,Orbits:12,'Strings, 70+ voices':13,Ripples:14,
     'Polygon path':20,Spokes:21,'Petals path':26,Lissajous:27,'Spokes, 70+ voices':311,'Angular coincidence, 28+ voices':317,'Pendulums, 70+ voices':703}
+  // Each seed is still the kind it is listed as.
+  const kindOf=s=>s.ensemble?s.ensemble.path+' path'+(s.camera?' 3D':'')+(s.stack?.length===3?', three shapes':''):
+    s.trigger==='Angle'&&s.count>=28?'Angular coincidence, 28+ voices':s.view+(s.count>=70?', 70+ voices':'')
   for(const [kind,seed] of Object.entries(seeds)){
     await page.goto(home+'?r='+seed+'&rv=1')
     await page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name==='Random #'+n,seed)
     const s=await score()
     assert.equal(s.seed,seed,kind)
+    assert.equal(kindOf(s),kind,'seed '+seed)
     for(const tab of ['Feel','Rhythm','Layers','Music','Mix','Visuals'])await click(tab)
     await click('Play')
     await page.locator('section [role=status]').filter({hasText:/^Playing$/}).waitFor()

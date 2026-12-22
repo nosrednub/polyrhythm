@@ -13,7 +13,7 @@
 // group volumes 40–100%, shape levels 40–90%. Stored numbers are whole or
 // rounded, so a seed builds the same scene on every device and browser.
 import {artOrigin,type ArtLayer} from './art.ts'
-import {clocks,motions,orders,paths,strikeLines,textures,type Ensemble,type GroupLayer} from './ensemble.ts'
+import {clocks,motions,orbitTiming,orders,paths,strikeLines,textures,type Ensemble,type GroupLayer} from './ensemble.ts'
 import {applyLook,bandSound,geometries,groupBand,validLook,validSound,type Band,type LookKit,type SoundKit} from './kits.ts'
 import {rotatePoints,withPoints} from './rhythm.ts'
 import {bassDynamicsModes,bassPatches,defaultLayer,instruments,makeScore,maxVoices,melodyShapes,palettes,pitchLayouts,scales,startChoices,type Geometry,type Instrument,type Layer,type Score} from './score.ts'
@@ -159,13 +159,17 @@ function drawVisuals(s:Score,d:Draw,grouped:boolean){
 // Individual voices: count, turns, phases, strike points, cycle, tempo,
 // grid, swing, drift and Start (Rhythm), then each voice's role, sound, level,
 // pan, pitch, steps and timing (Layers).
-function drawVoices(s:Score,seed:number,most:number,rhythm?:RandomRhythm,view?:Geometry){
+function drawVoices(s:Score,seed:number,most:number,rhythm?:RandomRhythm,view?:Geometry,ceiling=randomCeiling){
   const d=randomStream(seed,parts.rhythm)
-  const trigger=d.pick(randomTriggers),drawnView=d.pick(geometries)
+  const drawnTrigger=d.pick(randomTriggers),drawnView=d.pick(geometries)
   s.view=rhythm?.view??view??drawnView
-  const pairwise=trigger==='Angle'||trigger==='Intersection'
+  const pairwise=drawnTrigger==='Angle'||drawnTrigger==='Intersection'
   const drawn=d.log(2,Math.max(2,pairwise?Math.min(most,pairwiseVoices):most))
   const count=rhythm?rhythm.turns.length:drawn
+  // A kept rhythm brings its own voices: a pairwise trigger over more than
+  // pairwiseVoices, or Angular coincidence over voices that never meet, plays Play point.
+  const meets=!rhythm||drawnTrigger!=='Angle'||new Set(rhythm.turns).size>1
+  const trigger=rhythm&&(pairwise&&count>pairwiseVoices||!meets)?'Top':drawnTrigger
   s.count=count
   s.layers=Array.from({length:Math.max(30,count)},(_,i)=>defaultLayer(i))
   // The cycle: a custom duration in seconds, or a beat count at the tempo.
@@ -192,16 +196,18 @@ function drawVoices(s:Score,seed:number,most:number,rhythm?:RandomRhythm,view?:G
   // Turns: whole numbers up to three strikes a second. A density (strikes a
   // second over every voice, 0.3 to 24, evenly by ratio) sets their size;
   // the style sets their shape: a run, any numbers, harmonics or one speed.
-  const ceiling=Math.max(1,Math.floor(3*cycleSeconds+1e-9))
-  const density=.3*80**d.u(),style=d.pick(['Run','Any','Harmonics','Unison'] as const)
+  const most3=Math.max(1,Math.floor(3*cycleSeconds+1e-9))
+  // Voices at one speed never meet, so Angular coincidence takes a run instead.
+  const density=.3*80**d.u(),drawnStyle=d.pick(['Run','Any','Harmonics','Unison'] as const),style=trigger==='Angle'&&drawnStyle==='Unison'?'Run':drawnStyle
   const mean=Math.max(1,density*cycleSeconds/(count*perTurn))
-  const clamp=(n:number)=>Math.max(1,Math.min(ceiling,Math.round(n)))
+  const clamp=(n:number)=>Math.max(1,Math.min(most3,Math.round(n)))
   let turns:number[]
   if(style==='Run'){const start=clamp(mean-(count-1)/2);turns=Array.from({length:count},(_,i)=>clamp(start+i))}
   else if(style==='Harmonics'){const base=clamp(2*mean/(count+1));turns=Array.from({length:count},(_,i)=>clamp(base*(i+1)))}
   else if(style==='Unison'){const t=clamp(mean);turns=Array(count).fill(t)}
   else{const top=clamp(2*mean);turns=Array.from({length:count},()=>d.int(1,top))}
   if(style==='Any'&&d.chance(.5))turns.sort((a,b)=>a-b)
+  if(trigger==='Angle'&&new Set(turns).size<2)turns[count-1]=turns[count-1]>1?turns[count-1]-1:2
   // Starting angles: lined up, evenly spread, or anywhere. One speed is always spread.
   const phasing=style==='Unison'?'Spread':d.pick(['Zero','Spread','Any'] as const)
   const phases=Array.from({length:count},(_,i)=>phasing==='Zero'?0:phasing==='Spread'?Math.round(i*360/count)%360:d.int(0,359))
@@ -225,7 +231,8 @@ function drawVoices(s:Score,seed:number,most:number,rhythm?:RandomRhythm,view?:G
     if(humanize)s.layers[i].humanize=humanize
     if(shifted)s.layers[i].shift=d.int(-100,100)
   }
-  if(!rhythm)fitDensity(s,count,perTurn,trigger==='Angle')
+  if(!rhythm)fitDensity(s,count,perTurn,trigger==='Angle',ceiling)
+  else fitKept(s,count,swing,ceiling)
   drawVoiceLayers(s,randomStream(seed,parts.layers),count)
 }
 // The busiest a random scene's main shape may be: about this many strikes a
@@ -235,7 +242,9 @@ function drawVoices(s:Score,seed:number,most:number,rhythm?:RandomRhythm,view?:G
 // moving points (Point motion) meet each voice that many more times a cycle.
 // Plain arithmetic (no sines or powers), so the result is the same everywhere.
 export const randomCeiling=40
-function fitDensity(s:Score,count:number,perTurn:number,angle:boolean){
+// Each added shape is held to a quarter of that, as it plays (its rate included).
+export const randomShapeCeiling=10
+function fitDensity(s:Score,count:number,perTurn:number,angle:boolean,limit:number){
   const strikes=()=>{
     const t=s.layers.slice(0,count).map(l=>(l.turns??1)*Math.max(1,l.multiplier??1)+(s.sweep??0))
     if(!angle)return t.reduce((a,n)=>a+n,0)*perTurn
@@ -243,20 +252,51 @@ function fitDensity(s:Score,count:number,perTurn:number,angle:boolean){
     for(let i=0;i<t.length;i++)for(let j=0;j<i;j++)sum+=Math.abs(t[i]-t[j])
     return 2*sum
   }
+  const thin=(factor:number)=>s.layers.forEach((l,i)=>{if(i<count&&l.turns!==undefined)l.turns=Math.max(1,Math.floor(l.turns*factor))})
   let total=strikes()
-  if(total<=randomCeiling*(s.seconds??s.cycle*60/s.bpm))return
-  s.seconds=Math.min(3600,Math.ceil(total/randomCeiling))
-  for(let k=0;k<30&&total>randomCeiling*s.seconds;k++){
-    const factor=randomCeiling*s.seconds/total
-    s.layers.forEach((l,i)=>{if(i<count&&l.turns!==undefined)l.turns=Math.max(1,Math.floor(l.turns*factor))})
-    total=strikes()
+  if(total>limit*(s.seconds??s.cycle*60/s.bpm)){
+    s.seconds=Math.min(3600,Math.ceil(total/limit))
+    for(let k=0;k<30&&total>limit*s.seconds;k++){thin(limit*s.seconds/total);total=strikes()}
   }
+  // Rhythm reads every turn of a cycle (Points per turn's rate, Start), so a
+  // long cycle keeps fewer turns: at most randomWork, counted per pair for
+  // Angular coincidence.
+  const work=()=>s.layers.slice(0,count).reduce((a,l)=>a+(l.turns??1),0)*(angle?count:1)
+  for(let k=0;k<30&&work()>(angle?randomWork/4:randomWork);k++)thin((angle?randomWork/4:randomWork)/work())
+  // Angular coincidence needs two speeds: thinning can make them one.
+  const shown=s.layers.slice(0,count)
+  if(angle&&new Set(shown.map(l=>l.turns)).size<2)shown[count-1].turns=(shown[count-1].turns??1)+1
+  // And never so sparse that the first minute is near silent: a draw under
+  // randomFloor strikes a second plays on a shorter cycle.
+  total=strikes()
+  const cycle=s.seconds??s.cycle*60/s.bpm,fastest=Math.max(...s.layers.slice(0,count).map(l=>l.turns??1))
+  if(total<randomFloor*cycle)s.seconds=Math.max(8,Math.ceil(fastest/3),Math.floor(total/randomFloor))
 }
-const randomSteps=(d:Draw)=>Array.from({length:d.int(1,16)},()=>{
+export const randomFloor=.3
+export const randomWork=8000
+export const randomFirst=12
+// A kept rhythm keeps its turns and cycle: a busy one loses Point motion,
+// then its extra strike points, and plays at the play point.
+function fitKept(s:Score,count:number,swing:number,ceiling:number){
+  const cycle=s.seconds??s.cycle*60/s.bpm
+  const strikes=()=>{
+    const t=s.layers.slice(0,count).map(l=>(l.turns??1)*Math.max(1,l.multiplier??1)+(s.sweep??0))
+    if(s.trigger==='Angle'){let sum=0;for(let i=0;i<t.length;i++)for(let j=0;j<i;j++)sum+=Math.abs(t[i]-t[j]);return 2*sum}
+    const points=s.trigger==='Custom'?s.markers?.length??1:s.trigger==='Geometry'?4:s.trigger==='Intersection'?2:1
+    return t.reduce((a,n)=>a+n,0)*points*swing
+  }
+  if(strikes()<=ceiling*cycle)return
+  delete s.sweep
+  if(strikes()<=ceiling*cycle)return
+  for(const k of ['trigger','markers','targets','figure'] as const)delete s[k]
+}
+// The first step always sounds, so no voice is silent for good.
+const randomSteps=(d:Draw)=>Array.from({length:d.int(1,16)},(_,n)=>{
   const step:NonNullable<Layer['steps']>[number]={}
-  if(d.chance(.2))step.rest=true
+  if(d.chance(.2)&&n)step.rest=true
   if(d.chance(.3))step.pitch=d.int(-12,12)
-  if(d.chance(.3))step.probability=d.int(20,100)
+  const probability=d.int(20,100)
+  if(d.chance(.3)&&n)step.probability=probability
   if(d.chance(.3))step.velocity=d.int(30,125)
   if(d.chance(.2))step.gate=d.int(5,150)
   if(d.chance(.15))step.accent=true
@@ -302,7 +342,8 @@ function drawPattern(s:Score,seed:number,most:number){
   const notes=d.int(1,Math.min(16,most))
   const copies=d.int(1,Math.max(1,Math.min(3,Math.floor(most/notes))))
   const groups=d.int(1,Math.max(1,Math.min(12,Math.floor(most/(notes*copies)))))
-  const p:Ensemble={notes,groups,copies,lap:d.log(8,600),drift:d.int(0,2500),noteDrift:d.int(0,2500),
+  // At most six seconds between notes, so the first is heard soon.
+  const p:Ensemble={notes,groups,copies,lap:Math.max(8,Math.min(6*notes*groups*copies,d.log(8,600))),drift:d.int(0,2500),noteDrift:d.int(0,2500),
     path:d.pick(paths),sides:d.int(3,24),motion:d.pick(motions),twist:d.int(-180,180),depth:d.int(0,100),
     order:d.pick(orders),motif:Array.from({length:notes},()=>d.int(1,28)),
     clock:d.pick(clocks),interval:d.int(4,120),group:d.int(1,groups),copy:d.int(1,copies),slot:d.int(1,notes),
@@ -316,6 +357,9 @@ function drawPattern(s:Score,seed:number,most:number){
     layers[g]=l
   }
   p.groupLayers=layers
+  // The first note within randomFirst seconds: a phrase that starts later runs on a shorter lap.
+  const first=Math.min(...Array.from({length:notes*groups*copies},(_,i)=>orbitTiming(p,i,p.lap).first))
+  if(first>randomFirst)p.lap=Math.max(8,Math.floor(p.lap*randomFirst/first))
   s.ensemble=p
   if(d.chance(.5))s.camera={yaw:d.int(-180,180),pitch:d.int(-90,90),zoom:d.int(40,200)}
   s.bpm=d.int(12,160)
@@ -323,11 +367,11 @@ function drawPattern(s:Score,seed:number,most:number){
   s.harmony=d.int(0,100)
 }
 
-function drawContent(seed:number,volume:number,most:number,rhythm?:RandomRhythm,view?:Geometry):Score{
+function drawContent(seed:number,volume:number,most:number,rhythm?:RandomRhythm,view?:Geometry,ceiling=randomCeiling):Score{
   const s:Score={...makeScore('Random #'+seed),volume,seed}
   const grouped=!rhythm&&randomStream(seed,parts.arrangement).chance(.5)
   if(grouped)drawPattern(s,seed,most)
-  else drawVoices(s,seed,most,rhythm,view)
+  else drawVoices(s,seed,most,rhythm,view,ceiling)
   drawMusic(s,randomStream(seed,parts.music),grouped)
   drawMix(s,randomStream(seed,parts.mix))
   drawVisuals(s,randomStream(seed,parts.visuals),grouped)
@@ -375,14 +419,15 @@ export function randomV1(seed:number,volume:number,options:RandomOptions={}):Sco
   let room=most-randomSize(s)
   const stack:ArtLayer[]=[artOrigin]
   for(let k=1;k<=shapes&&room>=4;k++){
-    const content=drawContent(seed*3+k,volume,Math.min(randomLayerNotes,room))
+    const rate=d.pick(randomRates)
+    const content=drawContent(seed*3+k,volume,Math.min(randomLayerNotes,room),undefined,undefined,randomShapeCeiling/rate)
     room-=randomSize(content)
     content.name='Random #'+seed+' · shape '+(k+1)
     const radial=d.chance(.5),repeats=d.pick([1,1,2,3,4])
     const layer:ArtLayer={...artOrigin,id:k,title:'Random shape '+(k+1),content,
       x:d.int(-60,60)/100,y:d.int(-60,60)/100,sx:d.int(30,80)/100,sy:d.int(30,80)/100,angle:d.int(-180,180),
       repeats,shrink:d.int(60,100),spin:d.int(-45,45),dx:d.int(-30,30)/100,dy:d.int(-30,30)/100,
-      rate:d.pick(randomRates),level:d.int(...randomBands.shape),transpose:d.pick(randomShifts)}
+      rate,level:d.int(...randomBands.shape),transpose:d.pick(randomShifts)}
     if(radial&&repeats>1){layer.radial=true;layer.radius=d.int(20,60)/100}
     stack.push(layer)
   }
