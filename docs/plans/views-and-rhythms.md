@@ -1,6 +1,6 @@
 # Views and rhythms: plan
 
-Status: proposed (2026-12-22). Design only. No app code has changed.
+Status: proposed (2026-12-22). Increment 3 is built: View rhythm (`trigger:'View'`) with Bell on Pendulums and Bow on Strings, stored as `figure?:{bell?,bow?}` in degrees of a turn (defaults 30° and 60°; the dials are Bell angle and Bow angle). Bell at 30° is the "half the swing" bell below (strikes at 1/12 and 5/12 of a turn, gaps 1/3 and 2/3). Bow places voice markers at speed rank × bow angle. Pins: `tests/view-figures.test.mjs`.
 
 The user asked two things:
 
