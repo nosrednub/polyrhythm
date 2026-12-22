@@ -27,7 +27,9 @@ export const timing=s=>[...crossings(s,0,64),...crossings(s,203.25,231.5)]
 export function noteList(s){
   const n=s.ensemble?Math.min(60,s.ensemble.notes*s.ensemble.groups*s.ensemble.copies):s.count,list=[]
   for(let i=0;i<n;i++)for(let k=0;k<12;k++)for(const beat of [0,17.5,93.25,400,2222.5]){
-    const h=note(s,i,k,beat);list.push([h.midi,+h.velocity.toFixed(12),h.gate,h.rogue])
+    // Velocity is rounded to 8 places: Math.sin differs in the last bits between
+    // macOS arm64 and Linux x64 CI, and randomAt amplifies it past 12 places.
+    const h=note(s,i,k,beat);list.push([h.midi,+h.velocity.toFixed(8),h.gate,h.rogue])
   }
   return list
 }
