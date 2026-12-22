@@ -11,6 +11,7 @@ import {createServer,build,preview} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {fresh} from '../src/engine/rhythm.ts'
 import {latestVersion} from '../src/engine/share.ts'
+import {sweepFinder,documentedDisabled} from './feature-registry.mjs'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
@@ -307,6 +308,17 @@ test('find a tool with the on-screen keyboard opens the right panel',async t=>{
   assert.equal(await button('Scene').getAttribute('aria-pressed'),'true')
   await page.getByRole('spinbutton').waitFor()
   await audit(page,'library open')
+})
+// Every Find a tool entry on a phone (docs/FEATURES.md, Find a tool), without changing the scene.
+test('phone: Find a tool opens every entry or explains its prerequisite',async t=>{
+  const problems=[]
+  for(const scene of ['Still Water','Sixfold']){
+    const {page,score}=await studio(t,'phone',scene)
+    const before=await score()
+    problems.push(...await sweepFinder(page,{place:'in the Scene panel',disabled:documentedDisabled(),where:'phone '+scene}))
+    assert.deepEqual(await score(),before,'Find a tool changed '+scene)
+  }
+  if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
 })
 test('play pauses cleanly when the phone hides the page',async t=>{
   const {page,tap,button}=await studio(t)

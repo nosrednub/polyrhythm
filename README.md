@@ -68,6 +68,12 @@ The studio ships with eighteen built-in scenes (Composition, top left; Scene on 
 
 ## Feature tour
 
+Every feature is listed, with the tests that protect it, in [docs/FEATURES.md](docs/FEATURES.md).
+
+### Find a tool
+
+**Find a tool** is the search field at the top of the window, on computers and phones. Press **/** (or click or tap the field) and type a control's name or plain words: "slower", "fewer notes", "deep", "camera", "bass", "add layer". Use the arrow keys and Enter, or click a result, to jump straight to that control: the right tab or panel opens, the control is focused and briefly highlighted. If it needs something else first, such as the other arrangement, 3D or a pattern length, a note says what to choose. Searching never changes your scene.
+
 ### Feel
 
 Feel is the first tab. Six big dials change the whole scene at once:
@@ -161,7 +167,7 @@ Your last scene is remembered in the browser and reopens, paused, the next time 
 - **Zen** (or press Z, double-click the stage, or double-tap it on a phone) hides the panels. Escape brings them back. F toggles fullscreen.
 - **● Record** captures the studio as a WebM video (1080p or 720p, 24, 30 or 60 fps) or as audio only, with an optional automatic stop time.
 - **Clean output** opens a separate window with just the stage, for screen capture tools such as OBS.
-- **Find a tool** (or press /) searches every control by name, including plain words, and jumps to it.
+- **Find a tool** (or press /) searches every control by name, including plain words, and jumps to it (see [Find a tool](#find-a-tool)).
 - **Guide** walks through the studio step by step. Hover over or focus any ? for tips; on a touch screen, press and hold.
 - Undo and redo (Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z) keep the last 50 edits.
 - **Speed** above the stage slows the whole scene down to 1/256× or speeds it up to 32×.
@@ -210,7 +216,8 @@ Every push to `main` runs `.github/workflows/pages.yml`. It installs dependencie
 - `resonance-desktop/` is the current app (version 0.10.0 plus unreleased additions): React, TypeScript and Vite. Read its [README](resonance-desktop/README.md) for the detailed user guide.
 - `resonance/` is the legacy 0.3.0 version, kept for reference.
 - `Resonance-0.2.0.zip` is an archive of version 0.2.0.
-- `docs/screenshots/` holds the images in this README. `docs/musicality.md` explains the musicality checker, and `docs/plans/` holds design plans.
+- `docs/screenshots/` holds the images in this README. `docs/FEATURES.md` is the feature registry, `docs/musicality.md` explains the musicality checker, and `docs/plans/` holds design plans.
+- `CLAUDE.md` holds the working agreements for Claude Code sessions on this project.
 - `.github/workflows/pages.yml` builds and deploys the site.
 
 ## Browser notes
@@ -219,6 +226,7 @@ Resonance uses the Web Audio API and Canvas and runs in current browsers on comp
 
 ## More documentation
 
+- [docs/FEATURES.md](docs/FEATURES.md) lists every feature, where it is, its Find a tool names and the tests that protect it. `tests/features.test.mjs` and the Find a tool sweeps in the browser suites check it.
 - [resonance-desktop/README.md](resonance-desktop/README.md) is the detailed user guide, with step-by-step listening tests.
 - [resonance-desktop/ROADMAP.md](resonance-desktop/ROADMAP.md) lists what is built, what is partly done and what is planned.
 - [resonance-desktop/HANDOFF.md](resonance-desktop/HANDOFF.md) contains development notes and verification records.

@@ -2,8 +2,12 @@
 
 Before delivery, run `npm run check`. Treat a lost capability, a control that silently stops working, or a saved scene that changes as a regression. Reproduce the symptom with a failing test, fix it and rerun the suite. Keep the assertions independent of the implementation. When deliberately retiring a feature, first document the user's explicit decision, affected settings and how saved scenes will be handled. Move a test with a relocated control and keep its behavior covered.
 
+[docs/FEATURES.md](../docs/FEATURES.md) is the feature registry: every user-facing feature, its Find a tool names and the tests that protect it. A new or changed control updates it, the Help tip, the Find a tool entry and aliases, the Guide if relevant, and the tests, in the same change. Retiring a feature means recording the decision here first, then removing it from the registry.
+
 | Area | Automated coverage |
 | --- | --- |
+| Feature registry | features.test checks docs/FEATURES.md against the source: unique IDs, no fewer features or Find a tool entries than today, every listed test exists and every test file is listed, every Find a tool entry, Help tip and named control (`<Hint name>`, `data-tool`) is documented, and every entry has a Help tip. Each failure names what to add |
+| Find a tool | studio.browser and mobile.browser search every entry by name in Still Water and Sixfold, on desktop and on a phone: each ranks first and opens its own visible, enabled control or the documented prerequisite note, and the scene is unchanged. The desktop sweep also requires every header, scene rail and transport button to be in the registry |
 | Studio navigation | studio.browser checks both arrangements, the core control inventory, the guide, shortcuts and contextual help |
 | Timing | engine, simulation, journey and recall cover speed, alignment, drift, exact crossings, seek, step edits and accelerated runs |
 | Visible strike locations | markers and coincidence cover projected return passes, geometry, moving targets, custom points and meetings. studio.browser exercises the six views and five trigger selections |
