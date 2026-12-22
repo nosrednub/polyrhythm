@@ -204,7 +204,7 @@ for(const name of only)if(!shots[name])throw Error('Unknown shot '+name+'. Choos
 const server=await createServer({root,configFile:fileURLToPath(new URL('../vite.config.ts',import.meta.url)),
   server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
 await server.listen()
-const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',
+const browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},
   args:['--mute-audio','--autoplay-policy=no-user-gesture-required']})
 await mkdir(out,{recursive:true})
 try{
