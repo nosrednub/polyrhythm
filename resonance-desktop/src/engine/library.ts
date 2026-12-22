@@ -110,22 +110,96 @@ export function validateScore(s:Score):Score{
   }
   return expandScore(s)
 }
+// Scenes that fail validation are never deleted. They are copied, raw, to a
+// separate key before their list can be rewritten, and travel in backups.
+const aside=prefix+'unreadable'
+const held=new Map<string,Unreadable[]>()
+const skips=new Map<string,number>()
+export type Unreadable={source:string;data:unknown}
+export const nameLimit=80
+// Saved scenes accept 8–3600 seconds, so a longer beat cycle becomes one hour.
+export const customSeconds=(n:number)=>Math.min(3600,Math.max(8,Math.round(n)||8))
+export function sceneName(text:string){
+  return Array.from(text.trim()).slice(0,nameLimit).join('').trim()
+}
+export function sortScenes(list:unknown[]){
+  const scenes:Score[]=[],bad:unknown[]=[]
+  for(const item of list){
+    try{scenes.push(validateScore(item as Score))}
+    catch{bad.push(item)}
+  }
+  return {scenes,bad}
+}
+function readAside():Unreadable[]{
+  try{
+    const text=localStorage.getItem(aside)
+    if(text===null)return []
+    try{
+      const list=JSON.parse(text)
+      if(Array.isArray(list))return list
+    }catch{}
+    return [{source:'unreadable',data:text}]
+  }catch{return []}
+}
+export function unreadableScenes():Unreadable[]{
+  return uniqueRaw([...readAside(),...[...held.values()].flat()])
+}
+function uniqueRaw(list:Unreadable[]){
+  return [...new Map(list.map(v=>[JSON.stringify(v),v])).values()]
+}
+export function setAside(items:Unreadable[]){
+  if(!items.length)return true
+  try{localStorage.setItem(aside,JSON.stringify(uniqueRaw([...readAside(),...items])));return true}
+  catch{return false}
+}
+export function skippedScenes(){
+  return [...skips.values()].reduce((a,b)=>a+b,0)
+}
 export function readScenes(key:string):Score[]{
-  try{return JSON.parse(localStorage.getItem(prefix+key)??'[]').map(validateScore)}
+  let text:string|null
+  try{text=localStorage.getItem(prefix+key)}
   catch{return []}
+  let list:unknown
+  try{list=JSON.parse(text??'[]')}
+  catch{list=undefined}
+  const {scenes,bad}=Array.isArray(list)?sortScenes(list):{scenes:[],bad:[text]}
+  skips.set(key,bad.length)
+  if(bad.length){
+    const items=bad.map(data=>({source:key,data}))
+    // Rewrite the list only after its unreadable entries are safely stored.
+    if(setAside(items))writeScenes(key,scenes)
+    else held.set(key,items)
+  }
+  return scenes
 }
 export function writeScenes(key:string,list:Score[]){
+  if(held.has(key))return false
   try{localStorage.setItem(prefix+key,JSON.stringify(list));return true}
   catch{return false}
 }
 export function uniqueScenes(list:Score[]){
   return [...new Map(list.map(s=>[JSON.stringify(s),s])).values()]
 }
-export function parseBackup(text:string){
+// Reads every valid scene in a backup and returns the rest raw.
+export function readBackup(text:string){
   const data=JSON.parse(text)
   check(data?.format==='resonance-v1'&&Array.isArray(data.favorites)&&Array.isArray(data.recent)&&Array.isArray(data.saved))
-  const favorites:Score[]=data.favorites.map(validateScore)
-  const recent:Score[]=data.recent.map(validateScore)
-  const saved:Score[]=data.saved.map(validateScore)
-  return {favorites,recent,saved,current:validateScore(data.current)}
+  check(data.unreadable===undefined||Array.isArray(data.unreadable))
+  const unreadable:Unreadable[]=(data.unreadable??[]).map((v:Unreadable)=>
+    v&&typeof v==='object'&&typeof v.source==='string'&&'data' in v?v:{source:'backup',data:v})
+  let skipped=0
+  function part(source:string,list:unknown[]){
+    const {scenes,bad}=sortScenes(list)
+    skipped+=bad.length
+    unreadable.push(...bad.map(data=>({source:'backup '+source,data})))
+    return scenes
+  }
+  const favorites=part('favorites',data.favorites),recent=part('recent',data.recent),saved=part('saved',data.saved)
+  const [current]=part('current',[data.current]) as (Score|undefined)[]
+  return {favorites,recent,saved,current,skipped,unreadable}
+}
+export function parseBackup(text:string){
+  const {skipped,current,...rest}=readBackup(text)
+  check(!skipped&&current)
+  return {...rest,current}
 }

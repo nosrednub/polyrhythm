@@ -4,6 +4,7 @@ import {GroupLayers} from './GroupLayers.tsx'
 import {Builder} from './Builder.tsx'
 import {Markers,GeometryTargets,triggerText} from './Markers.tsx'
 import {Hint} from './Help.tsx'
+import {customSeconds} from '../engine/library.ts'
 import {RhythmEditor} from './RhythmEditor.tsx'
 import {Dial} from './Dial.tsx'
 import {Pattern} from './Pattern.tsx'
@@ -75,13 +76,13 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
         :range('bpm','Master tempo',12,160,' BPM')}
       <label>Cycle length<Hint name="Cycle length"/><select value={s.seconds?'custom':s.cycle} onChange={e=>{
         const value=e.target.value
-        change(value==='custom'?{seconds:Math.max(8,Math.round(s.cycle*60/s.bpm))}:{cycle:+value,seconds:undefined})
+        change(value==='custom'?{seconds:customSeconds(s.cycle*60/s.bpm)}:{cycle:+value,seconds:undefined})
       }}>
         {cycles.map(n=><option key={n} value={n}>{n} beats · {timeLabel(n*60/playbackBpm(s))}</option>)}
         <option value="custom">Custom duration</option>
       </select></label>
       {s.seconds&&<Duration key={s.seconds} seconds={s.seconds} apply={seconds=>change({seconds})}/>}
-      <p>{s.seconds?'Cycle length controls the pace of custom turn counts. Tempo affects automatic counts. ':'Longer cycles slow the drift. '}
+      <p>{s.seconds?'Cycle length controls the pace of custom turn counts. Tempo affects automatic counts. Custom durations run from 8 seconds to one hour. ':'Longer cycles slow the drift. '+(s.cycle*60/s.bpm>3600?'Custom duration is limited to one hour, so this cycle would be shortened. ':'')}
         Adjust individual turns in Layers.</p>
       {s.layers.some(v=>v.turns!==undefined)&&<button onClick={()=>change({layers:s.layers.map(v=>({...v,turns:undefined}))})}>Restore automatic speeds</button>}
       {s.layers.slice(0,s.count).some(v=>freeRunning(v)||v.phase!==0)&&<>
@@ -293,7 +294,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
 
 function Duration({seconds,apply}:{seconds:number;apply:(n:number)=>void}){
   const [draft,setDraft]=useState(String(seconds))
-  return <form onSubmit={e=>{e.preventDefault();apply(Number(draft))}}>
+  return <form onSubmit={e=>{e.preventDefault();apply(customSeconds(Number(draft)))}}>
     <label>Base duration in seconds <Hint name="Duration in seconds"/><span className="accentText">{timeLabel(seconds)}</span>
       <input type="number" required min={8} max={3600} value={draft} onChange={e=>setDraft(e.target.value)}/>
     </label>

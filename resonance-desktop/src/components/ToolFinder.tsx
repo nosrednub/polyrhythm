@@ -10,6 +10,7 @@ function tools(tab:string,names:string,family?:Family):Entry[]{
 // to their prerequisite without committing a change to the score.
 const entries=[
   ...tools('Design','Draw path|Duplicate shape|Send back|Bring forward|Delete shape|Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Shape instrument|Semitones|Level %'),
+  ...tools('Library','Saved scenes|Rename|Delete'),
   ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Trigger points|Point motion|View triggers|Master tempo|Cycle length|Duration in seconds|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos|Harmony','Individual voices'),
   ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift','Repeating groups'),
   ...tools('Layers','Layer instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
@@ -39,10 +40,12 @@ const aliases:Record<string,string>={
   'Note order':'arpeggio melody ascending descending','3D':'camera rotate orbit',
   'Bass currents':'background animation','Air':'noise texture','Auto spread':'stereo pan automatic width','Palette':'colour color',
   'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous',
+  'Saved scenes':'presets favorites manage','Rename':'preset favorite name title','Delete':'preset favorite remove',
   'Lap seconds':'speed duration tempo','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
 }
 const prerequisites:Record<string,[string,string]>={
   'Bass interval':['Role','Select Bass as the voice role.'],
+  Rename:['Saved scenes','Choose a saved preset or favorite first.'],Delete:['Saved scenes','Choose a saved preset or favorite first.'],
   'Repeat layout':['Shapes','Set Shapes to two or more.'],
   Freeze:['Starting positions','Freeze becomes available after changing drift, speed ratio or starting positions.'],
   Glide:['Starting positions','Glide becomes available after changing drift, speed ratio or starting positions.'],
@@ -91,12 +94,15 @@ export function ToolFinder({score,master,editTab,inform}:{score:Score;master:Sco
     let tab=entry.tab
     if(['Bass root','Chord pad'].includes(entry.name)&&(!master.progression||master.ensemble?.texture==='Notes only'))tab='Music'
     if(['Ducking','Recovery'].includes(entry.name)&&!master.progression?.length)tab='Music'
-    editTab(tab)
+    // Library tools sit in the scene rail, outside the editor tabs.
+    const library=tab==='Library'
+    if(!library)editTab(tab)
     requestAnimationFrame(()=>{
-      const panel=document.querySelector('aside')!
+      const panel=document.querySelector(library?'.library':'aside')!
       const find=(key:string)=>panel.querySelector<HTMLElement>('[data-help="'+key+'"]')??
         Array.from(panel.querySelectorAll<HTMLElement>('button,summary')).find(v=>v.textContent?.trim()===key)
       let target=find(entry.name)
+      if(library&&target?.matches(':disabled'))target=undefined
       let message=''
       if(other){
         target=document.querySelector<HTMLElement>('.family[aria-pressed=false]')!

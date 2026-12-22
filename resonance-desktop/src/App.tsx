@@ -3,7 +3,7 @@ import {artLayers,shareMusic,type ArtLayer} from './engine/art.ts'
 import {ArtEditor,Handles,Pen} from './components/ArtEditor.tsx'
 import {ShapePalette} from './components/ShapePalette.tsx'
 import {Library} from './components/Library.tsx'
-import {readScenes,writeScenes,uniqueScenes} from './engine/library.ts'
+import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
 import {Hint,Tooltips} from './components/Help.tsx'
 import {Guide,guideTab,remember,readGuide} from './components/Guide.tsx'
 import {cycleBeats,retime} from './engine/rhythm.ts'
@@ -15,6 +15,7 @@ import {Player} from './engine/audio.ts'
 import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,surprise,type Score} from './engine/score.ts'
 import {bank} from './engine/storage.ts'
 import {mountOrbits} from './visualizers/orbits.ts'
+import {editBank} from './engine/storage.ts'
 
 export default function App(){
   const [tip,inform]=useState('')
@@ -97,6 +98,8 @@ export default function App(){
   useEffect(()=>{
     const cleanup=mountOrbits(sky.current!,player,timer.current!,bar.current!,false,partial.current!,chord.current!)
     bank().then(setSaved).catch(()=>say('Preset storage unavailable'))
+    const skipped=skippedScenes()
+    if(skipped)say(skipped+(skipped>1?' saved scenes':' saved scene')+' could not be opened and were set aside. Export a backup to keep them.')
     const onKey=(e:KeyboardEvent)=>{
       if(e.key==='Escape'){draw(false);focus(false);return}
       if(e.metaKey||e.altKey||e.ctrlKey||e.repeat)return
@@ -167,13 +170,32 @@ export default function App(){
     }catch{say('Audio unavailable. Check browser permissions.')}
   }
   async function save(){
-    const name=window.prompt('Name this composition',score.name+' mix')?.trim()
+    const typed=window.prompt('Name this composition (up to '+nameLimit+' characters)',sceneName(score.name+' mix'))
+    const name=sceneName(typed??'')
     if(!name)return
     const copy={...score,name}
     try{
       const list=await bank(copy)
-      setSaved(list);choose(presets.length+list.length-1);baseline.current=copy;setScore(copy);say('Saved in this browser')
+      setSaved(list);choose(presets.length+list.length-1);baseline.current=copy;setScore(copy)
+      say(typed!.trim()===name?'Saved in this browser':'Saved in this browser. Name shortened to '+nameLimit+' characters.')
     }catch{say('Save failed. Check browser storage permissions.')}
+  }
+  // Keep the open scene and Reset preset in step with a renamed saved copy.
+  function retitle(old:Score,next:Score,preset=false){
+    const json=JSON.stringify(old)
+    if(preset&&JSON.stringify(baseline.current)===json)baseline.current=next
+    if(JSON.stringify(player.score)===json)setScore(next)
+  }
+  async function editPreset(target:Score,next:Score|null){
+    const json=JSON.stringify(target),picked=slot<0?undefined:JSON.stringify(all[slot])
+    try{
+      const list=await editBank(target,next)
+      setSaved(list)
+      if(next)retitle(target,next,true)
+      const keep=picked===json?next&&JSON.stringify(next):picked
+      choose(keep?[...presets,...list].findIndex(v=>JSON.stringify(v)===keep):-1)
+      say(next?'Renamed '+next.name:'Deleted '+target.name)
+    }catch{say('Could not change the preset. Reload and try again.')}
   }
   function startAction(){history.current.dragging=false}
   return <main onPointerDownCapture={startAction} onPointerMoveCapture={e=>{
@@ -207,7 +229,7 @@ export default function App(){
         {slot<0&&<option value={-1}>{score.name}</option>}
         {all.map((s,i)=><option key={i} value={i}>{i>=presets.length?'★ ':''}{s.name}</option>)}
       </select>
-      <Library score={score} saved={saved} open={openScene} recent={recent} updateRecent={updateRecent} restore={restore} say={say}/>
+      <Library score={score} saved={saved} open={openScene} recent={recent} updateRecent={updateRecent} restore={restore} say={say} editPreset={editPreset} retitle={retitle}/>
       </div>
       <div className="artRail">
         <button aria-label="Edit shapes" className="designButton" aria-pressed={design} onClick={()=>{draw(false);showDesign(!design);inspector.current?.scrollTo({top:0})}}>
