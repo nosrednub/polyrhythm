@@ -165,8 +165,9 @@ test('every preset meets the baseline',()=>{
 // Presets that miss the calm bar today, with the measured values. Each line
 // names the musical problem; these are the improvement candidates.
 const presetKnown={
-  // Chaos 8 and Harmony 85 move voices onto each other's notes; the lowest
-  // voices sit a minor third apart around D3.
+  // Chaos 8 and Harmony 85 likely move voices onto each other's notes. The
+  // roughness miss is one coincidence: D3–F3 (50/53), a low minor third. The
+  // low interval limits call that clear, so treat it as mild.
   'Celestial Clockwork':{sharedPitchVoices:.875,pitchesPerVoice:2.125,roughnessP95:.804},
   // Wander mode: every voice roams the scale, so voices trade notes freely.
   'Midnight Rain':{sharedPitchVoices:1,pitchesPerVoice:5.889},
@@ -175,16 +176,19 @@ const presetKnown={
   'The Great Convergence':{semitoneClusters:.036,roughnessP95:.766,perSecondMean:6.22,betweenP95:10,silence:.166},
   // Rise mode walks every voice through four notes.
   'Japanese Garden':{sharedPitchVoices:1,pitchesPerVoice:4,roughnessP95:.603},
-  // Lydian with chaos: the raised fourth meets the fifth as a semitone.
+  // Voices 4 and 5 start on E4 and F4 (major seventh and root of F Lydian), a
+  // semitone apart in the layout itself; chaos likely adds the shared notes.
   'Northern Lights':{sharedPitchVoices:.875,pitchesPerVoice:2.875,semitoneClusters:.167,roughnessP95:.962},
-  // Bounce mode and chaos 28 at 104 BPM: semitones and minor ninths, busy.
+  // Bounce mode and chaos 28 at 104 BPM, likely the source of the semitones and
+  // minor ninths; busy.
   'Ember Dance':{sharedPitchVoices:1,pitchesPerVoice:4.571,semitoneClusters:.167,minorNinthClusters:.333,roughnessP95:.962,perSecondMean:4.17,silence:.243},
-  // Octave 2: thirds under C3 are mud.
+  // Octave 2: the layout starts E2 G2 B2 D3 E3, so E2–G2 is mud.
   'Deep Space':{sharedPitchVoices:1,pitchesPerVoice:3.8,mudClusters:.25,roughnessP95:.986},
-  // Whole tone, Wander, Harmony 40: degrees collide and order is lost.
+  // Whole tone, Wander, Harmony 40: degrees likely collide and order is lost.
   'Prism':{duplicateVoices:6,sharedPitchVoices:1,pitchesPerVoice:5.4,order:.622,roughnessP95:.698,perSecondMean:4.7,betweenP95:6},
-  // Slow scenes: a low minor third, a chord every 24 or 30 s, and the struck
-  // voices rub the pad.
+  // Slow scenes: the opening reunion has D3–F3 (50/53), a low minor third
+  // (mild, see Celestial Clockwork). Chords last 24 or 30 s, and struck voices
+  // rub the pad.
   'Still Water':{bedRubClusters:.3,roughnessP95:.804,chordMin:24},
   'Five · Seven · Eleven':{roughnessP95:.804},
   'Three against Two':{bedRubClusters:.25,roughnessP95:.804,chordMin:30},
