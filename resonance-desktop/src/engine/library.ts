@@ -33,9 +33,10 @@ export function validateScore(s:Score):Score{
   check(s.discoveryVersion===undefined||[1,2,3,4].includes(s.discoveryVersion))
   check(s.cleanLadder===undefined||typeof s.cleanLadder==='boolean')
   check(s.sweeps===undefined||Number.isInteger(s.sweeps)&&valid(s.sweeps,1,8))
-  check(s.ladderGroups===undefined||Array.isArray(s.ladderGroups)&&s.ladderGroups.length>=1&&s.ladderGroups.length<=32&&s.ladderGroups.every(g=>
+  check(s.ladderGroups===undefined||Array.isArray(s.ladderGroups)&&s.ladderGroups.length>=1&&s.ladderGroups.length<=maxVoices&&s.ladderGroups.every(g=>
     g&&typeof g==='object'&&Number.isInteger(g.size)&&valid(g.size,1,30)&&valid(g.floor,0,127)&&valid(g.top,g.floor,127)&&
-    ladderGroupKinds.includes(g.kind)&&(g.above===undefined||typeof g.above==='boolean')&&Object.keys(g).every(k=>['size','floor','top','kind','above'].includes(k))))
+    ladderGroupKinds.includes(g.kind)&&(g.above===undefined||typeof g.above==='boolean')&&(g.copy===undefined||g.copy===true)&&
+    Object.keys(g).every(k=>['size','floor','top','kind','above','copy'].includes(k))))
   check(s.ladder===undefined||Number.isInteger(s.ladder)&&valid(s.ladder,2,maxVoices))
   const o=s.discoveryOptions,int=(n:unknown,min:number,max:number)=>Number.isInteger(n)&&valid(n,min,max)
   if(o!==undefined){

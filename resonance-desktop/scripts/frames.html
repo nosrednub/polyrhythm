@@ -23,9 +23,9 @@ function fakePlayer(score,speed){
 }
 const scenes={'Long Arc':longArc,'Celestial Clockwork':presets[0]}
 // Time every frame callback of the renderer: rAF is wrapped so the drawing itself is measured.
-window.measure=async function({scene='Long Arc',view,voices,frames=180,speed=8}){
+window.measure=async function({scene='Long Arc',view,voices,frames=180,speed=8,trigger}){
   const base=scenes[scene]
-  const s={...base,...withVoices(base,voices),...(view?{view}:{})}
+  const s={...base,...withVoices(base,voices),...(view?{view}:{}),...(trigger?{trigger}:{})}
   const canvas=document.getElementById('stage')
   const fresh=canvas.cloneNode();canvas.replaceWith(fresh)
   const player=fakePlayer(s,speed)
@@ -49,7 +49,7 @@ window.measure=async function({scene='Long Arc',view,voices,frames=180,speed=8})
   const t=times.slice(10).sort((x,y)=>x-y),q=f=>t[Math.min(t.length-1,Math.floor(f*t.length))]
   // Frames actually shown per second over the run (the display's rate when nothing is dropped).
   const span=stamps.at(-1)-stamps[10],fps=(stamps.length-11)/span*1000
-  return {scene,view:s.view??'Orbits',voices,median:+q(.5).toFixed(2),p95:+q(.95).toFixed(2),max:+t[t.length-1].toFixed(2),fps:+fps.toFixed(0)}
+  return {scene,view:s.view??'Orbits',trigger:s.trigger??'Top',voices,median:+q(.5).toFixed(2),p95:+q(.95).toFixed(2),max:+t[t.length-1].toFixed(2),fps:+fps.toFixed(0)}
 }
 window.ready=true
 </script>

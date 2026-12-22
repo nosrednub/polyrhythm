@@ -1,4 +1,4 @@
-import {scales,chordAt,chordLength,randomAt,baseVoices,type Score} from './score.ts'
+import {scales,chordAt,chordLength,chordWindow,randomAt,baseVoices,type Score} from './score.ts'
 
 // Melody shape (Music, individual voices). With a shape chosen, the tuned
 // melody voices take one ascending set of pitches in voice order: the first
@@ -139,13 +139,31 @@ function chordShapePools(s:Score,harmony:Score,beat:number,grouped:boolean){
   const rich=(pc:number[],r:number)=>inRegister(arpeggioPool(pc,r,clear(pc)))
   return {pcs,root,scalePcs,tonicPcs,clear,tonic:grouped?rich(tonicPcs,harmony.root):undefined,pool:grouped?rich(pcs,root):undefined}
 }
-// Voices per group past baseVoices melody voices, or undefined.
+// A moment inside each chord of the progression (and the start).
+function chordBeats(h:Score){
+  const beats=[0]
+  if(!h.progression?.length)return beats
+  let w=chordWindow(h,0)
+  for(let c=0;c<h.progression.length&&Number.isFinite(w.end);c++){beats.push((w.start+w.end)/2);w=chordWindow(h,w.end)}
+  return beats
+}
+const sizes=new Map<string,number>()
+// Voices per group past baseVoices melody voices, or undefined. A chord
+// arpeggio's groups fit the chord with the fewest notes in register.
 export function shapeGroupSize(s:Score,harmony:Score=s){
   const shape=s.melodyShape,m=shapedVoices(s).length
   if(!shape||shape==='As composed'||m<=baseVoices)return undefined
-  const fit=Math.max(1,shape==='Chord arpeggio'?chordShapePools(s,harmony,0,true).tonic!.length:
-    inRegister(notesOf(new Set((shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))))).length)
-  return Math.ceil(m/Math.ceil(m/fit))
+  const key=JSON.stringify([shape,m,s.scale,s.root,harmony.scale,harmony.root,harmony.progression,harmony.voicings])
+  let size=sizes.get(key)
+  if(size===undefined){
+    const fit=Math.max(1,shape==='Chord arpeggio'?Math.min(chordShapePools(s,harmony,0,true).tonic!.length,
+      ...chordBeats(harmony).map(b=>chordShapePools(s,harmony,b,true).pool!.length)):
+      inRegister(notesOf(new Set((shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))))).length)
+    size=Math.ceil(m/Math.ceil(m/fit))
+    if(sizes.size>200)sizes.clear()
+    sizes.set(key,size)
+  }
+  return size
 }
 // The group of a shaped melody voice (1, 2, ... in voice order) past
 // baseVoices melody voices, or undefined.

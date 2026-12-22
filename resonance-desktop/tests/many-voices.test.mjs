@@ -4,7 +4,8 @@
 // inside each, the stage draws thinner and the voice balance falls as 1/n.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {presets,makeScore,longArc,tidalLoom,withVoices,growGroups,expandScore,maxVoices,baseVoices,note,chordLength,palettes} from '../src/engine/score.ts'
+import {readFileSync} from 'node:fs'
+import {presets,makeScore,longArc,tidalLoom,withVoices,growGroups,expandScore,maxVoices,baseVoices,note,chordLength,palettes,scales} from '../src/engine/score.ts'
 import {validateScore,parseBackup} from '../src/engine/library.ts'
 import {recallDiscovery,discoveryV3,discoveryV4} from '../src/engine/discovery.ts'
 import {editLayers} from '../src/engine/layers.ts'
@@ -43,7 +44,10 @@ test('validation accepts 12 to 88 stored layers and pads only those under 30',()
 })
 
 test('presets, discoveries and backups round-trip byte for byte',()=>{
-  const scenes=[...presets,...[1,2,3,4].flatMap(v=>seeds(25).map(seed=>recallDiscovery(seed,55,v)))]
+  const frozen=JSON.parse(readFileSync(new URL('./fixtures/presets-0.10.json',import.meta.url),'utf8'))
+  const saved=Array.isArray(frozen)?frozen:Object.values(frozen)
+  assert.ok(saved.length>=10)
+  const scenes=[...presets,...saved,...[1,2,3,4].flatMap(v=>seeds(25).map(seed=>recallDiscovery(seed,55,v)))]
   for(const s of scenes){
     assert.equal(s.layers.length,baseVoices,s.name)
     assert.equal(json(validateScore(JSON.parse(json(s)))),json(s),s.name)
@@ -107,14 +111,43 @@ test('a clean ladder grows copies of its melodic waves, so each new voice has a 
   const g=growGroups(longArc.ladderGroups,88)
   assert.deepEqual(g.slice(0,5),longArc.ladderGroups)
   assert.equal(g.reduce((a,x)=>a+x.size,0),88)
-  assert.ok(g.slice(5).every(x=>x.kind!=='spread'&&x.above===undefined))
+  assert.ok(g.slice(5).every(x=>x.kind!=='spread'&&x.above===undefined&&x.copy===true))
+  assert.ok(g.slice(0,5).every(x=>x.copy===undefined))
+  // Copies are rebuilt from the scene's own groups, never copied again.
+  assert.deepEqual(growGroups(growGroups(longArc.ladderGroups,31),88),g)
   for(const s of [longArc,tidalLoom,...seeds(12).map(seed=>recallDiscovery(seed,55,4)).filter(s=>!s.ensemble)]){
     const big=grow(s,88)
-    assert.ok(big.ladderGroups.length<=32&&big.ladderGroups.every(x=>x.size<=30))
+    assert.ok(big.ladderGroups.every(x=>x.size<=30))
     validateScore(structuredClone(big))
   }
   // Within the groups the scene already has, nothing changes.
   assert.equal(withVoices(longArc,20).ladderGroups,undefined)
+})
+
+// However the count rises (one voice at a time by arrow keys, a slow drag or Add, or in jumps),
+// the scene that results is the same.
+test('growing one voice at a time, in uneven jumps or by Add gives the same scene as one jump',()=>{
+  const kept=recallDiscovery(4,55,4)
+  const short=discoveryV4(77,55,{rhythm:{view:'Pendulums',bpm:24,seconds:600,turns:[3,7,9,11,13,17,19]}})
+  const scenes=[presets[0],longArc,tidalLoom,presets.find(p=>p.name==='Ember Dance'),short,
+    ...seeds(8).map(seed=>recallDiscovery(seed,55,4)),...seeds(4).map(seed=>recallDiscovery(seed,55,3)),kept].filter(s=>!s.ensemble)
+  for(const base of scenes){
+    const jump=grow(base,88)
+    let step=base
+    for(let n=base.count+1;n<=88;n++)step={...step,...withVoices(step,n)}
+    let uneven=base
+    for(const n of [33,40,41,60,87,88])uneven={...uneven,...withVoices(uneven,n)}
+    let added={...base,...withVoices(base,base.layers.length)}
+    while(added.count<88){
+      const r=editLayers(added,added.count-1,'Add')
+      added={...added,layers:r.layers,count:r.count,...(r.ladderGroups?{ladderGroups:r.ladderGroups}:{})}
+    }
+    for(const [how,s] of [['one at a time',step],['uneven jumps',uneven],['Add',added]]){
+      assert.equal(json({...s,count:88}),json(jump),base.name+' '+how)
+    }
+    validateScore(structuredClone(jump))
+    assertGroups(jump,base.name+' grown')
+  }
 })
 
 test('Add and Duplicate reach 88 voices; the turns pattern can set them all',()=>{
@@ -149,11 +182,13 @@ test('Shuffle steered past 30 voices builds valid scenes and keeps every unsteer
 
 // Melody voices between E2 and C7, bass from E1; within a group no two voices
 // share a note and pitch rises with the voice order, at every chord.
+// A v3 ladder reaches F7 by its own design (ladderCeiling + 3), and its copies with it.
 function assertGroups(s,label){
+  const top=s.discoveryVersion===3?103:96
   for(const beat of chordSlots(s)){
     const lay=layout(s,beat),groups=new Map()
     for(const v of lay){
-      assert.ok(v.bass?v.midi>=28&&v.midi<=96:v.midi>=40&&v.midi<=96,`${label}: voice ${v.i} on ${v.midi}`)
+      assert.ok(v.bass?v.midi>=28&&v.midi<=top:v.midi>=40&&v.midi<=top,`${label}: voice ${v.i} on ${v.midi}`)
       if(!groups.has(v.group))groups.set(v.group,[])
       groups.get(v.group).push(v)
     }
@@ -185,6 +220,15 @@ test('Melody shapes past 30 voices: equal groups, distinct notes in each, E2 to 
       }
     }
   }
+  // Every scale, two keys and two progressions: a chord arpeggio's groups fit
+  // the chord with the fewest notes in register, so no chord leaves E2–C7.
+  for(const scale of Object.keys(scales))for(const root of [0,9])for(const melodyShape of ['Scale steps','Pentatonic','Chord arpeggio'])
+    for(const n of [60,88])for(const progression of [[0,5,2,6],[0,3,4,1,6,2,5]]){
+      const b={...presets[0],scale,root,melodyShape,progression}
+      assertGroups(grow(b,n),`${scale} ${root} ${melodyShape} ${n}`)
+    }
+  const prism=presets.find(p=>p.name==='Prism')
+  assertGroups({...grow(prism,88),progression:[0,1,2]},'Prism 88')
   // Up to 30 voices a shape is the single run it always was.
   assert.equal(shapeGroupSize({...presets[0],count:30,melodyShape:'Pentatonic'}),undefined)
 })

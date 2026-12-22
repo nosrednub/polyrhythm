@@ -133,9 +133,10 @@ export function withVoices(s:Score,count:number):Partial<Score>&{count:number}{
   const stored=s.layers
   if(n>stored.length){
     const top=[...stored].reverse().find(l=>l.role!=='Bass'&&l.role!=='Drum')
-    const runs=stored.every(l=>l.turns!==undefined)?stored.map(l=>l.turns!):undefined
-    const step=runs&&runs.length>1?runs[runs.length-1]-runs[runs.length-2]:1
-    const from=runs?(step>0?runs[runs.length-1]:Math.max(...runs)):0,gap=Math.abs(step)||1
+    // Above the fastest voice, by the gap between the two fastest: the same
+    // turns whether the count rises in one step or one voice at a time.
+    const runs=stored.every(l=>l.turns!==undefined)?stored.map(l=>l.turns!).sort((a,b)=>b-a):undefined
+    const from=runs?runs[0]:0,gap=runs&&runs.length>1?runs[0]-runs[1]||1:1
     const layers=stored.slice()
     for(let i=stored.length;i<n;i++){
       const l=defaultLayer(i)
@@ -157,18 +158,21 @@ export function withVoices(s:Score,count:number):Partial<Score>&{count:number}{
   if(groups?.length&&n>groups.reduce((a,g)=>a+g.size,0))patch.ladderGroups=growGroups(groups,n)
   return patch
 }
-// Voice groups for n lanes: the groups as stored, then copies of the melodic
+// Voice groups for n lanes: the scene's own groups, then copies of its melodic
 // waves (chord and steps groups; the last group if there are none) in turn,
 // the last copy cut to fit. A copy keeps its wave's register and kind, so it
-// holds as many notes as the wave did under every chord.
+// holds as many notes as the wave did under every chord, and is marked copy.
+// Copies are always rebuilt from the scene's own groups, so the result is the
+// same whether the count rises in one step or one voice at a time.
 export function growGroups(groups:LadderGroup[],n:number):LadderGroup[]{
-  const waves=groups.filter(g=>g.kind!=='spread')
-  const source=waves.length?waves:groups.slice(-1)
-  const out=groups.slice()
-  let total=groups.reduce((a,g)=>a+g.size,0)
+  const own=groups.filter(g=>!g.copy)
+  const waves=own.filter(g=>g.kind!=='spread')
+  const source=waves.length?waves:own.slice(-1)
+  const out=own.slice()
+  let total=own.reduce((a,g)=>a+g.size,0)
   for(let k=0;total<n;k++){
     const {above:_,...wave}=source[k%source.length],size=Math.min(wave.size,n-total)
-    out.push({...wave,size})
+    out.push({...wave,size,copy:true})
     total+=size
   }
   return out
@@ -527,7 +531,7 @@ export function ladderRungs(pcs:number[],bass:number,root:number,scalePcs:number
 // (consecutive chord tones from the floor up: an arpeggio). With above, a
 // group starts over the highest note of the groups before it. A group short
 // of notes gets fewer rungs; generators check that every chord fills them.
-export interface LadderGroup {size:number;floor:number;top:number;kind:'spread'|'steps'|'chord';above?:boolean}
+export interface LadderGroup {size:number;floor:number;top:number;kind:'spread'|'steps'|'chord';above?:boolean;copy?:boolean}
 export const ladderGroupKinds=['spread','steps','chord'] as const
 const groupMemo=new Map<string,number[][]>()
 export function groupRungs(pool:number[],chordPcs:number[],groups:LadderGroup[]){

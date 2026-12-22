@@ -122,16 +122,16 @@ window.alignment=async function(){
 }
 // Long Arc grown to 30, 60 and 88 voices (withVoices), every voice at once: through the full
 // chain (peak after the limiter and ceiling) and dry (the notes bus alone, before them), so the
-// voice balance is judged before the safety stages hide it. Budget: a phone's starting budget.
-window.voices=async function(budget=415){
+// voice balance is judged before the safety stages hide it. load is the polyphony cost of the
+// alignment in oscillator units: strikes that start together cannot be retired before they start,
+// so it all sounds whatever the budget (a phone starts near 415, a computer near 720).
+window.voices=async function(){
   const rows=[]
   for(const resonance of [0,60])for(const sound of ['Felt','Felt Piano'])for(const n of [30,60,88]){
     const s={...longArc,...withVoices(longArc,n),resonance}
     const full=await chord(sound,n,j=>note(s,j,0,0,s).midi,{score:s,resonance,runs:1})
     const dry=await chord(sound,n,j=>note(s,j,0,0,s).midi,{score:s,resonance,runs:1,dry:true})
-    const phone=await chord(sound,n,j=>note(s,j,0,0,s).midi,{score:s,resonance,runs:1,budget})
-    rows.push({sound,resonance,voices:n,peak:full.peak,rms:full.rms,dryPeak:dry.peak,dryRms:dry.rms,load:full.load,
-      phoneBudget:budget,phoneStrikes:phone.strikes,phonePeak:phone.peak})
+    rows.push({sound,resonance,voices:n,peak:full.peak,rms:full.rms,dryPeak:dry.peak,dryRms:dry.rms,load:full.load,realtimeX:full.realtimeX})
   }
   return rows
 }
