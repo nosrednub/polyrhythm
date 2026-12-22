@@ -218,7 +218,11 @@ test('without synchronous rendering a miss falls back, queues the note and pre-w
   assert.ok(bank.get('Kalimba',62,1)&&bank.get('Harp',50,1)&&bank.get('Kalimba',60,2))
 })
 
-test('synchronous misses are limited per 100 ms, then fall back to queued rendering',()=>{
+test('synchronous misses are limited per 100 ms, then fall back to queued rendering',t=>{
+  // A virtual clock: each reading moves 2 ms, so a render always costs time and both misses
+  // land in the same window however fast or slow the machine renders.
+  let clock=1000
+  t.mock.method(performance,'now',()=>clock+=2)
   const bank=new InstrumentBank(fakeContext(),{syncBudgetMs:1})
   assert.equal(bank.resolve('Soft Pad',60,.7)?.entry.midi,60,'the first miss in a window renders')
   assert.equal(bank.resolve('Soft Pad',72,.7),undefined,'the next waits for idle time')
@@ -226,7 +230,9 @@ test('synchronous misses are limited per 100 ms, then fall back to queued render
 })
 
 test('playNote uses one source and one gain, damps at the gate and releases without clicks',()=>{
-  const ctx=fakeContext(10),bank=new InstrumentBank(ctx)
+  // Unlimited strike-time rendering: with the default 16 ms budget a slow CI machine spends it
+  // on the first note, the second then falls back to oscillators and playNote returns nothing.
+  const ctx=fakeContext(10),bank=new InstrumentBank(ctx,{syncBudgetMs:Infinity})
   const dest={}
   const h=playNote(ctx,bank,{instrument:'Felt Piano',midi:60,velocity:.7,gain:.5,when:10.1,gateSeconds:.4,releaseSeconds:.1},dest)
   assert.equal(h.source.started,10.1)
