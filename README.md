@@ -25,7 +25,19 @@ Sound starts after your first click or tap, because browsers don't allow pages t
 *Share (beside Favorite) over Discovery 1234 · Lamplighter halfway through its cycle, its four bands of one wave mirrored about the strike line: the link is copied and always shown, and anyone can also type 1234 with v5 into Open discovery #.*
 
 ![The Shuffle options panel](docs/screenshots/shuffle-options.jpg)
-*Shuffle options (the ▾ next to Shuffle) over Discovery 2026 · Vaulted Air: Open discovery # for a number or link someone sent, then mood, arrangement, how many notes, what to keep from this scene, and further down More like this and Add as layer. ← and → beside Shuffle step back and forward through the scenes you opened.*
+*Shuffle options (the ▾ next to Shuffle) over Discovery 2026 · Cathedral Floor, a v6 shuffle of two shape layers: Open discovery # for a number or link someone sent, then mood, arrangement, how many notes, what to keep from this scene, and further down More like this and Add as layer. ← and → beside Shuffle step back and forward through the scenes you opened.*
+
+![Between the Words: a Conversation of rings round a vertical line](docs/screenshots/between-the-words.jpg)
+*Between the Words, a Conversation: twelve rings turn round the iris, and the voice sings only where enough of them cross the line together. Each note is a seed on the spiral, over the faint lattice of chords. Rhythm shows Rings, Agreement and how long a conversation lasts.*
+
+![Many Voices, One Breath on the Spokes view](docs/screenshots/spokes.jpg)
+*Many Voices, One Breath on Spokes: forty-eight voices breathe in and out along their spokes, six arms of one pendulum wave round the centre.*
+
+![The Layers panel with Discovery 14184's two layers](docs/screenshots/layers-panel.jpg)
+*Layers, in the left rail, lists Discovery 14184's two shape layers front first, each with an eye, Solo and a lock. The Halo pendulum is selected with its groups open, and the editor says "Editing · Halo".*
+
+![A random scene drawn by Randomize](docs/screenshots/randomize.jpg)
+*Randomize draws every setting at random. This is Random #123456, falling drops on Cascade in A♭ blues; its link `?r=123456&rv=1` opens the same scene anywhere.*
 
 ![Night mode sheet with Wind down chosen](docs/screenshots/night-mode.jpg)
 *Night mode over Low Tide, with Wind down chosen: a timer, picture options and a note that your scene is left unchanged.*
@@ -60,13 +72,14 @@ Imagine a set of planets orbiting a centre. One makes 5 turns in two minutes, an
 
 That is the core idea, and the rest of the app builds on it. Voices can be orbits, pendulums, vibrating strings, ripples, falling drops or Lissajous figures. Notes come from a key and scale, follow a chord progression, and sit in order on the stage: low notes inside, high notes outside, like a pendulum wave. In every built-in scene and every new shuffle, the first time a group lines up its notes sweep upward from inside to outside. They are played by instruments synthesized in the browser over a sustained bass and chord pad. The timing runs on the Web Audio clock, so what you see and what you hear stay together.
 
-The studio ships with nineteen built-in scenes (Composition, top left; Scene on phones). A few good ones to start with:
+The studio ships with twenty built-in scenes (Composition, top left; Scene on phones). A few good ones to start with:
 
 - **Long Arc**: thirty voices on Lissajous curves that slowly separate and realign over one hour.
 - **Still Water**: four orbits making 2, 3, 4 and 5 turns in 48 seconds, over a low root and a sustained pad.
 - **Tidal Loom**: twenty-four strings over five minutes.
 - **Low Tide**, **First Rain** and **Crossing Light**: pendulums, falling drops and moving targets.
 - **Many Voices, One Breath**: forty-eight voices on Spokes. A slow breath at the centre sets the chords; six arms play one pendulum wave round the circle in turn, with starlight on the edge, over a 12-minute cycle ([notes](docs/compositions/many-voices-one-breath.md)).
+- **Between the Words**: a Conversation. Rings that agree make a voice, with canons echoing it; each conversation ends with a singing bowl and a held silence, then the next begins.
 - **Sixfold**: an example of repeating groups, a phrase copied around a path with gentle drift.
 - **Five · Seven · Eleven** and **Three against Two**: classic polyrhythms you can hear clearly.
 
@@ -105,7 +118,7 @@ Set the volume as quiet as you can still hear it, and keep the phone away from t
 
 ### Shuffle and discoveries
 
-**Shuffle** (top bar) composes a new scene from a random discovery number. It uses **Discovery v6**, which picks one of eight structures and then a view or path for it, so every view and path turns up and no single one passes a fifth of shuffles:
+**Shuffle** (top bar) composes a new scene from a random discovery number. It uses **Discovery v6**, which picks one of eight structures and then a view or path for it, so every path and every view but Spokes turns up, and no single one passes a fifth of shuffles:
 - copies of one pendulum wave set out as evenly spaced arms, or as a mirrored fan on Pendulums and Strings;
 - waves at 2, 3 or 4 times the speed;
 - a slow drone on the chord clock under waves;
@@ -150,14 +163,21 @@ To open a number someone told you, type it into **Open discovery #** at the top 
 
 ### Views and arrangements
 
-The left rail offers two ways of arranging a scene, and you can switch between them at any time. Each arrangement keeps its own edits.
+The left rail offers three ways of arranging a scene, and you can switch between them at any time. Each arrangement keeps its own edits.
 
 - **Individual voices** gives every voice its own speed and trigger. It has seven views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade and Spokes. Changing the view during playback keeps the music running.
-- **Repeating groups** takes a short phrase of notes and copies it around a path: Circle, Polygon, Star, Petals or Pendulum. You choose how many groups, copies and notes there are, the note order, the spacing and how much the notes and groups drift apart. These paths can be shown in 2D or as an interactive 3D scene you can drag to orbit. **Strike line** (in Visuals) can be Curved or Straight. Straight lines every note up on one line at the moment it strikes, so you can see a sound coming.
+- **Repeating groups** takes a short phrase of notes and copies it around a path: Circle, Polygon, Star, Petals or Pendulum. You choose how many groups, copies and notes there are, the note order, the spacing and how much the notes and groups drift apart. These paths can be shown in 2D or as an interactive 3D scene: drag the stage, or turn **Camera tilt** and **Camera turn** in Visuals. **Strike line** (in Visuals) can be Curved or Straight. Straight lines every note up on one line at the moment it strikes, so you can see a sound coming.
+- **Conversation** (the Iris tile) turns rings of whole-number speeds round a vertical line. The voice sings only where enough rings cross the line together (**Agreement**), chosen by a seeded voice-leading draw (**Temperature**), with up to four **Canons**. A conversation lasts a set number of notes (**Context length**), then a singing bowl, a silence and the next one. Visuals draws each note as a seed on a spiral (**Spiral angle**), with **Attention threads** and the **Lattice** of chords behind.
+
+Visuals also has **Spokes** (each voice breathes in and out along its own spoke), **Speed order** in Pitch layout (the fastest voice inside, one pendulum wave), **Copies share rings** (copies of a voice group on one set of rings, turning as true rotations) and **Chains** (each voice group threaded on one line). They change only the drawing.
 
 ### Triggers
 
 In Rhythm, **Note trigger** decides where notes sound for individual voices: **Play point** (the top of the path, or each centre crossing for pendulums and strings), **Follow geometry** (each view's own targets, such as a pendulum's edges and centre), **Custom points** (click the track to add strike points), **Angular coincidence** (two voices passing the same angle), **Path intersections** (neighbouring paths crossing) and **View rhythm** (a rhythm of the view's own: a bell's long-short lilt on Pendulums, a bow's growing lilt on Strings; set with Bell angle or Bow angle). A shrinking ring around a diamond shows a note that is about to play. Visuals → Cue lead sets how early it appears.
+
+**Points per turn** (top of Strike points in Rhythm and Visuals) puts one to four evenly spaced strike points on every voice's path, such as both sides of Long Arc's figures, and **Rotate points** turns them. Repeating groups have **Points per lap**, for example both ends of the Pendulum path, or **Every corner** of a polygon or star. Points are whole divisions of a turn, so every scene still returns exactly.
+
+**Start** (Rhythm → Cycle & tempo) can begin **Together**, with the voices in one line, to watch them separate, or **Apart**, spread just before they meet, to watch them come together. **Jump to together** and **Jump to apart** move there now. Only where playback starts changes, never the music.
 
 ### Chords and progressions
 
@@ -165,9 +185,15 @@ Music sets the key, scale (thirteen choices), the main instrument, a second blen
 
 **Write progression** lets you type a progression: chord names such as Am, B♭maj7, Csus4, Dm(add9) and slash chords such as C/E, or roman numerals in the current key such as I, ii7, V7, ♭VII and viiø7. **Voice leading** set to Smooth keeps shared notes in place from chord to chord. The Examples menu has starting points such as "Home and away" (I–IV–V–I) and "Open air". In Custom chords, Invert up and Invert down change a single chord, and you can enter any root and set of semitone intervals. A progression written in numerals is saved as fixed chords, so changing Key afterwards doesn't transpose it.
 
+**Harmony walk** (under Write progression) writes a progression that travels from chord to chord by one smooth step at a time, keeping two notes and moving one: **Hexatonic** (6 chords), **Octatonic** (8), **Every chord once** (all 24 major and minor chords) or a seeded **Free walk**, with optional sevenths or ninths. **Scale follows chord** lets the melody take each chord's own scale, so it follows chords outside the key.
+
+**Bass voices** (Individual voices): **Add bass voice** in Layers adds a slow bass that strikes each chord's bass note. Turn on **Changes chord** and the chords move on its strikes, so the bass conducts. **Bass dynamics** can swell over the cycle (Cycle arc) or peak when the melody lines up (Meetings). **Bass voice octave** in Music takes the struck bass down to Deeper (−2), never below A0.
+
 ### Resonance and the mix
 
 The Mix tab balances struck notes, ambience (bass, chord pad and Air, a soft filtered noise) and effects (reverb and echo). Presets are **Clear notes** (the default), **Original** and **Dry notes**. **Ducking** briefly lowers the ambience as each note lands so the notes stay clear.
+
+**Space & depth** (Mix) adds three opt-in effects, all off at 0%: **Chorus** widens the notes with slow detuned copies (**Chorus rate** sets their drift), **Reflections** adds the first echoes of a room (**Room size** spaces them) and **Shimmer** adds a soft halo an octave and a twelfth above each note, in the reverb.
 
 **Resonance** adds depth when many notes hit together: a low body under each note, strings tuned to the key that ring in sympathy, and a deep bloom at full alignments. **Deep resonance** is a one-click setting (Resonance 75%, Ambience 80%). At 0% the sound is exactly the original.
 
@@ -188,7 +214,7 @@ Your last scene is remembered in the browser and reopens, paused, the next time 
 - **● Record** captures the studio as a WebM video (1080p or 720p, 24, 30 or 60 fps) or as audio only, with an optional automatic stop time.
 - **Clean output** opens a separate window with just the stage, for screen capture tools such as OBS.
 - **Find a tool** (or press /) searches every control by name, including plain words, and jumps to it (see [Find a tool](#find-a-tool)).
-- **Guide** walks through the studio step by step. Hover over or focus any ? for tips; on a touch screen, press and hold.
+- **Guide** walks through the studio in seventeen short steps, from Play and Feel to Find a tool; each step opens the controls it talks about. Hover over or focus any ? for tips; on a touch screen, press and hold.
 - Undo and redo (Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z) keep the last 50 edits.
 - **Speed** above the stage slows the whole scene down to 1/256× or speeds it up to 32×.
 
@@ -199,7 +225,8 @@ Your last scene is remembered in the browser and reopens, paused, the next time 
 3. **Shuffle with intent.** Press the ▾ next to Shuffle, pick a mood such as Tide, and press Shuffle now. Like it? Press More like this. Press ← to go back to the scene before.
 4. **Try Night mode.** Press Night mode (⋯ on phones), choose Wind down with a 15 min timer and press Start. Tap the screen to show the controls; Exit Night returns your scene unchanged.
 5. **Hear a deeper sound.** Open the Mix tab and press **Deep resonance**. Move the Resonance dial between 0% and 75% to compare.
-6. **Write your own progression.** Choose Still Water. In Music, open **Write progression**, pick an example such as Open air, or type `Am F C G`, then press **Apply progression**.
+6. **Hear a conversation.** Choose Between the Words under Composition and press Play. Watch the notes said count up; in Rhythm, raise Agreement for fewer, stronger notes.
+7. **Write your own progression.** Choose Still Water. In Music, open **Write progression**, pick an example such as Open air, or type `Am F C G`, then press **Apply progression**.
 
 ## Run it locally
 
