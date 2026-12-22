@@ -182,6 +182,15 @@ A deliberate addition, appended after Sixfold, so every existing preset keeps it
   - `musicality.test.mjs`: five presets now have voice groups.
 - **No fixture changed.** `presets-0.10.json` is untouched: it records the presets as shipped in 0.10.
 
+### Refined: the star and fewer lines (2026-12-22)
+
+A deliberate change to this preset after the user's feedback: the arms should begin and end as one six-pointed star, and the cross-arm lines got busy a few minutes in.
+
+- **Arm offsets** go from a sixth of a turn per arm (`phase` 0°, 60° … 300°) to 1/48 of a turn per arm, struck in order round the circle (`phase` 0°, 352.5°, 345° … 322.5°). At the start and at the end of each cycle every arm is the same straight line (each voice within 2 % of the radius of its copies), so the picture is a six-armed star, not a spiral of arms at different reaches. Each strike then rolls round the six arms, 0.48–0.58 s apart. Turns, notes, instruments and the chord clock are unchanged.
+- **Links** 16 → 0. Chains still draws each arm and the starlight.
+- **Calm bar** still 100 over the whole cycle; sparse between alignments 89 % → 96 %, roughness p95 0.49 → 0.45.
+- **Saved copies** of the old version keep their own offsets and links: a saved scene stores its layers, so only the built-in preset changes. No fixture records this preset.
+
 ## Discovery v6 (2026-12-22)
 
 - **Shuffle default changes from v5 to v6.** This is a new generator, not a change to v5. v1–v5 numbers, fixtures and recall are unchanged. Saved scenes, favorites and backups keep their own data.

@@ -301,8 +301,10 @@ export const presets:Score[] = [
 //   cycle, once per chord (90 s); the breath strikes every 10 s, nine times
 //   a chord, so every change lands on both.
 // - Six arms, copies of one run of turns (26–31, fastest first, so every
-//   sweep climbs outward), each a sixth of a turn behind the last: one
-//   voice's six copies play round the circle in turn and never in unison.
+//   sweep climbs outward), each 1/48 of a turn behind the last: they start
+//   as one six-pointed star, struck as a chord rolled round the circle, and
+//   every strike after travels round the star arm by arm, never in unison
+//   (in unison every strike is six at once and fails the calm bar).
 //   Alternate arms take chord tones (Felt Piano) and steps (Celesta).
 // - Starlight: ten slow, quiet Glass Bell voices (6–15 turns) on the outer bands.
 // - E♭ Lydian, eight related chords, bass-led: E♭maj9 Cm11 A♭maj7♯11 Gm9
@@ -319,16 +321,17 @@ function manyVoices():Score{
       6:{root:3,tones:[12,16,19],label:'/G',bass:7},7:{root:8,tones:[-5,9,12,14,16],label:'6/9'}},
     bassSound:'Sub bass',bassOctave:-1,bass:58,pad:40,resonance:60,air:8,
     attack:40,release:7000,space:82,delay:16,echoTime:700,feedback:30,tone:3000,ambienceLevel:55,effectsLevel:62,
-    trail:55,glow:48,links:16,stars:30,cueSeconds:3,currentDepth:30,currentPeriod:60,
+    trail:55,glow:48,links:0,stars:30,cueSeconds:3,currentDepth:30,currentPeriod:60,
     pitchLayout:'Low inside',shareRings:true,chains:true,
     layers:Array.from({length:count},(_,i)=>defaultLayer(i))}),
     [bass(2),chord,steps,chord,steps,chord,steps,{size:stars,floor:70,top:96,kind:'steps'}])
   s.layers.forEach((l,i)=>{
     if(i<2)return Object.assign(l,{turns:i?72:8,sound:i?'Soft Pad':'Warm Bass',volume:i?54:66,pan:0})
     if(i>=2+arms*arm){const k=i-2-arms*arm;return Object.assign(l,{turns:15-k,sound:'Glass Bell',volume:34,pan:Math.round(60*Math.sin(k*2.39996))})}
-    // Arm g sits at g sixths of a turn round the stage and pans with it.
+    // Arm g sits at g sixths of a turn round the stage and pans with it; it
+    // strikes 1/48 of a turn after arm g-1 (7.5°), so the star rolls round.
     const g=Math.floor((i-2)/arm),k=(i-2)%arm
-    Object.assign(l,{turns:31-k,phase:60*g,sound:g%2?'Celesta':'Felt Piano',volume:48-2*k,pan:Math.round(50*Math.sin(Math.PI*g/3))})
+    Object.assign(l,{turns:31-k,phase:(360-7.5*g)%360,sound:g%2?'Celesta':'Felt Piano',volume:48-2*k,pan:Math.round(50*Math.sin(Math.PI*g/3))})
   })
   return s
 }

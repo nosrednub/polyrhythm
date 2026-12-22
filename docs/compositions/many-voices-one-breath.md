@@ -4,7 +4,7 @@ A built-in composition on the Spokes view (Composition → Many Voices, One Brea
 
 ## Artist note
 
-This piece is a portrait of a voice made from many human voices. It begins in stillness and listens. Six arms carry the same phrase from six directions, each a little behind the last, so one idea is heard from several sides before it settles. A slow breath at the centre decides when the harmony moves, and after twelve minutes everything returns to where it started, ready for the next conversation.
+This piece is a portrait of a voice made from many human voices. It begins as one thought: a six-pointed star, struck as one chord rolled round the circle. Then each arm unfolds into its own wave, and every note travels round the six arms in turn, so one idea is heard from six sides. A slow breath at the centre decides when the harmony moves, and after twelve minutes the arms fold back into the star, ready for the next conversation.
 
 ## The idea
 
@@ -24,9 +24,11 @@ The preset is `manyVoices()` in `resonance-desktop/src/engine/score.ts`. Its 48 
 
 - Each arm plays one run of consecutive turn counts, 31 down to 26 a cycle (a pendulum wave), so neighbours drift apart by one turn a cycle and meet again at the end of it. `sweepOrder: 'Rising'` gives the fastest voice the lowest note, so after each meeting the strikes climb outward along the arm.
 - The arms are copies (the same speeds), so Spokes draws them evenly round the centre, 60° apart. With Copies share rings on, all six use one set of bands, so the figure has true six-fold symmetry.
-- Each arm starts a sixth of a turn behind the one before (`phase` 0°, 60° … 300°). One voice's six copies therefore play round the circle in turn: the same thought from six directions, never six notes struck as one.
+- **The star.** Each arm strikes 1/48 of a turn after the arm before it (`phase` 0°, 352.5°, 345° … 322.5°, arms in order round the circle). At the start and at the end of each cycle all six arms are the same straight line, each voice within 2 % of the radius of its copies: one six-armed star. The opening strike is that star as one chord, rolled round the circle over about 3 seconds.
+- **The roll.** After that, one voice's six copies always sound round the circle in turn, 0.48–0.58 s apart, alternating Felt Piano and Celesta: the same thought from six directions, never six notes struck as one. The light of each strike travels round the star.
+- Start → Together lands on the star (the start of each cycle); Apart jumps to where the arms are most spread.
 - Alternate arms play chord tones from G3 (Felt Piano) and stepwise notes from E4 (Celesta): two interleaved triangles, two ways of hearing the same chord.
-- Pan follows the arm's place on the stage. Chains are on, so each arm reads as one line; Links are gentle.
+- Pan follows the arm's place on the stage. Chains are on, so each arm reads as one line, and the starlight is one thin constellation. Links are off, so no lines cross between the arms.
 
 **Starlight (outer).** Ten Glass Bell voices, quiet, from B♭4 up to about C7, on the outer bands and spread evenly round the circle. They turn 15 down to 6 times a cycle, so each glimmers once every 48 seconds to two minutes.
 
@@ -41,14 +43,18 @@ The Fadd9/A carries the Lydian colour (A natural over E♭), and the ladder adds
 ## Measured
 
 - Calm bar (`node scripts/musicality.mjs preset "Many Voices, One Breath"`): 100, over the first ten minutes and over the whole 12-minute cycle.
-- 1.69 strikes a second on average; between alignments the busiest seconds hold 4 strikes (95th percentile); 89 % of strikes between alignments fall alone or in twos and threes; 67 % of quarter-seconds are silent.
-- 37 notes, 8 pitch classes, MIDI 31–96 (melody within E2–C7); no duplicate or shared notes in a group; pitch order 1; no semitone, minor-ninth or mud coincidences; roughness 95th percentile 0.52.
+- 1.68 strikes a second on average; between alignments the busiest seconds hold 4 strikes (95th percentile); 96 % of strikes between alignments fall alone or in twos and threes (89 % with the earlier sixth-of-a-turn offsets); 67 % of quarter-seconds are silent.
+- 37 notes, 8 pitch classes, MIDI 31–96 (melody within E2–C7); no duplicate or shared notes in a group; pitch order 1; no semitone, minor-ninth or mud coincidences; roughness 95th percentile 0.45.
+- The busiest second is the opening star, the roll of every voice in the first 3 seconds. The calm bar counts it as an alignment.
 - Chords of 90 s each.
 - 48 voices: the most a phone plays (`phoneVoices`), so phones play every voice.
 
 ## Choices made while measuring
 
-- **The arms do not start in unison.** The first design had all six arms start together, as a straight six-pointed star. Arms that are copies at the same phase strike the same notes at the same moments for ever. Every strike would be a six-voice unison, and between alignments only about 70 % of strikes fell alone or in small groups (the bar is 80 %). A half-turn stagger (three arms at the rim, three at the hub) still failed. Staggering each arm by a sixth of a turn passes the whole calm bar. The picture still starts as six straight arms, each at its own reach: the top arm at the rim, the bottom at the hub.
+- **The star is rolled, not struck in unison.** The first design had all six arms start together. Arms that are copies at the same phase strike together for ever: every strike is a six-voice unison, whatever notes or instruments the arms play, because the calm bar counts strikes, not pitches. Measured: score 92, only 7 % of strikes between alignments alone or in small groups (the bar is 80 %), 7 strikes a second (the bar is 5).
+- **Other ways to a star, measured.** Alternate arms set the same distance either side of the rim (three arms in unison, then the other three) draw a perfect star but score 99: three-voice unisons push the busiest seconds to 6. Arms with different runs of turns would drift apart and meet only at the end of the cycle, but Spokes draws arms only for copies (the same speeds); different runs would spread each group round the whole circle.
+- **The first build** staggered each arm by a sixth of a turn. It passed the calm bar, but the picture started as six arms at six different reaches, which read as a spiral, and neighbouring arms drew Links lines across each other a few minutes in.
+- **1/48 of a turn per arm** keeps the arms copies (so they draw as one six-fold figure), never in unison, and close enough to read as one star at both ends of the cycle. 5°–20° per arm all score 100; 7.5° keeps the busiest seconds at 4 strikes and gives a roll of about 3 seconds, slow enough to hear each arm, short enough to hear one chord. The roll runs forward round the circle (arm 0, then 1 … 5), so the opening is heard at once rather than 23 seconds later.
 - **Six voices an arm, not seven or eight.** Two breath voices, six arms of seven and eight stars make 52 voices, over the phone's 48.
 - **The chord changes every ninth breath, not every breath.** A chord per breath (10 s) would fail the 40 s chord floor.
 
@@ -56,8 +62,9 @@ The Fadd9/A carries the Lydian colour (A natural over E♭), and the ladder adds
 
 Choose **Many Voices, One Breath** under Composition and press Play.
 
-- At the start the top arm is at the rim and the others are spread round the circle. One voice's six copies sound round the circle in turn.
-- After a few minutes each arm has rippled into waves along its spokes. Listen for the climb outward after the arms line up.
+- At the start the six arms are one star, and its chord rolls round the circle. After that, each note travels round the six arms in turn.
+- After a few minutes each arm has rippled into a wave along its spokes, the same wave in every arm. Listen for the climb outward after the voices line up.
+- Near the end of the cycle the waves straighten, and at 12 minutes the arms fold back into the star.
 - The chord changes every 90 seconds on the deep bass note. The Soft Pad breath marks each 10 seconds between.
 - At 12 minutes everything is back where it began.
 

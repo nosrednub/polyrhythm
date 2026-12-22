@@ -91,7 +91,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: navigation remains available when moving between compositions
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: a Spokes preset of 48 voices that fits a phone and saves as it is
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: the breath conducts, a chord every ninth breath
-- test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: six arms of one run, a sixth of a turn apart, drawn as six-fold symmetric arms
+- test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: six arms of one run start and end as one star, each strike rolling round the arms
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath scores 100 on the calm bar over its whole cycle
 
 ### UNDO · Undo and Redo
