@@ -7,3 +7,4 @@
 .midiKnobs .knob small{flex:1.4;opacity:.75}
 .midiChords{word-spacing:4px}
 .dawHelp p{font-size:13px}
+.dawHelp .dawName{font-weight:600;color:var(--mint)}

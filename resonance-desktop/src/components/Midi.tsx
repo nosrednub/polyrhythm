@@ -85,11 +85,11 @@ export function Midi({link,score,connect,write,say}:{link:MidiLink;score:Score;c
     </>}
     <details className="dawHelp">
       <summary>DAW setup</summary>
-      <p><b>Mac:</b> open Audio MIDI Setup, choose Window → Show MIDI Studio, double-click IAC Driver and turn on Device is online. Then choose IAC Driver Bus 1 as MIDI output here.</p>
-      <p><b>Logic Pro:</b> make a Software Instrument track with the plug-in you want, and turn on its record button or input monitoring. Logic hears every MIDI input, IAC included.</p>
-      <p><b>Bitwig:</b> in Settings → Controllers add a Generic MIDI Keyboard with IAC Driver Bus 1 as input, or set a track’s input to that port and arm it.</p>
-      <p><b>Ableton Live:</b> in Settings → Link, Tempo & MIDI turn on Track for the IAC input. Set a MIDI track’s input to it and Monitor to In.</p>
-      <p><b>Windows:</b> install loopMIDI, add a port, and choose it here and in the DAW.</p>
+      <p><span className="dawName">Mac:</span> open Audio MIDI Setup, choose Window → Show MIDI Studio, double-click IAC Driver and turn on Device is online. Then choose IAC Driver Bus 1 as MIDI output here.</p>
+      <p><span className="dawName">Logic Pro:</span> make a Software Instrument track with the plug-in you want, and turn on its record button or input monitoring. Logic hears every MIDI input, IAC included.</p>
+      <p><span className="dawName">Bitwig:</span> in Settings → Controllers add a Generic MIDI Keyboard with IAC Driver Bus 1 as input, or set a track’s input to that port and arm it.</p>
+      <p><span className="dawName">Ableton Live:</span> in Settings → Link, Tempo & MIDI turn on Track for the IAC input. Set a MIDI track’s input to it and Monitor to In.</p>
+      <p><span className="dawName">Windows:</span> install loopMIDI, add a port, and choose it here and in the DAW.</p>
       <p>Choose MIDI only to hear only the DAW. MIDI clock lets a DAW set to follow external clock keep the scene’s tempo. Panic stops any note left ringing.</p>
     </details>
   </>
