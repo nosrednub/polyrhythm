@@ -25,7 +25,9 @@ const entries=[
   ...tools('Music','Melodic motion|Melody shape|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume'),
-  ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains'),
+  // MIDI (Mix → MIDI): a keyboard or controller in, notes out to a DAW. All but Connect MIDI and DAW setup show once connected.
+  ...tools('Mix','Connect MIDI|MIDI input|Keyboard sound|Record chords|Play chords into scene|Add to progression|Replace progression|Undo chord|Knobs and faders|MIDI output|Note routing|Keep chord bed|MIDI clock|MIDI channels|First channel|Chord bed channel|Panic|DAW setup'),
+  ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains|Detail'),
   ...tools('Visuals','View|Orbit flattening|Copies share rings','Individual voices'),
   ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Camera tilt|Camera turn|Zoom|3D depth|Reset camera','Repeating groups'),
   // Conversation (Conversation.tsx): the iris, the voice, its parts and its view.
@@ -34,7 +36,7 @@ const entries=[
   ...tools('Layers','Conversation part|Reset part','Conversation'),
   ...tools('Visuals','Spiral angle|Attention threads|Lattice','Conversation'),
   // Harmonograph (Harmonograph.tsx): the pendulums, their sound, the pens and the drawing.
-  ...tools('Rhythm','Pens|Ratios|Detune|Strike at|Drawing period','Harmonograph'),
+  ...tools('Rhythm','Pens|Ratios|Figure turn|Strike at|Drawing period','Harmonograph'),
   ...tools('Music','Bass pen|Pen register','Harmonograph'),
   ...tools('Layers','Harmonograph part|Reset pen','Harmonograph'),
   ...tools('Visuals','Show rig|Line fade|Line width|Symmetry','Harmonograph'),
@@ -50,11 +52,26 @@ const entries=[
   // Layers, in the scene rail (the Scene panel on phones): pick, show, solo, lock and order shape layers and their groups.
   ...tools('Scene','Layers panel|Layer visibility|Solo layer|Lock layer|Layer order|Layer groups'),
   // Its header and tools: Edit shapes, Add shape (Draw path inside), and the selected layer's Duplicate, Delete and order.
-  ...tools('Scene','Edit shapes|Add shape|Draw path|Duplicate shape|Delete shape|Send back|Bring forward')
+  ...tools('Scene','Edit shapes|Add shape|Draw path|Duplicate shape|Delete shape|Send back|Bring forward'),
+  // Sound designer (Music, under the instruments): user sounds, their dials, keyboard and files.
+  // Last, so Save as preset and Export backup rank first for 'save as' and 'export'.
+  ...tools('Music','Sound designer|Your sounds|Base sound|Brightness|Overtones|Stretch|Ring time|High fade|Swell|Hardness|Body|Detune|Tail|Touch|Sound level|Exciter|Keyboard|Play chord|Reset dials|Save as new sound|Update sound|Duplicate sound|Rename sound|Delete sound|Use as instrument|Export sound|Import sound')
 ]
 // Header tools and their panel (Shuffle options) sit outside the editor tabs.
 const header=new Set(['Back','Forward','Shuffle options','Randomize scene'])
 const aliases:Record<string,string>={
+  'Sound designer':'sound design synth synthesizer patch timbre make a sound instrument editor design my own custom new instrument tone bells pads',
+  'Your sounds':'my sounds saved sounds user sounds patches custom instruments','Base sound':'start from model instrument family',
+  'Brightness':'dark darker mellow tilt spectrum glassy','Overtones':'partials harmonics pure simpler count',
+  'Stretch':'inharmonic inharmonicity metallic stiffness bell partials spread','Ring time':'decay sustain ring out long short length',
+  'High fade':'decay tilt damping highs die away','Swell':'attack fade in slow onset soft start',
+  'Hardness':'mallet hammer harder softer strike','Body':'sympathetic strings resonant box wood warmth',
+  'Detune':'chorus unison spread thick wide','Tail':'release damper fade after','Touch':'velocity dynamics sensitivity strength',
+  'Sound level':'volume gain loudness trim decibels','Exciter':'strike pluck bow hammer finger excitation',
+  'Keyboard':'piano keys audition play hear try listen test computer keys','Play chord':'audition hear chord test listen',
+  'Save as new sound':'save patch keep my sound','Update sound':'save changes overwrite patch','Export sound':'download file share patch json',
+  'Import sound':'upload load open file patch json','Delete sound':'remove trash patch','Rename sound':'name title patch',
+  'Duplicate sound':'copy clone variation patch','Use as instrument':'apply choose set main instrument',
   'Layers panel':'layer list photoshop stack shapes pick choose select which layer edit layer foreground background front back',
   'Layer visibility':'eye hide layer show layer hidden visible mute layer silence shape layer off',
   'Solo layer':'solo shape hear only this layer listen alone isolate','Lock layer':'lock protect freeze edits read only padlock keep safe',
@@ -109,6 +126,15 @@ const aliases:Record<string,string>={
   'Reflections':'early reflections room walls real room first echoes','Room size':'reflections small large hall walls distance',
   'Shimmer':'halo octave fifth twelfth sparkle ambient heavenly angelic overtones','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue',
   'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous spokes starburst radial rays arms',
+  'Connect MIDI':'midi keyboard controller piano keys plug in device usb web midi connect daw logic bitwig ableton vst au iac',
+  'MIDI input':'midi keyboard controller device port in input piano keys','Keyboard sound':'midi keyboard play by hand instrument sound piano keys try sounds',
+  'Record chords':'midi chords in record chords capture play chords keyboard progression write','Play chords into scene':'midi chords in live chord change current chord keyboard hold',
+  'Add to progression':'midi recorded chords in append write progression','Replace progression':'midi recorded chords in replace write progression','Undo chord':'midi recorded chords remove last chord',
+  'Knobs and faders':'midi cc learn knob fader controller map mapping control change','MIDI output':'midi out daw logic bitwig ableton vst au iac loopmidi port send notes external synth',
+  'Note routing':'midi only both internal sounds mute daw route','Keep chord bed':'midi only bass pad bed keep sound',
+  'MIDI clock':'midi clock sync tempo daw start stop 24 ppqn','MIDI channels':'midi channel per voice per group per role bass channel',
+  'First channel':'midi channel number','Chord bed channel':'midi pad chords bass bed channel sustain',
+  'Panic':'midi panic all notes off stuck notes stop hanging','DAW setup':'midi daw logic bitwig ableton vst au iac driver loopmidi windows mac how to setup help',
   'Saved scenes':'presets favorites manage save export keep store','Rename':'preset favorite name title','Delete':'preset favorite remove',
   'Lap seconds':'speed duration tempo','Jump to':'sections contents overview map navigate scroll where find top whole scene this shape',
   'Save as preset':'save keep store name my scene preset copy','Reset preset':'revert discard undo changes original reload',
@@ -117,7 +143,7 @@ const aliases:Record<string,string>={
   'Groups':'add group more groups fewer groups remove group','Zoom':'camera 3D closer farther magnify','3D depth':'depth camera perspective folds distance','Camera tilt':'tilt angle perspective pitch up down above overhead view from above camera 3D',
   'Camera turn':'turn rotate spin yaw angle around orbit camera 3D',
   'Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Key':'tonic home note root transpose',
-  'Scale':'mode major minor dorian','Instrument':'sound timbre piano tone voice','Star field':'stars sky','Bloom':'glow light','Trail':'tails streaks fade',
+  'Scale':'mode major minor dorian','Instrument':'sound timbre piano tone voice','Star field':'stars sky','Detail':'quality performance slow lag laggy stutter smooth battery fast lighter simpler less busy cluttered too much clutter seeds threads frame rate fps','Bloom':'glow light','Trail':'tails streaks fade',
   'Discovery number':'shuffle seed recall',
   'Rings':'iris circles how many rings beads attention heads',
   'Ring turns':'iris turns speeds ratios counting primes fibonacci rich polyrhythm',
@@ -136,7 +162,7 @@ const aliases:Record<string,string>={
   'Lattice':'tonnetz harmony map grid triangles chord field background',
   'Pens':'harmonograph pendulum pendulums how many pens lines drawing fewer more busy',
   'Ratios':'harmonograph pendulum intervals fifth fourth octave third ratio 2:3 3:4 figure shape lissajous',
-  'Detune':'turn rotate rotation spin figure precession drift harmonograph mistune slowly turning',
+  'Figure turn':'detune turn rotate rotation spin figure precession drift harmonograph mistune slowly turning',
   'Strike at':'crossings turns centre line center line extremes when notes trigger harmonograph',
   'Drawing period':'drawing length seconds slower chord length how long swing again reswing harmonograph',
   'Bass pen':'bass pendulum low root harmonograph slow bass note on off',
@@ -184,10 +210,35 @@ const prerequisites:Record<string,[string,string]>={
   // Layers shows rows from two shape layers; with one it is a single line with Add layer.
   'Layer visibility':['Layers panel','Add another layer first.'],'Solo layer':['Layers panel','Add another layer first.'],
   'Lock layer':['Layers panel','Add another layer first.'],'Layer order':['Layers panel','Add another layer first.'],
-  'Layer groups':['Layers panel','Shown when a layer has voice groups, pattern groups, Conversation parts or Harmonograph pens.']
+  'Layer groups':['Layers panel','Shown when a layer has voice groups, pattern groups, Conversation parts or Harmonograph pens.'],
+  // MIDI controls show once the browser allows MIDI.
+  'MIDI input':['Connect MIDI','Press Connect MIDI first.'],
+  'Keyboard sound':['Connect MIDI','Press Connect MIDI first.'],
+  'Record chords':['Connect MIDI','Press Connect MIDI first.'],
+  'Play chords into scene':['Connect MIDI','Press Connect MIDI first.'],
+  'Add to progression':['Connect MIDI','Press Connect MIDI first.'],
+  'Replace progression':['Connect MIDI','Press Connect MIDI first.'],
+  'Undo chord':['Connect MIDI','Press Connect MIDI first.'],
+  'Knobs and faders':['Connect MIDI','Press Connect MIDI first.'],
+  'MIDI output':['Connect MIDI','Press Connect MIDI first.'],
+  'Note routing':['Connect MIDI','Press Connect MIDI first.'],
+  'Keep chord bed':['Connect MIDI','Press Connect MIDI first.'],
+  'MIDI clock':['Connect MIDI','Press Connect MIDI first.'],
+  'MIDI channels':['Connect MIDI','Press Connect MIDI first.'],
+  'First channel':['Connect MIDI','Press Connect MIDI first.'],
+  'Chord bed channel':['Connect MIDI','Press Connect MIDI first.'],
+  'Panic':['Connect MIDI','Press Connect MIDI first.']
 }
 // What to do first when an editor control is shown disabled: [with one shape layer or voice, or in Individual voices; otherwise].
 const unavailable:Record<string,string[]>={
+  // Sound designer: these act on a saved sound picked in Your sounds.
+  'Update sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Duplicate sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Rename sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Delete sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Use as instrument':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Export sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Reset dials':['Turn a dial first.','Turn a dial first.'],
   'Send back':['Add another shape layer first.','Select a shape in front of the back one.'],
   'Bring forward':['Add another shape layer first.','Select a shape behind the front one.'],
   'Delete shape':['Add another shape layer first.','The main shape stays. Select another shape.'],

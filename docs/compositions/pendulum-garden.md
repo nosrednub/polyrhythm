@@ -18,7 +18,7 @@ Each pen's position is a sum of two damped sinusoids on each axis (`pendulum.ts`
 The first term of each axis is a lateral pendulum, and the second is a rotary pendulum that moves both axes in a small circle.
 
 - **Ratios.** wx : wy is a ratio from a small table: octave 1:2, fifth 2:3, fourth 3:4, major third 4:5 and minor third 5:6. Each pen swings about 0.3 cycles a second (x and y together), so its cycles a drawing are whole numbers: 12 and 18 for a fifth in a 96 s drawing.
-- **Detune.** One axis gains (or loses) a whole or half number of cycles a drawing (Detune, ½ to 3). Each pen turns its own way, chosen from the seed.
+- **Detune.** One axis gains (or loses) a whole or half number of cycles a drawing (Figure turn, ½ to 3). Each pen turns its own way, chosen from the seed.
 - **The rotary term.** It runs at the mean of the two lateral frequencies with r = 0.18, decays faster, and gives the curves their slight asymmetry.
 - **Damping.** d is set so the swing falls to 20 % at 90 % of the drawing. That is the strike floor: past it the pens settle in silence until the next swing.
 - **Strikes are exact.** A pen strikes where x or y crosses zero (Crossings), or where it turns back (Turns, the zeros of the slope, which is itself a damped sinusoid). The lateral term dominates: at each of its extremes the rotary term is smaller. So each stretch between two of its extremes, known in closed form at θ = atan(w/d) + mπ, holds exactly one sign change. A fixed 60 bisections place it to a few ulps. No step size or frame rate is involved, so a seek hears exactly what playback does. The engine test checks every strike against a brute-force scan of 60,000 samples a drawing.
@@ -77,7 +77,7 @@ To compare, use these controls:
 - **Rhythm:**
   - Pens 1 hears a single pendulum's polyrhythm.
   - Ratios **Octaves** gives the classic bowl figure.
-  - Detune **None** holds the figure still.
+  - Figure turn **None** holds the figure still.
   - Strike at **Turns** rings at the edges instead.
 - **Visuals:**
   - Line fade **Whole drawing** keeps the whole picture, as a harmonograph leaves it on paper.

@@ -3,7 +3,7 @@ import {keys,type Score} from '../engine/score.ts'
 import {drawingPeriods,lineFades,maxPens,penDetunes,penParts,penPartDefaults,penRatios,penSymmetries,ratioSets,strikeModes,type Harmonograph,type PenPart} from '../engine/pendulum.ts'
 import {Hint} from './Help.tsx'
 import {Dial} from './Dial.tsx'
-import {InstrumentOptions} from './InstrumentOptions.tsx'
+import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {section} from './Jump.tsx'
 
 // The Harmonograph arrangement's own controls (pendulum.ts, harmonograph.ts): the
@@ -27,7 +27,7 @@ export function PenRhythm({score:s,change}:{score:Score;change:Change}){
       {ratioSets.map(r=><option key={r.name} value={r.name}>{r.name} · {r.use.map(j=>penRatios[j].a+':'+penRatios[j].b).join(', ')}</option>)}
     </select></label>
     <p>Each pen's two pendulums swing a musical ratio ({set.use.map(j=>penRatios[j].name.toLowerCase()+' '+penRatios[j].a+':'+penRatios[j].b).join(', ')}), drawn afresh each drawing from a fixed seeded order.</p>
-    <label>Detune<Hint name="Detune"/><select value={c.detune} onChange={e=>edit(s,change,{detune:+e.target.value})}>
+    <label>Figure turn<Hint name="Figure turn"/><select value={c.detune} onChange={e=>edit(s,change,{detune:+e.target.value})}>
       {!(penDetunes as readonly number[]).includes(c.detune)&&<option value={c.detune}>{turnsName(c.detune)}</option>}
       {penDetunes.map(d=><option key={d} value={d}>{turnsName(d)}</option>)}
     </select></label>
@@ -99,9 +99,7 @@ export function PenParts({score:s,change,focus}:{score:Score;change:Change;focus
       <button disabled={c.soloPart===undefined} onClick={()=>edit(s,change,{soloPart:undefined})}>Clear solos</button>
     </div>
     <label>Layer instrument<Hint name="Layer instrument"/>
-      <select aria-label="Layer instrument" value={part.sound} onChange={e=>set({sound:e.target.value as PenPart['sound']})}>
-        <InstrumentOptions first="Inherit"/>
-      </select>
+      <InstrumentSelect label="Layer instrument" value={part.sound??'Inherit'} first="Inherit" set={v=>set({sound:v as PenPart['sound']})}/>
     </label>
     <div className="dials">
       <Dial label="Volume" min={0} max={100} unit="%" value={part.volume} set={volume=>set({volume})}/>

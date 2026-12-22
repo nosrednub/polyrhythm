@@ -272,6 +272,15 @@ The user found Edit shapes disjointed: they clicked Edit shapes on the left, the
   - The phone notes test finds Send back's note under the header with the Scene panel open, not in the editor.
   - New tests: "Edit shapes: 14184 picks Halo in Layers…" (desktop) and "phone: Layers, then Edit shapes…".
 
+## Long sessions and Detail (2026-12-22)
+
+The user asked for memory management in long sessions and to "remove older pieces" that build up in Between the Words. Decisions, and what they change:
+
+- **Conversation caches.** Conversations are cached four per scene and twelve in all, least recently used first out. Before, a scene kept every conversation it had played (about 210 KB each, so about 18 MB over an 8-hour Night). Rebuilding one takes a few milliseconds and gives identical notes, so nothing audible changes. `memory.test.mjs` checks the bound and that playback never has to rebuild.
+- **The Conversation view, older pieces.** Every seed is still drawn. Past the newest 89 (at Full; 34 at Light) older seeds dim and shrink to a floor, so the flower keeps its shape and the newest notes stand out. Dropping the oldest seeds altogether was tried and read as a ring rather than a sunflower, so they stay. Canon reflections are drawn for the newest 89 notes only (they were drawn for every note, as faint traces), and attention threads look back at most 89 notes (they could reach the first note). The caps follow note order, so a seek still draws what playback does.
+- **Detail (Visuals), new.** Auto, Full or Light, a device setting kept in this browser (`resonance.detail.v1`), never in a scene, so scenes, presets, favorites, backups and discovery numbers are unchanged. Auto lowers the background, then the pixel ratio on touch screens, then the Conversation flower while frames run long. Recordings always draw in full. Full looks as before apart from the seed dimming and caps above.
+- **No preset or fixture changed.**
+
 ## New scene kind and built-in preset: Harmonograph, Pendulum Garden (2026-12-22)
 
 A deliberate addition. Harmonograph is a fourth arrangement beside Individual voices, Repeating groups and Conversation (`score.harmonograph`, optional: a scene without it sounds and looks exactly as before). Pendulum Garden is appended after Between the Words, so every existing preset keeps its place and data. Notes: [docs/compositions/pendulum-garden.md](../docs/compositions/pendulum-garden.md).
@@ -280,9 +289,8 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 - **Calm bar** 100 over six drawings (`harmonograph.test.mjs`, and the preset loop in `musicality.test.mjs`, which reads one drawing). The checker reads harmonograph scenes as described in [musicality.md](../docs/musicality.md#harmonograph-scenes).
 - **Tests adjusted, each keeping its purpose:** the lane and sweep tests (`layout.test.mjs`, the first-sweep test in `musicality.test.mjs`) and "every preset converges" (`engine.test.mjs`) skip harmonograph scenes, whose pendulums are swung again each drawing (checked in `harmonograph.test.mjs`); the register test knows a harmonograph's lanes and its bass pen; `many-voices-one-breath.test.mjs` checks the last two presets are Between the Words and Pendulum Garden.
 - **No existing fixture changed.** A new fixture, `pendulum-garden.json`, pins the first drawing.
-- **Find a tool** has a fourth family, Harmonograph. New entries: Pens, Ratios, Detune, Strike at, Drawing period, Bass pen, Pen register, Harmonograph part, Reset pen, Show rig, Line fade, Line width, Symmetry. Separate sweeps run in Pendulum Garden on desktop and on a phone; the existing sweeps and their scenes are unchanged.
+- **Find a tool** has a fourth family, Harmonograph. New entries: Pens, Ratios, Figure turn (a detune; the Sound designer already has a Detune), Strike at, Drawing period, Bass pen, Pen register, Harmonograph part, Reset pen, Show rig, Line fade, Line width, Symmetry. Separate sweeps run in Pendulum Garden on desktop and on a phone; the existing sweeps and their scenes are unchanged.
 - **Guide** has Harmonograph wording (`pens`) for the steps that name voice-only controls; a new test tours it in Pendulum Garden.
 - **Layers** shows a Harmonograph as one row ("Harmonograph · 3 pens"), its pens, bass pen and bed as child rows with S and M.
 - **README** has a new screenshot, `docs/screenshots/pendulum-garden.jpg` (`npm run screenshots -- pendulum-garden`).
 - **Portable player.** `scripts/player.mjs` bundles the new modules; the committed `Resonance-Player.html` is rebuilt by CI.
-

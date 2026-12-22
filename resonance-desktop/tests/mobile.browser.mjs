@@ -18,7 +18,8 @@ before(async()=>{
   await server.listen()
   browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio']})
 })
-after(async()=>{await browser?.close();await server?.close()})
+// Every test closes its contexts: none may be left holding a renderer.
+after(async()=>{const open=browser?.contexts().length??0;await browser?.close();await server?.close();assert.equal(open,0,'browser contexts left open')})
 
 const devices={phone:[390,844],landscape:[844,390],tablet:[820,1180]}
 async function studio(t,device='phone',scene='Sixfold',userAgent,init){
@@ -27,6 +28,8 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
   const page=await context.newPage()
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
+  // A renderer crash (out of memory, say) is named as one, not left as a timeout.
+  page.on('crash',()=>errors.push('renderer crashed'))
   page.setDefaultTimeout(3000)
   t.after(async()=>{await context.close();assert.deepEqual(errors,[])})
   if(init)await page.addInitScript(init)
@@ -113,7 +116,7 @@ async function reachable(page,names,where){
 
 const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
 const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
-const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Pitch layout']
+const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
 const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
 for(const device of Object.keys(devices))
 test(device+': every editor and the desktop control inventory are reachable by touch',async t=>{
@@ -436,7 +439,8 @@ test('Play reports audio that does not start, and the next tap starts it',async 
 // transform through reflows, panels, rotation and a canvas reset (as iOS does when it
 // discards and restores a canvas), so it never draws at the wrong scale or into a corner.
 test('the stage canvas keeps its size and scale through reflows, rotation and a context reset',async t=>{
-  const {page,tap,button}=await studio(t)
+  // Detail Full: Auto may lower the pixel ratio on a slow machine (detail.ts).
+  const {page,tap,button}=await studio(t,'phone','Sixfold',undefined,()=>localStorage.setItem('resonance.detail.v1','Full'))
   async function check(where){
     const r=await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
       const c=document.querySelector('canvas[aria-label="Harmonic orbits"]'),m=c.getContext('2d').getTransform()
@@ -911,4 +915,26 @@ test('phone: Find a tool opens every entry or explains its prerequisite in a Har
   const problems=await sweepFinder(page,{place:'in the Scene panel',disabled:documentedDisabled(),where:'phone Pendulum Garden'})
   assert.deepEqual(await score(),before,'Find a tool changed Pendulum Garden')
   if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
+})
+// Sound designer on a phone (SOUND-DESIGNER): in the Music sheet, with 44 px keys that play by touch.
+test('phone: the Sound designer opens in the Music sheet and its keyboard keys are 44 px touch targets',async t=>{
+  const {page,panel}=await studio(t,'phone','Low Tide')
+  await panel('Layers')
+  await page.locator('label').filter({has:page.locator('[data-help="Layer instrument"]')}).locator('select').selectOption('Design a sound…')
+  await page.locator('aside .sheetBar strong').filter({hasText:'Music'}).waitFor()
+  await page.locator('.soundDesigner[open]').waitFor()
+  await page.locator('.keyStrip').scrollIntoViewIfNeeded()
+  await audit(page,'phone Sound designer')
+  const sizes=await page.locator('.keyStrip button').evaluateAll(keys=>keys.map(k=>[k.offsetWidth,k.offsetHeight]))
+  assert.equal(sizes.length,25)
+  assert.ok(sizes.every(([w,h])=>w>=44&&h>=44),JSON.stringify(sizes))
+  // The strip scrolls inside its box; the page never scrolls sideways.
+  assert.ok(await page.locator('.keyStrip').evaluate(s=>s.scrollWidth>s.clientWidth&&document.scrollingElement.scrollWidth<=innerWidth))
+  // A tap on a key plays it; so does a tap on Play chord.
+  await page.waitForTimeout(500)
+  // White keys are tapped below the black ones, as on a piano.
+  await page.getByRole('button',{name:'C4',exact:true}).tap({position:{x:22,y:88}})
+  await page.locator('.keyStrip[data-played="1"]').waitFor({timeout:8000})
+  await page.getByRole('button',{name:'Play chord',exact:true}).tap()
+  await page.locator('.keyStrip[data-played="5"]').waitFor({timeout:8000})
 })

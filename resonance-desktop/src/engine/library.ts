@@ -1,11 +1,12 @@
 import {maxArtLayers} from './art.ts'
 import {moods} from './discovery.ts'
 import {validLook,validSound} from './kits.ts'
+import {isSoundRef,readSound,validSoundCopies,validSoundId,type SoundSpec} from './sounds.ts'
 import {randomVersions,validRandomOptions} from './randomize.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
 import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns} from './iris.ts'
 import {penParts,maxPens,ratioSets,strikeModes,lineFades,penSymmetries} from './pendulum.ts'
-import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,ladderGroupKinds,bassNotes,bassDynamicsModes,type Score} from './score.ts'
+import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
 
 const prefix='resonance.library.v1.'
 const valid=(v:unknown,min=0,max=100)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
@@ -16,6 +17,8 @@ function check(ok:unknown):asserts ok{
 function markers(v:unknown){
   check(v===undefined||Array.isArray(v)&&v.length<=8&&v.every(n=>valid(n,0,100)&&n<100))
 }
+// A built-in sound, or a user sound by id (its spec travels in the scene's userSounds).
+const validInstrument=(v:unknown)=>instruments.includes(v as BuiltInInstrument)||isSoundRef(v)
 function ranges(data:object,limits:Record<string,number[]>){
   for(const [key,value] of Object.entries(data)){
     if(Object.hasOwn(limits,key)){
@@ -33,8 +36,9 @@ export function validateScore(s:Score):Score{
   check(s.figure===undefined||s.figure&&typeof s.figure==='object'&&!Array.isArray(s.figure)&&
     Object.keys(s.figure).every(k=>['bell','bow'].includes(k))&&Object.values(s.figure).every(v=>valid(v,0,80)))
   check(s.epoch===undefined||valid(s.epoch,0,1e9))
-  check(Object.hasOwn(scales,s.scale)&&Object.hasOwn(palettes,s.palette)&&instruments.includes(s.sound))
-  check(s.overlay===undefined||instruments.includes(s.overlay))
+  check(s.userSounds===undefined||validSoundCopies(s.userSounds))
+  check(Object.hasOwn(scales,s.scale)&&Object.hasOwn(palettes,s.palette)&&validInstrument(s.sound))
+  check(s.overlay===undefined||validInstrument(s.overlay))
   check(s.bassSound===undefined||Object.hasOwn(bassPatches,s.bassSound))
   check(s.pitchLayout===undefined||pitchLayouts.includes(s.pitchLayout))
   check(s.shareRings===undefined||typeof s.shareRings==='boolean')
@@ -124,7 +128,7 @@ export function validateScore(s:Score):Score{
       for(const [key,l] of Object.entries(p.groupLayers)){
         check(String(Number(key))===key&&whole(Number(key),pointBudget-1,0)&&l&&typeof l==='object')
         check(Object.keys(l).every(k=>['sound','muted','pan','volume'].includes(k)))
-        check(l.sound===undefined||l.sound==='Inherit'||instruments.includes(l.sound))
+        check(l.sound===undefined||l.sound==='Inherit'||validInstrument(l.sound))
         check(l.muted===undefined||typeof l.muted==='boolean')
         ranges(l,{volume:[0,100],pan:[-100,100]})
       }
@@ -153,7 +157,7 @@ export function validateScore(s:Score):Score{
       for(const [key,l] of Object.entries(c.parts)){
         check(String(Number(key))===key&&whole(Number(key),0,penParts.length-1)&&l&&typeof l==='object')
         check(Object.keys(l).every(k=>['sound','muted','pan','volume'].includes(k)))
-        check(l.sound===undefined||l.sound==='Inherit'||instruments.includes(l.sound))
+        check(l.sound===undefined||l.sound==='Inherit'||validInstrument(l.sound))
         check(l.muted===undefined||typeof l.muted==='boolean')
         ranges(l,{volume:[0,100],pan:[-100,100]})
       }
@@ -178,7 +182,7 @@ export function validateScore(s:Score):Score{
       for(const [key,l] of Object.entries(c.parts)){
         check(String(Number(key))===key&&whole(Number(key),0,talkParts.length-1)&&l&&typeof l==='object')
         check(Object.keys(l).every(k=>['sound','muted','pan','volume'].includes(k)))
-        check(l.sound===undefined||l.sound==='Inherit'||instruments.includes(l.sound))
+        check(l.sound===undefined||l.sound==='Inherit'||validInstrument(l.sound))
         check(l.muted===undefined||typeof l.muted==='boolean')
         ranges(l,{volume:[0,100],pan:[-100,100]})
       }
@@ -195,7 +199,7 @@ export function validateScore(s:Score):Score{
   if(s.targets)for(const points of Object.values(s.targets))markers(points)
   for(const l of s.layers){
     check(l&&valid(l.degree,0,11)&&Number.isInteger(l.degree)&&valid(l.phase,0,359.99999999999994)&&valid(l.volume)&&valid(l.pan,-100,100))
-    check(l.sound==='Inherit'||instruments.includes(l.sound))
+    check(l.sound==='Inherit'||validInstrument(l.sound))
     check(l.name===undefined||typeof l.name==='string')
     check(l.changesChord===undefined||typeof l.changesChord==='boolean')
     check(l.bassNote===undefined||bassNotes.includes(l.bassNote))
@@ -298,7 +302,18 @@ export function readBackup(text:string){
   }
   const favorites=part('favorites',data.favorites),recent=part('recent',data.recent),saved=part('saved',data.saved)
   const [current]=part('current',[data.current]) as (Score|undefined)[]
-  return {favorites,recent,saved,current,skipped,unreadable}
+  // The user's sounds (Sound designer), optional: each is checked like a scene, and one that
+  // cannot be read is kept with the unreadable scenes rather than lost.
+  check(data.sounds===undefined||Array.isArray(data.sounds))
+  const sounds:{id:string;sound:SoundSpec}[]=[]
+  let badSounds=0
+  for(const item of data.sounds??[]){
+    try{
+      if(!item||typeof item!=='object'||!validSoundId(item.id)||Object.keys(item).some(k=>k!=='id'&&k!=='sound'))throw Error()
+      sounds.push({id:item.id,sound:readSound(item.sound)})
+    }catch{badSounds++;unreadable.push({source:'backup sounds',data:item})}
+  }
+  return {favorites,recent,saved,current,skipped,unreadable,sounds,badSounds}
 }
 export function parseBackup(text:string){
   const {skipped,current,...rest}=readBackup(text)

@@ -1,6 +1,7 @@
 import {palettes,type Score} from '../engine/score.ts'
 import {penNow,penScene,penPoint,penAudible,penKey,type PenScene} from '../engine/harmonograph.ts'
 import {penBassLane,penBedLane,penLanes,swingAt} from '../engine/pendulum.ts'
+import {detailCaps} from './detail.ts'
 
 // The Harmonograph view (docs/compositions/pendulum-garden.md), back to front:
 // 1. the centre lines, where the pens strike (Crossings), flashing as they do;
@@ -17,13 +18,13 @@ const penTau=Math.PI*2
 const penChunk=48
 interface PenInk {scene:PenScene;step:number;count:number;filled:number;xy:Float32Array[];chunks:(Path2D|undefined)[][]}
 const penInks:PenInk[]=[]
-function penInk(scene:PenScene):PenInk{
-  let ink=penInks.find(k=>k.scene===scene)
-  if(ink)return ink
+function penInk(scene:PenScene,most=1600):PenInk{
   const {D,pens}=scene.drawing
-  // About 40 points a cycle of the fastest swing, 600 to 1600 a drawing.
+  // About 40 points a cycle of the fastest swing, up to `most` a drawing (Detail lowers it).
   const fastest=Math.max(1,...pens.map(p=>Math.max(p.fx,p.fy,p.fr)))
-  const count=Math.max(600,Math.min(1600,Math.ceil(40*fastest)))
+  const count=Math.min(most,Math.max(600,Math.ceil(40*fastest)))
+  let ink=penInks.find(k=>k.scene===scene&&k.count===count)
+  if(ink)return ink
   ink={scene,step:D/count,count,filled:0,xy:pens.map(()=>new Float32Array(2*(count+1))),chunks:pens.map(()=>[])}
   penInks.unshift(ink)
   // The current drawing and the one before it (fading after a swing), and a spare.
@@ -69,7 +70,7 @@ const penFadeSeconds={Short:14,Long:40} as const
 // The size of pen p's figure: the inner pens (lower notes) smaller, or larger with High inside.
 export function penSize(R:number,p:number,pens:number,high=false){const k=high?pens-1-p:p;return R*.8*(.42+.58*(k+1)/pens)}
 
-export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:number,w:number,h:number){
+export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:number,w:number,h:number,detail=0){
   const pg=s.harmonograph!,pal=palettes[s.palette]??palettes.Dusk,now=penNow(s,b),scene=now.scene
   const {pens,D,quiet}=scene.drawing,t=now.t,spb=60/s.bpm,glow=(s.glow??72)/100
   const fade=pg.fade??'Long',span=fade==='Whole drawing'?D:penFadeSeconds[fade]
@@ -121,11 +122,12 @@ export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:n
     return [Math.max(0,Math.floor((at-span)/line.step)),Math.min(line.count,Math.floor(head))]
   }
   c.globalCompositeOperation='lighter'
-  const current=penInk(scene),[first,last]=range(current,t)
+  const most=detailCaps.penPoints[Math.max(0,Math.min(detailCaps.penPoints.length-1,Math.round(detail)))]
+  const current=penInk(scene,most),[first,last]=range(current,t)
   let live=first
   if(cached){
     const [from,to]=range(current,settled),sheet=penSheet(side)
-    const key=[scene.n,settled,side,scale,copies,fade,width,s.palette,high,P,R,penKey(s)].join('|')
+    const key=[scene.n,settled,side,scale,copies,fade,width,s.palette,high,P,R,most,penKey(s)].join('|')
     if(penSheetKey!==key){
       penSheetKey=key
       const g=sheet.getContext('2d')!
@@ -139,7 +141,7 @@ export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:n
   }
   lines(c,current,t,1,live,last,true)
   if(now.n>0&&t<3){
-    const before=penInk(penScene(s,now.n-1)),[a,z]=range(before,before.scene.drawing.D)
+    const before=penInk(penScene(s,now.n-1),most),[a,z]=range(before,before.scene.drawing.D)
     lines(c,before,before.scene.drawing.D,1-t/3,a,z,false)
   }
   c.globalCompositeOperation='source-over'

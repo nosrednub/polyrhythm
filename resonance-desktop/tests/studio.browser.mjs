@@ -3,6 +3,7 @@
 import {test,before,after} from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
+import {readFileSync} from 'node:fs'
 import {createServer} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {fresh,phase,nextStart,startPlan,crossings,cycleBeats} from '../src/engine/rhythm.ts'
@@ -12,19 +13,33 @@ import {latestVersion} from '../src/engine/share.ts'
 import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
 import {Player} from '../src/engine/audio.ts'
+import {detailCaps} from '../src/visualizers/detail.ts'
+import {talkCacheLimit,talkMemoLimit} from '../src/engine/voice.ts'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
   await server.listen()
   browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio']})
 })
-after(async()=>{await browser?.close();await server?.close()})
+// Every test closes its pages (each page is its own context): none may be left holding a renderer.
+after(async()=>{const open=browser?.contexts().length??0;await browser?.close();await server?.close();assert.equal(open,0,'browser contexts left open')})
+// The renderer's JS heap at the end of a test, in MB (Chrome's performance.memory). The heaviest
+// scenes (Randomize, 88 voices, three shapes) use about 45 MB; a runaway leak shows far above.
+const heapCeiling=256
+const jsHeap=page=>page.evaluate(()=>performance.memory?.usedJSHeapSize/1048576).catch(()=>undefined)
 async function studio(t,scene='Sixfold',init){
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
+  // A renderer crash (out of memory, say) is named as one, not left as a timeout.
+  page.on('crash',()=>errors.push('renderer crashed'))
   page.setDefaultTimeout(2500)
-  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  t.after(async()=>{
+    const heap=await jsHeap(page)
+    await page.close()
+    assert.deepEqual(errors,[])
+    assert.ok(!(heap>heapCeiling),'renderer JS heap '+Math.round(heap)+' MB at the end of the test')
+  })
   if(init)await page.addInitScript(init)
   await page.goto(server.resolvedUrls.local[0])
   const button=name=>page.getByRole('button',{name,exact:true})
@@ -101,7 +116,7 @@ test('every guide step opens the tab and panel of the controls it names, for voi
     5:['Rhythm','[data-help="Points per turn"]','[data-help="Rotate points"]'],
     6:['Rhythm','[data-help="Start"]','Jump to together','Jump to apart'],
     7:['Rhythm','Repeating groups','Individual voices'],
-    8:['Music','[data-help="Chord progression"]','[data-help="Bass instrument"]','[data-help="Bass octave"]','[data-help="Instrument"]'],
+    8:['Music','[data-help="Chord progression"]','[data-help="Bass instrument"]','[data-help="Bass octave"]','[data-help="Instrument"]','summary:has-text("Sound designer")'],
     9:['Layers','Add bass voice'],
     10:['Music','summary:has-text("Write progression")','summary:has-text("Harmony walk")'],
     11:['Mix','Original','Clear notes','Deep resonance','[data-help="Ambience"]'],
@@ -370,7 +385,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   }
   const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
   const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
-  const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Pitch layout']
+  const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
   const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
   await tools('Feel',feel)
   await tools('Rhythm',['Turns pattern','Orbital voices','Rotate points','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
@@ -1483,7 +1498,7 @@ test('Jump to scrolls each section of the long tabs into view and says what each
     }
   }
   await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
-  await check('Mix','Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth'])
+  await check('Mix','Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
   await check('Rhythm','Individual voices',['Voices','Strike points','Cycle & tempo','Variation'])
   await check('Layers','Individual voices',['Voice','Sound','Pitch','Steps','Timing'])
   await check('Visuals','Individual voices',['Views','Camera & depth','Color & light','Strike points'])
@@ -2687,7 +2702,7 @@ test('Harmonograph: its controls change the drawing and the strikes, and Find a 
   await page.locator('label').filter({has:page.locator('[data-help="Pens"]')}).locator('input').fill('2')
   await stored(`${read}.pens===2`)
   await field('Ratios').selectOption('Every ratio')
-  await field('Detune').selectOption('0.5')
+  await field('Figure turn').selectOption('0.5')
   await field('Strike at').selectOption('Turns')
   await field('Drawing period').selectOption('60')
   await stored(`${read}.period===60`)
@@ -2726,7 +2741,7 @@ test('Harmonograph: its controls change the drawing and the strikes, and Find a 
   await stored(`${read}.parts[1].muted===true`)
   // Plain words find the controls.
   const search=page.getByRole('searchbox',{name:'Find a tool'})
-  for(const [word,name] of [['kaleidoscope','Symmetry'],['physics','Show rig'],['figure turning','Detune'],['how many pens','Pens']]){
+  for(const [word,name] of [['kaleidoscope','Symmetry'],['physics','Show rig'],['figure turning','Figure turn'],['how many pens','Pens']]){
     await search.fill(word)
     const found=await page.locator('.results button').evaluateAll(list=>list.map(b=>b.firstChild?.textContent?.trim()))
     assert.equal(found[0],name,'"'+word+'" finds '+found.join(', '))
@@ -2767,4 +2782,383 @@ test('every guide step speaks of a Harmonograph\'s own controls',async t=>{
     await click(i===16?'Finish':'Continue')
   }
   await guide.waitFor({state:'detached'})
+})
+
+// Simulated hours in seconds: the audio clock runs window.skew seconds ahead, and every note's
+// start and stop are moved back onto the real clock, each ending within 60 ms, so its onended
+// runs as it would have hours later. Night's timer and other constant sources keep their times.
+function fastClock(){
+  window.skew=0
+  window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  const back=t=>Math.max(0,t-window.skew)
+  for(const m of ['setValueAtTime','linearRampToValueAtTime','exponentialRampToValueAtTime']){const f=AudioParam.prototype[m];AudioParam.prototype[m]=function(v,t){return f.call(this,v,back(t))}}
+  {const f=AudioParam.prototype.setTargetAtTime;AudioParam.prototype.setTargetAtTime=function(v,t,c){return f.call(this,v,back(t),c)}}
+  {const f=AudioParam.prototype.setValueCurveAtTime;AudioParam.prototype.setValueCurveAtTime=function(v,t,d){return f.call(this,v,back(t),d)}}
+  for(const m of ['cancelScheduledValues','cancelAndHoldAtTime']){const f=AudioParam.prototype[m];if(f)AudioParam.prototype[m]=function(t){return f.call(this,back(t))}}
+  {const f=ConstantSourceNode.prototype.start;ConstantSourceNode.prototype.start=function(t=0){return f.call(this,back(t))}}
+  {const f=ConstantSourceNode.prototype.stop;ConstantSourceNode.prototype.stop=function(t=0){return f.call(this,back(t))}}
+  const real=n=>n.context.currentTime-window.skew
+  for(const kind of [OscillatorNode,AudioBufferSourceNode]){
+    const start=kind.prototype.start,stop=kind.prototype.stop
+    kind.prototype.start=function(t=0,...r){return start.call(this,Math.min(back(t),real(this)+.02),...r)}
+    kind.prototype.stop=function(t=0){return stop.call(this,Math.min(back(t),real(this)+.06))}
+  }
+}
+// Memory (docs/FEATURES.md, DETAIL): heap after GC, DOM nodes and listeners stay flat through
+// conversations of Between the Words, two hours of Long Arc and thirty scene changes (presets
+// and Randomize), the Mixer's voices drain, and the Conversation view draws within its caps.
+test('long sessions stay bounded: heap, DOM nodes, listeners, voices and Conversation draw counts',async t=>{
+  const page=await browser.newPage({viewport:{width:1440,height:940}})
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  page.setDefaultTimeout(10000)
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  await page.addInitScript(fastClock)
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
+  const cdp=await page.context().newCDPSession(page)
+  await cdp.send('Performance.enable')
+  const button=name=>page.getByRole('button',{name,exact:true})
+  const preset=label=>page.getByRole('combobox',{name:'Preset',exact:true}).selectOption({label})
+  const counters=()=>page.evaluate(()=>window.__resonance.counters())
+  async function sample(){
+    await cdp.send('HeapProfiler.collectGarbage')
+    await cdp.send('HeapProfiler.collectGarbage')
+    const {metrics}=await cdp.send('Performance.getMetrics')
+    const m=Object.fromEntries(metrics.map(x=>[x.name,x.value]))
+    return {heap:m.JSHeapUsedSize/1048576,nodes:m.Nodes,listeners:m.JSEventListeners}
+  }
+  const drawn=[]
+  // Move the clock on in steps; after each, wait for the scheduler to pass it and two frames.
+  async function advance(seconds,step){
+    for(let at=0;at<seconds;at+=step){
+      const from=(await counters()).cursor
+      await page.evaluate(s=>{window.skew+=s},step)
+      await page.waitForFunction(from=>window.__resonance.counters().cursor>from,from)
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+      const c=await counters()
+      if(c.talk.memo)drawn.push(c)
+    }
+  }
+  await button('Skip').click()
+  await preset('Between the Words')
+  await button('Play').click()
+  await button('Pause').waitFor()
+  // One conversation (328 s), then the baseline.
+  await advance(328,8)
+  const first=await sample()
+  // Three more conversations, two hours of Long Arc, then thirty scene changes.
+  await advance(3*328,8)
+  await preset('Long Arc')
+  await advance(7200,40)
+  const labels=await page.getByRole('combobox',{name:'Preset',exact:true}).locator('option').allTextContents()
+  for(let i=0;i<30;i++){
+    // Randomize (d) from the stage, or a preset.
+    if(i%3===2){await page.locator('canvas').first().click({position:{x:5,y:5}});await page.keyboard.press('d')}
+    else await preset(labels[i%labels.length])
+    await advance(20,10)
+  }
+  await preset('Between the Words')
+  await advance(60,10)
+  // The voices drain once playback stops.
+  await button('Pause').click()
+  await page.waitForFunction(()=>{const c=window.__resonance.counters();return !c.strikes&&!c.voices&&!c.sources&&!c.starts})
+  const last=await sample()
+  const growth={heap:+(last.heap-first.heap).toFixed(2),nodes:last.nodes-first.nodes,listeners:last.listeners-first.listeners}
+  assert.ok(growth.heap<15,'heap grew '+growth.heap+' MB: '+JSON.stringify({first,last}))
+  // Recent discoveries lists up to 20 Randomize scenes: a few dozen nodes, then no more.
+  assert.ok(Math.abs(growth.nodes)<250,'DOM nodes changed by '+growth.nodes)
+  assert.ok(growth.listeners<60,'listeners grew by '+growth.listeners)
+  // The Conversation view: never more than Full's caps, and the caches hold a few conversations.
+  assert.ok(drawn.length>100,'Conversation frames sampled: '+drawn.length)
+  for(const c of drawn){
+    assert.ok(c.drawn.seeds<=c.drawn.total&&c.drawn.reflections<=4*detailCaps.reflections[0]&&c.drawn.threads<=7+detailCaps.threads[0],JSON.stringify(c.drawn))
+    assert.ok(c.talk.memo<=talkMemoLimit&&c.talk.score<=talkCacheLimit,JSON.stringify(c.talk))
+  }
+  assert.ok(drawn.some(c=>c.drawn.seeds>=55),'a full flower was drawn')
+})
+test('Detail: Light draws a lighter Between the Words and stays on this device, not in the scene',async t=>{
+  // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
+  const {page,click,score,field}=await studio(t,'Between the Words',()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  await page.goto(page.url().split('?')[0]+'?debug')
+  await click('Visuals')
+  const detail=field('Detail')
+  assert.equal(await detail.inputValue(),'Auto')
+  await detail.selectOption('Light')
+  await click('Play')
+  await page.getByRole('button',{name:'Pause',exact:true}).waitFor()
+  await page.evaluate(()=>{window.skew+=300})
+  // Every seed said is drawn; reflections only for the newest 34 notes.
+  await page.waitForFunction(()=>{const d=window.__resonance.counters().drawn;return d.detail===3&&d.seeds>100&&d.reflections<=4*34})
+  await click('Pause')
+  assert.equal(JSON.stringify(await score()).includes('etail'),false,'not saved with the scene')
+  await page.reload()
+  await click('Visuals')
+  assert.equal(await field('Detail').inputValue(),'Light')
+  await field('Detail').selectOption('Auto')
+  assert.equal(await page.evaluate(()=>localStorage.getItem('resonance.detail.v1')),null)
+})
+// Sound designer (SOUND-DESIGNER, USER-SOUNDS, SOUND-FILES).
+const userSoundsKey='resonance.sounds.v1'
+async function designer(page,click){
+  await click('Music')
+  const box=page.locator('.soundDesigner')
+  if(!await box.evaluate(d=>d.open))await box.locator('summary').click()
+  await page.locator('.soundDesigner[open]').waitFor()
+}
+async function turn(page,name,presses){
+  const dial=page.getByRole('slider',{name,exact:true})
+  await dial.focus()
+  for(let i=0;i<Math.abs(presses);i++)await dial.press(presses>0?'ArrowUp':'ArrowDown')
+  return Number(await dial.getAttribute('aria-valuenow'))
+}
+async function saveSound(page,click,name){
+  page.once('dialog',d=>d.accept(name))
+  await click('Save as new sound')
+  await page.locator('label').filter({has:page.locator('[data-help="Your sounds"]')}).locator('select option',{hasText:name}).waitFor({state:'attached'})
+}
+const played=(page,n)=>page.locator('.keyStrip[data-played="'+n+'"]').waitFor({timeout:8000})
+test('Sound designer: Design a sound… opens it from an instrument menu; a dial changes the draft and the keyboard plays it',async t=>{
+  const {page,click,field,score}=await studio(t,'Low Tide')
+  await click('Layers')
+  const before=await score()
+  assert.equal(before.layers[0].sound,'Pad')
+  await field('Layer instrument').selectOption('Design a sound…')
+  // Music opens at the designer, starting from that menu's sound (Pad is closest to Soft Pad); the scene is unchanged.
+  await page.locator('.soundDesigner[open]').waitFor()
+  assert.equal(await page.locator('nav[aria-label="Editing tools"] button[aria-pressed="true"]').innerText(),'Music')
+  assert.equal(await field('Base sound').inputValue(),'Soft Pad')
+  assert.deepEqual(await score(),before)
+  assert.equal(await page.locator('label').filter({has:page.locator('[data-help="Layer instrument"]')}).count(),0)
+  // A dial changes the draft; Reset dials puts it back.
+  assert.equal(await turn(page,'Brightness',5),10)
+  await field('Exciter').selectOption('Pluck')
+  assert.equal(await page.getByRole('button',{name:'Reset dials',exact:true}).isEnabled(),true)
+  // A key plays the draft, rendered on demand, even while the scene is paused.
+  await page.getByRole('button',{name:'C4',exact:true}).click()
+  await played(page,1)
+  assert.match(await page.locator('.soundStatus').innerText(),/Playing C4 · unsaved sound/)
+  // Computer keys play while the keyboard has focus and never reach the studio's shortcuts (Z is Zen, D randomizes).
+  await page.keyboard.press('z')
+  await page.keyboard.press('d')
+  await played(page,3)
+  assert.equal(await page.locator('.workspace.zen').count(),0)
+  assert.equal((await score()).name,before.name)
+  // Play chord: four notes, bass first.
+  await click('Play chord')
+  await played(page,7)
+  assert.match(await page.locator('.soundStatus').innerText(),/Playing D3 A3 F4 A4/)
+  // Find a tool's Keyboard lands on the first key, ready for computer keys.
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill('Keyboard')
+  await search.press('Enter')
+  await page.locator('.keyStrip button[aria-label="C3"]:focus').waitFor()
+  await page.keyboard.press('q')
+  await played(page,8)
+  await click('Reset dials')
+  assert.equal(await page.getByRole('slider',{name:'Brightness',exact:true}).getAttribute('aria-valuenow'),'0')
+  assert.equal(await field('Exciter').inputValue(),'')
+  assert.deepEqual(await score(),before,'designing changes no scene')
+})
+test('Sound designer: a saved sound joins the instrument menus, plays in Low Tide and stays after a reload',async t=>{
+  const {page,click,field,score}=await studio(t,'Low Tide')
+  await designer(page,click)
+  await field('Base sound').selectOption('Glass Bell')
+  assert.equal(await turn(page,'Ring time',4),120)
+  await turn(page,'Detune',10)
+  await saveSound(page,click,'Night bell')
+  const stored=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),userSoundsKey)
+  assert.equal(stored.length,1)
+  const {id,sound}=stored[0]
+  assert.deepEqual(sound,{version:1,name:'Night bell',base:'Glass Bell',params:{decay:120,detune:10}})
+  // Every instrument menu offers it in a group of its own.
+  const ref='user:'+id
+  for(const name of ['Instrument','Second voice'])
+    assert.equal(await field(name).locator('optgroup[label="Your sounds"] option').getAttribute('value'),ref,name)
+  await click('Layers')
+  assert.equal(await field('Layer instrument').locator('optgroup[label="Your sounds"] option').innerText(),'Night bell')
+  // Use it in Low Tide: the scene keeps a copy and plays.
+  await field('Layer instrument').selectOption(ref)
+  await page.waitForFunction(([key,ref])=>JSON.parse(localStorage.getItem(key))[0].layers[0].sound===ref,['resonance.library.v1.last',ref])
+  const scene=await score()
+  assert.deepEqual(scene.userSounds,{[id]:sound})
+  await click('Music')
+  await click('Use as instrument')
+  await page.waitForFunction(ref=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].sound===ref,ref)
+  await click('Play')
+  await page.waitForFunction(()=>document.querySelector('.play')?.textContent==='Pause')
+  await page.waitForTimeout(400)
+  await click('Pause')
+  // After a reload the sound, the scene's choice and its copy are all still there.
+  await page.reload()
+  await click('Music')
+  assert.equal(await field('Instrument').inputValue(),ref)
+  assert.equal(await field('Instrument').locator('option:checked').innerText(),'Night bell')
+  const back=await score()
+  assert.equal(back.sound,ref);assert.deepEqual(back.userSounds,{[id]:sound})
+  await designer(page,click)
+  assert.equal(await field('Your sounds').locator('option',{hasText:'Night bell'}).count(),1)
+  // Update: the open scene follows the new dials; Rename keeps the sound and its key.
+  await field('Your sounds').selectOption(id)
+  assert.equal(await turn(page,'Swell',3),60)
+  await click('Update sound')
+  await page.waitForFunction(id=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].userSounds[id].params.attack===60,id)
+  page.once('dialog',d=>d.accept('Evening bell'))
+  await click('Rename sound')
+  await page.waitForFunction(id=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].userSounds[id].name==='Evening bell',id)
+  assert.equal(await field('Instrument').locator('option:checked').innerText(),'Evening bell')
+  // Duplicate makes a second sound to vary.
+  await click('Duplicate sound')
+  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).length===2,userSoundsKey)
+  assert.equal(await field('Your sounds').locator('option:checked').innerText(),'Evening bell copy')
+})
+test('Sound designer: a sound exports to a file and imports back; a backup carries it and the scene keeps its copy after the sound is deleted',async t=>{
+  const {page,click,field,score}=await studio(t,'Low Tide')
+  await designer(page,click)
+  await field('Base sound').selectOption('Kalimba')
+  await turn(page,'Stretch',10)
+  await saveSound(page,click,'Bright tine')
+  await click('Use as instrument')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].sound.startsWith('user:'))
+  const {sound:ref,userSounds}=await score(),id=ref.slice(5)
+  // Export: a .resonance-sound.json file holding the spec.
+  const download=page.waitForEvent('download')
+  await click('Export sound')
+  const file=await download
+  assert.equal(file.suggestedFilename(),'Bright tine.resonance-sound.json')
+  const path=await file.path(),text=readFileSync(path,'utf8')
+  assert.deepEqual(JSON.parse(text),{format:'resonance-sound',...userSounds[id]})
+  // Delete it from the library: the scene keeps its copy, and the menu says so.
+  page.once('dialog',d=>d.accept())
+  await click('Delete sound')
+  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).length===0,userSoundsKey)
+  assert.equal(await field('Instrument').inputValue(),ref)
+  assert.equal(await field('Instrument').locator('option:checked').innerText(),'Bright tine (this scene only)')
+  assert.deepEqual((await score()).userSounds,userSounds)
+  // Import it back; junk and sounds from a newer version are refused.
+  const input=page.locator('.soundDesigner input[type=file]')
+  await input.setInputFiles({name:'junk.resonance-sound.json',mimeType:'application/json',buffer:Buffer.from('{"version":1,"name":"x"}')})
+  await page.locator('.soundStatus',{hasText:'Could not import'}).waitFor()
+  await input.setInputFiles({name:'future.resonance-sound.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...userSounds[id],version:9}))})
+  await page.locator('.soundStatus',{hasText:'newer version'}).waitFor()
+  await input.setInputFiles(path)
+  await page.locator('.soundStatus',{hasText:'Imported Bright tine'}).waitFor()
+  const imported=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),userSoundsKey)
+  assert.deepEqual(imported.map(v=>v.sound),[userSounds[id]])
+  // A backup carries the user's sounds; importing it into a fresh browser brings them back.
+  await page.locator('.library summary').click()
+  const saved=page.waitForEvent('download')
+  await click('Export backup')
+  const backup=await (await saved).path()
+  const data=JSON.parse(readFileSync(backup,'utf8'))
+  assert.deepEqual(data.sounds.map(v=>v.sound),[userSounds[id]])
+  assert.deepEqual(data.current.userSounds,userSounds)
+  await page.evaluate(()=>localStorage.clear())
+  await page.reload()
+  await click('Skip')
+  await page.locator('.library summary').click()
+  await page.locator('.library input[type=file]').setInputFiles(backup)
+  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)??'[]').length===1,userSoundsKey)
+  await page.waitForFunction(ref=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))?.[0]?.sound===ref,ref)
+  assert.deepEqual((await score()).userSounds,userSounds)
+})
+// MIDI (docs/FEATURES.md, MIDI-*): a fake Web MIDI with one keyboard and one IAC-like output
+// that records every message with the time it was sent.
+function fakeMidi(){
+  window.__midi={sent:[]}
+  const output={id:'o1',name:'IAC Driver Bus 1',type:'output',state:'connected',
+    send(data,ts){__midi.sent.push({data:[...data],ts:ts??performance.now(),at:performance.now()})},open(){return Promise.resolve(this)}}
+  const input={id:'i1',name:'Fake Keys',type:'input',state:'connected',onmidimessage:null,open(){return Promise.resolve(this)}}
+  const access={inputs:new Map([['i1',input]]),outputs:new Map([['o1',output]]),onstatechange:null,sysexEnabled:false}
+  __midi.play=(data,timeStamp)=>input.onmidimessage?.({data:Uint8Array.from(data),timeStamp})
+  Object.defineProperty(navigator,'requestMIDIAccess',{value:()=>Promise.resolve(access),configurable:true})
+}
+async function connectMidi(page,click){
+  await click('Mix')
+  await click('Connect MIDI')
+  await page.locator('aside .midiStatus',{hasText:'Connected · 1 input · 1 output'}).waitFor()
+  return name=>page.locator('label').filter({has:page.locator('[data-help="'+name+'"]')}).locator('select')
+}
+test('MIDI out: Low Tide sends ordered notes and clock to a fake output, a pause ends every note and Panic sends all notes off',async t=>{
+  const {page,click,score}=await studio(t,'Low Tide',fakeMidi)
+  const before=await score()
+  const select=await connectMidi(page,click)
+  await select('MIDI output').selectOption('IAC Driver Bus 1')
+  await select('Note routing').selectOption('MIDI only')
+  await select('MIDI channels').selectOption('By role')
+  await select('Chord bed channel').selectOption('16')
+  await click('MIDI clock')
+  await click('Play')
+  await page.waitForFunction(()=>__midi.sent.filter(m=>(m.data[0]&0xF0)===0x90&&m.data[0]!==0x9F).length>=6&&
+    __midi.sent.filter(m=>m.data[0]===0xF8).length>10,undefined,{timeout:30000}).catch(async e=>{
+    throw Error(e.message+' '+JSON.stringify(await page.evaluate(()=>__midi.sent.slice(0,12).map(m=>m.data))))})
+  const sent=await page.evaluate(()=>__midi.sent)
+  const ons=sent.filter(m=>(m.data[0]&0xF0)===0x90)
+  // Timestamps follow the audio clock: in order, and sent a short lookahead before they are due.
+  assert.ok(ons.every((m,i)=>!i||m.ts>=ons[i-1].ts-1),'note-ons in time order')
+  assert.ok(ons.every(m=>m.ts-m.at<400&&m.data[2]>=1&&m.data[2]<=127),JSON.stringify(ons.slice(0,4)))
+  assert.ok(ons.some(m=>m.data[0]===0x9F),'the chord bed on channel 16')
+  assert.ok(sent.some(m=>m.data[0]===0xFA)&&sent.filter(m=>m.data[0]===0xF8).length>10,'MIDI clock with Start')
+  await click('Pause')
+  // Every note-on gets its note-off on the same key, timed at or after it.
+  await page.waitForFunction(()=>{
+    const open=new Map()
+    for(const {data:[status,note],ts} of __midi.sent){
+      const kind=status&0xF0,key=(status&15)*128+note
+      if(kind===0x90)open.set(key,ts)
+      else if(kind===0x80){if(!open.has(key)||ts<open.get(key))return false;open.delete(key)}
+    }
+    return open.size===0&&__midi.sent.some(m=>m.data[0]===0xFC)
+  })
+  await click('Panic')
+  await page.waitForFunction(()=>__midi.sent.filter(m=>(m.data[0]&0xF0)===0xB0&&m.data[1]===123).length===16)
+  // MIDI settings are kept in this browser, not in the scene.
+  assert.deepEqual(await score(),before)
+  assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('resonance.midi.v1'))).route,'MIDI only')
+})
+test('MIDI in: a learned knob moves Pace, a held chord records into Music\'s progression, and a chord played into the scene replaces the chord now',async t=>{
+  const {page,click,menu,score}=await studio(t,'Low Tide',fakeMidi)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  await connectMidi(page,click)
+  // Learn: the next knob moves Pace, kept for this keyboard in this browser; a sweep is one Undo step.
+  await page.locator('aside details.midiKnobs summary').click()
+  await page.getByRole('button',{name:'Learn Pace',exact:true}).click()
+  await page.evaluate(()=>__midi.play([0xB0,21,64],performance.now()))
+  await page.locator('.midiKnobs .knob',{hasText:'CC 21 · ch 1'}).waitFor()
+  assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('resonance.midi.knobs.v1')))['All inputs'],{Pace:{cc:21,channel:0}})
+  const slow=(await score()).slowdown??1
+  await page.evaluate(()=>{for(const v of [90,110,127])__midi.play([0xB0,21,v],performance.now())})
+  await page.waitForFunction(`(${read}.slowdown??1)===.25`)
+  await page.getByRole('button',{name:'Undo',exact:true}).click()
+  await page.waitForFunction(`(${read}.slowdown??1)===${slow}`)
+  // Down and back to the middle: the scene's own speed returns.
+  await page.evaluate(()=>__midi.play([0xB0,21,0],performance.now()))
+  await page.waitForFunction(`(${read}.slowdown??1)===8`)
+  await page.evaluate(()=>__midi.play([0xB0,21,64],performance.now()))
+  await page.waitForFunction(`(${read}.slowdown??1)===1`)
+  await click('Record chords')
+  // A rolled A minor chord, held 300 ms; then an arpeggio, which is left out.
+  await page.evaluate(()=>{
+    const t=performance.now()
+    for(const [i,n] of [57,60,64].entries())__midi.play([0x90,n,90],t+i*10)
+    for(const n of [57,60,64])__midi.play([0x80,n,0],t+300)
+    for(const [i,n] of [62,65,69].entries()){__midi.play([0x90,n,90],t+400+i*200);__midi.play([0x80,n,0],t+550+i*200)}
+  })
+  await page.locator('aside .midiChords',{hasText:'Am'}).waitFor()
+  assert.equal((await page.locator('aside .midiChords').innerText()).trim(),'Am')
+  const length=(await score()).progression.length
+  await click('Add to progression')
+  await page.waitForFunction(`${read}.progression.length===${length+1}`)
+  assert.deepEqual((await score()).voicings[length],{root:9,tones:[0,3,7],label:'m'})
+  await click('Music')
+  assert.equal(await menu('Chord '+(length+1)).locator('option:checked').innerText(),'Am')
+  // Play chords into scene: a C major chord held now becomes the first chord.
+  await click('Mix')
+  await click('Play chords into scene')
+  await page.evaluate(()=>{const t=performance.now();for(const n of [60,64,67])__midi.play([0x90,n,90],t)})
+  await page.waitForFunction(`${read}.voicings[0]?.root===0&&${read}.voicings[0].tones.join()==='0,4,7'`)
+  await page.evaluate(()=>{for(const n of [60,64,67])__midi.play([0x80,n,0],performance.now())})
+  await click('Play chords into scene')
 })

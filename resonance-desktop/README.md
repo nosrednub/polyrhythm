@@ -89,6 +89,15 @@ Share (beside Favorite in the left rail; Scene panel on phones) makes a link: `?
 - **Melody shape** (Music, individual voices): **Scale steps**, **Chord arpeggio** or **Pentatonic** give the melody voices one ordered set of notes from voice 1 upward. **As composed** keeps each voice's own pitch.
 - **Rendered instruments**: Felt Piano, Glass Bell, Celesta, Wood Marimba, Vibraphone, Harp, Kalimba, Singing Bowl, Soft Pad and Warm Bass are synthesized once per note offline in the browser and played as one buffer per strike. The legacy sounds keep their exact oscillator patches. The polyphony budget is estimated from the device and adapts to lateness, retiring the quietest sounding note first. Details: [docs/instruments.md](docs/instruments.md).
 
+### MIDI keyboard and DAW
+
+Mix → MIDI (Jump to MIDI). **Connect MIDI** asks the browser for MIDI (Chrome, Edge or Firefox on a computer; Safari has no Web MIDI). Then:
+
+- **Play by hand**: keys play the scene's instrument, or any other in **Keyboard sound**, over the scene, with velocity and the sustain pedal.
+- **Record chords**: hold a chord and let go; it joins the list. **Add to progression** or **Replace progression** writes the list into Music as custom chords, voiced as played. **Play chords into scene** makes each held chord the chord playing now.
+- **Knobs and faders**: Learn maps a knob to a Feel dial, Reverb, Shimmer, Chorus or Master volume, per keyboard, in this browser.
+- **Notes out**: choose a **MIDI output** (on a Mac, the IAC Driver: Audio MIDI Setup → Window → Show MIDI Studio → IAC Driver → Device is online; on Windows, loopMIDI) and a **Note routing** (MIDI only or Both). Logic Pro hears it on any software instrument track that is record-enabled or monitoring; in Bitwig add a Generic MIDI Keyboard on that port, or set a track's input to it. **MIDI channels** can split by role (bass on its own channel, drums on 10), group or voice. **MIDI clock** sends the playback tempo; **Panic** stops any hanging note. DAW setup in the panel has the steps.
+
 ### Phones and the installed app
 
 On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhythm, Layers, Music, Mix, Visuals). Every control is at least 44 px, help opens with a long press, and two taps on the stage toggle Zen. Add to Home Screen (Safari) or Install (Chrome, Edge) for a full-screen app that works offline. If audio does not start, the status line says so; tap Play again.
@@ -171,10 +180,12 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/engine/share.ts and src/components/OpenDiscovery.tsx own share links, Share and Open discovery #.
 - src/engine/randomize.ts owns Randomize (generator v1, seeded and pinned by tests/fixtures/random-v1.json); src/engine/shuffle.ts builds its request from the Keep toggles (randomRequest, buildRandom).
 - src/engine/instruments.ts renders the instruments; src/engine/musicality.ts is the checker.
+- src/engine/sounds.ts (user sound specs, their designed renders and scene copies), src/engine/soundLibrary.ts (`resonance.sounds.v1`) and src/components/SoundDesigner.tsx own the Sound designer; InstrumentSelect in src/components/InstrumentOptions.tsx is every instrument menu.
 - src/engine/walk.ts (pure: transform, walk, applyWalk) and src/components/HarmonyWalk.tsx own Harmony walk; `chordMode` in score.ts is Scale follows chord.
 - src/engine/iris.ts, src/visualizers/conversation.ts and src/components/Conversation.tsx own the Conversation arrangement (Between the Words).
 - src/engine/pendulum.ts, src/engine/harmonograph.ts, src/visualizers/harmonograph.ts and src/components/Harmonograph.tsx own the Harmonograph arrangement (Pendulum Garden).
 - src/components/Guide.tsx holds the Studio guide: each step's tab, its text, and its wording for Repeating groups and a Conversation.
+- src/engine/midi.ts (pure: note queue, clock, chord capture, knob smoothing, the MidiLink over Web MIDI) and src/components/Midi.tsx own MIDI; audio.ts reports strikes and chord beds to a StrikeTap and plays hand notes (Mixer.hand).
 - src/mobile.ts handles the phone audio session, wake lock, fullscreen and lifecycle.
 - tests contains the Node timing tests, a browser API simulation and the desktop and phone browser suites.
 

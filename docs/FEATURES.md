@@ -13,7 +13,9 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 - Visuals: [Spokes](#views--individual-views), [Speed order](#pitch-layout--pitch-layout), [Copies share rings](#share-rings--copies-share-rings), [Chains](#chains--chains).
 - Music: [Bass voices](#bass-voices--bass-voices-add-chord-root-changes-chord-dynamics-and-octave), [Harmony walk](#harmony-walk--harmony-walk), [Scale follows chord](#scale-follows-chord--scale-follows-chord).
 - Mix: [Space & depth](#space-depth--chorus-reflections-and-shimmer) (Chorus, Reflections, Shimmer).
-- Scenes: [Many Voices, One Breath, Between the Words and Pendulum Garden](#preset-menu--composition-menu-and-built-in-scenes), [the Conversation arrangement](#conversation-arrangement--conversation-in-the-editor) and [its controls](#conversation-rhythm--rings-agreement-and-conversation-length), [the Harmonograph arrangement](#harmonograph-arrangement--harmonograph-in-the-editor) and [its controls](#harmonograph-rhythm--pens-ratios-detune-strike-at-and-drawing-period).
+- Sounds: [the Sound designer](#sound-designer--sound-designer), [your sounds in every instrument menu](#user-sounds--your-sounds-in-every-instrument-menu), [sound files](#sound-files--export-and-import-sounds).
+- MIDI (Mix): [Connect MIDI](#midi-connect--connect-midi-and-daw-setup), [play a keyboard](#midi-in--play-a-midi-keyboard-over-the-scene), [record chords](#midi-chords--record-chords-and-play-chords-into-the-scene), [knobs](#midi-knobs--knobs-and-faders), [notes out to a DAW](#midi-out--notes-out-to-a-daw).
+- Scenes: [Many Voices, One Breath, Between the Words and Pendulum Garden](#preset-menu--composition-menu-and-built-in-scenes), [the Conversation arrangement](#conversation-arrangement--conversation-in-the-editor) and [its controls](#conversation-rhythm--rings-agreement-and-conversation-length), [the Harmonograph arrangement](#harmonograph-arrangement--harmonograph-in-the-editor) and [its controls](#harmonograph-rhythm--pens-ratios-figure-turn-strike-at-and-drawing-period).
 
 ## How to keep this file
 
@@ -158,7 +160,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### CONVERSATION-VIEW · The Conversation view
 - where: desktop: stage, and Visuals (Conversation view) · phone: stage and Visuals panel
-- does: Draws the iris (rings, beads, the line), each note as a seed on a spiral (Spiral angle), canons as rotated reflections, Attention threads (Off, Subtle, Full) and the Lattice harmony map; Cue lead shows the next note's cloud of candidates, Pitch layout orders it, Chains joins the last notes, Links brightens the lattice path.
+- does: Draws the iris (rings, beads, the line), each note as a seed on a spiral (Spiral angle), canons as rotated reflections, Attention threads (Off, Subtle, Full) and the Lattice harmony map; Cue lead shows the next note's cloud of candidates, Pitch layout orders it, Chains joins the last notes, Links brightens the lattice path. Every seed stays, but past the newest 89 (at Full detail) the older ones dim and shrink a little, so the flower keeps its shape and the newest notes stand out; reflections show for the newest notes only and threads reach back a set number of notes (see DETAIL). All of it follows note order, so a seek draws what playback does.
 - find: Spiral angle | Attention threads | Lattice
 - test: studio.browser.mjs :: Conversation: choose it, play, watch the notes said grow, and it survives a reload
 - test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
@@ -189,10 +191,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite in a Harmonograph
 - test: studio.browser.mjs :: every guide step speaks of a Harmonograph's own controls
 
-### HARMONOGRAPH-RHYTHM · Pens, Ratios, Detune, Strike at and Drawing period
+### HARMONOGRAPH-RHYTHM · Pens, Ratios, Figure turn, Strike at and Drawing period
 - where: desktop: Rhythm (Harmonograph) · phone: Rhythm panel
-- does: Pens sets how many pens draw (1 to 4), Ratios which musical ratios their pendulums swing (Fifths and fourths, Perfect, Thirds, Every ratio, Octaves, Fifths), Detune how far the figure turns each drawing, Strike at whether a pen strikes at its crossings of the centre lines or at its turns, and Drawing period the seconds of one drawing (one chord).
-- find: Pens | Ratios | Detune | Strike at | Drawing period
+- does: Pens sets how many pens draw (1 to 4), Ratios which musical ratios their pendulums swing (Fifths and fourths, Perfect, Thirds, Every ratio, Octaves, Fifths), Figure turn how far the figure turns each drawing (a detune of one pendulum), Strike at whether a pen strikes at its crossings of the centre lines or at its turns, and Drawing period the seconds of one drawing (one chord).
+- find: Pens | Ratios | Figure turn | Strike at | Drawing period
 - test: harmonograph.test.mjs :: Harmonograph: strike times equal brute-force sampled crossings and turns
 - test: harmonograph.test.mjs :: Harmonograph: drawing boundaries are exact: one chord a drawing, strikes before the quiet, bass and bed at each swing
 - test: studio.browser.mjs :: Harmonograph: its controls change the drawing and the strikes, and Find a tool knows them
@@ -786,6 +788,34 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: rendered instruments stay below the output ceiling's knee for 88 keys and a 30-voice alignment, and a full budget sounds every strike
 - test: mobile.browser.mjs :: phone: rendered instruments play from a cold bank (no strike-time renders, every other key)
 
+### SOUND-DESIGNER · Sound designer
+- where: desktop: Music, under Instrument and Second voice · phone: the Music sheet · both: Design a sound… at the end of every instrument menu opens it, starting from that menu's sound
+- does: Shapes a rendered instrument into a sound of your own with twelve dials and an exciter, heard on a two-octave keyboard (click, tap lower for louder, or type Z–M and Q–U) or as a chord in the scene's key; at neutral dials it sounds exactly like its base. Renders one note at a time on demand, within the bank's memory budget.
+- find: Sound designer | Base sound | Brightness | Overtones | Stretch | Ring time | High fade | Swell | Hardness | Body | Detune | Tail | Touch | Sound level | Exciter | Keyboard | Play chord | Reset dials
+- test: sounds.test.mjs :: neutral parameters render every base exactly, and a user sound renders the same samples every time
+- test: sounds.test.mjs :: each sound parameter moves the render the way its name says
+- test: sounds.test.mjs :: every user sound stays within the peak and loudness guard
+- test: sounds.test.mjs :: the Sound designer previews a draft on the notes bus, rendered first even on a phone, and drops the draft it replaces
+- test: studio.browser.mjs :: Sound designer: Design a sound… opens it from an instrument menu; a dial changes the draft and the keyboard plays it
+- test: mobile.browser.mjs :: phone: the Sound designer opens in the Music sheet and its keyboard keys are 44 px touch targets
+
+### USER-SOUNDS · Your sounds in every instrument menu
+- where: desktop and phone: Music → Sound designer (Your sounds and the buttons under the keyboard); every instrument menu (the Your sounds group)
+- does: Saves, updates, duplicates, renames and deletes your sounds in this browser (up to 64). Each one is in every instrument menu: Instrument, Second voice, Layer instrument (voices, groups and Conversation parts) and Shape instrument. A scene keeps a copy of every sound it plays, so it plays the same after the sound is deleted, after Update (other scenes keep their copy) and in another browser; the menu then marks it "this scene only". Keep sound and share links carry a user sound as its base instrument. The sustained Bass instrument keeps its own organ-style patches.
+- find: Your sounds | Save as new sound | Update sound | Duplicate sound | Rename sound | Delete sound | Use as instrument
+- test: sounds.test.mjs :: user sound specs: good ones are read and made canonical, bad ones and junk are refused
+- test: sounds.test.mjs :: bank keys carry the sound's hash: renaming keeps it, any parameter change makes a new one, and drop frees a draft
+- test: sounds.test.mjs :: a scene keeps copies of the sounds it plays through save, validation, backup and Keep sound
+- test: sounds.test.mjs :: scenes without user sounds are unchanged, and a missing copy plays Felt Piano
+- test: studio.browser.mjs :: Sound designer: a saved sound joins the instrument menus, plays in Low Tide and stays after a reload
+
+### SOUND-FILES · Export and import sounds
+- where: desktop and phone: Music → Sound designer; Library → Export backup and Import backup
+- does: Export sound downloads the picked sound as a .resonance-sound.json file (version, name, base, params); Import sound checks a file the way backups are checked and refuses one from a newer version. Backups carry your sounds, and a sound that cannot be read is set aside with the unreadable scenes.
+- find: Export sound | Import sound
+- test: sounds.test.mjs :: a newer sound plays as its base in scenes and is refused as a file
+- test: studio.browser.mjs :: Sound designer: a sound exports to a file and imports back; a backup carries it and the scene keeps its copy after the sound is deleted
+
 ### KEY-SCALE · Key, base octave and scale
 - where: desktop and phone: Music
 - does: Sets the tonic, register and one of thirteen scales.
@@ -913,6 +943,51 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Space & depth dials set Chorus, Chorus rate, Reflections, Room size and Shimmer, and they persist through reload
 - test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
 
+### MIDI-CONNECT · Connect MIDI and DAW setup
+- where: desktop and phone: Mix, MIDI (Jump to MIDI), below Space & depth. Browsers without Web MIDI (Safari, iPhone) show a plain note.
+- does: Connect MIDI asks the browser for MIDI only when pressed, starts the audio in the same click, and lists inputs and outputs (pressed again, it looks for new devices). The other MIDI controls show once connected. DAW setup explains the IAC Driver (Mac), Logic Pro, Bitwig, Ableton Live and loopMIDI (Windows). Settings and knob maps stay in this browser, never in scenes or backups; a scene sounds exactly as before while MIDI is off.
+- find: Connect MIDI | DAW setup
+- test: midi.test.mjs :: audio-clock times become Web MIDI timestamps, and velocity is always a note-on
+- test: studio.browser.mjs :: MIDI out: Low Tide sends ordered notes and clock to a fake output, a pause ends every note and Panic sends all notes off
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite
+
+### MIDI-IN · Play a MIDI keyboard over the scene
+- where: desktop and phone: Mix, MIDI (once connected)
+- does: MIDI input picks one keyboard or all inputs. Keys play Keyboard sound (the scene's instrument or any other) through the Mixer's notes bus at the key's velocity, with the sustain pedal. A key struck again, All notes off from the keyboard, a disconnected input and a hard stop all end held notes, so nothing hangs.
+- find: MIDI input | Keyboard sound
+- test: midi.test.mjs :: Learn maps a knob to Pace for this keyboard, kept in this browser; the pedal holds notes and a disconnect lets go
+- test: midi.test.mjs :: hand notes play at the key's velocity until released, and a hard stop ends any still held
+
+### MIDI-CHORDS · Record chords and play chords into the scene
+- where: desktop and phone: Mix, MIDI (once connected); the chords land in Music, Chord progression
+- does: Record chords lists each chord held on the keyboard and let go (notes held together for 80 ms; an arpeggio, even a legato one, is left out), named and voiced as played (slash chords when the root is not lowest). Add to progression appends them to Music's progression (turning it on), Replace progression replaces it, as Write progression does: a scale degree and a custom voicing per chord, so Undo, saving and validation work as usual. Undo chord drops the last one from the list. Play chords into scene makes each held chord the chord sounding now (an ordinary edit, undone by Undo or Reset preset).
+- find: Record chords | Play chords into scene | Add to progression | Replace progression | Undo chord
+- test: midi.test.mjs :: chord capture: notes held together make one chord, arpeggios and quick overlaps do not
+- test: midi.test.mjs :: held chords are named and voiced as played, and written into the progression they round-trip through validation
+- test: studio.browser.mjs :: MIDI in: a learned knob moves Pace, a held chord records into Music's progression, and a chord played into the scene replaces the chord now
+
+### MIDI-KNOBS · Knobs and faders
+- where: desktop and phone: Mix, MIDI, Knobs and faders (once connected)
+- does: Learn maps the next knob or fader (control change and channel) to Pace, Density, Depth, Space, Warmth or Drift (Feel) or Reverb, Shimmer, Chorus or Master volume (Mix); one knob moves one target. Maps are kept per input device in this browser (resonance.midi.knobs.v1), not in scenes. Values glide (40 ms) and apply at most every 50 ms; a sweep is one Undo step, and Feel dials move from the scene as the sweep began, as Feel's own dials do, so turning back to the start restores it. With All inputs every keyboard shares one map; choose an input to give it its own.
+- find: Knobs and faders
+- test: midi.test.mjs :: knobs glide to their value, apply at most every 50 ms, and always reach the last value
+- test: studio.browser.mjs :: MIDI in: a learned knob moves Pace, a held chord records into Music's progression, and a chord played into the scene replaces the chord now
+- test: midi.test.mjs :: Learn maps a knob to Pace for this keyboard, kept in this browser; the pedal holds notes and a disconnect lets go
+
+### MIDI-OUT · Notes out to a DAW
+- where: desktop and phone: Mix, MIDI (once connected)
+- does: MIDI output sends every strike the Mixer schedules as note-on and note-off, timed with Web MIDI timestamps from the audio clock (AudioContext.getOutputTimestamp), velocity 1–127. Note routing: Internal sounds (nothing sent), MIDI only (the strikes are silent here; Keep chord bed keeps the bass and pad), or Both. MIDI channels: One channel, By role (melody, bass on the next channel, drums on 10), By group (voice group, pattern group, Conversation part, or shape layer) or By voice (up to 16), from First channel. Chord bed channel sends the sustained bass and pad, held for each chord. MIDI clock sends Start, 24 pulses a beat at the playback BPM, and Stop. Notes wait in a queue and go out 60 ms before they are due, so pause, seek, a new scene, a new output or leaving the page end every note after its own note-on; a key struck again ends the note before it. Panic ends them all, then sends sustain off, All sound off and All notes off on all 16 channels. A worker clock keeps notes going while the tab is in the background.
+- find: MIDI output | Note routing | Keep chord bed | MIDI clock | MIDI channels | First channel | Chord bed channel | Panic
+- test: midi.test.mjs :: channels: one for all, by role with bass on its own and drums on 10, by group, and by voice up to 16
+- test: midi.test.mjs :: the note queue sends only what is due, and a key struck again ends the note before it
+- test: midi.test.mjs :: a stop ends every sent note at or after its own note-on, and drops what was not sent
+- test: midi.test.mjs :: MIDI clock: Start, then 24 pulses a beat at the playback BPM, a new tempo from the next pulse, then Stop
+- test: midi.test.mjs :: Low Tide sends ordered note messages from the audio clock, MIDI only silences the strikes, and stop, seek and a new scene leave no note hanging
+- test: midi.test.mjs :: without a listener every strike sounds as before, and Both keeps the sound while sending
+- test: midi.test.mjs :: Panic ends sent notes, then sends sustain off, All sound off and All notes off on every channel
+- test: studio.browser.mjs :: MIDI out: Low Tide sends ordered notes and clock to a fake output, a pause ends every note and Panic sends all notes off
+
 ### DUCKING · Ducking
 - where: desktop and phone: Mix (needs Chord progression)
 - does: Briefly lowers the ambience at each strike so notes stay clear; Recovery sets how fast it returns.
@@ -963,6 +1038,20 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - find: Palette | Star field | Trail | Bloom | Links
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
 - test: simulation.test.mjs :: names and visuals do not interrupt held notes, tempo edits preserve cycle position
+
+### DETAIL · Detail (how much the stage draws)
+- where: desktop and phone: Visuals → Color & light (every arrangement)
+- does: Auto (default), Full or Light, kept on this device and never in the scene. Full draws everything at today's look; in the Conversation view the newest 89 seeds are at full strength and older ones dim to a floor, reflections show for the newest 89 notes and threads look back 89 notes. Light draws fewer bass current filaments, harmony waves and stars, uses a lower pixel ratio on touch screens (these two cost the most), dims older seeds sooner, keeps reflections and threads to the newest 34 notes and hides the lattice's note names and dots. Auto steps down one level at a time while frames run long (median over 22 ms): the background first, then the pixel ratio, then the flower; it probes back up, waiting longer after each failed probe; steps that gain nothing carry on down, and if even Light gains nothing (a 30 Hz display) it returns to Full. Captures and recordings always draw in full. Long sessions stay bounded: conversations are cached four per scene and twelve in all, and the ?debug readout lists voices, strikes, recent strikes, cached conversations and what the Conversation view drew.
+- find: Detail
+- test: memory.test.mjs :: Auto detail steps down while frames run long, probes back up with backoff and leaves a 30 Hz display alone
+- test: memory.test.mjs :: the Conversation view keeps every seed and caps reflections and threads at every detail level
+- test: memory.test.mjs :: the conversation caches keep a few conversations however long the session or however many seeks
+- test: memory.test.mjs :: playing straight through builds each conversation once: the cap never makes playback rebuild one
+- test: memory.test.mjs :: two Conversation shape layers play straight through without rebuilding each other's conversations
+- test: memory.test.mjs :: the Mixer's voice maps return to empty once the notes end, through long plays of dense scenes
+- test: studio.browser.mjs :: long sessions stay bounded: heap, DOM nodes, listeners, voices and Conversation draw counts
+- test: studio.browser.mjs :: Detail: Light draws a lighter Between the Words and stays on this device, not in the scene
+- test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
 
 ### CHAINS · Chains
 - where: desktop and phone: Visuals → Color & light (both arrangements)

@@ -73,6 +73,13 @@ function lookupQuality(normalised: string) {
   return qualityTable.get(normalised)
 }
 
+// The label of the first quality whose pitch classes are exactly these semitones over the root
+// (MIDI chord recording, midi.ts), or undefined.
+export function chordQuality(classes: number[]) {
+  const want = [...new Set(classes.map(n => ((n % 12) + 12) % 12))].sort((a, b) => a - b).join()
+  return qualities.find(q => [...new Set(q.tones.map(t => t % 12))].sort((a, b) => a - b).join() === want)?.label
+}
+
 // 'M7', 'Maj7', 'Δ7' and 'Δ' all become 'maj7'; 'm7' stays minor. Case is folded only after
 // the capital M has been read, so the M/m distinction survives.
 function normaliseSuffix(suffix: string) {

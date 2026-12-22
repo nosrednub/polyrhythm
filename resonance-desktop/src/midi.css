@@ -1,0 +1,10 @@
+/* Mix → MIDI (components/Midi.tsx): the knob map and the chord list. */
+.midiStatus{color:var(--dim);margin:6px 0 12px}
+.midiActions{flex-wrap:wrap;gap:6px}
+.midiActions button{flex:1 1 auto}
+.midiKnobs .knob{display:flex;align-items:center;gap:8px;margin:4px 0}
+.midiKnobs .knob span{flex:1}
+.midiKnobs .knob small{flex:1.4;opacity:.75}
+.midiChords{word-spacing:4px}
+.dawHelp p{font-size:13px}
+.dawHelp .dawName{font-weight:600;color:var(--mint)}

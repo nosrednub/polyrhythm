@@ -228,6 +228,8 @@ try{
       })
       await context.addInitScript(()=>{if(navigator.clipboard)navigator.clipboard.writeText=async()=>{}})
     }
+    // Detail Full: Auto may draw less on a slow machine (visualizers/detail.ts), which a document shot should not show.
+    await context.addInitScript(()=>localStorage.setItem('resonance.detail.v1','Full'))
     const page=await context.newPage()
     const errors=[]
     page.on('pageerror',err=>errors.push(err.message))

@@ -15,13 +15,15 @@ import {cycleBeats,maxTurns,turns,rate,freeRunning,startPlan,armsReturn} from '.
 import {useEffect,useState} from 'react'
 import {groupStart} from '../engine/stack.ts'
 import {chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
-import {InstrumentOptions} from './InstrumentOptions.tsx'
+import {InstrumentSelect} from './InstrumentOptions.tsx'
+import {SoundDesigner} from './SoundDesigner.tsx'
 import {Jump,section} from './Jump.tsx'
 import {ShapesPlace} from './Guide.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
 import {hasCopies,speedMatchesPitch} from '../visualizers/lanes.ts'
 import {TalkRhythm,TalkMusic,TalkVisuals,TalkParts} from './Conversation.tsx'
 import {PenRhythm,PenMusic,PenVisuals,PenParts} from './Harmonograph.tsx'
+import {detailModes,detailSetting,writeDetail,type DetailMode} from '../visualizers/detail.ts'
 
 export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,focus}:{stacked?:boolean;focus?:{group:number;n:number};tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;jump?:(to:typeof startChoices[number])=>void;change:(patch:Partial<Score>)=>void}){
   // A voice group picked in Layers (scene rail) selects its first voice.
@@ -29,6 +31,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   useEffect(()=>{if(focus&&!s.ensemble&&!s.conversation&&!s.harmonograph)select(groupStart(s,focus.group))},[focus?.n])
   // The most voices this device offers (a scene that has more keeps them).
   const [cap]=useState(()=>voiceCap(detectDevice()))
+  // Detail is this device's, not the scene's (detail.ts).
+  const [detail,setDetail]=useState(detailSetting.mode)
   const i=Math.min(selected,s.count-1),l=s.layers[i]
   const layer=(patch:Partial<Layer>)=>change({
     ...('drift' in patch||'multiplier' in patch||'phase' in patch?{settle:false}:{}),
@@ -144,7 +148,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   const lowest=tab==='Music'&&basses>0&&s.layers.every((v,j)=>j>=s.count||v.role!=='Bass'||note({...s,bassVoiceOctave:(s.bassVoiceOctave??0)-1},j,0).midi===note(s,j,0).midi)
   const jumps:Record<string,[string,string[]]>={
     Music:['Whole scene',['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...pens?['Harmonograph sound']:[],...bass||!grouped&&!special?['Bass & pad']:[],'Melody','Echo']],
-    Mix:['Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth']],
+    Mix:['Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI']],
     Rhythm:[arrangement,talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:grouped?['Strike points']:['Voices','Strike points','Cycle & tempo','Variation']],
     Layers:[arrangement,talking?['Parts']:pens?['Pens']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
     Visuals:[arrangement,talking?['Conversation view','Color & light','Strike points']:pens?['Harmonograph view','Color & light','Strike points']:[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
@@ -267,11 +271,9 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     {tab==='Music'&&<>
       <strong {...section('Instruments')}>Note instruments</strong>
       {s.stack?.some(v=>v.id)&&<p>Every shape follows these Music settings, except Instrument, which sets the main layer. Each shape has its own Shape instrument in Edit shapes.</p>}
-      <div className="pair"><label>Instrument<Hint name="Instrument"/><select value={s.sound} onChange={e=>change({sound:e.target.value as Score['sound']})}>
-          <InstrumentOptions/></select></label>
-        <label>Second voice<Hint name="Second voice"/><select value={s.overlay??'Off'} onChange={e=>change({overlay:e.target.value==='Off'?undefined:e.target.value as Score['overlay']})}>
-          <InstrumentOptions first="Off"/>
-        </select></label></div>
+      <div className="pair"><label>Instrument<Hint name="Instrument"/><InstrumentSelect value={s.sound} set={v=>change({sound:v as Score['sound']})}/></label>
+        <label>Second voice<Hint name="Second voice"/><InstrumentSelect value={s.overlay??'Off'} first="Off" set={v=>change({overlay:v==='Off'?undefined:v as Score['overlay']})}/></label></div>
+      <SoundDesigner score={s} change={change}/>
       <hr/><strong {...section('Key & scale')}>Key & scale</strong>
       <div className="pair">{field('root','Key',keys.map((_,j)=>j),keys)}{field('octave','Base octave',[2,3,4])}</div>
       <label>Scale<Hint name="Scale"/><select value={s.scale} onChange={e=>{
@@ -361,8 +363,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       <div className="row"><strong>Voice {i+1} · {l.role==='Drum'?Math.round(44*2**(l.degree/12))+' Hz':keys[midi%12]+(Math.floor(midi/12)-1)}</strong>
         <button aria-pressed={!!l.solo} onClick={()=>layer({solo:!l.solo,muted:false})}>Solo</button>
         <button onClick={()=>layer({muted:!l.muted,solo:false})}>{l.muted?'Unmute':'Mute'}</button></div>
-      <label {...section('Sound')}>Layer instrument<Hint name="Layer instrument"/><select value={l.sound} onChange={e=>layer({sound:e.target.value as Layer['sound']})}>
-        <InstrumentOptions first="Inherit"/></select></label>
+      <label {...section('Sound')}>Layer instrument<Hint name="Layer instrument"/><InstrumentSelect value={l.sound} first="Inherit" set={v=>layer({sound:v as Layer['sound']})}/></label>
       {slider('Volume',l.volume,0,100,volume=>layer({volume}))}
       {slider('Stereo pan',l.pan,-100,100,pan=>layer({pan}))}
       <hr/><strong {...section('Pitch')}>Name & pitch</strong>
@@ -460,6 +461,10 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       <p>{talking?'Chains joins the last dozen notes in the order they were said. Links sets how bright the lattice path is.':pens?'Chains joins the pen tips, inner to outer. Links joins two pens when they strike together. Trail keeps the strike rings longer and Bloom lights the pen tips.':grouped?'Chains shows each group’s strand, the line Links draws, even with Links at zero.':'Chains threads each voice group on one thin line, low notes to high.'}</p>
       {slider('Star field',s.stars??100,0,100,stars=>change({stars}))}
       <div className="dials">{dial('currentDepth','Bass currents',50)}{dial('currentPeriod','Pass time',48,12,180,' s')}</div>
+      <label>Detail<Hint name="Detail"/><select value={detail} onChange={e=>{const m=e.target.value as DetailMode;writeDetail(m);setDetail(m)}}>
+        {detailModes.map(m=><option key={m}>{m}</option>)}
+      </select></label>
+      <p>How much the stage draws, on this device. Auto draws less while the picture can't keep up and more again when it can. Light draws fewer currents, stars, reflections and threads, dims older seeds sooner and draws the Harmonograph's lines with fewer points.</p>
       <hr/><strong {...section('Strike points')}>Strike points & pitch layout</strong>
       {talking?<p>The cloud of the next note’s possible pitches appears Cue lead seconds before it sounds, each as bright as it is likely. Pitch layout puts low candidates nearer the iris (Low inside) or further out (High inside).</p>
       :pens?<p>A ring closes on the centre line where each pen will next strike, Cue lead seconds before. Pitch layout draws the low pens inside (Low inside) or outside (High inside); Voice order and Speed order keep the pens in number order, low inside.</p>
