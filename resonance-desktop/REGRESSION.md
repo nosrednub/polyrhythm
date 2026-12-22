@@ -7,7 +7,7 @@ Before delivery, run `npm run check`. Treat a lost capability, a control that si
 | Area | Automated coverage |
 | --- | --- |
 | Feature registry | features.test checks docs/FEATURES.md against the source: unique IDs, no fewer features or Find a tool entries than today, every listed test exists and every test file is listed, every Find a tool entry, Help tip and named control (`<Hint name>`, `data-tool`) is documented, and every entry has a Help tip. Each failure names what to add |
-| Find a tool | studio.browser and mobile.browser search every entry by name in Still Water and Sixfold, on desktop and on a phone: each ranks first and opens its own visible, enabled control or the documented prerequisite note, and the scene is unchanged. The desktop sweep also requires every header, scene rail and transport button to be in the registry |
+| Find a tool | studio.browser and mobile.browser search every entry by name in Still Water, Sixfold and Between the Words, on desktop and on a phone: each ranks first and opens its own visible, enabled control or the documented prerequisite note, and the scene is unchanged. The desktop sweep also requires every header, scene rail and transport button to be in the registry |
 | Studio navigation | studio.browser checks both arrangements, the core control inventory, the guide, shortcuts and contextual help |
 | Timing | engine, simulation, journey and recall cover speed, alignment, drift, exact crossings, seek, step edits and accelerated runs |
 | Visible strike locations | markers and coincidence cover projected return passes, geometry, moving targets, custom points and meetings; spokes pins the Spokes view under every trigger. studio.browser exercises the seven views and five trigger selections |
@@ -214,3 +214,13 @@ A deliberate change to this preset after the user's feedback: the arms should be
   - discovery-v5 no longer claims the default.
   - discovery and discovery-v4 test an invalid version with 7 instead of 6.
   - visual-layout's helpers moved to tests/layout-helpers.mjs, shared with discovery-v6.
+
+## New scene kind and built-in preset: Conversation, Between the Words (2026-12-22)
+
+A deliberate addition. Conversation is a third arrangement beside Individual voices and Repeating groups (`score.conversation`, optional: a scene without it sounds and looks exactly as before). Between the Words is appended after Many Voices, One Breath, so every existing preset keeps its place and data. Notes: [docs/compositions/between-the-words.md](../docs/compositions/between-the-words.md).
+
+- **Saved scenes.** Switching to Conversation keeps the scene's voices and pattern (`savedEnsemble`); switching away keeps the conversation (`savedConversation`). Backups validate both. A shape layer never holds a conversation: Duplicate shape from one copies its voices, with the conversation kept as `savedConversation`.
+- **Calm bar** 100 over a whole conversation (`conversation.test.mjs`, and the preset loop in `musicality.test.mjs`). The checker reads conversation scenes as described in [musicality.md](../docs/musicality.md#conversation-scenes).
+- **Tests adjusted, each keeping its purpose:** the lane and sweep tests (`layout.test.mjs`, the first-sweep test in `musicality.test.mjs`) and "every preset converges" (`engine.test.mjs`) skip conversation scenes, whose rings meet at every phrase end instead (checked in `conversation.test.mjs`); the register test knows a conversation's parts and its root; `many-voices-one-breath.test.mjs` checks Many Voices sits just before Between the Words.
+- **Find a tool** has a third family, Conversation; the sweeps run in Between the Words too.
+- **No existing fixture changed.** A new fixture, `between-the-words.json`, pins the first conversation.
