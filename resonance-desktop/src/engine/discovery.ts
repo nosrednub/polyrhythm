@@ -1,9 +1,9 @@
-// Discovery v2: curated harmony, intentional rhythm and register.
+// Discovery v2 and v3: curated harmony, intentional rhythm and register.
 // A pure function of (seed, volume). Never reorder or edit the tables below:
 // every entry, weight and draw order is part of what a discovery number means.
 // Add new material only in a new generator version.
 import {ensembleDefaults,type Ensemble} from './ensemble.ts'
-import {discovery,keys,makeScore,randomAt,voicedPitch,type Geometry,type Instrument,type Layer,type Score,type Step,type Voicing,bassPatches} from './score.ts'
+import {discovery,keys,makeScore,randomAt,voicedPitch,ladderRungs,ladderCeiling,chordAt,scales,type Geometry,type Instrument,type Layer,type Score,type Step,type Voicing,bassPatches} from './score.ts'
 import {parseProgression} from './chords.ts'
 import {applyProgression} from './progression.ts'
 
@@ -89,8 +89,8 @@ export function transposeProgression(text:string,key:number){
 }
 
 // Seeded generator (mulberry32). Distinct from v1's LCG so the two never share draws.
-function generator(seed:number){
-  let state=(seed^0x5eed2a17)>>>0
+function generator(seed:number,salt=0x5eed2a17){
+  let state=(seed^salt)>>>0
   const next=()=>{
     state=(state+0x6d2b79f5)>>>0
     let t=state
@@ -172,6 +172,27 @@ const pentatonic:Partial<Record<Mode,Score['scale']>>={Major:'Pentatonic',Lydian
 const harmonic=[0,2,4,6,7,9,11,13,14,16,18,20]
 const ceiling=100
 
+// Harmony: voice-lead the progression, then settle every pad into a clean
+// register around A2–A3 so moving voices index only consonant chord tones.
+export function settleHarmony(s:Score,entry:BankEntry,root:number){
+  const applied=applyProgression(s,transposeProgression(entry.text,root),true)
+  if(!applied)throw Error('Progression failed to parse: '+entry.name)
+  s.progression=applied.progression
+  const leading=Object.values(applied.voicings!)
+  const floor=(list:Voicing[])=>list.reduce((sum,v)=>sum+48+v.root+Math.min(...v.tones),0)/list.length
+  const lift=12*Math.round((51-floor(leading))/12)
+  let clean=leading.map(v=>refine({...v,tones:v.tones.map(t=>t+lift)},48))
+  // Refining can sink or raise a pad;
+  // or lift it; move the whole progression back an octave together when that stays clean.
+  const shift=(list:Voicing[],by:number)=>list.map(v=>({...v,tones:v.tones.map(t=>t+by)}))
+  const passes=(v:Voicing)=>{const {bad,footing:f}=cleanVoicing(v,48);return !bad(sorted(v.tones),f.loose)}
+  if(floor(clean)<46&&clean.every(v=>Math.max(...v.tones)+12<=toneHigh))clean=shift(clean,12)
+  else if(floor(clean)>57&&shift(clean,-12).every(passes))clean=shift(clean,-12)
+  s.voicings=Object.fromEntries(clean.map((v,i)=>[i,v]))
+  const chords=clean
+  return chords
+}
+
 export function discoveryV2(seed:number,volume:number):Score{
   if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
   const r=generator(seed)
@@ -198,23 +219,7 @@ export function discoveryV2(seed:number,volume:number):Score{
     currentDepth:r.int(28,58),currentPeriod:r.int(30,64)}
   if(overlay){s.overlay=overlay;s.blend=r.int(14,34)}
 
-  // Harmony: voice-lead the progression, then settle every pad into a clean
-  // register around A2–A3 so moving voices index only consonant chord tones.
-  const applied=applyProgression(s,transposeProgression(entry.text,root),true)
-  if(!applied)throw Error('Progression failed to parse: '+entry.name)
-  s.progression=applied.progression
-  const leading=Object.values(applied.voicings!)
-  const floor=(list:Voicing[])=>list.reduce((sum,v)=>sum+48+v.root+Math.min(...v.tones),0)/list.length
-  const lift=12*Math.round((51-floor(leading))/12)
-  let clean=leading.map(v=>refine({...v,tones:v.tones.map(t=>t+lift)},48))
-  // Refining can sink or raise a pad;
-  // or lift it; move the whole progression back an octave together when that stays clean.
-  const shift=(list:Voicing[],by:number)=>list.map(v=>({...v,tones:v.tones.map(t=>t+by)}))
-  const passes=(v:Voicing)=>{const {bad,footing:f}=cleanVoicing(v,48);return !bad(sorted(v.tones),f.loose)}
-  if(floor(clean)<46&&clean.every(v=>Math.max(...v.tones)+12<=toneHigh))clean=shift(clean,12)
-  else if(floor(clean)>57&&shift(clean,-12).every(passes))clean=shift(clean,-12)
-  s.voicings=Object.fromEntries(clean.map((v,i)=>[i,v]))
-  const chords=clean
+  const chords=settleHarmony(s,entry,root)
   const pitch=(n:number,octave=s.octave)=>chords.map(v=>voicedPitch(octave,v,n))
 
   if(grouped)return groupedScene(s,r,chords)
@@ -316,10 +321,170 @@ function groupedScene(s:Score,r:ReturnType<typeof generator>,chords:Voicing[]):S
   return {...s,octave,ensemble,chordSpan:1,mode:'Fixed',chaos:0,harmony:100}
 }
 
-export const discoveryVersions=[2,1] as const
-export function recallDiscovery(seed:number,volume:number,version:1|2=2):Score{
-  return version===1?discovery(seed,volume):discoveryV2(seed,volume)
+// Discovery v3: many voices, each on its own pitch. One recipe per scene:
+// the mood picks the progression, an instrument ensemble in register bands,
+// views with a clear strike line and a single-hue palette. Voices are ordered
+// by speed and pitch follows (see the voice ladder in score.ts), so the drift
+// of nearly consecutive turn counts is heard as rising and falling sweeps that
+// resolve into the full chord at every reunion.
+// Never reorder or edit these tables: they are part of what a v3 number means.
+type Bands={bass:Instrument;low:Instrument;middle:Instrument;high:Instrument}
+const ensembles:Record<Mood,Bands[]>={
+  Dawn:[{bass:'Felt',low:'Felt',middle:'Marimba',high:'Glass'},{bass:'Pad',low:'Pad',middle:'Felt',high:'Glass'}],
+  Night:[{bass:'Pad',low:'Pad',middle:'Felt',high:'Glass'},{bass:'Pad',low:'Felt',middle:'Pad',high:'Triangle'}],
+  Tide:[{bass:'Pad',low:'Pad',middle:'Marimba',high:'Glass'},{bass:'Felt',low:'Felt',middle:'Glass',high:'Triangle'}],
+  Glass:[{bass:'Felt',low:'Felt',middle:'Glass',high:'Triangle'},{bass:'Pad',low:'Marimba',middle:'Glass',high:'Sine'}],
+  Ember:[{bass:'Felt',low:'Pad',middle:'Felt',high:'Marimba'},{bass:'Felt',low:'Felt',middle:'Marimba',high:'Glass'}],
+  Cathedral:[{bass:'Pad',low:'Pad',middle:'Sine',high:'Glass'},{bass:'Pad',low:'Felt',middle:'Pad',high:'Glass'}],
+}
+const v3Palettes:Record<Mood,string[]>={Dawn:['Ember','Dusk'],Night:['Glacier','Liquid'],Tide:['Liquid','Glacier'],Glass:['Glacier','Liquid'],Ember:['Ember'],Cathedral:['Dusk','Glacier']}
+// Chord changes land on the cycle's halves, thirds or quarters, where a
+// share of the voices strike together; slow moods may hold a chord all cycle.
+const v3Spans:Record<Mood,number[]>={Dawn:[2,2,3,4],Night:[1,2,2,3],Tide:[2,3,4,2],Glass:[2,3,3,4],Ember:[2,2,3,4],Cathedral:[1,1,2,3]}
+export const v3Families=['Consecutive','Harmonic','Odd ladder'] as const
+export const v3Release={life:2.6,cap:88}
+
+// The most strikes alive at once over a cycle: a strike rings for about
+// attack + release × the longest partial (the Resonance body).
+export function peakStrikes(turns:number[],seconds:number,swings:number,life:number){
+  const times=turns.flatMap(n=>Array.from({length:n*swings},(_,j)=>j*seconds/(n*swings))).sort((a,b)=>a-b)
+  const all=[...times,...times.map(t=>t+seconds)]
+  let peak=0
+  for(let a=0,b=0;a<times.length;a++){
+    while(b<all.length&&all[b]<all[a]+life-1e-9)b++
+    peak=Math.max(peak,b-a)
+  }
+  return peak
+}
+
+// Steering for a Shuffle panel. Without options a number gives the default
+// v3 scene; with them the same number and options give the same scene, and
+// the score keeps the options so it can be rebuilt.
+export interface DiscoveryRhythm {view:Geometry;bpm:number;seconds:number;turns:number[]}
+export interface DiscoveryOptions {
+  mood?:Mood;arrangement?:'Voices'|'Patterns';notes?:[number,number];key?:number;rhythm?:DiscoveryRhythm
+}
+export type DiscoveryRequest=DiscoveryOptions&{keepRhythmFrom?:Score}
+export function rhythmOf(s:Score):DiscoveryRhythm|undefined{
+  if(s.ensemble||!s.seconds)return undefined
+  return {view:s.view??'Orbits',bpm:s.bpm,seconds:s.seconds,turns:s.layers.slice(0,s.count).map((l,i)=>l.turns??4+i)}
+}
+export function discoveryV3(seed:number,volume:number,request?:DiscoveryRequest):Score{
+  if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
+  const {keepRhythmFrom,...rest}=request??{}
+  const kept=keepRhythmFrom?rhythmOf(keepRhythmFrom):rest.rhythm
+  const options:DiscoveryOptions={...rest,...(kept?{rhythm:{...kept,turns:[...kept.turns].sort((a,b)=>a-b)}}:{})}
+  if(!kept)delete options.rhythm
+  const steered=Object.keys(options).length>0
+  const r=generator(seed,0x3d15c0e3)
+  const entry=r.pick(options.mood?progressionBank.filter(p=>p.mood===options.mood):progressionBank),style=styles[entry.mood]
+  const root=options.key??r.int(0,11)
+  if(options.key!==undefined)r.int(0,11)
+  const scale=entry.mode
+  const drawnView=r.pick(style.views.filter(v=>v==='Orbits'||v==='Pendulums'||v==='Strings'))
+  const view=options.rhythm?.view??drawnView
+  const drawnGrouped=r.next()<.25
+  const grouped=options.rhythm?false:options.arrangement?options.arrangement==='Patterns':drawnGrouped
+  const bands=r.pick(ensembles[entry.mood])
+  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
+  const s:Score={...makeScore('Discovery '+seed+' · '+entry.name),
+    discoveryVersion:3,seed,volume,root,scale,sound:bands.middle,view,palette:r.pick(v3Palettes[entry.mood]),
+    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
+    bassSound:r.pick(style.bass),bassOctave:-1,
+    resonance:r.int(lo,hi),air:r.int(...style.air),
+    bass:r.int(52,72),pad:r.int(30,48),
+    attack:r.int(20,120),release:r.int(5200,9000),
+    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
+    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
+    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
+    currentDepth:r.int(28,58),currentPeriod:r.int(30,64)}
+  if(options.rhythm)s.bpm=options.rhythm.bpm
+  if(steered)s.discoveryOptions=options
+  const chords=settleHarmony(s,entry,root)
+  if(grouped)return groupedV3(s,r,chords,bands,options.notes)
+
+  // As many voices as every chord of the progression can give distinct rungs.
+  const scalePcs=scales[scale].map(x=>(root+x)%12)
+  const sounding=chords.map((_,c)=>{
+    const chord=chordAt({...s,chordSpan:1/8,seconds:240},(c+.5)*30*s.bpm/60)
+    return [chord.pad.map(p=>p%12),chord.bass,chord.custom!.root] as const
+  })
+  const top=(n:number)=>Math.max(...sounding.map(([pcs,bass,root])=>Math.max(...ladderRungs(pcs,bass,root,scalePcs,n).rungs)))
+  const [fewest,most]=options.rhythm?[options.rhythm.turns.length,options.rhythm.turns.length]:options.notes??[22,30]
+  let count=r.int(fewest,most)
+  while(count>Math.min(20,fewest)&&top(count)>ladderCeiling+3)count--
+  if(options.rhythm)count=fewest
+  // Two to four bass voices, as many as every chord's ladder holds below C3.
+  const deep=Math.min(...sounding.map(([pcs,bass,root])=>ladderRungs(pcs,bass,root,scalePcs,count).rungs.filter(p=>p<48).length))
+  const basses=Math.max(2,Math.min(count>=28?4:count>=24?3:2,deep))
+  const family=r.pick(['Consecutive','Consecutive','Consecutive','Consecutive','Harmonic','Odd ladder'] as const)
+  const start=family==='Harmonic'?r.pick([1,2]):family==='Odd ladder'?r.int(1,3):r.int(3,8)
+  const given=options.rhythm?.turns
+  const turns=given?[...given,...Array.from({length:30-given.length},(_,i)=>given[given.length-1]+1+i)]:familyTurns(family,30,start),active=turns.slice(0,count)
+  const swings=view==='Pendulums'||view==='Strings'?2:1
+  // A lively but sparse texture: about one to three strikes a second.
+  const sum=active.reduce((a,b)=>a+b,0)
+  const lengths=[180,240,300,360,420,480,540,600]
+  const lively=lengths.filter(t=>sum/t>=1.2&&sum/t<=3)
+  const drawn=lively.length?r.pick(lively):lengths[sum/600>3?lengths.length-1:0]
+  const reunion=options.rhythm?options.rhythm.seconds/swings:drawn
+  s.seconds=reunion*swings
+  // Spans count in reunions: a hold lasts one reunion, at most ten minutes.
+  const spans=v3Spans[entry.mood].filter(q=>reunion/q>=40&&active.filter(n=>n%q===0).length>=3)
+  const brief=spans.filter(q=>q===1||reunion/q<=240)
+  s.chordSpan=1/swings/(brief.length?r.pick(brief):spans.length?Math.max(...spans):1)
+  // Keep the strikes still ringing under the oscillator budget.
+  while(s.release>2400&&peakStrikes(active,s.seconds,swings,s.attack/1000+s.release/1000*v3Release.life)>v3Release.cap)s.release-=200
+  s.count=count
+  s.ladder=count
+
+  // Register bands: bass voices, then low, middle and high instruments.
+  const melodic=count-basses
+  const lowEnd=basses+Math.round(melodic*.34),midEnd=basses+Math.round(melodic*.68)
+  s.layers=s.layers.map((l,i):Layer=>{
+    const layer:Layer={degree:0,pan:Math.round(58*Math.sin(i*2.39996))||0,volume:44,phase:0,muted:false,sound:bands.high,turns:turns[i]}
+    if(i<basses)return {...layer,role:'Bass',bassInterval:0,sound:bands.bass,volume:74-i*3,pan:i%2?-10:10}
+    if(i>=count)return layer
+    const [band,from,to,level]=i<lowEnd?[bands.low,basses,lowEnd,64]:i<midEnd?[bands.middle,lowEnd,midEnd,58]:[bands.high,midEnd,count,50]
+    const along=to-from>1?(i-from)/(to-from-1):0
+    // Some fast voices skip every third pass; reunions always fall on a sounding pass.
+    const breathe=i>=midEnd&&(i-midEnd)%2===1&&turns[i]*swings%3===0
+    return {...layer,sound:band,volume:Math.round(level-4*along),...(breathe?{steps:[{},{velocity:86},{rest:true}]}:{})}
+  })
+  return s
+}
+
+const v3Patterns=[[7,3],[8,3],[6,4],[7,4],[5,5],[6,5],[5,6]] as const
+function groupedV3(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands:Bands,range?:[number,number]):Score{
+  // Notes per group × groups; a requested range picks the sizes inside it, or the nearest.
+  const within=range?v3Patterns.filter(([n,g])=>n*g>=range[0]&&n*g<=range[1]):[]
+  const near=range?[...v3Patterns].sort((a,b)=>Math.min(...range.map(x=>Math.abs(a[0]*a[1]-x)))-Math.min(...range.map(x=>Math.abs(b[0]*b[1]-x)))).slice(0,1):[]
+  const [notes,groups]=r.pick(range?within.length?within:near:v3Patterns)
+  const lap=r.pick([40,48,54,60,66,72])
+  // The first note of each phrase is its fastest: it takes the top of a
+  // descending chord arpeggio, so pitch rises with speed and never repeats
+  // inside a group. Every group plays the same phrase at its own rate.
+  const motif=Array.from({length:notes},(_,n)=>notes-n)
+  let octave=4
+  while(octave>2&&Math.max(...chords.map(v=>voicedPitch(octave,v,notes-1)))>ceiling)octave--
+  const groupLayers=Object.fromEntries(Array.from({length:groups},(_,g)=>{
+    const band=g<groups/3?'high':g<2*groups/3?'middle':'low'
+    return [g,{sound:bands[band],volume:{high:52,middle:58,low:64}[band]}]
+  }))
+  const ensemble:Ensemble={...ensembleDefaults,notes,groups,copies:1,lap,
+    drift:r.int(30,70)*10,noteDrift:r.int(40,80)*10,
+    path:r.pick(['Polygon','Circle','Star','Petals','Pendulum'] as const),sides:r.pick([5,6,7,8,9,12]),
+    motion:'Forward',twist:r.int(0,30),depth:r.int(40,70),
+    order:'Custom',motif,clock:r.next()<.35?'Strike':'Cycle',interval:12,
+    group:groups,copy:1,slot:notes,texture:'Resonate',strikeLine:'Straight',groupLayers}
+  return {...s,octave,ensemble,chordSpan:1,mode:'Fixed',chaos:0,harmony:100}
+}
+
+export const discoveryVersions=[3,2,1] as const
+export type DiscoveryVersion=typeof discoveryVersions[number]
+export function recallDiscovery(seed:number,volume:number,version:DiscoveryVersion=3,options?:DiscoveryOptions):Score{
+  return version===1?discovery(seed,volume):version===2?discoveryV2(seed,volume):discoveryV3(seed,volume,options)
 }
 export function surprise(volume:number):Score{
-  return discoveryV2(Math.floor(Math.random()*100000),volume)
+  return discoveryV3(Math.floor(Math.random()*100000),volume)
 }

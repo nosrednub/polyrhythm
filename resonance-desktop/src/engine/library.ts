@@ -1,4 +1,5 @@
 import {maxArtLayers} from './art.ts'
+import {moods} from './discovery.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
 import {maxPlaybackSpeed,bassPatches,expandScore,instruments,palettes,scales,type Score} from './score.ts'
 
@@ -27,7 +28,19 @@ export function validateScore(s:Score):Score{
   check(Object.hasOwn(scales,s.scale)&&Object.hasOwn(palettes,s.palette)&&instruments.includes(s.sound))
   check(s.overlay===undefined||instruments.includes(s.overlay))
   check(s.bassSound===undefined||Object.hasOwn(bassPatches,s.bassSound))
-  check(s.discoveryVersion===undefined||s.discoveryVersion===1||s.discoveryVersion===2)
+  check(s.discoveryVersion===undefined||[1,2,3].includes(s.discoveryVersion))
+  check(s.ladder===undefined||Number.isInteger(s.ladder)&&valid(s.ladder,2,30))
+  const o=s.discoveryOptions,int=(n:unknown,min:number,max:number)=>Number.isInteger(n)&&valid(n,min,max)
+  if(o!==undefined){
+    check(o&&typeof o==='object'&&s.discoveryVersion===3&&Object.keys(o).every(k=>['mood','arrangement','notes','key','rhythm'].includes(k)))
+    check(o.mood===undefined||moods.includes(o.mood))
+    check(o.arrangement===undefined||['Voices','Patterns'].includes(o.arrangement))
+    check(o.notes===undefined||Array.isArray(o.notes)&&o.notes.length===2&&int(o.notes[0],2,30)&&int(o.notes[1],o.notes[0],30))
+    check(o.key===undefined||int(o.key,0,11))
+    const r=o.rhythm
+    check(r===undefined||r&&typeof r==='object'&&Object.keys(r).length===4&&['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade'].includes(r.view)&&
+      valid(r.bpm,12,160)&&valid(r.seconds,8,3600)&&Array.isArray(r.turns)&&r.turns.length>=2&&r.turns.length<=30&&r.turns.every(n=>int(n,1,20000)))
+  }
   check(valid(s.seed,0,1e9)&&valid(s.root,0,11)&&valid(s.octave,1,6)&&valid(s.attack,1,5000)&&valid(s.release,1,20000))
   for(const v of [s.volume,s.harmony,s.chaos,s.ellipse,s.trail,s.glow,s.links,s.space,s.delay])check(valid(v))
   if(s.stack!==undefined){
