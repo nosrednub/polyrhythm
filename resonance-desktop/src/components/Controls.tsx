@@ -9,10 +9,10 @@ import {customSeconds} from '../engine/library.ts'
 import {RhythmEditor} from './RhythmEditor.tsx'
 import {Dial} from './Dial.tsx'
 import {Pattern} from './Pattern.tsx'
-import {editLayers,type Edit} from '../engine/layers.ts'
+import {editLayers,addBass,type Edit} from '../engine/layers.ts'
 import {cycleBeats,maxTurns,turns,rate,freeRunning,startPlan,armsReturn} from '../engine/rhythm.ts'
 import {useState} from 'react'
-import {startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+import {chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentOptions} from './InstrumentOptions.tsx'
 import {Jump,section} from './Jump.tsx'
 import {ShapesPlace} from './Guide.tsx'
@@ -75,6 +75,12 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
   // The chord changes on each strike of a bass voice (two a turn on swinging views).
   const swings=s.view==='Pendulums'||s.view==='Strings'?2:1
   const bassClock=span.extra&&s.layers.some((v,j)=>j<s.count&&v.role==='Bass'&&!freeRunning(v)&&Math.abs(turns(s,j)*swings*span.value-1)<1e-9)
+  // Changes chord (Layers): a Bass voice whose strikes move the chords.
+  const leader=chordLeader(s),chordSeconds=chordLength(s)*60/playbackBpm(s)
+  const leaders=s.layers.filter((v,j)=>j<s.count&&v.role==='Bass'&&v.changesChord).length
+  const leaderText=leader<0?'':(s.layers[leader].name||'Voice '+(leader+1))+' changes the chord on each strike, every '+timeLabel(chordSeconds)+'.'+
+    (leaders>1?' It is the slowest of the voices set to Changes chord, so it leads and the others add nothing.':'')+
+    (chordSeconds<40?' That is faster than the calm bar likes (40 s or longer): slow it in Layers for calmer harmony.':'')
   const where:Record<string,[string,string]>={
     Orbits:['the inner orbits','the outer orbits'],Pendulums:['the short pendulums at the top','the long outer pendulums'],
     Strings:['the strings on the left','the strings on the right'],Cascade:['the lines on the left','the lines on the right'],
@@ -122,8 +128,9 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
   // What each tab edits, and its sections in the order they appear.
   const arrangement=(stacked?'This shape · ':'')+(grouped?'Repeating groups':'Individual voices')
   const bass=!!s.progression&&s.ensemble?.texture!=='Notes only'
+  const basses=grouped?0:s.layers.filter((v,j)=>j<s.count&&v.role==='Bass').length
   const jumps:Record<string,[string,string[]]>={
-    Music:['Whole scene',['Instruments','Key & scale','Chords',...bass?['Bass & pad']:[],'Melody','Echo']],
+    Music:['Whole scene',['Instruments','Key & scale','Chords',...bass||!grouped?['Bass & pad']:[],'Melody','Echo']],
     Mix:['Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels']],
     Rhythm:[arrangement,grouped?[]:['Voices','Strike points','Cycle & tempo','Variation']],
     Layers:[arrangement,grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
@@ -264,15 +271,23 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
         </div>
         <Progression score={s} change={change}/>
         <Voicings score={s} change={change}/>
-        {s.ensemble?<Builder tab={tab} score={s} change={change}/>:<label>Change chord <Hint name="Change chord"/><span className="accentText">every {timeLabel(chordLength(s)*60/playbackBpm(s))}</span>
-          <select value={span.value} onChange={e=>change({chordSpan:+e.target.value})}>
-            {span.extra&&<option value={span.value}>Every {span.name??timeLabel(chordLength(s)*60/playbackBpm(s))}{bassClock?' · on each bass strike':''}</option>}
+        {s.ensemble?<Builder tab={tab} score={s} change={change}/>:<><label>Change chord <Hint name="Change chord"/><span className="accentText">every {timeLabel(chordSeconds)}</span>
+          <select value={leader<0?span.value:'leader'} onChange={e=>{if(e.target.value!=='leader')change({chordSpan:+e.target.value,...leader<0?{}:{layers:s.layers.map(v=>v.changesChord?{...v,changesChord:undefined}:v)}})}}>
+            {leader>=0&&<option value="leader">On each strike of {s.layers[leader].name||'voice '+(leader+1)}</option>}
+            {span.extra&&<option value={span.value}>Every {span.name??timeLabel(chordLength({...s,layers:s.layers.map(v=>({...v,changesChord:undefined}))})*60/playbackBpm(s))}{bassClock?' · on each bass strike':''}</option>}
             <option value={1/64}>Every 1/64 cycle</option><option value={1/32}>Every 1/32 cycle</option><option value={1/16}>Every 1/16 cycle</option>
             <option value={.125}>Every eighth cycle</option><option value={.25}>Every quarter cycle</option>
             <option value={.5}>Every half cycle</option><option value={1}>Every full cycle</option>
-          </select></label>}
+          </select></label>{leader>=0&&<p>{leaderText} Choose a span to change chords on the clock again.</p>}</>}
       </>}
-      {bass&&<><hr/><strong {...section('Bass & pad')}>Bass & pad</strong>
+      {(bass||!grouped)&&<><hr/><strong {...section('Bass & pad')}>Bass & pad</strong></>}
+      {!grouped&&<>
+        <label>Bass voice octave<Hint name="Bass voice octave"/><select value={s.bassVoiceOctave??0} onChange={e=>change({bassVoiceOctave:+e.target.value||undefined})}>
+          <option value={1}>Upper (+1)</option><option value={0}>Original</option><option value={-1}>Deep (−1)</option><option value={-2}>Deeper (−2)</option><option value={-3}>Deepest (−3)</option>
+        </select></label>
+        <p>{basses?'Moves the '+(basses>1?basses+' Bass voices':'Bass voice')+' by octaves. Set, no note goes below A0 (27.5 Hz): a lower one folds up an octave.':'No voice has the Bass role yet. Add bass voice in Layers adds one on the chord’s bass note.'}</p>
+      </>}
+      {bass&&<>
         <div className="pair">
           <label>Bass instrument<Hint name="Bass instrument"/><select value={s.bassSound??'Pure sine'} onChange={e=>change({bassSound:e.target.value as Score['bassSound']})}>
             {Object.keys(bassPatches).map(v=><option key={v}>{v}</option>)}
@@ -282,6 +297,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
           </select></label>
         </div>
         {slider('Bass tuning',s.bassOffset??0,-12,12,bassOffset=>change({bassOffset}),' st')}
+        <p>Deep (−1) already reaches G0 to F♯1, the floor of hearing, so the sustained bass goes no lower. Bass voice octave moves the struck Bass voices.</p>
         <div className="dials">{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}{!s.ensemble&&dial('harmony','Harmony',85)}</div></>}
       <hr/><strong {...section('Melody')}>Melody & envelope</strong>
       {(!s.ensemble||s.stack?.some(v=>v.content&&!v.content.ensemble))&&field('mode','Melodic motion',['Fixed','Rise','Fall','Bounce','Wander'])}
@@ -305,6 +321,10 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
           {v.name&&<span>{v.name}</span>}</button>)}</div>
       <div className="layerActions">
         {edit('Add',s.count>=cap)}{edit('Duplicate',s.count>=cap)}{edit('Remove',s.count===2)}
+        <button disabled={s.count>=cap} onClick={()=>{
+          const result=addBass(s)
+          if(result){change({layers:result.layers,count:result.count,...(result.ladderGroups?{ladderGroups:result.ladderGroups}:{})});select(result.index)}
+        }}>Add bass voice</button>
         {edit('Inward',i===0)}{edit('Outward',i===s.count-1)}
         <button disabled={!s.layers.some(v=>v.solo)} onClick={()=>change({layers:s.layers.map(v=>({...v,solo:false}))})}>Clear solos</button>
       </div>
@@ -321,8 +341,20 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
         <option>Melody</option><option>Bass</option><option>Drum</option>
       </select></label>
       {l.role==='Bass'&&<>
-        {slider('Bass interval',l.bassInterval??-12,-36,24,bassInterval=>layer({bassInterval}),' st')}
-        <p>Set the offset in semitones. −12 drops one octave, −7 drops a fifth and 0 keeps the melody pitch.</p>
+        <label>Bass note<Hint name="Bass note"/><select value={l.bassNote??'Own pitch'} onChange={e=>layer({bassNote:e.target.value==='Own pitch'?undefined:e.target.value as Layer['bassNote']})}>
+          <option>Own pitch</option>{bassNotes.map(v=><option key={v}>{v}</option>)}
+        </select></label>
+        {slider('Bass interval',l.bassInterval??(l.bassNote?0:-12),-36,24,bassInterval=>layer({bassInterval}),' st')}
+        <p>{l.bassNote?'Strikes the sustained bass’s note (Bass octave and Bass tuning in Music) plus this offset: each chord’s root, or the bass of a slash chord. Scale degree, Melodic motion and Chaos leave it in place.':'Set the offset in semitones. −12 drops one octave, −7 drops a fifth and 0 keeps the melody pitch.'}</p>
+        <div className="row"><button aria-pressed={!!l.changesChord} onClick={()=>layer({changesChord:l.changesChord?undefined:true})}>Changes chord</button><Hint name="Changes chord"/></div>
+        <p>{!s.progression?.length?'Each strike of this voice moves to the next chord. Turn on Chord progression in Music to hear the chords.'
+          :!l.changesChord?'Off: chords follow Change chord in Music. On: each strike of this voice moves to the next chord, so a chord lasts from one strike to the next.'
+          :leader===i?leaderText:'Another Bass voice is slower, so it leads the chords and this one adds nothing.'}</p>
+        <label>Bass dynamics<Hint name="Bass dynamics"/><select value={l.bassDynamics??'Steady'} onChange={e=>layer({bassDynamics:e.target.value==='Steady'?undefined:e.target.value as Layer['bassDynamics']})}>
+          <option>Steady</option>{bassDynamicsModes.map(v=><option key={v}>{v}</option>)}
+        </select></label>
+        <p>{{Steady:'Every strike at the voice’s own level, as before.','Cycle arc':'Softest just after the voices meet, swelling to full as they come back together.',
+          Meetings:'Full when the strike lands with the melody voices lined up, softer when it lands alone.'}[l.bassDynamics??'Steady']} Never louder than Steady.</p>
       </>}
       {l.role==='Drum'&&<p>Drum sweeps down to the selected pitch with a short decay. Scale degree sets its tuning.</p>}
       {slider('Scale degree index',l.degree,0,11,degree=>layer({degree}),'')}

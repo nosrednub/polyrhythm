@@ -528,3 +528,18 @@ function markerHits(s:Score,from:number,to:number){
   }
   return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
 }
+
+// Changes chord (Layer.changesChord; chordWindow in score.ts): where in a turn
+// voice i strikes, as sorted fractions of a turn, each place once: its
+// trigger's points and, on a retraced path, their second passes. Angular
+// coincidence has no fixed place, so it uses the play point; moving points
+// (Point motion) use where they start. Steps, rests and muting never move
+// them, so the harmony keeps its place whatever sounds.
+export function turnPoints(s:Score,i:number){
+  const marks=targetTurns(s,i),fold=foldAt(s)
+  const all=(marks.length?marks:[0]).flatMap(m=>retraces(s)?[m,fold-m]:[m]).map(m=>{const r=m-Math.floor(m);return r>1-1e-9?0:r}).sort((a,b)=>a-b)
+  return all.filter((m,j)=>!j||m-all[j-1]>1e-9)
+}
+// The transport beat at which voice i reaches phase p (whole turns plus a
+// fraction), as its strikes do: Glide, quantize, swing and microtiming included.
+export function turnBeat(s:Score,i:number,p:number){return beatAt(s,i,p)}
