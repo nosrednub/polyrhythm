@@ -18,7 +18,8 @@ before(async()=>{
   await server.listen()
   browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio']})
 })
-after(async()=>{await browser?.close();await server?.close()})
+// Every test closes its contexts: none may be left holding a renderer.
+after(async()=>{const open=browser?.contexts().length??0;await browser?.close();await server?.close();assert.equal(open,0,'browser contexts left open')})
 
 const devices={phone:[390,844],landscape:[844,390],tablet:[820,1180]}
 async function studio(t,device='phone',scene='Sixfold',userAgent,init){
@@ -27,6 +28,8 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
   const page=await context.newPage()
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
+  // A renderer crash (out of memory, say) is named as one, not left as a timeout.
+  page.on('crash',()=>errors.push('renderer crashed'))
   page.setDefaultTimeout(3000)
   t.after(async()=>{await context.close();assert.deepEqual(errors,[])})
   if(init)await page.addInitScript(init)

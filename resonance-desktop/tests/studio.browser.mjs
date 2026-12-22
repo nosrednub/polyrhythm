@@ -20,13 +20,25 @@ before(async()=>{
   await server.listen()
   browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio']})
 })
-after(async()=>{await browser?.close();await server?.close()})
+// Every test closes its pages (each page is its own context): none may be left holding a renderer.
+after(async()=>{const open=browser?.contexts().length??0;await browser?.close();await server?.close();assert.equal(open,0,'browser contexts left open')})
+// The renderer's JS heap at the end of a test, in MB (Chrome's performance.memory). The heaviest
+// scenes (Randomize, 88 voices, three shapes) use about 45 MB; a runaway leak shows far above.
+const heapCeiling=256
+const jsHeap=page=>page.evaluate(()=>performance.memory?.usedJSHeapSize/1048576).catch(()=>undefined)
 async function studio(t,scene='Sixfold',init){
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
+  // A renderer crash (out of memory, say) is named as one, not left as a timeout.
+  page.on('crash',()=>errors.push('renderer crashed'))
   page.setDefaultTimeout(2500)
-  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  t.after(async()=>{
+    const heap=await jsHeap(page)
+    await page.close()
+    assert.deepEqual(errors,[])
+    assert.ok(!(heap>heapCeiling),'renderer JS heap '+Math.round(heap)+' MB at the end of the test')
+  })
   if(init)await page.addInitScript(init)
   await page.goto(server.resolvedUrls.local[0])
   const button=name=>page.getByRole('button',{name,exact:true})
