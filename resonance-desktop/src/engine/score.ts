@@ -2,6 +2,8 @@ import {ensembleRate,population,ensembleDefaults,conductor,orbitTiming,motifDegr
 import type {ArtLayer} from './art.ts'
 import {shapedPitch,shapedVoices} from './shape.ts'
 import {turns,rate,phase,turnPoints,turnBeat,returnBeats,cycleBeats,since} from './rhythm.ts'
+import {talkChordWindow,talkNote,phraseBeatsOf} from './voice.ts'
+import {conversationDefaults,type Conversation} from './iris.ts'
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
 // instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one.
@@ -88,6 +90,9 @@ export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duck
 export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   stack?:ArtLayer[];voicings?:Record<number,Voicing>;bassOffset?:number
   ensemble?:Ensemble; savedEnsemble?:Ensemble; camera?:typeof homeCamera; air?:number
+  // Conversation (iris.ts, voice.ts): a third arrangement with its own strikes,
+  // notes and chord clock. savedConversation keeps it while another arrangement plays.
+  conversation?:Conversation; savedConversation?:Conversation
   discoveryVersion?:1|2|3|4|5|6; ladder?:number; discoveryOptions?:import('./discovery.ts').DiscoveryOptions; slowdown?:number; currentDepth?:number; currentPeriod?:number
   savedProgression?:number[];progression?:number[]; chordSpan?:number; bass?:number; pad?:number
   overlay?:Instrument; blend?:number; feedback?:number; tone?:number; echoTime?:number
@@ -310,7 +315,8 @@ export const presets:Score[] = [
   preset('Sixfold',{...slowScene('Sixfold',24,[2,3,4,5]),ensemble:{...ensembleDefaults,clock:'Strike',lap:48,order:'Broken chord'},
     progression:[0,5,2,6,3,1,4,2],chordSpan:1,bassSound:'Bowed bass',bassOctave:-1,
     bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16}),
-  manyVoices()
+  manyVoices(),
+  betweenTheWords()
 ]
 // Many Voices, One Breath (docs/compositions/many-voices-one-breath.md), on
 // Spokes: a slow breath at the centre, six arms of six voices, and starlight.
@@ -350,6 +356,28 @@ function manyVoices():Score{
     const g=Math.floor((i-2)/arm),k=(i-2)%arm
     Object.assign(l,{turns:31-k,phase:(360-7.5*g)%360,sound:g%2?'Celesta':'Felt Piano',volume:48-2*k,pan:Math.round(50*Math.sin(Math.PI*g/3))})
   })
+  return s
+}
+// Between the Words (docs/compositions/between-the-words.md): a Conversation.
+// Twelve rings turning 3 to 14 times a 40 s phrase; a Felt Piano voice sings
+// only where two or more rings agree (18 notes a phrase, each phrase a rhythmic
+// palindrome), so 144 notes are eight phrases, one chord each: the whole
+// progression once a conversation. Three canons (Celesta an octave up, Glass
+// Bell a fifth up, Harp an octave down), a Soft Pad bed, a Warm Bass root and a
+// Singing Bowl at each release and rebirth. D♭ Lydian on Many Voices' chord
+// shapes, a whole step lower.
+function betweenTheWords():Score{
+  const s=preset('Between the Words',{bpm:60,seconds:40,root:1,scale:'Lydian',octave:3,sound:'Felt Piano',chaos:0,harmony:100,
+    palette:'Dusk',progression:[0,5,2,2,1,4,0,2],chordSpan:1,
+    voicings:{0:{root:1,tones:[12,16,19,23,26],label:'maj9'},1:{root:10,tones:[12,15,19,22,26,29],label:'m11'},
+      2:{root:6,tones:[0,7,11,16,18],label:'maj7♯11'},3:{root:5,tones:[0,10,15,19,26],label:'m9'},
+      4:{root:3,tones:[0,14,16,19],label:'add9/G',bass:7},5:{root:8,tones:[-5,5,12],label:'sus4'},
+      6:{root:1,tones:[12,16,19],label:'/F',bass:5},7:{root:6,tones:[-5,9,12,14,16],label:'6/9'}},
+    bassSound:'Sub bass',bassOctave:-1,bass:44,pad:30,resonance:35,air:6,
+    attack:30,release:6500,space:80,delay:12,echoTime:750,feedback:26,tone:3200,ambienceLevel:55,effectsLevel:62,
+    chorus:18,reflections:28,roomSize:120,shimmer:16,
+    trail:55,glow:52,links:30,stars:34,cueSeconds:2.5,currentDepth:22,currentPeriod:72,
+    conversation:{...conversationDefaults,canons:3,seed:7}})
   return s
 }
 function voicesTurned(s:Score,first:number){
@@ -411,7 +439,7 @@ export function playbackBpm(s:Score){return s.bpm*effectiveSpeed(s)}
 // harmony scene, so shapes follow the main scene's bass. Repeating groups
 // have their own clock (Advance by).
 export function chordLeader(s:Score){
-  if(s.ensemble)return -1
+  if(s.ensemble||s.conversation)return -1
   let lead=-1,slowest=Infinity
   for(let i=0;i<s.count;i++){
     const l=s.layers[i]
@@ -422,6 +450,7 @@ export function chordLeader(s:Score){
   return lead
 }
 export function chordLength(s:Score){
+  if(s.conversation)return phraseBeatsOf(s)
   const p=s.ensemble,lead=chordLeader(s)
   if(lead>=0)return 1/(rate(s,lead)*turnPoints(s,lead).length)
   if(p){
@@ -433,6 +462,7 @@ export function chordLength(s:Score){
 }
 // Compute boundaries from absolute time so a seek has the same harmony as playback.
 export function chordWindow(s:Score,b:number){
+  if(s.conversation)return talkChordWindow(s,b)
   const lead=chordLeader(s)
   if(lead>=0)return strikeWindow(s,lead,b)
   const p=s.ensemble,length=chordLength(s)
@@ -488,6 +518,7 @@ export function voicedPitch(octave:number,v:Voicing,n:number){
 // puts its beat a hair before it: within a millionth of a beat.
 export function harmonyBeat(s:Score,beat:number){return s.sweepOrder?beat+1e-6:beat}
 export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
+  if(s.conversation)return talkNote(s,i,k)
   if(s.ensemble){
     const p=s.ensemble,scale=scales[s.scale],len=scale.length
     // Let the selected strike resolve the old chord or introduce the next one.

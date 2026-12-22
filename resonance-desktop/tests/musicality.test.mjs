@@ -302,10 +302,11 @@ test('Shuffle v4 sweeps: mostly neighbouring voices in the first minute and arou
 // written, the first strikes of every chord) and every v4 scene.
 test('register: presets and Shuffle v4 keep melody within E2–C7 and bass from E1',()=>{
   const check=(s,where)=>{
-    const voices=s.ensemble?Math.min(60,s.ensemble.notes*s.ensemble.groups*s.ensemble.copies):s.count
+    // A Conversation's parts: voice, canons, ticks, root (its bass), bed and bowl.
+    const voices=s.conversation?9:s.ensemble?Math.min(60,s.ensemble.notes*s.ensemble.groups*s.ensemble.copies):s.count
     const beats=[0,...(s.progression??[]).map((_,c)=>(c+.5)*chordLength(s))]
     for(let i=0;i<voices;i++)for(const b of beats)for(let k=0;k<4;k++){
-      const midi=note(s,i,k,b).midi,bass=!s.ensemble&&s.layers[i].role==='Bass'
+      const midi=note(s,i,k,b).midi,bass=s.conversation?i===6:!s.ensemble&&s.layers[i].role==='Bass'
       assert.ok(bass?midi>=28&&midi<=96:midi>=40&&midi<=96,`${where}: voice ${i} on ${midi}`)
     }
   }
@@ -363,7 +364,8 @@ test('presets with voice groups: every first sweep climbs, each group one band, 
 const sweepExceptions={}
 test('every preset: the first sweep climbs in each group, drawn as rising bands; timing untouched',t=>{
   assert.deepEqual(Object.keys(sweepExceptions).filter(n=>!presets.some(p=>p.name===n)),[],'exceptions name real presets')
-  for(const s of presets){
+  // A Conversation has no lanes or sweeps: its own checks are in conversation.test.mjs.
+  for(const s of presets.filter(p=>!p.conversation)){
     const o=sweepOrder(s),lines=sweepRise(s,0).lines,rises=o.firstWorst>=.9&&o.lanes===1&&lines>=1
     if(sweepExceptions[s.name]){assert.ok(!rises,`${s.name} now rises: remove it from sweepExceptions`);continue}
     assert.ok(rises,`${s.name}: first sweep ${JSON.stringify(o)}, ${lines} lines`)

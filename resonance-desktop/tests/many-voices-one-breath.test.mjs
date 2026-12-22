@@ -18,7 +18,9 @@ const stars=Array.from({length:10},(_,k)=>38+k)
 
 test('Many Voices, One Breath: a Spokes preset of 48 voices that fits a phone and saves as it is',()=>{
   assert.ok(s,'the preset exists')
-  assert.equal(presets.at(-1),s,'appended after the older presets')
+  // Appended after the older presets; Between the Words came after it.
+  assert.equal(presets.indexOf(s),presets.findIndex(p=>p.name==='Between the Words')-1,'appended after the older presets')
+  assert.equal(presets.at(-1).name,'Between the Words')
   assert.equal(s.view,'Spokes')
   assert.equal(s.count,48)
   assert.ok(s.count<=phoneVoices)

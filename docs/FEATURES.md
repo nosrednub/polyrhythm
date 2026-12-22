@@ -82,9 +82,24 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: palette opens the requested editor and preserves both arrangements across all shapes
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 
+### CONVERSATION · Conversation scenes and Between the Words
+- where: engine: a scene kind of its own (`score.conversation`), drawn by the Conversation view
+- does: Rings of whole-number turns round a vertical line; the voice sounds only where enough rings agree, drawn by a seeded voice-leading choice; canons echo it; a conversation lasts whole phrases until its context is full, then a singing bowl, a held silence and the next seed. Between the Words is the built-in piece. Seekable and exact.
+- test: conversation.test.mjs :: Conversation: agreement notes equal a brute-force count of coinciding rings
+- test: conversation.test.mjs :: Conversation: seeking gives the same strikes and notes as playing through
+- test: conversation.test.mjs :: Conversation: the voice is deterministic for each seed, and each conversation takes the next seed
+- test: conversation.test.mjs :: Conversation: the voice leads mostly by step and lands full agreements on chord tones
+- test: conversation.test.mjs :: Conversation: Temperature changes how the voice chooses
+- test: conversation.test.mjs :: Conversation: boundaries are exact: whole phrases, a release, the bowl, the next chord
+- test: conversation.test.mjs :: Conversation: canons are transposed and delayed exactly, and never double or rub what sounds with them
+- test: conversation.test.mjs :: Conversation: parts mute, solo and change sound without moving any note
+- test: conversation.test.mjs :: Between the Words scores 100 on the calm bar over a whole conversation
+- test: conversation.test.mjs :: Between the Words is pinned: its first conversation never changes
+- test: conversation.test.mjs :: Conversation scenes validate, round-trip through a backup and keep their own voices
+
 ### PRESET-MENU · Composition menu and built-in scenes
 - where: desktop: scene rail, Composition · phone: Scene panel
-- does: Opens one of the nineteen built-in scenes or a saved preset (★); Long Arc opens first. Many Voices, One Breath (Spokes, 48 voices) is the newest.
+- does: Opens one of the twenty built-in scenes or a saved preset (★); Long Arc opens first. Between the Words (a Conversation) is the newest, after Many Voices, One Breath (Spokes, 48 voices).
 - controls: Composition | Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
 - test: musicality.test.mjs :: presets: the calm bar, or a known issue that has not got worse
