@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {presets,note,scales,timeLabel,surprise} from '../src/engine/score.ts'
+import {presets,note,scales,timeLabel} from '../src/engine/score.ts'
+import {surprise} from '../src/engine/discovery.ts'
 import {crossings,phase,turns,cycleBeats,reunionBeats} from '../src/engine/rhythm.ts'
 import {Player} from '../src/engine/audio.ts'
 

@@ -52,7 +52,7 @@ export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duck
 export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   stack?:ArtLayer[];voicings?:Record<number,Voicing>;bassOffset?:number
   ensemble?:Ensemble; savedEnsemble?:Ensemble; camera?:typeof homeCamera; air?:number
-  discoveryVersion?:1; slowdown?:number; currentDepth?:number; currentPeriod?:number
+  discoveryVersion?:1|2; slowdown?:number; currentDepth?:number; currentPeriod?:number
   savedProgression?:number[];progression?:number[]; chordSpan?:number; bass?:number; pad?:number
   overlay?:Instrument; blend?:number; feedback?:number; tone?:number; echoTime?:number
   targets?:Partial<Record<Geometry,number[]>>
@@ -127,10 +127,7 @@ export const presets = [
     progression:[0,5,2,6,3,1,4,2],chordSpan:1,bassSound:'Bowed bass',bassOctave:-1,
     bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16})
 ]
-export function surprise(volume:number):Score{
-  return discovery(Math.floor(Math.random()*100000),volume)
-}
-// Keep v1 choices in fixed order. Adding presets or sounds must not change
+// Shuffle uses Discovery v2 (discovery.ts). Keep v1 choices in fixed order. Adding presets or sounds must not change
 // an existing discovery number. Store the complete score for edited copies.
 export function discovery(seed:number,volume:number):Score{
   if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
@@ -216,7 +213,7 @@ export function voicingName(v:Voicing){
   const classes=[...new Set(v.tones.map(t=>(t%12+12)%12))].sort((a,b)=>a-b).join()
   return keys[v.root%12]+(v.label||(classes==='0,4,7'?'':' *'))
 }
-function voicedPitch(octave:number,v:Voicing,n:number){
+export function voicedPitch(octave:number,v:Voicing,n:number){
   const len=v.tones.length,span=Math.max(1,Math.floor((Math.max(...v.tones)-Math.min(...v.tones))/12)+1)
   return 12*(octave+1)+v.root+v.tones[(n%len+len)%len]+12*span*Math.floor(n/len)
 }

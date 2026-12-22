@@ -51,6 +51,17 @@ const qualities: Quality[] = [
   {label: 'm13', tones: [0, 3, 7, 10, 14, 21], aliases: ['m13', 'min13', '-13']},
   {label: '7♭9', tones: [0, 4, 7, 10, 13], aliases: ['7b9']},
   {label: '7♯9', tones: [0, 4, 7, 10, 15], aliases: ['7#9']},
+  // Open colours used by Discovery v2. Tensions above the octave (9 = 14, 11 = 17, ♯11 = 18)
+  // keep them from crowding the root in close position.
+  {label: 'maj7♯11', tones: [0, 4, 7, 11, 18], aliases: ['maj7#11']},
+  {label: 'maj9♯11', tones: [0, 4, 7, 11, 14, 18], aliases: ['maj9#11']},
+  {label: 'maj7sus2', tones: [0, 2, 7, 11], aliases: ['maj7sus2']},
+  {label: 'add11', tones: [0, 4, 7, 17], aliases: ['add11', 'add4']},
+  {label: 'm(add11)', tones: [0, 3, 7, 17], aliases: ['madd11', 'madd4', 'minadd11']},
+  {label: 'm7(add11)', tones: [0, 3, 7, 10, 17], aliases: ['m7add11', 'min7add11']},
+  {label: '9sus4', tones: [0, 5, 7, 10, 14], aliases: ['9sus4', '9sus']},
+  {label: '13sus4', tones: [0, 5, 7, 10, 14, 21], aliases: ['13sus4', '13sus']},
+  {label: 'm6/9', tones: [0, 3, 7, 9, 14], aliases: ['m6/9', 'm69', 'min6/9']},
 ]
 
 let qualityTable: Map<string, Quality> | undefined
