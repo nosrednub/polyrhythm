@@ -12,7 +12,7 @@ const steps=[
   ['Music','Write a chord','Turn on Chord progression. Expand Custom chords, pick a position and root, and enter 0 4 7 11 14. Apply chord saves the notes in that position.'],
   ['Music','Write a progression','Open Write progression under Chord progression. Type Am G C F or I–IV–V–I, or pick an Example, keep Voice leading on Smooth and press Apply progression.'],
   ['Mix','Go deeper','Press Deep resonance, then wait for the notes to align. Lower notes gain body, low strings ring with the key and full alignments bloom. Turn Resonance to 0% to compare.'],
-  ['Rhythm','Keep your scene','Favorite keeps an exact copy. Shuffle never loses work: Back returns to the scene you left, edits included. {shuffle} choose the mood and what to keep, or add a shuffle as a layer. Share, beside Favorite {shapes}, copies a link that opens this discovery in any browser; Open discovery # in Library or Shuffle options opens a number or link someone sends you. Export a backup before clearing browser data. Guide restarts this tour.']
+  ['Rhythm','Keep your scene','Favorite keeps an exact copy. Shuffle never loses work: Back returns to the scene you left, edits included. {shuffle} choose the mood and what to keep, or add a shuffle as a layer. Randomize, beside Shuffle, draws every setting at random, unchecked for calm, and keeps the same choices. Share, beside Favorite {shapes}, copies a link that opens this discovery or random scene in any browser; Open discovery # in Library or Shuffle options opens a number or link someone sends you. Export a backup before clearing browser data. Guide restarts this tour.']
 ]
 const key='resonance.guide.v1'
 export function readGuide(){

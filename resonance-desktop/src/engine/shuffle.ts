@@ -6,10 +6,13 @@
 import {artLayers,artOrigin,maxArtLayers,type ArtLayer} from './art.ts'
 import {discoveryV6,moods,progressionBank,rhythmOf,v4Notes,type DiscoveryRequest,type Mood} from './discovery.ts'
 import {population} from './ensemble.ts'
-import {bandOf,bandSound,lookOf,soundOf} from './kits.ts'
+import {bandOf,bandSound,lookOf,soundOf,validLook,validSound} from './kits.ts'
 import {validateScore} from './library.ts'
 import {laneGroup,voicedPitch,type Score,type Voicing} from './score.ts'
 import {detectDevice,voiceCap} from './audio.ts'
+import {randomV1,validRandomRhythm,type RandomOptions,type RandomRhythm} from './randomize.ts'
+import {turns as turnsAt} from './rhythm.ts'
+import {maxVoices} from './score.ts'
 
 export const arrangements=['Any','Voices','Patterns'] as const
 export interface ShuffleSettings {
@@ -198,4 +201,52 @@ export function addAsLayer(master:Score,scene:Score):Score{
   const layer:ArtLayer={...artOrigin,id,title:('Layer · '+(scene.name.split(' · ')[1]??scene.name)).slice(0,40),content,
     x:round(.42*Math.sin(turn)),y:round(-.42*Math.cos(turn)),sx:.55,sy:.55,level:55,rate:.5}
   return {...master,stack:[...stack,layer]}
+}
+
+// Randomize (randomize.ts) follows the Keep toggles of Shuffle options: the
+// key, sound, look and rhythm of the open scene. Mood, arrangement and notes
+// range steer Shuffle only. The device's voice cap is stored too, so the
+// scene rebuilds the same on a computer.
+export function rhythmKit(s:Score):RandomRhythm|undefined{
+  if(s.ensemble||s.count>maxVoices)return
+  const shown=s.layers.slice(0,s.count)
+  const kit:RandomRhythm={view:s.view??'Orbits',bpm:s.bpm,...s.seconds?{seconds:s.seconds}:{cycle:s.cycle},
+    turns:shown.map((_,i)=>turnsAt(s,i)),phases:shown.map(l=>l.phase)}
+  return validRandomRhythm(kit)?kit:undefined
+}
+export function randomRequest(settings:ShuffleSettings,current:Score,most=mostNotes()):{options:RandomOptions;lost:string[]}{
+  const o:RandomOptions={},lost:string[]=[]
+  if(most<maxVoices)o.most=Math.max(fewestNotes,most)
+  if(settings.keepKey)o.key=current.root
+  const sound=settings.keepSound?soundOf(current):undefined,look=settings.keepLook?lookOf(current):undefined
+  if(sound&&validSound(sound))o.sound=sound;else if(sound)lost.push('sound not kept')
+  if(look&&validLook(look))o.look=look;else if(look)lost.push('look not kept')
+  if(settings.keepRhythm){
+    const rhythm=rhythmKit(current)
+    if(rhythm)o.rhythm=rhythm;else lost.push('rhythm not kept: it needs a voices scene')
+  }
+  return {options:o,lost}
+}
+// The scene, checked as Library will read it. Options that would not store
+// are dropped one at a time and named.
+export function buildRandom(seed:number,volume:number,options:RandomOptions){
+  const build=(o:RandomOptions)=>{
+    try{
+      const scene=randomV1(seed,volume,o)
+      validateScore(JSON.parse(JSON.stringify(scene)))
+      return scene
+    }catch{return undefined}
+  }
+  const whole=build(options)
+  if(whole)return {scene:whole,dropped:[] as string[]}
+  const dropped:string[]=[]
+  let rest={...options}
+  for(const k of ['rhythm','look','sound','key'] as const){
+    if(rest[k]===undefined)continue
+    const {[k]:_,...without}=rest
+    rest=without;dropped.push(k)
+    const scene=build(rest)
+    if(scene)return {scene,dropped}
+  }
+  return {scene:randomV1(seed,volume,options.most?{most:options.most}:{}),dropped}
 }

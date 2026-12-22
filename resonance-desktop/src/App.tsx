@@ -24,7 +24,9 @@ import {editBank} from './engine/storage.ts'
 import {audioSession,watchLifecycle,canFullscreen} from './mobile.ts'
 import {mountDebug,note} from './debug.ts'
 import {Night} from './components/Night.tsx'
-import {cleanAddress,readLink,sceneOf,type Link} from './engine/share.ts'
+import {cleanAddress,readLink,sceneOf,linkTitle,type Link} from './engine/share.ts'
+import {buildRandom,randomRequest} from './engine/shuffle.ts'
+import {newRandomSeed} from './engine/randomize.ts'
 
 export default function App(){
   // Find a tool's note: in the editor, or under the header while a phone shows the Scene panel or ⋯ tools instead.
@@ -148,6 +150,7 @@ export default function App(){
         case 'r':restart();break
         case 'm':toggleMute();break
         case 'f':void fullscreen();break
+        case 'd':randomizer.current();break
       }
     }
     const onFull=()=>focus(!!document.fullscreenElement)
@@ -227,6 +230,15 @@ export default function App(){
     shuffleWith(shuffleRequest(shuffling,score),lost)
   }
   function moreLikeThis(){shuffleWith(likeRequest(score,shuffling))}
+  // Randomize: a scene drawn from every setting, with Shuffle options' Keep toggles. Never checked for calm.
+  function randomize(){
+    const {options,lost}=randomRequest(shuffling,score)
+    const {scene,dropped}=buildRandom(newRandomSeed(),score.volume,options)
+    openScene(scene)
+    say('Loaded '+scene.name+' · Random: not checked for calm'+[...lost,...dropped.map(d=>'could not keep '+d)].map(n=>' · '+n).join(''))
+  }
+  const randomizer=useRef(randomize)
+  randomizer.current=randomize
   function addLayer(){
     if(!canAddLayer(score)){say('This scene already holds 12 shape layers.');return}
     const {scene}=buildShuffle(randomSeed(),score.volume,layerRequest(score,shuffling))
@@ -238,13 +250,13 @@ export default function App(){
     choose(-1)
     say('Loaded '+scene.name)
     setScore(scene,true)
-    if(track&&scene.discoveryVersion)updateRecent(uniqueScenes([scene,...recent]).slice(0,20))
+    if(track&&(scene.discoveryVersion||scene.randomVersion))updateRecent(uniqueScenes([scene,...recent]).slice(0,20))
   }
   // A share link, a typed number or a pasted link. False if it cannot be built.
   function openLink(link:Link,shared=false){
     let scene:Score
     try{scene=sceneOf(link,player.score.volume)}catch{
-      if(!shared)say('Could not open '+(link.kind==='preset'?link.name:'Discovery '+link.seed+' v'+link.version)+'.')
+      if(!shared)say('Could not open '+(link.kind==='preset'?link.name:link.kind==='random'?linkTitle(link):'Discovery '+link.seed+' v'+link.version)+'.')
       return false
     }
     if(link.kind==='preset'){
@@ -346,6 +358,7 @@ export default function App(){
         {options&&<ShufflePanel settings={shuffling} change={steer} score={score} layers={artLayers(score).length}
           shuffle={shuffle} more={moreLikeThis} addLayer={addLayer} openLink={link=>{openLink(link);showOptions(false)}} say={say} close={closeOptions}/>}
       </div>
+      <button className="randomize" data-tool="Randomize scene" aria-label="Randomize scene" onClick={randomize}>Randomize</button>
       <button className="sceneStep" data-tool="Forward" aria-label="Forward to next scene" disabled={!canGo(trail.current,1)} onClick={()=>revisit(1)}><span className="stepWord">Forward </span><span aria-hidden="true">→</span></button>
       <Projector player={player} say={say}/>
       <Recorder player={player} started={()=>{play(true);say('Playing')}}/>
@@ -460,7 +473,7 @@ export default function App(){
         say(to+' · '+timeLabel(b*60/playbackBpm(s))+' into the scene')
       }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>
       </>}
-      <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 Esc · Exit</p>
+      <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 D · Randomize　 Esc · Exit</p>
       </div>
       </div>
       <label className="master">Master volume<Hint name="Master volume"/><output>{score.volume}%</output>

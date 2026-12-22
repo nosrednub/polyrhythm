@@ -125,12 +125,17 @@ The **▾** next to Shuffle opens **Shuffle options**:
 
 The options are kept in your browser, and each new scene stores them, so its number still rebuilds it. **←** and **→** beside Shuffle go back and forward through the scenes you opened, edits included (the last 30). Library → Recent discoveries keeps your last twenty. To get a scene back, type its number into Library → Discovery number and press Recall discovery. **Version** is v6 by default; choose v5, v4, v3, v2 or v1 to recall a number from an older version exactly as it was. A number and its version open the same scene in any browser, so sharing the number shares the discovery.
 
+### Randomize
+
+**Randomize** (top bar, beside Shuffle; under **⋯** on phones; key **D**) draws a scene from every setting in every tab: Individual voices or Repeating groups, voice count, turn counts of any whole numbers, starting angles, strike points, cycle, tempo, quantize, swing, drift and Start; each voice's role (Bass voices with Changes chord and Bass dynamics, drums), instrument, level, pan and steps; key, scale, chords, Melody shape, octaves, envelope and echo; the mix, Resonance, Chorus, Reflections and Shimmer; the view or path, palette, light, chains, pitch layout and 3D camera; and sometimes two or three shapes. Each view and path is equally likely. Unlike Shuffle it is not checked for calm, so some scenes are rough: press it again, Shuffle, or adjust. It never changes Master volume and keeps the note, ambience and effect levels in a safe range. It follows the **Keep** toggles in Shuffle options (key, sound, look, rhythm). Each scene is named *Random #123456* and shares as `?r=123456&rv=1`, so its link, Back, Undo, Recent discoveries, favorites and backups work as for a shuffle. A scene drawn on a phone stays within 48 voices and its link carries that limit.
+
 ### Share a discovery
 
 **Share** (beside Favorite, top left; in the Scene panel on phones) makes a link to the open scene, such as `https://nosrednub.com/resonance/?d=1234&v=5`. On a phone it opens the share sheet; on a computer it copies the link and says *Link copied*. The link is always shown in the Share panel so you can copy it by hand. Opening it in any browser, or offline in the installed app, plays the same scene at the listener's own volume. The scene you had open stays one step back (**←**).
 
 - A discovery's link carries its number (`d`), its version (`v`) and, for a steered shuffle, its Shuffle options (`o`). The version tag beside the title (for example **v6**) is the one to quote with the number. A link without a version opens the v5 scene, as it did before v6.
 - A built-in composition shares its name, for example `?p=Low+Tide`.
+- A random scene shares its number and generator version, for example `?r=123456&rv=1`, plus `o` for what it kept. Type *Random 123456* into Open discovery # to open the plain draw.
 - Edits are not in links. An edited discovery links to the scene as first shuffled, and Share says so. To send an edited scene or your own preset, use Library → Export backup and send the file.
 
 To open a number someone told you, type it into **Open discovery #** at the top of Library or in Shuffle options, choose its version (the newest is the default) and press Open. You can paste a whole link there too, which is how to open one inside the installed app, where there is no address bar. Find a tool knows *share*, *link*, *number* and *open discovery*.

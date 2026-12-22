@@ -788,3 +788,22 @@ test('phone: a shared link opens its scene over the last one, and Share uses the
   assert.equal(page.url(),home)
   assert.deepEqual(await score(),tide)
 })
+test('phone: Randomize in the ⋯ tools draws a random scene by touch, keeps the volume and caps it at 48',async t=>{
+  const phone='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36'
+  const {page,tap,score}=await studio(t,'phone','Sixfold',phone)
+  const before=await score()
+  await tap('More tools')
+  const randomize=page.getByRole('button',{name:'Randomize scene',exact:true})
+  assert.ok(await randomize.isVisible())
+  await audit(page,'phone tools with Randomize')
+  await randomize.tap()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Random #'))
+  const drawn=await score()
+  const size=drawn.ensemble?drawn.ensemble.notes*drawn.ensemble.groups*drawn.ensemble.copies:drawn.count
+  assert.equal(drawn.volume,before.volume)
+  assert.deepEqual(drawn.randomOptions,{most:48},'the phone cap is stored, so the scene rebuilds the same elsewhere')
+  assert.ok(size<=48,String(size))
+  assert.match(await page.locator('section [role=status]').innerText(),/not checked for calm/)
+  await tap('Back to previous scene')
+  assert.deepEqual(await score(),before)
+})

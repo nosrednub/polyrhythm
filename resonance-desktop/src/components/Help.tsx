@@ -215,6 +215,7 @@ const tips:Record<string,string>={
   Mute:'Silence the mix while motion continues.',Unmute:'Restore the mix at the current position.',
   Shuffle:'Build a new scene from a curated chord progression, steered by Shuffle options. The scene you leave, edits and all, is kept: Back returns to it.',
   'Recall options':'Plain number rebuilds the number as Shuffle first made it. With this scene’s shuffle options rebuilds it with the mood, notes and kept key, sound, look or rhythm stored on the open scene: its own number gives back this scene as shuffled.',
+  'Randomize scene':'Draw a scene from every setting in every tab: arrangement, rhythm, layers, music, mix, visuals and sometimes extra shapes. Not checked for calm, so some are rough: try again, Shuffle, or adjust. Master volume stays. Follows the Keep choices in Shuffle options. Its link opens the same scene. Shortcut: D.',
   'Shuffle options':'Choose the mood, arrangement and number of notes for every Shuffle, and what to keep from this scene. Also More like this and Add as layer.',
   'Back to previous scene':'Return to the scene you had open before, as you left it, edits and undo steps included. Remembers the last 30 scenes.',
   'Forward to next scene':'Return to the scene you went Back from, as you left it.',

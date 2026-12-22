@@ -8,6 +8,7 @@ import {discoveryVersions,recallDiscovery,type DiscoveryOptions,type DiscoveryVe
 import {validateScore} from './library.ts'
 import {fresh} from './rhythm.ts'
 import {presets,type Score} from './score.ts'
+import {latestRandom,randomSeeds,randomVersions,recallRandom,validRandomOptions,type RandomOptions,type RandomVersion} from './randomize.ts'
 
 export const latestVersion=Math.max(...discoveryVersions) as DiscoveryVersion
 // A link without v (?d=12345) was made when v5 was the newest version and
@@ -16,8 +17,10 @@ export const unversionedLink:DiscoveryVersion=5
 // The o parameter: base64url JSON. Every option a shuffle can store comes to
 // under 1,000 characters; anything much longer is not a link this app made.
 export const optionsLimit=2000
-export const shareParams=['d','v','o','p'] as const
+export const shareParams=['d','v','o','p','r','rv'] as const
 export type Link={kind:'discovery';seed:number;version:DiscoveryVersion;options?:DiscoveryOptions}|{kind:'preset';name:string}
+  // Randomize (randomize.ts): ?r=123456&rv=1, with o= for its stored options.
+  |{kind:'random';seed:number;version:RandomVersion;options?:RandomOptions}
 
 export function versionLabel(v:number){
   return v===latestVersion?'v'+v+' · current shuffles':v===1?'v1 · numbers from v0.8–v0.10':v===2?'v2 · earlier shuffles':'v'+v+' · shuffles before v'+(v+1)
@@ -47,6 +50,7 @@ export function readLink(search:string):{link:Link}|{error:string}|undefined{
     return presets.some(s=>s.name===name)?{link:{kind:'preset',name}}:
       {error:'Link not opened: no composition '+(name?'“'+name.slice(0,40)+'”':'named')+'.'}
   }
+  if(q.has('r')||q.has('rv'))return readRandom(q)
   const d=(q.get('d')??'').trim(),v=(q.get('v')??String(unversionedLink)).trim().replace(/^v/i,''),o=q.get('o')
   if(!/^\d{1,5}$/.test(d))return {error:'Link not opened: no discovery number 0–99999.'}
   const version=Number(v)
@@ -61,10 +65,33 @@ export function readLink(search:string):{link:Link}|{error:string}|undefined{
   if(!options||typeof options!=='object'||Array.isArray(options))return {error:'Link not opened: its options are damaged.'}
   return {link:{...link,options:options as DiscoveryOptions}}
 }
+function readOptions(o:string|null):{options?:unknown}|{error:string}{
+  if(o===null||o==='')return {}
+  if(o.length>optionsLimit)return {error:'Link not opened: its options are too long.'}
+  let options:unknown
+  try{options=JSON.parse(decode(o))}catch{return {error:'Link not opened: its options are damaged.'}}
+  if(!options||typeof options!=='object'||Array.isArray(options))return {error:'Link not opened: its options are damaged.'}
+  return {options}
+}
+function readRandom(q:URLSearchParams):{link:Link}|{error:string}{
+  const r=(q.get('r')??'').trim(),v=(q.get('rv')??'').trim().replace(/^v/i,'')
+  if(!/^\d{1,6}$/.test(r)||+r>=randomSeeds)return {error:'Link not opened: no random scene number 0–'+(randomSeeds-1)+'.'}
+  const version=Number(v)
+  if(!/^\d{1,4}$/.test(v)||!(randomVersions as readonly number[]).includes(version))return {error:/^\d{1,4}$/.test(v)&&version>latestRandom?
+    'Link needs Randomize v'+version+' (this app has v'+latestRandom+'): reload to update, then open it again.':
+    'Link not opened: unknown random version.'}
+  const read=readOptions(q.get('o'))
+  if('error' in read)return read
+  if(read.options!==undefined&&!validRandomOptions(read.options))return {error:'Link not opened: its options are damaged.'}
+  const link:Link={kind:'random',seed:Number(r),version:version as RandomVersion}
+  return {link:read.options&&Object.keys(read.options).length?{...link,options:read.options as RandomOptions}:link}
+}
 // A number or a link typed or pasted into Open discovery: "12345", "12345 v3",
 // "#12345 · v4", a full share address or just its ?query.
 export function readTyped(text:string,version:DiscoveryVersion):{link:Link}|{error:string}{
   const typed=text.trim()
+  const random=typed.match(/^random\s*#?\s*(\d{1,6})$/i)
+  if(random)return readLink('?r='+random[1]+'&rv='+latestRandom)!
   const plain=typed.match(/^#?\s*(\d{1,5})(?:\s*[·,/]?\s*v(\d{1,4}))?$/i)
   if(plain)return readLink('?d='+plain[1]+'&v='+(plain[2]??version))!
   let search=typed.startsWith('?')?typed:''
@@ -79,6 +106,11 @@ export function sceneOf(link:Link,volume:number):Score{
     const preset=presets.find(s=>s.name===link.name)
     if(!preset)throw Error('Unknown composition')
     return preset
+  }
+  if(link.kind==='random'){
+    const scene=recallRandom(link.seed,volume,link.version,link.options)
+    validateScore(JSON.parse(JSON.stringify(scene)))
+    return scene
   }
   const {seed,version,options}=link
   const check=(s:Score)=>validateScore(JSON.parse(JSON.stringify(s)))
@@ -97,6 +129,7 @@ function same(a:Score,b:Score){
 // The link for the open scene, and whether it rebuilds the scene exactly.
 // Edited scenes link to what they came from.
 export function linkFor(score:Score):{link?:Link;exact:boolean}{
+  if(score.randomVersion!==undefined)return randomLinkFor(score)
   const version=score.discoveryVersion,seed=score.seed
   if(version&&discoveryVersions.includes(version as DiscoveryVersion)&&Number.isInteger(seed)&&seed>=0&&seed<=99999){
     const base:Link={kind:'discovery',seed,version:version as DiscoveryVersion}
@@ -109,12 +142,28 @@ export function linkFor(score:Score):{link?:Link;exact:boolean}{
   const preset=presets.find(s=>s.name===score.name)
   return preset?{link:{kind:'preset',name:preset.name},exact:same(preset,score)}:{exact:false}
 }
+// A random scene links to its seed and version, with its stored options when
+// they fit in a link; edited, it links to the scene as first drawn.
+function randomLinkFor(score:Score):{link?:Link;exact:boolean}{
+  const seed=score.seed
+  if(!(randomVersions as readonly number[]).includes(score.randomVersion!)||!Number.isInteger(seed)||seed<0||seed>=randomSeeds)return {exact:false}
+  const base:Link={kind:'random',seed,version:score.randomVersion!}
+  const o=score.randomOptions,fits=!!o&&Object.keys(o).length>0&&encode(JSON.stringify(o)).length<=optionsLimit
+  for(const link of fits?[{...base,options:o},base]:[base]){
+    try{return {link,exact:same(sceneOf(link,score.volume),score)}}catch{/* try the plain seed */}
+  }
+  return {exact:false}
+}
 // The address of this page with the link's parameters (and no others).
 export function urlFor(link:Link,page:string){
   const url=new URL(page)
   url.search='';url.hash=''
   if(link.kind==='preset')url.searchParams.set('p',link.name)
-  else{
+  else if(link.kind==='random'){
+    url.searchParams.set('r',String(link.seed))
+    url.searchParams.set('rv',String(link.version))
+    if(link.options&&Object.keys(link.options).length)url.searchParams.set('o',encode(JSON.stringify(link.options)))
+  }else{
     url.searchParams.set('d',String(link.seed))
     url.searchParams.set('v',String(link.version))
     if(hasOptions(link.options))url.searchParams.set('o',encode(JSON.stringify(link.options)))
@@ -129,7 +178,7 @@ export function cleanAddress(href:string){
   return url.pathname+url.search+url.hash
 }
 export function linkTitle(link:Link){
-  return link.kind==='preset'?link.name:'Discovery '+link.seed+' · v'+link.version
+  return link.kind==='preset'?link.name:link.kind==='random'?'Random #'+link.seed+' · r'+link.version:'Discovery '+link.seed+' · v'+link.version
 }
 
 export interface ShareInfo {url?:string;title:string;note:string}
@@ -139,6 +188,11 @@ export function shareInfo(score:Score,page:string):ShareInfo{
   const url=urlFor(link,page),title=linkTitle(link)
   if(link.kind==='preset')return {url,title,note:exact?'Opens the built-in composition '+link.name+'.':
     'Your edits aren’t in the link: it opens '+link.name+' as built in. To send the edited scene, use Export backup in Library.'}
+  if(link.kind==='random'){
+    const typedRandom='Anyone can also type Random '+link.seed+' into Open discovery'+(link.options?' for the plain draw.':'.')
+    return {url,title,note:exact?'Opens this exact random scene'+(link.options?', kept parts included':'')+', at the listener’s own volume. '+typedRandom:
+      'Your edits aren’t in the link: it opens Random #'+link.seed+' as first drawn. To send the edited scene, use Export backup in Library. '+typedRandom}
+  }
   const typed='Anyone can also type '+link.seed+' with v'+link.version+' into Open discovery.'
   if(!exact)return {url,title,note:'Your edits aren’t in the link: it opens Discovery '+link.seed+' (v'+link.version+') as first shuffled'+
     (link.options?', with its shuffle options':'')+'. To send the edited scene, use Export backup in Library. '+typed}
