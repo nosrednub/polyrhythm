@@ -5,8 +5,9 @@ Scope: `resonance-desktop` at commit `b2b4a73` (2026-12-22). This is a review an
 Sources:
 - The code is the source of truth. File and line references are to `b2b4a73`.
 - `docs/FEATURES.md` was used as a cross-check.
-- Screenshots came from the dev server on port 5175, in installed Chrome through playwright-core with a fresh profile and muted audio. Desktop shots are 1400×900 and phone shots 390×844 with touch. Each shot is named in the text. They live in a scratch folder, not in the repo.
-- Where a screenshot and the code disagree, the code wins. None did on the points below.
+- Screenshots came from the dev server already running on port 5175, in installed Chrome through playwright-core with a fresh profile and muted audio. Desktop shots are 1400×900 and phone shots 390×844 with touch emulation. That server runs from the shared checkout, whose exact commit this review could not read, so it may differ slightly from `b2b4a73`. They live in a scratch folder, not in the repo.
+- The phone walk used mouse-style clicks, so it shows layout and scroll depth, not touch behaviour.
+- Where a screenshot and the code disagree, the code wins. Only some shots were inspected by eye; the counts come from scripts.
 
 Why now: the user said the interface "is overly complicated and it's not clear the path to take to add / remove the options", and asked for "clear options to add different depth, angles". Every feature must stay, and Find a tool must keep working on desktop and phone.
 
@@ -18,11 +19,11 @@ Why now: the user said the interface "is overly complicated and it's not clear t
 |---|---|---|
 | Feel tab and macros (Phase 3) | Done | `Feel.tsx`, `engine/macros.ts` |
 | Shuffle options (Phase 4) | Done | `ShufflePanel.tsx`, `engine/shuffle.ts` |
-| Scene Back / Forward | Done | `App.tsx:338,345` |
+| Scene Back / Forward | Done | `App.tsx:336,344` |
 | Add as layer | Done | `ShufflePanel.tsx:66` |
 | Sleep timer (Night mode) | Done | `Night.tsx` |
-| Tips that cover the control you just clicked | **Not done** | `Help.tsx:311` still shows a tip at once on any `focusin`. Clicking Edit shapes puts its tip over the shape tiles (`desktop-voices-EditShapes.png`). Pressing 3D then Reset camera covers the Depth and Zoom dials (`desktop-groups-Visuals-3D.png`) |
-| Stale `Orbits` tip key | **Not done** | `Help.tsx:227` |
+| Tips that cover the control you just clicked | **Not done** | `Help.tsx:311` still shows a tip at once on any `focusin`, so a click shows it. After clicking Edit shapes, its tip covers the shape tiles (`desktop-voices-EditShapes.png`). After clicking 3D, the Reset camera tip (a hover tip: the button moved under the pointer) covers the Depth and Zoom dials (`desktop-groups-Visuals-3D.png`) |
+| Stale `Orbits` tip | **Not done** | `Help.tsx:227` still describes the old Orbits tab ("Set duration, rhythm, trigger mode and timing"). A `Rhythm` tip exists (`:54`). The only control called Orbits now is the shape tile, which tips resolve by its text |
 | "Drag the 3D stage" shown in 2D | **Not done** | `Controls.tsx:332` shows it for every group scene |
 | "Design" named in the UI | **Not done** | `Controls.tsx:190` says "Shape instrument in Design". The button is called Edit shapes |
 | Target base speed note when unused | **Not done** | `Controls.tsx:135-136` |
@@ -52,7 +53,7 @@ Why now: the user said the interface "is overly complicated and it's not clear t
 | Music | 25 (+8) + 11 | 2.7 / 6.9 | 27 (+8) + 11 | 2.7 / 6.9 |
 | Mix | 16 | 1.8 / 4.3 | 16 | 1.8 / 4.3 |
 | Visuals | 12 | 1.7 / 4.2 | 16 | 1.9 / 4.9 |
-| Scene rail / Scene panel | 32 (Library closed) | 1.0 / 2.1 | same | same |
+| Scene rail / Scene panel | 8 + 11 shape tiles + 14 in Library | 1.0 / 2.1 | same | same |
 
 How far down the key controls sit, in screens (desktop / phone):
 
@@ -101,7 +102,7 @@ Choosing a key and scale, the most basic musical choice, takes four to five scre
 | Composition (menu, label "Preset") | Always | | Loads a built-in or saved scene (★ = saved) |
 | Share | Always | | Link for a discovery or built-in scene; edited scenes need Export backup |
 | Favorite | Always | | Star toggle: keeps an exact copy in this browser |
-| Library (N) | Always | It is the disclosure | Holds the next eleven rows |
+| Library (N) | Always | It is the disclosure | Holds the next seven rows |
 | Open discovery # (number or link, version, Open) | | Library | Opens a shared number or link |
 | Favorites | | Library | Opens a favorite |
 | Recent discoveries | | Library | Opens one of the last 20 shuffles |
@@ -293,7 +294,7 @@ Counted on desktop from a fresh start (Feel open). A click, a drag or a field en
 3. **The same control appears in two or three tabs, with no sign that it is the same.**
    - Reverb, Delay and Feedback: Mix `:185` and Music `:246`.
    - Bass root and Chord pad: Mix `:180` and Music `:229`.
-   - Harmony: Rhythm `:152` and Music `:229`. The fallbacks differ (100 and 85). This is harmless while every score stores harmony (`score.ts:53`), but it is a trap.
+   - Harmony: Rhythm `:152` and Music `:229`. In a one-shape scene they are the same field. With shape layers, Music's sets every shape (`sharedMusic`, `art.ts:40`) and Rhythm's sets only the selected one, and neither says so. The fallbacks also differ (100 and 85); harmless while every score stores harmony (`score.ts:53`).
    - Note trigger: Rhythm and Visuals. This one is deliberate.
    - Speed: nine controls in four places.
    - Instrument: four menus. Shape instrument (`ArtEditor.tsx:100`) writes the same field as Music → Instrument for the main layer.
@@ -303,7 +304,7 @@ Counted on desktop from a fresh start (Feel open). A click, a drag or a field en
    - Jargon: Orbital voices, Turns pattern, Angular coincidence, Cue lead, Bass currents and Pass time (they are visual), Wet filter, Scale degree index, Advance by, Strike pitch Outgoing/Incoming, Struck notes, Second voice.
    - "Layer" names four things: the Layers tab, Group layer, shape layers and Add as layer.
    - Two names for one menu: "Composition" on screen, "Preset" as its label.
-   - Clicking a control still pops its tip over the controls next to it (`Help.tsx:311`). Clicking a disclosure shows a generated tip such as "Expand or collapse library (0) settings" (`phone-library-open.png`).
+   - Clicking a control still pops its tip over the controls below it (`Help.tsx:311`, focus shows a tip at once). Hover tips do the same after 400 ms. Disclosures get generated tips such as "Expand or collapse library (0) settings" (`phone-library-open.png`).
 
 ### Other findings
 
@@ -350,12 +351,13 @@ Each step ships alone. Run `npm run check` each time. Per CLAUDE.md, a changed u
 **Step 2. Stop tips covering what you clicked, and fix stale text.** Risk: low.
 - **What changes.**
   - Show a `focusin` tip only on `:focus-visible` (`Help.tsx:311`). Keyboard users keep their tips; clicks no longer cover controls.
-  - Rename the `Orbits` tip key to Rhythm (`Help.tsx:227`).
+  - Rewrite the `Orbits` tip (`Help.tsx:227`) for the Orbits shape tile; the Rhythm tab already has its own tip.
   - Show "Drag the stage to turn it" only in 3D (`Controls.tsx:332`).
   - Change "Design" to "Edit shapes" (`Controls.tsx:190`).
   - When every voice has fixed turns, Target base speed says "Not used: every voice has a fixed speed".
-  - Hide Playback BPM for group scenes.
-- **Files.** `Help.tsx`, `Controls.tsx`, `App.tsx`.
+  - Consider placing tips beside the control, or only on the `?`, so hover tips also stop covering the next row.
+- **Files.** `Help.tsx`, `Controls.tsx`.
+- **Needs a decision, not in this step.** Hiding Playback BPM for group scenes hides a readout, so per CLAUDE.md it needs the user's yes and a REGRESSION.md note. Relabelling it is the safe alternative.
 - **Updates.** The Help tests in `studio.browser.mjs` (contextual help) and `mobile.browser.mjs` (long press). The FEATURES HELP-TIPS block.
 
 **Step 3. Put the save and share tools in Find a tool.** Risk: low to medium.
@@ -363,9 +365,9 @@ Each step ships alone. Run `npm run check` each time. Per CLAUDE.md, a changed u
 - **Files.** `ToolFinder.tsx` (entries and routing).
 - **Updates.**
   - FEATURES: move these names from `controls:` to `find:` on SAVE-PRESET, FAVORITES and BACKUP.
-  - Help tips exist for most; check Favorite and Import backup.
-  - The finder sweeps in both browser suites pick them up automatically.
-  - Raise the 177 floor in `features.test.mjs`.
+  - Help tips exist for all five (`Help.tsx:86,95,99,217,218`).
+  - The finder and its sweep (`tests/feature-registry.mjs:166`) match an exact button text or a `data-help` / `data-tool`. The Favorite button reads "☆ Favorite", so give it `data-help="Favorite"`.
+  - The sweeps then cover the new entries without new test code. Raise the 177 floor in `features.test.mjs`.
 
 **Step 4. A "Jump to" row at the top of each long tab.** Risk: low.
 - **What changes.** A row of small section links at the top of Music, Mix, Visuals, Rhythm (voices) and Layers (voices). Each link scrolls to its section. For Music: Instruments · Key & scale · Chords · Bass · Melody · Echo. Under the row, one line gives the tab's scope: "Whole scene" (Feel, Music, Mix) or "This shape · Individual voices" (Rhythm, Layers, Visuals).
@@ -391,15 +393,15 @@ Each step ships alone. Run `npm run check` each time. Per CLAUDE.md, a changed u
 
 **Step 6. One "Camera & depth" section in Visuals, for both arrangements.** Risk: low to medium.
 - **What changes.** UI only, over existing fields; no new score fields.
-  - **Repeating groups:** 2D/3D, then new **Tilt** and **Turn** dials on the existing `camera.pitch` and `camera.yaw`. Today these are only reachable by dragging the stage; the range matches the drag (pitch −90…90, yaw 0…360). Then Zoom, then Depth relabelled **"3D depth"** (help id stays `Depth`), then Reset camera. Twist and Strike line stay under Path.
-  - **Individual voices:** the same heading. Orbit flattening, shown as **"Tilt (Orbits)"**, carries a note when the view is not Orbits ("Choose Orbits to tilt the rings"). Below it: "Full 3D camera: Repeating groups · Switch". The switch button text must not be exactly "Repeating groups": that is an existing button name and would break exact-name selectors.
+  - **Repeating groups:** 2D/3D, then new **Camera tilt** and **Camera turn** dials on the existing `camera.pitch` and `camera.yaw`. Today these are only reachable by dragging the stage. The ranges match the drag: tilt −90…90, turn −180…180, wrapping (the drag stores a signed value, `homeCamera.yaw` is −24). Then Zoom, then Depth relabelled **"3D depth"** (help id stays `Depth`), then Reset camera. Twist and Strike line stay under Path. The names avoid a clash with Turn ° and Angle ° in Edit shapes.
+  - **Individual voices:** the same heading. Orbit flattening keeps its name, gains the caption "tilts the rings", and shows a note when the view is not Orbits ("Choose Orbits to flatten the rings"). Below it: "Full 3D camera: Repeating groups · Switch". The switch button text must not be exactly "Repeating groups": that is an existing button name and would break exact-name selectors.
 - **Files.** `Builder.tsx`, `Controls.tsx`, `Help.tsx`, `ToolFinder.tsx`.
 - **Updates.**
-  - FEATURES CAMERA: add Tilt | Turn to `find:`.
-  - ToolFinder entries Tilt and Turn under Repeating groups, with prerequisite `['3D','Switch to 3D.']`, and aliases.
-  - Help tips for Tilt and Turn.
+  - FEATURES CAMERA: add Camera tilt | Camera turn to `find:`.
+  - ToolFinder entries Camera tilt and Camera turn under Repeating groups, with prerequisite `['3D','Switch to 3D.']`, and aliases (tilt, angle, perspective, rotate).
+  - Help tips for both.
   - Guide group tip 6 (`Guide.tsx:33`) mentions the dials.
-  - Inventory test adds Tilt and Turn after `click('3D')`.
+  - Inventory test adds Camera tilt and Camera turn after `click('3D')`.
   - A test that the dials and the stage drag move the same camera.
 - **Note.** Older scenes keep their camera exactly. The dials only read and write the existing fields.
 
@@ -407,7 +409,7 @@ Each step ships alone. Run `npm run check` each time. Per CLAUDE.md, a changed u
 - **What changes.** One caption line under each duplicate:
   - Music's Reverb/Delay/Feedback: "Same dials as Mix".
   - Music's Bass root/Chord pad: "Same as Mix → Background levels".
-  - Harmony: "Same dial as Rhythm" and the reverse. Make both fallbacks 85 to match `score.ts:53`.
+  - Harmony: Music says "Every shape", Rhythm says "This shape" (they are the same field in a one-shape scene). Make both fallbacks 85 to match `score.ts:53`.
   - Each Feel dial's caption names what it moves, e.g. "Moves Resonance, Bass root, Chord pad (Mix)".
 - **Files.** `Controls.tsx`, `Feel.tsx`, `engine/macros.ts` (`feelInfo` captions).
 - **Updates.** FEATURES `does:` lines for MIX-LEVELS, BASS and FEEL-DIALS. Text only; no test changes expected.
@@ -436,6 +438,7 @@ Each step ships alone. Run `npm run check` each time. Per CLAUDE.md, a changed u
   - FEATURES `find:` names are ids, so they are unchanged; update the block titles and `does:` text.
   - Guide and README copy.
   - Test selectors that use visible labels: `menu('Layer instrument')`, `getByLabel('Turns pattern')`, `menu('Advance by')`, `menu('Preset')` and others in `studio.browser.mjs` and `mobile.browser.mjs`.
+  - The finder sweep (`tests/feature-registry.mjs:166-180`) types each entry's name and expects it as the first result's text. With display labels it must type and expect the label.
 
 **Step 9. "Essentials" and "More" in every tab.** Risk: medium.
 - **What changes.** Each tab shows 4 to 6 essentials. The rest sit in one `<details>` per section, titled "More · N controls". Suggested essentials:
@@ -457,6 +460,7 @@ Each step ships alone. Run `npm run check` each time. Per CLAUDE.md, a changed u
   - The finder opens the nearest `details`, so it passes if nothing is nested.
   - FEATURES WORKSPACE-LAYOUT and a Help tip for the switch.
   - Guide steps that name a control now folded.
+  - Browser tests that click a control directly (for example `click('Add chord')`, `click('Lock speeds')`) must open its More section first.
   - Phone and desktop screenshots.
 
 **Step 10. Make the arrangement visible in the editor.** Risk: medium.
@@ -487,7 +491,7 @@ Each step ships alone. Run `npm run check` each time. Per CLAUDE.md, a changed u
 | Key, scale, progression | Music → top, or Jump to → Key & scale |
 | Deeper and fuller | Feel → Depth (caption names the Mix dials it moves) |
 | Path shape | Rail tile, or Visuals → Path (top) |
-| Depth, angle, tilt | Visuals → Camera & depth (Tilt, Turn, Zoom, 3D depth); Find a tool "tilt" |
+| Depth, angle, tilt | Visuals → Camera & depth (Camera tilt, Camera turn, Zoom, 3D depth); Find a tool "tilt" |
 | Slow it down | Slower above the stage, or Feel → Pace |
 | Sparser | Feel → Density; Find a tool "sparser" |
 | Colours | Visuals → Color & light (one screen up from today) |
@@ -495,7 +499,7 @@ Each step ships alone. Run `npm run check` each time. Per CLAUDE.md, a changed u
 
 ## 7. Screenshots
 
-Taken from `localhost:5175` at `b2b4a73`, kept in a scratch folder (not committed):
+Taken from `localhost:5175` (see Sources above), kept in a scratch folder that may be cleared (not committed):
 
 - Desktop, both arrangements, every tab, with scroll pages: `desktop-voices-{Feel,Rhythm,Layers,Music,Mix,Visuals}.png` and `-scrollN.png`; the same for `desktop-groups-…`.
 - Desktop rail: `desktop-voices-rail.png`, `desktop-groups-rail.png`.
