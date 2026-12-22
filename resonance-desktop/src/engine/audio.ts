@@ -542,7 +542,7 @@ class Mixer {
     this.flushShaper()
     const hidden=typeof document!=='undefined'&&document.visibilityState==='hidden'
     // A background tab throttles timers to about once a second: that is not strain.
-    let strain=!hidden&&(late>0||gap>.09&&gap<.8)
+    let strain=!hidden&&gap<.8&&(late>0||gap>.09)
     const stats=(this.ctx as {playoutStats?:{fallbackFramesEvents?:number}}).playoutStats
     if(stats?.fallbackFramesEvents!==undefined){
       if(stats.fallbackFramesEvents>h.fallbacks&&Number.isFinite(gap))strain=true
@@ -621,25 +621,26 @@ function ceilingCurve(){
   return curve
 }
 export interface Device {cores?:number;memory?:number;mobile?:boolean;sampleRate?:number}
-export const polyphonyFloor=96
+// Enough for one full 30-voice alignment with Resonance body partials.
+export const polyphonyFloor=160
 function detectDevice(sampleRate:number):Device{
   const nav=typeof navigator==='undefined'?undefined:navigator as Navigator&{deviceMemory?:number;userAgentData?:{mobile?:boolean}}
   const agent=nav?.userAgent??''
   const mobile=nav?.userAgentData?.mobile??(/Android|iPhone|iPad|iPod|Mobile/i.test(agent)||/Macintosh/.test(agent)&&(nav?.maxTouchPoints??0)>1)
   return {cores:nav?.hardwareConcurrency,memory:nav?.deviceMemory,mobile,sampleRate}
 }
-// Starting budget in oscillators. Offline renders on a fast laptop put 2,000 strike
-// oscillators at about 70% of one audio thread (4,000 cannot keep up), and the old cap of
-// 96 strikes was about 500-800. Start near that, scaled by the cores and memory the
-// browser reports, and lower on phones, whose audio thread has far less headroom.
+// Starting budget in oscillators. The old cap of 96 strikes came to about 500-850
+// oscillators; offline renders on a fast laptop kept up with 2,000 but not 4,000 (rough,
+// measured under load). Start near the old cap, scaled by the cores and memory the
+// browser reports, somewhat lower on phones, and let measured strain lower it further.
 export function devicePolyphony(d:Device){
   const cores=Math.min(16,Math.max(2,d.cores||4))
-  let n=(d.mobile?240:720)*Math.sqrt(cores/8)
+  let n=(d.mobile?480:720)*Math.sqrt(cores/8)
   if(d.memory&&d.memory<4)n*=.7
   n*=Math.min(1,48000/(d.sampleRate||48000))
   return Math.max(polyphonyFloor,Math.round(n))
 }
-export function polyphonyCeiling(d:Device){return d.mobile?600:1600}
+export function polyphonyCeiling(d:Device){return d.mobile?900:1600}
 function devMode(){
   return typeof location!=='undefined'&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
 }
