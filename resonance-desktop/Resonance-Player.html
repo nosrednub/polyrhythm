@@ -319,7 +319,7 @@ function makeScore(name       ) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-                                                                                   
+                                                                                            
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
 // Speed order draws the fastest voice inside (individual voices; repeating
 // groups, whose notes share one path, draw it as Low inside).
@@ -558,8 +558,46 @@ const presets         = [
   // chord tones in place of scale runs that rubbed the pad.
   preset('Sixfold',{...slowScene('Sixfold',24,[2,3,4,5]),ensemble:{...ensembleDefaults,clock:'Strike',lap:48,order:'Broken chord'},
     progression:[0,5,2,6,3,1,4,2],chordSpan:1,bassSound:'Bowed bass',bassOctave:-1,
-    bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16})
+    bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16}),
+  manyVoices()
 ]
+// Many Voices, One Breath (docs/compositions/many-voices-one-breath.md), on
+// Spokes: a slow breath at the centre, six arms of six voices, and starlight.
+// - The breath: two Bass voices. The conductor strikes 8 times a 12-minute
+//   cycle, once per chord (90 s); the breath strikes every 10 s, nine times
+//   a chord, so every change lands on both.
+// - Six arms, copies of one run of turns (26–31, fastest first, so every
+//   sweep climbs outward), each a sixth of a turn behind the last: one
+//   voice's six copies play round the circle in turn and never in unison.
+//   Alternate arms take chord tones (Felt Piano) and steps (Celesta).
+// - Starlight: ten slow, quiet Glass Bell voices (6–15 turns) on the outer bands.
+// - E♭ Lydian, eight related chords, bass-led: E♭maj9 Cm11 A♭maj7♯11 Gm9
+//   Fadd9/A B♭sus4 E♭/G A♭6/9, voiced as Shuffle voices its pads.
+// Forty-eight voices, the most a phone plays.
+function manyVoices()      {
+  const arms=6,arm=6,stars=10,count=2+arms*arm+stars
+  const chord            ={size:arm,floor:55,top:84,kind:'chord'},steps            ={size:arm,floor:64,top:91,kind:'steps'}
+  const s=grouped(preset('Many Voices, One Breath',{view:'Spokes',count,seconds:720,bpm:30,root:3,scale:'Lydian',octave:3,
+    sound:'Felt Piano',chaos:0,harmony:100,palette:'Dusk',progression:[0,5,2,2,1,4,0,2],chordSpan:1/8,
+    voicings:{0:{root:3,tones:[12,16,19,23,26],label:'maj9'},1:{root:0,tones:[12,15,19,22,26,29],label:'m11'},
+      2:{root:8,tones:[0,7,11,16,18],label:'maj7♯11'},3:{root:7,tones:[0,10,15,19,26],label:'m9'},
+      4:{root:5,tones:[0,14,16,19],label:'add9/A',bass:9},5:{root:10,tones:[-5,5,12],label:'sus4'},
+      6:{root:3,tones:[12,16,19],label:'/G',bass:7},7:{root:8,tones:[-5,9,12,14,16],label:'6/9'}},
+    bassSound:'Sub bass',bassOctave:-1,bass:58,pad:40,resonance:60,air:8,
+    attack:40,release:7000,space:82,delay:16,echoTime:700,feedback:30,tone:3000,ambienceLevel:55,effectsLevel:62,
+    trail:55,glow:48,links:16,stars:30,cueSeconds:3,currentDepth:30,currentPeriod:60,
+    pitchLayout:'Low inside',shareRings:true,chains:true,
+    layers:Array.from({length:count},(_,i)=>defaultLayer(i))}),
+    [bass(2),chord,steps,chord,steps,chord,steps,{size:stars,floor:70,top:96,kind:'steps'}])
+  s.layers.forEach((l,i)=>{
+    if(i<2)return Object.assign(l,{turns:i?72:8,sound:i?'Soft Pad':'Warm Bass',volume:i?54:66,pan:0})
+    if(i>=2+arms*arm){const k=i-2-arms*arm;return Object.assign(l,{turns:15-k,sound:'Glass Bell',volume:34,pan:Math.round(60*Math.sin(k*2.39996))})}
+    // Arm g sits at g sixths of a turn round the stage and pans with it.
+    const g=Math.floor((i-2)/arm),k=(i-2)%arm
+    Object.assign(l,{turns:31-k,phase:60*g,sound:g%2?'Celesta':'Felt Piano',volume:48-2*k,pan:Math.round(50*Math.sin(Math.PI*g/3))})
+  })
+  return s
+}
 function voicesTurned(s      ,first       ){
   for(let i=0;i<s.count;i++)s.layers[i].turns=first+i
   return s
@@ -1498,7 +1536,7 @@ const lookFields=['palette','trail','glow','links','stars','ellipse','currentDep
                                         
                                                                                                       
                                                                               
-const geometries           =['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade']
+const geometries           =['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade','Spokes']
 
 // A voice group's band from its register and kind (score.ts names them the same way).
 function bandOf(g            )     {
@@ -2844,13 +2882,13 @@ function expressive(s      ,i       ){
 function shaped(s      ){return s.trigger!=='Angle'&&!!(s.grid||s.swing)}
 function placed(s      ){return shaped(s)&&!sweepRate(s)}
 function warped(s      ,i       ){return shaped(s)||!!(s.layers[i].shift||s.layers[i].humanize)}
-const top=[0]
+const topKnot=[0]
 function knots(s      ,i       ){
-  if(!placed(s))return top
-  const fold=s.view==='Cascade'?1:.5
+  if(!placed(s))return topKnot
+  const fold=foldAt(s)
   const all=targetTurns(s,i).flatMap(m=>retraces(s)?[m,fold-m]:[m]).map(m=>m-Math.floor(m)).sort((a,b)=>a-b)
   const unique=all.filter((m,j)=>!j||m-all[j-1]>1e-9)
-  return unique.length?unique:top
+  return unique.length?unique:topKnot
 }
 function knotAt(F         ,n       ){const k=Math.floor(n/F.length);return k+F[n-k*F.length]}
 function knotIndex(F         ,p       ){
@@ -3197,6 +3235,8 @@ function markerPositions(s      ,i       )         {
       case 'Strings':case 'Pendulums':return [25,75]
       case 'Lissajous':return [0,25,50,75]
       case 'Cascade':return [50]
+      // Spokes: the rim and the hub, the two ends of each voice's band.
+      case 'Spokes':return [0,50]
       case 'Ripples':return [0,50]
       default:return [0,50]
     }
@@ -3254,8 +3294,13 @@ function sweepRate(s      ){
   return s.trigger==='Custom'?(s.sweep??0)/cycleBeats(s):0
 }
 function retraces(s      ){
-  return s.view==='Pendulums'||s.view==='Strings'||s.view==='Cascade'
+  return s.view==='Pendulums'||s.view==='Strings'||s.view==='Cascade'||s.view==='Spokes'
 }
+// Where a retraced path meets a marker m the second time, at fold − m: a swing
+// (sin 2πp) passes m and 1/2 − m; a drop and a spoke (in and out along
+// cos 2πp) pass m and 1 − m, so the play point (0) is one strike a turn at
+// the drop's top and the spoke's rim.
+function foldAt(s      ){return s.view==='Cascade'||s.view==='Spokes'?1:.5}
 function targetTurns(s      ,i       ){
   if(s.trigger==='Angle')return []
   if(s.trigger==='Intersection')return pathMarkers(s,i)
@@ -3291,7 +3336,7 @@ function markerHits(s      ,from       ,to       ){
         }
         for(const mark of markers){
           solve(mark,sweep)
-          if(retraces(s))solve((s.view==='Cascade'?1:.5)-mark,-sweep)
+          if(retraces(s))solve(foldAt(s)-mark,-sweep)
         }
         for(const beat of times)hits.push({i,k,beat})
       }
@@ -5333,6 +5378,9 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
                                                                         
                                         
              
+                                                                            
+                                                         
+                                         
  
 
 const clamp=(v       ,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -5436,7 +5484,8 @@ function ringSlots(s      ,order         ,view         =s.view??'Orbits'){
   for(const list of members.values()){
     const key=list.map(j=>rate(s,order[j])).join(),options=blocks.get(key)??[]
     const angles=list.map(j=>(((phase(s,order[j],0)%1)+1)%1).toFixed(9))
-    let block=options.find(b=>b.angles.every(a=>a.every((x,k)=>x!==angles[k])))
+    // On Spokes every copy has its own spoke, so copies at one angle share too.
+    let block=options.find(b=>view==='Spokes'||b.angles.every(a=>a.every((x,k)=>x!==angles[k])))
     if(!block){options.push(block={start:rings,angles:[]});blocks.set(key,options);rings+=list.length}
     block.angles.push(angles)
     const start=block.start
@@ -5448,7 +5497,7 @@ function ringSlots(s      ,order         ,view         =s.view??'Orbits'){
 // so Copies share rings moves the drawing (asked of Strings, a view where copies always share).
 function hasCopies(s      ){
   const melody=laneOrder(s,Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass'))
-  return ringSlots({...s,shareRings:true},melody,'Strings').rings<melody.length
+  return ringSlots({...s,shareRings:true},melody,s.view==='Spokes'?'Spokes':'Strings').rings<melody.length
 }
 // A voice's group for Chains (Visuals): its voice group on a clean ladder,
 // its copy of the ladder past baseVoices voices, else 0: without groups the
@@ -5569,6 +5618,11 @@ function laneLocal(view         ,l     ,turn       ,w       ,h       ,R       ) 
     }
     case 'Lissajous':return [R*l.scale*Math.sin(3*t+l.shift*Math.PI)*Math.min(1.45,w/h),R*l.scale*Math.sin(2*t)]
     case 'Ripples':return l.pool
+    case 'Spokes':{
+      // In and out along the spoke: the rim at the play point, the inner end half a turn later.
+      const r=(l.rim??0)-(l.depth??0)*(1-Math.cos(t))/2,a=l.spoke??0
+      return [r*Math.cos(a),r*Math.sin(a)]
+    }
     case 'Pendulums':{
       const theta=Math.sin(t)*l.swing
       return [l.length*Math.sin(theta),-R*.97+l.length*Math.cos(theta)]
@@ -5579,6 +5633,67 @@ function laneLocal(view         ,l     ,turn       ,w       ,h       ,R       ) 
 // Where a voice on this lane is drawn at a phase, on the stage.
 function lanePoint(view         ,l     ,turn       ,w       ,h       ,R       ){
   return applyFrame(l.frame,laneLocal(view,l,turn,w,h,R))
+}
+
+// Spokes: each voice moves in and out along its own spoke, within its own
+// band: the rim (the band's outer edge, where the play point strikes) rises
+// with the lane, so low notes sit near the centre and high notes near the
+// edge. Voice groups that are copies (the same speeds, as ringSlots reads
+// them) are arms evenly round the circle, 1/G of a turn apart, each a narrow
+// fan of neighbouring spokes in lane order; a group with no copies spreads
+// its voices evenly round the whole circle. With Copies share rings the arms
+// sit on one block of bands, so the figure has G-fold symmetry. Bass voices
+// take large bodies on short spokes round the centre. Drawing only: timing
+// never reads a lane, and every scene, with or without bass, takes these lanes.
+function spokeLanes(s      ,w       ,h       ,R       )       {
+  const n=s.count,weights=bassWeights(s)??Array.from({length:n},()=>0)
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
+  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[a]-weights[b]||a-b)
+  const m=melody.length,nb=basses.length,{at,rings}=ringSlots(s,melody,'Spokes')
+  const lanes       =[]
+  const blank=(bass       )     =>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
+    scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n)),slot:-1})
+  // Groups in lane order, then families of copies by speeds, in group order.
+  const groups=new Map                 ()
+  melody.forEach(i=>{const g=voiceGroup(s,i),list=groups.get(g);if(list)list.push(i);else groups.set(g,[i])})
+  const families=new Map                 ()
+  for(const g of [...groups.keys()].sort((a,b)=>a-b)){
+    const key=groups.get(g) .map(i=>rate(s,i)).join(),list=families.get(key)
+    if(list)list.push(g);else families.set(key,[g])
+  }
+  const angle=new Map               (),spread=new Set        ()
+  ;[...families.values()].forEach((copies,f)=>{
+    const base=-Math.PI/2+f*2.399963,G=copies.length
+    copies.forEach((g,c)=>{
+      const list=groups.get(g) ,K=list.length
+      if(G===1){list.forEach((i,k)=>{angle.set(i,base+2*Math.PI*k/K);if(K>2)spread.add(i)});return}
+      const fan=Math.min(.6,.4*2*Math.PI/G)
+      list.forEach((i,k)=>angle.set(i,base+2*Math.PI*c/G+(K>1?(k/(K-1)-.5)*fan:0)))
+    })
+  })
+  // Bands: rims from the hub to the edge, rising with the slot. A group
+  // spread round the circle keeps its voices apart by angle, so its bands
+  // sit closer (when arms share the stage); each band is a few rims deep
+  // (neighbouring spokes keep the voices apart), never reaching into the bass.
+  const weight=new Array        (rings).fill(0)
+  melody.forEach((i,j)=>{weight[at[j]]=Math.max(weight[at[j]],spread.has(i)&&spread.size<m?.45:1)})
+  const inner=nb?.36:.14,outer=.97,total=weight.reduce((a,x)=>a+x,0)||1,unit=(outer-inner)/total,floor=R*(nb?.3:.05)
+  let sum=0
+  const rims=weight.map(x=>R*(inner+unit*(sum+=x)))
+  const deep=R*clamp(3*unit,.1,.26)
+  melody.forEach((i,j)=>{
+    const q=at[j],l=blank(0),rim=rims[q]
+    Object.assign(l,{slot:q,spoke:angle.get(i)??0,rim,depth:Math.max(R*.02,Math.min(deep,rim-floor))})
+    lanes[i]=l
+  })
+  basses.forEach((i,k)=>{
+    const l=blank(weights[i]),step=nb>1?k/(nb-1):0
+    // Opposite sides, the heaviest furthest out; with no melody they share the stage.
+    const rim=R*(m?.17+.1*step:.4+.5*step)
+    Object.assign(l,{spoke:(k%2?Math.PI:0)+(k>>1)*.5,rim,depth:rim*(m?.62:.7)})
+    lanes[i]=l
+  })
+  return lanes
 }
 
 
@@ -5795,7 +5910,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     for(const hit of player.recent)if((hit.art??0)===art&&hit.beat*ratio<=b&&hit.i<s.count)
       recent[hit.i].push(art?{...hit,beat:hit.beat*ratio}:hit)
     const meetings                                               =[]
-    if(viewMode==='Orbits'&&s.trigger!=='Intersection'){
+    if(viewMode==='Orbits'&&s.trigger!=='Intersection'||viewMode==='Spokes'){
       const breath=.5+.5*Math.cos(tau*b/chordLength(s))
       bloom(0,0,R*.32,pal[0],.1+breath*.15)
       disk(0,0,2.3,'#f4e4ca')
@@ -5819,7 +5934,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     // Past 30 voices: thinner, smaller, shorter trails (crowd in lanes.ts); 1 up to 30.
     const k=crowd(s.count),steps=(n       )=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
-    const lanes=voiceLanes(s,viewMode,w,h,R)
+    // Spokes always draws on its own lanes: each voice's spoke and band.
+    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
     // Without bass lanes each voice takes the original lane of its slot.
     const slots=lanes?[]:voiceSlots(s)
     // Lanes drawn: one per voice, fewer when copies share rings.
@@ -5946,6 +6062,30 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
           c.globalAlpha=.48*(1-j/n)**2*(heavy?.6:1)
           disk(length*Math.sin(theta),origin+length*Math.cos(theta),heavy?4:2.6*k,col)
         }
+      }else if(viewMode==='Spokes'&&g){
+        const angle=g.spoke??0,rim=g.rim??0,depth=g.depth??0,co=Math.cos(angle),si=Math.sin(angle)
+        points[i]=drawn 
+        // The spoke, faint from the centre and a little brighter along the band.
+        const shade=c.globalAlpha
+        c.globalAlpha=shade*.3
+        c.beginPath();c.moveTo(co*R*.03,si*R*.03);c.lineTo(co*rim,si*rim);c.stroke()
+        c.globalAlpha=shade*.75
+        c.beginPath();c.moveTo(co*(rim-depth),si*(rim-depth));c.lineTo(co*rim,si*rim);c.stroke()
+        // A faint ring where the band plays (its rim under Play point), once per shared band.
+        if(fresh(g,slot)){
+          c.globalAlpha=muted?.02:heavy?.1:.07*Math.max(.6,k)
+          for(const mark of targetTurns(s,i)){
+            c.beginPath();c.arc(0,0,Math.hypot(...laneLocal(viewMode,g,mark-sweepRate(s)*b,w,h,R)),0,tau);c.stroke()
+          }
+        }
+        // A bass voice breathes: a ring through its body.
+        if(heavy){c.globalAlpha=muted?.03:.13;c.beginPath();c.arc(0,0,Math.hypot(drawn [0],drawn [1]),0,tau);c.stroke()}
+        const n=steps(24)
+        if(!muted&&span)for(let j=1;j<=n;j++){
+          const [x,y]=laneLocal(viewMode,g,p-span*j*24/n/72,w,h,R)
+          c.globalAlpha=.48*(1-j/n)**2*(heavy?.6:1)
+          disk(x,y,heavy?4:2.4*k,col)
+        }
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
         else{
@@ -5994,8 +6134,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       const activeStep=playsStep(s,i,Math.floor(p+1e-9))
       for(const mark of activeStep?markers:[]){
         const [x,y]=position(mark)
-        if(viewMode==='Pendulums'||viewMode==='Strings'||viewMode==='Cascade'){
-          const key=Math.round((viewMode==='Pendulums'?x:y)*100)
+        if(viewMode==='Pendulums'||viewMode==='Strings'||viewMode==='Cascade'||viewMode==='Spokes'){
+          const key=Math.round((viewMode==='Pendulums'?x:viewMode==='Spokes'?Math.hypot(x,y):y)*100)
           if(seen.has(key))continue
           seen.add(key)
         }
