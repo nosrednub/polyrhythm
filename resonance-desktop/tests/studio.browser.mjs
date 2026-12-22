@@ -2388,6 +2388,18 @@ test('New scene: six steps change the stage, Finish keeps the scene through relo
   assert.equal(s.start,'Apart')
   s=await choose(()=>own('2').click())
   assert.equal(s.trigger,'Custom');assert.equal(s.markers.length,2)
+  // Back and Next keep the choices; Skip leaves the step to chance and moves on.
+  await own('Previous step').click()
+  await maker.getByRole('heading',{name:'2 · Voices and symmetry'}).waitFor()
+  await own('Next step').click()
+  assert.equal(await own('Apart').getAttribute('aria-pressed'),'true')
+  s=await choose(()=>own('Skip step').click())
+  await maker.getByRole('heading',{name:'4 · Harmony'}).waitFor()
+  assert.equal(s.start,undefined);assert.notEqual(s.trigger,'Custom')
+  await own('Step 3 · How they meet').click()
+  assert.equal(await own('Apart').getAttribute('aria-pressed'),'false')
+  s=await choose(()=>own('Apart').click())
+  assert.equal(s.start,'Apart')
   // 4 · Harmony.
   await own('Next step').click()
   s=await choose(()=>maker.getByRole('combobox',{name:'New scene key'}).selectOption({label:'A'}))
@@ -2433,6 +2445,12 @@ test('New scene: six steps change the stage, Finish keeps the scene through relo
   // Cancel: another New scene, a choice, then back to the scene before.
   await button('New scene').click()
   await maker.first().waitFor()
+  // Skip with nothing chosen only moves on.
+  const drawn=await score()
+  await own('Skip step').click()
+  await maker.getByRole('heading',{name:'2 · Voices and symmetry'}).waitFor()
+  assert.deepEqual(await score(),drawn)
+  await own('Step 1 · How it moves').click()
   // Iris is never drawn, so choosing it always changes the scene.
   s=await choose(()=>maker.getByRole('button',{name:'Motion Iris',exact:true}).click())
   assert.ok(s.conversation)

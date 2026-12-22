@@ -32,7 +32,9 @@ import {LayersPanel} from './components/LayersPanel.tsx'
 import {lockedBy,lockedText} from './engine/stack.ts'
 import {Maker,type Making} from './components/Maker.tsx'
 import {makeScene,makeStepKeys,arrangementOf,progressionsFor,voiceRange,type MakeChoices} from './engine/create.ts'
-import {makeScore,type Instrument} from './engine/score.ts'
+import {scales,type Instrument} from './engine/score.ts'
+import {soundVersion} from './engine/sounds.ts'
+import type {RenderedInstrument} from './engine/instruments.ts'
 import {SoundsContext,type SoundHub} from './components/InstrumentOptions.tsx'
 import {embedSounds} from './engine/sounds.ts'
 import {findSound,savedSounds,watchSounds} from './engine/soundLibrary.ts'
@@ -331,19 +333,13 @@ export default function App(){
     if(canGo(trail.current,-1))revisit(-1)
     say('New scene cancelled · back to '+player.score.name)
   }
-  // A quick listen: four notes of the scene's key in this instrument.
+  // A quick listen: four notes of the scene's key in this instrument, rendered as the
+  // Sound designer previews (a neutral spec is the instrument itself), even while paused.
   function listen(sound:Instrument,low:boolean){
-    void (async()=>{
-      await player.unlock()
-      const m=player.mixer
-      if(!m)return
-      const base=makeScore('Listen')
-      const s={...base,root:player.score.root,scale:player.score.scale,octave:low?1:3,sound,harmony:0,chaos:0,attack:20,release:2600,count:4,
-        layers:base.layers.map((l,i)=>({...l,degree:[0,2,4,7][i%4],volume:72,pan:0}))}
-      const t=m.ctx.currentTime+.05
-      for(let i=0;i<4;i++)m.trigger(s,i,0,t+i*.3,0)
-      say('Listening · '+sound)
-    })().catch(()=>say('Audio unavailable. Check browser permissions.'))
+    const {root,scale}=player.score,steps=scales[scale]??scales.Major,base=12*(low?3:5)+root
+    const notes=[0,2,4,7].map(d=>base+steps[d%steps.length]+12*Math.floor(d/steps.length))
+    player.preview({version:soundVersion,name:sound,base:sound as RenderedInstrument,params:{}},notes,.7,.3)
+      .then(()=>say('Listening · '+sound),()=>say('Audio unavailable. Check browser permissions.'))
   }
   function steer(next:ShuffleSettings){setShuffling(next);writeShuffleSettings(next)}
   function shuffleWith(request:DiscoveryRequest,notes:string[]=[]){
@@ -742,7 +738,7 @@ export default function App(){
     <div className="dock" role="toolbar" aria-label="Panels" data-tool="Editor panel">
       <button data-tool="Scene panel" aria-pressed={sheet==='scene'} onClick={()=>openSheet(sheet==='scene'?'':'scene')}>Scene</button>
       {editorTabs.map(t=><button key={t} aria-pressed={sheet==='editor'&&!design&&!making&&tab===t}
-        onClick={()=>{if(sheet==='editor'&&!design&&tab===t)openSheet('');else editTab(t)}}>{t}</button>)}
+        onClick={()=>{if(sheet==='editor'&&!design&&!making&&tab===t)openSheet('');else editTab(t)}}>{t}</button>)}
     </div>
     {night&&<Night player={player} base={()=>baseline.current} running={night==='on'} say={say}
       setRunning={on=>{nightOn.current=on;if(on){zenBefore.current=zen;focus(true);setNight('on')}else focus(zenBefore.current)}}
