@@ -4,7 +4,7 @@
 // coincidences, low-register space, sparse hits between alignments, pitch
 // ordered with position, and slow harmony. Thresholds and their reasons are in
 // docs/musicality.md. Nothing here changes a score or the sound.
-import {note,chordAt,chordWindow,chordLength,playbackBpm,scales,expandScore,lowIntervalLimits,type Score} from './score.ts'
+import {note,chordAt,chordWindow,chordLength,playbackBpm,scales,expandScore,lowIntervalLimits,laneGroup,type Score} from './score.ts'
 import {crossings,cycleBeats} from './rhythm.ts'
 import {population} from './ensemble.ts'
 
@@ -48,7 +48,12 @@ function silent(s:Score,i:number){
   const l=s.layers[i]
   return !l||!l.volume||l.role==='Drum'
 }
-function groupOf(s:Score,i:number){return s.ensemble?Math.floor(i/s.ensemble.notes):0}
+// Voice groups of a clean ladder (ladderGroups) may share notes between
+// them, as pattern copies do.
+function groupOf(s:Score,i:number){
+  if(s.ensemble)return Math.floor(i/s.ensemble.notes)
+  return s.ladderGroups?.length&&s.cleanLadder?laneGroup(s.ladderGroups,i).group:0
+}
 function positionOf(s:Score,i:number){return s.ensemble?i%s.ensemble.notes:i}
 function isBass(s:Score,i:number){return !s.ensemble&&s.layers[i]?.role==='Bass'}
 function chordTones(s:Score,beat:number){
@@ -415,22 +420,34 @@ export function summary(r:Report){
 
 // Sweeps: the melody statistics of analyze() inside one stretch of real time,
 // for example the first minute or the half-minute either side of a sweep
-// event. neighbourVoice is the share of successive single strikes from
+// event, read line by line. Each voice group is its own line (a scene with
+// one group is one line): layered waves in their own instruments and
+// registers are heard as separate lines, as copies of a pattern are.
+// neighbourVoice is the share of successive single strikes of a line from
 // neighbouring voices; stepwise the share of moves of at most two semitones
-// between the top notes of successive coincidences.
+// between the top notes of its successive coincidences. Shares are pooled
+// over the lines. mixed gives the same two measures over all strikes at once.
 export function sweepWindow(score:Score,from:number,to:number){
   const list=onsets(score,{seconds:to,maxSeconds:to}).filter(o=>o.t>=from&&o.t<to)
-  const groups=clusters(list)
-  let neighbours=0,pairs=0
-  for(let j=1;j<groups.length;j++){
-    const a=groups[j-1],b=groups[j]
-    if(a.length!==1||b.length!==1)continue
-    pairs++
-    if(a[0].group===b[0].group&&Math.abs(a[0].position-b[0].position)<=1)neighbours++
+  const measure=(strikes:Onset[])=>{
+    const groups=clusters(strikes)
+    let neighbours=0,pairs=0
+    for(let j=1;j<groups.length;j++){
+      const a=groups[j-1],b=groups[j]
+      if(a.length!==1||b.length!==1)continue
+      pairs++
+      if(a[0].group===b[0].group&&Math.abs(a[0].position-b[0].position)<=1)neighbours++
+    }
+    const tops=groups.map(c=>c[c.length-1])
+    const steps=tops.slice(1).map((o,j)=>o.midi-tops[j].midi).filter(d=>d)
+    return {neighbours,pairs,steps:steps.length,small:steps.filter(d=>Math.abs(d)<=2).length}
   }
-  const tops=groups.map(c=>c[c.length-1])
-  const steps=tops.slice(1).map((o,j)=>o.midi-tops[j].midi).filter(d=>d)
-  return {strikes:list.length,neighbourVoice:round(pairs?neighbours/pairs:0),stepwise:round(steps.length?steps.filter(d=>Math.abs(d)<=2).length/steps.length:0)}
+  const lines=[...new Set(list.map(o=>o.group))].map(g=>measure(list.filter(o=>o.group===g)))
+  const sum=(k:'neighbours'|'pairs'|'steps'|'small')=>lines.reduce((a,l)=>a+l[k],0)
+  const all=measure(list)
+  return {strikes:list.length,
+    neighbourVoice:round(sum('pairs')?sum('neighbours')/sum('pairs'):0),stepwise:round(sum('steps')?sum('small')/sum('steps'):0),
+    mixed:{neighbourVoice:round(all.pairs?all.neighbours/all.pairs:0),stepwise:round(all.steps?all.small/all.steps:0)}}
 }
 // The moments (real seconds) where a Discovery v4 wave lines up and sweeps,
 // full reunions excluded, within the first `cycles` cycles.

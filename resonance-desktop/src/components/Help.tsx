@@ -87,7 +87,7 @@ const tips:Record<string,string>={
   Favorites:'Open a full snapshot, including your edits, mix and speed.',
   'Recent discoveries':'Return to a recent shuffle even if you forgot its number.',
   'Discovery number':'Enter the number from a new Discovery title. It recreates the unedited scene at your current master volume.',
-  'Discovery version':'v4 builds every new Shuffle as a pendulum wave: about 16 to 22 voices, each on its own pitch, slower voices lower and faster voices higher, over a curated chord progression. Several times a cycle the voices line up and sweep across the register one after another, a little louder, and no note rubs against the sustained pad. Choose v3, v2 or v1 for numbers saved before.',
+  'Discovery version':'v4 builds every new Shuffle as layered pendulum waves: 20 to 30 voices in groups (bass, a slow low band, an arpeggio wave and stepwise waves), each group in its own instrument, over a curated chord progression. Within a group every voice has its own note, low to high. Several times a cycle the waves line up and sweep across the register one voice after another, a little louder, and no note rubs against the sustained pad. Choose v3, v2 or v1 for numbers saved before.',
   'Recall discovery':'Rebuild this discovery number with the selected generator version at your current master volume.',
   'Export backup':'Download the current scene, favorites, recent discoveries and saved presets in one local file.',
   'Saved scenes':'Choose one of your saved presets or favorites to rename or delete. Built-in compositions cannot be changed.',

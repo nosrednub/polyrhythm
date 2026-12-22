@@ -127,9 +127,17 @@ test('Density hides the highest voices first and never moves or doubles a pitch'
         const all=Array.from({length:s.count},(_,i)=>note(s,i,0,b).midi)
         const kept=Array.from({length:r.count},(_,i)=>note(r,i,0,b).midi)
         assert.deepEqual(kept,all.slice(0,r.count),s.name+' pitches unchanged')
-        assert.equal(new Set(kept).size,kept.length,s.name+' distinct pitches')
+        // Voice groups (ladderGroups) may share notes with each other, never
+        // within a group; their lanes run group by group, so the hidden
+        // voices are the top lanes (the fastest group) rather than the
+        // highest pitches.
+        const groupOf=i=>{let from=0;for(const [g,{size}] of (s.ladderGroups??[{size:99}]).entries()){if(i<from+size)return g;from+=size}return -1}
+        for(const g of new Set(kept.map((_,i)=>groupOf(i)))){
+          const own=kept.filter((_,i)=>groupOf(i)===g)
+          assert.equal(new Set(own).size,own.length,s.name+' distinct pitches')
+        }
         // Hidden voices are the top of the ladder.
-        if(r.count<s.count)assert.ok(Math.max(...kept)<Math.min(...all.slice(r.count)),s.name+' hides the highest')
+        if(r.count<s.count&&!s.ladderGroups)assert.ok(Math.max(...kept)<Math.min(...all.slice(r.count)),s.name+' hides the highest')
       }
     }
   }

@@ -89,34 +89,73 @@ The report also records information that is not graded:
 
 ## Sweeps
 
-`sweepWindow(score, from, to)` gives the melody measures of the report (neighbour voices, stepwise) inside a stretch of real time, and `sweepEvents(score)` lists the sweep events of a Discovery v4 scene. These are not graded in the score. They measure what the ear hears as a pendulum-wave sweep: successive strikes from neighbouring voices moving by step.
+`sweepWindow(score, from, to)` gives the melody measures (neighbour voices, stepwise) inside a stretch of real time. `sweepEvents(score)` lists the sweep events of a Discovery v4 scene. These measures are not graded in the score.
 
-A pendulum wave is only in order near the moments its voices line up. With turn counts spaced d apart, the voices of a wave of n stay in order for about (gap between line-ups) ÷ (n − 1) on each side, whatever the cycle length. Ordered time is therefore roughly 3–4 ÷ (n − 1) of the whole, which is why Discovery v4 keeps its wave to 8–10 voices and puts the slower voices outside it.
+- **Lines.** Each voice group is read as its own line: a scene with one group is one line, and layered waves in their own instruments and registers are separate lines.
+- **mixed.** The same measures over all strikes at once.
+- **What they capture.** What the ear hears as a pendulum-wave sweep: successive strikes of a line from neighbouring voices, moving by step.
+
+A pendulum wave is only in order near the moments its voices line up.
+
+- With turn counts spaced d apart, a wave of n voices stays in order for about (gap between line-ups) ÷ (n − 1) on each side, whatever the cycle length.
+- Ordered time is therefore roughly 3–4 ÷ (n − 1) of the whole.
+- This is why Discovery v4 uses several waves of up to 12 voices rather than one wave of 30.
+
+## Groups
+
+`score.ladderGroups` (with `score.cleanLadder`) splits the voices of an individual-voices scene into groups in lane order. A group keeps one note per voice. Different groups may share a note, as copies of a pattern do. The checker treats each group like a pattern group: duplicate and shared-note checks apply within a group, and order is read within a group.
+
+One clean ladder holds only 12–18 notes between E2 and C7. Groups are how a scene reaches 20–30 voices without rubs or an extreme register. The large journeys (Quiet Symmetry, Long Arc, Tidal Loom, Crossing Light) use them too.
 
 ## Discovery v4
 
 Shuffle uses v4. v1–v3 numbers recall unchanged.
 
-- **Wave.** 8–10 voices on consecutive clean ladder notes from E4 up, turn counts a, a + d, a + 2d … (d = 2, 3 or 4, a and d coprime). The wave lines up d times a cycle (2d on Pendulums and Strings) without striking together. Line-ups are 60 s × (wave − 1) apart, so each sweep stays in order for about a minute. Full reunions fall on every d-th line-up.
-- **Swell.** Strikes within (gap ÷ (wave − 1)) of a sweep event are up to a quarter louder (`swell()` in score.ts, from `score.sweeps`). Reunions are not boosted.
-- **Slow voices.** One to three bass voices and up to seven low voices sit below the wave, and the rest sit above it. They pass alone every 80 s to 4 minutes.
-- **Clean ladder** (`score.cleanLadder`).
-  - No rung lies a semitone or a minor ninth from any sounding pad or bass pitch. This filters actual pitches, not pitch classes: a maj7 pad holds both the root and the seventh.
-  - No two rungs are a minor ninth apart.
+- **Voice groups**, in lanes from low to high. Each group has one rendered instrument chosen per mood.
+  - Bass: 1–3 voices, E1–B2 (MIDI 28–47).
+  - A slow low band: up to 3 voices, E2–E♭4, above the bass.
+  - An arpeggio wave on chord tones: C3–C7.
+  - A stepwise middle wave: G3–C6.
+  - A stepwise high wave: 8–12 voices, E4–G6.
+- **Voices.** 20–30 voices, roughly evenly spread over that range.
+- **Instruments.**
+  - Dawn: Harp, Celesta and Felt Piano.
+  - Night: Felt Piano, Soft Pad and Glass Bell.
+  - Tide: Harp, Vibraphone and Glass Bell.
+  - Glass: Vibraphone, Celesta and Glass Bell.
+  - Ember: Felt Piano, Wood Marimba and Kalimba.
+  - Cathedral: Soft Pad, Singing Bowl and Celesta.
+  - Bass voices use Warm Bass or Soft Pad.
+- **Waves.** Turn counts are a, a + d, a + 2d … (d = 2, 3 or 4, a and d coprime). No wave continues another wave's run.
+  - Every wave lines up d times a cycle (2d on Pendulums and Strings), at the same moments, without striking together.
+  - Line-ups are 60 s × (largest wave − 1) apart, so each sweep stays in order for about a minute.
+  - Full reunions fall on every d-th line-up.
+- **Swell.** Strikes within (gap ÷ (largest wave − 1)) of a sweep event are up to a quarter louder. Reunions are not boosted.
+- **Slow groups.** They pass alone every 80 s to 4 minutes.
+- **Clean ladder.**
+  - No note lies a semitone or a minor ninth from any sounding pad or bass pitch. This filters actual pitches, not pitch classes: a maj7 pad holds both the root and the seventh.
+  - No two pool notes are a minor ninth apart.
   - No pair within an octave is below its low interval limit, or below the lowest note at which it is no rougher than 0.6 (`roughLimits`, derived from `dyadRoughness` and checked by a test).
-- **Patterns** (20 % of numbers, or on request). Each phrase takes voicing steps that every chord can sound clear of the pad and bass.
-- **Pitch settings.** `melodyShape: 'As composed'` (the ladder) and `pitchLayout: 'Low inside'` are written out.
-- **Steering.** Mood, arrangement, notes, key and keepRhythmFrom work as in v3.
-  - A kept rhythm keeps as many voices as the clean ladder holds.
-  - A v4 source keeps its lane order, and its wave stays on the pitch wave where the new ladder allows (87 % of kept v4 scenes keep their sweeps).
-  - Other sources are sorted slow to fast.
+  - Every voice comes from that one pool, so the whole scene is clean even where groups share notes.
+- **Patterns** (20 % of numbers, or on request). Each phrase takes voicing steps that every chord can sound clear of the pad and bass, between E2 and C7.
+- **Pitch settings.** `melodyShape: 'As composed'` and `pitchLayout: 'Low inside'` are written out.
+- **Steering.** Mood, arrangement, notes, key and keepRhythmFrom work as in v3. A kept v4 rhythm brings its groups where the new chords hold them. Other sources are sorted slow to fast.
 
-Measured on the 200 test seeds (`node scripts/musicality.mjs all --seeds 40` gives the same picture):
+Measured on the 200 test seeds:
 
-- **Calm bar.** Every seed scores 100 over its whole cycle and progression (up to an hour), with no pad rubs. 1,000 other seeds (`50000 + j × 7919 mod 50000`) also meet the bar with no misses.
-- **Order within each window.** Neighbour voices average 0.89 in the first minute and 0.90 around the first sweep event (worst 0.85).
-- **Order over ten minutes.** Neighbour voices are 0.33 against v3's 0.22, and the mean leap is 9.0 semitones against 11.0.
-- **Stepwise.** It averages 0.50 in the first minute and 0.48 around the event (worst about 0.29). Over 0–120 s neighbours fall to 0.56 and stepwise to 0.31; over 0–180 s they are 0.38 and 0.21. The next sweep comes 5–11 minutes in. Stepwise is limited by pitch spacing. The clean ladder bars whole steps below E4 and thirds below A3, so only about 57 % of the wave's own gaps are whole steps, and each sweep wraps from top to bottom.
+- **Voices.** Every seed has 20–30, individual voices and patterns alike. 20: 23 seeds, 21: 14, 22: 17, 23: 17, 24: 20, 25: 18, 26: 13, 27: 18, 28: 28, 29: 11, 30: 21.
+- **Calm bar.** Every seed scores 100 over its whole cycle and progression (up to an hour), with no pad rubs. Strikes per second run 1.2–2.7.
+- **Register.** Melody stays within E2–C7 and bass at E1 or above. The high wave stays at or below G6.
+- **Sweeps, line by line.**
+
+  | | Neighbour voices | Stepwise |
+  | --- | --- | --- |
+  | First minute | 0.89 (worst 0.85) | 0.39 |
+  | Around the first sweep event | 0.91 (worst 0.88) | 0.39 |
+  | Ten minutes | 0.38 (v3 0.23) | 0.15 (v3 0.15) |
+
+  Mixed over all strikes, neighbour voices are 0.47 in the first minute and 0.76 around the event.
+- **Stepwise by kind.** The stepwise waves reach 0.48. The arpeggio wave moves by chord tones by design (0.21). Only about 57 % of the clean gaps above E4 are whole steps, and the ladder bars whole steps below E4 and thirds below A3.
 
 ## Tests and known issues
 
@@ -138,7 +177,19 @@ Measured on the 200 test seeds (`node scripts/musicality.mjs all --seeds 40` giv
 
   Misses are listed in `v3Known` with the number of seeds and the worst value.
 - **Presets.** Every preset must pass a looser baseline: it sounds, it stays in key, it is not harsh (semitone share ≤ 20 %, roughness ≤ 1.1) and it is not frantic (≤ 8 strikes per second). Misses against the calm bar are recorded in `presetKnown` with the measured value and a comment naming the musical problem.
-- **Shuffle v4, 200 seeds.** These are analysed over the whole cycle and progression. They must meet the whole calm bar with no known issues and pad rubs of 2 % or less. Individual-voice scenes must also meet the sweep floors: neighbour voices of at least 0.6 on every seed and 0.85 on average in both windows, and stepwise of at least 0.45 on average and 0.25 on every seed. v4 must also be more ordered than v3 over ten minutes. `tests/discovery-v4.test.mjs` checks the scene itself: the clean ladder for every progression, key and wave; the patterns against the pad; the wave rhythm; the swell; steering; and the pinned numbers.
+- **Shuffle v4, 200 seeds.** These are analysed over the whole cycle and progression.
+  - They must meet the whole calm bar with no known issues and pad rubs of 2 % or less.
+  - Individual-voice scenes must meet the sweep floors, line by line: neighbour voices of at least 0.75 on every seed and 0.85 on average in both windows, and stepwise of at least 0.35 on average and 0.2 on every seed.
+  - v4 must be more ordered than v3 over ten minutes.
+- **Register.** Every preset and every v4 seed keeps its melody within E2–C7, and only Bass-role voices go lower (from E1).
+- **v4 scenes** (`tests/discovery-v4.test.mjs`):
+  - 20–30 voices with rendered instruments
+  - one note per voice within each group
+  - at least 20 clean voices for every progression and key
+  - patterns that never rub the pad
+  - the wave rhythm and the swell
+  - steering
+  - the pinned numbers
 - **v1 and v2.** These versions are recall-only, so their misses are recorded as ceilings (number of seeds, worst value) in `legacyKnown`.
 
 Known issues are ceilings. Improvements pass, and the test prints a diagnostic asking for the entry to be tightened. A scene that gets worse, or a new kind of miss, fails. Do not raise a recorded value without a comment saying why.

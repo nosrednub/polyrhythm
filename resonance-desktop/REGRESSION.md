@@ -47,15 +47,23 @@ The built-in presets were changed on purpose to meet the calm bar in `docs/music
 | Still Water (opening scene) | Chords last the 48 s cycle (were 24 s); voicing D3 A3 D4 F4 | Chords under 40 s; struck notes rubbed the pad; low third | 89 → 100 |
 | Five · Seven · Eleven | Voicing D3 A3 F4 | Low D3–F3 third at every reunion | 95 → 100 |
 | Three against Two | Chords last the 60 s cycle (were 30 s); voicing D3 A3 | Chords under 40 s; pad rubs; low third | 91 → 100 |
-| Tidal Loom | Chord arpeggio shape; chords 75 s (were 37.5 s) | Journey degrees repeat every eight voices: 24 voices shared notes, pitch order τ 0.16 | 62 → 100 |
-| Quiet Symmetry | Chord arpeggio shape | 30 voices shared notes, order τ 0.09 | 62 → 100 |
+| Tidal Loom | Voice groups on the clean ladder (E2–C7); chords 75 s (were 37.5 s) | Journey degrees repeat every eight voices: 24 voices shared notes, pitch order τ 0.16 | 62 → 100 |
+| Quiet Symmetry | Voice groups on the clean ladder (E2–C7) | 30 voices shared notes, order τ 0.09 | 62 → 100 |
 | First Rain | Chord arpeggio shape; chords 60 s (were 15 s) | 16 duplicate voices, order τ 0.25, semitone coincidences | 59 → 100 |
-| Crossing Light | Chord arpeggio shape, octave 4, one strike line per string (markers 0 only); chords 60 s (were 30 s) | 18 duplicate voices, order τ 0.09, pad rubs, 3.2 strikes a second | 57 → 100 |
+| Crossing Light | Voice groups on the clean ladder (E2–C7), one strike line per string (markers 0 only); chords 60 s (were 30 s) | 18 duplicate voices, order τ 0.09, pad rubs, 3.2 strikes a second | 57 → 100 |
 | Low Tide | Open voicing D3 A3 D4 F4 A4 D5 F5 A5, step pitches removed, strikes at two points per swing (were four), one chord per 64 s cycle (was 8 s) | Duplicate notes, order τ 0.54, 3.8 strikes a second, chords every 8 s | 61 → 100 |
-| Long Arc | Pentatonic shape | 30 voices on a 15-note melody shared notes in pairs; order τ 0.01 | 67 → 100 |
+| Long Arc | Voice groups on the clean ladder (E2–C7) | 30 voices on a 15-note melody shared notes in pairs; order τ 0.01 | 67 → 100 |
 | Sixfold | Broken-chord phrases, 48 s lap (a chord per 48 s, was 24 s) | Scale-run phrases rubbed the pad in a quarter of strikes | 94 → 100 |
 
-Thirty distinct consonant notes need about six octaves, so the two thirty-voice journeys span wider than Discovery v3 (MIDI 28–104): Quiet Symmetry C1–C8 (24–108) and Long Arc D2–C8 (38–108); Tidal Loom reaches 106. Their lowest voices are the slowest and strike a few times a cycle. The pad-clear voice ladder (below) keeps 33–103 but holds at most about 24 voices for these progressions.
+Register: every preset now keeps its melody within E2–C7 (MIDI 40–96), and only Bass-role voices go lower (from E1). A test checks this for every preset.
+
+- **The large journeys.** Quiet Symmetry, Long Arc (30 voices each), Tidal Loom (24) and Crossing Light (18) had reached C1–C8 with a single Melody shape. They now use voice groups on the clean ladder, and score 100 as before:
+  - bass 2 (bass role)
+  - low band 2
+  - arpeggio wave 9
+  - stepwise middle 8 and high 9 (Tidal Loom: high 11; Crossing Light: arpeggio 7, high 7)
+- **Crossing Light** is back at octave 3.
+- **Instruments.** The presets keep their own instruments: each one's sound is part of its character. The rendered instruments are used by Discovery v4.
 
 The default Custom phrase for new patterns changed from 1 3 5 7 9 7 5 3 (which repeats notes) to 1 3 5 8 10 12 7 4. Discovery v2 and v3 set their own phrase and Sixfold uses another order, so no discovery number or preset changes because of it.
 
@@ -65,4 +73,6 @@ Engine tests that used a preset only as a fixture (timing goldens, the Great Con
 
 Shuffle now builds Discovery v4 numbers. v1, v2 and v3 numbers recall exactly as before: their fixtures are unchanged, and a sound snapshot of 200 seeds per version (onset times, pitches and velocities) was identical before and after. The Version menu defaults to v4. Recall v3, v2 or v1 for older numbers.
 
-v4 adds four optional score fields that older scenes never set: `cleanLadder`, `wave`, `waveLane` and `sweeps`. Without them the ladder, `note()` and velocities behave as before. The ladder's DP was factored into `nearestNotes` without changing its result. `tests/discovery-v4.test.mjs` pins twelve v4 numbers in `tests/fixtures/discovery-v4.json`. Design and measurements are in `docs/musicality.md` (Discovery v4).
+v4 adds three optional score fields that older scenes never set: `cleanLadder`, `ladderGroups` and `sweeps`. Without them the ladder, `note()` and velocities behave as before. The ladder's DP was factored into `nearestNotes` without changing its result.
+
+The musicality checker treats `ladderGroups` like pattern groups: notes may repeat across groups, never within one. v4 uses the rendered instruments, one per voice group, chosen per mood. `tests/discovery-v4.test.mjs` pins twelve v4 numbers in `tests/fixtures/discovery-v4.json`. Design and measurements are in `docs/musicality.md` (Discovery v4).

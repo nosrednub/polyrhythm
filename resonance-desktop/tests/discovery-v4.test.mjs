@@ -3,8 +3,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {makeScore,ladderRungs,ladderTones,ladderCeiling,waveFloor,lowIntervalLimits,roughLimits,note,chordAt,chordLength,scales,playbackBpm,swell,voicedPitch} from '../src/engine/score.ts'
-import {settleHarmony,discoveryV3,discoveryV4,recallDiscovery,surprise,progressionBank,moods,sweepSeconds,v4Notes} from '../src/engine/discovery.ts'
+import {makeScore,ladderTones,groupRungs,lowIntervalLimits,roughLimits,note,chordAt,chordLength,scales,playbackBpm,swell,voicedPitch} from '../src/engine/score.ts'
+import {settleHarmony,discoveryV3,discoveryV4,recallDiscovery,surprise,progressionBank,moods,sweepSeconds,v4Groups} from '../src/engine/discovery.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {crossings,cycleBeats} from '../src/engine/rhythm.ts'
 import {population} from '../src/engine/ensemble.ts'
@@ -50,36 +50,53 @@ test('v4 numbers are pinned: a v4 number recalls the same scene forever',()=>{
   }
 })
 
-test('300 seeds: valid, explicit about pitch, 12–22 voices or 20–30 pattern notes',()=>{
+const rendered=['Felt Piano','Glass Bell','Celesta','Wood Marimba','Vibraphone','Harp','Kalimba','Singing Bowl','Soft Pad','Warm Bass']
+const groupOf=(s,i)=>{let from=0;for(const [g,{size}] of s.ladderGroups.entries()){if(i<from+size)return g;from+=size}return -1}
+
+test('300 seeds: valid, explicit about pitch, 20–30 voices or pattern notes, rendered instruments',()=>{
   let grouped=0
+  const counts={}
   for(const seed of seeds(300)){
     const s=v4(seed),where='seed '+seed
     assert.deepEqual(validateScore(JSON.parse(JSON.stringify(s))),s,where)
     assert.equal(s.melodyShape,'As composed');assert.equal(s.pitchLayout,'Low inside')
     assert.equal(s.mode,'Fixed');assert.equal(s.chaos,0);assert.equal(s.harmony,100)
+    assert.ok(rendered.includes(s.sound),where)
     assert.ok(progressionBank.some(p=>s.name===`Discovery ${seed} · ${p.name}`),where)
+    const voices=s.ensemble?population(s.ensemble):s.count
+    counts[voices]=(counts[voices]??0)+1
+    assert.ok(voices>=20&&voices<=30,`${where}: ${voices} voices`)
     if(s.ensemble){
       grouped++
-      assert.ok(population(s.ensemble)>=20&&population(s.ensemble)<=30,where)
       assert.equal(s.cleanLadder,undefined)
+      assert.ok(Object.values(s.ensemble.groupLayers).every(g=>rendered.includes(g.sound)),where)
       continue
     }
     assert.equal(s.cleanLadder,true)
-    assert.ok(s.count>=12&&s.count<=v4Notes[1],`${where}: ${s.count}`)
     assert.equal(s.ladder,s.count)
-    assert.ok(s.wave>=8&&s.wave<=10&&s.waveLane>=1&&s.waveLane+s.wave<=s.count,where)
+    assert.equal(s.ladderGroups.reduce((a,g)=>a+g.size,0),s.count)
+    assert.deepEqual(s.ladderGroups.map(g=>g.kind).filter((k,j,a)=>!j||k!==a[j-1]).filter(k=>k!=='spread'),['chord','steps'].filter(k=>s.ladderGroups.some(g=>g.kind===k)),where)
+    // One rendered instrument per group.
+    for(let g=0;g<s.ladderGroups.length;g++){
+      const sounds=new Set(s.layers.slice(0,s.count).filter((_,i)=>groupOf(s,i)===g).map(l=>l.sound))
+      assert.equal(sounds.size,1,where);assert.ok(rendered.includes([...sounds][0]),where)
+    }
   }
   assert.ok(grouped>=30&&grouped<=90,String(grouped))
+  assert.ok(Object.keys(counts).length>=8,JSON.stringify(counts))
   assert.throws(()=>validateScore({...v4(1),sweeps:0}))
   assert.throws(()=>validateScore({...v4(1),sweeps:2.5}))
   assert.throws(()=>validateScore({...v4(1),cleanLadder:'yes'}))
-  assert.throws(()=>validateScore({...v4(1),wave:1}))
+  assert.throws(()=>validateScore({...v4(1),ladderGroups:[{size:2,floor:40,top:30,kind:'steps'}]}))
+  assert.throws(()=>validateScore({...v4(1),ladderGroups:[{size:2,floor:40,top:60,kind:'zigzag'}]}))
   assert.throws(()=>validateScore({...v4(1),discoveryVersion:5}))
 })
 
-// Each voice owns a pitch that rises with its lane and never rubs the pad,
-// the bass or another voice; the wave sits on consecutive clean notes.
-test('every chord: distinct rising pitches, clean against each other and the pad, wave on consecutive notes',()=>{
+// Each voice owns a pitch in its group, rising with its lane; no struck note
+// rubs the pad, the bass or any other voice (groups may share a note); the
+// register stays pleasant: bass voices from E1, the rest from E2 to C7, the
+// high wave to G6.
+test('every chord: one note per voice in each group, rising, clean, in a pleasant register',()=>{
   for(const seed of seeds(300)){
     const s=v4(seed)
     if(s.ensemble)continue
@@ -90,34 +107,45 @@ test('every chord: distinct rising pitches, clean against each other and the pad
       const where=`seed ${seed} beat ${beat}`
       const chord=chordAt(s,beat),bed=[chord.bass,...chord.pad]
       const midi=s.layers.slice(0,s.count).map((_,i)=>note(s,i,0,beat).midi)
-      for(let i=1;i<midi.length;i++)assert.ok(midi[i]>midi[i-1],`${where}: ${midi}`)
-      assert.ok(midi.slice(0,basses).every(n=>n<48),`${where}: bass ${midi}`)
-      assert.ok(midi.every(n=>n>=28&&n<=ladderCeiling+3&&!rubs(n,bed)),`${where}: ${midi} over ${bed}`)
-      clean(midi,where)
-      const pool=ladderTones(chord.pad.map(p=>p%12),chord.bass,chord.custom.root,scale,bed)
-      const wave=midi.slice(s.waveLane,s.waveLane+s.wave),at=pool.indexOf(wave[0])
-      assert.deepEqual(wave,pool.slice(at,at+s.wave),where)
+      for(let g=0;g<s.ladderGroups.length;g++){
+        const own=midi.filter((_,i)=>groupOf(s,i)===g)
+        assert.ok(own.every((n,j)=>!j||n>own[j-1]),`${where} group ${g}: ${own}`)
+        if(s.ladderGroups[g].kind!=='spread'){
+          const pool=ladderTones(chord.pad.map(p=>p%12),chord.bass,chord.custom.root,scale,bed)
+            .filter(p=>s.ladderGroups[g].kind==='steps'||chord.pad.some(q=>q%12===p%12))
+          const at=pool.indexOf(own[0])
+          assert.deepEqual(own,pool.slice(at,at+own.length),`${where}: group ${g} on consecutive notes`)
+        }
+        if(g===s.ladderGroups.length-1&&s.ladderGroups[g].kind==='steps')assert.ok(own.at(-1)<=91,`${where}: high wave ${own}`)
+      }
+      midi.forEach((n,i)=>assert.ok(s.layers[i].role==='Bass'?n>=28&&n<48:n>=40&&n<=96,`${where}: voice ${i} on ${n}`))
+      assert.ok(midi.every(n=>!rubs(n,bed)),`${where}: ${midi} over ${bed}`)
+      clean([...new Set(midi)],where)
     }
   }
 })
 
-test('rhythm: a wave spaced d apart, slower voices around it, an hour at most, chords of 40 s to 200 s',()=>{
+test('rhythm: waves spaced d apart, slower voices below, an hour at most, chords of 40 s to 200 s',()=>{
   const ds=new Set()
   for(const seed of seeds(300)){
     const s=v4(seed),where='seed '+seed
     if(s.ensemble)continue
     const turns=s.layers.slice(0,s.count).map(l=>l.turns)
-    const wave=turns.slice(s.waveLane,s.waveLane+s.wave),d=wave[1]-wave[0]
-    assert.ok(wave.every((n,j)=>!j||n-wave[j-1]===d),`${where}: ${wave}`)
-    assert.equal(s.sweeps,d);ds.add(d)
-    assert.equal(gcd(wave[0],d),1,where)
-    assert.ok(turns.every((n,i)=>i>=s.waveLane&&i<s.waveLane+s.wave||n<wave[0]),`${where}: slow voices ${turns}`)
     assert.equal(new Set(turns).size,turns.length,where)
-    assert.ok(s.seconds<=3600&&s.seconds>=sweepSeconds*(s.wave-1)*d*swings(s),where)
+    const d=s.sweeps;ds.add(d)
+    const slowest=Math.min(...turns.filter((_,i)=>s.ladderGroups[groupOf(s,i)].kind!=='spread'))
+    for(let g=0;g<s.ladderGroups.length;g++){
+      const own=turns.filter((_,i)=>groupOf(s,i)===g)
+      if(s.ladderGroups[g].kind==='spread'){assert.ok(own.every(n=>n<slowest),`${where}: slow group ${own}`);continue}
+      assert.ok(own.every((n,j)=>!j||n-own[j-1]===d),`${where}: wave ${own}`)
+      assert.equal(gcd(own[0],d),1,where)
+    }
+    const largest=Math.max(...s.ladderGroups.filter(g=>g.kind!=='spread').map(g=>g.size))
+    assert.ok(s.seconds<=3600&&s.seconds>=sweepSeconds*(largest-1)*d*swings(s),where)
     const chord=chordLength(s)*60/playbackBpm(s)
     assert.ok(chord>=40&&chord<=200,`${where}: ${chord} s chords`)
     const rate=crossings(s,0,cycleBeats(s)).length/s.seconds
-    assert.ok(rate>=1&&rate<=2.5,`${where}: ${rate} strikes a second`)
+    assert.ok(rate>=1&&rate<=3,`${where}: ${rate} strikes a second`)
   }
   assert.deepEqual([...ds].sort(),[2,3,4])
 })
@@ -135,7 +163,7 @@ test('sweep events swell gently; reunions and the rest of the cycle do not',()=>
       assert.equal(swell(s,at+gap/2),1)
     }
     // note() carries the swell: the same strike is louder at a sweep event.
-    const i=s.waveLane
+    const i=s.count-1
     assert.ok(Math.abs(note(s,i,3,gap).velocity/note(s,i,3,gap/2).velocity-1.25)<1e-9)
     louder++
   }
@@ -143,33 +171,30 @@ test('sweep events swell gently; reunions and the rest of the cycle do not',()=>
   assert.equal(swell(makeScore('Plain'),10),1)
 })
 
-// Ladders depend only on progression, key, size and the wave, so check every
-// one a v4 scene can use: twelve voices always fit, and every accepted ladder
-// is clean against the pad and within itself, with a bass note under C3.
-test('every progression, key and wave: v4 ladders hold twelve voices and are clean',()=>{
-  let used=0
+// The groups depend only on progression and key: every progression in every
+// key holds at least twenty voices, and every group the generator can fill is
+// clean against the pad and within the whole set.
+test('every progression and key: the clean groups hold twenty voices or more',()=>{
+  const totals={}
   for(const entry of progressionBank)for(let key=0;key<12;key++){
     const s={...makeScore(''),root:key,scale:entry.mode,octave:3,bassOctave:-1,chordSpan:1/8,seconds:240}
     const chords=settleHarmony(s,entry,key)
     const scale=scales[entry.mode].map(x=>(key+x)%12)
     const sounding=chords.map((_,c)=>chordAt(s,(c+.5)*30*s.bpm/60))
-    const pools=sounding.map(ch=>ladderTones(ch.pad.map(p=>p%12),ch.bass,ch.custom.root,scale,[ch.bass,...ch.pad]))
-    const lane=Math.max(1,Math.min(7,...pools.map(p=>p.filter(x=>x<waveFloor).length)))
-    for(const wave of [8,9,10])for(let size=12;size<=22;size++){
-      const ladders=sounding.map(ch=>({ch,rungs:ladderRungs(ch.pad.map(p=>p%12),ch.bass,ch.custom.root,scale,size,3,[ch.bass,...ch.pad],{size:Math.min(wave,size-lane),lane}).rungs}))
-      const fits=ladders.every(({rungs})=>rungs.length===size&&new Set(rungs).size===size&&rungs[size-1]<=ladderCeiling+3)
-      if(size===12)assert.ok(fits,`${entry.name} in ${key}, wave ${wave}: twelve voices`)
-      if(!fits)continue
-      used++
-      for(const {ch,rungs} of ladders){
-        const where=`${entry.name} in ${key} size ${size} wave ${wave} ${ch.name}: ${rungs}`
-        assert.ok(rungs.every((n,i)=>!i||n>rungs[i-1])&&rungs[0]<48,where)
-        assert.ok(rungs.every(n=>!rubs(n,[ch.bass,...ch.pad])),where)
-        clean(rungs,where)
-      }
+    const pools=sounding.map(ch=>({ch,pool:ladderTones(ch.pad.map(p=>p%12),ch.bass,ch.custom.root,scale,[ch.bass,...ch.pad])}))
+    const sizes=v4Groups.map(()=>0)
+    const fits=()=>pools.every(({ch,pool})=>groupRungs(pool,ch.pad,v4Groups.map((g,k)=>({...g,size:sizes[k]}))).every((r,k)=>r.length===sizes[k]))
+    for(const k of [0,4,1,2,3])while(sizes[k]<v4Groups[k].size){sizes[k]++;if(!fits()){sizes[k]--;break}}
+    const total=Math.min(30,sizes.reduce((a,b)=>a+b,0))
+    totals[total]=(totals[total]??0)+1
+    assert.ok(total>=20,`${entry.name} in ${key}: ${sizes}`)
+    for(const {ch,pool} of pools){
+      const rungs=groupRungs(pool,ch.pad,v4Groups.map((g,k)=>({...g,size:sizes[k]}))).flat()
+      assert.ok(rungs.every(n=>!rubs(n,[ch.bass,...ch.pad])),entry.name)
+      clean([...new Set(rungs)],`${entry.name} in ${key} ${ch.name}`)
     }
   }
-  assert.ok(used>5000,String(used))
+  assert.ok(Object.keys(totals).length>1,JSON.stringify(totals))
 })
 
 // Pattern phrases arpeggiate the pad's own notes where they can: whatever
@@ -200,7 +225,7 @@ test('options steer v4 deterministically, are stored, validated and rebuild the 
     const night=discoveryV4(seed,55,{mood:'Night',key:5,arrangement:'Voices',notes:[16,18]})
     assert.equal(progressionBank.find(p=>p.name===night.name.split(' · ')[1]).mood,'Night')
     assert.equal(night.root,5)
-    assert.ok(!night.ensemble&&night.count>=12&&night.count<=18,String(night.count))
+    assert.ok(!night.ensemble&&night.count>=16&&night.count<=18,String(night.count))
     assert.deepEqual(night.discoveryOptions,{mood:'Night',key:5,arrangement:'Voices',notes:[16,18]})
     assert.deepEqual(validateScore(JSON.parse(JSON.stringify(night))),night)
     assert.deepEqual(recallDiscovery(seed,55,4,night.discoveryOptions),night)
@@ -212,7 +237,7 @@ test('options steer v4 deterministically, are stored, validated and rebuild the 
     if(source.ensemble)continue
     const kept=discoveryV4(seed+1,55,{keepRhythmFrom:source})
     assert.deepEqual([kept.view,kept.bpm,kept.seconds],[source.view,source.bpm,source.seconds])
-    assert.ok(kept.count<=source.count&&kept.count>=4)
+    assert.ok(kept.count<=source.count&&kept.count>=16)
     assert.deepEqual(kept.layers.slice(0,kept.count).map(l=>l.turns),source.layers.slice(0,kept.count).map(l=>l.turns))
     wavy++;if(kept.sweeps===source.sweeps)keptSweeps++
     assert.deepEqual(recallDiscovery(seed+1,55,4,kept.discoveryOptions),kept)

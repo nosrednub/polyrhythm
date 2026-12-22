@@ -1,7 +1,7 @@
 import {maxArtLayers} from './art.ts'
 import {moods} from './discovery.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
-import {maxPlaybackSpeed,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,type Score} from './score.ts'
+import {maxPlaybackSpeed,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,ladderGroupKinds,type Score} from './score.ts'
 
 const prefix='resonance.library.v1.'
 const valid=(v:unknown,min=0,max=100)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
@@ -33,8 +33,9 @@ export function validateScore(s:Score):Score{
   check(s.discoveryVersion===undefined||[1,2,3,4].includes(s.discoveryVersion))
   check(s.cleanLadder===undefined||typeof s.cleanLadder==='boolean')
   check(s.sweeps===undefined||Number.isInteger(s.sweeps)&&valid(s.sweeps,1,8))
-  check(s.wave===undefined||Number.isInteger(s.wave)&&valid(s.wave,2,30))
-  check(s.waveLane===undefined||Number.isInteger(s.waveLane)&&valid(s.waveLane,0,28))
+  check(s.ladderGroups===undefined||Array.isArray(s.ladderGroups)&&s.ladderGroups.length>=1&&s.ladderGroups.length<=8&&s.ladderGroups.every(g=>
+    g&&typeof g==='object'&&Number.isInteger(g.size)&&valid(g.size,1,30)&&valid(g.floor,0,127)&&valid(g.top,g.floor,127)&&
+    ladderGroupKinds.includes(g.kind)&&(g.above===undefined||typeof g.above==='boolean')&&Object.keys(g).every(k=>['size','floor','top','kind','above'].includes(k))))
   check(s.ladder===undefined||Number.isInteger(s.ladder)&&valid(s.ladder,2,30))
   const o=s.discoveryOptions,int=(n:unknown,min:number,max:number)=>Number.isInteger(n)&&valid(n,min,max)
   if(o!==undefined){
