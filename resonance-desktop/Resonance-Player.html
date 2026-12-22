@@ -361,7 +361,12 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                 
                                                                                
                 
-                                                                                                                                                                    
+                                                                                  
+                                                                         
+                                                                         
+                                                                  
+                                    
+                                                                                                                                                                           
 function preset(name       , changes               )       {return {...makeScore(name),...changes}}
 function slowScene(name       ,seconds       ,pattern         )      {
   const s=preset(name,{seconds,count:pattern.length,bpm:60,progression:[0,5,2,6],chordSpan:.5,
@@ -3089,6 +3094,7 @@ function angularHits(s      ,from       ,to       ){
 // use extrema or symmetry axes, independent of the renderer's frame rate.
 function markerPositions(s      ,i       )         {
   if(s.trigger==='Custom')return s.layers[i].markers??s.markers??[0]
+  if(s.trigger==='View')return viewMarkers(s,i)
   if(s.trigger==='Geometry'){
     const custom=s.targets?.[s.view??'Orbits']
     if(custom)return custom
@@ -3101,6 +3107,52 @@ function markerPositions(s      ,i       )         {
     }
   }
   return [0]
+}
+
+// View rhythm (docs/plans/views-and-rhythms.md): each view's own figure, as
+// one marker a turn that the swing meets on both passes, so density stays at
+// two strikes a turn. Pendulums ring a bell beside the centre: at 30° of a
+// turn the gaps are 1/3 and 2/3 of a turn. Strings are bowed on a slant: the
+// fastest voice of each group is struck at the centre, its slowest at the bow
+// angle, so the lilt grows from string to string. Bass and Drum voices keep
+// the plain gate (the bass conducts the chords), as do views without a figure
+// yet. Every voice still completes whole turns, so the scene returns exactly.
+const figureDefaults={bell:30,bow:60}
+function viewMarkers(s      ,i       ){
+  const role=s.layers[i].role
+  if(role==='Bass'||role==='Drum')return [0]
+  if(s.view==='Pendulums')return [(s.figure?.bell??figureDefaults.bell)/3.6]
+  if(s.view==='Strings')return [speedRank(s,i)*(s.figure?.bow??figureDefaults.bow)/3.6]
+  return [0]
+}
+// The melody voices that share voice i's group: its ladder group (hidden
+// lanes included, as in ladderRank, so a lower count or Density never moves
+// a strike), else the shown voices of its copy of the voice ladder, or all
+// shown melody voices, as in sweepRank (a lower count re-ranks them).
+function groupVoices(s      ,i       ){
+  const melody=(j       )=>!!s.layers[j]&&s.layers[j].role!=='Bass'&&s.layers[j].role!=='Drum'
+  const groups=s.cleanLadder?s.ladderGroups:undefined,out         =[]
+  if(groups?.length){
+    const {group,index}=laneGroup(groups,i),from=i-index
+    const end=Math.min(s.layers.length,group===groups.length-1?Math.max(s.count,from+groups[group].size):from+groups[group].size)
+    for(let j=from;j<end;j++)if(melody(j))out.push(j)
+    return out
+  }
+  const copy=ladderLane(s,i).group
+  for(let j=0;j<s.count;j++)if(melody(j)&&ladderLane(s,j).group===copy)out.push(j)
+  return out
+}
+// 0 for the fastest voice of its group (turns a cycle), 1 for the slowest;
+// equal turns share a rank. Timing never reads lanes, pitch or layout.
+// Remembered per score and layers, since quantize reads it on every phase.
+const rankMemo=new WeakMap                                                            ()
+function speedRank(s      ,i       ){
+  let memo=rankMemo.get(s)
+  if(!memo||memo.layers!==s.layers||memo.count!==s.count)rankMemo.set(s,memo={layers:s.layers,count:s.count,ranks:[]})
+  if(memo.ranks[i]!==undefined)return memo.ranks[i]
+  let fast=-Infinity,slow=Infinity
+  for(const j of groupVoices(s,i)){const t=turns(s,j);fast=Math.max(fast,t);slow=Math.min(slow,t)}
+  return memo.ranks[i]=fast>slow?Math.min(1,Math.max(0,(fast-turns(s,i))/(fast-slow))):0
 }
 
 function sweepRate(s      ){
@@ -4866,8 +4918,8 @@ class Player {
     if(restart)this.seek()
     else if(old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
-      old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||
-      (old.view!==s.view&&(s.trigger==='Geometry'||retraces(old)||retraces(s)))||old.grid!==s.grid||old.settle!==s.settle||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
+      old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
+      (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
       (old.layers!==s.layers&&old.layers.some((l,i)=>i<s.count&&voiceChanged(l,s.layers[i]))))
       this.retime(s.ensemble?.clock==='Timer'&&old.ensemble?.clock==='Timer'?b:b*cycleBeats(s)/cycleBeats(old),elapsed,old)
   }
@@ -5567,7 +5619,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     if(viewMode==='Pendulums'&&s.trigger!=='Angle'&&s.trigger!=='Intersection'){
       // Join shared targets along their true radius, including moving gates.
       const axes=new Set        ()
-      for(const mark of targetTurns(s,0)){
+      // View rhythm keeps the bass on the centre: draw the melody's bell.
+      const axis=s.trigger==='View'?Math.max(0,s.layers.findIndex((l,j)=>j<s.count&&l.role!=='Bass'&&l.role!=='Drum')):0
+      for(const mark of targetTurns(s,axis)){
         const theta=.85*Math.sin(tau*(mark-sweepRate(s)*b))
         const key=Math.round(theta*10000)
         if(axes.has(key)||s.layers.slice(0,s.count).some(l=>s.trigger==='Custom'&&l.markers))continue
