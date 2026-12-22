@@ -52,7 +52,7 @@ export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duck
 export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   stack?:ArtLayer[];voicings?:Record<number,Voicing>;bassOffset?:number
   ensemble?:Ensemble; savedEnsemble?:Ensemble; camera?:typeof homeCamera; air?:number
-  discoveryVersion?:1|2|3; ladder?:number; slowdown?:number; currentDepth?:number; currentPeriod?:number
+  discoveryVersion?:1|2|3; ladder?:number; discoveryOptions?:import('./discovery.ts').DiscoveryOptions; slowdown?:number; currentDepth?:number; currentPeriod?:number
   savedProgression?:number[];progression?:number[]; chordSpan?:number; bass?:number; pad?:number
   overlay?:Instrument; blend?:number; feedback?:number; tone?:number; echoTime?:number
   targets?:Partial<Record<Geometry,number[]>>
@@ -271,7 +271,8 @@ export function ladderTones(pcs:number[],bass:number,root:number,scalePcs:number
   const middle=new Set([b,...[...chord].filter(pc=>![1,6,11].includes(m(pc-b)))])
   const high=new Set([...chord,...scaled.filter(pc=>!chord.has(pc)&&!avoid(pc))])
   const pool:number[]=[]
-  for(let n=28;n<=108;n++){
+  // Nothing sounds under the bass note itself.
+  for(let n=28+m(b-28);n<=108;n++){
     if(!(n<48?low.has(n%12)||n>=40&&colour.has(n%12):(n<55?middle:high).has(n%12)))continue
     const prev=pool[pool.length-1]
     if(prev!==undefined&&(prev<43&&n-prev<5||prev<55&&n-prev<3||prev<60&&n-prev<2))continue

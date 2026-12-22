@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {discovery,note,chordAt,chordLength,scales,playbackBpm,playsStep,maxVoices} from '../src/engine/score.ts'
-import {discoveryV2,discoveryV3,recallDiscovery,surprise,progressionBank,moods,v3Families,peakStrikes,v3Release} from '../src/engine/discovery.ts'
+import {makeScore,ladderRungs,ladderCeiling,discovery,note,chordAt,chordLength,scales,playbackBpm,playsStep,maxVoices} from '../src/engine/score.ts'
+import {settleHarmony,transposeProgression,discoveryV2,discoveryV3,recallDiscovery,surprise,progressionBank,moods,v3Families,peakStrikes,v3Release} from '../src/engine/discovery.ts'
 import {validateScore} from '../src/engine/library.ts'
+import {rhythmOf} from '../src/engine/discovery.ts'
 import {crossings,cycleBeats,reunionBeats} from '../src/engine/rhythm.ts'
 import {population,ensembleRate} from '../src/engine/ensemble.ts'
 
@@ -15,6 +16,7 @@ const swings=s=>['Pendulums','Strings'].includes(s.view)?2:1
 // Every chord of the progression, sampled inside its window.
 const slots=s=>s.progression.map((_,c)=>(c+.5)*chordLength(s))
 const v1=JSON.parse(readFileSync(new URL('./fixtures/discovery-v1.json',import.meta.url),'utf8'))
+const v3Pinned=JSON.parse(readFileSync(new URL('./fixtures/discovery-v3.json',import.meta.url),'utf8'))
 const v2=JSON.parse(readFileSync(new URL('./fixtures/discovery-v2.json',import.meta.url),'utf8'))
 
 test('v3 is deterministic, Shuffle uses it, and v1 and v2 numbers still recall unchanged',()=>{
@@ -138,8 +140,8 @@ test('rhythm: graded families, reunions of 3–10 minutes, slow chords on sub-al
     const reunion=reunionBeats(s)*60/playbackBpm(s)/swings(s)
     assert.ok(reunion>=180&&reunion<=600,`seed ${seed}: ${reunion}`)
     const chordSeconds=chordLength(s)*60/playbackBpm(s)
-    assert.ok(chordSeconds>=40,`seed ${seed}: chord lasts ${chordSeconds}s`)
-    assert.ok([1,1/2,1/3,1/4].includes(s.chordSpan))
+    assert.ok(chordSeconds>=40&&chordSeconds<=600,`seed ${seed}: chord lasts ${chordSeconds}s`)
+    assert.ok([1,2,3,4].some(q=>Math.abs(s.chordSpan*q*swings(s)-1)<1e-12),String(s.chordSpan))
     // At least three voices strike together where the chord changes.
     const at=chordLength(s)
     const meet=crossings(s,at-1e-6,at+1e-6).length
@@ -248,4 +250,67 @@ test('variety across 200 seeds',()=>{
   assert.ok(all.every(s=>['Glacier','Liquid','Ember','Dusk'].includes(s.palette)))
   const counts=new Set(all.filter(s=>!s.ensemble).map(s=>s.count))
   assert.ok(counts.size>=6,[...counts].join())
+})
+
+// A ladder depends only on progression, key and size, so check every one a
+// v3 scene can use: all rungs strike together at a reunion.
+test('every progression, key and size: ladders the generator accepts are clean and hold the bass',()=>{
+  let used=0
+  for(const entry of progressionBank)for(let key=0;key<12;key++)for(const bassOctave of [-1]){
+    const s={...makeScore(''),root:key,scale:entry.mode,octave:3,bassOctave,chordSpan:1/8,seconds:240}
+    const chords=settleHarmony(s,entry,key)
+    const scale=scales[entry.mode].map(x=>(key+x)%12)
+    const sounding=chords.map((_,c)=>chordAt(s,(c+.5)*30*s.bpm/60))
+    for(let size=20;size<=30;size++){
+      const ladders=sounding.map(ch=>({ch,rungs:ladderRungs(ch.pad.map(p=>p%12),ch.bass,ch.custom.root,scale,size).rungs}))
+      if(size>20&&ladders.some(l=>Math.max(...l.rungs)>ladderCeiling+3))continue
+      used++
+      for(const {ch,rungs} of ladders){
+        const where=`${entry.name} in ${key} size ${size} ${ch.name}: ${rungs}`
+        assert.equal(rungs.length,size,where)
+        assert.ok(rungs.every((n,i)=>!i||n>rungs[i-1])&&rungs.at(-1)<=104,where)
+        assert.ok(rungs.filter(n=>n<48).length>=2,where)
+        assert.ok(rungs[0]>=ch.bass||mod12(rungs[0]-ch.bass)===0,where)
+        const all=[...new Set([...rungs,ch.bass])].sort((a,b)=>a-b)
+        for(let x=1;x<all.length;x++){
+          assert.ok(!(all[x]-all[x-1]===1&&all[x-1]<60),'semitone '+where)
+          assert.ok(!(all[x]<48&&all[x]-all[x-1]<3),'low cluster '+where)
+        }
+      }
+    }
+  }
+  assert.ok(used>2000,String(used))
+})
+
+test('v3 numbers are pinned: a v3 number recalls the same scene forever',()=>{
+  for(const [seed,scene] of Object.entries(v3Pinned))
+    assert.equal(JSON.stringify(discoveryV3(Number(seed),55)),JSON.stringify(scene),'seed '+seed)
+})
+
+test('options steer v3 deterministically, are stored, validated and rebuild the scene',()=>{
+  assert.deepEqual(discoveryV3(4242,55,{}),discoveryV3(4242,55))
+  assert.equal(discoveryV3(4242,55).discoveryOptions,undefined)
+  for(const seed of seeds(60)){
+    const night=discoveryV3(seed,55,{mood:'Night',key:5,arrangement:'Voices',notes:[24,26]})
+    assert.equal(progressionBank.find(p=>p.name===night.name.split(' · ')[1]).mood,'Night')
+    assert.equal(night.root,5)
+    assert.ok(!night.ensemble&&night.count>=20&&night.count<=26,String(night.count))
+    assert.deepEqual(night.discoveryOptions,{mood:'Night',key:5,arrangement:'Voices',notes:[24,26]})
+    assert.deepEqual(validateScore(JSON.parse(JSON.stringify(night))),night)
+    assert.deepEqual(recallDiscovery(seed,55,3,night.discoveryOptions),night)
+    const groups=discoveryV3(seed,55,{arrangement:'Patterns',notes:[20,24]})
+    assert.ok(groups.ensemble&&population(groups.ensemble)>=20&&population(groups.ensemble)<=24)
+    // Keep the rhythm of one scene under the harmony of another number.
+    const source=v3(seed)
+    if(source.ensemble)continue
+    const kept=discoveryV3(seed+1,55,{keepRhythmFrom:source})
+    assert.equal(kept.discoveryOptions.rhythm.turns.length,source.count)
+    assert.deepEqual([kept.view,kept.bpm,kept.seconds,kept.count],[source.view,source.bpm,source.seconds,source.count])
+    assert.deepEqual(kept.layers.slice(0,kept.count).map(l=>l.turns),source.layers.slice(0,source.count).map(l=>l.turns))
+    assert.deepEqual(recallDiscovery(seed+1,55,3,kept.discoveryOptions),kept)
+    assert.deepEqual(validateScore(JSON.parse(JSON.stringify(kept))),kept)
+    assert.deepEqual(rhythmOf(kept),rhythmOf(source))
+  }
+  assert.throws(()=>validateScore({...discoveryV3(3,55,{mood:'Night'}),discoveryOptions:{mood:'Noon'}}))
+  assert.throws(()=>validateScore({...discoveryV3(3,55),discoveryOptions:{notes:[25,21]}}))
 })

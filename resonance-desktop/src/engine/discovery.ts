@@ -174,7 +174,7 @@ const ceiling=100
 
 // Harmony: voice-lead the progression, then settle every pad into a clean
 // register around A2–A3 so moving voices index only consonant chord tones.
-function settleHarmony(s:Score,entry:BankEntry,root:number){
+export function settleHarmony(s:Score,entry:BankEntry,root:number){
   const applied=applyProgression(s,transposeProgression(entry.text,root),true)
   if(!applied)throw Error('Progression failed to parse: '+entry.name)
   s.progression=applied.progression
@@ -357,19 +357,40 @@ export function peakStrikes(turns:number[],seconds:number,swings:number,life:num
   return peak
 }
 
-export function discoveryV3(seed:number,volume:number):Score{
+// Steering for a Shuffle panel. Without options a number gives the default
+// v3 scene; with them the same number and options give the same scene, and
+// the score keeps the options so it can be rebuilt.
+export interface DiscoveryRhythm {view:Geometry;bpm:number;seconds:number;turns:number[]}
+export interface DiscoveryOptions {
+  mood?:Mood;arrangement?:'Voices'|'Patterns';notes?:[number,number];key?:number;rhythm?:DiscoveryRhythm
+}
+export type DiscoveryRequest=DiscoveryOptions&{keepRhythmFrom?:Score}
+export function rhythmOf(s:Score):DiscoveryRhythm|undefined{
+  if(s.ensemble||!s.seconds)return undefined
+  return {view:s.view??'Orbits',bpm:s.bpm,seconds:s.seconds,turns:s.layers.slice(0,s.count).map((l,i)=>l.turns??4+i)}
+}
+export function discoveryV3(seed:number,volume:number,request?:DiscoveryRequest):Score{
   if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
+  const {keepRhythmFrom,...rest}=request??{}
+  const kept=keepRhythmFrom?rhythmOf(keepRhythmFrom):rest.rhythm
+  const options:DiscoveryOptions={...rest,...(kept?{rhythm:{...kept,turns:[...kept.turns].sort((a,b)=>a-b)}}:{})}
+  if(!kept)delete options.rhythm
+  const steered=Object.keys(options).length>0
   const r=generator(seed,0x3d15c0e3)
-  const entry=r.pick(progressionBank),style=styles[entry.mood]
-  const root=r.int(0,11),scale=entry.mode
-  const view=r.pick(style.views.filter(v=>v==='Orbits'||v==='Pendulums'||v==='Strings'))
-  const grouped=r.next()<.25
+  const entry=r.pick(options.mood?progressionBank.filter(p=>p.mood===options.mood):progressionBank),style=styles[entry.mood]
+  const root=options.key??r.int(0,11)
+  if(options.key!==undefined)r.int(0,11)
+  const scale=entry.mode
+  const drawnView=r.pick(style.views.filter(v=>v==='Orbits'||v==='Pendulums'||v==='Strings'))
+  const view=options.rhythm?.view??drawnView
+  const drawnGrouped=r.next()<.25
+  const grouped=options.rhythm?false:options.arrangement?options.arrangement==='Patterns':drawnGrouped
   const bands=r.pick(ensembles[entry.mood])
   const [lo,hi]=entry.chromatic?[40,50]:style.resonance
   const s:Score={...makeScore('Discovery '+seed+' · '+entry.name),
     discoveryVersion:3,seed,volume,root,scale,sound:bands.middle,view,palette:r.pick(v3Palettes[entry.mood]),
     octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
-    bassSound:r.pick(style.bass),bassOctave:r.pick([-1,0]),
+    bassSound:r.pick(style.bass),bassOctave:-1,
     resonance:r.int(lo,hi),air:r.int(...style.air),
     bass:r.int(52,72),pad:r.int(30,48),
     attack:r.int(20,120),release:r.int(5200,9000),
@@ -377,8 +398,10 @@ export function discoveryV3(seed:number,volume:number):Score{
     ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
     stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
     currentDepth:r.int(28,58),currentPeriod:r.int(30,64)}
+  if(options.rhythm)s.bpm=options.rhythm.bpm
+  if(steered)s.discoveryOptions=options
   const chords=settleHarmony(s,entry,root)
-  if(grouped)return groupedV3(s,r,chords,bands)
+  if(grouped)return groupedV3(s,r,chords,bands,options.notes)
 
   // As many voices as every chord of the progression can give distinct rungs.
   const scalePcs=scales[scale].map(x=>(root+x)%12)
@@ -387,24 +410,29 @@ export function discoveryV3(seed:number,volume:number):Score{
     return [chord.pad.map(p=>p%12),chord.bass,chord.custom!.root] as const
   })
   const top=(n:number)=>Math.max(...sounding.map(([pcs,bass,root])=>Math.max(...ladderRungs(pcs,bass,root,scalePcs,n).rungs)))
-  let count=r.int(22,30)
-  while(count>20&&top(count)>ladderCeiling+3)count--
+  const [fewest,most]=options.rhythm?[options.rhythm.turns.length,options.rhythm.turns.length]:options.notes??[22,30]
+  let count=r.int(fewest,most)
+  while(count>Math.min(20,fewest)&&top(count)>ladderCeiling+3)count--
+  if(options.rhythm)count=fewest
   // Two to four bass voices, as many as every chord's ladder holds below C3.
   const deep=Math.min(...sounding.map(([pcs,bass,root])=>ladderRungs(pcs,bass,root,scalePcs,count).rungs.filter(p=>p<48).length))
   const basses=Math.max(2,Math.min(count>=28?4:count>=24?3:2,deep))
   const family=r.pick(['Consecutive','Consecutive','Consecutive','Consecutive','Harmonic','Odd ladder'] as const)
   const start=family==='Harmonic'?r.pick([1,2]):family==='Odd ladder'?r.int(1,3):r.int(3,8)
-  const turns=familyTurns(family,30,start),active=turns.slice(0,count)
+  const given=options.rhythm?.turns
+  const turns=given?[...given,...Array.from({length:30-given.length},(_,i)=>given[given.length-1]+1+i)]:familyTurns(family,30,start),active=turns.slice(0,count)
   const swings=view==='Pendulums'||view==='Strings'?2:1
   // A lively but sparse texture: about one to three strikes a second.
   const sum=active.reduce((a,b)=>a+b,0)
   const lengths=[180,240,300,360,420,480,540,600]
   const lively=lengths.filter(t=>sum/t>=1.2&&sum/t<=3)
-  const reunion=lively.length?r.pick(lively):lengths[sum/600>3?lengths.length-1:0]
+  const drawn=lively.length?r.pick(lively):lengths[sum/600>3?lengths.length-1:0]
+  const reunion=options.rhythm?options.rhythm.seconds/swings:drawn
   s.seconds=reunion*swings
-  const spans=v3Spans[entry.mood].filter(q=>s.seconds!/q>=40&&active.filter(n=>n*swings%q===0).length>=3)
-  const brief=spans.filter(q=>q===1||s.seconds!/q<=240)
-  s.chordSpan=1/(brief.length?r.pick(brief):spans.length?Math.max(...spans):1)
+  // Spans count in reunions: a hold lasts one reunion, at most ten minutes.
+  const spans=v3Spans[entry.mood].filter(q=>reunion/q>=40&&active.filter(n=>n%q===0).length>=3)
+  const brief=spans.filter(q=>q===1||reunion/q<=240)
+  s.chordSpan=1/swings/(brief.length?r.pick(brief):spans.length?Math.max(...spans):1)
   // Keep the strikes still ringing under the oscillator budget.
   while(s.release>2400&&peakStrikes(active,s.seconds,swings,s.attack/1000+s.release/1000*v3Release.life)>v3Release.cap)s.release-=200
   s.count=count
@@ -426,9 +454,13 @@ export function discoveryV3(seed:number,volume:number):Score{
   return s
 }
 
-function groupedV3(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands:Bands):Score{
-  const [notes,groups]=r.pick([[7,3],[8,3],[6,4],[7,4],[5,5],[6,5],[5,6]] as const)
-  const lap=r.pick([30,36,40,48,54,60])
+const v3Patterns=[[7,3],[8,3],[6,4],[7,4],[5,5],[6,5],[5,6]] as const
+function groupedV3(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands:Bands,range?:[number,number]):Score{
+  // Notes per group × groups; a requested range picks the sizes inside it, or the nearest.
+  const within=range?v3Patterns.filter(([n,g])=>n*g>=range[0]&&n*g<=range[1]):[]
+  const near=range?[...v3Patterns].sort((a,b)=>Math.min(...range.map(x=>Math.abs(a[0]*a[1]-x)))-Math.min(...range.map(x=>Math.abs(b[0]*b[1]-x)))).slice(0,1):[]
+  const [notes,groups]=r.pick(range?within.length?within:near:v3Patterns)
+  const lap=r.pick([40,48,54,60,66,72])
   // The first note of each phrase is its fastest: it takes the top of a
   // descending chord arpeggio, so pitch rises with speed and never repeats
   // inside a group. Every group plays the same phrase at its own rate.
@@ -450,8 +482,8 @@ function groupedV3(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands
 
 export const discoveryVersions=[3,2,1] as const
 export type DiscoveryVersion=typeof discoveryVersions[number]
-export function recallDiscovery(seed:number,volume:number,version:DiscoveryVersion=3):Score{
-  return version===1?discovery(seed,volume):version===2?discoveryV2(seed,volume):discoveryV3(seed,volume)
+export function recallDiscovery(seed:number,volume:number,version:DiscoveryVersion=3,options?:DiscoveryOptions):Score{
+  return version===1?discovery(seed,volume):version===2?discoveryV2(seed,volume):discoveryV3(seed,volume,options)
 }
 export function surprise(volume:number):Score{
   return discoveryV3(Math.floor(Math.random()*100000),volume)
