@@ -66,7 +66,7 @@ export function triggerText(s:Score){
   if((s.view==='Pendulums'||s.view==='Strings')&&(!s.trigger||s.trigger==='Top'))return 'Both trips across the center play a note. Choose Follow geometry to add or remove edges.'
   if(s.trigger==='View')switch(s.view){
     case 'Pendulums':return 'Each pendulum rings a bell beside the centre on both swings: a long-short lilt, still two notes a turn. Bass voices keep the centre.'
-    case 'Strings':return 'A slanted bow plays each string on both passes. The fastest string of each group plays evenly; slower strings lilt more. Changing one voice’s turns can move the others in its group. Bass voices keep the centre.'
+    case 'Strings':return 'A slanted bow plays each string on both passes. The fastest string of each group plays evenly; slower strings lilt more. Changing a voice’s turns, or the voice count, can move the others in its group. Bass voices keep the centre.'
     default:return 'This view has no rhythm of its own yet, so it plays at the play point. Choose Pendulums or Strings to hear theirs.'
   }
   if(s.trigger==='Custom')return 'Diamonds mark the selected positions. A closing ring predicts a sounding hit. Edit individual voices in Layers.'

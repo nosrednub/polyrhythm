@@ -8,6 +8,7 @@ import {crossings,cycleBeats,phase,turns,speedRank,figureDefaults} from '../src/
 import {presets,laneGroup} from '../src/engine/score.ts'
 import {discoveryV5,recallDiscovery} from '../src/engine/discovery.ts'
 import {validateScore} from '../src/engine/library.ts'
+import {linkFor} from '../src/engine/share.ts'
 import {analyze} from '../src/engine/musicality.ts'
 import {viewScenes,onsets,fingerprint,views} from '../scripts/view-rhythms-golden.mjs'
 import {figureKeys} from '../scripts/view-figures-golden.mjs'
@@ -72,6 +73,18 @@ test('Bow grows from the fastest to the slowest voice of each group, by speed an
     for(const pitchLayout of ['High inside','Voice order'])assert.deepEqual(onsets({...x,pitchLayout}),base,x.name+' '+pitchLayout)
     assert.deepEqual(onsets({...x,sweepOrder:x.sweepOrder==='Falling'?'Rising':'Falling'}),base,x.name+' sweep order')
   }
+  // Ladder groups count their hidden lanes, so a lower count (Density) keeps
+  // the strikes of the voices still shown. Without a ladder the shown voices
+  // are the group, as for pitch (sweepRank): a lower count re-ranks them.
+  const v5={...discoveryV5(394,55,look('Strings')),trigger:'View'},fewer={...v5,count:v5.count-1}
+  const shown=list=>list.filter(([i])=>i<fewer.count)
+  assert.deepEqual(onsets(fewer),shown(onsets(v5)))
+  const plain={...preset('Celestial Clockwork'),view:'Strings',trigger:'View'}
+  assert.ok(!plain.ladderGroups)
+  // Its top voice is the fastest: hiding it makes the next one rank 0.
+  const top=plain.count-1
+  assert.ok(turns(plain,top)>turns(plain,top-1)&&speedRank(plain,top-1)>0)
+  assert.equal(speedRank({...plain,count:top},top-1),0)
 })
 
 test('View rhythm keeps the density of Play point, returns exactly every cycle and plays as Play point on views without a figure',()=>{
@@ -127,4 +140,6 @@ test('the figure field is optional and checked on import, and other triggers ign
     assert.throws(()=>validateScore({...s,trigger:'View',figure}),JSON.stringify(figure))
   for(const trigger of ['Top','Geometry','Custom'])
     assert.deepEqual(onsets({...s,trigger,figure:{bell:70,bow:70}}),onsets({...s,trigger}),trigger)
+  // A discovery number alone cannot carry View rhythm: its link is marked inexact.
+  assert.equal(linkFor({...s,trigger:'View'}).exact,false)
 })

@@ -354,7 +354,6 @@ export function markerPositions(s:Score,i:number):number[]{
 // the plain gate (the bass conducts the chords), as do views without a figure
 // yet. Every voice still completes whole turns, so the scene returns exactly.
 export const figureDefaults={bell:30,bow:60}
-export const figureViews=['Pendulums','Strings']
 function viewMarkers(s:Score,i:number){
   const role=s.layers[i].role
   if(role==='Bass'||role==='Drum')return [0]
@@ -363,8 +362,9 @@ function viewMarkers(s:Score,i:number){
   return [0]
 }
 // The melody voices that share voice i's group: its ladder group (hidden
-// lanes included, as in ladderRank, so Density never moves a strike), else
-// its copy of the voice ladder, else every melody voice.
+// lanes included, as in ladderRank, so a lower count or Density never moves
+// a strike), else the shown voices of its copy of the voice ladder, or all
+// shown melody voices, as in sweepRank (a lower count re-ranks them).
 function groupVoices(s:Score,i:number){
   const melody=(j:number)=>!!s.layers[j]&&s.layers[j].role!=='Bass'&&s.layers[j].role!=='Drum'
   const groups=s.cleanLadder?s.ladderGroups:undefined,out:number[]=[]
@@ -380,10 +380,15 @@ function groupVoices(s:Score,i:number){
 }
 // 0 for the fastest voice of its group (turns a cycle), 1 for the slowest;
 // equal turns share a rank. Timing never reads lanes, pitch or layout.
+// Remembered per score and layers, since quantize reads it on every phase.
+const rankMemo=new WeakMap<Score,{layers:Score['layers'];count:number;ranks:number[]}>()
 export function speedRank(s:Score,i:number){
+  let memo=rankMemo.get(s)
+  if(!memo||memo.layers!==s.layers||memo.count!==s.count)rankMemo.set(s,memo={layers:s.layers,count:s.count,ranks:[]})
+  if(memo.ranks[i]!==undefined)return memo.ranks[i]
   let fast=-Infinity,slow=Infinity
   for(const j of groupVoices(s,i)){const t=turns(s,j);fast=Math.max(fast,t);slow=Math.min(slow,t)}
-  return fast>slow?Math.min(1,Math.max(0,(fast-turns(s,i))/(fast-slow))):0
+  return memo.ranks[i]=fast>slow?Math.min(1,Math.max(0,(fast-turns(s,i))/(fast-slow))):0
 }
 
 export function sweepRate(s:Score){
