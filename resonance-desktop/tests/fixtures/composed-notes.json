@@ -1,0 +1,134 @@
+{
+ "Celestial Clockwork": {
+  "count": 480,
+  "sha256": "efe7ce4780b2b5f23cab1f7e780913396d5316c7a158bffeefa6348f7a60d23c"
+ },
+ "Midnight Rain": {
+  "count": 540,
+  "sha256": "7512d3a1dbac47cf5e1ccba15f455377b43ce598a1b9b180dd6466436e62be29"
+ },
+ "The Great Convergence": {
+  "count": 720,
+  "sha256": "c492efcd1ae51eb16a040f94950fe8207c295b69123ead6ab435f47a14a1fd9b"
+ },
+ "Japanese Garden": {
+  "count": 360,
+  "sha256": "15a51a8ad89aa9e689bfadf967d789cd6f7ed8bbca487dcd5400c93c089b641d"
+ },
+ "Northern Lights": {
+  "count": 480,
+  "sha256": "5f0b08fb658ec759c6d54af7aa53e6ca23d327ccf4a95c8df3d100b26ef440ed"
+ },
+ "Ember Dance": {
+  "count": 420,
+  "sha256": "6df7fdd5a3b1473ad3edcdfafad7d3775e1390ccf9f85def5a30d7caf2fe9c74"
+ },
+ "Deep Space": {
+  "count": 300,
+  "sha256": "ebe7f48aab836fdc6f1021ff0ab871e95efbf7eebf95baed112bdf2d4f70c0f7"
+ },
+ "Prism": {
+  "count": 600,
+  "sha256": "ca8b9b0845d3fc5e2095cbd4d7bf8106e421388e5f29334643f65dd47f4225c0"
+ },
+ "Still Water": {
+  "count": 240,
+  "sha256": "f96a5ad65fbaa39011e46ae566b0ce71e911c2f82330639f20834d393b05b36f"
+ },
+ "Five · Seven · Eleven": {
+  "count": 180,
+  "sha256": "339bcc67d7f69d53a2dfba68867480791e956d47608ae0b23fc35b2ad6e9a624"
+ },
+ "Three against Two": {
+  "count": 120,
+  "sha256": "8f49dd0304541d6f835c73cbd77c2b3e25bcb4dccfe13eaae963ee62b7d5dadb"
+ },
+ "Tidal Loom": {
+  "count": 1440,
+  "sha256": "388153e5247d900a3061c1028fd45836d0af7da303f86d8e674e6713179080e8"
+ },
+ "Quiet Symmetry": {
+  "count": 1800,
+  "sha256": "bb88afcee05440a5287d841ca962ed8cd0a4949de7374802e94469b4e65c10c7"
+ },
+ "First Rain": {
+  "count": 960,
+  "sha256": "9d7f4bb165822cc954070dca27449323d35c9530d17acac4b44c5e7a3c41d630"
+ },
+ "Crossing Light": {
+  "count": 1080,
+  "sha256": "fc86d757a04a69946c84efc86450a6fc3a1f264000942d3adbe822ccce11a008"
+ },
+ "Low Tide": {
+  "count": 480,
+  "sha256": "2765d00d8c3b8cf92e8ef956e092de4cc717e498de38f10c199dff09217a3fcd"
+ },
+ "Long Arc": {
+  "count": 1800,
+  "sha256": "450c56f855cc756d03eabe7ec7f44b1d32d4481cc3def3a9f3b5c45b12316782"
+ },
+ "Sixfold": {
+  "count": 2880,
+  "sha256": "ed630f25ca3fd04847c9ad69197a7c015f704b96757d4700bb29532e9170ce8f"
+ },
+ "v3/0": {
+  "count": 1200,
+  "sha256": "7331b5a730560d114d56659d170bc9dc885772b3993ceafbe245e4b02b51644d"
+ },
+ "v3/7": {
+  "count": 1800,
+  "sha256": "6fc5f36d7ca2f56883e095a899dcce2ee23b400901d88990f22547aa8736351d"
+ },
+ "v3/31": {
+  "count": 1320,
+  "sha256": "1a632132cf5decdde0b63d36e375a5ba239d11ef95a1d65f3b3a8443073c9e66"
+ },
+ "v3/402": {
+  "count": 1440,
+  "sha256": "ae02a820836b2922634f1eff3a0b540c19029e2f61fc2159653da26d3924261f"
+ },
+ "v3/1999": {
+  "count": 1800,
+  "sha256": "1a0e78c1c1446be1350e3c760e7cbe2fd3e7c0222b4ba264ebd4150fa21828c0"
+ },
+ "v3/12345": {
+  "count": 1380,
+  "sha256": "f22f81dee02fd93a7bfd0fc8cc0d9a91c4fce58918c933db25939ece4ec9ecb9"
+ },
+ "v3/40404": {
+  "count": 1440,
+  "sha256": "5065e4b4eccf1087e78ddb82dc6128fc30028ba37fe14681e666069c8287290a"
+ },
+ "v3/77777": {
+  "count": 1320,
+  "sha256": "572b03e0301e2ad4fb745542e4d0b86d68e1787a2d8276b85f99b85ac1c47af0"
+ },
+ "v3/99999": {
+  "count": 1380,
+  "sha256": "aae01ce1f4b9c217c4fdf91fd8c6bb535ed83ea7abccf62d59fec4412611b21f"
+ },
+ "v3/315": {
+  "count": 1800,
+  "sha256": "85308ed7fa0d6b20fa9ee09b8b2886476743425c18efece9a06cfa92e6e53de4"
+ },
+ "v2/3": {
+  "count": 720,
+  "sha256": "80dfc0cdfcfa6bd0cb8b6c44d1f6b06c724fc7c31b2498a39ed02756e89bcb75"
+ },
+ "v2/15316": {
+  "count": 1200,
+  "sha256": "5b7bacb3613f61c1edef4b5141a3b19a924380483b17975547b5d13f79073a0e"
+ },
+ "v2/60921": {
+  "count": 600,
+  "sha256": "bb4f88c2ee1c19d810e4bd7705dc571e95d4a58591ed9958583f21f858218a4d"
+ },
+ "v1/5": {
+  "count": 780,
+  "sha256": "ac5bd1d3782df401479d961faa2306f893c08c03434e3d6d6ac43d878a662bbd"
+ },
+ "v1/15316": {
+  "count": 1440,
+  "sha256": "0bb9b1b6d21b6eea683dfe9ad9da96681e1dde9db00bbe0c7a3047257371ffc2"
+ }
+}
