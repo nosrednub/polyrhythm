@@ -2,8 +2,8 @@
 // A pure function of (seed, volume). Never reorder or edit the tables below:
 // every entry, weight and draw order is part of what a discovery number means.
 // Add new material only in a new generator version.
-import {ensembleDefaults,type Ensemble} from './ensemble.ts'
-import {discovery,keys,makeScore,defaultLayer,randomAt,voicedPitch,ladderRungs,ladderTones,groupRungs,ladderCeiling,chordAt,scales,type LadderGroup,type Geometry,type Instrument,type Layer,type Score,type Step,type Voicing,bassPatches} from './score.ts'
+import {ensembleDefaults,population,type Ensemble} from './ensemble.ts'
+import {discovery,keys,makeScore,defaultLayer,withVoices,maxVoices,randomAt,voicedPitch,ladderRungs,ladderTones,groupRungs,ladderCeiling,chordAt,scales,type LadderGroup,type Geometry,type Instrument,type Layer,type Score,type Step,type Voicing,bassPatches} from './score.ts'
 import {parseProgression} from './chords.ts'
 import {applyProgression} from './progression.ts'
 import {applyLook,applySound,type LookKit,type SoundKit} from './kits.ts'
@@ -580,7 +580,14 @@ function composeV4(seed:number,volume:number,request?:DiscoveryRequest):Score{
   if(options.rhythm)s.bpm=options.rhythm.bpm
   if(steered)s.discoveryOptions=options
   const chords=settleHarmony(s,entry,root)
-  if(grouped)return groupedV4(s,r,chords,bands,options.notes)
+  if(grouped){
+    // With arrangement Any, a pattern that cannot hold the notes asked for
+    // musically (out of range, or a phrase too short to repeat that often)
+    // gives way to voices, from the generator's next draws.
+    const pattern=groupedV4(s,r,chords,bands,options.notes),p=pattern.ensemble!,asked=options.notes
+    const fits=!asked||population(p)>=asked[0]&&population(p)<=asked[1]&&(population(p)<=patternTable||p.notes>=minGrownPhrase)
+    if(fits||options.arrangement)return pattern
+  }
 
   // Voice groups on the clean ladder, in lanes from low to high: bass (under
   // C3), a slow low band (C3 range, never under E2), an arpeggio wave on
@@ -720,6 +727,10 @@ function composeV4(seed:number,volume:number,request?:DiscoveryRequest):Score{
     if(k===0)return {...layer,role:'Bass',bassInterval:0,sound:sound[0],volume:level[0]-i*3,pan:i%2?-10:10}
     return {...layer,sound:sound[k],volume:Math.round(level[k]-4*along)}
   })
+  // Notes asked past what the clean ladder holds: grow the scene to the drawn
+  // size (within the range), as raising its voice count would.
+  const asked=options.rhythm?undefined:options.notes
+  if(asked&&count<asked[0])return grownV4(s,Math.min(maxVoices,wanted),swings)
   return s
 }
 
@@ -745,6 +756,7 @@ function groupedV4(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands
   // between E2 and C7, clear of the pad and bass (a pad can hold a minor
   // ninth inside itself, so a pad note may still rub), and no semitone or
   // low second against the step below.
+  const grown=!!range&&range[0]>patternTable
   const usable=(octave:number)=>{
     const picks:number[]=[]
     for(let k=0;k<28;k++)if(chords.every((v,c)=>{
@@ -752,11 +764,14 @@ function groupedV4(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands
       if(x<40||x>96||!clear(octave,v,k,c))return false
       if(last===undefined)return true
       const y=voicedPitch(octave,v,last)
+      // A grown pattern sounds many more coincidences: no semitone or minor
+      // ninth between any two of its notes.
+      if(grown&&picks.some(p=>[1,13].includes(x-voicedPitch(octave,v,p))))return false
       return x-y>1&&!(y<60&&x-y<3)
     }))picks.push(k)
     return picks
   }
-  const octaves=[3,4,2].map(octave=>({octave,picks:usable(octave)}))
+  const octaves=(grown?[4,3,2]:[3,4,2]).map(octave=>({octave,picks:usable(octave)}))
   const [least,most]=range??[20,30]
   const shapes:[number,number][]=[[chosen[0],chosen[1]],...([...v3Patterns,[4,5],[4,6],[4,7],[3,7]] as [number,number][])
     .filter(([n,g])=>n<chosen[0]&&n*g>=Math.min(least,20)&&n*g<=Math.max(most,20)).sort((a,b)=>b[0]-a[0]||b[1]-a[1])]
@@ -768,21 +783,104 @@ function groupedV4(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands
   // The first note of each phrase is its fastest and takes the top step.
   const motif=picks.slice(0,notes).reverse().map(k=>k+1)
   if(motif.length<notes)notes=motif.length
+  // Notes asked past what the phrase table holds: more groups, or copies of
+  // the phrase in each group (a copy is its own line, so notes stay distinct
+  // within it), to a size drawn in the range on a stream of its own.
+  let copies=1
+  if(range&&notes*groups<range[0]){
+    const fits=patternFits(notes,groups,range)
+    if(fits.length){
+      const drawn=generator(s.seed!,0x9c0b1e55).int(Math.max(range[0],notes*groups),range[1])
+      // A short phrase repeats as few times as the range allows.
+      const target=notes<minGrownPhrase?range[0]:drawn
+      ;[groups,copies]=fits.reduce((a,b)=>Math.abs(notes*b[0]*b[1]-target)<Math.abs(notes*a[0]*a[1]-target)?b:a)
+    }
+  }
   const groupLayers=Object.fromEntries(Array.from({length:groups},(_,g)=>{
     const band=g<groups/3?'high':g<2*groups/3?'middle':'low'
     return [g,{sound:{high:bands.high,middle:bands.arp,low:bands.low}[band],volume:{high:52,middle:58,low:64}[band]}]
   }))
-  const ensemble:Ensemble={...ensembleDefaults,notes,groups,copies:1,lap,
+  const ensemble:Ensemble={...ensembleDefaults,notes,groups,copies,lap,
     drift:r.int(30,70)*10,noteDrift:r.int(40,80)*10,
     path:r.pick(['Polygon','Circle','Star','Petals','Pendulum'] as const),sides:r.pick([5,6,7,8,9,12]),
     motion:'Forward',twist:r.int(0,30),depth:r.int(40,70),
     order:'Custom',motif,clock:r.next()<.35?'Strike':'Cycle',interval:12,
-    group:groups,copy:1,slot:notes,texture:'Resonate',strikeLine:'Straight',groupLayers}
+    group:groups,copy:copies,slot:notes,texture:'Resonate',strikeLine:'Straight',groupLayers}
   const out:Score={...s,octave,ensemble,chordSpan:1,mode:'Fixed',chaos:0,harmony:100}
   delete out.cleanLadder
   return out
 }
+// The most notes the phrase table gives (v3Patterns), and the shortest phrase
+// a grown pattern repeats: a three-note phrase over 40 or more lines piles up
+// its few close intervals (roughness at coincidences over the calm bar in a
+// third of Shuffle's [60, 88] cases).
+const patternTable=Math.max(...v3Patterns.map(([n,g])=>n*g))
+export const minGrownPhrase=4
+// Groups (up to maxPatternGroups) and copies (up to maxPatternCopies) of a
+// phrase of n notes from g groups that land in the range.
+export const maxPatternGroups=12,maxPatternCopies=3
+export function patternFits(n:number,g:number,[lo,hi]:[number,number]):[number,number][]{
+  const out:[number,number][]=[]
+  for(let c=1;c<=maxPatternCopies;c++)for(let k=g;k<=maxPatternGroups;k++)if(n*k*c>=lo&&n*k*c<=hi)out.push([k,c])
+  return out
+}
 
+// Notes asked past what one clean ladder holds (Discovery v4 with options):
+// the scene grows as raising its voice count does (withVoices: copies of its
+// melodic waves, distinct notes within each group), then each copy is timed
+// as a slower canon of the wave it copies: the same notes, f times slower (f
+// is 2 for each wave's first copy, 3 for its second), on its own run of turns
+// d apart, so it lines up at the same sweep events. A copy plays its wave's
+// instrument, a little quieter. Draws nothing: the size was drawn in range.
+export const canonQuieter=6
+// Strikes a second a grown scene aims at: under the calm bar's mean (3).
+export const grownStrikes=2.5
+const maxRests=15
+function grownV4(s:Score,n:number,swings:number):Score{
+  const own=s.count,out:Score={...s,...withVoices(s,n)},d=s.sweeps??1
+  const groups=out.ladderGroups!,first=(g:number)=>groups.slice(0,g).reduce((a,x)=>a+x.size,0)
+  const owned=groups.map((g,k)=>k).filter(k=>!groups[k].copy)
+  const waves=owned.filter(k=>groups[k].kind!=='spread'),sources=waves.length?waves:owned.slice(-1)
+  const used=out.layers.slice(0,own).map(l=>l.turns!)
+  const layers=out.layers.slice()
+  // Strikes a second: each voice strikes turns × swings times a cycle.
+  const rate=(turns:number[])=>turns.reduce((a,x)=>a+x,0)*swings/out.seconds!
+  const spare=Math.max(0,grownStrikes-rate(used)),added=n-own
+  let struck=rate(used),left=added
+  groups.forEach((g,k)=>{
+    if(!g.copy)return
+    const j=k-owned.length,source=sources[j%sources.length]
+    const from=first(source),wave=layers.slice(from,from+groups[source].size)
+    const mean=wave.reduce((a,l)=>a+l.turns!,0)/wave.length
+    // Its share of the spare strikes, and never faster than half its wave.
+    const f=Math.max(Math.floor(j/sources.length)+2,mean/Math.max(1e-9,spare/added*out.seconds!/swings))
+    const want=Math.max(d+1,Math.round(mean/f-d*(g.size-1)/2))
+    const clash=(a:number)=>a<=d||commonFactor(a,d)!==1||Array.from({length:g.size+2},(_,x)=>a+d*(x-1)).some(n=>used.includes(n))
+    // The free run nearest below (slower), else the nearest above.
+    let a=want
+    while(a>d&&clash(a))a--
+    if(clash(a)){a=want;while(clash(a))a++}
+    // Where no run that slow is free, a fixed rest pattern thins it: each
+    // voice strikes once in every m of its passes.
+    const run=Array.from({length:g.size},(_,x)=>a+d*x)
+    const allowance=Math.max(0,grownStrikes-struck)*g.size/left
+    const m=Math.min(maxRests+1,Math.max(1,Math.ceil(rate(run)/allowance-1e-9)))
+    struck+=rate(run)/m;left-=g.size
+    for(let x=0;x<g.size;x++){
+      const l=wave[Math.min(x,wave.length-1)],{steps:_,...lane}=layers[first(k)+x]
+      layers[first(k)+x]={...lane,turns:run[x],sound:l.sound,volume:Math.max(1,l.volume-canonQuieter),
+        ...(m>1?{steps:[{},...Array.from({length:m-1},()=>({rest:true}))]}:{})}
+      used.push(run[x])
+    }
+  })
+  out.layers=layers
+  // Still busier than that (the own waves were dense, or no slow run was
+  // free): the whole cycle slows, every voice in proportion, within an hour.
+  if(struck>grownStrikes)out.seconds=Math.min(3600,Math.ceil(out.seconds!*struck/grownStrikes))
+  const active=layers.slice(0,n).map(l=>l.turns!)
+  while(out.release>2400&&peakStrikes(active,out.seconds!,swings,out.attack/1000+out.release/1000*v3Release.life)>v3Release.cap)out.release-=200
+  return out
+}
 // Steered past 30 voices, a scene stores a layer per voice.
 function padLayers(s:Score,count:number){
   if(count>s.layers.length)s.layers=[...s.layers,...Array.from({length:count-s.layers.length},(_,j)=>defaultLayer(s.layers.length+j))]
