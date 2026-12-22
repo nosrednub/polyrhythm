@@ -1,0 +1,59 @@
+# Build the desktop studio and publish it to GitHub Pages.
+# Repository setting required once: Settings → Pages → Source → GitHub Actions.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: resonance-desktop
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: resonance-desktop/package-lock.json
+
+      - run: npm ci
+
+      # Deterministic engine tests only. The browser suite needs installed Chrome
+      # and runs locally with `npm run test:studio`.
+      - run: npm run test:engine
+
+      - run: npm run build
+
+      # The self-contained portable player, served next to the studio.
+      - run: cp Resonance-Player.html dist/player.html
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: resonance-desktop/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

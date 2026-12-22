@@ -1,6 +1,10 @@
 # Handoff · desktop 0.10.0
 
-The project is a git repo at /Users/nosrednub/Sites/polyrhythm (root). It includes the legacy resonance/ 0.3.0 folder and the 0.2.0 zip, and is pushed to the private GitHub repo nosrednub/polyrhythm. 
+The project is a git repository. resonance-desktop sits in the repository root alongside the legacy resonance/ 0.3.0 folder and the 0.2.0 zip. The GitHub repository is nosrednub/polyrhythm (https://github.com/nosrednub/polyrhythm).
+
+## Public site and deployment
+
+The studio is published at https://nosrednub.github.io/polyrhythm/ and the portable player at https://nosrednub.github.io/polyrhythm/player.html. .github/workflows/pages.yml in the repository root runs on every push to main and on manual dispatch. It uses Node 24 to run `npm ci`, `npm run test:engine` and `npm run build` in resonance-desktop, copies Resonance-Player.html into dist as player.html, and deploys dist with actions/upload-pages-artifact and actions/deploy-pages. The browser suite is not run in CI. Run `npm run test:studio` locally. vite.config.ts uses `base: './'`, so the build works under the /polyrhythm/ sub-path. The repository's Pages source must be set to GitHub Actions (a one-time setting). Regenerate Resonance-Player.html with `npm run player` before pushing if engine code changed. `npm run screenshots` refreshes docs/screenshots for the root README.
 
 The working preview is in resonance-desktop on localhost:5175 (`.claude/launch.json` at the repo root), because 5174 is now used by another project on this machine. The original resonance folder and its server on localhost:5173 remain at 0.3.0. Browser storage is separate by origin. Continue in the desktop folder unless directed otherwise.
 
