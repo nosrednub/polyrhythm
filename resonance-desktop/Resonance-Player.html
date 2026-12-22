@@ -402,6 +402,8 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                          
                                                                   
                                     
+                                                                                                                                                                                                                                              
+                            
                                                                                                                                                                            
 function preset(name       , changes               )       {return {...makeScore(name),...changes}}
 function slowScene(name       ,seconds       ,pattern         )      {
@@ -744,6 +746,24 @@ function chordAt(s      ,b       ){
   pad[1]+=12
   return {index,degree,name,bass,pad,position,start,end,custom}
 }
+// Scale follows chord: a custom chord's own scale, in semitones over its root.
+// Major (Ionian) for a chord with a major third, Minor (Aeolian) for one with
+// only a minor third; each chord tone outside it takes the place of the scale
+// note in its role (ninth, third, fourth, fifth, sixth, seventh), the third,
+// fifth and seventh first. Every Harmony walk chord (triads, maj7, m7, maj9,
+// m9) fits Major or Minor as it is.
+function chordMode(v        ){
+  const pcs=new Set(v.tones.map(t=>((t%12)+12)%12)),seventh=pcs.has(10)||pcs.has(11)
+  const out=[...(pcs.has(3)&&!pcs.has(4)?scales.Minor:scales.Major)],set=new Set        ()
+  const role=(x       )=>x<=2?1:x<=4?2:x===5?3:x===6?(seventh?3:4):x===7?4:x===8?(seventh?5:4):x===9?5:6
+  const first=(x       )=>[3,4].includes(x)?0:[6,7,8].includes(x)?1:[10,11].includes(x)?2:3
+  for(const x of [...pcs].filter(x=>x).sort((a,b)=>first(a)-first(b)||a-b)){
+    if(out.includes(x)){set.add(out.indexOf(x));continue}
+    if(set.has(role(x)))continue
+    out[role(x)]=x;set.add(role(x))
+  }
+  return out.sort((a,b)=>a-b)
+}
 // A blank suffix marks an edited chord with '*', unless it is simply a major triad.
 function voicingName(v        ){
   const classes=[...new Set(v.tones.map(t=>(t%12+12)%12))].sort((a,b)=>a-b).join()
@@ -801,7 +821,11 @@ function note(s      ,i       ,k       ,beat=0,harmony      =s) {
     return {midi:bassPitch(s,chordAt(harmony,at).bass+(l.bassInterval??0)),velocity:velocity*bassLevel(s,i,beat),gate:(step?.gate??100)/100,rogue:false}
   }
   const interval=role==='Bass'?(l.bassInterval??(s.octave>1?-12:0)):0
+  // Scale follows chord: the composed degrees read the chord's own scale on
+  // its root, placed within a tritone of the key so the register holds.
+  const own=harmony.scaleFollowsChord&&chord?.custom?chordMode(chord.custom):undefined
   const pitch=s.ladder?ladderPitch(harmony,chordAt(harmony,at),s.ladder,s.octave,ladderRank(s,i)+d+moved):
+    own&&chord?.custom?12*(s.octave+1)+s.root+((chord.custom.root-s.root+18)%12-6)+own[(degree%7+7)%7]+12*Math.floor(degree/7):
     chord?.custom?voicedPitch(s.octave,chord.custom,degree):12*(s.octave+1)+s.root+scale[(degree%len+len)%len]+12*Math.floor(degree/len)
   const midi=pitch+interval+Number(rogue)
   if(role==='Bass'&&(s.bassVoiceOctave||l.bassDynamics))return {midi:s.bassVoiceOctave?bassPitch(s,midi):Math.max(24,Math.min(108,midi)),velocity:velocity*bassLevel(s,i,beat),gate:(step?.gate??100)/100,rogue}
@@ -1077,13 +1101,15 @@ function ladderPitch(s      ,chord                           ,size       ,octave
   const scale=scales[s.scale]
   const root=chord.custom?.root??s.root+scale[chord.degree%scale.length]
   const bed=s.cleanLadder?[chord.bass,...chord.pad]:undefined
+  // Scale follows chord: tensions come from the chord's own scale.
+  const scalePcs=s.scaleFollowsChord&&chord.custom?chordMode(chord.custom).map(x=>(chord.custom .root+x)%12):scale.map(x=>(s.root+x)%12)
   if(bed&&s.ladderGroups?.length){
-    const pool=ladderTones(chord.pad.map(p=>p%12),chord.bass,root,scale.map(x=>(s.root+x)%12),bed)
+    const pool=ladderTones(chord.pad.map(p=>p%12),chord.bass,root,scalePcs,bed)
     const rungs=groupRungs(pool,chord.pad,s.ladderGroups),{group,index}=laneGroup(s.ladderGroups,Math.max(0,rank))
     const own=rungs[group]
     if(own.length)return own[Math.max(0,Math.min(own.length-1,index))]
   }
-  const {rungs,pool}=ladderRungs(chord.pad.map(p=>p%12),chord.bass,root,scale.map(x=>(s.root+x)%12),size,octave,bed)
+  const {rungs,pool}=ladderRungs(chord.pad.map(p=>p%12),chord.bass,root,scalePcs,size,octave,bed)
   if(rank>=0&&rank<rungs.length)return rungs[rank]
   const edge=pool.indexOf(rank<0?rungs[0]:rungs[rungs.length-1])
   return pool[Math.max(0,Math.min(pool.length-1,edge+(rank<0?rank:rank-rungs.length+1)))]
@@ -1223,6 +1249,15 @@ function remember(key       ,make           ){
 // is unchanged (one run from the octave's floor, over C1–C8).
 const groupLow=40,groupHigh=96
 const inRegister=(pool         )=>pool.filter(n=>n>=groupLow&&n<=groupHigh)
+// Scale follows chord: the sounding custom chord's own scale (chordMode) on
+// its root, or its pentatonic subset, when the main scene follows chords;
+// otherwise undefined and shapes read the key's scale as before.
+function chordScalePcs(harmony      ,beat       ,pentatonic=false){
+  const c=harmony.scaleFollowsChord&&harmony.progression?.length?chordAt(harmony,beat).custom:undefined
+  if(!c)return undefined
+  const steps=chordMode(c)
+  return (pentatonic?pentatonicOf(steps):steps).map(x=>m12(c.root+x))
+}
 function chordShapePools(s      ,harmony      ,beat       ,grouped        ){
   const chord=chordAt(harmony,beat),hs=scales[harmony.scale]
   const step=(n       )=>hs[n%hs.length]+12*Math.floor(n/hs.length)
@@ -1231,10 +1266,13 @@ function chordShapePools(s      ,harmony      ,beat       ,grouped        ){
   // three tones an octave, so voices move only a little between chords.
   const pcs=chord.custom?chord.pad.map(m12):[0,2,4].map(n=>m12(harmony.root+step(chord.degree+n)))
   const scalePcs=hs.map(x=>m12(harmony.root+x)),tonicPcs=[0,2,4].map(n=>m12(harmony.root+step(n)))
-  const clear=(pc         )=>scalePcs.filter(x=>!pc.some(c=>m12(x-c)===1||m12(c-x)===1))
+  // The chord's tensions come from its own scale when the scale follows the chord.
+  const own=chordScalePcs(harmony,beat)
+  const clearIn=(from         ,pc         )=>from.filter(x=>!pc.some(c=>m12(x-c)===1||m12(c-x)===1))
+  const clear=(pc         )=>clearIn(own??scalePcs,pc)
   // Grouped: chord tones and the scale tensions clear of them, in register.
-  const rich=(pc         ,r       )=>inRegister(arpeggioPool(pc,r,clear(pc)))
-  return {pcs,root,scalePcs,tonicPcs,clear,tonic:grouped?rich(tonicPcs,harmony.root):undefined,pool:grouped?rich(pcs,root):undefined}
+  const rich=(pc         ,r       ,from         )=>inRegister(arpeggioPool(pc,r,clearIn(from,pc)))
+  return {pcs,root,scalePcs,tonicPcs,clear,tonic:grouped?rich(tonicPcs,harmony.root,scalePcs):undefined,pool:grouped?rich(pcs,root,own??scalePcs):undefined}
 }
 // A moment inside each chord of the progression (and the start).
 function chordBeats(h      ){
@@ -1250,12 +1288,13 @@ const sizes=new Map               ()
 function shapeGroupSize(s      ,harmony      =s){
   const shape=s.melodyShape,m=shapedVoices(s).length
   if(!shape||shape==='As composed'||m<=baseVoices)return undefined
-  const key=JSON.stringify([shape,m,s.scale,s.root,harmony.scale,harmony.root,harmony.progression,harmony.voicings])
+  const key=JSON.stringify([shape,m,s.scale,s.root,harmony.scale,harmony.root,harmony.progression,harmony.voicings,!!harmony.scaleFollowsChord])
   let size=sizes.get(key)
   if(size===undefined){
     const fit=Math.max(1,shape==='Chord arpeggio'?Math.min(chordShapePools(s,harmony,0,true).tonic .length,
       ...chordBeats(harmony).map(b=>chordShapePools(s,harmony,b,true).pool .length)):
-      inRegister(notesOf(new Set((shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))))).length)
+      Math.min(...chordBeats(harmony).map(b=>inRegister(notesOf(new Set(chordScalePcs(harmony,b,shape==='Pentatonic')??
+        (shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))))).length)))
     size=Math.ceil(m/Math.ceil(m/fit))
     if(sizes.size>200)sizes.clear()
     sizes.set(key,size)
@@ -1281,7 +1320,7 @@ function groupedPitch(s      ,rank       ,beat       ,harmony      ,size       )
       return {pool:notes,picks:notes.length<size||tonic .length<size?[]:nearestRun(notes,tonic .slice(a0,a0+size))}
     })
   }else{
-    const pcs=(shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))
+    const pcs=chordScalePcs(harmony,beat,shape==='Pentatonic')??(shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))
     const key=['grouped',shape,pcs,floor,size].join('|')
     choice=remember(key,()=>{
       const pool=inRegister(notesOf(new Set(pcs))),start=windowAt(pool,size,floor)
@@ -1318,20 +1357,21 @@ function shapedPitch(s      ,i       ,beat       ,harmony      =s)              
     // Past fourteen voices a triad would span the whole keyboard, so every
     // chord adds the scale notes that sit clear of it (no semitone rubs).
     const rich=m>14
-    const key=[shape,pcs.slice().sort((a,b)=>a-b),m12(root),tonicPcs,harmony.root,scalePcs,floor,m].join('|')
+    const own=chordScalePcs(harmony,beat)
+    const key=[shape,pcs.slice().sort((a,b)=>a-b),m12(root),tonicPcs,harmony.root,scalePcs,floor,m,own?.join(' ')??''].join('|')
     choice=remember(key,()=>{
       // Too few chord tones for every voice: fold in the scale's tensions
       // that sit clear of the chord, then the rest of the scale, still with
       // no semitone neighbours, before any voice has to share a note.
-      const full=(pc         ,r       )=>{
-        const clear=scalePcs.filter(x=>!pc.some(c=>m12(x-c)===1||m12(c-x)===1))
+      const full=(pc         ,r       ,from         )=>{
+        const clear=from.filter(x=>!pc.some(c=>m12(x-c)===1||m12(c-x)===1))
         let p=arpeggioPool(pc,r,rich?clear:[])
         if(p.length<m)p=arpeggioPool(pc,r,clear)
-        if(p.length<m)p=arpeggioPool(pc,r,scalePcs)
-        if(p.length<m)p=arpeggioPool(pc,r,scalePcs,true)
+        if(p.length<m)p=arpeggioPool(pc,r,from)
+        if(p.length<m)p=arpeggioPool(pc,r,from,true)
         return p
       }
-      const pool=full(pcs,root),tonic=full(tonicPcs,harmony.root)
+      const pool=full(pcs,root,own??scalePcs),tonic=full(tonicPcs,harmony.root,scalePcs)
       if(pool.length<m||tonic.length<m)return {pool,picks:[]}
       // Voice leading: each voice takes the chord tone nearest its place in
       // the home chord, keeping the order. On the home chord that is the
@@ -1340,7 +1380,7 @@ function shapedPitch(s      ,i       ,beat       ,harmony      =s)              
       return {pool,picks:nearestRun(pool,tonic.slice(a0,a0+m))}
     })
   }else{
-    const pcs=(shape==='Pentatonic'?pentatonicOf(scale):scale).map(x=>m12(s.root+x))
+    const pcs=chordScalePcs(harmony,beat,shape==='Pentatonic')??(shape==='Pentatonic'?pentatonicOf(scale):scale).map(x=>m12(s.root+x))
     const key=[shape,pcs,floor,m].join('|')
     choice=remember(key,()=>{
       const pool=notesOf(new Set(pcs)),start=windowAt(pool,m,floor)
@@ -5732,7 +5772,7 @@ function usesRendered(s      )        {
 const warmSeconds=30,warmLead=10,warmLimit=4000
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
 const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
-  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave']         
+  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord']         
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 class Player {
   // The scene as the user has it (what App saves), and what actually plays: the same object,
