@@ -1,5 +1,5 @@
 /* Layers (LayersPanel.tsx): first in the shape rail on desktop, in the Scene panel on phones. */
-.layersPanel{flex:none;contain:inline-size;max-height:min(48%,360px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3a4652 transparent;
+.layersPanel{flex:none;container-type:inline-size;max-height:min(48%,360px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3a4652 transparent;
   padding:11px 13px 10px;border-bottom:1px solid var(--line)}
 .layersTop{gap:8px}
 .layersTop small{display:flex;align-items:center;gap:6px;margin-right:auto}
@@ -46,14 +46,16 @@
 .layerTools{gap:6px;margin-top:8px}
 .layerTools button{flex:1 1 auto}
 .lockedLayer{margin:-6px 0 14px;color:#f0d5b0}
-/* Touch: 44 px targets, so the eye, solo and lock go on a second line under the name. */
+/* Touch: 44 px targets. In a narrow rail (a touch tablet) the eye, solo and lock go on a second line. */
 @media(pointer:coarse){
-  .layerHead{flex-wrap:wrap;row-gap:0}
   .layerCaret{width:44px}
   .layersPanel .layerGrip{width:44px;height:44px}
-  .layersPanel .layerName,.layerRename{flex:1 0 calc(100% - 100px)}
-  .layersPanel .layerEye{margin-left:auto}
   .layersPanel :is(.layerEye,.layerSolo,.layerLock,.groupSolo,.groupMute){width:44px;height:44px;font-size:13px}
   .layersPanel .layersAdd,.layerTools button,.layersPanel .layersGroups{font-size:13px}
+  @container (max-width:340px){
+    .layerHead{flex-wrap:wrap;row-gap:0}
+    .layersPanel .layerName,.layerRename{flex:1 0 calc(100% - 100px)}
+    .layersPanel .layerEye{margin-left:auto}
+  }
 }
 @media(max-width:980px){.layersPanel{max-height:none;overflow:visible}}

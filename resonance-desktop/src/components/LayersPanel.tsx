@@ -89,7 +89,8 @@ export function LayersPanel({score,selected,playing,beat,pick,commit,add}:Props)
       <span>{n} {single?'layer':'layers'}</span>
       <button className="layersAdd" disabled={n>=maxArtLayers} onClick={add}>Add layer</button></div>
     {single?groupsOf(main).length>1&&<>
-      <button className="layersGroups" data-tool="Layer groups" aria-expanded={open.includes(main.id)} onClick={()=>toggle(main.id)}>
+      <button className="layersGroups" data-tool="Layer groups" aria-label="Layer groups" title={groupsOf(main).length+' groups · '+describeLayer(score)}
+        aria-expanded={open.includes(main.id)} onClick={()=>toggle(main.id)}>
         <span aria-hidden="true">{open.includes(main.id)?'▾':'▸'}</span> {groupsOf(main).length} groups · {describeLayer(score)}</button>
       {open.includes(main.id)&&groupRows(main)}</>
     :<ol className="layerRows" ref={list}>{rows.map((a,row)=>{
