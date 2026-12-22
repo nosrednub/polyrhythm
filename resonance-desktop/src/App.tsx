@@ -1,5 +1,5 @@
 import {ToolFinder} from './components/ToolFinder.tsx'
-import {artLayers,type ArtLayer} from './engine/art.ts'
+import {artLayers,shareMusic,type ArtLayer} from './engine/art.ts'
 import {ArtEditor,Handles,Pen} from './components/ArtEditor.tsx'
 import {ShapePalette} from './components/ShapePalette.tsx'
 import {Library} from './components/Library.tsx'
@@ -284,7 +284,7 @@ export default function App(){
         change({layers:timed.layers,settle:timed.settle})
         player.seek()
         say(action==='align'?'Aligned':action==='freeze'?'Drift frozen at current positions':'Returning over one cycle')
-      }} change={globalTab?patch=>setScore({...score,...patch}):change}/>
+      }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>
       </>}
       <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 Esc · Exit</p>
       </div>

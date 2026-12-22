@@ -36,3 +36,15 @@ export function artClock(master:Score,layer:ArtLayer){
     notesLevel:master.notesLevel,resonance:master.resonance}
   return {score,ratio:score.bpm*effectiveSpeed(score)/(master.bpm*effectiveSpeed(master))}
 }
+// Music settings the shapes follow. A Music edit copies them into every shape, so old scenes keep their sound until edited. Instrument stays per shape; Harmony set in Rhythm stays per shape.
+export const sharedMusic=['overlay','blend','attack','release','mode','harmony'] as const
+export function shareMusic(s:Score,patch:Partial<Score>):Score{
+  const keys=sharedMusic.filter(k=>k in patch),next={...s,...patch}
+  return keys.length&&s.stack?{...next,stack:s.stack.map(a=>a.content?{...a,content:{...a.content,...Object.fromEntries(keys.map(k=>[k,patch[k]]))}}:a)}:next
+}
+// Individual-voice solos silence the bass and pad. Any solo, voice or group, silences shapes without one.
+export function voiceSolo(s:Score){return !s.ensemble&&s.layers.some((v,i)=>v.solo&&i<s.count)}
+export function soloShapes(master:Score){
+  const on=artLayers(master).filter(a=>{const c=a.content??master;return !a.mute&&a.level&&(voiceSolo(c)||c.ensemble?.soloGroup!==undefined)})
+  return on.length?new Set(on.map(a=>a.id)):undefined
+}

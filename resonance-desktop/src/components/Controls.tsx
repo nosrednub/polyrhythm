@@ -38,8 +38,8 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
       }
     }}>{action}</button>
   }
-  function dial(key:keyof Score,label:string,fallback:number,min=0,max=100,unit='%',step=1){
-    return <Dial label={label} value={Number(s[key]??fallback)} min={min} max={max} unit={unit} step={step}
+  function dial(key:keyof Score,label:string,fallback:number,min=0,max=100,unit='%',step=1,disabled=false){
+    return <Dial label={label} value={Number(s[key]??fallback)} min={min} max={max} unit={unit} step={step} disabled={disabled}
       set={v=>change({[key]:v})}/>
   }
   const cycles=[16,32,64,128,256,480,512,600,1024]
@@ -138,10 +138,10 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
       <p>Adds low body under each note, low strings in the key that ring in sympathy, and a deep bloom when many notes land together. It also softens ducking and limiting. 0% is the original sound.</p>
       <hr/><strong>Make room for each note</strong>
       <div className="dials">
-        {dial('duckDepth','Ducking',clearMix.duckDepth,0,15,' dB')}
-        {dial('duckRecovery','Recovery',clearMix.duckRecovery,100,2500,' ms',25)}
+        {dial('duckDepth','Ducking',clearMix.duckDepth,0,15,' dB',1,!s.progression?.length)}
+        {dial('duckRecovery','Recovery',clearMix.duckRecovery,100,2500,' ms',25,!s.progression?.length)}
       </div>
-      <p>Each strike briefly lowers the ambience. Set Ducking to 0 dB to keep the background steady.</p>
+      <p>{s.progression?.length?'Each strike briefly lowers the ambience. Set Ducking to 0 dB to keep the background steady.':'Ducking works with Chord progression on. Turn it on in Music to make room for each note. Air stays steady without it.'}</p>
       <hr/><strong>Background levels</strong>
       <div className="dials">{dial('air','Air',0)}
         {!!s.progression?.length&&s.ensemble?.texture!=='Notes only'&&<>{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}</>}
@@ -154,6 +154,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
     </>}
     {tab==='Music'&&<>
       <strong>Note instruments</strong>
+      {s.stack?.some(v=>v.id)&&<p>Every shape follows these Music settings, except Instrument, which sets the main layer. Each shape has its own Shape instrument in Design.</p>}
       <div className="pair">{field('sound','Instrument',instruments)}
         <label>Second voice<Hint name="Second voice"/><select value={s.overlay??'Off'} onChange={e=>change({overlay:e.target.value==='Off'?undefined:e.target.value as Score['overlay']})}>
           {['Off',...instruments].map(v=><option key={v}>{v}</option>)}
@@ -199,7 +200,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
         change({scale,progression:s.progression?.map(n=>n%scales[scale].length),savedProgression:s.savedProgression?.map(n=>n%scales[scale].length)})
       }}>{Object.keys(scales).map(v=><option key={v}>{v}</option>)}</select></label>
       <div className="dials">{s.overlay&&dial('blend','Blend',30)}{dial('attack','Attack',8,3,900,' ms')}{dial('release','Release',2300,150,12000,' ms')}</div>
-      {!s.ensemble&&field('mode','Melodic motion',['Fixed','Rise','Fall','Bounce','Wander'])}
+      {(!s.ensemble||s.stack?.some(v=>v.content&&!v.content.ensemble))&&field('mode','Melodic motion',['Fixed','Rise','Fall','Bounce','Wander'])}
       <hr/><strong>Space & echo</strong>
       <div className="dials">{dial('space','Reverb',46)}{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}
       {dial('echoTime','Echo time',375,50,1600,' ms',5)}{dial('tone','Wet filter',5500,300,10000,' Hz',50)}</div>
