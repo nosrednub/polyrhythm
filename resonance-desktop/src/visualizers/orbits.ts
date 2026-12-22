@@ -4,7 +4,7 @@ import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
 import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextPartial,phase,reunionBeats,cycleBeats,since} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
-import {voiceLanes,voiceSlots,laneLocal,lanePoint,applyFrame,pale,type Lane} from './lanes.ts'
+import {voiceLanes,voiceSlots,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
 
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement){
   const view=canvas.ownerDocument?.defaultView
@@ -231,6 +231,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       }
     }
     points=[]
+    // Past 30 voices: thinner, smaller, shorter trails (crowd in lanes.ts); 1 up to 30.
+    const k=crowd(s.count),steps=(n:number)=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
     const lanes=voiceLanes(s,viewMode,w,h,R)
     // Without bass lanes each voice takes the original lane of its slot.
@@ -259,7 +261,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       const lastHit=recent[i].at(-1)
       const age=lastHit?(b-lastHit.beat)*60/bpm:Infinity
       const span=s.trail*.026
-      c.strokeStyle=col;c.lineWidth=heavy?1.5:1;c.globalAlpha=muted?.05:heavy?.22:.32
+      c.strokeStyle=col;c.lineWidth=heavy?1.5:k;c.globalAlpha=muted?.05:heavy?.22:.32*k
       let poolX=0,poolY=0
       const lane=slot/(s.count-1)
       const stringX=g?g.x:(lane-.5)*w*.82
@@ -279,10 +281,11 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         points[i]=g?applyFrame(g.frame,[x,y]):[x,y]
         c.globalAlpha=muted?.03:.14;c.beginPath()
         c.ellipse(x,floor,heavy?40:Math.min(w*.35/s.count,27),heavy?6:4,0,0,tau);c.stroke()
-        if(!muted&&span)for(let j=1;j<=36;j++){
-          const [,v]=landing(p-span*j/520)
-          c.globalAlpha=.5*(1-j/36)**2*(heavy?.6:1)
-          disk(x,v,heavy?2.8:1.8,col)
+        const n=steps(36)
+        if(!muted&&span)for(let j=1;j<=n;j++){
+          const [,v]=landing(p-span*j*36/n/520)
+          c.globalAlpha=.5*(1-j/n)**2*(heavy?.6:1)
+          disk(x,v,heavy?2.8:1.8*k,col)
         }
       }else if(viewMode==='Strings'){
         const y=R*.83*Math.sin(tau*p)
@@ -296,9 +299,10 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
           c.lineTo(stringX+amplitude*Math.sin(tau*f)*Math.sin(Math.PI*f),R*1.9*(f-.5))
         }
         c.stroke()
-        if(!muted&&span)for(let j=1;j<=32;j++){
-          c.globalAlpha=.45*(1-j/32)**2*(heavy?.6:1)
-          disk(stringX,R*.83*Math.sin(tau*p-j*span/65),heavy?2.6:1.65,col)
+        const n=steps(32)
+        if(!muted&&span)for(let j=1;j<=n;j++){
+          c.globalAlpha=.45*(1-j/n)**2*(heavy?.6:1)
+          disk(stringX,R*.83*Math.sin(tau*p-j*32/n*span/65),heavy?2.6:1.65*k,col)
         }
       }else if(viewMode==='Lissajous'){
         const t=tau*p
@@ -312,10 +316,11 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         }
         c.stroke()
         if(!muted&&span){
-          c.lineWidth=heavy?2.8:1.5
-          for(let j=0;j<24;j++){
-            c.globalAlpha=.8*(1-j/24)**2*(heavy?.55:1)
-            const [x,y]=curve(t-j*span/72),[u,v]=curve(t-(j+1)*span/72)
+          c.lineWidth=heavy?2.8:1.5*k
+          const n=steps(24),d=24/n
+          for(let j=0;j<n;j++){
+            c.globalAlpha=.8*(1-j/n)**2*(heavy?.55:1)
+            const [x,y]=curve(t-j*d*span/72),[u,v]=curve(t-(j+1)*d*span/72)
             c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
           }
         }
@@ -332,10 +337,11 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         c.beginPath();c.moveTo(0,origin);c.lineTo(x,y);c.stroke()
         c.globalAlpha*=.4
         c.beginPath();c.arc(0,origin,length,Math.PI/2-reach,Math.PI/2+reach);c.stroke()
-        if(!muted&&span)for(let j=1;j<=24;j++){
-          const theta=swing(tau*p-span*j/72)
-          c.globalAlpha=.48*(1-j/24)**2*(heavy?.6:1)
-          disk(length*Math.sin(theta),origin+length*Math.cos(theta),heavy?4:2.6,col)
+        const n=steps(24)
+        if(!muted&&span)for(let j=1;j<=n;j++){
+          const theta=swing(tau*p-span*j*24/n/72)
+          c.globalAlpha=.48*(1-j/n)**2*(heavy?.6:1)
+          disk(length*Math.sin(theta),origin+length*Math.cos(theta),heavy?4:2.6*k,col)
         }
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
@@ -346,14 +352,15 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
           poolY=Math.sin(angle)*radius
         }
         points[i]=g?applyFrame(g.frame,[poolX,poolY]):[poolX,poolY]
-        c.beginPath();c.arc(poolX,poolY,g?g.poolRadius:R*.064,0,tau);c.stroke()
+        c.beginPath();c.arc(poolX,poolY,g?g.poolRadius:R*.064*k,0,tau);c.stroke()
         if(heavy){c.globalAlpha*=.4;c.beginPath();c.arc(poolX,poolY,g!.poolRadius*1.5,0,tau);c.stroke()}
       }else{
         points[i]=g?lanePoint('Orbits',g,p,w,h,R):[cx+r*Math.cos(a),cy+ry*Math.sin(a)]
         c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()
-        if(!muted&&span)for(let j=0;j<24;j++){
-          c.lineWidth=(1.85-j*.065)*(heavy?1.6:1);c.globalAlpha=.83*(1-j/24)**2*(heavy?.55:1)
-          c.beginPath();c.ellipse(cx,cy,r,ry,0,a-(j+1)*span/24,a-j*span/24+.003);c.stroke()
+        const n=steps(24)
+        if(!muted&&span)for(let j=0;j<n;j++){
+          c.lineWidth=(1.85-j*24/n*.065)*(heavy?1.6:k);c.globalAlpha=.83*(1-j/n)**2*(heavy?.55:1)
+          c.beginPath();c.ellipse(cx,cy,r,ry,0,a-(j+1)*span/n,a-j*span/n+.003);c.stroke()
         }
       }
       if(muted||!s.layers[i].volume)return
@@ -403,7 +410,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         const target=phase(s,i,next.at??next.beat)
         const [x,y]=position(target)
         const u=Math.max(0,1-(next.beat-b)*60/(bpm*lead))
-        const size=(6+(1-u)*Math.min(30,R*.105))*(heavy?1.2:1)
+        const size=(6+(1-u)*Math.min(30,R*.105))*(heavy?1.2:k)
         if(s.trigger==='Angle'){
           const [mx,my]=g?applyFrame(g.frame,[x,y]):[x,y]
           meetings.push({beat:next.beat,x:mx,y:my,alpha:u})
@@ -429,10 +436,10 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         const [x,y]=position(phase(s,i,event.at??event.beat))
         const hit=note(s,i,event.k,event.beat),u=elapsed/life
         const force=Math.min(1,hit.velocity*s.layers[i].volume/65)
-        bloom(x,y,R*.16*(1+.7*heavy),col,(1-u)**3*force*flash)
+        bloom(x,y,R*.16*(heavy?1+.7*heavy:k),col,(1-u)**3*force*flash)
         c.globalAlpha=(1-u)**2*force*flash
         c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
-        const size=3+R*u*(viewMode==='Ripples'?1.8:.21)*(heavy?1.5:1)
+        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:.21)*(heavy?1.5:k)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
         else c.arc(x,y,size,0,tau)
@@ -465,7 +472,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         c.stroke()
       }
     }
-    if(s.links)for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
+    if(s.links&&k<1)crowdedLinks(s.count,s.links,k,R,pal)
+    else if(s.links)for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
       const [x,y]=points[i],[u,v]=points[j]
       c.globalAlpha=.004*s.links*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))
       c.lineWidth=.8;c.strokeStyle=pal[i%pal.length];c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
@@ -473,7 +481,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     points.forEach((_,i)=>{if(!lanes?.[i].bass)planet(i)})
     function planet(i:number){
       const [x,y]=points[i]
-      const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)
+      const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)*(lanes?.[i].bass?1:k)
       const heavy=lanes?.[i].bass
       if(heavy){
         // Bass bodies are two and a half to three times wider, pale and
@@ -495,6 +503,28 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       c.globalAlpha=!audible(s,i)?.25:1
       disk(x,y,r*.64,col)
       disk(x,y,r*.23,'#fff4de')
+    }
+  }
+  // Links on a crowded stage: the same fade with distance, at crowd(n) of the
+  // opacity, drawn as one path per colour and opacity step (four steps) rather
+  // than a stroke per pair; pairs too faint to see are skipped.
+  function crowdedLinks(n:number,links:number,k:number,R:number,pal:string[]){
+    const full=.004*links*k,paths=new Map<number,number[]>()
+    for(let i=0;i<n;i++)for(let j=0;j<i;j++){
+      const [x,y]=points[i],[u,v]=points[j]
+      const alpha=full*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))
+      if(alpha<.004)continue
+      const key=i%pal.length*4+Math.min(3,Math.floor(alpha/full*4))
+      let path=paths.get(key)
+      if(!path)paths.set(key,path=[])
+      path.push(x,y,u,v)
+    }
+    c.lineWidth=.8*k
+    for(const [key,path] of paths){
+      c.globalAlpha=full*(key%4+.5)/4;c.strokeStyle=pal[Math.floor(key/4)]
+      c.beginPath()
+      for(let q=0;q<path.length;q+=4){c.moveTo(path[q],path[q+1]);c.lineTo(path[q+2],path[q+3])}
+      c.stroke()
     }
   }
   canvas.onclick=e=>{

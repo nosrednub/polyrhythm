@@ -1,6 +1,8 @@
 // Offline measurements of the real Mixer with rendered instruments (scripts/mixer.html), in
 // installed Chrome via Playwright:
-//   node scripts/mixer.mjs [--levels [--envelope A,R]] [--body] [--alignment] [--dense] [--budget] [--night]   (default: all)
+//   node scripts/mixer.mjs [--levels [--envelope A,R]] [--body] [--alignment] [--voices] [--dense] [--budget] [--night]   (default: all)
+// voices: Long Arc grown to 30, 60 and 88 voices at once (withVoices), full chain and dry, and on a
+//   phone's starting polyphony budget.
 // levels: dry RMS (0-400 ms and 0-1.5 s) of one strike per instrument, pitch and velocity layer,
 //   and the trim each rendered instrument needs to match the mean of legacy Felt and Glass.
 // alignment: Long Arc's 30 voices at once, legacy Felt against Felt Piano (with and without
@@ -58,6 +60,10 @@ try{
   if(want('alignment')){
     console.log('# Long Arc: 30 voices at once, full chain, 6 s offline at 48 kHz')
     console.table(await page.evaluate(()=>window.alignment()))
+  }
+  if(want('voices')){
+    console.log('# Long Arc grown to 30, 60 and 88 voices, all at once, 6 s offline: full chain and dry (before the limiter); phone budget 415 units')
+    console.table(await page.evaluate(()=>window.voices()))
   }
   if(want('dense')){
     console.log('# 88 keys at once (MIDI 21-108), 30-voice balance, full chain, 6 s offline')

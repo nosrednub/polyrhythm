@@ -2,8 +2,8 @@
 // instruments (buffer voices) share the same stop, retime, retire and budget rules.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Player,strikePlan,trims,bodyTrim,bufferCost,fallbackPatch,usesRendered} from '../src/engine/audio.ts'
-import {presets,makeScore,note,playbackBpm,instruments,tidalLoom} from '../src/engine/score.ts'
+import {Player,strikePlan,trims,bodyTrim,bufferCost,fallbackPatch,usesRendered,voiceBalance} from '../src/engine/audio.ts'
+import {presets,makeScore,note,playbackBpm,instruments,tidalLoom,withVoices} from '../src/engine/score.ts'
 import {renderedInstruments,layerFor} from '../src/engine/instruments.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {cycleBeats,crossings} from '../src/engine/rhythm.ts'
@@ -458,4 +458,46 @@ test('saved scenes with rendered instruments validate and round-trip; unknown na
   validateScore(JSON.parse(JSON.stringify({...sixfold,ensemble:{...sixfold.ensemble,groupLayers:{0:{sound:'Kalimba'},1:{sound:'Vibraphone'}}}})))
   for(const bad of [{sound:'Body'},{overlay:'Piano'},{sound:'felt piano'}])assert.throws(()=>validateScore({...makeScore('Bad'),...bad}))
   assert.throws(()=>validateScore({...makeScore('Bad layer'),layers:makeScore('x').layers.map((l,i)=>i?l:{...l,sound:'Body'})}))
+})
+
+// 88 voices (many-voices.test.mjs covers the rest).
+test('an 88-voice strike plays at the 1/n balance, and alignments retire the quietest strikes first',async t=>{
+  const {clock}=recorder(t)
+  const dense={...makeScore('Dense'),sound:'Felt',release:3000},s={...dense,...withVoices(dense,88)}
+  const p=new Player(s)
+  await p.unlock()
+  const m=p.mixer
+  m.trigger(s,40,0,.1,0)
+  const level=g=>g.gain.events.find(e=>e[0]==='linearRampToValueAtTime')[1]
+  const [first]=[...m.strikes.values()][0]
+  const g88=level(m.voices.get(first))
+  m.stop()
+  const s30={...makeScore('Thirty'),sound:'Felt',release:3000,count:30}
+  clock.now=5
+  m.trigger(s30,10,0,5.1,0)
+  const [other]=[...m.strikes.values()].at(-1)
+  const g30=level(m.voices.get(other))
+  const velocity=(sc,i)=>note(sc,i,0,0).velocity
+  assert.ok(Math.abs(g88/g30-voiceBalance(88)/voiceBalance(30)*velocity(s,40)/velocity(s30,10))<1e-6)
+  m.stop()
+  // Two alignments of all 88 voices, the second while the first still rings, on a small budget.
+  clock.now=10
+  m.budget=200
+  for(let i=0;i<88;i++)m.trigger(s,i,0,10.05,0)
+  const firstWave=new Set([...m.strikes.keys()])
+  // The first alignment cannot be trimmed before it starts: it is the newest music.
+  assert.equal(firstWave.size,88)
+  clock.now=11
+  const before=m.summary().load
+  const loudness=new Map([...m.strikes].map(([pan,group])=>[pan,group.reduce((a,o)=>a+m.sources.get(o).level(11),0)]))
+  for(let i=0;i<88;i++)m.trigger(s,i,1,11.05,0)
+  const kept=[...m.strikes.keys()].filter(pan=>firstWave.has(pan))
+  const retired=[...firstWave].filter(pan=>!kept.includes(pan))
+  assert.ok(Math.max(...retired.map(pan=>loudness.get(pan)))<=Math.min(...kept.map(pan=>loudness.get(pan)))+1e-12,'quietest first')
+  // Every strike of the first alignment that still sounds was released or kept within budget,
+  // and the second alignment sounds in full.
+  assert.equal([...m.strikes.keys()].filter(pan=>!firstWave.has(pan)).length,88)
+  assert.ok(kept.length<firstWave.size,'older strikes retired for the new alignment')
+  assert.ok(m.summary().load<before+88*4+1e-9)
+  m.stop()
 })

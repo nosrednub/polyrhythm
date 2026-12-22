@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- Frame cost of the stage renderer (src/visualizers/orbits.ts) at 30, 60 and 88 voices, per view.
+     Not part of the app build. Run `node scripts/frames.mjs` (installed Chrome via Playwright). -->
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resonance frame cost</title>
+<style>html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style></head>
+<body>
+<canvas id="stage"></canvas><span id="timer" hidden></span><div id="bar" hidden></div>
+<script type="module">
+import {mountOrbits} from '/src/visualizers/orbits.ts'
+import {longArc,presets,withVoices,playbackBpm} from '/src/engine/score.ts'
+import {crossings} from '/src/engine/rhythm.ts'
+
+// A stand-in player: the transport runs in real time at `speed`, strikes come from the
+// same crossings the audio scheduler would play, so impacts and countdowns draw as in the app.
+function fakePlayer(score,speed){
+  const t0=performance.now()
+  const p={score,played:score,playing:true,recent:[],night:undefined,last:0,
+    beat(){return (performance.now()-t0)/1000*playbackBpm(score)/60*speed},
+    elapsed(){return (performance.now()-t0)/1000*speed},
+    audition:async()=>{}}
+  return p
+}
+const scenes={'Long Arc':longArc,'Celestial Clockwork':presets[0]}
+// Time every frame callback of the renderer: rAF is wrapped so the drawing itself is measured.
+window.measure=async function({scene='Long Arc',view,voices,frames=180,speed=8}){
+  const base=scenes[scene]
+  const s={...base,...withVoices(base,voices),...(view?{view}:{})}
+  const canvas=document.getElementById('stage')
+  const fresh=canvas.cloneNode();canvas.replaceWith(fresh)
+  const player=fakePlayer(s,speed)
+  const times=[],stamps=[]
+  const raf=window.requestAnimationFrame.bind(window)
+  let done
+  const finished=new Promise(r=>done=r)
+  window.requestAnimationFrame=cb=>raf(stamp=>{
+    // Feed strikes before drawing, as Player.tick does.
+    const b=player.beat()
+    for(const h of crossings(s,player.last,b))player.recent.push(h)
+    player.recent=player.recent.filter(h=>h.beat>=b-6*playbackBpm(s)/60)
+    player.last=b
+    const a=performance.now();cb(stamp);times.push(performance.now()-a);stamps.push(stamp)
+    if(times.length>=frames)done()
+  })
+  const stop=mountOrbits(fresh,player,document.getElementById('timer'),document.getElementById('bar'))
+  await finished
+  stop()
+  window.requestAnimationFrame=raf
+  const t=times.slice(10).sort((x,y)=>x-y),q=f=>t[Math.min(t.length-1,Math.floor(f*t.length))]
+  // Frames actually shown per second over the run (the display's rate when nothing is dropped).
+  const span=stamps.at(-1)-stamps[10],fps=(stamps.length-11)/span*1000
+  return {scene,view:s.view??'Orbits',voices,median:+q(.5).toFixed(2),p95:+q(.95).toFixed(2),max:+t[t.length-1].toFixed(2),fps:+fps.toFixed(0)}
+}
+window.ready=true
+</script>
+</body>
+</html>

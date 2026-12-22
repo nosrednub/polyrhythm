@@ -66,6 +66,14 @@ export function strikeNotes(plan:ReturnType<typeof strikePlan>){
   if(main&&body)out.push({model:'Body',midi,layer:bodyLayer})
   return out
 }
+// Level of each voice by the voice count: √(7/n) up to 30 voices, as always. Past 30 it falls as
+// 1/n (continuous at 30): voices grown past 30 share notes with other groups, so an alignment adds
+// up nearly in phase, and √ would let 88 voices land about 5 dB louder than 30 (scripts/mixer.mjs
+// --voices). With 1/n an 88-voice alignment is within about 1 dB of a 30-voice one, and a single
+// strike about 4.6 dB softer than under √, which a scene that dense never misses.
+export function voiceBalance(n:number){
+  return n<=30?Math.sqrt(7/n):Math.sqrt(7/30)*30/n
+}
 export class Mixer {
   ctx=new AudioContext()
   // Set while this context is slower to start than Player.startWait; another Play replaces it.
@@ -517,7 +525,7 @@ export class Mixer {
       if(!--active){pan.disconnect();this.strikes.delete(pan)}
     }
     const density=s.ensemble?population(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
-    const balance=Math.sqrt(7/(s.ensemble?Math.max(7,3*density):s.count))
+    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.count)
     const oscillator=({ratio,amp,length,instrument}:Part)=>{
       const o=a.createOscillator(),g=a.createGain()
       o.type=wave[instrument]??'sine'

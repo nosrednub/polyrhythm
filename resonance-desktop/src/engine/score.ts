@@ -141,6 +141,8 @@ export function withVoices(s:Score,count:number):Partial<Score>&{count:number}{
       const l=defaultLayer(i)
       if(top){
         l.volume=top.volume;l.sound=top.sound
+        // On a voice ladder the degree moves a voice along it: keep the top voice's.
+        if(s.ladder)l.degree=top.degree
         if(top.steps)l.steps=structuredClone(top.steps)
         if(top.markers)l.markers=[...top.markers]
         if(top.humanize!==undefined)l.humanize=top.humanize
