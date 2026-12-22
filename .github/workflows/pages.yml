@@ -39,7 +39,9 @@ jobs:
 
       - run: npm run build
 
-      # The self-contained portable player, served next to the studio.
+      # Rebuild the self-contained portable player from the current engine
+      # source, then serve it next to the studio.
+      - run: npm run player
       - run: cp Resonance-Player.html dist/player.html
 
       - uses: actions/configure-pages@v6
