@@ -4,7 +4,8 @@
 // coincidences, low-register space, sparse hits between alignments, pitch
 // ordered with position, and slow harmony. Thresholds and their reasons are in
 // docs/musicality.md. Nothing here changes a score or the sound.
-import {note,chordAt,chordWindow,chordLength,playbackBpm,scales,expandScore,lowIntervalLimits,laneGroup,type Score} from './score.ts'
+import {note,chordAt,chordWindow,chordLength,playbackBpm,scales,expandScore,lowIntervalLimits,laneGroup,ladderLane,type Score} from './score.ts'
+import {shapeGroup} from './shape.ts'
 import {crossings,cycleBeats} from './rhythm.ts'
 import {population} from './ensemble.ts'
 
@@ -49,10 +50,14 @@ function silent(s:Score,i:number){
   return !l||!l.volume||l.role==='Drum'
 }
 // Voice groups of a clean ladder (ladderGroups) may share notes between
-// them, as pattern copies do.
+// them, as pattern copies do; so may the groups a Melody shape or a plain
+// ladder forms past baseVoices voices (shapeGroup, ladderLane).
 function groupOf(s:Score,i:number){
   if(s.ensemble)return Math.floor(i/s.ensemble.notes)
-  return s.ladderGroups?.length&&s.cleanLadder?laneGroup(s.ladderGroups,i).group:0
+  const shaped=shapeGroup(s,i)
+  if(shaped!==undefined)return shaped
+  if(s.ladderGroups?.length&&s.cleanLadder)return laneGroup(s.ladderGroups,i).group
+  return s.ladder?ladderLane(s,i).group:0
 }
 function positionOf(s:Score,i:number){return s.ensemble?i%s.ensemble.notes:i}
 function isBass(s:Score,i:number){return !s.ensemble&&s.layers[i]?.role==='Bass'}

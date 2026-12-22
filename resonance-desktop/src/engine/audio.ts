@@ -1,6 +1,6 @@
 import {artClock,artLayers,soloShapes,voiceSolo,type ArtLayer} from './art.ts'
 import {population} from './ensemble.ts'
-import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,type Layer,type Score} from './score.ts'
+import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,maxVoices,type Layer,type Score} from './score.ts'
 import {crossings,retraces,cycleBeats,type Crossing} from './rhythm.ts'
 import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,type ModelName,type RenderedInstrument} from './instruments.ts'
 import {NightGuard,nightCurve,nightOrder,nightOver,nightPitch,type NightSession,type NightSound,type NightTimer} from './night.ts'
@@ -825,7 +825,7 @@ function ceilingCurve(){
 export interface Device {cores?:number;memory?:number;mobile?:boolean;sampleRate?:number}
 // Enough for one full 30-voice alignment with Resonance body partials.
 export const polyphonyFloor=160
-function detectDevice(sampleRate:number):Device{
+export function detectDevice(sampleRate=48000):Device{
   const nav=typeof navigator==='undefined'?undefined:navigator as Navigator&{deviceMemory?:number;userAgentData?:{mobile?:boolean}}
   const agent=nav?.userAgent??''
   const mobile=nav?.userAgentData?.mobile??(/Android|iPhone|iPad|iPod|Mobile/i.test(agent)||/Macintosh/.test(agent)&&(nav?.maxTouchPoints??0)>1)
@@ -843,6 +843,12 @@ export function devicePolyphony(d:Device){
   return Math.max(polyphonyFloor,Math.round(n))
 }
 export function polyphonyCeiling(d:Device){return d.mobile?900:1600}
+// The most voices the editor offers on a device (Orbital voices, Add, the
+// turns pattern): every key of a piano on a computer, fewer on a phone, where
+// drawing and the polyphony budget run out first (measurements in
+// docs/voices.md). A scene with more voices keeps them and still plays.
+export const phoneVoices=48
+export function voiceCap(d:Device){return d.mobile?phoneVoices:maxVoices}
 function devMode(){
   return typeof location!=='undefined'&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
 }

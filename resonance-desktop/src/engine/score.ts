@@ -35,11 +35,19 @@ export interface Layer {
 
   turns?:number; degree:number; pan:number; volume:number; phase:number; muted:boolean; sound:Instrument|'Inherit'
 }
-export const maxVoices=30
+// The most voices a scene may hold: one per key of a piano. A scene stores
+// baseVoices layers (older ones 12, padded on load); raising the voice count
+// past the stored layers adds more (withVoices), so every saved scene keeps its
+// own data byte for byte until someone raises its count.
+export const maxVoices=88
+export const baseVoices=30
+// The layer a new voice i takes: scale degrees round the octave, pans spread
+// by the golden angle. makeScore builds its layers from this.
+export function defaultLayer(i:number):Layer{
+  return {degree:i%12,pan:Math.round(Math.sin(i*2.4)*55),volume:80,phase:0,muted:false,sound:'Inherit'}
+}
 export function makeScore(name:string) {
-  const layers:Layer[] = Array.from({length:maxVoices},(_,i)=>({
-    degree:i%12,pan:Math.round(Math.sin(i*2.4)*55),volume:80,phase:0,muted:false,sound:'Inherit'
-  }))
+  const layers:Layer[] = Array.from({length:baseVoices},(_,i)=>defaultLayer(i))
   return {name,layers,count:8,bpm:72,cycle:64,root:2,scale:'Minor',sound:'Glass' as Instrument,
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
@@ -111,13 +119,67 @@ function grouped(s:Score,groups:LadderGroup[]){
 }
 // Chords last one cycle (48 s) instead of half.
 export const openingScene=voiced({...slowScene('Still Water',48,[2,3,4,5]),chordSpan:1},[0,2,4,5])
+// Set the voice count. Lowering it hides the higher voices and keeps their
+// layers; raising it within the stored layers shows them again, unchanged.
+// Only raising it past the stored layers adds new ones: each starts from
+// defaultLayer and continues the scene's top melody voice (its sound, level,
+// pattern and strike points), and when every stored voice has fixed turns the
+// new voices continue that run (faster than the fastest when it falls). A
+// clean ladder's voice groups gain copies of its melodic waves (growGroups),
+// so each new voice gets its own note in its group.
+export function withVoices(s:Score,count:number):Partial<Score>&{count:number}{
+  const n=Math.max(2,Math.min(maxVoices,Math.round(count)))
+  const patch:Partial<Score>&{count:number}={count:n}
+  const stored=s.layers
+  if(n>stored.length){
+    const top=[...stored].reverse().find(l=>l.role!=='Bass'&&l.role!=='Drum')
+    const runs=stored.every(l=>l.turns!==undefined)?stored.map(l=>l.turns!):undefined
+    const step=runs&&runs.length>1?runs[runs.length-1]-runs[runs.length-2]:1
+    const from=runs?(step>0?runs[runs.length-1]:Math.max(...runs)):0,gap=Math.abs(step)||1
+    const layers=stored.slice()
+    for(let i=stored.length;i<n;i++){
+      const l=defaultLayer(i)
+      if(top){
+        l.volume=top.volume;l.sound=top.sound
+        if(top.steps)l.steps=structuredClone(top.steps)
+        if(top.markers)l.markers=[...top.markers]
+        if(top.humanize!==undefined)l.humanize=top.humanize
+        if(top.shift!==undefined)l.shift=top.shift
+      }
+      if(runs)l.turns=Math.min(20000,from+gap*(i-stored.length+1))
+      layers.push(l)
+    }
+    patch.layers=layers
+  }
+  const groups=s.cleanLadder?s.ladderGroups:undefined
+  if(groups?.length&&n>groups.reduce((a,g)=>a+g.size,0))patch.ladderGroups=growGroups(groups,n)
+  return patch
+}
+// Voice groups for n lanes: the groups as stored, then copies of the melodic
+// waves (chord and steps groups; the last group if there are none) in turn,
+// the last copy cut to fit. A copy keeps its wave's register and kind, so it
+// holds as many notes as the wave did under every chord.
+export function growGroups(groups:LadderGroup[],n:number):LadderGroup[]{
+  const waves=groups.filter(g=>g.kind!=='spread')
+  const source=waves.length?waves:groups.slice(-1)
+  const out=groups.slice()
+  let total=groups.reduce((a,g)=>a+g.size,0)
+  for(let k=0;total<n;k++){
+    const {above:_,...wave}=source[k%source.length],size=Math.min(wave.size,n-total)
+    out.push({...wave,size})
+    total+=size
+  }
+  return out
+}
+// Older scenes with fewer than baseVoices layers (12 before 0.3) gain the
+// default ones; scenes of baseVoices or more keep exactly what they store.
 export function expandScore(s:Score):Score{
-  if(s.layers.length>=maxVoices)return s
+  if(s.layers.length>=baseVoices)return s
   return {...s,layers:[...s.layers,...makeScore('').layers.slice(s.layers.length)]}
 }
 
 function journey(name:string,count:number,seconds:number,view:Score['view']):Score{
-  const s=slowScene(name,seconds,Array.from({length:maxVoices},(_,i)=>4+i))
+  const s=slowScene(name,seconds,Array.from({length:baseVoices},(_,i)=>4+i))
   Object.assign(s,{view,count,bpm:24,chordSpan:.125,progression:[0,5,2,6,0,3,5,4],
     attack:175,release:8500,space:74,delay:23,feedback:35,blend:16,stars:12,trail:64,glow:38,pad:48,bass:56})
   s.layers.forEach((l,i)=>{
@@ -323,7 +385,7 @@ export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
   const rogue=noise(4)<s.chaos*.0014*(1-s.harmony/100)
   const role=s.layers[i].role
   const interval=role==='Bass'?(s.layers[i].bassInterval??(s.octave>1?-12:0)):0
-  const pitch=s.ladder?ladderPitch(harmony,chordAt(harmony,beat),s.ladder,s.octave,i+d+moved):
+  const pitch=s.ladder?ladderPitch(harmony,chordAt(harmony,beat),s.ladder,s.octave,ladderLane(s,i).lane+d+moved):
     chord?.custom?voicedPitch(s.octave,chord.custom,degree):12*(s.octave+1)+s.root+scale[(degree%len+len)%len]+12*Math.floor(degree/len)
   const midi=pitch+interval+Number(rogue)
   return {midi:Math.max(24,Math.min(108,midi)),velocity:(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1)*swell(s,beat),gate:(step?.gate??100)/100,rogue}
@@ -492,6 +554,18 @@ export function laneGroup(groups:LadderGroup[],lane:number){
     from+=groups[g].size
   }
   return {group:groups.length-1,index:lane-from+groups[groups.length-1].size}
+}
+// Past baseVoices voices a voice ladder without voice groups repeats: the
+// voices beyond the ladder take its melody rungs again (Bass-role lanes at its
+// foot are not copied), one copy per group, as copies of a pattern do. Up to
+// baseVoices voices every lane keeps its own rung as before.
+export function ladderLane(s:Score,i:number){
+  const size=s.ladder??0
+  if(s.count<=baseVoices||i<size||size<2||s.cleanLadder&&s.ladderGroups?.length)return {lane:i,group:0}
+  let b=0
+  while(b<size-1&&s.layers[b]?.role==='Bass')b++
+  const span=size-b,j=i-size
+  return {lane:b+j%span,group:1+Math.floor(j/span)}
 }
 export function ladderPitch(s:Score,chord:ReturnType<typeof chordAt>,size:number,octave:number,rank:number){
   const scale=scales[s.scale]
