@@ -2617,13 +2617,15 @@ test('Edit shapes: 14184 picks Halo in Layers and edits only its properties on t
 test('Harmonograph: choose it, play, see lines drawn and strikes, and it survives a reload',async t=>{
   const {page,click,button,score}=await studio(t,'Still Water')
   const stored=check=>page.waitForFunction(check,undefined,{timeout:5000})
-  // The audio clock, moved on by hand (window.skew seconds ahead), and a count of struck sources.
+  // The audio clock, moved on by hand (window.skew seconds ahead), and the audio time of
+  // every source made. The bed, the bass and the sustained chord all start with the swing;
+  // a pen's first crossing comes later, so sources made after it are pen strikes.
   await page.evaluate(()=>{
-    window.skew=0;window.sources=0
+    window.skew=0;window.made=[]
     window.AudioContext=class extends AudioContext{
       get currentTime(){return super.currentTime+window.skew}
-      createBufferSource(){window.sources++;return super.createBufferSource()}
-      createOscillator(){window.sources++;return super.createOscillator()}
+      createBufferSource(){window.made.push(this.currentTime);return super.createBufferSource()}
+      createOscillator(){window.made.push(this.currentTime);return super.createOscillator()}
     }
   })
   const voices=(await score()).layers
@@ -2637,23 +2639,24 @@ test('Harmonograph: choose it, play, see lines drawn and strikes, and it survive
   const stat=label=>page.evaluate(label=>[...document.querySelectorAll('small')].find(x=>x.textContent===label)?.previousElementSibling?.textContent??'',label)
   await page.waitForFunction(()=>[...document.querySelectorAll('small')].find(x=>x.textContent==='Drawing')?.previousElementSibling?.textContent==='1')
   assert.match(await stat('Next swing'),/^01:3\d$/)
-  // Lit pixels of the stage: the pens' lines grow as they draw.
-  const lit=()=>page.evaluate(()=>{
+  // Lit pixels of the stage: the pen tips at first, then the lines as they draw.
+  const lit=()=>{
     const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
     let n=0
     for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>330)n++
     return n
-  })
-  await page.waitForTimeout(300)
-  const start=await lit()
+  }
+  const litAbove=n=>page.waitForFunction(`(${lit})()>${n}`,undefined,{timeout:5000})
+  await litAbove(0)
+  const start=await page.evaluate(lit)
   await click('Play')
   await button('Pause').waitFor()
-  // The first strikes (the bass, the bed and the pens' first crossings) come within two seconds.
-  await page.waitForFunction(()=>window.sources>=6,undefined,{timeout:10000})
+  // The pens' first crossings come within about a second of the swing: two strikes at least.
+  await page.waitForFunction(()=>window.made.filter(t=>t>window.made[0]+.25).length>=8,undefined,{timeout:10000})
   await page.evaluate(()=>{window.skew+=30})
   await page.waitForFunction(()=>(document.querySelector('.stats')?.textContent??'').includes('01:0'),undefined,{timeout:5000})
-  await page.waitForTimeout(300)
-  assert.ok(await lit()>start*1.5,'the lines grow: '+start)
+  // Half a minute of lines lights far more of the stage than the three tips did.
+  await litAbove(start+400)
   // Past a whole drawing the header counts the next.
   await page.evaluate(()=>{window.skew+=70})
   await page.waitForFunction(()=>[...document.querySelectorAll('small')].find(x=>x.textContent==='Drawing')?.previousElementSibling?.textContent==='2')

@@ -50,7 +50,7 @@ export const penAlignSeconds=.06
 const penMemo=new Map<string,PenScene>(),penMemoCap=16
 const penScoreMemo=new WeakMap<Score,Map<number,PenScene>>()
 export function penCacheSize(){return penMemo.size}
-function penKey(s:Score){
+export function penKey(s:Score){
   const c=s.harmonograph!
   return JSON.stringify([c.pens,c.ratios,c.detune,c.period,c.strike,c.bass,c.low,c.high,c.seed,
     s.root,s.scale,s.bpm,s.progression,s.voicings,s.bassOctave,s.bassOffset,!!s.scaleFollowsChord])

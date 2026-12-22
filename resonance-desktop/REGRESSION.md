@@ -280,4 +280,9 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 - **Calm bar** 100 over six drawings (`harmonograph.test.mjs`, and the preset loop in `musicality.test.mjs`, which reads one drawing). The checker reads harmonograph scenes as described in [musicality.md](../docs/musicality.md#harmonograph-scenes).
 - **Tests adjusted, each keeping its purpose:** the lane and sweep tests (`layout.test.mjs`, the first-sweep test in `musicality.test.mjs`) and "every preset converges" (`engine.test.mjs`) skip harmonograph scenes, whose pendulums are swung again each drawing (checked in `harmonograph.test.mjs`); the register test knows a harmonograph's lanes and its bass pen; `many-voices-one-breath.test.mjs` checks the last two presets are Between the Words and Pendulum Garden.
 - **No existing fixture changed.** A new fixture, `pendulum-garden.json`, pins the first drawing.
+- **Find a tool** has a fourth family, Harmonograph. New entries: Pens, Ratios, Detune, Strike at, Drawing period, Bass pen, Pen register, Harmonograph part, Reset pen, Show rig, Line fade, Line width, Symmetry. Separate sweeps run in Pendulum Garden on desktop and on a phone; the existing sweeps and their scenes are unchanged.
+- **Guide** has Harmonograph wording (`pens`) for the steps that name voice-only controls; a new test tours it in Pendulum Garden.
+- **Layers** shows a Harmonograph as one row ("Harmonograph · 3 pens"), its pens, bass pen and bed as child rows with S and M.
+- **README** has a new screenshot, `docs/screenshots/pendulum-garden.jpg` (`npm run screenshots -- pendulum-garden`).
+- **Portable player.** `scripts/player.mjs` bundles the new modules; the committed `Resonance-Player.html` is rebuilt by CI.
 

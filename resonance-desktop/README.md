@@ -34,7 +34,7 @@ These steps use the newest tools. They work the same on a phone: the tabs are in
 9. **A conversation.** Choose **Between the Words** and press Play. The header counts the notes said. In Rhythm raise **Agreement** for fewer, stronger notes; in Music raise **Temperature** for a more adventurous voice, or **Canons** for echoes.
 10. **A harmonograph.** Choose **Pendulum Garden** and press Play. Follow one pen's line: it rings its low note where it crosses the vertical line and its high note at the horizontal one. In Visuals try Line fade **Whole drawing** or **Symmetry**.
 
-The **Guide** in the header walks through these in seventeen short steps; each step opens the controls it names, with its own words for Repeating groups, a Conversation and phones.
+The **Guide** in the header walks through these in seventeen short steps; each step opens the controls it names, with its own words for Repeating groups, a Conversation, a Harmonograph and phones.
 
 ### Feel
 

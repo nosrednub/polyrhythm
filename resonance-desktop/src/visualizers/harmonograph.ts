@@ -1,6 +1,6 @@
 import {palettes,type Score} from '../engine/score.ts'
-import {penNow,penScene,penPoint,type PenScene} from '../engine/harmonograph.ts'
-import {penBassLane,penBedLane,swingAt} from '../engine/pendulum.ts'
+import {penNow,penScene,penPoint,penAudible,penKey,type PenScene} from '../engine/harmonograph.ts'
+import {penBassLane,penBedLane,penLanes,swingAt} from '../engine/pendulum.ts'
 
 // The Harmonograph view (docs/compositions/pendulum-garden.md), back to front:
 // 1. the centre lines, where the pens strike (Crossings), flashing as they do;
@@ -40,10 +40,10 @@ function fillInk(ink:PenInk,upTo:number){
 }
 const penHasPath=typeof Path2D!=='undefined'
 // The layer Symmetry draws the lines into once, reused while the stage keeps its size.
-let penSheetCanvas:HTMLCanvasElement|undefined
+let penSheetCanvas:HTMLCanvasElement|undefined,penSheetKey=''
 function penSheet(side:number){
   if(!penSheetCanvas)penSheetCanvas=document.createElement('canvas')
-  if(penSheetCanvas.width!==side){penSheetCanvas.width=side;penSheetCanvas.height=side}
+  if(penSheetCanvas.width!==side){penSheetCanvas.width=side;penSheetCanvas.height=side;penSheetKey=''}
   return penSheetCanvas
 }
 // One stretch of a pen's line, points j0…j1, in the pen's own units (the
@@ -84,27 +84,18 @@ export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:n
   c.lineWidth=1;c.strokeStyle='#e7c98f';c.globalAlpha=.1
   c.beginPath();c.moveTo(-reach,0);c.lineTo(reach,0);c.moveTo(0,-reach);c.lineTo(0,reach);c.stroke()
   // 2. The lines: this drawing, and the last one fading for a few seconds after the swing.
-  // With Symmetry and the Whole drawing (many points) they are drawn once into a layer of
-  // their own, then laid down turned round the centre; shorter lines are simply drawn again.
+  // With Symmetry or the Whole drawing (many strokes), the settled lines, every copy of
+  // them, are drawn into a sheet once a second (twice with shorter lines) and laid down in
+  // one go; only the newest stretch, and the last drawing as it fades after a swing, are drawn every frame.
   const m=c.getTransform(),scale=Math.hypot(m.a,m.b)||1,side=Math.ceil(2*R*1.02*scale)
-  const sheet=copies>1&&fade==='Whole drawing'?penSheet(side):undefined,g=sheet?.getContext('2d')
-  const turns=sheet?1:copies
-  const ink:CanvasRenderingContext2D=g??c
-  if(g){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,side,side);g.setTransform(scale,0,0,scale,side/2,side/2)}
-  ink.globalCompositeOperation='lighter'
-  ink.lineJoin='round';ink.lineCap='round'
-  const layers:{ink:PenInk;at:number;dim:number}[]=[]
-  const before=now.n>0&&t<3?penScene(s,now.n-1):undefined
-  if(before)layers.push({ink:penInk(before),at:before.drawing.D,dim:1-t/3})
-  layers.push({ink:penInk(scene),at:t,dim:1})
-  for(const {ink:line,at,dim} of layers){
-    const head=at/line.step
-    fillInk(line,Math.ceil(head))
-    const last=Math.min(line.count,Math.floor(head)),first=Math.max(0,Math.floor((at-span)/line.step))
-    if(last<=first)continue
-    for(let copy=0;copy<turns;copy++)line.scene.drawing.pens.forEach((_,p)=>{
+  const cached=copies>1||fade==='Whole drawing',every=fade==='Whole drawing'?1:.5,settled=cached?Math.floor(t/every)*every:0
+  c.lineJoin='round';c.lineCap='round'
+  // Points first…last of one drawing's lines, as bright as their age at `at`, in every copy.
+  const lines=(ink:CanvasRenderingContext2D,line:PenInk,at:number,dim:number,first:number,last:number,tip:boolean)=>{
+    if(last<=first)return
+    for(let copy=0;copy<copies;copy++)line.scene.drawing.pens.forEach((_,p)=>{
       const A=size(p)
-      ink.save();ink.rotate(penTau*copy/turns);ink.scale(A,-A)
+      ink.save();ink.rotate(penTau*copy/copies);ink.scale(A,-A)
       ink.strokeStyle=colour(p);ink.lineWidth=width/A
       // Chunk by chunk, each as bright as its age allows.
       for(let j0=Math.floor(first/penChunk)*penChunk;j0<last;j0+=penChunk){
@@ -117,26 +108,47 @@ export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:n
         penStretch(ink,line,p,a,z)
       }
       // The last stretch up to the pen itself.
-      if(dim===1){
+      if(tip){
         const [x,y]=penPoint(line.scene.drawing.pens[p],at),j=last
         ink.globalAlpha=.8*shared;ink.beginPath();ink.moveTo(line.xy[p][2*j],line.xy[p][2*j+1]);ink.lineTo(x,y);ink.stroke()
       }
       ink.restore()
     })
   }
-  if(sheet){
-    c.globalCompositeOperation='lighter';c.globalAlpha=1
-    for(let copy=0;copy<copies;copy++){
-      c.save();c.rotate(penTau*copy/copies)
-      c.drawImage(sheet,-side/2/scale,-side/2/scale,side/scale,side/scale)
-      c.restore()
+  const range=(line:PenInk,at:number)=>{
+    const head=at/line.step
+    fillInk(line,Math.ceil(head))
+    return [Math.max(0,Math.floor((at-span)/line.step)),Math.min(line.count,Math.floor(head))]
+  }
+  c.globalCompositeOperation='lighter'
+  const current=penInk(scene),[first,last]=range(current,t)
+  let live=first
+  if(cached){
+    const [from,to]=range(current,settled),sheet=penSheet(side)
+    const key=[scene.n,settled,side,scale,copies,fade,width,s.palette,high,P,R,penKey(s)].join('|')
+    if(penSheetKey!==key){
+      penSheetKey=key
+      const g=sheet.getContext('2d')!
+      g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,side,side);g.setTransform(scale,0,0,scale,side/2,side/2)
+      g.globalCompositeOperation='lighter';g.lineJoin='round';g.lineCap='round'
+      lines(g,current,settled,1,from,to,false)
     }
+    c.globalAlpha=1
+    c.drawImage(sheet,-side/2/scale,-side/2/scale,side/scale,side/scale)
+    live=Math.max(first,to)
+  }
+  lines(c,current,t,1,live,last,true)
+  if(now.n>0&&t<3){
+    const before=penInk(penScene(s,now.n-1)),[a,z]=range(before,before.scene.drawing.D)
+    lines(c,before,before.scene.drawing.D,1-t/3,a,z,false)
   }
   c.globalCompositeOperation='source-over'
+  // Only strikes that sound are drawn: a muted pen, or the bass pen turned off, still draws its line.
+  const heard=Array.from({length:penLanes},(_,i)=>penAudible(s,i))
   // Cue lead: a ring closes on the place where each pen will next strike.
   const lead=s.cueSeconds??2
   if(lead>0)pens.forEach((pen,p)=>{
-    const next=scene.strikes.find(e=>e.beat>b&&e.i<penBassLane&&e.i>>1===p)
+    const next=scene.strikes.find(e=>e.beat>b&&e.i<penBassLane&&e.i>>1===p&&heard[e.i])
     if(!next)return
     const u=(next.beat-b)*spb
     if(u>=lead)return
@@ -146,7 +158,7 @@ export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:n
   })
   // 3. Strikes just past (Trail holds them longer): a ring at the pen, a bloom where
   // two pens align, a link between them (Links); crossings also light the line crossed.
-  const recent=scene.strikes.filter(e=>e.beat<=b+1e-9&&(b-e.beat)*spb<hold)
+  const recent=scene.strikes.filter(e=>e.beat<=b+1e-9&&(b-e.beat)*spb<hold&&heard[e.i])
   for(const e of recent){
     const a=(b-e.beat)*spb
     if(e.i===penBedLane)continue
