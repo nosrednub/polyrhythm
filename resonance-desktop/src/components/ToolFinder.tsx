@@ -20,7 +20,7 @@ const entries=[
   ...tools('Layers','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Add|Duplicate|Remove|Inward|Outward','Individual voices'),
   ...tools('Layers','Add bass voice|Bass note|Changes chord|Bass dynamics','Individual voices'),
   ...tools('Layers','Group layer|Auto spread','Repeating groups'),
-  ...tools('Music','Jump to|Instrument|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Bass octave|Bass tuning|Key|Base octave|Scale|Blend|Attack|Release|Echo time|Wet filter'),
+  ...tools('Music','Jump to|Instrument|Listen to sounds|Sounds overview|Same sound for the whole group|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Bass octave|Bass tuning|Key|Base octave|Scale|Blend|Attack|Release|Echo time|Wet filter'),
   ...tools('Music','Harmony walk|Walk|Add colour|Walk length|New walk|Apply walk'),
   ...tools('Music','Melodic motion|Melody shape|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
@@ -56,7 +56,10 @@ const entries=[
 const header=new Set(['Back','Forward','Shuffle options','Randomize scene'])
 const aliases:Record<string,string>={
   'Sound designer':'sound design synth synthesizer patch timbre make a sound instrument editor design my own custom new instrument tone bells pads',
-  'Your sounds':'my sounds saved sounds user sounds patches custom instruments','Base sound':'start from model instrument family',
+  'Your sounds':'my sounds saved sounds user sounds patches custom instruments',
+  'Listen to sounds':'listen preview audition hear try sample play sound before choosing instruments compare',
+  'Sounds overview':'sounds list instruments every part all sounds re-voice revoice orchestrate orchestration which instrument voices groups parts shapes',
+  'Same sound for the whole group':'all voices one instrument group sound re-voice revoice set every voice same instrument','Base sound':'start from model instrument family',
   'Brightness':'dark darker mellow tilt spectrum glassy','Overtones':'partials harmonics pure simpler count',
   'Stretch':'inharmonic inharmonicity metallic stiffness bell partials spread','Ring time':'decay sustain ring out long short length',
   'High fade':'decay tilt damping highs die away','Swell':'attack fade in slow onset soft start',

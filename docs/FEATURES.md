@@ -13,7 +13,7 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 - Visuals: [Spokes](#views--individual-views), [Speed order](#pitch-layout--pitch-layout), [Copies share rings](#share-rings--copies-share-rings), [Chains](#chains--chains).
 - Music: [Bass voices](#bass-voices--bass-voices-add-chord-root-changes-chord-dynamics-and-octave), [Harmony walk](#harmony-walk--harmony-walk), [Scale follows chord](#scale-follows-chord--scale-follows-chord).
 - Mix: [Space & depth](#space-depth--chorus-reflections-and-shimmer) (Chorus, Reflections, Shimmer).
-- Sounds: [the Sound designer](#sound-designer--sound-designer), [your sounds in every instrument menu](#user-sounds--your-sounds-in-every-instrument-menu), [sound files](#sound-files--export-and-import-sounds).
+- Sounds: [listen before choosing](#sound-audition--listen-before-choosing), [every sound in this scene](#sounds-overview--every-sound-in-this-scene), [the Sound designer](#sound-designer--sound-designer), [your sounds in every instrument menu](#user-sounds--your-sounds-in-every-instrument-menu), [sound files](#sound-files--export-and-import-sounds).
 - MIDI (Mix): [Connect MIDI](#midi-connect--connect-midi-and-daw-setup), [play a keyboard](#midi-in--play-a-midi-keyboard-over-the-scene), [record chords](#midi-chords--record-chords-and-play-chords-into-the-scene), [knobs](#midi-knobs--knobs-and-faders), [notes out to a DAW](#midi-out--notes-out-to-a-daw).
 - Scenes: [Many Voices, One Breath and Between the Words](#preset-menu--composition-menu-and-built-in-scenes), [the Conversation arrangement](#conversation-arrangement--conversation-in-the-editor) and [its controls](#conversation-rhythm--rings-agreement-and-conversation-length).
 
@@ -717,19 +717,38 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### INSTRUMENTS · Instruments and second voice
 - where: desktop and phone: Music
-- does: The melody instrument (rendered or original synth sounds), a blended second voice, Attack and Release.
+- does: The melody instrument (rendered or original synth sounds, grouped by family in every instrument menu), a blended second voice, Attack and Release.
 - find: Instrument | Second voice | Blend | Attack | Release
 - test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: voices.test.mjs :: legacy instruments build exactly the oscillator graph they always did
 - test: voices.test.mjs :: second voice and Resonance body mix buffers and oscillators by what each sound is
 
 ### RENDERED-INSTRUMENTS · Rendered instruments and the sound budget
-- where: desktop and phone: every instrument menu (Rendered instruments group)
+- where: desktop and phone: every instrument menu (the Keys & plucked, Mallets & bells and Pads & bass groups)
 - does: Felt Piano, Glass Bell and the other rendered sounds are synthesized per note once and played cheaply; the polyphony budget adapts to the device.
 - test: instruments.test.mjs :: rendering is deterministic
 - test: clicks.test.mjs :: the budget starts from the device class, drops on strain, recovers slowly and keeps a floor
 - test: studio.browser.mjs :: rendered instruments stay below the output ceiling's knee for 88 keys and a 30-voice alignment, and a full budget sounds every strike
 - test: mobile.browser.mjs :: phone: rendered instruments play from a cold bank (no strike-time renders, every other key)
+
+### SOUND-AUDITION · Listen before choosing
+- where: desktop and phone: ▶ beside every instrument menu (Instrument, Second voice, Layer instrument for voices, groups and Conversation parts, Shape instrument, and each row of Every sound in this scene)
+- does: Opens the menu's sounds as a list, grouped by family with a few words on each (Felt Piano · warm, soft attack). Moving to a sound plays the chord playing now, rolled up from its bass, quietly and briefly; each preview stops the last. Arrow keys, Home, End, Page keys and typing a name move; Enter or a tap on the name chooses; Escape keeps the sound you had. On phones ▶ on a row plays it without choosing. Inherit plays what it inherits; your sounds play their own design. The menu beside ▶ still works on its own.
+- find: Listen to sounds
+- test: audition.test.mjs :: every built-in sound is in exactly one family, with a few words on how it sounds
+- test: audition.test.mjs :: the preview plays the chord at the playhead, rolled up from its bass note, within E2–C7
+- test: audition.test.mjs :: a menu value resolves to what it plays: Inherit follows, Off and Design a sound… are silent
+- test: audition.test.mjs :: each preview stops the last one, and one that arrives late is stopped at once
+- test: audition.test.mjs :: the player plays any sound as rolled notes on the notes bus, and a new preview cuts the last one short
+- test: studio.browser.mjs :: Listen to sounds: moving through the list plays each sound, Enter chooses it and Escape keeps the old one
+- test: studio.browser.mjs :: Listen to sounds: your sounds are listed and play their own design
+- test: mobile.browser.mjs :: phone: ▶ on a row plays a sound and a tap on its name chooses it, with 44 px targets
+
+### SOUNDS-OVERVIEW · Every sound in this scene
+- where: desktop: Music, under Instrument and Second voice · phone: the Music sheet
+- does: Lists every part of the scene with its sound and the same menu and ▶: in Individual voices a row per voice group (Same sound for the whole group sets every voice in it; its voices fold out below, and All inherit clears them), in Repeating groups a row per group, in Conversation a row per part, then a row per shape layer (its Shape instrument). Each row writes what the menu it mirrors writes, so saved scenes are unchanged; a locked layer's rows are disabled.
+- find: Sounds overview | Same sound for the whole group
+- test: studio.browser.mjs :: Every sound in this scene: a row per group and shape; one menu re-voices a whole voice group
 
 ### SOUND-DESIGNER · Sound designer
 - where: desktop: Music, under Instrument and Second voice · phone: the Music sheet · both: Design a sound… at the end of every instrument menu opens it, starting from that menu's sound

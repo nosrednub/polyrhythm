@@ -31,6 +31,7 @@ import {newRandomSeed} from './engine/randomize.ts'
 import {LayersPanel} from './components/LayersPanel.tsx'
 import {lockedBy,lockedText} from './engine/stack.ts'
 import {SoundsContext,type SoundHub} from './components/InstrumentOptions.tsx'
+import {Audition,auditionNotes,auditionSound} from './engine/audition.ts'
 import {embedSounds} from './engine/sounds.ts'
 import {findSound,savedSounds,watchSounds} from './engine/soundLibrary.ts'
 import {Midi} from './components/Midi.tsx'
@@ -485,9 +486,19 @@ export default function App(){
   // Sound designer: the user's sounds for every instrument menu, and Design a sound… from any of them.
   const library=useSyncExternalStore(watchSounds,savedSounds)
   const [designing,requestDesign]=useState<SoundHub['request']>({n:0})
+  const [audition]=useState(()=>new Audition((sound,notes,spec)=>player.sample(sound,notes,spec)))
   const sounds:SoundHub={library,scene:score.userSounds,request:designing,
     design(from){editTab('Music');requestDesign(r=>({n:r.n+1,from}))},
     preview:(spec,notes,velocity,spread)=>player.preview(spec,notes,velocity,spread),
+    // Instrument menus: a sound as the chord playing now, rolled; each preview stops the last.
+    main:score.sound,
+    listen(value,inherit){
+      const heard=auditionSound(value,inherit??player.score.sound,findSound,player.score.userSounds)
+      if(!heard){audition.stop();return Promise.resolve(0)}
+      const bass=heard.sound==='Warm Bass'||heard.spec?.base==='Warm Bass'
+      return audition.play(heard.sound,auditionNotes(player.played,player.beat(),bass),heard.spec)
+    },
+    hush:()=>audition.stop(),
     updated(id,sound){
       const s=player.score
       if(s.userSounds?.[id])setScore({...s,userSounds:{...s.userSounds,[id]:sound}})
