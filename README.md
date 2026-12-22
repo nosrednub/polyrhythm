@@ -2,9 +2,9 @@
 
 Resonance is a generative music playground that runs in your browser. Each voice moves around its own path at its own speed and plays a note when it reaches a strike point. Because the speeds are chosen as whole numbers of turns over a shared cycle, the voices drift apart into intricate rhythms and then come back together exactly on a single shared pulse. You can watch it, listen to it, or open the editors and shape every part of the pattern: the rhythm, the instruments, the chords, the mix and the picture.
 
-**Play it in your browser: https://nosrednub.com/polyrhythm/**
+**Play it in your browser: https://nosrednub.com/resonance/**
 
-There is also a smaller, self-contained portable player at https://nosrednub.com/polyrhythm/player.html. It has the built-in scenes with a reduced set of controls, and it works as a single offline HTML file.
+There is also a smaller, self-contained portable player at https://nosrednub.com/resonance/player.html. It has the built-in scenes with a reduced set of controls, and it works as a single offline HTML file.
 
 Sound starts after your first click, because browsers don't allow pages to play audio on their own. Start with your device volume low.
 
