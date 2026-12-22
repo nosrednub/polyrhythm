@@ -154,7 +154,8 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
     }
     strand.push(v)
     if(n===p.notes-1){
-      if(s.links)line(strand,color,s.links*.007,1.35)
+      // Chains show this strand even with Links at zero.
+      if(s.links||s.chains)line(strand,color,Math.max(s.links*.007,s.chains?.3:0),1.35)
       strand=[]
     }
     points.push({...v,color,selected:i===selected,flash:phase>=0?Math.max(0,1-age*2):0})

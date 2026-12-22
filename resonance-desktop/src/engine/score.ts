@@ -78,6 +78,12 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   markers?:number[]; sweep?:number; cueSeconds?:number
   resonance?:number
   pitchLayout?:typeof pitchLayouts[number]; melodyShape?:typeof melodyShapes[number]
+  // Copies share rings (Visuals): voice groups that are copies draw on one
+  // block of lanes (ringSlots in lanes.ts). Drawing only; absent draws as before.
+  shareRings?:boolean
+  // Chains (Visuals): a thin line through each voice group, or a pattern
+  // group's strand. Drawing only; absent draws as before.
+  chains?:boolean
   // Clean voice ladder (Discovery v4): rungs clear of the pad and bass, with
   // no minor ninths, mud or rough low intervals between them (see ladderTones).
   cleanLadder?:boolean

@@ -157,6 +157,8 @@ const tips:Record<string,string>={
   Release:'Time in milliseconds for a note to fade. Long values let notes overlap.',
   'Melodic motion':'Choose how pitch changes with each turn. Fixed follows the chord without adding a melodic pattern. With a Melody shape, the whole set of voices rises, falls or wanders together and keeps its order.',
   'Melody shape':'Give the melody voices one ordered set of notes: voice 1 lowest, each voice its own note. Scale steps climbs the scale, Chord arpeggio climbs the current chord and follows it smoothly, Pentatonic climbs a five-note scale with no semitone rubs. As composed keeps each voice’s own pitch.',
+  'Chains':'Thread each voice group on one thin line in its colour, from its low notes to its high notes, so a pendulum wave reads as spirals and necklaces. Bass voices stay out. In Repeating groups it shows each group’s strand, the line Links draws, even with Links at zero. Only the drawing changes.',
+  'Copies share rings':'Draw voice groups that are copies of each other (the same speeds) on one set of rings, rods or strings, so their arms sit at equal distances and turn as true rotations. Pitch still rises from inside out. Copies that start at the same angle, and Ripples, keep their own places. Only the drawing changes.',
   'Pitch layout':'Low notes inside, high notes outside: inner orbits, short pendulums, left strings, small figures and centre pools play low. High inside flips it; Voice order keeps the voice numbers. Only the drawing changes.',
   Reverb:'Level of the long stereo room reflections. More creates a deeper space.',
   Delay:'Level of the repeating echoes. Set to zero to remove repeats.',

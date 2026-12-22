@@ -1,5 +1,5 @@
-import {note,baseVoices,laneGroup,type Score,type Geometry} from '../engine/score.ts'
-import {rate,pathCircle} from '../engine/rhythm.ts'
+import {note,baseVoices,laneGroup,ladderLane,type Score,type Geometry} from '../engine/score.ts'
+import {rate,pathCircle,phase} from '../engine/rhythm.ts'
 
 // Bass voices get their own lane in every individual-voices view: larger,
 // drawn behind the melody, away from the melody's strike line. Lanes only
@@ -24,6 +24,9 @@ export interface Lane {
   scale:number;shift:number
   // Ripples: pool centre and size.
   pool:[number,number];poolRadius:number
+  // Melody voices: the lane's place, innermost first (copies that share
+  // rings share it); -1 for bass lanes.
+  slot:number
 }
 
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -69,10 +72,55 @@ export function laneOrder(s:Score,voices:number[]){
   const sorted=voices.slice().sort((a,b)=>band.get(a)!-band.get(b)!||pitch.get(a)!-pitch.get(b)!||a-b)
   return layout==='High inside'?sorted.reverse():sorted
 }
+// Copies share rings (Visuals, optional shareRings): with voice groups on a
+// clean ladder, groups that are copies of one another (the same speeds, voice
+// for voice in lane order, as Discovery v5's rotated bands are) draw on one
+// block of lanes, so their arms sit at equal radii or rod lengths and turn as
+// true rotations. The k-th lane of each copy is the k-th lane of the block,
+// so pitch still rises along every arm. Ripples keeps a pool per voice (a
+// pool shows no phase) and path intersections keep their circles; copies
+// that start at the same angle keep their own lanes. Off,
+// absent or with no copies each voice keeps its own lane. Drawing only.
+// Returns each lane-order position's slot and the number of slots.
+export function ringSlots(s:Score,order:number[],view:Geometry=s.view??'Orbits'){
+  const at=order.map((_,j)=>j)
+  const groups=s.shareRings&&s.cleanLadder&&!s.ensemble&&view!=='Ripples'&&!(view==='Orbits'&&s.trigger==='Intersection')?s.ladderGroups:undefined
+  if(!groups?.length)return {at,rings:order.length}
+  const members=new Map<number,number[]>()
+  order.forEach((i,j)=>{const g=laneGroup(groups,i).group;members.set(g,[...members.get(g)??[],j])})
+  // Blocks by speeds; a copy that starts beside one already on a block
+  // (the same angle on the same lane) takes a block of its own, so no body
+  // ever hides another.
+  const blocks=new Map<string,{start:number;angles:string[][]}[]>()
+  let rings=0
+  for(const list of members.values()){
+    const key=list.map(j=>rate(s,order[j])).join(),options=blocks.get(key)??[]
+    const angles=list.map(j=>(((phase(s,order[j],0)%1)+1)%1).toFixed(9))
+    let block=options.find(b=>b.angles.every(a=>a.every((x,k)=>x!==angles[k])))
+    if(!block){options.push(block={start:rings,angles:[]});blocks.set(key,options);rings+=list.length}
+    block.angles.push(angles)
+    const start=block.start
+    list.forEach((j,k)=>{at[j]=start+k})
+  }
+  return {at,rings}
+}
+// Whether any voice group of a scene is a copy of another at another angle,
+// so Copies share rings moves the drawing (asked of Strings, a view where copies always share).
+export function hasCopies(s:Score){
+  const melody=laneOrder(s,Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass'))
+  return ringSlots({...s,shareRings:true},melody,'Strings').rings<melody.length
+}
+// A voice's group for Chains (Visuals): its voice group on a clean ladder,
+// its copy of the ladder past baseVoices voices, else 0: without groups the
+// melody is one group.
+export function voiceGroup(s:Score,i:number){
+  const groups=s.cleanLadder?s.ladderGroups:undefined
+  return groups?.length?laneGroup(groups,i).group:ladderLane(s,i).group
+}
 // Each voice's slot, 0 innermost, for scenes drawn without bass lanes.
 export function voiceSlots(s:Score){
-  const slots:number[]=[]
-  laneOrder(s,Array.from({length:s.count},(_,i)=>i)).forEach((i,slot)=>{slots[i]=slot})
+  const slots:number[]=[],order=laneOrder(s,Array.from({length:s.count},(_,i)=>i)),{at}=ringSlots(s,order)
+  order.forEach((i,j)=>{slots[i]=at[j]})
   return slots
 }
 function median(values:number[]){
@@ -110,10 +158,13 @@ export function voiceLanes(s:Score,view:Geometry,w:number,h:number,R:number):Lan
   const aspect=Math.min(1.45,w/h)
   const lanes:Lane[]=[]
   const blank=(bass:number):Lane=>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
-    scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n))})
+    scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n)),slot:-1})
+  // Pools keep their own place (j of m); every other lane takes its ring.
+  const {at,rings}=ringSlots(s,melody,view)
   melody.forEach((i,j)=>{
-    const lane=m>1?j/(m-1):.5,l=blank(0)
-    const slot=(j+1)/m
+    const q=at[j],lane=rings>1?q/(rings-1):.5,l=blank(0)
+    const slot=(q+1)/rings
+    l.slot=q
     l.r=R*(.12+.66*slot);l.ry=l.r*(1-s.ellipse/100)
     l.length=R*(.36+1.04*slot)
     l.x=(lane-.5)*w*.6

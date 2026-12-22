@@ -6,12 +6,13 @@
 // docs/musicality.md ("Sweep pitch order"), HANDOFF.md.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {discoveryV5} from '../src/engine/discovery.ts'
-import {phase,cycleBeats} from '../src/engine/rhythm.ts'
+import {discoveryV5,recallDiscovery} from '../src/engine/discovery.ts'
+import {phase,cycleBeats,crossings} from '../src/engine/rhythm.ts'
 import {population,pathGate} from '../src/engine/ensemble.ts'
 import {note} from '../src/engine/score.ts'
-import {voiceLanes,lanePoint,basePitch} from '../src/visualizers/lanes.ts'
+import {voiceLanes,voiceSlots,lanePoint,basePitch,hasCopies} from '../src/visualizers/lanes.ts'
 import {ensembleLanes,noteSlots,patternBody,trailPoints} from '../src/visualizers/ensemble.ts'
+import {mountOrbits} from '../src/visualizers/orbits.ts'
 
 // Stage canvases: desktop at 1400×900, phone 390×844 with no sheet and with the Feel sheet.
 const stages=[[812,612],[390,539],[390,197]]
@@ -118,4 +119,165 @@ test('pattern trails bend with their path, through the corners of polygons and s
     }
   }
   assert.ok(cornered>=12,String(cornered))
+})
+
+// Copies share rings (Visuals): drawing only. Copies are voice groups with the
+// same speeds, voice for voice; with the switch on they share one block of
+// lanes, so the k-th voice of each copy sits as far out as the k-th of the others.
+const copyRuns=s=>{
+  const runs=new Map()
+  bandsOf(s).slice(1).forEach(b=>{const key=b.map(i=>s.layers[i].turns).join();runs.set(key,[...runs.get(key)??[],b])})
+  return [...runs.values()]
+}
+const allViews=['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples']
+// How far out a voice's lane sits, read from the lane the renderer draws.
+function reach(view,lane,R){
+  switch(view){
+    case 'Orbits':return lane.r
+    case 'Pendulums':return lane.length
+    case 'Strings':case 'Cascade':return lane.x
+    case 'Lissajous':return lane.scale
+    default:return Math.hypot(...lane.pool)
+  }
+}
+
+test('Copies share rings: copies sit at equal distances on every view but Ripples, still rising inside to outside',()=>{
+  // 76 (Orbits): three arms 120° apart; 69739 (Pendulums): two mirrored arms, and one group of its own.
+  const named=[[76,'Orbits',[3]],[69739,'Pendulums',[1,2]]]
+  for(const [seed,view,sizes] of named){
+    const s={...recallDiscovery(seed,55,5),shareRings:true}
+    assert.equal(s.view,view)
+    assert.deepEqual(copyRuns(s).map(r=>r.length).sort(),sizes.sort(),'seed '+seed)
+  }
+  let shared=0
+  const scenes=[...voiceScenes,...[76,69739].map(seed=>({seed,s:recallDiscovery(seed,55,5)}))]
+  for(const {seed,s:plain} of scenes)for(const view of allViews)for(const [w,h] of stages){
+    const s={...plain,shareRings:true,view},R=Math.min(w,h)*.436,lanes=voiceLanes(s,view,w,h,R),off=voiceLanes({...s,shareRings:undefined},view,w,h,R)
+    const where='seed '+seed+' '+view+' '+w+'×'+h
+    for(const run of copyRuns(s)){
+      if(run.length<2)continue
+      for(let k=0;k<run[0].length;k++){
+        const out=run.map(b=>round(reach(view,lanes[b[k]],R),6))
+        if(view==='Ripples')assert.equal(new Set(out).size,run.length,where+' pools stay apart '+out)
+        else{shared++;assert.equal(new Set(out).size,1,where+' lane '+k+' '+out)}
+      }
+    }
+    if(view==='Ripples')assert.deepEqual(lanes,off,where)
+    // Each band still rises along its arm, and the drawn point sits on its lane.
+    if(view==='Orbits'||view==='Pendulums'||view==='Strings')for(const band of bandsOf(s).slice(1)){
+      const placed=band.map(i=>({pitch:basePitch(s,i),out:round(measure(view,lanePoint(view,lanes[i],phase(s,i,0),w,h,R),R)[1],3)})).sort((a,b)=>a.pitch-b.pitch)
+      placed.forEach((v,k)=>assert.ok(!k||v.out>placed[k-1].out,where+' '+JSON.stringify(placed)))
+    }
+  }
+  assert.ok(shared>=500,String(shared))
+})
+
+test('Copies share rings off or absent draws exactly as before and never moves a strike',()=>{
+  for(const {seed,s} of voiceScenes.slice(0,40))for(const view of allViews){
+    const [w,h]=stages[0],R=Math.min(w,h)*.436,base={...s,view}
+    const before=voiceLanes(base,view,w,h,R)
+    assert.deepEqual(voiceLanes({...base,shareRings:false},view,w,h,R),before,'seed '+seed+' '+view)
+    assert.deepEqual(voiceSlots({...base,shareRings:false}),voiceSlots(base))
+    // Without copies the switch changes nothing at all.
+    if(!hasCopies(base))assert.deepEqual(voiceLanes({...base,shareRings:true},view,w,h,R),before)
+    const on={...base,shareRings:true},end=cycleBeats(base)/3
+    assert.deepEqual(crossings(on,0,end),crossings(base,0,end),'seed '+seed+' '+view)
+    for(let i=0;i<s.count;i++)assert.deepEqual(note(on,i,3,1),note(base,i,3,1))
+  }
+  // Copies that start at the same angle would hide each other: they keep their own lanes.
+  for(const seed of [76,69739])for(const view of allViews){
+    const s={...recallDiscovery(seed,55,5),view},zeroed={...s,layers:s.layers.map(l=>({...l,phase:0}))}
+    assert.deepEqual(voiceLanes({...zeroed,shareRings:true},view,812,612,300),voiceLanes(zeroed,view,812,612,300),seed+' '+view)
+    assert.equal(hasCopies(zeroed),false)
+    // Shared, no two bodies start on one point.
+    if(view==='Orbits'||view==='Pendulums'){
+      const on={...s,shareRings:true},lanes=voiceLanes(on,view,812,612,300)
+      const melody=Array.from({length:s.count},(_,i)=>i).filter(i=>!lanes[i].bass)
+      assert.equal(new Set(melody.map(i=>lanePoint(view,lanes[i],phase(on,i,0),812,612,300).map(x=>round(x,2)).join())).size,melody.length,seed+' '+view)
+    }
+  }
+  // A scene without bass lanes shares through its slots, and keeps them apart on Ripples.
+  const plain={...recallDiscovery(76,55,5),view:'Orbits'}
+  plain.layers=plain.layers.map(l=>l.role==='Bass'?{...l,role:undefined}:l)
+  assert.equal(voiceLanes(plain,'Orbits',812,612,300),null)
+  const off=voiceSlots(plain),on=voiceSlots({...plain,shareRings:true})
+  assert.equal(new Set(off).size,plain.count)
+  assert.equal(new Set(on).size,plain.count-18)
+  assert.deepEqual(voiceSlots({...plain,shareRings:true,view:'Ripples'}),off)
+})
+
+// Chains (Visuals): one still frame through a recording canvas, as many-voices.test.mjs draws.
+function still(s,beat=0){
+  const calls=[]
+  const ctx=new Proxy({},{get(target,key){
+    if(key in target)return target[key]
+    return (...args)=>{calls.push({key,args,stroke:target.strokeStyle,alpha:target.globalAlpha,join:target.lineJoin});return {addColorStop(){}}}
+  },set(target,key,value){target[key]=value;return true}})
+  const canvas={width:1200,height:800,getContext:()=>ctx}
+  const element=()=>({textContent:'',title:'',style:{}})
+  const player={score:s,beat:()=>beat,recent:[],playing:false,elapsed:()=>0,audition:async()=>{}}
+  const saved=[globalThis.requestAnimationFrame,globalThis.cancelAnimationFrame,globalThis.ResizeObserver]
+  globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{}
+  globalThis.ResizeObserver=class{observe(){}disconnect(){}}
+  try{mountOrbits(canvas,player,element(),element(),true)()}
+  finally{[globalThis.requestAnimationFrame,globalThis.cancelAnimationFrame,globalThis.ResizeObserver]=saved}
+  return calls
+}
+// The calls Chains adds: the frame with it on is the frame without it plus one
+// block (the same calls before and after it; the bodies after it only fill).
+function added(off,on){
+  const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y),call=c=>({key:c.key,args:c.args})
+  let a=0
+  while(a<off.length&&same(off[a],on[a]))a++
+  const extra=on.length-off.length
+  assert.ok(same(on.slice(a+extra).map(call),off.slice(a).map(call)),'only one block is added')
+  return on.slice(a,a+extra)
+}
+// Each path of a block: [colour, alpha, points].
+function paths(block){
+  const out=[]
+  for(const c of block){
+    if(c.key==='beginPath')out.push({stroke:null,points:[]})
+    else if(c.key==='lineTo')out.at(-1).points.push(c.args.map(x=>round(x)))
+    else if(c.key==='stroke'){out.at(-1).stroke=c.stroke;out.at(-1).alpha=c.alpha}
+  }
+  return out
+}
+
+test('Chains thread each voice group once, low to high, and change nothing else',async()=>{
+  const {palettes,presets}=await import('../src/engine/score.ts')
+  const [w,h]=[1200,800],R=Math.min(w,h)*.436,beat=7.3
+  for(const seed of [76,69739])for(const view of allViews)for(const share of [undefined,true]){
+    const s={...recallDiscovery(seed,55,5),view,shareRings:share},pal=palettes[s.palette],where=seed+' '+view+' '+share
+    const off=still(s,beat)
+    assert.equal(JSON.stringify(still({...s,chains:false},beat)),JSON.stringify(off),where+' off draws as absent')
+    const drawn=paths(added(off,still({...s,chains:true},beat)))
+    const lanes=voiceLanes(s,view,w,h,R),[,...bands]=bandsOf(s)
+    // One faint line per melody group, in its colour, through its voices from low to high.
+    assert.deepEqual(drawn.map(p=>p.stroke),bands.map((_,g)=>pal[(g+1)%pal.length]),where)
+    drawn.forEach((p,g)=>{
+      assert.ok(p.alpha<=.3,where)
+      const order=bands[g].slice().sort((a,b)=>basePitch(s,a)-basePitch(s,b))
+      assert.deepEqual(p.points,order.map(i=>lanePoint(view,lanes[i],phase(s,i,beat),w,h,R).map(x=>round(x))),where+' group '+(g+1))
+    })
+  }
+  // Without voice groups the melody is one chain; strikes and notes never move.
+  const plain=presets.find(p=>p.name==='Still Water')
+  const one=paths(added(still(plain,3),still({...plain,chains:true},3)))
+  assert.equal(one.length,1)
+  assert.equal(one[0].points.length,plain.count)
+  const end=cycleBeats(plain)
+  assert.deepEqual(crossings({...plain,chains:true},0,end),crossings(plain,0,end))
+})
+
+test('Chains add one short path per voice group at 88 voices',async()=>{
+  // Cost is counted, not timed: one path per group, one segment per voice.
+  const {withVoices}=await import('../src/engine/score.ts')
+  const base=recallDiscovery(76,55,5),s={...base,...withVoices(base,88),view:'Pendulums',shareRings:true}
+  const block=added(still(s,2),still({...s,chains:true},2)),drawn=paths(block)
+  const melody=s.ladderGroups.slice(1)
+  assert.equal(drawn.length,melody.length)
+  assert.deepEqual(drawn.map(p=>p.points.length),melody.map(g=>g.size))
+  assert.equal(block.filter(c=>c.key==='stroke').length,melody.length)
+  assert.ok(block.length<=2*melody.length+86+4,String(block.length))
 })

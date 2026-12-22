@@ -154,3 +154,7 @@ Reported: switching views often kept the same rhythm. A new, opt-in Note trigger
 - **Optional field** `figure?: {bell?, bow?}` (degrees, 0–80). Absent means the defaults. Scenes, presets, favorites and discovery numbers without `trigger: 'View'` sound exactly as before (`view-rhythms.test.mjs` and its fixture are unchanged).
 - **Older app versions refuse such scenes.** A scene saved with View rhythm fails `validateScore` in versions before this one ("Invalid Resonance backup"), so a backup that contains one cannot be imported there. Scenes without it import as before.
 - **Tests.** `view-figures.test.mjs` pins the new strike times (`tests/fixtures/view-figures.json`, `node scripts/view-figures-golden.mjs pin`), and checks density, exact return each cycle, the bass gate, speed rank and the calm bar on Long Arc, Low Tide and Discovery v5 scenes.
+
+## Copies share rings and Chains
+
+Two drawing-only switches in Visuals, both off by default: Copies share rings (`shareRings`) and Chains (`chains`). Saved scenes, presets and discovery numbers without them draw exactly as before (visual-layout.test.mjs). Keep look carries both, so a Shuffle kit or backup that holds them is refused by builds older than this change, as any new field is.

@@ -3,6 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {discovery,longArc,presets} from '../src/engine/score.ts'
+import {lookOf,validLook,applyLook} from '../src/engine/kits.ts'
 import {customSeconds,nameLimit,parseBackup,readBackup,readScenes,sceneName,setAside,skippedScenes,
   unreadableScenes,validateScore,writeScenes} from '../src/engine/library.ts'
 
@@ -77,6 +78,37 @@ test('backups import every valid scene and carry unreadable ones',()=>{
   // A valid current scene still opens when only list entries are damaged.
   assert.deepEqual(readBackup(JSON.stringify({...backup,current:other})).current,validateScore(other))
   assert.throws(()=>readBackup(JSON.stringify({...backup,format:'other'})))
+})
+
+test('Copies share rings is saved, validated, kept by Keep look and carried through backups',()=>{
+  const scene={...other,shareRings:true}
+  assert.equal(validateScore(structuredClone(scene)).shareRings,true)
+  for(const bad of ['yes',1,null])assert.throws(()=>validateScore({...other,shareRings:bad}))
+  writeScenes('favorites',[scene,other])
+  assert.deepEqual(readScenes('favorites').map(s=>s.shareRings),[true,undefined])
+  const copy=parseBackup(JSON.stringify({format:'resonance-v1',current:scene,favorites:[scene],recent:[],saved:[other]}))
+  assert.equal(copy.current.shareRings,true)
+  assert.equal(copy.favorites[0].shareRings,true)
+  assert.equal('shareRings' in copy.saved[0],false)
+  assert.deepEqual(lookOf(scene).fields.shareRings,true)
+  assert.ok(validLook(lookOf(scene))&&!validLook({...lookOf(scene),fields:{shareRings:'on'}}))
+  assert.equal(applyLook(other,lookOf(scene)).shareRings,true)
+  assert.equal('shareRings' in applyLook(scene,lookOf(other)),false)
+})
+
+test('Chains is saved, validated, kept by Keep look and carried through backups',()=>{
+  const scene={...other,chains:true}
+  assert.equal(validateScore(structuredClone(scene)).chains,true)
+  for(const bad of ['yes',0,null])assert.throws(()=>validateScore({...other,chains:bad}))
+  writeScenes('recent',[scene,other])
+  assert.deepEqual(readScenes('recent').map(s=>s.chains),[true,undefined])
+  const copy=parseBackup(JSON.stringify({format:'resonance-v1',current:scene,favorites:[],recent:[scene],saved:[other]}))
+  assert.equal(copy.current.chains,true)
+  assert.equal(copy.recent[0].chains,true)
+  assert.equal('chains' in copy.saved[0],false)
+  assert.ok(validLook(lookOf(scene))&&!validLook({...lookOf(scene),fields:{chains:1}}))
+  assert.equal(applyLook(other,lookOf(scene)).chains,true)
+  assert.equal('chains' in applyLook(scene,lookOf(other)),false)
 })
 
 // Runs last: a list that could not be set aside stays held for the session.
