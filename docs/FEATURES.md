@@ -295,6 +295,9 @@ Known gaps (reported, not yet fixed in the app):
 - test: discovery-v5.test.mjs :: patterns rise: each phrase starts on its lowest step
 - test: musicality.test.mjs :: Shuffle v5, 200 seeds: the whole calm bar over the whole cycle, no pad rubs, neighbouring voices in the first minute
 - test: musicality.test.mjs :: Shuffle v5 sweeps climb (100 seeds); v4 sweeps fell, kept for recall
+- test: visual-layout.test.mjs :: every generated view is drawn: Orbits, Pendulums, Strings and every path
+- test: visual-layout.test.mjs :: voice bands start as straight arms, evenly round the centre on Orbits and mirrored on Pendulums and Strings
+- test: visual-layout.test.mjs :: patterns start evenly spaced along their path, each phrase rising outward on the strike line
 
 ### SWEEP-ORDER · Rising sweeps in voice groups and every preset
 - where: engine (every built-in preset and Discovery v5; score field sweepOrder)
@@ -644,6 +647,7 @@ Known gaps (reported, not yet fixed in the app):
 - test: layout.test.mjs :: crossing times are bit-identical under every Pitch layout and Melody shape
 - test: layout.test.mjs :: Low inside: inner orbits and short pendulums play low, in every preset and 100 v3 scenes
 - test: layout.test.mjs :: High inside reverses the lanes and Voice order keeps the voice numbers
+- test: visual-layout.test.mjs :: each voice band rises along its arm: low notes inside, high outside
 - test: studio.browser.mjs :: Pitch layout and Melody shape are chosen in Visuals and Music, explained, and kept through reload
 
 ### CUE-LEAD · Strike cues
@@ -677,6 +681,7 @@ Known gaps (reported, not yet fixed in the app):
 - does: Circle, Polygon, Star, Petals or Pendulum paths with sides, twist and travel (Forward, Reverse, Alternate, Ease).
 - find: Path | Travel | Sides | Twist
 - test: ensemble.test.mjs :: path and camera edits leave music and sound tails intact
+- test: visual-layout.test.mjs :: pattern trails bend with their path, through the corners of polygons and stars
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
 
 ### STRIKE-LINE · Strike line
