@@ -16,7 +16,7 @@
 // curve's end together at 0 and 100. A field already outside its curve
 // (a hand-set value) is left alone until the dial moves back toward it.
 import {maxPlaybackSpeed,playbackBpm,speedLabel,timeLabel,clearMix,type Layer,type Score} from './score.ts'
-import {cycleBeats} from './rhythm.ts'
+import {cycleBeats,rate} from './rhythm.ts'
 import type {Ensemble} from './ensemble.ts'
 import {moods as discoveryMoods} from './discovery.ts'
 
@@ -134,16 +134,45 @@ const pace:Dial={
   }
 }
 
-// Density, individual voices: Score.count, the same field as Orbital voices.
-// Voices are hidden from the top of the list, which in Discovery scenes is
-// the fastest and highest (voices are ordered by speed and pitch follows).
-// Every Bass-role voice stays. Step probability is not used: it drops
-// strikes at seeded random, and reunions would lose voices.
+// Density, individual voices. Step probability is never used: it drops
+// strikes at seeded random, and reunions would lose voices. Every Bass-role
+// voice stays, and the fastest voices rest first.
+// When the list runs slow to fast (Discovery, the journeys, automatic
+// speeds), Density is Score.count, the same field as Orbital voices: the top
+// of the list goes first, which in Discovery is also the highest pitch, and
+// the voice ladder is kept so no remaining voice moves. Otherwise (Long Arc
+// runs fast to slow) it mutes the fastest voices instead.
 function voiceRange(s:Score,base?:Score){
   const ceiling=Math.min(s.layers.length,Math.max(s.count,base&&!base.ensemble?base.count:0,s.ladder??0))
   let lastBass=-1
   s.layers.forEach((l,i)=>{if(i<ceiling&&l.role==='Bass')lastBass=i})
   return {floor:Math.min(ceiling,Math.max(2,lastBass+2)),ceiling}
+}
+function slowToFast(s:Score,base?:Score){
+  const {ceiling}=voiceRange(s,base),rates:number[]=[]
+  for(let i=0;i<ceiling;i++)if(s.layers[i].role!=='Bass')rates.push(rate(s,i))
+  return rates.every((r,j)=>!j||r>=rates[j-1]-1e-12)
+}
+const playing=(l:Layer)=>!l.muted&&l.volume>0
+// Non-bass voices of the active list, fastest first (later voices first on ties).
+function restOrder(s:Score){
+  return Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass')
+    .sort((a,b)=>rate(s,b)-rate(s,a)||b-a)
+}
+function voiceMutes(s:Score){
+  const active=s.layers.slice(0,s.count),bass=active.filter(l=>l.role==='Bass'&&playing(l)).length
+  return {now:active.filter(playing).length,floor:Math.min(s.count,Math.max(2,bass+1)),ceiling:s.count}
+}
+function setVoices(s:Score,target:number):Layer[]{
+  const layers=s.layers.slice(),order=restOrder(s)
+  let now=voiceMutes(s).now
+  for(const i of target<now?order:order.reverse()){
+    if(now===target)break
+    const l=layers[i]
+    if(target<now&&playing(l)){layers[i]={...l,muted:true};now--}
+    else if(target>now&&l.muted&&l.volume>0){layers[i]={...l,muted:false};now++}
+  }
+  return layers
 }
 // Density, patterns: mute whole groups, fastest first (group 0, the high
 // band in Discovery). Changing Groups would retime every group.
@@ -177,19 +206,21 @@ const density:Dial={
       const p=s.ensemble,span=Math.max(1,p.groups-1)
       return [{now:audibleGroups(p).length,w:1,unit:n=>(n-1)/span,at:u=>clamp(Math.round(1+u*span),1,p.groups)}]
     }
-    const {floor,ceiling}=voiceRange(s,base),span=Math.max(1,ceiling-floor)
-    return [{now:s.count,w:1,unit:n=>(n-floor)/span,at:u=>clamp(Math.round(floor+u*span),2,s.layers.length)}]
+    const {now,floor,ceiling}=slowToFast(s,base)?{now:s.count,...voiceRange(s,base)}:voiceMutes(s),span=Math.max(1,ceiling-floor)
+    return [{now,w:1,unit:n=>(n-floor)/span,at:u=>clamp(Math.round(floor+u*span),2,s.layers.length)}]
   },
-  commit:(s,[n])=>{
+  commit:(s,[n],base)=>{
     if(s.ensemble){
       if(n===audibleGroups(s.ensemble).length)return {}
       return {ensemble:setGroups(s.ensemble,n)}
     }
-    return n===s.count?{}:{count:n}
+    if(slowToFast(s,base))return n===s.count?{}:{count:n}
+    return n===voiceMutes(s).now?{}:{layers:setVoices(s,n)}
   },
   available:(s,base)=>{
     if(s.ensemble)return s.ensemble.groups>1&&s.ensemble.soloGroup===undefined
-    const {floor,ceiling}=voiceRange(s,base)
+    if(s.layers.some((l,i)=>i<s.count&&l.solo))return false
+    const {floor,ceiling}=slowToFast(s,base)?voiceRange(s,base):voiceMutes(s)
     return ceiling>floor
   },
   readout:(s,base)=>{
@@ -197,15 +228,16 @@ const density:Dial={
       const p=s.ensemble
       return audibleGroups(p).length+' of '+p.groups+' groups playing'
     }
-    const {ceiling}=voiceRange(s,base)
-    return s.count+' of '+ceiling+' voices'
+    if(!slowToFast(s,base))return voiceMutes(s).now+' of '+s.count+' voices playing'
+    return s.count+' of '+voiceRange(s,base).ceiling+' voices'
   }
 }
 
 // Depth: Resonance bloom (weighted double), bass and pad levels. Bass and pad
 // sound only with chords on. Bass octave is a threshold, not a weight: it
-// drops to −1 when Depth is raised to 70 or more and returns to 0 when Depth
-// is lowered to 30 or less, so small moves never jump an octave.
+// drops to −1 when Depth is raised to 70 or more and returns to the scene's
+// own octave (base) when Depth is lowered to 30 or less, so small moves never
+// jump an octave. Without a base it is never raised.
 const depthPlain=plain([
   {key:'resonance',curve:lin(0,100),w:2,fallback:fallback.resonance,round:Math.round,min:0,max:100},
   {key:'bass',curve:lin(20,95),w:1,fallback:fallback.bass,round:Math.round,min:0,max:100},
@@ -221,10 +253,10 @@ const depth:Dial={
       ((s.bassOctave??0)<0?' · low bass':'')
   }
 }
-function bassOctave(s:Score,from:number,to:number):Partial<Score>{
-  const now=s.bassOctave??0
+function bassOctave(s:Score,from:number,to:number,base?:Score):Partial<Score>{
+  const now=s.bassOctave??0,home=base?base.bassOctave??0:now
   if(to>from&&to>=70&&now>-1)return {bassOctave:-1}
-  if(to<from&&to<=30&&now<0)return {bassOctave:0}
+  if(to<from&&to<=30&&now<home)return {bassOctave:home}
   return {}
 }
 
@@ -313,9 +345,11 @@ function readDial(dial:FeelDial,s:Score,base?:Score){
   return reading(parts,parts.map(p=>p.now))
 }
 // Where the scene sits on each dial, 0–100 to one decimal, and the nearest mood.
-export function readFeel(s:Score,base?:Score):Feel&{mood:FeelMood}{
+// moodDistance is the RMS gap to that mood's dials: gate a mood label on it.
+export function readFeel(s:Score,base?:Score):Feel&{mood:FeelMood;moodDistance:number}{
   const feel=Object.fromEntries(feelDials.map(k=>[k,one(readDial(k,s,base))])) as Feel
-  return {...feel,mood:nearestMood(feel).mood}
+  const {mood,distance}=nearestMood(feel)
+  return {...feel,mood,moodDistance:distance}
 }
 // Moves within 0.6 of the reading change nothing, so writing back a reading,
 // even one rounded to a whole number, is always a no-op and a saved scene stays byte-identical
@@ -323,6 +357,7 @@ export function readFeel(s:Score,base?:Score):Feel&{mood:FeelMood}{
 export const feelTolerance=.6
 export function applyFeel(s:Score,change:FeelChange,base?:Score):Partial<Score>{
   const wanted:Partial<Feel>={...(change.mood?feelMoods[change.mood]:{})}
+  const only=change.mood?moodDirections[change.mood]:undefined
   for(const k of feelDials)if(change[k]!==undefined)wanted[k]=change[k]
   let current=s
   const patch:Partial<Score>={}
@@ -333,7 +368,10 @@ export function applyFeel(s:Score,change:FeelChange,base?:Score):Partial<Score>{
     if(!d.available(current,base))continue
     const parts=d.parts(current,base),from=reading(parts,parts.map(p=>p.now))
     if(Math.abs(target-from)<=feelTolerance)continue
-    const step={...d.commit(current,solve(parts,target),base),...(k==='depth'?bassOctave(current,from,target):{})}
+    // A one-way mood dial never moves against its direction.
+    const way=change[k]===undefined?only?.[k]:undefined
+    if(way&&Math.sign(target-from)!==way)continue
+    const step={...d.commit(current,solve(parts,target),base),...(k==='depth'?bassOctave(current,from,target,base):{})}
     Object.assign(patch,step)
     current={...current,...step}
   }
@@ -344,20 +382,26 @@ export function feelStatus(s:Score,base?:Score):Record<FeelDial,{available:boole
   return Object.fromEntries(feelDials.map(k=>[k,{available:dials[k].available(s,base),readout:dials[k].readout(s,base)}])) as Record<FeelDial,{available:boolean;readout:string}>
 }
 
-// Moods as feel vectors. The six Discovery moods leave Density alone (they
-// colour a scene, they don't thin it); Depth follows their Discovery
-// Resonance ranges (Glass lightest, Cathedral deepest). Sleep is slow,
-// sparse, warm and dark, spacious, with little Resonance bloom and exact
-// timing: at a typical Discovery scene it gives ½× speed, attacks of 80 ms
-// or more and an echo filter under 4 kHz.
+// Moods as feel vectors. The six Discovery moods set a scene's character:
+// Depth, Space and Warmth. They leave Pace, Density and Drift alone, which
+// mean different things from scene to scene (Drift is timing for voices and
+// phrase spread for patterns). Depth follows the Discovery Resonance ranges
+// (Glass lightest, Cathedral deepest); Space and Warmth sit near what
+// Discovery v3 scenes read (about 55 and 64). Sleep is one-way: slower,
+// sparser, lighter, more spacious and warmer than the scene, never the
+// reverse. On a Discovery scene it gives ½× speed, attacks of 80 ms or more,
+// an echo filter under 4 kHz and less Resonance bloom.
 export const feelMoods:Record<FeelMood,Partial<Feel>>={
-  Dawn:{pace:50,depth:49,space:52,warmth:55,drift:20},
-  Night:{pace:44,depth:57,space:64,warmth:72,drift:15},
-  Tide:{pace:47,depth:52,space:62,warmth:62,drift:30},
-  Glass:{pace:50,depth:44,space:52,warmth:48,drift:10},
-  Ember:{pace:50,depth:53,space:50,warmth:76,drift:20},
-  Cathedral:{pace:42,depth:60,space:76,warmth:66,drift:12},
-  Sleep:{pace:33,density:25,depth:25,space:80,warmth:88,drift:0},
+  Dawn:{depth:49,space:52,warmth:55},
+  Night:{depth:57,space:64,warmth:72},
+  Tide:{depth:52,space:62,warmth:62},
+  Glass:{depth:44,space:52,warmth:48},
+  Ember:{depth:53,space:50,warmth:76},
+  Cathedral:{depth:60,space:76,warmth:66},
+  Sleep:{pace:33,density:25,depth:25,space:80,warmth:88},
+}
+export const moodDirections:Partial<Record<FeelMood,Partial<Record<FeelDial,1|-1>>>>={
+  Sleep:{pace:-1,density:-1,depth:-1,space:1,warmth:1},
 }
 // Closest mood by mean squared distance over the dials the mood sets.
 export function nearestMood(feel:Partial<Feel>):{mood:FeelMood;distance:number}{

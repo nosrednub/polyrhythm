@@ -3,18 +3,21 @@
 // field in one perceptual direction, and must keep every scene valid.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {presets,discovery,note,chordLength,playbackBpm,maxVoices} from '../src/engine/score.ts'
-import {discoveryV2,discoveryV3,moods} from '../src/engine/discovery.ts'
+import {presets,discovery,note,chordAt,chordLength,playbackBpm,maxVoices} from '../src/engine/score.ts'
+import {discoveryV2,discoveryV3,moods,progressionBank} from '../src/engine/discovery.ts'
 import {validateScore} from '../src/engine/library.ts'
-import {cycleBeats} from '../src/engine/rhythm.ts'
+import {cycleBeats,rate,reunionBeats,strikeBeat} from '../src/engine/rhythm.ts'
 import {population,groupAudible} from '../src/engine/ensemble.ts'
-import {readFeel,applyFeel,feelStatus,feelDials,feelMoods,feelMoodNames,feelInfo,nearestMood,feelTolerance} from '../src/engine/macros.ts'
+import {readFeel,applyFeel,feelStatus,feelDials,feelMoods,feelMoodNames,feelInfo,nearestMood,feelTolerance,moodDirections} from '../src/engine/macros.ts'
 
 function freeze(o){
   if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.freeze(o);for(const v of Object.values(o))freeze(v)}
   return o
 }
-const named=(s,name)=>freeze({...structuredClone(s),name})
+// Scenes are renamed for messages; the generated name (which carries the
+// Discovery progression, and so its mood) is kept here.
+const generated=new Map()
+const named=(s,name)=>{generated.set(name,s.name);return freeze({...structuredClone(s),name})}
 const corpus=[
   ...presets.map(s=>named(s,s.name)),
   ...[3,12,40,77,151,903,2024,31337].map(seed=>named(discoveryV3(seed,55),'v3 '+seed)),
@@ -26,9 +29,10 @@ const corpus=[
 const voiceScenes=corpus.filter(s=>!s.ensemble),patternScenes=corpus.filter(s=>s.ensemble)
 const sweep=Array.from({length:21},(_,i)=>i*5)
 const merged=(s,change,base)=>({...s,...applyFeel(s,change,base)})
-const sounding=s=>s.ensemble?population(s.ensemble)/s.ensemble.groups*Array.from({length:s.ensemble.groups},(_,g)=>g).filter(g=>groupAudible(s.ensemble,g)).length:s.count
+const sounding=s=>s.ensemble?population(s.ensemble)/s.ensemble.groups*Array.from({length:s.ensemble.groups},(_,g)=>g).filter(g=>groupAudible(s.ensemble,g)).length:
+  s.layers.slice(0,s.count).filter(l=>!l.muted&&l.volume>0).length
 // Fields each dial may write. Nothing else may appear in a patch.
-const owned={pace:['slowdown'],density:['count','ensemble'],depth:['resonance','bass','pad','bassOctave'],
+const owned={pace:['slowdown'],density:['count','ensemble','layers'],depth:['resonance','bass','pad','bassOctave'],
   space:['space','delay','feedback','effectsLevel'],warmth:['tone','attack','release'],drift:['layers','ensemble']}
 const ensembleOwned={density:['groupLayers'],drift:['drift','noteDrift']}
 function nonDecreasing(list,label){
@@ -65,9 +69,11 @@ test('each dial writes only its own fields and never turn counts, pitches or ins
       }
     }
     if(patch.layers){
-      assert.equal(k,'drift')
+      // Density only mutes voices; Drift only loosens their timing.
+      const own={density:'muted',drift:'humanize'}[k]
+      assert.ok(own,s.name+' '+k+' wrote layers')
       patch.layers.forEach((l,i)=>{
-        const {humanize,...rest}=l,{humanize:_,...before}=s.layers[i]
+        const {[own]:_a,...rest}=l,{[own]:_b,...before}=s.layers[i]
         assert.deepEqual(rest,before,s.name+' layer '+i)
       })
     }
@@ -108,7 +114,7 @@ test('Density adds voices or groups as it rises and keeps every bass voice',()=>
     assert.ok(sounding(runs[0])<sounding(runs[20]),s.name)
     assert.equal(sounding(runs[20]),sounding(s),s.name+' full density is the scene as opened')
     for(const r of runs)if(!s.ensemble)
-      s.layers.forEach((l,i)=>{if(l.role==='Bass'&&i<s.count)assert.ok(i<r.count,s.name+' kept bass '+i)})
+      s.layers.forEach((l,i)=>{if(l.role==='Bass'&&i<s.count)assert.ok(i<r.count&&!r.layers[i].muted,s.name+' kept bass '+i)})
   }
 })
 
@@ -134,13 +140,31 @@ test('Density hides the highest voices first and never moves or doubles a pitch'
   }
 })
 
+test('Density rests the fastest voices first in every voice scene',()=>{
+  let muting=0
+  for(const s of voiceScenes){
+    if(!feelStatus(s,s).density.available)continue
+    for(const v of [0,25,50,75]){
+      const r=merged(s,{density:v},s)
+      if(r.layers!==s.layers)muting++
+      const hidden=[],kept=[]
+      for(let i=0;i<s.count;i++){
+        if(s.layers[i].muted||s.layers[i].role==='Bass')continue
+        ;(i>=r.count||r.layers[i].muted?hidden:kept).push(rate(s,i))
+      }
+      if(hidden.length&&kept.length)assert.ok(Math.min(...hidden)>=Math.max(...kept)-1e-12,s.name+' '+v)
+    }
+  }
+  assert.ok(muting>0,'Long Arc runs fast to slow, so Density mutes there')
+})
+
 test('Density is reversible and honours the scene as opened',()=>{
   for(const s of corpus){
     if(!feelStatus(s).density.available)continue
     const thin=merged(s,{density:0},s)
     const back=merged(thin,{density:100},s)
     if(s.ensemble)assert.deepEqual(back.ensemble,s.ensemble,s.name)
-    else assert.equal(back.count,s.count,s.name)
+    else{assert.equal(back.count,s.count,s.name);assert.deepEqual(back.layers,s.layers,s.name)}
     // Without the base, a voice scene's own count is its ceiling, except a
     // Discovery voice ladder, which records the designed count.
     if(!s.ensemble&&s.ladder)assert.equal(merged(thin,{density:100}).count,s.ladder,s.name)
@@ -191,6 +215,16 @@ test('Drift loosens timing or spreads phrases, gently and without touching pitch
         assert.ok((l.humanize??0)<=Math.max(40,s.layers[i].humanize??0),s.name)
         assert.equal(l.turns,s.layers[i].turns);assert.equal(l.drift,s.layers[i].drift);assert.equal(l.multiplier,s.layers[i].multiplier)
       })
+    }
+  }
+  // Full reunions stay exact under the loosest timing.
+  for(const s of voiceScenes){
+    const full=reunionBeats(s),r=merged(s,{drift:100})
+    if(!full)continue
+    assert.equal(reunionBeats(r),full,s.name)
+    for(let i=0;i<s.count;i++){
+      const k=Math.round(rate(s,i)*full)
+      assert.ok(Math.abs(strikeBeat(r,i,k)-strikeBeat(s,i,k))<1e-9,s.name+' voice '+i)
     }
   }
   for(const s of patternScenes){
@@ -244,39 +278,74 @@ test('moods are the Discovery moods plus Sleep, as feel vectors',()=>{
   }
   for(const k of feelDials)assert.ok(feelInfo[k].label&&feelInfo[k].caption)
   const sleep=feelMoods.Sleep,others=moods.map(m=>feelMoods[m])
-  assert.ok(others.every(m=>m.density===undefined),'only Sleep thins a scene')
-  assert.ok(others.every(m=>sleep.pace<m.pace&&sleep.depth<m.depth&&sleep.warmth>m.warmth&&sleep.drift<=m.drift))
-  assert.ok(sleep.space>=Math.max(...others.map(m=>m.space))-10)
+  // The Discovery moods colour a scene; they never change its speed, parts or timing.
+  assert.ok(others.every(m=>m.pace===undefined&&m.density===undefined&&m.drift===undefined))
+  assert.ok(others.every(m=>sleep.depth<m.depth&&sleep.warmth>m.warmth&&sleep.space>m.space))
   // Depth follows the Discovery Resonance ranges: Glass lightest, Cathedral deepest.
   const depthOrder=[...moods].sort((a,b)=>feelMoods[a].depth-feelMoods[b].depth)
   assert.equal(depthOrder[0],'Glass');assert.equal(depthOrder.at(-1),'Cathedral')
 })
 
+const v3Scenes=corpus.filter(s=>s.discoveryVersion===3)
+const ownMood=s=>progressionBank.find(b=>generated.get(s.name).endsWith(' · '+b.name)).mood
+
 test('a mood lands its scene nearest to that mood',()=>{
-  for(const s of corpus.filter(s=>s.discoveryVersion===3))for(const mood of feelMoodNames){
-    const r=merged(s,{mood},s)
-    assert.equal(readFeel(r,s).mood,mood,s.name+' '+mood)
+  for(const s of v3Scenes)for(const mood of feelMoodNames){
+    const r=merged(s,{mood},s),feel=readFeel(r,s)
+    assert.equal(feel.mood,mood,s.name+' '+mood)
+    if(mood!=='Sleep')assert.ok(feel.moodDistance<=1.5,s.name+' '+mood+' '+feel.moodDistance)
   }
   assert.equal(nearestMood(feelMoods.Cathedral).mood,'Cathedral')
 })
 
-test('Sleep is slow, sparse, soft, dark and spacious with little Resonance bloom',()=>{
-  for(const s of corpus.filter(s=>s.discoveryVersion===3)){
+test("a Discovery scene's own mood changes only its sound",()=>{
+  const sound=['resonance','bass','pad','bassOctave','space','delay','feedback','effectsLevel','tone','attack','release']
+  for(const s of v3Scenes){
+    const patch=applyFeel(s,{mood:ownMood(s)},s)
+    for(const key of Object.keys(patch))assert.ok(sound.includes(key),s.name+' wrote '+key)
+  }
+})
+
+test('Sleep only ever calms a scene',()=>{
+  for(const s of corpus){
     const r=merged(s,{mood:'Sleep'},s),before=readFeel(s,s),after=readFeel(r,s)
+    assert.ok(playbackBpm(r)<=playbackBpm(s)+1e-9,s.name+' never faster')
+    assert.ok(sounding(r)<=sounding(s),s.name+' never fuller')
+    assert.ok(after.depth<=before.depth&&(r.resonance??0)<=(s.resonance??0)&&(r.bass??55)<=(s.bass??55)&&(r.pad??48)<=(s.pad??48),s.name+' never deeper')
+    assert.equal(r.bassOctave,s.bassOctave,s.name+' bass octave')
+    assert.ok(after.space>=before.space&&r.space>=s.space,s.name+' never closer')
+    assert.ok(after.warmth>=before.warmth&&r.attack>=s.attack&&(r.tone??5500)<=(s.tone??5500),s.name+' never brighter')
+    assert.equal(after.drift,before.drift,s.name+' timing untouched')
+    validateScore(r)
+  }
+})
+
+test('Sleep on a Discovery scene: half speed, fewer parts, soft, dark, with the bass still underneath',()=>{
+  for(const s of v3Scenes){
+    const r=merged(s,{mood:'Sleep'},s)
     assert.equal(r.slowdown,2,s.name+' half speed')
     assert.ok(sounding(r)<sounding(s),s.name+' fewer parts')
     assert.ok(r.attack>=80,s.name+' soft attacks '+r.attack)
     assert.ok(r.tone<=4000,s.name+' dark echoes '+r.tone)
-    assert.ok(r.resonance<=s.resonance,s.name+' less bloom')
-    assert.ok(after.space>before.space&&r.space>=s.space,s.name+' more space')
-    if(!s.ensemble)assert.ok(r.layers.every(l=>!l.humanize),s.name+' exact timing')
+    assert.ok(r.resonance<s.resonance,s.name+' less bloom')
+    assert.equal(r.bassOctave,s.bassOctave,s.name+' bass octave kept')
+    if(s.ensemble)continue
+    for(const [c] of r.progression.entries()){
+      const b=(c+.5)*chordLength(r),floor=chordAt(r,b).bass
+      for(let i=0;i<r.count;i++)if(!r.layers[i].muted)assert.ok(note(r,i,0,b).midi>=floor,s.name+' voice '+i+' above the bass')
+    }
   }
 })
 
-test('a corrected individual feel change can be combined with a mood',()=>{
+test('one-way mood dials still follow an explicit change',()=>{
+  assert.deepEqual(Object.keys(moodDirections),['Sleep'])
   const s=corpus.find(s=>s.name==='v3 77')
   const r=merged(s,{mood:'Sleep',pace:50},s)
   assert.equal(r.slowdown??1,1)
   assert.ok(Math.abs(readFeel(r,s).warmth-feelMoods.Sleep.warmth)<=1.5)
+  // v1 discoveries already run at a quarter speed: Sleep leaves that alone.
+  const v1=corpus.find(s=>s.discoveryVersion===1)
+  assert.equal(v1.slowdown,4)
+  assert.equal(applyFeel(v1,{mood:'Sleep'},v1).slowdown,undefined)
   assert.ok(feelTolerance>0&&feelTolerance<1)
 })
