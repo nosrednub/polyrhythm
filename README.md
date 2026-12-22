@@ -16,7 +16,7 @@ Sound starts after your first click or tap, because browsers don't allow pages t
 ## Screenshots
 
 ![The Feel tab after the Tide mood](docs/screenshots/feel.jpg)
-*Feel in Still Water after tapping the Tide mood. Six dials (Pace, Density, Depth, Space, Warmth, Drift) change the whole scene at once, and the line under each dial says what it set.*
+*Feel in Still Water after tapping the Tide mood: the lower dials (Depth, Space, Warmth, Drift), each with a line that says what it set, and the Mood chips. The panel now reads "Feels like Tide".*
 
 ![A Discovery v4 shuffle: a pendulum wave](docs/screenshots/shuffle-v4.jpg)
 *Discovery 1234 · Undertow, a v4 shuffle: 26 voices as a pendulum wave, low notes on the short pendulums at the top and high notes on the long outer ones (Visuals → Pitch layout).*
@@ -189,7 +189,7 @@ Other commands, all run from `resonance-desktop`:
 | `npm run screenshots` | Re-captures the images in `docs/screenshots/` using installed Chrome |
 | `node scripts/musicality.mjs all --seeds 40` | Musicality report: every preset and 40 Shuffle numbers per version, worst first |
 
-`npm run screenshots -- zen night-mode` re-shoots only the named images. The musicality checker also reports one scene, for example `node scripts/musicality.mjs preset "Long Arc"` or `node scripts/musicality.mjs discovery 1234`. It measures what makes the music calm rather than random (one note per voice, no semitone rubs, wide low spacing, notes ordered with position, sparse hits between alignments), and the engine tests hold every preset and Shuffle to that "calm bar". See [docs/musicality.md](docs/musicality.md).
+`npm run screenshots -- zen night-mode` re-shoots only the named images. The musicality checker also reports one scene, for example `node scripts/musicality.mjs preset "Long Arc"` or `node scripts/musicality.mjs discovery 1234`. It measures what makes the music calm rather than random (one note per voice, no semitone rubs, wide low spacing, notes ordered with position, sparse hits between alignments), and the engine tests hold the built-in presets (except the deliberately lively Ember Dance) and Shuffle v3 and v4 to that "calm bar"; older Shuffle versions are recorded as ceilings that must not get worse. See [docs/musicality.md](docs/musicality.md).
 
 ## Deployment
 

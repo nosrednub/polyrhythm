@@ -48,7 +48,7 @@ Desktop 0.6.0 checks include accelerated hours for both new presets, exact phase
 
 Node 26.14.0 generated the player, ran 48 passing tests and built production assets. tests/simulation.test.mjs advances a fake AudioContext in 25 ms increments without sleeping. It compares individual timestamps and counts against analytical expectations. Prefer this approach for future simulations. Real-time listening is outside the coverage of these tests.
 
-Short muted Chrome checks covered layer duplication, rename, solo, drum role, reordering, rests and accents, speed ratio, glide, grid, live view changes, Zen and IndexedDB reload. The user has tested the five-minute scene. Do not spend time on real-time endurance runs. Mobile checks and additional capture work are deferred. Initial capture and clean output are retained as experimental features.
+Short muted Chrome checks covered layer duplication, rename, solo, drum role, reordering, rests and accents, speed ratio, glide, grid, live view changes, Zen and IndexedDB reload. The user has tested the five-minute scene. Do not spend time on real-time endurance runs. Phone layouts are now covered by the emulated phone suite; real-device checks are listed under Next checkpoint. Additional capture work is deferred. Initial capture and clean output are retained as experimental features.
 
 ## Next checkpoint
 

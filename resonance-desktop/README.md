@@ -62,7 +62,7 @@ On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhy
 
 ## Musicality checker
 
-`node scripts/musicality.mjs all --seeds 40` reports every preset and 40 Shuffle numbers per version, worst first. `node scripts/musicality.mjs preset "Long Arc"` and `node scripts/musicality.mjs discovery 1234` report one scene. The engine tests hold every preset (Ember Dance is deliberately lively) and Shuffle to the calm bar. See [../docs/musicality.md](../docs/musicality.md).
+`node scripts/musicality.mjs all --seeds 40` reports every preset and 40 Shuffle numbers per version, worst first. `node scripts/musicality.mjs preset "Long Arc"` and `node scripts/musicality.mjs discovery 1234` report one scene. The engine tests hold every preset (except Ember Dance, which is deliberately lively) and Shuffle v3 and v4 to the calm bar; v1 and v2 misses are recorded ceilings. See [../docs/musicality.md](../docs/musicality.md).
 
 ## Design a composition
 
@@ -97,7 +97,7 @@ Choose **Individual voices** for independent rhythms and triggers or **Repeating
 
 ## Build a pattern in the desktop studio
 
-1. Choose **Sixfold** under Composition. Set Speed to **4×**, press Restart, then Play. Watch the gold ring reach the outer diamond at six seconds. The chord moves from D minor to B flat. Return to **1×** for a 24-second lap.
+1. Choose **Sixfold** under Composition, press Restart, then Play. One lap takes 48 seconds at 1× (set Speed to **4×** for 12 seconds), and the chord changes once a lap, from D minor to B flat. The gold ring marks the note that moves the chord.
 2. Under **Music**, set **Advance by** to **Hold**. The ring disappears and the chord stays fixed. Try **Timer** with 7 seconds at 1×, or **Cycle** with half a lap. For a musical cue choose **Strike**. Group 2, Copy 1, Note 4 moves the ring to a different note. Press Enter after editing a number. Strike pitch chooses which chord supplies that note.
 3. Compare **Resonate**, **Sustain** and **Notes only** under Chord sound. For just the moving notes and a soft background, choose Notes only and turn **Mix → Air** up to 30%. Air is filtered stereo noise. Ambience controls its level along with bass and pad.
 4. In **Rhythm**, set **Copies** to 2 and **Spacing** to 50%. Each group now plays two phrases with a pause between them. Note drift fans out each phrase. Group drift shifts whole groups. Lock speeds sets both to zero. Restore drift sets them to 7% and 5% respectively, including on older saved patterns. These are percentages of the base lap speed. Sixfold returns to its starting spacing after 100 laps at these settings. Set **Note order** to Custom and enter **1 3 5 8 7 5 3 2**. Edit the progression in Music with Add chord and Remove last.
@@ -132,6 +132,35 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy. Use `
 - src/engine/instruments.ts renders the instruments; src/engine/musicality.ts is the checker.
 - src/mobile.ts handles the phone audio session, wake lock, fullscreen and lifecycle.
 - tests contains the Node timing tests, a browser API simulation and the desktop and phone browser suites.
+
+## Desktop controls
+
+- Space plays or pauses when the canvas or page has focus. R restarts, M mutes, Z toggles Zen, F toggles fullscreen and Escape exits. When a button has focus, Space activates it.
+- Choose Five · Seven · Eleven or Three against Two from Composition. In Rhythm, open the rhythm editor and enter your own counts or select Randomize, then Apply rhythm. This sets the voice count, clears solo and resets drift and offsets. Cycle length sets the pace for custom counts.
+- In Orbit speeds, set the target base RPM and inspect the actual RPM of each voice. Select a voice to edit it. Starting positions can also spread the voices evenly.
+- In Layers, select a numbered voice and edit its name, role, instrument and timing. Inward and Outward reorder slots, which also changes automatic speeds. Duplicate copies the selected voice and its pattern into the next slot. Use Solo on several voices to hear them together. Bass plays an octave lower. Drum uses a short pitch sweep with tuning controlled by the degree slider.
+- Open Step pattern to choose 1–16 steps. One revolution advances one step. A dash marks a rest and a dot marks an accent. Probability is repeatable for the same seed, voice index and turn. Pitch uses scale degrees for melodic voices and gate scales release duration. Reducing length discards later steps.
+- Visuals switches between Orbits, Pendulums and Ripples during playback. A pendulum sounds on its rightward center crossing. The ripple view places voices at fixed locations and draws waves on strikes. Nebula, Circuits and Liquid expand the palettes.
+
+## Note triggers and alignment
+
+In Rhythm, choose Note trigger. Play point sounds at the top of an orbit or on each center pass of a pendulum or string. Angular coincidence plays the voices that pass one another at the same angle. A group crossing triggers each voice once. Voices locked together do not repeatedly trigger. In Five · Seven · Eleven, select Angular coincidence and restart. After the opening, voices one and three meet at 20 seconds, then two and three at 30 seconds.
+
+Path intersections switches the orbital display to overlapping circles. Each voice plays as it crosses either marked intersection with the next numbered path, wrapping from the last to the first. This is a geometric crossing, so the other planet can be elsewhere. Pendulums and Ripples keep the same underlying event times. In both alternate modes, one step still spans an entire turn. Muting silences a voice and preserves its path.
+
+Full and partial timers track shared top crossings independently of note triggers. Hover over the partial time to see the voice numbers. None means no partial meeting remains before the next full alignment. A dash means the forecast is unavailable during drift, offset starts, the first glide cycle or expressive timing.
+
+## Cycle timing
+
+In Rhythm, pick a beat count or choose Custom duration, enter 8–3600 whole seconds and press Apply. Timed cycles keep the selected duration when tempo changes. Automatic voices start at the nearest whole turn count to one turn per four beats. Each successive voice adds a turn. The Great Convergence uses 600 beats at 120 BPM for 60–71 turns over five minutes (150–161 before the presets were re-voiced).
+
+In Layers, edit Turns per cycle and press Enter or leave the field. Each voice is capped at 180 RPM. A shorter cycle can temporarily limit a saved override. Use automatic speed resets one voice. Restore automatic speeds resets all voices.
+
+The countdown tracks the next shared crossing at the top. For example, 10 and 15 turns in 30 seconds meet every six seconds. Offsets and free-running speeds show Free. In Layers → Free timing, use a ratio or fine drift to change the nominal speed. Fine drift ranges from −2% to +2%. In Rhythm, Freeze removes the free speed changes and restarts the cycle at the current angles. Glide does the same and reduces those offsets to zero over the first cycle. Realign immediately restarts at zero. These actions restart step sequences too.
+
+Quantization moves strikes to a fraction of the beat. Swing then delays alternate turns by a fraction of their duration. Per-layer Shift and seeded Humanize apply last. Each shift is limited to 45% of a turn to keep strikes in order. Shared downbeats stay fixed in exact timing. Interpolation between strikes keeps visible hits and scheduled notes on the same clock. Changing timing during playback preserves the fraction of the cycle elapsed and can reposition individual planets.
+
+The scheduler polls every 25 ms and queues 120 ms ahead on the audio clock. A delayed poll skips stale events. The renderer computes positions independently at the current audio beat. Harmony selects stacked thirds for more layers. Chaos varies velocity and pitch with occasional chromatic notes. The saved seed makes pitch choices repeatable. Wander currently selects a bounded nearby degree on each step.
 
 ## Earlier additions
 
@@ -188,32 +217,3 @@ Earlier scenes including Still Water remain under Composition. At 0.6.0 the limi
 5. In Composition choose Five · Seven · Eleven and restart. Each voice completes its named number of turns in 120 seconds. Use Play point for individual notes or Angular coincidence for passing pairs.
 
 The four chord menus select scale degrees. The label names the underlying triad and the pad adds a diatonic seventh. Bass, pad, orbit pitches and the background share one clock. Solo silences the background accompaniment. Saving a preset retains the sound and chord settings.
-
-## Desktop controls
-
-- Space plays or pauses when the canvas or page has focus. R restarts, M mutes, Z toggles Zen, F toggles fullscreen and Escape exits. When a button has focus, Space activates it.
-- Choose Five · Seven · Eleven or Three against Two from Composition. In Rhythm, open the rhythm editor and enter your own counts or select Randomize, then Apply rhythm. This sets the voice count, clears solo and resets drift and offsets. Cycle length sets the pace for custom counts.
-- In Orbit speeds, set the target base RPM and inspect the actual RPM of each voice. Select a voice to edit it. Starting positions can also spread the voices evenly.
-- In Layers, select a numbered voice and edit its name, role, instrument and timing. Inward and Outward reorder slots, which also changes automatic speeds. Duplicate copies the selected voice and its pattern into the next slot. Use Solo on several voices to hear them together. Bass plays an octave lower. Drum uses a short pitch sweep with tuning controlled by the degree slider.
-- Open Step pattern to choose 1–16 steps. One revolution advances one step. A dash marks a rest and a dot marks an accent. Probability is repeatable for the same seed, voice index and turn. Pitch uses scale degrees for melodic voices and gate scales release duration. Reducing length discards later steps.
-- Visuals switches between Orbits, Pendulums and Ripples during playback. A pendulum sounds on its rightward center crossing. The ripple view places voices at fixed locations and draws waves on strikes. Nebula, Circuits and Liquid expand the palettes.
-
-## Note triggers and alignment
-
-In Rhythm, choose Note trigger. Play point sounds at the top of an orbit or on each center pass of a pendulum or string. Angular coincidence plays the voices that pass one another at the same angle. A group crossing triggers each voice once. Voices locked together do not repeatedly trigger. In Five · Seven · Eleven, select Angular coincidence and restart. After the opening, voices one and three meet at 20 seconds, then two and three at 30 seconds.
-
-Path intersections switches the orbital display to overlapping circles. Each voice plays as it crosses either marked intersection with the next numbered path, wrapping from the last to the first. This is a geometric crossing, so the other planet can be elsewhere. Pendulums and Ripples keep the same underlying event times. In both alternate modes, one step still spans an entire turn. Muting silences a voice and preserves its path.
-
-Full and partial timers track shared top crossings independently of note triggers. Hover over the partial time to see the voice numbers. None means no partial meeting remains before the next full alignment. A dash means the forecast is unavailable during drift, offset starts, the first glide cycle or expressive timing.
-
-## Cycle timing
-
-In Rhythm, pick a beat count or choose Custom duration, enter 8–3600 whole seconds and press Apply. Timed cycles keep the selected duration when tempo changes. Automatic voices start at the nearest whole turn count to one turn per four beats. Each successive voice adds a turn. The Great Convergence uses 600 beats at 120 BPM for 150–161 turns over five minutes.
-
-In Layers, edit Turns per cycle and press Enter or leave the field. Each voice is capped at 180 RPM. A shorter cycle can temporarily limit a saved override. Use automatic speed resets one voice. Restore automatic speeds resets all voices.
-
-The countdown tracks the next shared crossing at the top. For example, 10 and 15 turns in 30 seconds meet every six seconds. Offsets and free-running speeds show Free. In Layers → Free timing, use a ratio or fine drift to change the nominal speed. Fine drift ranges from −2% to +2%. In Rhythm, Freeze removes the free speed changes and restarts the cycle at the current angles. Glide does the same and reduces those offsets to zero over the first cycle. Realign immediately restarts at zero. These actions restart step sequences too.
-
-Quantization moves strikes to a fraction of the beat. Swing then delays alternate turns by a fraction of their duration. Per-layer Shift and seeded Humanize apply last. Each shift is limited to 45% of a turn to keep strikes in order. Shared downbeats stay fixed in exact timing. Interpolation between strikes keeps visible hits and scheduled notes on the same clock. Changing timing during playback preserves the fraction of the cycle elapsed and can reposition individual planets.
-
-The scheduler polls every 25 ms and queues 120 ms ahead on the audio clock. A delayed poll skips stale events. The renderer computes positions independently at the current audio beat. Harmony selects stacked thirds for more layers. Chaos varies velocity and pitch with occasional chromatic notes. The saved seed makes pitch choices repeatable. Wander currently selects a bounded nearby degree on each step.
