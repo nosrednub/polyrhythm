@@ -1,6 +1,6 @@
 // Offline measurements of the real Mixer with rendered instruments (scripts/mixer.html), in
 // installed Chrome via Playwright:
-//   node scripts/mixer.mjs [--levels] [--body] [--alignment] [--dense] [--budget]   (default: all)
+//   node scripts/mixer.mjs [--levels [--envelope A,R]] [--body] [--alignment] [--dense] [--budget]   (default: all)
 // levels: dry RMS (0-400 ms and 0-1.5 s) of one strike per instrument, pitch and velocity layer,
 //   and the trim each rendered instrument needs to match the mean of legacy Felt and Glass.
 // alignment: Long Arc's 30 voices at once, legacy Felt against Felt Piano (with and without
@@ -22,7 +22,9 @@ try{
   await page.goto(new URL('scripts/mixer.html',server.resolvedUrls.local[0]).href)
   await page.waitForFunction(()=>window.ready)
   if(want('levels')){
-    const {rows,trims}=await page.evaluate(()=>window.levels())
+    // --envelope A,R measures at another Attack and Release (ms), e.g. Long Arc's 70,10500.
+    const [attack,release]=args.includes('--envelope')?args[args.indexOf('--envelope')+1].split(',').map(Number):[8,2300]
+    const {rows,trims}=await page.evaluate(e=>window.levels(undefined,undefined,e),{attack,release})
     const db=x=>20*Math.log10(x)
     // Reference: the mean of legacy Felt and Glass at the same pitch and velocity.
     const ref=new Map()
@@ -41,7 +43,7 @@ try{
       e.fallbacks+=r.fallbacks
     }
     const avg=a=>a.reduce((s,x)=>s+x,0)/a.length
-    console.log('# dry strike level against the mean of legacy Felt and Glass (dB; MIDI 48-84, velocity layers 0-2)')
+    console.log(`# dry strike level against the mean of legacy Felt and Glass (dB; MIDI 48-84, velocity layers 0-2; attack ${attack} ms, release ${release} ms)`)
     console.table(Object.values(by).map(e=>({sound:e.sound,trim:trims[e.sound]??'',db400:+avg(e.d400).toFixed(1),min400:+Math.min(...e.d400).toFixed(1),max400:+Math.max(...e.d400).toFixed(1),
       db1500:+avg(e.d1500).toFixed(1),suggestedTrim:trims[e.sound]?+(trims[e.sound]*10**(-avg(e.d400)/20)).toFixed(3):'',peak:+e.peak.toFixed(4),fallbacks:e.fallbacks})))
   }

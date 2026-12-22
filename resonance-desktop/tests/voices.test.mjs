@@ -105,7 +105,7 @@ const legacy=['Glass','Felt','Marimba','Pad','Sine','Triangle','Square','Saw']
 // Legacy scenes and variations: every preset, every legacy sound, overlays, Resonance body,
 // drums, group layers and shapes with transposes and levels.
 function legacyScenes(){
-  const scenes=presets.filter(s=>legacy.includes(s.sound)).map(s=>({s}))
+  const scenes=presets.filter(s=>!usesRendered(s)).map(s=>({s}))
   for(const sound of legacy)scenes.push({s:{...makeScore(sound),sound,resonance:sound==='Felt'?70:0}})
   scenes.push({s:{...makeScore('Overlay'),sound:'Felt',overlay:'Glass',blend:40,resonance:55}})
   scenes.push({s:{...makeScore('Square pad'),sound:'Square',overlay:'Pad',blend:20}})
@@ -350,13 +350,14 @@ test('pre-warm requests exactly the rendered notes the next strikes play, and on
   const {m,p,created}=await mixer(t,s)
   const to=Math.min(cycleBeats(s),24)
   const requested=p.warm(0,to)
-  assert.ok(requested>0)
   const keys=new Set([...m.bank.pending.keys(),...m.bank.cache.keys()])
+  assert.equal(requested,keys.size,'each distinct note once')
   const wanted=new Set()
   for(const hit of crossings(s,0,to)){
     const plan=strikePlan(s,hit.i,hit.k,hit.beat)
     if(plan.l.muted||!plan.l.volume)continue
-    for(const model of ['Celesta','Kalimba','Body'])wanted.add(m.bank.key(model,m.bank.anchor(plan.midi),layerFor(plan.hit.velocity)))
+    for(const model of ['Celesta','Kalimba'])wanted.add(m.bank.key(model,m.bank.anchor(plan.midi),layerFor(plan.hit.velocity)))
+    wanted.add(m.bank.key('Body',m.bank.anchor(plan.midi),1))
   }
   assert.deepEqual([...wanted].filter(k=>!keys.has(k)),[])
   assert.deepEqual([...keys].filter(k=>!wanted.has(k)),[])
@@ -401,8 +402,34 @@ test('an instrument edit warms its notes once edits settle, without rescheduling
   assert.equal(m.bank.pending.size,0)
   await new Promise(r=>setTimeout(r,200))
   assert.ok(m.bank.pending.size+m.bank.cache.size>0)
+  // A pitch edit that does not reschedule (octave) warms the new notes and drops the stale queue.
+  const before=new Set([...m.bank.pending.keys(),...m.bank.cache.keys()])
+  // Queued, not yet drained: a note for what played before.
+  m.bank.pending.set(m.bank.key('Harp',60,1),{model:'Harp',midi:60,layer:1})
+  p.update({...p.score,octave:p.score.octave+1})
+  await new Promise(r=>setTimeout(r,200))
+  await m.bank.drain()
+  const after=[...m.bank.pending.keys(),...m.bank.cache.keys()]
+  assert.ok(!after.includes(m.bank.key('Harp',60,1)),'the stale request was dropped, never rendered')
+  assert.ok(after.some(k=>!before.has(k)),'new notes for the new octave')
   p.playing=false
   await m.bank.drain()
+})
+
+test('the Body buffer is one render per key whatever the velocity; shapes count as rendered sounds',async t=>{
+  const s={...makeScore('Body layers'),sound:'Celesta',resonance:50,chaos:0}
+  s.layers=s.layers.map((l,i)=>({...l,steps:[{velocity:i%2?125:70}]}))
+  const {m}=await mixer(t,s)
+  for(let i=0;i<4;i++)m.trigger(s,i,0,1,0)
+  const layers=new Set([...m.bank.cache.values()].filter(e=>e.model==='Celesta').map(e=>e.layer))
+  assert.ok(layers.size>1,'the instrument follows the velocity layers')
+  assert.deepEqual(new Set([...m.bank.cache.values()].filter(e=>e.model==='Body').map(e=>e.layer)),new Set([1]))
+  const sixfold=presets.find(p=>p.ensemble)
+  const shape={...duplicateArt(sixfold,artLayers(sixfold)[0])}
+  shape.content={...shape.content,sound:'Harp'}
+  assert.equal(usesRendered(sixfold),false)
+  assert.equal(usesRendered({...sixfold,stack:[artLayers(sixfold)[0],shape]}),true)
+  assert.equal(usesRendered({...sixfold,ensemble:{...sixfold.ensemble,groupLayers:{1:{sound:'Kalimba'}}}}),true)
 })
 
 test('phones keep a smaller bank, never render at strike time and skip every other key',async t=>{

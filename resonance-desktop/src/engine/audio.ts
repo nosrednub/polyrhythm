@@ -28,6 +28,8 @@ export const trims:Record<RenderedInstrument,number>={'Felt Piano':2.51,'Glass B
 // The Body buffer (Resonance body for rendered sounds) plays at the legacy partials' absolute
 // level; this trim matches its measured dry energy to the legacy body oscillators (`--body`).
 export const bodyTrim=.84
+// Body ignores brightness, so one velocity layer serves every strike.
+const bodyLayer=1,bodyVelocity=.7
 // Budget cost of one buffer voice in oscillator units (a source, gain and share of the panner
 // measured 1.2-1.4 oscillators; docs/instruments.md).
 export const bufferCost=1.5
@@ -59,7 +61,7 @@ export function strikeNotes(plan:ReturnType<typeof strikePlan>){
   const layer=layerFor(hit.velocity),out:{model:ModelName;midi:number;layer:number}[]=[]
   if(main)out.push({model:main,midi,layer})
   if(second)out.push({model:second,midi,layer})
-  if(main&&body)out.push({model:'Body',midi,layer})
+  if(main&&body)out.push({model:'Body',midi,layer:bodyLayer})
   return out
 }
 export class Mixer {
@@ -526,7 +528,7 @@ export class Mixer {
       // Release never stretches a short instrument.
       const attack=s.attack/1000,R=Math.max(.06,s.release/1000*length*gate)
       let source:AudioBufferSourceNode|undefined
-      const h=playNote(a,this.bank,{instrument:model,midi,velocity:plan.hit.velocity,gain:.0016*l.volume*velocity*balance*share,absolute,when:t,
+      const h=playNote(a,this.bank,{instrument:model,midi,velocity:model==='Body'?bodyVelocity:plan.hit.velocity,gain:.0016*l.volume*velocity*balance*share,absolute,when:t,
         attackSeconds:attack,gateSeconds:attack+.5*R,releaseSeconds:R/11.5,onended:()=>{if(source)ended(source)}},pan)
       if(model!=='Body')this.renderedStats.strikes++
       if(!h){
@@ -751,13 +753,15 @@ function voiceChanged(before:Partial<Layer>,after:Partial<Layer>){
 // Whether any voice of the scene (or of its shapes) can play a rendered instrument.
 export function usesRendered(s:Score):boolean{
   if(isRendered(s.sound)||isRendered(s.overlay))return true
-  if(s.ensemble)return Object.values(s.ensemble.groupLayers??{}).some(g=>isRendered(g?.sound))
-  if(s.layers.some((l,i)=>i<s.count&&isRendered(l.sound)))return true
+  if(s.ensemble?Object.values(s.ensemble.groupLayers??{}).some(g=>isRendered(g?.sound)):s.layers.some((l,i)=>i<s.count&&isRendered(l.sound)))return true
   return !!s.stack?.some(a=>a.content&&usesRendered(a.content))
 }
 // Pre-warm window: render the notes of the next 30 s of playback ahead of time, refreshed
 // 10 s before it runs out, sampling at most this many strikes per window.
 const warmSeconds=30,warmLead=10,warmLimit=4000
+// Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
+const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
+  'melodyShape','seed','ladder','progression','voicings','bassOffset'] as const
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 export class Player {
   score:Score
@@ -812,7 +816,7 @@ export class Player {
     this.origin=(this.mixer?.ctx.currentTime??0)+.035
     if(this.playing&&this.score.air)this.mixer?.breeze(this.score.air)
     // Render the first strikes now (at most 25 ms), the rest of the window in idle time.
-    if(this.playing)this.warm(b,b+warmSeconds*playbackBpm(this.score)/60,.3*playbackBpm(this.score)/60)
+    if(this.playing)this.warm(b,b+warmSeconds*playbackBpm(this.score)/60,.3*playbackBpm(this.score)/60,true)
     this.tick()
   }
   update(s:Score,restart=false){
@@ -821,10 +825,9 @@ export class Player {
     this.mixer?.mix(s,this.muted)
     if(this.playing&&old.air!==s.air)this.mixer?.breeze(s.air??0)
     // A new sound, overlay or Resonance does not reschedule: warm its notes once edits settle.
-    if(this.mixer&&usesRendered(s)&&(old.sound!==s.sound||old.overlay!==s.overlay||old.blend!==s.blend||
-      old.resonance!==s.resonance||old.layers!==s.layers||old.ensemble!==s.ensemble||old.stack!==s.stack)){
+    if(this.mixer&&usesRendered(s)&&(restart||warmKeys.some(k=>old[k]!==s[k]))){
       clearTimeout(this.warmTimer)
-      this.warmTimer=setTimeout(()=>{const b=this.beat();this.warm(b,b+warmSeconds*playbackBpm(this.score)/60)},120)
+      this.warmTimer=setTimeout(()=>{const b=this.beat();this.warm(b,b+warmSeconds*playbackBpm(this.score)/60,0,true)},120)
       ;(this.warmTimer as {unref?:()=>void}).unref?.()
     }
     if(restart)this.seek()
@@ -850,19 +853,21 @@ export class Player {
     this.cursor=this.anchor=b
     this.origin=this.mixer.ctx.currentTime+.035
     this.lastChord=keep?now.index:-1
-    this.warm(b,b+warmSeconds*playbackBpm(s)/60)
+    this.warm(b,b+warmSeconds*playbackBpm(s)/60,0,true)
     this.tick()
   }
   // Ask the bank for every rendered note the strikes in [from, to) beats will play (sampling at
   // most warmLimit strikes), earliest first, rendered in idle slices. Strikes before
   // from + head are rendered at once, within 25 ms, so the first notes after Play are ready.
-  // Returns the number of notes requested or rendered. Legacy-only scenes cost nothing.
-  warm(from:number,to:number,head=0){
+  // `fresh` (a seek, retime or edit) drops notes still queued for what was playing before.
+  // Returns the number of distinct notes requested or rendered. Legacy-only scenes cost nothing.
+  warm(from:number,to:number,head=0,fresh=false){
     this.warmedTo=to
     const s=this.score,bank=this.mixer?.bank
     if(!bank||!usesRendered(s))return 0
-    const solos=soloShapes(s)
-    let hits=0,notes=0,spent=0
+    if(fresh)bank.pending.clear()
+    const solos=soloShapes(s),seen=new Set<string>()
+    let hits=0,spent=0
     for(const art of artLayers(s)){
       if(art.mute||!art.level||solos&&!solos.has(art.id))continue
       const {score,ratio}=artClock(s,art)
@@ -870,14 +875,15 @@ export class Player {
         if(++hits>warmLimit)break
         const beat=hit.beat/ratio
         for(const n of strikeNotes(strikePlan(score,hit.i,hit.k,beat,s,art))){
-          const key=bank.anchor(n.midi)
-          notes++
-          if(beat<from+head&&spent<25){const t=clockMs();bank.render(n.model,key,n.layer);spent+=clockMs()-t}
-          else bank.request(n.model,key,n.layer)
+          const midi=bank.anchor(n.midi),key=bank.key(n.model,midi,n.layer)
+          if(seen.has(key))continue
+          seen.add(key)
+          if(beat<from+head&&spent<25){const t=clockMs();bank.render(n.model,midi,n.layer);spent+=clockMs()-t}
+          else if(!bank.cache.has(key))bank.request(n.model,midi,n.layer)
         }
       }
     }
-    return notes
+    return seen.size
   }
   tick(){
     if(!this.playing||!this.mixer)return

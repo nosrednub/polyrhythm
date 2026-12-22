@@ -40,20 +40,20 @@ function stats(buf,from=0,to=Infinity){
   return {peak,rms:Math.sqrt(sum/Math.max(1,n))}
 }
 // A plain scene: no chaos, one step whose velocity picks the layer.
-function plain(sound,velocity=100){
-  const s={...makeScore('Level'),sound,chaos:0,harmony:100,resonance:0,release:2300,attack:8,volume:55}
+function plain(sound,velocity=100,{attack=8,release=2300}={}){
+  const s={...makeScore('Level'),sound,chaos:0,harmony:100,resonance:0,release,attack,volume:55}
   s.layers=s.layers.map(l=>({...l,volume:80,pan:0,steps:[{velocity}]}))
   return s
 }
 const at=.25
 // RMS of one dry strike over 0-400 ms and 0-1.5 s, for every instrument, pitch and layer.
-window.levels=async function(midis=[48,60,72,84],velocities=[85,100,125]){
+window.levels=async function(midis=[48,60,72,84],velocities=[85,100,125],envelope={}){
   const rows=[]
   for(const sound of instruments)for(const v of velocities)for(const midi of midis){
-    const s=plain(sound,v),m=offlineMixer(at+1.6,{dry:true})
+    const s=plain(sound,v,envelope),m=offlineMixer(at+1.6,{dry:true})
     m.mix(s,false)
     const hit=note(s,0,0,0,s)
-    for(const model of renderedInstruments.includes(sound)?[sound,...(s.resonance?['Body']:[])]:[])m.bank.render(model,m.bank.anchor(midi),layerFor(hit.velocity))
+    for(const model of renderedInstruments.includes(sound)?[sound,...(s.resonance?['Body']:[])]:[])m.bank.render(model,m.bank.anchor(midi),model==='Body'?1:layerFor(hit.velocity))
     strike(m,s,0,midi,at)
     const buf=await m.ctx.startRendering()
     rows.push({sound,midi,layer:layerFor(hit.velocity),velocity:+hit.velocity.toFixed(3),rms400:stats(buf,at,at+.4).rms,rms1500:stats(buf,at,at+1.5).rms,peak:stats(buf).peak,fallbacks:m.renderedStats.fallbacks})
@@ -70,7 +70,7 @@ window.bodyLevels=async function(midis=[36,48,60,72,84]){
       const s={...plain(sound),resonance},m=offlineMixer(at+4.2,{dry:true})
       m.mix(s,false)
       const hit=note(s,0,0,0,s)
-      for(const model of renderedInstruments.includes(sound)?[sound,...(resonance?['Body']:[])]:[])m.bank.render(model,m.bank.anchor(midi),layerFor(hit.velocity))
+      for(const model of renderedInstruments.includes(sound)?[sound,...(resonance?['Body']:[])]:[])m.bank.render(model,m.bank.anchor(midi),model==='Body'?1:layerFor(hit.velocity))
       strike(m,s,0,midi,at)
       const buf=await m.ctx.startRendering()
       e[resonance]=[stats(buf,at,at+1.5).rms,stats(buf,at,at+4).rms]
@@ -90,7 +90,7 @@ async function chord(sound,count,midiOf,{resonance=0,seconds=6,budget,score,runs
     const t0=performance.now()
     for(let j=0;j<n;j++){
       const midi=midiOf(j),hit=note(s,j%voices,0,0,s),layer=layerFor(hit.velocity)
-      for(const model of renderedInstruments.includes(sound)?[sound,...(s.resonance?['Body']:[])]:[])m.bank.render(model,m.bank.anchor(midi),layer)
+      for(const model of renderedInstruments.includes(sound)?[sound,...(s.resonance?['Body']:[])]:[])m.bank.render(model,m.bank.anchor(midi),model==='Body'?1:layer)
     }
     const prerenderMs=performance.now()-t0,renders=m.bank.renders
     const t1=performance.now()
