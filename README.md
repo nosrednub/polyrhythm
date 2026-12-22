@@ -201,7 +201,7 @@ The Mix tab balances struck notes, ambience (bass, chord pad and Air, a soft fil
 
 For individual voices, the **Layers** tab edits one voice at a time: name, role (melody, bass or drum), instrument, volume, pan, solo, speed and timing, plus a **Step pattern** of up to 16 steps. For repeating groups, Layers sets the instrument, volume, pan, solo and mute of each group.
 
-**Edit shapes** turns the stage into a layered drawing. **Duplicate shape** adds a new musical layer you can move, resize and rotate. **Draw path** lets you click out your own outline, and **Edit path points** lets you drag, insert and delete vertices. Each shape can be repeated as offset copies or in a ring. Up to twelve layers are supported.
+The stage is a layered drawing. **Layers**, in the left rail (the Scene panel on phones), is the one list of its shape layers: pick a row, **Add shape** (a shape tile, **Draw path** or a shuffled shape), **Duplicate shape**, **Delete shape**, **Send back** and **Bring forward**. **Edit shapes** in the Layers header shows the picked layer's frame on the stage, to move, resize and rotate, and its properties on the right: name, hide and mute, size, **Edit path points** (drag, insert and delete vertices), repeats as offset copies or a ring, and its own sound. Up to twelve layers are supported.
 
 ### Library, favorites and backups
 

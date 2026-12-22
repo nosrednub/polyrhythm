@@ -245,3 +245,29 @@ The user heard "a clicking noise that may be intentional, but is a little confus
 - **Calm bar** 100 either way, because ticks are uncounted Drum strikes.
 - **Fixture.** `between-the-words.json` is unchanged. It still pins every tick. The test now pins the piece with Ticks on against the whole fixture, and the shipped piece against the fixture without part 5.
 - **Tests adjusted, each keeping its purpose.** The mute test in `conversation.test.mjs` keeps the preset's other parts when it mutes a canon. The layers-panel engine test mutes and solos Root instead of Ticks, and checks that Ticks starts muted and that M turns it on. The Layers browser test presses M on Ticks twice: once to turn them on, then again to mute them.
+
+## Edit shapes: one list on the left, properties on the right (2026-12-22)
+
+The user found Edit shapes disjointed: they clicked Edit shapes on the left, then had to look across to a second "Shape layers" list on the right, and expected it to be worse on a phone. Layers (left rail, the Scene panel on phones) is now the only list of shape layers, and the editor shows the properties of the layer picked there.
+
+- **What moved.**
+  - Draw path: from the editor to Layers → Add shape.
+  - Duplicate shape, Delete shape, Send back and Bring forward: from the editor to the tools under the Layers rows. They act on the selected row and are shown with one layer too (only Duplicate shape is on then).
+  - Hide shape, Mute shape, Fit to stage, Layer name, Transform, path points, Visual repeats and Layer sound stay in the editor, under a title naming the layer ("Shape · Halo") and a Back to Layers button ("← Layers").
+- **What goes.** The editor's own list of layers (the "Shape layers" buttons) and its copies of the actions above. Nothing it did is lost: every action is in Layers.
+- **Renamed.**
+  - The Edit shapes button below Layers becomes the Edit toggle in the Layers header. Its accessible name, Help tip and new Find a tool entry are still "Edit shapes".
+  - Layers' Duplicate layer and Delete layer become Duplicate shape and Delete shape. Each pair did the same thing, so one button of each is kept, with Layers' behaviour: the copy goes just in front of the selected layer, and Delete refuses the main and a locked layer.
+  - Add layer becomes Add shape. It opens in place with Draw path, Shuffled shape (what Add as layer in Shuffle options does) and a tile per view and path. A tile is new: it adds a copy of the selected layer drawn as that shape, just in front of it.
+- **Find a tool.**
+  - Draw path, Duplicate shape, Delete shape, Send back and Bring forward move from Edit shapes to Scene. Their notes for a disabled button are unchanged.
+  - New entries: Edit shapes and Add shape.
+  - Opening a shape property (Width %, Fit to stage…) also shows the scene rail when it was hidden.
+  - Results for the properties are labelled "Shape properties".
+  - The note "Select the main layer in Edit shapes." now says "in Layers.".
+- **Settings and saved scenes.** Nothing is stored: no score field, setting or saved scene changes.
+- **Tests that moved.**
+  - The browser tests now click these controls in Layers.
+  - "…a one-layer scene shows Add layer" is renamed to "…shows Add shape".
+  - The phone notes test finds Send back's note under the header with the Scene panel open, not in the editor.
+  - New tests: "Edit shapes: 14184 picks Halo in Layers…" (desktop) and "phone: Layers, then Edit shapes…".

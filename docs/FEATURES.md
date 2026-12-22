@@ -44,17 +44,17 @@ Format (machine-read; keep it exact):
 
 How an entry reaches its control (`src/components/ToolFinder.tsx`):
 
-- **Entries** are `tools(tab, 'Name|Name|…', family?)` calls in the `entries` array. `tab` is the editor tab (Feel, Rhythm, Layers, Music, Mix, Visuals), `Design` (Edit shapes), `Library` (the Library in the scene rail, the Scene panel on phones), `Scene` (anywhere in the scene rail: saving, favorites and backups) `Shuffle` (the header tools and the Shuffle options panel) or `Panels` (the side panel tabs at the stage corners; the dock on phones).
-- **Matching a control.** In an editor tab the finder looks in the editor (`aside`) for `[data-help="Name"]` (the `?` of a `<Hint name="Name"/>` inside the control's label, dial or row), then for a button or `<summary>` whose text is exactly the name. Library entries look inside `.library` and Scene entries in the whole `.sceneRail`, also matching `data-tool`; both skip disabled matches. Shuffle entries look for `[data-tool="Name"]` anywhere. So an entry's name must equal its Hint name, its button text or its `data-tool`.
-- **Families.** An entry with a family (`Individual voices`, `Repeating groups` or `Conversation`) belongs to one arrangement. In another arrangement the finder focuses that family's arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Edit shapes."). In a scene of several shapes where another layer already has that arrangement, it opens the scene rail (the Scene panel on phones), focuses that layer's row in Layers and says "Choose ‹layer› in Layers, then open ‹tab›." Results from the other family rank lower and are labelled with the family.
+- **Entries** are `tools(tab, 'Name|Name|…', family?)` calls in the `entries` array. `tab` is the editor tab (Feel, Rhythm, Layers, Music, Mix, Visuals), `Design` (the shape properties Edit shapes opens in the editor), `Library` (the Library in the scene rail, the Scene panel on phones), `Scene` (anywhere in the scene rail: saving, favorites and backups) `Shuffle` (the header tools and the Shuffle options panel) or `Panels` (the side panel tabs at the stage corners; the dock on phones).
+- **Matching a control.** In an editor tab the finder looks in the editor (`aside`) for `[data-help="Name"]` (the `?` of a `<Hint name="Name"/>` inside the control's label, dial or row), then for a button or `<summary>` whose text is exactly the name. Library entries look inside `.library` and Scene entries in the whole `.sceneRail`, also matching `data-tool`; both skip disabled matches, except an entry with an `unavailable` note (Delete shape, Send back, Bring forward in Layers). Shuffle entries look for `[data-tool="Name"]` anywhere. So an entry's name must equal its Hint name, its button text or its `data-tool`.
+- **Families.** An entry with a family (`Individual voices`, `Repeating groups` or `Conversation`) belongs to one arrangement. In another arrangement the finder focuses that family's arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Layers."). In a scene of several shapes where another layer already has that arrangement, it opens the scene rail (the Scene panel on phones), focuses that layer's row in Layers and says "Choose ‹layer› in Layers, then open ‹tab›." Results from the other family rank lower and are labelled with the family.
 - **Prerequisites.** When a control is not shown yet (Freeze before anything drifts, Zoom in 2D), `prerequisites` maps the entry to the control that unlocks it and a note, e.g. `Zoom: ['3D','Switch to 3D.']`; the finder focuses that control and shows "Zoom · Switch to 3D." in the editor. An entry with no prerequisite whose control is missing falls back to Chord sound or Chord progression; the browser sweep treats that as a lost control.
 - **Header tools.** Back, Forward and Shuffle options are in `header`; on phones the finder opens the ⋯ tools for them, and for the panel's own controls it also opens Shuffle options. A disabled header tool shows "Available after going Back.", "Available after opening another scene." or "Not available in this scene."
-- **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."
+- **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape (in Layers, where a disabled rail control with such a note is not skipped) say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."
 - **Where the note shows.** In the editor, above the open tab. On a phone, notes for Library and Scene entries, header tools and the other arrangement show under the header instead, because the Scene panel or the ⋯ tools hide the editor; closing that panel clears the note.
 - **Hidden side panels.** On desktop the scene rail and the editor can be hidden (Scene panel, Editor panel). Opening an editor tab shows the editor, Library, Scene and other-arrangement entries show the scene rail, and any note shown in the editor shows the editor, so an entry always lands on a visible control. The Scene panel and Editor panel entries focus the tab at the stage corner; on phones they focus the dock (Scene, or the open tab).
 - **Special routing.** Bass root and Chord pad open Music (Chord progression) when there is no progression or the pattern plays Notes only; Ducking and Recovery open Music without a progression.
 - **Aliases** (`aliases`) are extra plain words searched with the name and tab, e.g. `'Pace':'slower faster slow down speed up tempo…'`. Every query word must match. A name match ranks above an alias match, and the entry's own name always ranks first.
-- **Labels.** Each result shows its tab ("Edit shapes" for Design; "Header" or "Shuffle options" for Shuffle).
+- **Labels.** Each result shows its tab ("Shape properties" for Design; "Header" or "Shuffle options" for Shuffle).
 
 To add an entry: add the name to a `tools()` call for its tab and family; make sure the control has `<Hint name="Name"/>` (or that exact button text, or `data-tool="Name"` for header tools); add plain-word aliases; add a prerequisite if the control can be hidden; add the Help tip; add the name to a `find:` line below. The guard tests tell you which of these is missing.
 
@@ -971,28 +971,31 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 ## Edit shapes
 
 ### LAYERS-PANEL · Layers (shape layers and their groups)
-- where: desktop: scene rail, under Composition, above Edit shapes · phone: Scene panel, same place
-- does: Lists the scene's shape layers front first, like layers in an image editor: a live thumbnail, the name ("Halo · Pendulum path · 12 notes"; double-click or F2 renames) and an eye (hides and silences the layer), Solo (any solo silences the layers without one; bass and pad carry on) and a lock (Rhythm, Layers, Visuals, Edit shapes, the shape palette and the stage refuse edits to it with a note; the eye, Solo, group S and M, order and name still work, and Music, Mix and Feel still reach every layer). Selecting a row makes Rhythm, Layers and Visuals edit that layer and the line at the top of the editor names it ("Editing · Halo", "· locked"). Drag a thumbnail, or focus it and press the up and down arrows, to change the drawing order. The arrow opens the layer’s voice groups (Bass, Low, Arpeggio, Middle, High), pattern groups or Conversation parts (Voice, Canons, Ticks, Root, Bed, Bowl) as indented rows: selecting one opens it in Layers, and S and M solo or mute it. Duplicate layer copies the selected layer just in front of it and selects the copy; Delete layer removes it (not the main layer, not while locked). With one layer it is a single line, "1 layer · Add layer" (Add layer opens Edit shapes), plus the groups. Every change is one Undo step. Solo and lock are stored with the layer only while on (`solo`, `lock`); scenes without them play exactly as before. Expanded rows are not saved.
-- find: Layers panel | Layer visibility | Solo layer | Lock layer | Layer order | Layer groups
-- controls: Add layer | Duplicate layer | Delete layer
+- where: desktop: scene rail, under Composition, above the shape palette · phone: Scene panel, same place
+- does: The one list of the scene's shape layers, front first, like layers in an image editor: a live thumbnail, the name ("Halo · Pendulum path · 12 notes"; double-click or F2 renames) and an eye (hides and silences the layer), Solo (any solo silences the layers without one; bass and pad carry on) and a lock (Rhythm, Layers, Visuals, the shape properties, the shape palette and the stage refuse edits to it with a note; the eye, Solo, group S and M, order and name still work, and Music, Mix and Feel still reach every layer). Selecting a row makes Rhythm, Layers, Visuals and the shape properties edit that layer, and the line at the top of the editor names it ("Editing · Halo", "· locked"). Drag a thumbnail, or focus it and press the up and down arrows, to change the drawing order. The arrow opens the layer's voice groups (Bass, Low, Arpeggio, Middle, High), pattern groups or Conversation parts (Voice, Canons, Ticks, Root, Bed, Bowl) as indented rows: selecting one opens it in Layers, and S and M solo or mute it. The header holds Edit shapes (SHAPE-LAYERS). Add shape, under the header, opens in place: Draw path (SHAPE-DRAW), Shuffled shape (a shuffled layer in this scene's key, as Add as layer does) and a tile per view and path; a tile adds a copy of the selected layer drawn as that shape, just in front of it, selects it and opens its properties. Under the rows, the selected layer's tools: Duplicate shape copies it just in front of it and selects the copy; Delete shape removes it (not the main layer, not while locked); Send back and Bring forward move it one row. With one layer the list is a single line ("1 layer") plus the groups, and only Duplicate shape is on; Find a tool says what the others need. Every change is one Undo step. Solo and lock are stored with the layer only while on (`solo`, `lock`); scenes without them play exactly as before. Expanded rows and the open Add shape are not saved.
+- find: Layers panel | Layer visibility | Solo layer | Lock layer | Layer order | Layer groups | Edit shapes | Add shape | Duplicate shape | Delete shape | Send back | Bring forward
+- controls: Shuffled shape
 - test: studio.browser.mjs :: Layers: 14184 shows two rows, picks the pendulum, hides, solos, reorders and locks it, and Undo restores each step
-- test: studio.browser.mjs :: Layers: voice and pattern groups open as rows that select, solo and mute a group, and a one-layer scene shows Add layer
+- test: studio.browser.mjs :: Layers: voice and pattern groups open as rows that select, solo and mute a group, and a one-layer scene shows Add shape
+- test: studio.browser.mjs :: Edit shapes: 14184 picks Halo in Layers and edits only its properties on the right; Add shape, Draw path, order, Hide, Mute and Undo work from the left
 - test: mobile.browser.mjs :: phone: the Layers list in the Scene panel picks a layer and fits touch targets
+- test: mobile.browser.mjs :: phone: Layers, then Edit shapes, opens the picked shape's properties; Back to Layers, Add shape and the handles work by touch
 - test: layers-panel.test.mjs :: the scheduler skips a shape layer hidden with the eye and plays only soloed layers
 - test: layers-panel.test.mjs :: absent solo and lock leave a scene unchanged; on, they are stored, validated and dropped by copies
 - test: layers-panel.test.mjs :: voice groups, pattern groups and conversation parts solo and mute as a whole, and rows move front and back
 
 ### SHAPE-LAYERS · Shape layers
-- where: desktop: Edit shapes (scene rail) · phone: Scene panel → Edit shapes
-- does: Duplicate shape adds an independent musical layer (up to twelve) to move, resize, rotate, name, order or delete; Fit to stage resets it. Rhythm, Layers and Visuals edit the layer selected here or in Layers (LAYERS-PANEL, the same selection); the line at the top of those tabs names it.
-- find: Duplicate shape | Send back | Bring forward | Delete shape | Fit to stage | Layer name | Width % | Height % | Angle °
-- controls: Edit shapes | Rate ×
+- where: desktop: Edit shapes in the Layers header (scene rail) turns on the stage handles and shows the selected layer's properties in the editor, titled "Shape · Halo" · phone: Scene panel → Layers → Edit shapes opens the editor sheet with them; "← Layers" (Back to Layers) returns to the list
+- does: Each shape layer is an independent musical layer (up to twelve) to move, resize, rotate, name, hide or mute; Fit to stage resets it. The properties hold only the selected layer: Layer name, Hide shape, Mute shape, Fit to stage, Transform (Width %, Height %, Angle °, and the frame's handles on the stage), path points, Visual repeats and Layer sound. Picking, adding, ordering and deleting layers happen in Layers (LAYERS-PANEL). Rhythm, Layers and Visuals edit the same selected layer; the line at the top of those tabs names it and opens the properties. Find a tool opens the scene rail too when it opens a shape property, so the list is beside them.
+- find: Fit to stage | Layer name | Width % | Height % | Angle °
+- controls: Rate × | Back to Layers
 - test: studio.browser.mjs :: shape handles, editable points, repetition and layer order survive undo and reload
+- test: studio.browser.mjs :: Edit shapes: 14184 picks Halo in Layers and edits only its properties on the right; Add shape, Draw path, order, Hide, Mute and Undo work from the left
 - test: art.test.mjs :: layer copies are independent, repeats use the same strike clock
 - test: mobile.browser.mjs :: shape handles, point tools, trigger markers and the pen work by touch
 
 ### SHAPE-DRAW · Draw path and edit path points
-- where: desktop and phone: Edit shapes
+- where: desktop and phone: Draw path in Layers → Add shape; Edit path points and Restore template in the shape properties
 - does: Click out a new outline (first point is the strike gate) or convert a path to editable points to drag, insert and delete.
 - find: Draw path
 - controls: Edit path points | Restore template
@@ -1000,7 +1003,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: art.test.mjs :: a custom outline keeps its gate on the first vertex in both directions
 
 ### SHAPE-REPEATS · Visual repeats
-- where: desktop and phone: Edit shapes
+- where: desktop and phone: shape properties (Edit shapes)
 - does: Repeats a shape as offset copies or a ring, with scale and turn per copy, sharing one rhythm.
 - find: Shapes | Scale % | Turn ° | Repeat layout
 - controls: Radius % | Step X % | Step Y %
@@ -1008,13 +1011,13 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: draw a new gate and path from a voice scene, then make a ring of visual repeats
 
 ### SHAPE-SOUND · Shape instrument, transpose and level
-- where: desktop and phone: Edit shapes
+- where: desktop and phone: shape properties (Edit shapes)
 - does: Gives a shape layer its own instrument, semitone offset and level.
 - find: Shape instrument | Semitones | Level %
 - test: art.test.mjs :: bass offsets, chromatic chords, pad, arpeggio and shared bass follow the edited pitches
 
 ### SHAPE-HIDE-MUTE · Hide and mute a shape
-- where: desktop and phone: Edit shapes
+- where: desktop and phone: shape properties (Edit shapes), under Layer name; the eye in Layers does both at once
 - does: Hides a drawing while its music plays, or silences new strikes while it moves.
 - controls: Hide shape | Show shape | Mute shape | Unmute shape
 - test: studio.browser.mjs :: Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter and the debug readout respond

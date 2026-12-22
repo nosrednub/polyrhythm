@@ -6,12 +6,12 @@ const tips:Record<string,string>={
   'Draw path':'Click three or more points on the stage to create a new repeating shape. The first point is the strike gate. Escape cancels.',
   'Repeat layout':'Offset places copies in a line. Ring spaces them around the frame center.',
   'Radius %':'Distance from the frame center to each copy, as a percentage of the stage radius.',
-  'Edit shapes':'Arrange independent shape layers. Drag the frame to move, drag a corner to resize and use the round handle to rotate.',
+  'Edit shapes':'Show the selected layer’s frame on the stage and its properties in the editor: name, size, angle, points, repeats and sound. Drag the frame to move it, a corner to resize and the round handle to rotate. Pick another layer in Layers and the properties follow.',
   Undo:'Undo the last edit in this composition.',Redo:'Reapply the last undone edit.',
-  'Duplicate shape':'Create a separate copy with its own rhythm and sound. The original sets the chord clock.',
-  'Send back':'Move the selected shape behind the previous one.',
-  'Bring forward':'Draw the selected shape above the next one.',
-  'Delete shape':'Remove this copy and its sound. Undo brings it back.',
+  'Duplicate shape':'Copy the selected layer, with its own rhythm and sound, just in front of it. The main layer sets the chord clock. Undo removes the copy.',
+  'Send back':'Draw the selected layer behind the one below it in Layers.',
+  'Bring forward':'Draw the selected layer in front of the one above it in Layers.',
+  'Delete shape':'Remove the selected layer and its sound. The main layer sets the clock and stays; a locked layer must be unlocked first. Undo brings it back.',
   'Hide shape':'Hide the drawing and leave its music playing.','Show shape':'Reveal this drawing.',
   'Mute shape':'Keep the motion but silence new strikes. The shared chord clock continues.',
   'Unmute shape':'Let new strikes play again.','Fit to stage':'Center this shape and restore its size and angle.',
@@ -156,9 +156,9 @@ const tips:Record<string,string>={
   'Lock layer':'Keep this layer as it is: Rhythm, Layers, Visuals, Edit shapes and the stage leave it alone and say so. The eye, Solo, a group’s S and M, the order and the name still work, and Music, Mix and Feel still reach every layer.',
   'Layer order':'Drag a thumbnail up or down to draw that layer in front of or behind the others, or focus it and press the up and down arrow keys. Each move is one Undo step.',
   'Layer groups':'Show the voice groups, pattern groups or Conversation parts inside a layer. Select one to open it in Layers, or solo or mute it here.',
-  'Add layer':'Open Edit shapes to draw a path or duplicate a shape as a new layer. Add as layer in Shuffle options adds a shuffled one.',
-  'Duplicate layer':'Copy the selected layer, with its own rhythm and sound, just in front of it. Undo removes it.',
-  'Delete layer':'Remove the selected layer and its sound. The main layer sets the clock and stays; a locked layer must be unlocked first. Undo brings it back.',
+  'Add shape':'Add a shape layer: Draw path, a Shuffled shape in this scene’s key, or a shape to start from. A picked shape copies the selected layer’s rhythm and sound, sits just in front of it and opens for editing. Undo removes it.',
+  'Back to Layers':'Go to Layers, where you pick, add, order and delete shape layers. Editing stays on.',
+  'Shuffled shape':'Add a shuffled shape in this scene’s key and chords, quieter and smaller, as Add as layer in Shuffle options does. Undo removes it.',
   'Rotate points':'Turn where every point sits on its path, in degrees of a turn. 0° is the play point. Whole turns stay whole, so the scene still returns exactly.',
   'Trigger points':'One trip across the track is one turn. Add up to eight points. Removing every point silences strikes without muting the pad.',
   'Point motion':'Move all trigger points against the voices. Each sweep adds one encounter per point per cycle. Zero holds them still.',
@@ -307,6 +307,8 @@ export function Hint({name}:{name:string}){
 
 function message(el:HTMLElement){
   const name=el.dataset.help||el.getAttribute('aria-label')||el.textContent?.trim()||''
+  if(el.closest('.addTiles'))return 'Add a new shape layer drawn as '+name.replace(/^Add /,'')+'. It copies the selected layer’s rhythm and sound, and opens for editing.'
+  if(el.matches('.addShape>summary'))return tips['Add shape']
   if(el.closest('.shapes'))return name+' and open Visuals. The other arrangement keeps its settings.'
   if(el.closest('.groupLayers')&&name==='Solo')return 'Hear only this group over the accompaniment. Shapes without a solo rest. Clear solos restores the other unmuted groups in this shape.'
   if(el.closest('.groupLayers')&&name==='Stereo pan')return 'Place every note of this group at one position. Auto shows the automatic spread. Auto spread restores it. Drag vertically or use the arrow keys.'

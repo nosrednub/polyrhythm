@@ -61,6 +61,8 @@ export default function App(){
     inform('')
     draw(false)
     showDesign(name==='Design')
+    // Shape properties edit the layer picked in Layers, so the rail shows beside them.
+    if(name==='Design')showPanel('scene')
     setTab(name==='Design'?'Visuals':name)
     inspector.current?.scrollTo({top:0})
   }
@@ -275,6 +277,23 @@ export default function App(){
     else showPanel('editor')
     say('Editing '+next.title+(next.lock?' · locked':''))
   }
+  // Edit shapes (Layers header): the selected layer's frame on the stage and its properties in the editor.
+  function edit(on:boolean){
+    draw(false);showDesign(on)
+    if(on){openSheet('editor');showPanel('editor');showPanel('scene')}
+    inspector.current?.scrollTo({top:0})
+  }
+  // Editing, but the properties are out of sight (a phone on the Scene panel, a hidden editor): Edit shows them again.
+  const propertiesShown=()=>sidePanels()?!hidden.editor:sheet==='editor'
+  // Draw path (Layers → Add shape): the pen covers the stage, and the editor says how to draw.
+  function startDrawing(){
+    edit(true);draw(true)
+  }
+  // Shape properties → Layers: the list, with the selected row focused (the Scene panel on phones).
+  function toLayers(){
+    openSheet('scene');showPanel('scene')
+    requestAnimationFrame(()=>document.querySelector<HTMLElement>('.layersPanel .layerName[aria-pressed=true],.layersPanel .layersEdit')?.focus({preventScroll:true}))
+  }
   function addLayer(){
     if(!canAddLayer(score)){say('This scene already holds 12 shape layers.');return}
     const {scene}=buildShuffle(randomSeed(),score.volume,layerRequest(score,shuffling))
@@ -414,13 +433,8 @@ export default function App(){
       <Library score={score} saved={saved} open={openScene} openLink={openLink} recent={recent} updateRecent={updateRecent} restore={restore} say={say} editPreset={editPreset} retitle={retitle}/>
       </div>
       <div className="artRail">
-        <LayersPanel score={score} selected={layer.id} playing={playing} beat={()=>player.beat()} pick={pickLayer}
-          commit={(next,message)=>{setScore(next);say(message)}} add={()=>{
-            draw(false);showDesign(true);openSheet('editor');showPanel('editor');inspector.current?.scrollTo({top:0})
-            inform('Add a layer: Draw path or Duplicate shape here, or Add as layer in Shuffle options for a shuffled one.')}}/>
-        <button aria-label="Edit shapes" className="designButton" aria-pressed={design} onClick={()=>{draw(false);showDesign(!design);if(!design){openSheet('editor');showPanel('editor')}inspector.current?.scrollTo({top:0})}}>
-          <span>Edit shapes</span><span>{artLayers(score).length} {score.stack?.length&&score.stack.length>1?'layers':'layer'}</span>
-        </button>
+        <LayersPanel score={score} selected={layer.id} playing={playing} beat={()=>player.beat()} pick={pickLayer} editing={design}
+          commit={(next,message)=>{setScore(next);say(message)}} edit={on=>edit(on||design&&!propertiesShown())} draw={startDrawing} shuffled={addLayer}/>
         <ShapePalette score={active} change={change} talk={!layer.content} inspect={()=>{if(!design)editTab('Visuals',false)}}/>
       </div>
       <div className="saveActions">
@@ -490,7 +504,7 @@ export default function App(){
       <div role="status">{status}</div>
     </section>
     <aside aria-label="Editor">
-      <SheetBar title={design?'Edit shapes':tab} tall={tall} expand={expand} close={()=>openSheet('')}/>
+      <SheetBar title={design?(drawing?'Draw a new shape':'Shape · '+layer.title):tab} tall={tall} expand={expand} close={()=>openSheet('')}/>
       <nav aria-label="Editing tools">{editorTabs.map(t=>
         <button key={t} aria-pressed={!design&&tab===t} onClick={()=>editTab(t)}>{t}</button>)}</nav>
       <div className="editorBody">
@@ -499,9 +513,9 @@ export default function App(){
       {design&&guideTab(step)==='Design'&&<Guide kind={active.conversation?'talk':active.ensemble?'groups':'voices'} step={step} go={go}/>}
       {design&&drawing?<><strong>Draw a new shape</strong>
         <p>Click the stage to place a gold strike point. Add at least two more points, then click the first point or Close path.</p>
-        <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} draw={()=>draw(true)}/>:<>
+        <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} back={toLayers}/>:<>
       {/* Which layer Rhythm, Layers and Visuals edit: picked in Layers (scene rail, or the Scene panel on phones). */}
-      {!!score.stack&&<button className="layerContext" onClick={()=>{showDesign(true);inspector.current?.scrollTo({top:0})}}>
+      {!!score.stack&&<button className="layerContext" onClick={()=>edit(true)}>
         {globalTab?'Composition · shared settings':'Editing · '+layer.title+(layer.lock?' · locked':'')}　↗</button>}
       {layer.lock&&!globalTab&&<p className="lockedLayer">{layer.title} is locked, so these settings stay as they are. Unlock it in Layers to edit it. Music, Mix and Feel still reach every layer.</p>}
       <Guide kind={editorScore.conversation?'talk':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>

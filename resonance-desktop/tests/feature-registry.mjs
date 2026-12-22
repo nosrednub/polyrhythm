@@ -218,7 +218,7 @@ export async function sweepFinder(page,{place,disabled={},where,only,beforeEach}
       if(!seen.note.startsWith(prefix)){fail('the note reads "'+seen.note+'", not this entry.');continue}
       const text=seen.note.slice(prefix.length)
       const prerequisite=prerequisites[name]
-      const familyNote=family&&new RegExp('^(Select the main layer in Edit shapes\\. )?Choose '+family+' '+place+', then open '+tab+'\\.$')
+      const familyNote=family&&new RegExp('^(Select the main layer in Layers\\. )?Choose '+family+' '+place+', then open '+tab+'\\.$')
       const headerNote=tab==='Shuffle'&&['Available after going Back.','Available after opening another scene.','Not available in this scene.'].includes(text)
       // A control shown disabled says what to do first; it cannot take focus.
       const disabledNote=!!unavailable[name]?.includes(text)&&seen.ownDisabled

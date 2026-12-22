@@ -26,18 +26,12 @@ function useArtEdit({score,layer,update,change}:EditProps){
   }
   return {source,stack,patch,anchors}
 }
-export function ArtEditor(props:EditProps&{draw:()=>void}){
-  const {layer:l,select,update,change}=props
-  const {source,stack,patch,anchors}=useArtEdit(props)
-  const p=source.ensemble,index=stack.indexOf(l)
-  function duplicate(){
-    const copy=duplicateArt(props.score,l)
-    update([...stack,copy]);select(copy.id)
-  }
-  function move(by:number){
-    const next=[...stack]
-    next.splice(index,1);next.splice(index+by,0,l);update(next)
-  }
+// Shape properties (Edit shapes): the layer picked in Layers, never a list of its own. Adding,
+// ordering and deleting layers happen in Layers, on the left (the Scene panel on phones).
+export function ArtEditor(props:EditProps&{back:()=>void}){
+  const {layer:l,change}=props
+  const {source,patch,anchors}=useArtEdit(props)
+  const p=source.ensemble
   function num(key:keyof ArtLayer,label:string,min:number,max:number,units=1){
     const v=Number(l[key]??.4)*units
     return <label>{label}<Hint name={label}/><input type="number" aria-label={label}
@@ -56,29 +50,19 @@ export function ArtEditor(props:EditProps&{draw:()=>void}){
     anchors(Array.from({length:n},(_,i)=>outline(p,i/n) as [number,number]))
   }
   return <div className="artEditor">
-    <strong>Shape layers</strong>
-    <div className="pair artAdd">
-      <button disabled={stack.length>=maxArtLayers} onClick={props.draw}>Draw path</button>
-      <button disabled={stack.length>=maxArtLayers} onClick={duplicate}>Duplicate shape</button></div>
-    <p>The front layer is first. Select a layer, then choose a shape <ShapesPlace/> or edit its rhythm.</p>
-    <div className="artList">{[...stack].reverse().map(v=>{
-      const s=v.content??props.score
-      return <button aria-pressed={l.id===v.id} key={v.id} onClick={()=>select(v.id)}>
-        <span>{v.title}</span><span>{v.hidden?'Hidden · ':''}{v.mute?'Muted · ':''}{s.ensemble?.anchors?'Custom':s.ensemble?.path??s.view??'Orbits'}</span>
-      </button>
-    })}</div>
+    <div className="shapeTitle"><button className="toLayers" aria-label="Back to Layers" onClick={props.back}><span aria-hidden="true">←</span> Layers</button>
+      <strong>Shape · {l.title}</strong></div>
+    {l.lock?<p className="lockedLayer">{l.title} is locked, so its frame and settings stay as they are. Unlock it in Layers to edit it.</p>:
+      <p>Drag the frame on the stage, or set it here. Pick, add, order or delete layers in Layers <ShapesPlace/>.</p>}
+    <label>Layer name<Hint name="Layer name"/><input type="text" aria-label="Layer name" maxLength={40} key={l.id+':'+l.title} defaultValue={l.title}
+      onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
+      onBlur={e=>{const title=e.target.value.trim()||l.title;e.target.value=title;if(title!==l.title)patch({title})}}/></label>
     <div className="artActions">
-      <button disabled={!index} onClick={()=>move(-1)}>Send back</button>
-      <button disabled={index===stack.length-1} onClick={()=>move(1)}>Bring forward</button>
-      <button disabled={!l.id} onClick={()=>{update(stack.filter(v=>v!==l));select(0)}}>Delete shape</button>
       <button aria-pressed={l.hidden} onClick={()=>patch({hidden:!l.hidden})}>{l.hidden?'Show shape':'Hide shape'}</button>
       <button aria-pressed={l.mute} onClick={()=>patch({mute:!l.mute})}>{l.mute?'Unmute shape':'Mute shape'}</button>
       <button onClick={()=>patch({sx:1,sy:1,x:0,y:0,angle:0,radial:false})}>Fit to stage</button>
     </div>
-    <label>Layer name<Hint name="Layer name"/><input type="text" aria-label="Layer name" maxLength={40} key={l.id+':'+l.title} defaultValue={l.title}
-      onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
-      onBlur={e=>{const title=e.target.value.trim()||l.title;e.target.value=title;if(title!==l.title)patch({title})}}/></label>
-    <strong>Transform</strong>
+    <hr/><strong>Transform</strong>
     <p>Drag inside the frame to move. Drag a corner to stretch, or hold Shift to scale evenly. The round handle rotates.</p>
     <div className="pair">{num('sx','Width %',8,300,100)}{num('sy','Height %',8,300,100)}{num('angle','Angle °',-360,360)}</div>
     {p&&<div className="pathTools">
@@ -90,7 +74,7 @@ export function ArtEditor(props:EditProps&{draw:()=>void}){
           <button onClick={convert}>Edit path points</button>}
     </div>}
     <hr/><strong>Visual repeats</strong>
-    <p>Copies share one sound. Duplicate shape for an independent rhythm.</p>
+    <p>Copies share one sound. Duplicate shape in Layers for an independent rhythm.</p>
     <div className="pair">{num('repeats','Shapes',1,16)}{num('shrink','Scale %',30,120)}{num('spin','Turn °',-360,360)}</div>
     {l.repeats>1&&<label>Repeat layout<Hint name="Repeat layout"/><select value={l.radial?'Ring':'Offset'} onChange={e=>patch({radial:e.target.value==='Ring'})}>
       <option>Offset</option><option>Ring</option>

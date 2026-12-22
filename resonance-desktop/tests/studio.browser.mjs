@@ -711,7 +711,7 @@ test('Find a tool says what to do first for disabled shape, solo and voice order
   await click('Duplicate shape')
   const before=await score()
   await findNote(page,'Bring forward','Select a shape behind the front one.')
-  await page.locator('.artList button').filter({hasText:/^Main/}).click()
+  await page.locator('[data-layer="0"] .layerName').click()
   await findNote(page,'Send back','Select a shape in front of the back one.')
   await findNote(page,'Delete shape','The main shape stays. Select another shape.')
   assert.deepEqual(await score(),before)
@@ -866,6 +866,8 @@ test('write a progression by name, voice-lead it, invert a chord and keep it thr
 test('draw a new gate and path from a voice scene, then make a ring of visual repeats',async t=>{
   const {page,click,score}=await studio(t,'Low Tide')
   await click('Edit shapes')
+  // Draw path is in Layers, under Add shape.
+  await page.locator('.addShape summary').click()
   await click('Draw path')
   const paper=page.locator('svg[aria-label="Draw a path"]')
   const r=await paper.boundingBox()
@@ -1853,7 +1855,7 @@ test('Add as layer stacks a quieter shuffled shape on the scene, plays, and Undo
   assert.ok(layer.content&&layer.level<100&&layer.sx<1,JSON.stringify({level:layer.level,sx:layer.sx}))
   await chip('Add as layer').click()
   assert.equal((await score()).stack.length,own+2)
-  assert.match(await page.locator('.designButton').innerText(),new RegExp((own+2)+' layers'))
+  assert.match(await page.locator('.layersTop').innerText(),new RegExp((own+2)+' layers'))
   assert.match(await page.locator('section [role=status]').innerText(),new RegExp('shape layer '+(own+2)))
   await click('Play')
   await page.waitForFunction(()=>document.querySelector('section [role=status]').textContent==='Playing')
@@ -2466,7 +2468,7 @@ test('Layers: 14184 shows two rows, picks the pendulum, hides, solos, reorders a
   }
   assert.deepEqual(await score(),opened)
 })
-test('Layers: voice and pattern groups open as rows that select, solo and mute a group, and a one-layer scene shows Add layer',async t=>{
+test('Layers: voice and pattern groups open as rows that select, solo and mute a group, and a one-layer scene shows Add shape',async t=>{
   const {page,click,button,score,preset}=await studio(t)
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
   const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
@@ -2488,23 +2490,25 @@ test('Layers: voice and pattern groups open as rows that select, solo and mute a
   await button('Undo').click();await button('Undo').click()
   await stored(`${read}.ensemble.soloGroup===undefined`)
   assert.deepEqual(await score(),sixfold)
-  // Add layer opens Edit shapes, where Duplicate shape adds a second row.
-  await click('Add layer')
+  // One layer: Add shape and Duplicate shape are on; Delete shape and the order wait for a second layer.
+  await page.locator('.addShape summary').waitFor()
+  assert.deepEqual(await Promise.all(['Duplicate shape','Delete shape','Send back','Bring forward'].map(n=>button(n).isDisabled())),[false,true,true,true])
   await click('Duplicate shape')
   await page.locator('.layerRows>li').nth(1).waitFor()
   assert.match(await page.locator('.layersTop').innerText(),/2 layers/)
-  // Duplicate layer and Delete layer act on the selected row; the main layer stays.
-  await click('Duplicate layer')
+  // Duplicate shape and Delete shape act on the selected row; the main layer stays.
+  await click('Duplicate shape')
   await stored(`${read}.stack.length===3`)
-  // The copy is selected, so the editor follows it and Delete layer removes it.
+  // The copy is selected, so Edit shapes shows its properties and Delete shape removes it.
   const copy=(await score()).stack.find(a=>a.title.startsWith('Shape ')&&a.id>1)
   await page.locator('[data-layer="'+copy.id+'"] .layerName[aria-pressed=true]').waitFor()
-  // Edit shapes is open (Add layer opened it), and it follows the selection.
-  await page.locator('.artList button[aria-pressed=true]').filter({hasText:copy.title}).waitFor()
-  await click('Delete layer')
+  await click('Edit shapes')
+  await page.locator('aside .shapeTitle').filter({hasText:'Shape · '+copy.title}).waitFor()
+  await click('Edit shapes')
+  await click('Delete shape')
   await stored(`${read}.stack.length===2&&!${read}.stack.some(a=>a.id===${copy.id})`)
   await page.locator('[data-layer="0"] .layerName').click()
-  assert.equal(await button('Delete layer').isDisabled(),true)
+  assert.equal(await button('Delete shape').isDisabled(),true)
   // A Conversation's parts are its groups: Ticks opens in Layers.
   await preset('Between the Words')
   // The main layer's rows stay open from Sixfold.
@@ -2530,4 +2534,82 @@ test('Layers: voice and pattern groups open as rows that select, solo and mute a
   await button('Solo High 2 in Main').click()
   await stored(`${read}.layers.slice(0,13).map(v=>!!v.solo).join()===[...Array(7).fill(false),...Array(6).fill(true)].join()`)
   assert.equal(await button('Solo High 2 in Main').getAttribute('aria-pressed'),'true')
+})
+// Edit shapes (SHAPE-LAYERS): one list on the left (Layers), the picked shape's properties on the right.
+test('Edit shapes: 14184 picks Halo in Layers and edits only its properties on the right; Add shape, Draw path, order, Hide, Mute and Undo work from the left',async t=>{
+  const {page,click,button,score}=await studio(t)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
+  const title=name=>page.locator('aside .shapeTitle').filter({hasText:'Shape · '+name}).waitFor()
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await stored(`${read}.name.startsWith('Discovery 14184')`)
+  const opened=await score()
+  // Pick Halo in the list, then Edit shapes in the Layers header.
+  await page.locator('[data-layer="1"] .layerName').click()
+  await click('Edit shapes')
+  assert.equal(await button('Edit shapes').getAttribute('aria-pressed'),'true')
+  await title('Halo')
+  await page.locator('.handles .move').waitFor()
+  assert.equal(await page.getByLabel('Layer name',{exact:true}).inputValue(),'Halo')
+  // The editor holds the properties only: no list, no add, delete or order.
+  for(const name of ['Add shape','Draw path','Duplicate shape','Delete shape','Send back','Bring forward'])
+    assert.equal(await page.locator('aside').getByRole('button',{name,exact:true}).count(),0,name+' is not in the editor')
+  assert.equal(await page.locator('aside :is(.layerRows,.artList,.addShape)').count(),0)
+  // Picking another row: the properties follow it.
+  await page.locator('[data-layer="0"] .layerName').click()
+  await title('Main')
+  await page.locator('[data-layer="1"] .layerName').click()
+  await title('Halo')
+  // Hide and Mute, apart, in the properties.
+  await click('Hide shape')
+  await stored(`${read}.stack[1].hidden===true&&!${read}.stack[1].mute`)
+  await click('Show shape')
+  await click('Mute shape')
+  await stored(`${read}.stack[1].mute===true&&!${read}.stack[1].hidden`)
+  await click('Unmute shape')
+  await stored(`!${read}.stack[1].mute`)
+  // Send back and Bring forward, under the list.
+  await click('Send back')
+  await stored(`${read}.stack.map(a=>a.id).join()==='1,0'`)
+  assert.equal(await button('Send back').isDisabled(),true)
+  await click('Bring forward')
+  await stored(`${read}.stack.map(a=>a.id).join()==='0,1'`)
+  // Add shape opens in place: a tile adds a Star just in front of Halo, picked and open for editing.
+  await page.locator('.addShape summary').click()
+  await click('Add Star')
+  await stored(`${read}.stack.length===3`)
+  const star=(await score()).stack[2]
+  assert.equal(star.content.ensemble.path,'Star')
+  await title(star.title)
+  assert.equal(await page.locator('.layerRows>li').count(),3)
+  assert.equal(await page.locator('.addShape').evaluate(d=>d.open),false)
+  // Draw path, from the same place: the pen covers the stage and the drawn layer opens.
+  await page.locator('.addShape summary').click()
+  await click('Draw path')
+  const paper=await page.locator('svg[aria-label="Draw a path"]').boundingBox()
+  for(const [x,y] of [[0,-100],[120,10],[-95,15]])await page.mouse.click(paper.x+paper.width/2+x,paper.y+paper.height/2+y)
+  await click('Close path')
+  await stored(`${read}.stack.length===4`)
+  await title((await score()).stack[3].title)
+  // Undo takes back each step: the path, the star, the two moves, unmute, mute, show and hide.
+  for(let i=0;i<8;i++)await button('Undo').click()
+  await stored(`${read}.stack.length===2&&!${read}.stack[1].hidden`)
+  assert.deepEqual(await score(),opened)
+  // With the rail hidden, Find a tool opens a shape property with the list beside it.
+  await button('Scene panel').click()
+  await page.locator('.sceneRail').waitFor({state:'hidden'})
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill('Width %');await search.press('Enter')
+  await page.locator('aside [aria-label="Width %"]:focus').waitFor()
+  await page.locator('.sceneRail').waitFor()
+  // With the editor hidden, Edit shapes shows the properties again rather than stopping editing.
+  await button('Editor panel').click()
+  await page.locator('aside').waitFor({state:'hidden'})
+  await click('Edit shapes')
+  // Undo took back the drawn layer that was picked, so Main is picked now.
+  await title('Main')
+  // Edit shapes off: the editor shows its tab again.
+  await click('Edit shapes')
+  assert.equal(await page.locator('aside .shapeTitle').count(),0)
+  assert.deepEqual(await score(),opened)
 })
