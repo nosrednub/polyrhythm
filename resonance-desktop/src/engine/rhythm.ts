@@ -193,6 +193,75 @@ export function nextPartial(s:Score,b:number){
   return {beat:until(s,beat),voices}
 }
 
+// Stage readouts for scenes whose voices start at offsets (v5 bands are
+// rotated or mirrored copies). reunionBeats and nextPartial treat a starting
+// offset as free; these read the same whole-number turns instead. With
+// phases φ in turns, t whole turns a cycle and B beats a cycle:
+// - The figure returns: every voice is back at its starting angle, so the
+//   arms are back in their symmetric arrangement, every B/gcd(all t).
+// - A pair meets: both cross the strike line together, at u cycles with
+//   u·t_i+φ_i and u·t_j+φ_j whole. That needs n_i·t_j−n_j·t_i = φ_i·t_j−φ_j·t_i
+//   for whole n, which is solvable when the right side is a whole multiple
+//   of g = gcd(t_i,t_j), and then repeats every B/g. Or two voices sharing a
+//   starting offset are both back on their own arm, every B/g.
+// At zero phase both collapse to the formulas above, which still answer
+// for every scene without offsets (and for Glide), so those stay unchanged.
+export function armsReturn(s:Score){
+  if(s.ensemble||s.settle)return false
+  let offset=false
+  for(let i=0;i<s.count;i++){
+    // Expressive timing moves strikes off the whole-number grid, so it stays free.
+    if(freeRunning(s.layers[i])||expressive(s,i))return false
+    if(s.layers[i].phase%360)offset=true
+  }
+  return offset
+}
+export function returnBeats(s:Score,beat=0){
+  const full=reunionBeats(s,beat)
+  if(full||!armsReturn(s))return full
+  let divisor=0
+  for(let i=0;i<s.count;i++)divisor=gcd(divisor,turns(s,i))
+  return cycleBeats(s)/divisor
+}
+// A starting offset as an exact fraction of a turn (stored degrees are rounded).
+function turnFraction(degrees:number):[number,number]{
+  const x=(degrees/360%1+1)%1
+  for(let q=1;q<=720;q++){const p=Math.round(x*q);if(Math.abs(x*q-p)<1e-6)return [p%q,q]}
+  return [x,1]
+}
+function egcd(a:number,b:number):[number,number]{
+  if(!b)return [1,0]
+  const [x,y]=egcd(b,a%b)
+  return [y,x-Math.floor(a/b)*y]
+}
+export function nextMeeting(s:Score,b:number){
+  if(!armsReturn(s))return nextPartial(s,b)
+  const full=returnBeats(s,b)!,B=cycleBeats(s),local=since(s,b)
+  const end=(Math.floor(local/full+1e-9)+1)*full,u=local/B
+  const t=Array.from({length:s.count},(_,i)=>turns(s,i)),f=s.layers.slice(0,s.count).map(l=>turnFraction(l.phase))
+  let best=end/B
+  const take=(u0:number,g:number)=>{const k=Math.floor((u-u0)*g+1e-9)+1;best=Math.min(best,u0+k/g)}
+  for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
+    const g=gcd(t[i],t[j]),[pi,qi]=f[i],[pj,qj]=f[j]
+    if(pi*qj===pj*qi)take(0,g)
+    // Strike-line meeting: R = φ_i·t_j − φ_j·t_i must be a whole multiple of g.
+    const R=(pi*qj*t[j]-pj*qi*t[i])/(qi*qj)
+    if(Math.abs(R-Math.round(R))>1e-9||Math.round(R)%g)continue
+    const [x]=egcd(t[j]/g,t[i]/g),ni=x*Math.round(R)/g
+    const u0=(ni*qi-pi)/(qi*t[i])
+    take(u0-Math.floor(u0*g)/g,g)
+  }
+  if(end-best*B<1e-8)return null
+  const beat=best*B,voices:number[]=[]
+  const ph=t.map((_,i)=>phase(s,i,until(s,beat))),on=(x:number)=>Math.abs(x-Math.round(x))<1e-6
+  for(let i=0;i<s.count;i++){
+    const line=on(ph[i]),arm=f[i][0]>0&&on(ph[i]-f[i][0]/f[i][1])
+    const mates=ph.filter((p,j)=>j!==i&&(line&&on(p)||arm&&f[j][0]*f[i][1]===f[i][0]*f[j][1]&&on(p-f[j][0]/f[j][1]))).length
+    if(mates)voices.push(i+1)
+  }
+  return {beat:until(s,beat),voices}
+}
+
 // Interpolate within one turn using precisely the same endpoints as phase().
 function beatAt(s:Score,i:number,p:number){return until(s,localBeat(s,i,p))}
 

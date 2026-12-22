@@ -1,7 +1,7 @@
 import {Voicings,withoutChord} from './Voicings.tsx'
 import {Progression} from './Progression.tsx'
 import {GroupLayers} from './GroupLayers.tsx'
-import {Builder} from './Builder.tsx'
+import {Builder,spanChoice} from './Builder.tsx'
 import {Markers,GeometryTargets,triggerText} from './Markers.tsx'
 import {Hint} from './Help.tsx'
 import {customSeconds} from '../engine/library.ts'
@@ -66,6 +66,10 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
   const midi=note(s,i,0).midi
   const shaped=!grouped&&!!s.melodyShape&&s.melodyShape!=='As composed'
   const layout=s.pitchLayout??'Low inside'
+  const span=spanChoice(s.chordSpan??.5,[1/64,1/32,1/16,.125,.25,.5,1],'cycle')
+  // The chord changes on each strike of a bass voice (two a turn on swinging views).
+  const swings=s.view==='Pendulums'||s.view==='Strings'?2:1
+  const bassClock=span.extra&&s.layers.some((v,j)=>j<s.count&&v.role==='Bass'&&!freeRunning(v)&&Math.abs(turns(s,j)*swings*span.value-1)<1e-9)
   const where:Record<string,[string,string]>={
     Orbits:['the inner orbits','the outer orbits'],Pendulums:['the short pendulums at the top','the long outer pendulums'],
     Strings:['the strings on the left','the strings on the right'],Cascade:['the lines on the left','the lines on the right'],
@@ -207,7 +211,8 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
         <Progression score={s} change={change}/>
         <Voicings score={s} change={change}/>
         {s.ensemble?<Builder tab={tab} score={s} change={change}/>:<label>Change chord <Hint name="Change chord"/><span className="accentText">every {timeLabel(chordLength(s)*60/playbackBpm(s))}</span>
-          <select value={s.chordSpan??.5} onChange={e=>change({chordSpan:+e.target.value})}>
+          <select value={span.value} onChange={e=>change({chordSpan:+e.target.value})}>
+            {span.extra&&<option value={span.value}>Every {span.name??timeLabel(chordLength(s)*60/playbackBpm(s))}{bassClock?' · on each bass strike':''}</option>}
             <option value={1/64}>Every 1/64 cycle</option><option value={1/32}>Every 1/32 cycle</option><option value={1/16}>Every 1/16 cycle</option>
             <option value={.125}>Every eighth cycle</option><option value={.25}>Every quarter cycle</option>
             <option value={.5}>Every half cycle</option><option value={1}>Every full cycle</option>

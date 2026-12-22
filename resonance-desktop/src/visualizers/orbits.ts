@@ -2,7 +2,7 @@ import {artClock,artLayers,artTransform} from '../engine/art.ts'
 import {drawEnsemble} from './ensemble.ts'
 import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
-import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextPartial,phase,reunionBeats,cycleBeats,since} from '../engine/rhythm.ts'
+import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextMeeting,phase,returnBeats,cycleBeats,since} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
 import {voiceLanes,voiceSlots,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
 
@@ -108,7 +108,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     if(!w||!h)return
     c.globalAlpha=1;c.globalCompositeOperation='source-over'
     const s=shown(),bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
-    const sync=s.ensemble?cycleBeats(s):reunionBeats(s,b), period=sync??cycleBeats(s)
+    const sync=s.ensemble?cycleBeats(s):returnBeats(s,b), period=sync??cycleBeats(s)
     const local=since(s,b),lap=local%period+(local<0?period:0)
     const label=sync?timeLabel((period-lap)*60/bpm):'Free'
     if(label!==last){timer.textContent=last=label}
@@ -117,7 +117,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       if(partial.textContent!==value)partial.textContent=value
       partial.title='Groups × copies × notes'
     }else if(partial){
-      const next=nextPartial(s,b)
+      const next=nextMeeting(s,b)
       const value=next?timeLabel((next.beat-b)*60/bpm):next===null?'None':'—'
       const hint=next?'Voices '+next.voices.join(', '):next===null?'No partial meeting before full alignment':'Available with regular, aligned timing'
       if(partial.textContent!==value)partial.textContent=value

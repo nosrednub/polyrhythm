@@ -133,15 +133,21 @@ Known gaps (reported, not yet fixed in the app):
 - does: Plays the whole scene from 1/256× to 32× while keeping every reunion; shows the cycle length.
 - controls: Speed | Slower | Faster
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
+- test: studio.browser.mjs :: Discovery 76 shows its bass chord clock and counts down to its arms and next meeting
 - test: recall.test.mjs :: accelerated playback scales strikes and chords and survives a backup
 
 ### TIMING-CORE · Exact alignments and countdowns
-- where: desktop and phone: stage and stats (Full alignment, Partial alignment, Playback BPM, Tonality)
-- does: Voices make whole numbers of turns over a shared cycle and meet exactly; countdowns show the next full and partial alignment.
+- where: desktop and phone: stage and stats (Full alignment or Arms return, Partial alignment, Playback BPM, Tonality)
+- does: Voices make whole numbers of turns over a shared cycle and meet exactly; countdowns show the next full and partial alignment. Voices with starting offsets (v5 rotated or mirrored bands) count down to Arms return, when every voice is back at its starting angle, and Partial alignment to the next pair striking together or back on a shared arm.
 - test: simulation.test.mjs :: one virtual hour across 12 voices has no skipped or duplicate crossings
 - test: engine.test.mjs :: live scheduler matches the analytical score over five minutes
 - test: coincidence.test.mjs :: partial forecast lists all participating voices and skips full reunions
 - test: journey.test.mjs :: Tidal Loom separates, partially aligns and returns to phase together
+- test: coincidence.test.mjs :: rotated copies return as symmetric arms and meet at exact beats
+- test: coincidence.test.mjs :: mirrored copies meet the bass and a doubled band realigns at halves
+- test: coincidence.test.mjs :: Discovery 76 counts down to its arms and its next meeting
+- test: coincidence.test.mjs :: scenes without starting offsets keep their alignment readouts
+- test: studio.browser.mjs :: Discovery 76 shows its bass chord clock and counts down to its arms and next meeting
 
 ### ZEN · Zen
 - where: desktop: header Zen, Z, double-click the stage · phone: ⋯ → Zen, double-tap the stage
@@ -578,7 +584,7 @@ Known gaps (reported, not yet fixed in the app):
 
 ### CHORD-CLOCKS · When the chord changes
 - where: desktop and phone: Music
-- does: Voices: Change chord sets how much of a cycle each chord lasts. Groups: Advance by Strike, Hold, Timer or Cycle; Chord sound Resonate, Sustain or Notes only; Strike pitch picks the chord that supplies the cue note.
+- does: Voices: Change chord sets how much of a cycle each chord lasts; a span outside the list (a discovery's bass clock) shows as its own selected entry, e.g. "Every 1/12 cycle · on each bass strike". Groups: Advance by Strike, Hold, Timer or Cycle; Chord sound Resonate, Sustain or Notes only; Strike pitch picks the chord that supplies the cue note.
 - find: Change chord | Advance by | Chord sound | Strike pitch | Timer seconds
 - controls: Group | Copy | Note
 - test: ensemble.test.mjs :: hold, interval, lap and silent chord changes are independent

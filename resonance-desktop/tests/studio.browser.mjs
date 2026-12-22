@@ -744,6 +744,31 @@ test('finder opens the library at the discovery version',async t=>{
   await page.locator('[aria-label="Discovery version"]:focus').waitFor()
   assert.equal(await page.locator('.library details').evaluate(d=>d.open),true)
 })
+test('Discovery 76 shows its bass chord clock and counts down to its arms and next meeting',async t=>{
+  const {page,click,button,menu,field,score}=await studio(t)
+  await page.locator('.library summary').click()
+  await page.locator('.library input[type=number]').fill('76')
+  await menu('Discovery version').selectOption('5')
+  await click('Recall discovery')
+  assert.match((await score()).name,/^Discovery 76 · /)
+  // The conducting bass strikes 12 times a cycle, so each chord lasts 1/12.
+  await click('Music')
+  const chord=field('Change chord')
+  assert.equal(await chord.inputValue(),String(1/12))
+  assert.equal(await chord.locator('option:checked').innerText(),'Every 1/12 cycle · on each bass strike')
+  assert.equal(await chord.locator('option').count(),8)
+  const readout=label=>page.locator('.stats div').filter({has:page.locator('small',{hasText:new RegExp('^'+label+'$')})}).locator('span')
+  assert.ok(await button('Play').isVisible())
+  // Stopped at the start: the arms return after the 24-minute cycle, and the
+  // 96-turn voice meets the 24-turn bass after one minute.
+  await page.locator('.stats span[title="Voices 2, 7"]').waitFor()
+  assert.equal(await readout('Arms return').innerText(),'24:00')
+  assert.equal(await readout('Partial alignment').innerText(),'01:00')
+  // Another listed span replaces the extra entry.
+  await chord.selectOption({label:'Every quarter cycle'})
+  assert.equal((await score()).chordSpan,.25)
+  assert.equal(await chord.locator('option').count(),7)
+})
 test('rendered instruments stay below the output ceiling\'s knee for 88 keys and a 30-voice alignment, and a full budget sounds every strike',async t=>{
   const page=await browser.newPage()
   const errors=[]

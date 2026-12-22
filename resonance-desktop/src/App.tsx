@@ -6,7 +6,7 @@ import {Library} from './components/Library.tsx'
 import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
 import {Hint,Tooltips} from './components/Help.tsx'
 import {Guide,guideTab,remember,readGuide} from './components/Guide.tsx'
-import {cycleBeats,retime,fresh} from './engine/rhythm.ts'
+import {cycleBeats,retime,fresh,armsReturn} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
 import {Recorder} from './components/Recorder.tsx'
 import {useCallback,useEffect,useRef,useState} from 'react'
@@ -411,7 +411,7 @@ export default function App(){
       </div>
       <div className="stats">
         <div>{Number(playbackBpm(score).toFixed(4))}<small>Playback BPM</small></div>
-        <div><span ref={timer}/><small>{score.ensemble?'Base lap':'Full alignment'}</small></div>
+        <div><span ref={timer}/><small>{score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small></div>
         <div><span ref={partial}/><small>{score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small></div>
         <div>{keys[score.root]} {score.scale}<small>Tonality</small></div>
       </div>
