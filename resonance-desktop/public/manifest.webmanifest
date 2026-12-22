@@ -2,7 +2,6 @@
   "name": "Resonance",
   "short_name": "Resonance",
   "description": "Generative polyrhythms you can see and hear.",
-  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

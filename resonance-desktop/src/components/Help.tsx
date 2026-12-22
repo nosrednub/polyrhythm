@@ -239,7 +239,19 @@ export function Tooltips(){
     let pending=0,current:HTMLElement|null=null,text='',touched=0
     const hide=()=>{clearTimeout(pending);current=null;set(null)}
     // After a tap, browsers emulate mouseover and focus the control. Only the ? hints open a tip then.
-    const down=(e:PointerEvent)=>{if(e.pointerType!=='mouse')touched=e.timeStamp;hide()}
+    // A long press on a button shows its tip on touch, and the click that follows is dropped.
+    let press=0,held=false,start=[0,0]
+    const down=(e:PointerEvent)=>{
+      hide();clearTimeout(press);held=false
+      if(e.pointerType==='mouse')return
+      touched=e.timeStamp;start=[e.clientX,e.clientY]
+      const el=(e.target as Element).closest?.<HTMLElement>('button,summary')
+      const next=el&&message(el)
+      if(next)press=window.setTimeout(()=>{held=true;text=next;current=el;place(el)},550)
+    }
+    const moved=(e:PointerEvent)=>{if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)clearTimeout(press)}
+    const up=()=>clearTimeout(press)
+    const swallow=(e:MouseEvent)=>{if(held){held=false;e.preventDefault();e.stopPropagation()}}
     const place=(el:HTMLElement)=>{
       const r=el.getBoundingClientRect()
       set({text,x:Math.max(10,Math.min(innerWidth-274,r.left+r.width/2-132)),y:r.bottom+126<innerHeight?r.bottom+9:r.top-110})
@@ -272,6 +284,10 @@ export function Tooltips(){
     document.addEventListener('focusin',show)
     document.addEventListener('focusout',hide)
     document.addEventListener('pointerdown',down)
+    document.addEventListener('pointermove',moved)
+    document.addEventListener('pointerup',up)
+    document.addEventListener('pointercancel',up)
+    document.addEventListener('click',swallow,true)
     document.addEventListener('keydown',key)
     document.addEventListener('scroll',scrolled,true)
     return ()=>{
@@ -280,7 +296,12 @@ export function Tooltips(){
       document.removeEventListener('mouseover',show)
       document.removeEventListener('focusin',show)
       document.removeEventListener('focusout',hide)
+      clearTimeout(press)
       document.removeEventListener('pointerdown',down)
+      document.removeEventListener('pointermove',moved)
+      document.removeEventListener('pointerup',up)
+      document.removeEventListener('pointercancel',up)
+      document.removeEventListener('click',swallow,true)
       document.removeEventListener('keydown',key)
       document.removeEventListener('scroll',scrolled,true)
     }

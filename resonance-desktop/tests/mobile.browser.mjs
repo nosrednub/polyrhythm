@@ -172,8 +172,8 @@ test('a dial drags by touch without scrolling its panel, and the panel still scr
   await page.waitForTimeout(300)
   assert.notEqual(await inspector.evaluate(el=>el.scrollTop),before,'a swipe on text scrolls the panel')
 })
-test('double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? only',async t=>{
-  const {page,tap,poke,button,panel}=await studio(t)
+test('double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press',async t=>{
+  const {page,tap,poke,button,panel,touch}=await studio(t)
   await tap('Close panel')
   const box=await page.locator('canvas').boundingBox()
   const x=box.x+box.width*.8,y=box.y+box.height*.8
@@ -196,6 +196,38 @@ test('double tap enters Zen, Exit Zen is visible on touch, and tooltips open fro
   assert.match(await page.getByRole('tooltip').innerText(),/reverb and echo/)
   await tap('Visuals')
   assert.equal(await page.getByRole('tooltip').count(),0)
+  // A long press on a button explains it and does not press it.
+  const zen=await button('Visuals').boundingBox()
+  await touch('touchStart',zen.x+zen.width/2,zen.y+zen.height/2)
+  await page.waitForTimeout(800)
+  await touch('touchEnd')
+  assert.match(await page.getByRole('tooltip').innerText(),/geometry, color and light/)
+  assert.equal(await button('Visuals').getAttribute('aria-pressed'),'true','the long press did not close the panel')
+})
+test('the 3D camera turns with a one-finger drag on the stage',async t=>{
+  const {page,tap,drag,panel,score}=await studio(t)
+  await panel('Visuals')
+  await tap('3D')
+  await tap('Close panel')
+  const before=(await score()).camera
+  await drag(page.locator('canvas'),80,-30)
+  const after=(await score()).camera
+  assert.notEqual(after.yaw,before.yaw)
+  assert.notEqual(after.pitch,before.pitch)
+})
+test('a touch tablet in landscape keeps the desktop layout with touch-sized controls',async t=>{
+  const context=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true,isMobile:true})
+  t.after(()=>context.close())
+  const page=await context.newPage()
+  page.setDefaultTimeout(3000)
+  await page.goto(server.resolvedUrls.local[0])
+  await page.getByRole('button',{name:'Skip',exact:true}).tap()
+  for(const tab of ['Rhythm','Layers','Music','Mix','Visuals']){
+    await page.getByRole('button',{name:tab,exact:true}).tap()
+    await audit(page,'tablet landscape '+tab)
+    await transportVisible(page,'tablet landscape '+tab)
+    assert.ok(await page.evaluate(()=>document.scrollingElement.scrollHeight<=innerHeight+1),'no page scroll '+tab)
+  }
 })
 test('shape handles, point tools, trigger markers and the pen work by touch',async t=>{
   const {page,tap,drag,poke,score,panel,preset}=await studio(t)
@@ -291,6 +323,9 @@ test('the production build is an installable web app that works offline',async t
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
     // Reopen the app with the network gone, as launching it from the home screen would.
     await context.setOffline(true)
+    // Refreshing the installed app while offline keeps it running too.
+    await page.reload()
+    await page.getByRole('button',{name:'Play',exact:true}).waitFor()
     const offline=await context.newPage()
     offline.setDefaultTimeout(10000)
     await offline.goto(site.resolvedUrls.local[0])
