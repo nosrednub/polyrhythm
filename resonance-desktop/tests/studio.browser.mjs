@@ -1964,3 +1964,74 @@ test('Space & depth dials set Chorus, Chorus rate, Reflections, Room size and Sh
   assert.equal(await dial('Room size').getAttribute('aria-valuenow'),'51')
   assert.equal(await dial('Shimmer').getAttribute('aria-valuenow'),'3')
 })
+// Desktop side panels: [ and ] or the tabs at the stage corners hide the scene rail and the editor.
+test('the side panels hide one at a time, widen a crisp stage, are kept through reload and leave Zen alone',async t=>{
+  const {page,button,score}=await studio(t,'Long Arc')
+  const before=await score()
+  const toggle=name=>page.locator('.panelToggle[data-tool="'+name+'"]')
+  const width=()=>page.locator('canvas').first().evaluate(c=>c.clientWidth)
+  // The backing store follows the CSS box at the device pixel ratio, so the wider stage stays sharp.
+  const crisp=()=>page.waitForFunction(()=>{
+    const c=document.querySelector('canvas'),d=Math.min(devicePixelRatio,2)
+    return c.clientWidth>0&&c.width===Math.round(c.clientWidth*d)&&c.height===Math.round(c.clientHeight*d)
+  })
+  const open=await width()
+  assert.equal(await toggle('Scene panel').getAttribute('aria-expanded'),'true')
+  assert.equal(await toggle('Editor panel').getAttribute('aria-expanded'),'true')
+  await toggle('Scene panel').click()
+  await page.locator('.sceneRail').waitFor({state:'hidden'})
+  await page.waitForFunction(w=>document.querySelector('canvas').clientWidth>w+150,open)
+  await crisp()
+  assert.ok(await page.locator('aside').isVisible(),'the editor stays')
+  assert.equal(await toggle('Scene panel').getAttribute('aria-expanded'),'false')
+  const left=await width()
+  await page.keyboard.press(']')
+  await page.locator('aside').waitFor({state:'hidden'})
+  await page.waitForFunction(w=>document.querySelector('canvas').clientWidth>w+250,left)
+  await crisp()
+  const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.panels.v1')))
+  assert.deepEqual(await stored(),{scene:true,editor:true})
+  await page.reload()
+  await page.locator('canvas').first().waitFor()
+  await toggle('Editor panel').waitFor()
+  assert.ok(await page.locator('.sceneRail').isHidden(),'kept through reload')
+  assert.ok(await page.locator('aside').isHidden(),'kept through reload')
+  // Zen hides everything, ignores [ and ], and returns to the same panels.
+  await page.keyboard.press('z')
+  await button('Exit Zen').waitFor()
+  assert.ok(await toggle('Scene panel').isHidden())
+  await page.keyboard.press('[')
+  await page.keyboard.press('Escape')
+  await button('Exit Zen').waitFor({state:'hidden'})
+  assert.deepEqual(await stored(),{scene:true,editor:true})
+  assert.ok(await page.locator('.sceneRail').isHidden()&&await page.locator('aside').isHidden())
+  await toggle('Scene panel').click()
+  await page.locator('.sceneRail').waitFor()
+  await page.keyboard.press(']')
+  await page.locator('aside').waitFor()
+  await page.waitForFunction(w=>document.querySelector('canvas').clientWidth===w,open)
+  await crisp()
+  assert.deepEqual(await stored(),{scene:false,editor:false})
+  assert.deepEqual(await score(),before,'hiding panels never changes the scene')
+})
+// Find a tool shows a hidden panel first. Both panels are hidden again before every entry.
+test('Find a tool shows a hidden side panel to open its control, in Individual voices and Repeating groups',async t=>{
+  const problems=[]
+  for(const scene of ['Still Water','Sixfold']){
+    const {page,score}=await studio(t,scene)
+    const before=await score()
+    async function hide(){
+      for(const name of ['Scene panel','Editor panel']){
+        const b=page.locator('.panelToggle[data-tool="'+name+'"]')
+        if(await b.getAttribute('aria-expanded')==='true')await b.click()
+      }
+      await page.locator('.sceneRail').waitFor({state:'hidden'})
+      await page.locator('aside').waitFor({state:'hidden'})
+    }
+    problems.push(...await sweepFinder(page,{place:'on the left',disabled:documentedDisabled(),where:'desktop, panels hidden, '+scene,beforeEach:hide,
+      only:['Pace','Orbital voices','Groups','Volume','Key','Reverb','Master volume','Palette','Fit to stage','Saved scenes','Rename','Share',
+        'Save as preset','Export backup','Back','Forward','Scene panel','Editor panel']}))
+    assert.deepEqual(await score(),before,'Find a tool changed '+scene)
+  }
+  if(problems.length)assert.fail('Find a tool entries that no longer open their control with the panels hidden:\n  '+problems.join('\n  '))
+})
