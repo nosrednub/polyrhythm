@@ -2613,3 +2613,155 @@ test('Edit shapes: 14184 picks Halo in Layers and edits only its properties on t
   assert.equal(await page.locator('aside .shapeTitle').count(),0)
   assert.deepEqual(await score(),opened)
 })
+// Harmonograph (docs/FEATURES.md, HARMONOGRAPH-ARRANGEMENT): the fourth arrangement keeps the others.
+test('Harmonograph: choose it, play, see lines drawn and strikes, and it survives a reload',async t=>{
+  const {page,click,button,score}=await studio(t,'Still Water')
+  const stored=check=>page.waitForFunction(check,undefined,{timeout:5000})
+  // The audio clock, moved on by hand (window.skew seconds ahead), and a count of struck sources.
+  await page.evaluate(()=>{
+    window.skew=0;window.sources=0
+    window.AudioContext=class extends AudioContext{
+      get currentTime(){return super.currentTime+window.skew}
+      createBufferSource(){window.sources++;return super.createBufferSource()}
+      createOscillator(){window.sources++;return super.createOscillator()}
+    }
+  })
+  const voices=(await score()).layers
+  await click('Harmonograph')
+  const s=await score()
+  assert.deepEqual(s.harmonograph,{pens:3,ratios:'Fifths and fourths',detune:1,period:96,bass:true,low:55,high:86,seed:1})
+  assert.deepEqual(s.layers,voices,'its individual voices are kept')
+  assert.equal(await button('Harmonograph').getAttribute('aria-pressed'),'true')
+  assert.equal(await button('Choose Rosette').getAttribute('aria-pressed'),'true')
+  assert.equal(await button('Individual voices').getAttribute('aria-pressed'),'false')
+  const stat=label=>page.evaluate(label=>[...document.querySelectorAll('small')].find(x=>x.textContent===label)?.previousElementSibling?.textContent??'',label)
+  await page.waitForFunction(()=>[...document.querySelectorAll('small')].find(x=>x.textContent==='Drawing')?.previousElementSibling?.textContent==='1')
+  assert.match(await stat('Next swing'),/^01:3\d$/)
+  // Lit pixels of the stage: the pens' lines grow as they draw.
+  const lit=()=>page.evaluate(()=>{
+    const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
+    let n=0
+    for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>330)n++
+    return n
+  })
+  await page.waitForTimeout(300)
+  const start=await lit()
+  await click('Play')
+  await button('Pause').waitFor()
+  // The first strikes (the bass, the bed and the pens' first crossings) come within two seconds.
+  await page.waitForFunction(()=>window.sources>=6,undefined,{timeout:10000})
+  await page.evaluate(()=>{window.skew+=30})
+  await page.waitForFunction(()=>(document.querySelector('.stats')?.textContent??'').includes('01:0'),undefined,{timeout:5000})
+  await page.waitForTimeout(300)
+  assert.ok(await lit()>start*1.5,'the lines grow: '+start)
+  // Past a whole drawing the header counts the next.
+  await page.evaluate(()=>{window.skew+=70})
+  await page.waitForFunction(()=>[...document.querySelectorAll('small')].find(x=>x.textContent==='Drawing')?.previousElementSibling?.textContent==='2')
+  await click('Pause')
+  await page.reload()
+  await stored(()=>!!JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].harmonograph)
+  assert.equal(await button('Harmonograph').getAttribute('aria-pressed'),'true')
+  // Back to Individual voices: the voices as they were, the harmonograph kept for later.
+  await click('Individual voices')
+  const away=await score()
+  assert.equal(away.harmonograph,undefined)
+  assert.deepEqual(away.savedHarmonograph,s.harmonograph)
+  assert.deepEqual(away.layers,voices)
+  // A Conversation and a Harmonograph keep each other too.
+  await click('Conversation')
+  await click('Harmonograph')
+  const both=await score()
+  assert.deepEqual(both.harmonograph,s.harmonograph)
+  assert.ok(both.savedConversation&&!both.conversation)
+})
+// Harmonograph controls (docs/FEATURES.md, HARMONOGRAPH-RHYTHM, -SOUND, -PARTS and -VIEW).
+test('Harmonograph: its controls change the drawing and the strikes, and Find a tool knows them',async t=>{
+  const {page,button,click,score,field}=await studio(t,'Pendulum Garden')
+  const pen=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].harmonograph)
+  const stored=check=>page.waitForFunction(check,undefined,{timeout:5000})
+  const read='JSON.parse(localStorage.getItem("resonance.library.v1.last"))[0].harmonograph'
+  // Rhythm.
+  await page.locator('label').filter({has:page.locator('[data-help="Pens"]')}).locator('input').fill('2')
+  await stored(`${read}.pens===2`)
+  await field('Ratios').selectOption('Every ratio')
+  await field('Detune').selectOption('0.5')
+  await field('Strike at').selectOption('Turns')
+  await field('Drawing period').selectOption('60')
+  await stored(`${read}.period===60`)
+  assert.deepEqual(await pen(),{pens:2,ratios:'Every ratio',detune:.5,period:60,bass:true,low:55,high:86,seed:1,strike:'Turns'})
+  await page.getByText('A pen strikes where it turns back',{exact:false}).waitFor()
+  // Music.
+  await click('Music')
+  await click('Bass pen')
+  await stored(`${read}.bass===false`)
+  await field('Pen register').selectOption('High · C4 to G6')
+  await stored(`${read}.low===60&&${read}.high===91`)
+  // Layers: the part menu, solo and reset.
+  await click('Layers')
+  await page.getByRole('combobox',{name:'Harmonograph part',exact:true}).selectOption('1')
+  await click('Solo')
+  await stored(`${read}.soloPart===1`)
+  await page.getByRole('combobox',{name:'Layer instrument',exact:true}).selectOption('Harp')
+  await stored(`${read}.parts[1].sound==='Harp'`)
+  await click('Clear solos')
+  await click('Reset pen')
+  await stored(`${read}.parts===undefined&&${read}.soloPart===undefined`)
+  // Visuals: drawing only.
+  await click('Visuals')
+  await click('Show rig')
+  await field('Line fade').selectOption('Whole drawing')
+  await field('Symmetry').selectOption('6')
+  await page.locator('label').filter({has:page.locator('[data-help="Line width"]')}).locator('input').fill('2')
+  await stored(`${read}.width===2`)
+  const h=await pen()
+  assert.deepEqual([h.rig,h.fade,h.symmetry,h.width],[false,'Whole drawing',6,2])
+  // The pens are child rows of the layer in Layers, with S and M.
+  await page.locator('.layersGroups').click()
+  const rows=await page.locator('.layersPanel>.groupRows .groupName').allInnerTexts()
+  assert.deepEqual(rows,['Pen 1','Pen 2','Bed'])
+  await button('Mute Pen 2 in Main').click()
+  await stored(`${read}.parts[1].muted===true`)
+  // Plain words find the controls.
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  for(const [word,name] of [['kaleidoscope','Symmetry'],['physics','Show rig'],['figure turning','Detune'],['how many pens','Pens']]){
+    await search.fill(word)
+    const found=await page.locator('.results button').evaluateAll(list=>list.map(b=>b.firstChild?.textContent?.trim()))
+    assert.equal(found[0],name,'"'+word+'" finds '+found.join(', '))
+  }
+  assert.ok((await score()).harmonograph)
+})
+// Every Find a tool entry in a Harmonograph (docs/FEATURES.md, Find a tool), without changing the scene.
+test('Find a tool opens every entry or explains its prerequisite in a Harmonograph',async t=>{
+  const problems=[]
+  const {page,score}=await studio(t,'Pendulum Garden')
+  const before=await score()
+  const documented=documentedNames()
+  for(const name of await pageButtons(page))if(!documented.has(name))problems.push('desktop Pendulum Garden · button "'+name+'" is not in docs/FEATURES.md.')
+  problems.push(...await sweepFinder(page,{place:'on the left',disabled:documentedDisabled(),where:'desktop Pendulum Garden'}))
+  assert.deepEqual(await score(),before,'Find a tool changed Pendulum Garden')
+  if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
+})
+// The guide in a Harmonograph names the controls it has (Guide.tsx, pens).
+test('every guide step speaks of a Harmonograph\'s own controls',async t=>{
+  const {page,click}=await studio(t,'Pendulum Garden')
+  const find=c=>/^[A-Z0-9]/.test(c)?page.getByRole('button',{name:c,exact:true}):page.locator(c)
+  const guide=page.locator('.guide')
+  const plan={
+    3:['Layers','[data-help="Harmonograph part"]','Solo','Mute'],
+    4:['Visuals','[data-help="Line fade"]','[data-help="Symmetry"]','Show rig'],
+    5:['Rhythm','[data-help="Strike at"]','[data-help="Ratios"]'],
+    8:['Music','[data-help="Bass pen"]','[data-help="Pen register"]']}
+  await click('Guide')
+  for(let i=0;i<17;i++){
+    await guide.filter({hasText:'Studio guide　'+(i+1)+' / 17'}).waitFor()
+    const [tab,...controls]=plan[i]??[]
+    if(tab){
+      await page.locator('nav[aria-label="Editing tools"] button[aria-pressed="true"]',{hasText:tab}).first().waitFor()
+      for(const c of controls)try{await find(c).first().waitFor()}catch{assert.fail('Guide step '+(i+1)+' does not show '+c)}
+    }
+    const text=await guide.innerText()
+    assert.doesNotMatch(text,/Choose a numbered voice|Points per turn|Choose a group and press Solo/,'step '+(i+1)+' speaks of voices or groups')
+    await click(i===16?'Finish':'Continue')
+  }
+  await guide.waitFor({state:'detached'})
+})

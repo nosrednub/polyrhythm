@@ -13,7 +13,7 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 - Visuals: [Spokes](#views--individual-views), [Speed order](#pitch-layout--pitch-layout), [Copies share rings](#share-rings--copies-share-rings), [Chains](#chains--chains).
 - Music: [Bass voices](#bass-voices--bass-voices-add-chord-root-changes-chord-dynamics-and-octave), [Harmony walk](#harmony-walk--harmony-walk), [Scale follows chord](#scale-follows-chord--scale-follows-chord).
 - Mix: [Space & depth](#space-depth--chorus-reflections-and-shimmer) (Chorus, Reflections, Shimmer).
-- Scenes: [Many Voices, One Breath and Between the Words](#preset-menu--composition-menu-and-built-in-scenes), [the Conversation arrangement](#conversation-arrangement--conversation-in-the-editor) and [its controls](#conversation-rhythm--rings-agreement-and-conversation-length).
+- Scenes: [Many Voices, One Breath, Between the Words and Pendulum Garden](#preset-menu--composition-menu-and-built-in-scenes), [the Conversation arrangement](#conversation-arrangement--conversation-in-the-editor) and [its controls](#conversation-rhythm--rings-agreement-and-conversation-length), [the Harmonograph arrangement](#harmonograph-arrangement--harmonograph-in-the-editor) and [its controls](#harmonograph-rhythm--pens-ratios-detune-strike-at-and-drawing-period).
 
 ## How to keep this file
 
@@ -46,7 +46,7 @@ How an entry reaches its control (`src/components/ToolFinder.tsx`):
 
 - **Entries** are `tools(tab, 'Name|Name|…', family?)` calls in the `entries` array. `tab` is the editor tab (Feel, Rhythm, Layers, Music, Mix, Visuals), `Design` (the shape properties Edit shapes opens in the editor), `Library` (the Library in the scene rail, the Scene panel on phones), `Scene` (anywhere in the scene rail: saving, favorites and backups) `Shuffle` (the header tools and the Shuffle options panel) or `Panels` (the side panel tabs at the stage corners; the dock on phones).
 - **Matching a control.** In an editor tab the finder looks in the editor (`aside`) for `[data-help="Name"]` (the `?` of a `<Hint name="Name"/>` inside the control's label, dial or row), then for a button or `<summary>` whose text is exactly the name. Library entries look inside `.library` and Scene entries in the whole `.sceneRail`, also matching `data-tool`; both skip disabled matches, except an entry with an `unavailable` note (Delete shape, Send back, Bring forward in Layers). Shuffle entries look for `[data-tool="Name"]` anywhere. So an entry's name must equal its Hint name, its button text or its `data-tool`.
-- **Families.** An entry with a family (`Individual voices`, `Repeating groups` or `Conversation`) belongs to one arrangement. In another arrangement the finder focuses that family's arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Layers."). In a scene of several shapes where another layer already has that arrangement, it opens the scene rail (the Scene panel on phones), focuses that layer's row in Layers and says "Choose ‹layer› in Layers, then open ‹tab›." Results from the other family rank lower and are labelled with the family.
+- **Families.** An entry with a family (`Individual voices`, `Repeating groups`, `Conversation` or `Harmonograph`) belongs to one arrangement. In another arrangement the finder focuses that family's arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Layers."). In a scene of several shapes where another layer already has that arrangement, it opens the scene rail (the Scene panel on phones), focuses that layer's row in Layers and says "Choose ‹layer› in Layers, then open ‹tab›." Results from the other family rank lower and are labelled with the family.
 - **Prerequisites.** When a control is not shown yet (Freeze before anything drifts, Zoom in 2D), `prerequisites` maps the entry to the control that unlocks it and a note, e.g. `Zoom: ['3D','Switch to 3D.']`; the finder focuses that control and shows "Zoom · Switch to 3D." in the editor. An entry with no prerequisite whose control is missing falls back to Chord sound or Chord progression; the browser sweep treats that as a lost control.
 - **Header tools.** Back, Forward and Shuffle options are in `header`; on phones the finder opens the ⋯ tools for them, and for the panel's own controls it also opens Shuffle options. A disabled header tool shows "Available after going Back.", "Available after opening another scene." or "Not available in this scene."
 - **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape (in Layers, where a disabled rail control with such a note is not skipped) say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."
@@ -97,8 +97,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### ARRANGEMENT · Individual voices, Repeating groups and Conversation
 - where: desktop: scene rail shape palette · phone: Scene panel
-- does: Switches a scene between independent voices (seven views), repeated phrase groups (five paths) and a Conversation (the Iris tile); each arrangement keeps its own edits. Only the main layer can be a Conversation; a shape duplicated from one plays its voices.
-- controls: Individual voices | Repeating groups | Conversation
+- does: Switches a scene between independent voices (seven views), repeated phrase groups (five paths), a Conversation (the Iris tile) and a Harmonograph (the Rosette tile); each arrangement keeps its own edits. Only the main layer can be a Conversation or a Harmonograph; a shape duplicated from one plays its voices.
+- controls: Individual voices | Repeating groups | Conversation | Harmonograph
 - test: studio.browser.mjs :: palette opens the requested editor and preserves both arrangements across all shapes
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 
@@ -180,6 +180,45 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: harmonograph.test.mjs :: Harmonograph in Layers: one row, its pens as child rows with solo and mute
 - test: harmonograph.test.mjs :: Shuffle options read a Harmonograph: it lends no rhythm, and Keep sound and Keep look still work
 - test: harmonograph.test.mjs :: Harmonograph: every harmony walk plays in its own chords and keeps the calm bar
+
+### HARMONOGRAPH-ARRANGEMENT · Harmonograph in the editor
+- where: desktop: scene rail, Harmonograph (Rosette) · phone: Scene panel · editor tabs Rhythm, Music, Layers and Visuals show the Harmonograph's own controls
+- does: Makes the scene a Harmonograph, keeping its voices, pattern and conversation for later; the header counts down to the next swing and counts the drawings; the Layers row shows the pens drawing.
+- test: studio.browser.mjs :: Harmonograph: choose it, play, see lines drawn and strikes, and it survives a reload
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite in a Harmonograph
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite in a Harmonograph
+- test: studio.browser.mjs :: every guide step speaks of a Harmonograph's own controls
+
+### HARMONOGRAPH-RHYTHM · Pens, Ratios, Detune, Strike at and Drawing period
+- where: desktop: Rhythm (Harmonograph) · phone: Rhythm panel
+- does: Pens sets how many pens draw (1 to 4), Ratios which musical ratios their pendulums swing (Fifths and fourths, Perfect, Thirds, Every ratio, Octaves, Fifths), Detune how far the figure turns each drawing, Strike at whether a pen strikes at its crossings of the centre lines or at its turns, and Drawing period the seconds of one drawing (one chord).
+- find: Pens | Ratios | Detune | Strike at | Drawing period
+- test: harmonograph.test.mjs :: Harmonograph: strike times equal brute-force sampled crossings and turns
+- test: harmonograph.test.mjs :: Harmonograph: drawing boundaries are exact: one chord a drawing, strikes before the quiet, bass and bed at each swing
+- test: studio.browser.mjs :: Harmonograph: its controls change the drawing and the strikes, and Find a tool knows them
+
+### HARMONOGRAPH-SOUND · Bass pen and Pen register
+- where: desktop: Music (Harmonograph sound) · phone: Music panel
+- does: Bass pen turns on a slow pendulum that strikes the chord's bass at each of its six turns a drawing; Pen register sets the range the pens ring in.
+- find: Bass pen | Pen register
+- test: harmonograph.test.mjs :: Harmonograph: parts mute, solo and change sound without moving any note; pens past the count and the bass pen off are silent
+- test: harmonograph.test.mjs :: Harmonograph: one note a lane a drawing, rising from x to y and from the inner pen out, from the clean pool
+- test: studio.browser.mjs :: Harmonograph: its controls change the drawing and the strikes, and Find a tool knows them
+
+### HARMONOGRAPH-PARTS · Harmonograph pens and parts
+- where: desktop: Layers (Harmonograph), and the pens as rows under the layer in Layers · phone: Layers panel and Scene panel
+- does: Each part (four pens, the bass pen, the bed) has its own instrument, level and pan, and can be soloed, muted or reset; Layer instrument, Solo, Mute, Clear solos, Volume and Stereo pan act on the chosen part. In Layers the layer is one row and its pens are child rows with S and M.
+- find: Harmonograph part | Reset pen
+- test: harmonograph.test.mjs :: Harmonograph: parts mute, solo and change sound without moving any note; pens past the count and the bass pen off are silent
+- test: harmonograph.test.mjs :: Harmonograph in Layers: one row, its pens as child rows with solo and mute
+- test: studio.browser.mjs :: Harmonograph: its controls change the drawing and the strikes, and Find a tool knows them
+
+### HARMONOGRAPH-VIEW · The Harmonograph view
+- where: desktop: stage, and Visuals (Harmonograph view) · phone: stage and Visuals panel
+- does: Draws each pen's line, fine and luminous, fading with age (Line fade: Short, Long, Whole drawing) at its Line width; Symmetry draws 2, 3 or 6 rotated copies; Show rig shows each pen's two pendulums and the bass pen at the foot of the stage. A strike rings at the pen and lights the centre line it crossed; two pens striking together bloom. Cue lead closes a ring where each pen will strike next, Pitch layout puts the low pens inside or outside, Chains joins the pen tips, Links joins pens that strike together, Trail holds the strike rings, Bloom lights the tips.
+- find: Show rig | Line fade | Line width | Symmetry
+- test: studio.browser.mjs :: Harmonograph: choose it, play, see lines drawn and strikes, and it survives a reload
+- test: studio.browser.mjs :: Harmonograph: its controls change the drawing and the strikes, and Find a tool knows them
 
 ### PRESET-MENU · Composition menu and built-in scenes
 - where: desktop: scene rail, Composition · phone: Scene panel

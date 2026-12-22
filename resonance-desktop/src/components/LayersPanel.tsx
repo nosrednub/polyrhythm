@@ -4,6 +4,7 @@ import {palettes,type Score} from '../engine/score.ts'
 import {cycleBeats,phase} from '../engine/rhythm.ts'
 import {ensembleRate} from '../engine/ensemble.ts'
 import {outline} from '../visualizers/ensemble.ts'
+import {penNow,penPoint} from '../engine/harmonograph.ts'
 import {describeLayer,layerGroups,layerVisible,moveLayer,muteGroup,setLayer,soloGroup,toggleEye} from '../engine/stack.ts'
 import {Hint} from './Help.tsx'
 import {AddShapes,shapedAs,type NewShape} from './ShapePalette.tsx'
@@ -177,6 +178,15 @@ function Thumb({master,art,beat}:{master:Score;art:ArtLayer;beat:number}){
   const colors=palettes[s.palette]??palettes[Object.keys(palettes)[0]]
   const color=(i:number)=>colors[i%colors.length]
   const p=s.ensemble
+  // A Harmonograph: each pen's last few seconds of line, and its tip.
+  if(s.harmonograph){
+    const now=penNow(s,b),pens=now.scene.drawing.pens,P=pens.length
+    return <svg viewBox="-1.25 -1.25 2.5 2.5" aria-hidden="true">{pens.map((pen,p)=>{
+      const k=.45+.55*(p+1)/P,pts=Array.from({length:25},(_,j)=>penPoint(pen,Math.max(0,now.t-8+j/3)))
+      const [x,y]=pts[24]
+      return <g key={p}><path className="track" style={{stroke:color(p)}} d={pts.map(([px,py],j)=>(j?'L':'M')+(px*k).toFixed(3)+' '+(-py*k).toFixed(3)).join('')}/>
+        <circle cx={x*k} cy={-y*k} r=".12" style={{fill:color(p)}}/></g>})}</svg>
+  }
   // A Conversation: its rings, round the centre, with a planet each.
   if(s.conversation){
     const rings=s.conversation.rings.slice(0,10),n=rings.length,phrase=cycleBeats(s)

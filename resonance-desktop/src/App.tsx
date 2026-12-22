@@ -444,7 +444,7 @@ export default function App(){
     </div>
     <section>
       <div className="heading row">
-        <div><small>{score.stack&&score.stack.length>1?score.stack.length+' shapes':score.conversation?'Conversation':score.ensemble?.anchors?'Custom':score.ensemble?.path??score.view??'Orbits'}　<span ref={chord}/></small><div className="titleLine"><h1>{score.discoveryVersion&&/^Discovery \d+ · ./.test(score.name)?<>
+        <div><small>{score.stack&&score.stack.length>1?score.stack.length+' shapes':score.conversation?'Conversation':score.harmonograph?'Harmonograph':score.ensemble?.anchors?'Custom':score.ensemble?.path??score.view??'Orbits'}　<span ref={chord}/></small><div className="titleLine"><h1>{score.discoveryVersion&&/^Discovery \d+ · ./.test(score.name)?<>
           <span className="titleNumber">{score.name.slice(0,score.name.indexOf(' · ')+3)}</span>{score.name.slice(score.name.indexOf(' · ')+3)}</>:score.name}</h1>{!!score.discoveryVersion&&<span className="versionTag"
           title={'Discovery '+score.seed+', version '+score.discoveryVersion+'. To open it elsewhere, type the number with v'+score.discoveryVersion+' or use Share.'}>
           <span className="narrowOnly">#{score.seed} · </span>v{score.discoveryVersion}</span>}</div></div>
@@ -489,8 +489,8 @@ export default function App(){
       </div>
       <div className="stats">
         <div>{Number(playbackBpm(score).toFixed(4))}<small>Playback BPM</small></div>
-        <div><span ref={timer}/><small>{score.conversation?'Conversation ends':score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small></div>
-        <div><span ref={partial}/><small>{score.conversation?'Notes said':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small></div>
+        <div><span ref={timer}/><small>{score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small></div>
+        <div><span ref={partial}/><small>{score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small></div>
         <div>{keys[score.root]} {score.scale}<small>Tonality</small></div>
       </div>
       <div className="track"><div ref={bar}/></div>
@@ -510,7 +510,7 @@ export default function App(){
       <div className="editorBody">
       {tip.text&&!tip.place&&<div className="finderTip" role="note">{tip.text}</div>}
       <div className="inspector" ref={inspector}>
-      {design&&guideTab(step)==='Design'&&<Guide kind={active.conversation?'talk':active.ensemble?'groups':'voices'} step={step} go={go}/>}
+      {design&&guideTab(step)==='Design'&&<Guide kind={active.conversation?'talk':active.harmonograph?'pens':active.ensemble?'groups':'voices'} step={step} go={go}/>}
       {design&&drawing?<><strong>Draw a new shape</strong>
         <p>Click the stage to place a gold strike point. Add at least two more points, then click the first point or Close path.</p>
         <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} back={toLayers}/>:<>
@@ -518,7 +518,7 @@ export default function App(){
       {!!score.stack&&<button className="layerContext" onClick={()=>edit(true)}>
         {globalTab?'Composition · shared settings':'Editing · '+layer.title+(layer.lock?' · locked':'')}　↗</button>}
       {layer.lock&&!globalTab&&<p className="lockedLayer">{layer.title} is locked, so these settings stay as they are. Unlock it in Layers to edit it. Music, Mix and Feel still reach every layer.</p>}
-      <Guide kind={editorScore.conversation?'talk':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>
+      <Guide kind={editorScore.conversation?'talk':editorScore.harmonograph?'pens':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>}
       <Controls key={layer.id} focus={groupFocus} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.

@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import type {Score} from '../engine/score.ts'
 import {artLayers} from '../engine/art.ts'
 
-type Family='Individual voices'|'Repeating groups'|'Conversation'
+type Family='Individual voices'|'Repeating groups'|'Conversation'|'Harmonograph'
 type Entry={tab:string;name:string;family?:Family}
 function tools(tab:string,names:string,family?:Family):Entry[]{
   return names.split('|').map(name=>({tab,name,family}))
@@ -33,6 +33,11 @@ const entries=[
   ...tools('Music','Temperature|Canons|Voice register','Conversation'),
   ...tools('Layers','Conversation part|Reset part','Conversation'),
   ...tools('Visuals','Spiral angle|Attention threads|Lattice','Conversation'),
+  // Harmonograph (Harmonograph.tsx): the pendulums, their sound, the pens and the drawing.
+  ...tools('Rhythm','Pens|Ratios|Detune|Strike at|Drawing period','Harmonograph'),
+  ...tools('Music','Bass pen|Pen register','Harmonograph'),
+  ...tools('Layers','Harmonograph part|Reset pen','Harmonograph'),
+  ...tools('Visuals','Show rig|Line fade|Line width|Symmetry','Harmonograph'),
   ...tools('Library','Open discovery|Share|Discovery number|Discovery version|Recall discovery|Recall options'),
   // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
   ...tools('Scene','Save as preset|Reset preset|Favorite|Export backup|Import backup'),
@@ -129,6 +134,19 @@ const aliases:Record<string,string>={
   'Spiral angle':'golden angle sunflower seeds spiral spokes phyllotaxis',
   'Attention threads':'lines threads connections memory attention heads links',
   'Lattice':'tonnetz harmony map grid triangles chord field background',
+  'Pens':'harmonograph pendulum pendulums how many pens lines drawing fewer more busy',
+  'Ratios':'harmonograph pendulum intervals fifth fourth octave third ratio 2:3 3:4 figure shape lissajous',
+  'Detune':'turn rotate rotation spin figure precession drift harmonograph mistune slowly turning',
+  'Strike at':'crossings turns centre line center line extremes when notes trigger harmonograph',
+  'Drawing period':'drawing length seconds slower chord length how long swing again reswing harmonograph',
+  'Bass pen':'bass pendulum low root harmonograph slow bass note on off',
+  'Pen register':'range high low octave pitch harmonograph notes',
+  'Harmonograph part':'pen pens bass pen bed layer part instrument harmonograph',
+  'Reset pen':'default pen part sound level pan harmonograph',
+  'Show rig':'rig pendulums rods physics machine show hide harmonograph',
+  'Line fade':'trail fade lines how long paper whole drawing short long harmonograph',
+  'Line width':'thickness thin thick lines stroke pen width harmonograph',
+  'Symmetry':'kaleidoscope copies rotate mirror mandala rotated harmonograph',
   'Open discovery':'open discovery number enter type paste link shared url address id code seed recall go to another browser friend',
   'Share':'share link url address send copy friend another browser device phone discovery number version',
   'Back':'previous scene go back history lost scene return undo shuffle before last scene','Forward':'next scene history redo shuffle',
@@ -166,7 +184,7 @@ const prerequisites:Record<string,[string,string]>={
   // Layers shows rows from two shape layers; with one it is a single line with Add layer.
   'Layer visibility':['Layers panel','Add another layer first.'],'Solo layer':['Layers panel','Add another layer first.'],
   'Lock layer':['Layers panel','Add another layer first.'],'Layer order':['Layers panel','Add another layer first.'],
-  'Layer groups':['Layers panel','Shown when a layer has voice groups, pattern groups or Conversation parts.']
+  'Layer groups':['Layers panel','Shown when a layer has voice groups, pattern groups, Conversation parts or Harmonograph pens.']
 }
 // What to do first when an editor control is shown disabled: [with one shape layer or voice, or in Individual voices; otherwise].
 const unavailable:Record<string,string[]>={
@@ -184,7 +202,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
   const input=useRef<HTMLInputElement>(null),closing=useRef(0)
   function currentFamily(entry:Entry){
     const source=entry.tab==='Music'?master:score
-    return source.conversation?'Conversation':source.ensemble?'Repeating groups':'Individual voices'
+    return source.conversation?'Conversation':source.harmonograph?'Harmonograph':source.ensemble?'Repeating groups':'Individual voices'
   }
   useEffect(()=>{
     function shortcut(e:KeyboardEvent){
@@ -239,7 +257,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
     }
     const other=entry.family&&entry.family!==currentFamily(entry)
     // In a scene of several shapes another layer may already be of that family: Layers (scene rail) picks it.
-    const owner=other&&entry.tab!=='Music'&&(master.stack?.length??0)>1?artLayers(master).find(a=>{const c=a.content??master;return (c.conversation?'Conversation':c.ensemble?'Repeating groups':'Individual voices')===entry.family}):undefined
+    const owner=other&&entry.tab!=='Music'&&(master.stack?.length??0)>1?artLayers(master).find(a=>{const c=a.content??master;return (c.conversation?'Conversation':c.harmonograph?'Harmonograph':c.ensemble?'Repeating groups':'Individual voices')===entry.family}):undefined
     let tab=entry.tab
     if(['Bass root','Chord pad'].includes(entry.name)&&(!master.progression||master.ensemble?.texture==='Notes only'))tab='Music'
     if(['Ducking','Recovery'].includes(entry.name)&&!master.progression?.length)tab='Music'
@@ -261,7 +279,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
         target=document.querySelector<HTMLElement>('.layersPanel [data-layer="'+owner.id+'"] .layerName')??undefined
         message='Choose '+owner.title+' in Layers, then open '+entry.tab+'.'
       }else if(other){
-        // The arrangement button of the entry's own family (there are three).
+        // The arrangement button of the entry's own family (there are four).
         target=[...document.querySelectorAll<HTMLElement>('.family')].find(b=>b.textContent?.trim()===entry.family)??document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
         message=(entry.tab==='Music'&&master!==score?'Select the main layer in Layers. ':'')+'Choose '+entry.family+(phone?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
       }else if(target?.matches(':disabled')&&unavailable[entry.name]){
