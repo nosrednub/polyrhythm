@@ -14,7 +14,8 @@
     "test:engine": "node --test tests/*.test.mjs",
     "test:studio": "node --test tests/studio.browser.mjs",
     "check": "npm run player && npm run build && npm test",
-    "player": "node scripts/player.mjs"
+    "player": "node scripts/player.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",
