@@ -152,7 +152,7 @@ const tips:Record<string,string>={
   'Layers panel':'The shape layers of this scene, front first, like layers in an image editor. Select a row and Rhythm, Layers and Visuals edit that layer. Each row has an eye, Solo and a lock; the arrow opens its voice or pattern groups.',
   'Layer visibility':'The eye hides a layer and silences its strikes. Its motion keeps time, so it comes back in step. The chords, bass and pad carry on.',
   'Solo layer':'Hear only the layers with a solo. Solos of voices or groups inside a layer count too. The chords, bass and pad carry on.',
-  'Lock layer':'Keep this layer as it is: Rhythm, Layers, Visuals, Edit shapes and the stage leave it alone and say so. The eye, Solo, order and name still work, and Music, Mix and Feel still reach every layer.',
+  'Lock layer':'Keep this layer as it is: Rhythm, Layers, Visuals, Edit shapes and the stage leave it alone and say so. The eye, Solo, a group’s S and M, the order and the name still work, and Music, Mix and Feel still reach every layer.',
   'Layer order':'Drag a thumbnail up or down to draw that layer in front of or behind the others, or focus it and press the up and down arrow keys. Each move is one Undo step.',
   'Layer groups':'Show the voice groups, pattern groups or Conversation parts inside a layer. Select one to open it in Layers, or solo or mute it here.',
   'Add layer':'Open Edit shapes to draw a path or duplicate a shape as a new layer. Add as layer in Shuffle options adds a shuffled one.',
@@ -317,7 +317,7 @@ function message(el:HTMLElement){
   const layers=el.closest('.layersPanel')&&['layerName','layerEye','layerSolo','layerLock','layerGrip','layerCaret','groupName','groupSolo','groupMute'].find(c=>el.classList.contains(c))
   if(layers)return {layerName:'Edit this layer in Rhythm, Layers and Visuals. Double-click or press F2 to rename it.',layerEye:tips['Layer visibility'],
     layerSolo:tips['Solo layer'],layerLock:tips['Lock layer'],layerGrip:tips['Layer order'],layerCaret:tips['Layer groups'],
-    groupName:'Open this group in Layers.',groupSolo:'Hear only this group over the accompaniment. Shapes without a solo rest.',
+    groupName:'Open this group in Layers.',groupSolo:'Hear only this group. Shapes without a solo rest. A voice group’s solo also rests the bass and pad, as a voice solo does.',
     groupMute:'Silence this group. It keeps moving.'}[layers]
   if(el.closest('.voices'))return 'Select '+(el.title||name)+' to edit its sound, timing and pattern.'
   if(el.closest('.speedGrid'))return 'Open this voice in Layers to change its speed.'

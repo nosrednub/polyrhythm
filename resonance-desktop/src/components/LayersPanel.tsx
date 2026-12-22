@@ -11,7 +11,7 @@ import {Hint} from './Help.tsx'
 // an eye, solo and lock each, and their voice or pattern groups as indented rows. Selecting a
 // row makes the editor edit that layer. Expanded rows are kept here only, never in the scene.
 type Props={score:Score;selected:number;playing:boolean;beat:()=>number
-  pick:(id:number,group?:number)=>void;commit:(next:Score,message:string)=>void;add:()=>void}
+  pick:(id:number,group?:number,quiet?:boolean)=>void;commit:(next:Score,message:string)=>void;add:()=>void}
 export function LayersPanel({score,selected,playing,beat,pick,commit,add}:Props){
   const stack=artLayers(score),rows=[...stack].reverse(),n=stack.length
   const [open,setOpen]=useState<number[]>([])
@@ -35,23 +35,29 @@ export function LayersPanel({score,selected,playing,beat,pick,commit,add}:Props)
   const restack=(next:ArtLayer[],message:string)=>commit({...score,stack:next},message)
   function move(a:ArtLayer,row:number){
     const next=moveLayer(score,a.id,row)
-    if(next)restack(next,a.title+(row===0?' moved to the front':row>=n-1?' moved to the back':' moved to place '+(row+1)))
+    if(!next)return
+    restack(next,a.title+(row===0?' moved to the front':row>=n-1?' moved to the back':' moved to place '+(row+1)))
+    // React moves the row, which can drop focus: keep it on the moved layer's thumbnail.
+    requestAnimationFrame(()=>list.current?.querySelector<HTMLElement>('[data-layer="'+a.id+'"] .layerGrip')?.focus())
   }
   function duplicate(a:ArtLayer){
     if(n>=maxArtLayers)return
     const copy=duplicateArt(score,a),at=stack.indexOf(a)+1
     restack([...stack.slice(0,at),copy,...stack.slice(at)],'Duplicated '+a.title+' as '+copy.title+' · Undo removes it')
-    pick(copy.id)
+    pick(copy.id,undefined,true)
   }
   function remove(a:ArtLayer){
     restack(stack.filter(v=>v!==a),'Deleted '+a.title+' · Undo brings it back')
-    pick(0)
+    pick(0,undefined,true)
   }
-  // Reorder by dragging the thumbnail: the row under the pointer, in front-first order.
-  function rowAt(y:number){
-    const heads=[...list.current?.querySelectorAll<HTMLElement>(':scope>li>.layerHead')??[]]
-    const i=heads.findIndex(h=>{const r=h.getBoundingClientRect();return y<r.top+r.height/2})
-    return i<0?heads.length-1:i
+  // Reorder by dragging the thumbnail: the row under the pointer, in front-first order. Above
+  // the first row is the front, below the last the back; inside its own row nothing moves.
+  function rowAt(y:number,own:number){
+    const rects=[...list.current?.querySelectorAll<HTMLElement>(':scope>li')??[]].map(li=>li.getBoundingClientRect())
+    if(!rects.length)return own
+    if(y<rects[0].top)return 0
+    const i=rects.findIndex(r=>y>=r.top&&y<r.bottom)
+    return i<0?(y>=rects.at(-1)!.bottom?rects.length-1:own):i
   }
   function down(e:ReactPointer,a:ArtLayer,row:number){
     if(e.button)return
@@ -63,7 +69,8 @@ export function LayersPanel({score,selected,playing,beat,pick,commit,add}:Props)
     if(!drag)return
     const moved=drag.moved||Math.abs(e.clientY-drag.y)>5
     if(moved)dragged.current=true
-    setDrag({...drag,moved,row:moved?rowAt(e.clientY):drag.row})
+    const own=rows.findIndex(v=>v.id===drag.id)
+    setDrag({...drag,moved,row:moved?rowAt(e.clientY,own):drag.row})
   }
   function up(a:ArtLayer,row:number){
     const d=drag

@@ -2332,14 +2332,28 @@ test('Layers: 14184 shows two rows, picks the pendulum, hides, solos, reorders a
   await button('Solo Halo').click()
   await stored(`${read}.stack[1].solo===true`)
   assert.deepEqual(layerStrikes(await score()),{1:all[1]})
-  // Drag Halo's thumbnail below Main: Main is drawn in front, last in the stack.
+  // A small drift while pressing a thumbnail is a click, not a move.
   const grip=await page.locator('[data-layer="1"] .layerGrip').boundingBox(),main=await page.locator('[data-layer="0"] .layerHead').boundingBox()
+  await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2)
+  await page.mouse.down()
+  await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2+8,{steps:3})
+  await page.mouse.up()
+  assert.equal((await score()).stack.map(a=>a.id).join(),'0,1')
+  // Drag Halo's thumbnail below Main: Main is drawn in front, last in the stack.
   await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2)
   await page.mouse.down()
   await page.mouse.move(grip.x+grip.width/2,main.y+main.height*.9,{steps:6})
   await page.mouse.up()
   await stored(`${read}.stack.map(a=>a.id).join()==='1,0'`)
   assert.deepEqual(await rows.evaluateAll(list=>list.map(li=>li.dataset.layer)),['0','1'])
+  // The arrow keys move the focused thumbnail, and focus stays on it.
+  await page.locator('[data-layer="1"] .layerGrip').focus()
+  await page.keyboard.press('ArrowUp')
+  await stored(`${read}.stack.map(a=>a.id).join()==='0,1'`)
+  await page.locator('[data-layer="1"] .layerGrip:focus').waitFor()
+  await page.keyboard.press('ArrowDown')
+  await stored(`${read}.stack.map(a=>a.id).join()==='1,0'`)
+  await page.locator('[data-layer="1"] .layerGrip:focus').waitFor()
   // Lock: Rhythm refuses the edit with a note, and the scene stays as it is.
   await button('Lock Halo').click()
   await stored(`${read}.stack[0].lock===true`)
@@ -2350,8 +2364,9 @@ test('Layers: 14184 shows two rows, picks the pendulum, hides, solos, reorders a
   await click('Two points · both sides')
   await page.getByRole('note').filter({hasText:'Halo is locked. Unlock it in Layers to edit it.'}).waitFor()
   assert.deepEqual(await score(),locked)
-  // Undo restores each step: lock, order, solo, show, hide.
-  for(const check of [`!('lock' in ${read}.stack[0])`,`${read}.stack.map(a=>a.id).join()==='0,1'`,`!('solo' in ${read}.stack[1])`,
+  // Undo restores each step: lock, the two key moves, the drag, solo, show, hide.
+  for(const check of [`!('lock' in ${read}.stack[0])`,`${read}.stack.map(a=>a.id).join()==='0,1'`,`${read}.stack.map(a=>a.id).join()==='1,0'`,
+    `${read}.stack.map(a=>a.id).join()==='0,1'`,`!('solo' in ${read}.stack[1])`,
     `${read}.stack[1].hidden===true`,`${read}.stack[1].hidden===false`]){
     await button('Undo').click()
     await stored(check)
@@ -2388,8 +2403,13 @@ test('Layers: voice and pattern groups open as rows that select, solo and mute a
   // Duplicate layer and Delete layer act on the selected row; the main layer stays.
   await click('Duplicate layer')
   await stored(`${read}.stack.length===3`)
+  // The copy is selected, so the editor follows it and Delete layer removes it.
+  const copy=(await score()).stack.find(a=>a.title.startsWith('Shape ')&&a.id>1)
+  await page.locator('[data-layer="'+copy.id+'"] .layerName[aria-pressed=true]').waitFor()
+  // Edit shapes is open (Add layer opened it), and it follows the selection.
+  await page.locator('.artList button[aria-pressed=true]').filter({hasText:copy.title}).waitFor()
   await click('Delete layer')
-  await stored(`${read}.stack.length===2`)
+  await stored(`${read}.stack.length===2&&!${read}.stack.some(a=>a.id===${copy.id})`)
   await page.locator('[data-layer="0"] .layerName').click()
   assert.equal(await button('Delete layer').isDisabled(),true)
   // A Conversation's parts are its groups: Ticks opens in Layers.

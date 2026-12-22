@@ -262,10 +262,13 @@ export default function App(){
   randomizer.current=randomize
   // Layers: a row makes the editor edit that layer (Edit shapes follows it); a group row also
   // opens Layers on that group. On a phone the Scene panel stays open.
-  function pickLayer(id:number,group?:number){
+  // quiet: just select (after Duplicate layer or Delete layer, whose status stays).
+  function pickLayer(id:number,group?:number,quiet=false){
+    select(id)
+    if(quiet)return
     const next=artLayers(score).find(a=>a.id===id)
     if(!next)return
-    select(id);inform('')
+    inform('')
     focusGroup(group===undefined?undefined:{group,n:(groupFocus?.n??0)+1})
     if(group!==undefined)editTab('Layers',sidePanels())
     else if(!design&&globalTab)editTab('Rhythm',sidePanels())
@@ -505,6 +508,7 @@ export default function App(){
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>}
       <Controls key={layer.id} focus={groupFocus} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.
+        if(layer.lock){inform(lockedText(layer));return}
         const beat=player.beat()*active.bpm/score.bpm*layer.rate,grid=active.grid
         const timed=retime(active,grid?Math.floor(beat/grid+1e-9)*grid:beat,action,true)
         change({layers:timed.layers,settle:timed.settle,epoch:timed.epoch})
