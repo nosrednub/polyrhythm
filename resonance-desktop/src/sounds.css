@@ -1,0 +1,26 @@
+/* Sound designer (Music): the keyboard strip and the sound actions. */
+.soundDesigner .dials{grid-template-columns:repeat(4,minmax(0,1fr))}
+.soundDesigner .keyBlock{display:block}
+.soundDesigner .keyRow{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:12px}
+.soundDesigner .keyRow small{color:var(--dim)}
+.soundDesigner{min-width:0}
+.keyStrip{contain:inline-size;width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:8px 0 12px;padding-bottom:4px;touch-action:pan-x}
+.keyStrip .keys{display:grid;grid-template-columns:repeat(30,minmax(9px,1fr));grid-template-rows:58px 36px;min-width:100%}
+.keyStrip button{padding:0;min-height:0;min-width:0;border-radius:0 0 6px 6px;position:relative}
+.keyStrip .white{grid-row:1/3;background:#e9eef2;border-color:#0006;display:flex;align-items:flex-end;justify-content:center}
+.keyStrip .white small{color:#33404c;font-size:10px;padding-bottom:4px}
+.keyStrip .black{grid-row:1;z-index:1;margin:0 18%;background:#1b222b;border-color:#000}
+.keyStrip .white:hover{background:#fff}
+.keyStrip .black:hover{background:#2c3642}
+.keyStrip .down,.keyStrip button:active{background:var(--mint)!important}
+.keyStrip button:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+.soundActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.soundActions .accent{grid-column:1/-1}
+.soundStatus{color:var(--dim);min-height:1.4em}
+/* Touch: every key is a 44 px target; the strip scrolls sideways inside its box. */
+@media(pointer:coarse){
+  .keyStrip .keys{grid-template-columns:repeat(30,22px);grid-template-rows:60px 44px}
+  .keyStrip .black{margin:0}
+  .keyStrip button{min-height:44px!important;min-width:44px}
+  .soundDesigner .dials{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

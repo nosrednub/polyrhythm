@@ -47,11 +47,26 @@ const entries=[
   // Layers, in the scene rail (the Scene panel on phones): pick, show, solo, lock and order shape layers and their groups.
   ...tools('Scene','Layers panel|Layer visibility|Solo layer|Lock layer|Layer order|Layer groups'),
   // Its header and tools: Edit shapes, Add shape (Draw path inside), and the selected layer's Duplicate, Delete and order.
-  ...tools('Scene','Edit shapes|Add shape|Draw path|Duplicate shape|Delete shape|Send back|Bring forward')
+  ...tools('Scene','Edit shapes|Add shape|Draw path|Duplicate shape|Delete shape|Send back|Bring forward'),
+  // Sound designer (Music, under the instruments): user sounds, their dials, keyboard and files.
+  // Last, so Save as preset and Export backup rank first for 'save as' and 'export'.
+  ...tools('Music','Sound designer|Your sounds|Base sound|Brightness|Overtones|Stretch|Ring time|High fade|Swell|Hardness|Body|Detune|Tail|Touch|Sound level|Exciter|Keyboard|Play chord|Reset dials|Save as new sound|Update sound|Duplicate sound|Rename sound|Delete sound|Use as instrument|Export sound|Import sound')
 ]
 // Header tools and their panel (Shuffle options) sit outside the editor tabs.
 const header=new Set(['Back','Forward','Shuffle options','Randomize scene','New scene'])
 const aliases:Record<string,string>={
+  'Sound designer':'sound design synth synthesizer patch timbre make a sound instrument editor design my own custom new instrument tone bells pads',
+  'Your sounds':'my sounds saved sounds user sounds patches custom instruments','Base sound':'start from model instrument family',
+  'Brightness':'dark darker mellow tilt spectrum glassy','Overtones':'partials harmonics pure simpler count',
+  'Stretch':'inharmonic inharmonicity metallic stiffness bell partials spread','Ring time':'decay sustain ring out long short length',
+  'High fade':'decay tilt damping highs die away','Swell':'attack fade in slow onset soft start',
+  'Hardness':'mallet hammer harder softer strike','Body':'sympathetic strings resonant box wood warmth',
+  'Detune':'chorus unison spread thick wide','Tail':'release damper fade after','Touch':'velocity dynamics sensitivity strength',
+  'Sound level':'volume gain loudness trim decibels','Exciter':'strike pluck bow hammer finger excitation',
+  'Keyboard':'piano keys audition play hear try listen test computer keys','Play chord':'audition hear chord test listen',
+  'Save as new sound':'save patch keep my sound','Update sound':'save changes overwrite patch','Export sound':'download file share patch json',
+  'Import sound':'upload load open file patch json','Delete sound':'remove trash patch','Rename sound':'name title patch',
+  'Duplicate sound':'copy clone variation patch','Use as instrument':'apply choose set main instrument',
   'Layers panel':'layer list photoshop stack shapes pick choose select which layer edit layer foreground background front back',
   'Layer visibility':'eye hide layer show layer hidden visible mute layer silence shape layer off',
   'Solo layer':'solo shape hear only this layer listen alone isolate','Lock layer':'lock protect freeze edits read only padlock keep safe',
@@ -173,6 +188,14 @@ const prerequisites:Record<string,[string,string]>={
 }
 // What to do first when an editor control is shown disabled: [with one shape layer or voice, or in Individual voices; otherwise].
 const unavailable:Record<string,string[]>={
+  // Sound designer: these act on a saved sound picked in Your sounds.
+  'Update sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Duplicate sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Rename sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Delete sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Use as instrument':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Export sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Reset dials':['Turn a dial first.','Turn a dial first.'],
   'Send back':['Add another shape layer first.','Select a shape in front of the back one.'],
   'Bring forward':['Add another shape layer first.','Select a shape behind the front one.'],
   'Delete shape':['Add another shape layer first.','The main shape stays. Select another shape.'],

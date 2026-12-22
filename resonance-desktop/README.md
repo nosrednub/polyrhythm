@@ -170,6 +170,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/engine/share.ts and src/components/OpenDiscovery.tsx own share links, Share and Open discovery #.
 - src/engine/randomize.ts owns Randomize (generator v1, seeded and pinned by tests/fixtures/random-v1.json); src/engine/shuffle.ts builds its request from the Keep toggles (randomRequest, buildRandom).
 - src/engine/instruments.ts renders the instruments; src/engine/musicality.ts is the checker.
+- src/engine/sounds.ts (user sound specs, their designed renders and scene copies), src/engine/soundLibrary.ts (`resonance.sounds.v1`) and src/components/SoundDesigner.tsx own the Sound designer; InstrumentSelect in src/components/InstrumentOptions.tsx is every instrument menu.
 - src/engine/walk.ts (pure: transform, walk, applyWalk) and src/components/HarmonyWalk.tsx own Harmony walk; `chordMode` in score.ts is Scale follows chord.
 - src/engine/iris.ts, src/visualizers/conversation.ts and src/components/Conversation.tsx own the Conversation arrangement (Between the Words).
 - src/components/Guide.tsx holds the Studio guide: each step's tab, its text, and its wording for Repeating groups and a Conversation.

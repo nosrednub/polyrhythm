@@ -10,15 +10,27 @@ export const renderedInstruments=['Felt Piano','Glass Bell','Celesta','Wood Mari
 export type RenderedInstrument=typeof renderedInstruments[number]
 // 'Body' is internal: the Resonance body partials (sub octave and a detuned unison) as one buffer.
 export type ModelName=RenderedInstrument|'Body'
+// A user sound (sounds.ts): a rendered instrument with designed parameters, named
+// base~hash of its canonical parameters, registered in designedModels when first used.
+export type DesignedName=`${RenderedInstrument}~${string}`
+export type SoundModel=ModelName|DesignedName
 
 // One decaying sinusoid. Frequencies are in Hz, t60 in seconds (time to fall 60 dB).
 // rise > 0 gives a smooth onset (the difference of two decays, about 95% risen after `rise`
 // seconds), used for pads and sympathetic strings; the partial then starts at exactly zero.
 export interface Partial {freq:number;amp:number;t60:number;phase?:number;rise?:number}
 export interface NoiseBurst {level:number;decay:number;low:number;high:number}
-export interface Voicing {partials:Partial[];noise?:NoiseBurst[];tremolo?:{rate:number;depth:number;delay:number}}
+// swell (designed sounds): a raised-cosine fade-in of the whole note over that many seconds.
+export interface Voicing {partials:Partial[];noise?:NoiseBurst[];tremolo?:{rate:number;depth:number;delay:number};swell?:number}
 export interface Model {
-  name:ModelName
+  name:SoundModel
+  // Designed sounds seed by their base's name, so neutral parameters render the base exactly.
+  seed?:string
+  // Designed sounds: the built-in model they start from, their level (linear, x the base's
+  // trim) and their damper length (x the scene's Release).
+  base?:RenderedInstrument
+  gain?:number
+  tail?:number
   summary:string
   // Longest render in seconds; the tail fades to exact zero before it.
   maxSeconds:number
@@ -178,6 +190,14 @@ export const models:Record<ModelName,Model>={
     }}
 }
 
+// Designed models by name (sounds.ts registers them); built-in models are in `models`.
+export const designedModels=new Map<string,Model>()
+export function modelOf(name:SoundModel):Model{
+  const m=(models as Record<string,Model>)[name]??designedModels.get(name)
+  if(!m)throw Error('Unknown instrument '+name)
+  return m
+}
+
 export interface RenderedNote {
   channels:Float32Array<ArrayBuffer>[]
   sampleRate:number
@@ -212,10 +232,10 @@ export interface RenderOptions {
   // Notes end where the slowest partial is this many dB below the sum of amplitudes.
   floorDb?:number
 }
-export function renderNote(model:Model|ModelName,midi:number,layer:number,sampleRate:number,o:RenderOptions={}):RenderedNote{
-  const m=typeof model==='string'?models[model]:model
+export function renderNote(model:Model|SoundModel,midi:number,layer:number,sampleRate:number,o:RenderOptions={}):RenderedNote{
+  const m=typeof model==='string'?modelOf(model):model
   // Seeded by model and pitch only: the layers share phases and noise and differ in brightness.
-  const f0=noteHz(midi),rand=lcg(seed(m.name,midi))
+  const f0=noteHz(midi),rand=lcg(seed(m.seed??m.name,midi))
   const v=m.voice(f0,midi,layerBrightness[clampTo(Math.round(layer),0,velocityLayers-1)],rand)
   const all=v.partials.filter(p=>p.freq<.45*sampleRate&&p.amp>1e-5&&p.t60>0)
   const total=all.reduce((s,p)=>s+p.amp,0)
@@ -234,6 +254,7 @@ export function renderNote(model:Model|ModelName,midi:number,layer:number,sample
   let seconds=.25
   for(const p of parts)seconds=Math.max(seconds,p.t60*Math.log(p.amp/floor)/Math.log(1000)+(p.rise??0))
   for(const b of v.noise??[])seconds=Math.max(seconds,b.decay*9)
+  if(v.swell)seconds=Math.max(seconds,v.swell+.25)
   seconds=Math.min(m.maxSeconds,seconds)
   const n=Math.ceil(seconds*sr)
   const acc=new Float64Array(n)
@@ -273,6 +294,10 @@ export function renderNote(model:Model|ModelName,midi:number,layer:number,sample
       acc[i]*=1-depth*d*(.5-.5*Math.cos(dw*(i-start)))
     }
   }
+  if(v.swell){
+    const k=Math.min(n,Math.round(v.swell*sr))
+    for(let i=0;i<k;i++)acc[i]*=.5-.5*Math.cos(Math.PI*i/k)
+  }
   // DC blocker (one-pole high-pass near 8 Hz), then onset and tail windows.
   const R=1-2*Math.PI*8/sr
   let x1=0,y1=0
@@ -307,7 +332,7 @@ export function renderNote(model:Model|ModelName,midi:number,layer:number,sample
 
 // The samples live only in the AudioBuffer; the entry keeps the note's metadata.
 export type NoteInfo=Omit<RenderedNote,'channels'>
-export interface BankEntry {key:string;model:ModelName;midi:number;layer:number;buffer:AudioBuffer;note:NoteInfo;bytes:number}
+export interface BankEntry {key:string;model:SoundModel;midi:number;layer:number;buffer:AudioBuffer;note:NoteInfo;bytes:number}
 export interface BankOptions {
   // Memory ceiling for cached sample data (least recently used notes are dropped first).
   budgetBytes?:number
@@ -337,7 +362,7 @@ export class InstrumentBank {
   renders=0
   renderMs=0
   cache=new Map<string,BankEntry>()
-  pending=new Map<string,{model:ModelName;midi:number;layer:number}>()
+  pending=new Map<string,{model:SoundModel;midi:number;layer:number}>()
   private draining=false
   constructor(ctx:BufferFactory,o:BankOptions={}){
     this.ctx=ctx
@@ -352,13 +377,13 @@ export class InstrumentBank {
     const s=this.stride,base=lowestKey
     return clampTo(base+Math.round((midi-base)/s)*s,lowestKey,highestKey)
   }
-  key(model:ModelName,midi:number,layer:number){return `${model}|${midi}|${layer}|${this.ctx.sampleRate}`}
-  get(model:ModelName,midi:number,layer:number){
+  key(model:SoundModel,midi:number,layer:number){return `${model}|${midi}|${layer}|${this.ctx.sampleRate}`}
+  get(model:SoundModel,midi:number,layer:number){
     const k=this.key(model,midi,layer),e=this.cache.get(k)
     if(e){this.cache.delete(k);this.cache.set(k,e)}
     return e
   }
-  render(model:ModelName,midi:number,layer:number):BankEntry{
+  render(model:SoundModel,midi:number,layer:number):BankEntry{
     const hit=this.get(model,midi,layer)
     if(hit)return hit
     const t0=now()
@@ -376,6 +401,11 @@ export class InstrumentBank {
     this.evict(key)
     return e
   }
+  // Forget every note of one sound (a superseded draft in the Sound designer), queued ones too.
+  drop(model:SoundModel){
+    for(const [k,e] of this.cache)if(e.model===model){this.cache.delete(k);this.bytes-=e.bytes}
+    for(const [k,p] of this.pending)if(p.model===model)this.pending.delete(k)
+  }
   // Drop least recently used notes until within budget (never the one just made).
   evict(keep?:string){
     for(const [k,e] of this.cache){
@@ -389,7 +419,7 @@ export class InstrumentBank {
   // synchronous render (if allowed and within the sync budget); otherwise the note is queued
   // and any cached layer of the anchor or a cached neighbour within two semitones stands in,
   // repitched. Undefined when nothing is cached: the caller falls back to oscillators.
-  resolve(model:ModelName,midi:number,velocity:number):{entry:BankEntry;rate:number}|undefined{
+  resolve(model:SoundModel,midi:number,velocity:number):{entry:BankEntry;rate:number}|undefined{
     const layer=layerFor(velocity),a=this.anchor(midi)
     const at=(key:number)=>{
       const e=this.get(model,key,layer)??this.get(model,key,1)??this.get(model,key,2)??this.get(model,key,0)
@@ -411,13 +441,13 @@ export class InstrumentBank {
     for(const d of [1,-1,2,-2]){const n=at(a+d);if(n)return n}
     return undefined
   }
-  request(model:ModelName,midi:number,layer:number){
+  request(model:SoundModel,midi:number,layer:number){
     const k=this.key(model,midi,layer)
     if(!this.cache.has(k)&&!this.pending.has(k))this.pending.set(k,{model,midi,layer})
     void this.drain()
   }
   // Render a scene's pitch set ahead of time in idle slices, so the UI never stalls.
-  prewarm(notes:{model:ModelName;midi:number}[],layers:number[]=[0,1,2]){
+  prewarm(notes:{model:SoundModel;midi:number}[],layers:number[]=[0,1,2]){
     for(const {model,midi} of notes)for(const l of layers)this.request(model,this.anchor(midi),l)
     return this.drain()
   }
@@ -452,7 +482,7 @@ function idle(fn:(d?:{timeRemaining():number})=>void){
 // ---------- Playback: one buffer source and one gain per strike ----------
 
 export interface NoteRequest {
-  instrument:ModelName
+  instrument:SoundModel
   midi:number
   // 0..~1.2: picks the velocity layer (timbre). Loudness comes from `gain`.
   velocity:number

@@ -15,7 +15,8 @@ import {cycleBeats,maxTurns,turns,rate,freeRunning,startPlan,armsReturn} from '.
 import {useEffect,useState} from 'react'
 import {groupStart} from '../engine/stack.ts'
 import {chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
-import {InstrumentOptions} from './InstrumentOptions.tsx'
+import {InstrumentSelect} from './InstrumentOptions.tsx'
+import {SoundDesigner} from './SoundDesigner.tsx'
 import {Jump,section} from './Jump.tsx'
 import {ShapesPlace} from './Guide.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
@@ -265,11 +266,9 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     {tab==='Music'&&<>
       <strong {...section('Instruments')}>Note instruments</strong>
       {s.stack?.some(v=>v.id)&&<p>Every shape follows these Music settings, except Instrument, which sets the main layer. Each shape has its own Shape instrument in Edit shapes.</p>}
-      <div className="pair"><label>Instrument<Hint name="Instrument"/><select value={s.sound} onChange={e=>change({sound:e.target.value as Score['sound']})}>
-          <InstrumentOptions/></select></label>
-        <label>Second voice<Hint name="Second voice"/><select value={s.overlay??'Off'} onChange={e=>change({overlay:e.target.value==='Off'?undefined:e.target.value as Score['overlay']})}>
-          <InstrumentOptions first="Off"/>
-        </select></label></div>
+      <div className="pair"><label>Instrument<Hint name="Instrument"/><InstrumentSelect value={s.sound} set={v=>change({sound:v as Score['sound']})}/></label>
+        <label>Second voice<Hint name="Second voice"/><InstrumentSelect value={s.overlay??'Off'} first="Off" set={v=>change({overlay:v==='Off'?undefined:v as Score['overlay']})}/></label></div>
+      <SoundDesigner score={s} change={change}/>
       <hr/><strong {...section('Key & scale')}>Key & scale</strong>
       <div className="pair">{field('root','Key',keys.map((_,j)=>j),keys)}{field('octave','Base octave',[2,3,4])}</div>
       <label>Scale<Hint name="Scale"/><select value={s.scale} onChange={e=>{
@@ -358,8 +357,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       <div className="row"><strong>Voice {i+1} · {l.role==='Drum'?Math.round(44*2**(l.degree/12))+' Hz':keys[midi%12]+(Math.floor(midi/12)-1)}</strong>
         <button aria-pressed={!!l.solo} onClick={()=>layer({solo:!l.solo,muted:false})}>Solo</button>
         <button onClick={()=>layer({muted:!l.muted,solo:false})}>{l.muted?'Unmute':'Mute'}</button></div>
-      <label {...section('Sound')}>Layer instrument<Hint name="Layer instrument"/><select value={l.sound} onChange={e=>layer({sound:e.target.value as Layer['sound']})}>
-        <InstrumentOptions first="Inherit"/></select></label>
+      <label {...section('Sound')}>Layer instrument<Hint name="Layer instrument"/><InstrumentSelect value={l.sound} first="Inherit" set={v=>layer({sound:v as Layer['sound']})}/></label>
       {slider('Volume',l.volume,0,100,volume=>layer({volume}))}
       {slider('Stereo pan',l.pan,-100,100,pan=>layer({pan}))}
       <hr/><strong {...section('Pitch')}>Name & pitch</strong>

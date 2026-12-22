@@ -20,7 +20,7 @@ const steps:Step[]=[
   {tab:'Rhythm',title:'Start together or apart',text:'Start, under Cycle & tempo, can begin Together to watch the voices separate, or Apart to watch them come together. Jump to together and Jump to apart go there now.',
     group:'Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.'},
   {tab:'Rhythm',title:'Build a pattern',text:'Choose Repeating groups {shapes}. Compare Lock speeds with Restore drift, and change Copies to repeat the phrase. Each arrangement keeps its own edits, so you can switch back at any time.'},
-  {tab:'Music',title:'Follow the chords',text:'Turn on Chord progression. Choose a Bass instrument and Bass octave for the sustained bass; Instrument at the top changes the melody.',
+  {tab:'Music',title:'Follow the chords',text:'Turn on Chord progression. Choose a Bass instrument and Bass octave for the sustained bass; Instrument at the top changes the melody, and Sound designer under it makes a sound of your own.',
     group:'Turn on Chord progression. Advance by sets when it moves (Strike follows the ringed note), and Chord sound picks Resonate, Sustain or Notes only.',
     talk:'The chord moves once a phrase, when every ring agrees. Under Conversation voice, Temperature sets how adventurous the voice is and Canons adds echoes.'},
   {tab:'Layers',title:'Add a bass voice',text:'Add bass voice adds a slow bass on each chord’s bass note. Turn on Changes chord so its strikes move the harmony, choose Bass dynamics, and take it lower with Bass voice octave in Music.',
