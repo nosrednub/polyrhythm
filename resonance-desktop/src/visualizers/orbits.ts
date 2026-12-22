@@ -258,6 +258,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       const slot=slots[i]??i
       const r=g?g.r:R*(circle?.radius??(.12+.88*(slot+1)/s.count)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
       const p=phase(s,i,b),a=tau*(p%1)-Math.PI/2,col=heavy?pale(pal[i%pal.length]):pal[i%pal.length],muted=!audible(s,i)
+      // A voice on a lane is drawn at lanePoint(), the one function its target
+      // diamonds, cues, impacts and the layout tests (visual-layout.test.mjs) read.
+      const drawn=g?lanePoint(viewMode,g,p,w,h,R):undefined
       const lastHit=recent[i].at(-1)
       const age=lastHit?(b-lastHit.beat)*60/bpm:Infinity
       const span=s.trail*.026
@@ -279,7 +282,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       }
       if(viewMode==='Cascade'){
         const [x,y]=landing(p)
-        points[i]=g?applyFrame(g.frame,[x,y]):[x,y]
+        points[i]=drawn??[x,y]
         c.globalAlpha=muted?.03:.14;c.beginPath()
         c.ellipse(x,floor,heavy?40:Math.min(w*.35/s.count,27),heavy?6:4,0,0,tau);c.stroke()
         const n=steps(36)
@@ -290,7 +293,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         }
       }else if(viewMode==='Strings'){
         const y=R*.83*Math.sin(tau*p)
-        points[i]=g?applyFrame(g.frame,[stringX,y]):[stringX,y]
+        points[i]=drawn??[stringX,y]
         const amplitude=player.playing&&lastHit?Math.exp(-age*(heavy?1.4:2.4))*Math.sin(age*(heavy?16:28))*(heavy?22:Math.min(15,w/s.count*.34)):0
         c.globalAlpha=muted?.05:(heavy?.13:.17)+Math.abs(amplitude)*.018
         if(heavy)c.lineWidth=2.6
@@ -308,7 +311,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       }else if(viewMode==='Lissajous'){
         const t=tau*p
         const at=curve(t)
-        points[i]=g?applyFrame(g.frame,at):at
+        points[i]=drawn??at
         c.globalAlpha=muted?.02:heavy?.1:Math.min(.26,2.8/s.count)
         c.beginPath()
         for(let j=0;j<=144;j++){
@@ -333,7 +336,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         const swing=(t:number)=>Math.sin(t)*reach
         const angle=swing(tau*p)
         const x=length*Math.sin(angle),y=origin+length*Math.cos(angle)
-        points[i]=g?applyFrame(g.frame,[x,y]):[x,y]
+        points[i]=drawn??[x,y]
         if(heavy)c.lineWidth=1.8
         c.beginPath();c.moveTo(0,origin);c.lineTo(x,y);c.stroke()
         c.globalAlpha*=.4
@@ -352,11 +355,11 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
           poolX=Math.cos(angle)*radius*Math.min(1.75,w/h)
           poolY=Math.sin(angle)*radius
         }
-        points[i]=g?applyFrame(g.frame,[poolX,poolY]):[poolX,poolY]
+        points[i]=drawn??[poolX,poolY]
         c.beginPath();c.arc(poolX,poolY,g?g.poolRadius:R*.064*k,0,tau);c.stroke()
         if(heavy){c.globalAlpha*=.4;c.beginPath();c.arc(poolX,poolY,g!.poolRadius*1.5,0,tau);c.stroke()}
       }else{
-        points[i]=g?lanePoint('Orbits',g,p,w,h,R):[cx+r*Math.cos(a),cy+ry*Math.sin(a)]
+        points[i]=drawn??[cx+r*Math.cos(a),cy+ry*Math.sin(a)]
         c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()
         const n=steps(24)
         if(!muted&&span)for(let j=0;j<n;j++){

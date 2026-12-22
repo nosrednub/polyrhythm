@@ -66,6 +66,38 @@ export function ensembleLanes(p:Ensemble,camera:Score['camera'],size:number,slot
   })
 }
 
+// Body i of a pattern at beat b: its note lane n, its path phase u, and at(t),
+// the point at path phase t on its lane, through along(t), the outline
+// position with travel and easing applied. The body, its trail and the layout
+// tests (visual-layout.test.mjs) all read it.
+export function patternBody(p:Ensemble,lanes:ReturnType<typeof ensembleLanes>,i:number,b:number,lap:number){
+  const {group,first,period}=orbitTiming(p,i,lap)
+  const n=i%p.notes,phase=(b-first)/period,u=phase-Math.floor(phase)
+  const strike=pathGate(p),sign=travelSign(p,group)
+  const along=(t:number)=>strike+sign*(p.motion==='Ease'?t-.71*Math.sin(t*turnAngle)/turnAngle:t)
+  return {group,n,phase,u,period,along,at:(t:number)=>lanes[n](along(t))}
+}
+// A trail runs back along its lane in sixteen steps and through every corner
+// it passes (the vertices of a polygon, star or drawn path), so it bends with
+// the path; a chord of three points cut across corners and stuck out of it.
+export function trailPoints<T>(p:Ensemble,lane:(u:number)=>T,along:(t:number)=>number,u:number,length:number){
+  const m=p.anchors?.length??(p.path==='Polygon'?p.sides:p.path==='Star'?p.sides*2:0),points:T[]=[]
+  let last=along(u-length)
+  points.push(lane(last))
+  for(let j=1;j<=16;j++){
+    const next=along(u-length*(16-j)/16)
+    if(m){
+      const lo=Math.min(last,next)*m,hi=Math.max(last,next)*m,corners:number[]=[]
+      for(let k=Math.floor(lo)+1;k<hi;k++)corners.push(k/m)
+      if(next<last)corners.reverse()
+      for(const v of corners)points.push(lane(v))
+    }
+    points.push(lane(next))
+    last=next
+  }
+  return points
+}
+
 export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:number,conducting=true){
   const p=s.ensemble!,camera=s.camera,pal=palettes[s.palette],total=population(p)
   const size=R*(camera?camera.zoom*.0084:1),lap=cycleBeats(s),seconds=60/playbackBpm(s)
@@ -103,10 +135,7 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
   const points=[]
   let strand:Point[]=[]
   for(let i=0;i<total;i++){
-    const {group,first,period}=orbitTiming(p,i,lap)
-    const n=i%p.notes,phase=(b-first)/period,u=phase-Math.floor(phase)
-    const sign=travelSign(p,group)
-    const at=(t:number)=>lanes[n](strike+sign*(p.motion==='Ease'?t-.71*Math.sin(t*turnAngle)/turnAngle:t))
+    const {group,n,phase,u,period,along,at}=patternBody(p,lanes,i,b,lap)
     const v=at(u),color=pal[group%pal.length],gate=gates[n]
     const audible=groupAudible(p,group)
     if(!audible){
@@ -119,7 +148,9 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
     if(phase>=0&&age<1)ring(gate,5+age*32,color,1-age,1.8)
     if(s.trail){
       const length=.055*s.trail/100
-      line([at(u-length),at(u-length*.5),v],color,.4,radius*.72)
+      c.lineJoin='round'
+      line(trailPoints(p,lanes[n],along,u,length),color,.4,radius*.72)
+      c.lineJoin='miter'
     }
     strand.push(v)
     if(n===p.notes-1){

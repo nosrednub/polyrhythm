@@ -62,6 +62,7 @@ Shipped after 0.10.0, not yet versioned (the README and ROADMAP describe each; d
 - **Mobile web app**: dock, touch dials, long-press help, safe areas, installable and offline, iOS audio start hardening.
 - **Musicality checker** and calm bar ([../docs/musicality.md](../docs/musicality.md)); every preset re-voiced to meet it (Ember Dance stays lively).
 - Earlier in this cycle: Write progression, Resonance and Deep resonance, Straight strike line.
+- **Drawn layout check** (tests/visual-layout.test.mjs): reads v5 scenes from the positions the renderer draws (lanePoint; patternBody and trailPoints in visualizers/ensemble.ts) on desktop and phone stages. Each band starts as one straight arm, same-speed bands evenly round the centre on Orbits and mirrored in angle on Pendulums and Strings, pitch rising outward; patterns start evenly spaced. Pattern trails now run through the corners of polygons and stars instead of cutting across them. Mirrored Pendulums arms (69739) are mirrored in angle but sit on different rod lengths, because each band keeps its own lanes in register order (low inside); drawing copies on shared lanes would need a user decision (it changes the one-band-per-group layout).
 
 Try it on localhost:5175:
 1. Still Water → Feel → Tide, then drag Density down and back. Each tap or drag is one undo step.
