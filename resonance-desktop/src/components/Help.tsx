@@ -283,7 +283,13 @@ export function Tooltips(){
       if(next)press=window.setTimeout(()=>{held=true;text=next;current=el;place(el)},550)
     }
     const moved=(e:PointerEvent)=>{if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)clearTimeout(press)}
-    const up=()=>clearTimeout(press)
+    // Decide from the events' own timestamps, not from when the timer happened to run: on a busy
+    // page (slow phone, CI) the 550 ms timer can fire before a quick tap's pointerup is processed,
+    // which would swallow an ordinary tap. A press shorter than the threshold always clicks.
+    const up=(e:PointerEvent)=>{
+      clearTimeout(press)
+      if(held&&e.timeStamp-touched<550){held=false;if(current&&text)hide()}
+    }
     const swallow=(e:MouseEvent)=>{if(held){held=false;e.preventDefault();e.stopPropagation()}}
     const place=(el:HTMLElement)=>{
       const r=el.getBoundingClientRect()
