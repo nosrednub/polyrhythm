@@ -153,6 +153,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/visualizers/orbits.ts draws directly on Canvas 2D using the audio clock. Animation does not issue React state updates per frame.
 - scripts/player.html and scripts/player.mjs produce the dependency-free player. Keep engine imports on single lines and module-level names unique for this small packaging script.
 - src/components/Feel.tsx and src/engine/macros.ts own the Feel dials and moods.
+- src/panels.ts keeps which desktop side panels are hidden (`resonance.panels.v1`); App.tsx applies it as the rail-hidden and editor-hidden classes.
 - src/components/Jump.tsx owns the Jump to row at the top of the long tabs; Controls.tsx marks each section with `section(label)`.
 - src/components/Night.tsx, src/engine/night.ts and src/engine/nightScene.ts own Night mode: the sheet, the gentle profile, the timer and the descent.
 - src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v6.
@@ -163,7 +164,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 
 ## Desktop controls
 
-- Space plays or pauses when the canvas or page has focus. R restarts, M mutes, Z toggles Zen, F toggles fullscreen and Escape exits. When a button has focus, Space activates it.
+- Space plays or pauses when the canvas or page has focus. R restarts, M mutes, Z toggles Zen, F toggles fullscreen, [ and ] hide or show the scene rail and the editor, and Escape exits. When a button has focus, Space activates it.
 - Choose Five · Seven · Eleven or Three against Two from Composition. In Rhythm, open the rhythm editor and enter your own counts or select Randomize, then Apply rhythm. This sets the voice count, clears solo and resets drift and offsets. Cycle length sets the pace for custom counts.
 - In Orbit speeds, set the target base RPM and inspect the actual RPM of each voice. Select a voice to edit it. Starting positions can also spread the voices evenly.
 - **Start** (Rhythm → Cycle & tempo, Individual voices) sets where playback starts and Restart returns. **Together** starts where the voices gather closest, to watch them separate: all in one line where they meet (offsets of your own, such as Spread evenly, can meet later in the cycle), or for rotated copies that never all meet, each copy in its own line (as Arms return counts). **Apart** starts where they are spread most evenly, the last such moment before they meet (a pendulum wave of n voices: 1/n of the return before it, 8 s in Low Tide), to watch them come together. **Jump to together** and **Jump to apart** move the playhead to the next such moment. Only the starting point moves, never the music.

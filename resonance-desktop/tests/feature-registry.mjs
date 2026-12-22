@@ -165,8 +165,12 @@ export function namedControls(){
 // its own visible, enabled control, or the note ToolFinder documents for this state, shown where it can be read.
 // Returns a list of problems, each saying what to add or restore. `place` is where the
 // other arrangement is chosen: 'on the left' (desktop) or 'in the Scene panel' (phone).
-export async function sweepFinder(page,{place,disabled={},where}){
-  const {entries,prerequisites,unavailable}=toolFinder()
+// `only` limits the sweep to some entry names; `beforeEach(entry)` runs before each search
+// (e.g. to hide the side panels again, since opening an entry shows its panel).
+export async function sweepFinder(page,{place,disabled={},where,only,beforeEach}){
+  const {entries:all,prerequisites,unavailable}=toolFinder()
+  const entries=only?all.filter(e=>only.includes(e.name)):all
+  if(only&&entries.length!==only.length)throw Error('sweepFinder: unknown entries in '+only.join(', '))
   const search=page.getByRole('searchbox',{name:'Find a tool'})
   const problems=[]
   // Header tools last: on a phone they leave the ⋯ tools open.
@@ -174,6 +178,7 @@ export async function sweepFinder(page,{place,disabled={},where}){
   for(const entry of ordered){
     const {name,tab,family}=entry
     const fail=text=>problems.push(where+' · '+name+' ('+tab+(family?', '+family:'')+'): '+text)
+    if(beforeEach)await beforeEach(entry)
     await search.fill(name)
     const results=page.locator('.results button')
     if(!await results.count()){fail('Find a tool shows no result for its own name.');continue}

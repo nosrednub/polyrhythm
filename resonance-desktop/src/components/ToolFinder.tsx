@@ -30,6 +30,8 @@ const entries=[
   // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
   ...tools('Scene','Save as preset|Reset preset|Favorite|Export backup|Import backup'),
   // The header: Shuffle, its options panel and scene history.
+  // Hide or show the side panels: tabs at the stage corners on desktop, the dock on phones.
+  ...tools('Panels','Scene panel|Editor panel'),
   ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer')
 ]
 // Header tools and their panel (Shuffle options) sit outside the editor tabs.
@@ -68,6 +70,8 @@ const aliases:Record<string,string>={
   'Pitch layout':'low notes inside high notes outside order lanes pitch position inner outer pendulum length left right speed order fastest slowest rod order rods wave',
   'Melody shape':'scale steps chord arpeggio pentatonic ordered notes logical order distinct pitches jumping random',
   'Bass currents':'background animation','Air':'noise texture',
+  'Scene panel':'hide show collapse expand left sidebar side panel rail composition library shapes palette wider stage more room bigger',
+  'Editor panel':'hide show collapse expand right sidebar side panel inspector tabs settings wider stage more room bigger',
   'Chorus':'width wide wider stereo doubling double detune detuned thicker ensemble','Chorus rate':'chorus speed modulation wobble drift',
   'Reflections':'early reflections room walls real room first echoes','Room size':'reflections small large hall walls distance',
   'Shimmer':'halo octave fifth twelfth sparkle ambient heavenly angelic overtones','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue',
@@ -156,6 +160,20 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
     set('')
     // On phones the Scene panel and the ⋯ tools hide the editor, so their notes show under the header.
     const phone=matchMedia('(max-width:980px)').matches
+    if(entry.tab==='Panels'){
+      // The tab at the stage corner on desktop; on phones the dock opens the panels instead.
+      input.current?.blur()
+      requestAnimationFrame(()=>{
+        inform('')
+        const target=Array.from(document.querySelectorAll<HTMLElement>('[data-tool="'+entry.name+'"]')).find(el=>el.getClientRects().length>0)
+        const control=target?.matches('button')?target:target?.querySelector<HTMLElement>('button[aria-pressed=true]:not([data-tool])')??target?.querySelector<HTMLElement>('button:not([data-tool])')
+        if(!control)return
+        control.focus({preventScroll:true})
+        control.scrollIntoView({block:'nearest'})
+        control.animate([{backgroundColor:'#d9c09a44'},{backgroundColor:'transparent'}],{duration:1350})
+      })
+      return
+    }
     if(entry.tab==='Shuffle'){
       // On phones the header tools are behind ⋯; the panel opens for its own controls.
       showTools?.(!header.has(entry.name))

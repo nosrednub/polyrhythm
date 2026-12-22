@@ -232,6 +232,8 @@ const tips:Record<string,string>={
   'More like this':'A new number with this scene’s mood, arrangement, key and about as many notes. Keep sound and Keep look apply too.',
   'Add as layer':'Shuffle a lighter scene and stack it on this one as a shape layer: smaller, off-centre, slower and quieter, playing in this scene’s key and chords. Undo removes it.',
   'Reset options':'Return to plain Shuffle: any mood and arrangement, 20 to 30 notes, nothing kept.',
+  'Scene panel':'Hide or show the left panel (Composition, Library and shapes) for a wider stage. Shortcut [. Hidden, it leaves a Scene tab at the stage edge. On a phone, Scene in the dock opens it.',
+  'Editor panel':'Hide or show the right panel (the editor tabs and Master volume) for a wider stage. Shortcut ]. Hidden, it leaves an Editor tab at the stage edge. On a phone, the tabs in the dock open it.',
   Zen:'Hide controls. Press Escape to return.',Fullscreen:'Fill the display with the visualization. Escape exits.',
   'Exit Zen':'Return to the studio controls.', 'Clean output':'Open a separate window containing only the visualization.',
   'Close output':'Close the separate visualization window.', '● Record':'Open the experimental recording controls.',

@@ -1,5 +1,5 @@
 const steps=[
-  ['Feel','Start with sound','Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene: Pace, Density, Depth, Space, Warmth or Drift. Tap a Mood such as Night or Sleep for a ready-made character. Undo steps back one move. Use Find a tool to jump to a setting.'],
+  ['Feel','Start with sound','Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene: Pace, Density, Depth, Space, Warmth or Drift. Tap a Mood such as Night or Sleep for a ready-made character. Undo steps back one move. Use Find a tool to jump to a setting.{panels}'],
   ['Rhythm','Set the pace','Click Faster to double the pace, even above 1×. Slower halves it. Use the Speed menu for smaller adjustments like 1.25×. Start, under Cycle & tempo, can begin Together to watch the voices separate, or Apart to watch them come together.'],
   ['Rhythm','Read a strike','A diamond marks a trigger. The ring shrinks as the note approaches, then expands on impact. Try Low Tide under Composition and toggle the left edge, center and right edge. Points per turn adds the other side; Rotate points moves them.'],
   ['Music','Follow the chords','Enable Chord progression in Music. Choose a Bass instrument and try Deep (−1). Instrument at the top changes the melody independently.'],
@@ -25,8 +25,10 @@ export function remember(step:number){
   try{localStorage.setItem(key,String(step))}catch{/* storage is optional */}
 }
 export function guideTab(step:number){return steps[step]?.[0]??'Rhythm'}
+// Steps that point at the scene rail (shapes, Composition, Favorite) show it if it was hidden.
+export function guideNamesScene(step:number){return /\{shapes\}|Composition/.test(steps[step]?.[2]??'')}
 const groupTips:Record<number,string>={
-  0:'Press Play and choose a shape {shapes}. {drag}: Density rests whole groups and Drift spreads the phrases apart. In Rhythm, change Copies to repeat the phrase. Use Find a tool to locate other settings.',
+  0:'Press Play and choose a shape {shapes}. {drag}: Density rests whole groups and Drift spreads the phrases apart. In Rhythm, change Copies to repeat the phrase. Use Find a tool to locate other settings.{panels}',
   2:'Each note plays at its diamond. A closing ring predicts the strike. Lock speeds to hear the same spacing on every lap.',
   3:'In Music, enable Chord progression. Choose Resonate for a low accent, Sustain for a continuous chord or Notes only for the melody alone.',
   5:'Choose a group and press Solo. Change its Layer instrument, then Clear solos to hear it in the pattern.',
@@ -45,9 +47,13 @@ function DragWords(){
 function ShuffleWords(){
   return <><span className="wideOnly">Shuffle options (▾ beside Shuffle)</span><span className="narrowOnly">Shuffle options (⋯, then Options)</span></>
 }
+// The side panels hide on desktop only; phones show one panel at a time anyway.
+function PanelWords(){
+  return <span className="wideOnly"> The small tabs at the stage edges, or [ and ], hide the side panels for a wider stage.</span>
+}
 function words(text:string){
-  const parts=text.split(/(\{shapes\}|\{drag\}|\{shuffle\})/)
-  return parts.length===1?text:<>{parts.map((part,i)=>part==='{shapes}'?<ShapesPlace key={i}/>:part==='{drag}'?<DragWords key={i}/>:part==='{shuffle}'?<ShuffleWords key={i}/>:part)}</>
+  const parts=text.split(/(\{shapes\}|\{drag\}|\{shuffle\}|\{panels\})/)
+  return parts.length===1?text:<>{parts.map((part,i)=>part==='{shapes}'?<ShapesPlace key={i}/>:part==='{drag}'?<DragWords key={i}/>:part==='{shuffle}'?<ShuffleWords key={i}/>:part==='{panels}'?<PanelWords key={i}/>:part)}</>
 }
 export function Guide({step,go,grouped}:{grouped:boolean;step:number;go:(n:number)=>void}){
   if(step<0)return null
