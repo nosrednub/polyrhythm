@@ -151,10 +151,10 @@ A Conversation (`score.conversation`, `iris.ts` and `voice.ts`; [Between the Wor
 
 - **Every part is its own group, and every pitch a part plays is its own lane**, as each note of a phrase is in Repeating groups. So the per-voice checks (one pitch per voice per chord, shared notes within a group, order inside to outside) have nothing to hold and pass by construction. That is a statement about what they measure, not a claim that the melody is good: the voice is held to voice leading in `conversation.test.mjs` instead (mostly steps and small skips, no leap past a fifth, full agreements on chord tones).
 - **Every other check reads all of it together**: rubs, minor ninths, mud and roughness at every coincidence of voice, canons, root, bed and bowl; rubs against the pad and bass; notes outside the chord and scale; density, sparseness between alignments and silence; and one chord a phrase (so a phrase is at least 40 s).
-- **Ticks** (a ring crossing alone) are a soft unpitched tock by default, a Drum strike, and like Drum voices they are not counted. Given an instrument they become notes and are counted.
+- **Ticks** (a ring crossing alone) are off by default. On, they are a soft unpitched tock, a Drum strike, and like Drum voices they are not counted. Given an instrument they become notes and are counted.
 - **Canons** are skipped note by note where they would double, rub (semitone, minor ninth, a rough or muddy low interval) or rub the bed, judged at the beat they sound.
 
-Between the Words over one whole conversation (328 s): calm bar 100, 1.74 counted strikes a second (the voice alone 0.44; the uncounted ticks add about 1.1), 64 % of quarter seconds silent, roughness p95 0.59, no semitone or bed rub, nothing outside the harmony, chords of 40 s. With all four canons and pitched ticks it is 3.2 strikes a second, just over the bar's 3.
+Between the Words over one whole conversation (328 s): calm bar 100, 1.74 counted strikes a second (the voice alone 0.44; ticks, off by default, would add about 1.15 uncounted), 64 % of quarter seconds silent, roughness p95 0.59, no semitone or bed rub, nothing outside the harmony, chords of 40 s. With all four canons and pitched ticks it is 3.2 strikes a second, just over the bar's 3.
 
 ## Discovery v4
 

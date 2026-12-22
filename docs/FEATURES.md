@@ -134,6 +134,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: conversation.test.mjs :: Conversation: boundaries are exact: whole phrases, a release, the bowl, the next chord
 - test: studio.browser.mjs :: Conversation: choose it, play, watch the notes said grow, and it survives a reload
 
+### CONVERSATION-TICKS · Ticks
+- where: desktop: Rhythm (Conversation, Iris) · phone: Rhythm panel
+- does: Ticks turns on a soft tap each time a ring crosses the line on its own, between the notes; Tick level sets how loud. Off by default in Between the Words and in every new conversation (a saved conversation keeps what it had). They are the Ticks part in Layers, so its instrument, pan, solo and Reset part still apply; Reset part turns them off again.
+- find: Ticks | Tick level
+- test: conversation.test.mjs :: Between the Words: ticks are off by default, and turning them on brings back every lone crossing
+- test: studio.browser.mjs :: Conversation: Ticks turns the ticks on and off and sets their level, and Find a tool knows them as clicking
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
+
 ### CONVERSATION-VOICE · Temperature, Canons and Voice register
 - where: desktop: Music (Conversation voice) · phone: Music panel
 - does: Temperature sets how adventurous the seeded voice is; Canons adds 0 to 4 quieter echoes, transposed and delayed by whole beats, skipped where they would double or rub; Voice register sets the voice's range.

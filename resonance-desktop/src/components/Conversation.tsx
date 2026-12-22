@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react'
 import {timeLabel,keys,type Score} from '../engine/score.ts'
-import {contextLengths,goldenAngle,maxRings,minRings,maxRingTurns,ringFamilies,ringFamily,ringFamilyOf,spiralChoices,talkParts,talkPartDefaults,threadModes,type Conversation,type ConversationPart} from '../engine/iris.ts'
-import {talkClockOf} from '../engine/voice.ts'
+import {contextLengths,conversationDefaults,goldenAngle,maxRings,minRings,maxRingTurns,ringFamilies,ringFamily,ringFamilyOf,spiralChoices,talkParts,talkPartDefaults,talkTicks,threadModes,type Conversation,type ConversationPart} from '../engine/iris.ts'
+import {talkClockOf,talkPart} from '../engine/voice.ts'
 import {Hint} from './Help.tsx'
 import {Dial} from './Dial.tsx'
 import {InstrumentOptions} from './InstrumentOptions.tsx'
@@ -30,6 +30,9 @@ export function TalkRhythm({score:s,change}:{score:Score;change:Change}){
   const c=s.conversation!,clock=talkClockOf(s),spb=60/s.bpm,family=ringFamilyOf(c.rings)
   const most=family?ringFamily(family,maxRings).length:maxRings
   const phrase=Math.round(clock.P*spb)
+  // Ticks are the Ticks part (Layers): on is unmuted, the level its volume.
+  const ticks=talkPart(s,talkTicks)
+  const tick=(values:ConversationPart)=>edit(s,change,{parts:{...c.parts,[talkTicks]:{...c.parts?.[talkTicks],...values}}})
   return <>
     <strong {...section('Iris')}>Iris</strong>
     {slider('Rings',c.rings.length,minRings,Math.max(most,c.rings.length),n=>{const rings=ringsFor(c,n);edit(s,change,{rings,agree:Math.min(c.agree,rings.length)})})}
@@ -42,7 +45,10 @@ export function TalkRhythm({score:s,change}:{score:Score;change:Change}){
     </select></label>
     <p>Turns a phrase, inside out: {c.rings.join(' ')}.</p>
     {slider('Agreement',c.agree,2,c.rings.length,agree=>edit(s,change,{agree}),' rings')}
-    <p>A note sounds where {c.agree} or more rings cross the line together: {clock.N} {clock.N===1?'note':'notes'} a phrase. Every ring meeting at once ends the phrase and moves the chord. A ring crossing alone only ticks.</p>
+    <p>A note sounds where {c.agree} or more rings cross the line together: {clock.N} {clock.N===1?'note':'notes'} a phrase. Every ring meeting at once ends the phrase and moves the chord.</p>
+    <div className="row"><button aria-pressed={!ticks.muted} onClick={()=>tick({muted:!ticks.muted})}>Ticks</button><Hint name="Ticks"/></div>
+    {slider('Tick level',ticks.volume,0,100,volume=>tick({volume}),'%')}
+    <p>Ticks: a soft tap when a ring crosses the line on its own. Off by default.</p>
     <hr/><strong {...section('Conversations')}>Conversations</strong>
     <label>Context length<Hint name="Context length"/><select value={c.context} onChange={e=>edit(s,change,{context:+e.target.value})}>
       {contextLengths.map(n=><option key={n} value={n}>{n} notes</option>)}
@@ -122,11 +128,16 @@ export function TalkParts({score:s,change,focus}:{score:Score;change:Change;focu
       <Dial label="Volume" min={0} max={100} unit="%" value={part.volume} set={volume=>set({volume})}/>
       <Dial label="Stereo pan" min={-100} max={100} value={part.pan} set={pan=>set({pan})}/>
     </div>
-    <button onClick={()=>{const parts={...c.parts};delete parts[i];edit(s,change,{parts:Object.keys(parts).length?parts:undefined,soloPart:solo?undefined:c.soloPart})}}>Reset part</button>
+    <button onClick={()=>{
+      // Back to how a new conversation has it: Ticks off.
+      const parts:Record<number,ConversationPart>={...c.parts},fresh=conversationDefaults.parts?.[i]
+      if(fresh)parts[i]={...fresh};else delete parts[i]
+      edit(s,change,{parts:Object.keys(parts).length?parts:undefined,soloPart:solo?undefined:c.soloPart})
+    }}>Reset part</button>
     <p>{[
       'The voice: one note wherever enough rings agree.',
       'Canon 1: the voice an octave up, 5 beats later.','Canon 2: a fifth up, 3 beats later.','Canon 3: an octave down, 8 beats later.','Canon 4: a tenth up, 13 beats later.',
-      'Ticks: a ring crossing alone. Inherit plays a soft woody tock; choose an instrument to hear it as a note.',
+      'Ticks: a soft tap when a ring crosses the line on its own. Off by default; turn them on in Rhythm. Inherit plays a soft woody tock; choose an instrument to hear it as a note.',
       'Root: the chord’s bass note at the start of every phrase, leading each change.','Bed: an open chord at the start of every phrase.','Bowl: a singing bowl at each release and rebirth.'][i]}
       {unused?' Raise Canons in Music to hear it.':''}</p>
   </div>

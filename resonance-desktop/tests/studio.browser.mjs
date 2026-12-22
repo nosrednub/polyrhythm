@@ -668,6 +668,38 @@ test('Conversation: choose it, play, watch the notes said grow, and it survives 
   await click('Conversation')
   assert.deepEqual((await score()).conversation,s.conversation)
 })
+// Ticks (docs/FEATURES.md, CONVERSATION-TICKS): off by default, a plain on/off and a level in Rhythm.
+test('Conversation: Ticks turns the ticks on and off and sets their level, and Find a tool knows them as clicking',async t=>{
+  const {page,button,click,score}=await studio(t,'Between the Words')
+  const ticks=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].conversation.parts?.[5])
+  assert.deepEqual((await score()).conversation.parts[5],{muted:true},'off by default')
+  assert.equal(await button('Ticks').getAttribute('aria-pressed'),'false')
+  assert.ok(await page.getByText('Ticks: a soft tap when a ring crosses the line on its own. Off by default.',{exact:true}).isVisible())
+  await click('Ticks')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].conversation.parts[5].muted===false)
+  assert.equal(await button('Ticks').getAttribute('aria-pressed'),'true')
+  await page.locator('label').filter({has:page.locator('[data-help="Tick level"]')}).locator('input').fill('10')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].conversation.parts[5].volume===10)
+  await click('Ticks')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].conversation.parts[5].muted===true)
+  assert.deepEqual(await ticks(),{muted:true,volume:10},'off keeps the level')
+  // Layers' Reset part on Ticks returns them to off with their own level.
+  await click('Ticks')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].conversation.parts[5].muted===false)
+  await click('Layers')
+  await page.getByRole('combobox',{name:'Conversation part',exact:true}).selectOption('5')
+  await click('Reset part')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].conversation.parts[5].volume===undefined)
+  assert.deepEqual(await ticks(),{muted:true})
+  // Plain words reach Ticks first.
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  for(const word of ['click','clicking','tock','tick','metronome']){
+    await search.fill(word)
+    const found=await page.locator('.results button').evaluateAll(list=>list.map(b=>b.firstChild?.textContent?.trim()))
+    assert.equal(found[0],'Ticks','"'+word+'" finds '+found.join(', '))
+  }
+  await search.fill('')
+})
 // A disabled button cannot take focus, so Find a tool says what to do first.
 test('Find a tool says what to do first for disabled shape, solo and voice order buttons',async t=>{
   const {page,click,preset,score}=await studio(t,'Still Water')
@@ -2482,6 +2514,9 @@ test('Layers: voice and pattern groups open as rows that select, solo and mute a
   await button('Select Ticks in Main').click()
   assert.equal(await button('Layers').getAttribute('aria-pressed'),'true')
   await page.waitForFunction(()=>document.querySelector('[aria-label="Conversation part"]')?.value==='5')
+  // Ticks start muted (off by default): M turns them on, and M again mutes them.
+  await button('Mute Ticks in Main').click()
+  await stored(`${read}.conversation.parts[5].muted===false`)
   await button('Mute Ticks in Main').click()
   await stored(`${read}.conversation.parts[5].muted===true`)
   // Voice groups: 14184's Main opens as Bass, High 1 and High 2; High 2 opens its first voice.
