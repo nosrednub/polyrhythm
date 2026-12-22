@@ -346,14 +346,14 @@ export default function App(){
       {!!score.stack&&<button className="layerContext" onClick={()=>{showDesign(true);inspector.current?.scrollTo({top:0})}}>
         {globalTab?'Composition · shared settings':'Editing · '+layer.title}　↗</button>}
       <Guide grouped={!!editorScore.ensemble} step={step} go={go}/>
-      {tab==='Feel'?<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>:
+      {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>}
       <Controls key={layer.id} tab={tab} setTab={editTab} score={editorScore} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.
         const beat=player.beat()*active.bpm/score.bpm*layer.rate,grid=active.grid
         const timed=retime(active,grid?Math.floor(beat/grid+1e-9)*grid:beat,action,true)
         change({layers:timed.layers,settle:timed.settle,epoch:timed.epoch})
         say(action==='align'?'Aligned':action==='freeze'?'Drift frozen at current positions':'Returning over one cycle')
-      }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>}
+      }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>
       </>}
       <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 Esc · Exit</p>
       </div>

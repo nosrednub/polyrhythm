@@ -240,7 +240,8 @@ function message(el:HTMLElement){
   if(name.startsWith('Step '))return 'Edit this turn in the repeating pattern.'
   if(el.closest('.inspector form')&&name!=='Apply')return 'Use this cycle duration immediately.'
   if(el.matches('summary'))return 'Expand or collapse '+name.split(' · ')[0].toLowerCase()+' settings.'
-  if(el.closest('.dial'))return tips[name]+' Drag vertically or use the arrow keys.'
+  // A dial's own ? carries its id, which can differ from the visible label (Feel's Depth).
+  if(el.closest('.dial'))return tips[el.closest('.dial')!.querySelector<HTMLElement>('[data-help]')?.dataset.help??name]+' Drag vertically or use the arrow keys.'
   if(name.startsWith('● 0'))return 'Open the current recording.'
   return tips[name]
 }
