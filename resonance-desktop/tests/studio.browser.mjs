@@ -26,6 +26,8 @@ async function studio(t,scene='Sixfold'){
   const score=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0])
   await click('Skip')
   await preset(scene)
+  // Feel opens first for someone new; these tests start from the detailed editors.
+  await click('Rhythm')
   return {page,button,click,menu,preset,score,field}
 }
 test('disabling and restoring harmony keeps the edited sequence',async t=>{
@@ -48,7 +50,7 @@ test('navigation remains available when moving between compositions',async t=>{
   const original=await tabs()
   await preset('Sixfold')
   assert.deepEqual(await tabs(),original)
-  assert.deepEqual(original,['Rhythm','Layers','Music','Mix','Visuals'])
+  assert.deepEqual(original,['Feel','Rhythm','Layers','Music','Mix','Visuals'])
 })
 test('the guide opens the layer tools it describes in a grouped scene',async t=>{
   const {page,click,button}=await studio(t)
@@ -240,9 +242,13 @@ test('guide resets, shortcuts and help remain usable on desktop',async t=>{
   await click('Guide')
   assert.match(await page.locator('.guide').innerText(),/Start with sound/)
   assert.match(await page.locator('.guide').innerText(),/a shape on the left/)
+  assert.match(await page.locator('.guide').innerText(),/Drag a dial in Feel up or down/)
   await click('Skip')
   // Closing the guide moves focus; focus the control only once it has gone.
   await page.locator('.guide').waitFor({state:'hidden'})
+  // The guide's first step opens Feel; Note drift is in Rhythm.
+  assert.equal(await button('Feel').getAttribute('aria-pressed'),'true')
+  await click('Rhythm')
   // Park the pointer on the stage so a hover on a shifted control can't replace the focus tip.
   const stage=await page.locator('canvas').first().boundingBox()
   await page.mouse.move(stage.x+stage.width/2,stage.y+stage.height/2)
@@ -273,6 +279,8 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
   const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Master volume']
   const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Pitch layout']
+  const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
+  await tools('Feel',feel)
   await tools('Rhythm',['Turns pattern','Orbital voices','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
   await tools('Music',[...instruments,'Melodic motion','Melody shape','Change chord'])
   await tools('Mix',mix)
@@ -280,6 +288,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   await preset('Long Arc')
   await tools('Layers',['Voice name','Layer instrument','Role','Volume','Stereo pan','Scale degree index','Start phase','Turns per cycle','Speed ratio','Fine drift','Shift','Humanize','Pattern length','Pitch shift','Probability','Velocity','Gate'])
   await preset('Sixfold')
+  await tools('Feel',feel)
   await tools('Rhythm',['Groups','Copies','Notes','Lap seconds','Note order','Note drift','Group drift','Spacing'])
   await tools('Layers',['Group layer','Layer instrument','Volume','Stereo pan'])
   await tools('Music',[...instruments,'Advance by','Chord sound','Group','Copy','Note','Strike pitch'])
@@ -774,4 +783,194 @@ test('Night: a refused wake lock says so, and Screen saver can run silent',async
   assert.equal(await page.getByRole('slider',{name:'Night volume'}).count(),0,'no volume without sound')
   await button('Exit Night').click()
   assert.ok(await button('Unmute').count()===0,'the mute setting is back as it was')
+})
+
+// Feel (src/components/Feel.tsx over src/engine/macros.ts). The fields each
+// dial may write match the engine's own table in macros.test.mjs.
+const feelOwned={Pace:['slowdown'],Density:['count','layers','ensemble'],Depth:['resonance','bass','pad','bassOctave'],
+  Space:['space','delay','feedback','effectsLevel'],Warmth:['tone','attack','release'],Drift:['layers','ensemble']}
+const feelLayerKeys={Density:['muted'],Drift:['humanize']},feelEnsembleKeys={Density:['groupLayers'],Drift:['drift','noteDrift']}
+const differ=(a={},b={})=>Object.keys({...a,...b}).filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]))
+function feelChanges(before,after,dial){
+  const top=differ(before,after)
+  assert.ok(top.length,dial+' changed nothing')
+  assert.deepEqual(top.filter(k=>!feelOwned[dial].includes(k)),[],dial+' wrote '+top)
+  if(top.includes('layers')){
+    const keys=new Set(before.layers.flatMap((l,i)=>differ(l,after.layers[i])))
+    assert.deepEqual([...keys].filter(k=>!feelLayerKeys[dial]?.includes(k)),[],dial+' layer fields '+[...keys])
+  }
+  if(top.includes('ensemble'))
+    assert.deepEqual(differ(before.ensemble,after.ensemble).filter(k=>!feelEnsembleKeys[dial]?.includes(k)),[],dial+' pattern fields')
+}
+test('Feel is the first tab, opens for someone new and keeps the tab chosen later',async t=>{
+  const page=await browser.newPage({viewport:{width:1440,height:940}})
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  page.setDefaultTimeout(2500)
+  await page.goto(server.resolvedUrls.local[0])
+  const button=name=>page.getByRole('button',{name,exact:true})
+  assert.deepEqual(await page.locator('nav button').allTextContents(),['Feel','Rhythm','Layers','Music','Mix','Visuals'])
+  assert.equal(await button('Feel').getAttribute('aria-pressed'),'true')
+  const guide=await page.locator('.guide').innerText()
+  assert.match(guide,/Start with sound/)
+  assert.match(guide,/Drag a dial in Feel up or down/)
+  await button('Skip').click()
+  for(const name of ['Pace','Density','Depth','Space','Warmth','Drift'])
+    assert.ok(await page.locator('aside').getByRole('slider',{name,exact:true}).isVisible(),name)
+  for(const name of ['Dawn','Night','Tide','Glass','Ember','Cathedral','Sleep'])
+    assert.ok(await page.locator('.moods').getByRole('button',{name,exact:true}).isVisible(),name)
+  await button('Mix').click()
+  await page.reload()
+  assert.equal(await button('Mix').getAttribute('aria-pressed'),'true')
+})
+test('each Feel dial changes only its own settings in voices and patterns, and Undo restores it',async t=>{
+  const {page,click,preset,score}=await studio(t,'Prism')
+  const ends={Pace:'End',Density:'Home',Depth:'End',Space:'End',Warmth:'End',Drift:'End'}
+  for(const scene of ['Prism','Long Arc','Sixfold']){
+    await preset(scene)
+    await click('Feel')
+    for(const [dial,key] of Object.entries(ends)){
+      const slider=page.locator('aside').getByRole('slider',{name:dial,exact:true})
+      const before=await score(),reading=await slider.getAttribute('aria-valuenow')
+      await slider.press(key)
+      const after=await score()
+      feelChanges(before,after,dial)
+      assert.notEqual(await slider.getAttribute('aria-valuenow'),reading,scene+' '+dial+' reading')
+      await click('Undo')
+      assert.deepEqual(await score(),before,scene+' '+dial+' undo')
+    }
+  }
+  // Density is the same setting as Orbital voices in Prism.
+  await preset('Prism')
+  await click('Feel')
+  await page.locator('aside').getByRole('slider',{name:'Density',exact:true}).press('ArrowDown')
+  const thinner=(await score()).count
+  assert.ok(thinner<10)
+  assert.match(await page.locator('aside').innerText(),new RegExp(thinner+' of 10 voices'))
+  // One arrow key always moves on, even where Pace sits on a Speed menu step.
+  await page.locator('aside').getByRole('slider',{name:'Pace',exact:true}).press('ArrowUp')
+  assert.ok((await score()).slowdown<1,'one key step is faster')
+  assert.equal(await page.getByRole('combobox',{name:'Speed',exact:true}).inputValue(),String((await score()).slowdown))
+  await click('Rhythm')
+  assert.equal(await page.locator('label').filter({has:page.locator('[data-help="Orbital voices"]')}).locator('output,.accentText').first().innerText(),String(thinner))
+})
+test('a Feel drag is one undo step, and dragging back to where it started leaves the scene identical',async t=>{
+  const {page,click,score}=await studio(t,'Sixfold')
+  await click('Feel')
+  const before=await score()
+  const slider=page.locator('aside').getByRole('slider',{name:'Space',exact:true})
+  const box=await slider.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x,y-60,{steps:6})
+  assert.ok((await score()).space>before.space,'space rose during the drag')
+  await page.mouse.move(x,y,{steps:6})
+  await page.mouse.up()
+  assert.deepEqual(await score(),before)
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x,y-40,{steps:4})
+  await page.mouse.move(x,y-90,{steps:4})
+  await page.mouse.up()
+  const moved=await score()
+  feelChanges(before,moved,'Space')
+  await click('Undo')
+  assert.deepEqual(await score(),before)
+  await click('Redo')
+  assert.deepEqual(await score(),moved)
+})
+test('mood chips apply in one step, show the mood once close, and Sleep only calms',async t=>{
+  const {page,click,score}=await studio(t,'Prism')
+  await click('Feel')
+  const mood=name=>page.locator('.moods').getByRole('button',{name,exact:true})
+  const before=await score()
+  assert.equal(await mood('Night').getAttribute('aria-pressed'),'false')
+  await mood('Night').click()
+  const night=await score()
+  assert.deepEqual(differ(before,night).filter(k=>![...feelOwned.Depth,...feelOwned.Space,...feelOwned.Warmth].includes(k)),[])
+  assert.equal(await mood('Night').getAttribute('aria-pressed'),'true')
+  assert.match(await page.locator('.feel').innerText(),/Feels like Night/)
+  await click('Undo')
+  assert.deepEqual(await score(),before)
+  await mood('Sleep').click()
+  const sleep=await score()
+  assert.ok((sleep.slowdown??1)>(before.slowdown??1),'slower')
+  assert.ok(sleep.count<before.count,'sparser')
+  assert.ok(sleep.attack>before.attack&&(sleep.tone??5500)<(before.tone??5500),'warmer')
+  assert.ok((sleep.resonance??0)<=(before.resonance??0)&&sleep.space>=before.space)
+})
+test('opening scenes and visiting Feel without touching a dial leaves every scene identical',async t=>{
+  const {page,click,preset,score,button}=await studio(t,'Prism')
+  for(const scene of ['Prism','Long Arc','Still Water','Three against Two','Sixfold']){
+    await preset(scene)
+    const before=await score()
+    await click('Feel')
+    for(const name of ['Pace','Density','Depth','Space','Warmth','Drift']){
+      const slider=page.locator('aside').getByRole('slider',{name,exact:true})
+      if(await slider.getAttribute('aria-disabled')!=='true')await slider.focus()
+    }
+    await page.mouse.move(700,400)
+    assert.deepEqual(await score(),before,scene)
+    assert.equal(await button('Undo').isDisabled(),true,scene+' has no undo step')
+    await click('Rhythm')
+  }
+  // A dial that can do nothing says what it needs.
+  await preset('Three against Two')
+  await click('Feel')
+  assert.equal(await page.locator('aside').getByRole('slider',{name:'Density',exact:true}).getAttribute('aria-disabled'),'true')
+  assert.match(await page.locator('.feel .needs').innerText(),/Needs more voices/)
+})
+test('Feel works on a stacked scene: Warmth reaches every shape and the rest stays on the main layer',async t=>{
+  const {page,click,score}=await studio(t,'Sixfold')
+  await click('Edit shapes')
+  await click('Duplicate shape')
+  await click('Feel')
+  assert.match(await page.locator('.feel').innerText(),/Warmth’s attack and tail reach every shape/)
+  const before=await score()
+  await page.locator('aside').getByRole('slider',{name:'Warmth',exact:true}).press('End')
+  const warm=await score()
+  assert.ok(warm.attack>before.attack)
+  assert.deepEqual([warm.stack[1].content.attack,warm.stack[1].content.release],[warm.attack,warm.release])
+  await page.locator('aside').getByRole('slider',{name:'Drift',exact:true}).press('Home')
+  const tight=await score()
+  assert.deepEqual(tight.stack[1].content.ensemble,warm.stack[1].content.ensemble,'other shapes keep their drift')
+  assert.equal(tight.ensemble.drift,0)
+})
+test('Find a tool reaches Feel by plain words',async t=>{
+  const {page,button}=await studio(t,'Prism')
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  const first=async q=>{await search.fill(q);return (await page.locator('.results button').first().innerText()).split('\n')[0]}
+  assert.equal(await first('slower'),'Pace')
+  assert.equal(await first('fewer notes'),'Density')
+  assert.equal(await first('brighter'),'Warmth')
+  assert.ok((await page.locator('.results').innerText()).length)
+  await search.fill('calmer')
+  assert.match(await page.locator('.results').innerText(),/Mood/)
+  await search.fill('depth')
+  const depth=await page.locator('.results').innerText()
+  assert.match(depth,/Feel depth/)
+  assert.match(depth,/Depth\s*Repeating groups · Visuals/)
+  await search.fill('fewer notes')
+  await search.press('Enter')
+  await page.locator('[aria-label="Density"]:focus').waitFor()
+  assert.equal(await button('Feel').getAttribute('aria-pressed'),'true')
+})
+test('Feel tips name its own dials, and Density offers to clear a solo it needs gone',async t=>{
+  const {page,click,score}=await studio(t,'Sixfold')
+  await click('Layers')
+  await click('Solo')
+  assert.equal((await score()).ensemble.soloGroup,0)
+  await click('Feel')
+  const density=page.locator('aside').getByRole('slider',{name:'Density',exact:true})
+  assert.equal(await density.getAttribute('aria-disabled'),'true')
+  assert.match(await page.locator('.feel .needs').innerText(),/Needs every group playing/)
+  await page.locator('.feel .needs').getByRole('button',{name:'Clear solos',exact:true}).click()
+  assert.equal((await score()).ensemble.soloGroup,undefined)
+  assert.equal(await density.getAttribute('aria-disabled'),null)
+  await page.mouse.move(700,400)
+  await page.locator('aside').getByRole('slider',{name:'Depth',exact:true}).focus()
+  const tip=await page.getByRole('tooltip').innerText()
+  assert.match(tip,/Body underneath the notes/)
+  assert.doesNotMatch(tip,/folds in space/)
 })

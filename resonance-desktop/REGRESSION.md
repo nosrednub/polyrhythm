@@ -29,3 +29,7 @@ art.test.mjs checks independent layer clocks, visual repeat transforms, custom o
 ## Progression writer, Resonance and strike line
 
 chords.test.mjs covers chord names, roman numerals in major and modal keys, slash bass, separators, errors, inversions and voice leading. progression.test.mjs checks apply, playback names and bass, validation and text round trip. mix.test.mjs checks that Resonance absent or 0 leaves the limiter, shaper and voice count untouched, that resonance adds body, bounded tuned strings and one bloom per alignment, and that the value round-trips. ensemble.test.mjs checks that a Straight strike line is collinear in 2D and 3D for every path without changing timing. studio.browser writes, applies, inverts and reloads a progression. Offline renders were measured for level and tail, not judged by ear.
+
+## Feel tab
+
+Feel is the first editor tab and opens for someone new; after that the last tab used is kept (`resonance.tab.v1`), and a running guide still opens its own step's tab. Existing browser tests open Rhythm explicitly. studio.browser checks that each dial writes only its own fields in Prism, Long Arc and Sixfold and that Undo restores it, that a drag away and back leaves the scene identical and a drag is one undo step, that moods apply in one step and Sleep only calms, that opening scenes without touching a dial changes nothing, that Warmth reaches shape layers, and that Find a tool answers plain words. mobile.browser drags a dial by touch, checks the dock order and adds Feel to the touch inventory.

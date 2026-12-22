@@ -195,6 +195,14 @@ const tips:Record<string,string>={
   'Close output':'Close the separate visualization window.', '● Record':'Open the experimental recording controls.',
   'Reset preset':'Reload the selected composition and discard unsaved edits.',
   'Save as preset':'Save a named copy in this browser on this local address.',
+  Feel:'Change the whole scene with six plain dials and a row of moods. Every other tab keeps the detailed controls.',
+  Pace:'How fast everything moves, from 1/8× to 4×. The same setting as Speed above the stage; every voice keeps its exact meetings.',
+  Density:'How many parts play. The highest, fastest voices or groups rest first and the bass stays. With voices this is the same setting as Orbital voices.',
+  'Feel depth':'Body underneath the notes: Resonance bloom, bass and pad together. Near the top the bass drops an octave; lowering it again restores the scene’s own octave.',
+  Space:'Room size and echoes together: reverb, echo level, echo repeats and the effects level. Echo time stays as it is.',
+  Warmth:'Softer note starts, longer tails and darker echoes. Instruments stay the same. With several shapes, attack and tail reach every shape.',
+  Drift:'Voices: notes loosen slightly in time. Patterns: phrases spread apart. Pitches never change, and full alignments stay exact.',
+  Mood:'Set Depth, Space and Warmth to a mood in one tap. A mood is highlighted when the scene is close to it. Sleep only moves toward calm. Undo restores the scene.',
   Orbits:'Set duration, rhythm, trigger mode and timing.',Music:'Shape chords, instruments, bass, pad and effects.',
   Layers:'Edit the instrument and levels of a single voice or group.',Visuals:'Change the geometry, color and light.',
   Add:'Add a fresh voice at the end.',Duplicate:'Copy this voice and its pattern into the next slot.',
@@ -222,6 +230,8 @@ function message(el:HTMLElement){
   if(el.closest('.shapes'))return name+' and open Visuals. The other arrangement keeps its settings.'
   if(el.closest('.groupLayers')&&name==='Solo')return 'Hear only this group over the accompaniment. Shapes without a solo rest. Clear solos restores the other unmuted groups in this shape.'
   if(el.closest('.groupLayers')&&name==='Stereo pan')return 'Place every note of this group at one position. Auto shows the automatic spread. Auto spread restores it. Drag vertically or use the arrow keys.'
+  if(el.closest('.moods'))return name==='Sleep'?'Move every dial toward calm: slower, sparser, lighter, more spacious and warmer. It never makes a scene faster or busier.':
+    'Set Depth, Space and Warmth to the '+name+' mood. Pace, Density and Drift stay as they are.'
   if(el.closest('.voices'))return 'Select '+(el.title||name)+' to edit its sound, timing and pattern.'
   if(el.closest('.speedGrid'))return 'Open this voice in Layers to change its speed.'
   if(el.closest('.layerActions')===null&&el.closest('aside')&&['Mute','Unmute'].includes(name))return 'Toggle this voice without stopping the others.'
@@ -230,7 +240,8 @@ function message(el:HTMLElement){
   if(name.startsWith('Step '))return 'Edit this turn in the repeating pattern.'
   if(el.closest('.inspector form')&&name!=='Apply')return 'Use this cycle duration immediately.'
   if(el.matches('summary'))return 'Expand or collapse '+name.split(' · ')[0].toLowerCase()+' settings.'
-  if(el.closest('.dial'))return tips[name]+' Drag vertically or use the arrow keys.'
+  // A dial's own ? carries its id, which can differ from the visible label (Feel's Depth).
+  if(el.closest('.dial'))return tips[el.closest('.dial')!.querySelector<HTMLElement>('[data-help]')?.dataset.help??name]+' Drag vertically or use the arrow keys.'
   if(name.startsWith('● 0'))return 'Open the current recording.'
   return tips[name]
 }
