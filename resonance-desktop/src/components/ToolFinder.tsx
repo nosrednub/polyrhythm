@@ -24,7 +24,7 @@ const entries=[
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Master volume'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links'),
   ...tools('Visuals','View|Orbit flattening','Individual voices'),
-  ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Zoom|Depth|Reset camera','Repeating groups'),
+  ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Camera tilt|Camera turn|Zoom|3D depth|Reset camera','Repeating groups'),
   ...tools('Library','Open discovery|Share|Discovery number|Discovery version|Recall discovery|Recall options'),
   // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
   ...tools('Scene','Save as preset|Reset preset|Favorite|Export backup|Import backup'),
@@ -63,7 +63,8 @@ const aliases:Record<string,string>={
   'Save as preset':'save keep store name my scene preset copy','Reset preset':'revert discard undo changes original reload',
   'Favorite':'star save keep bookmark like snapshot','Export backup':'export download file save backup json move device',
   'Import backup':'import upload restore file backup load',
-  'Groups':'add group more groups fewer groups remove group','Zoom':'camera 3D closer farther magnify','Depth':'camera 3D perspective folds',
+  'Groups':'add group more groups fewer groups remove group','Zoom':'camera 3D closer farther magnify','3D depth':'depth camera perspective folds distance','Camera tilt':'tilt angle perspective pitch up down above overhead view from above camera 3D',
+  'Camera turn':'turn rotate spin yaw angle around orbit camera 3D',
   'Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Key':'tonic home note root transpose',
   'Scale':'mode major minor dorian','Instrument':'sound timbre piano tone voice','Star field':'stars sky','Bloom':'glow light','Trail':'tails streaks fade',
   'Discovery number':'shuffle seed recall',
@@ -93,7 +94,8 @@ const prerequisites:Record<string,[string,string]>={
   Velocity:['Pattern length','Set a pattern length.'],Gate:['Pattern length','Set a pattern length.'],
   'Strike pitch':['Advance by','Choose Strike.'],'Timer seconds':['Advance by','Choose Timer.'],
   'Bass instrument':['Chord sound','Choose Sustain or Resonate.'],'Bass octave':['Chord sound','Choose Sustain or Resonate.'],
-  'Reset camera':['3D','Switch to 3D.'],Zoom:['3D','Switch to 3D.'],Depth:['3D','Switch to 3D.'],
+  'Reset camera':['3D','Switch to 3D.'],Zoom:['3D','Switch to 3D.'],'3D depth':['3D','Switch to 3D.'],
+  'Camera tilt':['3D','Switch to 3D.'],'Camera turn':['3D','Switch to 3D.'],
   Sides:['Path','Choose Polygon, Star or Petals.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
   Mute:['Unmute','This layer is already muted.']
 }

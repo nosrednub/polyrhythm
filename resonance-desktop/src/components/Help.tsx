@@ -69,9 +69,11 @@ const tips:Record<string,string>={
   'Restore drift':'Recover your locked drift settings or use 7% note drift and 5% group drift.',
   'Lock speeds':'Set both drift amounts to zero and restore the original spacing.',
 
-  '2D':'View the paths straight on.','3D':'Add depth and drag on the stage to orbit the scene.',
+  '2D':'View the paths straight on.','3D':'Add depth. Tilt and turn the camera with the dials below or by dragging the stage.',
   'Reset camera':'Restore the original angle and zoom without changing the pattern.',
-  Depth:'Distance between paths and the height of folds in space.',
+  '3D depth':'Distance between paths and the height of folds in space.',
+  'Camera tilt':'Tilt the 3D camera, from straight on to looking down from above. Dragging the stage up or down does the same.',
+  'Camera turn':'Turn the 3D camera around the pattern. Dragging the stage left or right does the same.',
   Zoom:'Move the view closer or farther away.',
   'Advance by':'Choose a lap fraction, independent interval, specific strike or hold the first chord.',
   'Timer seconds':'Time between chord changes at 1×. Independent of lap duration.',

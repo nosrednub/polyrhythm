@@ -30,7 +30,7 @@ const groupTips:Record<number,string>={
   2:'Each note plays at its diamond. A closing ring predicts the strike. Lock speeds to hear the same spacing on every lap.',
   3:'In Music, enable Chord progression. Choose Resonate for a low accent, Sustain for a continuous chord or Notes only for the melody alone.',
   5:'Choose a group and press Solo. Change its Layer instrument, then Clear solos to hear it in the pattern.',
-  6:'Try Petals under Path. Switch to 3D, drag the stage and press Reset camera. Bass currents control the background.'
+  6:'Try Petals under Path. Switch to 3D, then drag the stage or turn Camera tilt and Camera turn, and press Reset camera. Bass currents control the background.'
 }
 // Shapes and the voices/groups choice sit in the left rail on desktop and in the Scene
 // panel on phones, where the rail becomes a panel of the dock. CSS shows the matching words.

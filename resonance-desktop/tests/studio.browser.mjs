@@ -302,7 +302,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   await tools('Mix',mix)
   await tools('Visuals',[...visual,'Path','Travel','Sides','Twist'])
   await click('3D')
-  await tools('Visuals',['Depth','Zoom'])
+  await tools('Visuals',['Camera tilt','Camera turn','Zoom','3D depth'])
   await preset('Celestial Clockwork')
   await tools('Rhythm',['Master tempo'])
   await field('Note trigger').selectOption('Custom')
@@ -1069,7 +1069,7 @@ test('Find a tool reaches Feel by plain words',async t=>{
   await search.fill('depth')
   const depth=await page.locator('.results').innerText()
   assert.match(depth,/Feel depth/)
-  assert.match(depth,/Depth\s*Repeating groups · Visuals/)
+  assert.match(depth,/3D depth\s*Repeating groups · Visuals/)
   await search.fill('fewer notes')
   await search.press('Enter')
   await page.locator('[aria-label="Density"]:focus').waitFor()
@@ -1079,7 +1079,7 @@ test('Find a tool knows plain words for camera angles, colours, groups, saving a
   const {page}=await studio(t,'Long Arc')
   const search=page.getByRole('searchbox',{name:'Find a tool'})
   // The names each word must reach; other results may rank above them.
-  const words={tilt:['3D','Orbit flattening'],perspective:['3D','Orbit flattening'],angle:['3D','Orbit flattening'],sparser:['Density'],
+  const words={tilt:['Camera tilt','3D','Orbit flattening'],perspective:['3D','Orbit flattening'],angle:['3D','Orbit flattening'],sparser:['Density'],
     'add group':['Groups'],'more groups':['Groups'],theme:['Palette'],save:['Saved scenes'],export:['Saved scenes'],ellipse:['Orbit flattening'],
     camera:['3D','Zoom'],glow:['Bloom'],tonic:['Key'],major:['Scale']}
   for(const [word,names] of Object.entries(words)){
@@ -1165,6 +1165,45 @@ test('a click shows no tip over the controls under it; the ?, keyboard focus and
   await page.mouse.move(twist.x+twist.width/2,twist.y+twist.height/2,{steps:4})
   await page.getByRole('tooltip').filter({hasText:'Rotate inner paths'}).waitFor()
   assert.ok(await button('Reset camera').isVisible())
+})
+test('Camera tilt and Camera turn move the same camera as a drag on the stage; 2D and older scenes keep theirs',async t=>{
+  const {page,click,score,preset}=await studio(t,'Long Arc')
+  await click('Visuals')
+  const aside=page.locator('aside')
+  assert.match(await aside.innerText(),/Choose Orbits to flatten the rings/)
+  assert.match(await aside.innerText(),/full 3D camera with tilt, turn and zoom is in Repeating groups/)
+  await preset('Sixfold')
+  await click('Visuals')
+  assert.equal((await score()).camera,undefined)
+  assert.match(await aside.innerText(),/Switch to 3D to tilt, turn and zoom/)
+  const tilt=aside.getByRole('slider',{name:'Camera tilt',exact:true}),turn=aside.getByRole('slider',{name:'Camera turn',exact:true})
+  assert.equal(await tilt.count(),0,'no camera dials in 2D')
+  assert.equal((await score()).camera,undefined,'looking at the camera section adds no camera')
+  await click('3D')
+  const shown=async()=>[Number(await tilt.getAttribute('aria-valuenow')),Number(await turn.getAttribute('aria-valuenow'))]
+  const expected=camera=>[Math.round(camera.pitch),Math.round(((camera.yaw%360)+540)%360-180)]
+  assert.deepEqual(await shown(),[32,-24])
+  await tilt.press('ArrowUp')
+  assert.equal((await score()).camera.pitch,34)
+  await turn.press('Home')
+  assert.equal((await score()).camera.yaw,-180)
+  assert.deepEqual(await shown(),[34,-180])
+  // A drag on the stage moves the same camera, and the dials follow it.
+  const stage=await page.locator('canvas').first().boundingBox()
+  const x=stage.x+stage.width/2,y=stage.y+stage.height/2
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x-140,y+40,{steps:6})
+  await page.mouse.up()
+  const dragged=(await score()).camera
+  assert.notEqual(dragged.yaw,-180)
+  assert.notEqual(dragged.pitch,34)
+  assert.deepEqual(await shown(),expected(dragged))
+  await click('Reset camera')
+  assert.deepEqual(await shown(),[32,-24])
+  assert.deepEqual((await score()).camera,{yaw:-24,pitch:32,zoom:100})
+  await click('2D')
+  assert.equal((await score()).camera,undefined)
 })
 test('Target base speed says when every voice has a fixed speed',async t=>{
   const {page}=await studio(t,'Long Arc')

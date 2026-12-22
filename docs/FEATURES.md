@@ -682,10 +682,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### VIEWS · Individual views
 - where: desktop: Visuals and the shape palette · phone: Visuals and Scene panel
-- does: Orbits, Pendulums, Strings, Ripples, Lissajous and Cascade; Orbit flattening for orbits; switching keeps the music running.
+- does: Orbits, Pendulums, Strings, Ripples, Lissajous and Cascade; Orbit flattening (Visuals → Camera & depth) tilts the rings on Orbits, with a note on other views and with Path intersections, and a note that the full 3D camera is in Repeating groups; switching keeps the music running.
 - find: View | Orbit flattening
 - test: studio.browser.mjs :: all six individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: markers.test.mjs :: geometry uses reversals on strings, symmetry axes on curves and landings in Cascade
+- test: studio.browser.mjs :: Camera tilt and Camera turn move the same camera as a drag on the stage; 2D and older scenes keep theirs
 
 ### PATHS · Group paths and travel
 - where: desktop and phone: Visuals (Repeating groups)
@@ -703,9 +704,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: ensemble.test.mjs :: new patterns start with a straight strike line, older saved patterns keep the curve
 
 ### CAMERA · 2D and 3D camera
-- where: desktop: Visuals and a drag on the stage · phone: one-finger drag
-- does: Shows group paths head on or as a 3D scene with Zoom, Depth and Reset camera.
-- find: 2D | 3D | Zoom | Depth | Reset camera
+- where: desktop: Visuals → Camera & depth and a drag on the stage · phone: Visuals → Camera & depth and a one-finger drag
+- does: Shows group paths head on or as a 3D scene. In 3D, Camera tilt and Camera turn read and write the same camera as a drag on the stage; Zoom, 3D depth and Reset camera. In 2D a note says to switch to 3D. No new score fields: scenes without a camera stay 2D.
+- find: 2D | 3D | Camera tilt | Camera turn | Zoom | 3D depth | Reset camera
+- test: studio.browser.mjs :: Camera tilt and Camera turn move the same camera as a drag on the stage; 2D and older scenes keep theirs
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
 - test: mobile.browser.mjs :: the 3D camera turns with a one-finger drag on the stage
 

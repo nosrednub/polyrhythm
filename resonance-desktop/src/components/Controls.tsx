@@ -15,6 +15,7 @@ import {useState} from 'react'
 import {pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentOptions} from './InstrumentOptions.tsx'
 import {Jump,section} from './Jump.tsx'
+import {ShapesPlace} from './Guide.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
 
 export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stacked?:boolean;tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;change:(patch:Partial<Score>)=>void}){
@@ -338,15 +339,21 @@ export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stack
           <button aria-pressed={!!s.camera} onClick={()=>change({camera:s.camera??homeCamera})}>3D</button>
           {s.camera&&<button onClick={()=>change({camera:homeCamera})}>Reset camera</button>}
         </div>
-        {s.camera&&<>
-          <p>Drag the stage to orbit the pattern.</p>
+        {s.camera?<>
+          <p>Drag the stage, or turn the dials, to orbit the pattern.</p>
+          {/* The dials read and write the same camera as a drag on the stage, which can leave turn anywhere in ±360°. */}
           <div className="dials">
-            <Dial label="Depth" min={0} max={100} value={s.ensemble!.depth} set={depth=>change({ensemble:{...s.ensemble!,depth}})}/>
+            <Dial label="Camera tilt" min={-90} max={90} unit="°" value={Math.round(s.camera.pitch)} set={pitch=>change({camera:{...s.camera!,pitch}})}/>
+            <Dial label="Camera turn" min={-180} max={180} unit="°" value={Math.round(((s.camera.yaw%360)+540)%360-180)} set={yaw=>change({camera:{...s.camera!,yaw}})}/>
             <Dial label="Zoom" min={40} max={200} unit="%" value={s.camera.zoom} set={zoom=>change({camera:{...s.camera!,zoom}})}/>
+            <Dial label="3D depth" min={0} max={100} value={s.ensemble!.depth} set={depth=>change({ensemble:{...s.ensemble!,depth}})}/>
           </div>
-        </>}
-      </>:s.trigger!=='Intersection'&&(!s.view||s.view==='Orbits')?range('ellipse','Orbit flattening',0,50)
-        :<p>{s.trigger==='Intersection'?'Path intersections keep the orbits round.':'Choose Orbits to flatten the rings.'}</p>}
+        </>:<p>Switch to 3D to tilt, turn and zoom the camera and give the paths depth.</p>}
+      </>:<>
+        {s.trigger!=='Intersection'&&(!s.view||s.view==='Orbits')?<>{range('ellipse','Orbit flattening',0,50)}<p>Orbit flattening tilts the rings into ellipses.</p></>
+          :<p>{s.trigger==='Intersection'?'Path intersections keep the orbits round, so Orbit flattening is off.':'Choose Orbits to flatten the rings with Orbit flattening.'}</p>}
+        <p>A full 3D camera with tilt, turn and zoom is in Repeating groups (<ShapesPlace/>).</p>
+      </>}
       <hr/><strong {...section('Color & light')}>Color & light</strong>
       {field('palette','Palette',Object.keys(palettes))}
       <div className="dials">{dial('trail','Trail',65)}{dial('glow','Bloom',72)}{dial('links','Links',20)}</div>

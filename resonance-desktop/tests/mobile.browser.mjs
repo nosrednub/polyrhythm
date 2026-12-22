@@ -139,7 +139,7 @@ test(device+': every editor and the desktop control inventory are reachable by t
   await tools('Music',[...instruments,'Advance by','Chord sound','Group','Copy','Note','Strike pitch'])
   await tools('Visuals',[...visual,'Path','Travel','Sides','Twist'])
   await tap('3D')
-  await tools('Visuals',['Depth','Zoom'])
+  await tools('Visuals',['Camera tilt','Camera turn','Zoom','3D depth'])
   // Enlarge, shrink and close the panel; the transport stays put.
   await tap('Enlarge panel')
   await transportVisible(page,device+' enlarged')
@@ -258,6 +258,12 @@ test('the 3D camera turns with a one-finger drag on the stage',async t=>{
   const after=(await score()).camera
   assert.notEqual(after.yaw,before.yaw)
   assert.notEqual(after.pitch,before.pitch)
+  // The Camera tilt and Camera turn dials show the dragged camera. A tap right after a drag needs a human-length pause.
+  await page.waitForTimeout(500)
+  await panel('Visuals')
+  const value=name=>page.locator('aside').getByRole('slider',{name,exact:true}).getAttribute('aria-valuenow').then(Number)
+  assert.equal(await value('Camera tilt'),Math.round(after.pitch))
+  assert.equal(await value('Camera turn'),Math.round(((after.yaw%360)+540)%360-180))
 })
 test('a touch tablet in landscape keeps the desktop layout with touch-sized controls',async t=>{
   const context=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true,isMobile:true})
