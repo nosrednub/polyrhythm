@@ -3,6 +3,7 @@ import {population} from './ensemble.ts'
 import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,type Layer,type Score} from './score.ts'
 import {crossings,retraces,cycleBeats,type Crossing} from './rhythm.ts'
 import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,type ModelName,type RenderedInstrument} from './instruments.ts'
+import {NightGuard,nightCurve,nightOrder,nightOver,nightPitch,type NightSession,type NightSound,type NightTimer} from './night.ts'
 
 const partials:Record<string,number[][]>={
   Glass:[[1,1,1],[2.01,.22,.5],[3.98,.095,.25]],
@@ -38,14 +39,15 @@ export const bufferCost=1.5
 export interface Voice {start:number;cost:number;level(t:number):number;release(t:number,tc:number):void}
 interface Part {ratio:number;amp:number;length:number;instrument:string}
 // Everything a strike needs to know before it builds nodes; shared with the pre-warm.
-export function strikePlan(s:Score,i:number,k:number,b=0,harmony=s,art?:ArtLayer){
+// `ceiling` is Night's pitch ceiling: notes above it drop by octaves.
+export function strikePlan(s:Score,i:number,k:number,b=0,harmony=s,art?:ArtLayer,ceiling=Infinity){
   const p=s.ensemble
   const g=p?.groupLayers?.[Math.floor(i/(p.notes*p.copies))]
   // An unset group pan is the automatic spread.
   const l:Layer=p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
   const voice:string=l.sound==='Inherit'?(l.role==='Drum'?'Sine':s.sound):l.sound
   const hit=note(s,i,k,b,harmony)
-  const midi=Math.min(120,Math.max(12,hit.midi+(art?.transpose??0)))
+  const midi=nightPitch(Math.min(120,Math.max(12,hit.midi+(art?.transpose??0))),ceiling)
   const drum=l.role==='Drum'
   const blend=s.overlay&&!drum?(s.blend??30)/100:0
   const body=Math.min(100,s.resonance??0)/100
@@ -136,6 +138,13 @@ export class Mixer {
   resonators?:{send:GainNode;out:GainNode;lines:{delay:DelayNode;loop:GainNode;midi:number}[]}
   resonance=0
   onset={t:-1,count:0,bloomed:false}
+  // Night (night.ts): the gentle-sound profile every strike follows while it is set, the
+  // coincidence guard, and the night chain (timer fade and master low-pass) between master and
+  // shaperGate. The chain exists only while Night is on or fading out: without it the graph is
+  // exactly the original one.
+  night?:NightSound
+  guard=new NightGuard()
+  nightChain?:{fade:GainNode;dry:GainNode;wet:GainNode;filter:BiquadFilterNode;timer?:AudioScheduledSourceNode;unwire?:ReturnType<typeof setTimeout>;until:number}
   constructor(){
     const a=this.ctx, limiter=this.output, room=a.createConvolver()
     limiter.threshold.value=-17
@@ -425,7 +434,7 @@ export class Mixer {
     }
   }
   countOnset(s:Score,t:number){
-    if(!this.resonance)return
+    if(!this.resonance||this.night)return
     const o=this.onset
     if(Math.abs(t-o.t)>.02){o.t=t;o.count=0;o.bloomed=false}
     o.count++
@@ -441,7 +450,7 @@ export class Mixer {
     this.duck.gain.setTargetAtTime(1,t,.035)
     this.lastDuck=-Infinity
   }
-  duckForNote(s:Score,t:number){
+  duckForNote(s:Score,t:number,attack=s.attack){
     const depth=(s.duckDepth??clearMix.duckDepth)*(1-Math.min(100,s.resonance??0)/100)
     if(!depth||!s.progression?.length||s.notesLevel===0||t<=this.lastDuck+1e-6)return
     // One dip per onset, independent of the number of simultaneous voices.
@@ -450,15 +459,26 @@ export class Mixer {
     gain.cancelScheduledValues(t)
     // Slow enough not to thump on low bass at deep settings.
     gain.setTargetAtTime(10**(-depth/20),t,.035)
-    const hold=Math.min(.45,.08+s.attack/1000)
+    const hold=Math.min(.45,.08+attack/1000)
     gain.setTargetAtTime(1,t+hold,(s.duckRecovery??clearMix.duckRecovery)/3000)
   }
   trigger(s:Score,i:number,k:number,t:number,b=0,harmony=s,art?:ArtLayer){
-    const plan=strikePlan(s,i,k,b,harmony,art)
-    const {l,voice,midi,velocity,gate,drum,blend,body,main,second}=plan
+    const night=this.night
+    const plan=strikePlan(s,i,k,b,harmony,art,night?.ceiling)
+    const {l,voice,midi,gate,drum,blend,body,main,second}=plan
+    let velocity=plan.velocity
     const a=this.ctx
     if(l.muted||!l.volume)return
-    this.duckForNote(s,t)
+    // Night: strum and duck notes that land together, and drop starts beyond the cap.
+    if(night){
+      const placed=this.guard.place(t)
+      if(!placed)return
+      t=placed.at
+      velocity*=placed.gain
+    }
+    // Night's attack floor softens every start, drums included.
+    const attackMs=night?Math.max(s.attack,night.attack):s.attack
+    this.duckForNote(s,t,attackMs)
     const pan=a.createStereoPanner()
     pan.pan.value=l.pan/100
     pan.connect(this.notes)
@@ -507,7 +527,7 @@ export class Mixer {
         o.frequency.setValueAtTime(pitch*3*ratio,t)
         o.frequency.exponentialRampToValueAtTime(pitch*ratio,t+.06)
       }
-      const peak=t+(drum?.003:s.attack/1000)
+      const peak=t+(drum&&!night?.003:attackMs/1000)
       const end=peak+Math.max(.06,(drum?.34:s.release/1000)*length*gate)
       const level=.0016*l.volume*amp*velocity*balance
       g.gain.setValueAtTime(.00001,t)
@@ -528,7 +548,7 @@ export class Mixer {
       // The legacy partial of this length would end after release x length; the note rings
       // naturally for half of that, then falls with the legacy decay's time constant, so a long
       // Release never stretches a short instrument.
-      const attack=s.attack/1000,R=Math.max(.06,s.release/1000*length*gate)
+      const attack=attackMs/1000,R=Math.max(.06,s.release/1000*length*gate)
       let source:AudioBufferSourceNode|undefined
       const h=playNote(a,this.bank,{instrument:model,midi,velocity:model==='Body'?bodyVelocity:plan.hit.velocity,gain:.0016*l.volume*velocity*balance*share,absolute,when:t,
         attackSeconds:attack,gateSeconds:attack+.5*R,releaseSeconds:R/11.5,onended:()=>{if(source)ended(source)}},pan)
@@ -586,6 +606,7 @@ export class Mixer {
     const open=now>=this.reopened,fading=now<this.silent
     const end=open?now+fadeOut-.001:fading?this.silent:now+.012
     this.onset={t:-1,count:0,bloomed:false}
+    this.guard.reset()
     this.breeze(0)
     this.resetDuck(now)
     // The main-thread clock can trail the audio thread by up to one output buffer (always
@@ -631,6 +652,9 @@ export class Mixer {
   // cancelled before they start, and the sustained bed stays when its chord is unchanged.
   retime(keepBed:boolean){
     const now=this.ctx.currentTime
+    // Strikes cancelled below no longer count against Night's onset cap.
+    this.guard.onsets=this.guard.onsets.filter(x=>x<=now)
+    this.guard.group={t:-Infinity,k:0}
     for(const [osc,g] of this.voices){
       if(this.bed.has(osc)){if(!keepBed)release(osc,g,now,.08,this.starts.get(osc));continue}
       if((this.starts.get(osc)??0)>now+1e-4)osc.stop(now)
@@ -676,6 +700,85 @@ export class Mixer {
     let load=0
     for(const g of this.strikes.values())load+=this.cost(g)
     return {budget:this.budget,load,strained:this.strained,minBudget:this.minBudget,maxBudget:this.maxBudget,late:this.health.late,device:this.device}
+  }
+  // Night on (a profile, and a timer to fade by) or off (no arguments). On: build the night
+  // chain if needed, crossfade from the dry signal to the low-passed one, and schedule the
+  // timer's fade on the audio clock (nightLevel, the same curve the picture follows); `over`
+  // runs when a stopping timer reaches silence. Off: crossfade back to exactly the dry signal
+  // at unity, then restore the original connection.
+  setNight(sound?:NightSound,timer?:NightTimer,over?:()=>void){
+    const a=this.ctx,t=a.currentTime
+    this.night=sound
+    this.guard.reset()
+    let n=this.nightChain
+    if(n?.timer){n.timer.onended=null;try{n.timer.stop(t)}catch{/* not started */}n.timer=undefined}
+    if(!sound){
+      if(!n)return
+      // Unity and zero exactly once settled: the snap after eight time constants is below 1e-3.
+      for(const [p,v] of [[n.dry.gain,1],[n.wet.gain,0],[n.fade.gain,1]] as const){hold(p,t);p.setTargetAtTime(v,t,.25);p.setValueAtTime(v,t+2)}
+      n.until=t+2.05
+      clearTimeout(n.unwire)
+      n.unwire=setTimeout(()=>this.unwireNight(),2100)
+      ;(n.unwire as {unref?:()=>void}).unref?.()
+      return
+    }
+    this.guard.strum=sound.strum
+    this.guard.cap=sound.cap
+    if(!n){
+      const fade=a.createGain(),dry=a.createGain(),wet=a.createGain(),filter=a.createBiquadFilter()
+      filter.type='lowpass'
+      // -3 dB of Q (in dB for a low-pass) is a Butterworth response: no peak at the corner.
+      filter.Q.value=-3
+      fade.gain.value=dry.gain.value=1
+      wet.gain.value=0
+      // At unity and zero this sums to the dry signal sample for sample, so the swap is silent.
+      this.master.disconnect(this.shaperGate)
+      this.master.connect(fade)
+      fade.connect(dry).connect(this.shaperGate)
+      fade.connect(filter).connect(wet).connect(this.shaperGate)
+      n=this.nightChain={fade,dry,wet,filter,until:t}
+    }
+    clearTimeout(n.unwire)
+    n.unwire=undefined
+    for(const [p,v] of [[n.dry.gain,0],[n.wet.gain,1]] as const){hold(p,t);p.setTargetAtTime(v,t,.5);p.setValueAtTime(v,t+4)}
+    const f=n.filter.frequency
+    f.cancelScheduledValues(t)
+    f.setValueAtTime(sound.lowpass,t)
+    if(timer&&sound.lowpassEnd&&timer.fadeStart>t+1)f.exponentialRampToValueAtTime(sound.lowpassEnd,timer.fadeStart)
+    const p=n.fade.gain
+    hold(p,t)
+    p.setTargetAtTime(1,t,.05)
+    if(timer&&timer.end>t+.4){
+      // A curve may not share its span with another event, so it starts just after the hold.
+      const from=Math.max(timer.fadeStart,t+.3)
+      p.setValueCurveAtTime(nightCurve(timer,from),from,timer.end-from)
+    }
+    if(timer&&!timer.floor&&over&&typeof a.createConstantSource==='function'){
+      // An event on the audio clock at the end of the timer (timers on the page throttle in the
+      // background). Its offset is 0, so the sum it joins is unchanged.
+      const c=a.createConstantSource()
+      c.offset.value=0
+      c.connect(n.fade)
+      c.onended=()=>{c.disconnect();if(n.timer===c){n.timer=undefined;over()}}
+      c.start(t)
+      c.stop(Math.max(t,timer.end))
+      n.timer=c
+    }
+  }
+  // Remove the night chain once its crossfade back has settled (checked on the audio clock).
+  unwireNight(){
+    const n=this.nightChain
+    if(!n||this.night)return
+    const now=this.ctx.currentTime
+    if(now<n.until){
+      n.unwire=setTimeout(()=>this.unwireNight(),Math.max(5,(n.until-now)*1000+5))
+      ;(n.unwire as {unref?:()=>void}).unref?.()
+      return
+    }
+    this.master.disconnect(n.fade)
+    this.master.connect(this.shaperGate)
+    for(const node of [n.fade,n.dry,n.wet,n.filter])node.disconnect()
+    this.nightChain=undefined
   }
   // Fade everything, including reverb and resonator tails, before closing the context.
   close(){
@@ -796,7 +899,17 @@ const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack
   'melodyShape','seed','ladder','progression','voicings','bassOffset'] as const
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 export class Player {
-  score:Score
+  // The scene as the user has it (what App saves), and what actually plays: the same object,
+  // unless Night is on, when it is Night's gentler version of the scene. Never saved.
+  // Assigning `score` directly (tests, tools) also sets what plays while Night is off.
+  private scene:Score
+  get score(){return this.scene}
+  set score(s:Score){this.scene=s;if(!this.night)this.played=s}
+  played:Score
+  night?:NightSession
+  private nightStage=NaN
+  // Runs once when a Night timer reaches silence and playback stops.
+  onNightEnd?:()=>void
   mixer?:Mixer
   // Beat up to which the rendered notes have been requested from the bank.
   warmedTo=-Infinity
@@ -811,23 +924,26 @@ export class Player {
   recent:(Crossing&{art?:number})[]=[]
   timer?:number
   private revision=0
-  constructor(s:Score){this.score=s}
+  constructor(s:Score){this.scene=this.played=s}
   runningSeconds(){
     return this.playing&&this.mixer?Math.max(0,this.mixer.ctx.currentTime-this.origin):0
   }
   elapsed(){return this.elapsedAnchor+this.runningSeconds()}
-  beat(){return this.anchor+this.runningSeconds()*playbackBpm(this.score)/60}
+  beat(){return this.anchor+this.runningSeconds()*playbackBpm(this.played)/60}
   // How long a start may take before the caller hears that it is slow.
   startWait=2500
   async unlock(slow?:()=>void){
     // A context that was slow to start and still is not running is replaced, so another
     // tap starts from scratch.
     if(this.mixer?.slow&&this.mixer.ctx.state!=='running'){this.mixer.close();this.mixer=undefined}
-    this.mixer??=new Mixer()
+    if(!this.mixer){
+      this.mixer=new Mixer()
+      if(this.night)this.mixer.setNight(this.night.sound,this.night.timer,()=>this.endNight())
+    }
     const mixer=this.mixer
     await startContext(mixer.ctx,this.startWait,()=>{mixer.slow=true;slow?.()})
     mixer.slow=false
-    if(this.mixer===mixer)mixer.mix(this.score,this.muted)
+    if(this.mixer===mixer)mixer.mix(this.played,this.muted)
   }
   // `slow` runs if audio has not started after startWait; the start keeps waiting.
   async play(slow?:()=>void){
@@ -848,27 +964,57 @@ export class Player {
     clearInterval(this.timer)
     this.mixer?.stop()
   }
-  seek(b=0,elapsed=b*60/playbackBpm(this.score)){
+  seek(b=0,elapsed=b*60/playbackBpm(this.played)){
     this.elapsedAnchor=elapsed
     this.mixer?.stop()
     this.lastChord=-1
     this.recent=[]
     this.cursor=this.anchor=b
     this.origin=(this.mixer?.ctx.currentTime??0)+.035
-    if(this.playing&&this.score.air)this.mixer?.breeze(this.score.air)
+    if(this.playing&&this.played.air)this.mixer?.breeze(this.played.air)
     // Render the first strikes now (at most 25 ms), the rest of the window in idle time.
-    if(this.playing)this.warm(b,b+warmSeconds*playbackBpm(this.score)/60,.3*playbackBpm(this.score)/60,true)
+    if(this.playing)this.warm(b,b+warmSeconds*playbackBpm(this.played)/60,.3*playbackBpm(this.played)/60,true)
     this.tick()
   }
   update(s:Score,restart=false){
-    const old=this.score,b=this.beat(),elapsed=this.elapsed()
-    this.score=s
+    this.scene=s
+    this.perform(this.night?this.night.derive(s,this.clock()):s,restart)
+  }
+  private clock(){return this.mixer?.ctx.currentTime??0}
+  // Night on: from now on `played` is the session's version of the scene, and the Mixer
+  // follows its gentle profile and timer. The session's timer must be on this mixer's clock.
+  startNight(session:NightSession){
+    this.night=session
+    const now=this.clock()
+    this.mixer?.setNight(session.sound,session.timer,()=>this.endNight())
+    this.perform(session.derive(this.score,now))
+    this.nightStage=session.stage(now)
+  }
+  // Night off: the scene plays exactly as it is again, and the Mixer drops the night chain.
+  stopNight(){
+    if(!this.night)return
+    this.night=undefined
+    this.nightStage=NaN
+    this.mixer?.setNight()
+    this.perform(this.score)
+  }
+  // The timer reached silence: stop playback (the gates fade what little is left).
+  private endNight(){
+    const n=this.night
+    if(!n||n.ended)return
+    n.ended=true
+    if(this.playing)this.pause()
+    this.onNightEnd?.()
+  }
+  private perform(s:Score,restart=false){
+    const old=this.played,b=this.beat(),elapsed=this.elapsed()
+    this.played=s
     this.mixer?.mix(s,this.muted)
     if(this.playing&&old.air!==s.air)this.mixer?.breeze(s.air??0)
     // A new sound, overlay or Resonance does not reschedule: warm its notes once edits settle.
     if(this.mixer&&usesRendered(s)&&(restart||warmKeys.some(k=>old[k]!==s[k]))){
       clearTimeout(this.warmTimer)
-      this.warmTimer=setTimeout(()=>{const b=this.beat();this.warm(b,b+warmSeconds*playbackBpm(this.score)/60,0,true)},120)
+      this.warmTimer=setTimeout(()=>{const b=this.beat();this.warm(b,b+warmSeconds*playbackBpm(this.played)/60,0,true)},120)
       ;(this.warmTimer as {unref?:()=>void}).unref?.()
     }
     if(restart)this.seek()
@@ -881,7 +1027,7 @@ export class Player {
   }
   // Like seek, for edits made while playing: keeps sounding notes and an unchanged chord bed.
   private retime(b:number,elapsed:number,old:Score){
-    const s=this.score
+    const s=this.played
     if(!this.playing||!this.mixer){this.seek(b,elapsed);return}
     const was=chordWindow(old,b),now=chordWindow(s,b)
     const keep=!!s.progression?.length&&!!old.progression?.length&&s.ensemble?.texture!=='Notes only'&&
@@ -904,7 +1050,7 @@ export class Player {
   // Returns the number of distinct notes requested or rendered. Legacy-only scenes cost nothing.
   warm(from:number,to:number,head=0,fresh=false){
     this.warmedTo=to
-    const s=this.score,bank=this.mixer?.bank
+    const s=this.played,bank=this.mixer?.bank,ceiling=this.mixer?.night?.ceiling
     if(!bank||!usesRendered(s))return 0
     if(fresh)bank.pending.clear()
     const solos=soloShapes(s),seen=new Set<string>()
@@ -915,7 +1061,7 @@ export class Player {
       for(const hit of crossings(score,from*ratio,to*ratio)){
         if(++hits>warmLimit)break
         const beat=hit.beat/ratio
-        for(const n of strikeNotes(strikePlan(score,hit.i,hit.k,beat,s,art))){
+        for(const n of strikeNotes(strikePlan(score,hit.i,hit.k,beat,s,art,ceiling))){
           const midi=bank.anchor(n.midi),key=bank.key(n.model,midi,n.layer)
           if(seen.has(key))continue
           seen.add(key)
@@ -928,7 +1074,16 @@ export class Player {
   }
   tick(){
     if(!this.playing||!this.mixer)return
-    const a=this.mixer.ctx,s=this.score,b=this.beat(),bpm=playbackBpm(s)
+    const night=this.night
+    if(night){
+      // Night's timer, checked on the audio clock; and its next stage (Wind down's descent).
+      const now=this.mixer.ctx.currentTime
+      if(nightOver(night.timer,now)){this.endNight();return}
+      const stage=night.stage(now)
+      if(stage!==this.nightStage){this.nightStage=stage;this.perform(night.derive(this.score,now))}
+      if(!this.playing||!this.mixer)return
+    }
+    const a=this.mixer.ctx,s=this.played,b=this.beat(),bpm=playbackBpm(s)
     const start=Math.max(this.cursor,b-.025*bpm/60),end=b+.12*bpm/60
     if(end<=start)return
     if(s.progression?.length&&s.ensemble?.texture!=='Notes only'){
@@ -946,15 +1101,23 @@ export class Player {
     this.recent=this.recent.filter(h=>h.beat>=b-6*bpm/60)
     const solos=soloShapes(s)
     let late=0
+    // Every strike of every shape layer in this window, in layer order. Night strums notes that
+    // land together from low to high, across layers too.
+    const strikes:{score:Score;art:ArtLayer;hit:Crossing;beat:number;t:number;i:number;midi:number}[]=[]
+    const ceiling=this.mixer.night?.ceiling
     for(const art of artLayers(s)){
       if(art.mute||!art.level||solos&&!solos.has(art.id))continue
       const {score,ratio}=artClock(s,art)
       for(const hit of crossings(score,start*ratio,end*ratio)){
         const beat=hit.beat/ratio,t=this.origin+(beat-this.anchor)*60/bpm
-        this.recent.push(art.id?{...hit,beat,art:art.id}:hit)
-        if(t<a.currentTime-.003)late++
-        this.mixer.trigger(score,hit.i,hit.k,Math.max(a.currentTime,t),beat,s,art)
+        strikes.push({score,art,hit,beat,t,i:hit.i,midi:ceiling===undefined?0:strikePlan(score,hit.i,hit.k,beat,s,art,ceiling).midi})
       }
+    }
+    if(ceiling!==undefined)nightOrder(strikes)
+    for(const {score,art,hit,beat,t} of strikes){
+      this.recent.push(art.id?{...hit,beat,art:art.id}:hit)
+      if(t<a.currentTime-.003)late++
+      this.mixer.trigger(score,hit.i,hit.k,Math.max(a.currentTime,t),beat,s,art)
     }
     this.cursor=end
     if(end>this.warmedTo-warmLead*bpm/60)this.warm(Math.max(end,this.warmedTo),end+warmSeconds*bpm/60)
@@ -962,10 +1125,10 @@ export class Player {
   }
   async audition(i:number,id=0){
     await this.unlock()
-    const art=artLayers(this.score).find(v=>v.id===id)
+    const art=artLayers(this.played).find(v=>v.id===id)
     if(!art||art.mute||!art.level)return
-    const {score}=artClock(this.score,art)
-    if(i<score.count&&!score.ensemble)this.mixer?.trigger(score,i,0,this.mixer.ctx.currentTime,this.beat(),this.score,art)
+    const {score}=artClock(this.played,art)
+    if(i<score.count&&!score.ensemble)this.mixer?.trigger(score,i,0,this.mixer.ctx.currentTime,this.beat(),this.played,art)
   }
   dispose(){clearTimeout(this.warmTimer);this.pause();this.mixer?.close();this.mixer=undefined}
 }

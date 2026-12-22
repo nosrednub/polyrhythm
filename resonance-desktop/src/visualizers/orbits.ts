@@ -76,7 +76,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       const u=since/14
       c.strokeStyle=tint
       for(let i=0;i<9;i++){
-        c.globalAlpha=.31*depth*(1-u)**2*Math.min(1,since)
+        c.globalAlpha=.31*depth*(1-u)**2*Math.min(1,since)*flash
         c.lineWidth=1
         c.beginPath()
         c.ellipse(w/2,h/2,R*(.15+u*2+i*.036),R*(.12+u*1.6+i*.029),pitch,0,tau)
@@ -88,12 +88,26 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   // Cache a short window of the same events the audio scheduler will consume.
   const forecasts=new Map<number,{list:Crossing[];until:number;previous:number;source:Player['score']}>()
   let auditionPoints:number[][]=[]
-  function draw(){
+  // Night (not captures): a lower frame rate, softer strike flashes, an optional black
+  // background, and no drawing at all once its timer has faded the picture to black.
+  let flash=1,drawn=-Infinity
+  // What plays (Night's version of the scene while Night is on); stand-in players may only have a score.
+  const shown=()=>player.played??player.score
+  function draw(stamp?:number){
     id=frame(draw)
+    const night=fixed?undefined:player.night
+    if(night){
+      if(night.ended)return
+      if(stamp!==undefined){
+        if(stamp-drawn<1000/night.picture.fps-4)return
+        drawn=stamp
+      }
+    }
+    flash=night?.picture.flash??1
     fit()
     if(!w||!h)return
     c.globalAlpha=1;c.globalCompositeOperation='source-over'
-    const s=player.score,bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
+    const s=shown(),bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
     const sync=s.ensemble?cycleBeats(s):reunionBeats(s,b), period=sync??cycleBeats(s)
     const local=since(s,b),lap=local%period+(local<0?period:0)
     const label=sync?timeLabel((period-lap)*60/bpm):'Free'
@@ -110,7 +124,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       if(partial.title!==hint)partial.title=hint
     }
     progress.style.transform='scaleX('+lap/period+')'
-    c.fillStyle='#090e15'
+    c.fillStyle=night?.picture.black?'#000':'#090e15'
     c.fillRect(0,0,w,h)
     if(s.progression?.length){
       const current=chordAt(s,b),hold=!Number.isFinite(current.end)
@@ -184,9 +198,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const lead=s.cueSeconds??2
     const horizon=b+lead*bpm/60
     let cache=forecasts.get(art)
-    if(!cache||cache.source!==player.score||b<cache.previous||horizon>=cache.until){
+    if(!cache||cache.source!==shown()||b<cache.previous||horizon>=cache.until){
       const until=horizon+.5*bpm/60
-      cache={source:player.score,previous:b,until,list:lead?crossings(s,b,until):[]}
+      cache={source:shown(),previous:b,until,list:lead?crossings(s,b,until):[]}
       forecasts.set(art,cache)
     }
     cache.previous=b
@@ -380,7 +394,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       // A bass strike briefly flashes the point it struck.
       if(heavy&&player.playing&&lastHit&&age<.7){
         const u=age/.7,[x,y]=position(phase(s,i,lastHit.at??lastHit.beat))
-        c.strokeStyle='#fff0cd';c.globalAlpha=(1-u)**2;c.lineWidth=1.6
+        c.strokeStyle='#fff0cd';c.globalAlpha=(1-u)**2*flash;c.lineWidth=1.6
         diamond(x,y,7+10*u)
       }
       const next=upcoming.get(i)
@@ -415,8 +429,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         const [x,y]=position(phase(s,i,event.at??event.beat))
         const hit=note(s,i,event.k,event.beat),u=elapsed/life
         const force=Math.min(1,hit.velocity*s.layers[i].volume/65)
-        bloom(x,y,R*.16*(1+.7*heavy),col,(1-u)**3*force)
-        c.globalAlpha=(1-u)**2*force
+        bloom(x,y,R*.16*(1+.7*heavy),col,(1-u)**3*force*flash)
+        c.globalAlpha=(1-u)**2*force*flash
         c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
         const size=3+R*u*(viewMode==='Ripples'?1.8:.21)*(heavy?1.5:1)
         c.beginPath()
@@ -466,7 +480,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         // outlined at rest. A strike fills them with light.
         const size=r*(2.4+.6*heavy),on=audible(s,i),tint=pale(col)
         const last=recent[i].at(-1),age=last&&player.playing?(b-last.beat)*60/bpm:Infinity
-        const lit=on&&age<1.6?(1-age/1.6)**2:0
+        const lit=on&&age<1.6?(1-age/1.6)**2*flash:0
         if(on)bloom(x,y,size*(2.2+2.4*lit),tint,s.glow*(.0018+.009*lit))
         c.globalAlpha=on?.1+.75*lit:.05;disk(x,y,size*.64,tint)
         c.strokeStyle=tint;c.lineWidth=1.4

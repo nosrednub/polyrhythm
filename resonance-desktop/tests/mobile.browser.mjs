@@ -447,6 +447,45 @@ test('the production build is an installable web app that works offline',async t
     await new Promise(r=>site.httpServer.close(r))
   }
 })
+// Night on a phone: the entry in the ⋯ tools, a bottom sheet and night controls sized for touch,
+// tap to reveal, the wake lock, and a stored scene that Night never touches.
+test('phone: Night opens from the tools, reveals its controls on the first tap, and leaves the stored scene identical',async t=>{
+  const {page,tap,button,poke}=await studio(t,'phone','Long Arc')
+  await tap('Close panel')
+  const snapshot=()=>page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('resonance.')).sort().map(k=>[k,localStorage.getItem(k)])))
+  const before=await snapshot()
+  await page.evaluate(()=>{
+    window.locks=[]
+    Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async type=>{
+      const s={type,released:false,addEventListener(){},release:async()=>{s.released=true}}
+      window.locks.push(s);return s}}})
+  })
+  await page.clock.install()
+  await tap('More tools')
+  await tap('Night mode')
+  const sheet=page.getByRole('dialog',{name:'Night mode'})
+  const box=await sheet.boundingBox(),size=page.viewportSize()
+  assert.ok(box.x>=0&&box.x+box.width<=size.width&&box.y+box.height<=size.height+1,'the sheet fits the phone')
+  await audit(page,'phone Night sheet')
+  await sheet.getByRole('button',{name:'Wind down',exact:true}).tap()
+  await sheet.getByRole('button',{name:'30 min',exact:true}).tap()
+  await sheet.getByRole('button',{name:'Start Wind down'}).tap()
+  await button('Exit Night').waitFor()
+  await audit(page,'phone Night controls')
+  assert.equal(await page.evaluate(()=>window.locks.length),1)
+  await page.clock.runFor(6000)
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.nightControls')).visibility==='hidden')
+  await poke(size.width/2,size.height/3)
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.nightControls')).visibility==='visible')
+  assert.equal(await page.locator('footer .play').textContent(),'Pause','the reveal tap only showed the controls')
+  assert.deepEqual(await snapshot(),before)
+  await button('Exit Night').tap()
+  await page.locator('.nightControls').waitFor({state:'detached'})
+  assert.deepEqual(await snapshot(),before,'the stored scene is identical after Night')
+  assert.equal(await page.evaluate(()=>window.locks[0].released),true)
+  await button('Pause').tap()
+  await transportVisible(page,'after Night')
+})
 test('phone: Feel is first in the dock, its dials drag by touch as one undo step, and moods fit',async t=>{
   const {page,tap,drag,touch,panel,score}=await studio(t,'phone','Prism')
   assert.deepEqual(await page.locator('.dock button').allTextContents(),['Scene','Feel','Rhythm','Layers','Music','Mix','Visuals'])
@@ -480,4 +519,12 @@ test('phone: Feel is first in the dock, its dials drag by touch as one undo step
   assert.equal(await page.locator('.moods').getByRole('button',{name:'Night',exact:true}).getAttribute('aria-pressed'),'true')
   await audit(page,'phone Feel')
   await transportVisible(page,'phone Feel')
+})
+test('iPhone: the Night mode sheet says that sound stops when the screen locks',async t=>{
+  const {page,tap}=await studio(t,'phone','Long Arc','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')
+  await tap('More tools')
+  await tap('Night mode')
+  const sheet=page.getByRole('dialog',{name:'Night mode'})
+  assert.match(await sheet.innerText(),/sound stops when the screen locks\. Keep the screen on \(Night dims it\) and plug in/)
+  await audit(page,'iPhone Night sheet')
 })

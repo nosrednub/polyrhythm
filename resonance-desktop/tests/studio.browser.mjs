@@ -695,6 +695,105 @@ test('rendered instruments stay below the output ceiling\'s knee for 88 keys and
   for(const row of rows.slice(0,2))assert.ok(row.peak>.05&&row.peak<.9,JSON.stringify(row))
   assert.ok(rows[2].peak<.98)
 })
+// Everything the studio keeps between visits: local storage and the saved presets.
+export async function stored(page){
+  return page.evaluate(async()=>{
+    const local=Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('resonance.')).sort().map(k=>[k,localStorage.getItem(k)]))
+    const db=await new Promise((done,fail)=>{const r=indexedDB.open('resonance',1);r.onupgradeneeded=()=>r.result.createObjectStore('scores',{autoIncrement:true});r.onsuccess=()=>done(r.result);r.onerror=()=>fail(r.error)})
+    const all=await new Promise(done=>{const q=db.transaction('scores').objectStore('scores').getAll();q.onsuccess=()=>done(q.result)})
+    db.close()
+    return {local,presets:JSON.stringify(all)}
+  })
+}
+// A stand-in Screen Wake Lock that records requests; `refuse` makes the browser say no.
+export async function fakeWakeLock(page,refuse=false){
+  await page.evaluate(refuse=>{
+    window.locks=[]
+    Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async type=>{
+      if(refuse)throw new DOMException('Not allowed','NotAllowedError')
+      const listeners=[],sentinel={type,released:false,addEventListener:(_,f)=>listeners.push(f),
+        release:async()=>{sentinel.released=true},drop:()=>{sentinel.released=true;listeners.forEach(f=>f())}}
+      window.locks.push(sentinel)
+      return sentinel
+    }}})
+  },refuse)
+}
+test('Night: three presets and a timer, a dimmed picture that keeps the screen on, and leaving it changes nothing saved',async t=>{
+  const {page,click,button,preset}=await studio(t,'Long Arc')
+  page.once('dialog',d=>d.accept('Evening'))
+  await click('Save as preset')
+  await page.locator('h1').filter({hasText:'Evening'}).waitFor()
+  await click('Favorite')
+  const before=await stored(page)
+  assert.match(before.presets,/Evening/)
+  await fakeWakeLock(page)
+  await page.clock.install()
+  await click('Night mode')
+  const sheet=page.getByRole('dialog',{name:'Night mode'})
+  for(const name of ['Screen saver','Wind down','Sleep sounds'])assert.ok(await sheet.getByRole('button',{name,exact:true}).isVisible(),name)
+  // Wind down always ends; the other two can run all night, quietly.
+  await sheet.getByRole('button',{name:'Wind down',exact:true}).click()
+  assert.equal(await sheet.getByRole('button',{name:'All night (quiet)'}).count(),0)
+  await sheet.getByRole('button',{name:'Sleep sounds',exact:true}).click()
+  assert.ok(await sheet.getByRole('button',{name:'All night (quiet)'}).isVisible())
+  assert.match(await sheet.innerText(),/as quiet as you can still hear it; keep the phone away from the pillow/)
+  await sheet.getByRole('button',{name:'15 min',exact:true}).click()
+  assert.equal(await sheet.getByRole('button',{name:'15 min',exact:true}).getAttribute('aria-pressed'),'true')
+  await sheet.getByRole('button',{name:'Start Sleep sounds'}).click()
+  await button('Exit Night').waitFor()
+  const transport=()=>page.locator('footer .play').textContent()
+  await page.waitForFunction(()=>document.querySelector('footer .play').textContent==='Pause')
+  assert.match(await page.locator('main').getAttribute('class'),/\bnightMode\b/)
+  // Keeps the screen on, and asks again when the browser drops the lock.
+  assert.equal(await page.evaluate(()=>window.locks.length),1)
+  assert.equal(await page.evaluate(()=>window.locks[0].type),'screen')
+  await page.locator('.nightControls').getByText('Screen stays on').waitFor()
+  await page.evaluate(()=>{window.locks[0].drop();document.dispatchEvent(new Event('visibilitychange'))})
+  await page.waitForFunction(()=>window.locks.length===2)
+  // The dimmer follows the Brightness slider (5-30 %).
+  await page.clock.runFor(100)
+  const opacity=()=>page.locator('.nightDim').evaluate(e=>+e.style.opacity)
+  assert.ok(Math.abs(await opacity()-.92)<.005,String(await opacity()))
+  await page.getByRole('slider',{name:'Brightness'}).fill('30')
+  await page.clock.runFor(100)
+  assert.ok(Math.abs(await opacity()-.7)<.005,String(await opacity()))
+  const volume=page.getByRole('slider',{name:'Night volume'})
+  assert.ok(+await volume.getAttribute('max')<=35,'Sleep sounds keeps a volume ceiling')
+  // Controls fade after about five seconds; the first tap only shows them again.
+  const controls=page.locator('.nightControls')
+  assert.ok(await controls.isVisible())
+  await page.clock.runFor(6000)
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.nightControls')).visibility==='hidden')
+  const box=await page.locator('.nightCatch').boundingBox()
+  await page.mouse.click(box.x+box.width/2,box.y+box.height/3)
+  await controls.getByRole('button',{name:'Exit Night'}).waitFor()
+  assert.ok(await controls.isVisible())
+  assert.equal(await transport(),'Pause','the reveal tap did not pause or change anything')
+  assert.deepEqual(await stored(page),before,'nothing saved changes during Night')
+  // Escape leaves Night; the scene, favorites and saved presets are exactly as they were.
+  await page.keyboard.press('Escape')
+  await page.locator('.night').waitFor({state:'detached'})
+  assert.doesNotMatch(await page.locator('main').getAttribute('class'),/\bnightMode\b|zen/)
+  assert.equal(await page.evaluate(()=>window.locks.every(l=>l.released)),true,'the screen lock is released')
+  assert.deepEqual(await stored(page),before)
+  assert.equal(await page.locator('h1').innerText(),'Evening')
+  await click('Pause')
+  await preset('Sixfold')
+})
+test('Night: a refused wake lock says so, and Screen saver can run silent',async t=>{
+  const {page,click,button}=await studio(t)
+  await fakeWakeLock(page,true)
+  await click('Night mode')
+  const sheet=page.getByRole('dialog',{name:'Night mode'})
+  await sheet.getByRole('button',{name:'Screen saver',exact:true}).click()
+  assert.equal(await sheet.getByRole('button',{name:'All night (quiet)'}).getAttribute('aria-pressed'),'true')
+  await sheet.getByRole('button',{name:'Sound',exact:true}).click()
+  await sheet.getByRole('button',{name:'Start Screen saver'}).click()
+  await page.locator('.nightControls').getByText('the browser declined').waitFor()
+  assert.equal(await page.getByRole('slider',{name:'Night volume'}).count(),0,'no volume without sound')
+  await button('Exit Night').click()
+  assert.ok(await button('Unmute').count()===0,'the mute setting is back as it was')
+})
 
 // Feel (src/components/Feel.tsx over src/engine/macros.ts). The fields each
 // dial may write match the engine's own table in macros.test.mjs.
@@ -885,4 +984,33 @@ test('Feel tips name its own dials, and Density offers to clear a solo it needs 
   const tip=await page.getByRole('tooltip').innerText()
   assert.match(tip,/Body underneath the notes/)
   assert.doesNotMatch(tip,/folds in space/)
+})
+test('Night: when the timer runs out the picture goes black, sound stops, the screen is released and the scene is untouched',async t=>{
+  const {page,click}=await studio(t,'Long Arc')
+  const before=await stored(page)
+  await fakeWakeLock(page)
+  // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
+  await page.evaluate(()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  await click('Night mode')
+  const sheet=page.getByRole('dialog',{name:'Night mode'})
+  await sheet.getByRole('button',{name:'Sleep sounds',exact:true}).click()
+  await sheet.getByRole('button',{name:'15 min',exact:true}).click()
+  await sheet.getByRole('button',{name:'Start Sleep sounds'}).click()
+  await page.waitForFunction(()=>document.querySelector('footer .play').textContent==='Pause')
+  await page.evaluate(()=>{window.skew=15*60+1})
+  await page.waitForFunction(()=>document.querySelector('footer .play').textContent==='Play')
+  await page.waitForFunction(()=>+document.querySelector('.nightDim').style.opacity===1)
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.nightControls')).visibility==='hidden')
+  assert.equal(await page.evaluate(()=>window.locks.every(l=>l.released)),true,'the screen may sleep')
+  // A tap shows Play again; the scene and saved data are as they were.
+  const box=await page.locator('.nightCatch').boundingBox()
+  await page.mouse.click(box.x+box.width/2,box.y+box.height/3)
+  await page.locator('.nightControls').getByRole('button',{name:'Play again'}).waitFor()
+  await page.locator('.nightControls').getByText('Ended',{exact:true}).waitFor()
+  assert.deepEqual(await stored(page),before)
+  await page.locator('.nightControls').getByRole('button',{name:'Exit Night'}).click()
+  assert.deepEqual(await stored(page),before)
 })

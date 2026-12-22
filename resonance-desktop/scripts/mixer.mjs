@@ -1,10 +1,12 @@
 // Offline measurements of the real Mixer with rendered instruments (scripts/mixer.html), in
 // installed Chrome via Playwright:
-//   node scripts/mixer.mjs [--levels [--envelope A,R]] [--body] [--alignment] [--dense] [--budget]   (default: all)
+//   node scripts/mixer.mjs [--levels [--envelope A,R]] [--body] [--alignment] [--dense] [--budget] [--night]   (default: all)
 // levels: dry RMS (0-400 ms and 0-1.5 s) of one strike per instrument, pitch and velocity layer,
 //   and the trim each rendered instrument needs to match the mean of legacy Felt and Glass.
 // alignment: Long Arc's 30 voices at once, legacy Felt against Felt Piano (with and without
 //   Resonance), through the full chain: peak (must stay below 1), RMS and render time.
+// night: the same alignment with each Night preset (peak, onset spread, spectral centroid) and a
+//   null test that leaving Night restores the original signal (within the render's repeat noise).
 // dense: all 88 keys at once. budget: how many strikes one polyphony budget holds, and their cost.
 import {chromium} from 'playwright-core'
 import {createServer} from 'vite'
@@ -64,6 +66,12 @@ try{
   if(want('budget')){
     console.log('# One budget of 720 oscillator units filled with strikes (4 s offline): strikes held and render cost')
     console.table(await page.evaluate(()=>window.budget(720)))
+  }
+  if(want('night')){
+    console.log('# Night: Long Arc, 30 voices aligned, full chain (Resonance 60 in the scene), 6 s offline')
+    for(const sound of ['Felt Piano','Felt','Glass Bell'])console.table(await page.evaluate(s=>window.night(s),sound))
+    console.log('# Night null test: never entered (twice, for the noise floor of the render itself) vs entered-and-left (chain at unity) vs chain removed, max |difference|')
+    console.table(await page.evaluate(()=>window.nightNull()))
   }
 }finally{
   await browser.close()
