@@ -755,10 +755,11 @@ test('each Feel dial changes only its own settings in voices and patterns, and U
   // Density is the same setting as Orbital voices in Prism.
   await preset('Prism')
   await click('Feel')
+  const full=(await score()).count
   await page.locator('aside').getByRole('slider',{name:'Density',exact:true}).press('ArrowDown')
   const thinner=(await score()).count
-  assert.ok(thinner<10)
-  assert.match(await page.locator('aside').innerText(),new RegExp(thinner+' of 10 voices'))
+  assert.ok(thinner<full)
+  assert.match(await page.locator('aside').innerText(),new RegExp(thinner+' of '+full+' voices'))
   // One arrow key always moves on, even where Pace sits on a Speed menu step.
   await page.locator('aside').getByRole('slider',{name:'Pace',exact:true}).press('ArrowUp')
   assert.ok((await score()).slowdown<1,'one key step is faster')
