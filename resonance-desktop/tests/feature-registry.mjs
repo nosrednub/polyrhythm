@@ -69,7 +69,8 @@ function objectEntries(body){
 }
 const strings=text=>{const out=[];for(let i=0;i<text.length;i++)if(/['"`]/.test(text[i])){const [v,end]=literal(text,i);out.push(v);i=end-1}return out}
 
-// Find a tool: every entry with its tab and family, plus aliases, prerequisites and header tools.
+// Find a tool: every entry with its tab and family, plus aliases, prerequisites, header tools
+// and the notes for controls shown disabled.
 export function toolFinder(src=read(join(app,'src/components/ToolFinder.tsx'))){
   const list=declaration(src,'entries')
   const entries=[]
@@ -86,7 +87,8 @@ export function toolFinder(src=read(join(app,'src/components/ToolFinder.tsx'))){
   const aliases=Object.fromEntries(objectEntries(declaration(src,'aliases')).map(([k,v])=>[k,literal(v,0)[0]]))
   const prerequisites=Object.fromEntries(objectEntries(declaration(src,'prerequisites')).map(([k,v])=>[k,strings(v)]))
   const header=strings(declaration(src,'header'))
-  return {entries,aliases,prerequisites,header}
+  const unavailable=Object.fromEntries(objectEntries(declaration(src,'unavailable')).map(([k,v])=>[k,strings(v)]))
+  return {entries,aliases,prerequisites,header,unavailable}
 }
 
 // Help.tsx: the keys of the tips table.
@@ -160,11 +162,11 @@ export function namedControls(){
 }
 
 // Search Find a tool for every entry by its exact name, press Enter and check what opened:
-// its own visible, enabled control, or the note ToolFinder documents for this state.
+// its own visible, enabled control, or the note ToolFinder documents for this state, shown where it can be read.
 // Returns a list of problems, each saying what to add or restore. `place` is where the
 // other arrangement is chosen: 'on the left' (desktop) or 'in the Scene panel' (phone).
 export async function sweepFinder(page,{place,disabled={},where}){
-  const {entries,prerequisites,header}=toolFinder()
+  const {entries,prerequisites,unavailable}=toolFinder()
   const search=page.getByRole('searchbox',{name:'Find a tool'})
   const problems=[]
   // Header tools last: on a phone they leave the ⋯ tools open.
@@ -182,8 +184,15 @@ export async function sweepFinder(page,{place,disabled={},where}){
     // ToolFinder moves focus and sets its note in the next frame; React then renders the note.
     const seen=await page.evaluate(name=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
       const visible=el=>!!el&&el.getClientRects().length>0&&!el.closest('[hidden]')&&getComputedStyle(el).visibility!=='hidden'
+      // A note can be read when it is on screen and nothing covers it, not merely rendered.
+      const readable=el=>{
+        if(!visible(el))return false
+        const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+Math.min(r.height/2,12)
+        return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&el.contains(document.elementFromPoint(x,y))
+      }
       const a=document.activeElement
-      const note=document.querySelector('[role=note]')
+      const notes=[...document.querySelectorAll('[role=note]')]
+      const note=notes.find(readable)??notes[0]
       const keys=el=>{
         if(!el||el===document.body)return []
         const block=el.closest('label,.dial,.row')
@@ -196,7 +205,7 @@ export async function sweepFinder(page,{place,disabled={},where}){
         el.dataset.tool===name||el.dataset.help===name||el.matches('button,summary')&&el.textContent.trim()===name)
         .map(el=>el.matches('[data-help]')&&!el.matches('button,summary,input,select')?el.closest('label,.dial,.row')?.querySelector('input,select,button,[role=slider]')??el:el)
       done({focused:a!==document.body&&a!==null,keys:keys(a),visible:visible(a),
-        disabled:!!a?.matches(':disabled,[aria-disabled=true]'),note:note?.textContent??'',noteVisible:visible(note),
+        disabled:!!a?.matches(':disabled,[aria-disabled=true]'),note:note?.textContent??'',noteVisible:readable(note),notes:notes.length,
         ownDisabled:own.some(el=>visible(el)&&el.matches(':disabled')),phone:matchMedia('(max-width:980px)').matches})
     },0)))),name)
     const prefix=name+' · '
@@ -206,8 +215,10 @@ export async function sweepFinder(page,{place,disabled={},where}){
       const prerequisite=prerequisites[name]
       const familyNote=family&&new RegExp('^(Select the main layer in Edit shapes\\. )?Choose '+family+' '+place+', then open '+tab+'\\.$')
       const headerNote=tab==='Shuffle'&&['Available after going Back.','Available after opening another scene.','Not available in this scene.'].includes(text)
+      // A control shown disabled says what to do first; it cannot take focus.
+      const disabledNote=!!unavailable[name]?.includes(text)&&seen.ownDisabled
       // The other arrangement's note focuses the button for the entry's own family.
-      const expected=familyNote?.test(text)?[family]:prerequisite?.[1]===text?[prerequisite[0]]:headerNote?[]:null
+      const expected=familyNote?.test(text)?[family]:prerequisite?.[1]===text?[prerequisite[0]]:headerNote||disabledNote?[]:null
       if(!expected){
         fail('its control is missing here and Find a tool fell back to "'+text+'". Restore the control, or add a prerequisite for "'+name+
           '" to ToolFinder.tsx and document it in docs/FEATURES.md.')
@@ -216,8 +227,9 @@ export async function sweepFinder(page,{place,disabled={},where}){
       // The note must point at a control that can be reached.
       if(expected.length&&!(seen.focused&&seen.visible&&expected.some(k=>seen.keys.includes(k))))
         fail('the note "'+text+'" should focus '+expected.join(' or ')+', but focus is on '+(seen.keys[0]??'nothing')+'.')
-      // On a phone the note sits in the editor panel; the Scene panel and the ⋯ tools replace it (documented gap).
-      if(!seen.noteVisible&&!(seen.phone&&(familyNote?.test(text)||tab==='Library'||tab==='Shuffle')))fail('the note "'+text+'" is not visible.')
+      // On a phone the note shows under the header while the Scene panel or the ⋯ tools hide the editor.
+      if(!seen.noteVisible)fail('the note "'+text+'" is not visible on screen.')
+      if(seen.notes>1)fail('there are '+seen.notes+' notes; Find a tool shows one.')
       continue
     }
     if(seen.focused&&seen.keys.includes(name)){
@@ -244,3 +256,15 @@ export async function pageButtons(page){
 }
 // Every disabled: exception documented in docs/FEATURES.md.
 export const documentedDisabled=()=>Object.assign({},...features().map(f=>f.disabled))
+// Search Find a tool for `name` and wait until its note reads `text` where it can be read:
+// on screen and not covered by anything.
+export async function findNote(page,name,text){
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill(name)
+  await search.press('Enter')
+  await page.waitForFunction(text=>[...document.querySelectorAll('[role=note]')].some(el=>{
+    const r=el.getBoundingClientRect()
+    if(el.textContent!==text||!r.width||!r.height||r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth)return false
+    return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+Math.min(r.height/2,12)))
+  }),name+' · '+text)
+}

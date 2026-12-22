@@ -86,7 +86,7 @@ Current bounds are 88 voices per layer (48 on phones), 12 musical layers, 16 vis
 
 Choose a composition on the left. Click a shape to open its Visuals controls. For individual voices, the same trigger editor is available in Visuals and Rhythm. For repeating groups, use Visuals to set travel and camera, Rhythm to shape the phrase and Music to choose the chord cue. Click an arrangement heading to return to its last shape without leaving the current editor.
 
-Press **/** or click **Find a tool**. Try **fine drift**, **octagon**, **camera** or **bass**. Use the arrow keys and Enter to jump to a result. If the option requires another arrangement or setting, the editor shows what to select. Search leaves the music unchanged. How entries map to controls, and how to add one, is in [docs/FEATURES.md](../docs/FEATURES.md#find-a-tool).
+Press **/** or click **Find a tool**. Try **fine drift**, **octagon**, **camera** or **bass**. Use the arrow keys and Enter to jump to a result. If the option requires another arrangement or setting, or its button is unavailable, a note says what to do first: in the editor, or under the header on a phone. Search leaves the music unchanged. How entries map to controls, and how to add one, is in [docs/FEATURES.md](../docs/FEATURES.md#find-a-tool).
 
 Save as preset and Reset preset are at the bottom left. Reset discards unsaved changes. The master volume control stays below the right editor. Library contains favorites, discovery recall and backup controls.
 

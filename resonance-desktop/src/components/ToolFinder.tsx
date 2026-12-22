@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import type {Score} from '../engine/score.ts'
+import {artLayers} from '../engine/art.ts'
 
 type Family='Individual voices'|'Repeating groups'
 type Entry={tab:string;name:string;family?:Family}
@@ -88,7 +89,16 @@ const prerequisites:Record<string,[string,string]>={
   Sides:['Path','Choose Polygon, Star or Petals.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
   Mute:['Unmute','This layer is already muted.']
 }
-export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{score:Score;master:Score;editTab:(tab:string)=>void;inform:(message:string)=>void;showScene?:()=>void
+// What to do first when an editor control is shown disabled: [with one shape layer, or in Individual voices; otherwise].
+const unavailable:Record<string,string[]>={
+  'Send back':['Add another shape layer first.','Select a shape in front of the main one.'],
+  'Bring forward':['Add another shape layer first.','Select a shape behind the front one.'],
+  'Delete shape':['Add another shape layer first.','The main shape stays. Select another shape.'],
+  'Clear solos':['Solo a voice first.','Solo a group first.'],
+  Inward:['Select a voice after the first.'],Outward:['Select a voice before the last.']
+}
+export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{score:Score;master:Score;editTab:(tab:string)=>void
+  inform:(message:string,header?:boolean)=>void;showScene?:()=>void
   showTools?:(panel:boolean)=>void}){
   const [query,set]=useState('')
   const [index,select]=useState(0)
@@ -117,13 +127,15 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
     [e.name,aliases[e.name],e.tab].join(' ').toLowerCase().includes(word))).sort((a,b)=>rank(a)-rank(b)):[]
   function open(entry:Entry){
     set('')
+    // On phones the Scene panel and the ⋯ tools hide the editor, so their notes show under the header.
+    const phone=matchMedia('(max-width:980px)').matches
     if(entry.tab==='Shuffle'){
       // On phones the header tools are behind ⋯; the panel opens for its own controls.
       showTools?.(!header.has(entry.name))
       input.current?.blur()
       requestAnimationFrame(()=>{
         const target=document.querySelector<HTMLElement>('[data-tool="'+entry.name+'"]')
-        inform(target?.matches(':disabled')?entry.name+' · '+(entry.name==='Forward'?'Available after going Back.':entry.name==='Back'?'Available after opening another scene.':'Not available in this scene.'):'')
+        inform(target?.matches(':disabled')?entry.name+' · '+(entry.name==='Forward'?'Available after going Back.':entry.name==='Back'?'Available after opening another scene.':'Not available in this scene.'):'',phone)
         if(!target)return
         const control=target.matches('button')?target:target.querySelector<HTMLElement>('button,input')??target
         control.focus({preventScroll:true})
@@ -151,7 +163,10 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       let message=''
       if(other){
         target=document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
-        message=(entry.tab==='Music'&&master!==score?'Select the main layer in Edit shapes. ':'')+'Choose '+entry.family+(matchMedia('(max-width:980px)').matches?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
+        message=(entry.tab==='Music'&&master!==score?'Select the main layer in Edit shapes. ':'')+'Choose '+entry.family+(phone?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
+      }else if(target?.matches(':disabled')&&unavailable[entry.name]){
+        const [first,later=first]=unavailable[entry.name]
+        message=(entry.name==='Clear solos'?!score.ensemble:artLayers(master).length<2)?first:later
       }else if(!target){
         const [key,tip]=prerequisites[entry.name]??['Chord sound','Choose Sustain or Resonate.']
         target=find(key)
@@ -161,7 +176,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
           message='Turn on Chord progression in Music.'
         }
       }
-      inform(message?entry.name+' · '+message:'')
+      inform(message?entry.name+' · '+message:'',phone&&(library||!!other))
       if(!target)return
       const details=target.closest('details')
       if(details)details.open=true

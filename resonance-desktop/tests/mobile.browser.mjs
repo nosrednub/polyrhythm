@@ -11,7 +11,7 @@ import {createServer,build,preview} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {fresh} from '../src/engine/rhythm.ts'
 import {latestVersion} from '../src/engine/share.ts'
-import {sweepFinder,documentedDisabled} from './feature-registry.mjs'
+import {sweepFinder,documentedDisabled,findNote} from './feature-registry.mjs'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
@@ -319,6 +319,25 @@ test('phone: Find a tool opens every entry or explains its prerequisite',async t
     assert.deepEqual(await score(),before,'Find a tool changed '+scene)
   }
   if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
+})
+// The Scene panel and the ⋯ tools hide the editor on a phone, so their notes show under the header.
+test('phone: Find a tool notes are on screen from the Scene panel, the ⋯ tools and the editor',async t=>{
+  const {page,tap,button}=await studio(t)
+  // Start with no panel open.
+  await tap('Scene')
+  await page.waitForFunction(()=>document.querySelector('.workspace:not(.sheet-scene)'))
+  await findNote(page,'Forward','Available after going Back.')
+  assert.equal(await button('More tools').getAttribute('aria-expanded'),'true')
+  await tap('More tools')
+  await page.getByRole('note').waitFor({state:'hidden'})
+  await findNote(page,'Rename','Choose a saved preset or favorite first.')
+  assert.equal(await button('Scene').getAttribute('aria-pressed'),'true')
+  await findNote(page,'Inward','Choose Individual voices in the Scene panel, then open Layers.')
+  await page.locator('.family[aria-pressed=false]:focus').waitFor()
+  // Notes for disabled buttons sit in the editor panel.
+  await findNote(page,'Clear solos','Solo a group first.')
+  await findNote(page,'Send back','Add another shape layer first.')
+  assert.equal(await button('Scene').getAttribute('aria-pressed'),'false')
 })
 test('play pauses cleanly when the phone hides the page',async t=>{
   const {page,tap,button}=await studio(t)

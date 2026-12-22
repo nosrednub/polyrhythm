@@ -72,6 +72,7 @@ test('every Find a tool entry is in docs/FEATURES.md and every listed name is a 
     if(target&&!names.includes(target)&&target!=='Unmute')problems.push('The prerequisite of "'+key+'" points at "'+target+'", which is not a Find a tool entry.')
   }
   for(const name of finder.header)if(!names.includes(name))problems.push('ToolFinder header lists "'+name+'", which is not an entry.')
+  for(const key of Object.keys(finder.unavailable))if(!names.includes(key))problems.push('ToolFinder unavailable has "'+key+'", which is not an entry.')
   reject(problems,'Find a tool and '+doc)
 })
 

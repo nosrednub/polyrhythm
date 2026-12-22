@@ -7,7 +7,7 @@ import {createServer} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {fresh} from '../src/engine/rhythm.ts'
 import {latestVersion} from '../src/engine/share.ts'
-import {sweepFinder,documentedDisabled,documentedNames,pageButtons} from './feature-registry.mjs'
+import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
@@ -410,6 +410,24 @@ test('Find a tool opens every entry or explains its prerequisite, in Individual 
     assert.deepEqual(await score(),before,'Find a tool changed '+scene)
   }
   if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
+})
+// A disabled button cannot take focus, so Find a tool says what to do first.
+test('Find a tool says what to do first for disabled shape, solo and voice order buttons',async t=>{
+  const {page,click,preset,score}=await studio(t,'Still Water')
+  for(const name of ['Send back','Bring forward','Delete shape'])await findNote(page,name,'Add another shape layer first.')
+  await findNote(page,'Clear solos','Solo a voice first.')
+  await findNote(page,'Inward','Select a voice after the first.')
+  // With two shape layers the note names the layer to select.
+  await click('Edit shapes')
+  await click('Duplicate shape')
+  const before=await score()
+  await findNote(page,'Bring forward','Select a shape behind the front one.')
+  await page.locator('.artList button').filter({hasText:/^Main/}).click()
+  await findNote(page,'Send back','Select a shape in front of the main one.')
+  await findNote(page,'Delete shape','The main shape stays. Select another shape.')
+  assert.deepEqual(await score(),before)
+  await preset('Sixfold')
+  await findNote(page,'Clear solos','Solo a group first.')
 })
 test('Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter and the debug readout respond',async t=>{
   const {page,click,button,field,menu,score}=await studio(t,'Still Water')

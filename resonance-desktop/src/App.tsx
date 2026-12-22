@@ -27,7 +27,9 @@ import {Night} from './components/Night.tsx'
 import {cleanAddress,readLink,sceneOf,type Link} from './engine/share.ts'
 
 export default function App(){
-  const [tip,inform]=useState('')
+  // Find a tool's note: in the editor, or under the header when a phone shows the Scene panel or ⋯ tools instead.
+  const [tip,setTip]=useState({text:'',header:false})
+  const inform=useCallback((text:string,header=false)=>setTip({text,header}),[])
   const inspector=useRef<HTMLDivElement>(null)
   const [step,setStep]=useState(readGuide)
   // The guide opens its step's tab; otherwise the last tab used, and Feel for someone new.
@@ -347,7 +349,8 @@ export default function App(){
       <button onClick={()=>{showTools(false);setNight(night==='sheet'?'':'sheet')}} aria-expanded={night==='sheet'} title="Screen saver, wind down and sleep sounds">Night mode</button>
       <button onClick={()=>focus(true)} title="Zen (Z)">Zen</button>
       <button aria-label="Fullscreen" onClick={fullscreen} title="Fullscreen (F)">⛶</button></div>
-      <button className="moreTools" aria-label="More tools" aria-expanded={tools} onClick={()=>showTools(!tools)}>⋯</button></header>
+      <button className="moreTools" aria-label="More tools" aria-expanded={tools} onClick={()=>showTools(!tools)}>⋯</button>
+      {tip.text&&tip.header&&<div className="finderTip" role="note">{tip.text}</div>}</header>
     <div className="sceneRail">
       <SheetBar title="Scene" tall={tall} expand={expand} close={()=>openSheet('')}/>
       <div className="scenePicker">
@@ -430,7 +433,7 @@ export default function App(){
       <nav aria-label="Editing tools">{editorTabs.map(t=>
         <button key={t} aria-pressed={!design&&tab===t} onClick={()=>editTab(t)}>{t}</button>)}</nav>
       <div className="editorBody">
-      {tip&&<div className="finderTip" role="note">{tip}</div>}
+      {tip.text&&!tip.header&&<div className="finderTip" role="note">{tip.text}</div>}
       <div className="inspector" ref={inspector}>
       {design&&guideTab(step)==='Design'&&<Guide grouped={!!active.ensemble} step={step} go={go}/>}
       {design&&drawing?<><strong>Draw a new shape</strong>

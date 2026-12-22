@@ -23,7 +23,7 @@ Format (machine-read; keep it exact):
   - `- find:` Find a tool entry names, separated by ` | `. Every entry in ToolFinder.tsx must appear on exactly one `find:` line, and every name here must be a live entry.
   - `- controls:` other named controls (literal `<Hint name>` or `data-tool` in `src/`) that have no Find a tool entry.
   - `- tip: Name => Help key` when the tooltip for that entry is keyed differently in Help.tsx, or `- tip: Name => none: reason` when the app builds the tip itself.
-  - `- disabled: Name => reason` when Find a tool legitimately lands on a disabled control with no note in the sweep's scenes.
+  - `- disabled: Name => reason` when Find a tool legitimately lands on a disabled control with no note in the sweep's scenes. Prefer a note in `unavailable` (see Disabled controls); none is listed today.
   - `- test: file :: exact test name`, one per test. The file is in `resonance-desktop/tests/`. A test named per device (`device+': …'`) is listed with one device, e.g. `phone: …`.
 - Any other heading ends the block above it.
 
@@ -38,22 +38,21 @@ How an entry reaches its control (`src/components/ToolFinder.tsx`):
 - **Families.** An entry with a family (`Individual voices` or `Repeating groups`) belongs to one arrangement. In the other arrangement the finder focuses the arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Edit shapes."). Results from the other family rank lower and are labelled with the family.
 - **Prerequisites.** When a control is not shown yet (Freeze before anything drifts, Zoom in 2D), `prerequisites` maps the entry to the control that unlocks it and a note, e.g. `Zoom: ['3D','Switch to 3D.']`; the finder focuses that control and shows "Zoom · Switch to 3D." in the editor. An entry with no prerequisite whose control is missing falls back to Chord sound or Chord progression; the browser sweep treats that as a lost control.
 - **Header tools.** Back, Forward and Shuffle options are in `header`; on phones the finder opens the ⋯ tools for them, and for the panel's own controls it also opens Shuffle options. A disabled header tool shows "Available after going Back.", "Available after opening another scene." or "Not available in this scene."
+- **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Select a voice after the first." and "Select a voice before the last."
+- **Where the note shows.** In the editor, above the open tab. On a phone, notes for Library entries, header tools and the other arrangement show under the header instead, because the Scene panel or the ⋯ tools hide the editor; the note hides when both close.
 - **Special routing.** Bass root and Chord pad open Music (Chord progression) when there is no progression or the pattern plays Notes only; Ducking and Recovery open Music without a progression.
 - **Aliases** (`aliases`) are extra plain words searched with the name and tab, e.g. `'Pace':'slower faster slow down speed up tempo…'`. Every query word must match. A name match ranks above an alias match, and the entry's own name always ranks first.
 - **Labels.** Each result shows its tab ("Edit shapes" for Design; "Header" or "Shuffle options" for Shuffle).
 
 To add an entry: add the name to a `tools()` call for its tab and family; make sure the control has `<Hint name="Name"/>` (or that exact button text, or `data-tool="Name"` for header tools); add plain-word aliases; add a prerequisite if the control can be hidden; add the Help tip; add the name to a `find:` line below. The guard tests tell you which of these is missing.
 
-Known gaps (reported, not yet fixed in the app):
-
-- On a phone, a note for a Library entry, a header tool or the other arrangement is set while the Scene panel or the ⋯ tools are open, so it is not visible until the editor panel opens again.
-- Send back, Bring forward and Delete shape (one shape layer), Clear solos (no solo) and Inward (first voice selected) open their disabled button with no note. They are listed as `disabled:` below.
-
 ### FIND-A-TOOL · Find a tool search
 - where: desktop: header search field · phone: header search field, on-screen keyboard
 - does: Searches every control by name or plain words and opens, focuses and flashes it, or says what to choose first; never edits the scene.
 - test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices and Repeating groups
 - test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite
+- test: studio.browser.mjs :: Find a tool says what to do first for disabled shape, solo and voice order buttons
+- test: mobile.browser.mjs :: phone: Find a tool notes are on screen from the Scene panel, the ⋯ tools and the editor
 - test: studio.browser.mjs :: finder opens advanced controls and explains inactive options without changing a scene
 - test: studio.browser.mjs :: Find a tool reaches Feel by plain words
 - test: mobile.browser.mjs :: find a tool with the on-screen keyboard opens the right panel
@@ -467,7 +466,6 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Layers (a voice, or a group)
 - does: Per voice or group: instrument, Solo (Clear solos), Mute, Volume and Stereo pan, without retiming.
 - find: Layer instrument | Solo | Clear solos | Mute | Volume | Stereo pan
-- disabled: Clear solos => No voice or group is soloed in a freshly opened scene.
 - test: shared.test.mjs :: a solo in any shape silences shapes without one, and voice solos silence the bass and pad
 - test: ensemble.test.mjs :: group mute, volume and solo affect all copies without retiming the strike clock
 - test: clicks.test.mjs :: volume, pan and sound drags reach the next notes without rescheduling; mutes still reschedule
@@ -499,7 +497,6 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Layers (Individual voices)
 - does: Adds, duplicates or removes a voice and moves it inward or outward.
 - find: Add | Duplicate | Remove | Inward | Outward
-- disabled: Inward => The first voice is selected when a scene opens; it is already innermost.
 - test: many-voices.test.mjs :: Add and Duplicate reach 88 voices; the turns pattern can set them all
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 
@@ -706,9 +703,6 @@ Known gaps (reported, not yet fixed in the app):
 - does: Duplicate shape adds an independent musical layer (up to twelve) to move, resize, rotate, name, order or delete; Fit to stage resets it.
 - find: Duplicate shape | Send back | Bring forward | Delete shape | Fit to stage | Layer name | Width % | Height % | Angle °
 - controls: Edit shapes | Rate ×
-- disabled: Send back => Needs a second shape layer; a scene opens with one.
-- disabled: Bring forward => Needs a second shape layer; a scene opens with one.
-- disabled: Delete shape => The main shape cannot be deleted; a scene opens with only the main shape.
 - test: studio.browser.mjs :: shape handles, editable points, repetition and layer order survive undo and reload
 - test: art.test.mjs :: layer copies are independent, repeats use the same strike clock
 - test: mobile.browser.mjs :: shape handles, point tools, trigger markers and the pen work by touch
@@ -838,7 +832,7 @@ Known gaps (reported, not yet fixed in the app):
 - `tests/features.test.mjs` (engine suite, also on GitHub before every deploy) checks this file against the source:
   - unique IDs, and no fewer features (94) or Find a tool entries (177) than today;
   - every feature has where, does and at least one test, every listed test exists in its file, and every test file is listed by some feature;
-  - every Find a tool entry appears on one `find:` line, every `find:` name is a live entry, and aliases and prerequisites name live entries;
+  - every Find a tool entry appears on one `find:` line, every `find:` name is a live entry, and aliases, prerequisites and `unavailable` notes name live entries;
   - every entry has a Help tip (or a `tip:` line), and every Help tip key, literal `<Hint name>` and `data-tool` in `src/` is documented.
   Each failure says what to add.
-- `tests/studio.browser.mjs` searches every Find a tool entry by name in Still Water (Individual voices) and Sixfold (Repeating groups); `tests/mobile.browser.mjs` does the same on a phone. Each entry must rank first and open its own visible, enabled control, or show the note ToolFinder documents for that state (a prerequisite, the other arrangement, a disabled header tool), or be a `disabled:` exception whose button is shown disabled. The scene must be unchanged afterwards. The desktop sweep also requires every button in the header, scene rail and transport to be documented here.
+- `tests/studio.browser.mjs` searches every Find a tool entry by name in Still Water (Individual voices) and Sixfold (Repeating groups); `tests/mobile.browser.mjs` does the same on a phone. Each entry must rank first and open its own visible, enabled control, or show the note ToolFinder documents for that state (a prerequisite, the other arrangement, a disabled header tool, an `unavailable` note for its disabled button), on screen and uncovered, or be a `disabled:` exception whose button is shown disabled. The scene must be unchanged afterwards. The desktop sweep also requires every button in the header, scene rail and transport to be documented here.

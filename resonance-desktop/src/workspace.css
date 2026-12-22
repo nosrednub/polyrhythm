@@ -110,6 +110,7 @@
 .editorBody{min-height:0;display:flex;flex-direction:column}
 .editorBody .inspector{min-height:0;flex:1}
 .editorBody .finderTip{margin:10px 12px 0}
+.workspace header>.finderTip{display:none}
 @media(max-width:710px){.editorBody .inspector{flex:auto}}
 .artRail{min-height:0;display:flex;flex-direction:column}
 .designButton,.layerContext{display:flex;justify-content:space-between;font-size:13px;align-items:center;color:var(--mint);background:#19222c}
