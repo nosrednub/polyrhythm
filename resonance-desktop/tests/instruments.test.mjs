@@ -252,7 +252,9 @@ test('playNote uses one source and one gain, damps at the gate and releases with
 })
 
 test('absolute playback restores the Body register weight',()=>{
-  const ctx=fakeContext(),bank=new InstrumentBank(ctx)
+  // Unlimited strike-time rendering: this test is about level, not the render budget,
+  // which a slow CI machine can use up on the first note.
+  const ctx=fakeContext(),bank=new InstrumentBank(ctx,{syncBudgetMs:Infinity})
   const gains=[36,84].map(midi=>playNote(ctx,bank,{instrument:'Body',midi,velocity:.7,gain:1,when:10,absolute:true},{}).gain.gain.events[0][1])
   // Low notes carry the full sub-octave weight (0.75), high notes a quarter of it.
   assert.ok(gains[0]>gains[1]*1.5,String(gains))

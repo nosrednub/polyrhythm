@@ -403,6 +403,9 @@ test('an instrument edit warms its notes once edits settle, without rescheduling
   await new Promise(r=>setTimeout(r,200))
   assert.ok(m.bank.pending.size+m.bank.cache.size>0)
   // A pitch edit that does not reschedule (octave) warms the new notes and drops the stale queue.
+  // Let the first warm finish rendering, or a slow machine's still-running drain loop
+  // would render the stale note below before the octave edit can drop it.
+  await m.bank.drain()
   const before=new Set([...m.bank.pending.keys(),...m.bank.cache.keys()])
   // Queued, not yet drained: a note for what played before.
   m.bank.pending.set(m.bank.key('Harp',60,1),{model:'Harp',midi:60,layer:1})
