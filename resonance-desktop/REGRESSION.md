@@ -10,9 +10,15 @@ Before delivery, run `npm run check`. Treat a lost capability, a control that si
 | Repeating groups | ensemble checks separation, return to spacing, copies, selected strike, group mute and solo. studio.browser exercises camera drag and reset, layer instruments and reversible drift |
 | Music and mix | harmony and mix check scheduling, chord changes, levels and ducking. studio.browser checks progression recovery, instrument menus and mix choices |
 | Saved work | recall and ensemble cover schema and deterministic recall. studio.browser saves and reloads a preset, exports a backup, clears isolated local storage, imports and opens an edited pattern, favorite and discovery |
-| Portable player | player uses a browser double to check startup, drawing, scheduling and transport |
+| Portable player | player uses a browser double to check startup, drawing, scheduling and transport; player-bundle checks the bundled module list |
+| Feel | macros covers every dial, moods, one-way Sleep and exact reunions under Drift. studio.browser and mobile.browser drag the dials (mouse and touch) as one undo step |
+| Night mode | night covers the timer and fade, gentle profile, strum and onset cap, Wind down stages and the exact return to the scene. studio.browser runs the presets, a refused wake lock and a timer to its end; mobile.browser opens Night from the tools by touch and checks the iPhone note |
+| Shuffle | discovery, discovery-v3, discovery-v4, shuffle and recall pin numbers per version, options, history and Add as layer. studio.browser covers Shuffle options, Back and Forward, More like this and Add as layer; mobile.browser uses them by touch |
+| Musicality | musicality holds every preset and Shuffle v3/v4 to the calm bar and records older misses as ceilings |
+| Voices and instruments | many-voices, voices and layout cover 88 voices, groups past 30, Pitch layout and Melody shape; instruments and bass cover rendered notes, the polyphony budget and levels |
+| Phones | mobile.browser checks the dock, panels, touch dials, 44 px targets, rotation, canvas resets and a stalled audio start in emulated Chrome, and that the production build is installable and precached for offline use |
 
-The browser inventory checks availability. Interaction tests cover selected workflows. These tests cannot judge whether an unfamiliar user understands the interface, whether a mix sounds balanced, or how every combination looks. Test audio and visual quality separately when relevant. Live capture, clean output, mobile devices and real-time endurance remain outside this suite.
+The browser inventory checks availability. Interaction tests cover selected workflows. These tests cannot judge whether an unfamiliar user understands the interface, whether a mix sounds balanced, or how every combination looks. Test audio and visual quality separately when relevant. Live capture, clean output, real phones (the phone suite emulates them in Chrome) and real-time endurance remain outside this suite. GitHub runs the engine tests before every deploy and both browser suites in a separate job.
 
 ## Interface changes in 0.9.2
 

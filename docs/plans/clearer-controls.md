@@ -1,6 +1,6 @@
 # Resonance: plan for clearer, more inviting options
 
-Scope: `resonance-desktop` as of 2026-12-21. Status: proposed, not built. This plan and grounded in the code and in two Playwright walks of `localhost:5175` (the walk scripts and screenshots were kept in a scratch folder and are not in the repo; `d-*` names refer to 1440×900 shots, `m-*` to 390×844). It works with the current structure. Shuffle v3, the mobile layout, the bass visuals and the audio limits belong to other agents and are only referenced here.
+Scope: `resonance-desktop` as of 2026-12-21. Status (updated 2026-12-22): partly built. Phase 3 (the Feel tab and `src/engine/macros.ts`) and Phase 4 (Shuffle options in `ShufflePanel.tsx` and `src/engine/shuffle.ts`) shipped, as did scene Back/Forward from Phase 0, Add as layer from Phase 5 and the sleep timer from Phase 6 (Night mode). The rest (the label/id split and renames, Essentials/More tab structure, `requirements.ts`, the Voices/Patterns switch, Compose wizard, A/B compare, playlist and morph) is still proposed. Line references below are to the code as of 2026-12-21. This plan is grounded in the code and in two Playwright walks of `localhost:5175` (the walk scripts and screenshots were kept in a scratch folder and are not in the repo; `d-*` names refer to 1440×900 shots, `m-*` to 390×844). It works with the current structure. Shuffle v3, the mobile layout, the bass visuals and the audio limits belong to other agents and are only referenced here.
 
 ## 1. Where a newcomer gets lost (evidence)
 

@@ -1,18 +1,25 @@
 // Capture the README screenshots into docs/screenshots at the repository root.
-// Usage: npm run screenshots            (all shots)
-//        npm run screenshots -- zen mix (only the named shots)
+// Usage: npm run screenshots                      (all shots)
+//        npm run screenshots -- zen night-mode    (only the named shots)
+// Desktop shots are 1440 × 900 at 2x; the phone shot is 390 × 844 at 2x with touch.
+// A shot over 600 KB is re-taken at a lower JPEG quality.
 // Starts a private Vite server and muted installed Chrome, the same way
 // tests/studio.browser.mjs does. Each shot gets a fresh browser context, so
 // saved scenes and the guide state never leak between shots. Motion is real
 // time, so frames differ slightly between runs, but scenes and settings match.
-import {mkdir} from 'node:fs/promises'
+import {mkdir,stat} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {chromium} from 'playwright-core'
 import {createServer} from 'vite'
 
 const root=fileURLToPath(new URL('..',import.meta.url))
 const out=fileURLToPath(new URL('../../docs/screenshots/',import.meta.url))
-const viewport={width:1440,height:900}
+const desktop={width:1440,height:900}
+// Phone portrait, emulated the way tests/mobile.browser.mjs does: touch, mobile, 2x.
+const phone={width:390,height:844}
+const phoneShots=new Set(['phone'])
+// Images over this size are re-taken at a lower JPEG quality.
+const maxBytes=600*1024
 
 const shots={
   // Default scene: 30 voices on Lissajous curves, a few seconds in at 4×.
@@ -77,6 +84,59 @@ const shots={
     await ui.page.getByRole('button',{name:'Exit Zen'}).waitFor()
     await ui.page.waitForTimeout(1500)
   },
+  // Feel, the first tab: six dials and the mood chips, after the Tide mood.
+  'feel':async ui=>{
+    await ui.scene('Still Water')
+    await ui.tab('Feel')
+    await ui.click('Tide')
+    await ui.speed('2×')
+    await ui.play(10)
+  },
+  // Night mode sheet over a playing scene: presets, timer and picture options.
+  'night-mode':async ui=>{
+    await ui.scene('Low Tide')
+    await ui.play(6)
+    await ui.click('Night mode')
+    await ui.page.getByRole('dialog',{name:'Night mode'}).waitFor()
+    await ui.click('Wind down')
+  },
+  // Shuffle options, opened last because the panel closes on any click outside it.
+  'shuffle-options':async ui=>{
+    await ui.recall(2026)
+    await ui.speed('2×')
+    await ui.play(8)
+    await ui.click('Shuffle options')
+    await ui.page.getByRole('dialog',{name:'Shuffle options'}).waitFor()
+  },
+  // A Discovery v4 scene, recalled by number so the shot is the same every run.
+  'shuffle-v4':async ui=>{
+    await ui.recall(1234)
+    const s=await ui.score()
+    if(!/^Discovery 1234 /.test(s.name))throw Error('Discovery 1234 was not recalled: '+s.name)
+    await ui.tab('Visuals')
+    await ui.speed('2×')
+    await ui.play(12)
+  },
+  // Every key of a piano: Long Arc raised to 88 voices on the Orbits view, low notes inside.
+  'voices-88':async ui=>{
+    await ui.scene('Long Arc')
+    await ui.click('Choose Orbits')
+    await ui.tab('Rhythm')
+    const voices=ui.page.locator('label').filter({has:ui.page.locator('[data-help="Orbital voices"]')}).locator('input[type=range]')
+    await voices.fill('88')
+    if((await ui.score()).count!==88)throw Error('88 voices were not set')
+    await ui.speed('4×')
+    await ui.play(10)
+  },
+  // Phone portrait: the stage above the dock, with the Feel panel open.
+  'phone':async ui=>{
+    await ui.dock('Scene')
+    await ui.scene('Low Tide')
+    await ui.dock('Scene')
+    await ui.play(6)
+    await ui.dock('Feel')
+    await ui.page.waitForTimeout(800)
+  },
 }
 
 const only=process.argv.slice(2)
@@ -91,7 +151,8 @@ await mkdir(out,{recursive:true})
 try{
   for(const [name,shoot] of Object.entries(shots)){
     if(only.length&&!only.includes(name))continue
-    const context=await browser.newContext({viewport,deviceScaleFactor:2})
+    const mobile=phoneShots.has(name),viewport=mobile?phone:desktop
+    const context=await browser.newContext({viewport,deviceScaleFactor:2,...mobile?{hasTouch:true,isMobile:true}:{}})
     const page=await context.newPage()
     const errors=[]
     page.on('pageerror',err=>errors.push(err.message))
@@ -100,27 +161,43 @@ try{
     const button=label=>page.getByRole('button',{name:label,exact:true})
     const ui={
       page,
-      click:label=>button(label).click(),
+      click:label=>mobile?button(label).tap():button(label).click(),
+      // Phones show one panel at a time from the dock; tapping the open one closes it.
+      dock:label=>page.getByRole('toolbar',{name:'Panels'}).getByRole('button',{name:label,exact:true}).tap(),
       tab:label=>page.locator('nav[aria-label="Editing tools"]').getByRole('button',{name:label,exact:true}).click(),
       scene:label=>page.getByRole('combobox',{name:'Preset',exact:true}).selectOption({label}),
       speed:label=>page.getByRole('combobox',{name:'Speed',exact:true}).selectOption({label}),
       score:()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]),
+      // Library → Discovery number → Recall discovery (Version is v4 unless changed).
+      async recall(number){
+        const library=page.locator('.library summary')
+        await library.click()
+        await page.locator('.library input[type=number]').fill(String(number))
+        await button('Recall discovery').click()
+        await page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last')??'[{}]')[0]?.name?.startsWith('Discovery '+n+' '),number)
+        if(await page.locator('.library details').evaluate(d=>d.open))await library.click()
+      },
       async play(seconds){
-        await button('Play').click()
+        await (mobile?button('Play').tap():button('Play').click())
         await button('Pause').waitFor()
         await page.waitForTimeout(seconds*1000)
       },
     }
-    await ui.click('Skip')
+    await (mobile?button('Skip').tap():button('Skip').click())
     await page.locator('.guide').waitFor({state:'detached'}).catch(()=>{})
     await shoot(ui)
     // Park the pointer away from controls so no tooltip or hover state shows.
-    await page.mouse.move(viewport.width/2,4)
+    if(!mobile)await page.mouse.move(viewport.width/2,4)
     await page.waitForTimeout(250)
     const path=out+name+'.jpg'
-    await page.screenshot({path,type:'jpeg',quality:84})
+    let quality=84,size=0
+    for(;;quality-=8){
+      await page.screenshot({path,type:'jpeg',quality})
+      size=(await stat(path)).size
+      if(size<=maxBytes||quality<=52)break
+    }
     if(errors.length)throw Error(name+': '+errors.join('; '))
-    console.log('saved',path)
+    console.log('saved',path,Math.round(size/1024)+' KB','quality',quality)
     await context.close()
   }
 }finally{

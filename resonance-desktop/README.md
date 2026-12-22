@@ -2,22 +2,67 @@
 
 **Live site:** https://nosrednub.com/resonance/ (portable player: https://nosrednub.com/resonance/player.html). See the [repository README](../README.md) for an overview with screenshots.
 
-Version 0.10.0 includes shape layers, custom paths, editable chord voicings, the pattern builder, interactive 3D, two-way transport speed, bass-linked background motion, reproducible discoveries and backup files. [ROADMAP.md](ROADMAP.md) owns the full product scope. [HANDOFF.md](HANDOFF.md) records verification and next actions.
+Version 0.10.0 includes shape layers, custom paths, editable chord voicings, the pattern builder, interactive 3D, two-way transport speed, bass-linked background motion, reproducible discoveries and backup files. Since then (not yet versioned): the Feel tab, Night mode, Shuffle with Discovery v4 and Shuffle options, rendered instruments, up to 88 voices, Pitch layout and Melody shape, the progression writer, Resonance, an installable mobile web app and the musicality checker. [ROADMAP.md](ROADMAP.md) owns the full product scope. [HANDOFF.md](HANDOFF.md) records verification and next actions.
 
 ## Play immediately
 
-Open Resonance-Player.html in a modern desktop browser and click Play. The file works offline and contains a subset of the studio controls. Use Japanese Garden for a short cycle or The Great Convergence for a five-minute cycle. Click a planet to audition its starting pitch. The top of each orbit is the play point. Use ↺ to restart.
+Open Resonance-Player.html in a current browser and click Play. The file works offline and contains a subset of the studio controls. Use Japanese Garden for a short cycle or The Great Convergence for a five-minute cycle. Click a planet to audition its starting pitch. The top of each orbit is the play point. Use ↺ to restart.
 
 ## Run the full studio
 
-Install Node.js 24 with npm. In a terminal inside the extracted resonance folder run
+Install Node.js 24 with npm. In a terminal inside resonance-desktop run
 
 ```sh
-npm install
-npm run dev -- --port 5175 --strictPort
+npm ci
+npm run dev
 ```
 
-Open the local address Vite prints. The desktop preview uses port 5175 (5174 is taken by another project on this machine) and keeps v0.3.0 on port 5173 undisturbed. From the repository root, `.claude/launch.json` starts the same server. Their browser preset banks are separate. Use the same origin and browser to reopen saved presets. Each Save as preset creates a new IndexedDB record. Clearing site data removes these records. Save a favorite before switching presets or using Shuffle. The portable player has no preset bank.
+Open the local address Vite prints. `.claude/launch.json` at the repository root starts the same server on port 5175, which keeps the legacy 0.3.0 app on port 5173 undisturbed. Each origin has its own browser preset bank. Use the same origin and browser to reopen saved presets. Each Save as preset creates a new IndexedDB record. Clearing site data removes these records. Save a favorite before switching presets or using Shuffle. The portable player has no preset bank.
+
+## Start here
+
+These steps use the newest tools. They work the same on a phone: the tabs are in the dock at the bottom, the scene list is under **Scene**, and Shuffle, ←, →, Night mode and the rest are under **⋯**.
+
+1. **Feel.** Feel is the first tab. Choose Still Water and press Play. Turn **Pace**, **Density**, **Depth**, **Space**, **Warmth** and **Drift**; the line under each dial says what it set (for example "2× speed · cycle 00:24" or "3 of 4 voices"). Tap the **Tide** mood: Depth, Space and Warmth move together and the panel says "Feels like Tide". **Sleep** only moves toward calm. Each drag or tap is one undo step. A dial that can do nothing says what it needs (Density with a soloed voice offers Clear solos).
+2. **Shuffle options.** Press the **▾** next to Shuffle. Choose a **Mood** (Any, Dawn, Night, Tide, Glass, Ember or Cathedral), an **Arrangement** (Voices · own speeds or Patterns · repeated phrase) and a **Notes** range, and press **Shuffle now**. **Keep key**, **Keep sound**, **Keep look** and **Keep rhythm** carry parts of the open scene into the next one. **More like this** keeps the mood, arrangement, key and size with a new number. **Add as layer** stacks a lighter shuffle on this scene as a shape layer, in the same key and chords; Undo removes it. **←** and **→** step through the last 30 scenes you opened, edits included. The options are kept in this browser and stored on each new scene, so Library recalls its number with them.
+3. **Recall a number.** In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Undertow*, 26 voices as a pendulum wave. Version is v4; choose v3, v2 or v1 to recall a number from an older version exactly.
+4. **Night mode.** Press **Night mode** in the top bar. Choose **Screen saver**, **Wind down** or **Sleep sounds**, a timer and the picture (Warm colours, Black background, Clock; Sound for Screen saver), then Start. Tap the screen to show Brightness, Volume and Exit Night; the controls fade after five seconds.
+5. **88 voices.** Choose Long Arc, then Orbits on the left. In Rhythm set **Orbital voices** to 88 and press Play. Low notes are on the inner orbits and the bass on its own outer lane. Phones offer up to 48.
+
+### Feel
+
+Six dials, each 0–100, over the main layer and the whole mix. **Pace** sets the speed (every voice keeps its exact meetings). **Density** sets how many parts play: the highest, fastest voices or groups rest first and the bass stays; with voices it is the same setting as Orbital voices. **Depth** sets the body underneath (Resonance bloom, bass and pad; near the top the bass drops an octave). **Space** sets reverb and echoes. **Warmth** gives softer note starts, longer tails and darker echoes, and reaches every shape layer. **Drift** loosens notes slightly in time (voices) or spreads phrases apart (patterns); pitches never change. Mood chips set Depth, Space and Warmth in one tap. The Shuffle moods choose a progression for the next shuffle instead. Details: [docs/feel-controls.md](docs/feel-controls.md).
+
+### Night mode
+
+Night plays a gentler version of the open scene and never edits it; Exit Night brings it back exactly.
+
+| Preset | What happens | Timer | Fade |
+| --- | --- | --- | --- |
+| Screen saver | The scene keeps playing, slower and dimmer, drifting slowly against burn-in. Sound is optional. | All night (quiet) by default, or 15–90 min | 5 min |
+| Wind down | Parts drop out one at a time, the pace falls in two steps, the light and the tone darken, and it ends on a soft bed of sound. | 30 min by default, 15–90 min | 10 min |
+| Sleep sounds | Very sparse and quiet, with a near-black screen. | 45 min by default, 15–90 min or All night (quiet) | 20 min |
+
+While Night is on, every note starts softly, very high notes drop an octave, a low-pass filter darkens the sound, Resonance's bloom is off, notes that would land together are strummed over up to 0.2 s and softened instead of accented, and only a few note starts are allowed each second. Picture and sound fade together on the audio clock; at the end playback stops, the screen goes dark and the screen is free to sleep (All night instead settles at a quiet level and keeps playing). Brightness runs from 5% to 30%. The screen stays on while Night plays (where the browser allows it; the sheet says if it can't). Set the volume as quiet as you can still hear it and keep the phone away from the pillow. On iPhone and iPad, sound stops when the screen locks: keep the screen on and plug in. Night makes no health or sleep claims.
+
+### Shuffle · Discovery v4
+
+Each shuffle has 20–30 voices in layered groups over one clean note ladder: a bass, a slow low band, an arpeggio wave on chord tones and stepwise waves in the middle and high registers, each group in one rendered instrument chosen for the mood. The ladder keeps every note clear of the pad and bass (no semitone or minor-ninth rubs), the melody stays between E2 and C7 (bass from E1), and turn counts are spaced so pendulum-wave sweeps run audibly voice by voice. Notes can repeat across groups but never within one. Library → Version keeps v3, v2 and v1 numbers recalling exactly as before.
+
+### Voices, pitch layout and instruments
+
+- **Orbital voices** (Rhythm) goes from 2 to 88 on computers and to 48 on phones. Raising it past the voices a scene stores adds new ones that continue its top voice; lowering it hides voices without erasing them. Past 30 voices a Melody shape or voice ladder plays in groups: every voice has its own note within its group, and groups may share notes. Past 30 voices the stage draws thinner rings and shorter trails, and the voice balance falls so an 88-voice alignment is no louder than 30.
+- **Pitch layout** (Visuals, both arrangements): **Low inside → high outside** (default) puts low notes on inner orbits, short pendulums, left strings, small figures, centre pools and inner group lanes; **High inside → low outside** flips it; **Voice order** keeps the voice numbers. Only the drawing changes, never the timing.
+- **Melody shape** (Music, individual voices): **Scale steps**, **Chord arpeggio** or **Pentatonic** give the melody voices one ordered set of notes from voice 1 upward. **As composed** keeps each voice's own pitch.
+- **Rendered instruments**: Felt Piano, Glass Bell, Celesta, Wood Marimba, Vibraphone, Harp, Kalimba, Singing Bowl, Soft Pad and Warm Bass are synthesized once per note offline in the browser and played as one buffer per strike. The legacy sounds keep their exact oscillator patches. The polyphony budget is estimated from the device and adapts to lateness, retiring the quietest sounding note first. Details: [docs/instruments.md](docs/instruments.md).
+
+### Phones and the installed app
+
+On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhythm, Layers, Music, Mix, Visuals). Every control is at least 44 px, help opens with a long press, and two taps on the stage toggle Zen. Add to Home Screen (Safari) or Install (Chrome, Edge) for a full-screen app that works offline. If audio does not start, the status line says so; tap Play again.
+
+## Musicality checker
+
+`node scripts/musicality.mjs all --seeds 40` reports every preset and 40 Shuffle numbers per version, worst first. `node scripts/musicality.mjs preset "Long Arc"` and `node scripts/musicality.mjs discovery 1234` report one scene. The engine tests hold every preset (Ember Dance is deliberately lively) and Shuffle to the calm bar. See [../docs/musicality.md](../docs/musicality.md).
 
 ## Design a composition
 
@@ -29,7 +74,7 @@ Open the local address Vite prints. The desktop preview uses port 5175 (5174 is 
 6. For individual voices choose **Layers → Role → Bass**. Bass interval starts at −12 semitones. Try −7 or 0. The melodic engine retains its MIDI range of 24 through 108 before shape transposition.
 7. Use the undo and redo arrows or Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z. History keeps 50 edits in the current session. Loading a scene or resetting clears history. Use Save as preset for a named copy and Library → Export backup to keep it outside the browser.
 
-Current bounds are 12 musical layers, 16 visual instances per layer and 128 vertices per closed path. Dense combinations can be expensive. Shape order controls front-to-back compositing. 3D projection applies inside repeating groups. Edit their vertices in 2D. Individual voice templates keep their original motion equations and accept frame transforms. The portable player has playback controls only.
+Current bounds are 88 voices per layer (48 on phones), 12 musical layers, 16 visual instances per layer and 128 vertices per closed path. Dense combinations can be expensive. Shape order controls front-to-back compositing. 3D projection applies inside repeating groups. Edit their vertices in 2D. Individual voice templates keep their original motion equations and accept frame transforms. The portable player has playback controls only.
 
 ## Finding the tools
 
@@ -43,6 +88,7 @@ Choose **Individual voices** for independent rhythms and triggers or **Repeating
 
 | Tab | Individual voices | Repeating groups |
 | --- | --- | --- |
+| Feel | Six dials and moods over the whole scene | Same dials; Density rests whole groups |
 | Rhythm | Turns, triggers, duration, swing | Groups, copies, notes, spacing, drift |
 | Layers | Instruments, solo, steps, timing | Instruments, solo, mute, volume and pan per group |
 | Music | Melody, chords, bass and effects | Chords, change cues, bass and effects |
@@ -58,14 +104,15 @@ Choose **Individual voices** for independent rhythms and triggers or **Repeating
 5. In **Visuals**, try **Petals**, **Sides** 5, **Travel** Alternate and **3D**. Drag the stage to orbit. Reset camera restores angle and zoom. Switch to 2D to see the paths head on.
 6. Use **Save as preset** for a reusable copy and **Library → Export backup** to keep it outside the browser. Switch between **Individual voices** and **Repeating groups** to compare arrangements. Save before switching compositions or shuffling.
 
-Each repeating layer has a path and motif. Groups × copies × notes supports up to 2,048 points. Dense combinations reduce effective playback speed to keep nominal throughput within 96 strikes per second and show a notice in Rhythm. The mixer retires the oldest of 96 simultaneous attacks. Progressions hold up to 1,024 entries. A custom chord holds up to 24 tones. Camera movement uses perspective projection and depth sorting on the canvas. It is available in Visuals for repeating groups.
+Each repeating layer has a path and motif. Groups × copies × notes supports up to 2,048 points. Dense combinations reduce effective playback speed to keep nominal throughput within 96 strikes per second and show a notice in Rhythm. The mixer's polyphony budget adapts to the device and retires the quietest sounding note first. Progressions hold up to 1,024 entries. A custom chord holds up to 24 tones. Camera movement uses perspective projection and depth sorting on the canvas. It is available in Visuals for repeating groups.
 
 ## Development checks
 
 Run `npm run check` before handing off changes. It regenerates the portable player, builds the studio and runs `npm test`. The default test suite includes:
 
-- `npm run test:engine` runs deterministic timing, rendering, audio and storage checks with virtual clocks.
-- `npm run test:studio` starts a separate Vite server and uses Playwright Core with installed Chrome. Each test has isolated storage and muted output. Use BROWSER_CHANNEL to choose a different installed Chromium channel.
+- `npm run test:engine` runs deterministic timing, rendering, audio, Night, Feel, Shuffle, musicality and storage checks with virtual clocks.
+- `npm run test:studio` starts a separate Vite server and runs the desktop suite (tests/studio.browser.mjs) and the phone and tablet suite (tests/mobile.browser.mjs, touch emulation) one after the other, using Playwright Core with installed Chrome. Each test has isolated storage and muted output. Use BROWSER_CHANNEL to choose a different installed Chromium channel. GitHub runs both suites on every push to main.
+- `npm run screenshots` re-captures the images in ../docs/screenshots.
 
 See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy. Use `npm run preview` to inspect the production build locally.
 
@@ -79,15 +126,24 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy. Use `
 - src/engine/storage.ts holds the IndexedDB adapter.
 - src/visualizers/orbits.ts draws directly on Canvas 2D using the audio clock. Animation does not issue React state updates per frame.
 - scripts/player.html and scripts/player.mjs produce the dependency-free player. Keep engine imports on single lines and module-level names unique for this small packaging script.
-- tests contains the Node timing tests and a browser API simulation.
+- src/components/Feel.tsx and src/engine/macros.ts own the Feel dials and moods.
+- src/components/Night.tsx, src/engine/night.ts and src/engine/nightScene.ts own Night mode: the sheet, the gentle profile, the timer and the descent.
+- src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v4.
+- src/engine/instruments.ts renders the instruments; src/engine/musicality.ts is the checker.
+- src/mobile.ts handles the phone audio session, wake lock, fullscreen and lifecycle.
+- tests contains the Node timing tests, a browser API simulation and the desktop and phone browser suites.
 
-## Try the newest tools
+## Earlier additions
 
 1. **Deeper sound.** Open Long Arc. In Mix press Deep resonance, then Play. When the notes align, listen for the low bloom and the strings ringing underneath. Move Resonance between 0% and 75% to compare. 0% is the original sound.
 2. **Write a progression.** Open Still Water. In Music open Write progression, choose Examples → Open air and press Apply progression. Then try I–IV–V–I with Voice leading on Smooth and on As written. In Custom chords, Invert up and Invert down move one chord.
 3. **See strikes coming.** Choose Polygon under Repeating groups. New patterns start with Strike line set to Straight in Visuals, so the diamonds line up on one vertical line and each note's arrival is easy to predict. Patterns saved earlier keep the curve until you switch them.
 
 A progression written in numerals is stored as fixed chords. Changing Key afterwards does not transpose it. Write it again in the new key.
+
+## Earlier versions
+
+The sections below were written for each release and are kept for reference. The built-in presets have since been re-voiced (Melody shapes, chords of 40 seconds or more, fewer notes per voice), the guide has grown to 14 steps with Feel first, and the voice limit is now 88, so exact timings, chord changes and counts may differ from what is described.
 
 ## Start here · 0.8.0
 
@@ -121,7 +177,7 @@ The scheduler uses actual projected crossings on paths that retrace themselves. 
 3. In Visuals, change View from Strings to Lissajous during playback. Each point follows a pair of perpendicular oscillations in a 3:2 ratio. The clock keeps running. Quiet Symmetry uses this geometry with 30 voices and a ten-minute cycle.
 4. Click Guide in the header to restart the twelve-step walkthrough. Continue opens the relevant tabs. Skip and Finish hide it. Guide progress is local to the browser. Hover or focus a question mark for tips. Buttons also have hover help.
 
-Earlier scenes including Still Water remain under Composition. The current limit is 30 voices and 96 simultaneous individual strikes, with separate sustained bass and chord parts. Very dense triggers can shorten older tails. Existing 12-slot presets gain extra available slots at load time without changing their saved voices.
+Earlier scenes including Still Water remain under Composition. At 0.6.0 the limit was 30 voices and 96 simultaneous individual strikes; it is now 88 voices with a device-adaptive polyphony budget. Very dense triggers can shorten older tails. Existing 12-slot presets gain extra available slots at load time without changing their saved voices.
 
 ## Listening test for 0.5.0
 

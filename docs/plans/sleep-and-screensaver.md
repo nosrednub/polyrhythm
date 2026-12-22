@@ -1,6 +1,6 @@
 # Plan: Sleep and Screen-saver modes
 
-Status: proposed, not built. Written 2026-12-21 from three research passes (ambient composition, sleep-sound evidence and apps, screen-saver and night-display design) and a muted visual study of the reference videos. Sources are listed at the end.
+Status (updated 2026-12-22): Phase 1 is built as Night mode, and Phase 2 items 7 (descent, as Wind down), 9 (burn-in drift and frame cap), 11 (bedside clock) and part of 13 (iOS playback audio session) are built too. Items 8, 10, 12, 14 and Phase 3 are still open; `resonance-desktop/ROADMAP.md` (M8) tracks them. Written 2026-12-21 from three research passes (ambient composition, sleep-sound evidence and apps, screen-saver and night-display design) and a muted visual study of the reference videos. Sources are listed at the end.
 
 ## What the research says, briefly
 

@@ -6,18 +6,38 @@ Resonance is a generative music playground that runs in your browser. Each voice
 
 There is also a smaller, self-contained portable player at https://nosrednub.com/resonance/player.html. It has the built-in scenes with a reduced set of controls, and it works as a single offline HTML file.
 
-Sound starts after your first click, because browsers don't allow pages to play audio on their own. Start with your device volume low.
+Sound starts after your first click or tap, because browsers don't allow pages to play audio on their own. Start with your device volume low.
+
+**Install it as an app.** The studio works on phones, tablets and computers. In Safari on iPhone or iPad choose Share → Add to Home Screen; in Chrome or Edge choose Install. Once installed it opens full screen and works offline.
 
 ![Long Arc: thirty voices on Lissajous curves, a few seconds into a one-hour cycle](docs/screenshots/long-arc.jpg)
-*Long Arc, the scene that opens first: thirty voices on Lissajous curves. Each voice sounds when its ring closes around a diamond on the strike line, and all thirty realign at the end of the hour.*
+*Long Arc, the scene that opens first: thirty voices on Lissajous curves, here at 4×. Each voice sounds when its ring closes around a diamond on the strike line, and all thirty realign at the end of the hour. Feel, on the right, is the first tab.*
 
 ## Screenshots
 
-![Tidal Loom: 24 vibrating strings](docs/screenshots/tidal-loom.jpg)
-*Tidal Loom in the Strings view. Twenty-four strings sound as they cross the centre line and realign after five minutes.*
+![The Feel tab after the Tide mood](docs/screenshots/feel.jpg)
+*Feel in Still Water after tapping the Tide mood. Six dials (Pace, Density, Depth, Space, Warmth, Drift) change the whole scene at once, and the line under each dial says what it set.*
 
-![Low Tide: eight pendulums with edge and centre targets](docs/screenshots/low-tide.jpg)
-*Low Tide in the Pendulums view, using Follow geometry. Each pendulum can strike at the left edge, the centre and the right edge. The shrinking rings show which notes are about to play.*
+![A Discovery v4 shuffle: a pendulum wave](docs/screenshots/shuffle-v4.jpg)
+*Discovery 1234 · Undertow, a v4 shuffle: 26 voices as a pendulum wave, low notes on the short pendulums at the top and high notes on the long outer ones (Visuals → Pitch layout).*
+
+![The Shuffle options panel](docs/screenshots/shuffle-options.jpg)
+*Shuffle options (the ▾ next to Shuffle) over Discovery 2026 · Velvet Hour: mood, arrangement, how many notes, what to keep from this scene, More like this and Add as layer. ← and → beside Shuffle step back and forward through the scenes you opened.*
+
+![Night mode sheet with Wind down chosen](docs/screenshots/night-mode.jpg)
+*Night mode over Low Tide, with Wind down chosen: a timer, picture options and a note that your scene is left unchanged.*
+
+![Long Arc raised to 88 voices on the Orbits view](docs/screenshots/voices-88.jpg)
+*Every key of a piano: Long Arc raised to 88 voices (Rhythm → Orbital voices) on the Orbits view, low notes on the inner orbits and the bass on its own outer lane.*
+
+![The studio on a phone, with the Feel panel open above the dock](docs/screenshots/phone.jpg)
+*On a phone: the stage on top, one panel at a time, and a dock with Scene, Feel and the other tabs. The ⋯ button holds Shuffle, Night mode and the other tools.*
+
+![Tidal Loom: 24 vibrating strings](docs/screenshots/tidal-loom.jpg)
+*Tidal Loom in the Strings view. Twenty-four strings sound as they cross the centre line and realign after five minutes (2.5 minutes at 2×).*
+
+![Low Tide: eight pendulums](docs/screenshots/low-tide.jpg)
+*Low Tide in the Pendulums view, using Follow geometry. The shrinking rings show which notes are about to play.*
 
 ![Sixfold on the Polygon path with a straight strike line](docs/screenshots/repeating-groups.jpg)
 *Repeating groups: Sixfold on the Polygon path with Strike line set to Straight, so every note arrives on the same vertical line under the top vertex.*
@@ -35,9 +55,9 @@ Sound starts after your first click, because browsers don't allow pages to play 
 
 Imagine a set of planets orbiting a centre. One makes 5 turns in two minutes, another 7, another 11. Each plays a note when it passes the top. At the start they all sound together. Then they separate, and you hear patterns form as pairs and groups line up and drift apart again. At the end of the cycle every voice has completed a whole number of turns, so they all meet again exactly. The app calculates these reunions precisely and shows countdowns to the next full alignment and the next partial one.
 
-That is the core idea, and the rest of the app builds on it. Voices can be orbits, pendulums, vibrating strings, ripples, falling drops or Lissajous figures. Notes come from a key and scale, can follow a chord progression, and are played by synthesized instruments over a sustained bass and chord pad. The timing runs on the Web Audio clock, so what you see and what you hear stay together.
+That is the core idea, and the rest of the app builds on it. Voices can be orbits, pendulums, vibrating strings, ripples, falling drops or Lissajous figures. Notes come from a key and scale, follow a chord progression, and sit in order on the stage: low notes inside, high notes outside, like a pendulum wave. They are played by instruments synthesized in the browser over a sustained bass and chord pad. The timing runs on the Web Audio clock, so what you see and what you hear stay together.
 
-The studio ships with eighteen built-in scenes (Composition, top left). A few good ones to start with:
+The studio ships with eighteen built-in scenes (Composition, top left; Scene on phones). A few good ones to start with:
 
 - **Long Arc**: thirty voices on Lissajous curves that slowly separate and realign over one hour.
 - **Still Water**: four orbits making 2, 3, 4 and 5 turns in 48 seconds, over a low root and a sustained pad.
@@ -48,70 +68,102 @@ The studio ships with eighteen built-in scenes (Composition, top left). A few go
 
 ## Feature tour
 
+### Feel
+
+Feel is the first tab. Six big dials change the whole scene at once:
+
+- **Pace**: how fast everything moves. Every voice keeps its exact meetings.
+- **Density**: how many parts play. The highest, fastest parts rest first; the bass stays.
+- **Depth**: body underneath (Resonance bloom, bass and pad).
+- **Space**: room size and echoes.
+- **Warmth**: softer note starts, longer tails and darker echoes.
+- **Drift**: notes loosen slightly in time. Pitches never change.
+
+Below the dials, **Mood** chips (Dawn, Night, Tide, Glass, Ember, Cathedral and Sleep) set Depth, Space and Warmth together in one tap. Sleep only moves toward calm. One drag or one tap is one undo step, and the other tabs still hold every detailed control.
+
+### Night mode
+
+**Night mode** (top bar; under ⋯ on phones) turns the open scene into a screen saver or a sleep-sounds player without editing it. Exit Night brings the scene back exactly as it was.
+
+- **Screen saver**: the scene keeps playing, slower and dimmer, and drifts slowly so nothing stays put on the screen. Sound is optional.
+- **Wind down**: parts drop out one at a time, the pace and the light fall, and it ends on a soft bed of sound before the fade.
+- **Sleep sounds**: very sparse and quiet, with a near-black screen and a long fade at the end.
+
+A timer (15 to 90 minutes, or All night at a quiet level for Screen saver and Sleep sounds) fades picture and sound together over 5 to 20 minutes, then stops. While Night plays, sound is gentler: soft note starts, no very high notes, a darker tone, and notes that would land together are strummed and softened instead of accented. Picture options are Warm colours, Black background and a dim bedside Clock, with a Brightness slider. The screen stays on while it plays, and the controls fade after a few seconds (tap to show them).
+
+Set the volume as quiet as you can still hear it, and keep the phone away from the pillow. On iPhone and iPad, sound stops when the screen locks, so keep the screen on (Night dims it) and plug in. Resonance makes no health or sleep claims.
+
+### Shuffle and discoveries
+
+**Shuffle** (top bar) composes a new scene from a random discovery number. It uses **Discovery v4**: 20 to 30 voices in layered groups (a bass, a slow low band, an arpeggio on chord tones and stepwise waves higher up), each group in one instrument chosen for the mood. Every scene is built on an original chord progression in one of six moods (Dawn, Night, Tide, Glass, Ember, Cathedral), transposed to a random key. The notes form a clean ladder that never rubs against the pad, keep the melody between E2 and C7, and are arranged so you can hear pendulum-wave sweeps run voice by voice. The name tells you the progression, for example *Discovery 1234 · Undertow*.
+
+The **▾** next to Shuffle opens **Shuffle options**:
+
+- **Mood** (or Any), **Arrangement** (Voices with their own speeds, Patterns of a repeated phrase, or Any) and a **Notes** range.
+- **Keep** key, sound, look or rhythm from the open scene.
+- **More like this**: same mood, arrangement, key and size with a new number.
+- **Add as layer**: shuffles a lighter scene and stacks it on this one as a shape layer, in the same key and chords.
+
+The options are kept in your browser, and each new scene stores them, so its number still rebuilds it. **←** and **→** beside Shuffle go back and forward through the scenes you opened, edits included (the last 30). Library → Recent discoveries keeps your last twenty. To get a scene back, type its number into Library → Discovery number and press Recall discovery. **Version** is v4 by default; choose v3, v2 or v1 to recall a number from an older version exactly as it was.
+
+### Voices, pitch and instruments
+
+- **Up to 88 voices**, one per key of a piano, on computers (Rhythm → Orbital voices), and up to 48 on phones. Past 30 voices the notes play in groups, like copies of a pattern: every voice has its own note within its group. The sound budget adapts to the device, so a busy moment on a slower phone stays smooth.
+- **Pitch layout** (Visuals): Low inside → high outside (the default), High inside → low outside, or Voice order. Low notes sit on inner orbits, short pendulums, left strings and inner group lanes. Bass voices are drawn larger on their own lane.
+- **Melody shape** (Music): Scale steps, Chord arpeggio or Pentatonic give the melody voices one ordered set of notes, voice 1 lowest. As composed keeps each voice's own pitch.
+- **Instruments**: Felt Piano, Glass Bell, Celesta, Wood Marimba, Vibraphone, Harp, Kalimba, Singing Bowl, Soft Pad and Warm Bass are synthesized once per note in the browser (no samples) and played back cheaply. The original synth sounds are still there and sound exactly as before.
+
 ### Views and arrangements
 
 The left rail offers two ways of arranging a scene, and you can switch between them at any time. Each arrangement keeps its own edits.
 
 - **Individual voices** gives every voice its own speed and trigger. It has six views: Orbits, Pendulums, Strings, Ripples, Lissajous and Cascade. Changing the view during playback keeps the music running.
-- **Repeating groups** takes a short phrase of notes and copies it around a path: Circle, Polygon, Star, Petals or Pendulum. You choose how many groups, copies and notes there are, the note order, the spacing and how much the notes and groups drift apart. These paths can be shown in 2D or as an interactive 3D scene you can drag to orbit. **Strike line** (in Visuals) can be Curved or Straight. Straight lines every note up on one line at the moment it strikes, so you can see a sound coming. New patterns start Straight.
+- **Repeating groups** takes a short phrase of notes and copies it around a path: Circle, Polygon, Star, Petals or Pendulum. You choose how many groups, copies and notes there are, the note order, the spacing and how much the notes and groups drift apart. These paths can be shown in 2D or as an interactive 3D scene you can drag to orbit. **Strike line** (in Visuals) can be Curved or Straight. Straight lines every note up on one line at the moment it strikes, so you can see a sound coming.
 
 ### Triggers
 
-In Rhythm, **Note trigger** decides where notes sound for individual voices:
-
-- **Play point**: once per turn at the top of the path, or on each centre crossing for pendulums and strings.
-- **Follow geometry**: each view's own targets. For pendulums you can switch the left edge, centre and right edge on and off.
-- **Custom points**: click the track to add strike points, drag them, and let them move slowly if you like.
-- **Angular coincidence**: notes play when two voices pass the same angle.
-- **Path intersections**: notes play where neighbouring paths cross.
-
-A shrinking ring around a diamond shows a note that is about to play. Visuals → Cue lead sets how early it appears.
+In Rhythm, **Note trigger** decides where notes sound for individual voices: **Play point** (the top of the path, or each centre crossing for pendulums and strings), **Follow geometry** (each view's own targets, such as a pendulum's edges and centre), **Custom points** (click the track to add strike points), **Angular coincidence** (two voices passing the same angle) and **Path intersections** (neighbouring paths crossing). A shrinking ring around a diamond shows a note that is about to play. Visuals → Cue lead sets how early it appears.
 
 ### Chords and progressions
 
 Music sets the key, scale (thirteen choices), the main instrument, a second blended instrument and the bass. With **Chord progression** on, the harmony moves through a sequence of chords on its own clock, and the struck notes, bass and pad all follow it.
 
-**Write progression** lets you type a progression instead of picking scale degrees. It accepts chord names such as Am, B♭maj7, Csus4, Dm(add9) and slash chords such as C/E, and roman numerals in the current key such as I, ii7, V7, ♭VII and viiø7. Sevenths, ninths, elevenths, thirteenths, suspensions and altered dominants are supported. **Voice leading** set to Smooth picks inversions that keep shared notes in place from chord to chord. As written keeps each chord exactly as you typed it. The Examples menu has starting points such as "Home and away" (I–IV–V–I), "Jazz turnaround" (ii7–V7–Imaj7) and "Open air". In Custom chords, Invert up and Invert down change a single chord, and you can enter any root and set of semitone intervals.
-
-A progression written in numerals is saved as fixed chords, so changing Key afterwards doesn't transpose it. Write it again in the new key.
+**Write progression** lets you type a progression: chord names such as Am, B♭maj7, Csus4, Dm(add9) and slash chords such as C/E, or roman numerals in the current key such as I, ii7, V7, ♭VII and viiø7. **Voice leading** set to Smooth keeps shared notes in place from chord to chord. The Examples menu has starting points such as "Home and away" (I–IV–V–I) and "Open air". In Custom chords, Invert up and Invert down change a single chord, and you can enter any root and set of semitone intervals. A progression written in numerals is saved as fixed chords, so changing Key afterwards doesn't transpose it.
 
 ### Resonance and the mix
 
-The Mix tab balances three groups: struck notes, ambience (bass, chord pad and Air, a soft filtered noise) and effects (reverb and echo). Presets for the balance are **Clear notes** (the default), **Original** and **Dry notes**. **Ducking** briefly lowers the ambience as each note lands so the notes stay clear.
+The Mix tab balances struck notes, ambience (bass, chord pad and Air, a soft filtered noise) and effects (reverb and echo). Presets are **Clear notes** (the default), **Original** and **Dry notes**. **Ducking** briefly lowers the ambience as each note lands so the notes stay clear.
 
-**Resonance** adds depth when many notes hit together. It puts a low body under each note, adds strings tuned to the key that ring in sympathy, and plays a deep bloom at full alignments. It also softens the ducking and limiting. **Deep resonance** is a one-click setting (Resonance 75%, Ambience 80%). At 0% the sound is exactly the original. Try it on Long Arc and listen at the next full alignment.
-
-### Shuffle and discoveries
-
-**Shuffle** (top bar) composes a new scene from a random discovery number. Since Discovery v2, every shuffle is built on one of 36 original chord progressions in six moods (Dawn, Night, Tide, Glass, Ember, Cathedral), such as *Lantern Tide* (Cmaj9 – Em7 – Fmaj7♯11 – Fm6 – Cmaj7/G – Am9 – Dm11 – G9sus4) or *Slow Descent* (a minor line cliché into a suspended dominant), transposed to a random key. The moving voices play only chord tones, with smooth voice leading. Slow voices sit low and fast voices high, the way large pendulums ring deeper. Rhythms come from families chosen to drift apart and meet again (consecutive counts, harmonic series, golden and silver ratios), and the scale always agrees with the harmony. The name tells you the progression, for example *Discovery 1234 · Ember Road*.
-
-Library → Recent discoveries keeps your last twenty. To get a scene back, type its number into Library → Discovery number and press Recall discovery. Numbers from before v2 still recall exactly as they did: set Version to v1.
+**Resonance** adds depth when many notes hit together: a low body under each note, strings tuned to the key that ring in sympathy, and a deep bloom at full alignments. **Deep resonance** is a one-click setting (Resonance 75%, Ambience 80%). At 0% the sound is exactly the original.
 
 ### Shapes and layers
 
-For individual voices, the **Layers** tab edits one voice at a time: its name, role (melody, bass or drum), instrument, volume, pan, solo, speed and timing, plus a **Step pattern** of up to 16 steps with rests, accents, pitch, probability, velocity and gate. For repeating groups, Layers sets the instrument, volume, pan, solo and mute of each group.
+For individual voices, the **Layers** tab edits one voice at a time: name, role (melody, bass or drum), instrument, volume, pan, solo, speed and timing, plus a **Step pattern** of up to 16 steps. For repeating groups, Layers sets the instrument, volume, pan, solo and mute of each group.
 
-**Edit shapes** turns the stage into a layered drawing. **Duplicate shape** adds a new musical layer you can move, resize and rotate on the stage. **Draw path** lets you click out your own outline, with the first point as the strike point. **Edit path points** lets you drag, insert and delete vertices. Each shape can be repeated as offset copies or in a ring, and Send back and Bring forward change the drawing order. Up to twelve layers are supported.
+**Edit shapes** turns the stage into a layered drawing. **Duplicate shape** adds a new musical layer you can move, resize and rotate. **Draw path** lets you click out your own outline, and **Edit path points** lets you drag, insert and delete vertices. Each shape can be repeated as offset copies or in a ring. Up to twelve layers are supported.
 
 ### Library, favorites and backups
 
-Your last scene is remembered in the browser and reopens, paused, the next time you visit. **Save as preset** stores a named copy in the Composition list. **Favorite** (the star) keeps a full snapshot including your edits. Library → **Export backup** downloads a JSON file containing the current scene, saved presets, favorites and recent discoveries. **Import backup** merges it back in. Everything is stored in the browser for that site only, so export a backup before clearing browser data or moving to another browser.
+Your last scene is remembered in the browser and reopens, paused, the next time you visit. **Save as preset** stores a named copy in the Composition list; presets and favorites can be renamed and deleted. **Favorite** (the star) keeps a full snapshot including your edits. Library → **Export backup** downloads a JSON file with the current scene, saved presets, favorites and recent discoveries, and **Import backup** merges it back in. Everything is stored in the browser for that site only, so export a backup before clearing browser data or moving to another browser.
 
 ### Zen, recording and other tools
 
-- **Zen** (or press Z, or double-click the stage) hides the panels. Escape brings them back. F toggles fullscreen.
+- **Zen** (or press Z, double-click the stage, or double-tap it on a phone) hides the panels. Escape brings them back. F toggles fullscreen.
 - **● Record** captures the studio as a WebM video (1080p or 720p, 24, 30 or 60 fps) or as audio only, with an optional automatic stop time.
 - **Clean output** opens a separate window with just the stage, for screen capture tools such as OBS.
-- **Find a tool** (or press /) searches every control by name and jumps to it.
-- **Guide** walks through the studio step by step. Hover over or focus any ? for tips.
+- **Find a tool** (or press /) searches every control by name, including plain words, and jumps to it.
+- **Guide** walks through the studio step by step. Hover over or focus any ? for tips; on a touch screen, press and hold.
 - Undo and redo (Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z) keep the last 50 edits.
 - **Speed** above the stage slows the whole scene down to 1/256× or speeds it up to 32×.
 
-## Quick start: try these three things
+## Quick start: try these
 
-1. **Hear the reunions.** Open the site and press Play on Long Arc. Watch for rings closing on the diamonds, and listen as the voices begin to answer one another. Set Speed to 4× to hear it develop faster.
-2. **Hear a deeper sound.** Open the Mix tab and press **Deep resonance**. Move the Resonance dial between 0% and 75% while it plays to compare.
-3. **Write your own progression.** Choose Still Water from Composition. In Music, open **Write progression**, pick an example such as Open air, or type something like `Am F C G`, then press **Apply progression**.
+1. **Hear the reunions.** Open the site and press Play on Long Arc. Watch for rings closing on the diamonds. Set Speed to 4× to hear it develop faster.
+2. **Change the feel.** On the Feel tab, tap a Mood such as Glass or Cathedral, then turn Density down and back up while it plays. Undo goes back one step.
+3. **Shuffle with intent.** Press the ▾ next to Shuffle, pick a mood such as Tide, and press Shuffle now. Like it? Press More like this. Press ← to go back to the scene before.
+4. **Try Night mode.** Press Night mode (⋯ on phones), choose Wind down with a 15 min timer and press Start. Tap the screen to show the controls; Exit Night returns your scene unchanged.
+5. **Hear a deeper sound.** Open the Mix tab and press **Deep resonance**. Move the Resonance dial between 0% and 75% to compare.
+6. **Write your own progression.** Choose Still Water. In Music, open **Write progression**, pick an example such as Open air, or type `Am F C G`, then press **Apply progression**.
 
 ## Run it locally
 
@@ -129,30 +181,31 @@ Other commands, all run from `resonance-desktop`:
 
 | Command | What it does |
 | --- | --- |
-| `npm run test:engine` | Deterministic timing, rendering, audio and storage tests on virtual clocks |
-| `npm run test:studio` | Browser tests of the real studio in muted, installed Google Chrome (Playwright Core) |
-| `npm run build` | Type-checks and builds the production site into `dist/` |
+| `npm run test:engine` | Deterministic timing, rendering, audio, Night, Shuffle, musicality and storage tests on virtual clocks |
+| `npm run test:studio` | The desktop and phone browser suites: the real studio in muted, installed Google Chrome (Playwright Core), phones emulated with touch |
+| `npm run build` | Type-checks and builds the production site into `dist/`, with an offline service worker |
 | `npm run preview` | Serves the production build locally |
 | `npm run player` | Regenerates the portable `Resonance-Player.html` |
 | `npm run screenshots` | Re-captures the images in `docs/screenshots/` using installed Chrome |
+| `node scripts/musicality.mjs all --seeds 40` | Musicality report: every preset and 40 Shuffle numbers per version, worst first |
 
-`npm run screenshots -- zen mix-resonance` re-shoots only the named images.
+`npm run screenshots -- zen night-mode` re-shoots only the named images. The musicality checker also reports one scene, for example `node scripts/musicality.mjs preset "Long Arc"` or `node scripts/musicality.mjs discovery 1234`. It measures what makes the music calm rather than random (one note per voice, no semitone rubs, wide low spacing, notes ordered with position, sparse hits between alignments), and the engine tests hold every preset and Shuffle to that "calm bar". See [docs/musicality.md](docs/musicality.md).
 
 ## Deployment
 
-Every push to `main` runs `.github/workflows/pages.yml`. It installs dependencies, runs the engine tests, builds the studio, copies the portable player in as `player.html` and publishes the result to GitHub Pages. You can also start it by hand from the Actions tab.
+Every push to `main` runs `.github/workflows/pages.yml`. It installs dependencies, runs the engine tests, builds the studio, rebuilds the portable player and copies it in as `player.html`, and publishes the result to GitHub Pages. A separate job runs the desktop and phone browser suites (`npm run test:studio`) on the same push; it is reported on its own and does not hold up the deploy yet. You can also start the workflow by hand from the Actions tab.
 
 ## Project layout
 
 - `resonance-desktop/` is the current app (version 0.10.0 plus unreleased additions): React, TypeScript and Vite. Read its [README](resonance-desktop/README.md) for the detailed user guide.
 - `resonance/` is the legacy 0.3.0 version, kept for reference.
 - `Resonance-0.2.0.zip` is an archive of version 0.2.0.
-- `docs/screenshots/` holds the images in this README.
+- `docs/screenshots/` holds the images in this README. `docs/musicality.md` explains the musicality checker, and `docs/plans/` holds design plans.
 - `.github/workflows/pages.yml` builds and deploys the site.
 
 ## Browser notes
 
-Resonance uses the Web Audio API and Canvas, and runs best in a current desktop browser. Google Chrome is recommended, especially for recording, which uses WebM capture and may be unavailable in other browsers. Audio starts only after you click or press a key. Phones and tablets haven't been tested yet. Saved presets, favorites and your last scene live in that browser's storage for this site.
+Resonance uses the Web Audio API and Canvas and runs in current browsers on computers, phones and tablets. Google Chrome is recommended for recording, which uses WebM capture and may be unavailable in other browsers. Audio starts only after you click, tap or press a key. Phones get a touch layout with a dock, larger controls and up to 48 voices; the automated phone suite runs in emulated Chrome, and real-device checks (especially iPhone) are still in progress. On iPhone, sound stops when the screen locks. The app asks iOS to play through the ring/silent switch; that still needs confirming on real devices. Saved presets, favorites and your last scene live in that browser's storage for this site.
 
 ## More documentation
 
@@ -160,6 +213,8 @@ Resonance uses the Web Audio API and Canvas, and runs best in a current desktop 
 - [resonance-desktop/ROADMAP.md](resonance-desktop/ROADMAP.md) lists what is built, what is partly done and what is planned.
 - [resonance-desktop/HANDOFF.md](resonance-desktop/HANDOFF.md) contains development notes and verification records.
 - [resonance-desktop/REGRESSION.md](resonance-desktop/REGRESSION.md) describes the test coverage and the change policy.
+- [resonance-desktop/docs/feel-controls.md](resonance-desktop/docs/feel-controls.md) and [resonance-desktop/docs/instruments.md](resonance-desktop/docs/instruments.md) describe the Feel dials and the rendered instruments.
+- [docs/musicality.md](docs/musicality.md) explains the musicality checker and the calm bar.
 
 ## License
 

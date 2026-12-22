@@ -1,5 +1,7 @@
 # Resonance — A Generative Music Playground
 
+This is the roadmap of the legacy 0.3.0 app in `resonance/`, kept for reference. The current roadmap is [resonance-desktop/ROADMAP.md](resonance-desktop/ROADMAP.md).
+
 ## Product intent
 
 Create an instrument for composition, mathematical exploration and deep listening. The defining experience is a stable musical pattern gradually separating into intricate relationships and returning to a shared pulse. A beginner should discover a beautiful sound with one tap. A musician should be able to control each note and reproduce an entire performance. Use original art, sounds and compositions.

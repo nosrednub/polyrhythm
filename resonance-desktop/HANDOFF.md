@@ -4,9 +4,9 @@ The project is a git repository. resonance-desktop sits in the repository root a
 
 ## Public site and deployment
 
-The studio is published at https://nosrednub.com/resonance/ and the portable player at https://nosrednub.com/resonance/player.html. .github/workflows/pages.yml in the repository root runs on every push to main and on manual dispatch. It uses Node 24 to run `npm ci`, `npm run test:engine` and `npm run build` in resonance-desktop, copies Resonance-Player.html into dist as player.html, and deploys dist with actions/upload-pages-artifact and actions/deploy-pages. The browser suite is not run in CI. Run `npm run test:studio` locally. vite.config.ts uses `base: './'`, so the build works under the /polyrhythm/ sub-path. The repository's Pages source must be set to GitHub Actions (a one-time setting). Regenerate Resonance-Player.html with `npm run player` before pushing if engine code changed. `npm run screenshots` refreshes docs/screenshots for the root README.
+The studio is published at https://nosrednub.com/resonance/ and the portable player at https://nosrednub.com/resonance/player.html. .github/workflows/pages.yml in the repository root runs on every push to main and on manual dispatch. It uses Node 24 to run `npm ci`, `npm run test:engine`, `npm run build` and `npm run player` in resonance-desktop, copies Resonance-Player.html into dist as player.html, and deploys dist with actions/upload-pages-artifact and actions/deploy-pages. A separate `browser-tests` job runs `npm run test:studio` (desktop and phone suites) with the runner's Chrome; it is reported on its own and does not gate the deploy yet. vite.config.ts uses `base: './'`, so the build works under the /resonance/ sub-path, and it emits sw.js, which precaches the build for offline use. The repository's Pages source must be set to GitHub Actions (a one-time setting). Regenerate the tracked Resonance-Player.html with `npm run player` when engine code changes. `npm run screenshots` refreshes docs/screenshots for the root README.
 
-The working preview is in resonance-desktop on localhost:5175 (`.claude/launch.json` at the repo root), because 5174 is now used by another project on this machine. The original resonance folder and its server on localhost:5173 remain at 0.3.0. Browser storage is separate by origin. Continue in the desktop folder unless directed otherwise.
+The working preview is in resonance-desktop on localhost:5175 (`.claude/launch.json` at the repo root). The original resonance folder and its server on localhost:5173 remain at 0.3.0. Browser storage is separate by origin. Continue in the desktop folder unless directed otherwise.
 
 ## Shape layers and harmony
 
@@ -52,18 +52,35 @@ Short muted Chrome checks covered layer duplication, rename, solo, drum role, re
 
 ## Next checkpoint
 
-Shipped after 0.10.0, not yet versioned:
+Shipped after 0.10.0, not yet versioned (the README and ROADMAP describe each; details in git log):
 
-- **Write progression** (Music, with Chord progression on): chord names or roman numerals, Examples, Smooth or As written voice leading, Apply progression. Each step becomes a custom voicing, so playback, seek and saving use the existing voicing path. Slash chords store an optional `bass` pitch class on the voicing. Invert up/down sits in Custom chords. Parser: src/engine/chords.ts; apply and text round trip: src/engine/progression.ts.
-- **Resonance** (Mix): a dial plus a Deep resonance button (Resonance 75%, Ambience 80%). Engine in Mixer.resonate, bloom and countOnset in src/engine/audio.ts. Absent or 0 must stay bit-for-bit the original path: null shaper curve, original limiter values, no resonator nodes, full ducking.
-- **Strike line** (Visuals, Repeating groups): Straight eases the lane twist to zero at the strike point. Geometry is in ensembleLanes in src/visualizers/ensemble.ts. ensembleDefaults sets Straight, so new patterns, new shape layers and Sixfold start Straight. A saved ensemble with no strikeLine field stays Curved.
+- **Feel** (first tab): Pace, Density, Depth, Space, Warmth and Drift dials and seven mood chips over existing score fields. src/components/Feel.tsx, src/engine/macros.ts, [docs/feel-controls.md](docs/feel-controls.md).
+- **Night mode** (top bar, ⋯ on phones): Screen saver, Wind down and Sleep sounds; timer and long fade on the audio clock, gentle profile, coincidence strum and onset cap, wake lock, dimmer, burn-in drift, clock. The Player plays Night's version of the scene and returns to it exactly. src/components/Night.tsx, src/engine/night.ts, src/engine/nightScene.ts, `scripts/mixer.mjs --night`.
+- **Shuffle**: Discovery v4 (20–30 voices in layered groups, pad-clear ladder, audible sweeps, E2–C7, rendered instruments per mood); Shuffle options (mood, arrangement, notes range, Keep key/sound/look/rhythm, More like this, Add as layer); Back/Forward scene history (30); Library Version select (v4 default; v1–v3 recall exactly). src/components/ShufflePanel.tsx, src/engine/shuffle.ts, src/engine/discovery.ts.
+- **Rendered instruments** and an adaptive polyphony budget per device. src/engine/instruments.ts, [docs/instruments.md](docs/instruments.md).
+- **88 voices** on computers (48 on phones), groups past 30, 1/n voice balance, crowded-stage drawing. **Pitch layout** and **Melody shape**; bass voices on their own larger lane.
+- **Mobile web app**: dock, touch dials, long-press help, safe areas, installable and offline, iOS audio start hardening.
+- **Musicality checker** and calm bar ([../docs/musicality.md](../docs/musicality.md)); every preset re-voiced to meet it (Ember Dance stays lively).
+- Earlier in this cycle: Write progression, Resonance and Deep resonance, Straight strike line.
 
 Try it on localhost:5175:
-1. Long Arc → Mix → Deep resonance → Play. At the next full alignment, listen for the low bloom and the ringing tail. Toggle Resonance between 0% and 75% to compare.
-2. Still Water → Music → Write progression → Examples → Open air → Apply progression. Then try I–IV–V–I with Voice leading Smooth and with As written.
-3. Polygon (Repeating groups) → Visuals → Strike line → Straight. The diamonds line up vertically under the top vertex.
+1. Still Water → Feel → Tide, then drag Density down and back. Each tap or drag is one undo step.
+2. Shuffle ▾ → Mood Tide → Shuffle now → More like this → ←.
+3. Low Tide → Night mode → Wind down, 15 min → Start. Tap to show the controls; Exit Night.
+4. Long Arc → Orbits → Rhythm → Orbital voices 88 → Play at 4×.
 
-Open: subjective listening of Resonance and the D minor add9 study (M2 exit check). The user chose Straight for new patterns. Remaining M1 work is subdivision-sensitive radii. Keep real-time endurance runs and further capture work deferred.
+Open, needs human listening:
+- Night: the strum spread and the note-start cap level, Wind down's pad re-entry after the last voice step, Screen saver brightness defaults.
+- Rendered instruments: per-instrument level trims by ear.
+- 88 voices: the level of a single strike in an 88-voice scene against a 30-voice one.
+- Still open from before: Resonance by ear and the D minor add9 study (M2 exit check).
+
+Open, needs real devices:
+- iPhone: the ring/silent switch with the playback audio session, interruptions (calls, other apps), the Home Screen app, and the wake lock in Night mode. Android: the same checks.
+
+In progress: Shuffle building scenes above 30 notes (the Notes range already reaches 88; v4 makes 20–30).
+
+Remaining M1 work is subdivision-sensitive radii. Keep real-time endurance runs and further capture work deferred.
 
 ## Working agreement
 
