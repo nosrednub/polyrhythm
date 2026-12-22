@@ -9,7 +9,7 @@ The module is not yet connected to the Mixer. See [Integration](#integration-int
 ```ts
 renderNote(model, midi, layer, sampleRate, {reduceRate?, floorDb?}) → RenderedNote
   // pure JS, deterministic; RenderedNote = {channels:[Float32Array], sampleRate, scale, envelope, envelopeRate, rms}
-new InstrumentBank(ctx, {budgetBytes?, stride?, syncRender?})
+new InstrumentBank(ctx, {budgetBytes?, stride?, syncRender?, syncBudgetMs?, reduceRate?})
   bank.resolve(model, midi, velocity) → {entry, rate} | undefined   // lookup order is described under Bank
   bank.render(model, midi, layer)  // synchronous
   bank.request(...) / bank.prewarm(notes, layers) / bank.drain()   // rendering in idle slices
@@ -17,6 +17,7 @@ new InstrumentBank(ctx, {budgetBytes?, stride?, syncRender?})
 playNote(ctx, bank, {instrument, midi, velocity, gain, absolute?, pan?, when,
                      attackSeconds?, gateSeconds?, releaseSeconds?, onended?}, destination) → VoiceHandle | undefined
   // VoiceHandle = {source, gain, start, end, entry, level(t), release(t, tc=.025), stop(t)}
+  // BankEntry = {key, model, midi, layer, buffer, note: metadata only (samples live in the buffer), bytes}
 layerFor(velocity)  // <.6 → 0, <.82 → 1, else 2; brightness per layer [.38, .68, 1]
 renderedInstruments, models, defaultBudgetBytes(device), normalPeak (=0.9)
 ```
@@ -24,10 +25,10 @@ renderedInstruments, models, defaultBudgetBytes(device), normalPeak (=0.9)
 ### Rendering
 
 - **Synthesis.** Each partial is a two-pole decaying resonator (two multiplies per sample) and stops once it is 100 dB down. Partials above 0.45 × the buffer rate are dropped. A slow onset (`rise`) is the difference of two decays, so the partial starts at exactly zero.
-- **Noise.** Strike noise is seeded LCG noise through a one-pole band-pass with an exponential decay. The seed is a hash of (model, midi, layer), so renders are deterministic.
+- **Noise.** Strike noise is seeded LCG noise through a one-pole band-pass with an exponential decay. The seed is a hash of (model, midi), so renders are deterministic and the three layers share phases and noise (they differ only in brightness, so a layer standing in for another sounds consistent).
 - **Post chain.** The order is: sum, 8 Hz DC blocker, 1–3 ms raised-cosine fade-in, an exponential tail window to exactly 0 (the last 30 %, at most 0.6 s), then peak normalisation to 0.9.
 - **Length.** A note ends where the slowest partial falls 70 dB below the sum of the partial amplitudes. Each model caps it (`maxSeconds`, 4.5–12 s).
-- **Reduced rate.** When every partial above −60 dB lies below a quarter of a lower rate, the note is stored at ½ or ¼ of the context rate. Web Audio resamples it on playback, and its images land above 0.75 × that rate. This halves the total memory: 1,268 MB instead of 2,778 MB for everything.
+- **Reduced rate.** When every partial above −60 dB lies below a quarter of a lower rate, the note is stored at ½ or ¼ of the context rate (never below 8 kHz), and the AudioBuffer is created at that rate. Web Audio resamples it on playback. This halves the total memory: 1,268 MB instead of 2,778 MB for everything. Measured through `playNote` in Chrome (`resampleCheck`), pitch and length match the 48 kHz render (Body reads +6 cents in both: its strongest partial near f0 is the legacy ×1.0035 unison) and the resampling images above the reduced Nyquist sit 47–85 dB below the note's total energy (Singing Bowl −47, Harp −52, Glass Bell −54, Body −67, Felt Piano −73, Warm Bass −85; the same notes at 48 kHz: below −115). The cost is about 20–50 % more playback CPU per voice (see the benchmark), so `reduceRate: false` trades memory for CPU.
 - **Level metadata.** `scale` is the peak before normalisation. `envelope` is the 50 Hz block peak; `VoiceHandle.level` uses it so the Mixer can retire the quietest strike. `rms` covers the first 300 ms and is for loudness trims.
 
 ### Bank
@@ -36,8 +37,8 @@ renderedInstruments, models, defaultBudgetBytes(device), normalPeak (=0.9)
 - **Stride.** `stride` 2 or 3 renders every 2nd or 3rd key and repitches the keys between with `playbackRate`. Pitches outside 21–108 (the Mixer clamps to 12–120) and fractional pitches are repitched from the nearest anchor.
 - **Cache miss.** `resolve` tries these in order:
   1. The anchor key at the wanted layer.
-  2. With `syncRender` (the default), a synchronous render of that note.
-  3. Without `syncRender`, the note is queued and something already cached stands in: another layer of the anchor key, or a cached neighbour up to two semitones away, repitched.
+  2. With `syncRender` (the default), a synchronous render of that note, as long as no more than `syncBudgetMs` (default 16 ms) has been spent on synchronous renders in the last 100 ms. A cold dense chord therefore cannot stall the scheduler (`Mixer.pulse` treats a 90 ms gap as strain).
+  3. Otherwise the note is queued and something already cached stands in: another layer of the anchor key, or a cached neighbour up to two semitones away, repitched.
   4. Otherwise it returns `undefined`, so the caller can fall back to oscillators.
 - **Idle rendering.** `prewarm` and `drain` render in idle slices of about 4–12 ms. They use `requestIdleCallback` with a 250 ms timeout, or `setTimeout` where that is missing (Safari).
 
@@ -73,26 +74,26 @@ Per-note render time, and the total to render all 88 keys × 3 layers:
 
 | Instrument | Average ms | Max ms | 88×3 total ms | 88×3 MB | C4 MB |
 | --- | --- | --- | --- | --- | --- |
-| Felt Piano | 2.7 | 15.8 | 712 | 78 | 0.52 |
-| Glass Bell | 2.3 | 15.2 | 610 | 175 | 0.47 |
-| Celesta | 1.1 | 4.0 | 282 | 108 | 0.28 |
-| Wood Marimba | 0.3 | 1.0 | 86 | 38 | 0.09 |
-| Vibraphone | 2.2 | 5.0 | 582 | 136 | 0.33 |
-| Harp | 2.1 | 5.2 | 567 | 105 | 0.81 |
-| Kalimba | 0.8 | 2.3 | 215 | 95 | 0.39 |
-| Singing Bowl | 2.5 | 5.0 | 672 | 174 | 0.42 |
-| Soft Pad | 8.7 | 23.4 | 2303 | 191 | 0.39 |
-| Warm Bass | 0.8 | 4.3 | 211 | 71 | 0.15 |
-| Body | 0.9 | 2.6 | 247 | 97 | 0.35 |
+| Felt Piano | 2.2 | 10.1 | 575 | 78 | 0.52 |
+| Glass Bell | 1.8 | 11.4 | 484 | 175 | 0.47 |
+| Celesta | 0.9 | 2.9 | 225 | 108 | 0.28 |
+| Wood Marimba | 0.3 | 0.6 | 70 | 38 | 0.09 |
+| Vibraphone | 1.7 | 3.7 | 440 | 136 | 0.33 |
+| Harp | 1.8 | 4.2 | 483 | 105 | 0.81 |
+| Kalimba | 0.6 | 1.5 | 163 | 95 | 0.39 |
+| Singing Bowl | 2.1 | 3.8 | 550 | 174 | 0.42 |
+| Soft Pad | 7.2 | 17.6 | 1892 | 191 | 0.39 |
+| Warm Bass | 0.6 | 2.7 | 170 | 71 | 0.15 |
+| Body | 0.6 | 2.9 | 165 | 97 | 0.35 |
 
-Everything together is 6.5 s and 1.27 GB, so the full keyboard must not be pre-rendered.
+Everything together is 5.2–6.5 s (times vary by about 25 % between runs) and 1.27 GB, so the full keyboard must not be pre-rendered.
 
-A scene typically uses 10–40 pitches. Forty pitches at one layer is about 15–30 MB and 0.1–0.35 s of rendering. Pre-warming 60 pitches of Felt Piano plus Body in Chrome took 0.8 s and used 31 MB.
+A scene typically uses 10–40 pitches. Forty pitches at one layer is about 15–30 MB and 0.1–0.3 s of rendering. Pre-warming 60 pitches of Felt Piano plus Body at one layer in Chrome took 0.67 s and 41 MB (1.29 s and 113 MB with `reduceRate: false`).
 
 ### Lazy strategy
 
 1. When a scene loads or its sound or pitch set changes, `prewarm` its pitch set (each voice's notes over one cycle, plus transposes) at layer 1, then at layers 0 and 2, all in idle slices.
-2. A strike that misses the cache renders synchronously (`syncRender`). That costs 1–9 ms on average and at most 25 ms on a laptop, which is fine because strikes are scheduled ahead. On phones, use `syncRender: false`; the miss then falls back to a cached neighbour or a legacy oscillator strike, and the note is queued.
+2. A strike that misses the cache renders synchronously (`syncRender`), within the 16 ms per 100 ms sync budget. A render costs 0.3–7 ms on average and at most about 18 ms on a laptop. Past the budget, or with `syncRender: false` (recommended on phones), the miss falls back to a cached neighbour or a legacy oscillator strike, and the note is queued. Pre-warming should finish before the first strike where possible: start it when the scene loads, before Play.
 3. On mobile, `stride: 2` halves memory further.
 4. Rendering could later move into a Worker, since `renderNote` is pure. Its `Float32Array`s are transferable.
 
@@ -100,33 +101,35 @@ A scene typically uses 10–40 pitches. Forty pitches at one layer is about 15�
 
 The oscillator side replicates audio.ts: the legacy Felt (4 partials), or Felt + Resonance body (6), with the same envelopes and one panner per strike. The buffer side is Felt Piano, or Felt Piano + Body: one or two sources, a gain and a panner per strike. Each buffer is damped where the matching legacy partial ends, so both sides keep the same voices sounding.
 
+`buffer` uses reduced-rate notes (the default); `buffer48k` uses `reduceRate: false`.
+
 **Offline**: 4 s at 48 kHz with N simultaneous strikes. Median wall time of 5 renders, and how many times faster than realtime:
 
-| N | Osc nodes | Osc ms (× realtime) | Buffer sources | Buffer ms (× realtime) | Speed-up |
-| --- | --- | --- | --- | --- | --- |
-| 30 | 120 | 51 (78×) | 30 | 13 (313×) | 4.0× |
-| 88 | 352 | 179 (22×) | 88 | 43 (94×) | 4.2× |
-| 200 | 800 | 593 (6.7×) | 200 | 91 (44×) | 6.5× |
-| 400 | 1600 | 856 (4.7×) | 400 | 161 (25×) | 5.3× |
-| 30 + body | 180 | 127 (32×) | 60 | 18 (229×) | 7.2× |
-| 88 + body | 528 | 395 (10×) | 176 | 50 (80×) | 7.8× |
-| 200 + body | 1200 | 1048 (3.8×) | 400 | 121 (33×) | 8.7× |
-| 400 + body | 2400 | 3089 (1.3×) | 800 | 284 (14×) | 10.9× |
+| N | Osc nodes | Osc ms (× rt) | Sources | Buffer ms (× rt) | Buffer48k ms (× rt) | Speed-up (buffer / 48k) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 30 | 120 | 39 (102×) | 30 | 16 (250×) | 12 (336×) | 2.5× / 3.3× |
+| 88 | 352 | 110 (36×) | 88 | 35 (116×) | 30 (134×) | 3.2× / 3.7× |
+| 200 | 800 | 259 (16×) | 200 | 75 (53×) | 63 (64×) | 3.4× / 4.1× |
+| 400 | 1600 | 535 (7.5×) | 400 | 159 (25×) | 131 (31×) | 3.4× / 4.1× |
+| 30 + body | 180 | 82 (49×) | 60 | 35 (113×) | 24 (167×) | 2.3× / 3.4× |
+| 88 + body | 528 | 249 (16×) | 176 | 103 (39×) | 68 (59×) | 2.4× / 3.7× |
+| 200 + body | 1200 | 587 (6.8×) | 400 | 238 (17×) | 160 (25×) | 2.5× / 3.7× |
+| 400 + body | 2400 | 1251 (3.2×) | 800 | 510 (7.8×) | 349 (11.5×) | 2.5× / 3.6× |
 
-**Realtime**: an AudioContext striking N notes every 2 s, each about 2 s long. The figure is renderer CPU from the DevTools protocol, as a percentage of one core over 6 s; idle is 0.2 %.
+**Realtime**: an AudioContext striking N notes every 2 s, each about 2 s long. The figure is renderer CPU from the DevTools protocol, as a percentage of one core over 6 s; idle is 0.1 %. These single 6 s samples are noisy (±2 points).
 
-| N | Osc | Buffer |
-| --- | --- | --- |
-| 30 | 3.1 % | 1.1 % |
-| 88 | 7.4 % | 1.9 % |
-| 200 | 15.5 % | 3.9 % |
-| 400 | 40.5 % | 9.8 % |
-| 30 + body | 7.1 % | 1.4 % |
-| 88 + body | 21.8 % | 3.7 % |
-| 200 + body | 58.2 % | 9.0 % |
-| 400 + body | 88.2 %, and the audio clock advanced only 3.8 s in 7.5 s (overloaded) | 21.4 % |
+| N | Osc | Buffer | Buffer48k |
+| --- | --- | --- | --- |
+| 30 | 2.1 % | 0.9 % | 0.9 % |
+| 88 | 5.8 % | 2.8 % | 4.4 % |
+| 200 | 19.5 % | 9.4 % | 6.4 % |
+| 400 | 28.5 % | 10.0 % | 9.4 % |
+| 30 + body | 4.9 % | 2.7 % | 2.3 % |
+| 88 + body | 15.0 % | 7.7 % | 6.5 % |
+| 200 + body | 36.6 % | 18.5 % | 15.5 % |
+| 400 + body | 86.8 %, and the audio clock advanced only 5.3 s in 7.5 s (overloaded) | 41.6 % | 43.7 % |
 
-A buffer source costs about the same as one oscillator plus its gain: about 0.025 % of a core each at 400 voices. The saving comes from using one node per strike instead of 4–6. `renderCapacity` and `playoutStats` were not exposed in this Chrome, so they are not reported.
+Per audio node, a buffer source (with its gain and the strike's panner) costs about 1.2–1.4 times one legacy oscillator with its gain: offline 0.33–0.40 ms per node per 4 s, realtime about 0.025 % of a core per source at 400 voices against 0.018 % per oscillator. The saving comes from one or two sources per strike instead of 4–6 oscillators: overall 2.3–4.1× less CPU, and the 400-voice Resonance case stays realtime where the oscillators overload. `renderCapacity` and `playoutStats` were not exposed in this Chrome, so they are not reported.
 
 ## Audition (`node scripts/instruments.mjs --no-bench --out DIR`)
 
@@ -136,18 +139,16 @@ Selected C4 figures at layer 0/1/2:
 
 | Instrument | Centroid Hz (layers 0/1/2) | T60 s | RMS (layer 1) |
 | --- | --- | --- | --- |
-| Felt Piano | 413 / 872 / 1095 | 2.2 | 0.19 |
-| Glass Bell | 286 / 321 / 386 | 9.4 | 0.43 |
-| Celesta | 284 / 299 / 316 | 5.5 | 0.43 |
-| Wood Marimba | 274 / 281 / 289 | 1.8 | 0.32 |
-| Vibraphone | 345 / 373 / 404 | 6.0 | 0.43 |
-| Harp | 1078 / 1250 / 1467 | 4.3 | 0.33 |
-| Kalimba | 484 / 539 / 592 | 3.8 | 0.36 |
-| Singing Bowl | 384 / 379 / 470 | 8.2 | 0.48 |
-| Soft Pad | 389 / 499 / 631 | 8.2 | 0.33 |
+| Felt Piano | 401 / 836 / 1066 | 2.3 | 0.23 |
+| Glass Bell | 285 / 323 / 391 | 9.4 | 0.40 |
+| Celesta | 284 / 299 / 316 | 5.5 | 0.42 |
+| Wood Marimba | 274 / 281 / 289 | 1.8 | 0.30 |
+| Vibraphone | 345 / 373 / 404 | 6.0 | 0.40 |
+| Harp | 1078 / 1251 / 1466 | 4.3 | 0.27 |
+| Kalimba | 484 / 539 / 592 | 3.8 | 0.34 |
+| Singing Bowl | 369 / 436 / 504 | 8.4 | 0.43 |
+| Soft Pad | 428 / 563 / 755 | 7.4 | 0.34 |
 | Warm Bass | 277 / 289 / 308 | 3.1 | 0.46 |
-
-The Singing Bowl's layer 0 and 1 centroids are nearly equal at this window. The unit test measures 36, 60 and 84 from the attack and passes for every instrument.
 
 ## Tests (`tests/instruments.test.mjs`, part of `npm run test:engine`)
 
@@ -162,8 +163,8 @@ The tests check:
 - Fundamentals are within 2 cents, or 3 for the pad and 6 for the bowl doublet.
 - Designed inharmonic modes are present (marimba 3.93 and 9.2, glass 2.76, kalimba 6.12, bowl 2.71 and 5.15, celesta 5.8), the felt piano stretch is 2–25 cents at partial 8, and the bass is harmonic.
 - Render time stays under 120 ms per note (best of 3).
-- The rate reduction.
-- Bank LRU eviction, stride anchors, the miss fallback and pre-warm.
+- The rate reduction, and that the bank's AudioBuffer keeps the note's own rate and stores the samples only once.
+- Bank LRU eviction, stride anchors, the miss fallback, the sync-render budget and pre-warm.
 - `playNote` automation (gate damper, release before and after the start, level estimate) and absolute Body gain.
 
 ## Integration into the Mixer
@@ -188,6 +189,6 @@ The tests check:
 5. **`retire()`.** Sum `voice.level(now)` per group, and skip groups with `start > now`, as today. Release with `voice.release(now, .025)`.
 6. **`stop()`.** Call `voice.stop(start > now ? now : end)`, the same rule as for oscillators. The transport gates do the fade.
 7. **`retime()`.** If `voice.start > now + 1e-4`, call `voice.stop(now)`.
-8. **Budget.** Count voices (sources) rather than oscillators. One buffer source costs about one oscillator (see the benchmark), so `devicePolyphony`, `polyphonyFloor` and `polyphonyCeiling` keep their values. A rendered strike counts as 1–3 instead of 3–6, so the same budget holds 3–6× more strikes. Expect 88 simultaneous voices to cost about 2–4 % of a core on a laptop.
-9. **Pre-warm.** In `Player.update` and `Player.restart`, when the sound, overlay, resonance or pitch set changes, collect `{model, midi}` for every voice over one cycle (including art transposes) and call `bank.prewarm(set, [1])`, then `bank.prewarm(set, [0, 2])`. Add `Body` when resonance is above 0.
+8. **Budget.** Keep the budget in oscillator units and count each buffer source as 1.5 (it measured 1.2–1.4 oscillators), so `devicePolyphony`, `polyphonyFloor` and `polyphonyCeiling` keep their values and meaning. A rendered strike counts 1.5 (3 with Resonance body, 4.5 with a rendered overlay) instead of 3–6, so the same budget holds 2–3× more strikes. Expect 88 simultaneous voices to cost about 3–8 % of a core on a laptop.
+9. **Pre-warm.** As early as possible (scene load, before Play), and in `Player.update` and `Player.restart` when the sound, overlay, resonance or pitch set changes, collect `{model, midi}` for every voice over one cycle (including art transposes) and call `bank.prewarm(set, [1])`, then `bank.prewarm(set, [0, 2])`. Add `Body` when resonance is above 0.
 10. **Loudness.** Buffers are peak-normalised to 0.9, so set `trim[instrument]` per instrument. Start from `trim ≈ 0.5 / rms`, using the C4 layer 1 RMS in the table above (Felt Piano 0.19, Glass Bell 0.43, and so on), then tune by ear against the legacy sounds at equal volume.

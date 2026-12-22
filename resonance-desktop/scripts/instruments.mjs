@@ -88,8 +88,10 @@ if(!flag('--no-bench')){
     await page.waitForFunction(()=>window.ready)
     const ns=quick?[30,400]:[30,88,200,400]
     console.log('# offline: 4 s at 48 kHz, N simultaneous Felt strikes (median wall ms; realtimeX = 4000/ms)')
+    console.log('# reduced-rate playback check (aboveNyquistDb: energy above the reduced buffer\'s Nyquist, relative to the total)')
+    console.table(await page.evaluate(()=>window.resampleCheck()))
     const off=await page.evaluate(([ns,runs])=>window.offlineBench(ns,runs),[ns,quick?3:5])
-    console.log('pre-warm',off.renders,'notes:',off.prewarmMs,'ms,',off.bankMB,'MB')
+    console.log('pre-warm 60 pitches x (Felt Piano + Body) at layer 1:',JSON.stringify(off.warm))
     console.table(off.rows)
     console.log('# realtime: N strikes every 2 s (each ~2 s long), renderer CPU over 6 s, % of one core')
     const cdp=await browser.newBrowserCDPSession()
@@ -110,7 +112,7 @@ if(!flag('--no-bench')){
         advanced:+(end.time-info.time).toFixed(1),renderCapacity:info.capacity,playout:end.stats?JSON.stringify(end.stats):'n/a'}
     }
     const rt=[await measure('idle',0,false)]
-    for(const resonance of [false,true])for(const n of ns)for(const kind of ['osc','buffer'])rt.push(await measure(kind,n,resonance))
+    for(const resonance of [false,true])for(const n of ns)for(const kind of ['osc','buffer','buffer48k'])rt.push(await measure(kind,n,resonance))
     console.table(rt)
   }finally{
     await browser.close()

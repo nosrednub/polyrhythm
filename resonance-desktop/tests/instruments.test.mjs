@@ -154,8 +154,16 @@ test('rendering a note fits the per-note time budget',()=>{
   }
 })
 
-test('low and mellow notes render at a reduced buffer rate',()=>{
-  assert.equal(render('Warm Bass',33,1).sampleRate,12000)
+test('low and mellow notes render at a reduced buffer rate, and the bank keeps that rate',()=>{
+  const low=render('Warm Bass',33,1)
+  assert.equal(low.sampleRate,12000)
+  const ctx=fakeContext(),bank=new InstrumentBank(ctx),e=bank.render('Warm Bass',33,1)
+  assert.equal(e.buffer.sampleRate,12000)
+  assert.equal(e.buffer.duration,low.channels[0].length/12000)
+  assert.equal(e.note.channels,undefined,'samples are stored once, in the buffer')
+  assert.equal(e.bytes,low.channels[0].length*4)
+  assert.equal(new InstrumentBank(ctx,{reduceRate:false}).render('Warm Bass',33,1).buffer.sampleRate,48000)
+  assert.equal(renderNote('Warm Bass',33,1,22050).sampleRate,11025,'never below 8 kHz')
   assert.equal(render('Glass Bell',96,2).sampleRate,48000)
   assert.equal(renderNote('Warm Bass',33,1,sr,{reduceRate:false}).sampleRate,48000)
 })
@@ -208,6 +216,13 @@ test('without synchronous rendering a miss falls back, queues the note and pre-w
   assert.equal(bank.resolve('Kalimba',60,1).entry.layer,1)
   await bank.prewarm([{model:'Kalimba',midi:62},{model:'Harp',midi:50}],[1])
   assert.ok(bank.get('Kalimba',62,1)&&bank.get('Harp',50,1)&&bank.get('Kalimba',60,2))
+})
+
+test('synchronous misses are limited per 100 ms, then fall back to queued rendering',()=>{
+  const bank=new InstrumentBank(fakeContext(),{syncBudgetMs:1})
+  assert.equal(bank.resolve('Soft Pad',60,.7)?.entry.midi,60,'the first miss in a window renders')
+  assert.equal(bank.resolve('Soft Pad',72,.7),undefined,'the next waits for idle time')
+  assert.equal(bank.pending.size,1)
 })
 
 test('playNote uses one source and one gain, damps at the gate and releases without clicks',()=>{

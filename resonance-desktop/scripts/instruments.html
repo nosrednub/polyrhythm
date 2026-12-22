@@ -74,27 +74,73 @@ async function offline(kind,n,{sound='Felt',instrument='Felt Piano',resonance=fa
   for(const v of buf.getChannelData(0))peak=Math.max(peak,Math.abs(v))
   return {ms,sources:nodes,peak}
 }
+const factory={sampleRate:48000,createBuffer:(c,l,r)=>new AudioBuffer({numberOfChannels:c,length:l,sampleRate:r})}
+const scenePitches=()=>[...new Set(Array.from({length:60},(_,j)=>pitch(j)))].flatMap(m=>[{model:'Felt Piano',midi:m},{model:'Body',midi:m}])
+// kinds: osc (legacy), buffer (reduced-rate notes, resampled on playback), buffer48k (all at 48 kHz).
 window.offlineBench=async function(ns=[30,88,200,400],runs=5){
-  const rows=[]
-  const bank=new InstrumentBank({sampleRate:48000,createBuffer:(c,l,r)=>new AudioBuffer({numberOfChannels:c,length:l,sampleRate:r})})
-  const t0=performance.now()
-  await bank.prewarm([...new Set(Array.from({length:60},(_,j)=>pitch(j)))].flatMap(m=>[{model:'Felt Piano',midi:m},{model:'Body',midi:m}]),[1])
-  const prewarmMs=performance.now()-t0
-  for(const resonance of [false,true])for(const n of ns)for(const kind of ['osc','buffer']){
+  const rows=[],banks={},warm={}
+  for(const [kind,reduceRate] of [['buffer',true],['buffer48k',false]]){
+    const bank=banks[kind]=new InstrumentBank(factory,{reduceRate})
+    const t0=performance.now()
+    await bank.prewarm(scenePitches(),[1])
+    warm[kind]={prewarmMs:+(performance.now()-t0).toFixed(0),renders:bank.renders,MB:+(bank.bytes/2**20).toFixed(1)}
+  }
+  for(const resonance of [false,true])for(const n of ns)for(const kind of ['osc','buffer','buffer48k']){
     const times=[]
     let last
-    for(let r=0;r<runs;r++){last=await offline(kind,n,{resonance,bank});times.push(last.ms)}
+    for(let r=0;r<runs;r++){last=await offline(kind==='osc'?'osc':'buffer',n,{resonance,bank:banks[kind]});times.push(last.ms)}
     times.sort((x,y)=>x-y)
     rows.push({kind,n,resonance,sources:last.sources,medianMs:+times[runs>>1].toFixed(1),realtimeX:+(4000/times[runs>>1]).toFixed(1),peak:+last.peak.toFixed(3)})
   }
-  return {prewarmMs:+prewarmMs.toFixed(0),renders:bank.renders,bankMB:+(bank.bytes/2**20).toFixed(1),rows}
+  return {warm,rows}
+}
+function fft(re,im){
+  const n=re.length
+  for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len;for(let i=0;i<n;i+=len)for(let j=0;j<len/2;j++){
+    const wr=Math.cos(a*j),wi=Math.sin(a*j),k=i+j+len/2,tr=re[k]*wr-im[k]*wi,ti=re[k]*wi+im[k]*wr
+    re[k]=re[i+j]-tr;im[k]=im[i+j]-ti;re[i+j]+=tr;im[i+j]+=ti}}
+}
+// Reduced-rate notes played through playNote in a 48 kHz context: pitch, length and the energy
+// that resampling puts above the buffer's own Nyquist, against the same note rendered at 48 kHz.
+window.resampleCheck=async function(){
+  const rows=[]
+  for(const [instrument,midi] of [['Warm Bass',33],['Felt Piano',45],['Glass Bell',60],['Singing Bowl',60],['Body',60],['Harp',40]]){
+    for(const reduceRate of [true,false]){
+      const bank=new InstrumentBank(factory,{reduceRate}),entry=bank.render(instrument,midi,1)
+      const a=new OfflineAudioContext(1,Math.ceil((entry.buffer.duration+.2)*48000),48000)
+      playNote(a,bank,{instrument,midi,velocity:.7,gain:1,when:0},a.destination)
+      const x=(await a.startRendering()).getChannelData(0)
+      let last=0
+      for(let i=0;i<x.length;i++)if(Math.abs(x[i])>1e-6)last=i
+      const f=440*2**((midi-69)/12),from=Math.round(.1*48000),len=Math.min(48000,x.length-from)
+      let best=0,at=f
+      for(let c=-50;c<=50;c+=.25){
+        const fc=f*2**(c/1200),w=2*Math.PI*fc/48000,k=2*Math.cos(w)
+        let s1=0,s2=0
+        for(let i=0;i<len;i++){const s=x[from+i]*(.5-.5*Math.cos(2*Math.PI*i/(len-1)))+k*s1-s2;s2=s1;s1=s}
+        const m=s1*s1+s2*s2-k*s1*s2
+        if(m>best){best=m;at=fc}
+      }
+      const n=8192,re=new Float64Array(n),im=new Float64Array(n),st=Math.round(.03*48000)
+      for(let i=0;i<n;i++)re[i]=(x[st+i]??0)*(.5-.5*Math.cos(2*Math.PI*i/(n-1)))
+      fft(re,im)
+      const ny=entry.note.sampleRate/2
+      let hi=0,all=0
+      for(let k=1;k<n/2;k++){const e=re[k]*re[k]+im[k]*im[k];all+=e;if(k*48000/n>Math.min(ny,24000)*.98)hi+=e}
+      rows.push({instrument,midi,reduceRate,bufferRate:entry.note.sampleRate,cents:+(1200*Math.log2(at/f)).toFixed(2),
+        seconds:+(last/48000).toFixed(2),expected:+entry.buffer.duration.toFixed(2),aboveNyquistDb:hi?+(10*Math.log10(hi/all)).toFixed(1):'none'})
+    }
+  }
+  return rows
 }
 // Realtime: N strikes every `period` seconds for `seconds`; the runner measures renderer CPU.
 window.realtimeStart=async function(kind,n,{period=2,resonance=false}={}){
   const a=window.rt??=new AudioContext({sampleRate:48000,latencyHint:'playback'})
   await a.resume()
-  window.rtBank??=new InstrumentBank(a)
-  if(kind==='buffer')await window.rtBank.prewarm([...new Set(Array.from({length:60},(_,j)=>pitch(j)))].flatMap(m=>[{model:'Felt Piano',midi:m},{model:'Body',midi:m}]),[1])
+  window.rtBanks??={buffer:new InstrumentBank(factory),buffer48k:new InstrumentBank(factory,{reduceRate:false})}
+  const bank=window.rtBanks[kind]
+  if(bank)await bank.prewarm(scenePitches(),[1])
   const out=a.createGain()
   out.gain.value=.5
   out.connect(a.destination)
@@ -103,7 +149,7 @@ window.realtimeStart=async function(kind,n,{period=2,resonance=false}={}){
     for(let j=0;j<n;j++){
       const s={...spec(j,n),t,release:period/1.1}
       if(kind==='osc')oscStrike(a,out,{...s,sound:'Felt',resonance})
-      else if(kind==='buffer')bufferStrike(a,window.rtBank,out,{...s,instrument:'Felt Piano',resonance})
+      else if(bank)bufferStrike(a,bank,out,{...s,instrument:'Felt Piano',resonance})
     }
   }
   fire()

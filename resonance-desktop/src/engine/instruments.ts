@@ -192,9 +192,9 @@ export interface RenderedNote {
 export const normalPeak=.9
 const envelopeRate=50
 
-function seed(name:string,midi:number,layer:number){
+function seed(name:string,midi:number){
   let h=2166136261
-  for(const c of `${name}|${midi}|${layer}`)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0
+  for(const c of `${name}|${midi}`)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0
   return h||1
 }
 function lcg(s:number){
@@ -214,7 +214,8 @@ export interface RenderOptions {
 }
 export function renderNote(model:Model|ModelName,midi:number,layer:number,sampleRate:number,o:RenderOptions={}):RenderedNote{
   const m=typeof model==='string'?models[model]:model
-  const f0=hz(midi),rand=lcg(seed(m.name,midi,layer))
+  // Seeded by model and pitch only: the layers share phases and noise and differ in brightness.
+  const f0=hz(midi),rand=lcg(seed(m.name,midi))
   const v=m.voice(f0,midi,layerBrightness[clamp(Math.round(layer),0,velocityLayers-1)],rand)
   const all=v.partials.filter(p=>p.freq<.45*sampleRate&&p.amp>1e-5&&p.t60>0)
   const total=all.reduce((s,p)=>s+p.amp,0)
@@ -223,7 +224,8 @@ export function renderNote(model:Model|ModelName,midi:number,layer:number,sample
     let top=0
     for(const p of all)if(p.amp>1e-3*total)top=Math.max(top,p.freq)
     // Noise bursts last a few ms; above the reduced Nyquist they are simply band-limited.
-    while(sr>=sampleRate/2&&top<=.25*(sr/2))sr/=2
+    // Never below 8 kHz, the lowest rate createBuffer must support.
+    while(sr/2>=8000&&top<=.25*(sr/2))sr/=2
   }
   const nyquist=.45*sr
   const parts=all.filter(p=>p.freq<nyquist)
@@ -303,14 +305,20 @@ export function renderNote(model:Model|ModelName,midi:number,layer:number,sample
 
 // ---------- Bank: lazy rendering, caching and pre-warming of AudioBuffers ----------
 
-export interface BankEntry {key:string;model:ModelName;midi:number;layer:number;buffer:AudioBuffer;note:RenderedNote;bytes:number}
+// The samples live only in the AudioBuffer; the entry keeps the note's metadata.
+export type NoteInfo=Omit<RenderedNote,'channels'>
+export interface BankEntry {key:string;model:ModelName;midi:number;layer:number;buffer:AudioBuffer;note:NoteInfo;bytes:number}
 export interface BankOptions {
   // Memory ceiling for cached sample data (least recently used notes are dropped first).
   budgetBytes?:number
   // 1 renders every key; 2 or 3 renders every 2nd/3rd key and repitches neighbours.
   stride?:number
-  // Render a missing note synchronously at strike time (about 2-20 ms; see docs).
+  // Render a missing note synchronously at strike time (about 1-25 ms each; see docs), at most
+  // syncBudgetMs of rendering per 100 ms so a cold dense chord cannot stall the scheduler.
   syncRender?:boolean
+  syncBudgetMs?:number
+  // Store band-limited notes at 1/2 or 1/4 rate (see renderNote). Default true.
+  reduceRate?:boolean
 }
 type BufferFactory={sampleRate:number;createBuffer(channels:number,length:number,sampleRate:number):AudioBuffer}
 // Default ceiling: phones and low-memory devices keep less.
@@ -322,6 +330,9 @@ export class InstrumentBank {
   budgetBytes:number
   stride:number
   syncRender:boolean
+  syncBudgetMs:number
+  reduceRate:boolean
+  private sync={from:-Infinity,spent:0}
   bytes=0
   renders=0
   renderMs=0
@@ -333,6 +344,8 @@ export class InstrumentBank {
     this.budgetBytes=o.budgetBytes??defaultBudgetBytes()
     this.stride=Math.max(1,Math.round(o.stride??1))
     this.syncRender=o.syncRender??true
+    this.syncBudgetMs=o.syncBudgetMs??16
+    this.reduceRate=o.reduceRate??true
   }
   // The rendered key that stands for a (possibly fractional, out-of-range) pitch.
   anchor(midi:number){
@@ -349,11 +362,11 @@ export class InstrumentBank {
     const hit=this.get(model,midi,layer)
     if(hit)return hit
     const t0=now()
-    const note=renderNote(model,midi,layer,this.ctx.sampleRate)
-    const data=note.channels
-    const buffer=this.ctx.createBuffer(data.length,data[0].length,this.ctx.sampleRate)
-    data.forEach((c,i)=>buffer.copyToChannel(c,i))
-    const key=this.key(model,midi,layer),bytes=data.length*data[0].length*4
+    const {channels,...note}=renderNote(model,midi,layer,this.ctx.sampleRate,{reduceRate:this.reduceRate})
+    // The buffer keeps the note's own rate; playback resamples reduced-rate notes.
+    const buffer=this.ctx.createBuffer(channels.length,channels[0].length,note.sampleRate)
+    channels.forEach((c,i)=>buffer.copyToChannel(c,i))
+    const key=this.key(model,midi,layer),bytes=channels.length*channels[0].length*4
     const e:BankEntry={key,model,midi,layer,buffer,note,bytes}
     this.cache.set(key,e)
     this.pending.delete(key)
@@ -372,9 +385,10 @@ export class InstrumentBank {
       this.bytes-=e.bytes
     }
   }
-  // Buffer and playback rate for a strike. Order: the anchor key at the wanted layer, any
-  // cached layer of it, a cached neighbour within two semitones repitched, then a synchronous
-  // render (if allowed). Otherwise undefined: the note is queued and the caller falls back.
+  // Buffer and playback rate for a strike. Order: the anchor key at the wanted layer; a
+  // synchronous render (if allowed and within the sync budget); otherwise the note is queued
+  // and any cached layer of the anchor or a cached neighbour within two semitones stands in,
+  // repitched. Undefined when nothing is cached: the caller falls back to oscillators.
   resolve(model:ModelName,midi:number,velocity:number):{entry:BankEntry;rate:number}|undefined{
     const layer=layerFor(velocity),a=this.anchor(midi)
     const at=(key:number)=>{
@@ -383,7 +397,15 @@ export class InstrumentBank {
     }
     const exact=at(a)
     if(exact&&exact.entry.layer===layer)return exact
-    if(this.syncRender)return {entry:this.render(model,a,layer),rate:2**((midi-a)/12)}
+    if(this.syncRender){
+      const t=now()
+      if(t-this.sync.from>100)this.sync={from:t,spent:0}
+      if(this.sync.spent<this.syncBudgetMs){
+        const entry=this.render(model,a,layer)
+        this.sync.spent+=now()-t
+        return {entry,rate:2**((midi-a)/12)}
+      }
+    }
     this.request(model,a,layer)
     if(exact)return exact
     for(const d of [1,-1,2,-2]){const n=at(a+d);if(n)return n}
