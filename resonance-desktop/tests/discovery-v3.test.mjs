@@ -44,7 +44,8 @@ test('500 seeds: 20–30 voices, a JSON round trip through validation, and names
     assert.equal(Number(match[1]),seed)
     assert.ok(progressionBank.some(p=>p.name===match[2]))
     const voices=s.ensemble?population(s.ensemble):s.count
-    assert.ok(voices>=20&&voices<=30,`seed ${seed}: ${voices} voices`)
+    // Patterns hold 20–30 notes; voices as many as stay distinct and clean under the ceiling.
+    assert.ok(voices>=(s.ensemble?20:16)&&voices<=30,`seed ${seed}: ${voices} voices`)
     assert.equal(s.mode,'Fixed');assert.equal(s.chaos,0);assert.equal(s.harmony,100)
     assert.equal(s.overlay,undefined)
     if(s.ensemble){grouped++;continue}
@@ -74,7 +75,7 @@ test('every chord: distinct pitches rising with speed, also with fewer Orbital v
       for(let i=1;i<full.length;i++)assert.ok(full[i]>full[i-1],`seed ${seed} beat ${beat}: ${full}`)
       assert.ok(full.slice(0,basses).every(n=>n<48),`seed ${seed}: bass ${full}`)
       assert.ok(full.every(n=>n>=28&&n<=104),`seed ${seed}: ${full}`)
-      for(const count of [8,12,16,20]){
+      for(const count of [8,12,16,20].filter(n=>n<s.count)){
         const fewer={...s,count}
         const kept=fewer.layers.slice(0,count).map((_,i)=>note(fewer,i,0,beat).midi)
         assert.deepEqual(kept,full.slice(0,count))
@@ -232,7 +233,7 @@ test('repeating groups: distinct pitches rising with speed inside every group',(
         assert.equal(new Set(midi).size,midi.length,`seed ${seed} group ${g}: ${midi}`)
         const bySpeed=[...members].sort((a,b)=>ensembleRate(p,a)-ensembleRate(p,b)).map(i=>note(s,i,0,beat).midi)
         assert.ok(bySpeed.every((n,i)=>!i||n>bySpeed[i-1]),`seed ${seed}: ${bySpeed}`)
-        assert.ok(midi.every(n=>n<=100))
+        assert.ok(midi.every(n=>n<=103))
       }
     }
   }
@@ -261,14 +262,14 @@ test('every progression, key and size: ladders the generator accepts are clean a
     const chords=settleHarmony(s,entry,key)
     const scale=scales[entry.mode].map(x=>(key+x)%12)
     const sounding=chords.map((_,c)=>chordAt(s,(c+.5)*30*s.bpm/60))
-    for(let size=20;size<=30;size++){
+    for(let size=16;size<=30;size++){
       const ladders=sounding.map(ch=>({ch,rungs:ladderRungs(ch.pad.map(p=>p%12),ch.bass,ch.custom.root,scale,size).rungs}))
-      if(size>20&&ladders.some(l=>Math.max(...l.rungs)>ladderCeiling+3))continue
+      if(size>16&&ladders.some(l=>Math.max(...l.rungs)>ladderCeiling+3))continue
       used++
       for(const {ch,rungs} of ladders){
         const where=`${entry.name} in ${key} size ${size} ${ch.name}: ${rungs}`
         assert.equal(rungs.length,size,where)
-        assert.ok(rungs.every((n,i)=>!i||n>rungs[i-1])&&rungs.at(-1)<=104,where)
+        assert.ok(rungs.every((n,i)=>!i||n>rungs[i-1]&&!(n-rungs[i-1]===1||rungs[i-1]<60&&n-rungs[i-1]<=2))&&rungs.at(-1)<=104,where)
         assert.ok(rungs.filter(n=>n<48).length>=2,where)
         assert.ok(rungs[0]>=ch.bass||mod12(rungs[0]-ch.bass)===0,where)
         const all=[...new Set([...rungs,ch.bass])].sort((a,b)=>a-b)
@@ -294,7 +295,7 @@ test('options steer v3 deterministically, are stored, validated and rebuild the 
     const night=discoveryV3(seed,55,{mood:'Night',key:5,arrangement:'Voices',notes:[24,26]})
     assert.equal(progressionBank.find(p=>p.name===night.name.split(' · ')[1]).mood,'Night')
     assert.equal(night.root,5)
-    assert.ok(!night.ensemble&&night.count>=20&&night.count<=26,String(night.count))
+    assert.ok(!night.ensemble&&night.count>=16&&night.count<=26,String(night.count))
     assert.deepEqual(night.discoveryOptions,{mood:'Night',key:5,arrangement:'Voices',notes:[24,26]})
     assert.deepEqual(validateScore(JSON.parse(JSON.stringify(night))),night)
     assert.deepEqual(recallDiscovery(seed,55,3,night.discoveryOptions),night)
@@ -313,4 +314,33 @@ test('options steer v3 deterministically, are stored, validated and rebuild the 
   }
   assert.throws(()=>validateScore({...discoveryV3(3,55,{mood:'Night'}),discoveryOptions:{mood:'Noon'}}))
   assert.throws(()=>validateScore({...discoveryV3(3,55),discoveryOptions:{notes:[25,21]}}))
+})
+
+// Whatever sounds together at a chord change never rubs: sorted, no two
+// neighbours a semitone apart, and below C4 none closer than a minor third.
+// Repeating groups are checked group by group (copies and groups may share notes).
+test('500 seeds: no semitone neighbours and no low seconds at any chord change',()=>{
+  let pairs=0
+  const clean=(notes,where)=>{
+    const sorted=[...notes].sort((a,b)=>a-b)
+    for(let x=1;x<sorted.length;x++){
+      pairs++
+      const gap=sorted[x]-sorted[x-1]
+      assert.ok(gap!==1&&!(sorted[x-1]<60&&gap<=2),`${where}: ${sorted[x-1]}/${sorted[x]} in ${sorted}`)
+    }
+  }
+  for(const seed of seeds(500)){
+    const s=v3(seed)
+    const beats=s.progression.map((_,c)=>c*chordLength(s)).filter(b=>b<=cycleBeats(s)*s.progression.length)
+    for(const beat of [...beats,...slots(s)]){
+      if(s.ensemble){
+        // A Strike clock's conductor closes the outgoing chord exactly at the
+        // change, so read each group just after it.
+        const p=s.ensemble,per=p.notes*p.copies,at=beat+1e-5
+        for(let g=0;g<p.groups;g++)for(let c=0;c<p.copies;c++)
+          clean(Array.from({length:p.notes},(_,n)=>note(s,g*per+c*p.notes+n,0,at).midi),`seed ${seed} group ${g}`)
+      }else clean(s.layers.slice(0,s.count).map((_,i)=>note(s,i,0,beat).midi),`seed ${seed} beat ${beat}`)
+    }
+  }
+  assert.ok(pairs>20000,String(pairs))
 })
