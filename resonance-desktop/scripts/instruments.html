@@ -1,0 +1,143 @@
+<!doctype html>
+<!-- Audition and benchmark page for the rendered instruments (src/engine/instruments.ts).
+     Not part of the app build. Open via the Vite dev server at /scripts/instruments.html,
+     or run `node scripts/instruments.mjs` to benchmark it in Chrome and write audition WAVs. -->
+<html lang="en">
+<head><meta charset="utf-8"><title>Resonance instruments</title>
+<style>
+body{font:14px system-ui;background:#111;color:#ddd;margin:24px}
+button{margin:2px;padding:6px 10px;background:#222;color:#ddd;border:1px solid #444;border-radius:4px}
+pre{background:#181818;padding:12px;white-space:pre-wrap}
+</style></head>
+<body>
+<h1>Rendered instruments</h1>
+<p>Click an instrument to hear a phrase at each velocity layer. Compare with the legacy oscillator sounds.</p>
+<div id="play"></div>
+<p><button id="bench">Run benchmark (offline)</button></p>
+<pre id="out"></pre>
+<script type="module">
+import {renderedInstruments,InstrumentBank,playNote} from '/src/engine/instruments.ts'
+
+// The legacy oscillator approach, replicated from audio.ts (partials, envelopes, one panner per strike).
+const partials={
+  Glass:[[1,1,1],[2.01,.22,.5],[3.98,.095,.25]],
+  Felt:[[1,1,1],[2,.28,.47],[3,.11,.19],[4,.04,.12]],
+  Marimba:[[1,1,.5],[4,.18,.12],[7.8,.04,.06]],
+  Pad:[[1,.8,1],[1.004,.5,.95],[2,.16,.9]]
+}
+const body=[[.5,.75,2.6],[1.0035,.3,1.4]]
+const hz=m=>440*2**((m-69)/12)
+function oscStrike(a,out,{sound,midi,t,level,pan,release,attack,resonance}){
+  const p=a.createStereoPanner()
+  p.pan.value=pan
+  p.connect(out)
+  const parts=[...partials[sound]]
+  if(resonance)parts.push(...body)
+  for(const [ratio,amp,length] of parts){
+    const o=a.createOscillator(),g=a.createGain()
+    o.frequency.value=hz(midi)*ratio
+    const peak=t+attack,end=peak+Math.max(.06,release*length)
+    g.gain.setValueAtTime(.00001,t)
+    g.gain.linearRampToValueAtTime(level*amp,peak)
+    g.gain.exponentialRampToValueAtTime(.00001,end)
+    o.connect(g).connect(p)
+    o.start(t);o.stop(end+.03)
+  }
+  return parts.length
+}
+function bufferStrike(a,bank,out,{instrument,midi,t,level,pan,release,attack,resonance}){
+  const p=a.createStereoPanner()
+  p.pan.value=pan
+  p.connect(out)
+  // Damp each buffer where the matching legacy partial ends (release x length), so both
+  // approaches keep the same number of voices sounding.
+  playNote(a,bank,{instrument,midi,velocity:.7,gain:level,when:t,attackSeconds:attack,gateSeconds:release*.7,releaseSeconds:release*.05},p)
+  if(resonance)playNote(a,bank,{instrument:'Body',midi,velocity:.7,gain:level,absolute:true,when:t,gateSeconds:release*2.6*.7,releaseSeconds:release*2.6*.05},p)
+  return resonance?2:1
+}
+const pitch=j=>36+(j*7)%60
+const spec=(j,n)=>({midi:pitch(j),t:.05,level:.6/Math.sqrt(n),pan:Math.sin(j*2.4)*.6,release:2.3,attack:.008})
+
+// Offline: wall time to render 4 s with N simultaneous strikes.
+async function offline(kind,n,{sound='Felt',instrument='Felt Piano',resonance=false,bank}={}){
+  const a=new OfflineAudioContext(2,48000*4,48000),out=a.createGain()
+  out.connect(a.destination)
+  let nodes=0
+  for(let j=0;j<n;j++){
+    const s=spec(j,n)
+    nodes+=kind==='osc'?oscStrike(a,out,{...s,sound,resonance}):bufferStrike(a,bank,out,{...s,instrument,resonance})
+  }
+  const t0=performance.now()
+  const buf=await a.startRendering()
+  const ms=performance.now()-t0
+  let peak=0
+  for(const v of buf.getChannelData(0))peak=Math.max(peak,Math.abs(v))
+  return {ms,sources:nodes,peak}
+}
+window.offlineBench=async function(ns=[30,88,200,400],runs=5){
+  const rows=[]
+  const bank=new InstrumentBank({sampleRate:48000,createBuffer:(c,l,r)=>new AudioBuffer({numberOfChannels:c,length:l,sampleRate:r})})
+  const t0=performance.now()
+  await bank.prewarm([...new Set(Array.from({length:60},(_,j)=>pitch(j)))].flatMap(m=>[{model:'Felt Piano',midi:m},{model:'Body',midi:m}]),[1])
+  const prewarmMs=performance.now()-t0
+  for(const resonance of [false,true])for(const n of ns)for(const kind of ['osc','buffer']){
+    const times=[]
+    let last
+    for(let r=0;r<runs;r++){last=await offline(kind,n,{resonance,bank});times.push(last.ms)}
+    times.sort((x,y)=>x-y)
+    rows.push({kind,n,resonance,sources:last.sources,medianMs:+times[runs>>1].toFixed(1),realtimeX:+(4000/times[runs>>1]).toFixed(1),peak:+last.peak.toFixed(3)})
+  }
+  return {prewarmMs:+prewarmMs.toFixed(0),renders:bank.renders,bankMB:+(bank.bytes/2**20).toFixed(1),rows}
+}
+// Realtime: N strikes every `period` seconds for `seconds`; the runner measures renderer CPU.
+window.realtimeStart=async function(kind,n,{period=2,resonance=false}={}){
+  const a=window.rt??=new AudioContext({sampleRate:48000,latencyHint:'playback'})
+  await a.resume()
+  window.rtBank??=new InstrumentBank(a)
+  if(kind==='buffer')await window.rtBank.prewarm([...new Set(Array.from({length:60},(_,j)=>pitch(j)))].flatMap(m=>[{model:'Felt Piano',midi:m},{model:'Body',midi:m}]),[1])
+  const out=a.createGain()
+  out.gain.value=.5
+  out.connect(a.destination)
+  const fire=()=>{
+    const t=a.currentTime+.05
+    for(let j=0;j<n;j++){
+      const s={...spec(j,n),t,release:period/1.1}
+      if(kind==='osc')oscStrike(a,out,{...s,sound:'Felt',resonance})
+      else if(kind==='buffer')bufferStrike(a,window.rtBank,out,{...s,instrument:'Felt Piano',resonance})
+    }
+  }
+  fire()
+  window.rtTimer=setInterval(fire,period*1000)
+  return {state:a.state,capacity:'renderCapacity' in a,playoutStats:'playoutStats' in a,time:a.currentTime}
+}
+window.realtimeStop=async function(){
+  clearInterval(window.rtTimer)
+  const a=window.rt,stats=a.playoutStats?{...a.playoutStats.toJSON?.()??{fallbackFramesEvents:a.playoutStats.fallbackFramesEvents}}:undefined
+  const time=a.currentTime
+  await a.close()
+  window.rt=undefined
+  return {time,stats}
+}
+
+// Audition buttons: a rising phrase at each layer.
+const ctx={a:undefined,bank:undefined}
+for(const name of renderedInstruments){
+  const b=document.createElement('button')
+  b.textContent=name
+  b.onclick=async()=>{
+    ctx.a??=new AudioContext()
+    ctx.bank??=new InstrumentBank(ctx.a)
+    const a=ctx.a,t=a.currentTime+.1
+    const notes=name==='Warm Bass'?[36,43,48,43]:name==='Soft Pad'?[48,55,60,64]:[60,64,67,72,76,79]
+    notes.forEach((m,i)=>[.5,.7,.9].forEach((v,l)=>playNote(a,ctx.bank,{instrument:name,midi:m,velocity:v,gain:.25,when:t+l*2.2+i*.22},a.destination)))
+  }
+  document.getElementById('play').append(b)
+}
+document.getElementById('bench').onclick=async()=>{
+  document.getElementById('out').textContent='running…'
+  document.getElementById('out').textContent=JSON.stringify(await window.offlineBench([30,88,200,400],3),null,1)
+}
+window.ready=true
+</script>
+</body>
+</html>
