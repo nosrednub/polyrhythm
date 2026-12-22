@@ -56,6 +56,7 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   savedProgression?:number[];progression?:number[]; chordSpan?:number; bass?:number; pad?:number
   overlay?:Instrument; blend?:number; feedback?:number; tone?:number; echoTime?:number
   targets?:Partial<Record<Geometry,number[]>>
+  epoch?:number
   bassSound?:keyof typeof bassPatches; bassOctave?:number
   markers?:number[]; sweep?:number; cueSeconds?:number
   resonance?:number

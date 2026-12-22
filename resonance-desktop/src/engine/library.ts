@@ -23,6 +23,7 @@ export function validateScore(s:Score):Score{
   check(Number.isInteger(s.count)&&valid(s.count,2,s.layers.length)&&valid(s.bpm,12,160)&&valid(s.cycle,8,4096))
   check(s.view===undefined||['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade'].includes(s.view))
   check(s.trigger===undefined||['Top','Geometry','Custom','Angle','Intersection'].includes(s.trigger))
+  check(s.epoch===undefined||valid(s.epoch,0,1e9))
   check(Object.hasOwn(scales,s.scale)&&Object.hasOwn(palettes,s.palette)&&instruments.includes(s.sound))
   check(s.overlay===undefined||instruments.includes(s.overlay))
   check(s.bassSound===undefined||Object.hasOwn(bassPatches,s.bassSound))

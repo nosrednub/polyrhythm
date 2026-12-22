@@ -6,7 +6,7 @@ import {Library} from './components/Library.tsx'
 import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
 import {Hint,Tooltips} from './components/Help.tsx'
 import {Guide,guideTab,remember,readGuide} from './components/Guide.tsx'
-import {cycleBeats,retime} from './engine/rhythm.ts'
+import {cycleBeats,retime,fresh} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
 import {Recorder} from './components/Recorder.tsx'
 import {useEffect,useRef,useState} from 'react'
@@ -38,7 +38,7 @@ export default function App(){
   }
   const [initial]=useState(()=>readScenes('last'))
   const [recent,rememberRecent]=useState(()=>readScenes('recent'))
-  const [player]=useState(()=>new Player(initial[0]??longArc))
+  const [player]=useState(()=>new Player(fresh(initial[0]??longArc)))
   const baseline=useRef(initial[1]??player.score)
   const [score,set]=useState(player.score)
   const [selected,select]=useState(0)
@@ -109,7 +109,7 @@ export default function App(){
           if(e.target instanceof HTMLElement&&e.target.closest('button,summary'))return
           e.preventDefault();void toggle();break
         case 'z':focus(v=>!v);break
-        case 'r':player.seek();break
+        case 'r':restart();break
         case 'm':toggleMute();break
         case 'f':void fullscreen();break
       }
@@ -121,6 +121,7 @@ export default function App(){
   },[player])
   function setScore(s:Score,restart=false){
     inform('')
+    if(restart)s=fresh(s)
     const h=history.current
     if(restart){h.past=[];h.future=[];select(0);draw(false);showDesign(false)}
     else if(!h.dragging){
@@ -131,6 +132,12 @@ export default function App(){
     player.update(s,restart);set(s)
     if(restart){baseline.current=s;inspector.current?.scrollTo({top:0})}
     if(!writeScenes('last',[s,baseline.current]))say('Recovery unavailable. Export a backup before closing.')
+  }
+  // Layers retimed mid-play start their fresh cycle with the transport.
+  function restart(){
+    const s=fresh(player.score)
+    if(s!==player.score){player.update(s);set(s);writeScenes('last',[s,baseline.current])}
+    player.seek()
   }
   function updateRecent(list:Score[]){
     rememberRecent(list)
@@ -280,7 +287,7 @@ export default function App(){
       </div>
       <div className="track"><div ref={bar}/></div>
       <footer>
-        <button aria-label="Restart" onClick={()=>player.seek()}>↺</button>
+        <button aria-label="Restart" onClick={restart}>↺</button>
         <button aria-label="Previous" onClick={()=>load(slot<0?all.length-1:slot-1)}>‹</button>
         <button className="play" onClick={toggle}>{playing?'Pause':'Play'}</button>
         <button aria-label="Next" onClick={()=>load(slot+1)}>›</button>
@@ -302,9 +309,10 @@ export default function App(){
         {globalTab?'Composition · shared settings':'Editing · '+layer.title}　↗</button>}
       <Guide grouped={!!editorScore.ensemble} step={step} go={go}/>
       <Controls key={layer.id} tab={tab} setTab={editTab} score={editorScore} timing={action=>{
-        const timed=retime(active,player.beat()*active.bpm/score.bpm*layer.rate,action)
-        change({layers:timed.layers,settle:timed.settle})
-        player.seek()
+        // Restart only this layer's cycle. The transport, chords and other shapes keep their place.
+        const beat=player.beat()*active.bpm/score.bpm*layer.rate,grid=active.grid
+        const timed=retime(active,grid?Math.floor(beat/grid+1e-9)*grid:beat,action,true)
+        change({layers:timed.layers,settle:timed.settle,epoch:timed.epoch})
         say(action==='align'?'Aligned':action==='freeze'?'Drift frozen at current positions':'Returning over one cycle')
       }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>
       </>}
