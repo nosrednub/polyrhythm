@@ -47,7 +47,7 @@ export function TalkRhythm({score:s,change}:{score:Score;change:Change}){
     <label>Context length<Hint name="Context length"/><select value={c.context} onChange={e=>edit(s,change,{context:+e.target.value})}>
       {contextLengths.map(n=><option key={n} value={n}>{n} notes</option>)}
     </select></label>
-    <label>Phrase length<Hint name="Phrase length"/><select value={phraseChoices.includes(phrase)?phrase:'own'} onChange={e=>{if(e.target.value!=='own')change({seconds:+e.target.value})}}>
+    <label>Phrase length<Hint name="Phrase length"/><select value={phraseChoices.includes(phrase)?phrase:'own'} onChange={e=>{if(e.target.value!=='own')edit(s,change,{phrase:+e.target.value===40?undefined:+e.target.value})}}>
       {!phraseChoices.includes(phrase)&&<option value="own">{timeLabel(clock.P*spb)}</option>}
       {phraseChoices.map(n=><option key={n} value={n}>{n} s</option>)}
     </select></label>

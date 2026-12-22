@@ -137,11 +137,12 @@ export function validateScore(s:Score):Score{
   for(const c of [s.conversation,s.savedConversation]){
     if(c===undefined)continue
     const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&valid(v,min,max)
-    check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['rings','agree','context','temperature','canons','low','high','seed','window','spiral','threads','lattice','parts','soloPart'].includes(k)))
+    check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['rings','agree','context','temperature','canons','low','high','seed','phrase','window','spiral','threads','lattice','parts','soloPart'].includes(k)))
     check(Array.isArray(c.rings)&&c.rings.length>=minRings&&c.rings.length<=maxRings&&c.rings.every(t=>whole(t,1,maxRingTurns))&&new Set(c.rings).size===c.rings.length)
     check(whole(c.agree,2,c.rings.length)&&(contextLengths as readonly number[]).includes(c.context)&&valid(c.temperature)&&whole(c.canons,0,4))
     check(whole(c.low,40,96)&&whole(c.high,c.low+7,96)&&whole(c.seed,0,1e9))
     check(c.window===undefined||valid(c.window,8,1e6))
+    check(c.phrase===undefined||valid(c.phrase,8,600))
     check(c.spiral===undefined||valid(c.spiral,1,359))
     check(c.threads===undefined||threadModes.includes(c.threads))
     check(c.lattice===undefined||typeof c.lattice==='boolean')

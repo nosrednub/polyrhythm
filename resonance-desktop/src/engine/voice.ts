@@ -1,5 +1,5 @@
 import {chordAt,chordMode,scales,ladderTones,roughLimits,lowIntervalLimits,type Score,type Layer} from './score.ts'
-import {talkClock,talkAt,talkHash,talkSeed,canonVoices,talkPartDefaults,talkVoice,talkTicks,talkRoot,talkBed,talkBowl,type TalkClock,type ConversationPart} from './iris.ts'
+import {phraseDefault,talkClock,talkAt,talkHash,talkSeed,canonVoices,talkPartDefaults,talkVoice,talkTicks,talkRoot,talkBed,talkBowl,type TalkClock,type ConversationPart} from './iris.ts'
 
 // The voice of a Conversation scene (iris.ts): which note each agreement
 // sings, the canons that echo it, and every other strike of the scene (ticks,
@@ -13,7 +13,9 @@ export interface TalkNote {
 }
 export interface TalkConversation {n:number;seed:number;clock:TalkClock;voice:TalkNote[];canons:TalkNote[][];events:TalkNote[]}
 
-export function phraseBeatsOf(s:Score){return s.seconds?s.seconds*s.bpm/60:s.cycle}
+export function phraseBeatsOf(s:Score){return (s.conversation?.phrase??phraseDefault)*s.bpm/60}
+// Where the voice falls silent in the conversation at beat b: its release.
+export function talkReleaseAt(s:Score,b:number){const k=talkClockOf(s),n=Math.max(0,Math.floor(b/k.T+1e-12));return n*k.T+k.S*k.P}
 export function talkClockOf(s:Score){return talkClock(s.conversation!,phraseBeatsOf(s),s.bpm)}
 // Chords: one per phrase, the last phrase's chord held through the release.
 // Conversation n, phrase q is chord n·S + q of the progression.
@@ -114,7 +116,7 @@ const talkMemo=new Map<string,TalkConversation>()
 const talkScoreMemo=new WeakMap<Score,Map<number,TalkConversation>>()
 function talkKey(s:Score){
   const c=s.conversation!
-  return JSON.stringify([c.rings,c.agree,c.window,c.context,c.temperature,c.low,c.high,c.seed,pitchedTicks(s),
+  return JSON.stringify([c.phrase,c.rings,c.agree,c.window,c.context,c.temperature,c.low,c.high,c.seed,pitchedTicks(s),
     s.root,s.scale,s.bpm,phraseBeatsOf(s),s.progression,s.voicings,s.bassOctave,s.bassOffset,!!s.scaleFollowsChord])
 }
 // Everything conversation n plays, in time order. Canon j is checked against

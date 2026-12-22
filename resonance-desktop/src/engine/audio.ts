@@ -2,7 +2,7 @@ import {artClock,artLayers,soloShapes,voiceSolo,type ArtLayer} from './art.ts'
 import {population,gateCount} from './ensemble.ts'
 import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,maxVoices,type Layer,type Score} from './score.ts'
 import {crossings,retraces,cycleBeats,startBeat,type Crossing} from './rhythm.ts'
-import {talkLayer,talkPart} from './voice.ts'
+import {talkLayer,talkPart,talkReleaseAt} from './voice.ts'
 import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,type ModelName,type RenderedInstrument} from './instruments.ts'
 import {NightGuard,nightCurve,nightOrder,nightOver,nightPitch,type NightSession,type NightSound,type NightTimer} from './night.ts'
 
@@ -678,7 +678,8 @@ export class Mixer {
       if(!--active){pan.disconnect();this.strikes.delete(pan)}
     }
     const density=s.ensemble?population(s.ensemble)*gateCount(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
-    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.count)
+    // A Conversation's level never depends on the voices it keeps for another arrangement.
+    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.conversation?8:s.count)
     const oscillator=({ratio,amp,length,instrument}:Part)=>{
       const o=a.createOscillator(),g=a.createGain()
       o.type=wave[instrument]??'sine'
@@ -1270,8 +1271,10 @@ export class Player {
         const chord=chordWindow(s,at)
         if(chord.index>this.lastChord){
           const t=this.origin+(at-this.anchor)*60/bpm
-          const duration=(chord.end-at)*60/bpm
-          this.mixer.sustain(s,at,Math.max(a.currentTime,t),duration)
+          // A Conversation's bed stops at its release, so the held silence is silent.
+          const stop=s.conversation?Math.min(chord.end,talkReleaseAt(s,at)):chord.end
+          const duration=(stop-at)*60/bpm
+          if(duration>0)this.mixer.sustain(s,at,Math.max(a.currentTime,t),duration)
           this.lastChord=chord.index
         }
         at=chord.end

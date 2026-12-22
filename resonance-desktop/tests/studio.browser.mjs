@@ -556,11 +556,20 @@ test('Conversation: choose it, play, watch the notes said grow, and it survives 
     window.skew=0
     window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
   })
-  const voices=(await score()).layers
+  const voices=(await score()).layers,cycle=(await score()).seconds
   await click('Conversation')
   const s=await score()
   assert.ok(s.conversation,'the scene is a conversation')
   assert.deepEqual(s.layers,voices,'its individual voices are kept')
+  // The stage draws the seeds: count its lit pixels now, at the first note.
+  const lit=()=>page.evaluate(()=>{
+    const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
+    let n=0
+    for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>330)n++
+    return n
+  })
+  await page.waitForTimeout(300)
+  const start=await lit()
   assert.equal(await button('Conversation').getAttribute('aria-pressed'),'true')
   assert.equal(await button('Individual voices').getAttribute('aria-pressed'),'false')
   const said=()=>page.evaluate(()=>[...document.querySelectorAll('small')].find(x=>x.textContent==='Notes said')?.previousElementSibling?.textContent??'')
@@ -578,14 +587,8 @@ test('Conversation: choose it, play, watch the notes said grow, and it survives 
     const m=/^(\d+) \/ (\d+)$/.exec([...document.querySelectorAll('small')].find(x=>x.textContent==='Notes said')?.previousElementSibling?.textContent??'')
     return m&&+m[1]>=6
   })
-  // The stage draws the seeds: more of it is lit than before the notes.
-  const lit=()=>page.evaluate(()=>{
-    const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
-    let n=0
-    for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>330)n++
-    return n
-  })
-  assert.ok(await lit()>0,'seeds and beads are drawn')
+  // More of the stage is lit as the seeds grow.
+  assert.ok(await lit()>start,'the flower grows: '+start)
   await click('Pause')
   const before=await said()
   await page.reload()
@@ -598,6 +601,8 @@ test('Conversation: choose it, play, watch the notes said grow, and it survives 
   assert.equal(away.conversation,undefined)
   assert.deepEqual(away.savedConversation,s.conversation)
   assert.deepEqual(away.layers,voices)
+  // Phrase length is the conversation's own: the voices keep their cycle.
+  assert.equal(away.seconds,cycle)
   await click('Conversation')
   assert.deepEqual((await score()).conversation,s.conversation)
 })

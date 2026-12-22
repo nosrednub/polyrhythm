@@ -1,8 +1,10 @@
 import {ensembleHits} from './ensemble.ts'
-import {talkHits} from './voice.ts'
+import {talkHits,phraseBeatsOf} from './voice.ts'
 import {playbackBpm,randomAt,audible,playsStep,laneGroup,ladderLane,type Score,type startChoices} from './score.ts'
 
 export function cycleBeats(s:Score){
+  // A Conversation's cycle is its phrase.
+  if(s.conversation)return phraseBeatsOf(s)
   if(s.ensemble)return s.ensemble.lap*s.bpm/60
   return s.seconds ? s.seconds*s.bpm/60 : s.cycle
 }

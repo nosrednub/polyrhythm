@@ -107,6 +107,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: conversation.test.mjs :: Conversation scenes validate, round-trip through a backup and keep their own voices
 - test: conversation.test.mjs :: Shuffle options read a Conversation: Keep rhythm lends its rings, Keep sound and Keep look still work
 - test: conversation.test.mjs :: Conversation: every harmony walk plays in its own chords and keeps the calm bar
+- test: conversation.test.mjs :: Conversation keeps its own phrase: the voices keep their cycle
 
 ### CONVERSATION-ARRANGEMENT · Conversation in the editor
 - where: desktop: scene rail, Conversation (Iris) · phone: Scene panel · editor tabs Rhythm, Music, Layers and Visuals show the Conversation's own controls
@@ -116,7 +117,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### CONVERSATION-RHYTHM · Rings, agreement and conversation length
 - where: desktop: Rhythm (Conversation) · phone: Rhythm panel
-- does: Rings sets how many rings turn, Ring turns their whole numbers (Counting, From five, Rich, Primes, Fibonacci), Agreement how many must cross together for a note, Context length the notes in a conversation (55, 89, 144, 233) and Phrase length the seconds from one full agreement to the next.
+- does: Rings sets how many rings turn, Ring turns their whole numbers (Counting, From five, Rich, Primes, Fibonacci), Agreement how many must cross together for a note, Context length the notes in a conversation (55, 89, 144, 233) and Phrase length the seconds from one full agreement to the next (the conversation's own, so the voices keep their cycle).
 - find: Rings | Ring turns | Agreement | Context length | Phrase length
 - test: conversation.test.mjs :: Conversation: agreement notes equal a brute-force count of coinciding rings
 - test: conversation.test.mjs :: Conversation: boundaries are exact: whole phrases, a release, the bowl, the next chord

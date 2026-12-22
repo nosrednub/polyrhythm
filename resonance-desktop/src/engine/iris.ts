@@ -21,7 +21,7 @@ export const goldenAngle=180*(3-Math.sqrt(5))
 export const spiralChoices=[goldenAngle,90,120,144,222.5] as const
 // Ring turns (Rhythm): families of whole numbers. Counting is the default (3, 4, 5, …).
 export const ringFamilies=['Counting','From five','Rich','Primes','Fibonacci'] as const
-export const maxRingTurns=24,minRings=3,maxRings=16
+export const maxRingTurns=24,minRings=3,maxRings=16,phraseDefault=40
 // Canons: the voice again, transposed and delayed by whole beats (Fibonacci
 // delays), quieter, wider and darker. Octaves move by semitones; the fifth
 // and the tenth move along the scale (the target snaps down to the scale), so
@@ -44,6 +44,9 @@ export interface Conversation {
   low:number;high:number
   // The first conversation's seed; each later one takes the next in a fixed sequence.
   seed:number
+  // Seconds a phrase, from one full agreement to the next (one chord). Its own,
+  // so the other arrangements keep their cycle. Absent: 40.
+  phrase?:number
   // Tolerance: rings within 1/window of a phrase of the first agree. Absent: 240.
   window?:number
   // Drawing only: spiral angle in degrees (absent: golden), attention threads

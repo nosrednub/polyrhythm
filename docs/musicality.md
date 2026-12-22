@@ -154,7 +154,7 @@ A Conversation (`score.conversation`, `iris.ts` and `voice.ts`; [Between the Wor
 - **Ticks** (a ring crossing alone) are a soft unpitched tock by default, a Drum strike, and like Drum voices they are not counted. Given an instrument they become notes and are counted.
 - **Canons** are skipped note by note where they would double, rub (semitone, minor ninth, a rough or muddy low interval) or rub the bed, judged at the beat they sound.
 
-Between the Words over one whole conversation (328 s): calm bar 100, 1.74 strikes a second (the voice alone 0.44), 64 % of quarter seconds silent, roughness p95 0.59, no semitone or bed rub, nothing outside the harmony, chords of 40 s. With all four canons and pitched ticks it is 3.2 strikes a second, just over the bar's 3.
+Between the Words over one whole conversation (328 s): calm bar 100, 1.74 counted strikes a second (the voice alone 0.44; the uncounted ticks add about 1.1), 64 % of quarter seconds silent, roughness p95 0.59, no semitone or bed rub, nothing outside the harmony, chords of 40 s. With all four canons and pitched ticks it is 3.2 strikes a second, just over the bar's 3.
 
 ## Discovery v4
 

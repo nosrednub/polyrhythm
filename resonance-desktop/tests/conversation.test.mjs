@@ -202,6 +202,15 @@ test('Between the Words is pinned: its first conversation never changes',()=>{
   assert.deepEqual(now,fixture)
 })
 
+test('Conversation keeps its own phrase: the voices keep their cycle',()=>{
+  const arc=presets.find(p=>p.name==='Long Arc'),talking={...arc,conversation:conversationDefaults}
+  assert.equal(talkClockOf(talking).P*secondsPerBeat(talking),40,'a 40 s phrase, not the hour-long cycle')
+  assert.equal(talking.seconds,arc.seconds)
+  const longer=plain({phrase:60}),k=talkClockOf(longer)
+  assert.equal(k.P*secondsPerBeat(longer),60)
+  assert.equal(longer.seconds,piece.seconds)
+  assert.throws(()=>validateScore(JSON.parse(JSON.stringify(plain({phrase:2})))))
+})
 test('Conversation scenes validate, round-trip through a backup and keep their own voices',()=>{
   assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(piece)))),JSON.stringify(piece))
   const away={...piece,conversation:undefined,savedConversation:piece.conversation}

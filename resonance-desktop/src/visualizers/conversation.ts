@@ -109,7 +109,10 @@ export function drawConversation(c:CanvasRenderingContext2D,s:Score,b:number,R:n
     c.lineWidth=.6;c.strokeStyle='#b9d2e6';c.globalAlpha=.055
     c.beginPath()
     for(let a=ca-span;a<=ca+span;a++)for(let bb=cb-span;bb<=cb+span;bb++){
-      const [x,y]=latticeXY(a,bb,sp),[x1,y1]=latticeXY(a+1,bb,sp),[x2,y2]=latticeXY(a,bb+1,sp),[x3,y3]=latticeXY(a-1,bb+1,sp)
+      // Only the edges that can be seen.
+      const [x,y]=latticeXY(a,bb,sp)
+      if(Math.abs(x-ox)>w/2+sp||Math.abs(y-oy)>h/2+sp)continue
+      const [x1,y1]=latticeXY(a+1,bb,sp),[x2,y2]=latticeXY(a,bb+1,sp),[x3,y3]=latticeXY(a-1,bb+1,sp)
       c.moveTo(x,y);c.lineTo(x1,y1);c.moveTo(x,y);c.lineTo(x2,y2);c.moveTo(x,y);c.lineTo(x3,y3)
     }
     c.stroke()
