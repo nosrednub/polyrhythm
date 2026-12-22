@@ -26,6 +26,8 @@ const entries=[
   ...tools('Visuals','View|Orbit flattening','Individual voices'),
   ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Zoom|Depth|Reset camera','Repeating groups'),
   ...tools('Library','Open discovery|Share|Discovery number|Discovery version|Recall discovery|Recall options'),
+  // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
+  ...tools('Scene','Save as preset|Reset preset|Favorite|Export backup|Import backup'),
   // The header: Shuffle, its options panel and scene history.
   ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer')
 ]
@@ -58,6 +60,9 @@ const aliases:Record<string,string>={
   'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous',
   'Saved scenes':'presets favorites manage save export keep store','Rename':'preset favorite name title','Delete':'preset favorite remove',
   'Lap seconds':'speed duration tempo',
+  'Save as preset':'save keep store name my scene preset copy','Reset preset':'revert discard undo changes original reload',
+  'Favorite':'star save keep bookmark like snapshot','Export backup':'export download file save backup json move device',
+  'Import backup':'import upload restore file backup load',
   'Groups':'add group more groups fewer groups remove group','Zoom':'camera 3D closer farther magnify','Depth':'camera 3D perspective folds',
   'Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Key':'tonic home note root transpose',
   'Scale':'mode major minor dorian','Instrument':'sound timbre piano tone voice','Star field':'stars sky','Bloom':'glow light','Trail':'tails streaks fade',
@@ -151,15 +156,15 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
     let tab=entry.tab
     if(['Bass root','Chord pad'].includes(entry.name)&&(!master.progression||master.ensemble?.texture==='Notes only'))tab='Music'
     if(['Ducking','Recovery'].includes(entry.name)&&!master.progression?.length)tab='Music'
-    // Library tools sit in the scene rail, outside the editor tabs.
-    const library=tab==='Library'
+    // Library and Scene tools sit in the scene rail, outside the editor tabs.
+    const library=tab==='Library'||tab==='Scene'
     if(!library)editTab(tab)
     // On phones the scene rail is a panel of its own; open it for library and arrangement choices.
     if(library||other)showScene?.()
     input.current?.blur()
     requestAnimationFrame(()=>{
-      const panel=document.querySelector(library?'.library':'aside')!
-      const find=(key:string)=>panel.querySelector<HTMLElement>('[data-help="'+key+'"]')??
+      const panel=document.querySelector(tab==='Scene'?'.sceneRail':library?'.library':'aside')!
+      const find=(key:string)=>panel.querySelector<HTMLElement>('[data-help="'+key+'"],[data-tool="'+key+'"]')??
         Array.from(panel.querySelectorAll<HTMLElement>('button,summary')).find(v=>v.textContent?.trim()===key)
       let target=find(entry.name)
       if(library&&target?.matches(':disabled'))target=undefined

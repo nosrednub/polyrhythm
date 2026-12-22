@@ -92,7 +92,7 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
   return <div className="library">
     <div className="libraryActions">
       <button className="shareScene" aria-expanded={!!shared} onClick={()=>setShared(startShare(score,say))}>Share</button>
-      <button className="star" aria-label="Favorite" aria-pressed={index>=0}
+      <button className="star" data-tool="Favorite" aria-label="Favorite" aria-pressed={index>=0}
         onClick={()=>store(index<0?[score,...favorites]:favorites.filter((_,j)=>j!==index))}>{index<0?'☆':'★'} Favorite</button>
     </div>
     {shared&&<SharePanel info={shared} say={say} close={unshare}/>}

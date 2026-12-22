@@ -33,13 +33,13 @@ Format (machine-read; keep it exact):
 
 How an entry reaches its control (`src/components/ToolFinder.tsx`):
 
-- **Entries** are `tools(tab, 'Name|Name|…', family?)` calls in the `entries` array. `tab` is the editor tab (Feel, Rhythm, Layers, Music, Mix, Visuals), `Design` (Edit shapes), `Library` (the Library in the scene rail, the Scene panel on phones) or `Shuffle` (the header tools and the Shuffle options panel).
-- **Matching a control.** In an editor tab the finder looks in the editor (`aside`) for `[data-help="Name"]` (the `?` of a `<Hint name="Name"/>` inside the control's label, dial or row), then for a button or `<summary>` whose text is exactly the name. Library entries look inside `.library` and skip disabled matches. Shuffle entries look for `[data-tool="Name"]` anywhere. So an entry's name must equal its Hint name, its button text or its `data-tool`.
+- **Entries** are `tools(tab, 'Name|Name|…', family?)` calls in the `entries` array. `tab` is the editor tab (Feel, Rhythm, Layers, Music, Mix, Visuals), `Design` (Edit shapes), `Library` (the Library in the scene rail, the Scene panel on phones), `Scene` (anywhere in the scene rail: saving, favorites and backups) or `Shuffle` (the header tools and the Shuffle options panel).
+- **Matching a control.** In an editor tab the finder looks in the editor (`aside`) for `[data-help="Name"]` (the `?` of a `<Hint name="Name"/>` inside the control's label, dial or row), then for a button or `<summary>` whose text is exactly the name. Library entries look inside `.library` and Scene entries in the whole `.sceneRail`, also matching `data-tool`; both skip disabled matches. Shuffle entries look for `[data-tool="Name"]` anywhere. So an entry's name must equal its Hint name, its button text or its `data-tool`.
 - **Families.** An entry with a family (`Individual voices` or `Repeating groups`) belongs to one arrangement. In the other arrangement the finder focuses the arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Edit shapes."). Results from the other family rank lower and are labelled with the family.
 - **Prerequisites.** When a control is not shown yet (Freeze before anything drifts, Zoom in 2D), `prerequisites` maps the entry to the control that unlocks it and a note, e.g. `Zoom: ['3D','Switch to 3D.']`; the finder focuses that control and shows "Zoom · Switch to 3D." in the editor. An entry with no prerequisite whose control is missing falls back to Chord sound or Chord progression; the browser sweep treats that as a lost control.
 - **Header tools.** Back, Forward and Shuffle options are in `header`; on phones the finder opens the ⋯ tools for them, and for the panel's own controls it also opens Shuffle options. A disabled header tool shows "Available after going Back.", "Available after opening another scene." or "Not available in this scene."
 - **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."
-- **Where the note shows.** In the editor, above the open tab. On a phone, notes for Library entries, header tools and the other arrangement show under the header instead, because the Scene panel or the ⋯ tools hide the editor; closing that panel clears the note.
+- **Where the note shows.** In the editor, above the open tab. On a phone, notes for Library and Scene entries, header tools and the other arrangement show under the header instead, because the Scene panel or the ⋯ tools hide the editor; closing that panel clears the note.
 - **Special routing.** Bass root and Chord pad open Music (Chord progression) when there is no progression or the pattern plays Notes only; Ducking and Recovery open Music without a progression.
 - **Aliases** (`aliases`) are extra plain words searched with the name and tab, e.g. `'Pace':'slower faster slow down speed up tempo…'`. Every query word must match. A name match ranks above an alias match, and the entry's own name always ranks first.
 - **Labels.** Each result shows its tab ("Edit shapes" for Design; "Header" or "Shuffle options" for Shuffle).
@@ -48,7 +48,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### FIND-A-TOOL · Find a tool search
 - where: desktop: header search field · phone: header search field, on-screen keyboard
-- does: Searches every control by name or plain words and opens, focuses and flashes it, or says what to choose first; never edits the scene.
+- does: Searches every control by name or plain words and opens, focuses and flashes it, or says what to choose first; never edits the scene. Reaches the saving tools too: Save as preset, Reset preset, Favorite, Export backup and Import backup.
 - test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices and Repeating groups
 - test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite
 - test: studio.browser.mjs :: Find a tool says what to do first for disabled shape, solo and voice order buttons
@@ -325,14 +325,17 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 ### SAVE-PRESET · Save as preset and Reset preset
 - where: desktop: scene rail, bottom · phone: Scene panel
 - does: Saves a named copy into Composition; Reset preset discards unsaved changes.
-- controls: Reset preset | Save as preset
+- find: Reset preset | Save as preset
+- test: studio.browser.mjs :: Find a tool opens the saving tools in the scene rail without changing the scene
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
 - test: library.test.mjs :: custom duration and preset names are clamped to what a saved scene accepts
 
 ### FAVORITES · Favorites
 - where: desktop: ☆ Favorite and Library → Favorites · phone: Scene panel
 - does: Keeps a full snapshot of the open scene, edits included, to reopen.
-- controls: Favorites | Favorite
+- find: Favorite
+- controls: Favorites
+- test: studio.browser.mjs :: Find a tool opens the saving tools in the scene rail without changing the scene
 - test: studio.browser.mjs :: backup restores the opened pattern, favorites and numbered discovery after clearing local data
 
 ### PRESET-MANAGE · Rename and delete saved scenes
@@ -344,7 +347,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 ### BACKUP · Export and Import backup
 - where: desktop: Library · phone: Scene panel → Library
 - does: Downloads a JSON file with the scene, presets, favorites, recent discoveries and set-aside scenes; Import merges it back.
-- controls: Export backup | Import backup
+- find: Export backup | Import backup
+- test: studio.browser.mjs :: Find a tool opens the saving tools in the scene rail without changing the scene
 - test: studio.browser.mjs :: backup restores the opened pattern, favorites and numbered discovery after clearing local data
 - test: library.test.mjs :: backups import every valid scene and carry unreadable ones
 - test: recall.test.mjs :: backups preserve full edited scenes and reject damaged scores

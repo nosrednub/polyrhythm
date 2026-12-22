@@ -1088,6 +1088,24 @@ test('Find a tool knows plain words for camera angles, colours, groups, saving a
     for(const name of names)assert.ok(found.includes(name),'"'+word+'" should offer '+name+'; found '+found.join(', '))
   }
 })
+test('Find a tool opens the saving tools in the scene rail without changing the scene',async t=>{
+  const {page,score}=await studio(t,'Sixfold')
+  const before=await score()
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  for(const [query,name] of [['save as','Save as preset'],['export','Export backup'],['bookmark','Favorite'],['revert','Reset preset'],['restore file','Import backup']]){
+    await search.fill(query)
+    const first=page.locator('.results button').first()
+    assert.equal(await first.evaluate(b=>b.firstChild.textContent.trim()),name)
+    assert.equal(await first.locator('span').innerText(),'Scene')
+    await search.press('Enter')
+    await page.waitForFunction(name=>{
+      const a=document.activeElement
+      return !!a?.closest('.sceneRail')&&(a.textContent.trim()===name||a.getAttribute('aria-label')===name)
+    },name)
+  }
+  assert.equal(await page.locator('.library details').evaluate(d=>d.open),true,'the Library opened for the backup tools')
+  assert.deepEqual(await score(),before)
+})
 test('a click shows no tip over the controls under it; the ?, keyboard focus and hover still explain',async t=>{
   const {page,click,button}=await studio(t,'Sixfold')
   // React renders a tip within a frame of the event that shows it.
