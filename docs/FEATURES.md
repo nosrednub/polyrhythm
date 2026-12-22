@@ -523,7 +523,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### BASS-VOICES · Bass voices: add, chord root, changes chord, dynamics and octave
 - where: desktop and phone: Layers (Add bass voice in the voice buttons; Bass note, Changes chord and Bass dynamics when the voice's Role is Bass), Music → Bass & pad (Bass voice octave), Individual voices
-- does: Add bass voice appends a slow Bass voice on the chord's bass note (Warm Bass), keeping every other voice. Bass note: Own pitch or Chord root (strikes the sustained bass's note). Changes chord: each strike of the voice moves the progression to its next chord (the slowest such voice leads; Music shows it in Change chord and warns under 40 s). Bass dynamics: Steady, Cycle arc (soft after a meeting, full at the return) or Meetings (full when the melody lines up), never louder than Steady. Bass voice octave moves Bass voices −3 to +1 octaves, folding anything below A0 up an octave. Score fields (all optional): layer changesChord, bassNote, bassDynamics; scene bassVoiceOctave.
+- does: Add bass voice appends a slow Bass voice on the chord's bass note (Warm Bass), keeping every other voice. Bass note: Own pitch or Chord root (strikes the sustained bass's note). Changes chord: each strike of the voice moves the progression to its next chord (the slowest such voice leads; Music shows it in Change chord and warns under 40 s). Bass dynamics: Steady, Cycle arc (soft after a meeting, full at the return) or Meetings (full when the melody lines up), never louder than Steady. Bass voice octave moves Bass voices −2 to +1 octaves, folding anything below A0 up an octave. Density keeps an added bass (it mutes melody voices); Orbital voices hides it first and says so. Score fields (all optional): layer changesChord, bassNote, bassDynamics; scene bassVoiceOctave.
 - find: Add bass voice | Bass note | Changes chord | Bass dynamics | Bass voice octave
 - test: bass-voices.test.mjs :: Add bass voice keeps every other voice and plays the chord’s bass note under the melody
 - test: bass-voices.test.mjs :: Bass voice octave moves Bass voices by octaves and never below A0
@@ -532,6 +532,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: bass-voices.test.mjs :: Changes chord: the slowest Bass voice leads; other roles and repeating groups ignore it
 - test: bass-voices.test.mjs :: Bass dynamics are deterministic, seekable, never louder than Steady, and Steady is unchanged
 - test: bass-voices.test.mjs :: a chord-changing bass keeps Long Arc on the calm bar and flags Low Tide’s short chords
+- test: bass-voices.test.mjs :: Density keeps an added bass voice and mutes melody voices instead
 - test: library.test.mjs :: bass voice fields are saved, validated and carried through backups
 - test: studio.browser.mjs :: a bass voice added to Low Tide changes the chord on its strikes
 

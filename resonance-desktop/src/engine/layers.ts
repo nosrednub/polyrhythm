@@ -39,7 +39,7 @@ export function editLayers(s:Score,i:number,action:Edit){
 }
 // Add bass voice (Layers): a slow Bass voice after the others, on the chord's
 // bass note (Chord root), so any scene of individual voices can have a bass
-// line under its melody. Every other voice keeps its timing, lane and note.
+// line under its melody. Every other voice keeps its timing, lane order and note.
 // Its turns make one chord per strike last the scene's chord length, at
 // least 40 s (the calm bar), where the cycle allows: at most one turn a
 // cycle. A whole multiple of the voices' common turns keeps their reunion.
@@ -56,6 +56,8 @@ export function addBass(s:Score){
   for(let j=0;j<s.count;j++)common=divisor(common,turns(s,j))
   const T=Math.max(1,Math.min(maxTurns(s),common>1&&fit>=common?fit-fit%common:fit))
   layers[index]={...layers[index],turns:T}
-  return {...result,layers}
+  // It takes no rung, so voice groups stay as they are, even where the
+  // scene grew to hold it.
+  return {index,count:result.count,layers}
 }
 function divisor(a:number,b:number):number{return b?divisor(b,a%b):a}

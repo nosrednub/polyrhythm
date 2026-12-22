@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import {presets,note,chordAt,chordWindow,chordLength,chordLeader,playbackBpm,bassLevel,bassPatches,bassFloor} from '../src/engine/score.ts'
 import {crossings,cycleBeats,turns,returnBeats,turnPoints} from '../src/engine/rhythm.ts'
 import {addBass} from '../src/engine/layers.ts'
+import {applyFeel,feelStatus} from '../src/engine/macros.ts'
 import {analyze} from '../src/engine/musicality.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {models,renderNote} from '../src/engine/instruments.ts'
@@ -37,6 +38,7 @@ test('Add bass voice keeps every other voice and plays the chord’s bass note u
     assert.equal(i,s.count,s.name+': the new voice comes after the others')
     const l=score.layers[i]
     assert.equal(l.role,'Bass');assert.equal(l.bassNote,'Chord root');assert.equal(l.sound,'Warm Bass')
+    assert.deepEqual(score.ladderGroups,s.ladderGroups,s.name+': voice groups unchanged')
     // Slow: one chord a strike lasts at least the calm bar's 40 s where the cycle allows.
     const strike=cycleBeats(s)*60/playbackBpm(s)/turns(score,i)/turnPoints(score,i).length
     assert.ok(strike>=40||turns(score,i)===1,s.name+': a strike every '+strike+' s')
@@ -53,11 +55,13 @@ test('Add bass voice keeps every other voice and plays the chord’s bass note u
 })
 
 test('Bass voice octave moves Bass voices by octaves and never below A0',()=>{
-  const {score:s,i}=withBass(preset('Low Tide'))
+  // Still Water's sustained bass is at Original, so its Chord root voice can go lower.
+  const {score:s,i}=withBass(preset('Still Water'))
   const deep={...preset('Deep Space')}
   for(const b of [0,30,70]){
     const home=note(s,i,0,b).midi
-    for(const octave of [-3,-2,-1,1]){
+    assert.equal(note({...s,bassVoiceOctave:-1},i,0,b).midi,home-12,'a Chord root voice drops an octave over an Original bass')
+    for(const octave of [-2,-1,1]){
       const m=note({...s,bassVoiceOctave:octave},i,0,b).midi
       assert.ok(m>=bassFloor&&m<=108,'A0 floor at '+octave)
       assert.equal(((m-home)%12+12)%12,0,'the same note name')
@@ -69,8 +73,11 @@ test('Bass voice octave moves Bass voices by octaves and never below A0',()=>{
     assert.equal(chordAt({...s,bassVoiceOctave:-3},b).bass,chordAt(s,b).bass)
     assert.equal(note({...s,bassVoiceOctave:0},i,0,b).midi,note(s,i,0,b).midi,'Original is the absent value')
   }
+  // Low Tide's sustained bass is at Deep: its Chord root voice is already in the lowest octave and stays put.
+  const {score:tide,i:j}=withBass(preset('Low Tide'))
+  for(const b of [0,40])for(const octave of [-2,-1])assert.equal(note({...tide,bassVoiceOctave:octave},j,0,b).midi,note(tide,j,0,b).midi)
   // The lowest bass voice note is A0; the sustained bass's Deep (−1) already reaches G0 to F♯1.
-  const lowest=Math.min(...[-3,-2,-1].flatMap(o=>Array.from({length:12},(_,r)=>note({...s,root:r,bassVoiceOctave:o},i,0,0).midi)))
+  const lowest=Math.min(...[-2,-1].flatMap(o=>Array.from({length:12},(_,r)=>note({...s,root:r,bassVoiceOctave:o},i,0,0).midi)))
   assert.equal(lowest,21)
   assert.deepEqual([...new Set(Array.from({length:12},(_,r)=>chordAt({...s,root:r,bassOctave:-1},0).bass))].sort((a,b)=>a-b),Array.from({length:12},(_,k)=>19+k))
 })
@@ -159,6 +166,18 @@ test('Bass dynamics are deterministic, seekable, never louder than Steady, and S
       const alone=hits.filter(h=>Math.abs(level(h)-.6)<1e-9)
       assert.ok(alone.length>0,'strikes that land alone are softest')
     }
+  }
+})
+
+test('Density keeps an added bass voice and mutes melody voices instead',()=>{
+  for(const name of ['Low Tide','Long Arc','Still Water']){
+    const {score:s,i}=withBass(preset(name),{changesChord:true})
+    assert.ok(feelStatus(s,s).density.available,name)
+    const low={...s,...applyFeel(s,{density:0},s)}
+    assert.equal(low.count,s.count,name+': no voice hidden')
+    assert.equal(low.layers[i].muted,false,name+': the bass plays on')
+    assert.equal(chordLeader(low),i,name+': and still leads the chords')
+    assert.ok(low.layers.slice(0,s.count).filter(l=>!l.muted).length<s.count,name+': melody voices rest')
   }
 })
 

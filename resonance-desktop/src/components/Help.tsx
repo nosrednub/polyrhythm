@@ -35,7 +35,7 @@ const tips:Record<string,string>={
   'Bass note':'Own pitch follows the voice’s melody pitch plus Bass interval. Chord root strikes the bass note of each chord, where the sustained bass sounds it, under the melody.',
   'Changes chord':'Each strike of this Bass voice moves the progression to its next chord, so a chord lasts from one strike to the next. With several on, the slowest leads. Chords shorter than 40 s are faster than the calm bar likes.',
   'Bass dynamics':'How loud each strike is. Steady keeps every strike at the voice’s level. Cycle arc swells from soft after the voices meet to full at their return. Meetings is full when the melody voices line up as it strikes. Never louder than Steady.',
-  'Bass voice octave':'Move every Bass voice by octaves, up to three down. Set, no note goes below A0 (27.5 Hz): a lower one folds up an octave. Small speakers may not play the lowest notes.',
+  'Bass voice octave':'Move every Bass voice by octaves, up to two down. Set, no note goes below A0 (27.5 Hz): a lower one folds up an octave. Chord root voices already sit with the sustained bass, so they go lower only when Bass octave is Original or Upper. Small speakers may not play the lowest notes.',
   'Bass tuning':'Shift the shared chord bass by semitones after the octave setting.',
   'Chord position':'Select a step in the progression to customize.',
   'Chord root':'Choose any chromatic root, including notes outside the scale.',

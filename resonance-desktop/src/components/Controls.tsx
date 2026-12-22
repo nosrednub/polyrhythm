@@ -129,6 +129,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
   const arrangement=(stacked?'This shape · ':'')+(grouped?'Repeating groups':'Individual voices')
   const bass=!!s.progression&&s.ensemble?.texture!=='Notes only'
   const basses=grouped?0:s.layers.filter((v,j)=>j<s.count&&v.role==='Bass').length
+  // Bass voice octave: whether one octave lower would change any Bass voice's first note.
+  const lowest=tab==='Music'&&basses>0&&s.layers.every((v,j)=>j>=s.count||v.role!=='Bass'||note({...s,bassVoiceOctave:(s.bassVoiceOctave??0)-1},j,0).midi===note(s,j,0).midi)
   const jumps:Record<string,[string,string[]]>={
     Music:['Whole scene',['Instruments','Key & scale','Chords',...bass||!grouped?['Bass & pad']:[],'Melody','Echo']],
     Mix:['Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels']],
@@ -143,6 +145,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
       <strong {...section('Voices')}>Voices & timing</strong>
       <RhythmEditor key={s.name+'-'+s.layers.slice(0,s.count).map((_,j)=>turns(s,j)).join()} score={s} apply={change} cap={cap}/>
       {slider('Orbital voices',s.count,2,Math.max(cap,s.count),n=>change(withVoices(s,n)),'')}
+      {s.count>2&&s.layers[s.count-1].role==='Bass'&&<p>Lowering Orbital voices hides the last voice first, here a Bass voice. Density in Feel keeps it.</p>}
       {cap<maxVoices&&<p>Up to {cap} voices on this device{s.count>cap?' (this scene has more, and keeps them)':''}: more can stutter on a phone.</p>}
       <hr/><strong {...section('Strike points')}>Strike points</strong>
       {strikePoints}
@@ -283,9 +286,10 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
       {(bass||!grouped)&&<><hr/><strong {...section('Bass & pad')}>Bass & pad</strong></>}
       {!grouped&&<>
         <label>Bass voice octave<Hint name="Bass voice octave"/><select value={s.bassVoiceOctave??0} onChange={e=>change({bassVoiceOctave:+e.target.value||undefined})}>
-          <option value={1}>Upper (+1)</option><option value={0}>Original</option><option value={-1}>Deep (−1)</option><option value={-2}>Deeper (−2)</option><option value={-3}>Deepest (−3)</option>
+          <option value={1}>Upper (+1)</option><option value={0}>Original</option><option value={-1}>Deep (−1)</option><option value={-2}>Deeper (−2)</option>
         </select></label>
-        <p>{basses?'Moves the '+(basses>1?basses+' Bass voices':'Bass voice')+' by octaves. Set, no note goes below A0 (27.5 Hz): a lower one folds up an octave.':'No voice has the Bass role yet. Add bass voice in Layers adds one on the chord’s bass note.'}</p>
+        <p>{basses?'Moves the '+(basses>1?basses+' Bass voices':'Bass voice')+' by octaves. Set, no note goes below A0 (27.5 Hz): a lower one folds up an octave, so two bass voices can meet on one note.'+
+          (lowest?' Here every Bass voice already sounds in the lowest octave, so a lower setting plays the same notes.':''):'No voice has the Bass role yet. Add bass voice in Layers adds one on the chord’s bass note.'}</p>
       </>}
       {bass&&<>
         <div className="pair">
@@ -323,7 +327,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
         {edit('Add',s.count>=cap)}{edit('Duplicate',s.count>=cap)}{edit('Remove',s.count===2)}
         <button disabled={s.count>=cap} onClick={()=>{
           const result=addBass(s)
-          if(result){change({layers:result.layers,count:result.count,...(result.ladderGroups?{ladderGroups:result.ladderGroups}:{})});select(result.index)}
+          if(result){change({layers:result.layers,count:result.count});select(result.index)}
         }}>Add bass voice</button>
         {edit('Inward',i===0)}{edit('Outward',i===s.count-1)}
         <button disabled={!s.layers.some(v=>v.solo)} onClick={()=>change({layers:s.layers.map(v=>({...v,solo:false}))})}>Clear solos</button>

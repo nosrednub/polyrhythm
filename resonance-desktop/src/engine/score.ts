@@ -73,7 +73,7 @@ export const startChoices=['Together','Apart'] as const
 // Steady and Own pitch are the absent values.
 export const bassNotes=['Chord root'] as const
 export const bassDynamicsModes=['Cycle arc','Meetings'] as const
-// Bass voice octave (Music): octaves every Bass voice moves, −3 to +1. Set,
+// Bass voice octave (Music): octaves every Bass voice moves, −2 to +1. Set,
 // or on a Chord root voice, a note below A0 (MIDI 21, 27.5 Hz) folds up an
 // octave instead of stopping at C1, so nothing goes subsonic.
 export const bassFloor=21
