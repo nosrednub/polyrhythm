@@ -1,4 +1,4 @@
-import {clocks,ensembleDefaults,homeCamera,motions,orders,paths,pointBudget,population,strikeLines,textures,type Ensemble} from '../engine/ensemble.ts'
+import {clocks,ensembleDefaults,motions,orders,paths,pointBudget,population,strikeLines,textures,type Ensemble} from '../engine/ensemble.ts'
 import {effectiveSpeed,timeLabel,type Score} from '../engine/score.ts'
 import {Hint} from './Help.tsx'
 import {Dial} from './Dial.tsx'
@@ -84,19 +84,7 @@ export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(pat
       <Dial label="Twist" min={-180} max={180} unit="°" value={p.twist} set={twist=>patch({twist})}/>
     </div>
     {choice('strikeLine','Strike line',strikeLines)}
-    <div className="pair">
-      <button aria-pressed={!s.camera} onClick={()=>change({camera:undefined})}>2D</button>
-      <button aria-pressed={!!s.camera} onClick={()=>change({camera:s.camera??homeCamera})}>3D</button>
-      {s.camera&&<button onClick={()=>change({camera:homeCamera})}>Reset camera</button>}
-    </div>
-    {s.camera&&<>
-      <p>Drag the stage to orbit the pattern.</p>
-      <div className="dials">
-        <Dial label="Depth" min={0} max={100} value={p.depth} set={depth=>patch({depth})}/>
-        <Dial label="Zoom" min={40} max={200} unit="%" value={s.camera.zoom} set={zoom=>change({camera:{...s.camera!,zoom}})}/>
-      </div>
     </>}
-    <hr/></>}
     {tab==='Music'&&!!s.progression?.length&&<>
       <div className="pair">{choice('clock','Advance by',clocks)}{choice('texture','Chord sound',textures)}</div>
       {p.clock==='Strike'&&<>
