@@ -367,6 +367,9 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                                   
                                                       
                    
+                                                                                          
+                                                                                            
+                                                                                            
                                                                                     
                                                                            
                                                                            
@@ -1638,7 +1641,7 @@ function applyProgression(s      ,text       ,smooth        )                   
 const bands=['bass','low','arp','mid','high']         
                                      
 const soundFields=['sound','overlay','blend','bassSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
-  'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery']         
+  'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery','chorus','chorusRate','reflections','roomSize','shimmer']         
 const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains']         
                                           
                                         
@@ -1727,7 +1730,7 @@ const kitWithin=(v        ,min       ,max       )=>typeof v==='number'&&Number.i
 const kitPlain=(v        )                            =>!!v&&typeof v==='object'&&!Array.isArray(v)
 const soundRanges                                            ={blend:[0,100],resonance:[0,100],air:[0,100],bass:[0,100],pad:[0,100],
   space:[0,100],delay:[0,100],echoTime:[50,1600],feedback:[0,82],tone:[300,10000],notesLevel:[0,200],ambienceLevel:[0,100],
-  effectsLevel:[0,100],duckDepth:[0,15],duckRecovery:[100,2500]}
+  effectsLevel:[0,100],duckDepth:[0,15],duckRecovery:[100,2500],chorus:[0,100],chorusRate:[.05,1],reflections:[0,100],roomSize:[50,150],shimmer:[0,100]}
 const lookRanges                                           ={trail:[0,100],glow:[0,100],links:[0,100],stars:[0,100],ellipse:[0,100],
   currentDepth:[0,100],currentPeriod:[12,180],cueSeconds:[0,6]}
 const kitInstrument=(v        )=>instruments.includes(v              )
@@ -4812,6 +4815,16 @@ class Mixer {
   night            
   guard=new NightGuard()
   nightChain                                                                                                                                                      
+  // Space & depth (opt-in, Mix; see depth()). Chorus and Reflections listen to the notes, as the
+  // resonators do, and return through Effects; Shimmer sends quiet partials at 2x and 3x of each
+  // strike to the reverb alone. Each is built the first time its level is above 0: absent or 0,
+  // the graph is exactly the original one. Once built, 0 closes its send.
+  room               
+  chorusFx                                                   
+  reflectFx                                                            
+  shimmerFx                               
+  // The scene's Shimmer (0-1), from mix(): shape layers keep their own scores, so strikes read it here.
+  shimmer=0
   constructor(){
     const a=this.ctx, limiter=this.output, room=a.createConvolver()
     limiter.threshold.value=-17
@@ -4854,6 +4867,7 @@ class Mixer {
       }
     }
     room.buffer=ir
+    this.room=room
     this.filter.type='lowpass'
     this.bus.connect(this.filter).connect(room).connect(this.wet).connect(this.effects)
     const delay=this.delay, feedback=this.feedback
@@ -4921,7 +4935,137 @@ class Mixer {
     this.master.gain.setTargetAtTime(muted?0:s.volume*.006,t,.018)
     this.resonate(s,t)
     this.wet.gain.setTargetAtTime(s.space*.008,t,.035)
+    this.depth(s,t)
     this.live=true
+  }
+  // Chorus, Reflections and Shimmer (Mix, Space & depth). Levels move the sends with
+  // setTargetAtTime, so the delay lines only ever see a faded signal: no step, even when built
+  // mid-note. Nothing is built until a level is above 0.
+  depth(s      ,t       ){
+    const a=this.ctx,unit=(v                 )=>Math.max(0,Math.min(100,v??0))/100
+    const chorus=unit(s.chorus),reflect=unit(s.reflections),shimmer=unit(s.shimmer)
+    const notes=(s.notesLevel??clearMix.notesLevel)/100,rate=Math.max(.05,Math.min(1,s.chorusRate??.25))
+    this.shimmer=shimmer
+    if(chorus&&!this.chorusFx){
+      // Three slow, detuned doublings (8-25 ms), panned apart: width without a pitch wobble.
+      const send=a.createGain(),out=a.createGain(),lfos                 =[]
+      send.gain.value=0
+      this.transport.connect(send)
+      out.connect(this.effects)
+      for(const [base,swing,speed,pan] of chorusLines){
+        const delay=a.createDelay(.05),lfo=a.createOscillator(),depth=a.createGain(),stereo=a.createStereoPanner()
+        lfo.frequency.value=rate*speed
+        delay.delayTime.value=base
+        depth.gain.value=swing
+        stereo.pan.value=pan
+        lfo.connect(depth).connect(delay.delayTime)
+        send.connect(delay).connect(stereo).connect(out)
+        lfo.start()
+        lfos.push(lfo)
+      }
+      this.chorusFx={send,lfos,rate}
+    }
+    const c=this.chorusFx
+    if(c){
+      c.send.gain.setTargetAtTime(chorus*.8,t,.05)
+      if(rate!==c.rate){
+        c.rate=rate
+        // A new LFO rate keeps its phase, so it glides without a click.
+        c.lfos.forEach((o,i)=>o.frequency.setTargetAtTime(rate*chorusLines[i][2],t,.2))
+      }
+    }
+    if(reflect&&!this.reflectFx){
+      // Early reflections: eight decaying taps between 7 and 67 ms (at room size 100%),
+      // alternately left and right, darkened a little, before the long reverb.
+      const send=a.createGain(),dark=a.createBiquadFilter(),gate=a.createGain(),sides=[a.createStereoPanner(),a.createStereoPanner()]
+      send.gain.value=0
+      dark.type='lowpass';dark.frequency.value=4800;dark.Q.value=-3
+      sides[0].pan.value=-.6;sides[1].pan.value=.6
+      this.transport.connect(send).connect(dark)
+      for(const side of sides)side.connect(gate)
+      gate.connect(this.effects)
+      const taps=reflectionTaps.map(([,level],i)=>{
+        const delay=a.createDelay(.2),g=a.createGain()
+        g.gain.value=level
+        dark.connect(delay).connect(g).connect(sides[i%2])
+        return delay
+      })
+      this.reflectFx={send,gate,taps,size:NaN}
+    }
+    const r=this.reflectFx
+    if(r){
+      r.send.gain.setTargetAtTime(reflect*.9,t,.05)
+      const size=Math.max(50,Math.min(150,s.roomSize??100))/100
+      if(size!==r.size){
+        const first=Number.isNaN(r.size)
+        r.size=size
+        if(first||!this.live)r.taps.forEach((d,i)=>{d.delayTime.value=reflectionTaps[i][0]*size})
+        else{
+          // As an echo time change: dip the taps, jump while silent, bring them back.
+          const gate=r.gate.gain
+          hold(gate,t)
+          gate.setTargetAtTime(0,t,.01)
+          r.taps.forEach((d,i)=>{d.delayTime.cancelScheduledValues(t);d.delayTime.setValueAtTime(reflectionTaps[i][0]*size,t+.05)})
+          gate.setTargetAtTime(1,t+.055,.02)
+        }
+      }
+    }
+    if(shimmer&&!this.shimmerFx&&this.room){
+      // The partials (halo()) gather here and enter the reverb alone; the gate fades with a hard
+      // stop like the transport gates. A silent source keeps it running (see the notes gate).
+      const send=a.createGain(),gate=a.createGain()
+      send.gain.value=0
+      send.connect(gate).connect(this.room)
+      if(typeof a.createConstantSource==='function'){
+        const keep=a.createConstantSource()
+        keep.offset.value=0
+        keep.connect(send)
+        keep.start()
+      }
+      this.shimmerFx={send,gate}
+    }
+    // Follows the notes level, so silent notes leave no halo. At 100 the octave sits about 5 dB
+    // under the note's fundamental in the whole mix (studio.browser.mjs). Night halves it (nightScene.ts).
+    this.shimmerFx?.send.gain.setTargetAtTime(shimmer*.8*notes,t,.05)
+  }
+  // Shimmer for one strike: partials an octave and a twelfth up (the note's own 2nd and 3rd
+  // harmonics, so always in tune), rising slowly and ringing into the reverb. A strike of its
+  // own in the budget, so retire() takes this quiet halo first; skipped rather than retiring a
+  // note when the budget is full, and while the device is strained.
+  halo(s      ,l      ,midi       ,t       ,level       ,attackMs       ,gate       ,load       ){
+    const fx=this.shimmerFx,a=this.ctx
+    if(!fx||!this.shimmer||this.strained)return
+    const f=440*2**((midi-69)/12),v=.0016*l.volume*level
+    const parts=haloPartials.filter(([ratio,amp])=>f*ratio<Math.min(9000,a.sampleRate*.44)&&v*amp>2e-5)
+    if(!parts.length||load+parts.length>this.budget)return
+    const pan=a.createStereoPanner(),group                           =[]
+    pan.pan.value=l.pan/100
+    pan.connect(fx.send)
+    this.strikes.set(pan,group)
+    let active=0
+    const peak=t+.3+attackMs/1000,end=peak+Math.max(.8,Math.min(8,s.release/1000*gate))
+    for(const [ratio,amp] of parts){
+      const o=a.createOscillator(),g=a.createGain(),peakLevel=v*amp
+      o.frequency.value=f*ratio
+      g.gain.setValueAtTime(.00001,t)
+      g.gain.linearRampToValueAtTime(peakLevel,peak)
+      g.gain.exponentialRampToValueAtTime(.00001,end)
+      o.connect(g).connect(pan)
+      group.push(o)
+      active++
+      this.voices.set(o,g)
+      this.starts.set(o,t)
+      const envelope                              =[t,peak,peakLevel,end]
+      this.sources.set(o,{start:t,cost:1,level:now=>envelopeLevel(envelope,now),release:(now,tc)=>release(o,g,now,tc,t)})
+      o.onended=()=>{
+        this.voices.delete(o);this.starts.delete(o);this.sources.delete(o)
+        const i=group.indexOf(o)
+        if(i>=0)group.splice(i,1)
+        o.disconnect();g.disconnect()
+        if(!--active){pan.disconnect();this.strikes.delete(pan)}
+      }
+      o.start(t);o.stop(end+.03)
+    }
   }
   // A new echo time: duck the delay output (return and feedback), jump the delay while
   // silent, then bring it back. Repeated calls during a drag coalesce into one dip.
@@ -5244,6 +5388,7 @@ class Mixer {
       this.starts.set(source,t)
       this.sources.set(source,{start:t,cost:bufferCost,level:now=>h.level(now),release:(now,tc)=>h.release(now,tc)})
     }
+    if(this.shimmer&&!drum)this.halo(s,l,midi,t,velocity*balance,attackMs,gate,load)
   }
   // Cost of a strike's sources in oscillator units.
   cost(group                           ){
@@ -5291,7 +5436,7 @@ class Mixer {
     // the zero after it, which throws. Start the fade that far ahead; it still ends at `end`.
     const quantum=128/this.ctx.sampleRate
     const lead=Math.min(.012,quantum+Math.max(quantum,(this.ctx                         ).baseLatency||0))
-    for(const gate of [this.transport,this.transportBed]){
+    for(const gate of [this.transport,this.transportBed,...this.shimmerFx?[this.shimmerFx.gate]:[]]){
       const p=gate.gain
       try{
         // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
@@ -5482,6 +5627,12 @@ function release(osc                         ,g         ,now       ,tc       ,st
 // Hard-stop fade: the gates reach silence as voices stop (29 ms) and reopen before the
 // next scene's first note, which the player schedules 35 ms out.
 const fadeOut=.03
+// Chorus delay lines: [delay s, LFO swing s, rate multiple, pan]. 9-25 ms, about 8 cents at 0.25 Hz.
+const chorusLines=[[.011,.002,1,-.7],[.016,.0025,1.31,.7],[.022,.003,.77,0]]         
+// Early reflections at room size 100%: [delay s, level], alternately left and right.
+const reflectionTaps=[[.007,.5],[.0113,.45],[.0167,.4],[.0233,.34],[.0311,.29],[.0409,.24],[.0527,.19],[.0671,.15]]         
+// Shimmer partials: [ratio, level] an octave and a twelfth above the strike.
+const haloPartials=[[2,.5],[3,.3]]         
 const fadeCurve=Float32Array.from({length:1025},(_,i)=>.5+.5*Math.cos(Math.PI*i/1024))
 const riseCurve=fadeCurve.slice().reverse()
 // Level of a strike partial at `now` from its stored envelope: its peak until it gets
