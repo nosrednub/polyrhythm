@@ -15,14 +15,14 @@ test('portable build initializes, animates and schedules using browser doubles',
    if(!elements.has(q))elements.set(q,element())
    return elements.get(q)
  }
- const param={setTargetAtTime:noop,setValueAtTime:noop,linearRampToValueAtTime:noop,exponentialRampToValueAtTime:noop,cancelScheduledValues:noop}
- const node=()=>({connect:x=>x,disconnect:noop,gain:{...param},ratio:{},threshold:{},attack:{},release:{},pan:{},delayTime:{...param},frequency:{...param},Q:{...param},start(){starts++},stop:noop})
+ const param={setTargetAtTime:noop,setValueAtTime:noop,linearRampToValueAtTime:noop,exponentialRampToValueAtTime:noop,cancelScheduledValues:noop,setValueCurveAtTime:noop}
+ const node=()=>({connect:x=>x,disconnect:noop,gain:{...param},ratio:{...param},threshold:{...param},attack:{...param},release:{...param},pan:{},delayTime:{...param},frequency:{...param},Q:{...param},start(){starts++},stop:noop})
  class AudioContext{
    currentTime=0;state='running';sampleRate=8000
    createBiquadFilter=node;createGain=node;createConvolver=node;createDelay=node;createStereoPanner=node;createDynamicsCompressor=node;createWaveShaper=node;createOscillator=node;createBufferSource=node
    createBuffer(){return {getChannelData:()=>new Float32Array(24000)}}
  }
- const env={AudioContext,document:{querySelector,createElement:element},window:{setInterval:()=>1},clearInterval:noop,
+ const env={AudioContext,document:{querySelector,createElement:element},window:{setInterval:()=>1},clearInterval:noop,setTimeout:()=>1,clearTimeout:noop,
    devicePixelRatio:2,requestAnimationFrame:f=>{frame=f},Option:class{},structuredClone,
    ResizeObserver:class{constructor(cb){this.observe=cb}}}
  runInNewContext(js+';globalThis.player=p',env)
