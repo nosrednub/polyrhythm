@@ -137,6 +137,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/visualizers/orbits.ts draws directly on Canvas 2D using the audio clock. Animation does not issue React state updates per frame.
 - scripts/player.html and scripts/player.mjs produce the dependency-free player. Keep engine imports on single lines and module-level names unique for this small packaging script.
 - src/components/Feel.tsx and src/engine/macros.ts own the Feel dials and moods.
+- src/components/Jump.tsx owns the Jump to row at the top of the long tabs; Controls.tsx marks each section with `section(label)`.
 - src/components/Night.tsx, src/engine/night.ts and src/engine/nightScene.ts own Night mode: the sheet, the gentle profile, the timer and the descent.
 - src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v5.
 - src/engine/share.ts and src/components/OpenDiscovery.tsx own share links, Share and Open discovery #.

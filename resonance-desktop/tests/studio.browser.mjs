@@ -1107,10 +1107,10 @@ test('Jump to scrolls each section of the long tabs into view and says what each
     }
   }
   await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
-  await check('Mix','Whole scene',['Balance','Resonance','Room for notes','Background','Effect levels'])
+  await check('Mix','Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels'])
   await check('Rhythm','Individual voices',['Voices','Strike points','Cycle & tempo','Variation'])
   await check('Layers','Individual voices',['Voice','Sound','Pitch','Steps','Timing'])
-  await check('Visuals','Individual voices',['View','Camera & depth','Color & light','Strike points'])
+  await check('Visuals','Individual voices',['Views','Camera & depth','Color & light','Strike points'])
   await click('Music')
   await click('On')
   await check('Music','Whole scene',['Instruments','Key & scale','Chords','Melody','Echo'])

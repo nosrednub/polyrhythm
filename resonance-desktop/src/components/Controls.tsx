@@ -96,10 +96,10 @@ export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stack
   const bass=!!s.progression&&s.ensemble?.texture!=='Notes only'
   const jumps:Record<string,[string,string[]]>={
     Music:['Whole scene',['Instruments','Key & scale','Chords',...bass?['Bass & pad']:[],'Melody','Echo']],
-    Mix:['Whole scene',['Balance','Resonance','Room for notes','Background','Effect levels']],
+    Mix:['Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels']],
     Rhythm:[arrangement,grouped?[]:['Voices','Strike points','Cycle & tempo','Variation']],
     Layers:[arrangement,grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
-    Visuals:[arrangement,[grouped?'Path & motion':'View','Camera & depth','Color & light','Strike points']]}
+    Visuals:[arrangement,[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
   return <>
     {jumps[tab]&&<Jump scope={jumps[tab][0]} sections={jumps[tab][1]}/>}
     {s.ensemble&&tab==='Layers'&&<GroupLayers pattern={s.ensemble} change={change}/>}
@@ -179,7 +179,7 @@ export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stack
         {dial('effectsLevel','Effects',clearMix.effectsLevel)}
       </div>
       <p>Ambience controls bass, chord pad and Air. Effects controls the reverb and echo returns.</p>
-      <hr/><strong {...section('Resonance')}>Resonance</strong>
+      <hr/><strong {...section('Body & bloom')}>Resonance</strong>
       <div className="dials">{dial('resonance','Resonance',0)}</div>
       <p>Adds low body under each note, low strings in the key that ring in sympathy, and a deep bloom when many notes land together. It also softens ducking and limiting. 0% is the original sound.</p>
       <hr/><strong {...section('Room for notes')}>Make room for each note</strong>
@@ -329,7 +329,7 @@ export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stack
       <p>Use zero phase on every layer for exact alignment. Harmony favors stacked thirds.</p>
     </>}
     {tab==='Visuals'&&<>
-      {!grouped&&<><strong {...section('View')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
+      {!grouped&&<><strong {...section('Views')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
         <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option>
       </select></label></>}
       <hr/><strong {...section('Camera & depth')}>Camera & depth</strong>
