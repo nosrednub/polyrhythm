@@ -496,7 +496,7 @@ export default function App(){
       <div className="editorBody">
       {tip.text&&!tip.place&&<div className="finderTip" role="note">{tip.text}</div>}
       <div className="inspector" ref={inspector}>
-      {design&&guideTab(step)==='Design'&&<Guide grouped={!!active.ensemble} step={step} go={go}/>}
+      {design&&guideTab(step)==='Design'&&<Guide kind={active.conversation?'talk':active.ensemble?'groups':'voices'} step={step} go={go}/>}
       {design&&drawing?<><strong>Draw a new shape</strong>
         <p>Click the stage to place a gold strike point. Add at least two more points, then click the first point or Close path.</p>
         <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} draw={()=>draw(true)}/>:<>
@@ -504,7 +504,7 @@ export default function App(){
       {!!score.stack&&<button className="layerContext" onClick={()=>{showDesign(true);inspector.current?.scrollTo({top:0})}}>
         {globalTab?'Composition · shared settings':'Editing · '+layer.title+(layer.lock?' · locked':'')}　↗</button>}
       {layer.lock&&!globalTab&&<p className="lockedLayer">{layer.title} is locked, so these settings stay as they are. Unlock it in Layers to edit it. Music, Mix and Feel still reach every layer.</p>}
-      <Guide grouped={!!editorScore.ensemble} step={step} go={go}/>
+      <Guide kind={editorScore.conversation?'talk':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>}
       <Controls key={layer.id} focus={groupFocus} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.

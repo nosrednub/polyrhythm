@@ -467,7 +467,7 @@ test('the guide names the Scene panel for shapes on a phone',async t=>{
   assert.match(text,/In Feel, slide a finger up or down on a dial/)
   assert.doesNotMatch(text,/Drag a dial/)
   assert.equal(await page.getByRole('button',{name:'Feel',exact:true}).getAttribute('aria-pressed'),'true')
-  for(let i=0;i<7;i++)await tap('Continue')
+  for(let i=0;i<8;i++)await tap('Continue')
   const pattern=await page.locator('.guide').innerText()
   assert.match(pattern,/Build a pattern/)
   assert.match(pattern,/Repeating groups in the Scene panel/)

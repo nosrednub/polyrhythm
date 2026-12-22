@@ -1,18 +1,39 @@
-const steps=[
-  ['Feel','Start with sound','Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene: Pace, Density, Depth, Space, Warmth or Drift. Tap a Mood such as Night or Sleep for a ready-made character. Undo steps back one move. Use Find a tool to jump to a setting.{panels}'],
-  ['Rhythm','Set the pace','Click Faster to double the pace, even above 1×. Slower halves it. Use the Speed menu for smaller adjustments like 1.25×. Start, under Cycle & tempo, can begin Together to watch the voices separate, or Apart to watch them come together.'],
-  ['Rhythm','Read a strike','A diamond marks a trigger. The ring shrinks as the note approaches, then expands on impact. Try Low Tide under Composition and toggle the left edge, center and right edge. Points per turn adds the other side; Rotate points moves them.'],
-  ['Music','Follow the chords','Enable Chord progression in Music. Choose a Bass instrument and try Deep (−1). Instrument at the top changes the melody independently.'],
-  ['Mix','Bring notes forward','Compare Original and Clear notes while playing. Lower Ambience to soften the sustained sound. Raise Ducking to make the background recede at each strike.'],
-  ['Layers','Hear one part','Choose a numbered voice and press Solo. Open Step pattern to shape individual turns. Clear solos to hear the whole scene again. In Individual voices, Add bass voice strikes each chord’s bass; turn on Changes chord to let its strikes move the harmony.'],
-  ['Visuals','See the same music differently','Try Bass currents and Pass time. These large shapes follow the root but travel at their own pace. Try Cascade and Follow geometry for falling lights, Spokes for voices that breathe in and out from the centre, and Chains to thread each voice group on one line.'],
-  ['Rhythm','Build a pattern','Choose Repeating groups {shapes}. Compare Lock speeds with Restore drift. Points per lap adds strike points, such as both ends of a pendulum. Switch to Individual voices to return to your original arrangement. Conversation (Iris) is a third way: rings that agree make a voice.'],
-  ['Music','Choose when harmony moves','In Repeating groups, enable Chord progression. Strike follows the ringed note. Try Hold, Timer or Cycle on the same path. Notes only removes the extra chord sound.'],
-  ['Design','Arrange shapes','Select Duplicate shape. Drag the dashed frame, stretch a corner or turn the round handle. Use Send back to change the order. For a 2D group, try Edit path points. Layers {shapes} lists every layer, front first: pick one to edit it, use the eye, Solo or the lock, drag a thumbnail to reorder, or open its groups.'],
-  ['Music','Write a chord','Turn on Chord progression. Expand Custom chords, pick a position and root, and enter 0 4 7 11 14. Apply chord saves the notes in that position.'],
-  ['Music','Write a progression','Open Write progression under Chord progression. Type Am G C F or I–IV–V–I, or pick an Example, keep Voice leading on Smooth and press Apply progression. Or open Harmony walk, choose Hexatonic and press Apply walk to travel the chords one smooth step at a time.'],
-  ['Mix','Go deeper','Press Deep resonance, then wait for the notes to align. Lower notes gain body, low strings ring with the key and full alignments bloom. Turn Resonance to 0% to compare.'],
-  ['Rhythm','Keep your scene','Favorite keeps an exact copy. Shuffle never loses work: Back returns to the scene you left, edits included. {shuffle} choose the mood and what to keep, or add a shuffle as a layer. Randomize, beside Shuffle, draws every setting at random, unchecked for calm, and keeps the same choices. Share, beside Favorite {shapes}, copies a link that opens this discovery or random scene in any browser; Open discovery # in Library or Shuffle options opens a number or link someone sends you. Export a backup before clearing browser data. Guide restarts this tour.']
+import type {ReactNode} from 'react'
+// Each step opens its tab (Design opens Edit shapes) and, when it names the scene rail, shows it.
+// text is for Individual voices; group and talk replace it in Repeating groups and a Conversation.
+type Step={tab:string;title:string;text:string;group?:string;talk?:string}
+const onlyVoices='Individual voices {shapes}'
+const steps:Step[]=[
+  {tab:'Feel',title:'Start with sound',text:'Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene, or tap a Mood such as Night. Undo steps back one move.{panels}',
+    group:'Press Play and choose a shape {shapes}. {drag}: Density rests whole groups and Drift spreads the phrases apart. Undo steps back one move.{panels}'},
+  {tab:'Feel',title:'Set the pace',text:'Faster, above the stage, doubles the pace and Slower halves it; the Speed menu has the steps between, such as 1.25×. Pace in Feel is the same setting.'},
+  {tab:'Feel',title:'Shuffle or Randomize',text:'Shuffle{tools} builds a calm new scene: {shuffle} choose its mood, size and what to keep. Randomize, beside it, draws every setting at random, rough ones included. Back returns to the scene you left, edits and all.'},
+  {tab:'Layers',title:'Hear one part',text:'Choose a numbered voice and press Solo. Open Step pattern to shape its turns, then Clear solos to hear the whole scene again.',
+    group:'Choose a group and press Solo. Change its Layer instrument, then Clear solos to hear it in the pattern.',
+    talk:'Choose a Conversation part, such as Voice or Canons, and press Solo or Mute. Change its Layer instrument, then Clear solos.'},
+  {tab:'Layers',title:'Work in layers',text:'Layers {shapes} lists the scene’s shape layers, front first. Pick a row to edit that layer; its eye hides it, Solo hears it alone, the lock keeps it as it is, and the arrow opens its groups. Add layer adds another.'},
+  {tab:'Visuals',title:'See it differently',text:'Choose Spokes in View, where each voice breathes in and out from the centre, or Cascade for falling lights. Chains threads each voice group on one line, and Bass currents move the large shapes behind.',
+    group:'Try Petals under Path. Switch to 3D, then drag the stage or turn Camera tilt and Camera turn, and press Reset camera. Bass currents move the large shapes behind.',
+    talk:'Each note is a seed on the spiral: Spiral angle turns it, Attention threads link each note to earlier ones and Lattice shows the harmony map behind the iris.'},
+  {tab:'Rhythm',title:'Place strike points',text:'A diamond marks a strike, and its ring shrinks as the note comes. Under Strike points, Points per turn adds points, such as the other side of each path, and Rotate points moves them.',
+    group:'Each note plays at its diamond, and a closing ring predicts it. Under Strike points, Points per lap adds points, such as both ends of the Pendulum path, and Rotate points moves them.',
+    talk:'The voice sings where rings cross the line together. Agreement sets how many rings must agree, and Rings how many turn.'},
+  {tab:'Rhythm',title:'Start together or apart',text:'Start, under Cycle & tempo, can begin Together to watch the voices separate, or Apart to watch them come together. Jump to together and Jump to apart go there now.',
+    group:'Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.'},
+  {tab:'Rhythm',title:'Build a pattern',text:'Choose Repeating groups {shapes}. Compare Lock speeds with Restore drift, and change Copies to repeat the phrase. Each arrangement keeps its own edits, so you can switch back at any time.'},
+  {tab:'Music',title:'Follow the chords',text:'Turn on Chord progression. Choose a Bass instrument and Bass octave for the sustained bass; Instrument at the top changes the melody.',
+    group:'Turn on Chord progression. Advance by sets when it moves (Strike follows the ringed note), and Chord sound picks Resonate, Sustain or Notes only.',
+    talk:'The chord moves once a phrase, when every ring agrees. Under Conversation voice, Temperature sets how adventurous the voice is and Canons adds echoes.'},
+  {tab:'Layers',title:'Add a bass voice',text:'Add bass voice adds a slow bass on each chord’s bass note. Turn on Changes chord so its strikes move the harmony, choose Bass dynamics, and take it lower with Bass voice octave in Music.',
+    group:'Bass voices belong to '+onlyVoices+': in Layers, Add bass voice adds a slow bass whose strikes can change the chord.'},
+  {tab:'Music',title:'Walk the harmony',text:'Open Write progression, type Am G C F or I–IV–V–I and press Apply progression. Or open Harmony walk, choose Hexatonic and press Apply walk to travel the chords one smooth step at a time.'},
+  {tab:'Mix',title:'Bring notes forward',text:'Compare Original and Clear notes while playing, and lower Ambience to soften the sustained sound. Deep resonance adds body and a bloom when the notes align.'},
+  {tab:'Mix',title:'Add space and depth',text:'Under Space & depth, raise Chorus for width, Reflections for the first echoes of a room and Shimmer for a soft halo above each note. All three are off at 0%.'},
+  {tab:'Rhythm',title:'Let rings talk',text:'Choose Conversation {shapes}, or Between the Words under Composition: rings that agree make a voice. In Rhythm, Agreement sets how many rings must line up for each note.',
+    talk:'Rings that agree make the voice. Agreement sets how many must line up, Context length how long a conversation lasts, and Temperature in Music how adventurous it is.'},
+  {tab:'Design',title:'Arrange shapes',text:'Select Duplicate shape, then drag the dashed frame, stretch a corner or turn the round handle. For a 2D group, try Edit path points, or Draw path to click out your own.'},
+  {tab:'Feel',title:'Keep and share',text:'Favorite {shapes} keeps an exact copy, and Share, beside it, copies a link that opens this scene in any browser. Open discovery # in Library opens a number or link someone sends you. Export a backup before clearing browser data.'},
+  {tab:'Feel',title:'Find any tool',text:'Find a tool, at the top, searches every control by name or plain words, such as slower or bass, and opens it.{slash} Guide restarts this tour.'}
 ]
 const key='resonance.guide.v1'
 export function readGuide(){
@@ -24,15 +45,11 @@ export function readGuide(){
 export function remember(step:number){
   try{localStorage.setItem(key,String(step))}catch{/* storage is optional */}
 }
-export function guideTab(step:number){return steps[step]?.[0]??'Rhythm'}
-// Steps that point at the scene rail (shapes, Composition, Favorite) show it if it was hidden.
-export function guideNamesScene(step:number){return /\{shapes\}|Composition/.test(steps[step]?.[2]??'')}
-const groupTips:Record<number,string>={
-  0:'Press Play and choose a shape {shapes}. {drag}: Density rests whole groups and Drift spreads the phrases apart. In Rhythm, change Copies to repeat the phrase. Use Find a tool to locate other settings.{panels}',
-  2:'Each note plays at its diamond. A closing ring predicts the strike. Lock speeds to hear the same spacing on every lap.',
-  3:'In Music, enable Chord progression. Choose Resonate for a low accent, Sustain for a continuous chord or Notes only for the melody alone.',
-  5:'Choose a group and press Solo. Change its Layer instrument, then Clear solos to hear it in the pattern.',
-  6:'Try Petals under Path. Switch to 3D, then drag the stage or turn Camera tilt and Camera turn, and press Reset camera. Bass currents control the background.'
+export function guideTab(step:number){return steps[step]?.tab??'Rhythm'}
+// Steps that point at the scene rail (shapes, Layers, Composition, Favorite) show it if it was hidden.
+export function guideNamesScene(step:number){
+  const s=steps[step]
+  return !!s&&[s.text,s.group,s.talk].some(t=>t&&/\{shapes\}|Composition/.test(t))
 }
 // Shapes and the voices/groups choice sit in the left rail on desktop and in the Scene
 // panel on phones, where the rail becomes a panel of the dock. CSS shows the matching words.
@@ -51,17 +68,25 @@ function ShuffleWords(){
 function PanelWords(){
   return <span className="wideOnly"> The small tabs at the stage edges, or [ and ], hide the side panels for a wider stage.</span>
 }
-function words(text:string){
-  const parts=text.split(/(\{shapes\}|\{drag\}|\{shuffle\}|\{panels\})/)
-  return parts.length===1?text:<>{parts.map((part,i)=>part==='{shapes}'?<ShapesPlace key={i}/>:part==='{drag}'?<DragWords key={i}/>:part==='{shuffle}'?<ShuffleWords key={i}/>:part==='{panels}'?<PanelWords key={i}/>:part)}</>
+const marks:Record<string,()=>ReactNode>={
+  '{shapes}':ShapesPlace,'{drag}':DragWords,'{shuffle}':ShuffleWords,'{panels}':PanelWords,
+  // Header tools are under ⋯ on phones; / focuses Find a tool from a keyboard.
+  '{tools}':()=><span className="narrowOnly"> (under ⋯)</span>,
+  '{slash}':()=><span className="wideOnly"> Press / to jump there.</span>
 }
-export function Guide({step,go,grouped}:{grouped:boolean;step:number;go:(n:number)=>void}){
+function words(text:string){
+  const parts=text.split(/(\{[a-z]+\})/)
+  return parts.length===1?text:<>{parts.map((part,i)=>{const Mark=marks[part];return Mark?<Mark key={i}/>:part})}</>
+}
+// kind: the arrangement the editor shows, so a step speaks of voices, groups or a Conversation.
+export function Guide({step,go,kind}:{kind:'voices'|'groups'|'talk';step:number;go:(n:number)=>void}){
   if(step<0)return null
-  const [,title,copy]=steps[step]
+  const s=steps[step]
+  const text=kind==='talk'?s.talk??s.text:kind==='groups'?s.group??s.text:s.text
   return <div className="guide" aria-live="polite">
     <div className="row"><small>Studio guide　{step+1} / {steps.length}</small>
       <button onClick={()=>go(-1)}>Skip</button></div>
-    <strong>{title}</strong><p>{words(grouped?groupTips[step]??copy:copy)}</p>
+    <strong>{s.title}</strong><p>{words(text)}</p>
     <div className="row"><button disabled={!step} onClick={()=>go(step-1)}>Back</button>
       <button className="accent" onClick={()=>go(step===steps.length-1?-1:step+1)}>{step===steps.length-1?'Finish':'Continue'}</button></div>
   </div>
