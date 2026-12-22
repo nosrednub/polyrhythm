@@ -113,7 +113,6 @@ const tips:Record<string,string>={
   Air:'Filtered stereo noise under the melody. Works with the chord pad turned down or the progression off.',
   'Add chord':'Append a chord to the sequence. Choose its root in the new menu.',
   'Remove last':'Shorten the progression by one chord.',
-  'Enable chord progression':'Start a repeating chord progression with bass and pad. Open Music to change the chords.',
   Favorite:'Save this exact scene in Favorites. A filled star removes that saved copy when clicked.',
   Favorites:'Open a full snapshot, including your edits, mix and speed.',
   'Recent discoveries':'Return to a recent shuffle even if you forgot its number.',

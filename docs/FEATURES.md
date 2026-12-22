@@ -740,7 +740,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - where: desktop and phone: Music
 - does: Turns the chord sequence on or off (the edited sequence is kept), and adds or removes chords.
 - find: Chord progression | Add chord | Remove last
-- controls: Enable chord progression | On | Off
+- controls: On | Off
 - test: studio.browser.mjs :: disabling and restoring harmony keeps the edited sequence
 - test: harmony.test.mjs :: one simulated hour schedules each chord once, even when no orbit strikes
 
