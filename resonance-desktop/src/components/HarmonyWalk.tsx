@@ -1,6 +1,6 @@
 import {useState} from 'react'
-import {chordLeader,chordLength,playbackBpm,timeLabel,type Score} from '../engine/score.ts'
-import {applyWalk,walk,walkMoves,homeTriad,triadName,walkKinds,walkColours,freeWalkLengths,type WalkKind,type WalkColour} from '../engine/walk.ts'
+import {chordLeader,timeLabel,type Score} from '../engine/score.ts'
+import {applyWalk,walkChordSeconds,walk,walkMoves,homeTriad,triadName,walkKinds,walkColours,freeWalkLengths,type WalkKind,type WalkColour} from '../engine/walk.ts'
 import {Hint} from './Help.tsx'
 
 const kindText:Record<WalkKind,string>={
@@ -16,10 +16,8 @@ export function HarmonyWalk({score:s,change}:{score:Score;change:(patch:Partial<
   const free=kind==='Free walk',steps=free?length:undefined
   const home=homeTriad(s),chords=walk(kind,home,steps,seed),moves=walkMoves(kind,home,steps,seed)
   const lead=chordLeader(s),clock=!s.ensemble
-  // Chord length on the clock, and fitted: the whole walk in one cycle.
-  const plain={...s,layers:s.layers.map(v=>v.changesChord?{...v,changesChord:undefined}:v)}
-  const cycle=chordLength({...plain,chordSpan:1})*60/playbackBpm(s)
-  const fitted=fit&&clock,seconds=fitted?cycle/chords.length:chordLength(s)*60/playbackBpm(s)
+  // Chord length on the clock, or fitted: the whole walk in one cycle.
+  const fitted=fit&&clock,seconds=walkChordSeconds(s,chords.length,fitted)
   const timing=s.ensemble?'Chords follow Advance by, below.':
     (fitted?'All '+chords.length+' chords fit one cycle: each lasts '+timeLabel(seconds)+'.'+(lead>=0?' Fitting turns Changes chord off, so the clock leads again.':'')
       :lead>=0?'Chords change on each strike of '+(s.layers[lead].name||'voice '+(lead+1))+', every '+timeLabel(seconds)+'.'
@@ -29,8 +27,7 @@ export function HarmonyWalk({score:s,change}:{score:Score;change:(patch:Partial<
     <summary>Harmony walk</summary>
     <form className="voicing" onSubmit={e=>{
       e.preventDefault()
-      const patch=applyWalk(s,kind,colour,steps,seed)
-      change(fitted?{...patch,chordSpan:Math.max(1/64,1/chords.length),...lead>=0?{layers:plain.layers}:{}}:patch)
+      change(applyWalk(s,kind,colour,steps,seed,fitted))
     }}>
       <div className="pair">
         <label>Walk<Hint name="Walk"/><select aria-label="Walk" value={kind} onChange={e=>setKind(e.target.value as WalkKind)}>

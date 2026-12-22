@@ -642,15 +642,20 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: walk.test.mjs :: P, L and R undo themselves, keep two common tones and move one note by a step
 - test: walk.test.mjs :: Hexatonic, Octatonic and Every chord once close their cycles; LR visits all 24 triads
 - test: walk.test.mjs :: Free walk is deterministic per seed, closed and never undoes a move
+- test: walk.test.mjs :: the home chord is the tonic triad, or the relative chord when the scale has none
+- test: walk.test.mjs :: walk voicings move by common tones and colour sits over the triad
 - test: walk.test.mjs :: a walk writes the progression and voicings, round-trips through save, validate and backup, and the bass plays each root
+- test: walk.test.mjs :: Fit to one cycle spreads the walk over the cycle and hands a Changes chord bass back to the clock
+- test: walk.test.mjs :: Every chord once, Free walk and colours on Long Arc and Low Tide stay within their recorded calm-bar results
 - test: walk.test.mjs :: Hexatonic and Octatonic pass the calm bar on Long Arc and Low Tide
 - test: studio.browser.mjs :: Harmony walk: Hexatonic in Low Tide walks the chord readout through six chords
 
 ### SCALE-FOLLOWS-CHORD · Scale follows chord
 - where: desktop and phone: Music → Chord progression, under Custom chords (Individual voices)
-- does: Melody voices (composed degrees and a voice ladder's tensions) take each custom chord's own major or minor scale on its root (chordMode), so they follow chords outside the key; the calm bar hears strikes in that scale. Off or absent: the key's scale, as before.
+- does: Melody voices (composed degrees, a voice ladder's tensions, and the Scale steps, Pentatonic and Chord arpeggio shapes) take each custom chord's own major or minor scale on its root (chordMode), so they follow chords outside the key; the calm bar hears strikes in that scale. Off or absent: the key's scale, as before.
 - find: Scale follows chord
 - test: walk.test.mjs :: Scale follows chord changes nothing when absent and follows each walk chord when on
+- test: walk.test.mjs :: melody shapes read each chord’s own scale when the scale follows the chord
 
 ### CUSTOM-CHORDS · Custom chords
 - where: desktop and phone: Music → Custom chords

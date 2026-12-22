@@ -3,7 +3,7 @@
 // walk writes into a scene.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {transform,walk,walkMoves,homeTriad,triadTones,triadName,applyWalk,walkVoicings,walkKinds,walkColours,freeWalkLengths} from '../src/engine/walk.ts'
+import {transform,walk,walkMoves,homeTriad,triadTones,triadName,applyWalk,walkVoicings,walkChordSeconds,walkKinds,walkColours,freeWalkLengths} from '../src/engine/walk.ts'
 import {presets,chordAt,chordWindow,note,chordMode,makeScore} from '../src/engine/score.ts'
 import {analyze} from '../src/engine/musicality.ts'
 import {validateScore,parseBackup} from '../src/engine/library.ts'
@@ -52,7 +52,8 @@ test('Hexatonic, Octatonic and Every chord once close their cycles; LR visits al
 
 test('Free walk is deterministic per seed, closed and never undoes a move',()=>{
   const shapes=new Set()
-  for(const n of freeWalkLengths)for(let seed=0;seed<40;seed++){
+  const lengths=[...freeWalkLengths,...Array.from({length:30},(_,i)=>6+2*i)]
+  for(const n of lengths)for(let seed=0;seed<(freeWalkLengths.includes(n)?40:3);seed++){
     const start=all[(seed*7)%24],moves=walkMoves('Free walk',start,n,seed)
     assert.equal(moves.length,n)
     assert.deepEqual(walkMoves('Free walk',start,n,seed),moves,'same seed, same walk')
@@ -79,13 +80,20 @@ test('the home chord is the tonic triad, or the relative chord when the scale ha
 })
 
 test('walk voicings move by common tones and colour sits over the triad',()=>{
-  for(const kind of walkKinds){
-    const chords=walk(kind,{root:2,minor:true},undefined,724),led=walkVoicings(chords)
+  for(const start of all)for(const kind of walkKinds){
+    const chords=walk(kind,start,undefined,724),led=walkVoicings(chords)
+    // Every chord once sinks or climbs an octave over its 24 chords; in a few
+    // keys Write progression's voice leading re-centres one voice by an octave
+    // on the way (at most twice). Every other change moves one voice by a step.
+    let leaps=0
     for(let i=1;i<led.length;i++){
       const a=led[i-1].tones.map(t=>t+led[i-1].root).sort((x,y)=>x-y),b=led[i].tones.map(t=>t+led[i].root).sort((x,y)=>x-y)
       const moved=a.map((x,j)=>Math.abs(x-b[j])).filter(Boolean)
-      assert.ok(moved.length===1&&moved[0]<=2,kind+' chord '+i+': '+a+' → '+b+' moves one voice by a step')
+      if(moved.length===1&&moved[0]<=2)continue
+      leaps++
+      assert.equal(kind,'Every chord once',kind+' from '+triadName(start)+' chord '+i+': '+a+' → '+b+' moves one voice by a step')
     }
+    assert.ok(leaps<=2,kind+' from '+triadName(start)+' re-centres '+leaps+' times')
     for(const colour of walkColours){
       const v=walkVoicings(chords,colour)
       v.forEach((x,i)=>{
@@ -125,6 +133,34 @@ test('a walk writes the progression and voicings, round-trips through save, vali
   // Repeating groups keep their own clock and play each chord's tones: no scale switch.
   const groups={...makeScore('Groups'),ensemble:presets.find(p=>p.ensemble)?.ensemble}
   if(groups.ensemble)assert.equal(applyWalk(groups,'Octatonic').scaleFollowsChord,undefined)
+})
+
+test('Fit to one cycle spreads the walk over the cycle and hands a Changes chord bass back to the clock',()=>{
+  const s=scene('Low Tide')
+  s.layers[7]={...s.layers[7],role:'Bass',changesChord:true}
+  const fitted={...s,...applyWalk(s,'Every chord once','Triads',undefined,s.seed,true)}
+  assert.equal(fitted.progression.length,24)
+  assert.equal(fitted.chordSpan,1/24)
+  assert.equal(fitted.layers[7].changesChord,undefined)
+  assert.equal(fitted.layers[7].role,'Bass')
+  assert.ok(Math.abs(walkChordSeconds(s,24,true)-64/24)<1e-9,'24 chords in a 64 s cycle last 2.7 s, under the calm bar’s 40 s')
+  assert.ok(Math.abs(walkChordSeconds(fitted,24)-64/24)<1e-9)
+  assert.equal(analyze(fitted,{seconds:64}).pacing.chordMin,2.7)
+  // Without fit the clock (or the bass) stays as it was.
+  const kept=applyWalk(s,'Every chord once')
+  assert.equal(kept.chordSpan,undefined);assert.equal(kept.layers,undefined)
+  // Long Arc's hour holds 24 chords of 150 s.
+  assert.ok(Math.abs(walkChordSeconds(scene('Long Arc'),24,true)-150)<1e-9)
+})
+
+test('melody shapes read each chord’s own scale when the scale follows the chord',()=>{
+  for(const shape of ['Scale steps','Pentatonic','Chord arpeggio'])for(const name of ['Low Tide','Long Arc']){
+    const s={...scene(name),melodyShape:shape},walked={...s,...applyWalk(s,'Hexatonic')}
+    const w=chordWindow(walked,1),r=analyze(walked,{seconds:Math.max((w.end-w.start)*60/walked.bpm*6,walked.seconds),maxSeconds:1e5})
+    assert.equal(r.harmony.outsideHarmony,0,name+' '+shape+' stays in each chord’s scale')
+    const off=analyze({...walked,scaleFollowsChord:undefined},{seconds:Math.max((w.end-w.start)*60/walked.bpm*6,walked.seconds),maxSeconds:1e5})
+    if(shape!=='Chord arpeggio')assert.ok(off.harmony.bedRubClusters>r.harmony.bedRubClusters,name+' '+shape+': following the chord rubs the pad less')
+  }
 })
 
 test('Scale follows chord changes nothing when absent and follows each walk chord when on',()=>{

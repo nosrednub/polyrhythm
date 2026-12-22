@@ -4,7 +4,7 @@
 // - L (leading-tone exchange): C ↔ Em, the root moves down a semitone (back up from Em);
 // - R (relative): C ↔ Am, the fifth moves up a whole tone (back down from Am).
 // Each move undoes itself. Pure and deterministic: no audio, no DOM, no score mutation.
-import {keys,scales,randomAt,type Score,type Voicing} from './score.ts'
+import {keys,scales,randomAt,chordLeader,chordLength,playbackBpm,type Score,type Voicing} from './score.ts'
 import {voiceLead,invert,degreeOf} from './chords.ts'
 
 export interface Triad {root:number;minor:boolean}
@@ -140,12 +140,24 @@ export function walkVoicings(chords:Triad[],colour:WalkColour='Triads'):Voicing[
 // at or below its root, as Write progression stores) and a voicing for every
 // chord, so the readout, pad, bass, chord clock, Melody shape and saving all
 // follow the same paths as a written progression. The bass plays each root.
-export function applyWalk(s:Score,kind:WalkKind,colour:WalkColour='Triads',steps?:number,seed=s.seed):Partial<Score>{
+// With fit (Individual voices: Repeating groups keep Advance by), the whole
+// walk takes one cycle (chordSpan 1/n, at least 1/64) and any Changes chord
+// bass hands the chords back to the clock, as choosing a span in Music does.
+export function applyWalk(s:Score,kind:WalkKind,colour:WalkColour='Triads',steps?:number,seed=s.seed,fit=false):Partial<Score>{
   const chords=walk(kind,homeTriad(s),steps,seed),tones=walkVoicings(chords,colour)
   const voicings:Record<number,Voicing>={}
   tones.forEach((v,i)=>{voicings[i]=v})
   // Melody voices follow the walk's chords (Scale follows chord); Repeating
   // groups already play each custom chord's own tones.
-  return {progression:chords.map(t=>degreeOf(t.root,s.root,s.scale)),voicings,savedProgression:undefined,...s.ensemble?{}:{scaleFollowsChord:true}}
+  const patch:Partial<Score>={progression:chords.map(t=>degreeOf(t.root,s.root,s.scale)),voicings,savedProgression:undefined,...s.ensemble?{}:{scaleFollowsChord:true}}
+  if(!fit||s.ensemble)return patch
+  return {...patch,chordSpan:Math.max(1/64,1/chords.length),...chordLeader(s)>=0?{layers:clockLayers(s)}:{}}
+}
+const clockLayers=(s:Score)=>s.layers.map(v=>v.changesChord?{...v,changesChord:undefined}:v)
+// Seconds each chord of an n-chord walk lasts: on the scene's own clock (or
+// its Changes chord bass), or fitted into one cycle.
+export function walkChordSeconds(s:Score,n:number,fit=false){
+  if(!fit||s.ensemble)return chordLength(s)*60/playbackBpm(s)
+  return chordLength({...s,layers:clockLayers(s),chordSpan:Math.max(1/64,1/n)})*60/playbackBpm(s)
 }
 

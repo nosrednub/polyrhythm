@@ -997,6 +997,16 @@ test('Harmony walk: Hexatonic in Low Tide walks the chord readout through six ch
   await click('Pause')
   await page.reload()
   assert.deepEqual((await score()).voicings,s.voicings)
+  // Every chord once fitted into Low Tide's 64 s cycle: 24 chords of 2.7 s, and Music says that is quick.
+  await click('Music')
+  await page.locator('summary').filter({hasText:'Harmony walk'}).click()
+  await page.getByLabel('Walk',{exact:true}).selectOption('Every chord once')
+  await page.getByLabel('Walk timing',{exact:true}).selectOption('fit')
+  assert.match(await page.locator('aside').innerText(),/All 24 chords fit one cycle: each lasts 00:03\. That is shorter than the 40 s the calm bar likes\./)
+  await click('Apply walk')
+  const fitted=await score()
+  assert.equal(fitted.progression.length,24)
+  assert.equal(fitted.chordSpan,1/24)
 })
 test('rendered instruments stay below the output ceiling\'s knee for 88 keys and a 30-voice alignment, and a full budget sounds every strike',async t=>{
   const page=await browser.newPage()
