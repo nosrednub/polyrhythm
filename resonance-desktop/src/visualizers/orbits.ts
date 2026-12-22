@@ -11,14 +11,24 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
   const c=canvas.getContext('2d')!,tau=2*Math.PI
   let w=0,h=0,id=0,last='',points:number[][]=[]
-  const resize=new ResizeObserver(()=>{
+  // Size the backing store to the CSS box at the device pixel ratio (capped at 2 for fill
+  // cost) and set the matching transform. Run on every frame as well as on resize: iOS
+  // Safari can discard and restore a canvas (memory pressure, background tabs), which
+  // resets its transform, and a missed resize (rotation, toolbar collapse, a reflowed
+  // transport row) would otherwise draw at the wrong scale until the next one.
+  // A fixed canvas (video capture) keeps the size its owner gave it, at scale 1.
+  function fit(){
+    if(fixed){w=canvas.width;h=canvas.height;c.setTransform(1,0,0,1,0,0);return}
     const d=Math.min(view?.devicePixelRatio??devicePixelRatio,2)
-    w=canvas.clientWidth;h=canvas.clientHeight
-    canvas.width=w*d;canvas.height=h*d;c.setTransform(d,0,0,d,0,0)
-  })
-  if(fixed){
-    w=canvas.width;h=canvas.height
-  }else resize.observe(canvas)
+    const cw=canvas.clientWidth,ch=canvas.clientHeight,bw=Math.round(cw*d),bh=Math.round(ch*d)
+    if(canvas.width!==bw)canvas.width=bw
+    if(canvas.height!==bh)canvas.height=bh
+    w=cw;h=ch
+    c.setTransform(cw?bw/cw:d,0,0,ch?bh/ch:d,0,0)
+  }
+  const resize=new ResizeObserver(fit)
+  if(fixed)fit()
+  else resize.observe(canvas)
   const stars=Array.from({length:300},(_,i)=>[randomAt(2,i),randomAt(5,i),randomAt(9,i)])
   function disk(x:number,y:number,r:number,fill:string|CanvasGradient){
     c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=fill;c.fill()
@@ -80,7 +90,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   let auditionPoints:number[][]=[]
   function draw(){
     id=frame(draw)
+    fit()
     if(!w||!h)return
+    c.globalAlpha=1;c.globalCompositeOperation='source-over'
     const s=player.score,bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
     const sync=s.ensemble?cycleBeats(s):reunionBeats(s,b), period=sync??cycleBeats(s)
     const local=since(s,b),lap=local%period+(local<0?period:0)

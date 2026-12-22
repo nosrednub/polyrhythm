@@ -11,13 +11,14 @@ import {Projector} from './components/Projector.tsx'
 import {Recorder} from './components/Recorder.tsx'
 import {useEffect,useRef,useState} from 'react'
 import {Controls} from './components/Controls.tsx'
-import {Player} from './engine/audio.ts'
+import {Player,AudioStartError} from './engine/audio.ts'
 import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,type Score} from './engine/score.ts'
 import {surprise} from './engine/discovery.ts'
 import {bank} from './engine/storage.ts'
 import {mountOrbits} from './visualizers/orbits.ts'
 import {editBank} from './engine/storage.ts'
 import {audioSession,watchLifecycle,canFullscreen} from './mobile.ts'
+import {mountDebug,note} from './debug.ts'
 
 export default function App(){
   const [tip,inform]=useState('')
@@ -106,7 +107,8 @@ export default function App(){
   }
   useEffect(()=>{
     const cleanup=mountOrbits(sky.current!,player,timer.current!,bar.current!,false,partial.current!,chord.current!)
-    const lifecycle=watchLifecycle(player,message=>{play(false);say(message)})
+    const lifecycle=watchLifecycle(player,message=>{note('lifecycle '+message);play(false);say(message)})
+    const debug=mountDebug(player,sky.current!)
     bank().then(setSaved).catch(()=>say('Preset storage unavailable'))
     const skipped=skippedScenes()
     if(skipped)say(skipped+(skipped>1?' saved scenes':' saved scene')+' could not be opened and were set aside. Export a backup to keep them.')
@@ -127,7 +129,7 @@ export default function App(){
     const onFull=()=>focus(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange',onFull)
     window.addEventListener('keydown',onKey)
-    return ()=>{document.removeEventListener('fullscreenchange',onFull);lifecycle();cleanup();player.dispose();window.removeEventListener('keydown',onKey)}
+    return ()=>{document.removeEventListener('fullscreenchange',onFull);lifecycle();debug();cleanup();player.dispose();window.removeEventListener('keydown',onKey)}
   },[player])
   function setScore(s:Score,restart=false){
     inform('')
@@ -181,11 +183,22 @@ export default function App(){
     }catch{say('Fullscreen unavailable. Use Zen instead.')}
   }
   async function toggle(){
-    try{
-      if(player.playing){player.pause();audioSession(false)}
-      else{audioSession(true);await player.play()}
-      play(player.playing);say(player.playing?'Playing':'Paused')
-    }catch{say('Audio unavailable. Check browser permissions.')}
+    note('toggle playing='+player.playing)
+    if(player.playing){player.pause();audioSession(false);play(false);say('Paused');return}
+    // The session category is set inside the tap, before the context is created.
+    audioSession(true)
+    say('Starting audio…')
+    // If the start stalls, say so and keep the button ready: another tap starts afresh.
+    try{await player.play(()=>{note('start slow');say(startProblem('slow'))})}
+    catch(e){
+      note('start failed '+String(e))
+      audioSession(false);play(false)
+      say(e instanceof AudioStartError?startProblem(e.reason):'Audio unavailable. Check browser permissions.')
+      return
+    }
+    note('after playing='+player.playing+' ctx='+player.mixer?.ctx.state)
+    // A pause or a newer Play that superseded this one has already set the status.
+    if(player.playing){play(true);say('Playing')}
   }
   async function save(){
     const typed=window.prompt('Name this composition (up to '+nameLimit+' characters)',sceneName(score.name+' mix'))
@@ -352,6 +365,12 @@ export default function App(){
     </div>
     {zen&&<button className="exit" onClick={()=>{if(document.fullscreenElement)void fullscreen();else focus(false)}}>Exit Zen</button>}
   </main>
+}
+// iOS reports 'interrupted' while a call, another app or another tab holds audio.
+// The status is one line on phones, so keep these short.
+function startProblem(reason:string){
+  return reason==='interrupted'?'Another app is using audio. Tap Play to retry.':
+    reason==='slow'?'Audio has not started yet. Tap Play again.':'Audio did not start. Tap Play again.'
 }
 function SheetBar({title,tall,expand,close}:{title:string;tall:boolean;expand:(v:boolean)=>void;close:()=>void}){
   return <div className="sheetBar">

@@ -7,6 +7,9 @@
 @media(max-width:1120px){.workspace header :where(.headerTools)>button,.workspace header :where(.headerTools)>.recorder>button{padding:6px 8px}}
 @media(max-width:1150px){.workspace header :where(.headerTools) button{padding-inline:7px}}
 .dock,.sheetBar,.moreTools,.handles .hit{display:none}
+/* Wording that names where things are: the left rail on desktop, the Scene panel on phones. */
+.narrowOnly{display:none}
+@media(max-width:980px){.wideOnly{display:none}.narrowOnly{display:inline}}
 /* Installed on an iPad, the status bar overlaps the page (black-translucent). Zero elsewhere. */
 @media(min-width:981px){.workspace:not(.zen){padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}}
 

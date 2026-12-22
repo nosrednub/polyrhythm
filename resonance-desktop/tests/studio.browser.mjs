@@ -229,6 +229,7 @@ test('guide resets, shortcuts and help remain usable on desktop',async t=>{
   await page.locator('.guide').filter({hasText:'Set the pace'}).waitFor()
   await click('Guide')
   assert.match(await page.locator('.guide').innerText(),/Start with sound/)
+  assert.match(await page.locator('.guide').innerText(),/a shape on the left/)
   await click('Skip')
   // Closing the guide moves focus; focus the control only once it has gone.
   await page.locator('.guide').waitFor({state:'hidden'})
