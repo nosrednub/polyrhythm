@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {presets} from '../src/engine/score.ts'
+import {frozenPreset} from './presets-0.10.mjs'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {crossings,phase,targetTurns,sweepRate} from '../src/engine/rhythm.ts'
 import {bassWeights,voiceLanes,lanePoint,applyFrame,pale} from '../src/visualizers/lanes.ts'
@@ -17,7 +18,7 @@ function bassScenes(){
     d60921:recallDiscovery(60921,55,2),
     d102:recallDiscovery(102,55,2),
     d105:recallDiscovery(105,55,2),
-    lowTideBass3:(()=>{const s=structuredClone(presets.find(p=>p.name==='Low Tide'));s.layers[3]={...s.layers[3],role:'Bass',bassInterval:-24};return s})(),
+    lowTideBass3:(()=>{const s=structuredClone(frozenPreset('Low Tide'));s.layers[3]={...s.layers[3],role:'Bass',bassInterval:-24};return s})(),
     d60921swing:{...recallDiscovery(60921,55,2),grid:.5,swing:30},
     d60921sweep:{...recallDiscovery(60921,55,2),markers:[0,30],sweep:2},
   }

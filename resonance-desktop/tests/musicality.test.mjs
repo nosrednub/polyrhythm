@@ -65,7 +65,7 @@ test('checker: a hand-counted scene',()=>{
   const r=analyze(s)
   assert.equal(r.onsets,5);assert.equal(r.seconds,60);assert.equal(r.rhythm.reunions,1)
   assert.equal(r.harmony.multiClusters,1)
-  assert.equal(r.pacing.chordMin,30)
+  assert.equal(r.pacing.chordMin,60)
   assert.equal(r.score,Math.round(100-r.checks.reduce((a,c)=>a+c.penalty,0)))
 })
 
@@ -162,48 +162,14 @@ test('every preset meets the baseline',()=>{
   }
 })
 
-// Presets that miss the calm bar today, with the measured values. Each line
-// names the musical problem; these are the improvement candidates.
+// Presets that miss the calm bar today, with the measured values and the
+// reason. Every other preset meets the whole bar (see the deliberate preset
+// changes in REGRESSION.md for the values before).
 const presetKnown={
-  // Chaos 8 and Harmony 85 likely move voices onto each other's notes. The
-  // roughness miss is one coincidence: D3–F3 (50/53), a low minor third. The
-  // low interval limits call that clear, so treat it as mild.
-  'Celestial Clockwork':{sharedPitchVoices:.875,pitchesPerVoice:2.125,roughnessP95:.804},
-  // Wander mode: every voice roams the scale, so voices trade notes freely.
-  'Midnight Rain':{sharedPitchVoices:1,pitchesPerVoice:5.889},
-  // Twelve voices at 120 BPM: over six strikes a second, little silence, and
-  // degrees that land a semitone apart in the Major scale.
-  'The Great Convergence':{semitoneClusters:.036,roughnessP95:.766,perSecondMean:6.22,betweenP95:10,silence:.166},
-  // Rise mode walks every voice through four notes.
-  'Japanese Garden':{sharedPitchVoices:1,pitchesPerVoice:4,roughnessP95:.603},
-  // Voices 4 and 5 start on E4 and F4 (major seventh and root of F Lydian), a
-  // semitone apart in the layout itself; chaos likely adds the shared notes.
-  'Northern Lights':{sharedPitchVoices:.875,pitchesPerVoice:2.875,semitoneClusters:.167,roughnessP95:.962},
-  // Bounce mode and chaos 28 at 104 BPM, likely the source of the semitones and
-  // minor ninths; busy.
-  'Ember Dance':{sharedPitchVoices:1,pitchesPerVoice:4.571,semitoneClusters:.167,minorNinthClusters:.333,roughnessP95:.962,perSecondMean:4.17,silence:.243},
-  // Octave 2: the layout starts E2 G2 B2 D3 E3, so E2–G2 is mud.
-  'Deep Space':{sharedPitchVoices:1,pitchesPerVoice:3.8,mudClusters:.25,roughnessP95:.986},
-  // Whole tone, Wander, Harmony 40: degrees likely collide and order is lost.
-  'Prism':{duplicateVoices:6,sharedPitchVoices:1,pitchesPerVoice:5.4,order:.622,roughnessP95:.698,perSecondMean:4.7,betweenP95:6},
-  // Slow scenes: the opening reunion has D3–F3 (50/53), a low minor third
-  // (mild, see Celestial Clockwork). Chords last 24 or 30 s, and struck voices
-  // rub the pad.
-  'Still Water':{bedRubClusters:.3,roughnessP95:.804,chordMin:24},
-  'Five · Seven · Eleven':{roughnessP95:.804},
-  'Three against Two':{bedRubClusters:.25,roughnessP95:.804,chordMin:30},
-  // Journey scenes: degrees repeat every eight voices, so many voices share a
-  // note and pitch does not follow the lane; steps of ±2 add more notes.
-  'Tidal Loom':{duplicateVoices:24,sharedPitchVoices:1,pitchesPerVoice:1.635,order:.163,semitoneClusters:.028,bedRubClusters:.103,roughnessP95:.804,chordMin:37.5},
-  'Quiet Symmetry':{duplicateVoices:30,sharedPitchVoices:1,pitchesPerVoice:1.643,order:.094,roughnessP95:.804},
-  'First Rain':{duplicateVoices:16,sharedPitchVoices:1,order:.25,semitoneClusters:.083,roughnessP95:.698,chordMin:15},
-  'Crossing Light':{duplicateVoices:18,sharedPitchVoices:1,pitchesPerVoice:1.514,order:.085,semitoneClusters:.043,bedRubClusters:.158,roughnessP95:.804,perSecondMean:3.16,betweenP95:6,betweenSparse:.796,chordMin:30},
-  'Low Tide':{duplicateVoices:2,sharedPitchVoices:1,order:.536,roughnessP95:.804,perSecondMean:3.75,chordMin:8},
-  // Thirty voices on a fifteen-note melody: pairs of voices share each note
-  // and pitch zigzags across the lanes.
-  'Long Arc':{duplicateVoices:30,sharedPitchVoices:.867,order:.014},
-  // Strike clock: a chord every lap (24 s) and the struck phrase rubs the pad.
-  'Sixfold':{bedRubClusters:.245,roughnessP95:.641,chordMin:24},
+  // Deliberately lively: seven Marimba voices at 104 BPM, about four strikes a
+  // second and a little under a quarter of the time silent. Its pitch checks
+  // pass: no shared notes, no semitone or minor-ninth rubs.
+  'Ember Dance':{perSecondMean:4.17,silence:.243},
 }
 
 test('presets: the calm bar, or a known issue that has not got worse',t=>{

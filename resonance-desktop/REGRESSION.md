@@ -29,3 +29,32 @@ art.test.mjs checks independent layer clocks, visual repeat transforms, custom o
 ## Progression writer, Resonance and strike line
 
 chords.test.mjs covers chord names, roman numerals in major and modal keys, slash bass, separators, errors, inversions and voice leading. progression.test.mjs checks apply, playback names and bass, validation and text round trip. mix.test.mjs checks that Resonance absent or 0 leaves the limiter, shaper and voice count untouched, that resonance adds body, bounded tuned strings and one bloom per alignment, and that the value round-trips. ensemble.test.mjs checks that a Straight strike line is collinear in 2D and 3D for every path without changing timing. studio.browser writes, applies, inverts and reloads a progression. Offline renders were measured for level and tail, not judged by ear.
+
+## Deliberate preset changes (2026-12-21)
+
+The built-in presets were changed on purpose to meet the calm bar in `docs/musicality.md`. A user's saved copy of a preset keeps its own data and sounds as before. Each preset keeps its name, view, palette, sound and tempo feel. Scores are from `node scripts/musicality.mjs preset "<name>"` (out of 100), before → after.
+
+| Preset | Change | Why | Score |
+| --- | --- | --- | --- |
+| Celestial Clockwork | Chaos 0, Pentatonic shape, octave 4 | Chaos and Harmony 85 moved voices onto each other's notes; a low D3–F3 third was rough | 82 → 100 |
+| Midnight Rain | Wander removed, Pentatonic shape | Every voice roamed the scale and traded notes | 82 → 100 |
+| The Great Convergence | 60–71 turns instead of 150–161 (still meets at 5:00), Chord arpeggio shape | 6.2 strikes a second with B–C semitones in the Major arpeggio | 85 → 100 |
+| Japanese Garden | Rise removed, Pentatonic shape, octave 4 | Rise walked every voice through four notes | 82 → 100 |
+| Northern Lights | Chaos 0, Harmony 0, octave 4, open Lydian voicing F4 A4 B4 D5 E5 G5 A5 B5 | Voices 4–5 started on E4/F4, a semitone; chaos added shared notes. The raised fourth (B) is kept | 68 → 100 |
+| Ember Dance | Bounce and chaos 28 removed, Pentatonic shape, octave 4; tempo kept | 17 % semitone and 33 % minor-ninth coincidences. Still deliberately lively: 4.2 strikes a second, listed in the musicality test | 58 → 99 |
+| Deep Space | Two bass-role voices on E2 and B2, others D4 G4 B4; chaos 0 | E2–G2 mud in a quarter of coincidences | 69 → 100 |
+| Prism | Wander and chaos removed, Chord arpeggio shape (the whole-tone augmented triad), 56 BPM, octave 4 | Six duplicate notes, order 0.62, 4.7 strikes a second | 60 → 100 |
+| Still Water (opening scene) | Chords last the 48 s cycle (were 24 s); voicing D3 A3 D4 F4 | Chords under 40 s; struck notes rubbed the pad; low third | 89 → 100 |
+| Five · Seven · Eleven | Voicing D3 A3 F4 | Low D3–F3 third at every reunion | 95 → 100 |
+| Three against Two | Chords last the 60 s cycle (were 30 s); voicing D3 A3 | Chords under 40 s; pad rubs; low third | 91 → 100 |
+| Tidal Loom | Chord arpeggio shape; chords 75 s (were 37.5 s) | Journey degrees repeat every eight voices: 24 voices shared notes, pitch order τ 0.16 | 62 → 100 |
+| Quiet Symmetry | Chord arpeggio shape | 30 voices shared notes, order τ 0.09 | 62 → 100 |
+| First Rain | Chord arpeggio shape; chords 60 s (were 15 s) | 16 duplicate voices, order τ 0.25, semitone coincidences | 59 → 100 |
+| Crossing Light | Chord arpeggio shape, octave 4, one strike line per string (markers 0 only); chords 60 s (were 30 s) | 18 duplicate voices, order τ 0.09, pad rubs, 3.2 strikes a second | 57 → 100 |
+| Low Tide | Open voicing D3 A3 D4 F4 A4 D5 F5 A5, step pitches removed, strikes at two points per swing (were four), one chord per 64 s cycle (was 8 s) | Duplicate notes, order τ 0.54, 3.8 strikes a second, chords every 8 s | 61 → 100 |
+| Long Arc | Pentatonic shape | 30 voices on a 15-note melody shared notes in pairs; order τ 0.01 | 67 → 100 |
+| Sixfold | Broken-chord phrases, 48 s lap (a chord per 48 s, was 24 s) | Scale-run phrases rubbed the pad in a quarter of strikes | 94 → 100 |
+
+The default Custom phrase for new patterns changed from 1 3 5 7 9 7 5 3 (which repeats notes) to 1 3 5 8 10 12 7 4. Discovery v2 and v3 set their own phrase and Sixfold uses another order, so no discovery number or preset changes because of it.
+
+Engine tests that used a preset only as a fixture (timing goldens, the Great Convergence scheduler checks, Sixfold pattern checks, Low Tide targets, the Prism drawing check) now read the 0.10 presets from `tests/fixtures/presets-0.10.json`, through `tests/presets-0.10.mjs`. The pitch goldens in `scripts/pitch-golden.mjs` do the same. These are the exact presets users may have saved, so the goldens are unchanged. Tests about a preset's own design (Still Water's chords, Three against Two's hand count, The Great Convergence's turns) were updated to the new values.

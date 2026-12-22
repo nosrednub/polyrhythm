@@ -4,9 +4,11 @@ import {Player} from '../src/engine/audio.ts'
 import {artOrigin,artClock,duplicateArt} from '../src/engine/art.ts'
 import {crossings,cycleBeats,fresh,phase,rate,reunionBeats,retime,retraces,targetTurns} from '../src/engine/rhythm.ts'
 import {makeScore,presets} from '../src/engine/score.ts'
+import {frozenPreset} from './presets-0.10.mjs'
 import {validateScore} from '../src/engine/library.ts'
 
-const preset=(name,patch)=>structuredClone({...presets.find(p=>p.name===name),...patch})
+// Presets as shipped in 0.10: these timings were captured from them.
+const preset=(name,patch)=>structuredClone({...frozenPreset(name),...patch})
 const onGrid=(beat,grid)=>Math.abs(beat/grid-Math.round(beat/grid))<1e-9
 const unique=hits=>new Set(hits.map(h=>h.i+':'+h.beat)).size===hits.length
 // Times are rounded to 1e-9 beats so last-bit differences in Math.sin/cos

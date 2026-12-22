@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Player} from '../src/engine/audio.ts'
 import {crossings,phase,rate,reunionBeats,cycleBeats,retime,strikeBeat} from '../src/engine/rhythm.ts'
 import {makeScore,note,presets} from '../src/engine/score.ts'
+import {frozenPreset} from './presets-0.10.mjs'
 import {editLayers} from '../src/engine/layers.ts'
 
 // Exercise the real scheduler without a browser, speakers, timers or wall-clock sleeps.
@@ -24,7 +25,7 @@ function simulate(score,seconds,check){
 }
 
 test('one virtual hour across 12 voices has no skipped or duplicate crossings',()=>{
-  const s=presets[2]
+  const s=frozenPreset('The Great Convergence')
   const counts=simulate(s,3600,(i,k,t,index)=>{
     assert.equal(k,index)
     assert.ok(Math.abs(t-300*k/(150+i))<1e-8)
@@ -172,7 +173,7 @@ test('names and visuals do not interrupt held notes, tempo edits preserve cycle 
 })
 
 test('seeking repeatedly cancels scheduled work and replays each boundary once',()=>{
-  const player=new Player(presets[2])
+  const player=new Player(frozenPreset('The Great Convergence'))
   const pending=[]
   const ctx={currentTime:0}
   player.mixer={ctx,stop(){pending.length=0},trigger:(_,i,k,t)=>pending.push([i,k,t])}

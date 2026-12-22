@@ -9,6 +9,7 @@ import {recallDiscovery} from '../src/engine/discovery.ts'
 import {validateScore,parseBackup} from '../src/engine/library.ts'
 import {artOrigin,duplicateArt,artClock,shareMusic} from '../src/engine/art.ts'
 import {pentatonicOf} from '../src/engine/shape.ts'
+import {frozenPreset} from './presets-0.10.mjs'
 import {pale} from '../src/visualizers/lanes.ts'
 import {ensembleLanes,noteSlots} from '../src/visualizers/ensemble.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
@@ -103,7 +104,8 @@ test('High inside reverses the lanes and Voice order keeps the voice numbers',()
   }
 })
 test('Prism now draws its lanes in pitch order',()=>{
-  const s=presets.find(p=>p.name==='Prism')
+  // The 0.10 Prism: Harmony 40 and Wander, before it took a Melody shape.
+  const s=frozenPreset('Prism')
   const byIndex=Array.from({length:s.count},(_,i)=>register(s,i))
   // Harmony 40 leaves the voice numbers out of pitch order...
   assert.ok(byIndex.some((p,i)=>i&&p<byIndex[i-1]))

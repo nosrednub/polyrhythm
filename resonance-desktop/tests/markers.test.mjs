@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {makeScore,presets} from '../src/engine/score.ts'
+import {frozenPreset} from './presets-0.10.mjs'
 import {crossings,cycleBeats,phase,markerPositions,sweepRate} from '../src/engine/rhythm.ts'
 import {Player} from '../src/engine/audio.ts'
 
@@ -91,7 +92,8 @@ test('moving diamonds sound on actual encounters in both directions',()=>{
   })
 })
 test('Low Tide sounds on every visible center and edge through a full cycle',()=>{
-  const s=presets.find(p=>p.name==='Low Tide')
+  // The 0.10 Low Tide, with four targets per swing.
+  const s=frozenPreset('Low Tide')
   const hits=crossings(s,0,cycleBeats(s))
   for(let i=0;i<s.count;i++){
     const voice=hits.filter(h=>h.i===i)

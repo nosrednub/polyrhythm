@@ -76,7 +76,16 @@ function slowScene(name:string,seconds:number,pattern:number[]):Score{
   pattern.forEach((turns,i)=>Object.assign(s.layers[i],{turns,volume:62,degree:[0,1,2,4,5,3][i%6]}))
   return s
 }
-export const openingScene=slowScene('Still Water',48,[2,3,4,5])
+// Built-in presets below are edited on their own objects, never inside
+// slowScene or journey: Discovery v1 is built from journey, and users' saved
+// copies keep their own data. Deliberate changes are listed in REGRESSION.md.
+// Open voicings: degrees index the Harmony chord-tone table, so [0,2,4,5]
+// gives root, fifth, octave and tenth (D3 A3 D4 F4) with no low third.
+const voiced=(s:Score,degrees:number[])=>{degrees.forEach((d,i)=>{s.layers[i].degree=d});return s}
+// One pitch per voice: keep a step's accent and probability, drop its pitch.
+const steady=(s:Score)=>{for(const l of s.layers)l.steps=l.steps?.map(({pitch:_,...step})=>step);return s}
+// Chords last one cycle (48 s) instead of half.
+export const openingScene=voiced({...slowScene('Still Water',48,[2,3,4,5]),chordSpan:1},[0,2,4,5])
 export function expandScore(s:Score):Score{
   if(s.layers.length>=maxVoices)return s
   return {...s,layers:[...s.layers,...makeScore('').layers.slice(s.layers.length)]}
@@ -96,10 +105,15 @@ function journey(name:string,count:number,seconds:number,view:Score['view']):Sco
   })
   return s
 }
-export const tidalLoom=journey('Tidal Loom',24,300,'Strings')
+// Journeys: a Melody shape gives every voice its own chord tone in lane
+// order (the journey degrees repeat every eight voices), chords of 40 s or more.
+export const tidalLoom:Score={...journey('Tidal Loom',24,300,'Strings'),chordSpan:.25,melodyShape:'Chord arpeggio'}
+// Low Tide: strikes at the top and middle of each swing (not four points),
+// one chord per 64 s cycle, and an open low voicing D3 A3 D4 F4 A4 D5 F5 A5.
 const lowTide:Score={...journey('Low Tide',8,64,'Pendulums'),trigger:'Geometry',cueSeconds:2.5,
-  bassSound:'Bowed bass',bassOctave:-1,bass:76,targets:{Pendulums:[0,25,50,75]}}
+  bassSound:'Bowed bass',bassOctave:-1,bass:76,targets:{Pendulums:[0,50]},chordSpan:1}
 for(const layer of lowTide.layers)layer.steps=layer.steps?.map(step=>({...step,probability:100}))
+voiced(steady(lowTide),[0,2,4,5,6,8,9,10])
 // Start the faster voices on smaller curves. Solve for the initial phase
 // that reaches turn one at t, then shed the offset over the first cycle.
 export const longArc:Score={...journey('Long Arc',30,3600,'Lissajous'),
@@ -112,27 +126,54 @@ longArc.layers.forEach((l,i)=>{
     degree:melody[i%melody.length],sound:i%6===4?'Marimba':'Inherit',
     volume:65+(i%3)*4,steps:[{},{pitch:2},{pitch:-2},{pitch:0,velocity:80}]})
 })
-export const presets = [
-  makeScore('Celestial Clockwork'),
-  preset('Midnight Rain',{count:9,bpm:64,cycle:128,root:9,scale:'Minor pentatonic',sound:'Felt',space:65,palette:'Glacier',mode:'Wander'}),
-  preset('The Great Convergence',{count:12,bpm:120,cycle:600,root:0,scale:'Major',harmony:100,chaos:0,links:50}),
-  preset('Japanese Garden',{count:6,bpm:56,cycle:32,root:7,scale:'Pentatonic',sound:'Marimba',mode:'Rise',release:1300}),
-  preset('Northern Lights',{bpm:52,cycle:128,root:5,scale:'Lydian',sound:'Pad',attack:340,release:4200,ellipse:24,trail:90}),
-  preset('Ember Dance',{bpm:104,cycle:32,count:7,scale:'Dorian',palette:'Ember',sound:'Marimba',mode:'Bounce',chaos:28}),
-  preset('Deep Space',{count:5,bpm:42,octave:2,cycle:256,root:4,sound:'Sine',space:80,delay:42,release:5000,palette:'Glacier'}),
-  preset('Prism',{count:10,bpm:88,scale:'Whole tone',mode:'Wander',ellipse:38,links:80,harmony:40}),
+// Thirty voices on a fifteen-note melody shared notes in pairs; the
+// pentatonic shape gives each voice its own note, low to high by lane.
+longArc.melodyShape='Pentatonic'
+export const presets:Score[] = [
+  // Chaos and Harmony 85 moved voices onto each other's notes; a pentatonic
+  // shape an octave up keeps the clockwork bright without low thirds.
+  preset('Celestial Clockwork',{chaos:0,octave:4,melodyShape:'Pentatonic'}),
+  preset('Midnight Rain',{count:9,bpm:64,cycle:128,root:9,scale:'Minor pentatonic',sound:'Felt',space:65,palette:'Glacier',melodyShape:'Pentatonic'}),
+  // Twelve voices meet after five minutes as before, at 60 to 71 turns
+  // instead of 150 to 161 (about 2.6 strikes a second, not 6), on the tonic triad.
+  voicesTurned(preset('The Great Convergence',{count:12,bpm:120,cycle:600,root:0,scale:'Major',harmony:100,chaos:0,links:50,melodyShape:'Chord arpeggio'}),60),
+  preset('Japanese Garden',{count:6,bpm:56,cycle:32,root:7,scale:'Pentatonic',sound:'Marimba',octave:4,melodyShape:'Pentatonic',release:1300}),
+  // An open F Lydian voicing with its raised fourth (F4 A4 B4 D5 E5 G5 A5 B5),
+  // no chaos: no semitone between voices.
+  voiced(preset('Northern Lights',{bpm:52,cycle:128,root:5,scale:'Lydian',sound:'Pad',attack:340,release:4200,ellipse:24,trail:90,chaos:0,harmony:0,octave:4}),[0,2,3,5,6,8,9,10]),
+  // Deliberately lively (about four strikes a second); the pentatonic shape
+  // replaces Bounce and chaos 28, which caused semitone and minor-ninth rubs.
+  preset('Ember Dance',{bpm:104,cycle:32,count:7,scale:'Dorian',palette:'Ember',sound:'Marimba',chaos:0,octave:4,melodyShape:'Pentatonic'}),
+  // Two deep voices on E2 and B2 (bass role, an octave under their degree),
+  // the rest spread as D4 G4 B4: no thirds low in the register.
+  deepSpace(),
+  // The whole-tone scale's augmented triad, one note per voice, slower.
+  preset('Prism',{count:10,bpm:56,scale:'Whole tone',ellipse:38,links:80,harmony:40,chaos:0,octave:4,melodyShape:'Chord arpeggio'}),
   openingScene,
-  slowScene('Five · Seven · Eleven',120,[5,7,11]),
-  slowScene('Three against Two',60,[3,2]),
+  voiced(slowScene('Five · Seven · Eleven',120,[5,7,11]),[0,2,5]),
+  voiced({...slowScene('Three against Two',60,[3,2]),chordSpan:1},[0,2]),
   tidalLoom,
-  journey('Quiet Symmetry',30,600,'Lissajous'),
-  {...journey('First Rain',16,120,'Cascade'),trigger:'Geometry' as const,cueSeconds:3,bassSound:'Bowed bass' as const,bassOctave:-1},
-  {...journey('Crossing Light',18,240,'Strings'),trigger:'Custom' as const,markers:[0,50],sweep:2,cueSeconds:3,bassSound:'Pipe organ' as const,bassOctave:-1},
+  {...journey('Quiet Symmetry',30,600,'Lissajous'),melodyShape:'Chord arpeggio' as const},
+  {...journey('First Rain',16,120,'Cascade'),trigger:'Geometry' as const,cueSeconds:3,bassSound:'Bowed bass' as const,bassOctave:-1,chordSpan:.5,melodyShape:'Chord arpeggio' as const},
+  // One strike line per string (not two) and an octave higher, clear of the pad.
+  {...journey('Crossing Light',18,240,'Strings'),trigger:'Custom' as const,markers:[0],sweep:2,cueSeconds:3,bassSound:'Pipe organ' as const,bassOctave:-1,
+    chordSpan:.25,octave:4,melodyShape:'Chord arpeggio' as const},
   lowTide,longArc,
-  preset('Sixfold',{...slowScene('Sixfold',24,[2,3,4,5]),ensemble:{...ensembleDefaults,clock:'Strike'},
+  // Broken-chord phrases over a 48 s lap: a chord per lap of 48 s, not 24, and
+  // chord tones in place of scale runs that rubbed the pad.
+  preset('Sixfold',{...slowScene('Sixfold',24,[2,3,4,5]),ensemble:{...ensembleDefaults,clock:'Strike',lap:48,order:'Broken chord'},
     progression:[0,5,2,6,3,1,4,2],chordSpan:1,bassSound:'Bowed bass',bassOctave:-1,
     bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16})
 ]
+function voicesTurned(s:Score,first:number){
+  for(let i=0;i<s.count;i++)s.layers[i].turns=first+i
+  return s
+}
+function deepSpace(){
+  const s=preset('Deep Space',{count:5,bpm:42,octave:3,cycle:256,root:4,sound:'Sine',space:80,delay:42,release:5000,palette:'Glacier',chaos:0,harmony:0})
+  for(const i of [0,1])Object.assign(s.layers[i],{role:'Bass',bassInterval:-12})
+  return voiced(s,[0,4,6,9,11])
+}
 // Shuffle uses Discovery v3 (discovery.ts); v1 and v2 stay for recall. Keep v1 choices in fixed order. Adding presets or sounds must not change
 // an existing discovery number. Store the complete score for edited copies.
 export function discovery(seed:number,volume:number):Score{

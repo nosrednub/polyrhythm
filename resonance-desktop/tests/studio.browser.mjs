@@ -57,10 +57,12 @@ test('the guide opens the layer tools it describes in a grouped scene',async t=>
   assert.ok(await button('Solo').isVisible(),await page.locator('.guide').innerText())
 })
 test('view targets, custom markers and individual step edits survive group editing',async t=>{
+  // Low Tide strikes at the center only; the edges toggle on.
   const {page,click,button,menu,field,score}=await studio(t,'Low Tide')
+  assert.deepEqual((await score()).targets.Pendulums,[0,50])
   await click('Left edge')
   await click('Right edge')
-  assert.deepEqual((await score()).targets.Pendulums,[0,50])
+  assert.deepEqual((await score()).targets.Pendulums,[0,25,50,75])
   await field('Note trigger').selectOption('Custom')
   await click('+ Point')
   assert.deepEqual((await score()).markers,[0,50])
@@ -84,7 +86,7 @@ test('view targets, custom markers and individual step edits survive group editi
   await click('Rhythm')
   await field('Note trigger').selectOption('Geometry')
   assert.equal(await button('Center').getAttribute('aria-pressed'),'true')
-  assert.equal(await button('Left edge').getAttribute('aria-pressed'),'false')
+  assert.equal(await button('Left edge').getAttribute('aria-pressed'),'true')
   await click('Repeating groups')
   assert.equal((await score()).ensemble.groupLayers[1].sound,'Felt')
 })
@@ -312,7 +314,8 @@ test('palette opens the requested editor and preserves both arrangements across 
   }
 })
 test('Pitch layout and Melody shape are chosen in Visuals and Music, explained, and kept through reload',async t=>{
-  const {page,click,field,score,preset}=await studio(t,'Prism')
+  // Northern Lights has no Melody shape of its own.
+  const {page,click,field,score,preset}=await studio(t,'Northern Lights')
   await click('Visuals')
   // Absent means Low inside; nothing is written until the user picks.
   assert.equal(await field('Pitch layout').inputValue(),'Low inside')
@@ -378,7 +381,7 @@ test('the shape editor exposes the same strike settings as Rhythm',async t=>{
   assert.equal(await field('Note trigger').inputValue(),'Custom')
   await click('Visuals')
   await click('Follow geometry')
-  assert.equal(await button('Left edge').getAttribute('aria-pressed'),'false')
+  assert.equal(await button('Left edge').getAttribute('aria-pressed'),'true')
   assert.equal(await button('Center').getAttribute('aria-pressed'),'true')
 })
 test('shape handles, editable points, repetition and layer order survive undo and reload',async t=>{
