@@ -2,6 +2,7 @@ import {useMemo,useState} from 'react'
 import {markerPositions,figureDefaults,pointCounts,pointLayout,pointsNow,withPoints,rotatePoints,strikeRate} from '../engine/rhythm.ts'
 import {calm} from '../engine/musicality.ts'
 import type {Score} from '../engine/score.ts'
+import {gateCount,lapPointCounts} from '../engine/ensemble.ts'
 import {Hint} from './Help.tsx'
 import {Dial} from './Dial.tsx'
 
@@ -170,3 +171,40 @@ export function PointPresets({score:s,change}:{score:Score;change:(patch:Partial
     <button data-tool="Edit points" onClick={edit}>Edit points…</button>
   </div>
 }
+
+// Points per lap and Rotate points for Repeating groups (ensemble.ts gates and
+// gateRotate): every note strikes at each point it passes. One point at 0°
+// stores neither field, so the pattern sounds as before.
+const lapPlaces:Record<string,string>={
+  Pendulum:'0° is the left end of the swing, 90° the middle on the way right, 180° the right end and 270° the middle on the way back.',
+  Circle:'0° is the top of the path, 90° the right, 180° the bottom and 270° the left.',
+  Polygon:'0° is the top corner, 90° a quarter of the way round, 180° halfway.',
+  Star:'0° is the top tip, 90° a quarter of the way round, 180° halfway.',
+  Petals:'0° is the top petal, 90° a quarter of the way round, 180° halfway.'}
+const lapNames=['One point','Two points · both sides','Three points','Four points']
+export function LapPoints({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
+  const p=s.ensemble!,count=gateCount(p),rotate=p.gateRotate??0
+  const rate=useMemo(()=>strikeRate(s),[p,s.bpm,s.slowdown])
+  const plain=useMemo(()=>count>1||rotate?strikeRate({...s,ensemble:{...p,gates:undefined,gateRotate:undefined}}):rate,[p,s.bpm,s.slowdown,rate])
+  // The corners a whole number of points can land on: a polygon's corners, a star's tips, a drawn path's points.
+  const corners=p.anchors?p.anchors.length:p.path==='Polygon'||p.path==='Star'?p.sides:0
+  function set(n:number,degrees:number){
+    const {gates:_g,gateRotate:_r,...rest}=p
+    change({ensemble:{...rest,...n>1?{gates:n}:{},...degrees?{gateRotate:degrees}:{}}})
+  }
+  const step=corners?360/corners:0,turned=step?Math.abs(rotate/step-Math.round(rotate/step))<1e-9:false
+  const cornerText=!corners?'':p.motion==='Ease'?'With Ease travel the points are equal times apart, so they gather near the strike point and leave the corners. '
+    :corners%count===0&&turned?(count===corners?'Every corner strikes. ':count===1?'The point sits on a corner. ':'The points sit on every '+(corners/count===2?'other':ordinal(corners/count))+' corner. ')
+    :'Some points fall between corners: '+(corners%count?'choose a count that divides '+corners+' corners':'rotate in steps of '+(Math.round(step*10)/10)+'°')+' to put them on corners. '
+  return <div className="pointPresets lapPoints">
+    <strong>Points per lap <Hint name="Points per lap"/></strong>
+    <div className="choices">{lapPointCounts.map(n=><button key={n} aria-pressed={count===n} data-help="Points per lap"
+      onClick={()=>set(n,rotate)}>{lapNames[n-1]}</button>)}
+      {corners>4&&corners<=24&&<button aria-pressed={count===corners} data-help="Points per lap" onClick={()=>set(corners,rotate)}>Every corner</button>}</div>
+    <div className="dials"><Dial label="Rotate points" help="Rotate lap points" min={0} max={359} unit="°" value={Math.round(rotate)%360} set={v=>set(count,v)}/></div>
+    <p>{p.anchors?'0° is the strike vertex of your drawn path. ':lapPlaces[p.path]+' '}{count>1?'Each note strikes at all '+count+' points, so it plays '+count+' times a lap. ':''}
+      {cornerText}About {perSecond(rate)}{Math.abs(rate-plain)>1e-6?' (One point: '+perSecond(plain)+')':''}.
+      {rate>calm.perSecondMean?' Livelier than the calm bar of '+calm.perSecondMean+' a second.':''}</p>
+  </div>
+}
+function ordinal(n:number){return n+(n%10===2&&n%100!==12?'nd':n%10===3&&n%100!==13?'rd':'th')}

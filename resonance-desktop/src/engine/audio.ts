@@ -1,5 +1,5 @@
 import {artClock,artLayers,soloShapes,voiceSolo,type ArtLayer} from './art.ts'
-import {population} from './ensemble.ts'
+import {population,gateCount} from './ensemble.ts'
 import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,maxVoices,type Layer,type Score} from './score.ts'
 import {crossings,retraces,cycleBeats,startBeat,type Crossing} from './rhythm.ts'
 import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,type ModelName,type RenderedInstrument} from './instruments.ts'
@@ -675,7 +675,7 @@ export class Mixer {
       if(i>=0)group.splice(i,1)
       if(!--active){pan.disconnect();this.strikes.delete(pan)}
     }
-    const density=s.ensemble?population(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
+    const density=s.ensemble?population(s.ensemble)*gateCount(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
     const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.count)
     const oscillator=({ratio,amp,length,instrument}:Part)=>{
       const o=a.createOscillator(),g=a.createGain()
@@ -1027,9 +1027,9 @@ function ensembleAudioChanged(a:Score['ensemble'],b:Score['ensemble']){
     const groups=new Set([...Object.keys(a.groupLayers??{}),...Object.keys(b.groupLayers??{})])
     for(const g of groups)if(voiceChanged(a.groupLayers?.[+g]??{},b.groupLayers?.[+g]??{}))return true
   }
-  const soundKeys=['anchorGate','soloGroup','noteDrift','spacing','strikePitch','notes','groups','copies','lap','drift','order','motif','clock','interval','group','copy','slot','texture'] as const
+  const soundKeys=['anchorGate','gates','gateRotate','soloGroup','noteDrift','spacing','strikePitch','notes','groups','copies','lap','drift','order','motif','clock','interval','group','copy','slot','texture'] as const
   return soundKeys.some(key=>a[key]!==b[key])||
-    !!b.anchorGate&&(a.motion!==b.motion||a.anchors?.length!==b.anchors?.length)
+    (!!b.anchorGate||!!b.gateRotate)&&(a.motion!==b.motion||a.anchors?.length!==b.anchors?.length)
 }
 // Level, pan and sound are read as each note is scheduled, so a drag reaches the next
 // notes within the lookahead without cancelling any. Volume 0 silences a voice like a

@@ -444,6 +444,12 @@ export default function App(){
         <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} draw={()=>draw(true)}/>:<>
       {!!score.stack&&<button className="layerContext" onClick={()=>{showDesign(true);inspector.current?.scrollTo({top:0})}}>
         {globalTab?'Composition · shared settings':'Editing · '+layer.title}　↗</button>}
+      {/* Edit layer: picks which shape layer the tabs edit, from the same selection as Edit shapes (selected). */}
+      {!!score.stack&&score.stack.length>1&&!globalTab&&<label className="layerPick">Edit layer<Hint name="Edit layer"/>
+        <select aria-label="Edit layer" value={layer.id} onChange={e=>select(+e.target.value)}>
+          {[...artLayers(score)].reverse().map(v=>{const c=v.content??score
+            return <option key={v.id} value={v.id}>{v.title} · {c.ensemble?c.ensemble.anchors?'Drawn path':c.ensemble.path+' path':c.view??'Orbits'}</option>})}
+        </select></label>}
       <Guide grouped={!!editorScore.ensemble} step={step} go={go}/>
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>}
       <Controls key={layer.id} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{

@@ -18,6 +18,8 @@ export interface Ensemble {
   unlocked?:{drift:number;noteDrift:number}
   noteDrift?:number;spacing?:number;strikePitch?:"Outgoing"|"Incoming"
   strikeLine?:typeof strikeLines[number]
+  // Strike points per lap (2–24, evenly spaced in lap time) and Rotate points (degrees of a lap). Absent: one gate.
+  gates?:number;gateRotate?:number
   notes:number;groups:number;copies:number;lap:number;drift:number
   path:typeof paths[number];sides:number;motion:typeof motions[number];twist:number
   order:typeof orders[number];motif:number[]
@@ -48,8 +50,19 @@ export function ensembleRate(p:Ensemble,i:number){
   const noteLead=(p.notes-1-i%p.notes)/Math.max(1,p.notes-1)*(p.noteDrift??0)
   return 1+(groupLead+noteLead)/10000
 }
+// Rotate points moves the strike point along the path, as a drawn path's strike vertex does.
 export function pathGate(p:Ensemble){
-  return p.anchors?(p.anchorGate??0)/p.anchors.length:0
+  const base=p.anchors?(p.anchorGate??0)/p.anchors.length:0
+  return p.gateRotate?(base+p.gateRotate/360)%1:base
+}
+// Points per lap: Two points on the Pendulum path are both ends of the swing.
+export const lapPointCounts=[1,2,3,4] as const
+export function gateCount(p:Ensemble){return p.gates&&p.gates>1?p.gates:1}
+// The lap fractions at which each note strikes, from its strike point: whole
+// divisions of the lap, so every note still returns once a lap.
+export function gateTurns(p:Ensemble){
+  const n=gateCount(p)
+  return Array.from({length:n},(_,m)=>m/n)
 }
 export function travelSign(p:Ensemble,group:number){
   return p.motion==='Reverse'||(p.motion==='Alternate'&&group%2)?-1:1
@@ -71,10 +84,20 @@ export function groupAudible(p:Ensemble,group:number){
   return (p.soloGroup===undefined||p.soloGroup===group)&&!layer?.muted&&layer?.volume!==0
 }
 export function ensembleHits(p:Ensemble,lap:number,from:number,to:number){
-  const hits=[]
+  const hits=[],n=gateCount(p)
   for(let i=0;i<population(p);i++){
     const {period,first,group}=orbitTiming(p,i,lap)
     if(!groupAudible(p,group))continue
+    if(n>1){
+      // Strike m of lap q at first+(q+m/n)·period. A note strikes the points it
+      // passes before its first lap too, after the start; k counts its strikes.
+      for(let j=Math.max(1-n,Math.ceil((from-first)*n/period-1e-9));;j++){
+        const q=Math.floor(j/n),m=j-q*n,beat=first+period*(q+m/n)
+        if(beat>=to-1e-9)break
+        if(beat>=from-1e-9&&beat>1e-9)hits.push({i,k:j+n-1,beat})
+      }
+      continue
+    }
     for(let k=Math.max(0,Math.ceil((from-first)/period-1e-9));;k++){
       const beat=first+k*period
       if(beat>=to-1e-9)break
