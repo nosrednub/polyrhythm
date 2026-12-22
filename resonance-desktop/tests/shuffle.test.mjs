@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {analyze,calm} from '../src/engine/musicality.ts'
 import {presets,chordAt,chordLength,playbackBpm,note,ladderTones,scales,maxVoices,laneGroup,ladderCeiling} from '../src/engine/score.ts'
-import {discoveryV4,recallDiscovery,moods,progressionBank,v4Notes} from '../src/engine/discovery.ts'
+import {discoveryV5,recallDiscovery,moods,progressionBank,v4Notes} from '../src/engine/discovery.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {artClock,artLayers,maxArtLayers} from '../src/engine/art.ts'
 import {soundFields,lookFields,soundOf,lookOf,validSound,validLook,bandOf,bandSound} from '../src/engine/kits.ts'
@@ -26,11 +26,11 @@ const whole=s=>{
 const group=(s,i)=>s.ladderGroups&&s.cleanLadder?laneGroup(s.ladderGroups,i).group:0
 const misses=s=>analyze(s,whole(s)).checks.filter(c=>!c.pass).map(c=>`${c.id} ${c.value}`)
 
-test('plain Shuffle passes no options: the defaults build the same v4 number as before',()=>{
-  for(const current of [preset('Sixfold'),discoveryV4(12,55)]){
+test('plain Shuffle passes no options: the defaults build the same plain v5 number',()=>{
+  for(const current of [preset('Sixfold'),discoveryV5(12,55)]){
     assert.deepEqual(shuffleRequest(shuffleDefaults,current),{})
     const {scene,dropped}=buildShuffle(4242,55,shuffleRequest(shuffleDefaults,current))
-    assert.deepEqual(scene,discoveryV4(4242,55))
+    assert.deepEqual(scene,discoveryV5(4242,55))
     assert.equal(scene.discoveryOptions,undefined)
     assert.deepEqual(dropped,[])
   }
@@ -58,7 +58,7 @@ test('settings are cleaned on the way in and persist in this browser',()=>{
 })
 
 test('every option and Keep toggle is stored on the scene and recalls exactly',()=>{
-  const sources=[discoveryV4(4,55),discoveryV4(31,55,{arrangement:'Patterns'}),preset('Long Arc'),preset('Sixfold'),preset('Still Water')]
+  const sources=[discoveryV5(4,55),discoveryV5(31,55,{arrangement:'Patterns'}),preset('Long Arc'),preset('Sixfold'),preset('Still Water')]
   let rhythms=0
   for(const [n,source] of sources.entries())for(const seed of seeds(6)){
     const choice=settings({mood:moods[(seed+n)%6],arrangement:['Any','Voices','Patterns'][seed%3],notes:[12+n,24+n],
@@ -68,7 +68,7 @@ test('every option and Keep toggle is stored on the scene and recalls exactly',(
     const where=source.name+' → '+scene.name
     assert.deepEqual(dropped,[],where)
     assert.deepEqual(roundTrip(scene),scene,where+': valid and stored whole')
-    assert.deepEqual(recallDiscovery(seed,55,4,scene.discoveryOptions),scene,where+': recalls exactly')
+    assert.deepEqual(recallDiscovery(seed,55,5,scene.discoveryOptions),scene,where+': recalls exactly')
     assert.equal(scene.root,source.root,where+': Keep key')
     for(const k of soundFields)assert.deepEqual(scene[k],source[k],where+': Keep sound '+k)
     for(const k of lookFields)assert.deepEqual(scene[k],source[k],where+': Keep look '+k)
@@ -88,8 +88,8 @@ test('every option and Keep toggle is stored on the scene and recalls exactly',(
   }
   assert.ok(rhythms>=8,'non-vacuous: '+rhythms)
   // Keep rhythm needs voices timed in seconds; a pattern lends none, and Shuffle says so.
-  assert.equal(lendsRhythm(discoveryV4(31,55,{arrangement:'Patterns'})),false)
-  assert.equal(shuffleRequest(settings({keepRhythm:true}),discoveryV4(31,55,{arrangement:'Patterns'})).keepRhythmFrom,undefined)
+  assert.equal(lendsRhythm(discoveryV5(31,55,{arrangement:'Patterns'})),false)
+  assert.equal(shuffleRequest(settings({keepRhythm:true}),discoveryV5(31,55,{arrangement:'Patterns'})).keepRhythmFrom,undefined)
 })
 
 test('kits are checked before use, and a stored scene with a bad kit is refused',()=>{
@@ -120,7 +120,7 @@ test('steered shuffles meet the calm bar for every mood × arrangement',()=>{
   let scenes=0
   for(const mood of moods)for(const arrangement of ['Voices','Patterns'])for(const [k,seed] of seeds(3).entries()){
     const notes=[[20,30],[8,14],[14,22]][k]
-    const s=discoveryV4(seed,55,{mood,arrangement,notes})
+    const s=discoveryV5(seed,55,{mood,arrangement,notes})
     assert.deepEqual(misses(s),[],`${mood} ${arrangement} ${notes} seed ${seed}`)
     scenes++
   }
@@ -138,7 +138,7 @@ test('steered shuffles meet the calm bar for every mood × arrangement',()=>{
 test('More like this keeps the mood, arrangement, key and about the size',()=>{
   let near=0,voices=0
   for(const seed of seeds(60)){
-    const current=discoveryV4(seed,55)
+    const current=discoveryV5(seed,55)
     const request=likeRequest(current,shuffleDefaults)
     const next=buildShuffle(seed+1,55,request).scene,where=current.name+' → '+next.name
     assert.equal(moodOf(next),moodOf(current),where)
@@ -147,14 +147,14 @@ test('More like this keeps the mood, arrangement, key and about the size',()=>{
     // Asked for within 3; a progression that holds fewer voices gives fewer.
     if(!current.ensemble){voices++;near+=Math.abs(sizeOf(next)-sizeOf(current))<=3;assert.ok(Math.abs(sizeOf(next)-sizeOf(current))<=8,where+': '+sizeOf(current)+' → '+sizeOf(next))}
     assert.notEqual(next.name,current.name)
-    assert.deepEqual(recallDiscovery(seed+1,55,4,next.discoveryOptions),next)
+    assert.deepEqual(recallDiscovery(seed+1,55,5,next.discoveryOptions),next)
   }
   assert.ok(near>=.9*voices,near+' of '+voices)
   // A preset has no shuffle mood: More like this lets the mood vary but keeps the rest.
   assert.equal(moodOf(preset('Sixfold')),undefined)
   assert.equal(likeRequest(preset('Sixfold'),shuffleDefaults).mood,undefined)
-  assert.equal(moodOf(discoveryV4(9,55,{mood:'Ember'})),'Ember')
-  assert.ok(likeRequest(discoveryV4(9,55),settings({keepSound:true})).sound,'Keep sound applies to More like this')
+  assert.equal(moodOf(discoveryV5(9,55,{mood:'Ember'})),'Ember')
+  assert.ok(likeRequest(discoveryV5(9,55),settings({keepSound:true})).sound,'Keep sound applies to More like this')
 })
 
 test('history: Back and Forward return scenes as they were left; opening a scene drops Forward',()=>{
@@ -197,7 +197,7 @@ test('history: Back and Forward return scenes as they were left; opening a scene
 test('Add as layer stacks a lighter, quieter shape that plays in the main scene\'s harmony',()=>{
   const m=n=>((n%12)+12)%12
   let checked=0
-  for(const master of [discoveryV4(4,55),discoveryV4(77,55,{arrangement:'Patterns'}),discoveryV4(123,55,{arrangement:'Patterns'}),preset('Sixfold'),preset('Long Arc'),preset('Prism'),preset('Japanese Garden')]){
+  for(const master of [discoveryV5(4,55),discoveryV5(77,55,{arrangement:'Patterns'}),discoveryV5(123,55,{arrangement:'Patterns'}),preset('Sixfold'),preset('Long Arc'),preset('Prism'),preset('Japanese Garden')]){
     for(const arrangement of ['Voices','Patterns']){
       const req={...layerRequest(master,settings({arrangement})),key:m(master.root+5)}
       const layered=addAsLayer(master,buildShuffle(11,55,req).scene)
@@ -262,18 +262,18 @@ test('Add as layer stacks a lighter, quieter shape that plays in the main scene\
     return n/secs
   }
   for(const seed of seeds(6)){
-    const master=discoveryV4(seed,55)
+    const master=discoveryV5(seed,55)
     let s=master
     for(let k=1;k<=2;k++)s=addAsLayer(s,buildShuffle(seed+k,55,layerRequest(master,shuffleDefaults)).scene)
     assert.ok(rate(s)<=calm.perSecondMean,`${master.name} + 2 layers: ${rate(s).toFixed(2)} strikes a second`)
     assert.ok(s.stack.slice(1).every(a=>a.rate===.5))
   }
   // Up to the shape layer limit.
-  let full=discoveryV4(4,55)
-  for(let i=1;i<maxArtLayers;i++)full=addAsLayer(full,discoveryV4(100+i,55,{notes:[8,10]}))
+  let full=discoveryV5(4,55)
+  for(let i=1;i<maxArtLayers;i++)full=addAsLayer(full,discoveryV5(100+i,55,{notes:[8,10]}))
   assert.equal(artLayers(full).length,maxArtLayers)
   assert.equal(canAddLayer(full),false)
-  assert.equal(addAsLayer(full,discoveryV4(1,55)),full)
+  assert.equal(addAsLayer(full,discoveryV5(1,55)),full)
   assert.deepEqual(roundTrip(full),full)
   assert.equal(new Set(full.stack.map(a=>a.x+','+a.y)).size,maxArtLayers,'each layer sits in its own place')
 })

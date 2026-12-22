@@ -101,6 +101,26 @@ A pendulum wave is only in order near the moments its voices line up.
 - Ordered time is therefore roughly 3–4 ÷ (n − 1) of the whole.
 - This is why Discovery v4 uses several waves of up to 12 voices rather than one wave of 30.
 
+## Sweep pitch order
+
+`sweepOrder(score)` asks whether a pendulum-wave sweep sounds and looks like one rising line. After the voices of a group line up, its fastest voice always strikes first and the others follow one by one. If the fastest voice holds the group's top note, the line falls; if the group's lanes are scattered among other groups' lanes, the strike jumps in and out across the stage. Both read as random.
+
+- **rising** (`sweepRise(score, at)`): for each voice group, the strikes after a moment `at` until a voice of the group strikes a second time (its first pass), and the share of consecutive strikes that go up. `first` pools the groups at the start, `firstWorst` is the worst group, `later` averages the moments the groups line up again in the first cycle (Discovery v4 sweep events; otherwise the fractions of the cycle where a group's turn counts realign). Bass voices are the floor of the harmony, not a line, and are left out. Settling scenes (Long Arc) are read at the start only.
+- **lanes** (`laneBands(score)`): the share of groups drawn as one band of neighbouring lanes whose pitch rises lane by lane under Low inside.
+- **Bars.** first and firstWorst ≥ 0.9 and lanes = 1 for every preset with voice groups and for Shuffle (v5, 100 seeds; later ≥ 0.85). A chord change in the middle of a pass can step a line down, which is why the bar is not 1.
+- **How the scenes meet it.** `score.sweepOrder: 'Rising'` gives the fastest melody voice of each group its lowest note (`ladderRank` in score.ts; Falling gives it the highest). It moves pitch only: crossings are identical with and without it. The lane layout (`laneOrder` in lanes.ts) draws each clean-ladder group as one band, bands in register order (floor, then group order), pitch rising within a band; High inside reverses it and Voice order keeps the voice numbers. On Lissajous the strike points now run outward with the lanes (half a turn of shift across them instead of a whole one, which folded the outer lanes back to the centre).
+
+Measured (before → after this change):
+
+| Scene | first | lanes |
+| --- | --- | --- |
+| Tidal Loom, Quiet Symmetry, Crossing Light | 0 → 1 | 0 → 1 |
+| Long Arc (already fastest-lowest; notes unchanged) | 1 → 1 | 0 → 1 |
+| Discovery v4, 200 seeds (recall only, sound unchanged) | 0.000 → 0.000 | 0.185 → 1 |
+| Discovery v5, 200 seeds | – → 1.000 (later 0.971) | – → 1 |
+
+Presets without voice groups (Celestial Clockwork, Still Water and the other single-ladder scenes) also strike their fastest, highest voice first, so their first pass falls (first = 0). They are outside this bar for now.
+
 ## Groups
 
 `score.ladderGroups` (with `score.cleanLadder`) splits the voices of an individual-voices scene into groups in lane order. A group keeps one note per voice. Different groups may share a note, as copies of a pattern do. The checker treats each group like a pattern group: duplicate and shared-note checks apply within a group, and order is read within a group.
@@ -186,6 +206,24 @@ Measured (20 seeds × 6 moods for each, whole cycle):
 Patterns at [40, 60] to [88, 88] run 0.6–2.4 strikes a second and score 100 (100 seeds × 6 moods each). Every case keeps pad rubs at 0, one note per voice within each group and melody within E2–C7. Release is trimmed for the strikes that ring together (rested passes count as none): 3.0–4.2 s at 88 voices. An 88-voice steered shuffle with every voice struck at once peaks at 0.12–0.17 through the full chain (dry 0.29–0.49) and loads 264 oscillator units, inside a phone's starting budget of about 416, with no fallbacks (`node scripts/mixer.mjs --voices`).
 
 `tests/steered-voices.test.mjs` checks all of this: exact recall and the count in range, the whole calm bar for every mood × arrangement at [40, 60] and [60, 88] and for 1,800 grown patterns, every voice sounding each cycle, and the phone cap.
+
+## Structure (Discovery v5)
+
+Shuffle uses v5; v1–v4 numbers recall unchanged (Library → Version). v4 drew each wave's turn counts on their own (for example 74–95, 82–100 and 148–172 in steps of 3, a bass on 6 and 10): the groups turned at unrelated rates, their arms drifted apart unevenly, and the deep bass struck between chord changes. v5 derives every timing from one run and ties the harmony to the bass.
+
+- **One run.** A run of consecutive turn counts per cycle, N, N+1, …, N+k−1 (N ≥ k). Consecutive counts are the classic pendulum wave: all voices leave one line, neighbours drift apart by one turn a cycle, at a cycle's 1/m they form m evenly spaced arms, and at the end of the cycle they are one line again. Nothing else is drawn at random.
+- **Bands.** The melody is G bands of k voices (k = 4–12, every chord must give each band k clean notes), registers low inside to high outside: arpeggio on chord tones from C3, steps from G3, steps from E4 (bands share a register when there are more than three). Within a band the fastest voice is innermost and lowest (`sweepOrder` Rising), so every sweep climbs outward.
+- **Relations** (by mood, `v5Relations`):
+  - *Rotations* (Night, Tide, Cathedral): every band plays the run, band g starting g/G of a strike later (phase g/(G·s), s = 2 on swinging views, which strike twice a turn). The bands sweep in turn as evenly spaced arms and keep that symmetry for ever; at a cycle's 1/G the arms of all bands meet as G whole arms.
+  - *Octaves* (Dawn, Glass, Ember): the lower half of the bands plays the run, the upper half twice as fast (2N, 2N+2, …): a rhythmic octave whose voices strike with the run on every strike of it, and which lines up again at each half cycle. Bands of the same speed are rotations of each other.
+- **Chord on the strike.** With a sweep order, a strike within a millionth of a beat of a chord change plays the new chord (`harmonyBeat`), so the voices that meet the conductor on a change all sound the new chord; the checker reads chords the same way.
+- **The bass conducts.** The slowest bass strikes E = P·q times a cycle (P chords in the progression, E a multiple of the strikes a turn), phase 0, and `chordSpan` = 1/E, so the chord changes exactly on each of its strikes (tested to under 1 ms, and the strike sounds the new chord) and the progression runs whole cycles; q puts chords nearest a drawn 60–120 s, never under 40 s. A second bass (where every chord gives the bass two notes) strikes twice as often: on each change and half way. The conductor is the deepest note.
+- **Slow.** The cycle lets each band stay in order 2–4 minutes after it lines up (60 s × (k−1) × speed × 2–4, at most an hour). The strike rate is held near `v5Strikes` = 1.8 a second (each voice at least 8 s between strikes; at 2 a second two seeds in 200 reached 6 strikes a second between alignments), so a larger scene gets slower voices, not a busier one.
+- **Notes range.** Counts land in the requested range where equal bands allow (bass 1–2 + G·k; 88 exactly is not reachable, so 80–88 gives 81–87). Past 30 voices v5 adds bands (more rotations or octave copies) and slows every voice to keep the rate: at 60–88 voices the mean stays under 2 strikes a second and every calm check passes (betweenSparse can dip just under 0.8 in a few, costing at most a point). No cap below the device cap was needed.
+- **Patterns** keep v4's phrases with one change: each phrase starts on its lowest step and rises.
+- **Keep rhythm** from a v5 scene keeps its turns, starting angles and group sizes exactly (`structureOf`; stored as `rhythm.phases` and `rhythm.groups`). From an older scene or a preset, v5 keeps the rhythm in v4's groups and its sweeps rise.
+
+Measured over 200 seeds: the whole calm bar over the whole cycle with no misses and no pad rubs, mean 1.8 strikes a second (between alignments p95 at most 5), first-minute neighbour share 0.89 (worst 0.81), first sweep rising 1.000, later sweeps 0.971. `tests/discovery-v5.test.mjs` checks the relations (every band's turns are the run or twice it, fastest first), even starting phases, the bass–chord alignment, rising sweeps, the notes range and exact recall; `tests/fixtures/discovery-v5.json` pins eleven v5 numbers.
 
 ## Tests and known issues
 

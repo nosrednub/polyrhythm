@@ -183,10 +183,10 @@ Known gaps (reported, not yet fixed in the app):
 
 ### SHUFFLE · Shuffle
 - where: desktop: header Shuffle · phone: ⋯ → Shuffle
-- does: Builds a new scene from a random Discovery v4 number; the scene left is kept on Back.
+- does: Builds a new scene from a random Discovery v5 number; the scene left is kept on Back.
 - controls: Shuffle
-- test: studio.browser.mjs :: Shuffle builds a v4 discovery that survives reload, and Recall rebuilds v4, v3, v2 and v1 numbers
-- test: shuffle.test.mjs :: plain Shuffle passes no options: the defaults build the same v4 number as before
+- test: studio.browser.mjs :: Shuffle builds a v5 discovery that survives reload, and Recall rebuilds v5, v4, v3, v2 and v1 numbers
+- test: shuffle.test.mjs :: plain Shuffle passes no options: the defaults build the same plain v5 number
 
 ### SHUFFLE-OPTIONS · Shuffle options
 - where: desktop: ▾ beside Shuffle · phone: ⋯ → Options
@@ -200,11 +200,12 @@ Known gaps (reported, not yet fixed in the app):
 
 ### SHARE-LINK · Share a discovery
 - where: desktop: Share beside Favorite in the scene rail · phone: Scene panel → Share
-- does: Copies (or, on phones, shares) a link such as ?d=69739&v=4 that opens the exact discovery in any browser; steered shuffles carry their options; built-in compositions share by name; edited scenes link to their original and point to Export backup.
+- does: Copies (or, on phones, shares) a link such as ?d=69739&v=5 that opens the exact discovery in any browser; steered shuffles carry their options; built-in compositions share by name; edited scenes link to their original and point to Export backup.
 - find: Share
 - controls: Copy link
 - test: share.test.mjs :: a plain discovery link round-trips and opens the same scene as Library
 - test: share.test.mjs :: a steered shuffle carries its options and rebuilds exactly
+- test: share.test.mjs :: a v5 shuffle that keeps a v5 structure (starting angles and groups) shares and rebuilds exactly
 - test: share.test.mjs :: an edited discovery links to the scene it came from and says so
 - test: share.test.mjs :: built-in compositions share by name; other scenes have no link
 - test: share.test.mjs :: bad, unknown and oversize links are refused with a reason
@@ -259,19 +260,40 @@ Known gaps (reported, not yet fixed in the app):
 
 ### DISCOVERY-RECALL · Discovery number recall
 - where: desktop: Library (scene rail) · phone: Scene panel → Library
-- does: Rebuilds any discovery from its number and Version (v4 default, v3, v2, v1), optionally with the open scene's stored shuffle options.
+- does: Rebuilds any discovery from its number and Version (v5 default, v4, v3, v2, v1), optionally with the open scene's stored shuffle options.
 - find: Discovery number | Discovery version | Recall discovery | Recall options
-- test: studio.browser.mjs :: Shuffle builds a v4 discovery that survives reload, and Recall rebuilds v4, v3, v2 and v1 numbers
+- test: studio.browser.mjs :: Shuffle builds a v5 discovery that survives reload, and Recall rebuilds v5, v4, v3, v2 and v1 numbers
 - test: studio.browser.mjs :: finder opens the library at the discovery version
 - test: discovery-v4.test.mjs :: v4 numbers are pinned: a v4 number recalls the same scene forever
 
-### DISCOVERY-VERSIONS · Discovery generators v1 to v4
+### DISCOVERY-VERSIONS · Discovery generators v1 to v5
 - where: engine (Shuffle and Recall)
 - does: Each version's numbers recall identically forever; a new generator is a new version.
 - test: discovery.test.mjs :: Discovery v1 numbers recall bit-for-bit identical scenes
 - test: discovery.test.mjs :: Discovery v2 numbers are pinned, deterministic and independent of earlier calls
 - test: discovery-v3.test.mjs :: v3 numbers are pinned: a v3 number recalls the same scene forever
 - test: discovery-v4.test.mjs :: v4 numbers are pinned: a v4 number recalls the same scene forever
+- test: discovery-v5.test.mjs :: v5 numbers are pinned: a v5 number recalls the same scene forever
+- test: discovery-v5.test.mjs :: v5 is deterministic, Shuffle and Recall use it, v4 still recalls as v4
+
+### DISCOVERY-V5 · Discovery v5: one structure, conducting bass, rising sweeps
+- where: engine (Shuffle default; Library and Open discovery recall v5)
+- does: Builds every voices scene from one run of consecutive turn counts, its bands rotations or rhythmic octaves of it that start evenly spaced or mirrored, low register inside to high outside; the slowest bass strikes on every chord change; each band's sweep rises; patterns' phrases rise; large scenes slow their voices instead of striking more.
+- test: discovery-v5.test.mjs :: one structure: every band plays one run of consecutive turns, or twice it
+- test: discovery-v5.test.mjs :: rotations start evenly spaced: strikes 1/c of a strike apart, drawn as a symmetric figure
+- test: discovery-v5.test.mjs :: the bass conducts: every chord change is a strike of the slowest bass, and it sounds the new chord
+- test: discovery-v5.test.mjs :: every sweep climbs: the first after the start and after each line-up, inside to outside
+- test: discovery-v5.test.mjs :: notes range: counts stay in range up to 87, held near two strikes a second, calm and in register
+- test: discovery-v5.test.mjs :: Keep rhythm from a v5 scene keeps its structure exactly where the new chords hold it; otherwise v4 groups that still rise
+- test: discovery-v5.test.mjs :: patterns rise: each phrase starts on its lowest step
+- test: musicality.test.mjs :: Shuffle v5, 200 seeds: the whole calm bar over the whole cycle, no pad rubs, neighbouring voices in the first minute
+- test: musicality.test.mjs :: Shuffle v5 sweeps climb (100 seeds); v4 sweeps fell, kept for recall
+
+### SWEEP-ORDER · Rising sweeps in voice groups
+- where: engine (presets with voice groups and Discovery v5; score field sweepOrder)
+- does: Within each voice group the fastest melody voice takes the lowest note, so after the voices line up each group's strikes climb; only pitch moves, never timing.
+- test: musicality.test.mjs :: checker: sweep order reads a rising, a falling and an interleaved line
+- test: musicality.test.mjs :: presets with voice groups: every first sweep climbs, each group one band, timing untouched
 
 ### RECENT-DISCOVERIES · Recent discoveries
 - where: desktop: Library · phone: Scene panel → Library
@@ -608,10 +630,11 @@ Known gaps (reported, not yet fixed in the app):
 
 ### PITCH-LAYOUT · Pitch layout
 - where: desktop and phone: Visuals
-- does: Low inside → high outside (default), High inside, or Voice order; only the drawing moves.
+- does: Low inside → high outside (default), High inside, or Voice order; only the drawing moves. Voice groups on a clean ladder draw as one band of lanes each, bands in register order, pitch rising within a band; Lissajous strike points run outward with the lanes.
 - find: Pitch layout
 - test: layout.test.mjs :: crossing times are bit-identical under every Pitch layout and Melody shape
 - test: layout.test.mjs :: Low inside: inner orbits and short pendulums play low, in every preset and 100 v3 scenes
+- test: layout.test.mjs :: High inside reverses the lanes and Voice order keeps the voice numbers
 - test: studio.browser.mjs :: Pitch layout and Melody shape are chosen in Visuals and Music, explained, and kept through reload
 
 ### CUE-LEAD · Strike cues

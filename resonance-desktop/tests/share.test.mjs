@@ -103,3 +103,20 @@ test('cleaning the address removes only share parameters',()=>{
   assert.equal(cleanAddress(page+'?d=1&v=4&o=abc'),'/resonance/')
   assert.equal(cleanAddress(page+'index.html?p=Sixfold&lang=en#x'),'/resonance/index.html?lang=en#x')
 })
+test('a v5 shuffle that keeps a v5 structure (starting angles and groups) shares and rebuilds exactly',()=>{
+  let shared=0
+  for(const seed of [76,2,4242,69739]){
+    const current=recallDiscovery(seed,55,5)
+    if(current.ensemble)continue
+    const {scene}=buildShuffle(seed+1,55,shuffleRequest({...shuffleDefaults,keepRhythm:true},current))
+    if(!scene.discoveryOptions?.rhythm?.groups)continue
+    shared++
+    assert.equal(scene.discoveryVersion,5)
+    const {link,exact}=linkFor(scene)
+    assert.ok(exact,'seed '+seed)
+    const url=urlFor(link,page)
+    assert.ok(url.length<page.length+optionsLimit,String(url.length))
+    assert.deepEqual(sceneOf(readLink(new URL(url).search).link,55),scene,'seed '+seed)
+  }
+  assert.ok(shared>=2,String(shared))
+})

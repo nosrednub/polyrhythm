@@ -65,7 +65,7 @@ const aliases:Record<string,string>={
   'Arrangement':'shuffle voices patterns groups repeating individual','Notes range':'shuffle how many notes voices fewer more size density count',
   'Keep key':'shuffle same key tonic home note root','Keep sound':'shuffle same instruments mix sound resonance',
   'Keep look':'shuffle same view palette colours colors visuals light','Keep rhythm':'shuffle same speeds turns cycle timing tempo',
-  'More like this':'similar shuffle variation same mood another one','Add as layer':'add layer stack shuffle combine layered sounds shape layer second scene','Discovery version':'v1 v2 v3 v4 generator older shuffle number recall','Recall discovery':'shuffle seed number','Recall options':'shuffle options steered rebuild recall mood kept','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
+  'More like this':'similar shuffle variation same mood another one','Add as layer':'add layer stack shuffle combine layered sounds shape layer second scene','Discovery version':'v1 v2 v3 v4 v5 generator older shuffle number recall','Recall discovery':'shuffle seed number','Recall options':'shuffle options steered rebuild recall mood kept','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
 }
 const prerequisites:Record<string,[string,string]>={
   'Bass interval':['Role','Select Bass as the voice role.'],

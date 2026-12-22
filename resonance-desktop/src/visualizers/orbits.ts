@@ -268,7 +268,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       function curve(t:number){
         if(g)return laneLocal('Lissajous',g,t/tau,w,h,R)
         const scale=.36+.64*lane
-        return [R*scale*Math.sin(3*t+lane*Math.PI)*Math.min(1.45,w/h),R*scale*Math.sin(2*t)]
+        // Half a turn of shift across the lanes: strike points run outward (lanes.ts).
+        return [R*scale*Math.sin(3*t+lane*Math.PI/2)*Math.min(1.45,w/h),R*scale*Math.sin(2*t)]
       }
       const floor=g?g.floor:R*(.52+.18*Math.sin(tau*lane*1.5)+.1*Math.cos(tau*lane*3))
       function landing(turn:number){

@@ -8,7 +8,8 @@
 // a change pass without saying why in the comment beside it.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {analyze,onsets,clusters,dyadRoughness,roughness,muddy,kendall,intervalContent,layout,chordSlots,calm,sweepWindow,sweepEvents} from '../src/engine/musicality.ts'
+import {analyze,onsets,clusters,dyadRoughness,roughness,muddy,kendall,intervalContent,layout,chordSlots,calm,sweepWindow,sweepEvents,sweepOrder,sweepRise,laneBands} from '../src/engine/musicality.ts'
+import {crossings} from '../src/engine/rhythm.ts'
 import {presets,makeScore,roughLimits,chordLength,playbackBpm,note} from '../src/engine/score.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 
@@ -310,4 +311,62 @@ test('register: presets and Shuffle v4 keep melody within E2–C7 and bass from 
   }
   for(const p of presets)check(p,p.name)
   for(const seed of seeds(200))check(recallDiscovery(seed,55,4),'v4 seed '+seed)
+  for(const seed of seeds(200))check(recallDiscovery(seed,55,5),'v5 seed '+seed)
+})
+
+test('Shuffle v5, 200 seeds: the whole calm bar over the whole cycle, no pad rubs, neighbouring voices in the first minute',()=>{
+  let struck=0
+  const first=[]
+  for(const seed of seeds(200)){
+    const s=recallDiscovery(seed,55,5),r=analyze(s,whole(s)),where='v5 seed '+seed
+    struck+=r.onsets
+    assert.deepEqual(r.checks.filter(c=>!c.pass).map(c=>`${c.id} ${c.value}`),[],where)
+    assert.ok(r.harmony.bedRubClusters<=.02,`${where}: pad rubs ${r.harmony.bedRubClusters}`)
+    if(!s.ensemble)first.push(sweepWindow(s,0,60))
+  }
+  assert.ok(struck>200000,String(struck))
+  const mean=k=>first.reduce((a,w)=>a+w[k],0)/first.length
+  assert.ok(Math.min(...first.map(w=>w.neighbourVoice))>=.75&&mean('neighbourVoice')>=.85,String(mean('neighbourVoice')))
+})
+
+// Sweep pitch order (docs/musicality.md): the first strikes of each group
+// after the voices line up should climb, and each group should be drawn as
+// one band of lanes rising outward. Bars: first sweep ≥ 0.9 rising in every
+// group, lanes 1, for presets with voice groups and for Shuffle (v5).
+const grouped=presets.filter(p=>p.ladderGroups?.length)
+test('checker: sweep order reads a rising, a falling and an interleaved line',()=>{
+  const s=presets.find(p=>p.name==='Quiet Symmetry')
+  assert.equal(sweepRise(s,0).worst,1)
+  // Without the sweep order its groups fall: the fastest voice took the top note.
+  assert.equal(sweepRise({...s,sweepOrder:undefined},0).rising,0)
+  assert.equal(sweepRise({...s,sweepOrder:'Falling'},0).rising,0)
+  assert.equal(laneBands(s),1)
+  assert.equal(laneBands({...s,pitchLayout:'High inside'}),0)
+})
+test('presets with voice groups: every first sweep climbs, each group one band, timing untouched',t=>{
+  assert.equal(grouped.length,4)
+  for(const s of grouped){
+    const o=sweepOrder(s)
+    assert.ok(o.first>=.9&&o.firstWorst>=.9,s.name+' '+JSON.stringify(o))
+    assert.equal(o.lanes,1,s.name)
+    // Only pitch moves: the strikes are the same with or without the order.
+    const plain={...s,sweepOrder:undefined}
+    assert.deepEqual(crossings(s,0,400),crossings(plain,0,400),s.name)
+    t.diagnostic(`${s.name}: first sweep ${o.first} (was ${sweepOrder(plain).first})`)
+  }
+  // Long Arc already ran fastest-lowest: its notes are unchanged.
+  const arc=presets.find(p=>p.name==='Long Arc'),plain={...arc,sweepOrder:undefined}
+  for(let i=0;i<arc.count;i++)for(const beat of [0,500,4000])assert.equal(note(arc,i,0,beat).midi,note(plain,i,0,beat).midi)
+})
+test('Shuffle v5 sweeps climb (100 seeds); v4 sweeps fell, kept for recall',t=>{
+  let v4=0
+  for(const seed of seeds(100)){
+    const o=sweepOrder(recallDiscovery(seed,55,5))
+    assert.ok(o.first>=.9&&o.firstWorst>=.9&&o.lanes===1,'v5 seed '+seed+' '+JSON.stringify(o))
+    if(o.later!==null)assert.ok(o.later>=.85,'v5 seed '+seed+' '+JSON.stringify(o))
+    v4+=sweepOrder(recallDiscovery(seed,55,4)).first
+  }
+  // Known (v4, recall only): its waves gave the fastest voice the top note.
+  assert.ok(v4/100<=.05,String(v4/100))
+  t.diagnostic('v4 first sweep rising share '+(v4/100).toFixed(3))
 })

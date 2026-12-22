@@ -1,6 +1,7 @@
 import {ensembleRate,population,ensembleDefaults,conductor,orbitTiming,motifDegree,homeCamera,type Ensemble} from './ensemble.ts'
 import type {ArtLayer} from './art.ts'
 import {shapedPitch} from './shape.ts'
+import {turns} from './rhythm.ts'
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
 // instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one.
@@ -68,7 +69,7 @@ export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duck
 export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   stack?:ArtLayer[];voicings?:Record<number,Voicing>;bassOffset?:number
   ensemble?:Ensemble; savedEnsemble?:Ensemble; camera?:typeof homeCamera; air?:number
-  discoveryVersion?:1|2|3|4; ladder?:number; discoveryOptions?:import('./discovery.ts').DiscoveryOptions; slowdown?:number; currentDepth?:number; currentPeriod?:number
+  discoveryVersion?:1|2|3|4|5; ladder?:number; discoveryOptions?:import('./discovery.ts').DiscoveryOptions; slowdown?:number; currentDepth?:number; currentPeriod?:number
   savedProgression?:number[];progression?:number[]; chordSpan?:number; bass?:number; pad?:number
   overlay?:Instrument; blend?:number; feedback?:number; tone?:number; echoTime?:number
   targets?:Partial<Record<Geometry,number[]>>
@@ -84,6 +85,12 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // group keeps one note per voice; different groups may share a note, as
   // copies of a pattern do.
   ladderGroups?:LadderGroup[]
+  // With voice groups: which melody voice of a group takes which of its
+  // notes (ladderRank). Rising gives the fastest voice the lowest note, so
+  // after the voices line up, the strikes that follow run up the group, one
+  // voice after another (the fastest always strikes first). Falling runs
+  // them down. Absent keeps lane order (Discovery v4, saved scenes).
+  sweepOrder?:'Rising'|'Falling'
   // Sweep events per cycle (Discovery v4): strikes near each one swell gently.
   sweeps?:number
   trigger?:'Geometry'|'Custom'|'Top'|'Angle'|'Intersection';seconds?:number;baseRPM?:number;swing?:number;grid?:number;settle?:boolean;view?:Geometry;stars?:number}
@@ -115,7 +122,7 @@ function grouped(s:Score,groups:LadderGroup[]){
   steady(s)
   s.layers.forEach((l,i)=>{l.degree=0;if(i<groups[0].size)Object.assign(l,{role:'Bass',bassInterval:0})})
   delete s.melodyShape
-  return Object.assign(s,{ladder:s.count,cleanLadder:true,ladderGroups:groups})
+  return Object.assign(s,{ladder:s.count,cleanLadder:true,ladderGroups:groups,sweepOrder:'Rising' as const})
 }
 // Chords last one cycle (48 s) instead of half.
 export const openingScene=voiced({...slowScene('Still Water',48,[2,3,4,5]),chordSpan:1},[0,2,4,5])
@@ -358,6 +365,11 @@ export function voicedPitch(octave:number,v:Voicing,n:number){
   const len=v.tones.length,span=Math.max(1,Math.floor((Math.max(...v.tones)-Math.min(...v.tones))/12)+1)
   return 12*(octave+1)+v.root+v.tones[(n%len+len)%len]+12*span*Math.floor(n/len)
 }
+// A scene with a sweep order (v5, presets with voice groups) changes chord
+// on strikes: a strike that lands on the change plays the new chord, even
+// where rounding (or a starting angle stored to a millionth of a degree)
+// puts its beat a hair before it: within a millionth of a beat.
+export function harmonyBeat(s:Score,beat:number){return s.sweepOrder?beat+1e-6:beat}
 export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
   if(s.ensemble){
     const p=s.ensemble,scale=scales[s.scale],len=scale.length
@@ -386,12 +398,13 @@ export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
   const step=stepAt(s,i,k)
   degree+=step?.pitch??0
   const moved=degree-base
-  const chord=harmony.progression?.length?chordAt(harmony,beat):undefined
+  const at=harmonyBeat(s,beat)
+  const chord=harmony.progression?.length?chordAt(harmony,at):undefined
   if(chord&&!chord.custom)degree+=chord.degree
   const rogue=noise(4)<s.chaos*.0014*(1-s.harmony/100)
   const role=s.layers[i].role
   const interval=role==='Bass'?(s.layers[i].bassInterval??(s.octave>1?-12:0)):0
-  const pitch=s.ladder?ladderPitch(harmony,chordAt(harmony,beat),s.ladder,s.octave,ladderLane(s,i).lane+d+moved):
+  const pitch=s.ladder?ladderPitch(harmony,chordAt(harmony,at),s.ladder,s.octave,ladderRank(s,i)+d+moved):
     chord?.custom?voicedPitch(s.octave,chord.custom,degree):12*(s.octave+1)+s.root+scale[(degree%len+len)%len]+12*Math.floor(degree/len)
   const midi=pitch+interval+Number(rogue)
   return {midi:Math.max(24,Math.min(108,midi)),velocity:(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1)*swell(s,beat),gate:(step?.gate??100)/100,rogue}
@@ -572,6 +585,31 @@ export function ladderLane(s:Score,i:number){
   while(b<size-1&&s.layers[b]?.role==='Bass')b++
   const span=size-b,j=i-size
   return {lane:b+j%span,group:1+Math.floor(j/span)}
+}
+// The rung a voice takes in its lane's group. With a sweep order the
+// group's melody voices (Bass voices keep their lanes: the slowest is the
+// floor of the harmony) take its notes by speed (turns a cycle; Multiplier
+// and Drift never move a note): Rising gives the fastest the group's lowest
+// note, Falling its highest; equal speeds keep lane order. Only pitch moves:
+// timing never reads it.
+export function ladderRank(s:Score,i:number){
+  const lane=ladderLane(s,i).lane,groups=s.ladderGroups
+  if(!s.sweepOrder||!s.cleanLadder||!groups?.length||s.layers[i]?.role==='Bass')return lane
+  const {group,index}=laneGroup(groups,lane),from=lane-index
+  // Every lane of the group, shown or not, so hiding voices (Density, a
+  // lower count) never moves a pitch.
+  const end=Math.min(s.layers.length,group===groups.length-1?Math.max(s.count,from+groups[group].size):from+groups[group].size)
+  const mine=turns(s,i),up=s.sweepOrder==='Rising'
+  let k=0
+  for(let j=from;j<end;j++){
+    if(j===i||s.layers[j]?.role==='Bass')continue
+    const r=turns(s,j)
+    if(up?r>mine:r<mine)k++
+    else if(r===mine&&j<i)k++
+  }
+  // Bass voices of a mixed group keep the lanes at its foot.
+  for(let j=from;j<end;j++)if(s.layers[j]?.role==='Bass')k++
+  return from+k
 }
 export function ladderPitch(s:Score,chord:ReturnType<typeof chordAt>,size:number,octave:number,rank:number){
   const scale=scales[s.scale]

@@ -101,7 +101,7 @@ Set the volume as quiet as you can still hear it, and keep the phone away from t
 
 ### Shuffle and discoveries
 
-**Shuffle** (top bar) composes a new scene from a random discovery number. It uses **Discovery v4**: 20 to 30 voices in layered groups (a bass, a slow low band, an arpeggio on chord tones and stepwise waves higher up), each group in one instrument chosen for the mood. Every scene is built on an original chord progression in one of six moods (Dawn, Night, Tide, Glass, Ember, Cathedral), transposed to a random key. The notes form a clean ladder that never rubs against the pad, keep the melody between E2 and C7, and are arranged so you can hear pendulum-wave sweeps run voice by voice. The name tells you the progression, for example *Discovery 1234 · Undertow*.
+**Shuffle** (top bar) composes a new scene from a random discovery number. It uses **Discovery v5**: 20 to 30 voices built from one pendulum wave, in bands that are copies of it (evenly spaced arms) or twice as fast (rhythmic octaves), low register inside and high outside, each band in one instrument chosen for the mood. After the voices line up, each band sweeps upward from inside to outside, and the deep bass conducts: the chord changes on its strikes. Every scene is built on an original chord progression in one of six moods (Dawn, Night, Tide, Glass, Ember, Cathedral), transposed to a random key. The notes form a clean ladder that never rubs against the pad, keep the melody between E2 and C7, and are arranged so you can hear pendulum-wave sweeps run voice by voice. The name tells you the progression, for example *Discovery 1234 · Undertow*.
 
 The **▾** next to Shuffle opens **Shuffle options**:
 
@@ -110,7 +110,7 @@ The **▾** next to Shuffle opens **Shuffle options**:
 - **More like this**: same mood, arrangement, key and size with a new number.
 - **Add as layer**: shuffles a lighter scene and stacks it on this one as a shape layer, in the same key and chords.
 
-The options are kept in your browser, and each new scene stores them, so its number still rebuilds it. **←** and **→** beside Shuffle go back and forward through the scenes you opened, edits included (the last 30). Library → Recent discoveries keeps your last twenty. To get a scene back, type its number into Library → Discovery number and press Recall discovery. **Version** is v4 by default; choose v3, v2 or v1 to recall a number from an older version exactly as it was.
+The options are kept in your browser, and each new scene stores them, so its number still rebuilds it. **←** and **→** beside Shuffle go back and forward through the scenes you opened, edits included (the last 30). Library → Recent discoveries keeps your last twenty. To get a scene back, type its number into Library → Discovery number and press Recall discovery. **Version** is v5 by default; choose v4, v3, v2 or v1 to recall a number from an older version exactly as it was. A number and its version open the same scene in any browser, so sharing the number shares the discovery.
 
 ### Share a discovery
 

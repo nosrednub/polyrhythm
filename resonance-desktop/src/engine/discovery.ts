@@ -361,7 +361,10 @@ export function peakStrikes(turns:number[],seconds:number,swings:number,life:num
 // Steering for a Shuffle panel. Without options a number gives the default
 // v3 scene; with them the same number and options give the same scene, and
 // the score keeps the options so it can be rebuilt.
-export interface DiscoveryRhythm {view:Geometry;bpm:number;seconds:number;turns:number[]}
+export interface DiscoveryRhythm {view:Geometry;bpm:number;seconds:number;turns:number[]
+  // v5 only: each voice's starting angle in degrees, and the voice groups'
+  // sizes in lane order, bass first (see structureOf).
+  phases?:number[];groups?:number[]}
 // v4 only: sound and look carry another scene's instruments, mix and visuals
 // (kits.ts, Keep sound and Keep look). The look's view is an input, since a
 // swinging view strikes twice a lap; the rest is laid over the finished scene.
@@ -737,7 +740,7 @@ function composeV4(seed:number,volume:number,request?:DiscoveryRequest):Score{
 // Repeating groups in v4: each phrase arpeggiates the pad's own voiced notes
 // where it can, so a struck note never rubs the pad (a maj7 pad holds a note
 // a semitone under its root; the same note an octave away would rub).
-function groupedV4(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands:V4Bands,range?:[number,number]):Score{
+function groupedV4(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands:V4Bands,range?:[number,number],rising=false):Score{
   const within=range?v3Patterns.filter(([n,g])=>n*g>=range[0]&&n*g<=range[1]):[]
   const near=range?[...v3Patterns].sort((a,b)=>Math.min(...range.map(x=>Math.abs(a[0]*a[1]-x)))-Math.min(...range.map(x=>Math.abs(b[0]*b[1]-x)))).slice(0,1):[]
   const chosen=r.pick(range?within.length?within:near:v3Patterns)
@@ -786,7 +789,8 @@ function groupedV4(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands
     if(place){[notes,groups]=shape;({octave,picks}=place);break}
   }
   // The first note of each phrase is its fastest and takes the top step.
-  const motif=picks.slice(0,notes).reverse().map(k=>k+1)
+  // In v5 it takes the bottom step instead, so each phrase rises.
+  const motif=(rising?picks.slice(0,notes):picks.slice(0,notes).reverse()).map(k=>k+1)
   if(motif.length<notes)notes=motif.length
   // Notes asked past what the phrase table holds: more groups, or copies of
   // the phrase in each group (a copy is its own line, so notes stay distinct
@@ -896,11 +900,220 @@ function grownV4(s:Score,n:number,swings:number):Score{
 function padLayers(s:Score,count:number){
   if(count>s.layers.length)s.layers=[...s.layers,...Array.from({length:count-s.layers.length},(_,j)=>defaultLayer(s.layers.length+j))]
 }
-export const discoveryVersions=[4,3,2,1] as const
+// Discovery v5: one structure, related groups, the bass on the chord clock.
+// v4 drew each wave's turns on its own, so its groups turned at unrelated
+// rates: after the opening the arms drifted apart unevenly and the slow bass
+// struck between chord changes. v5 derives every timing from one run of
+// consecutive turn counts, N, N+1, …, N+k−1 (the pendulum wave: the voices
+// leave a line, form 2, 3, … arms at simple fractions of the cycle, and come
+// back to the line at its end), and lays the melody out as G bands of k
+// voices, low register inside to high outside:
+// - Rotations (Night, Tide, Cathedral): every band plays the run, band g
+//   starting g/G of a strike apart, so the bands sweep in turn as evenly
+//   spaced arms and the figure keeps its G-fold symmetry for ever.
+// - Octaves (Dawn, Glass, Ember): the lower bands play the run, the upper
+//   bands twice as fast (2N, 2N+2, …: a rhythmic octave, which lines up again
+//   at each half cycle); bands of the same speed are rotations of each other.
+// The fastest voice of a band strikes first after it lines up and takes its
+// lowest note (sweepOrder Rising), so every sweep climbs through the band.
+// The slowest bass voice conducts: it strikes P×q times a cycle (P chords in
+// the progression), and the chord changes on each of its strikes, so the
+// progression runs whole cycles and the deep note is heard as the change. A
+// second bass strikes twice as often: on each change and half way. The
+// cycle is long (each band stays in order for two to four minutes after it
+// lines up) and the strike rate is held near v5Strikes, so larger scenes get
+// slower voices, not busier ones. Notes stay on the clean ladder of v4.
+// Never reorder or edit the draws below: they are part of what a v5 number means.
+export const v5Notes:[number,number]=[20,30]
+export type V5Relation='Rotations'|'Octaves'
+export const v5Relations:Record<Mood,V5Relation>={Dawn:'Octaves',Glass:'Octaves',Ember:'Octaves',Night:'Rotations',Tide:'Rotations',Cathedral:'Rotations'}
+// Melodic registers, low to high: an arpeggio on chord tones from C3, steps
+// from G3 and steps from E4; with more bands than registers neighbouring
+// bands share one, as copies of a wave do.
+export const v5Registers:LadderGroup[]=[{size:1,floor:48,top:96,kind:'chord'},{size:1,floor:55,top:84,kind:'steps'},{size:1,floor:64,top:91,kind:'steps'}]
+export const v5Bass:LadderGroup={size:1,floor:28,top:47,kind:'spread'}
+// Strikes a second a scene aims at (the calm bar's mean is 3), the most
+// voices in a band, and the shortest seconds between one voice's strikes.
+export const v5Strikes=1.8,v5Wave:[number,number]=[4,12],v5Interval=8
+export function v5Register(g:number,G:number){return G===1?0:G===2?2*g:Math.min(2,Math.floor(g*3/G))}
+// Each band's speed (1 or 2 times the run) and starting phase in turns.
+// Bands of one speed strike 1/c of a strike apart (c of them). On Orbits
+// that spaces them evenly round the circle; on swinging views (two strikes
+// a turn) the offsets are centred on zero, so the bands start mirrored about
+// the strike line, as many to one side as to the other.
+export function v5Bands(relation:V5Relation,G:number,swings:number){
+  const speed=Array.from({length:G},(_,g)=>relation==='Octaves'&&G>1&&g>=Math.floor(G/2)?2:1)
+  return speed.map((m,g)=>{
+    const same=speed.filter(x=>x===m).length,j=speed.slice(0,g).filter(x=>x===m).length
+    const offset=swings>1?(j-(same-1)/2)/(same*swings):j/same
+    return {speed:m,phase:offset-Math.floor(offset)}
+  })
+}
+// The structure a v5 scene can lend (Keep rhythm): its turns, its starting
+// angles and its group sizes.
+export function structureOf(s:Score):DiscoveryRhythm|undefined{
+  const r=rhythmOf(s)
+  if(!r||s.discoveryVersion!==5||!s.ladderGroups?.length)return r
+  return {...r,phases:s.layers.slice(0,s.count).map(l=>l.phase),groups:s.ladderGroups.map(g=>g.size)}
+}
+export function discoveryV5(seed:number,volume:number,request?:DiscoveryRequest):Score{
+  const s=composeV5(seed,volume,request),o=s.discoveryOptions
+  if(!o?.sound&&!o?.look)return s
+  const looked=o.look?applyLook(s,o.look):s
+  return o.sound?applySound(looked,o.sound):looked
+}
+function composeV5(seed:number,volume:number,request?:DiscoveryRequest):Score{
+  if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
+  const {keepRhythmFrom,...rest}=request??{}
+  const kept=keepRhythmFrom?structureOf(keepRhythmFrom):rest.rhythm
+  // A rhythm without a v5 structure (an older scene or a preset) is kept
+  // the way v4 keeps it, in v4's groups; its sweeps still rise.
+  if(kept&&!kept.groups){
+    const v4=composeV4(seed,volume,request)
+    return {...v4,discoveryVersion:5,...(v4.ensemble?{}:{sweepOrder:'Rising' as const})}
+  }
+  const options:DiscoveryOptions={...rest,...(kept?{rhythm:kept}:{})}
+  if(!kept)delete options.rhythm
+  const steered=Object.keys(options).length>0
+  const r=generator(seed,0x5b3c71e9)
+  const entry=r.pick(options.mood?progressionBank.filter(p=>p.mood===options.mood):progressionBank),style=styles[entry.mood]
+  const drawnRoot=r.int(0,11),root=options.key??drawnRoot
+  const scale=entry.mode
+  const drawnView=r.pick(style.views.filter(v=>v==='Orbits'||v==='Pendulums'||v==='Strings'))
+  const view=options.rhythm?.view??options.look?.view??drawnView
+  const drawnGrouped=r.next()<.2
+  const grouped=options.rhythm?false:options.arrangement?options.arrangement==='Patterns':drawnGrouped
+  const bands=r.pick(v4Ensembles[entry.mood])
+  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
+  const s:Score={...makeScore('Discovery '+seed+' · '+entry.name),
+    discoveryVersion:5,seed,volume,root,scale,sound:bands.arp,view,palette:r.pick(v3Palettes[entry.mood]),
+    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
+    bassSound:r.pick(style.bass),bassOctave:-1,
+    resonance:r.int(lo,hi),air:r.int(...style.air),
+    bass:r.int(52,72),pad:r.int(30,48),
+    attack:r.int(20,120),release:r.int(5200,9000),
+    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
+    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
+    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
+    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true,sweepOrder:'Rising'}
+  if(options.rhythm)s.bpm=options.rhythm.bpm
+  if(steered)s.discoveryOptions=options
+  const chords=settleHarmony(s,entry,root)
+  // Draws for the structure, taken whether or not they are used.
+  const slowness=r.pick([2,3,4]),chordTarget=r.int(60,120),wantedDraw=r.int(0,1e6)
+  if(grouped){
+    const pattern=groupedV4(s,r,chords,bands,options.notes,true),p=pattern.ensemble!,asked=options.notes
+    const n=population(p)
+    if(!asked||asked[1]<=patternTable||options.arrangement||n>=asked[0]&&n<=asked[1]&&(n<=patternTable||p.notes>=minGrownPhrase)){
+      delete pattern.sweepOrder
+      return pattern
+    }
+  }
+  const scalePcs=scales[scale].map(x=>(root+x)%12)
+  const sounding=chords.map((_,c)=>{
+    const chord=chordAt({...s,chordSpan:1/8,seconds:240},(c+.5)*30*s.bpm/60)
+    return {pad:chord.pad,pool:ladderTones(chord.pad.map(p=>p%12),chord.bass,chord.custom!.root,scalePcs,[chord.bass,...chord.pad])}
+  })
+  // Every chord gives each group all its notes.
+  const fills=(groups:LadderGroup[])=>sounding.every(({pool,pad})=>groupRungs(pool,pad,groups).every((x,k)=>x.length===groups[k].size))
+  const swings=view==='Pendulums'||view==='Strings'?2:1
+  const relation=v5Relations[entry.mood]
+  let bassN:number,G:number,k:number
+  const sizes=options.rhythm?.groups
+  if(sizes){
+    bassN=sizes[0];G=sizes.length-1;k=sizes[1]??0
+  }else{
+    const [fewest,greatest]=options.notes??v5Notes
+    const wanted=fewest+wantedDraw%(greatest-fewest+1)
+    // A second bass where every chord gives the bass two notes (a pedal bass
+    // may give one).
+    bassN=wanted>=16&&fills([{...v5Bass,size:2}])?2:1
+    const melody=wanted-bassN
+    const most=(reg:number)=>{let n=v5Wave[0]-1;while(n<v5Wave[1]&&fills([{...v5Bass,size:bassN},{...v5Registers[reg],size:n+1}]))n++;return n}
+    const cap=v5Registers.map((_,reg)=>most(reg))
+    // G bands of k voices: as near the voices drawn as the registers allow
+    // (within the range), bands of eight or more where it can, then more
+    // bands (more arms).
+    const cost=(g:number,size:number)=>{
+      const n=bassN+g*size
+      return (n<fewest?100:0)+Math.abs(melody-g*size)+2*Math.max(0,8-size)+(g===1?3:0)
+    }
+    let best:[number,number]=[1,Math.max(1,Math.min(cap[0],melody))]
+    for(let g=1;g<=Math.ceil((greatest-bassN)/v5Wave[0]);g++){
+      const room=Math.min(...Array.from({length:g},(_,x)=>cap[v5Register(x,g)]))
+      for(let size=Math.min(room,Math.floor((greatest-bassN)/g));size>=v5Wave[0];size--){
+        const c=cost(g,size),was=cost(...best)
+        if(c<was||c===was&&g>best[0])best=[g,size]
+      }
+    }
+    ;[G,k]=best
+  }
+  const plan=v5Bands(relation,G,swings),fastest=Math.max(...plan.map(b=>b.speed))
+  const groups:LadderGroup[]=[{...v5Bass,size:bassN},...Array.from({length:G},(_,g)=>({...v5Registers[v5Register(g,G)],size:k}))]
+  const count=bassN+G*k
+  let turns:number[],phases:number[]
+  if(options.rhythm){
+    const given=options.rhythm
+    turns=given.turns.slice(0,count);phases=(given.phases??[]).slice(0,count)
+    s.seconds=given.seconds
+  }else{
+    // The run's mean interval keeps the scene near v5Strikes; the cycle lets
+    // each band stay in order slowness minutes or so after it lines up.
+    const weight=plan.reduce((a,b)=>a+b.speed,0)
+    const interval=Math.max(k*weight/v5Strikes,v5Interval*fastest,12)
+    let cycle=Math.min(3600,Math.ceil(sweepSeconds*Math.max(1,k-1)*fastest*slowness/30)*30)
+    // The run starts at N ≥ k, so a doubled band never shares a turn count with it.
+    const runStart=(c:number)=>Math.round(c/(interval*swings)-(k-1)/2)
+    while(runStart(cycle)<k&&cycle<3600)cycle=Math.min(3600,cycle+30)
+    const N=Math.max(k,runStart(cycle))
+    s.seconds=cycle
+    // The conductor: E chord changes a cycle, a whole number of progressions,
+    // each change one of its strikes, chords about chordTarget seconds.
+    const P=chords.length
+    let E=0
+    for(let q=1;q<=64;q++){
+      const e=P*q
+      if(e%swings||cycle/e<40)continue
+      if(!E||Math.abs(cycle/e-chordTarget)<Math.abs(cycle/E-chordTarget))E=e
+    }
+    if(!E)E=swings*Math.max(1,Math.floor(cycle/40/swings))
+    const conductor=E/swings
+    const bass=[conductor,...(bassN>1?[2*conductor]:[])]
+    turns=[...bass];phases=bass.map(()=>0)
+    plan.forEach(b=>{
+      for(let x=0;x<k;x++){turns.push(b.speed*(N+k-1-x));phases.push(Math.round(b.phase*360*1e6)/1e6)}
+    })
+  }
+  // A kept structure under new chords that cannot give every group its
+  // notes is kept the way v4 keeps a rhythm.
+  if(options.rhythm&&!fills(groups)){
+    const v4=composeV4(seed,volume,{...request,...(keepRhythmFrom?{}:{rhythm:{view:kept!.view,bpm:kept!.bpm,seconds:kept!.seconds,turns:kept!.turns}})})
+    return {...v4,discoveryVersion:5,sweepOrder:'Rising'}
+  }
+  const conductor=turns[0]
+  s.chordSpan=1/(conductor*swings)
+  while(s.release>2400&&peakStrikes(turns,s.seconds!,swings,s.attack/1000+s.release/1000*v3Release.life)>v3Release.cap)s.release-=200
+  s.count=count
+  s.ladder=count
+  s.ladderGroups=groups
+  padLayers(s,count)
+  const level={bass:72,arp:58,mid:54,high:50},sound={bass:bands.bass,arp:bands.arp,mid:bands.mid,high:bands.high}
+  const registerBand=['arp','mid','high'] as const
+  s.layers=s.layers.map((l,i):Layer=>{
+    const layer:Layer={degree:0,pan:Math.round(58*Math.sin(i*2.39996))||0,volume:44,phase:0,muted:false,sound:bands.high,turns:turns[i]??turns[turns.length-1]+1+i}
+    if(i>=count)return layer
+    if(i<bassN)return {...layer,role:'Bass',bassInterval:0,sound:sound.bass,volume:level.bass-i*3,pan:i%2?-10:10}
+    const g=Math.floor((i-bassN)/k),x=(i-bassN)%k,band=registerBand[v5Register(g,G)]
+    return {...layer,phase:phases[i]??0,sound:sound[band],volume:Math.round(level[band]-4*(k>1?x/(k-1):0))}
+  })
+  return s
+}
+export const discoveryVersions=[5,4,3,2,1] as const
 export type DiscoveryVersion=typeof discoveryVersions[number]
-export function recallDiscovery(seed:number,volume:number,version:DiscoveryVersion=4,options?:DiscoveryOptions):Score{
-  return version===1?discovery(seed,volume):version===2?discoveryV2(seed,volume):version===3?discoveryV3(seed,volume,options):discoveryV4(seed,volume,options)
+export function recallDiscovery(seed:number,volume:number,version:DiscoveryVersion=5,options?:DiscoveryOptions):Score{
+  return version===1?discovery(seed,volume):version===2?discoveryV2(seed,volume):version===3?discoveryV3(seed,volume,options):version===4?discoveryV4(seed,volume,options):discoveryV5(seed,volume,options)
 }
 export function surprise(volume:number):Score{
-  return discoveryV4(Math.floor(Math.random()*100000),volume)
+  return discoveryV5(Math.floor(Math.random()*100000),volume)
 }

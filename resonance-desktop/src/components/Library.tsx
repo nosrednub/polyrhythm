@@ -34,10 +34,13 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
   const picked=pick?list.findIndex(v=>JSON.stringify(v)===pick.slice(1)):-1
   const chosen=list[picked]
   const [seed,enter]=useState('')
-  const [version,choose]=useState<DiscoveryVersion>(4)
+  const [version,choose]=useState<DiscoveryVersion>(5)
   // A steered shuffle stores its options: its number with them rebuilds it exactly.
   const [steered,steer]=useState(false)
-  const stored=score.discoveryOptions&&(version===3&&!score.discoveryOptions.sound&&!score.discoveryOptions.look||version===4)?score.discoveryOptions:undefined
+  const own=score.discoveryOptions
+  // A v5 kept rhythm's starting angles and groups mean nothing to v3 or v4.
+  const plain=own?.rhythm&&version!==5?{...own,rhythm:{view:own.rhythm.view,bpm:own.rhythm.bpm,seconds:own.rhythm.seconds,turns:own.rhythm.turns}}:own
+  const stored=own&&(version===3&&!own.sound&&!own.look||version>=4)?plain:undefined
   const file=useRef<HTMLInputElement>(null)
   const index=favorites.findIndex(s=>JSON.stringify(s)===JSON.stringify(score))
   function store(list:Score[]){
@@ -108,7 +111,8 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
       <form onSubmit={e=>{e.preventDefault();open(recallDiscovery(Number(seed),score.volume,version,steered&&stored?stored:undefined))}}>
         <label>Discovery number<Hint name="Discovery number"/><input required type="number" min={0} max={99999} value={seed} onChange={e=>enter(e.target.value)}/></label>
         <label>Version<Hint name="Discovery version"/><select aria-label="Discovery version" value={version} onChange={e=>choose(Number(e.target.value) as DiscoveryVersion)}>
-          <option value={4}>v4 · current shuffles</option>
+          <option value={5}>v5 · current shuffles</option>
+          <option value={4}>v4 · shuffles before v5</option>
           <option value={3}>v3 · shuffles before v4</option>
           <option value={2}>v2 · earlier shuffles</option>
           <option value={1}>v1 · numbers from v0.8–v0.10</option>
@@ -119,7 +123,7 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
         </select></label>}
         <button>Recall discovery</button>
       </form>
-      <p>Shuffle uses v4. Choose v3, v2 or v1 to recall a number from an older version. Favorite the current version to keep edits. This browser remembers your last scene.</p>
+      <p>Shuffle uses v5. Choose v4, v3, v2 or v1 to recall a number from an older version. Favorite the current version to keep edits. This browser remembers your last scene.</p>
       <div className="row">
         <button onClick={backup}>Export backup</button>
         <button onClick={()=>file.current?.click()}>Import backup</button>

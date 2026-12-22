@@ -9,12 +9,12 @@ import {presets,makeScore,longArc,tidalLoom,withVoices,growGroups,expandScore,ma
 import {validateScore,parseBackup} from '../src/engine/library.ts'
 import {recallDiscovery,discoveryV3,discoveryV4} from '../src/engine/discovery.ts'
 import {editLayers} from '../src/engine/layers.ts'
-import {turns} from '../src/engine/rhythm.ts'
+import {turns,rate} from '../src/engine/rhythm.ts'
 import {layout,chordSlots,analyze} from '../src/engine/musicality.ts'
 import {shapeGroup,shapeGroupSize,groupLow,groupHigh} from '../src/engine/shape.ts'
 import {voiceBalance,voiceCap,phoneVoices} from '../src/engine/audio.ts'
 import {windDownStages,gentleScene,soundingParts,nightDefaults} from '../src/engine/nightScene.ts'
-import {crowd,trailSteps,voiceSlots} from '../src/visualizers/lanes.ts'
+import {crowd,trailSteps,voiceSlots,laneBand} from '../src/visualizers/lanes.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
 
 const json=s=>JSON.stringify(s)
@@ -195,7 +195,9 @@ function assertGroups(s,label){
     for(const [g,list] of groups){
       const notes=list.map(v=>v.midi)
       assert.equal(new Set(notes).size,notes.length,`${label}: group ${g} shares a note ${notes}`)
+      // With a sweep order a group's notes follow speed: the fastest lowest.
       const melody=list.filter(v=>!v.bass)
+      if(s.sweepOrder==='Rising'&&(s.melodyShape??'As composed')==='As composed')melody.sort((a,b)=>rate(s,b.i)-rate(s,a.i)||a.i-b.i)
       for(let j=1;j<melody.length;j++)assert.ok(melody[j].midi>melody[j-1].midi,`${label}: group ${g} out of order ${melody.map(v=>v.midi)}`)
     }
   }
@@ -297,10 +299,14 @@ test('the stage at 88 voices: every lane drawn in pitch order, thinner and small
       assert.ok(rings[i],base.name+' ring '+i)
       assert.ok(rings[i].width<1&&rings[i].alpha<.32,'thinner, fainter rings')
     }
-    // Low inside: rings grow with pitch (ties keep voice order).
+    // Low inside: rings grow with pitch (ties keep voice order), within
+    // each voice group's band of rings, bands in register order.
     const pitch=i=>note({...s,mode:'Fixed',chaos:0},i,0,0).midi
     const byRing=[...melody].sort((a,b)=>rings[a].args[2]-rings[b].args[2])
-    for(let j=1;j<byRing.length;j++)assert.ok(pitch(byRing[j])>=pitch(byRing[j-1]),base.name+' lane '+j)
+    for(let j=1;j<byRing.length;j++){
+      const [a,b]=[byRing[j-1],byRing[j]]
+      assert.ok(laneBand(s,b)>laneBand(s,a)||laneBand(s,b)===laneBand(s,a)&&pitch(b)>=pitch(a),base.name+' lane '+j)
+    }
     assert.equal(new Set(melody.map(i=>rings[i].args[2])).size,melody.length,'every melody ring its own radius')
     // Bodies shrink with the crowd.
     const body=(c,i)=>c.filter(x=>x.key==='arc'&&x.fill===colours[i]).map(x=>x.args[2])

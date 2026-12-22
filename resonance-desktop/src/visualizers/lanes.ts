@@ -1,4 +1,4 @@
-import {note,baseVoices,type Score,type Geometry} from '../engine/score.ts'
+import {note,baseVoices,laneGroup,type Score,type Geometry} from '../engine/score.ts'
 import {rate,pathCircle} from '../engine/rhythm.ts'
 
 // Bass voices get their own lane in every individual-voices view: larger,
@@ -49,12 +49,24 @@ export function basePitch(s:Score,i:number){
   if(l.role==='Drum')return 29+l.degree
   return note({...s,mode:'Fixed',chaos:0},i,0,0).midi
 }
-// The voices in lane order, innermost first. Ties keep voice order.
+// A voice's band: with voice groups on a clean ladder each group draws as
+// one band of neighbouring lanes, bands in register order (the group's
+// floor, then its place: a copy sits beside its wave), so a group's line
+// sweeps across its own band instead of hopping between the others' lanes.
+// Without groups every voice shares band 0.
+export function laneBand(s:Score,i:number){
+  const groups=s.cleanLadder&&!s.ensemble?s.ladderGroups:undefined
+  if(!groups?.length)return 0
+  const g=laneGroup(groups,i).group
+  return groups.filter((x,k)=>x.floor<groups[g].floor||x.floor===groups[g].floor&&k<g).length
+}
+// The voices in lane order, innermost first: by band, then pitch. Ties keep
+// voice order.
 export function laneOrder(s:Score,voices:number[]){
   const layout=s.pitchLayout??'Low inside'
   if(layout==='Voice order')return voices.slice()
-  const pitch=new Map(voices.map(i=>[i,basePitch(s,i)]))
-  const sorted=voices.slice().sort((a,b)=>pitch.get(a)!-pitch.get(b)!||a-b)
+  const pitch=new Map(voices.map(i=>[i,basePitch(s,i)])),band=new Map(voices.map(i=>[i,laneBand(s,i)]))
+  const sorted=voices.slice().sort((a,b)=>band.get(a)!-band.get(b)!||pitch.get(a)!-pitch.get(b)!||a-b)
   return layout==='High inside'?sorted.reverse():sorted
 }
 // Each voice's slot, 0 innermost, for scenes drawn without bass lanes.
@@ -106,7 +118,10 @@ export function voiceLanes(s:Score,view:Geometry,w:number,h:number,R:number):Lan
     l.length=R*(.36+1.04*slot)
     l.x=(lane-.5)*w*.6
     l.floor=R*(.52+.18*Math.sin(2*Math.PI*lane*1.5)+.1*Math.cos(2*Math.PI*lane*3))
-    l.scale=.36+.5*lane;l.shift=lane
+    // Half a turn of shift across the lanes, so the strike points on the
+    // line run outward with the lanes (a whole turn folded them back to the
+    // centre: the outer lane struck beside the inner one).
+    l.scale=.36+.5*lane;l.shift=lane/2
     const angle=j*2.399963+s.seed%37,radius=R*.7*Math.sqrt((j+.5)/m)
     l.pool=[Math.cos(angle)*radius*Math.min(1.75,w/h),Math.sin(angle)*radius]
     lanes[i]=l

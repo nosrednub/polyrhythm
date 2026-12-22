@@ -4,7 +4,7 @@
 //   node scripts/musicality.mjs discovery 24680 --version 4
 //   node scripts/musicality.mjs all [--seeds 40] [--json]
 // Options: --seconds N (window length), --cycles N, --json.
-import {analyze,summary,calm,sweepWindow,sweepEvents} from '../src/engine/musicality.ts'
+import {analyze,summary,calm,sweepWindow,sweepEvents,sweepOrder} from '../src/engine/musicality.ts'
 import {presets} from '../src/engine/score.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 
@@ -20,14 +20,14 @@ const json=args.includes('--json')
 if(json)args.splice(args.indexOf('--json'),1)
 const seconds=flag('seconds'),cycles=flag('cycles')
 const window={...(seconds?{seconds:+seconds}:{}),...(cycles?{cycles:+cycles}:{})}
-const version=+flag('version',4)
+const version=+flag('version',5)
 const sample=+flag('seeds',40)
 const [command,target]=args
 
 const pct=x=>x===null||x===undefined?'–':Math.round(x*100)+'%'
 const num=(x,d=2)=>x===null||x===undefined||!Number.isFinite(x)?'–':String(Math.round(x*10**d)/10**d)
 function usage(){
-  console.log('Usage:\n  node scripts/musicality.mjs preset "Long Arc"\n  node scripts/musicality.mjs discovery 24680 --version 4\n  node scripts/musicality.mjs all [--seeds 40] [--json]\nOptions: --seconds N, --cycles N, --json')
+  console.log('Usage:\n  node scripts/musicality.mjs preset "Long Arc"\n  node scripts/musicality.mjs discovery 24680 --version 5\n  node scripts/musicality.mjs all [--seeds 40] [--json]\nOptions: --seconds N, --cycles N, --json')
   process.exit(1)
 }
 function detail(r){
@@ -48,6 +48,11 @@ function sweeps(s){
   const first=sweepWindow(s,0,60),at=sweepEvents(s)[0]
   const event=at===undefined?null:sweepWindow(s,at-30,at+30)
   return {first,event,at}
+}
+// Sweep pitch order: does each group's first pass climb, and is each group one band of lanes?
+function orderLine(s){
+  const o=sweepOrder(s)
+  console.log(`  order    first sweep rising ${pct(o.first)} (worst group ${pct(o.firstWorst)})`+(o.later===null?'':`, later sweeps ${pct(o.later)}`)+`; groups drawn as rising bands ${pct(o.lanes)}`)
 }
 function sweepLine(w){
   if(!w)return
@@ -75,17 +80,18 @@ if(command==='preset'){
   const s=presets.find(p=>p.name.toLowerCase()===String(target).toLowerCase())
   if(!s){console.error('No preset named '+target+'. Presets: '+presets.map(p=>p.name).join(', '));process.exit(1)}
   detail(analyze(s,window))
+  if(!json)orderLine(s)
 }else if(command==='discovery'){
   const seed=Number(target)
-  if(![1,2,3,4].includes(version))usage()
+  if(![1,2,3,4,5].includes(version))usage()
   const s=recallDiscovery(seed,55,version)
   detail(analyze(s,window))
-  if(!json)sweepLine(sweeps(s))
+  if(!json){sweepLine(sweeps(s));orderLine(s)}
 }else if(command==='all'){
   const rows=[]
   for(const p of presets)rows.push({source:'preset',...summary(analyze(p,window))})
   const melody={}
-  for(const v of [1,2,3,4])for(const seed of seeds(sample)){
+  for(const v of [1,2,3,4,5])for(const seed of seeds(sample)){
     const s=recallDiscovery(seed,55,v)
     rows.push({source:`v${v} ${seed}`,...summary(analyze(s,window))})
     const w=sweeps(s)
@@ -95,7 +101,7 @@ if(command==='preset'){
   table(rows)
   if(!json){
     console.log('\nAverage score by source (calm bar in docs/musicality.md):')
-    for(const g of ['preset','v1','v2','v3','v4']){
+    for(const g of ['preset','v1','v2','v3','v4','v5']){
       const sub=rows.filter(r=>r.source.startsWith(g))
       const fails={}
       for(const r of sub)for(const f of r.fails)fails[f]=(fails[f]??0)+1

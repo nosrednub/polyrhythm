@@ -10,7 +10,7 @@ import {validateScore,parseBackup} from '../src/engine/library.ts'
 import {artOrigin,duplicateArt,artClock,shareMusic} from '../src/engine/art.ts'
 import {pentatonicOf} from '../src/engine/shape.ts'
 import {frozenPreset} from './presets-0.10.mjs'
-import {pale} from '../src/visualizers/lanes.ts'
+import {pale,laneBand} from '../src/visualizers/lanes.ts'
 import {ensembleLanes,noteSlots} from '../src/visualizers/ensemble.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
 import {crossingKeys,goldenScenes,timing,noteList} from '../scripts/pitch-golden.mjs'
@@ -80,12 +80,16 @@ function drawn(s,view){
   }
   return size
 }
+// With voice groups each group is one band of neighbouring lanes, bands in
+// register order (laneBand), so pitch is ordered within each band.
 function assertOrdered(s,size,direction,label){
   const voices=Array.from({length:s.count},(_,i)=>i).filter(i=>melodic(s,i)&&s.layers[i].role!=='Drum')
     .sort((a,b)=>size[a]-size[b])
-  const pitch=voices.map(i=>register(s,i))
-  for(let j=1;j<pitch.length;j++)
-    assert.ok(direction*(pitch[j]-pitch[j-1])>=0,label+': lane '+j+' plays '+pitch[j]+' after '+pitch[j-1]+' ('+voices+')')
+  const pitch=voices.map(i=>register(s,i)),band=voices.map(i=>laneBand(s,i))
+  for(let j=1;j<pitch.length;j++){
+    assert.ok(direction*(band[j]-band[j-1])>=0,label+': lane '+j+' leaves its band ('+voices+')')
+    if(band[j]===band[j-1])assert.ok(direction*(pitch[j]-pitch[j-1])>=0,label+': lane '+j+' plays '+pitch[j]+' after '+pitch[j-1]+' ('+voices+')')
+  }
 }
 test('Low inside: inner orbits and short pendulums play low, in every preset and 100 v3 scenes',()=>{
   for(const s of voiceScenes)for(const view of ['Orbits','Pendulums']){

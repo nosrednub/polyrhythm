@@ -167,5 +167,5 @@ test('Notes range reaches the device cap: 88 on a computer, 48 on a phone; reque
   assert.ok(phone.scene.count>=40&&phone.scene.count<=48,String(phone.scene.count))
   assert.ok(likeRequest(big,shuffleDefaults).notes[1]<=48)
   // A computer's 88-voice scene recalls exactly on the phone, and keeps its voices.
-  assert.equal(json(recallDiscovery(big.seed,big.volume,4,big.discoveryOptions)),json(big))
+  assert.equal(json(recallDiscovery(big.seed,big.volume,5,big.discoveryOptions)),json(big))
 })

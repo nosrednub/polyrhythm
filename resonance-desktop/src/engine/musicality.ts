@@ -4,10 +4,11 @@
 // coincidences, low-register space, sparse hits between alignments, pitch
 // ordered with position, and slow harmony. Thresholds and their reasons are in
 // docs/musicality.md. Nothing here changes a score or the sound.
-import {note,chordAt,chordWindow,chordLength,playbackBpm,scales,expandScore,lowIntervalLimits,laneGroup,ladderLane,type Score} from './score.ts'
+import {note,chordAt,chordWindow,chordLength,playbackBpm,scales,expandScore,lowIntervalLimits,laneGroup,ladderLane,harmonyBeat,type Score} from './score.ts'
 import {shapeGroup} from './shape.ts'
 import {crossings,cycleBeats} from './rhythm.ts'
 import {population} from './ensemble.ts'
+import {laneOrder,basePitch} from '../visualizers/lanes.ts'
 
 export interface Window {
   // Real seconds to analyse, or whole cycles; default one cycle.
@@ -74,7 +75,7 @@ export function onsets(score:Score,w:Window={}):Onset[]{
   const out:Onset[]=[]
   for(const h of crossings(s,0,windowBeats(s,w))){
     if(silent(s,h.i))continue
-    const midi=note(s,h.i,h.k,h.beat).midi,tones=chordTones(s,h.beat)
+    const midi=note(s,h.i,h.k,h.beat).midi,tones=chordTones(s,harmonyBeat(s,h.beat))
     out.push({i:h.i,k:h.k,beat:h.beat,t:h.beat*spb,midi,group:groupOf(s,h.i),position:positionOf(s,h.i),
       bass:isBass(s,h.i),chord:tones?.index??0,inChord:tones?tones.pcs.has(pc(midi)):null,inScale:inScale.has(pc(midi))})
   }
@@ -286,7 +287,7 @@ export function analyze(score:Score,w:Window={}):Report{
   let semi=0,m9=0,tt=0,mud=0,bedRub=0
   for(const c of groups){
     const notes=c.map(o=>o.midi)
-    const bed=chordTones(s,c[0].beat)?.bed??[]
+    const bed=chordTones(s,harmonyBeat(s,c[0].beat))?.bed??[]
     if(bed.some(b=>notes.some(n=>Math.abs(n-b)===1||Math.abs(n-b)===13)))bedRub++
     if(new Set(notes).size<2)continue
     const iv=intervalContent(notes)
@@ -461,4 +462,74 @@ export function sweepEvents(s:Score,cycles=1){
   if(!d||!s.seconds)return []
   const events=d*(s.view==='Pendulums'||s.view==='Strings'?2:1),gap=s.seconds/events
   return Array.from({length:events*cycles},(_,j)=>j).filter(j=>j%d!==0).map(j=>j*gap*secondsPerBeat(s)*s.bpm/60)
+}
+
+// Sweep pitch order. After the voices of a group line up (at the start, and
+// at each moment the group lines up again within the first cycle), its
+// fastest voice strikes first and the rest follow one by one: a sweep. A
+// group sounds like a rising line when each of those strikes is higher than
+// the one before. rising is the share of consecutive strikes of a group's
+// first pass (until a voice strikes twice) that rise, pooled over groups and
+// worst per group; Bass voices are the floor, not a line, and are left out.
+// lanes is the share of groups drawn as one band of neighbouring lanes whose
+// pitch rises lane by lane (Low inside), so the line also runs outward.
+const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a
+export function sweepMoments(score:Score,most=4){
+  const s=expandScore(score),spb=secondsPerBeat(s),cycle=cycleBeats(s)*spb
+  if(s.ensemble||s.settle)return [0]
+  if(s.sweeps)return [0,...sweepEvents(s).slice(0,most)]
+  const melody=Array.from({length:s.count},(_,i)=>i).filter(i=>!silent(s,i)&&!isBass(s,i))
+  const turns=(i:number)=>s.layers[i].turns??4+i
+  const byGroup=new Map<number,number[]>()
+  for(const i of melody){const g=groupOf(s,i);byGroup.set(g,[...byGroup.get(g)??[],i])}
+  const at=new Set<number>()
+  for(const voices of byGroup.values()){
+    if(voices.length<2)continue
+    const d=voices.reduce((a,i)=>gcd(a,Math.abs(turns(i)-turns(voices[0]))),0)
+    for(let n=1;n<d&&at.size<most;n++)at.add(round(cycle*n/d,6))
+  }
+  return [0,...[...at].sort((a,b)=>a-b).slice(0,most)]
+}
+export function sweepRise(score:Score,at:number,list?:Onset[]){
+  const s=expandScore(score)
+  const cycle=cycleBeats(s)*secondsPerBeat(s),end=at+Math.min(cycle,maxWindowSeconds)
+  const strikes=(list??onsets(s,{seconds:end,maxSeconds:end})).filter(o=>o.t>at+clusterTolerance&&o.t<end&&!o.bass)
+  let rises=0,steps=0,worst=1,lines=0
+  for(const g of new Set(strikes.map(o=>o.group))){
+    const seq:Onset[]=[],seen=new Set<number>()
+    for(const o of strikes)if(o.group===g){if(seen.has(o.i))break;seen.add(o.i);seq.push(o)}
+    if(seq.length<2)continue
+    let r=0
+    for(let j=1;j<seq.length;j++)if(seq[j].midi>seq[j-1].midi)r++
+    rises+=r;steps+=seq.length-1;lines++
+    worst=Math.min(worst,r/(seq.length-1))
+  }
+  return {rising:round(steps?rises/steps:1),worst:round(worst),lines}
+}
+export function laneBands(score:Score){
+  const s=expandScore(score)
+  if(s.ensemble)return 1
+  const melody=Array.from({length:s.count},(_,i)=>i).filter(i=>!isBass(s,i)&&s.layers[i].role!=='Drum')
+  const order=laneOrder(s,melody),slot=new Map(order.map((i,k)=>[i,k]))
+  const byGroup=new Map<number,number[]>()
+  for(const i of melody){const g=groupOf(s,i);byGroup.set(g,[...byGroup.get(g)??[],i])}
+  let good=0,total=0
+  for(const voices of byGroup.values()){
+    if(voices.length<2)continue
+    total++
+    const placed=voices.slice().sort((a,b)=>slot.get(a)!-slot.get(b)!)
+    const first=slot.get(placed[0])!,last=slot.get(placed[placed.length-1])!
+    const pitch=placed.map(i=>basePitch(s,i))
+    if(last-first===voices.length-1&&pitch.every((p,k)=>!k||p>pitch[k-1]))good++
+  }
+  return total?round(good/total):1
+}
+export function sweepOrder(score:Score){
+  const s=expandScore(score),moments=sweepMoments(s)
+  const cycle=cycleBeats(s)*secondsPerBeat(s),end=Math.max(...moments)+Math.min(cycle,maxWindowSeconds)
+  const list=onsets(s,{seconds:end,maxSeconds:end})
+  const sweeps=moments.map(at=>sweepRise(s,at,list))
+  const later=sweeps.slice(1)
+  return {first:sweeps[0].rising,firstWorst:sweeps[0].worst,
+    later:later.length?round(mean(later.map(x=>x.rising))):null,lanes:laneBands(s),moments:moments.map(t=>round(t,1))}
 }
