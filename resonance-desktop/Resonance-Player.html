@@ -124,6 +124,11 @@ label input[type=text]{margin-top:8px}
 .targets button{padding:6px 9px;font-size:12px;min-height:34px;flex:auto}
 .targets button[aria-pressed=true]{background:#d9c09a24;border-color:#d9c09aa0}
 .targets p{margin:0}
+.pointPresets{margin:10px 0 16px;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:13px}
+.pointPresets .choices{display:flex;gap:5px;margin:10px 0;flex-wrap:wrap}
+.pointPresets .choices button{padding:6px 9px;font-size:12px;min-height:34px;flex:auto}
+.pointPresets .choices button[aria-pressed=true]{background:#d9c09a24;border-color:#d9c09aa0}
+.pointPresets p{margin:6px 0 8px}
 .mixChoices{display:flex;gap:6px;margin:15px 0 20px}
 .mixChoices button{flex:1;padding:8px 4px;font-size:13px;min-height:36px}
 .mixChoices button:first-child{color:var(--mint);border-color:#d9c09a66}
@@ -3736,6 +3741,72 @@ function speedRank(s      ,i       ){
   let fast=-Infinity,slow=Infinity
   for(const j of groupVoices(s,i)){const t=turns(s,j);fast=Math.max(fast,t);slow=Math.min(slow,t)}
   return memo.ranks[i]=fast>slow?Math.min(1,Math.max(0,(fast-turns(s,i))/(fast-slow))):0
+}
+
+// Points per turn and Rotate points (Strike points): n points evenly spaced
+// round a turn, turned by a rotation in degrees of a turn (0° is the play
+// point). They are written as Custom points (trigger 'Custom' with shared
+// markers in percent of a turn), so timing, drawing and audio read the list
+// they always read, every voice (bass included) completes whole turns, and
+// the scene returns exactly. The first marker is the rotated point, so the
+// rotation reads back from it; the list is not sorted. One point at 0°
+// without Point motion is Play point itself (the same strikes, tested).
+const pointCounts=[1,2,3,4]         
+function swingView(s      ){return s.view==='Pendulums'||s.view==='Strings'}
+function evenPoints(n       ,degrees       ){
+  return Array.from({length:n},(_,k)=>Math.round(((degrees/360+k/n)%1+1)%1*1e8)/1e6%100)
+}
+// The points the presets start from: the Custom list, a view's Follow geometry
+// targets, or the play point for every other trigger.
+function pointsNow(s      ){
+  if(s.trigger==='Custom')return s.markers??[0]
+  return s.trigger==='Geometry'?[...markerPositions(s,0)]:[0]
+}
+// Which preset the scene shows: count 1 to 4 for evenly spaced Custom points
+// (or Play point), else null; degrees from the first point.
+function pointLayout(s      )                                   {
+  if(!s.trigger||s.trigger==='Top')return {count:1,degrees:0}
+  const m=pointsNow(s),degrees=m.length?Math.round((m[0]*3.6%360+360)%360*1e4)/1e4%360:0
+  if(s.trigger!=='Custom')return {count:null,degrees}
+  if(!m.length||m.length>4||s.layers.some((l,i)=>i<s.count&&l.markers))return {count:null,degrees}
+  const sorted=[...m].sort((a,b)=>a-b),gap=100/m.length
+  const even=sorted.every((v,j)=>Math.abs((sorted[j+1]??sorted[0]+100)-v-gap)<1e-4)
+  return {count:even?m.length:null,degrees}
+}
+const plainLayers=(s      )=>s.layers.some(l=>l.markers)?s.layers.map(l=>l.markers?{...l,markers:undefined}:l):s.layers
+// Choose n points for every voice (voice overrides are cleared), keeping the
+// rotation. A swing passes a point and its opposite at the same place when
+// they sit on the centre, so two points there become its two ends (90°).
+function withPoints(s      ,n       )               {
+  let degrees=pointLayout(s).degrees
+  if(n===2&&swingView(s)&&Math.abs(Math.sin(degrees*Math.PI/180))<1e-9)degrees=90
+  const layers=plainLayers(s)
+  if(n===1&&!degrees&&!s.sweep)return {trigger:'Top',layers}
+  return {trigger:'Custom',markers:evenPoints(n,degrees),layers}
+}
+// Turn every point (shared and per voice) so the first sits at degrees.
+// Follow geometry's targets start the turn where they sit.
+// Back at a single point on 0° without Point motion it is Play point again.
+function rotatePoints(s      ,degrees       )               {
+  const now=pointsNow(s)
+  if(!now.length)return {}
+  const delta=degrees/3.6-now[0],turn=(m         )=>m.map(v=>Math.round(((v+delta)%100+100)%100*1e6)/1e6%100)
+  const markers=turn(now),overrides=s.trigger==='Custom'&&s.layers.some(l=>l.markers)
+  // Overrides left from an earlier Custom choice would wake unturned: they go.
+  const stale=s.trigger!=='Custom'&&s.layers.some(l=>l.markers)?{layers:plainLayers(s)}:{}
+  if(markers.length===1&&!markers[0]&&!s.sweep&&!overrides)return {trigger:'Top',...stale}
+  return {trigger:'Custom',markers,...overrides?{layers:s.layers.map(l=>l.markers?{...l,markers:turn(l.markers)}:l)}:stale}
+}
+// Strikes a second over every voice, read from crossings over one whole cycle
+// after Glide's first (exact, reunion included once), or a shorter window when
+// a cycle holds more than about 100 000 turns to search.
+function strikeRate(s      ){
+  const spb=60/playbackBpm(s),B=cycleBeats(s),from=s.settle?B:0
+  let work=0
+  for(let i=0;i<s.count;i++)work+=turns(s,i)
+  if(s.trigger==='Angle')work*=s.count
+  const span=B*Math.min(1,1e5/Math.max(1,work))
+  return crossings(s,from,from+span).length/(span*spb)
 }
 
 function sweepRate(s      ){
