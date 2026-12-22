@@ -103,7 +103,7 @@ Choose **Individual voices** for independent rhythms and triggers or **Repeating
 | Layers | Instruments, solo, steps, timing | Instruments, solo, mute, volume and pan per group |
 | Music | Melody, chords, bass and effects | Chords, change cues, bass and effects |
 | Mix | Levels, air, ducking and effects | Same controls |
-| Visuals | Six views and their trigger targets | Five paths, travel and 3D camera |
+| Visuals | Seven views and their trigger targets | Five paths, travel and 3D camera |
 
 ## Build a pattern in the desktop studio
 
@@ -158,7 +158,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 
 ## Note triggers and alignment
 
-In Rhythm, choose Note trigger. Play point sounds at the top of an orbit or on each center pass of a pendulum or string. View rhythm gives Pendulums and Strings a rhythm of their own: a bell beside the centre makes a long-short lilt (Bell angle), and a slanted bow makes a lilt that grows from the fastest to the slowest string of each group (Bow angle). Both still play two notes a turn, and bass voices keep the centre. Other views keep the play point for now. Angular coincidence plays the voices that pass one another at the same angle. A group crossing triggers each voice once. Voices locked together do not repeatedly trigger. In Five · Seven · Eleven, select Angular coincidence and restart. After the opening, voices one and three meet at 20 seconds, then two and three at 30 seconds.
+In Rhythm, choose Note trigger. Play point sounds at the top of an orbit or on each center pass of a pendulum or string. View rhythm gives Pendulums and Strings a rhythm of their own: a bell beside the centre makes a long-short lilt (Bell angle), and a slanted bow makes a lilt that grows from the fastest to the slowest string of each group (Bow angle). Both still play two notes a turn, and bass voices keep the centre. Other views keep the play point for now. Spokes moves each voice in and out along its own spoke and plays once a turn at the rim of its band (Follow geometry adds the hub end). Angular coincidence plays the voices that pass one another at the same angle. A group crossing triggers each voice once. Voices locked together do not repeatedly trigger. In Five · Seven · Eleven, select Angular coincidence and restart. After the opening, voices one and three meet at 20 seconds, then two and three at 30 seconds.
 
 Path intersections switches the orbital display to overlapping circles. Each voice plays as it crosses either marked intersection with the next numbered path, wrapping from the last to the first. This is a geometric crossing, so the other planet can be elsewhere. Pendulums and Ripples keep the same underlying event times. In both alternate modes, one step still spans an entire turn. Muting silences a voice and preserves its path.
 

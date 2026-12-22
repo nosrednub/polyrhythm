@@ -53,7 +53,7 @@ export function makeScore(name:string) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'
+export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
 export const pitchLayouts=['Low inside','High inside','Voice order'] as const
 // How individual melody voices take their pitches (Music). Absent means As composed.

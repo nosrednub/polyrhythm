@@ -1,7 +1,7 @@
 import {ensembleDefaults,paths,type Ensemble} from '../engine/ensemble.ts'
 import type {Geometry,Score} from '../engine/score.ts'
 
-const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade']
+const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes']
 const tau=Math.PI*2
 function loop(f:(a:number)=>number[],segments=96){
   return Array.from({length:segments+1},(_,j)=>f(j*tau/segments).join(',')).join(' ')
@@ -19,6 +19,10 @@ function Glyph({name}:{name:Geometry|Ensemble['path']}){
       case 'Ripples':return <>{[5,12,20].map(r=><ellipse key={r} rx={r} ry={r*.54}/>)}{dot(0,0)}</>
       case 'Lissajous':return <><polyline points={loop(a=>[17*Math.sin(3*a),13*Math.sin(2*a)])}/>{dot(0,0)}</>
       case 'Cascade':return <>{[-14,-7,0,7,14].map((x,j)=><g key={x}><path d={'M'+x+' '+(j*5-15)+'v6'}/>{dot(x,j*5-9)}</g>)}<path d="M-19 15H19"/></>
+      case 'Spokes':return <>{[0,1,2,3,4,5].map(k=>{
+        const a=k*Math.PI/3-Math.PI/2,r=[15,9,13,7,15,10][k]
+        return <g key={k}><path d={'M'+(3*Math.cos(a)).toFixed(2)+' '+(3*Math.sin(a)).toFixed(2)+'L'+(17*Math.cos(a)).toFixed(2)+' '+(17*Math.sin(a)).toFixed(2)}/>{dot(r*Math.cos(a),r*Math.sin(a))}</g>
+      })}</>
       case 'Circle':return <><circle r="15"/>{dot(0,-15)}{dot(15,0)}{dot(0,15)}{dot(-15,0)}</>
       case 'Polygon':return <><polygon points={loop(a=>[16*Math.cos(a),16*Math.sin(a)],8)}/>{dot(0,-16)}</>
       case 'Petals':return <polygon points={loop(a=>{const r=12+4*Math.cos(6*a);return [r*Math.cos(a),r*Math.sin(a)]})}/>

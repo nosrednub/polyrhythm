@@ -136,7 +136,7 @@ To open a number someone told you, type it into **Open discovery #** at the top 
 
 The left rail offers two ways of arranging a scene, and you can switch between them at any time. Each arrangement keeps its own edits.
 
-- **Individual voices** gives every voice its own speed and trigger. It has six views: Orbits, Pendulums, Strings, Ripples, Lissajous and Cascade. Changing the view during playback keeps the music running.
+- **Individual voices** gives every voice its own speed and trigger. It has seven views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade and Spokes. Changing the view during playback keeps the music running.
 - **Repeating groups** takes a short phrase of notes and copies it around a path: Circle, Polygon, Star, Petals or Pendulum. You choose how many groups, copies and notes there are, the note order, the spacing and how much the notes and groups drift apart. These paths can be shown in 2D or as an interactive 3D scene you can drag to orbit. **Strike line** (in Visuals) can be Curved or Straight. Straight lines every note up on one line at the moment it strikes, so you can see a sound coming.
 
 ### Triggers

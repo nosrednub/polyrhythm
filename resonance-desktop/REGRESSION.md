@@ -10,7 +10,7 @@ Before delivery, run `npm run check`. Treat a lost capability, a control that si
 | Find a tool | studio.browser and mobile.browser search every entry by name in Still Water and Sixfold, on desktop and on a phone: each ranks first and opens its own visible, enabled control or the documented prerequisite note, and the scene is unchanged. The desktop sweep also requires every header, scene rail and transport button to be in the registry |
 | Studio navigation | studio.browser checks both arrangements, the core control inventory, the guide, shortcuts and contextual help |
 | Timing | engine, simulation, journey and recall cover speed, alignment, drift, exact crossings, seek, step edits and accelerated runs |
-| Visible strike locations | markers and coincidence cover projected return passes, geometry, moving targets, custom points and meetings. studio.browser exercises the six views and five trigger selections |
+| Visible strike locations | markers and coincidence cover projected return passes, geometry, moving targets, custom points and meetings; spokes pins the Spokes view under every trigger. studio.browser exercises the seven views and five trigger selections |
 | Repeating groups | ensemble checks separation, return to spacing, copies, selected strike, group mute and solo. studio.browser exercises camera drag and reset, layer instruments and reversible drift |
 | Music and mix | harmony and mix check scheduling, chord changes, levels and ducking. studio.browser checks progression recovery, instrument menus and mix choices |
 | Saved work | recall and ensemble cover schema and deterministic recall. studio.browser saves and reloads a preset, exports a backup, clears isolated local storage, imports and opens an edited pattern, favorite and discovery |
@@ -158,3 +158,13 @@ Reported: switching views often kept the same rhythm. A new, opt-in Note trigger
 ## Copies share rings and Chains
 
 Two drawing-only switches in Visuals, both off by default: Copies share rings (`shareRings`) and Chains (`chains`). Saved scenes, presets and discovery numbers without them draw exactly as before (visual-layout.test.mjs). Keep look carries both, so a Shuffle kit or backup that holds them is refused by builds older than this change, as any new field is.
+
+## Spokes view (2026-12-22)
+
+A seventh Individual-voices view, **Spokes** (`view: 'Spokes'`). Each voice moves in and out along its own spoke, within its own band, and plays at the rim of the band. Nothing else changes.
+
+- **Timing.** Spokes retraces like Cascade (position cos 2πp, so a marker m is met at m and 1 − m). Play point: once a turn at the rim, the same moments as Orbits and Cascade. Follow geometry: rim and hub (0 and 50 %). View rhythm has no figure on Spokes: the plain gate, as on Orbits. Bass and Drum voices are unchanged.
+- **Older scenes.** No saved scene, preset or discovery number uses Spokes, so none moves: `view-rhythms.json`, `view-figures.json`, `layout-crossings.json` and `bass-crossings.json` are byte-identical. The new pins are in `tests/fixtures/view-spokes.json` (`node scripts/view-spokes-golden.mjs pin`).
+- **Copies share rings** on Spokes also shares copies that start at the same angle: each copy has a spoke of its own, so no body hides another. Other views keep their rule.
+- **Keep look.** `geometries` in kits.ts now includes Spokes, so Keep look from a Spokes scene builds a Discovery v5 scene on Spokes (one strike a turn, as on Orbits) that validates and recalls. Shuffle never draws Spokes by itself; Discovery v6 will.
+- **Older app versions refuse such scenes**, as with any new value: a scene or Keep look kit with `view: 'Spokes'` fails `validateScore` in builds before this one.

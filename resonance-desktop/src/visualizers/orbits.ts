@@ -4,7 +4,7 @@ import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
 import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextMeeting,phase,returnBeats,cycleBeats,since} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
-import {voiceLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
+import {voiceLanes,spokeLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
 
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement){
   const view=canvas.ownerDocument?.defaultView
@@ -212,7 +212,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     for(const hit of player.recent)if((hit.art??0)===art&&hit.beat*ratio<=b&&hit.i<s.count)
       recent[hit.i].push(art?{...hit,beat:hit.beat*ratio}:hit)
     const meetings:{beat:number;x:number;y:number;alpha:number}[]=[]
-    if(viewMode==='Orbits'&&s.trigger!=='Intersection'){
+    if(viewMode==='Orbits'&&s.trigger!=='Intersection'||viewMode==='Spokes'){
       const breath=.5+.5*Math.cos(tau*b/chordLength(s))
       bloom(0,0,R*.32,pal[0],.1+breath*.15)
       disk(0,0,2.3,'#f4e4ca')
@@ -236,7 +236,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     // Past 30 voices: thinner, smaller, shorter trails (crowd in lanes.ts); 1 up to 30.
     const k=crowd(s.count),steps=(n:number)=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
-    const lanes=voiceLanes(s,viewMode,w,h,R)
+    // Spokes always draws on its own lanes: each voice's spoke and band.
+    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
     // Without bass lanes each voice takes the original lane of its slot.
     const slots=lanes?[]:voiceSlots(s)
     // Lanes drawn: one per voice, fewer when copies share rings.
@@ -363,6 +364,30 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
           c.globalAlpha=.48*(1-j/n)**2*(heavy?.6:1)
           disk(length*Math.sin(theta),origin+length*Math.cos(theta),heavy?4:2.6*k,col)
         }
+      }else if(viewMode==='Spokes'&&g){
+        const angle=g.spoke??0,rim=g.rim??0,depth=g.depth??0,co=Math.cos(angle),si=Math.sin(angle)
+        points[i]=drawn!
+        // The spoke, faint from the centre and a little brighter along the band.
+        const shade=c.globalAlpha
+        c.globalAlpha=shade*.3
+        c.beginPath();c.moveTo(co*R*.03,si*R*.03);c.lineTo(co*rim,si*rim);c.stroke()
+        c.globalAlpha=shade*.75
+        c.beginPath();c.moveTo(co*(rim-depth),si*(rim-depth));c.lineTo(co*rim,si*rim);c.stroke()
+        // A faint ring where the band plays (its rim under Play point), once per shared band.
+        if(fresh(g,slot)){
+          c.globalAlpha=muted?.02:heavy?.1:.07*Math.max(.6,k)
+          for(const mark of targetTurns(s,i)){
+            c.beginPath();c.arc(0,0,Math.hypot(...laneLocal(viewMode,g,mark-sweepRate(s)*b,w,h,R)),0,tau);c.stroke()
+          }
+        }
+        // A bass voice breathes: a ring through its body.
+        if(heavy){c.globalAlpha=muted?.03:.13;c.beginPath();c.arc(0,0,Math.hypot(drawn![0],drawn![1]),0,tau);c.stroke()}
+        const n=steps(24)
+        if(!muted&&span)for(let j=1;j<=n;j++){
+          const [x,y]=laneLocal(viewMode,g,p-span*j*24/n/72,w,h,R)
+          c.globalAlpha=.48*(1-j/n)**2*(heavy?.6:1)
+          disk(x,y,heavy?4:2.4*k,col)
+        }
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
         else{
@@ -411,8 +436,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       const activeStep=playsStep(s,i,Math.floor(p+1e-9))
       for(const mark of activeStep?markers:[]){
         const [x,y]=position(mark)
-        if(viewMode==='Pendulums'||viewMode==='Strings'||viewMode==='Cascade'){
-          const key=Math.round((viewMode==='Pendulums'?x:y)*100)
+        if(viewMode==='Pendulums'||viewMode==='Strings'||viewMode==='Cascade'||viewMode==='Spokes'){
+          const key=Math.round((viewMode==='Pendulums'?x:viewMode==='Spokes'?Math.hypot(x,y):y)*100)
           if(seen.has(key))continue
           seen.add(key)
         }
