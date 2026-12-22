@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {tidalLoom,presets,note,expandScore,maxVoices,makeScore} from '../src/engine/score.ts'
+import {tidalLoom,presets,note,expandScore,maxVoices,baseVoices,makeScore,withVoices} from '../src/engine/score.ts'
 import {cycleBeats,phase,turns,nextPartial,reunionBeats,crossings} from '../src/engine/rhythm.ts'
 import {Player} from '../src/engine/audio.ts'
 import {editLayers} from '../src/engine/layers.ts'
@@ -42,13 +42,17 @@ test('older 12-slot scores expand without altering existing notes or patterns',(
   old.count=12;old.layers.length=12
   const expanded=expandScore(old)
   assert.deepEqual(expanded.layers.slice(0,12),old.layers)
-  assert.equal(expanded.layers.length,maxVoices)
+  assert.equal(expanded.layers.length,baseVoices)
   assert.equal(old.layers.length,12)
   assert.equal(expandScore(expanded),expanded)
   const added=editLayers(expanded,0,'Add')
   assert.equal(added.count,13)
   const full={...makeScore('Large'),count:30}
-  assert.equal(editLayers(full,29,'Duplicate'),undefined)
+  // Past the stored layers Add and Duplicate grow the scene, up to maxVoices.
+  assert.equal(editLayers(full,29,'Duplicate').layers.length,31)
+  const most={...full,...withVoices(full,maxVoices)}
+  assert.equal(editLayers(most,maxVoices-1,'Duplicate'),undefined)
+  assert.equal(editLayers(most,0,'Add'),undefined)
   assert.equal(editLayers(full,29,'Outward'),undefined)
   for(let i=0;i<30;i++)assert.ok(Number.isFinite(note(full,i,0).midi))
 })

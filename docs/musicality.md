@@ -107,6 +107,17 @@ A pendulum wave is only in order near the moments its voices line up.
 
 One clean ladder holds only 12–18 notes between E2 and C7. Groups are how a scene reaches 20–30 voices without rubs or an extreme register. The large journeys (Quiet Symmetry, Long Arc, Tidal Loom, Crossing Light) use them too.
 
+### Past 30 voices
+
+A scene may hold up to 88 voices (`maxVoices`). Between E2 and C7 there are only 57 semitones, so no ladder or shape can give 60–88 voices a note each in that register; past 30 voices they play in groups, as copies of a pattern do. Up to 30 voices nothing changes.
+
+- **Melody shapes** (`shapeGroup` in shape.ts): the melody voices split into equal groups in voice order, each as large as E2–C7 holds (about 33 notes of a seven-note scale, 23 of a pentatonic one; a chord arpeggio's groups fit the chord of the progression with the fewest chord tones and clear tensions in that register, 15–31 notes). Each group plays the shape on its own ascending run inside E2–C7; motion slides it within that register.
+- **Clean ladders** (`ladderGroups`): raising the voice count past the groups adds copies of the melodic waves (`growGroups`: chord and steps groups, never the bass or low band).
+- **Plain ladders** (Discovery v3, no groups; `ladderLane`): voices past the ladder repeat its melody rungs, never its bass rungs. A v3 ladder may reach F7 (its ceiling, `ladderCeiling` + 3), and its copies do too.
+- **As composed** voices keep their scale degree (0–11), so past twelve voices notes repeat, as they always did; choose a Melody shape for distinct notes.
+
+The checker reads these groups like `ladderGroups`. `tests/many-voices.test.mjs` checks every group at 31, 60 and 88 voices: distinct notes, rising pitch, melody within E2–C7.
+
 ## Discovery v4
 
 Shuffle uses v4. v1–v3 numbers recall unchanged.

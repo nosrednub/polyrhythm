@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Player} from '../src/engine/audio.ts'
 import {crossings,phase,rate,reunionBeats,cycleBeats,retime,strikeBeat} from '../src/engine/rhythm.ts'
-import {makeScore,note,presets} from '../src/engine/score.ts'
+import {makeScore,note,presets,withVoices,maxVoices} from '../src/engine/score.ts'
 import {frozenPreset} from './presets-0.10.mjs'
 import {editLayers} from '../src/engine/layers.ts'
 
@@ -96,7 +96,8 @@ test('layer edits retain thirty slots, names and independent patterns',()=>{
   s={...s,...editLayers(s,2,'Remove')}
   assert.equal(s.layers.length,30)
   assert.equal(s.count,8)
-  assert.equal(editLayers({...s,count:30},0,'Add'),undefined)
+  assert.equal(editLayers({...s,count:30},0,'Add').layers.length,31)
+  assert.equal(editLayers({...s,...withVoices(s,maxVoices)},0,'Add'),undefined)
   assert.equal(editLayers({...s,count:2},0,'Remove'),undefined)
   assert.equal(editLayers(s,0,'Inward'),undefined)
 })

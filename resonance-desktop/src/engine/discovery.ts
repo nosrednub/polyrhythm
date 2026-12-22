@@ -3,7 +3,7 @@
 // every entry, weight and draw order is part of what a discovery number means.
 // Add new material only in a new generator version.
 import {ensembleDefaults,type Ensemble} from './ensemble.ts'
-import {discovery,keys,makeScore,randomAt,voicedPitch,ladderRungs,ladderTones,groupRungs,ladderCeiling,chordAt,scales,type LadderGroup,type Geometry,type Instrument,type Layer,type Score,type Step,type Voicing,bassPatches} from './score.ts'
+import {discovery,keys,makeScore,defaultLayer,randomAt,voicedPitch,ladderRungs,ladderTones,groupRungs,ladderCeiling,chordAt,scales,type LadderGroup,type Geometry,type Instrument,type Layer,type Score,type Step,type Voicing,bassPatches} from './score.ts'
 import {parseProgression} from './chords.ts'
 import {applyProgression} from './progression.ts'
 import {applyLook,applySound,type LookKit,type SoundKit} from './kits.ts'
@@ -425,7 +425,9 @@ export function discoveryV3(seed:number,volume:number,request?:DiscoveryRequest)
   const family=r.pick(['Consecutive','Consecutive','Consecutive','Consecutive','Harmonic','Odd ladder'] as const)
   const start=family==='Harmonic'?r.pick([1,2]):family==='Odd ladder'?r.int(1,3):r.int(3,8)
   const given=options.rhythm?.turns
-  const turns=given?[...given,...Array.from({length:30-given.length},(_,i)=>given[given.length-1]+1+i)]:familyTurns(family,30,start),active=turns.slice(0,count)
+  // A request for more than 30 voices (Shuffle steered past the 30 layers a
+  // scene stores) gets as many layers; up to 30 nothing here changes.
+  const turns=given?[...given,...Array.from({length:Math.max(0,30-given.length)},(_,i)=>given[given.length-1]+1+i)]:familyTurns(family,Math.max(30,count),start),active=turns.slice(0,count)
   const swings=view==='Pendulums'||view==='Strings'?2:1
   // A lively but sparse texture: about one to three strikes a second.
   const sum=active.reduce((a,b)=>a+b,0)
@@ -442,6 +444,7 @@ export function discoveryV3(seed:number,volume:number,request?:DiscoveryRequest)
   while(s.release>2400&&peakStrikes(active,s.seconds,swings,s.attack/1000+s.release/1000*v3Release.life)>v3Release.cap)s.release-=200
   s.count=count
   s.ladder=count
+  padLayers(s,count)
 
   // Register bands: bass voices, then low, middle and high instruments.
   const melodic=count-basses
@@ -659,7 +662,7 @@ function composeV4(seed:number,volume:number,request?:DiscoveryRequest):Score{
   let turns:number[]
   if(options.rhythm){
     const given=options.rhythm.turns
-    turns=[...given,...Array.from({length:30-given.length},(_,i)=>given[given.length-1]+1+i)]
+    turns=[...given,...Array.from({length:Math.max(0,30-given.length)},(_,i)=>given[given.length-1]+1+i)]
     s.seconds=options.rhythm.seconds
     // A v4 rhythm keeps its sweep events (and swell) under new harmony when
     // its high wave lands on the same lanes.
@@ -690,7 +693,7 @@ function composeV4(seed:number,volume:number,request?:DiscoveryRequest):Score{
     })
     const bassTurns=slow(sizes[0],240,150),lowTurns=slow(sizes[1],150,80)
     turns=[...bassTurns,...lowTurns,...arp,...middle,...high]
-    turns.push(...Array.from({length:30-count},(_,i)=>high[high.length-1]+d*(i+1)))
+    turns.push(...Array.from({length:Math.max(0,30-count)},(_,i)=>high[high.length-1]+d*(i+1)))
     s.sweeps=d
   }
   const active=turns.slice(0,count)
@@ -705,6 +708,7 @@ function composeV4(seed:number,volume:number,request?:DiscoveryRequest):Score{
   s.count=count
   s.ladder=count
   s.ladderGroups=groups
+  padLayers(s,count)
 
   // One instrument per group; quieter toward the top, where voices strike
   // most often. No rests: every wave voice sounds in every sweep.
@@ -779,6 +783,10 @@ function groupedV4(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands
   return out
 }
 
+// Steered past 30 voices, a scene stores a layer per voice.
+function padLayers(s:Score,count:number){
+  if(count>s.layers.length)s.layers=[...s.layers,...Array.from({length:count-s.layers.length},(_,j)=>defaultLayer(s.layers.length+j))]
+}
 export const discoveryVersions=[4,3,2,1] as const
 export type DiscoveryVersion=typeof discoveryVersions[number]
 export function recallDiscovery(seed:number,volume:number,version:DiscoveryVersion=4,options?:DiscoveryOptions):Score{

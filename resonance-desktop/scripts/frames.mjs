@@ -1,0 +1,42 @@
+// Frame cost of the stage renderer at 30, 60 and 88 voices (scripts/frames.html), in installed
+// Chrome via Playwright: the time each animation-frame callback spends drawing, median and 95th
+// percentile in ms. A frame at 60 fps has 16.7 ms in all, shared with the audio scheduler and the
+// browser's own compositing, so drawing should stay well under half of that.
+//   node scripts/frames.mjs [--desktop] [--phone]   (default: both)
+// desktop: 1440 x 900 at device pixel ratio 2. phone: 390 x 844 at DPR 3 (the renderer caps its
+// backing store at DPR 2) with the CPU slowed 4x through the DevTools protocol, roughly a
+// mid-range phone against this machine.
+import {chromium} from 'playwright-core'
+import {createServer} from 'vite'
+import {join} from 'node:path'
+
+const args=process.argv.slice(2)
+const all=!args.some(a=>a.startsWith('--'))
+const want=name=>all||args.includes('--'+name)
+const server=await createServer({root:join(import.meta.dirname,'..'),server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
+await server.listen()
+const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',args:['--mute-audio']})
+const views=['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples']
+try{
+  for(const [name,device,throttle] of [['desktop',{viewport:{width:1440,height:900},deviceScaleFactor:2},1],['phone',{viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true},4]]){
+    if(!want(name))continue
+    const context=await browser.newContext(device)
+    const page=await context.newPage()
+    page.on('pageerror',e=>console.error('page error:',e.message))
+    await page.goto(new URL('scripts/frames.html',server.resolvedUrls.local[0]).href)
+    await page.waitForFunction(()=>window.ready)
+    const cdp=await context.newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:throttle})
+    const rows=[]
+    for(const scene of ['Long Arc','Celestial Clockwork'])for(const view of views)for(const voices of [30,60,88])
+      rows.push(await page.evaluate(o=>window.measure(o),{scene,view,voices}))
+    // Angle meetings search every pair of voices: the costliest trigger at 88.
+    for(const voices of [30,88])rows.push(await page.evaluate(o=>window.measure(o),{scene:'Celestial Clockwork',view:'Orbits',voices,trigger:'Angle'}))
+    console.log(`# ${name}: drawing ms per frame (CPU ${throttle}x)`)
+    console.table(rows)
+    await context.close()
+  }
+}finally{
+  await browser.close()
+  await server.close()
+}

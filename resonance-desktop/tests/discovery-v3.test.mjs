@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {makeScore,ladderRungs,ladderCeiling,discovery,note,chordAt,chordLength,scales,playbackBpm,playsStep,maxVoices} from '../src/engine/score.ts'
+import {makeScore,ladderRungs,ladderCeiling,discovery,note,chordAt,chordLength,scales,playbackBpm,playsStep,baseVoices,maxVoices} from '../src/engine/score.ts'
 import {settleHarmony,transposeProgression,discoveryV2,discoveryV3,recallDiscovery,surprise,progressionBank,moods,v3Families,peakStrikes,v3Release} from '../src/engine/discovery.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {rhythmOf} from '../src/engine/discovery.ts'
@@ -49,10 +49,10 @@ test('500 seeds: 20–30 voices, a JSON round trip through validation, and names
     assert.equal(s.overlay,undefined)
     if(s.ensemble){grouped++;continue}
     assert.equal(s.ladder,s.count)
-    assert.equal(s.layers.length,maxVoices)
+    assert.equal(s.layers.length,baseVoices)
   }
   assert.ok(grouped>=70&&grouped<=180,String(grouped))
-  assert.throws(()=>validateScore({...discoveryV3(1,55),ladder:31}))
+  assert.throws(()=>validateScore({...discoveryV3(1,55),ladder:maxVoices+1}))
   assert.throws(()=>validateScore({...discoveryV3(1,55),ladder:2.5}))
 })
 

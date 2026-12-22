@@ -572,3 +572,20 @@ test('phone: Shuffle options, Back, Forward and Add as layer work by touch from 
   await tap('Back to previous scene')
   assert.equal((await score()).name,shuffled.name,'the scenes behind survive a reload')
 })
+test('phone: Orbital voices offers up to 48 voices and says why',async t=>{
+  const phone='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36'
+  const {page,panel,score}=await studio(t,'phone','Long Arc',phone)
+  await panel('Rhythm')
+  const voices=page.locator('label').filter({has:page.locator('[data-help="Orbital voices"]')}).locator('input[type=range]')
+  assert.equal(await voices.getAttribute('max'),'48')
+  await voices.fill('48')
+  const s=await score()
+  assert.equal(s.count,48);assert.equal(s.layers.length,48)
+  assert.match(await page.locator('body').innerText(),/Up to 48 voices on this device/)
+  await audit(page,'phone 48 voices')
+  // 48 voice buttons in Layers stay touch-sized and nothing scrolls sideways; Add is off at the cap.
+  await panel('Layers')
+  assert.equal(await page.locator('.voices button').count(),48)
+  assert.equal(await page.getByRole('button',{name:'Add',exact:true}).isDisabled(),true)
+  await audit(page,'phone 48 voices Layers')
+})

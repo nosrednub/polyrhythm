@@ -129,7 +129,7 @@ const tips:Record<string,string>={
   'Composition':'Load a complete sound and visual scene. Save edits first if you want to keep them.',
   'Note trigger':'Play point sounds once per turn. Follow geometry changes timing with the view. Custom points lets you place and move triggers.',
   'Master tempo':'Beats per minute. Slower tempo stretches beat-based cycles. For fixed seconds and custom counts, change duration instead.',
-  'Orbital voices':'Choose 2–30 independent melodic parts. Lowering this hides higher voices without erasing their settings.',
+  'Orbital voices':'Choose 2–88 independent melodic parts, one per key of a piano (phones offer up to 48). Lowering this hides higher voices without erasing their settings; raising it past the voices a scene stores adds new ones that continue its top voice. Past 30 voices a Melody shape or voice ladder plays in groups, like copies of a pattern: every voice has its own note within its group, and groups may share notes.',
   'Cycle length':'Choose a beat count or set a duration in seconds. With whole turns and zero offsets, all voices meet again at the end.',
   'Duration in seconds':'Use 8–3600 seconds. More time spreads the same custom turns farther apart. Press Apply.',
   'Target base speed':'Revolutions per minute for the first automatic voice. Later voices add one turn each cycle.',

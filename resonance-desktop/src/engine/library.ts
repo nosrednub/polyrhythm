@@ -2,7 +2,7 @@ import {maxArtLayers} from './art.ts'
 import {moods} from './discovery.ts'
 import {validLook,validSound} from './kits.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
-import {maxPlaybackSpeed,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,ladderGroupKinds,type Score} from './score.ts'
+import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,ladderGroupKinds,type Score} from './score.ts'
 
 const prefix='resonance.library.v1.'
 const valid=(v:unknown,min=0,max=100)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
@@ -21,7 +21,7 @@ function ranges(data:object,limits:Record<string,number[]>){
   }
 }
 export function validateScore(s:Score):Score{
-  check(s&&typeof s.name==='string'&&s.name.length<=500&&Array.isArray(s.layers)&&[12,30].includes(s.layers.length))
+  check(s&&typeof s.name==='string'&&s.name.length<=500&&Array.isArray(s.layers)&&Number.isInteger(s.layers.length)&&valid(s.layers.length,12,maxVoices))
   check(Number.isInteger(s.count)&&valid(s.count,2,s.layers.length)&&valid(s.bpm,12,160)&&valid(s.cycle,8,4096))
   check(s.view===undefined||['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade'].includes(s.view))
   check(s.trigger===undefined||['Top','Geometry','Custom','Angle','Intersection'].includes(s.trigger))
@@ -34,20 +34,21 @@ export function validateScore(s:Score):Score{
   check(s.discoveryVersion===undefined||[1,2,3,4].includes(s.discoveryVersion))
   check(s.cleanLadder===undefined||typeof s.cleanLadder==='boolean')
   check(s.sweeps===undefined||Number.isInteger(s.sweeps)&&valid(s.sweeps,1,8))
-  check(s.ladderGroups===undefined||Array.isArray(s.ladderGroups)&&s.ladderGroups.length>=1&&s.ladderGroups.length<=8&&s.ladderGroups.every(g=>
+  check(s.ladderGroups===undefined||Array.isArray(s.ladderGroups)&&s.ladderGroups.length>=1&&s.ladderGroups.length<=maxVoices&&s.ladderGroups.every(g=>
     g&&typeof g==='object'&&Number.isInteger(g.size)&&valid(g.size,1,30)&&valid(g.floor,0,127)&&valid(g.top,g.floor,127)&&
-    ladderGroupKinds.includes(g.kind)&&(g.above===undefined||typeof g.above==='boolean')&&Object.keys(g).every(k=>['size','floor','top','kind','above'].includes(k))))
-  check(s.ladder===undefined||Number.isInteger(s.ladder)&&valid(s.ladder,2,30))
+    ladderGroupKinds.includes(g.kind)&&(g.above===undefined||typeof g.above==='boolean')&&(g.copy===undefined||g.copy===true)&&
+    Object.keys(g).every(k=>['size','floor','top','kind','above','copy'].includes(k))))
+  check(s.ladder===undefined||Number.isInteger(s.ladder)&&valid(s.ladder,2,maxVoices))
   const o=s.discoveryOptions,int=(n:unknown,min:number,max:number)=>Number.isInteger(n)&&valid(n,min,max)
   if(o!==undefined){
     check(o&&typeof o==='object'&&(s.discoveryVersion===3||s.discoveryVersion===4)&&Object.keys(o).every(k=>['mood','arrangement','notes','key','rhythm','sound','look'].includes(k)))
     check(o.mood===undefined||moods.includes(o.mood))
     check(o.arrangement===undefined||['Voices','Patterns'].includes(o.arrangement))
-    check(o.notes===undefined||Array.isArray(o.notes)&&o.notes.length===2&&int(o.notes[0],2,30)&&int(o.notes[1],o.notes[0],30))
+    check(o.notes===undefined||Array.isArray(o.notes)&&o.notes.length===2&&int(o.notes[0],2,maxVoices)&&int(o.notes[1],o.notes[0],maxVoices))
     check(o.key===undefined||int(o.key,0,11))
     const r=o.rhythm
     check(r===undefined||r&&typeof r==='object'&&Object.keys(r).length===4&&['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade'].includes(r.view)&&
-      valid(r.bpm,12,160)&&valid(r.seconds,8,3600)&&Array.isArray(r.turns)&&r.turns.length>=2&&r.turns.length<=30&&r.turns.every(n=>int(n,1,20000)))
+      valid(r.bpm,12,160)&&valid(r.seconds,8,3600)&&Array.isArray(r.turns)&&r.turns.length>=2&&r.turns.length<=maxVoices&&r.turns.every(n=>int(n,1,20000)))
   }
   check(valid(s.seed,0,1e9)&&valid(s.root,0,11)&&valid(s.octave,1,6)&&valid(s.attack,1,5000)&&valid(s.release,1,20000))
   for(const v of [s.volume,s.harmony,s.chaos,s.ellipse,s.trail,s.glow,s.links,s.space,s.delay])check(valid(v))

@@ -11,11 +11,14 @@ import {Pattern} from './Pattern.tsx'
 import {editLayers,type Edit} from '../engine/layers.ts'
 import {cycleBeats,maxTurns,turns,rate,freeRunning} from '../engine/rhythm.ts'
 import {useState} from 'react'
-import {pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+import {pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentOptions} from './InstrumentOptions.tsx'
+import {voiceCap,detectDevice} from '../engine/audio.ts'
 
 export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;change:(patch:Partial<Score>)=>void}){
   const [selected,select]=useState(0)
+  // The most voices this device offers (a scene that has more keeps them).
+  const [cap]=useState(()=>voiceCap(detectDevice()))
   const i=Math.min(selected,s.count-1),l=s.layers[i]
   const layer=(patch:Partial<Layer>)=>change({
     ...('drift' in patch||'multiplier' in patch||'phase' in patch?{settle:false}:{}),
@@ -35,7 +38,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
     return <button disabled={disabled} onClick={()=>{
       const result=editLayers(s,i,action)
       if(result){
-        change({layers:result.layers,count:result.count})
+        change({layers:result.layers,count:result.count,...(result.ladderGroups?{ladderGroups:result.ladderGroups}:{})})
         select(result.index)
       }
     }}>{action}</button>
@@ -86,8 +89,9 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
     {grouped&&(tab==='Rhythm'||tab==='Visuals')&&<Builder tab={tab} score={s} change={change}/>}
     {!grouped&&tab==='Rhythm'&&<>
       <strong>Voices & timing</strong>
-      <RhythmEditor key={s.name+'-'+s.layers.slice(0,s.count).map((_,j)=>turns(s,j)).join()} score={s} apply={change}/>
-      {range('count','Orbital voices',2,maxVoices,'')}
+      <RhythmEditor key={s.name+'-'+s.layers.slice(0,s.count).map((_,j)=>turns(s,j)).join()} score={s} apply={change} cap={cap}/>
+      {slider('Orbital voices',s.count,2,Math.max(cap,s.count),n=>change(withVoices(s,n)),'')}
+      {cap<maxVoices&&<p>Up to {cap} voices on this device{s.count>cap?' (this scene has more, and keeps them)':''}: more can stutter on a phone.</p>}
       <hr/><strong>Strike points</strong>
       {strikePoints}
       {s.trigger&&s.trigger!=='Top'&&<p>Steps advance per turn. Alignment timers track phase, independently of strikes.</p>}
@@ -245,7 +249,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
           aria-pressed={i===j} onClick={()=>select(j)}>{j+1}{v.solo?' •':''}
           {v.name&&<span>{v.name}</span>}</button>)}</div>
       <div className="layerActions">
-        {edit('Add',s.count===maxVoices)}{edit('Duplicate',s.count===maxVoices)}{edit('Remove',s.count===2)}
+        {edit('Add',s.count>=cap)}{edit('Duplicate',s.count>=cap)}{edit('Remove',s.count===2)}
         {edit('Inward',i===0)}{edit('Outward',i===s.count-1)}
         <button disabled={!s.layers.some(v=>v.solo)} onClick={()=>change({layers:s.layers.map(v=>({...v,solo:false}))})}>Clear solos</button>
       </div>

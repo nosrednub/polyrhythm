@@ -1,6 +1,6 @@
 import {artClock,artLayers,soloShapes,voiceSolo,type ArtLayer} from './art.ts'
 import {population} from './ensemble.ts'
-import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,type Layer,type Score} from './score.ts'
+import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,maxVoices,type Layer,type Score} from './score.ts'
 import {crossings,retraces,cycleBeats,type Crossing} from './rhythm.ts'
 import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,type ModelName,type RenderedInstrument} from './instruments.ts'
 import {NightGuard,nightCurve,nightOrder,nightOver,nightPitch,type NightSession,type NightSound,type NightTimer} from './night.ts'
@@ -65,6 +65,14 @@ export function strikeNotes(plan:ReturnType<typeof strikePlan>){
   if(second)out.push({model:second,midi,layer})
   if(main&&body)out.push({model:'Body',midi,layer:bodyLayer})
   return out
+}
+// Level of each voice by the voice count: √(7/n) up to 30 voices, as always. Past 30 it falls as
+// 1/n (continuous at 30): voices grown past 30 share notes with other groups, so an alignment adds
+// up nearly in phase, and √ would let 88 voices land about 5 dB louder than 30 (scripts/mixer.mjs
+// --voices). With 1/n an 88-voice alignment is within about 1 dB of a 30-voice one, and a single
+// strike about 4.6 dB softer than under √, which a scene that dense never misses.
+export function voiceBalance(n:number){
+  return n<=30?Math.sqrt(7/n):Math.sqrt(7/30)*30/n
 }
 export class Mixer {
   ctx=new AudioContext()
@@ -517,7 +525,7 @@ export class Mixer {
       if(!--active){pan.disconnect();this.strikes.delete(pan)}
     }
     const density=s.ensemble?population(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
-    const balance=Math.sqrt(7/(s.ensemble?Math.max(7,3*density):s.count))
+    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.count)
     const oscillator=({ratio,amp,length,instrument}:Part)=>{
       const o=a.createOscillator(),g=a.createGain()
       o.type=wave[instrument]??'sine'
@@ -825,7 +833,7 @@ function ceilingCurve(){
 export interface Device {cores?:number;memory?:number;mobile?:boolean;sampleRate?:number}
 // Enough for one full 30-voice alignment with Resonance body partials.
 export const polyphonyFloor=160
-function detectDevice(sampleRate:number):Device{
+export function detectDevice(sampleRate=48000):Device{
   const nav=typeof navigator==='undefined'?undefined:navigator as Navigator&{deviceMemory?:number;userAgentData?:{mobile?:boolean}}
   const agent=nav?.userAgent??''
   const mobile=nav?.userAgentData?.mobile??(/Android|iPhone|iPad|iPod|Mobile/i.test(agent)||/Macintosh/.test(agent)&&(nav?.maxTouchPoints??0)>1)
@@ -843,6 +851,14 @@ export function devicePolyphony(d:Device){
   return Math.max(polyphonyFloor,Math.round(n))
 }
 export function polyphonyCeiling(d:Device){return d.mobile?900:1600}
+// The most voices the editor offers on a device (Orbital voices, Add, the
+// turns pattern): every key of a piano on a computer, fewer on a phone, where
+// the polyphony budget runs out first: a full alignment of 48 legacy voices with Resonance is
+// about 420 oscillator units, a typical phone's starting budget (scripts/mixer.mjs --voices);
+// drawing 88 voices still kept 60 fps at 4x CPU throttling (scripts/frames.mjs). A scene with
+// more voices keeps them and still plays.
+export const phoneVoices=48
+export function voiceCap(d:Device){return d.mobile?phoneVoices:maxVoices}
 function devMode(){
   return typeof location!=='undefined'&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
 }

@@ -1,4 +1,4 @@
-import {note,type Score,type Geometry} from '../engine/score.ts'
+import {note,baseVoices,type Score,type Geometry} from '../engine/score.ts'
 import {rate,pathCircle} from '../engine/rhythm.ts'
 
 // Bass voices get their own lane in every individual-voices view: larger,
@@ -27,6 +27,15 @@ export interface Lane {
 }
 
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
+
+// A crowded stage (more than baseVoices voices, up to 88) draws thinner and
+// smaller: line widths, melody bodies, pools, ring and link opacity scale by
+// crowd(n) = √(30/n) (0.58 at 88), and trails take fewer segments, so each
+// lane stays legible where 88 rings share the radius 30 used to, and the
+// frame cost grows slowly. Up to baseVoices voices every factor is 1 and the
+// drawing is unchanged. Bass lanes keep their size: there are few of them.
+export function crowd(n:number){return n<=baseVoices?1:Math.sqrt(baseVoices/n)}
+export function trailSteps(steps:number,n:number){return n<=baseVoices?steps:Math.max(8,Math.round(steps*crowd(n)))}
 
 // Pitch layout (Visuals). Low inside, the default, draws each voice's lane by
 // its register: low notes on the inner orbit, the short pendulum, the left
@@ -89,7 +98,7 @@ export function voiceLanes(s:Score,view:Geometry,w:number,h:number,R:number):Lan
   const aspect=Math.min(1.45,w/h)
   const lanes:Lane[]=[]
   const blank=(bass:number):Lane=>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
-    scale:0,shift:0,pool:[0,0],poolRadius:R*.064})
+    scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n))})
   melody.forEach((i,j)=>{
     const lane=m>1?j/(m-1):.5,l=blank(0)
     const slot=(j+1)/m

@@ -8,7 +8,7 @@
 <pre id="out">Run node scripts/mixer.mjs</pre>
 <script type="module">
 import {Mixer,trims} from '/src/engine/audio.ts'
-import {makeScore,longArc,note,instruments} from '/src/engine/score.ts'
+import {makeScore,longArc,note,instruments,withVoices} from '/src/engine/score.ts'
 import {artOrigin} from '/src/engine/art.ts'
 import {renderedInstruments,layerFor} from '/src/engine/instruments.ts'
 import {nightSounds,nightOrder} from '/src/engine/night.ts'
@@ -83,11 +83,11 @@ window.bodyLevels=async function(midis=[36,48,60,72,84]){
 }
 // N strikes at once through the full chain (limiter and ceiling): peak, RMS and render time
 // (median of `runs`; baseMs is the same chain with no strikes, so strikes cost renderMs - baseMs).
-async function chord(sound,count,midiOf,{resonance=0,seconds=6,budget,score,runs=3}={}){
+async function chord(sound,count,midiOf,{resonance=0,seconds=6,budget,score,runs=3,dry=false}={}){
   const s=score?{...score,sound}:{...plain(sound),count:30,resonance}
   const voices=s.ensemble?1:s.count
   const once=async n=>{
-    const m=offlineMixer(seconds,{budget})
+    const m=offlineMixer(seconds,{budget,dry})
     m.mix(s,false)
     const t0=performance.now()
     for(let j=0;j<n;j++){
@@ -117,6 +117,21 @@ window.alignment=async function(){
   for(const resonance of [0,60])for(const sound of ['Felt','Felt Piano']){
     const s={...longArc,resonance}
     rows.push(await chord(sound,30,j=>note(s,j,0,0,s).midi,{score:s,resonance}))
+  }
+  return rows
+}
+// Long Arc grown to 30, 60 and 88 voices (withVoices), every voice at once: through the full
+// chain (peak after the limiter and ceiling) and dry (the notes bus alone, before them), so the
+// voice balance is judged before the safety stages hide it. load is the polyphony cost of the
+// alignment in oscillator units: strikes that start together cannot be retired before they start,
+// so it all sounds whatever the budget (a phone starts near 415, a computer near 720).
+window.voices=async function(){
+  const rows=[]
+  for(const resonance of [0,60])for(const sound of ['Felt','Felt Piano'])for(const n of [30,60,88]){
+    const s={...longArc,...withVoices(longArc,n),resonance}
+    const full=await chord(sound,n,j=>note(s,j,0,0,s).midi,{score:s,resonance,runs:1})
+    const dry=await chord(sound,n,j=>note(s,j,0,0,s).midi,{score:s,resonance,runs:1,dry:true})
+    rows.push({sound,resonance,voices:n,peak:full.peak,rms:full.rms,dryPeak:dry.peak,dryRms:dry.rms,load:full.load,realtimeX:full.realtimeX})
   }
   return rows
 }

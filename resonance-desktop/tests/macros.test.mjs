@@ -3,7 +3,7 @@
 // field in one perceptual direction, and must keep every scene valid.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {presets,discovery,note,chordAt,chordLength,playbackBpm,maxVoices} from '../src/engine/score.ts'
+import {presets,discovery,note,chordAt,chordLength,playbackBpm,baseVoices} from '../src/engine/score.ts'
 import {discoveryV2,discoveryV3,moods,progressionBank} from '../src/engine/discovery.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {cycleBeats,rate,reunionBeats,strikeBeat} from '../src/engine/rhythm.ts'
@@ -216,7 +216,7 @@ test('Warmth darkens the echo filter and softens attacks and tails without swapp
 test('Drift loosens timing or spreads phrases, gently and without touching pitch',()=>{
   for(const s of voiceScenes){
     const runs=sweep.map(v=>merged(s,{drift:v}))
-    for(let i=0;i<maxVoices;i++)nonDecreasing(runs.map(r=>r.layers[i].humanize??0),s.name+' humanize '+i)
+    for(let i=0;i<baseVoices;i++)nonDecreasing(runs.map(r=>r.layers[i].humanize??0),s.name+' humanize '+i)
     for(const r of runs){
       assert.equal(r.chaos,s.chaos);assert.equal(r.mode,s.mode)
       r.layers.forEach((l,i)=>{

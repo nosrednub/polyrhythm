@@ -301,11 +301,19 @@ const palettes                          = {
 
                                                                                                                   
  
-const maxVoices=30
+// The most voices a scene may hold: one per key of a piano. A scene stores
+// baseVoices layers (older ones 12, padded on load); raising the voice count
+// past the stored layers adds more (withVoices), so every saved scene keeps its
+// own data byte for byte until someone raises its count.
+const maxVoices=88
+const baseVoices=30
+// The layer a new voice i takes: scale degrees round the octave, pans spread
+// by the golden angle. makeScore builds its layers from this.
+function defaultLayer(i       )      {
+  return {degree:i%12,pan:Math.round(Math.sin(i*2.4)*55),volume:80,phase:0,muted:false,sound:'Inherit'}
+}
 function makeScore(name       ) {
-  const layers         = Array.from({length:maxVoices},(_,i)=>({
-    degree:i%12,pan:Math.round(Math.sin(i*2.4)*55),volume:80,phase:0,muted:false,sound:'Inherit'
-  }))
+  const layers         = Array.from({length:baseVoices},(_,i)=>defaultLayer(i))
   return {name,layers,count:8,bpm:72,cycle:64,root:2,scale:'Minor',sound:'Glass'              ,
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
@@ -377,13 +385,73 @@ function grouped(s      ,groups              ){
 }
 // Chords last one cycle (48 s) instead of half.
 const openingScene=voiced({...slowScene('Still Water',48,[2,3,4,5]),chordSpan:1},[0,2,4,5])
+// Set the voice count. Lowering it hides the higher voices and keeps their
+// layers; raising it within the stored layers shows them again, unchanged.
+// Only raising it past the stored layers adds new ones: each starts from
+// defaultLayer and continues the scene's top melody voice (its sound, level,
+// pattern and strike points), and when every stored voice has fixed turns the
+// new voices continue that run (faster than the fastest when it falls). A
+// clean ladder's voice groups gain copies of its melodic waves (growGroups),
+// so each new voice gets its own note in its group.
+function withVoices(s      ,count       )                              {
+  const n=Math.max(2,Math.min(maxVoices,Math.round(count)))
+  const patch                              ={count:n}
+  const stored=s.layers
+  if(n>stored.length){
+    const top=[...stored].reverse().find(l=>l.role!=='Bass'&&l.role!=='Drum')
+    // Above the fastest voice, by the gap between the two fastest: the same
+    // turns whether the count rises in one step or one voice at a time.
+    const runs=stored.every(l=>l.turns!==undefined)?stored.map(l=>l.turns ).sort((a,b)=>b-a):undefined
+    const from=runs?runs[0]:0,gap=runs&&runs.length>1?runs[0]-runs[1]||1:1
+    const layers=stored.slice()
+    for(let i=stored.length;i<n;i++){
+      const l=defaultLayer(i)
+      if(top){
+        l.volume=top.volume;l.sound=top.sound
+        // On a voice ladder the degree moves a voice along it: keep the top voice's.
+        if(s.ladder)l.degree=top.degree
+        if(top.steps)l.steps=structuredClone(top.steps)
+        if(top.markers)l.markers=[...top.markers]
+        if(top.humanize!==undefined)l.humanize=top.humanize
+        if(top.shift!==undefined)l.shift=top.shift
+      }
+      if(runs)l.turns=Math.min(20000,from+gap*(i-stored.length+1))
+      layers.push(l)
+    }
+    patch.layers=layers
+  }
+  const groups=s.cleanLadder?s.ladderGroups:undefined
+  if(groups?.length&&n>groups.reduce((a,g)=>a+g.size,0))patch.ladderGroups=growGroups(groups,n)
+  return patch
+}
+// Voice groups for n lanes: the scene's own groups, then copies of its melodic
+// waves (chord and steps groups; the last group if there are none) in turn,
+// the last copy cut to fit. A copy keeps its wave's register and kind, so it
+// holds as many notes as the wave did under every chord, and is marked copy.
+// Copies are always rebuilt from the scene's own groups, so the result is the
+// same whether the count rises in one step or one voice at a time.
+function growGroups(groups              ,n       )              {
+  const own=groups.filter(g=>!g.copy)
+  const waves=own.filter(g=>g.kind!=='spread')
+  const source=waves.length?waves:own.slice(-1)
+  const out=own.slice()
+  let total=own.reduce((a,g)=>a+g.size,0)
+  for(let k=0;total<n;k++){
+    const {above:_,...wave}=source[k%source.length],size=Math.min(wave.size,n-total)
+    out.push({...wave,size,copy:true})
+    total+=size
+  }
+  return out
+}
+// Older scenes with fewer than baseVoices layers (12 before 0.3) gain the
+// default ones; scenes of baseVoices or more keep exactly what they store.
 function expandScore(s      )      {
-  if(s.layers.length>=maxVoices)return s
+  if(s.layers.length>=baseVoices)return s
   return {...s,layers:[...s.layers,...makeScore('').layers.slice(s.layers.length)]}
 }
 
 function journey(name       ,count       ,seconds       ,view              )      {
-  const s=slowScene(name,seconds,Array.from({length:maxVoices},(_,i)=>4+i))
+  const s=slowScene(name,seconds,Array.from({length:baseVoices},(_,i)=>4+i))
   Object.assign(s,{view,count,bpm:24,chordSpan:.125,progression:[0,5,2,6,0,3,5,4],
     attack:175,release:8500,space:74,delay:23,feedback:35,blend:16,stars:12,trail:64,glow:38,pad:48,bass:56})
   s.layers.forEach((l,i)=>{
@@ -589,7 +657,7 @@ function note(s      ,i       ,k       ,beat=0,harmony      =s) {
   const rogue=noise(4)<s.chaos*.0014*(1-s.harmony/100)
   const role=s.layers[i].role
   const interval=role==='Bass'?(s.layers[i].bassInterval??(s.octave>1?-12:0)):0
-  const pitch=s.ladder?ladderPitch(harmony,chordAt(harmony,beat),s.ladder,s.octave,i+d+moved):
+  const pitch=s.ladder?ladderPitch(harmony,chordAt(harmony,beat),s.ladder,s.octave,ladderLane(s,i).lane+d+moved):
     chord?.custom?voicedPitch(s.octave,chord.custom,degree):12*(s.octave+1)+s.root+scale[(degree%len+len)%len]+12*Math.floor(degree/len)
   const midi=pitch+interval+Number(rogue)
   return {midi:Math.max(24,Math.min(108,midi)),velocity:(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1)*swell(s,beat),gate:(step?.gate??100)/100,rogue}
@@ -729,7 +797,7 @@ function ladderRungs(pcs         ,bass       ,root       ,scalePcs         ,size
 // (consecutive chord tones from the floor up: an arpeggio). With above, a
 // group starts over the highest note of the groups before it. A group short
 // of notes gets fewer rungs; generators check that every chord fills them.
-                                                                                                               
+                                                                                                                             
 const ladderGroupKinds=['spread','steps','chord']         
 const groupMemo=new Map                   ()
 function groupRungs(pool         ,chordPcs         ,groups              ){
@@ -758,6 +826,18 @@ function laneGroup(groups              ,lane       ){
     from+=groups[g].size
   }
   return {group:groups.length-1,index:lane-from+groups[groups.length-1].size}
+}
+// Past baseVoices voices a voice ladder without voice groups repeats: the
+// voices beyond the ladder take its melody rungs again (Bass-role lanes at its
+// foot are not copied), one copy per group, as copies of a pattern do. Up to
+// baseVoices voices every lane keeps its own rung as before.
+function ladderLane(s      ,i       ){
+  const size=s.ladder??0
+  if(s.count<=baseVoices||i<size||size<2||s.cleanLadder&&s.ladderGroups?.length)return {lane:i,group:0}
+  let b=0
+  while(b<size-1&&s.layers[b]?.role==='Bass')b++
+  const span=size-b,j=i-size
+  return {lane:b+j%span,group:1+Math.floor(j/span)}
 }
 function ladderPitch(s      ,chord                           ,size       ,octave       ,rank       ){
   const scale=scales[s.scale]
@@ -900,11 +980,95 @@ function remember(key       ,make           ){
   return hit
 }
 
+// More melody voices than baseVoices: no shape holds a note per voice in a
+// pleasant register (E2 to C7 is 57 semitones), so the voices split into
+// equal groups in voice order, as copies of a pattern: each group plays the
+// shape on its own ascending run of notes between E2 and C7, with every note
+// distinct inside it, and groups may share notes. Fewer groups is better, so
+// a group is as large as that register holds. Up to baseVoices voices a shape
+// is unchanged (one run from the octave's floor, over C1–C8).
+const groupLow=40,groupHigh=96
+const inRegister=(pool         )=>pool.filter(n=>n>=groupLow&&n<=groupHigh)
+function chordShapePools(s      ,harmony      ,beat       ,grouped        ){
+  const chord=chordAt(harmony,beat),hs=scales[harmony.scale]
+  const step=(n       )=>hs[n%hs.length]+12*Math.floor(n/hs.length)
+  const root=chord.custom?.root??harmony.root+step(chord.degree)
+  // Triads (a custom chord keeps all its tones): every chord then has about
+  // three tones an octave, so voices move only a little between chords.
+  const pcs=chord.custom?chord.pad.map(m12):[0,2,4].map(n=>m12(harmony.root+step(chord.degree+n)))
+  const scalePcs=hs.map(x=>m12(harmony.root+x)),tonicPcs=[0,2,4].map(n=>m12(harmony.root+step(n)))
+  const clear=(pc         )=>scalePcs.filter(x=>!pc.some(c=>m12(x-c)===1||m12(c-x)===1))
+  // Grouped: chord tones and the scale tensions clear of them, in register.
+  const rich=(pc         ,r       )=>inRegister(arpeggioPool(pc,r,clear(pc)))
+  return {pcs,root,scalePcs,tonicPcs,clear,tonic:grouped?rich(tonicPcs,harmony.root):undefined,pool:grouped?rich(pcs,root):undefined}
+}
+// A moment inside each chord of the progression (and the start).
+function chordBeats(h      ){
+  const beats=[0]
+  if(!h.progression?.length)return beats
+  let w=chordWindow(h,0)
+  for(let c=0;c<h.progression.length&&Number.isFinite(w.end);c++){beats.push((w.start+w.end)/2);w=chordWindow(h,w.end)}
+  return beats
+}
+const sizes=new Map               ()
+// Voices per group past baseVoices melody voices, or undefined. A chord
+// arpeggio's groups fit the chord with the fewest notes in register.
+function shapeGroupSize(s      ,harmony      =s){
+  const shape=s.melodyShape,m=shapedVoices(s).length
+  if(!shape||shape==='As composed'||m<=baseVoices)return undefined
+  const key=JSON.stringify([shape,m,s.scale,s.root,harmony.scale,harmony.root,harmony.progression,harmony.voicings])
+  let size=sizes.get(key)
+  if(size===undefined){
+    const fit=Math.max(1,shape==='Chord arpeggio'?Math.min(chordShapePools(s,harmony,0,true).tonic .length,
+      ...chordBeats(harmony).map(b=>chordShapePools(s,harmony,b,true).pool .length)):
+      inRegister(notesOf(new Set((shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))))).length)
+    size=Math.ceil(m/Math.ceil(m/fit))
+    if(sizes.size>200)sizes.clear()
+    sizes.set(key,size)
+  }
+  return size
+}
+// The group of a shaped melody voice (1, 2, ... in voice order) past
+// baseVoices melody voices, or undefined.
+function shapeGroup(s      ,i       ){
+  const size=shapeGroupSize(s),rank=shapedVoices(s).indexOf(i)
+  return size&&rank>=0?1+Math.floor(rank/size):undefined
+}
+function groupedPitch(s      ,rank       ,beat       ,harmony      ,size       ){
+  const shape=s.melodyShape,floor=12*(s.octave+1)+s.root,index=rank%size
+  let choice       
+  if(shape==='Chord arpeggio'){
+    const {pcs,root,tonicPcs,tonic,pool}=chordShapePools(s,harmony,beat,true)
+    const key=['grouped',shape,pcs.slice().sort((a,b)=>a-b),m12(root),tonicPcs,harmony.root,harmony.scale,floor,size].join('|')
+    choice=remember(key,()=>{
+      // A chord short of notes in register keeps its full pool.
+      const notes=pool .length>=size?pool :arpeggioPool(pcs,root,chordShapePools(s,harmony,beat,false).clear(pcs))
+      const a0=windowAt(tonic ,size,floor)
+      return {pool:notes,picks:notes.length<size||tonic .length<size?[]:nearestRun(notes,tonic .slice(a0,a0+size))}
+    })
+  }else{
+    const pcs=(shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))
+    const key=['grouped',shape,pcs,floor,size].join('|')
+    choice=remember(key,()=>{
+      const pool=inRegister(notesOf(new Set(pcs))),start=windowAt(pool,size,floor)
+      return {pool,picks:pool.length<size?[]:Array.from({length:size},(_,r)=>start+r)}
+    })
+  }
+  const {pool,picks}=choice
+  if(!picks.length)return pool[index%pool.length]
+  // Motion slides the group along the pool, within the register.
+  const down=pool.findIndex(n=>n>=groupLow)-picks[0],up=pool.filter(n=>n<=groupHigh).length-1-picks[size-1]
+  const shift=down<=up?clampPitch(motionShift(s,beat),Math.min(0,down),Math.max(0,up)):0
+  return pool[picks[index]+shift]
+}
+
 function shapedPitch(s      ,i       ,beat       ,harmony      =s)                 {
   const shape=s.melodyShape
   const voices=shapedVoices(s),rank=voices.indexOf(i)
   if(!shape||shape==='As composed'||rank<0)return undefined
   const m=voices.length,floor=12*(s.octave+1)+s.root
+  const grouped=m>baseVoices?shapeGroupSize(s,harmony):undefined
+  if(grouped)return groupedPitch(s,rank,beat,harmony,grouped)
   const scale=scales[s.scale]
   let choice       
   if(shape==='Chord arpeggio'){
@@ -1781,7 +1945,9 @@ function discoveryV3(seed       ,volume       ,request                  )      {
   const family=r.pick(['Consecutive','Consecutive','Consecutive','Consecutive','Harmonic','Odd ladder']         )
   const start=family==='Harmonic'?r.pick([1,2]):family==='Odd ladder'?r.int(1,3):r.int(3,8)
   const given=options.rhythm?.turns
-  const turns=given?[...given,...Array.from({length:30-given.length},(_,i)=>given[given.length-1]+1+i)]:familyTurns(family,30,start),active=turns.slice(0,count)
+  // A request for more than 30 voices (Shuffle steered past the 30 layers a
+  // scene stores) gets as many layers; up to 30 nothing here changes.
+  const turns=given?[...given,...Array.from({length:Math.max(0,30-given.length)},(_,i)=>given[given.length-1]+1+i)]:familyTurns(family,Math.max(30,count),start),active=turns.slice(0,count)
   const swings=view==='Pendulums'||view==='Strings'?2:1
   // A lively but sparse texture: about one to three strikes a second.
   const sum=active.reduce((a,b)=>a+b,0)
@@ -1798,6 +1964,7 @@ function discoveryV3(seed       ,volume       ,request                  )      {
   while(s.release>2400&&peakStrikes(active,s.seconds,swings,s.attack/1000+s.release/1000*v3Release.life)>v3Release.cap)s.release-=200
   s.count=count
   s.ladder=count
+  padLayers(s,count)
 
   // Register bands: bass voices, then low, middle and high instruments.
   const melodic=count-basses
@@ -2015,7 +2182,7 @@ function composeV4(seed       ,volume       ,request                  )      {
   let turns         
   if(options.rhythm){
     const given=options.rhythm.turns
-    turns=[...given,...Array.from({length:30-given.length},(_,i)=>given[given.length-1]+1+i)]
+    turns=[...given,...Array.from({length:Math.max(0,30-given.length)},(_,i)=>given[given.length-1]+1+i)]
     s.seconds=options.rhythm.seconds
     // A v4 rhythm keeps its sweep events (and swell) under new harmony when
     // its high wave lands on the same lanes.
@@ -2046,7 +2213,7 @@ function composeV4(seed       ,volume       ,request                  )      {
     })
     const bassTurns=slow(sizes[0],240,150),lowTurns=slow(sizes[1],150,80)
     turns=[...bassTurns,...lowTurns,...arp,...middle,...high]
-    turns.push(...Array.from({length:30-count},(_,i)=>high[high.length-1]+d*(i+1)))
+    turns.push(...Array.from({length:Math.max(0,30-count)},(_,i)=>high[high.length-1]+d*(i+1)))
     s.sweeps=d
   }
   const active=turns.slice(0,count)
@@ -2061,6 +2228,7 @@ function composeV4(seed       ,volume       ,request                  )      {
   s.count=count
   s.ladder=count
   s.ladderGroups=groups
+  padLayers(s,count)
 
   // One instrument per group; quieter toward the top, where voices strike
   // most often. No rests: every wave voice sounds in every sweep.
@@ -2135,6 +2303,10 @@ function groupedV4(s      ,r                             ,chords          ,bands
   return out
 }
 
+// Steered past 30 voices, a scene stores a layer per voice.
+function padLayers(s      ,count       ){
+  if(count>s.layers.length)s.layers=[...s.layers,...Array.from({length:count-s.layers.length},(_,j)=>defaultLayer(s.layers.length+j))]
+}
 const discoveryVersions=[4,3,2,1]         
                                                              
 function recallDiscovery(seed       ,volume       ,version                 =4,options                  )      {
@@ -3265,6 +3437,14 @@ function strikeNotes(plan                              ){
   if(main&&body)out.push({model:'Body',midi,layer:bodyLayer})
   return out
 }
+// Level of each voice by the voice count: √(7/n) up to 30 voices, as always. Past 30 it falls as
+// 1/n (continuous at 30): voices grown past 30 share notes with other groups, so an alignment adds
+// up nearly in phase, and √ would let 88 voices land about 5 dB louder than 30 (scripts/mixer.mjs
+// --voices). With 1/n an 88-voice alignment is within about 1 dB of a 30-voice one, and a single
+// strike about 4.6 dB softer than under √, which a scene that dense never misses.
+function voiceBalance(n       ){
+  return n<=30?Math.sqrt(7/n):Math.sqrt(7/30)*30/n
+}
 class Mixer {
   ctx=new AudioContext()
   // Set while this context is slower to start than Player.startWait; another Play replaces it.
@@ -3716,7 +3896,7 @@ class Mixer {
       if(!--active){pan.disconnect();this.strikes.delete(pan)}
     }
     const density=s.ensemble?population(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
-    const balance=Math.sqrt(7/(s.ensemble?Math.max(7,3*density):s.count))
+    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.count)
     const oscillator=({ratio,amp,length,instrument}     )=>{
       const o=a.createOscillator(),g=a.createGain()
       o.type=wave[instrument]??'sine'
@@ -4024,7 +4204,7 @@ function ceilingCurve(){
                                                                                          
 // Enough for one full 30-voice alignment with Resonance body partials.
 const polyphonyFloor=160
-function detectDevice(sampleRate       )       {
+function detectDevice(sampleRate=48000)       {
   const nav=typeof navigator==='undefined'?undefined:navigator                                                                     
   const agent=nav?.userAgent??''
   const mobile=nav?.userAgentData?.mobile??(/Android|iPhone|iPad|iPod|Mobile/i.test(agent)||/Macintosh/.test(agent)&&(nav?.maxTouchPoints??0)>1)
@@ -4042,6 +4222,14 @@ function devicePolyphony(d       ){
   return Math.max(polyphonyFloor,Math.round(n))
 }
 function polyphonyCeiling(d       ){return d.mobile?900:1600}
+// The most voices the editor offers on a device (Orbital voices, Add, the
+// turns pattern): every key of a piano on a computer, fewer on a phone, where
+// the polyphony budget runs out first: a full alignment of 48 legacy voices with Resonance is
+// about 420 oscillator units, a typical phone's starting budget (scripts/mixer.mjs --voices);
+// drawing 88 voices still kept 60 fps at 4x CPU throttling (scripts/frames.mjs). A scene with
+// more voices keeps them and still plays.
+const phoneVoices=48
+function voiceCap(d       ){return d.mobile?phoneVoices:maxVoices}
 function devMode(){
   return typeof location!=='undefined'&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
 }
@@ -4505,6 +4693,15 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
 
 const clamp=(v       ,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
 
+// A crowded stage (more than baseVoices voices, up to 88) draws thinner and
+// smaller: line widths, melody bodies, pools, ring and link opacity scale by
+// crowd(n) = √(30/n) (0.58 at 88), and trails take fewer segments, so each
+// lane stays legible where 88 rings share the radius 30 used to, and the
+// frame cost grows slowly. Up to baseVoices voices every factor is 1 and the
+// drawing is unchanged. Bass lanes keep their size: there are few of them.
+function crowd(n       ){return n<=baseVoices?1:Math.sqrt(baseVoices/n)}
+function trailSteps(steps       ,n       ){return n<=baseVoices?steps:Math.max(8,Math.round(steps*crowd(n)))}
+
 // Pitch layout (Visuals). Low inside, the default, draws each voice's lane by
 // its register: low notes on the inner orbit, the short pendulum, the left
 // string, the small figure and the centre pool; High inside reverses that
@@ -4566,7 +4763,7 @@ function voiceLanes(s      ,view         ,w       ,h       ,R       )           
   const aspect=Math.min(1.45,w/h)
   const lanes       =[]
   const blank=(bass       )     =>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
-    scale:0,shift:0,pool:[0,0],poolRadius:R*.064})
+    scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n))})
   melody.forEach((i,j)=>{
     const lane=m>1?j/(m-1):.5,l=blank(0)
     const slot=(j+1)/m
@@ -4876,6 +5073,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       }
     }
     points=[]
+    // Past 30 voices: thinner, smaller, shorter trails (crowd in lanes.ts); 1 up to 30.
+    const k=crowd(s.count),steps=(n       )=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
     const lanes=voiceLanes(s,viewMode,w,h,R)
     // Without bass lanes each voice takes the original lane of its slot.
@@ -4904,7 +5103,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       const lastHit=recent[i].at(-1)
       const age=lastHit?(b-lastHit.beat)*60/bpm:Infinity
       const span=s.trail*.026
-      c.strokeStyle=col;c.lineWidth=heavy?1.5:1;c.globalAlpha=muted?.05:heavy?.22:.32
+      c.strokeStyle=col;c.lineWidth=heavy?1.5:k;c.globalAlpha=muted?.05:heavy?.22:.32*k
       let poolX=0,poolY=0
       const lane=slot/(s.count-1)
       const stringX=g?g.x:(lane-.5)*w*.82
@@ -4924,10 +5123,11 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         points[i]=g?applyFrame(g.frame,[x,y]):[x,y]
         c.globalAlpha=muted?.03:.14;c.beginPath()
         c.ellipse(x,floor,heavy?40:Math.min(w*.35/s.count,27),heavy?6:4,0,0,tau);c.stroke()
-        if(!muted&&span)for(let j=1;j<=36;j++){
-          const [,v]=landing(p-span*j/520)
-          c.globalAlpha=.5*(1-j/36)**2*(heavy?.6:1)
-          disk(x,v,heavy?2.8:1.8,col)
+        const n=steps(36)
+        if(!muted&&span)for(let j=1;j<=n;j++){
+          const [,v]=landing(p-span*j*36/n/520)
+          c.globalAlpha=.5*(1-j/n)**2*(heavy?.6:1)
+          disk(x,v,heavy?2.8:1.8*k,col)
         }
       }else if(viewMode==='Strings'){
         const y=R*.83*Math.sin(tau*p)
@@ -4941,9 +5141,10 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
           c.lineTo(stringX+amplitude*Math.sin(tau*f)*Math.sin(Math.PI*f),R*1.9*(f-.5))
         }
         c.stroke()
-        if(!muted&&span)for(let j=1;j<=32;j++){
-          c.globalAlpha=.45*(1-j/32)**2*(heavy?.6:1)
-          disk(stringX,R*.83*Math.sin(tau*p-j*span/65),heavy?2.6:1.65,col)
+        const n=steps(32)
+        if(!muted&&span)for(let j=1;j<=n;j++){
+          c.globalAlpha=.45*(1-j/n)**2*(heavy?.6:1)
+          disk(stringX,R*.83*Math.sin(tau*p-j*32/n*span/65),heavy?2.6:1.65*k,col)
         }
       }else if(viewMode==='Lissajous'){
         const t=tau*p
@@ -4957,10 +5158,11 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         }
         c.stroke()
         if(!muted&&span){
-          c.lineWidth=heavy?2.8:1.5
-          for(let j=0;j<24;j++){
-            c.globalAlpha=.8*(1-j/24)**2*(heavy?.55:1)
-            const [x,y]=curve(t-j*span/72),[u,v]=curve(t-(j+1)*span/72)
+          c.lineWidth=heavy?2.8:1.5*k
+          const n=steps(24),d=24/n
+          for(let j=0;j<n;j++){
+            c.globalAlpha=.8*(1-j/n)**2*(heavy?.55:1)
+            const [x,y]=curve(t-j*d*span/72),[u,v]=curve(t-(j+1)*d*span/72)
             c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
           }
         }
@@ -4977,10 +5179,11 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         c.beginPath();c.moveTo(0,origin);c.lineTo(x,y);c.stroke()
         c.globalAlpha*=.4
         c.beginPath();c.arc(0,origin,length,Math.PI/2-reach,Math.PI/2+reach);c.stroke()
-        if(!muted&&span)for(let j=1;j<=24;j++){
-          const theta=swing(tau*p-span*j/72)
-          c.globalAlpha=.48*(1-j/24)**2*(heavy?.6:1)
-          disk(length*Math.sin(theta),origin+length*Math.cos(theta),heavy?4:2.6,col)
+        const n=steps(24)
+        if(!muted&&span)for(let j=1;j<=n;j++){
+          const theta=swing(tau*p-span*j*24/n/72)
+          c.globalAlpha=.48*(1-j/n)**2*(heavy?.6:1)
+          disk(length*Math.sin(theta),origin+length*Math.cos(theta),heavy?4:2.6*k,col)
         }
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
@@ -4991,14 +5194,15 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
           poolY=Math.sin(angle)*radius
         }
         points[i]=g?applyFrame(g.frame,[poolX,poolY]):[poolX,poolY]
-        c.beginPath();c.arc(poolX,poolY,g?g.poolRadius:R*.064,0,tau);c.stroke()
+        c.beginPath();c.arc(poolX,poolY,g?g.poolRadius:R*.064*k,0,tau);c.stroke()
         if(heavy){c.globalAlpha*=.4;c.beginPath();c.arc(poolX,poolY,g .poolRadius*1.5,0,tau);c.stroke()}
       }else{
         points[i]=g?lanePoint('Orbits',g,p,w,h,R):[cx+r*Math.cos(a),cy+ry*Math.sin(a)]
         c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()
-        if(!muted&&span)for(let j=0;j<24;j++){
-          c.lineWidth=(1.85-j*.065)*(heavy?1.6:1);c.globalAlpha=.83*(1-j/24)**2*(heavy?.55:1)
-          c.beginPath();c.ellipse(cx,cy,r,ry,0,a-(j+1)*span/24,a-j*span/24+.003);c.stroke()
+        const n=steps(24)
+        if(!muted&&span)for(let j=0;j<n;j++){
+          c.lineWidth=(1.85-j*24/n*.065)*(heavy?1.6:k);c.globalAlpha=.83*(1-j/n)**2*(heavy?.55:1)
+          c.beginPath();c.ellipse(cx,cy,r,ry,0,a-(j+1)*span/n,a-j*span/n+.003);c.stroke()
         }
       }
       if(muted||!s.layers[i].volume)return
@@ -5048,7 +5252,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         const target=phase(s,i,next.at??next.beat)
         const [x,y]=position(target)
         const u=Math.max(0,1-(next.beat-b)*60/(bpm*lead))
-        const size=(6+(1-u)*Math.min(30,R*.105))*(heavy?1.2:1)
+        const size=(6+(1-u)*Math.min(30,R*.105))*(heavy?1.2:k)
         if(s.trigger==='Angle'){
           const [mx,my]=g?applyFrame(g.frame,[x,y]):[x,y]
           meetings.push({beat:next.beat,x:mx,y:my,alpha:u})
@@ -5074,10 +5278,10 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         const [x,y]=position(phase(s,i,event.at??event.beat))
         const hit=note(s,i,event.k,event.beat),u=elapsed/life
         const force=Math.min(1,hit.velocity*s.layers[i].volume/65)
-        bloom(x,y,R*.16*(1+.7*heavy),col,(1-u)**3*force*flash)
+        bloom(x,y,R*.16*(heavy?1+.7*heavy:k),col,(1-u)**3*force*flash)
         c.globalAlpha=(1-u)**2*force*flash
         c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
-        const size=3+R*u*(viewMode==='Ripples'?1.8:.21)*(heavy?1.5:1)
+        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:.21)*(heavy?1.5:k)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
         else c.arc(x,y,size,0,tau)
@@ -5110,7 +5314,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         c.stroke()
       }
     }
-    if(s.links)for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
+    if(s.links&&k<1)crowdedLinks(s.count,s.links,k,R,pal)
+    else if(s.links)for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
       const [x,y]=points[i],[u,v]=points[j]
       c.globalAlpha=.004*s.links*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))
       c.lineWidth=.8;c.strokeStyle=pal[i%pal.length];c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
@@ -5118,7 +5323,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     points.forEach((_,i)=>{if(!lanes?.[i].bass)planet(i)})
     function planet(i       ){
       const [x,y]=points[i]
-      const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)
+      const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)*(lanes?.[i].bass?1:k)
       const heavy=lanes?.[i].bass
       if(heavy){
         // Bass bodies are two and a half to three times wider, pale and
@@ -5140,6 +5345,28 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       c.globalAlpha=!audible(s,i)?.25:1
       disk(x,y,r*.64,col)
       disk(x,y,r*.23,'#fff4de')
+    }
+  }
+  // Links on a crowded stage: the same fade with distance, at crowd(n) of the
+  // opacity, drawn as one path per colour and opacity step (four steps) rather
+  // than a stroke per pair; pairs too faint to see are skipped.
+  function crowdedLinks(n       ,links       ,k       ,R       ,pal         ){
+    const full=.004*links*k,paths=new Map                 ()
+    for(let i=0;i<n;i++)for(let j=0;j<i;j++){
+      const [x,y]=points[i],[u,v]=points[j]
+      const alpha=full*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))
+      if(alpha<.004)continue
+      const key=i%pal.length*4+Math.min(3,Math.floor(alpha/full*4))
+      let path=paths.get(key)
+      if(!path)paths.set(key,path=[])
+      path.push(x,y,u,v)
+    }
+    c.lineWidth=.8*k
+    for(const [key,path] of paths){
+      c.globalAlpha=full*(key%4+.5)/4;c.strokeStyle=pal[Math.floor(key/4)]
+      c.beginPath()
+      for(let q=0;q<path.length;q+=4){c.moveTo(path[q],path[q+1]);c.lineTo(path[q+2],path[q+3])}
+      c.stroke()
     }
   }
   canvas.onclick=e=>{
