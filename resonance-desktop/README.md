@@ -157,7 +157,7 @@ In Rhythm, choose Note trigger. Play point sounds at the top of an orbit or on e
 
 Path intersections switches the orbital display to overlapping circles. Each voice plays as it crosses either marked intersection with the next numbered path, wrapping from the last to the first. This is a geometric crossing, so the other planet can be elsewhere. Pendulums and Ripples keep the same underlying event times. In both alternate modes, one step still spans an entire turn. Muting silences a voice and preserves its path.
 
-Full and partial timers track shared top crossings independently of note triggers. Hover over the partial time to see the voice numbers. None means no partial meeting remains before the next full alignment. A dash means the forecast is unavailable during drift, offset starts, the first glide cycle or expressive timing.
+Full and partial timers track shared top crossings independently of note triggers. Hover over the partial time to see the voice numbers. None means no partial meeting remains before the next full alignment. With starting offsets (a v5 discovery's rotated or mirrored bands, or after Freeze) the full timer reads Arms return: it counts down to when every voice is back at its starting angle, and the partial timer counts to the next pair striking together or back on a shared arm. A dash means the forecast is unavailable during drift, the first glide cycle or expressive timing.
 
 ## Cycle timing
 
