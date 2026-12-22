@@ -1075,6 +1075,19 @@ test('Find a tool reaches Feel by plain words',async t=>{
   await page.locator('[aria-label="Density"]:focus').waitFor()
   assert.equal(await button('Feel').getAttribute('aria-pressed'),'true')
 })
+test('Find a tool knows plain words for camera angles, colours, groups, saving and sparser scenes',async t=>{
+  const {page}=await studio(t,'Long Arc')
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  // The names each word must reach; other results may rank above them.
+  const words={tilt:['3D','Orbit flattening'],perspective:['3D','Orbit flattening'],angle:['3D','Orbit flattening'],sparser:['Density'],
+    'add group':['Groups'],'more groups':['Groups'],theme:['Palette'],save:['Saved scenes'],export:['Saved scenes'],ellipse:['Orbit flattening'],
+    camera:['3D','Zoom'],glow:['Bloom'],tonic:['Key'],major:['Scale']}
+  for(const [word,names] of Object.entries(words)){
+    await search.fill(word)
+    const found=(await page.locator('.results button').evaluateAll(list=>list.map(b=>b.firstChild?.textContent?.trim())))
+    for(const name of names)assert.ok(found.includes(name),'"'+word+'" should offer '+name+'; found '+found.join(', '))
+  }
+})
 test('Feel tips name its own dials, and Density offers to clear a solo it needs gone',async t=>{
   const {page,click,score}=await studio(t,'Sixfold')
   await click('Layers')

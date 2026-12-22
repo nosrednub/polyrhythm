@@ -55,6 +55,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: Find a tool notes are on screen from the Scene panel, the ⋯ tools and the editor
 - test: studio.browser.mjs :: finder opens advanced controls and explains inactive options without changing a scene
 - test: studio.browser.mjs :: Find a tool reaches Feel by plain words
+- test: studio.browser.mjs :: Find a tool knows plain words for camera angles, colours, groups, saving and sparser scenes
 - test: mobile.browser.mjs :: find a tool with the on-screen keyboard opens the right panel
 - test: features.test.mjs :: every Find a tool entry is in docs/FEATURES.md and every listed name is a live entry
 
