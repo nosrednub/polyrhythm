@@ -1,7 +1,7 @@
 import {maxArtLayers} from './art.ts'
 import {moods} from './discovery.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
-import {maxPlaybackSpeed,bassPatches,expandScore,instruments,palettes,scales,type Score} from './score.ts'
+import {maxPlaybackSpeed,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,type Score} from './score.ts'
 
 const prefix='resonance.library.v1.'
 const valid=(v:unknown,min=0,max=100)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
@@ -28,6 +28,8 @@ export function validateScore(s:Score):Score{
   check(Object.hasOwn(scales,s.scale)&&Object.hasOwn(palettes,s.palette)&&instruments.includes(s.sound))
   check(s.overlay===undefined||instruments.includes(s.overlay))
   check(s.bassSound===undefined||Object.hasOwn(bassPatches,s.bassSound))
+  check(s.pitchLayout===undefined||pitchLayouts.includes(s.pitchLayout))
+  check(s.melodyShape===undefined||melodyShapes.includes(s.melodyShape))
   check(s.discoveryVersion===undefined||[1,2,3].includes(s.discoveryVersion))
   check(s.ladder===undefined||Number.isInteger(s.ladder)&&valid(s.ladder,2,30))
   const o=s.discoveryOptions,int=(n:unknown,min:number,max:number)=>Number.isInteger(n)&&valid(n,min,max)

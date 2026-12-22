@@ -37,7 +37,7 @@ export function artClock(master:Score,layer:ArtLayer){
   return {score,ratio:score.bpm*effectiveSpeed(score)/(master.bpm*effectiveSpeed(master))}
 }
 // Music settings the shapes follow. A Music edit copies them into every shape, so old scenes keep their sound until edited. Instrument stays per shape; Harmony set in Rhythm stays per shape.
-export const sharedMusic=['overlay','blend','attack','release','mode','harmony'] as const
+export const sharedMusic=['overlay','blend','attack','release','mode','harmony','melodyShape'] as const
 export function shareMusic(s:Score,patch:Partial<Score>):Score{
   const keys=sharedMusic.filter(k=>k in patch),next={...s,...patch}
   return keys.length&&s.stack?{...next,stack:s.stack.map(a=>a.content?{...a,content:{...a.content,...Object.fromEntries(keys.map(k=>[k,patch[k]]))}}:a)}:next

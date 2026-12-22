@@ -27,6 +27,33 @@ export interface Lane {
 }
 
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
+
+// Pitch layout (Visuals). Low inside, the default, draws each voice's lane by
+// its register: low notes on the inner orbit, the short pendulum, the left
+// string, the small figure and the centre pool; High inside reverses that
+// and Voice order keeps the voice numbers. Only drawing moves: timing never
+// reads a lane, so every strike is still drawn where it sounds.
+// A voice's register: its pitch at the start without melodic motion or
+// chaos. A drum's is the low pitch it sweeps down to.
+export function basePitch(s:Score,i:number){
+  const l=s.layers[i]
+  if(l.role==='Drum')return 29+l.degree
+  return note({...s,mode:'Fixed',chaos:0},i,0,0).midi
+}
+// The voices in lane order, innermost first. Ties keep voice order.
+export function laneOrder(s:Score,voices:number[]){
+  const layout=s.pitchLayout??'Low inside'
+  if(layout==='Voice order')return voices.slice()
+  const pitch=new Map(voices.map(i=>[i,basePitch(s,i)]))
+  const sorted=voices.slice().sort((a,b)=>pitch.get(a)!-pitch.get(b)!||a-b)
+  return layout==='High inside'?sorted.reverse():sorted
+}
+// Each voice's slot, 0 innermost, for scenes drawn without bass lanes.
+export function voiceSlots(s:Score){
+  const slots:number[]=[]
+  laneOrder(s,Array.from({length:s.count},(_,i)=>i)).forEach((i,slot)=>{slots[i]=slot})
+  return slots
+}
 function median(values:number[]){
   const v=[...values].sort((a,b)=>a-b)
   return v.length%2?v[v.length>>1]:(v[v.length/2-1]+v[v.length/2])/2
@@ -55,7 +82,7 @@ export function voiceLanes(s:Score,view:Geometry,w:number,h:number,R:number):Lan
   const weights=bassWeights(s)
   if(!weights)return null
   const n=s.count
-  const melody=weights.map((_,i)=>i).filter(i=>!weights[i])
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
   // Heavier voices sit furthest out in the bass band.
   const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[a]-weights[b]||a-b)
   const m=melody.length,nb=basses.length

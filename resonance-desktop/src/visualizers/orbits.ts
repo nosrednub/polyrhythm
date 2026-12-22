@@ -4,7 +4,7 @@ import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
 import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextPartial,phase,reunionBeats,cycleBeats,since} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
-import {voiceLanes,laneLocal,lanePoint,applyFrame,pale,type Lane} from './lanes.ts'
+import {voiceLanes,voiceSlots,laneLocal,lanePoint,applyFrame,pale,type Lane} from './lanes.ts'
 
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement){
   const view=canvas.ownerDocument?.defaultView
@@ -207,6 +207,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     points=[]
     // Bass voices take their own lanes, drawn first so the melody stays in front.
     const lanes=voiceLanes(s,viewMode,w,h,R)
+    // Without bass lanes each voice takes the original lane of its slot.
+    const slots=lanes?[]:voiceSlots(s)
     const order=Array.from({length:s.count},(_,i)=>i)
     const basses=lanes?order.filter(i=>lanes[i].bass).sort((x,y)=>lanes[y].bass-lanes[x].bass||x-y):[]
     for(const i of lanes?[...basses,...order.filter(i=>!lanes[i].bass)]:order){
@@ -223,14 +225,17 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       const heavy=g?.bass??0
       const circle=s.trigger==='Intersection'?pathCircle(s,i):null
       const cx=g?g.cx:(circle?.x??0)*R,cy=g?g.cy:(circle?.y??0)*R
-      const r=g?g.r:R*(circle?.radius??(.12+.88*(i+1)/s.count)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
+      // The original lanes, filled in pitch-layout order. Path intersections
+      // keep their circles: their positions set the timing.
+      const slot=slots[i]??i
+      const r=g?g.r:R*(circle?.radius??(.12+.88*(slot+1)/s.count)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
       const p=phase(s,i,b),a=tau*(p%1)-Math.PI/2,col=heavy?pale(pal[i%pal.length]):pal[i%pal.length],muted=!audible(s,i)
       const lastHit=recent[i].at(-1)
       const age=lastHit?(b-lastHit.beat)*60/bpm:Infinity
       const span=s.trail*.026
       c.strokeStyle=col;c.lineWidth=heavy?1.5:1;c.globalAlpha=muted?.05:heavy?.22:.32
       let poolX=0,poolY=0
-      const lane=i/(s.count-1)
+      const lane=slot/(s.count-1)
       const stringX=g?g.x:(lane-.5)*w*.82
       function curve(t:number){
         if(g)return laneLocal('Lissajous',g,t/tau,w,h,R)
@@ -290,7 +295,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         }
       }else if(viewMode==='Pendulums'){
         // A full swing per turn, with a downbeat at the rightward crossing.
-        const length=g?g.length:R*(.36+1.54*(i+1)/s.count)
+        const length=g?g.length:R*(.36+1.54*(slot+1)/s.count)
         const origin=-R*.97
         const reach=g?g.swing:.85
         const swing=(t:number)=>Math.sin(t)*reach
@@ -309,8 +314,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
         else{
-          const angle=i*2.399963+s.seed%37
-          const radius=R*.83*Math.sqrt((i+.5)/s.count)
+          const angle=slot*2.399963+s.seed%37
+          const radius=R*.83*Math.sqrt((slot+.5)/s.count)
           poolX=Math.cos(angle)*radius*Math.min(1.75,w/h)
           poolY=Math.sin(angle)*radius
         }
@@ -336,7 +341,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
           case 'Lissajous':return curve(t)
           case 'Ripples':return [poolX,poolY]
           case 'Pendulums':{
-            const length=R*(.36+1.54*(i+1)/s.count),theta=Math.sin(t)*.85
+            const length=R*(.36+1.54*(slot+1)/s.count),theta=Math.sin(t)*.85
             return [length*Math.sin(theta),-R*.97+length*Math.cos(theta)]
           }
           default:return [cx+r*Math.sin(t),cy-ry*Math.cos(t)]
@@ -420,7 +425,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     }
     if(viewMode==='Strings'){
       // The weave joins the melody strings; bass strings ring on their own.
-      const woven=lanes?order.filter(i=>!lanes[i].bass):order
+      // Left to right, whatever the pitch layout.
+      const woven=(lanes?order.filter(i=>!lanes[i].bass):[...order]).sort((a,b)=>points[a][0]-points[b][0]||a-b)
       c.lineWidth=1
       for(let j=0;j<6;j++){
         c.globalAlpha=.3-j*.046

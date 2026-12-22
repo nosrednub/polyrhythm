@@ -11,7 +11,7 @@ import {Pattern} from './Pattern.tsx'
 import {editLayers,type Edit} from '../engine/layers.ts'
 import {cycleBeats,maxTurns,turns,rate,freeRunning} from '../engine/rhythm.ts'
 import {useState} from 'react'
-import {voicingName,playbackBpm,clearMix,originalMix,bassPatches,maxVoices,keys,chordAt,chordLength,scales,instruments,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+import {pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,maxVoices,keys,chordAt,chordLength,scales,instruments,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 
 export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;change:(patch:Partial<Score>)=>void}){
   const [selected,select]=useState(0)
@@ -60,6 +60,26 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
   </>
   const grouped=!!s.ensemble
   const midi=note(s,i,0).midi
+  const shaped=!grouped&&!!s.melodyShape&&s.melodyShape!=='As composed'
+  const layout=s.pitchLayout??'Low inside'
+  const where:Record<string,[string,string]>={
+    Orbits:['the inner orbits','the outer orbits'],Pendulums:['the short pendulums at the top','the long outer pendulums'],
+    Strings:['the strings on the left','the strings on the right'],Cascade:['the lines on the left','the lines on the right'],
+    Lissajous:['the small figures','the large figures'],Ripples:['the pools near the centre','the pools further out']}
+  const [inner,outer]=grouped?['the inner lane of each group','its outer lane']:where[s.view??'Orbits']
+  const layoutText=layout==='Voice order'?(grouped?'Note 1 of each phrase takes the inner lane and the last note the outer lane, whatever their pitch.':'Voices keep their numbered lanes: voice 1 is innermost, on the left or smallest.')
+    :(layout==='Low inside'?'Low notes on ':'High notes on ')+inner+', '+(layout==='Low inside'?'high notes on ':'low notes on ')+outer+'.'
+  const pitchLayout=<>
+    <label>Pitch layout<Hint name="Pitch layout"/><select value={layout} onChange={e=>change({pitchLayout:e.target.value as Score['pitchLayout']})}>
+      {pitchLayouts.map(v=><option key={v} value={v}>{{'Low inside':'Low inside → high outside','High inside':'High inside → low outside','Voice order':'Voice order'}[v]}</option>)}
+    </select></label>
+    <p>{layoutText}{!grouped&&s.trigger==='Intersection'&&(s.view??'Orbits')==='Orbits'?' Path intersections keep voice order on Orbits, because each circle’s place sets when it plays.':''} Only the drawing moves: timing and sound stay the same.</p>
+  </>
+  const shapeText:Record<string,string>={
+    'As composed':'Each voice keeps its own scale degree, Harmony, Chaos and pattern pitches, so neighbouring lanes can jump around.',
+    'Scale steps':'From the lowest voice up, each voice plays the next note of the scale.',
+    'Chord arpeggio':'From the lowest voice up, each voice plays the next tone of the current chord. On a chord change each voice moves to a nearby tone.',
+    'Pentatonic':'From the lowest voice up, each voice plays the next note of the scale’s pentatonic set, so no two neighbours are a semitone apart.'}
   return <>
     {s.ensemble&&tab==='Layers'&&<GroupLayers pattern={s.ensemble} change={change}/>}
     {grouped&&(tab==='Rhythm'||tab==='Visuals')&&<Builder tab={tab} score={s} change={change}/>}
@@ -121,6 +141,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
         :s.trigger==='Custom'&&s.sweep?'Moving points keep exact encounters. Quantize and swing shift each turn of the motion, so notes can fall between grid steps.'
         :'Each strike snaps to the grid, then swing delays alternate strikes. Motion follows the notes. Full reunions stay exact on the cycle boundary.'}</p>}
       <div className="dials">{dial('chaos','Chaos',0)}{dial('harmony','Harmony',100)}</div>
+      {shaped&&<p>Melody shape is {s.melodyShape} (Music): Chaos only varies loudness and Harmony does not change pitch.</p>}
     </>}
     {tab==='Mix'&&<>
       <div className="row"><strong>Mix balance</strong><Hint name="Mix"/></div>
@@ -204,6 +225,12 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
       }}>{Object.keys(scales).map(v=><option key={v}>{v}</option>)}</select></label>
       <div className="dials">{s.overlay&&dial('blend','Blend',30)}{dial('attack','Attack',8,3,900,' ms')}{dial('release','Release',2300,150,12000,' ms')}</div>
       {(!s.ensemble||s.stack?.some(v=>v.content&&!v.content.ensemble))&&field('mode','Melodic motion',['Fixed','Rise','Fall','Bounce','Wander'])}
+      {!s.ensemble&&<>
+        <label>Melody shape<Hint name="Melody shape"/><select value={s.melodyShape??'As composed'} onChange={e=>change({melodyShape:e.target.value as Score['melodyShape']})}>
+          {melodyShapes.map(v=><option key={v}>{v}</option>)}
+        </select></label>
+        <p>{shapeText[s.melodyShape??'As composed']}{shaped&&' Voice 1 is lowest, and each voice gets its own note while the range allows. Melodic motion moves all voices together, keeping their order. Chaos, Harmony, Scale degree index and pattern Pitch shift do not change pitch while a shape is on. Bass and Drum voices keep their own pitches.'}</p>
+      </>}
       <hr/><strong>Space & echo</strong>
       <div className="dials">{dial('space','Reverb',46)}{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}
       {dial('echoTime','Echo time',375,50,1600,' ms',5)}{dial('tone','Wet filter',5500,300,10000,' Hz',50)}</div>
@@ -238,6 +265,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
         {['Inherit',...instruments].map(v=><option key={v}>{v}</option>)}</select></label>
       {slider('Volume',l.volume,0,100,volume=>layer({volume}))}
       {slider('Scale degree index',l.degree,0,11,degree=>layer({degree}),'')}
+      {shaped&&l.role!=='Bass'&&l.role!=='Drum'&&<p>Melody shape ({s.melodyShape}) sets this voice’s pitch from its place among the voices. Scale degree index and Pitch shift apply with As composed.</p>}
       {slider('Stereo pan',l.pan,-100,100,pan=>layer({pan}))}
       <hr/><strong>Voice timing</strong>
       <label>Turns per cycle <Hint name="Turns per cycle"/><span className="accentText">{(rate(s,i)*playbackBpm(s)).toFixed(2)} RPM</span>
@@ -281,6 +309,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
         <strong>Strike points</strong>
         <p>Each note plays when it reaches its diamond. Change the spacing and drift in Rhythm, or choose a chord cue in Music.</p>
       </>}
+      {pitchLayout}
       {slider('Cue lead',s.cueSeconds??2,0,6,cueSeconds=>change({cueSeconds}),' s',.5)}
       <hr/><strong>Color & background</strong>
       {field('palette','Palette',Object.keys(palettes))}

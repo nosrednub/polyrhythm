@@ -106,7 +106,7 @@ async function reachable(page,names,where){
 
 const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
 const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Master volume']
-const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time']
+const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Pitch layout']
 for(const device of Object.keys(devices))
 test(device+': every editor and the desktop control inventory are reachable by touch',async t=>{
   const {page,tap,panel,preset,button}=await studio(t,device,'Still Water')
@@ -118,7 +118,7 @@ test(device+': every editor and the desktop control inventory are reachable by t
     await audit(page,device+' '+tab)
   }
   await tools('Rhythm',['Turns pattern','Orbital voices','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
-  await tools('Music',[...instruments,'Melodic motion','Change chord'])
+  await tools('Music',[...instruments,'Melodic motion','Melody shape','Change chord'])
   await tools('Mix',mix)
   await tools('Visuals',[...visual,'View','Orbit flattening'])
   await preset('Long Arc')
@@ -150,6 +150,26 @@ test(device+': every editor and the desktop control inventory are reachable by t
   assert.ok(box.x>=0&&box.x+box.width<=size.width,'recorder panel fits')
   await audit(page,device+' recorder')
   await tap('Close recorder')
+})
+test('phone: Pitch layout and Melody shape are reachable and saved',async t=>{
+  const {page,panel,preset,score}=await studio(t,'phone','Prism')
+  const field=name=>page.locator('label').filter({has:page.locator('[data-help="'+name+'"]')}).locator('select')
+  await panel('Visuals')
+  await field('Pitch layout').scrollIntoViewIfNeeded()
+  assert.equal(await field('Pitch layout').inputValue(),'Low inside')
+  await field('Pitch layout').selectOption('High inside')
+  assert.equal((await score()).pitchLayout,'High inside')
+  await audit(page,'phone pitch layout')
+  await panel('Music')
+  await field('Melody shape').scrollIntoViewIfNeeded()
+  await field('Melody shape').selectOption('Pentatonic')
+  assert.equal((await score()).melodyShape,'Pentatonic')
+  assert.ok(await page.getByText('Melodic motion moves all voices together',{exact:false}).isVisible())
+  await audit(page,'phone melody shape')
+  await preset('Sixfold')
+  await panel('Visuals')
+  await field('Pitch layout').selectOption('Voice order')
+  assert.equal((await score()).pitchLayout,'Voice order')
 })
 test('a dial drags by touch without scrolling its panel, and the panel still scrolls elsewhere',async t=>{
   const {page,drag,touch,panel,score}=await studio(t)

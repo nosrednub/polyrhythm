@@ -261,9 +261,9 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   }
   const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
   const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Master volume']
-  const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time']
+  const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Pitch layout']
   await tools('Rhythm',['Turns pattern','Orbital voices','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
-  await tools('Music',[...instruments,'Melodic motion','Change chord'])
+  await tools('Music',[...instruments,'Melodic motion','Melody shape','Change chord'])
   await tools('Mix',mix)
   await tools('Visuals',[...visual,'View','Orbit flattening'])
   await preset('Long Arc')
@@ -310,6 +310,38 @@ test('palette opens the requested editor and preserves both arrangements across 
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight))
   }
+})
+test('Pitch layout and Melody shape are chosen in Visuals and Music, explained, and kept through reload',async t=>{
+  const {page,click,field,score,preset}=await studio(t,'Prism')
+  await click('Visuals')
+  // Absent means Low inside; nothing is written until the user picks.
+  assert.equal(await field('Pitch layout').inputValue(),'Low inside')
+  assert.equal((await score()).pitchLayout,undefined)
+  await page.getByText('Low notes on the inner orbits, high notes on the outer orbits.',{exact:false}).waitFor()
+  await field('View').selectOption('Pendulums')
+  await page.getByText('Low notes on the short pendulums at the top',{exact:false}).waitFor()
+  await field('Pitch layout').selectOption('High inside')
+  assert.equal((await score()).pitchLayout,'High inside')
+  await page.getByText('High notes on the short pendulums at the top',{exact:false}).waitFor()
+  await click('Music')
+  assert.equal(await field('Melody shape').inputValue(),'As composed')
+  await field('Melody shape').selectOption('Chord arpeggio')
+  assert.equal((await score()).melodyShape,'Chord arpeggio')
+  await page.getByText('Melodic motion moves all voices together',{exact:false}).waitFor()
+  await click('Rhythm')
+  await page.getByText('Chaos only varies loudness',{exact:false}).waitFor()
+  await page.reload()
+  await click('Skip').catch(()=>{})
+  const kept=await score()
+  assert.deepEqual([kept.pitchLayout,kept.melodyShape],['High inside','Chord arpeggio'])
+  await preset('Sixfold')
+  await click('Visuals')
+  await field('Pitch layout').selectOption('Voice order')
+  assert.equal((await score()).pitchLayout,'Voice order')
+  await page.getByText('Note 1 of each phrase takes the inner lane',{exact:false}).waitFor()
+  // Repeating groups keep their own note order; Melody shape is for individual voices.
+  await click('Music')
+  assert.equal(await field('Melody shape').count(),0)
 })
 test('finder opens advanced controls and explains inactive options without changing a scene',async t=>{
   const {page,button,click,score}=await studio(t,'Low Tide')

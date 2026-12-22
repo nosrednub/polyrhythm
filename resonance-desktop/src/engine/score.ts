@@ -1,5 +1,6 @@
 import {ensembleRate,population,ensembleDefaults,conductor,orbitTiming,motifDegree,homeCamera,type Ensemble} from './ensemble.ts'
 import type {ArtLayer} from './art.ts'
+import {shapedPitch} from './shape.ts'
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 export const instruments = ['Glass', 'Felt', 'Marimba', 'Pad', 'Sine', 'Triangle', 'Square', 'Saw'] as const
 export type Instrument = typeof instruments[number]
@@ -41,6 +42,10 @@ export function makeScore(name:string) {
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
 export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'
+// Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
+export const pitchLayouts=['Low inside','High inside','Voice order'] as const
+// How individual melody voices take their pitches (Music). Absent means As composed.
+export const melodyShapes=['As composed','Scale steps','Chord arpeggio','Pentatonic'] as const
 export const bassPatches={
   'Pure sine':[.24,.08],
   'Sub bass':[.34,.105,.035],
@@ -60,6 +65,7 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   bassSound?:keyof typeof bassPatches; bassOctave?:number
   markers?:number[]; sweep?:number; cueSeconds?:number
   resonance?:number
+  pitchLayout?:typeof pitchLayouts[number]; melodyShape?:typeof melodyShapes[number]
   trigger?:'Geometry'|'Custom'|'Top'|'Angle'|'Intersection';seconds?:number;baseRPM?:number;swing?:number;grid?:number;settle?:boolean;view?:Geometry;stars?:number}
 function preset(name:string, changes:Partial<Score>):Score {return {...makeScore(name),...changes}}
 function slowScene(name:string,seconds:number,pattern:number[]):Score{
@@ -228,6 +234,13 @@ export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
   }
   const d=s.layers[i].degree, scale=scales[s.scale], len=scale.length
   const noise=(j:number)=>randomAt(s.seed,k*139+i*23+j)
+  // A Melody shape replaces the pitch of melody voices only; the rest of
+  // this function is the original As composed path.
+  const shaped=s.melodyShape&&s.melodyShape!=='As composed'?shapedPitch(s,i,beat,harmony):undefined
+  if(shaped!==undefined){
+    const step=stepAt(s,i,k)
+    return {midi:shaped,velocity:(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1),gate:(step?.gate??100)/100,rogue:false}
+  }
   let degree=randomAt(s.seed,i+17)<s.harmony/100? [0,2,4,6,7,9,11,13,14,16,18,20][d]:d
   const base=degree
   if(s.mode==='Rise') degree+=k%4
