@@ -17,8 +17,8 @@ Before delivery, run `npm run check`. Treat a lost capability, a control that si
 | Portable player | player uses a browser double to check startup, drawing, scheduling and transport; player-bundle checks the bundled module list |
 | Feel | macros covers every dial, moods, one-way Sleep and exact reunions under Drift. studio.browser and mobile.browser drag the dials (mouse and touch) as one undo step |
 | Night mode | night covers the timer and fade, gentle profile, strum and onset cap, Wind down stages and the exact return to the scene. studio.browser runs the presets, a refused wake lock and a timer to its end; mobile.browser opens Night from the tools by touch and checks the iPhone note |
-| Shuffle | discovery, discovery-v3, discovery-v4, discovery-v5, shuffle and recall pin numbers per version, options, history and Add as layer. studio.browser covers Shuffle options, Back and Forward, More like this and Add as layer; mobile.browser uses them by touch |
-| Musicality | musicality holds every preset and Shuffle v3/v4/v5 to the calm bar, presets with voice groups and Shuffle v5 to the sweep pitch order bar, and records older misses as ceilings |
+| Shuffle | discovery, discovery-v3, discovery-v4, discovery-v5, discovery-v6, shuffle and recall pin numbers per version, options, history and Add as layer. studio.browser covers Shuffle options, Back and Forward, More like this and Add as layer; mobile.browser uses them by touch |
+| Musicality | musicality holds every preset and Shuffle v3/v4/v5 to the calm bar (discovery-v6 holds v6, shape layers heard together), presets with voice groups and Shuffle v5 to the sweep pitch order bar, and records older misses as ceilings |
 | Voices and instruments | many-voices, voices and layout cover 88 voices, groups past 30, Pitch layout and Melody shape; instruments and bass cover rendered notes, the polyphony budget and levels |
 | Phones | mobile.browser checks the dock, panels, touch dials, 44 px targets, rotation, canvas resets and a stalled audio start in emulated Chrome, and that the production build is installable and precached for offline use |
 
@@ -181,3 +181,18 @@ A deliberate addition, appended after Sixfold, so every existing preset keeps it
   - `layout.test.mjs`: the drawing reader turns Copies share rings off to read each voice's own lane and has a colour for each of 88 voices; the Melody shape order test covers presets up to 30 voices (larger ones play shapes in groups, covered in `many-voices.test.mjs`).
   - `musicality.test.mjs`: five presets now have voice groups.
 - **No fixture changed.** `presets-0.10.json` is untouched: it records the presets as shipped in 0.10.
+
+## Discovery v6 (2026-12-22)
+
+- **Shuffle default changes from v5 to v6.** This is a new generator, not a change to v5. v1–v5 numbers, fixtures and recall are unchanged. Saved scenes, favorites and backups keep their own data.
+- **What v6 draws.** v6 draws one of eight structure families and a view or path for it from its own tables (docs/musicality.md, "Structure (Discovery v6)"). About a fifth of v6 scenes carry a second shape layer at the main clock.
+- **Library.** Version now defaults to v6 and lists v5 as "shuffles before v6". Open discovery's picker lists v6 first. The Help tip for Discovery version describes v6.
+- **Links.** A link without v (`?d=12345`) keeps opening the v5 scene, as it did before (`unversionedLink` in share.ts). Links made by the app always carry v.
+- **Options.** A Notes range wholly outside 12–40, and Keep rhythm, are built as v5 builds them and stored as v6. Recall is exact either way. Keep rhythm from a v6 scene with equal bands keeps its structure as from v5 (`structureOf`).
+- **Validation.** The validator now accepts `discoveryVersion` 6. It also accepts options, a kept structure and kits on v6 scenes. Older builds refuse a v6 scene in a backup, as they refuse any newer version.
+- **The calm bar hears shape layers.** `analyze` now reads every layer of a stacked scene together (`stackOnsets`). No existing test analysed a stacked scene, so earlier results are unchanged.
+- **Tests that moved.**
+  - The Shuffle tests in shuffle.test, steered-voices, share.test and studio.browser now expect v6, and some were renamed in docs/FEATURES.md.
+  - discovery-v5 no longer claims the default.
+  - discovery and discovery-v4 test an invalid version with 7 instead of 6.
+  - visual-layout's helpers moved to tests/layout-helpers.mjs, shared with discovery-v6.

@@ -202,10 +202,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHUFFLE · Shuffle
 - where: desktop: header Shuffle · phone: ⋯ → Shuffle
-- does: Builds a new scene from a random Discovery v5 number; the scene left is kept on Back.
+- does: Builds a new scene from a random Discovery v6 number; the scene left is kept on Back.
 - controls: Shuffle
-- test: studio.browser.mjs :: Shuffle builds a v5 discovery that survives reload, and Recall rebuilds v5, v4, v3, v2 and v1 numbers
-- test: shuffle.test.mjs :: plain Shuffle passes no options: the defaults build the same plain v5 number
+- test: studio.browser.mjs :: Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6, v5, v4, v3, v2 and v1 numbers
+- test: shuffle.test.mjs :: plain Shuffle passes no options: the defaults build the same plain v6 number
 
 ### SHUFFLE-OPTIONS · Shuffle options
 - where: desktop: ▾ beside Shuffle · phone: ⋯ → Options
@@ -219,12 +219,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHARE-LINK · Share a discovery
 - where: desktop: Share beside Favorite in the scene rail · phone: Scene panel → Share
-- does: Copies (or, on phones, shares) a link such as ?d=69739&v=5 that opens the exact discovery in any browser; steered shuffles carry their options; built-in compositions share by name; edited scenes link to their original and point to Export backup.
+- does: Copies (or, on phones, shares) a link such as ?d=69739&v=6 that opens the exact discovery in any browser; steered shuffles carry their options; built-in compositions share by name; edited scenes link to their original and point to Export backup. A link without v (?d=69739) opens the v5 scene, as it did before v6.
 - find: Share
 - controls: Copy link
 - test: share.test.mjs :: a plain discovery link round-trips and opens the same scene as Library
 - test: share.test.mjs :: a steered shuffle carries its options and rebuilds exactly
-- test: share.test.mjs :: a v5 shuffle that keeps a v5 structure (starting angles and groups) shares and rebuilds exactly
+- test: share.test.mjs :: a shuffle that keeps a v5 structure (starting angles and groups) shares and rebuilds exactly
 - test: share.test.mjs :: an edited discovery links to the scene it came from and says so
 - test: share.test.mjs :: built-in compositions share by name; other scenes have no link
 - test: share.test.mjs :: bad, unknown and oversize links are refused with a reason
@@ -279,13 +279,13 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### DISCOVERY-RECALL · Discovery number recall
 - where: desktop: Library (scene rail) · phone: Scene panel → Library
-- does: Rebuilds any discovery from its number and Version (v5 default, v4, v3, v2, v1), optionally with the open scene's stored shuffle options.
+- does: Rebuilds any discovery from its number and Version (v6 default, v5, v4, v3, v2, v1), optionally with the open scene's stored shuffle options.
 - find: Discovery number | Discovery version | Recall discovery | Recall options
-- test: studio.browser.mjs :: Shuffle builds a v5 discovery that survives reload, and Recall rebuilds v5, v4, v3, v2 and v1 numbers
+- test: studio.browser.mjs :: Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6, v5, v4, v3, v2 and v1 numbers
 - test: studio.browser.mjs :: finder opens the library at the discovery version
 - test: discovery-v4.test.mjs :: v4 numbers are pinned: a v4 number recalls the same scene forever
 
-### DISCOVERY-VERSIONS · Discovery generators v1 to v5
+### DISCOVERY-VERSIONS · Discovery generators v1 to v6
 - where: engine (Shuffle and Recall)
 - does: Each version's numbers recall identically forever; a new generator is a new version.
 - test: discovery.test.mjs :: Discovery v1 numbers recall bit-for-bit identical scenes
@@ -293,10 +293,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: discovery-v3.test.mjs :: v3 numbers are pinned: a v3 number recalls the same scene forever
 - test: discovery-v4.test.mjs :: v4 numbers are pinned: a v4 number recalls the same scene forever
 - test: discovery-v5.test.mjs :: v5 numbers are pinned: a v5 number recalls the same scene forever
-- test: discovery-v5.test.mjs :: v5 is deterministic, Shuffle and Recall use it, v4 still recalls as v4
+- test: discovery-v5.test.mjs :: v5 is deterministic, Recall keeps it (Shuffle moved to v6), v4 still recalls as v4
+- test: discovery-v6.test.mjs :: v6 numbers are pinned: a v6 number recalls the same scene forever
+- test: discovery-v6.test.mjs :: v6 is deterministic, Shuffle and Recall use it, v5 and older still recall as before
 
 ### DISCOVERY-V5 · Discovery v5: one structure, conducting bass, rising sweeps
-- where: engine (Shuffle default; Library and Open discovery recall v5)
+- where: engine (Library and Open discovery recall v5; Shuffle used it before v6, and v6 builds Keep rhythm and notes ranges outside 12–40 the v5 way)
 - does: Builds every voices scene from one run of consecutive turn counts, its bands rotations or rhythmic octaves of it that start evenly spaced or mirrored, low register inside to high outside; the slowest bass strikes on every chord change; each band's sweep rises; patterns' phrases rise; large scenes slow their voices instead of striking more.
 - test: discovery-v5.test.mjs :: one structure: every band plays one run of consecutive turns, or twice it
 - test: discovery-v5.test.mjs :: rotations start evenly spaced: strikes 1/c of a strike apart, drawn as a symmetric figure
@@ -310,6 +312,19 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: visual-layout.test.mjs :: every generated view is drawn: Orbits, Pendulums, Strings and every path
 - test: visual-layout.test.mjs :: voice bands start as straight arms, evenly round the centre on Orbits and mirrored on Pendulums and Strings
 - test: visual-layout.test.mjs :: patterns start evenly spaced along their path, each phrase rising outward on the strike line
+
+### DISCOVERY-V6 · Discovery v6: many structures over every view (Shuffle default)
+- where: engine (Shuffle default; Library and Open discovery recall v6)
+- does: Draws one of eight whole-number structures (Rotations, Octaves, Drone, Nested, Canon, Response, Patterns, Halo) and a view or path for it from v6's own tables, so no view or path passes a fifth of shuffles: all six views, all five paths, stacked shape layers on about a fifth of scenes, View rhythm (Bell, Bow), Copies share rings, Chains and a 3D camera on patterns. Every scene starts as one line, evenly spaced arms or a mirrored fan (its twins mirrored all cycle), low notes inside, its first sweeps climbing, and returns there exactly; the slowest bass changes the chord on its strikes. Notes ranges outside 12–40 and Keep rhythm are built the v5 way and stored as v6.
+- test: discovery-v6.test.mjs :: Shuffle spreads over every view, path and family (500 seeds)
+- test: discovery-v6.test.mjs :: every scene is valid, in range and on whole numbers, so it returns exactly
+- test: discovery-v6.test.mjs :: each family keeps its design
+- test: discovery-v6.test.mjs :: the bass conducts: every chord change is a strike of the slowest bass
+- test: discovery-v6.test.mjs :: every scene starts legible: one line, evenly spaced arms or a mirrored fan, each band rising outward
+- test: discovery-v6.test.mjs :: patterns start evenly spaced along their path, each phrase rising outward on the strike line, with or without the camera
+- test: discovery-v6.test.mjs :: Shuffle v6, 500 seeds: the whole calm bar over the whole cycle, shape layers included, no pad rubs
+- test: discovery-v6.test.mjs :: options steer v6, are stored and rebuild it; Keep rhythm and ranges outside 12–40 are built as v5 builds them
+- test: discovery-v6.test.mjs :: every first sweep climbs and neighbours follow in the first minute; E2–C7 everywhere
 
 ### SWEEP-ORDER · Rising sweeps in voice groups and every preset
 - where: engine (every built-in preset and Discovery v5; score field sweepOrder)
@@ -898,11 +913,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### MUSICALITY · The calm bar
 - where: engine: presets and Shuffle
-- does: Distinct pitches within groups, rising inside → outside, no semitone rubs, wide low spacing and sparse hits between alignments (see [musicality.md](musicality.md)).
+- does: Distinct pitches within groups, rising inside → outside, no semitone rubs, wide low spacing and sparse hits between alignments (see [musicality.md](musicality.md)). A scene with shape layers is heard as it plays: every layer's strikes in the main scene's harmony, together.
 - test: musicality.test.mjs :: every preset meets the baseline
 - test: musicality.test.mjs :: Shuffle v4, 200 seeds: the whole calm bar over the whole cycle, and no pad rubs
 - test: discovery-v4.test.mjs :: every chord: one note per voice in each group, rising, clean, in a pleasant register
 - test: musicality.test.mjs :: register: presets and Shuffle v4 keep melody within E2–C7 and bass from E1
+- test: musicality.test.mjs :: the checker hears shape layers: each layer's strikes on the main clock, in the main harmony
 
 ## Guard tests
 

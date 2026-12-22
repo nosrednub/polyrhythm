@@ -826,13 +826,15 @@ test('Freeze on a shape layer keeps the transport running for the whole scene',a
   await click('Restart')
   assert.equal((await score()).stack[1].content.epoch,undefined)
 })
-test('Shuffle builds a v5 discovery that survives reload, and Recall rebuilds v5, v4, v3, v2 and v1 numbers',async t=>{
+test('Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6, v5, v4, v3, v2 and v1 numbers',async t=>{
   const {page,click,menu,field,score}=await studio(t)
   const library=async()=>{if(!await page.locator('.library details').evaluate(d=>d.open))await page.locator('.library summary').click()}
   await click('Shuffle')
   const shuffled=await score()
-  assert.equal(shuffled.discoveryVersion,5)
-  const voices=shuffled.ensemble?shuffled.ensemble.notes*shuffled.ensemble.groups*shuffled.ensemble.copies:shuffled.count
+  assert.equal(shuffled.discoveryVersion,6)
+  // Notes sounding in every shape layer (a v6 scene may stack a second one).
+  const notes=s=>s.ensemble?s.ensemble.notes*s.ensemble.groups*s.ensemble.copies:s.layers.slice(0,s.count).filter(l=>!l.muted).length
+  const voices=[shuffled,...(shuffled.stack??[]).filter(a=>a.content).map(a=>a.content)].reduce((n,s)=>n+notes(s),0)
   assert.ok(voices>=12&&voices<=30,String(voices))
   const [,number,title]=shuffled.name.match(/^Discovery (\d+) · (.+)$/)
   assert.ok(title.length>0)
@@ -845,7 +847,7 @@ test('Shuffle builds a v5 discovery that survives reload, and Recall rebuilds v5
   await library()
   await field('Recent discoveries').locator('option').filter({hasText:shuffled.name}).waitFor({state:'attached'})
   await page.locator('.library input[type=number]').fill(number)
-  assert.equal(await menu('Discovery version').inputValue(),'5')
+  assert.equal(await menu('Discovery version').inputValue(),'6')
   await click('Recall discovery')
   assert.deepEqual(await score(),shuffled)
   await library()
@@ -884,6 +886,12 @@ test('Shuffle builds a v5 discovery that survives reload, and Recall rebuilds v5
   assert.match(latest.name,/^Discovery 15316 · /)
   assert.equal(latest.discoveryVersion,5)
   assert.ok(latest.ensemble||latest.cleanLadder&&latest.sweepOrder==='Rising'&&latest.layers[0].role==='Bass')
+  await library()
+  await menu('Discovery version').selectOption('6')
+  await click('Recall discovery')
+  const newest=await score()
+  assert.match(newest.name,/^Discovery 15316 · /)
+  assert.equal(newest.discoveryVersion,6)
   await click('Play')
   await page.waitForTimeout(400)
   await click('Pause')
@@ -1396,7 +1404,7 @@ function shufflePanel(page){
   const panel=page.locator('.shufflePanel')
   const chip=(name,group)=>(group?panel.getByRole('group',{name:group,exact:true}):panel).getByRole('button',{name,exact:true})
   const pressed=async(name,group)=>await chip(name,group).getAttribute('aria-pressed')==='true'
-  const recall=s=>page.evaluate(async s=>(await import('/src/engine/discovery.ts')).recallDiscovery(s.seed,s.volume,5,s.discoveryOptions),s)
+  const recall=s=>page.evaluate(async s=>(await import('/src/engine/discovery.ts')).recallDiscovery(s.seed,s.volume,s.discoveryVersion,s.discoveryOptions),s)
   return {panel,chip,pressed,recall}
 }
 test('Shuffle options steer every shuffle, persist through reload, and a steered scene recalls exactly',async t=>{
@@ -1521,25 +1529,27 @@ test('Add as layer stacks a quieter shuffled shape on the scene, plays, and Undo
   const {chip}=shufflePanel(page)
   await click('Shuffle')
   const main=await score()
+  // A v6 shuffle may already hold a second shape layer of its own.
+  const own=main.stack?.length??1
   await click('Shuffle options')
   await chip('Add as layer').click()
   const one=await score()
-  assert.equal(one.stack.length,2)
+  assert.equal(one.stack.length,own+1)
   assert.equal(one.name,main.name,'the open scene stays open')
-  const layer=one.stack[1]
+  const layer=one.stack[own]
   assert.ok(layer.content&&layer.level<100&&layer.sx<1,JSON.stringify({level:layer.level,sx:layer.sx}))
   await chip('Add as layer').click()
-  assert.equal((await score()).stack.length,3)
-  assert.match(await page.locator('.designButton').innerText(),/3 layers/)
-  assert.match(await page.locator('section [role=status]').innerText(),/shape layer 3/)
+  assert.equal((await score()).stack.length,own+2)
+  assert.match(await page.locator('.designButton').innerText(),new RegExp((own+2)+' layers'))
+  assert.match(await page.locator('section [role=status]').innerText(),new RegExp('shape layer '+(own+2)))
   await click('Play')
   await page.waitForFunction(()=>document.querySelector('section [role=status]').textContent==='Playing')
   await page.waitForTimeout(500)
   await click('Pause')
   await button('Undo').click()
-  assert.equal((await score()).stack.length,2)
+  assert.equal((await score()).stack.length,own+1)
   await page.reload()
-  assert.equal((await score()).stack.length,2,'a stacked scene is stored whole')
+  assert.equal((await score()).stack.length,own+1,'a stacked scene is stored whole')
 })
 test('Find a tool reaches Shuffle options, scene Back and Add as layer',async t=>{
   const {page}=await studio(t)

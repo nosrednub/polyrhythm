@@ -2,7 +2,7 @@
 
 **Live site:** https://nosrednub.com/resonance/ (portable player: https://nosrednub.com/resonance/player.html). See the [repository README](../README.md) for an overview with screenshots.
 
-Version 0.10.0 includes shape layers, custom paths, editable chord voicings, the pattern builder, interactive 3D, two-way transport speed, bass-linked background motion, reproducible discoveries and backup files. Since then (not yet versioned): the Feel tab, Night mode, Shuffle with Discovery v5 and Shuffle options, rendered instruments, up to 88 voices, Pitch layout and Melody shape, the progression writer, Resonance, an installable mobile web app and the musicality checker. [ROADMAP.md](ROADMAP.md) owns the full product scope. [HANDOFF.md](HANDOFF.md) records verification and next actions.
+Version 0.10.0 includes shape layers, custom paths, editable chord voicings, the pattern builder, interactive 3D, two-way transport speed, bass-linked background motion, reproducible discoveries and backup files. Since then (not yet versioned): the Feel tab, Night mode, Shuffle with Discovery v6 and Shuffle options, rendered instruments, up to 88 voices, Pitch layout and Melody shape, the progression writer, Resonance, an installable mobile web app and the musicality checker. [ROADMAP.md](ROADMAP.md) owns the full product scope. [HANDOFF.md](HANDOFF.md) records verification and next actions.
 
 ## Play immediately
 
@@ -25,7 +25,7 @@ These steps use the newest tools. They work the same on a phone: the tabs are in
 
 1. **Feel.** Feel is the first tab. Choose Still Water and press Play. Turn **Pace**, **Density**, **Depth**, **Space**, **Warmth** and **Drift**; the line under each dial says what it set (for example "2× speed · cycle 00:24" or "3 of 4 voices"). Tap the **Tide** mood: Depth, Space and Warmth move together and the panel says "Feels like Tide". **Sleep** only moves toward calm. Each drag or tap is one undo step. A dial that can do nothing says what it needs (Density with a soloed voice offers Clear solos).
 2. **Shuffle options.** Press the **▾** next to Shuffle. Choose a **Mood** (Any, Dawn, Night, Tide, Glass, Ember or Cathedral), an **Arrangement** (Voices · own speeds or Patterns · repeated phrase) and a **Notes** range, and press **Shuffle now**. **Keep key**, **Keep sound**, **Keep look** and **Keep rhythm** carry parts of the open scene into the next one. **More like this** keeps the mood, arrangement, key and size with a new number. **Add as layer** stacks a lighter shuffle on this scene as a shape layer, in the same key and chords; Undo removes it. **←** and **→** step through the last 30 scenes you opened, edits included. The options are kept in this browser and stored on each new scene, so Library recalls its number with them.
-3. **Recall a number.** In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Lamplighter*, 22 voices as a pendulum wave. Version is v5; choose v4, v3, v2 or v1 to recall a number from an older version exactly (v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** beside Favorite for a link (`?d=1234&v=5`), or give the number and version to type into **Open discovery #** at the top of Library.
+3. **Recall a number.** In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Lamplighter*, 22 voices as a pendulum wave. Version is v6; choose v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** beside Favorite for a link (`?d=1234&v=6`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
 4. **Night mode.** Press **Night mode** in the top bar. Choose **Screen saver**, **Wind down** or **Sleep sounds**, a timer and the picture (Warm colours, Black background, Clock; Sound for Screen saver), then Start. Tap the screen to show Brightness, Volume and Exit Night; the controls fade after five seconds.
 5. **88 voices.** Choose Long Arc, then Orbits on the left. In Rhythm set **Orbital voices** to 88 and press Play. Low notes are on the inner orbits and the bass on its own outer lane. Phones offer up to 48.
 
@@ -45,7 +45,21 @@ Night plays a gentler version of the open scene and never edits it; Exit Night b
 
 While Night is on, every note starts softly, very high notes drop an octave, a low-pass filter darkens the sound, Resonance's bloom is off, notes that would land together are strummed over up to 0.2 s and softened instead of accented, and only a few note starts are allowed each second. Picture and sound fade together on the audio clock; at the end playback stops, the screen goes dark and the screen is free to sleep (All night instead settles at a quiet level and keeps playing). Brightness runs from 5% to 30%. The screen stays on while Night plays (where the browser allows it; the sheet says if it can't). Set the volume as quiet as you can still hear it and keep the phone away from the pillow. On iPhone and iPad, sound stops when the screen locks: keep the screen on and plug in. Night makes no health or sleep claims.
 
-### Shuffle · Discovery v5
+### Shuffle · Discovery v6
+
+Each shuffle draws one of eight structures, then a view or path for it, so every view and path turns up. No single one passes a fifth of shuffles.
+- **Rotations:** copies of one wave set out as evenly spaced arms, or as a mirrored fan on Pendulums and Strings.
+- **Octaves:** waves at 2, 3 or 4 times the speed, which line up that many times a cycle.
+- **Drone:** two or three low voices on the chord clock's own polyrhythm, under waves.
+- **Nested:** an inner wave spaced wider, lining up two or three times a cycle, inside an outer one.
+- **Canon:** a second shape layer plays the scene's waves at half speed on another view.
+- **Response:** a second layer starts opposite the scene's line and lines up half a cycle later.
+- **Patterns:** Repeating groups whose corners fit the phrases, some in 3D.
+- **Halo:** a scene drawn small inside a slow pattern.
+
+Every scene starts as one line or as evenly spaced arms and returns there exactly. Low notes sit inside and high notes outside, and the deep bass changes the chord on its strikes. Some scenes use View rhythm, Copies share rings or Chains. A Notes range outside 12–40, and Keep rhythm, build the v5 way. Library → Version keeps v5 and older numbers recalling exactly.
+
+### Discovery v5 (shuffles before v6)
 
 Each shuffle has 20 to 30 voices by default (the Notes range in Shuffle options goes up to 88) and is built from one pendulum wave: a run of consecutive speeds, played by two or more bands of voices that are copies of it, rotated to start as evenly spaced, symmetric arms (Night, Tide, Cathedral; mirrored about the strike line on swinging views) or twice as fast, a rhythmic octave (Dawn, Glass, Ember). Bands run from low register inside to high outside, and after the voices line up each band sweeps upward from inside to outside. The slowest, deepest bass conducts: the chord changes on each of its strikes, and the bass sounds the new chord. Every built-in preset's first sweep rises the same way. The cycle is long, so the figure drifts in and out of sync slowly; larger scenes get slower voices rather than busier ones. Notes stay on v4's clean ladder. Library → Version keeps v4, v3, v2 and v1 numbers recalling exactly as before.
 
@@ -70,7 +84,7 @@ On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhy
 
 ## Musicality checker
 
-`node scripts/musicality.mjs all --seeds 40` reports every preset and 40 Shuffle numbers per version, worst first. `node scripts/musicality.mjs preset "Long Arc"` and `node scripts/musicality.mjs discovery 1234` report one scene. The engine tests hold every preset (except Ember Dance, which is deliberately lively) and Shuffle v3, v4 and v5 to the calm bar, and presets with voice groups and Shuffle v5 to rising sweeps; v1 and v2 misses are recorded ceilings. See [../docs/musicality.md](../docs/musicality.md).
+`node scripts/musicality.mjs all --seeds 40` reports every preset and 40 Shuffle numbers per version, worst first. `node scripts/musicality.mjs preset "Long Arc"` and `node scripts/musicality.mjs discovery 1234` report one scene. The engine tests hold every preset (except Ember Dance, which is deliberately lively) and Shuffle v3, v4, v5 and v6 to the calm bar (a v6 scene's shape layers heard together), and presets with voice groups and Shuffle v5 to rising sweeps; v1 and v2 misses are recorded ceilings. See [../docs/musicality.md](../docs/musicality.md).
 
 ## Design a composition
 
@@ -141,7 +155,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/components/Feel.tsx and src/engine/macros.ts own the Feel dials and moods.
 - src/components/Jump.tsx owns the Jump to row at the top of the long tabs; Controls.tsx marks each section with `section(label)`.
 - src/components/Night.tsx, src/engine/night.ts and src/engine/nightScene.ts own Night mode: the sheet, the gentle profile, the timer and the descent.
-- src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v5.
+- src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v6.
 - src/engine/share.ts and src/components/OpenDiscovery.tsx own share links, Share and Open discovery #.
 - src/engine/instruments.ts renders the instruments; src/engine/musicality.ts is the checker.
 - src/mobile.ts handles the phone audio session, wake lock, fullscreen and lifecycle.

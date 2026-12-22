@@ -10,6 +10,9 @@ import {fresh} from './rhythm.ts'
 import {presets,type Score} from './score.ts'
 
 export const latestVersion=Math.max(...discoveryVersions) as DiscoveryVersion
+// A link without v (?d=12345) was made when v5 was the newest version and
+// keeps opening that scene: links made by this app always carry v.
+export const unversionedLink:DiscoveryVersion=5
 // The o parameter: base64url JSON. Every option a shuffle can store comes to
 // under 1,000 characters; anything much longer is not a link this app made.
 export const optionsLimit=2000
@@ -44,7 +47,7 @@ export function readLink(search:string):{link:Link}|{error:string}|undefined{
     return presets.some(s=>s.name===name)?{link:{kind:'preset',name}}:
       {error:'Link not opened: no composition '+(name?'“'+name.slice(0,40)+'”':'named')+'.'}
   }
-  const d=(q.get('d')??'').trim(),v=(q.get('v')??String(latestVersion)).trim().replace(/^v/i,''),o=q.get('o')
+  const d=(q.get('d')??'').trim(),v=(q.get('v')??String(unversionedLink)).trim().replace(/^v/i,''),o=q.get('o')
   if(!/^\d{1,5}$/.test(d))return {error:'Link not opened: no discovery number 0–99999.'}
   const version=Number(v)
   if(!/^\d{1,4}$/.test(v)||!discoveryVersions.includes(version as DiscoveryVersion))return {error:/^\d{1,4}$/.test(v)&&version>latestVersion?

@@ -408,3 +408,34 @@ test('Shuffle v5 sweeps climb (100 seeds); v4 sweeps fell, kept for recall',t=>{
   assert.ok(v4/100<=.05,String(v4/100))
   t.diagnostic('v4 first sweep rising share '+(v4/100).toFixed(3))
 })
+
+// Shape layers (score.stack): the checker hears a stacked scene as the
+// scheduler plays it, every sounding layer on the main clock, in the main
+// scene's harmony and transposed; a muted layer adds nothing.
+test('the checker hears shape layers: each layer\'s strikes on the main clock, in the main harmony',async()=>{
+  const {stackOnsets,onsets,layerStride}=await import('../src/engine/musicality.ts')
+  const {artClock}=await import('../src/engine/art.ts')
+  const {crossings}=await import('../src/engine/rhythm.ts')
+  const {discoveryV6}=await import('../src/engine/discovery.ts')
+  let stacked=0
+  for(let seed=0;seed<400&&stacked<6;seed+=7){
+    const s=discoveryV6(seed,55)
+    if(!s.stack)continue
+    stacked++
+    const w={seconds:240},{stack,...plain}=s,art=s.stack[1],{score,ratio}=artClock(s,art)
+    const all=stackOnsets(s,w),main=onsets(plain,w),layer=all.filter(o=>o.i>=layerStride)
+    assert.equal(all.length-layer.length,main.length,'seed '+seed+': the main scene as before')
+    const beats=240*s.bpm/60
+    const hits=crossings(score,0,beats*ratio).filter(h=>!score.layers[h.i]?.muted||score.ensemble)
+    assert.equal(layer.length,hits.length,'seed '+seed)
+    for(const o of layer.slice(0,40)){
+      const h=hits.find(x=>x.i===o.i-layerStride&&x.k===o.k)
+      assert.equal(o.midi,note(score,h.i,h.k,h.beat/ratio,s).midi,'seed '+seed+': in the main harmony')
+    }
+    assert.equal(analyze(s,w).onsets,all.length)
+    const up={...s,stack:[s.stack[0],{...art,transpose:12}]},muted={...s,stack:[s.stack[0],{...art,mute:true}]}
+    assert.deepEqual(stackOnsets(up,w).filter(o=>o.i>=layerStride).map(o=>o.midi),layer.map(o=>Math.min(120,o.midi+12)))
+    assert.equal(stackOnsets(muted,w).length,main.length)
+  }
+  assert.equal(stacked,6)
+})
