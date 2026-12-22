@@ -241,3 +241,13 @@ test('both settings validate, survive a backup round trip and reach shape layers
   const shared=shareMusic(stacked,{melodyShape:'Pentatonic'})
   assert.equal(artClock(shared,shared.stack[1]).score.melodyShape,'Pentatonic')
 })
+test('musicality checker: shaped busy presets have no duplicate voices and pitch follows position',async()=>{
+  const {analyze}=await import('../src/engine/musicality.ts')
+  for(const name of ['Long Arc','Tidal Loom','Quiet Symmetry','First Rain','Crossing Light'])
+    for(const melodyShape of ['Scale steps','Chord arpeggio','Pentatonic']){
+      const r=analyze({...presets.find(p=>p.name===name),melodyShape})
+      assert.equal(r.pitch.duplicateVoices,0,name+' '+melodyShape)
+      assert.ok(r.pitch.order>=.8,name+' '+melodyShape+' order '+r.pitch.order)
+      if(melodyShape!=='Scale steps')assert.equal(r.harmony.semitoneClusters,0,name+' '+melodyShape)
+    }
+})
