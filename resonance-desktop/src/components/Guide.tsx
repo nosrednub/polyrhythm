@@ -1,12 +1,12 @@
 const steps=[
-  ['Rhythm','Start with sound','Pick a shape on the left and press Play below the stage. Adjust timing in Rhythm. Use Find a tool to jump to a setting.'],
+  ['Rhythm','Start with sound','Pick a shape {shapes} and press Play below the stage. Adjust timing in Rhythm. Use Find a tool to jump to a setting.'],
   ['Rhythm','Set the pace','Click Faster to double the pace, even above 1×. Slower halves it. Use the Speed menu for smaller adjustments like 1.25×.'],
   ['Rhythm','Read a strike','A diamond marks a trigger. The ring shrinks as the note approaches, then expands on impact. Try Low Tide under Composition and toggle the left edge, center and right edge.'],
   ['Music','Follow the chords','Enable Chord progression in Music. Choose a Bass instrument and try Deep (−1). Instrument at the top changes the melody independently.'],
   ['Mix','Bring notes forward','Compare Original and Clear notes while playing. Lower Ambience to soften the sustained sound. Raise Ducking to make the background recede at each strike.'],
   ['Layers','Hear one part','Choose a numbered voice and press Solo. Open Step pattern to shape individual turns. Clear solos to hear the whole scene again.'],
   ['Visuals','See the same music differently','Try Bass currents and Pass time. These large shapes follow the root but travel at their own pace. Try Cascade and Follow geometry for falling lights.'],
-  ['Rhythm','Build a pattern','Choose Repeating groups on the left. Compare Lock speeds with Restore drift. Switch to Individual voices to return to your original arrangement.'],
+  ['Rhythm','Build a pattern','Choose Repeating groups {shapes}. Compare Lock speeds with Restore drift. Switch to Individual voices to return to your original arrangement.'],
   ['Music','Choose when harmony moves','In Repeating groups, enable Chord progression. Strike follows the ringed note. Try Hold, Timer or Cycle on the same path. Notes only removes the extra chord sound.'],
   ['Design','Arrange shapes','Select Duplicate shape. Drag the dashed frame, stretch a corner or turn the round handle. Use Send back to change the order. For a 2D group, try Edit path points.'],
   ['Music','Write a chord','Turn on Chord progression. Expand Custom chords, pick a position and root, and enter 0 4 7 11 14. Apply chord saves the notes in that position.'],
@@ -26,11 +26,20 @@ export function remember(step:number){
 }
 export function guideTab(step:number){return steps[step]?.[0]??'Rhythm'}
 const groupTips:Record<number,string>={
-  0:'Press Play and choose a shape on the left. In Rhythm, change Copies to repeat the phrase. Use Find a tool to locate other settings.',
+  0:'Press Play and choose a shape {shapes}. In Rhythm, change Copies to repeat the phrase. Use Find a tool to locate other settings.',
   2:'Each note plays at its diamond. A closing ring predicts the strike. Lock speeds to hear the same spacing on every lap.',
   3:'In Music, enable Chord progression. Choose Resonate for a low accent, Sustain for a continuous chord or Notes only for the melody alone.',
   5:'Choose a group and press Solo. Change its Layer instrument, then Clear solos to hear it in the pattern.',
   6:'Try Petals under Path. Switch to 3D, drag the stage and press Reset camera. Bass currents control the background.'
+}
+// Shapes and the voices/groups choice sit in the left rail on desktop and in the Scene
+// panel on phones, where the rail becomes a panel of the dock. CSS shows the matching words.
+export function ShapesPlace(){
+  return <><span className="wideOnly">on the left</span><span className="narrowOnly">in the Scene panel</span></>
+}
+function words(text:string){
+  const [before,after]=text.split('{shapes}')
+  return after===undefined?text:<>{before}<ShapesPlace/>{after}</>
 }
 export function Guide({step,go,grouped}:{grouped:boolean;step:number;go:(n:number)=>void}){
   if(step<0)return null
@@ -38,7 +47,7 @@ export function Guide({step,go,grouped}:{grouped:boolean;step:number;go:(n:numbe
   return <div className="guide" aria-live="polite">
     <div className="row"><small>Studio guide　{step+1} / {steps.length}</small>
       <button onClick={()=>go(-1)}>Skip</button></div>
-    <strong>{title}</strong><p>{grouped?groupTips[step]??copy:copy}</p>
+    <strong>{title}</strong><p>{words(grouped?groupTips[step]??copy:copy)}</p>
     <div className="row"><button disabled={!step} onClick={()=>go(step-1)}>Back</button>
       <button className="accent" onClick={()=>go(step===steps.length-1?-1:step+1)}>{step===steps.length-1?'Finish':'Continue'}</button></div>
   </div>

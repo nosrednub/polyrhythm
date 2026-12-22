@@ -1,0 +1,146 @@
+<!doctype html>
+<!-- Offline measurements of the real Mixer (src/engine/audio.ts) with rendered instruments:
+     loudness trims, a 30-voice alignment, a dense 88-strike chord and the polyphony budget.
+     Not part of the app build. Run `node scripts/mixer.mjs` (installed Chrome via Playwright). -->
+<html lang="en">
+<head><meta charset="utf-8"><title>Resonance mixer measurements</title></head>
+<body>
+<pre id="out">Run node scripts/mixer.mjs</pre>
+<script type="module">
+import {Mixer,trims} from '/src/engine/audio.ts'
+import {makeScore,longArc,note,instruments} from '/src/engine/score.ts'
+import {artOrigin} from '/src/engine/art.ts'
+import {renderedInstruments,layerFor} from '/src/engine/instruments.ts'
+
+const rate=48000
+// The Mixer creates `new AudioContext()`; here it gets an OfflineAudioContext of `seconds`.
+function offlineMixer(seconds,{dry=false,budget}={}){
+  const Real=window.AudioContext
+  window.AudioContext=class extends OfflineAudioContext{constructor(){super(2,Math.ceil(seconds*rate),rate)}}
+  try{
+    const m=new Mixer()
+    if(budget)m.budget=budget
+    // Dry: the notes bus straight out, before the limiter, reverb and echo.
+    if(dry){m.transport.disconnect();m.transport.connect(m.ctx.destination)}
+    return m
+  }finally{window.AudioContext=Real}
+}
+// Strike voice i of s at `at` seconds, transposed to sound `midi`.
+function strike(m,s,i,midi,at){
+  const base=note(s,i,0,0,s).midi
+  m.trigger(s,i,0,at,0,s,{...artOrigin,transpose:midi-base})
+}
+function stats(buf,from=0,to=Infinity){
+  let peak=0,sum=0,n=0
+  for(let c=0;c<buf.numberOfChannels;c++){
+    const x=buf.getChannelData(c),a=Math.round(from*rate),b=Math.min(x.length,Math.round(to*rate))
+    for(let i=0;i<x.length;i++)peak=Math.max(peak,Math.abs(x[i]))
+    for(let i=a;i<b;i++){sum+=x[i]*x[i];n++}
+  }
+  return {peak,rms:Math.sqrt(sum/Math.max(1,n))}
+}
+// A plain scene: no chaos, one step whose velocity picks the layer.
+function plain(sound,velocity=100,{attack=8,release=2300}={}){
+  const s={...makeScore('Level'),sound,chaos:0,harmony:100,resonance:0,release,attack,volume:55}
+  s.layers=s.layers.map(l=>({...l,volume:80,pan:0,steps:[{velocity}]}))
+  return s
+}
+const at=.25
+// RMS of one dry strike over 0-400 ms and 0-1.5 s, for every instrument, pitch and layer.
+window.levels=async function(midis=[48,60,72,84],velocities=[85,100,125],envelope={}){
+  const rows=[]
+  for(const sound of instruments)for(const v of velocities)for(const midi of midis){
+    const s=plain(sound,v,envelope),m=offlineMixer(at+1.6,{dry:true})
+    m.mix(s,false)
+    const hit=note(s,0,0,0,s)
+    for(const model of renderedInstruments.includes(sound)?[sound,...(s.resonance?['Body']:[])]:[])m.bank.render(model,m.bank.anchor(midi),model==='Body'?1:layerFor(hit.velocity))
+    strike(m,s,0,midi,at)
+    const buf=await m.ctx.startRendering()
+    rows.push({sound,midi,layer:layerFor(hit.velocity),velocity:+hit.velocity.toFixed(3),rms400:stats(buf,at,at+.4).rms,rms1500:stats(buf,at,at+1.5).rms,peak:stats(buf).peak,fallbacks:m.renderedStats.fallbacks})
+  }
+  return {rows,trims}
+}
+// The Resonance body alone (dry energy with Resonance 60 minus without), legacy oscillators
+// against the rendered Body buffer, over 0-1.5 s and 0-4 s.
+window.bodyLevels=async function(midis=[36,48,60,72,84]){
+  const rows=[]
+  for(const sound of ['Felt','Felt Piano'])for(const midi of midis){
+    const e={}
+    for(const resonance of [0,60]){
+      const s={...plain(sound),resonance},m=offlineMixer(at+4.2,{dry:true})
+      m.mix(s,false)
+      const hit=note(s,0,0,0,s)
+      for(const model of renderedInstruments.includes(sound)?[sound,...(resonance?['Body']:[])]:[])m.bank.render(model,m.bank.anchor(midi),model==='Body'?1:layerFor(hit.velocity))
+      strike(m,s,0,midi,at)
+      const buf=await m.ctx.startRendering()
+      e[resonance]=[stats(buf,at,at+1.5).rms,stats(buf,at,at+4).rms]
+    }
+    rows.push({sound,midi,body1500:Math.sqrt(Math.max(0,e[60][0]**2-e[0][0]**2)),body4000:Math.sqrt(Math.max(0,e[60][1]**2-e[0][1]**2))})
+  }
+  return rows
+}
+// N strikes at once through the full chain (limiter and ceiling): peak, RMS and render time
+// (median of `runs`; baseMs is the same chain with no strikes, so strikes cost renderMs - baseMs).
+async function chord(sound,count,midiOf,{resonance=0,seconds=6,budget,score,runs=3}={}){
+  const s=score?{...score,sound}:{...plain(sound),count:30,resonance}
+  const voices=s.ensemble?1:s.count
+  const once=async n=>{
+    const m=offlineMixer(seconds,{budget})
+    m.mix(s,false)
+    const t0=performance.now()
+    for(let j=0;j<n;j++){
+      const midi=midiOf(j),hit=note(s,j%voices,0,0,s),layer=layerFor(hit.velocity)
+      for(const model of renderedInstruments.includes(sound)?[sound,...(s.resonance?['Body']:[])]:[])m.bank.render(model,m.bank.anchor(midi),model==='Body'?1:layer)
+    }
+    const prerenderMs=performance.now()-t0,renders=m.bank.renders
+    const t1=performance.now()
+    for(let j=0;j<n;j++)strike(m,s,j%voices,midiOf(j),at)
+    const scheduleMs=performance.now()-t1,load=m.summary().load,strikes=m.strikes.size
+    const t2=performance.now()
+    const buf=await m.ctx.startRendering()
+    return {renderMs:performance.now()-t2,buf,prerenderMs,scheduleMs,load,strikes,strikeRenders:m.bank.renders-renders,fallbacks:m.renderedStats.fallbacks}
+  }
+  const median=a=>a.sort((x,y)=>x-y)[a.length>>1]
+  const base=[],timed=[]
+  let last
+  for(let r=0;r<runs;r++){base.push((await once(0)).renderMs);last=await once(count);timed.push(last.renderMs)}
+  const {peak,rms}=stats(last.buf,at,at+2),renderMs=median(timed),baseMs=median(base)
+  return {sound,count,resonance,strikes:last.strikes,load:+last.load.toFixed(1),peak:+peak.toFixed(3),rms:+rms.toFixed(4),
+    prerenderMs:+last.prerenderMs.toFixed(0),scheduleMs:+last.scheduleMs.toFixed(1),strikeRenders:last.strikeRenders,fallbacks:last.fallbacks,
+    renderMs:+renderMs.toFixed(0),baseMs:+baseMs.toFixed(0),strikesMs:+(renderMs-baseMs).toFixed(0),realtimeX:+(seconds*1000/renderMs).toFixed(1)}
+}
+// Long Arc: all 30 voices aligned, with Felt Piano against the legacy Felt (and with Resonance).
+window.alignment=async function(){
+  const rows=[]
+  for(const resonance of [0,60])for(const sound of ['Felt','Felt Piano']){
+    const s={...longArc,resonance}
+    rows.push(await chord(sound,30,j=>note(s,j,0,0,s).midi,{score:s,resonance}))
+  }
+  return rows
+}
+// Every key of the piano at once.
+window.dense=async function(){
+  const rows=[]
+  for(const resonance of [0,60])for(const sound of ['Felt','Felt Piano','Glass','Glass Bell'])rows.push(await chord(sound,88,j=>21+j,{resonance}))
+  return rows
+}
+// The budget in oscillator units: how many strikes one budget holds, and what that costs to render.
+window.budget=async function(budget=720){
+  const rows=[]
+  for(const resonance of [0,60])for(const sound of ['Felt','Felt Piano']){
+    const cost=sound==='Felt'?(resonance?6:4):(resonance?3:1.5)
+    const fit=Math.floor(budget/cost)
+    rows.push({...await chord(sound,fit,j=>36+(j*7)%60,{resonance,seconds:4,budget}),budget,unitsPerStrike:cost})
+  }
+  return rows
+}
+// Quick check for the browser tests: the loudest cases stay below full scale with no fallbacks.
+window.check=async function(){
+  const s={...longArc,resonance:60}
+  return [await chord('Felt Piano',88,j=>21+j,{resonance:60,runs:1,budget:720}),await chord('Felt Piano',30,j=>note(s,j,0,0,s).midi,{score:s,resonance:60,runs:1,budget:720}),
+    await chord('Soft Pad',480,j=>36+(j*7)%60,{seconds:3,runs:1,budget:720})]
+}
+window.ready=true
+</script>
+</body>
+</html>

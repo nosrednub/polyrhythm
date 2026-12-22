@@ -1,9 +1,11 @@
 import {ensembleDefaults} from '../engine/ensemble.ts'
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
 import {artTransform,artLayers,duplicateArt,maxArtLayers,type ArtLayer} from '../engine/art.ts'
-import {instruments,type Score} from '../engine/score.ts'
+import {type Score} from '../engine/score.ts'
+import {InstrumentOptions} from './InstrumentOptions.tsx'
 import {outline} from '../visualizers/ensemble.ts'
 import {Hint} from './Help.tsx'
+import {ShapesPlace} from './Guide.tsx'
 
 export function bounded(n:number,a:number,b:number){return Math.min(b,Math.max(a,n))}
 type EditProps={
@@ -58,7 +60,7 @@ export function ArtEditor(props:EditProps&{draw:()=>void}){
     <div className="pair artAdd">
       <button disabled={stack.length>=maxArtLayers} onClick={props.draw}>Draw path</button>
       <button disabled={stack.length>=maxArtLayers} onClick={duplicate}>Duplicate shape</button></div>
-    <p>The front layer is first. Select a layer, then choose a shape on the left or edit its rhythm.</p>
+    <p>The front layer is first. Select a layer, then choose a shape <ShapesPlace/> or edit its rhythm.</p>
     <div className="artList">{[...stack].reverse().map(v=>{
       const s=v.content??props.score
       return <button aria-pressed={l.id===v.id} key={v.id} onClick={()=>select(v.id)}>
@@ -96,7 +98,7 @@ export function ArtEditor(props:EditProps&{draw:()=>void}){
     {l.repeats>1&&(l.radial?num('radius','Radius %',0,150,100):<div className="pair">{num('dx','Step X %',-200,200,100)}{num('dy','Step Y %',-200,200,100)}</div>)}
     <hr/><strong>Layer sound</strong>
     <label>Shape instrument<Hint name="Shape instrument"/><select value={source.sound} onChange={e=>change({sound:e.target.value as Score['sound']})}>
-      {instruments.map(v=><option key={v}>{v}</option>)}</select></label>
+      <InstrumentOptions/></select></label>
     <div className="pair">{num('level','Level %',0,150)}{num('transpose','Semitones',-36,36)}{!!l.id&&num('rate','Rate ×',.0625,8)}</div>
     <p>Music and Mix set the shared harmony and background. The main layer sets the clock. Individual instruments override the shape instrument.</p>
   </div>

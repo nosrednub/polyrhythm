@@ -113,7 +113,7 @@ export function ToolFinder({score,master,editTab,inform,showScene}:{score:Score;
       let message=''
       if(other){
         target=document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
-        message=(entry.tab==='Music'&&master!==score?'Select the main layer in Edit shapes. ':'')+'Choose '+entry.family+' on the left, then open '+entry.tab+'.'
+        message=(entry.tab==='Music'&&master!==score?'Select the main layer in Edit shapes. ':'')+'Choose '+entry.family+(matchMedia('(max-width:980px)').matches?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
       }else if(!target){
         const [key,tip]=prerequisites[entry.name]??['Chord sound','Choose Sustain or Resonate.']
         target=find(key)

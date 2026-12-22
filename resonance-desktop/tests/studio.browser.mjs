@@ -187,6 +187,16 @@ test('all six individual views, five trigger choices, typed rhythms and instrume
   await field('Bass instrument').selectOption('Pipe organ')
   const s=await score()
   assert.deepEqual([s.sound,s.overlay,s.bassSound],['Marimba','Sine','Pipe organ'])
+  // Rendered instruments sit in their own group in every instrument menu and play.
+  assert.deepEqual(await field('Instrument').locator('optgroup').evaluateAll(g=>g.map(x=>x.label)),['Rendered instruments','Original sounds'])
+  await field('Instrument').selectOption('Felt Piano')
+  await field('Second voice').selectOption('Glass Bell')
+  await click('Play')
+  await page.waitForFunction(()=>document.querySelector('.play')?.textContent==='Pause')
+  await page.waitForTimeout(400)
+  await click('Pause')
+  const r=await score()
+  assert.deepEqual([r.sound,r.overlay],['Felt Piano','Glass Bell'])
 })
 test('backup restores the opened pattern, favorites and numbered discovery after clearing local data',async t=>{
   const {page,click,button,menu,field,preset,score}=await studio(t)
@@ -231,6 +241,7 @@ test('guide resets, shortcuts and help remain usable on desktop',async t=>{
   await page.locator('.guide').filter({hasText:'Set the pace'}).waitFor()
   await click('Guide')
   assert.match(await page.locator('.guide').innerText(),/Start with sound/)
+  assert.match(await page.locator('.guide').innerText(),/a shape on the left/)
   await click('Skip')
   // Closing the guide moves focus; focus the control only once it has gone.
   await page.locator('.guide').waitFor({state:'hidden'})
@@ -658,4 +669,20 @@ test('finder opens the library at the discovery version',async t=>{
   await search.press('Enter')
   await page.locator('[aria-label="Discovery version"]:focus').waitFor()
   assert.equal(await page.locator('.library details').evaluate(d=>d.open),true)
+})
+test('rendered instruments stay below the output ceiling\'s knee for 88 keys and a 30-voice alignment, and a full budget sounds every strike',async t=>{
+  const page=await browser.newPage()
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  await page.goto(new URL('scripts/mixer.html',server.resolvedUrls.local[0]).href)
+  await page.waitForFunction(()=>window.ready)
+  const rows=await page.evaluate(()=>window.check())
+  for(const row of rows){
+    assert.equal(row.fallbacks,0)
+    assert.equal(row.strikes,row.count,'every strike sounds within the budget')
+  }
+  // The safety ceiling is identity below 0.9 and tops out near 0.972, so test against the knee.
+  for(const row of rows.slice(0,2))assert.ok(row.peak>.05&&row.peak<.9,JSON.stringify(row))
+  assert.ok(rows[2].peak<.98)
 })

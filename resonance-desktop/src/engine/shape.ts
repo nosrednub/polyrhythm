@@ -77,12 +77,12 @@ export function motionShift(s:Score,beat:number){
   return 0
 }
 
-const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v))
+const clampPitch=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v))
 // The window of m pool notes whose lowest sits at or just above the floor,
 // lowered when the top would run out of range.
 function windowAt(pool:number[],m:number,floor:number){
   const a=pool.findIndex(n=>n>=floor)
-  return clamp(a<0?pool.length:a,0,Math.max(0,pool.length-m))
+  return clampPitch(a<0?pool.length:a,0,Math.max(0,pool.length-m))
 }
 // Choose m ascending pool notes, each as close as it can be to its target:
 // the voice-leading step for a chord change (the same search the voice ladder uses).
@@ -168,6 +168,6 @@ export function shapedPitch(s:Score,i:number,beat:number,harmony:Score=s):number
   // More voices than notes in range: the only case where voices share a note.
   if(pool.length<m)return pool[rank%pool.length]
   // Motion slides every voice the same number of pool steps, within range.
-  const shift=clamp(motionShift(s,beat),-picks[0],pool.length-1-picks[m-1])
+  const shift=clampPitch(motionShift(s,beat),-picks[0],pool.length-1-picks[m-1])
   return pool[picks[rank]+shift]
 }

@@ -2,6 +2,7 @@ import {artClock,artLayers,soloShapes,voiceSolo,type ArtLayer} from './art.ts'
 import {population} from './ensemble.ts'
 import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,type Layer,type Score} from './score.ts'
 import {crossings,retraces,cycleBeats,type Crossing} from './rhythm.ts'
+import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,type ModelName,type RenderedInstrument} from './instruments.ts'
 
 const partials:Record<string,number[][]>={
   Glass:[[1,1,1],[2.01,.22,.5],[3.98,.095,.25]],
@@ -10,8 +11,63 @@ const partials:Record<string,number[][]>={
   Pad:[[1,.8,1],[1.004,.5,.95],[2,.16,.9]]
 }
 const wave:Record<string,OscillatorType>={Triangle:'triangle',Square:'square',Saw:'sawtooth'}
-class Mixer {
+// Rendered instruments (instruments.ts) play one buffer source per strike instead of oscillators.
+// The legacy names above keep their oscillator patches, so old scenes sound exactly the same.
+const rendered=new Set<string>(renderedInstruments)
+export function isRendered(name:string|undefined):name is RenderedInstrument{return !!name&&rendered.has(name)}
+// The legacy patch that stands in when a rendered note is not ready (and for drums).
+export const fallbackPatch:Record<RenderedInstrument,string>={'Felt Piano':'Felt','Glass Bell':'Glass',Celesta:'Glass',
+  'Wood Marimba':'Marimba',Vibraphone:'Marimba',Kalimba:'Marimba','Soft Pad':'Pad','Singing Bowl':'Pad',Harp:'Felt','Warm Bass':'Sine'}
+const legacyOf=(name:string)=>isRendered(name)?fallbackPatch[name]:name
+// Loudness trims: the strike gain of a rendered note (peak 0.9) relative to a legacy partial of
+// amplitude 1. Measured with `node scripts/mixer.mjs --levels`: an equal-velocity dry strike
+// matches the mean RMS of legacy Felt and Glass, averaged over 0-400 ms and 0-1.5 s, MIDI 48-84
+// and the three velocity layers (so long-ringing bells and pads are not louder over time).
+export const trims:Record<RenderedInstrument,number>={'Felt Piano':2.51,'Glass Bell':.93,Celesta:.93,'Wood Marimba':1.68,
+  Vibraphone:1.02,Harp:1.51,Kalimba:1.25,'Singing Bowl':.9,'Soft Pad':1.02,'Warm Bass':.98}
+// The Body buffer (Resonance body for rendered sounds) plays at the legacy partials' absolute
+// level; this trim matches its measured dry energy to the legacy body oscillators (`--body`).
+export const bodyTrim=.84
+// Body ignores brightness, so one velocity layer serves every strike.
+const bodyLayer=1,bodyVelocity=.7
+// Budget cost of one buffer voice in oscillator units (a source, gain and share of the panner
+// measured 1.2-1.4 oscillators; docs/instruments.md).
+export const bufferCost=1.5
+// One sounding source of a strike, oscillator or rendered buffer: what the budget, retire(),
+// stop() and retime() need to treat both alike. stop() and retime() use the source node itself.
+export interface Voice {start:number;cost:number;level(t:number):number;release(t:number,tc:number):void}
+interface Part {ratio:number;amp:number;length:number;instrument:string}
+// Everything a strike needs to know before it builds nodes; shared with the pre-warm.
+export function strikePlan(s:Score,i:number,k:number,b=0,harmony=s,art?:ArtLayer){
+  const p=s.ensemble
+  const g=p?.groupLayers?.[Math.floor(i/(p.notes*p.copies))]
+  // An unset group pan is the automatic spread.
+  const l:Layer=p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
+  const voice:string=l.sound==='Inherit'?(l.role==='Drum'?'Sine':s.sound):l.sound
+  const hit=note(s,i,k,b,harmony)
+  const midi=Math.min(120,Math.max(12,hit.midi+(art?.transpose??0)))
+  const drum=l.role==='Drum'
+  const blend=s.overlay&&!drum?(s.blend??30)/100:0
+  const body=Math.min(100,s.resonance??0)/100
+  // Drums keep the oscillator pitch sweep, whatever the instrument.
+  const main=!drum&&isRendered(voice)?voice:undefined
+  const second=blend&&isRendered(s.overlay)?s.overlay:undefined
+  return {l,voice,hit,midi,velocity:hit.velocity*(art?.level??100)/100,gate:hit.gate,drum,blend,body,main,second}
+}
+// The rendered notes (model, key, velocity layer) a strike will ask the bank for.
+export function strikeNotes(plan:ReturnType<typeof strikePlan>){
+  const {l,main,second,body,midi,hit}=plan
+  if(l.muted||!l.volume)return []
+  const layer=layerFor(hit.velocity),out:{model:ModelName;midi:number;layer:number}[]=[]
+  if(main)out.push({model:main,midi,layer})
+  if(second)out.push({model:second,midi,layer})
+  if(main&&body)out.push({model:'Body',midi,layer:bodyLayer})
+  return out
+}
+export class Mixer {
   ctx=new AudioContext()
+  // Set while this context is slower to start than Player.startWait; another Play replaces it.
+  slow=false
   bus=this.ctx.createGain()
   notes=this.ctx.createGain()
   ambience=this.ctx.createGain()
@@ -28,17 +84,23 @@ class Mixer {
   delay=this.ctx.createDelay(2)
   filter=this.ctx.createBiquadFilter()
   echo=this.ctx.createGain()
-  strikes=new Map<StereoPannerNode,OscillatorNode[]>()
-  voices=new Map<OscillatorNode,GainNode>()
-  // Envelope of every strike partial: start, peak time, peak level and end, so the
-  // polyphony budget can retire whichever strike is quietest right now.
-  envelopes=new Map<OscillatorNode,[number,number,number,number]>()
+  // Each strike's sources (oscillators and rendered buffers) by its panner.
+  strikes=new Map<StereoPannerNode,AudioScheduledSourceNode[]>()
+  voices=new Map<AudioScheduledSourceNode,GainNode>()
+  // Level, cost and release of every strike source, so the polyphony budget can retire
+  // whichever strike is quietest right now, whatever it is made of.
+  sources=new Map<AudioScheduledSourceNode,Voice>()
   // Polyphony budget in oscillators (strikes x partials), estimated from the device and
   // adapted to how well it keeps up: lowered quickly on strain, raised slowly when healthy.
   device=detectDevice(this.ctx.sampleRate)
   budget=devicePolyphony(this.device)
   minBudget=polyphonyFloor
   maxBudget=Math.max(this.budget,polyphonyCeiling(this.device))
+  // Rendered notes, cached within the device's memory budget. Phones never render at strike
+  // time (a miss plays the nearest cached note or the legacy patch) and keep every 2nd key.
+  bank=new InstrumentBank(this.ctx,{budgetBytes:defaultBudgetBytes(this.device),syncRender:!this.device.mobile,stride:this.device.mobile?2:1})
+  // Rendered strikes played, and how many fell back to oscillators because a note was not ready.
+  renderedStats={strikes:0,fallbacks:0}
   strained=false
   health={lastPulse:-Infinity,lastStrain:-Infinity,lastDrop:-Infinity,lastRaise:-Infinity,late:0,fallbacks:0}
   // Hard stops (pause, seek, scene change) fade these before voices stop. Notes and the
@@ -61,8 +123,8 @@ class Mixer {
   live=false
   // Start time of every voice, and which voices form the sustained bass and pad,
   // so a live edit can keep what is already sounding instead of cutting it.
-  starts=new Map<OscillatorNode,number>()
-  bed=new Set<OscillatorNode>()
+  starts=new Map<AudioScheduledSourceNode,number>()
+  bed=new Set<AudioScheduledSourceNode>()
   output=this.ctx.createDynamicsCompressor()
   // A static safety ceiling after the limiter: identity below 0.9, a soft shoulder
   // above, so a large coincidence can never exceed full scale.
@@ -392,51 +454,54 @@ class Mixer {
     gain.setTargetAtTime(1,t+hold,(s.duckRecovery??clearMix.duckRecovery)/3000)
   }
   trigger(s:Score,i:number,k:number,t:number,b=0,harmony=s,art?:ArtLayer){
-    const p=s.ensemble
-    const g=p?.groupLayers?.[Math.floor(i/(p.notes*p.copies))]
-    // An unset group pan is the automatic spread.
-    const l:Layer=p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
-    const a=this.ctx, voice=l.sound==='Inherit'?(l.role==='Drum'?'Sine':s.sound):l.sound
-    const hit=note(s,i,k,b,harmony)
-    const midi=Math.min(120,Math.max(12,hit.midi+(art?.transpose??0)))
-    const velocity=hit.velocity*(art?.level??100)/100,gate=hit.gate
+    const plan=strikePlan(s,i,k,b,harmony,art)
+    const {l,voice,midi,velocity,gate,drum,blend,body,main,second}=plan
+    const a=this.ctx
     if(l.muted||!l.volume)return
     this.duckForNote(s,t)
     const pan=a.createStereoPanner()
     pan.pan.value=l.pan/100
     pan.connect(this.notes)
-    const blend=s.overlay&&l.role!=='Drum'?(s.blend??30)/100:0
-    const patch=(instrument:typeof voice,level:number)=>
+    const patch=(instrument:string,level:number):Part[]=>
       (partials[instrument]??[[1,wave[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
         ({ratio,amp:amp*level,length,instrument}))
-    const parts=patch(voice,1-blend)
-    if(s.overlay&&blend)parts.push(...patch(s.overlay,blend))
-    const body=Math.min(100,s.resonance??0)/100
-    if(body&&l.role!=='Drum'){
-      // Lower notes carry more weight, the way larger bodies ring deeper.
-      const weight=Math.max(.25,Math.min(1,(84-midi)/36))
-      parts.push({ratio:.5,amp:.75*body*weight,length:2.6,instrument:'Sine'},{ratio:1.0035,amp:.3*body,length:1.4,instrument:'Sine'})
-    }
+    // Resonance body: a sub octave and a detuned unison. Lower notes carry more weight, the
+    // way larger bodies ring deeper.
+    const weight=Math.max(.25,Math.min(1,(84-midi)/36))
+    const bodyParts:Part[]=[{ratio:.5,amp:.75*body*weight,length:2.6,instrument:'Sine'},{ratio:1.0035,amp:.3*body,length:1.4,instrument:'Sine'}]
+    // Oscillator partials for the legacy sounds; rendered sounds become one buffer each.
+    const parts=main?[]:patch(legacyOf(voice),1-blend)
+    if(s.overlay&&blend&&!second)parts.push(...patch(s.overlay,blend))
+    if(body&&!drum&&!main)parts.push(...bodyParts)
+    const buffers:{model:ModelName;share:number;length:number;absolute?:boolean;fallback:Part[]}[]=[]
+    if(main)buffers.push({model:main,share:(1-blend)*trims[main],length:1,fallback:patch(fallbackPatch[main],1-blend)})
+    if(second)buffers.push({model:second,share:blend*trims[second],length:1,fallback:patch(fallbackPatch[second],blend)})
+    if(main&&body)buffers.push({model:'Body',share:body*bodyTrim,length:2.6,absolute:true,fallback:bodyParts})
     this.countOnset(s,t)
-    // Bound oscillator cost in dense, fast coincidence scenes: retire the quietest
-    // sounding strikes as groups, preserving the sustained chord underneath.
-    let load=parts.length
-    for(const g of this.strikes.values())load+=g.length
+    // Bound the cost in dense, fast coincidence scenes: retire the quietest sounding strikes
+    // as groups, preserving the sustained chord underneath. Costs are in oscillator units.
+    let load=parts.length+buffers.length*bufferCost
+    for(const g of this.strikes.values())load+=this.cost(g)
     while(load>this.budget){
       const freed=this.retire()
       if(!freed)break
       load-=freed
     }
-    const group:OscillatorNode[]=[]
+    const group:AudioScheduledSourceNode[]=[]
     this.strikes.set(pan,group)
-    let active=parts.length
+    let active=0
+    const ended=(o:AudioScheduledSourceNode)=>{
+      this.voices.delete(o);this.starts.delete(o);this.sources.delete(o)
+      const i=group.indexOf(o)
+      if(i>=0)group.splice(i,1)
+      if(!--active){pan.disconnect();this.strikes.delete(pan)}
+    }
     const density=s.ensemble?population(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
     const balance=Math.sqrt(7/(s.ensemble?Math.max(7,3*density):s.count))
-    for(const {ratio,amp,length,instrument} of parts){
+    const oscillator=({ratio,amp,length,instrument}:Part)=>{
       const o=a.createOscillator(),g=a.createGain()
       o.type=wave[instrument]??'sine'
       o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
-      const drum=l.role==='Drum'
       if(drum){
         const pitch=44*2**(l.degree/12)
         o.frequency.setValueAtTime(pitch*3*ratio,t)
@@ -450,40 +515,66 @@ class Mixer {
       g.gain.exponentialRampToValueAtTime(.00001,end)
       o.connect(g).connect(pan)
       group.push(o)
+      active++
       this.voices.set(o,g)
       this.starts.set(o,t)
-      this.envelopes.set(o,[t,peak,level,end])
-      o.onended=()=>{
-        this.voices.delete(o);this.starts.delete(o);this.envelopes.delete(o);o.disconnect();g.disconnect()
-        const i=group.indexOf(o)
-        if(i>=0)group.splice(i,1)
-        if(!--active){pan.disconnect();this.strikes.delete(pan)}
-      }
+      const envelope:[number,number,number,number]=[t,peak,level,end]
+      this.sources.set(o,{start:t,cost:1,level:now=>envelopeLevel(envelope,now),release:(now,tc)=>release(o,g,now,tc,t)})
+      o.onended=()=>{ended(o);o.disconnect();g.disconnect()}
       o.start(t);o.stop(end+.03)
     }
+    parts.forEach(oscillator)
+    for(const {model,share,length,absolute,fallback} of buffers){
+      // The legacy partial of this length would end after release x length; the note rings
+      // naturally for half of that, then falls with the legacy decay's time constant, so a long
+      // Release never stretches a short instrument.
+      const attack=s.attack/1000,R=Math.max(.06,s.release/1000*length*gate)
+      let source:AudioBufferSourceNode|undefined
+      const h=playNote(a,this.bank,{instrument:model,midi,velocity:model==='Body'?bodyVelocity:plan.hit.velocity,gain:.0016*l.volume*velocity*balance*share,absolute,when:t,
+        attackSeconds:attack,gateSeconds:attack+.5*R,releaseSeconds:R/11.5,onended:()=>{if(source)ended(source)}},pan)
+      if(model!=='Body')this.renderedStats.strikes++
+      if(!h){
+        // Not rendered yet and nothing close is cached: the legacy patch plays this strike, and
+        // the note is queued for rendering in idle time.
+        if(model!=='Body')this.renderedStats.fallbacks++
+        fallback.forEach(oscillator)
+        continue
+      }
+      source=h.source
+      group.push(source)
+      active++
+      this.voices.set(source,h.gain)
+      this.starts.set(source,t)
+      this.sources.set(source,{start:t,cost:bufferCost,level:now=>h.level(now),release:(now,tc)=>h.release(now,tc)})
+    }
+  }
+  // Cost of a strike's sources in oscillator units.
+  cost(group:AudioScheduledSourceNode[]){
+    let n=0
+    for(const o of group)n+=this.sources.get(o)?.cost??1
+    return n
   }
   // Release the quietest strike that has already started, from its held level. A strike
   // still waiting to start is never chosen: it is the newest music, and silent only so far.
+  // Returns the cost freed.
   retire(){
     const now=this.ctx.currentTime
     let quietest:StereoPannerNode|undefined,least=Infinity
     for(const [pan,group] of this.strikes){
       let sum=0
       for(const o of group){
-        const e=this.envelopes.get(o)
-        if(!e||e[0]>now){sum=Infinity;break}
-        sum+=envelopeLevel(e,now)
+        const v=this.sources.get(o)
+        if(!v||v.start>now){sum=Infinity;break}
+        sum+=v.level(now)
       }
       if(group.length&&sum<least){least=sum;quietest=pan}
     }
     if(!quietest)return 0
     const group=this.strikes.get(quietest)!
-    for(const o of group){
-      const g=this.voices.get(o)
-      if(g)release(o,g,now,.025,this.starts.get(o))
-    }
+    const freed=this.cost(group)
+    for(const o of group)this.sources.get(o)?.release(now,.025)
     this.strikes.delete(quietest)
-    return group.length
+    return freed
   }
   // A hard stop: fade the transport gates to silence, stop every voice at the bottom of
   // the fade (voices not yet started never play), then reopen the gates before the next
@@ -497,18 +588,31 @@ class Mixer {
     this.onset={t:-1,count:0,bloomed:false}
     this.breeze(0)
     this.resetDuck(now)
+    // The main-thread clock can trail the audio thread by up to one output buffer (always
+    // just after a context starts). Chrome then moves a curve given for `now` later, onto
+    // the zero after it, which throws. Start the fade that far ahead; it still ends at `end`.
+    const quantum=128/this.ctx.sampleRate
+    const lead=Math.min(.012,quantum+Math.max(quantum,(this.ctx as {baseLatency?:number}).baseLatency||0))
     for(const gate of [this.transport,this.transportBed]){
       const p=gate.gain
-      // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
-      // (a second stop within 35 ms), hold the current level and fall exponentially.
-      if(open){p.cancelScheduledValues(now);p.setValueCurveAtTime(fadeCurve,now,end-now)}
-      else if(fading)p.cancelScheduledValues(end+.0005)
-      else{hold(p,now);p.setTargetAtTime(0,now,.002)}
-      p.setValueAtTime(0,end+.001)
-      // Notes reopen at once for the next scene's first strike; the ambience (air, the
-      // bed's slow fade-in) reopens over 30 ms so continuous noise doesn't puff back.
-      if(gate===this.transport)p.linearRampToValueAtTime(1,end+.005)
-      else p.setValueCurveAtTime(riseCurve,end+.002,.03)
+      try{
+        // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
+        // (a second stop within 35 ms), hold the current level and fall exponentially.
+        if(open){p.cancelScheduledValues(now);p.setValueCurveAtTime(fadeCurve,now+lead,end-now-lead)}
+        else if(fading)p.cancelScheduledValues(end+.0005)
+        else{hold(p,now);p.setTargetAtTime(0,now,.002)}
+        p.setValueAtTime(0,end+.001)
+        // Notes reopen at once for the next scene's first strike; the ambience (air, the
+        // bed's slow fade-in) reopens over 30 ms so continuous noise doesn't puff back.
+        if(gate===this.transport)p.linearRampToValueAtTime(1,end+.005)
+        else p.setValueCurveAtTime(riseCurve,end+.002,.03)
+      }catch{
+        // A clock lag beyond the lead: drop what was scheduled and fall and reopen
+        // exponentially, so the stop still completes.
+        p.cancelScheduledValues(now)
+        p.setTargetAtTime(0,now,.004)
+        p.setTargetAtTime(1,end+.002,.004)
+      }
     }
     this.silent=end
     this.reopened=end+.032
@@ -519,7 +623,7 @@ class Mixer {
     this.strikes.clear()
     this.voices.clear()
     this.starts.clear()
-    this.envelopes.clear()
+    this.sources.clear()
     this.bed.clear()
     this.health.lastPulse=-Infinity
   }
@@ -560,7 +664,7 @@ class Mixer {
     }else{
       if(now-h.lastStrain>4)this.strained=false
       let load=0
-      for(const g of this.strikes.values())load+=g.length
+      for(const g of this.strikes.values())load+=this.cost(g)
       if(!this.strained&&now-h.lastRaise>2&&now-h.lastStrain>6&&load>=.85*this.budget){
         this.budget=Math.min(this.maxBudget,Math.round(this.budget*1.1+8))
         h.lastRaise=now
@@ -570,7 +674,7 @@ class Mixer {
   }
   summary(){
     let load=0
-    for(const g of this.strikes.values())load+=g.length
+    for(const g of this.strikes.values())load+=this.cost(g)
     return {budget:this.budget,load,strained:this.strained,minBudget:this.minBudget,maxBudget:this.maxBudget,late:this.health.late,device:this.device}
   }
   // Fade everything, including reverb and resonator tails, before closing the context.
@@ -585,21 +689,16 @@ class Mixer {
 // jumps a ramp in progress back to its previous value, which clicks.
 // A voice that has not started yet is simply cancelled: holding its gain at `now` would
 // hold the parameter's default of 1, so it would start loud with no attack.
-function release(osc:OscillatorNode,g:GainNode,now:number,tc:number,start=0){
+function release(osc:AudioScheduledSourceNode,g:GainNode,now:number,tc:number,start=0){
   if(start>now){try{osc.stop(now)}catch{}return}
   const p=g.gain
   hold(p,now)
   p.setTargetAtTime(0,now,tc)
   try{osc.stop(now+tc*8)}catch{}
 }
-// Hold a parameter at its current value. Follow it with setTargetAtTime, never a linear
-// ramp: in Chrome, a ramp after cancelAndHoldAtTime with nothing to cancel starts from the
-// previous event (possibly at time 0), which steps the level.
-function hold(p:AudioParam,now:number){
-  const q=p as AudioParam&{cancelAndHoldAtTime?:(t:number)=>AudioParam}
-  if(q.cancelAndHoldAtTime)q.cancelAndHoldAtTime(now)
-  else{const v=p.value;p.cancelScheduledValues(now);p.setValueAtTime(v,now)}
-}
+// hold() (instruments.ts) holds a parameter at its current value. Follow it with
+// setTargetAtTime, never a linear ramp: in Chrome, a ramp after cancelAndHoldAtTime with nothing
+// to cancel starts from the previous event (possibly at time 0), which steps the level.
 // Hard-stop fade: the gates reach silence as voices stop (29 ms) and reopen before the
 // next scene's first note, which the player schedules 35 ms out.
 const fadeOut=.03
@@ -666,9 +765,42 @@ function voiceChanged(before:Partial<Layer>,after:Partial<Layer>){
   for(const key of keys)if(!perNote.has(key)&&before[key]!==after[key])return true
   return false
 }
+// Safari can leave resume() pending indefinitely: outside a tap, while another app or
+// tab holds the audio session, or when the output will not start. A start that has not
+// finished after `wait` calls `slow`, so the caller can say so and offer another tap,
+// but keeps waiting: a busy machine can take seconds to open its audio device.
+export class AudioStartError extends Error {
+  reason:string
+  constructor(reason:string){super('Audio did not start ('+reason+')');this.reason=reason}
+}
+type Startable={state:string;resume():Promise<void>}
+export async function startContext(ctx:Startable,wait=2500,slow?:()=>void){
+  if(ctx.state==='running')return
+  const timer=setTimeout(()=>slow?.(),wait)
+  try{await ctx.resume()}
+  catch(e){throw new AudioStartError(e instanceof Error?e.name:'refused')}
+  finally{clearTimeout(timer)}
+  if(ctx.state!=='running')throw new AudioStartError(ctx.state)
+}
+// Whether any voice of the scene (or of its shapes) can play a rendered instrument.
+export function usesRendered(s:Score):boolean{
+  if(isRendered(s.sound)||isRendered(s.overlay))return true
+  if(s.ensemble?Object.values(s.ensemble.groupLayers??{}).some(g=>isRendered(g?.sound)):s.layers.some((l,i)=>i<s.count&&isRendered(l.sound)))return true
+  return !!s.stack?.some(a=>a.content&&usesRendered(a.content))
+}
+// Pre-warm window: render the notes of the next 30 s of playback ahead of time, refreshed
+// 10 s before it runs out, sampling at most this many strikes per window.
+const warmSeconds=30,warmLead=10,warmLimit=4000
+// Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
+const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
+  'melodyShape','seed','ladder','progression','voicings','bassOffset'] as const
+const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 export class Player {
   score:Score
   mixer?:Mixer
+  // Beat up to which the rendered notes have been requested from the bank.
+  warmedTo=-Infinity
+  private warmTimer?:ReturnType<typeof setTimeout>
   playing=false
   muted=false
   elapsedAnchor=0
@@ -685,16 +817,25 @@ export class Player {
   }
   elapsed(){return this.elapsedAnchor+this.runningSeconds()}
   beat(){return this.anchor+this.runningSeconds()*playbackBpm(this.score)/60}
-  async unlock(){
+  // How long a start may take before the caller hears that it is slow.
+  startWait=2500
+  async unlock(slow?:()=>void){
+    // A context that was slow to start and still is not running is replaced, so another
+    // tap starts from scratch.
+    if(this.mixer?.slow&&this.mixer.ctx.state!=='running'){this.mixer.close();this.mixer=undefined}
     this.mixer??=new Mixer()
-    if(this.mixer.ctx.state!=='running')await this.mixer.ctx.resume()
-    this.mixer.mix(this.score,this.muted)
+    const mixer=this.mixer
+    await startContext(mixer.ctx,this.startWait,()=>{mixer.slow=true;slow?.()})
+    mixer.slow=false
+    if(this.mixer===mixer)mixer.mix(this.score,this.muted)
   }
-  async play(){
+  // `slow` runs if audio has not started after startWait; the start keeps waiting.
+  async play(slow?:()=>void){
     if(this.playing)return
     const id=++this.revision
-    await this.unlock()
-    if(id!==this.revision)return
+    // A newer play or a pause supersedes this start, including its failure.
+    try{await this.unlock(()=>{if(id===this.revision)slow?.()})}catch(e){if(id===this.revision)throw e;return}
+    if(id!==this.revision||!this.mixer||this.mixer.ctx.state!=='running')return
     this.playing=true
     this.seek(this.anchor,this.elapsedAnchor)
     this.timer=window.setInterval(()=>this.tick(),25)
@@ -715,6 +856,8 @@ export class Player {
     this.cursor=this.anchor=b
     this.origin=(this.mixer?.ctx.currentTime??0)+.035
     if(this.playing&&this.score.air)this.mixer?.breeze(this.score.air)
+    // Render the first strikes now (at most 25 ms), the rest of the window in idle time.
+    if(this.playing)this.warm(b,b+warmSeconds*playbackBpm(this.score)/60,.3*playbackBpm(this.score)/60,true)
     this.tick()
   }
   update(s:Score,restart=false){
@@ -722,6 +865,12 @@ export class Player {
     this.score=s
     this.mixer?.mix(s,this.muted)
     if(this.playing&&old.air!==s.air)this.mixer?.breeze(s.air??0)
+    // A new sound, overlay or Resonance does not reschedule: warm its notes once edits settle.
+    if(this.mixer&&usesRendered(s)&&(restart||warmKeys.some(k=>old[k]!==s[k]))){
+      clearTimeout(this.warmTimer)
+      this.warmTimer=setTimeout(()=>{const b=this.beat();this.warm(b,b+warmSeconds*playbackBpm(this.score)/60,0,true)},120)
+      ;(this.warmTimer as {unref?:()=>void}).unref?.()
+    }
     if(restart)this.seek()
     else if(old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
@@ -745,7 +894,37 @@ export class Player {
     this.cursor=this.anchor=b
     this.origin=this.mixer.ctx.currentTime+.035
     this.lastChord=keep?now.index:-1
+    this.warm(b,b+warmSeconds*playbackBpm(s)/60,0,true)
     this.tick()
+  }
+  // Ask the bank for every rendered note the strikes in [from, to) beats will play (sampling at
+  // most warmLimit strikes), earliest first, rendered in idle slices. Strikes before
+  // from + head are rendered at once, within 25 ms, so the first notes after Play are ready.
+  // `fresh` (a seek, retime or edit) drops notes still queued for what was playing before.
+  // Returns the number of distinct notes requested or rendered. Legacy-only scenes cost nothing.
+  warm(from:number,to:number,head=0,fresh=false){
+    this.warmedTo=to
+    const s=this.score,bank=this.mixer?.bank
+    if(!bank||!usesRendered(s))return 0
+    if(fresh)bank.pending.clear()
+    const solos=soloShapes(s),seen=new Set<string>()
+    let hits=0,spent=0
+    for(const art of artLayers(s)){
+      if(art.mute||!art.level||solos&&!solos.has(art.id))continue
+      const {score,ratio}=artClock(s,art)
+      for(const hit of crossings(score,from*ratio,to*ratio)){
+        if(++hits>warmLimit)break
+        const beat=hit.beat/ratio
+        for(const n of strikeNotes(strikePlan(score,hit.i,hit.k,beat,s,art))){
+          const midi=bank.anchor(n.midi),key=bank.key(n.model,midi,n.layer)
+          if(seen.has(key))continue
+          seen.add(key)
+          if(beat<from+head&&spent<25){const t=clockMs();bank.render(n.model,midi,n.layer);spent+=clockMs()-t}
+          else if(!bank.cache.has(key))bank.request(n.model,midi,n.layer)
+        }
+      }
+    }
+    return seen.size
   }
   tick(){
     if(!this.playing||!this.mixer)return
@@ -778,6 +957,7 @@ export class Player {
       }
     }
     this.cursor=end
+    if(end>this.warmedTo-warmLead*bpm/60)this.warm(Math.max(end,this.warmedTo),end+warmSeconds*bpm/60)
     this.mixer.pulse?.(late)
   }
   async audition(i:number,id=0){
@@ -787,5 +967,5 @@ export class Player {
     const {score}=artClock(this.score,art)
     if(i<score.count&&!score.ensemble)this.mixer?.trigger(score,i,0,this.mixer.ctx.currentTime,this.beat(),this.score,art)
   }
-  dispose(){this.pause();this.mixer?.close();this.mixer=undefined}
+  dispose(){clearTimeout(this.warmTimer);this.pause();this.mixer?.close();this.mixer=undefined}
 }

@@ -17,9 +17,9 @@ before(async()=>{
 after(async()=>{await browser?.close();await server?.close()})
 
 const devices={phone:[390,844],landscape:[844,390],tablet:[820,1180]}
-async function studio(t,device='phone',scene='Sixfold'){
+async function studio(t,device='phone',scene='Sixfold',userAgent){
   const [width,height]=devices[device]
-  const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2})
+  const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2,userAgent})
   const page=await context.newPage()
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
@@ -311,6 +311,90 @@ test('play pauses cleanly when the phone hides the page',async t=>{
   })
   await button('Play').waitFor()
   assert.match(await page.locator('section [role=status]').innerText(),/background/)
+})
+// iOS Safari can leave resume() pending for good. Play must say so and try again on the next tap.
+test('Play reports audio that does not start, and the next tap starts it',async t=>{
+  const {page,tap,button}=await studio(t)
+  // The first context never starts; the next Play must replace it, and closing the old
+  // one must not be mistaken for an interruption of the new one.
+  await page.evaluate(()=>{
+    let first=true
+    window.AudioContext=class extends AudioContext{
+      constructor(...a){super(...a);this.stuck=first;first=false}
+      get state(){return this.stuck?'suspended':super.state}
+      resume(){return this.stuck?new Promise(()=>{}):super.resume()}
+    }
+  })
+  const status=page.locator('section [role=status]')
+  await tap('Play')
+  assert.match(await status.innerText(),/Starting audio/)
+  await status.filter({hasText:'has not started'}).waitFor({timeout:6000})
+  assert.ok(await button('Play').isVisible())
+  await tap('Play')
+  await button('Pause').waitFor()
+  await page.waitForTimeout(400)
+  assert.ok(await button('Pause').isVisible())
+  assert.equal(await status.innerText(),'Playing')
+})
+// The stage keeps a backing store of its CSS size x pixel ratio (at most 2) and the matching
+// transform through reflows, panels, rotation and a canvas reset (as iOS does when it
+// discards and restores a canvas), so it never draws at the wrong scale or into a corner.
+test('the stage canvas keeps its size and scale through reflows, rotation and a context reset',async t=>{
+  const {page,tap,button}=await studio(t)
+  async function check(where){
+    const r=await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      const c=document.querySelector('canvas[aria-label="Harmonic orbits"]'),m=c.getContext('2d').getTransform()
+      done({w:c.width,h:c.height,cw:c.clientWidth,ch:c.clientHeight,d:Math.min(devicePixelRatio,2),a:m.a,b:m.b,c:m.c,dd:m.d,e:m.e,f:m.f})
+    }))))
+    const what=where+' '+JSON.stringify(r)
+    assert.ok(r.cw>0&&r.ch>0,what)
+    assert.equal(r.w,Math.round(r.cw*r.d),what)
+    assert.equal(r.h,Math.round(r.ch*r.d),what)
+    assert.ok(Math.abs(r.a*r.cw-r.w)<1e-6&&Math.abs(r.dd*r.ch-r.h)<1e-6&&!r.b&&!r.c&&!r.e&&!r.f,what)
+  }
+  await check('scene panel open')
+  await tap('Mute');await button('Unmute').waitFor()
+  await check('muted')
+  await tap('Scene')
+  await check('panel closed')
+  await tap('More tools')
+  await check('tools open')
+  await tap('More tools')
+  await page.setViewportSize({width:844,height:390})
+  await check('landscape')
+  await page.setViewportSize({width:390,height:844})
+  await check('portrait again')
+  await page.evaluate(()=>{const c=document.querySelector('canvas[aria-label="Harmonic orbits"]');c.width=c.width})
+  await check('after a context reset')
+})
+test('the guide names the Scene panel for shapes on a phone',async t=>{
+  const {page,tap}=await studio(t)
+  await tap('More tools')
+  await tap('Guide')
+  const text=await page.locator('.guide').innerText()
+  assert.match(text,/a shape in the Scene panel/)
+  assert.doesNotMatch(text,/on the left/)
+  for(let i=0;i<7;i++)await tap('Continue')
+  const pattern=await page.locator('.guide').innerText()
+  assert.match(pattern,/Build a pattern/)
+  assert.match(pattern,/Repeating groups in the Scene panel/)
+})
+test('phone: rendered instruments play from a cold bank (no strike-time renders, every other key)',async t=>{
+  const phone='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36'
+  const {page,panel,tap,button,score}=await studio(t,'phone','Sixfold',phone)
+  const field=name=>page.locator('label').filter({has:page.locator('[data-help="'+name+'"]')}).locator('select')
+  // The Mixer's device test (audio.ts detectDevice) sees a phone: small bank, no strike-time renders.
+  assert.equal(await page.evaluate(()=>navigator.userAgentData?.mobile??/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)),true)
+  await panel('Music')
+  await field('Instrument').selectOption('Felt Piano')
+  await field('Second voice').selectOption('Singing Bowl')
+  await tap('Play')
+  await button('Pause').waitFor()
+  await page.waitForTimeout(1200)
+  await tap('Pause')
+  await button('Play').waitFor()
+  const s=await score()
+  assert.deepEqual([s.sound,s.overlay],['Felt Piano','Singing Bowl'])
 })
 test('the production build is an installable web app that works offline',async t=>{
   const out=mkdtempSync(join(tmpdir(),'resonance-build-'))
