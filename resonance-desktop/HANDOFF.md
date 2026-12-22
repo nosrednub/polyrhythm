@@ -52,14 +52,14 @@ Shipped after 0.10.0, not yet versioned:
 
 - **Write progression** (Music, with Chord progression on): chord names or roman numerals, Examples, Smooth or As written voice leading, Apply progression. Each step becomes a custom voicing, so playback, seek and saving use the existing voicing path. Slash chords store an optional `bass` pitch class on the voicing. Invert up/down sits in Custom chords. Parser: src/engine/chords.ts; apply and text round trip: src/engine/progression.ts.
 - **Resonance** (Mix): a dial plus a Deep resonance button (Resonance 75%, Ambience 80%). Engine in Mixer.resonate, bloom and countOnset in src/engine/audio.ts. Absent or 0 must stay bit-for-bit the original path: null shaper curve, original limiter values, no resonator nodes, full ducking.
-- **Strike line** (Visuals, Repeating groups): Straight eases the lane twist to zero at the strike point. Geometry is in ensembleLanes in src/visualizers/ensemble.ts.
+- **Strike line** (Visuals, Repeating groups): Straight eases the lane twist to zero at the strike point. Geometry is in ensembleLanes in src/visualizers/ensemble.ts. ensembleDefaults sets Straight, so new patterns, new shape layers and Sixfold start Straight. A saved ensemble with no strikeLine field stays Curved.
 
 Try it on localhost:5175:
 1. Long Arc → Mix → Deep resonance → Play. At the next full alignment, listen for the low bloom and the ringing tail. Toggle Resonance between 0% and 75% to compare.
 2. Still Water → Music → Write progression → Examples → Open air → Apply progression. Then try I–IV–V–I with Voice leading Smooth and with As written.
 3. Polygon (Repeating groups) → Visuals → Strike line → Straight. The diamonds line up vertically under the top vertex.
 
-Open: subjective listening of Resonance and the D minor add9 study (M2 exit check); deciding whether Straight should become the default for new patterns. Remaining M1 work is subdivision-sensitive radii. Keep real-time endurance runs and further capture work deferred.
+Open: subjective listening of Resonance and the D minor add9 study (M2 exit check). The user chose Straight for new patterns. Remaining M1 work is subdivision-sensitive radii. Keep real-time endurance runs and further capture work deferred.
 
 ## Working agreement
 

@@ -142,7 +142,8 @@ test('a straight strike line puts every lane\'s strike on one ray without changi
   const {ensembleDefaults,orbitTiming,homeCamera}=await import('../src/engine/ensemble.ts')
   const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
   for(const camera of [undefined,homeCamera])for(const path of ['Polygon','Circle','Star','Petals']){
-    const curved={...ensembleDefaults,path,twist:40}
+    // A saved pattern from before strike lines has no field and must stay curved.
+    const curved={...ensembleDefaults,path,twist:40,strikeLine:undefined}
     const straight={...curved,strikeLine:'Straight'}
     const gates=p=>ensembleLanes(p,camera,100).map(l=>l(0))
     const g=gates(straight),c=gates(curved)
@@ -154,4 +155,13 @@ test('a straight strike line puts every lane\'s strike on one ray without changi
     assert.deepEqual(half(straight),half(curved))
     for(let i=0;i<16;i++)assert.deepEqual(orbitTiming(straight,i,96),orbitTiming(curved,i,96))
   }
+})
+
+test('new patterns start with a straight strike line, older saved patterns keep the curve',async()=>{
+  const {ensembleDefaults}=await import('../src/engine/ensemble.ts')
+  assert.equal(ensembleDefaults.strikeLine,'Straight')
+  assert.equal(demo.ensemble.strikeLine,'Straight')
+  const old=JSON.parse(JSON.stringify(demo))
+  delete old.ensemble.strikeLine
+  assert.equal(validateScore(old).ensemble.strikeLine,undefined)
 })

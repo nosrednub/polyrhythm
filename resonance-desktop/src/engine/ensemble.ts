@@ -28,7 +28,9 @@ export const ensembleDefaults:Ensemble={
   notes:8,groups:6,copies:1,lap:24,drift:500,noteDrift:700,
   path:'Polygon',sides:8,motion:'Forward',twist:20,depth:55,
   order:'Ascending',motif:[1,3,5,7,9,7,5,3],
-  clock:'Cycle',interval:12,group:6,copy:1,slot:8,texture:'Resonate'
+  clock:'Cycle',interval:12,group:6,copy:1,slot:8,texture:'Resonate',
+  // New patterns line strikes up; saved patterns without the field stay Curved.
+  strikeLine:'Straight'
 }
 export function population(p:Ensemble){return p.notes*p.groups*p.copies}
 export function conductor(p:Ensemble){
