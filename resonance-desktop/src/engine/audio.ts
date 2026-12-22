@@ -167,6 +167,16 @@ export class Mixer {
     this.ceiling.oversample='none'
     this.bus.connect(this.master).connect(this.shaperGate).connect(this.warmth).connect(limiter).connect(this.ceiling).connect(a.destination)
     this.notes.connect(this.transport).connect(this.bus)
+    // Chrome stops processing a node once every input has ended and skips the gain events that
+    // pass meanwhile: after a hard stop the notes gate missed its reopen and stayed shut whenever
+    // the next scene's first strike was further off than the look-ahead (Many Voices to Sixfold).
+    // A silent source keeps the gate running.
+    if(typeof a.createConstantSource==='function'){
+      const keep=a.createConstantSource()
+      keep.offset.value=0
+      keep.connect(this.transport)
+      keep.start()
+    }
     this.transportBed.connect(this.bus)
     this.bass.connect(this.ambience)
     this.pad.connect(this.ambience)

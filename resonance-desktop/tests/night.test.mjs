@@ -149,7 +149,8 @@ test('Night off leaves the original graph: no low-pass, master straight into the
   for(let i=0;i<6;i++)m.trigger(p.score,i,0,.5)
   assert.equal(m.nightChain,undefined)
   assert.equal(created.filter(n=>n.kind==='filter').length,1,'only the echo filter')
-  assert.equal(created.filter(n=>n.kind==='constant').length,0)
+  // No timer source; the one constant is the silent source that keeps the notes gate running.
+  assert.deepEqual(created.filter(n=>n.kind==='constant').map(n=>n.out),[[m.transport]])
   assert.deepEqual(m.master.out,[m.shaperGate])
   assert.equal(m.night,undefined)
 })
