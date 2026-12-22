@@ -112,7 +112,7 @@ Future possibilities, tracked under M3 and M5: spline handles, snapping, inter-l
 
 ## M9 · Sound designer, guided creation and power-user editing (asked 2026-12-22)
 
-- [ ] **Sound designer panel.** Make the instrument engine (`src/engine/instruments.ts`: rendered Felt Piano, Glass Bell, Celesta, Marimba, Vibraphone, Harp, Kalimba, Singing Bowl, Soft Pad, Warm Bass; legacy oscillator patches; Body) accessible as a panel:
+- [~] **Sound designer panel (done 2026-12-22: SOUND-DESIGNER, USER-SOUNDS and SOUND-FILES in docs/FEATURES.md).** Open: the legacy oscillator patches as bases (Design a sound… starts them from the nearest rendered instrument), hearing a sound over MIDI once M6 MIDI input exists, and the sustained Bass instrument (its own organ-style patches). Make the instrument engine (`src/engine/instruments.ts`: rendered Felt Piano, Glass Bell, Celesta, Marimba, Vibraphone, Harp, Kalimba, Singing Bowl, Soft Pad, Warm Bass; legacy oscillator patches; Body) accessible as a panel:
   - start from any built-in sound;
   - shape partials and inharmonicity, exciter (strike/bow/blow), decay per partial, brightness by velocity, body and resonance, attack, release, detune and chorus;
   - hear it on a keyboard strip, or over MIDI once M6 MIDI input exists;

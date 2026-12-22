@@ -9,7 +9,9 @@ export interface Voicing {root:number;tones:number[];label:string;bass?:number /
 // instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one.
 export const instruments = ['Glass', 'Felt', 'Marimba', 'Pad', 'Sine', 'Triangle', 'Square', 'Saw',
   'Felt Piano', 'Glass Bell', 'Celesta', 'Wood Marimba', 'Vibraphone', 'Harp', 'Kalimba', 'Singing Bowl', 'Soft Pad', 'Warm Bass'] as const
-export type Instrument = typeof instruments[number]
+// A built-in sound, or one of the user's sounds by id (sounds.ts), whose spec the scene keeps in userSounds.
+export type BuiltInInstrument = typeof instruments[number]
+export type Instrument = BuiltInInstrument | `user:${string}`
 export const keys = 'C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' ')
 export const scales: Record<string,number[]> = {
   Minor:[0,2,3,5,7,8,10], Major:[0,2,4,5,7,9,11], Pentatonic:[0,2,4,7,9],
@@ -102,6 +104,9 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   overlay?:Instrument; blend?:number; feedback?:number; tone?:number; echoTime?:number
   targets?:Partial<Record<Geometry,number[]>>
   epoch?:number
+  // Sound designer (sounds.ts): copies of the user sounds this scene (or a shape) plays, by id.
+  // Absent when it plays none, so older scenes are unchanged.
+  userSounds?:Record<string,import('./sounds.ts').SoundSpec>
   bassSound?:keyof typeof bassPatches; bassOctave?:number; bassVoiceOctave?:number
   markers?:number[]; sweep?:number; cueSeconds?:number
   resonance?:number

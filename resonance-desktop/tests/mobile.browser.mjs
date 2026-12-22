@@ -908,3 +908,25 @@ test('phone: Layers, then Edit shapes, opens the picked shape\'s properties; Bac
   assert.equal(added.content.ensemble.path,'Circle')
   await page.locator('aside .shapeTitle').filter({hasText:'Shape · '+added.title}).waitFor()
 })
+// Sound designer on a phone (SOUND-DESIGNER): in the Music sheet, with 44 px keys that play by touch.
+test('phone: the Sound designer opens in the Music sheet and its keyboard keys are 44 px touch targets',async t=>{
+  const {page,panel}=await studio(t,'phone','Low Tide')
+  await panel('Layers')
+  await page.locator('label').filter({has:page.locator('[data-help="Layer instrument"]')}).locator('select').selectOption('Design a sound…')
+  await page.locator('aside .sheetBar strong').filter({hasText:'Music'}).waitFor()
+  await page.locator('.soundDesigner[open]').waitFor()
+  await page.locator('.keyStrip').scrollIntoViewIfNeeded()
+  await audit(page,'phone Sound designer')
+  const sizes=await page.locator('.keyStrip button').evaluateAll(keys=>keys.map(k=>[k.offsetWidth,k.offsetHeight]))
+  assert.equal(sizes.length,25)
+  assert.ok(sizes.every(([w,h])=>w>=44&&h>=44),JSON.stringify(sizes))
+  // The strip scrolls inside its box; the page never scrolls sideways.
+  assert.ok(await page.locator('.keyStrip').evaluate(s=>s.scrollWidth>s.clientWidth&&document.scrollingElement.scrollWidth<=innerWidth))
+  // A tap on a key plays it; so does a tap on Play chord.
+  await page.waitForTimeout(500)
+  // White keys are tapped below the black ones, as on a piano.
+  await page.getByRole('button',{name:'C4',exact:true}).tap({position:{x:22,y:88}})
+  await page.locator('.keyStrip[data-played="1"]').waitFor({timeout:8000})
+  await page.getByRole('button',{name:'Play chord',exact:true}).tap()
+  await page.locator('.keyStrip[data-played="5"]').waitFor({timeout:8000})
+})

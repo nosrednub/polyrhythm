@@ -3,6 +3,8 @@ import {speedLabel,type Score} from '../engine/score.ts'
 import {recallDiscovery,type DiscoveryVersion} from '../engine/discovery.ts'
 import {nameLimit,readBackup,readScenes,sceneName,setAside,uniqueScenes,unreadableScenes,writeScenes} from '../engine/library.ts'
 import {download} from '../engine/capture.ts'
+import {mergeSounds,savedSounds} from '../engine/soundLibrary.ts'
+import {newSoundId} from '../engine/sounds.ts'
 import {Hint} from './Help.tsx'
 import {OpenDiscovery,SharePanel,startShare} from './OpenDiscovery.tsx'
 import type {Link,ShareInfo} from '../engine/share.ts'
@@ -70,8 +72,8 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
     else if(store(favorites.filter(v=>v!==chosen)))say('Removed favorite '+chosen.name)
   }
   function backup(){
-    const kept=unreadableScenes()
-    const text=JSON.stringify({format:'resonance-v1',current:score,favorites,saved,recent,...kept.length?{unreadable:kept}:{}})
+    const kept=unreadableScenes(),sounds=savedSounds()
+    const text=JSON.stringify({format:'resonance-v1',current:score,favorites,saved,recent,...sounds.length?{sounds}:{},...kept.length?{unreadable:kept}:{}})
     download(new Blob([text],{type:'application/json'}),'Resonance-'+new Date().toISOString().slice(0,10)+'.json')
   }
   async function load(f:File){
@@ -82,11 +84,15 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
       await restore(data.saved)
       store(uniqueScenes([...favorites,...data.favorites]))
       updateRecent(uniqueScenes([...recent,...data.recent]).slice(0,20))
+      // Your sounds (Sound designer) join the ones in this browser.
+      const added=mergeSounds(data.sounds,newSoundId).length
       if(data.current)open(data.current,false)
       countAside(unreadableScenes().length)
       const n=data.skipped
       if(n)say('Backup restored. '+n+(n>1?' scenes':' scene')+' could not be opened'+
         (kept?' and '+(n>1?'were':'was')+' set aside. Exported backups keep them.':'. Keep the backup file.'))
+      else if(data.badSounds)say('Backup restored. '+data.badSounds+(data.badSounds>1?' sounds':' sound')+' could not be opened'+(kept?' and set aside.':'. Keep the backup file.'))
+      else if(added)say('Backup restored · '+added+(added>1?' sounds':' sound')+' added to your sounds.')
     }catch{say('Could not restore backup. Check the file and browser storage.')}
   }
   return <div className="library">

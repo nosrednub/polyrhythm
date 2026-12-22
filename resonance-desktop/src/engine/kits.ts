@@ -5,7 +5,8 @@
 // octave, bass octave, harmony, mode, melody shape or envelope, which the
 // clean ladder and the strike budget are built on. The view does change the
 // timing (pendulums strike twice a lap), so discoveryV4 takes it as an input.
-import {bassPatches,instruments,laneGroup,palettes,pitchLayouts,type Geometry,type Instrument,type LadderGroup,type Score} from './score.ts'
+import {bassPatches,instruments,laneGroup,palettes,pitchLayouts,type BuiltInInstrument,type Geometry,type Instrument,type LadderGroup,type Score} from './score.ts'
+import {isSoundRef,missingSoundBase,sceneSound} from './sounds.ts'
 
 // Register bands, low to high, as in a v4 scene (v4Groups in discovery.ts).
 export const bands=['bass','low','arp','mid','high'] as const
@@ -33,7 +34,9 @@ function kitPick(kit:SoundKit,band:Band){
   for(const b of kitNearest[band])if(kit.bands[b])return kit.bands[b]
 }
 export function bandSound(kit:SoundKit,band:Band){return kitPick(kit,band)}
-const kitOwn=(s:Score,x:Instrument|'Inherit'|undefined)=>!x||x==='Inherit'?s.sound:x
+// A user sound (sounds.ts) travels as its base: links and kits carry built-in names only.
+const kitBuiltIn=(s:Score,x:Instrument):Instrument=>isSoundRef(x)?sceneSound(x,s.userSounds)?.base??missingSoundBase:x
+const kitOwn=(s:Score,x:Instrument|'Inherit'|undefined)=>kitBuiltIn(s,!x||x==='Inherit'?s.sound:x)
 
 export function soundOf(s:Score):SoundKit{
   const found:Partial<Record<Band,Instrument>>={}
@@ -57,7 +60,7 @@ export function soundOf(s:Score):SoundKit{
     }
   }
   const mix:Partial<Record<SoundField,unknown>>={}
-  for(const k of soundFields)if(s[k]!==undefined)mix[k]=s[k]
+  for(const k of soundFields)if(s[k]!==undefined)mix[k]=k==='sound'||k==='overlay'?kitBuiltIn(s,s[k] as Instrument):s[k]
   return {bands:found,mix:mix as SoundKit['mix']}
 }
 export function lookOf(s:Score):LookKit{
@@ -103,7 +106,7 @@ const soundRanges:Partial<Record<SoundField,[number,number]>>={blend:[0,100],res
   effectsLevel:[0,100],duckDepth:[0,15],duckRecovery:[100,2500],chorus:[0,100],chorusRate:[.05,1],reflections:[0,100],roomSize:[50,150],shimmer:[0,100]}
 const lookRanges:Partial<Record<LookField,[number,number]>>={trail:[0,100],glow:[0,100],links:[0,100],stars:[0,100],ellipse:[0,100],
   currentDepth:[0,100],currentPeriod:[12,180],cueSeconds:[0,6]}
-const kitInstrument=(v:unknown)=>instruments.includes(v as Instrument)
+const kitInstrument=(v:unknown)=>instruments.includes(v as BuiltInInstrument)
 export function validSound(k:unknown){
   if(!kitPlain(k)||!kitPlain(k.bands)||!kitPlain(k.mix)||Object.keys(k).length!==2)return false
   if(!Object.entries(k.bands).every(([b,x])=>bands.includes(b as Band)&&kitInstrument(x)))return false

@@ -13,6 +13,7 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 - Visuals: [Spokes](#views--individual-views), [Speed order](#pitch-layout--pitch-layout), [Copies share rings](#share-rings--copies-share-rings), [Chains](#chains--chains).
 - Music: [Bass voices](#bass-voices--bass-voices-add-chord-root-changes-chord-dynamics-and-octave), [Harmony walk](#harmony-walk--harmony-walk), [Scale follows chord](#scale-follows-chord--scale-follows-chord).
 - Mix: [Space & depth](#space-depth--chorus-reflections-and-shimmer) (Chorus, Reflections, Shimmer).
+- Sounds: [the Sound designer](#sound-designer--sound-designer), [your sounds in every instrument menu](#user-sounds--your-sounds-in-every-instrument-menu), [sound files](#sound-files--export-and-import-sounds).
 - Scenes: [Many Voices, One Breath and Between the Words](#preset-menu--composition-menu-and-built-in-scenes), [the Conversation arrangement](#conversation-arrangement--conversation-in-the-editor) and [its controls](#conversation-rhythm--rings-agreement-and-conversation-length).
 
 ## How to keep this file
@@ -728,6 +729,34 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: clicks.test.mjs :: the budget starts from the device class, drops on strain, recovers slowly and keeps a floor
 - test: studio.browser.mjs :: rendered instruments stay below the output ceiling's knee for 88 keys and a 30-voice alignment, and a full budget sounds every strike
 - test: mobile.browser.mjs :: phone: rendered instruments play from a cold bank (no strike-time renders, every other key)
+
+### SOUND-DESIGNER · Sound designer
+- where: desktop: Music, under Instrument and Second voice · phone: the Music sheet · both: Design a sound… at the end of every instrument menu opens it, starting from that menu's sound
+- does: Shapes a rendered instrument into a sound of your own with twelve dials and an exciter, heard on a two-octave keyboard (click, tap lower for louder, or type Z–M and Q–U) or as a chord in the scene's key; at neutral dials it sounds exactly like its base. Renders one note at a time on demand, within the bank's memory budget.
+- find: Sound designer | Base sound | Brightness | Overtones | Stretch | Ring time | High fade | Swell | Hardness | Body | Detune | Tail | Touch | Sound level | Exciter | Keyboard | Play chord | Reset dials
+- test: sounds.test.mjs :: neutral parameters render every base exactly, and a user sound renders the same samples every time
+- test: sounds.test.mjs :: each sound parameter moves the render the way its name says
+- test: sounds.test.mjs :: every user sound stays within the peak and loudness guard
+- test: sounds.test.mjs :: the Sound designer previews a draft on the notes bus, rendered first even on a phone, and drops the draft it replaces
+- test: studio.browser.mjs :: Sound designer: Design a sound… opens it from an instrument menu; a dial changes the draft and the keyboard plays it
+- test: mobile.browser.mjs :: phone: the Sound designer opens in the Music sheet and its keyboard keys are 44 px touch targets
+
+### USER-SOUNDS · Your sounds in every instrument menu
+- where: desktop and phone: Music → Sound designer (Your sounds and the buttons under the keyboard); every instrument menu (the Your sounds group)
+- does: Saves, updates, duplicates, renames and deletes your sounds in this browser (up to 64). Each one is in every instrument menu: Instrument, Second voice, Layer instrument (voices, groups and Conversation parts) and Shape instrument. A scene keeps a copy of every sound it plays, so it plays the same after the sound is deleted, after Update (other scenes keep their copy) and in another browser; the menu then marks it "this scene only". Keep sound and share links carry a user sound as its base instrument. The sustained Bass instrument keeps its own organ-style patches.
+- find: Your sounds | Save as new sound | Update sound | Duplicate sound | Rename sound | Delete sound | Use as instrument
+- test: sounds.test.mjs :: user sound specs: good ones are read and made canonical, bad ones and junk are refused
+- test: sounds.test.mjs :: bank keys carry the sound's hash: renaming keeps it, any parameter change makes a new one, and drop frees a draft
+- test: sounds.test.mjs :: a scene keeps copies of the sounds it plays through save, validation, backup and Keep sound
+- test: sounds.test.mjs :: scenes without user sounds are unchanged, and a missing copy plays Felt Piano
+- test: studio.browser.mjs :: Sound designer: a saved sound joins the instrument menus, plays in Low Tide and stays after a reload
+
+### SOUND-FILES · Export and import sounds
+- where: desktop and phone: Music → Sound designer; Library → Export backup and Import backup
+- does: Export sound downloads the picked sound as a .resonance-sound.json file (version, name, base, params); Import sound checks a file the way backups are checked and refuses one from a newer version. Backups carry your sounds, and a sound that cannot be read is set aside with the unreadable scenes.
+- find: Export sound | Import sound
+- test: sounds.test.mjs :: a newer sound plays as its base in scenes and is refused as a file
+- test: studio.browser.mjs :: Sound designer: a sound exports to a file and imports back; a backup carries it and the scene keeps its copy after the sound is deleted
 
 ### KEY-SCALE · Key, base octave and scale
 - where: desktop and phone: Music

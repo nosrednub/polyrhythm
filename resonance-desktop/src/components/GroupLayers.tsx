@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {type Score} from '../engine/score.ts'
-import {InstrumentOptions} from './InstrumentOptions.tsx'
+import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {type GroupLayer,type Ensemble} from '../engine/ensemble.ts'
 import {Hint} from './Help.tsx'
 import {Dial} from './Dial.tsx'
@@ -30,9 +30,7 @@ export function GroupLayers({pattern:p,change,focus}:{pattern:Ensemble;change:(p
       <button disabled={p.soloGroup===undefined} onClick={()=>change({ensemble:{...p,soloGroup:undefined}})}>Clear solos</button>
     </div>
     <label>Layer instrument<Hint name="Layer instrument"/>
-      <select aria-label="Layer instrument" value={layer.sound??'Inherit'} onChange={e=>edit({sound:e.target.value as GroupLayer['sound']})}>
-        <InstrumentOptions first="Inherit"/>
-      </select>
+      <InstrumentSelect label="Layer instrument" value={layer.sound??'Inherit'} first="Inherit" set={v=>edit({sound:v as GroupLayer['sound']})}/>
     </label>
     <div className="dials">
       <Dial label="Volume" min={0} max={100} unit="%" value={layer.volume??64} set={volume=>edit({volume})}/>
