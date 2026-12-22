@@ -29,6 +29,7 @@ Resonance is a generative polyrhythm studio (React + TypeScript + Vite PWA) in `
   - It runs the engine tests, builds, rebuilds the portable player and deploys to https://nosrednub.com/resonance/.
   - The browser suites run in a separate job that is reported on its own; the deploy does not wait for it yet.
   - CI machines are slower: tests must pass there too.
+  - Wait for the stored scene rather than reading it once, and pause ~500 ms before tapping a button right after a touch drag: Chrome takes a tap that lands while a swipe is settling as a fling stop and sends no click.
 
 ## Tests
 
