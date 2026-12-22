@@ -22,10 +22,10 @@ Sound starts after your first click or tap, because browsers don't allow pages t
 *Discovery 76 · Moth Orbit, a v5 shuffle on Orbits, a third of the way through its 24-minute cycle: three copies of one pendulum wave started evenly spaced, so they turn as three matching arms, low notes inside and high outside. The two large voices at the bottom are the deep bass, which conducts: the chord changes on its strikes (Music → Chord progression).*
 
 ![The Share panel with a link to Discovery 1234](docs/screenshots/share.jpg)
-*Share (beside Favorite) over Discovery 1234 · Lamplighter halfway through its cycle, its two mirrored arms apart: the link is copied and always shown, and anyone can also type 1234 with v5 into Open discovery #.*
+*Share (beside Favorite) over Discovery 1234 · Lamplighter halfway through its cycle, its four bands of one wave mirrored about the strike line: the link is copied and always shown, and anyone can also type 1234 with v5 into Open discovery #.*
 
 ![The Shuffle options panel](docs/screenshots/shuffle-options.jpg)
-*Shuffle options (the ▾ next to Shuffle) over Discovery 2026 · Vaulted Air: Open discovery # for a number or link someone sent, then mood, arrangement, how many notes, what to keep from this scene, More like this and Add as layer. ← and → beside Shuffle step back and forward through the scenes you opened.*
+*Shuffle options (the ▾ next to Shuffle) over Discovery 2026 · Vaulted Air: Open discovery # for a number or link someone sent, then mood, arrangement, how many notes, what to keep from this scene, and further down More like this and Add as layer. ← and → beside Shuffle step back and forward through the scenes you opened.*
 
 ![Night mode sheet with Wind down chosen](docs/screenshots/night-mode.jpg)
 *Night mode over Low Tide, with Wind down chosen: a timer, picture options and a note that your scene is left unchanged.*

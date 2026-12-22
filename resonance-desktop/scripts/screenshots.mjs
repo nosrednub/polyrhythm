@@ -125,8 +125,8 @@ const shots={
     await ui.speed('1×')
     await ui.page.waitForTimeout(1500)
   },
-  // Share open over Discovery 1234 halfway through its cycle, its two mirrored
-  // arms apart. Served under the public address so the link reads as it would
+  // Share open over Discovery 1234 halfway through its cycle, its four bands
+  // mirrored about the strike line. Served under the public address so the link reads as it would
   // on the live site; the clipboard is stubbed so the shot never touches it.
   'share':async ui=>{
     await ui.recall(1234)
