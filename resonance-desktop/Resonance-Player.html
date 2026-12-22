@@ -193,6 +193,8 @@ const homeCamera={yaw:-24,pitch:32,zoom:100}
                                            
                                                                       
                                         
+                                                                                                                    
+                                  
                                                                   
                                                                                    
                                             
@@ -223,8 +225,19 @@ function ensembleRate(p         ,i       ){
   const noteLead=(p.notes-1-i%p.notes)/Math.max(1,p.notes-1)*(p.noteDrift??0)
   return 1+(groupLead+noteLead)/10000
 }
+// Rotate points moves the strike point along the path, as a drawn path's strike vertex does.
 function pathGate(p         ){
-  return p.anchors?(p.anchorGate??0)/p.anchors.length:0
+  const base=p.anchors?(p.anchorGate??0)/p.anchors.length:0
+  return p.gateRotate?(base+p.gateRotate/360)%1:base
+}
+// Points per lap: Two points on the Pendulum path are both ends of the swing.
+const lapPointCounts=[1,2,3,4]         
+function gateCount(p         ){return p.gates&&p.gates>1?p.gates:1}
+// The lap fractions at which each note strikes, from its strike point: whole
+// divisions of the lap, so every note still returns once a lap.
+function gateTurns(p         ){
+  const n=gateCount(p)
+  return Array.from({length:n},(_,m)=>m/n)
 }
 function travelSign(p         ,group       ){
   return p.motion==='Reverse'||(p.motion==='Alternate'&&group%2)?-1:1
@@ -246,10 +259,20 @@ function groupAudible(p         ,group       ){
   return (p.soloGroup===undefined||p.soloGroup===group)&&!layer?.muted&&layer?.volume!==0
 }
 function ensembleHits(p         ,lap       ,from       ,to       ){
-  const hits=[]
+  const hits=[],n=gateCount(p)
   for(let i=0;i<population(p);i++){
     const {period,first,group}=orbitTiming(p,i,lap)
     if(!groupAudible(p,group))continue
+    if(n>1){
+      // Strike m of lap q at first+(q+m/n)·period. A note strikes the points it
+      // passes before its first lap too, after the start; k counts its strikes.
+      for(let j=Math.max(1-n,Math.ceil((from-first)*n/period-1e-9));;j++){
+        const q=Math.floor(j/n),m=j-q*n,beat=first+period*(q+m/n)
+        if(beat>=to-1e-9)break
+        if(beat>=from-1e-9&&beat>1e-9)hits.push({i,k:j+n-1,beat})
+      }
+      continue
+    }
     for(let k=Math.max(0,Math.ceil((from-first)/period-1e-9));;k++){
       const beat=first+k*period
       if(beat>=to-1e-9)break
@@ -675,7 +698,7 @@ function speedLabel(durationFactor=1){
 // share this clock, so the limit never discards individual crossings.
 function effectiveSpeed(s      ){
   const requested=1/(s.slowdown??1),p=s.ensemble
-  return p?Math.min(requested,96*p.lap/population(p)/ensembleRate(p,0)):requested
+  return p?Math.min(requested,96*p.lap/population(p)/ensembleRate(p,0)/gateCount(p)):requested
 }
 function playbackBpm(s      ){return s.bpm*effectiveSpeed(s)}
 // Changes chord: the Bass voice whose strikes move the chords, or -1. Of the
@@ -5377,7 +5400,7 @@ class Mixer {
       if(i>=0)group.splice(i,1)
       if(!--active){pan.disconnect();this.strikes.delete(pan)}
     }
-    const density=s.ensemble?population(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
+    const density=s.ensemble?population(s.ensemble)*gateCount(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
     const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.count)
     const oscillator=({ratio,amp,length,instrument}     )=>{
       const o=a.createOscillator(),g=a.createGain()
@@ -5729,9 +5752,9 @@ function ensembleAudioChanged(a                  ,b                  ){
     const groups=new Set([...Object.keys(a.groupLayers??{}),...Object.keys(b.groupLayers??{})])
     for(const g of groups)if(voiceChanged(a.groupLayers?.[+g]??{},b.groupLayers?.[+g]??{}))return true
   }
-  const soundKeys=['anchorGate','soloGroup','noteDrift','spacing','strikePitch','notes','groups','copies','lap','drift','order','motif','clock','interval','group','copy','slot','texture']         
+  const soundKeys=['anchorGate','gates','gateRotate','soloGroup','noteDrift','spacing','strikePitch','notes','groups','copies','lap','drift','order','motif','clock','interval','group','copy','slot','texture']         
   return soundKeys.some(key=>a[key]!==b[key])||
-    !!b.anchorGate&&(a.motion!==b.motion||a.anchors?.length!==b.anchors?.length)
+    (!!b.anchorGate||!!b.gateRotate)&&(a.motion!==b.motion||a.anchors?.length!==b.anchors?.length)
 }
 // Level, pan and sound are read as each note is scheduled, so a drag reaches the next
 // notes within the lookahead without cancelling any. Volume 0 silences a voice like a
@@ -6091,6 +6114,13 @@ function patternBody(p         ,lanes                                 ,i       ,
   const along=(t       )=>strike+sign*(p.motion==='Ease'?t-.71*Math.sin(t*turnAngle)/turnAngle:t)
   return {group,n,phase,u,period,along,at:(t       )=>lanes[n](along(t))}
 }
+// Where each strike point sits on the path: the place a note reaches at that
+// fraction of its lap (patternBody's along). Points are whole divisions of the
+// lap, so either direction of travel passes the same places.
+function gatePhases(p         ){
+  const strike=pathGate(p)
+  return gateTurns(p).map(t=>strike+(p.motion==='Ease'?t-.71*Math.sin(t*turnAngle)/turnAngle:t))
+}
 // A trail runs back along its lane in sixteen steps and through every corner
 // it passes (the vertices of a polygon, star or drawn path), so it bends with
 // the path; a chord of three points cut across corners and stuck out of it.
@@ -6129,7 +6159,8 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
     c.beginPath();c.arc(v.x,v.y,r,0,turnAngle)
     c.globalAlpha=alpha;c.strokeStyle=col;c.lineWidth=width;c.stroke()
   }
-  const strike=pathGate(p),gates=lanes.map(l=>l(strike))
+  // One set of diamonds per strike point (Points per lap); the first is the strike point itself.
+  const places=gatePhases(p),many=places.length,gateSets=places.map(u=>lanes.map(l=>l(u))),gates=gateSets[0]
   // Straight bends each lane near the strike point, so draw polygon edges with more points.
   const fine=p.strikeLine==='Straight'&&!!p.twist
   const segments=p.anchors?.length&&!fine?p.anchors.length:(p.path==='Star'||p.path==='Polygon')&&!fine&&!p.anchors?p.sides*2:Math.max(96,p.sides*12,(p.anchors?.length??0)*12)
@@ -6139,27 +6170,33 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
     const track=Array.from({length:segments+1},(_,j)=>lanes[n](j/segments))
     line(track,'#c4e1ec',Math.min(.23,4/p.notes),.85)
   }
-  line(inward.map(n=>gates[n]),'#ffe5ac',.62,1.3)
-  for(const [n,v] of gates.entries()){
-    const active=n===selected%p.notes
-    if(!active&&slots[n]%stride)continue
-    const r=active?7:Math.min(3.8,45/p.notes)
-    line([{...v,y:v.y-r},{...v,x:v.x+r},{...v,y:v.y+r},{...v,x:v.x-r},{...v,y:v.y-r}],'#ffdfa1',active?1:.78,active?2:1)
+  for(const [m,set] of gateSets.entries()){
+    line(inward.map(n=>set[n]),'#ffe5ac',.62,1.3)
+    for(const [n,v] of set.entries()){
+      const active=!m&&n===selected%p.notes
+      if(!active&&slots[n]%stride)continue
+      const r=active?7:Math.min(3.8,45/p.notes)
+      line([{...v,y:v.y-r},{...v,x:v.x+r},{...v,y:v.y+r},{...v,x:v.x-r},{...v,y:v.y-r}],'#ffdfa1',active?1:.78,active?2:1)
+    }
   }
   const points=[]
   let strand        =[]
   for(let i=0;i<total;i++){
     const {group,n,phase,u,period,along,at}=patternBody(p,lanes,i,b,lap)
-    const v=at(u),color=pal[group%pal.length],gate=gates[n]
+    const v=at(u),color=pal[group%pal.length]
     const audible=groupAudible(p,group)
     if(!audible){
       if(i===selected)ring(v,radius+5,'#ffe7a9',1,1.8)
       ring(v,radius,color,.28)
       continue
     }
-    const age=u*period*seconds,until=(1-u)*period*seconds,lead=s.cueSeconds??2
-    if(lead&&until<lead)ring(gate,6+until/lead*15,color,.8*(1-until/lead))
-    if(phase>=0&&age<1)ring(gate,5+age*32,color,1-age,1.8)
+    // The last strike point passed and the next one: with several a lap, a note
+    // strikes those it passes before its first lap too, after the start.
+    const m=many>1?Math.floor(u*many):0,last=gateSets[m][n],next=gateSets[(m+1)%many][n]
+    const age=(u-m/many)*period*seconds,until=((m+1)/many-u)*period*seconds,lead=s.cueSeconds??2
+    const struck=many>1?b-(u-m/many)*period>1e-9:phase>=0
+    if(lead&&until<lead)ring(next,6+until/lead*15,color,.8*(1-until/lead))
+    if(struck&&age<1)ring(last,5+age*32,color,1-age,1.8)
     if(s.trail){
       const length=.055*s.trail/100
       c.lineJoin='round'
@@ -6172,7 +6209,7 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
       if(s.links||s.chains)line(strand,color,Math.max(s.links*.007,s.chains?.3:0),1.35)
       strand=[]
     }
-    points.push({...v,color,selected:i===selected,flash:phase>=0?Math.max(0,1-age*2):0})
+    points.push({...v,color,selected:i===selected,flash:struck?Math.max(0,1-age*2):0})
   }
   for(const v of points.sort((a,b)=>a.depth-b.depth)){
     const r=radius*v.scale*(1+v.flash*.69)
