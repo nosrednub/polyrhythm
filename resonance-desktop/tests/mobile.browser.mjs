@@ -888,6 +888,12 @@ test('phone: Layers, then Edit shapes, opens the picked shape\'s properties; Bac
   await tap('Back to Layers')
   assert.equal(await button('Scene').getAttribute('aria-pressed'),'true')
   await page.locator('[data-layer="1"] .layerName[aria-pressed=true]').waitFor()
+  // Editing stays on there: pick Main, and Edit shapes shows its properties again in one tap.
+  await page.locator('[data-layer="0"] .layerName').tap()
+  await tap('Edit shapes')
+  await page.locator('aside .sheetBar strong').filter({hasText:'Shape · Main'}).waitFor()
+  await page.locator('.handles .move').waitFor({state:'attached'})
+  await tap('Back to Layers')
   // Add shape opens in place; a tile adds a layer and opens its properties.
   await page.locator('.addShape summary').tap()
   await page.locator('.addTiles').first().waitFor()

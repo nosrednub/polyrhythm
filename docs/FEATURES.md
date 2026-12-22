@@ -968,7 +968,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - where: desktop: Edit shapes in the Layers header (scene rail) turns on the stage handles and shows the selected layer's properties in the editor, titled "Shape · Halo" · phone: Scene panel → Layers → Edit shapes opens the editor sheet with them; "← Layers" (Back to Layers) returns to the list
 - does: Each shape layer is an independent musical layer (up to twelve) to move, resize, rotate, name, hide or mute; Fit to stage resets it. The properties hold only the selected layer: Layer name, Hide shape, Mute shape, Fit to stage, Transform (Width %, Height %, Angle °, and the frame's handles on the stage), path points, Visual repeats and Layer sound. Picking, adding, ordering and deleting layers happen in Layers (LAYERS-PANEL). Rhythm, Layers and Visuals edit the same selected layer; the line at the top of those tabs names it and opens the properties. Find a tool opens the scene rail too when it opens a shape property, so the list is beside them.
 - find: Fit to stage | Layer name | Width % | Height % | Angle °
-- controls: Rate ×
+- controls: Rate × | Back to Layers
 - test: studio.browser.mjs :: shape handles, editable points, repetition and layer order survive undo and reload
 - test: studio.browser.mjs :: Edit shapes: 14184 picks Halo in Layers and edits only its properties on the right; Add shape, Draw path, order, Hide, Mute and Undo work from the left
 - test: art.test.mjs :: layer copies are independent, repeats use the same strike clock

@@ -2506,6 +2506,12 @@ test('Edit shapes: 14184 picks Halo in Layers and edits only its properties on t
   await search.fill('Width %');await search.press('Enter')
   await page.locator('aside [aria-label="Width %"]:focus').waitFor()
   await page.locator('.sceneRail').waitFor()
+  // With the editor hidden, Edit shapes shows the properties again rather than stopping editing.
+  await button('Editor panel').click()
+  await page.locator('aside').waitFor({state:'hidden'})
+  await click('Edit shapes')
+  // Undo took back the drawn layer that was picked, so Main is picked now.
+  await title('Main')
   // Edit shapes off: the editor shows its tab again.
   await click('Edit shapes')
   assert.equal(await page.locator('aside .shapeTitle').count(),0)

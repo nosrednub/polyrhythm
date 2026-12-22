@@ -283,6 +283,8 @@ export default function App(){
     if(on){openSheet('editor');showPanel('editor');showPanel('scene')}
     inspector.current?.scrollTo({top:0})
   }
+  // Editing, but the properties are out of sight (a phone on the Scene panel, a hidden editor): Edit shows them again.
+  const propertiesShown=()=>sidePanels()?!hidden.editor:sheet==='editor'
   // Draw path (Layers → Add shape): the pen covers the stage, and the editor says how to draw.
   function startDrawing(){
     edit(true);draw(true)
@@ -432,7 +434,7 @@ export default function App(){
       </div>
       <div className="artRail">
         <LayersPanel score={score} selected={layer.id} playing={playing} beat={()=>player.beat()} pick={pickLayer} editing={design}
-          commit={(next,message)=>{setScore(next);say(message)}} edit={edit} draw={startDrawing} shuffled={addLayer}/>
+          commit={(next,message)=>{setScore(next);say(message)}} edit={on=>edit(on||design&&!propertiesShown())} draw={startDrawing} shuffled={addLayer}/>
         <ShapePalette score={active} change={change} talk={!layer.content} inspect={()=>{if(!design)editTab('Visuals',false)}}/>
       </div>
       <div className="saveActions">
