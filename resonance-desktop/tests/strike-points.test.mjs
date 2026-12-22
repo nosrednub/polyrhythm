@@ -88,6 +88,19 @@ test('rotate points turns every point and voice override, reads back, loads from
   const geo={...pair('Lissajous'),trigger:'Geometry'}
   assert.deepEqual(pointsNow(geo),[0,25,50,75])
   assert.deepEqual(apply(geo,rotatePoints(geo,90)).markers,[25,50,75,0])
+  // A rotation starts where Follow geometry's targets sit: at their own angle nothing moves, and a nudge moves each by as much.
+  const swing={...pair('Pendulums'),trigger:'Geometry'}
+  for(const s of [presets.find(p=>p.name==='First Rain'),swing]){
+    const {degrees}=pointLayout(s),now=pointsNow(s)
+    assert.ok(degrees>0,s.name)
+    const same=apply(s,rotatePoints(s,degrees)),B=Math.min(cycleBeats(s),400)
+    assert.deepEqual(strikes(crossings(same,0,B)),strikes(crossings(s,0,B)),s.name)
+    const nudged=apply(s,rotatePoints(s,degrees+4))
+    assert.deepEqual(nudged.markers.map(v=>Math.round(v*1e4)),now.map(v=>Math.round((v+4/3.6)*1e4)),s.name)
+  }
+  // Voice overrides left from an earlier Custom choice do not wake unturned.
+  const stale={...geo,layers:geo.layers.map((l,i)=>i?l:{...l,markers:[40]})}
+  assert.ok(apply(stale,rotatePoints(stale,30)).layers.every(l=>!l.markers))
 })
 
 test('Long Arc: each preset meets the calm bar, and the strike rate is exact',()=>{

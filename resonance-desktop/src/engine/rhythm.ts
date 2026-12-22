@@ -496,8 +496,8 @@ export function pointsNow(s:Score){
 // (or Play point), else null; degrees from the first point.
 export function pointLayout(s:Score):{count:number|null;degrees:number}{
   if(!s.trigger||s.trigger==='Top')return {count:1,degrees:0}
-  if(s.trigger!=='Custom')return {count:null,degrees:0}
-  const m=s.markers??[0],degrees=m.length?Math.round((m[0]*3.6%360+360)%360*1e4)/1e4%360:0
+  const m=pointsNow(s),degrees=m.length?Math.round((m[0]*3.6%360+360)%360*1e4)/1e4%360:0
+  if(s.trigger!=='Custom')return {count:null,degrees}
   if(!m.length||m.length>4||s.layers.some((l,i)=>i<s.count&&l.markers))return {count:null,degrees}
   const sorted=[...m].sort((a,b)=>a-b),gap=100/m.length
   const even=sorted.every((v,j)=>Math.abs((sorted[j+1]??sorted[0]+100)-v-gap)<1e-4)
@@ -515,14 +515,17 @@ export function withPoints(s:Score,n:number):Partial<Score>{
   return {trigger:'Custom',markers:evenPoints(n,degrees),layers}
 }
 // Turn every point (shared and per voice) so the first sits at degrees.
+// Follow geometry's targets start the turn where they sit.
 // Back at a single point on 0° without Point motion it is Play point again.
 export function rotatePoints(s:Score,degrees:number):Partial<Score>{
   const now=pointsNow(s)
   if(!now.length)return {}
   const delta=degrees/3.6-now[0],turn=(m:number[])=>m.map(v=>Math.round(((v+delta)%100+100)%100*1e6)/1e6%100)
   const markers=turn(now),overrides=s.trigger==='Custom'&&s.layers.some(l=>l.markers)
-  if(markers.length===1&&!markers[0]&&!s.sweep&&!overrides)return {trigger:'Top'}
-  return {trigger:'Custom',markers,...overrides?{layers:s.layers.map(l=>l.markers?{...l,markers:turn(l.markers)}:l)}:{}}
+  // Overrides left from an earlier Custom choice would wake unturned: they go.
+  const stale=s.trigger!=='Custom'&&s.layers.some(l=>l.markers)?{layers:plainLayers(s)}:{}
+  if(markers.length===1&&!markers[0]&&!s.sweep&&!overrides)return {trigger:'Top',...stale}
+  return {trigger:'Custom',markers,...overrides?{layers:s.layers.map(l=>l.markers?{...l,markers:turn(l.markers)}:l)}:stale}
 }
 // Strikes a second over every voice, read from crossings over one whole cycle
 // after Glide's first (exact, reunion included once), or a shorter window when

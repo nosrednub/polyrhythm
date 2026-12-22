@@ -145,8 +145,10 @@ const pointPlaces:Record<string,string>={
 const perSecond=(n:number)=>(n<1?n.toFixed(2):n.toFixed(1))+' strikes a second'
 export function PointPresets({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
   const {count,degrees}=pointLayout(s)
-  const rate=useMemo(()=>strikeRate(s),[s])
-  const plain=useMemo(()=>!s.trigger||s.trigger==='Top'?rate:strikeRate({...s,trigger:'Top'}),[s,rate])
+  // Only timing moves the rate: colour, mix and sound edits keep the last reading.
+  const timing=[s.layers,s.count,s.trigger,s.markers,s.sweep,s.view,s.targets,s.figure,s.seconds,s.cycle,s.bpm,s.slowdown,s.baseRPM,s.settle,s.epoch,s.grid,s.swing,s.ladderGroups,s.cleanLadder]
+  const rate=useMemo(()=>strikeRate(s),timing)
+  const plain=useMemo(()=>!s.trigger||s.trigger==='Top'?rate:strikeRate({...s,trigger:'Top'}),[...timing,rate])
   const points=s.trigger==='Custom'?s.markers??[]:pointsNow(s)
   const offPlay=(s.trigger==='Custom'||s.trigger==='Geometry')&&points.length>0&&!points.some(v=>v%100<1e-6||v%100>100-1e-6)
   function edit(){
