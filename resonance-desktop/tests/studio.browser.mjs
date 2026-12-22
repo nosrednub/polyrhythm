@@ -1498,7 +1498,7 @@ test('Jump to scrolls each section of the long tabs into view and says what each
     }
   }
   await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
-  await check('Mix','Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth'])
+  await check('Mix','Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
   await check('Rhythm','Individual voices',['Voices','Strike points','Cycle & tempo','Variation'])
   await check('Layers','Individual voices',['Voice','Sound','Pitch','Steps','Timing'])
   await check('Visuals','Individual voices',['Views','Camera & depth','Color & light','Strike points'])
@@ -3005,4 +3005,102 @@ test('Sound designer: a sound exports to a file and imports back; a backup carri
   await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)??'[]').length===1,userSoundsKey)
   await page.waitForFunction(ref=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))?.[0]?.sound===ref,ref)
   assert.deepEqual((await score()).userSounds,userSounds)
+})
+// MIDI (docs/FEATURES.md, MIDI-*): a fake Web MIDI with one keyboard and one IAC-like output
+// that records every message with the time it was sent.
+function fakeMidi(){
+  window.__midi={sent:[]}
+  const output={id:'o1',name:'IAC Driver Bus 1',type:'output',state:'connected',
+    send(data,ts){__midi.sent.push({data:[...data],ts:ts??performance.now(),at:performance.now()})},open(){return Promise.resolve(this)}}
+  const input={id:'i1',name:'Fake Keys',type:'input',state:'connected',onmidimessage:null,open(){return Promise.resolve(this)}}
+  const access={inputs:new Map([['i1',input]]),outputs:new Map([['o1',output]]),onstatechange:null,sysexEnabled:false}
+  __midi.play=(data,timeStamp)=>input.onmidimessage?.({data:Uint8Array.from(data),timeStamp})
+  Object.defineProperty(navigator,'requestMIDIAccess',{value:()=>Promise.resolve(access),configurable:true})
+}
+async function connectMidi(page,click){
+  await click('Mix')
+  await click('Connect MIDI')
+  await page.locator('aside .midiStatus',{hasText:'Connected · 1 input · 1 output'}).waitFor()
+  return name=>page.locator('label').filter({has:page.locator('[data-help="'+name+'"]')}).locator('select')
+}
+test('MIDI out: Low Tide sends ordered notes and clock to a fake output, a pause ends every note and Panic sends all notes off',async t=>{
+  const {page,click,score}=await studio(t,'Low Tide',fakeMidi)
+  const before=await score()
+  const select=await connectMidi(page,click)
+  await select('MIDI output').selectOption('IAC Driver Bus 1')
+  await select('Note routing').selectOption('MIDI only')
+  await select('MIDI channels').selectOption('By role')
+  await select('Chord bed channel').selectOption('16')
+  await click('MIDI clock')
+  await click('Play')
+  await page.waitForFunction(()=>__midi.sent.filter(m=>(m.data[0]&0xF0)===0x90&&m.data[0]!==0x9F).length>=6&&
+    __midi.sent.filter(m=>m.data[0]===0xF8).length>10,undefined,{timeout:30000}).catch(async e=>{
+    throw Error(e.message+' '+JSON.stringify(await page.evaluate(()=>__midi.sent.slice(0,12).map(m=>m.data))))})
+  const sent=await page.evaluate(()=>__midi.sent)
+  const ons=sent.filter(m=>(m.data[0]&0xF0)===0x90)
+  // Timestamps follow the audio clock: in order, and sent a short lookahead before they are due.
+  assert.ok(ons.every((m,i)=>!i||m.ts>=ons[i-1].ts-1),'note-ons in time order')
+  assert.ok(ons.every(m=>m.ts-m.at<400&&m.data[2]>=1&&m.data[2]<=127),JSON.stringify(ons.slice(0,4)))
+  assert.ok(ons.some(m=>m.data[0]===0x9F),'the chord bed on channel 16')
+  assert.ok(sent.some(m=>m.data[0]===0xFA)&&sent.filter(m=>m.data[0]===0xF8).length>10,'MIDI clock with Start')
+  await click('Pause')
+  // Every note-on gets its note-off on the same key, timed at or after it.
+  await page.waitForFunction(()=>{
+    const open=new Map()
+    for(const {data:[status,note],ts} of __midi.sent){
+      const kind=status&0xF0,key=(status&15)*128+note
+      if(kind===0x90)open.set(key,ts)
+      else if(kind===0x80){if(!open.has(key)||ts<open.get(key))return false;open.delete(key)}
+    }
+    return open.size===0&&__midi.sent.some(m=>m.data[0]===0xFC)
+  })
+  await click('Panic')
+  await page.waitForFunction(()=>__midi.sent.filter(m=>(m.data[0]&0xF0)===0xB0&&m.data[1]===123).length===16)
+  // MIDI settings are kept in this browser, not in the scene.
+  assert.deepEqual(await score(),before)
+  assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('resonance.midi.v1'))).route,'MIDI only')
+})
+test('MIDI in: a learned knob moves Pace, a held chord records into Music\'s progression, and a chord played into the scene replaces the chord now',async t=>{
+  const {page,click,menu,score}=await studio(t,'Low Tide',fakeMidi)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  await connectMidi(page,click)
+  // Learn: the next knob moves Pace, kept for this keyboard in this browser; a sweep is one Undo step.
+  await page.locator('aside details.midiKnobs summary').click()
+  await page.getByRole('button',{name:'Learn Pace',exact:true}).click()
+  await page.evaluate(()=>__midi.play([0xB0,21,64],performance.now()))
+  await page.locator('.midiKnobs .knob',{hasText:'CC 21 · ch 1'}).waitFor()
+  assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('resonance.midi.knobs.v1')))['All inputs'],{Pace:{cc:21,channel:0}})
+  const slow=(await score()).slowdown??1
+  await page.evaluate(()=>{for(const v of [90,110,127])__midi.play([0xB0,21,v],performance.now())})
+  await page.waitForFunction(`(${read}.slowdown??1)===.25`)
+  await page.getByRole('button',{name:'Undo',exact:true}).click()
+  await page.waitForFunction(`(${read}.slowdown??1)===${slow}`)
+  // Down and back to the middle: the scene's own speed returns.
+  await page.evaluate(()=>__midi.play([0xB0,21,0],performance.now()))
+  await page.waitForFunction(`(${read}.slowdown??1)===8`)
+  await page.evaluate(()=>__midi.play([0xB0,21,64],performance.now()))
+  await page.waitForFunction(`(${read}.slowdown??1)===1`)
+  await click('Record chords')
+  // A rolled A minor chord, held 300 ms; then an arpeggio, which is left out.
+  await page.evaluate(()=>{
+    const t=performance.now()
+    for(const [i,n] of [57,60,64].entries())__midi.play([0x90,n,90],t+i*10)
+    for(const n of [57,60,64])__midi.play([0x80,n,0],t+300)
+    for(const [i,n] of [62,65,69].entries()){__midi.play([0x90,n,90],t+400+i*200);__midi.play([0x80,n,0],t+550+i*200)}
+  })
+  await page.locator('aside .midiChords',{hasText:'Am'}).waitFor()
+  assert.equal((await page.locator('aside .midiChords').innerText()).trim(),'Am')
+  const length=(await score()).progression.length
+  await click('Add to progression')
+  await page.waitForFunction(`${read}.progression.length===${length+1}`)
+  assert.deepEqual((await score()).voicings[length],{root:9,tones:[0,3,7],label:'m'})
+  await click('Music')
+  assert.equal(await menu('Chord '+(length+1)).locator('option:checked').innerText(),'Am')
+  // Play chords into scene: a C major chord held now becomes the first chord.
+  await click('Mix')
+  await click('Play chords into scene')
+  await page.evaluate(()=>{const t=performance.now();for(const n of [60,64,67])__midi.play([0x90,n,90],t)})
+  await page.waitForFunction(`${read}.voicings[0]?.root===0&&${read}.voicings[0].tones.join()==='0,4,7'`)
+  await page.evaluate(()=>{for(const n of [60,64,67])__midi.play([0x80,n,0],performance.now())})
+  await click('Play chords into scene')
 })
