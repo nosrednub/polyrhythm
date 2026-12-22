@@ -39,9 +39,16 @@ function fillInk(ink:PenInk,upTo:number){
   ink.filled=Math.max(ink.filled,want+1)
 }
 const penHasPath=typeof Path2D!=='undefined'
+// The layer Symmetry draws the lines into once, reused while the stage keeps its size.
+let penSheetCanvas:HTMLCanvasElement|undefined
+function penSheet(side:number){
+  if(!penSheetCanvas)penSheetCanvas=document.createElement('canvas')
+  if(penSheetCanvas.width!==side){penSheetCanvas.width=side;penSheetCanvas.height=side}
+  return penSheetCanvas
+}
 // One stretch of a pen's line, points j0…j1, in the pen's own units (the
 // caller scales them), so a cached chunk serves at any stage size.
-function stretch(c:CanvasRenderingContext2D,ink:PenInk,p:number,j0:number,j1:number){
+function penStretch(c:CanvasRenderingContext2D,ink:PenInk,p:number,j0:number,j1:number){
   const xy=ink.xy[p],k=Math.floor(j0/penChunk)
   const whole=j1-j0===penChunk&&j0%penChunk===0
   if(whole&&penHasPath){
@@ -66,7 +73,7 @@ export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:n
   const pg=s.harmonograph!,pal=palettes[s.palette]??palettes.Dusk,now=penNow(s,b),scene=now.scene
   const {pens,D,quiet}=scene.drawing,t=now.t,spb=60/s.bpm,glow=(s.glow??72)/100
   const fade=pg.fade??'Long',span=fade==='Whole drawing'?D:penFadeSeconds[fade]
-  const copies=Math.max(1,pg.symmetry??1),width=pg.width??1.2,P=pens.length
+  const copies=Math.max(1,pg.symmetry??1),width=pg.width??1.2,P=pens.length,shared=copies>1?.8/Math.sqrt(copies):1
   const colour=(p:number)=>pal[p%pal.length],high=s.pitchLayout==='High inside'
   const size=(p:number)=>penSize(R,p,P,high),hold=.8+1.2*(s.trail??65)/100
   // Lifted near the end of a drawing, placed at the swing.
@@ -77,39 +84,51 @@ export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:n
   c.lineWidth=1;c.strokeStyle='#e7c98f';c.globalAlpha=.1
   c.beginPath();c.moveTo(-reach,0);c.lineTo(reach,0);c.moveTo(0,-reach);c.lineTo(0,reach);c.stroke()
   // 2. The lines: this drawing, and the last one fading for a few seconds after the swing.
-  c.globalCompositeOperation='lighter'
-  c.lineJoin='round';c.lineCap='round'
+  // With Symmetry and the Whole drawing (many points) they are drawn once into a layer of
+  // their own, then laid down turned round the centre; shorter lines are simply drawn again.
+  const m=c.getTransform(),scale=Math.hypot(m.a,m.b)||1,side=Math.ceil(2*R*1.02*scale)
+  const sheet=copies>1&&fade==='Whole drawing'?penSheet(side):undefined,g=sheet?.getContext('2d')
+  const turns=sheet?1:copies
+  const ink:CanvasRenderingContext2D=g??c
+  if(g){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,side,side);g.setTransform(scale,0,0,scale,side/2,side/2)}
+  ink.globalCompositeOperation='lighter'
+  ink.lineJoin='round';ink.lineCap='round'
   const layers:{ink:PenInk;at:number;dim:number}[]=[]
   const before=now.n>0&&t<3?penScene(s,now.n-1):undefined
   if(before)layers.push({ink:penInk(before),at:before.drawing.D,dim:1-t/3})
   layers.push({ink:penInk(scene),at:t,dim:1})
-  for(const {ink,at,dim} of layers){
-    const head=at/ink.step
-    fillInk(ink,Math.ceil(head))
-    const last=Math.min(ink.count,Math.floor(head)),first=Math.max(0,Math.floor((at-span)/ink.step))
+  for(const {ink:line,at,dim} of layers){
+    const head=at/line.step
+    fillInk(line,Math.ceil(head))
+    const last=Math.min(line.count,Math.floor(head)),first=Math.max(0,Math.floor((at-span)/line.step))
     if(last<=first)continue
+    for(let copy=0;copy<turns;copy++)line.scene.drawing.pens.forEach((_,p)=>{
+      const A=size(p)
+      ink.save();ink.rotate(penTau*copy/turns);ink.scale(A,-A)
+      ink.strokeStyle=colour(p);ink.lineWidth=width/A
+      // Chunk by chunk, each as bright as its age allows.
+      for(let j0=Math.floor(first/penChunk)*penChunk;j0<last;j0+=penChunk){
+        const a=Math.max(j0,first),z=Math.min(last,j0+penChunk)
+        const age=at-z*line.step,f=Math.max(0,1-age/span)
+        // Lines add up where they cross, so many copies or a whole drawing draw fainter.
+        const alpha=(fade==='Whole drawing'?.1+.5*f*f:.75*f**1.4)*dim*shared
+        if(alpha<.01||z<=a)continue
+        ink.globalAlpha=alpha
+        penStretch(ink,line,p,a,z)
+      }
+      // The last stretch up to the pen itself.
+      if(dim===1){
+        const [x,y]=penPoint(line.scene.drawing.pens[p],at),j=last
+        ink.globalAlpha=.8*shared;ink.beginPath();ink.moveTo(line.xy[p][2*j],line.xy[p][2*j+1]);ink.lineTo(x,y);ink.stroke()
+      }
+      ink.restore()
+    })
+  }
+  if(sheet){
+    c.globalCompositeOperation='lighter';c.globalAlpha=1
     for(let copy=0;copy<copies;copy++){
       c.save();c.rotate(penTau*copy/copies)
-      ink.scene.drawing.pens.forEach((_,p)=>{
-        const A=size(p)
-        c.save();c.scale(A,-A)
-        c.strokeStyle=colour(p);c.lineWidth=width/A
-        // Chunk by chunk, each as bright as its age allows.
-        for(let j0=Math.floor(first/penChunk)*penChunk;j0<last;j0+=penChunk){
-          const a=Math.max(j0,first),z=Math.min(last,j0+penChunk)
-          const age=at-z*ink.step,f=Math.max(0,1-age/span)
-          const alpha=(fade==='Whole drawing'?.22+.6*f*f:.75*f**1.4)*dim*(copy?.55:1)
-          if(alpha<.01||z<=a)continue
-          c.globalAlpha=alpha
-          stretch(c,ink,p,a,z)
-        }
-        // The last stretch up to the pen itself.
-        if(dim===1&&!copy){
-          const [x,y]=penPoint(ink.scene.drawing.pens[p],at),j=last
-          c.globalAlpha=.8;c.beginPath();c.moveTo(ink.xy[p][2*j],ink.xy[p][2*j+1]);c.lineTo(x,y);c.stroke()
-        }
-        c.restore()
-      })
+      c.drawImage(sheet,-side/2/scale,-side/2/scale,side/scale,side/scale)
       c.restore()
     }
   }

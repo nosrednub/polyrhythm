@@ -161,6 +161,13 @@ const shots={
     await ui.speed('2×')
     await ui.play(24)
   },
+  // Pendulum Garden, a Harmonograph: three pens on damped pendulums, half a drawing in.
+  'pendulum-garden':async ui=>{
+    await ui.scene('Pendulum Garden')
+    await ui.tab('Visuals')
+    await ui.speed('2×')
+    await ui.play(22)
+  },
   // Many Voices, One Breath on Spokes: 48 voices breathing in and out along their spokes.
   'spokes':async ui=>{
     await ui.scene('Many Voices, One Breath')
