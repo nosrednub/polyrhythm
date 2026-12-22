@@ -377,6 +377,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - find: Note trigger
 - test: studio.browser.mjs :: all six individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: coincidence.test.mjs :: overtakes play both participants, group meetings fire once per voice
+- test: view-rhythms.test.mjs :: each view and trigger strikes exactly as pinned for presets and discovery numbers
 
 ### CUSTOM-POINTS · Custom trigger points
 - where: desktop and phone: Rhythm, Note trigger = Custom points
@@ -394,6 +395,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - controls: Follow geometry
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 - test: markers.test.mjs :: pendulum center sounds on both passes and edges only on reversal
+- test: view-rhythms.test.mjs :: under Follow geometry Orbits matches Ripples and Pendulums matches Strings unless a scene stores its own targets
 
 ### CYCLE · Cycle length and tempo
 - where: desktop and phone: Rhythm
@@ -672,12 +674,15 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - find: View | Orbit flattening
 - test: studio.browser.mjs :: all six individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: markers.test.mjs :: geometry uses reversals on strings, symmetry axes on curves and landings in Cascade
+- test: view-rhythms.test.mjs :: under Play point the four rotary views strike identically, and Pendulums and Strings match each other at twice the rate
+- test: view-rhythms.test.mjs :: Long Arc strikes per cycle match the views plan table
 
 ### PATHS · Group paths and travel
 - where: desktop and phone: Visuals (Repeating groups)
 - does: Circle, Polygon, Star, Petals or Pendulum paths with sides, twist and travel (Forward, Reverse, Alternate, Ease).
 - find: Path | Travel | Sides | Twist
 - test: ensemble.test.mjs :: path and camera edits leave music and sound tails intact
+- test: view-rhythms.test.mjs :: Repeating groups strike the same under every view, trigger and path
 - test: visual-layout.test.mjs :: pattern trails bend with their path, through the corners of polygons and stars
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
 
