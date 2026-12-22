@@ -746,7 +746,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SOUNDS-OVERVIEW · Every sound in this scene
 - where: desktop: Music, under Instrument and Second voice · phone: the Music sheet
-- does: Lists every part of the scene with its sound and the same menu and ▶: in Individual voices a row per voice group (Same sound for the whole group sets every voice in it; its voices fold out below, and All inherit clears them), in Repeating groups a row per group, in Conversation a row per part, then a row per shape layer (its Shape instrument). Each row writes what the menu it mirrors writes, so saved scenes are unchanged; a locked layer's rows are disabled.
+- does: Lists every part of the scene with its sound and the same menu and ▶: in Individual voices a row per voice group (Same sound for the whole group sets every voice in it; its voices fold out below, and All inherit clears them), in Repeating groups a row per group, in Conversation a row per part, then Sustained bass (the Bass instrument patches, when the chord bed plays) and a row per shape layer (its Shape instrument). Each row writes what the menu it mirrors writes, so saved scenes are unchanged; a locked layer's rows are disabled.
 - find: Sounds overview | Same sound for the whole group
 - test: studio.browser.mjs :: Every sound in this scene: a row per group and shape; one menu re-voices a whole voice group
 

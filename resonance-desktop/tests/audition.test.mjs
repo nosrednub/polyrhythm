@@ -43,6 +43,8 @@ test('a menu value resolves to what it plays: Inherit follows, Off and Design a 
   assert.equal(auditionSound('Design a sound…','Felt',library),undefined)
   assert.deepEqual(auditionSound(soundRef('kept0001'),'Felt',library,{kept0001:copy}),{sound:soundRef('kept0001'),spec:copy})
   assert.deepEqual(auditionSound(soundRef('gone0001'),'Felt',library),{sound:'Felt Piano'})
+  // After Update in another scene, this scene still plays its own copy, so the preview does too.
+  assert.deepEqual(auditionSound(soundRef('bell0001'),'Felt',library,{bell0001:copy}),{sound:soundRef('bell0001'),spec:copy})
 })
 
 test('each preview stops the last one, and one that arrives late is stopped at once',async()=>{

@@ -197,7 +197,7 @@ const tips:Record<string,string>={
   Instrument:'Default instrument for voices set to Inherit. The menu groups sounds by family: Felt Piano, Glass Bell, Harp and the other modelled acoustic sounds first, then the Original sounds, the simple synth tones of earlier scenes. ▶ beside it plays each sound as you move through the list. With several shapes it sets the main layer; each shape has its own Shape instrument.',
   'Listen to sounds':'Opens the sounds as a list and plays each one as you move to it: the chord playing now, rolled, quietly. Use the arrow keys or type a name, or tap ▶ on a row. Enter or a tap on the name chooses it; Escape keeps the sound you had.',
   'Sounds overview':'Every part of this scene and its sound in one list, so you can re-voice the whole scene here. Each menu has ▶ to listen first. Shape layers are listed by name.',
-  'Same sound for the whole group':'Sets one sound for every voice, group or part in that row. Open the voices under a group to change one voice. Mixed means its voices differ.',
+  'Same sound for the whole group':'Sets one sound for every voice in this voice group. Open the voices under it to change one voice; Mixed means they differ, and All inherit sets them back to Inherit.',
   'Second voice':'Layer another instrument over each melodic hit. Use Blend to balance them.',
   // Sound designer (Music).
   'Sound designer':'Make your own sound from a rendered instrument: shape it with the dials, play it on the keyboard and save it. Saved sounds join every instrument menu. Design a sound… in any instrument menu opens it.',

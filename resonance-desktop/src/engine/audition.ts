@@ -18,13 +18,13 @@ export function auditionNotes(s:Score,beat:number,bass=false):number[]{
   notes.push(first+12)
   return notes.filter(m=>m>=40&&m<=96||bass&&m>=28&&m<=96)
 }
-// What a menu value plays: a built-in sound by name, a user sound with its spec (the library's,
-// then the scene's copy), Inherit as the sound it inherits, nothing for Off or Design a sound….
+// What a menu value plays: a built-in sound by name, a user sound with its spec (the scene's
+// copy, as playback uses, then the library's), Inherit as the sound it inherits, nothing for Off or Design a sound….
 export function auditionSound(value:string,inherit:string,library:(id:string)=>SoundSpec|undefined,scene?:Record<string,SoundSpec>):{sound:string;spec?:SoundSpec}|undefined{
   const v=value==='Inherit'?inherit:value
   if(v==='Off'||v==='Inherit'||v.endsWith('…'))return
   if(!isSoundRef(v))return {sound:v}
-  const spec=library(v.slice(5))??sceneSound(v,scene)
+  const spec=sceneSound(v,scene)??library(v.slice(5))
   return spec?{sound:v,spec}:{sound:'Felt Piano'}
 }
 // Every built-in sound by family (instrument menus), with a few words on how it sounds. Rendered instruments first,

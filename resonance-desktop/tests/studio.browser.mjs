@@ -3137,10 +3137,19 @@ test('Every sound in this scene: a row per group and shape; one menu re-voices a
   await page.getByRole('combobox',{name:'Sound of '+shape.title,exact:true}).selectOption('Glass Bell')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].stack.find(a=>a.id).content.sound==='Glass Bell')
   assert.equal((await score()).sound,before.sound,'the main Instrument is unchanged')
+  // In Layers the copy is selected: its voices' Inherit plays the shape's own sound.
+  await click('Layers')
+  await page.getByRole('button',{name:'Listen and choose · Layer instrument',exact:true}).click()
+  assert.match(await page.getByRole('listbox',{name:'Layer instrument',exact:true}).getByRole('option',{name:/^Inherit/}).innerText(),/plays Glass Bell/)
+  await page.keyboard.press('Escape')
+  // The sustained bass has its own row, with its own patches.
+  await click('Music')
+  await page.getByRole('combobox',{name:'Sustained bass',exact:true}).selectOption('Bowed bass')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].bassSound==='Bowed bass')
   // Repeating groups: a row per group, written as Group layer writes it.
   await preset('Sixfold')
   await click('Music')
-  assert.deepEqual(await names(),Array.from({length:6},(_,g)=>'Sound of group '+(g+1)))
+  assert.deepEqual((await names()).filter(n=>n.startsWith('Sound of')),Array.from({length:6},(_,g)=>'Sound of group '+(g+1)))
   await page.getByRole('combobox',{name:'Sound of group 2',exact:true}).selectOption('Singing Bowl')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].ensemble.groupLayers?.[1]?.sound==='Singing Bowl')
   // Conversation: a row per part.

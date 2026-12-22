@@ -2,12 +2,12 @@
 // list, each with the same menu and ▶ list as everywhere else, so the whole scene can be
 // re-voiced in one place. Individual voices: a menu per voice group sets every voice in it (Same
 // sound for the whole group), with each voice inside. Repeating groups: a menu per group.
-// Conversation: a menu per part. Shape layers: each shape's Shape instrument. Each row writes
+// Conversation: a menu per part. Then the sustained bass (its own organ-style patches) and shape layers: each shape's Shape instrument. Each row writes
 // exactly what the menu it mirrors writes (Layers, Group layer, Conversation part, Edit shapes).
 import {artLayers} from '../engine/art.ts'
 import {layerGroups} from '../engine/stack.ts'
 import {talkPartDefaults} from '../engine/iris.ts'
-import type {Layer,Score} from '../engine/score.ts'
+import {bassPatches,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {Hint} from './Help.tsx'
 
@@ -26,9 +26,9 @@ export function SoundsOverview({score:s,change}:{score:Score;change:(patch:Parti
   let rows:React.ReactNode
   if(s.conversation){
     const c=s.conversation
-    rows=layerGroups(s).map((g,k)=>{
+    rows=layerGroups(s).map(g=>{
       const own=c.parts?.[g.index]??{},sound=own.sound??talkPartDefaults[g.index].sound
-      return <label key={g.index} className="soundRow"><span>{g.name}{k===0&&whole}</span>
+      return <label key={g.index} className="soundRow"><span>{g.name}</span>
         <InstrumentSelect label={'Sound of '+g.name} value={sound} first="Inherit" disabled={locked}
           set={v=>change({conversation:{...c,parts:{...c.parts,[g.index]:{...own,sound:v as typeof own.sound}}}})}/></label>
     })
@@ -36,7 +36,7 @@ export function SoundsOverview({score:s,change}:{score:Score;change:(patch:Parti
     const p=s.ensemble
     rows=Array.from({length:p.groups},(_,g)=>{
       const own=p.groupLayers?.[g]??{}
-      return <label key={g} className="soundRow"><span>Group {g+1}{g===0&&whole}</span>
+      return <label key={g} className="soundRow"><span>Group {g+1}</span>
         <InstrumentSelect label={'Sound of group '+(g+1)} value={own.sound??'Inherit'} first="Inherit" disabled={locked}
           set={v=>change({ensemble:{...p,groupLayers:{...p.groupLayers,[g]:{...own,sound:v as typeof own.sound}}}})}/></label>
     })
@@ -64,6 +64,9 @@ export function SoundsOverview({score:s,change}:{score:Score;change:(patch:Parti
     <div className="row"><strong>Every sound in this scene</strong><Hint name="Sounds overview"/></div>
     {shapes.length>0&&<small className="soundOwner">{main?.title??'Main layer'}{locked?' · locked':''}</small>}
     {rows}
+    {!!s.progression&&s.ensemble?.texture!=='Notes only'&&<label className="soundRow"><span>Sustained bass</span>
+      <select aria-label="Sustained bass" value={s.bassSound??'Pure sine'} onChange={e=>change({bassSound:e.target.value as Score['bassSound']})}>
+        {Object.keys(bassPatches).map(v=><option key={v}>{v}</option>)}</select></label>}
     {shapes.map(a=><label key={a.id} className="soundRow"><span>{a.title}{a.lock?' · locked':''}</span>
       <InstrumentSelect label={'Sound of '+a.title} value={a.content!.sound} disabled={!!a.lock}
         set={v=>change({stack:stack.map(x=>x.id===a.id?{...x,content:{...x.content!,sound:v as Score['sound']}}:x)})}/></label>)}

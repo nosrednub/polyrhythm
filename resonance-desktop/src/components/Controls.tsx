@@ -152,7 +152,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     Visuals:[arrangement,talking?['Conversation view','Color & light','Strike points']:[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
   return <>
     {jumps[tab]&&<Jump scope={jumps[tab][0]} sections={jumps[tab][1]}/>}
-    {s.ensemble&&tab==='Layers'&&<GroupLayers pattern={s.ensemble} change={change} focus={focus}/>}
+    {s.ensemble&&tab==='Layers'&&<GroupLayers pattern={s.ensemble} inherit={s.sound} change={change} focus={focus}/>}
     {grouped&&(tab==='Rhythm'||tab==='Visuals')&&<Builder tab={tab} score={s} change={change}/>}
     {talking&&tab==='Rhythm'&&<TalkRhythm score={s} change={change}/>}
     {talking&&tab==='Layers'&&<TalkParts score={s} change={change} focus={focus}/>}
@@ -359,7 +359,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       <div className="row"><strong>Voice {i+1} · {l.role==='Drum'?Math.round(44*2**(l.degree/12))+' Hz':keys[midi%12]+(Math.floor(midi/12)-1)}</strong>
         <button aria-pressed={!!l.solo} onClick={()=>layer({solo:!l.solo,muted:false})}>Solo</button>
         <button onClick={()=>layer({muted:!l.muted,solo:false})}>{l.muted?'Unmute':'Mute'}</button></div>
-      <label {...section('Sound')}>Layer instrument<Hint name="Layer instrument"/><InstrumentSelect label="Layer instrument" value={l.sound} first="Inherit" set={v=>layer({sound:v as Layer['sound']})}/></label>
+      <label {...section('Sound')}>Layer instrument<Hint name="Layer instrument"/><InstrumentSelect label="Layer instrument" value={l.sound} first="Inherit" inherit={s.sound} set={v=>layer({sound:v as Layer['sound']})}/></label>
       {slider('Volume',l.volume,0,100,volume=>layer({volume}))}
       {slider('Stereo pan',l.pan,-100,100,pan=>layer({pan}))}
       <hr/><strong {...section('Pitch')}>Name & pitch</strong>

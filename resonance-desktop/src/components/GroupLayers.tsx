@@ -5,7 +5,7 @@ import {type GroupLayer,type Ensemble} from '../engine/ensemble.ts'
 import {Hint} from './Help.tsx'
 import {Dial} from './Dial.tsx'
 
-export function GroupLayers({pattern:p,change,focus}:{pattern:Ensemble;change:(patch:Partial<Score>)=>void;focus?:{group:number;n:number}}){
+export function GroupLayers({pattern:p,inherit,change,focus}:{pattern:Ensemble;inherit?:string;change:(patch:Partial<Score>)=>void;focus?:{group:number;n:number}}){
   // A group picked in Layers (scene rail) opens here.
   const [selected,select]=useState(focus?.group??0)
   useEffect(()=>{if(focus)select(focus.group)},[focus?.n])
@@ -30,7 +30,7 @@ export function GroupLayers({pattern:p,change,focus}:{pattern:Ensemble;change:(p
       <button disabled={p.soloGroup===undefined} onClick={()=>change({ensemble:{...p,soloGroup:undefined}})}>Clear solos</button>
     </div>
     <label>Layer instrument<Hint name="Layer instrument"/>
-      <InstrumentSelect label="Layer instrument" value={layer.sound??'Inherit'} first="Inherit" set={v=>edit({sound:v as GroupLayer['sound']})}/>
+      <InstrumentSelect label="Layer instrument" value={layer.sound??'Inherit'} first="Inherit" inherit={inherit} set={v=>edit({sound:v as GroupLayer['sound']})}/>
     </label>
     <div className="dials">
       <Dial label="Volume" min={0} max={100} unit="%" value={layer.volume??64} set={volume=>edit({volume})}/>
