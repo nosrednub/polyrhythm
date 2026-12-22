@@ -9,9 +9,12 @@ import {validateScore} from '../src/engine/library.ts'
 const preset=(name,patch)=>structuredClone({...presets.find(p=>p.name===name),...patch})
 const onGrid=(beat,grid)=>Math.abs(beat/grid-Math.round(beat/grid))<1e-9
 const unique=hits=>new Set(hits.map(h=>h.i+':'+h.beat)).size===hits.length
+// Times are rounded to 1e-9 beats so last-bit differences in Math.sin/cos
+// between platforms (macOS arm64 vs Linux x64 CI) don't change the hash.
+const nano=x=>Math.round(x*1e9)/1e9
 function fingerprint(s,end){
   let h=2166136261
-  const text=JSON.stringify(crossings(s,0,end).map(c=>[c.i,c.k,c.beat]))+JSON.stringify(Array.from({length:s.count},(_,i)=>phase(s,i,end*.37)))
+  const text=JSON.stringify(crossings(s,0,end).map(c=>[c.i,c.k,nano(c.beat)]))+JSON.stringify(Array.from({length:s.count},(_,i)=>nano(phase(s,i,end*.37))))
   for(let j=0;j<text.length;j++)h=Math.imul(h^text.charCodeAt(j),16777619)>>>0
   return h
 }
@@ -25,10 +28,10 @@ function heard(s,seconds){
 }
 
 test('quantize and swing absent leave timing identical to the previous engine',()=>{
-  // Fingerprints were recorded from the engine before quantized knots.
+  // Fingerprints were recorded from the engine before quantized knots (commit 10d64f9).
   const cases=[['Low Tide','Geometry',0,0],['Low Tide','Top',0,1],['Five · Seven · Eleven','Top',0,1],['Five · Seven · Eleven','Angle',0,1],
     ['Five · Seven · Eleven','Intersection','Pendulums',1],['Long Arc',0,0,0],['Crossing Light',0,0,1],['First Rain',0,0,1]]
-  const expected=[807805139,1065650905,1988900720,2952472680,2286415221,1414431974,535202774,927575537]
+  const expected=[2496421987,1436787063,2889719909,3378492973,2640074968,201497491,2160333766,2740168129]
   cases.forEach(([name,trigger,view,expressive],j)=>{
     const s=preset(name,{grid:0,swing:0})
     if(trigger)s.trigger=trigger
