@@ -449,8 +449,162 @@ function talkHash(...xs         ){
 // The seed of conversation n: the next in a fixed sequence from the scene's seed.
 function talkSeed(c             ,n       ){return talkHash(c.seed,n)%100000}
 
+                                          
+
+
+// Harmonograph (docs/compositions/pendulum-garden.md): a scene kind of its own,
+// like Conversation. A Victorian harmonograph draws with damped pendulums. Each
+// pen's x and y are each a sum of two damped sinusoids: a lateral pendulum on
+// its own axis and a rotary pendulum that moves both axes in a circle,
+//   x(t) = e^(−d·t)·sin(wx·t + px) + r·e^(−dr·t)·sin(wr·t + pr)
+//   y(t) = e^(−d·t)·sin(wy·t + py) ± r·e^(−dr·t)·cos(wr·t + pr).
+// The lateral swings are a musical ratio a:b (octave, fifth, fourth, thirds);
+// a detune of whole or half turns of the figure a drawing makes it rotate.
+// The pen strikes where x or y crosses zero (or turns), found exactly per
+// drawing: the lateral term dominates (r is small), so one root lies between
+// each pair of its extremes, and a fixed number of bisections finds it. Every
+// drawing then fades toward the centre and the pendulums are swung again with
+// the next ratios and phases of a fixed seeded sequence. This module is the
+// arithmetic only: no imports but types and iris.ts's hash, so score.ts can
+// build presets from it at load.
+                                                                                                
+// Parts, by index: four pens, the bass pen and the bed.
+const penParts=['Pen 1','Pen 2','Pen 3','Pen 4','Bass pen','Bed']         
+const maxPens=4,penBassPart=4,penBedPart=5
+// Strike lanes: lane 2p is pen p's x (low), 2p+1 its y (high); then the bass pen and the bed.
+const penBassLane=8,penBedLane=9,penLanes=10
+const penPartOf=(lane       )=>lane<penBassLane?lane>>1:lane-4
+// Strikes of one lane in one drawing are numbered from n·penStride (k), so a
+// strike decodes its drawing from k alone.
+const penStride=4096
+// The ratio table: the lateral pendulums of a pen swing a:b times.
+const penRatios=[{a:1,b:2,name:'Octave'},{a:2,b:3,name:'Fifth'},{a:3,b:4,name:'Fourth'},{a:4,b:5,name:'Major third'},{a:5,b:6,name:'Minor third'}]         
+// Ratios (Rhythm): which entries of the table the pens draw from.
+const ratioSets                             =[
+  {name:'Fifths and fourths',use:[1,2]},{name:'Perfect',use:[0,1,2]},{name:'Thirds',use:[3,4]},
+  {name:'Every ratio',use:[0,1,2,3,4]},{name:'Octaves',use:[0]},{name:'Fifths',use:[1]}]
+const strikeModes=['Crossings','Turns']         
+const lineFades=['Short','Long','Whole drawing']         
+const penSymmetries=[1,2,3,6]         
+const drawingPeriods=[60,72,90,96,120,150,180]         
+const penDetunes=[0,.5,1,1.5,2,3]         
+                               
+                                
+             
+                              
+               
+                                                                                      
+               
+                                                               
+               
+                                                                      
+                                    
+                                                                          
+              
+                        
+                        
+                                                                                 
+             
+                                                                                 
+                                                                       
+                                                                            
+                                                                        
+                                                
+ 
+const penPartDefaults                    =[
+  {sound:'Vibraphone',volume:56,pan:-38,muted:false},
+  {sound:'Singing Bowl',volume:50,pan:32,muted:false},
+  {sound:'Vibraphone',volume:46,pan:-12,muted:false},
+  {sound:'Singing Bowl',volume:42,pan:56,muted:false},
+  {sound:'Warm Bass',volume:60,pan:0,muted:false},
+  {sound:'Soft Pad',volume:32,pan:0,muted:false}
+]
+const harmonographDefaults             ={pens:3,ratios:'Fifths and fourths',detune:1,period:96,bass:true,low:55,high:86,seed:1}
+
+// A damped sinusoid a·e^(−d·t)·sin(w·t+p), t in seconds from the swing.
+                                                            
+function swingAt(s      ,t       ){return s.a*Math.exp(-s.d*t)*Math.sin(s.w*t+s.p)}
+// Its slope is a damped sinusoid too: a·√(w²+d²)·e^(−d·t)·sin(w·t+p+φ), φ=atan2(w,−d).
+function swingSlope(s      )      {return {a:s.a*Math.hypot(s.w,s.d),w:s.w,p:s.p+Math.atan2(s.w,-s.d),d:s.d}}
+const sumAt=(terms        ,t       )=>{let v=0;for(const s of terms)v+=swingAt(s,t);return v}
+// The zeros of terms[0]+terms[1]+… in [t0, t1), in order. terms[0] dominates:
+// at each extreme of terms[0] the others are smaller (penSwing keeps r small),
+// so each stretch between two of its extremes holds one sign change, and a
+// fixed 60 bisections place it to a few ulps. Extremes of a·e^(−dt)·sin(θ) sit
+// at θ = atan(w/d) + mπ.
+function penRoots(terms        ,t0       ,t1       )         {
+  const lead=terms[0],out         =[]
+  const first=Math.atan(lead.w/lead.d)
+  const theta0=lead.w*t0+lead.p,theta1=lead.w*t1+lead.p
+  const edges=[t0]
+  for(let m=Math.ceil((theta0-first)/Math.PI);first+m*Math.PI<theta1;m++){
+    const t=(first+m*Math.PI-lead.p)/lead.w
+    if(t>t0)edges.push(t)
+  }
+  edges.push(t1)
+  let lo=edges[0],flo=sumAt(terms,lo)
+  for(let j=1;j<edges.length;j++){
+    const hi=edges[j],fhi=sumAt(terms,hi)
+    if(flo===0){if(lo<t1)out.push(lo)}
+    else if(fhi!==0&&(flo<0)!==(fhi<0)){
+      let a=lo,b=hi,fa=flo
+      for(let it=0;it<60;it++){
+        const mid=(a+b)/2,fm=sumAt(terms,mid)
+        if(fm===0){a=b=mid;break}
+        if((fm<0)===(fa<0)){a=mid;fa=fm}else b=mid
+      }
+      const root=(a+b)/2
+      if(root<t1)out.push(root)
+    }
+    lo=hi;flo=fhi
+  }
+  return out
+}
+
+// One pen in one drawing: its ratio, its swings and its cycles a drawing.
+                                                                                                     
+// One drawing: the pens, the bass pendulum, the length D and the quiet time
+// (seconds from the swing after which the pendulums are too low to strike).
+                                                                                                   
+// Strike floor: a pen stops striking once its swing falls to this share of the
+// first; the drawing reaches it at 90% of its length, then shrinks quietly.
+const penFloor=.2,penQuiet=.9
+// About a quarter of a cycle a second for each pen (its x and y together), so
+// three pens strike about 1.3 times a second, calmer as they fade.
+const penPace=.3,penRotary=.18
+const penUnit=(h       ,j       )=>talkHash(h,j)/4294967296
+function penSeed(c             ,n       ){return talkHash(c.seed,n,0x5eed)%100000}
+function ratioSetOf(c             ){return (ratioSets.find(r=>r.name===c.ratios)??ratioSets[0]).use}
+function penDrawing(c             ,n       )           {
+  const D=c.period,seed=penSeed(c,n),quiet=penQuiet*D
+  const d=Math.log(1/penFloor)/quiet,use=ratioSetOf(c),cycles=Math.max(4,Math.round(penPace*D))
+  // Ratios: a seeded order of the allowed set, so the pens differ when they can.
+  const order=use.map((r,j)=>({r,key:talkHash(seed,j,7)})).sort((a,b)=>a.key-b.key||a.r-b.r).map(o=>o.r)
+  // A phase a sixth to a third of a turn past a quarter, so no axis starts on its
+  // centre line or at a turn: every strike sits well inside its drawing.
+  const phase=(j       )=>Math.PI/6+Math.PI/6*penUnit(seed,j)+Math.PI/2*(talkHash(seed,j,3)%4)
+  const pens=Array.from({length:Math.max(1,Math.min(maxPens,c.pens))},(_,p)         =>{
+    const ratio=order[p%order.length],{a,b}=penRatios[ratio]
+    const u=Math.max(1,Math.round(cycles/(a+b))),spin=talkHash(seed,p,11)%2?1:-1
+    // The faster axis alternates, so pens differ in shape as well as ratio.
+    const swap=talkHash(seed,p,13)%2===1
+    const fx=(swap?b:a)*u,fy=(swap?a:b)*u+spin*c.detune,fr=(fx+fy)/2
+    const w=(f       )=>2*Math.PI*f/D,pr=phase(10*p+3),turn=talkHash(seed,p,17)%2?1:-1
+    return {ratio,fx,fy,fr,env:d,
+      x:[{a:1,w:w(fx),p:phase(10*p),d},{a:penRotary,w:w(fr),p:pr,d:1.6*d}],
+      y:[{a:1,w:w(fy),p:phase(10*p+1),d},{a:penRotary,w:w(fr),p:pr+turn*Math.PI/2,d:1.6*d}]}
+  })
+  // The bass pendulum: three swings a drawing, starting at a turn, so it turns
+  // at exactly every sixth of the drawing (phase −atan(d/w) puts its extremes
+  // at w·t = mπ).
+  const wb=2*Math.PI*3/D
+  return {n,seed,D,quiet,pens,bass:{a:1,w:wb,p:Math.PI/2-Math.atan(d/wb),d}}
+}
+
 
                                       
+
+
 
 
 
@@ -545,6 +699,9 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                                      
                                                                                 
                                                                                        
+                                                             
+                                                                              
+                                                                                 
                                                              
                                                                                                                                                                            
                                                                            
@@ -778,7 +935,8 @@ const presets         = [
     progression:[0,5,2,6,3,1,4,2],chordSpan:1,bassSound:'Bowed bass',bassOctave:-1,
     bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16}),
   manyVoices(),
-  betweenTheWords()
+  betweenTheWords(),
+  pendulumGarden()
 ]
 // Many Voices, One Breath (docs/compositions/many-voices-one-breath.md), on
 // Spokes: a slow breath at the centre, six arms of six voices, and starlight.
@@ -843,6 +1001,25 @@ function betweenTheWords()      {
     conversation:{...conversationDefaults,canons:3,seed:7}})
   return s
 }
+// Pendulum Garden (docs/compositions/pendulum-garden.md): a Harmonograph.
+// Three pens on damped pendulums swinging fifths and fourths, each figure
+// turning once a drawing; a pen rings its two bells (x low, y high) where it
+// crosses the centre lines, loud at the swing and soft as it settles. A slow
+// bass pen strikes each chord's bass at its six turns, a Soft Pad bed sounds at
+// each swing, and every 96 s drawing is one chord: E♭ major on six warm shapes,
+// the whole walk once in 9.6 minutes.
+function pendulumGarden()      {
+  return preset('Pendulum Garden',{bpm:60,seconds:96,root:3,scale:'Major',octave:3,sound:'Vibraphone',chaos:0,harmony:100,
+    palette:'Dusk',progression:[0,3,1,4,5,3],chordSpan:1,
+    voicings:{0:{root:3,tones:[12,16,19,23,26],label:'maj9'},1:{root:8,tones:[0,7,11,16,18],label:'maj7♯11'},
+      2:{root:5,tones:[0,10,15,19,26],label:'m9'},3:{root:10,tones:[-5,5,12],label:'sus4'},
+      4:{root:0,tones:[12,15,19,22,26,29],label:'m11'},5:{root:8,tones:[-5,9,12,14,16],label:'6/9'}},
+    bassSound:'Bowed bass',bassOctave:-1,bass:40,pad:28,resonance:30,air:6,
+    attack:18,release:6000,space:78,delay:10,echoTime:800,feedback:24,tone:3400,ambienceLevel:52,effectsLevel:60,
+    chorus:12,reflections:24,roomSize:115,shimmer:14,
+    trail:60,glow:56,links:0,stars:24,cueSeconds:2,currentDepth:18,currentPeriod:80,
+    harmonograph:{...harmonographDefaults,seed:1}})
+}
 function voicesTurned(s      ,first       ){
   for(let i=0;i<s.count;i++)s.layers[i].turns=first+i
   return s
@@ -902,7 +1079,7 @@ function playbackBpm(s      ){return s.bpm*effectiveSpeed(s)}
 // harmony scene, so shapes follow the main scene's bass. Repeating groups
 // have their own clock (Advance by).
 function chordLeader(s      ){
-  if(s.ensemble||s.conversation)return -1
+  if(s.ensemble||s.conversation||s.harmonograph)return -1
   let lead=-1,slowest=Infinity
   for(let i=0;i<s.count;i++){
     const l=s.layers[i]
@@ -914,6 +1091,7 @@ function chordLeader(s      ){
 }
 function chordLength(s      ){
   if(s.conversation)return phraseBeatsOf(s)
+  if(s.harmonograph)return penBeats(s)
   const p=s.ensemble,lead=chordLeader(s)
   if(lead>=0)return 1/(rate(s,lead)*turnPoints(s,lead).length)
   if(p){
@@ -926,6 +1104,7 @@ function chordLength(s      ){
 // Compute boundaries from absolute time so a seek has the same harmony as playback.
 function chordWindow(s      ,b       ){
   if(s.conversation)return talkChordWindow(s,b)
+  if(s.harmonograph)return penChordWindow(s,b)
   const lead=chordLeader(s)
   if(lead>=0)return strikeWindow(s,lead,b)
   const p=s.ensemble,length=chordLength(s)
@@ -1000,6 +1179,7 @@ function voicedPitch(octave       ,v        ,n       ){
 function harmonyBeat(s      ,beat       ){return s.sweepOrder?beat+1e-6:beat}
 function note(s      ,i       ,k       ,beat=0,harmony      =s) {
   if(s.conversation)return talkNote(s,i,k)
+  if(s.harmonograph)return penNote(s,i,k)
   if(s.ensemble){
     const p=s.ensemble,scale=scales[s.scale],len=scale.length
     // Let the selected strike resolve the old chord or introduce the next one.
@@ -1621,6 +1801,166 @@ function talkNow(s      ,b       ){
   let said=0
   while(said<talk.voice.length&&talk.voice[said].beat<=b+1e-9)said++
   return {...where,clock,talk,said}
+}
+
+
+
+
+
+// What a Harmonograph scene plays (pendulum.ts): each drawing's strikes, their
+// notes and the chord clock, all computed per drawing from the beat alone, so
+// a seek hears exactly what playback does. One chord a drawing.
+// Pitch: one note a lane a drawing, from the chord's clean pool (score.ts
+// ladderTones with the bed), spread over the register in rising order: pen 1's
+// x, pen 1's y, pen 2's x… So a pen's x crossings sound below its y crossings,
+// and the inner pens below the outer ones. The bass pen strikes the chord's
+// bass at each of its turns; the bed sounds the chord at each swing.
+                                                                                                                          
+                                                                                                                
+
+function penBeats(s      ){return s.harmonograph .period*s.bpm/60}
+// Where a beat falls: drawing n and its start (beats).
+function penAt(s      ,b       ){
+  const D=penBeats(s),n=Math.max(0,Math.floor(b/D+1e-12))
+  return {n,start:n*D,D}
+}
+function penChordWindow(s      ,b       ){
+  const {n,start,D}=penAt(s,Math.max(0,b))
+  return {index:n,start,end:start+D,position:n+Math.max(0,b-start)/D}
+}
+function penPart(s      ,part       )                  {
+  return {...penPartDefaults[part]??penPartDefaults[0],...s.harmonograph .parts?.[part]}
+}
+// Whether a lane sounds: its pen drawn (Pens), the bass pen on, its part unmuted and not soloed away.
+function penAudible(s      ,i       ){
+  const c=s.harmonograph ,part=penPartOf(i),p=penPart(s,part)
+  if(i<penBassLane&&(i>>1)>=Math.min(maxPens,c.pens))return false
+  if(i===penBassLane&&!c.bass)return false
+  return !p.muted&&p.volume>0&&(c.soloPart===undefined||c.soloPart===part)
+}
+// The lane as a voice layer for the Mixer (audio.ts strikePlan).
+function penLayer(s      ,i       )      {
+  const c=s.harmonograph ,part=penPartOf(i),p=penPart(s,part)
+  return {degree:0,volume:p.volume,pan:p.pan,phase:0,sound:p.sound,muted:p.muted||c.soloPart!==undefined&&c.soloPart!==part}
+}
+// A pen's position at t seconds into its drawing, x and y about −1.2 to 1.2.
+function penPoint(pen         ,t       )                {
+  let x=0,y=0
+  for(const w of pen.x)x+=swingAt(w,t)
+  for(const w of pen.y)y+=swingAt(w,t)
+  return [x,y]
+}
+// Strikes closer than this (seconds) between two pens are an alignment.
+const penAlignSeconds=.06
+const penMemo=new Map                 (),penMemoCap=16
+const penScoreMemo=new WeakMap                            ()
+function penCacheSize(){return penMemo.size}
+function penKey(s      ){
+  const c=s.harmonograph 
+  return JSON.stringify([c.pens,c.ratios,c.detune,c.period,c.strike,c.bass,c.low,c.high,c.seed,
+    s.root,s.scale,s.bpm,s.progression,s.voicings,s.bassOctave,s.bassOffset,!!s.scaleFollowsChord])
+}
+// Everything drawing n plays, in time order. A small LRU cache keeps the drawings
+// playback and the stage are on; a seek far away rebuilds one in about a millisecond.
+function penScene(s      ,n       )         {
+  let own=penScoreMemo.get(s)
+  const mine=own?.get(n)
+  if(mine)return mine
+  const key=penKey(s)+'|'+n
+  let hit=penMemo.get(key)
+  if(hit)penMemo.delete(key)
+  else hit=buildPenScene(s,n)
+  penMemo.set(key,hit)
+  while(penMemo.size>penMemoCap)penMemo.delete(penMemo.keys().next().value )
+  if(!own)penScoreMemo.set(s,own=new Map())
+  if(own.size>=8)own.clear()
+  own.set(n,hit)
+  return hit
+}
+// The lane pitches of drawing n: 2·pens rising notes from the chord's clean pool
+// within the register (chord tones when there are enough), then the bass and the bed.
+function penPitches(s      ,n       ,pens       ,start       ){
+  const c=s.harmonograph ,{chord,pool,tones}=chordPool(s,start+1e-6)
+  const want=2*pens
+  let range=pool.filter(p=>p>=c.low&&p<=c.high)
+  const toned=range.filter(p=>tones.has(p%12))
+  if(toned.length>=want)range=toned
+  // Too narrow a register: widen it upward, then downward, within E2–C7.
+  for(let hi=c.high,lo=c.low;range.length<want&&(hi<96||lo>40);){
+    hi=Math.min(96,hi+3);lo=Math.max(40,lo-(hi>=96?3:0))
+    range=pool.filter(p=>p>=lo&&p<=hi)
+  }
+  const lanes=new Array(penLanes).fill(0)
+  for(let j=0;j<want;j++)lanes[j]=range.length?range[Math.round(j*(range.length-1)/Math.max(1,want-1))]:c.low+j
+  let low=chord.bass
+  while(low<36)low+=12
+  while(low>=48)low-=12
+  lanes[penBassLane]=low
+  const bed=pool.filter(p=>p>low&&p>=48&&p<72&&tones.has(p%12)).slice(0,3)
+  return {lanes,bed}
+}
+function buildPenScene(s      ,n       )         {
+  const c=s.harmonograph ,drawing=penDrawing(c,n),{D:seconds,quiet,pens}=drawing
+  const D=penBeats(s),start=n*D,bps=s.bpm/60,base=n*penStride
+  const {lanes,bed}=penPitches(s,n,pens.length,start)
+  const strikes            =[]
+  // Velocity follows the swing left: strong at the swing, soft at the strike floor.
+  const level=(env       )=>.28+.6*Math.max(0,(env-penFloor)/(1-penFloor))
+  const turns=c.strike==='Turns'
+  pens.forEach((pen,p)=>{
+    for(const [axis,lane] of [[pen.x,2*p],[pen.y,2*p+1]]         ){
+      const times=penRoots(turns?axis.map(swingSlope):axis,0,quiet)
+      times.forEach((t,j)=>strikes.push({i:lane,k:base+j,beat:start+t*bps,t,midi:lanes[lane],velocity:level(Math.exp(-pen.env*t)),gate:1}))
+    }
+  })
+  // Alignments: strikes of two pens within penAlignSeconds bloom and sound a little fuller.
+  strikes.sort((a,b)=>a.t-b.t||a.i-b.i)
+  for(let x=0;x<strikes.length;x++)for(let y=x+1;y<strikes.length&&strikes[y].t-strikes[x].t<=penAlignSeconds;y++)
+    if(strikes[x].i>>1!==strikes[y].i>>1){
+      for(const e of [strikes[x],strikes[y]])if(!e.align){e.align=true;e.velocity=Math.min(1,e.velocity+.08)}
+    }
+  // The bass pen: three swings a drawing from a turn, so it turns at every sixth of it.
+  const env=pens[0]?.env??0
+  for(let m=0;m*seconds/6<quiet;m++){
+    const t=m*seconds/6
+    strikes.push({i:penBassLane,k:base+m,beat:start+t*bps,t,midi:lanes[penBassLane],velocity:.3+.5*Math.exp(-env*t),gate:1.6})
+  }
+  // The bed: the chord at each swing.
+  bed.forEach((m,j)=>strikes.push({i:penBedLane,k:base+j,beat:start,t:0,midi:m,velocity:.55,gate:2.4}))
+  strikes.sort((a,b)=>a.beat-b.beat||a.i-b.i||a.k-b.k)
+  return {n,drawing,start,D,lanes,strikes}
+}
+// Strikes in [from, to): every audible lane, from the drawings the window touches.
+function penHits(s      ,from       ,to       ){
+  const D=penBeats(s),hits                                  =[]
+  if(!(to>from))return hits
+  const audible=Array.from({length:penLanes},(_,i)=>penAudible(s,i))
+  for(let n=Math.max(0,Math.floor(from/D)-1);n*D<to;n++){
+    const list=penScene(s,n).strikes
+    let lo=0,hi=list.length
+    while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].beat<from-1e-9)lo=mid+1;else hi=mid}
+    for(let x=lo;x<list.length&&list[x].beat<to-1e-9;x++){
+      const e=list[x]
+      if(audible[e.i])hits.push({i:e.i,k:e.k,beat:e.beat})
+    }
+  }
+  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
+}
+// The note of strike (i, k), decoded from its drawing. A probe that names no
+// strike (a layout check) gets the lane's note in that drawing.
+function penNote(s      ,i       ,k       ){
+  const n=Math.max(0,Math.floor(k/penStride)),scene=penScene(s,n)
+  const found=scene.strikes.find(e=>e.i===i&&e.k===k)
+  if(found)return {midi:found.midi,velocity:found.velocity,gate:found.gate,rogue:false}
+  const c=s.harmonograph 
+  return {midi:scene.lanes[i]||Math.round((c.low+c.high)/2),velocity:.6,gate:1,rogue:false}
+}
+// What the stage and header need at beat b: the drawing, where it is, and the strikes so far.
+function penNow(s      ,b       ){
+  const {n,start,D}=penAt(s,b),scene=penScene(s,n)
+  let struck=0
+  while(struck<scene.strikes.length&&scene.strikes[struck].beat<=b+1e-9)struck++
+  return {n,start,D,scene,struck,t:(b-start)*60/s.bpm}
 }
 
 
@@ -2686,7 +3026,8 @@ function peakStrikes(turns         ,seconds       ,swings       ,life       ){
 function rhythmOf(s      )                          {
   // A Conversation lends its rings: voices turning as its rings do, a phrase a cycle.
   if(s.conversation)return {view:'Orbits',bpm:s.bpm,seconds:s.conversation.phrase??40,turns:[...s.conversation.rings]}
-  if(s.ensemble||!s.seconds)return undefined
+  // A Harmonograph's pendulums are not whole-number voices: it lends no rhythm.
+  if(s.ensemble||s.harmonograph||!s.seconds)return undefined
   return {view:s.view??'Orbits',bpm:s.bpm,seconds:s.seconds,turns:s.layers.slice(0,s.count).map((l,i)=>l.turns??4+i)}
 }
 function discoveryV3(seed       ,volume       ,request                  )      {
@@ -3895,10 +4236,11 @@ const artOrigin         ={id:0,title:'Main',x:0,y:0,sx:1,sy:1,angle:0,
 const maxArtLayers=12
 function artLayers(s      ){return s.stack??[artOrigin]}
 function duplicateArt(s      ,from         )         {
-  // A shape layer holds voices or a pattern: a Conversation copies as its voices, the conversation kept.
-  // Solo and lock (Layers) stay with the original.
-  const {stack,conversation,...content}=from.content??s,{solo:_solo,lock:_lock,...layer}=from
+  // A shape layer holds voices or a pattern: a Conversation or a Harmonograph copies as its voices,
+  // the conversation or harmonograph kept. Solo and lock (Layers) stay with the original.
+  const {stack,conversation,harmonograph,...content}=from.content??s,{solo:_solo,lock:_lock,...layer}=from
   if(conversation)content.savedConversation=conversation
+  if(harmonograph)content.savedHarmonograph=harmonograph
   const id=Math.max(...artLayers(s).map(v=>v.id))+1
   return {...layer,id,title:'Shape '+(id+1),content:structuredClone(content),
     x:Math.min(1.5,layer.x+.22),y:Math.min(1.5,layer.y+.12),hidden:false,
@@ -3938,9 +4280,12 @@ function soloShapes(master      ){
 
 
 
+
 function cycleBeats(s      ){
   // A Conversation's cycle is its phrase.
   if(s.conversation)return phraseBeatsOf(s)
+  // A Harmonograph's cycle is its drawing.
+  if(s.harmonograph)return penBeats(s)
   if(s.ensemble)return s.ensemble.lap*s.bpm/60
   return s.seconds ? s.seconds*s.bpm/60 : s.cycle
 }
@@ -4063,6 +4408,7 @@ function phase(s      ,i       ,b       ){
                                                                     
 function crossings(s      ,from       ,to       )           {
   if(s.conversation)return talkHits(s,from,to)
+  if(s.harmonograph)return penHits(s,from,to)
   if(s.ensemble)return ensembleHits(s.ensemble,cycleBeats(s),from,to)
   if(s.grid&&s.trigger==='Angle')return snapHits(s,from,to)
   if(placed(s))return knotHits(s,from,to)
@@ -4279,7 +4625,7 @@ function nextStart(s      ,b       ,to                            ){
 }
 // Where playback starts and Restart returns to: 0 unless Start is set and available.
 function startBeat(s      ){
-  return s.start&&!s.conversation?nextStart(s,0,s.start)??0:0
+  return s.start&&!s.conversation&&!s.harmonograph?nextStart(s,0,s.start)??0:0
 }
 
 // Interpolate within one turn using precisely the same endpoints as phase().
@@ -5296,6 +5642,7 @@ function soundRefs(s      ,out=new Set        ())            {
   for(const l of s.layers)add(l.sound)
   for(const e of [s.ensemble,s.savedEnsemble])for(const g of Object.values(e?.groupLayers??{}))add(g?.sound)
   for(const c of [s.conversation,s.savedConversation])for(const p of Object.values(c?.parts??{}))add(p?.sound)
+  for(const c of [s.harmonograph,s.savedHarmonograph])for(const p of Object.values(c?.parts??{}))add(p?.sound)
   for(const a of s.stack??[])if(a.content)soundRefs(a.content,out)
   return out
 }
@@ -5467,6 +5814,8 @@ function nightOrder                                           (hits    ){
 
 
 
+
+
 const partials                          ={
   Glass:[[1,1,1],[2.01,.22,.5],[3.98,.095,.25]],
   Felt:[[1,1,1],[2,.28,.47],[3,.11,.19],[4,.04,.12]],
@@ -5517,11 +5866,12 @@ const bufferCost=1.5
                                                                                                                                                        
                                                                                 
                                                                                                                                                                       
-// The voice group of strike i: a pattern group, a Conversation part, or a band of a voices ladder.
+// The voice group of strike i: a pattern group, a Conversation part, a Harmonograph part, or a band of a voices ladder.
 function strikeGroup(s      ,i       ){
   const p=s.ensemble
   if(p)return Math.floor(i/(p.notes*p.copies))
   if(s.conversation)return i
+  if(s.harmonograph)return penPartOf(i)
   let first=0,k=0
   for(const g of s.ladderGroups??[]){if(i<first+g.size)return k;first+=g.size;k++}
   return 0
@@ -5533,7 +5883,8 @@ function strikePlan(s      ,i       ,k       ,b=0,harmony=s,art          ,ceilin
   const g=p?.groupLayers?.[Math.floor(i/(p.notes*p.copies))]
   // An unset group pan is the automatic spread.
   // A Conversation part plays as its own layer (voice.ts talkLayer).
-  const l      =s.conversation?talkLayer(s,i):p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
+  // A Harmonograph lane plays as its part's layer (harmonograph.ts penLayer).
+  const l      =s.conversation?talkLayer(s,i):s.harmonograph?penLayer(s,i):p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
   const voice       =l.sound==='Inherit'?(l.role==='Drum'?'Sine':s.sound):l.sound
   const hit=note(s,i,k,b,harmony)
   const midi=nightPitch(Math.min(120,Math.max(12,hit.midi+(art?.transpose??0))),ceiling)
@@ -6178,7 +6529,7 @@ class Mixer {
     }
     const density=s.ensemble?population(s.ensemble)*gateCount(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
     // A Conversation's level never depends on the voices it keeps for another arrangement.
-    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.conversation?8:s.count)
+    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.conversation||s.harmonograph?8:s.count)
     const oscillator=({ratio,amp,length,instrument}     )=>{
       const o=a.createOscillator(),g=a.createGain()
       o.type=wave[instrument]??'sine'
@@ -6634,6 +6985,7 @@ function usesRendered(s      )        {
   if(renders(s.sound)||renders(s.overlay))return true
   if(s.ensemble?Object.values(s.ensemble.groupLayers??{}).some(g=>renders(g?.sound)):s.layers.some((l,i)=>i<s.count&&renders(l.sound)))return true
   if(s.conversation&&Array.from({length:9},(_,i)=>talkPart(s,i).sound).some(renders))return true
+  if(s.harmonograph&&Array.from({length:6},(_,i)=>penPart(s,i).sound).some(renders))return true
   return !!s.stack?.some(a=>a.content&&usesRendered(a.content))
 }
 // Pre-warm window: render the notes of the next 30 s of playback ahead of time, refreshed
@@ -6641,7 +6993,7 @@ function usesRendered(s      )        {
 const warmSeconds=30,warmLead=10,warmLimit=4000
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
 const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
-  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','userSounds']         
+  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','userSounds']         
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 class Player {
   // The scene as the user has it (what App saves), and what actually plays: the same object,
@@ -6769,7 +7121,7 @@ class Player {
       ;(this.warmTimer                     ).unref?.()
     }
     if(restart||old.start!==s.start)this.seek()
-    else if(old.conversation!==s.conversation||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
+    else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
       (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
@@ -7111,7 +7463,9 @@ const detailCaps={
   // Faint attention threads, and how far back the threads look for them.
   threads:[14,14,8,5],threadReach:[89,89,55,34],
   // Lattice note names and dots.
-  latticeNames:[true,true,false,false],latticeDots:[true,true,true,false]
+  latticeNames:[true,true,false,false],latticeDots:[true,true,true,false],
+  // Harmonograph: the most points a pen's line is sampled at, a drawing.
+  penPoints:[1600,1600,1100,700]
 }
 const detailSetting={mode:readDetail()}
 function readDetail()           {
@@ -7529,6 +7883,265 @@ function drawConversation(c                         ,s      ,b       ,R       ,w
 
 
 
+
+
+// The Harmonograph view (docs/compositions/pendulum-garden.md), back to front:
+// 1. the centre lines, where the pens strike (Crossings), flashing as they do;
+// 2. each pen's line, fine and luminous, fading with age (Line fade), in
+//    rotated copies with Symmetry; the last drawing's lines fade after a swing;
+// 3. strike rings at the pen, a bloom where two pens align;
+// 4. the pen tips, glowing, lifted near the end of a drawing and placed at the swing;
+// 5. the rig: each pen's two crossed pendulum rods at the stage edge, and the bass pen.
+// Everything is drawn from (score, beat) alone, so a seek shows what playback does.
+const penTau=Math.PI*2
+// Each pen's line is sampled on a fixed grid of its drawing and kept in a
+// buffer that only grows to the drawing's end, so memory is bounded; finished
+// stretches of it are cached as Path2D chunks and reused every frame.
+const penChunk=48
+                                                                                                                        
+const penInks         =[]
+function penInk(scene         ,most=1600)       {
+  const {D,pens}=scene.drawing
+  // About 40 points a cycle of the fastest swing, up to `most` a drawing (Detail lowers it).
+  const fastest=Math.max(1,...pens.map(p=>Math.max(p.fx,p.fy,p.fr)))
+  const count=Math.min(most,Math.max(600,Math.ceil(40*fastest)))
+  let ink=penInks.find(k=>k.scene===scene&&k.count===count)
+  if(ink)return ink
+  ink={scene,step:D/count,count,filled:0,xy:pens.map(()=>new Float32Array(2*(count+1))),chunks:pens.map(()=>[])}
+  penInks.unshift(ink)
+  // The current drawing and the one before it (fading after a swing), and a spare.
+  penInks.length=Math.min(penInks.length,3)
+  return ink
+}
+function fillInk(ink       ,upTo       ){
+  const want=Math.min(ink.count,Math.floor(upTo))
+  for(let j=ink.filled;j<=want;j++){
+    const t=j*ink.step
+    ink.scene.drawing.pens.forEach((pen,p)=>{const [x,y]=penPoint(pen,t);ink.xy[p][2*j]=x;ink.xy[p][2*j+1]=y})
+  }
+  ink.filled=Math.max(ink.filled,want+1)
+}
+const penHasPath=typeof Path2D!=='undefined'
+// The layer Symmetry draws the lines into once, reused while the stage keeps its size.
+let penSheetCanvas                            ,penSheetKey=''
+function penSheet(side       ){
+  if(!penSheetCanvas)penSheetCanvas=document.createElement('canvas')
+  if(penSheetCanvas.width!==side){penSheetCanvas.width=side;penSheetCanvas.height=side;penSheetKey=''}
+  return penSheetCanvas
+}
+// One stretch of a pen's line, points j0…j1, in the pen's own units (the
+// caller scales them), so a cached chunk serves at any stage size.
+function penStretch(c                         ,ink       ,p       ,j0       ,j1       ){
+  const xy=ink.xy[p],k=Math.floor(j0/penChunk)
+  const whole=j1-j0===penChunk&&j0%penChunk===0
+  if(whole&&penHasPath){
+    let path=ink.chunks[p][k]
+    if(!path){
+      path=new Path2D()
+      for(let j=j0;j<=j1;j++)j===j0?path.moveTo(xy[2*j],xy[2*j+1]):path.lineTo(xy[2*j],xy[2*j+1])
+      ink.chunks[p][k]=path
+    }
+    c.stroke(path)
+    return
+  }
+  c.beginPath()
+  for(let j=j0;j<=j1;j++)j===j0?c.moveTo(xy[2*j],xy[2*j+1]):c.lineTo(xy[2*j],xy[2*j+1])
+  c.stroke()
+}
+const penFadeSeconds={Short:14,Long:40}         
+// The size of pen p's figure: the inner pens (lower notes) smaller, or larger with High inside.
+function penSize(R       ,p       ,pens       ,high=false){const k=high?pens-1-p:p;return R*.8*(.42+.58*(k+1)/pens)}
+
+function drawHarmonograph(c                         ,s      ,b       ,R       ,w       ,h       ,detail=0){
+  const pg=s.harmonograph ,pal=palettes[s.palette]??palettes.Dusk,now=penNow(s,b),scene=now.scene
+  const {pens,D,quiet}=scene.drawing,t=now.t,spb=60/s.bpm,glow=(s.glow??72)/100
+  const fade=pg.fade??'Long',span=fade==='Whole drawing'?D:penFadeSeconds[fade]
+  const copies=Math.max(1,pg.symmetry??1),width=pg.width??1.2,P=pens.length,shared=copies>1?.8/Math.sqrt(copies):1
+  const colour=(p       )=>pal[p%pal.length],high=s.pitchLayout==='High inside'
+  const size=(p       )=>penSize(R,p,P,high),hold=.8+1.2*(s.trail??65)/100
+  // Lifted near the end of a drawing, placed at the swing.
+  const lift=Math.max(0,Math.min(1,(t-(D-1.6))/1.2)),place=Math.max(0,1-t/1.4)
+  // 1. The centre lines: where the pens strike.
+  const reach=R*.98
+  c.save()
+  c.lineWidth=1;c.strokeStyle='#e7c98f';c.globalAlpha=.1
+  c.beginPath();c.moveTo(-reach,0);c.lineTo(reach,0);c.moveTo(0,-reach);c.lineTo(0,reach);c.stroke()
+  // 2. The lines: this drawing, and the last one fading for a few seconds after the swing.
+  // With Symmetry or the Whole drawing (many strokes), the settled lines, every copy of
+  // them, are drawn into a sheet once a second (twice with shorter lines) and laid down in
+  // one go; only the newest stretch, and the last drawing as it fades after a swing, are drawn every frame.
+  const m=c.getTransform(),scale=Math.hypot(m.a,m.b)||1,side=Math.ceil(2*R*1.02*scale)
+  const cached=copies>1||fade==='Whole drawing',every=fade==='Whole drawing'?1:.5,settled=cached?Math.floor(t/every)*every:0
+  c.lineJoin='round';c.lineCap='round'
+  // Points first…last of one drawing's lines, as bright as their age at `at`, in every copy.
+  const lines=(ink                         ,line       ,at       ,dim       ,first       ,last       ,tip        )=>{
+    if(last<=first)return
+    for(let copy=0;copy<copies;copy++)line.scene.drawing.pens.forEach((_,p)=>{
+      const A=size(p)
+      ink.save();ink.rotate(penTau*copy/copies);ink.scale(A,-A)
+      ink.strokeStyle=colour(p);ink.lineWidth=width/A
+      // Chunk by chunk, each as bright as its age allows.
+      for(let j0=Math.floor(first/penChunk)*penChunk;j0<last;j0+=penChunk){
+        const a=Math.max(j0,first),z=Math.min(last,j0+penChunk)
+        const age=at-z*line.step,f=Math.max(0,1-age/span)
+        // Lines add up where they cross, so many copies or a whole drawing draw fainter.
+        const alpha=(fade==='Whole drawing'?.1+.5*f*f:.75*f**1.4)*dim*shared
+        if(alpha<.01||z<=a)continue
+        ink.globalAlpha=alpha
+        penStretch(ink,line,p,a,z)
+      }
+      // The last stretch up to the pen itself.
+      if(tip){
+        const [x,y]=penPoint(line.scene.drawing.pens[p],at),j=last
+        ink.globalAlpha=.8*shared;ink.beginPath();ink.moveTo(line.xy[p][2*j],line.xy[p][2*j+1]);ink.lineTo(x,y);ink.stroke()
+      }
+      ink.restore()
+    })
+  }
+  const range=(line       ,at       )=>{
+    const head=at/line.step
+    fillInk(line,Math.ceil(head))
+    return [Math.max(0,Math.floor((at-span)/line.step)),Math.min(line.count,Math.floor(head))]
+  }
+  c.globalCompositeOperation='lighter'
+  const most=detailCaps.penPoints[Math.max(0,Math.min(detailCaps.penPoints.length-1,Math.round(detail)))]
+  const current=penInk(scene,most),[first,last]=range(current,t)
+  let live=first
+  if(cached){
+    const [from,to]=range(current,settled),sheet=penSheet(side)
+    const key=[scene.n,settled,side,scale,copies,fade,width,s.palette,high,P,R,most,penKey(s)].join('|')
+    if(penSheetKey!==key){
+      penSheetKey=key
+      const g=sheet.getContext('2d') 
+      g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,side,side);g.setTransform(scale,0,0,scale,side/2,side/2)
+      g.globalCompositeOperation='lighter';g.lineJoin='round';g.lineCap='round'
+      lines(g,current,settled,1,from,to,false)
+    }
+    c.globalAlpha=1
+    c.drawImage(sheet,-side/2/scale,-side/2/scale,side/scale,side/scale)
+    live=Math.max(first,to)
+  }
+  lines(c,current,t,1,live,last,true)
+  if(now.n>0&&t<3){
+    const before=penInk(penScene(s,now.n-1),most),[a,z]=range(before,before.scene.drawing.D)
+    lines(c,before,before.scene.drawing.D,1-t/3,a,z,false)
+  }
+  c.globalCompositeOperation='source-over'
+  // Only strikes that sound are drawn: a muted pen, or the bass pen turned off, still draws its line.
+  const heard=Array.from({length:penLanes},(_,i)=>penAudible(s,i))
+  // Cue lead: a ring closes on the place where each pen will next strike.
+  const lead=s.cueSeconds??2
+  if(lead>0)pens.forEach((pen,p)=>{
+    const next=scene.strikes.find(e=>e.beat>b&&e.i<penBassLane&&e.i>>1===p&&heard[e.i])
+    if(!next)return
+    const u=(next.beat-b)*spb
+    if(u>=lead)return
+    const A=size(p),[x,y]=penPoint(pen,next.t),k=1-u/lead
+    c.globalAlpha=.32*k;c.strokeStyle=colour(p);c.lineWidth=1
+    c.beginPath();c.arc(A*x,-A*y,2+R*.06*(1-k),0,penTau);c.stroke()
+  })
+  // 3. Strikes just past (Trail holds them longer): a ring at the pen, a bloom where
+  // two pens align, a link between them (Links); crossings also light the line crossed.
+  const recent=scene.strikes.filter(e=>e.beat<=b+1e-9&&(b-e.beat)*spb<hold&&heard[e.i])
+  for(const e of recent){
+    const a=(b-e.beat)*spb
+    if(e.i===penBedLane)continue
+    if(e.i===penBassLane){
+      // The bass pen: a slow gold breath round the centre.
+      c.globalAlpha=.35*(1-a/hold);c.strokeStyle='#f2cf8a';c.lineWidth=1.2
+      c.beginPath();c.arc(0,0,R*(.05+.12*a),0,penTau);c.stroke()
+      continue
+    }
+    const p=e.i>>1,pen=pens[p]
+    if(!pen)continue
+    const A=size(p),[x,y]=penPoint(pen,e.t),X=A*x,Y=-A*y,col=colour(p),k=1-a/hold
+    if(pg.strike!=='Turns'){
+      // The line it crossed: a short bright stroke along the centre line.
+      c.globalAlpha=.45*k*k;c.strokeStyle='#f6deb7';c.lineWidth=1
+      c.beginPath()
+      if(e.i%2)c.moveTo(X-R*.06,0),c.lineTo(X+R*.06,0)
+      else c.moveTo(0,Y-R*.06),c.lineTo(0,Y+R*.06)
+      c.stroke()
+    }
+    c.globalAlpha=.7*k*e.velocity;c.strokeStyle=col;c.lineWidth=1.1
+    c.beginPath();c.arc(X,Y,2+R*.05*a,0,penTau);c.stroke()
+    if(e.align&&s.links){
+      // Links: a fine line to the other pen that struck with it.
+      const o=recent.find(f=>f!==e&&f.align&&f.i<penBassLane&&f.i>>1!==p&&Math.abs(f.t-e.t)<=.06)
+      if(o&&o.i>>1>p&&pens[o.i>>1]){
+        const B=size(o.i>>1),[ox,oy]=penPoint(pens[o.i>>1],o.t)
+        c.globalAlpha=.6*k*s.links/100;c.strokeStyle='#f2cf8a';c.lineWidth=1
+        c.beginPath();c.moveTo(X,Y);c.lineTo(B*ox,-B*oy);c.stroke()
+      }
+    }
+    if(e.align&&glow){
+      const r=R*(.05+.1*a),g=c.createRadialGradient(X,Y,0,X,Y,r)
+      g.addColorStop(0,'#fff1d2');g.addColorStop(1,'#f2cf8a00')
+      c.globalAlpha=.55*k*glow;c.fillStyle=g
+      c.beginPath();c.arc(X,Y,r,0,penTau);c.fill()
+    }
+  }
+  // Chains: a fine line through the pen tips, inner to outer.
+  if(s.chains&&P>1){
+    c.globalAlpha=.3*(1-lift);c.strokeStyle='#e9d6ae';c.lineWidth=.8
+    c.beginPath()
+    pens.forEach((pen,p)=>{const A=size(p),[x,y]=penPoint(pen,t);p?c.lineTo(A*x,-A*y):c.moveTo(A*x,-A*y)})
+    c.stroke()
+  }
+  // 4. The pen tips: glowing, brighter just after a strike; a closing ring as the pen is placed.
+  pens.forEach((pen,p)=>{
+    const A=size(p),[x,y]=penPoint(pen,t),X=A*x,Y=-A*y,col=colour(p)
+    const struck=recent.filter(e=>e.i>>1===p&&e.i<penBassLane).map(e=>(b-e.beat)*spb)
+    const hot=struck.length?Math.exp(-Math.min(...struck)*3):0,on=1-lift
+    if(glow){
+      const r=Math.max(6,R*.035)*(1+hot),g=c.createRadialGradient(X,Y,0,X,Y,r)
+      g.addColorStop(0,col);g.addColorStop(1,col+'00')
+      c.globalAlpha=(.35+.45*hot)*glow*on;c.fillStyle=g
+      c.beginPath();c.arc(X,Y,r,0,penTau);c.fill()
+    }
+    c.globalAlpha=(.85+.15*hot)*on;c.fillStyle=hot>.3?'#fff6e2':col
+    c.beginPath();c.arc(X,Y,Math.max(1.6,R*.008)*(1+.5*hot),0,penTau);c.fill()
+    if(place>0){
+      c.globalAlpha=.6*place;c.strokeStyle=col;c.lineWidth=1
+      c.beginPath();c.arc(X,Y,2+R*.08*place,0,penTau);c.stroke()
+    }
+    if(lift>0){
+      c.globalAlpha=.4*lift*(1-lift);c.strokeStyle=col;c.lineWidth=1
+      c.beginPath();c.arc(X,Y,2+R*.06*lift,0,penTau);c.stroke()
+    }
+  })
+  // 5. The rig, faint at the stage edge: each pen's x rod hangs and swings side to
+  // side, its y rod pivots at its left end and swings up and down; the bass pen swings in the middle.
+  if(pg.rig!==false){
+    const L=Math.max(14,R*.09),y0=Math.min(h/2,R*1.12)-L*.4,gap=L*2.6,start=-(P-1)/2*gap-(pg.bass?gap*.7:0)
+    c.lineWidth=1;c.lineCap='round'
+    pens.forEach((pen,p)=>{
+      const [x,y]=penPoint(pen,t),cx=start+p*gap,cy=y0-L*.55,col=colour(p)
+      const ax=.55*x/1.2,ay=.55*y/1.2
+      c.globalAlpha=.22;c.strokeStyle='#cdbb98'
+      c.beginPath();c.moveTo(cx,cy-L*.55);c.lineTo(cx+L*Math.sin(ax),cy-L*.55+L*Math.cos(ax))
+      c.moveTo(cx-L*.55,cy);c.lineTo(cx-L*.55+L*Math.cos(ay),cy-L*Math.sin(ay));c.stroke()
+      c.globalAlpha=.55;c.fillStyle=col
+      c.beginPath();c.arc(cx+L*Math.sin(ax),cy-L*.55+L*Math.cos(ax),2.2,0,penTau)
+      c.arc(cx-L*.55+L*Math.cos(ay),cy-L*Math.sin(ay),2.2,0,penTau);c.fill()
+    })
+    if(pg.bass){
+      const cx=start+(P-1)*gap+gap*1.4,cy=y0-L*.9,a=.5*swingAt(scene.drawing.bass,Math.min(t,D))
+      c.globalAlpha=.22;c.strokeStyle='#cdbb98'
+      c.beginPath();c.moveTo(cx,cy-L*.4);c.lineTo(cx+1.4*L*Math.sin(a),cy-L*.4+1.4*L*Math.cos(a));c.stroke()
+      c.globalAlpha=.5;c.fillStyle='#f2cf8a'
+      c.beginPath();c.arc(cx+1.4*L*Math.sin(a),cy-L*.4+1.4*L*Math.cos(a),3,0,penTau);c.fill()
+    }
+  }
+  // The quiet: past the strike floor the pens settle without striking.
+  if(t>quiet){c.globalAlpha=.18*Math.min(1,(t-quiet)/2)*(1-lift);c.strokeStyle='#e7c98f';c.lineWidth=1;c.beginPath();c.arc(0,0,R*.02,0,penTau);c.stroke()}
+  c.restore()
+  c.globalAlpha=1
+}
+
+
+
+
 // Bass voices get their own lane in every individual-voices view: larger,
 // drawn behind the melody, away from the melody's strike line. Lanes only
 // move drawing. Timing never reads them, so the drawn strike point is
@@ -7880,6 +8493,8 @@ function spokeLanes(s      ,w       ,h       ,R       )       {
 
 
 
+
+
                                               
 
 
@@ -7997,14 +8612,20 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     const s=shown(),bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
     // A Conversation counts down to its release, and counts the notes said.
     const talk=s.conversation?talkNow(s,b):undefined
-    const sync=talk?talk.clock.T:s.ensemble?cycleBeats(s):returnBeats(s,b), period=sync??cycleBeats(s)
-    const local=talk?b:since(s,b),lap=local%period+(local<0?period:0)
+    // A Harmonograph counts down to its next swing, and counts the drawings.
+    const pen=s.harmonograph?penNow(s,b):undefined
+    const sync=talk?talk.clock.T:pen?pen.D:s.ensemble?cycleBeats(s):returnBeats(s,b), period=sync??cycleBeats(s)
+    const local=talk||pen?b:since(s,b),lap=local%period+(local<0?period:0)
     const label=sync?timeLabel((period-lap)*60/bpm):'Free'
     if(label!==last){timer.textContent=last=label}
     if(partial&&talk){
       const value=talk.said+' / '+talk.clock.S*talk.clock.N
       if(partial.textContent!==value)partial.textContent=value
       partial.title='Conversation '+(talk.n+1)+' · seed '+talk.talk.seed
+    }else if(partial&&pen){
+      const value=String(pen.n+1)
+      if(partial.textContent!==value)partial.textContent=value
+      partial.title='Drawing '+(pen.n+1)+' · seed '+pen.scene.drawing.seed
     }else if(partial&&s.ensemble){
       const value=String(population(s.ensemble))
       if(partial.textContent!==value)partial.textContent=value
@@ -8089,6 +8710,11 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     const bpm=playbackBpm(s),pal=palettes[s.palette]
     if(s.conversation){
       drawConversation(c,s,b,R,w,h,detail)
+      points=[]
+      return
+    }
+    if(s.harmonograph){
+      drawHarmonograph(c,s,b,R,w,h,detail)
       points=[]
       return
     }
