@@ -5047,6 +5047,38 @@ function ensembleLanes(p         ,camera                ,size       ,slots      
   })
 }
 
+// Body i of a pattern at beat b: its note lane n, its path phase u, and at(t),
+// the point at path phase t on its lane, through along(t), the outline
+// position with travel and easing applied. The body, its trail and the layout
+// tests (visual-layout.test.mjs) all read it.
+function patternBody(p         ,lanes                                 ,i       ,b       ,lap       ){
+  const {group,first,period}=orbitTiming(p,i,lap)
+  const n=i%p.notes,phase=(b-first)/period,u=phase-Math.floor(phase)
+  const strike=pathGate(p),sign=travelSign(p,group)
+  const along=(t       )=>strike+sign*(p.motion==='Ease'?t-.71*Math.sin(t*turnAngle)/turnAngle:t)
+  return {group,n,phase,u,period,along,at:(t       )=>lanes[n](along(t))}
+}
+// A trail runs back along its lane in sixteen steps and through every corner
+// it passes (the vertices of a polygon, star or drawn path), so it bends with
+// the path; a chord of three points cut across corners and stuck out of it.
+function trailPoints   (p         ,lane              ,along                   ,u       ,length       ){
+  const m=p.anchors?.length??(p.path==='Polygon'?p.sides:p.path==='Star'?p.sides*2:0),points    =[]
+  let last=along(u-length)
+  points.push(lane(last))
+  for(let j=1;j<=16;j++){
+    const next=along(u-length*(16-j)/16)
+    if(m){
+      const lo=Math.min(last,next)*m,hi=Math.max(last,next)*m,corners         =[]
+      for(let k=Math.floor(lo)+1;k<hi;k++)corners.push(k/m)
+      if(next<last)corners.reverse()
+      for(const v of corners)points.push(lane(v))
+    }
+    points.push(lane(next))
+    last=next
+  }
+  return points
+}
+
 function drawEnsemble(c                         ,s      ,b       ,R       ,conducting=true){
   const p=s.ensemble ,camera=s.camera,pal=palettes[s.palette],total=population(p)
   const size=R*(camera?camera.zoom*.0084:1),lap=cycleBeats(s),seconds=60/playbackBpm(s)
@@ -5084,10 +5116,7 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
   const points=[]
   let strand        =[]
   for(let i=0;i<total;i++){
-    const {group,first,period}=orbitTiming(p,i,lap)
-    const n=i%p.notes,phase=(b-first)/period,u=phase-Math.floor(phase)
-    const sign=travelSign(p,group)
-    const at=(t       )=>lanes[n](strike+sign*(p.motion==='Ease'?t-.71*Math.sin(t*turnAngle)/turnAngle:t))
+    const {group,n,phase,u,period,along,at}=patternBody(p,lanes,i,b,lap)
     const v=at(u),color=pal[group%pal.length],gate=gates[n]
     const audible=groupAudible(p,group)
     if(!audible){
@@ -5100,7 +5129,9 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
     if(phase>=0&&age<1)ring(gate,5+age*32,color,1-age,1.8)
     if(s.trail){
       const length=.055*s.trail/100
-      line([at(u-length),at(u-length*.5),v],color,.4,radius*.72)
+      c.lineJoin='round'
+      line(trailPoints(p,lanes[n],along,u,length),color,.4,radius*.72)
+      c.lineJoin='miter'
     }
     strand.push(v)
     if(n===p.notes-1){
@@ -5574,6 +5605,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       const slot=slots[i]??i
       const r=g?g.r:R*(circle?.radius??(.12+.88*(slot+1)/s.count)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
       const p=phase(s,i,b),a=tau*(p%1)-Math.PI/2,col=heavy?pale(pal[i%pal.length]):pal[i%pal.length],muted=!audible(s,i)
+      // A voice on a lane is drawn at lanePoint(), the one function its target
+      // diamonds, cues, impacts and the layout tests (visual-layout.test.mjs) read.
+      const drawn=g?lanePoint(viewMode,g,p,w,h,R):undefined
       const lastHit=recent[i].at(-1)
       const age=lastHit?(b-lastHit.beat)*60/bpm:Infinity
       const span=s.trail*.026
@@ -5595,7 +5629,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       }
       if(viewMode==='Cascade'){
         const [x,y]=landing(p)
-        points[i]=g?applyFrame(g.frame,[x,y]):[x,y]
+        points[i]=drawn??[x,y]
         c.globalAlpha=muted?.03:.14;c.beginPath()
         c.ellipse(x,floor,heavy?40:Math.min(w*.35/s.count,27),heavy?6:4,0,0,tau);c.stroke()
         const n=steps(36)
@@ -5606,7 +5640,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         }
       }else if(viewMode==='Strings'){
         const y=R*.83*Math.sin(tau*p)
-        points[i]=g?applyFrame(g.frame,[stringX,y]):[stringX,y]
+        points[i]=drawn??[stringX,y]
         const amplitude=player.playing&&lastHit?Math.exp(-age*(heavy?1.4:2.4))*Math.sin(age*(heavy?16:28))*(heavy?22:Math.min(15,w/s.count*.34)):0
         c.globalAlpha=muted?.05:(heavy?.13:.17)+Math.abs(amplitude)*.018
         if(heavy)c.lineWidth=2.6
@@ -5624,7 +5658,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       }else if(viewMode==='Lissajous'){
         const t=tau*p
         const at=curve(t)
-        points[i]=g?applyFrame(g.frame,at):at
+        points[i]=drawn??at
         c.globalAlpha=muted?.02:heavy?.1:Math.min(.26,2.8/s.count)
         c.beginPath()
         for(let j=0;j<=144;j++){
@@ -5649,7 +5683,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         const swing=(t       )=>Math.sin(t)*reach
         const angle=swing(tau*p)
         const x=length*Math.sin(angle),y=origin+length*Math.cos(angle)
-        points[i]=g?applyFrame(g.frame,[x,y]):[x,y]
+        points[i]=drawn??[x,y]
         if(heavy)c.lineWidth=1.8
         c.beginPath();c.moveTo(0,origin);c.lineTo(x,y);c.stroke()
         c.globalAlpha*=.4
@@ -5668,11 +5702,11 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
           poolX=Math.cos(angle)*radius*Math.min(1.75,w/h)
           poolY=Math.sin(angle)*radius
         }
-        points[i]=g?applyFrame(g.frame,[poolX,poolY]):[poolX,poolY]
+        points[i]=drawn??[poolX,poolY]
         c.beginPath();c.arc(poolX,poolY,g?g.poolRadius:R*.064*k,0,tau);c.stroke()
         if(heavy){c.globalAlpha*=.4;c.beginPath();c.arc(poolX,poolY,g .poolRadius*1.5,0,tau);c.stroke()}
       }else{
-        points[i]=g?lanePoint('Orbits',g,p,w,h,R):[cx+r*Math.cos(a),cy+ry*Math.sin(a)]
+        points[i]=drawn??[cx+r*Math.cos(a),cy+ry*Math.sin(a)]
         c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()
         const n=steps(24)
         if(!muted&&span)for(let j=0;j<n;j++){
