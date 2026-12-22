@@ -80,3 +80,12 @@ Shuffle now builds Discovery v4 numbers. v1, v2 and v3 numbers recall exactly as
 v4 adds three optional score fields that older scenes never set: `cleanLadder`, `ladderGroups` and `sweeps`. Without them the ladder, `note()` and velocities behave as before. The ladder's DP was factored into `nearestNotes` without changing its result.
 
 The musicality checker treats `ladderGroups` like pattern groups: notes may repeat across groups, never within one. v4 uses the rendered instruments, one per voice group, chosen per mood. `tests/discovery-v4.test.mjs` pins twelve v4 numbers in `tests/fixtures/discovery-v4.json`. Design and measurements are in `docs/musicality.md` (Discovery v4).
+
+## Up to 88 voices (2026-12-22)
+
+`maxVoices` is now 88, one per key of a piano; a scene still stores 30 layers (`baseVoices`, 12-layer scenes still pad to 30) and validation accepts 12 to 88. Every preset and discovery number has 30 layers and round-trips byte for byte; the fixtures are unchanged. Only raising the voice count (Orbital voices, Add, Duplicate, a longer turns pattern) adds layers (`withVoices`): they continue the top melody voice and any fixed-turns run, and a clean ladder gains copies of its waves. Lowering the count keeps the added layers.
+
+Past 30 voices only: Melody shapes and ladders play in groups (`docs/musicality.md`, Past 30 voices), the voice balance falls as 1/n instead of √(7/n) so an 88-voice alignment is within about 1 dB of a 30-voice one (`node scripts/mixer.mjs --voices`), and the stage draws thinner rings, smaller bodies, shorter trails and batched links (`crowd` in lanes.ts; `node scripts/frames.mjs` measures the frame cost). The editor offers 88 voices on computers and 48 on phones (`voiceCap`), where a full alignment of 48 legacy voices with Resonance about fills a phone's starting polyphony budget; a scene with more keeps them.
+
+Steered Discovery v3 and v4 requests for more than 30 voices now give a layer per voice instead of an invalid scene; unsteered numbers are unchanged, and the generators still give only as many voices as their ladders hold (v3 up to 30, v4 up to about 42). `tests/many-voices.test.mjs` covers validation, round trips, growth, groups, drawing and balance at 88.
+

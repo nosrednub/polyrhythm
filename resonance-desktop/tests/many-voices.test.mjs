@@ -12,6 +12,7 @@ import {turns} from '../src/engine/rhythm.ts'
 import {layout,chordSlots,analyze} from '../src/engine/musicality.ts'
 import {shapeGroup,shapeGroupSize,groupLow,groupHigh} from '../src/engine/shape.ts'
 import {voiceBalance,voiceCap,phoneVoices} from '../src/engine/audio.ts'
+import {windDownStages,gentleScene,soundingParts,nightDefaults} from '../src/engine/nightScene.ts'
 import {crowd,trailSteps,voiceSlots} from '../src/visualizers/lanes.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
 
@@ -282,4 +283,17 @@ test('voice balance: unchanged to 30 voices, then 1/n, so 88 voices are no loude
   assert.equal(voiceCap({mobile:false}),maxVoices)
   assert.equal(voiceCap({mobile:true}),phoneVoices)
   assert.ok(phoneVoices>30&&phoneVoices<maxVoices)
+})
+
+test('Night with 88 voices: the Sleep mood thins them, then Wind down rests one voice a step',()=>{
+  const s=grow(longArc,88)
+  const stages=windDownStages(gentleScene(s,{...nightDefaults('Wind down',s)}),s)
+  const parts=stages.map(soundingParts)
+  // The Sleep mood thins 88 voices as it thins 30 (to about a quarter), then one rests per step.
+  assert.ok(parts[0]>=12&&parts[0]<=40,String(parts))
+  for(let j=1;j<parts.length;j++)assert.ok(parts[j]<=parts[j-1]&&parts[j-1]-parts[j]<=1,String(parts))
+  assert.ok(parts.at(-1)<=4,String(parts))
+  for(const stage of stages)validateScore(structuredClone(stage))
+  const sleep=gentleScene(s,{...nightDefaults('Sleep sounds',s)},s)
+  assert.ok(soundingParts(sleep)<88)
 })

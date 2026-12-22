@@ -91,7 +91,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
       <strong>Voices & timing</strong>
       <RhythmEditor key={s.name+'-'+s.layers.slice(0,s.count).map((_,j)=>turns(s,j)).join()} score={s} apply={change} cap={cap}/>
       {slider('Orbital voices',s.count,2,Math.max(cap,s.count),n=>change(withVoices(s,n)),'')}
-      {cap<maxVoices&&<p className="note">Up to {cap} voices on this device{s.count>cap?' (this scene has more, and keeps them)':''}: more can stutter on a phone.</p>}
+      {cap<maxVoices&&<p>Up to {cap} voices on this device{s.count>cap?' (this scene has more, and keeps them)':''}: more can stutter on a phone.</p>}
       <hr/><strong>Strike points</strong>
       {strikePoints}
       {s.trigger&&s.trigger!=='Top'&&<p>Steps advance per turn. Alignment timers track phase, independently of strikes.</p>}

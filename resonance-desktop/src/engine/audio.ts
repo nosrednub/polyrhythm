@@ -853,8 +853,10 @@ export function devicePolyphony(d:Device){
 export function polyphonyCeiling(d:Device){return d.mobile?900:1600}
 // The most voices the editor offers on a device (Orbital voices, Add, the
 // turns pattern): every key of a piano on a computer, fewer on a phone, where
-// drawing and the polyphony budget run out first (measurements in
-// docs/voices.md). A scene with more voices keeps them and still plays.
+// the polyphony budget runs out first: a full alignment of 48 legacy voices with Resonance is
+// about 420 oscillator units, a typical phone's starting budget (scripts/mixer.mjs --voices);
+// drawing 88 voices still kept 60 fps at 4x CPU throttling (scripts/frames.mjs). A scene with
+// more voices keeps them and still plays.
 export const phoneVoices=48
 export function voiceCap(d:Device){return d.mobile?phoneVoices:maxVoices}
 function devMode(){

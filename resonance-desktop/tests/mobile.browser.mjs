@@ -528,3 +528,15 @@ test('iPhone: the Night mode sheet says that sound stops when the screen locks',
   assert.match(await sheet.innerText(),/sound stops when the screen locks\. Keep the screen on \(Night dims it\) and plug in/)
   await audit(page,'iPhone Night sheet')
 })
+test('phone: Orbital voices offers up to 48 voices and says why',async t=>{
+  const phone='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36'
+  const {page,panel,score}=await studio(t,'phone','Long Arc',phone)
+  await panel('Rhythm')
+  const voices=page.locator('label').filter({has:page.locator('[data-help="Orbital voices"]')}).locator('input[type=range]')
+  assert.equal(await voices.getAttribute('max'),'48')
+  await voices.fill('48')
+  const s=await score()
+  assert.equal(s.count,48);assert.equal(s.layers.length,48)
+  assert.match(await page.locator('body').innerText(),/Up to 48 voices on this device/)
+  await audit(page,'phone 48 voices')
+})
