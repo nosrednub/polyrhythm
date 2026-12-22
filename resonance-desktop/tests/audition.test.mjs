@@ -16,7 +16,8 @@ test('every built-in sound is in exactly one family, with a few words on how it 
 test('the preview plays the chord at the playhead, rolled up from its bass note, within E2–C7',()=>{
   for(const s of presets)for(const beat of [0,17.5,123,1000]){
     const c=chordAt(s,beat),notes=auditionNotes(s,beat)
-    assert.ok(notes.length>=3&&notes.length<=6,s.name+' '+notes)
+    // Up to six chord tones (an 11th chord) plus the octave on top.
+    assert.ok(notes.length>=3&&notes.length<=7,s.name+' '+notes)
     assert.ok(notes.every((m,i)=>i===0||m>notes[i-1]),'rising, distinct · '+s.name+' '+notes)
     assert.ok(notes.every(m=>m>=40&&m<=96),'E2–C7 · '+s.name+' '+notes)
     // Every chord tone sounds, and nothing outside the chord (the slash bass of a custom chord aside).
