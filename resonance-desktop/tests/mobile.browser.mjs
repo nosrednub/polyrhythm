@@ -269,6 +269,21 @@ test('the 3D camera turns with a one-finger drag on the stage',async t=>{
   assert.equal(await value('Camera tilt'),Math.round(after.pitch))
   assert.equal(await value('Camera turn'),Math.round(((after.yaw%360)+540)%360-180))
 })
+// The side panel tabs are a desktop tool. A hidden state stored on this device changes nothing on a phone.
+test('phone: the side panel tabs are hidden and a stored hidden panel changes nothing',async t=>{
+  const {page,panel}=await studio(t,'phone','Sixfold',undefined,()=>{
+    if(!localStorage.getItem('resonance.panels.v1'))localStorage.setItem('resonance.panels.v1','{"scene":true,"editor":true}')
+  })
+  for(const name of ['Scene panel','Editor panel'])assert.ok(await page.locator('.panelToggle[data-tool="'+name+'"]').isHidden(),name)
+  await panel('Scene')
+  assert.ok(await page.locator('.sceneRail').isVisible(),'the Scene panel opens')
+  await panel('Rhythm')
+  assert.ok(await page.locator('aside').isVisible(),'the editor opens')
+  await page.keyboard.press('[')
+  await page.keyboard.press(']')
+  assert.ok(await page.locator('aside').isVisible(),'[ and ] do nothing on a phone')
+  assert.equal(await page.evaluate(()=>localStorage.getItem('resonance.panels.v1')),'{"scene":true,"editor":true}')
+})
 test('a touch tablet in landscape keeps the desktop layout with touch-sized controls',async t=>{
   const context=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true,isMobile:true})
   t.after(()=>context.close())

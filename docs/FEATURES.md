@@ -33,13 +33,14 @@ Format (machine-read; keep it exact):
 
 How an entry reaches its control (`src/components/ToolFinder.tsx`):
 
-- **Entries** are `tools(tab, 'Name|Name|…', family?)` calls in the `entries` array. `tab` is the editor tab (Feel, Rhythm, Layers, Music, Mix, Visuals), `Design` (Edit shapes), `Library` (the Library in the scene rail, the Scene panel on phones), `Scene` (anywhere in the scene rail: saving, favorites and backups) or `Shuffle` (the header tools and the Shuffle options panel).
+- **Entries** are `tools(tab, 'Name|Name|…', family?)` calls in the `entries` array. `tab` is the editor tab (Feel, Rhythm, Layers, Music, Mix, Visuals), `Design` (Edit shapes), `Library` (the Library in the scene rail, the Scene panel on phones), `Scene` (anywhere in the scene rail: saving, favorites and backups) `Shuffle` (the header tools and the Shuffle options panel) or `Panels` (the side panel tabs at the stage corners; the dock on phones).
 - **Matching a control.** In an editor tab the finder looks in the editor (`aside`) for `[data-help="Name"]` (the `?` of a `<Hint name="Name"/>` inside the control's label, dial or row), then for a button or `<summary>` whose text is exactly the name. Library entries look inside `.library` and Scene entries in the whole `.sceneRail`, also matching `data-tool`; both skip disabled matches. Shuffle entries look for `[data-tool="Name"]` anywhere. So an entry's name must equal its Hint name, its button text or its `data-tool`.
-- **Families.** An entry with a family (`Individual voices`, `Repeating groups` or `Conversation`) belongs to one arrangement. In another arrangement the finder focuses that family's arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Edit shapes."). Results from the other family rank lower and are labelled with the family.
+- **Families.** An entry with a family (`Individual voices`, `Repeating groups` or `Conversation`) belongs to one arrangement. In another arrangement the finder focuses that family's arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Edit shapes."). In a scene of several shapes where another layer already has that arrangement, it focuses Edit layer instead and says "Choose ‹layer› in Edit layer, then open ‹tab›." Results from the other family rank lower and are labelled with the family.
 - **Prerequisites.** When a control is not shown yet (Freeze before anything drifts, Zoom in 2D), `prerequisites` maps the entry to the control that unlocks it and a note, e.g. `Zoom: ['3D','Switch to 3D.']`; the finder focuses that control and shows "Zoom · Switch to 3D." in the editor. An entry with no prerequisite whose control is missing falls back to Chord sound or Chord progression; the browser sweep treats that as a lost control.
 - **Header tools.** Back, Forward and Shuffle options are in `header`; on phones the finder opens the ⋯ tools for them, and for the panel's own controls it also opens Shuffle options. A disabled header tool shows "Available after going Back.", "Available after opening another scene." or "Not available in this scene."
 - **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."
 - **Where the note shows.** In the editor, above the open tab. On a phone, notes for Library and Scene entries, header tools and the other arrangement show under the header instead, because the Scene panel or the ⋯ tools hide the editor; closing that panel clears the note.
+- **Hidden side panels.** On desktop the scene rail and the editor can be hidden (Scene panel, Editor panel). Opening an editor tab shows the editor, Library, Scene and other-arrangement entries show the scene rail, and any note shown in the editor shows the editor, so an entry always lands on a visible control. The Scene panel and Editor panel entries focus the tab at the stage corner; on phones they focus the dock (Scene, or the open tab).
 - **Special routing.** Bass root and Chord pad open Music (Chord progression) when there is no progression or the pattern plays Notes only; Ducking and Recovery open Music without a progression.
 - **Aliases** (`aliases`) are extra plain words searched with the name and tab, e.g. `'Pace':'slower faster slow down speed up tempo…'`. Every query word must match. A name match ranks above an alias match, and the entry's own name always ranks first.
 - **Labels.** Each result shows its tab ("Edit shapes" for Design; "Header" or "Shuffle options" for Shuffle).
@@ -67,6 +68,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - controls: Feel | Rhythm | Layers | Music | Visuals | Orbits
 - test: studio.browser.mjs :: navigation remains available when moving between compositions
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
+
+### SIDE-PANELS · Hide the side panels
+- where: desktop: a small tab at each top corner of the stage (‹ hides the scene rail, › hides the editor), [ and ]; a hidden panel leaves a taller Scene or Editor tab there · phone: not shown; the dock opens the panels
+- does: Hides the scene rail and the editor one at a time for a wider stage; the canvas resizes sharp at the device pixel ratio. Kept per browser (localStorage `resonance.panels.v1`), never in the scene, backups or links. Zen and Fullscreen work the same with either state. Find a tool, the Guide, Edit shapes and notes that show in the editor open a hidden panel first.
+- find: Scene panel | Editor panel
+- test: studio.browser.mjs :: the side panels hide one at a time, widen a crisp stage, are kept through reload and leave Zen alone
+- test: studio.browser.mjs :: Find a tool shows a hidden side panel to open its control, in Individual voices and Repeating groups
+- test: mobile.browser.mjs :: phone: the side panel tabs are hidden and a stored hidden panel changes nothing
 
 ### TAB-MAP · Jump to row and tab scope
 - where: desktop: top of Rhythm, Layers, Music, Mix and Visuals · phone: the same, one line that scrolls sideways
@@ -154,8 +163,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: a dial drag stays one undo step when a key is pressed during it
 
 ### SHORTCUTS · Keyboard shortcuts
-- where: desktop: Space, R, M, Z, F, Escape, / (listed under the editor)
-- does: Play/pause, restart, mute, Zen, fullscreen, exit, and focus Find a tool.
+- where: desktop: Space, R, M, Z, F, [, ], Escape, / (listed under the editor)
+- does: Play/pause, restart, mute, Zen, fullscreen, hide or show the scene rail ([) and the editor (]), exit, and focus Find a tool.
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: studio.browser.mjs :: finder opens advanced controls and explains inactive options without changing a scene
 
@@ -484,6 +493,20 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: strike-points.test.mjs :: Long Arc: rotated to 180° the point sits left of centre on every melody figure, and both sides keep one on each side
 - test: studio.browser.mjs :: Long Arc: Two points · both sides and Rotate points put strikes on the left and survive a reload
 
+### LAP-POINTS · Points per lap and Rotate points (Repeating groups)
+- where: desktop and phone: Rhythm → Strike points and Visuals → Strike points & pitch layout (Repeating groups)
+- does: One point, Two points · both sides, Three points or Four points evenly spaced in each note's lap, and Every corner on a polygon, star or drawn path of 5 to 24 corners; every note strikes at each point it passes, so on the Pendulum path Two points strikes at both ends of the swing. A Rotate points dial (0–359°) moves the points along the path. Points are whole divisions of the lap, so every note still returns once a lap; each point is drawn as its own gold line of diamonds where it sounds. Shows the strikes a second and notes when that is livelier than the calm bar, and whether the points sit on corners. Stored as optional `ensemble.gates` and `ensemble.gateRotate`; absent is the single strike point as before.
+- find: Points per lap | Rotate lap points
+- controls: Every corner
+- test: lap-points.test.mjs :: absent points per lap: Sixfold and v6 patterns strike exactly as pinned
+- test: lap-points.test.mjs :: points per lap: each note strikes n times a lap at whole divisions of its lap, its first point unchanged
+- test: lap-points.test.mjs :: the pattern still returns: strikes after 100 laps repeat the second lap exactly
+- test: lap-points.test.mjs :: two points sit at both ends of the pendulum, and points are evenly spaced on every path
+- test: lap-points.test.mjs :: drawn points sit where the notes strike, on every path, direction and rotation
+- test: lap-points.test.mjs :: strike rate grows with the points, and Sixfold with Two points meets the calm bar
+- test: lap-points.test.mjs :: 14184: Two points on the Halo pendulum strike at both ends, keep the calm bar and load from a backup
+- test: studio.browser.mjs :: 14184: Edit layer picks the Halo pendulum, Two points · both sides strikes at both ends and survives a reload
+
 ### VIEW-TRIGGERS · View triggers (Follow geometry)
 - where: desktop and phone: Rhythm, Note trigger = Follow geometry
 - does: Toggles each view's own targets, such as a pendulum's edges and centre.
@@ -686,6 +709,28 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: chords.test.mjs :: roman numerals follow the scale: D minor uses its own degrees
 - test: studio.browser.mjs :: write a progression by name, voice-lead it, invert a chord and keep it through reload
 
+### HARMONY-WALK · Harmony walk
+- where: desktop and phone: Music → Harmony walk (under Write progression, with Chord progression on)
+- does: Writes a neo-Riemannian walk from the key's home chord into the progression and custom chords (the data Write progression writes): Hexatonic (PLPLPL, 6 chords), Octatonic (RPRPRPRP, 8), Every chord once (LR…, all 24 major and minor triads) or a seeded closed Free walk (6–24 chords, never undoing a step); Add colour Triads, Sevenths (maj7/m7) or Ninths (maj9/m9) over smooth triad voice leading; Walk timing keeps Change chord or fits the walk into one cycle (warns under 40 s chords; Individual voices); the bass plays each root; on Individual voices it turns on Scale follows chord.
+- find: Harmony walk | Walk | Add colour | Walk length | New walk | Apply walk | Walk timing
+- test: walk.test.mjs :: P, L and R undo themselves, keep two common tones and move one note by a step
+- test: walk.test.mjs :: Hexatonic, Octatonic and Every chord once close their cycles; LR visits all 24 triads
+- test: walk.test.mjs :: Free walk is deterministic per seed, closed and never undoes a move
+- test: walk.test.mjs :: the home chord is the tonic triad, or the relative chord when the scale has none
+- test: walk.test.mjs :: walk voicings move by common tones and colour sits over the triad
+- test: walk.test.mjs :: a walk writes the progression and voicings, round-trips through save, validate and backup, and the bass plays each root
+- test: walk.test.mjs :: Fit to one cycle spreads the walk over the cycle and hands a Changes chord bass back to the clock
+- test: walk.test.mjs :: Every chord once, Free walk and colours on Long Arc and Low Tide stay within their recorded calm-bar results
+- test: walk.test.mjs :: Hexatonic and Octatonic pass the calm bar on Long Arc and Low Tide
+- test: studio.browser.mjs :: Harmony walk: Hexatonic in Low Tide walks the chord readout through six chords
+
+### SCALE-FOLLOWS-CHORD · Scale follows chord
+- where: desktop and phone: Music → Chord progression, under Custom chords (Individual voices)
+- does: Melody voices (composed degrees, a voice ladder's tensions, and the Scale steps, Pentatonic and Chord arpeggio shapes) take each custom chord's own major or minor scale on its root (chordMode), so they follow chords outside the key; the calm bar hears strikes in that scale. Off or absent: the key's scale, as before.
+- find: Scale follows chord
+- test: walk.test.mjs :: Scale follows chord changes nothing when absent and follows each walk chord when on
+- test: walk.test.mjs :: melody shapes read each chord’s own scale when the scale follows the chord
+
 ### CUSTOM-CHORDS · Custom chords
 - where: desktop and phone: Music → Custom chords
 - does: Edits one chord's root and semitone intervals, inverts it and names it (Apply chord).
@@ -884,9 +929,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHAPE-LAYERS · Shape layers
 - where: desktop: Edit shapes (scene rail) · phone: Scene panel → Edit shapes
-- does: Duplicate shape adds an independent musical layer (up to twelve) to move, resize, rotate, name, order or delete; Fit to stage resets it.
+- does: Duplicate shape adds an independent musical layer (up to twelve) to move, resize, rotate, name, order or delete; Fit to stage resets it. With two or more layers, Edit layer at the top of Rhythm, Layers and Visuals picks the layer those tabs edit (the same selection as Edit shapes).
 - find: Duplicate shape | Send back | Bring forward | Delete shape | Fit to stage | Layer name | Width % | Height % | Angle °
-- controls: Edit shapes | Rate ×
+- controls: Edit shapes | Rate × | Edit layer
 - test: studio.browser.mjs :: shape handles, editable points, repetition and layer order survive undo and reload
 - test: art.test.mjs :: layer copies are independent, repeats use the same strike clock
 - test: mobile.browser.mjs :: shape handles, point tools, trigger markers and the pen work by touch

@@ -1,9 +1,10 @@
 import {Voicings,withoutChord} from './Voicings.tsx'
 import {Progression} from './Progression.tsx'
+import {HarmonyWalk} from './HarmonyWalk.tsx'
 import {GroupLayers} from './GroupLayers.tsx'
 import {Builder,spanChoice} from './Builder.tsx'
 import {homeCamera} from '../engine/ensemble.ts'
-import {Markers,GeometryTargets,ViewFigure,PointPresets,triggerText} from './Markers.tsx'
+import {Markers,GeometryTargets,ViewFigure,PointPresets,LapPoints,triggerText} from './Markers.tsx'
 import {Hint} from './Help.tsx'
 import {customSeconds} from '../engine/library.ts'
 import {RhythmEditor} from './RhythmEditor.tsx'
@@ -138,7 +139,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
   const jumps:Record<string,[string,string[]]>={
     Music:['Whole scene',['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...bass||!grouped&&!talking?['Bass & pad']:[],'Melody','Echo']],
     Mix:['Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth']],
-    Rhythm:[arrangement,talking?['Iris','Conversations']:grouped?[]:['Voices','Strike points','Cycle & tempo','Variation']],
+    Rhythm:[arrangement,talking?['Iris','Conversations']:grouped?['Strike points']:['Voices','Strike points','Cycle & tempo','Variation']],
     Layers:[arrangement,talking?['Parts']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
     Visuals:[arrangement,talking?['Conversation view','Color & light','Strike points']:[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
   return <>
@@ -147,6 +148,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
     {grouped&&(tab==='Rhythm'||tab==='Visuals')&&<Builder tab={tab} score={s} change={change}/>}
     {talking&&tab==='Rhythm'&&<TalkRhythm score={s} change={change}/>}
     {talking&&tab==='Layers'&&<TalkParts score={s} change={change}/>}
+    {grouped&&tab==='Rhythm'&&<><hr/><strong {...section('Strike points')}>Strike points</strong><LapPoints score={s} change={change}/></>}
     {!grouped&&!talking&&tab==='Rhythm'&&<>
       <strong {...section('Voices')}>Voices & timing</strong>
       <RhythmEditor key={s.name+'-'+s.layers.slice(0,s.count).map((_,j)=>turns(s,j)).join()} score={s} apply={change} cap={cap}/>
@@ -284,7 +286,10 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
           <button disabled={s.progression.length<=1} onClick={()=>change({progression:s.progression!.slice(0,-1),voicings:withoutChord(s,s.progression!.length-1)})}>Remove last</button>
         </div>
         <Progression score={s} change={change}/>
+        <HarmonyWalk score={s} change={change}/>
         <Voicings score={s} change={change}/>
+        {!grouped&&!talking&&<><div className="row"><button aria-pressed={!!s.scaleFollowsChord} onClick={()=>change({scaleFollowsChord:s.scaleFollowsChord?undefined:true})}>Scale follows chord</button></div>
+          <p>{s.scaleFollowsChord?'Melody voices take each custom chord’s own scale, so they follow chords outside the key (Harmony walk).':'Melody voices keep the key’s scale under custom chords.'}</p></>}
         {talking?<p>The chord moves each time every ring agrees: one chord a phrase, the last held through the release.</p>:s.ensemble?<Builder tab={tab} score={s} change={change}/>:<><label>Change chord <Hint name="Change chord"/><span className="accentText">every {timeLabel(chordSeconds)}</span>
           <select value={leader<0?span.value:'leader'} onChange={e=>{if(e.target.value!=='leader')change({chordSpan:+e.target.value,...leader<0?{}:{layers:s.layers.map(v=>v.changesChord?{...v,changesChord:undefined}:v)}})}}>
             {leader>=0&&<option value="leader">On each strike of {s.layers[leader].name||'voice '+(leader+1)}</option>}
@@ -447,7 +452,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
       <div className="dials">{dial('currentDepth','Bass currents',50)}{dial('currentPeriod','Pass time',48,12,180,' s')}</div>
       <hr/><strong {...section('Strike points')}>Strike points & pitch layout</strong>
       {talking?<p>The cloud of the next note’s possible pitches appears Cue lead seconds before it sounds, each as bright as it is likely. Pitch layout puts low candidates nearer the iris (Low inside) or further out (High inside).</p>
-      :grouped?<p>Each note plays when it reaches its diamond. Change the spacing and drift in Rhythm, or choose a chord cue in Music.</p>:<>
+      :grouped?<><LapPoints score={s} change={change}/>
+        <p>Each note plays when it reaches a diamond. Change the spacing and drift in Rhythm, or choose a chord cue in Music.</p></>:<>
         {strikePoints}
         {s.trigger!=='Geometry'&&<button onClick={()=>change({trigger:'Geometry'})}>Follow geometry</button>}
       </>}

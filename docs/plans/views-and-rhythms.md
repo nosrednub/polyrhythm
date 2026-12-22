@@ -140,7 +140,7 @@ Wave and Bowl floors make a melody contour but break the rising sweep (`sweepRis
 
 ### Repeating groups
 
-- Add an optional field `ensemble.gates?: 'Gate' | 'Corner per group' | 'Every corner'`. Absent means Gate (today).
+- Built (2026-12-22): **Points per lap**, `ensemble.gates?: number` (2–24 points evenly spaced in lap time, so laps stay whole) and `ensemble.gateRotate?: number` (degrees, folded into `pathGate`). Absent means one gate (today). Every corner is `gates` = the corner count; it does not yet change the lap (Keep pace). Corner per group still needs its own optional field, since `gates` is now a count.
 - **Corner per group:** group g strikes at corner round(g·sides/G). This adds no strikes. The groups strike round the shape like the arms of a star.
 - **Every corner:** each note strikes at every corner, which is sides times the strikes. It always comes with Keep pace: the lap grows by the number of sides, so each edge takes one old lap. The corners become a metre, and drift phases notes through it.
 - **Drawn paths:** add an optional `ensemble.anchorTiming?: 'Even' | 'Length'`. Length moves notes at constant speed, so long edges become long notes. Per-corner strike toggles (like View triggers) let the drawing set the rhythm.
@@ -191,10 +191,10 @@ Each increment ships alone, keeps `npm run check` green and updates FEATURES.md,
 6. **One View card under Visuals.** The picker, one sentence on the view's rhythm, a "Use this view's rhythm" switch and the view's single dial. Rhythm → Note trigger keeps the same choice. This answers "hard to find".
 7. **Tilt and turn** for individual views (drawing only).
 8. **Lattice and spin** for Repeating groups (drawing only).
-9. **Corner per group** gates for Repeating groups (engine; optional field).
+9. **Corner per group** gates for Repeating groups (engine; optional field). Points per lap (one to four points, Every corner, Rotate points) is built; Corner per group is not.
 10. **Discovery v6.** Built (2026-12-22), as a first step: v6 draws a structure family and a view or path for it over all six views and five paths, with View rhythm (Bell, Bow) on two fifths of swinging scenes and stacked shape layers; see docs/musicality.md, "Structure (Discovery v6)". Spokes and the figures of increments 4–5 are not in it yet: they belong to a later version or to v6 options. The plan below stays the target. It draws the view and its figure, sizes turns from strikes per turn per view (a generalised `swings`), uses multiples of a for Knot, and keeps the bass on the plain gate. Add a fixture and the full calm bar on 200 seeds per view. v1–v5 and their view lists stay untouched.
 11. **Bars, then Spokes (built ahead of v6, see above), then Globe**, one per increment, in v6 only. Each extends the `Geometry` type, `ShapePalette` views, `kits.ts` `geometries`, the `Lane` fields in `lanes.ts`, `retraces()` and the "all six individual views" browser test. Keep look with a new view routes Shuffle to v6. Recalling a v4 or v5 number uses its stored options, so it never sees a new view.
-12. **Every corner with Keep pace**, and **Length timing for drawn paths** (Repeating groups).
+12. **Every corner with Keep pace** (Every corner is built, Keep pace is not), and **Length timing for drawn paths** (Repeating groups).
 
 ## 7. Open questions (with recommendations)
 

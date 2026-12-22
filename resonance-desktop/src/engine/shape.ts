@@ -1,4 +1,4 @@
-import {scales,chordAt,chordLength,chordWindow,randomAt,baseVoices,sweepRank,type Score} from './score.ts'
+import {scales,chordAt,chordLength,chordWindow,randomAt,baseVoices,sweepRank,chordMode,type Score} from './score.ts'
 
 // Melody shape (Music, individual voices). With a shape chosen, the tuned
 // melody voices take one ascending set of pitches in voice order: the first
@@ -126,6 +126,15 @@ function remember(key:string,make:()=>Choice){
 // is unchanged (one run from the octave's floor, over C1–C8).
 export const groupLow=40,groupHigh=96
 const inRegister=(pool:number[])=>pool.filter(n=>n>=groupLow&&n<=groupHigh)
+// Scale follows chord: the sounding custom chord's own scale (chordMode) on
+// its root, or its pentatonic subset, when the main scene follows chords;
+// otherwise undefined and shapes read the key's scale as before.
+function chordScalePcs(harmony:Score,beat:number,pentatonic=false){
+  const c=harmony.scaleFollowsChord&&harmony.progression?.length?chordAt(harmony,beat).custom:undefined
+  if(!c)return undefined
+  const steps=chordMode(c)
+  return (pentatonic?pentatonicOf(steps):steps).map(x=>m12(c.root+x))
+}
 function chordShapePools(s:Score,harmony:Score,beat:number,grouped:boolean){
   const chord=chordAt(harmony,beat),hs=scales[harmony.scale]
   const step=(n:number)=>hs[n%hs.length]+12*Math.floor(n/hs.length)
@@ -134,10 +143,13 @@ function chordShapePools(s:Score,harmony:Score,beat:number,grouped:boolean){
   // three tones an octave, so voices move only a little between chords.
   const pcs=chord.custom?chord.pad.map(m12):[0,2,4].map(n=>m12(harmony.root+step(chord.degree+n)))
   const scalePcs=hs.map(x=>m12(harmony.root+x)),tonicPcs=[0,2,4].map(n=>m12(harmony.root+step(n)))
-  const clear=(pc:number[])=>scalePcs.filter(x=>!pc.some(c=>m12(x-c)===1||m12(c-x)===1))
+  // The chord's tensions come from its own scale when the scale follows the chord.
+  const own=chordScalePcs(harmony,beat)
+  const clearIn=(from:number[],pc:number[])=>from.filter(x=>!pc.some(c=>m12(x-c)===1||m12(c-x)===1))
+  const clear=(pc:number[])=>clearIn(own??scalePcs,pc)
   // Grouped: chord tones and the scale tensions clear of them, in register.
-  const rich=(pc:number[],r:number)=>inRegister(arpeggioPool(pc,r,clear(pc)))
-  return {pcs,root,scalePcs,tonicPcs,clear,tonic:grouped?rich(tonicPcs,harmony.root):undefined,pool:grouped?rich(pcs,root):undefined}
+  const rich=(pc:number[],r:number,from:number[])=>inRegister(arpeggioPool(pc,r,clearIn(from,pc)))
+  return {pcs,root,scalePcs,tonicPcs,clear,tonic:grouped?rich(tonicPcs,harmony.root,scalePcs):undefined,pool:grouped?rich(pcs,root,own??scalePcs):undefined}
 }
 // A moment inside each chord of the progression (and the start).
 function chordBeats(h:Score){
@@ -153,12 +165,13 @@ const sizes=new Map<string,number>()
 export function shapeGroupSize(s:Score,harmony:Score=s){
   const shape=s.melodyShape,m=shapedVoices(s).length
   if(!shape||shape==='As composed'||m<=baseVoices)return undefined
-  const key=JSON.stringify([shape,m,s.scale,s.root,harmony.scale,harmony.root,harmony.progression,harmony.voicings])
+  const key=JSON.stringify([shape,m,s.scale,s.root,harmony.scale,harmony.root,harmony.progression,harmony.voicings,!!harmony.scaleFollowsChord])
   let size=sizes.get(key)
   if(size===undefined){
     const fit=Math.max(1,shape==='Chord arpeggio'?Math.min(chordShapePools(s,harmony,0,true).tonic!.length,
       ...chordBeats(harmony).map(b=>chordShapePools(s,harmony,b,true).pool!.length)):
-      inRegister(notesOf(new Set((shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))))).length)
+      Math.min(...chordBeats(harmony).map(b=>inRegister(notesOf(new Set(chordScalePcs(harmony,b,shape==='Pentatonic')??
+        (shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))))).length)))
     size=Math.ceil(m/Math.ceil(m/fit))
     if(sizes.size>200)sizes.clear()
     sizes.set(key,size)
@@ -184,7 +197,7 @@ function groupedPitch(s:Score,rank:number,beat:number,harmony:Score,size:number)
       return {pool:notes,picks:notes.length<size||tonic!.length<size?[]:nearestRun(notes,tonic!.slice(a0,a0+size))}
     })
   }else{
-    const pcs=(shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))
+    const pcs=chordScalePcs(harmony,beat,shape==='Pentatonic')??(shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))
     const key=['grouped',shape,pcs,floor,size].join('|')
     choice=remember(key,()=>{
       const pool=inRegister(notesOf(new Set(pcs))),start=windowAt(pool,size,floor)
@@ -221,20 +234,21 @@ export function shapedPitch(s:Score,i:number,beat:number,harmony:Score=s):number
     // Past fourteen voices a triad would span the whole keyboard, so every
     // chord adds the scale notes that sit clear of it (no semitone rubs).
     const rich=m>14
-    const key=[shape,pcs.slice().sort((a,b)=>a-b),m12(root),tonicPcs,harmony.root,scalePcs,floor,m].join('|')
+    const own=chordScalePcs(harmony,beat)
+    const key=[shape,pcs.slice().sort((a,b)=>a-b),m12(root),tonicPcs,harmony.root,scalePcs,floor,m,own?.join(' ')??''].join('|')
     choice=remember(key,()=>{
       // Too few chord tones for every voice: fold in the scale's tensions
       // that sit clear of the chord, then the rest of the scale, still with
       // no semitone neighbours, before any voice has to share a note.
-      const full=(pc:number[],r:number)=>{
-        const clear=scalePcs.filter(x=>!pc.some(c=>m12(x-c)===1||m12(c-x)===1))
+      const full=(pc:number[],r:number,from:number[])=>{
+        const clear=from.filter(x=>!pc.some(c=>m12(x-c)===1||m12(c-x)===1))
         let p=arpeggioPool(pc,r,rich?clear:[])
         if(p.length<m)p=arpeggioPool(pc,r,clear)
-        if(p.length<m)p=arpeggioPool(pc,r,scalePcs)
-        if(p.length<m)p=arpeggioPool(pc,r,scalePcs,true)
+        if(p.length<m)p=arpeggioPool(pc,r,from)
+        if(p.length<m)p=arpeggioPool(pc,r,from,true)
         return p
       }
-      const pool=full(pcs,root),tonic=full(tonicPcs,harmony.root)
+      const pool=full(pcs,root,own??scalePcs),tonic=full(tonicPcs,harmony.root,scalePcs)
       if(pool.length<m||tonic.length<m)return {pool,picks:[]}
       // Voice leading: each voice takes the chord tone nearest its place in
       // the home chord, keeping the order. On the home chord that is the
@@ -243,7 +257,7 @@ export function shapedPitch(s:Score,i:number,beat:number,harmony:Score=s):number
       return {pool,picks:nearestRun(pool,tonic.slice(a0,a0+m))}
     })
   }else{
-    const pcs=(shape==='Pentatonic'?pentatonicOf(scale):scale).map(x=>m12(s.root+x))
+    const pcs=chordScalePcs(harmony,beat,shape==='Pentatonic')??(shape==='Pentatonic'?pentatonicOf(scale):scale).map(x=>m12(s.root+x))
     const key=[shape,pcs,floor,m].join('|')
     choice=remember(key,()=>{
       const pool=notesOf(new Set(pcs)),start=windowAt(pool,m,floor)

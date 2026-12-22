@@ -5,7 +5,7 @@ import {ShapePalette} from './components/ShapePalette.tsx'
 import {Library} from './components/Library.tsx'
 import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
 import {Hint,Tooltips} from './components/Help.tsx'
-import {Guide,guideTab,remember,readGuide} from './components/Guide.tsx'
+import {Guide,guideTab,guideNamesScene,remember,readGuide} from './components/Guide.tsx'
 import {cycleBeats,retime,fresh,armsReturn,nextStart} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
 import {Recorder} from './components/Recorder.tsx'
@@ -25,11 +25,18 @@ import {audioSession,watchLifecycle,canFullscreen} from './mobile.ts'
 import {mountDebug,note} from './debug.ts'
 import {Night} from './components/Night.tsx'
 import {cleanAddress,readLink,sceneOf,type Link} from './engine/share.ts'
+import {readPanels,writePanels,sidePanels,type Panel} from './panels.ts'
 
 export default function App(){
   // Find a tool's note: in the editor, or under the header while a phone shows the Scene panel or ⋯ tools instead.
   const [tip,setTip]=useState<{text:string;place?:'scene'|'tools'}>({text:''})
-  const inform=useCallback((text:string,place?:'scene'|'tools')=>setTip({text,place}),[])
+  // Desktop side panels hidden for a wider stage. Whatever needs a hidden panel opens it again.
+  const [hidden,setHidden]=useState(readPanels)
+  useEffect(()=>writePanels(hidden),[hidden])
+  const showPanel=useCallback((p:Panel)=>{if(sidePanels())setHidden(h=>h[p]?{...h,[p]:false}:h)},[])
+  const togglePanel=(p:Panel)=>setHidden(h=>({...h,[p]:!h[p]}))
+  // A note without a place shows in the editor, so the editor opens for it.
+  const inform=useCallback((text:string,place?:'scene'|'tools')=>{setTip({text,place});if(text&&!place)showPanel('editor')},[showPanel])
   const inspector=useRef<HTMLDivElement>(null)
   const [step,setStep]=useState(readGuide)
   // The guide opens its step's tab; otherwise the last tab used, and Feel for someone new.
@@ -45,8 +52,8 @@ export default function App(){
   // A note under the header goes with the panel it was shown for.
   useEffect(()=>{if(tip.place==='scene'&&sheet!=='scene'||tip.place==='tools'&&!tools)inform('')},[tip.place,sheet,tools,inform])
   function editTab(name:string,reveal=true){
-    if(name==='Library'){openSheet('scene');return}
-    if(reveal)openSheet('editor')
+    if(name==='Library'){openSheet('scene');showPanel('scene');return}
+    if(reveal){openSheet('editor');showPanel('editor')}
     inform('')
     draw(false)
     showDesign(name==='Design')
@@ -56,6 +63,7 @@ export default function App(){
   function go(n:number){
     remember(n);setStep(n)
     if(n>=0){
+      if(guideNamesScene(n))showPanel('scene')
       editTab(guideTab(n))
       window.scrollTo({top:0})
     }
@@ -117,6 +125,7 @@ export default function App(){
   const [slot,choose]=useState(()=>presets.findIndex(v=>JSON.stringify(v)===JSON.stringify(baseline.current)))
   const [playing,play]=useState(false),[zen,focus]=useState(false),[mute,silence]=useState(false)
   const editing=design&&!zen
+  const zenNow=useRef(zen);zenNow.current=zen
   const [status,say]=useState('Tap Play to begin')
   const chord=useRef<HTMLSpanElement>(null)
   const partial=useRef<HTMLSpanElement>(null)
@@ -148,6 +157,8 @@ export default function App(){
         case 'r':restart();break
         case 'm':toggleMute();break
         case 'f':void fullscreen();break
+        // [ and ] hide or show the scene rail and the editor beside the stage (desktop only).
+        case '[':case ']':if(sidePanels()&&!zenNow.current)togglePanel(e.key==='['?'scene':'editor');break
       }
     }
     const onFull=()=>focus(!!document.fullscreenElement)
@@ -329,12 +340,12 @@ export default function App(){
   // A mouse that moves with no button held has lifted somewhere the page did not see.
   function lift(e:React.PointerEvent){if(history.current.gesture?.id===e.pointerId&&(e.type!=='pointermove'||e.pointerType==='mouse'&&!e.buttons))history.current.gesture=null}
   const closeOptions=useCallback(()=>showOptions(false),[])
-  return <main onPointerDownCapture={press} onPointerMoveCapture={lift} onPointerUpCapture={lift} onPointerCancelCapture={lift} className={(zen?'workspace zen':'workspace')+(sheet?' sheet-'+sheet+(tall?' sheet-full':''):'')+(tools?' tools-open':'')+(night==='on'?' nightMode':'')}>
+  return <main onPointerDownCapture={press} onPointerMoveCapture={lift} onPointerUpCapture={lift} onPointerCancelCapture={lift} className={(zen?'workspace zen':'workspace')+(sheet?' sheet-'+sheet+(tall?' sheet-full':''):'')+(tools?' tools-open':'')+(night==='on'?' nightMode':'')+(hidden.scene?' rail-hidden':'')+(hidden.editor?' editor-hidden':'')}>
     <Tooltips/>
     <header><strong><b>◎</b> Resonance</strong>
       <button aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
       <button aria-label="Redo" title="Redo" disabled={!history.current.future.length} onClick={()=>travel(false)}>↷</button>
-      <ToolFinder score={active} master={score} editTab={editTab} inform={inform} showScene={()=>openSheet('scene')}
+      <ToolFinder score={active} master={score} editTab={editTab} inform={inform} showScene={()=>{openSheet('scene');showPanel('scene')}}
         showTools={panel=>{showTools(true);if(panel)showOptions(true)}}/>
       <div className="headerTools">
       <button onClick={()=>go(0)}>Guide</button>
@@ -365,7 +376,7 @@ export default function App(){
       <Library score={score} saved={saved} open={openScene} openLink={openLink} recent={recent} updateRecent={updateRecent} restore={restore} say={say} editPreset={editPreset} retitle={retitle}/>
       </div>
       <div className="artRail">
-        <button aria-label="Edit shapes" className="designButton" aria-pressed={design} onClick={()=>{draw(false);showDesign(!design);if(!design)openSheet('editor');inspector.current?.scrollTo({top:0})}}>
+        <button aria-label="Edit shapes" className="designButton" aria-pressed={design} onClick={()=>{draw(false);showDesign(!design);if(!design){openSheet('editor');showPanel('editor')}inspector.current?.scrollTo({top:0})}}>
           <span>Edit shapes</span><span>{artLayers(score).length} {score.stack?.length&&score.stack.length>1?'layers':'layer'}</span>
         </button>
         <ShapePalette score={active} change={change} talk={!layer.content} inspect={()=>{if(!design)editTab('Visuals',false)}}/>
@@ -414,6 +425,11 @@ export default function App(){
         }}
         onDoubleClick={e=>{if(e.timeStamp-taps.current.toggled>700)focus(v=>!v)}} ref={sky} aria-label="Harmonic orbits"/>
       {editing&&(drawing?<Pen {...artProps} close={()=>draw(false)}/>:<Handles {...artProps}/>)}
+      {/* Desktop: hide or show each side panel. A hidden panel leaves a labelled handle here. */}
+      <button className="panelToggle scene" data-tool="Scene panel" aria-label="Scene panel" aria-expanded={!hidden.scene} onClick={()=>togglePanel('scene')}>
+        <span aria-hidden="true">{hidden.scene?'›':'‹'}</span>{hidden.scene&&<small aria-hidden="true">Scene</small>}</button>
+      <button className="panelToggle editor" data-tool="Editor panel" aria-label="Editor panel" aria-expanded={!hidden.editor} onClick={()=>togglePanel('editor')}>
+        <span aria-hidden="true">{hidden.editor?'‹':'›'}</span>{hidden.editor&&<small aria-hidden="true">Editor</small>}</button>
       </div>
       <div className="stats">
         <div>{Number(playbackBpm(score).toFixed(4))}<small>Playback BPM</small></div>
@@ -444,6 +460,12 @@ export default function App(){
         <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} draw={()=>draw(true)}/>:<>
       {!!score.stack&&<button className="layerContext" onClick={()=>{showDesign(true);inspector.current?.scrollTo({top:0})}}>
         {globalTab?'Composition · shared settings':'Editing · '+layer.title}　↗</button>}
+      {/* Edit layer: picks which shape layer the tabs edit, from the same selection as Edit shapes (selected). */}
+      {!!score.stack&&score.stack.length>1&&!globalTab&&<label className="layerPick">Edit layer<Hint name="Edit layer"/>
+        <select aria-label="Edit layer" value={layer.id} onChange={e=>select(+e.target.value)}>
+          {[...artLayers(score)].reverse().map(v=>{const c=v.content??score
+            return <option key={v.id} value={v.id}>{v.title} · {c.ensemble?c.ensemble.anchors?'Drawn path':c.ensemble.path+' path':c.view??'Orbits'}</option>})}
+        </select></label>}
       <Guide grouped={!!editorScore.ensemble} step={step} go={go}/>
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>}
       <Controls key={layer.id} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{
@@ -460,15 +482,15 @@ export default function App(){
         say(to+' · '+timeLabel(b*60/playbackBpm(s))+' into the scene')
       }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>
       </>}
-      <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 Esc · Exit</p>
+      <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 [ ] · Panels　 Esc · Exit</p>
       </div>
       </div>
       <label className="master">Master volume<Hint name="Master volume"/><output>{score.volume}%</output>
         <input type="range" aria-label="Master volume" min={0} max={100} value={score.volume} onChange={e=>setScore({...score,volume:+e.target.value})}/>
       </label>
     </aside>
-    <div className="dock" role="toolbar" aria-label="Panels">
-      <button aria-pressed={sheet==='scene'} onClick={()=>openSheet(sheet==='scene'?'':'scene')}>Scene</button>
+    <div className="dock" role="toolbar" aria-label="Panels" data-tool="Editor panel">
+      <button data-tool="Scene panel" aria-pressed={sheet==='scene'} onClick={()=>openSheet(sheet==='scene'?'':'scene')}>Scene</button>
       {editorTabs.map(t=><button key={t} aria-pressed={sheet==='editor'&&!design&&tab===t}
         onClick={()=>{if(sheet==='editor'&&!design&&tab===t)openSheet('');else editTab(t)}}>{t}</button>)}
     </div>

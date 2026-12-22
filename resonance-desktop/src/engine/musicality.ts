@@ -4,7 +4,7 @@
 // coincidences, low-register space, sparse hits between alignments, pitch
 // ordered with position, and slow harmony. Thresholds and their reasons are in
 // docs/musicality.md. Nothing here changes a score or the sound.
-import {note,chordAt,chordWindow,chordLength,playbackBpm,scales,expandScore,lowIntervalLimits,laneGroup,ladderLane,harmonyBeat,type Score} from './score.ts'
+import {note,chordAt,chordWindow,chordLength,playbackBpm,scales,expandScore,lowIntervalLimits,laneGroup,ladderLane,harmonyBeat,chordMode,type Score} from './score.ts'
 import {shapeGroup} from './shape.ts'
 import {crossings,cycleBeats} from './rhythm.ts'
 import {population} from './ensemble.ts'
@@ -81,6 +81,12 @@ function chordTones(s:Score,beat:number){
   return {index:c.index,pcs:new Set([...c.pad.map(pc),pc(c.bass)]),bed:hasBed(s)?[c.bass,...c.pad]:[]}
 }
 function scaleSet(s:Score){return new Set((scales[s.scale]??scales.Major).map(x=>pc(s.root+x)))}
+// Scale follows chord: a custom chord's own scale (chordMode) is the scale a strike is heard in.
+function scaleAt(s:Score,beat:number,fixed:Set<number>){
+  if(!s.scaleFollowsChord||!s.progression?.length)return fixed
+  const c=chordAt(s,beat).custom
+  return c?new Set(chordMode(c).map(x=>pc(c.root+x))):fixed
+}
 
 // Every pitched strike in the window, in real time order.
 export function onsets(score:Score,w:Window={}):Onset[]{
@@ -90,7 +96,7 @@ export function onsets(score:Score,w:Window={}):Onset[]{
     if(silent(s,h.i))continue
     const midi=note(s,h.i,h.k,h.beat).midi,tones=chordTones(s,harmonyBeat(s,h.beat))
     out.push({i:laneOf(s,h.i,midi),k:h.k,beat:h.beat,t:h.beat*spb,midi,group:groupOf(s,h.i),position:positionOf(s,h.i),
-      bass:isBass(s,h.i),chord:tones?.index??0,inChord:tones?tones.pcs.has(pc(midi)):null,inScale:inScale.has(pc(midi))})
+      bass:isBass(s,h.i),chord:tones?.index??0,inChord:tones?tones.pcs.has(pc(midi)):null,inScale:scaleAt(s,harmonyBeat(s,h.beat),inScale).has(pc(midi))})
   }
   return out.sort((a,b)=>a.t-b.t||a.midi-b.midi)
 }
@@ -118,7 +124,7 @@ export function stackOnsets(score:Score,w:Window={}):Onset[]{
       const beat=h.beat/ratio,midi=Math.min(120,Math.max(12,note(s,h.i,h.k,beat,master).midi+art.transpose))
       const tones=chordTones(master,harmonyBeat(master,beat))
       out.push({i:n*layerStride+h.i,k:h.k,beat,t:beat*spb,midi,group:n*layerStride+groupOf(s,h.i),position:positionOf(s,h.i),
-        bass:isBass(s,h.i),chord:tones?.index??0,inChord:tones?tones.pcs.has(pc(midi)):null,inScale:inScale.has(pc(midi))})
+        bass:isBass(s,h.i),chord:tones?.index??0,inChord:tones?tones.pcs.has(pc(midi)):null,inScale:scaleAt(master,harmonyBeat(master,beat),inScale).has(pc(midi))})
     }
   })
   return out.sort((a,b)=>a.t-b.t||a.midi-b.midi)

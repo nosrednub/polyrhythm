@@ -1,4 +1,4 @@
-import {pathGate,travelSign,groupAudible,conductor,orbitTiming,population,type Ensemble} from '../engine/ensemble.ts'
+import {pathGate,travelSign,groupAudible,conductor,orbitTiming,population,gateTurns,type Ensemble} from '../engine/ensemble.ts'
 import {palettes,playbackBpm,note,type Score} from '../engine/score.ts'
 import {cycleBeats} from '../engine/rhythm.ts'
 
@@ -78,6 +78,13 @@ export function patternBody(p:Ensemble,lanes:ReturnType<typeof ensembleLanes>,i:
   const along=(t:number)=>strike+sign*(p.motion==='Ease'?t-.71*Math.sin(t*turnAngle)/turnAngle:t)
   return {group,n,phase,u,period,along,at:(t:number)=>lanes[n](along(t))}
 }
+// Where each strike point sits on the path: the place a note reaches at that
+// fraction of its lap (patternBody's along). Points are whole divisions of the
+// lap, so either direction of travel passes the same places.
+export function gatePhases(p:Ensemble){
+  const strike=pathGate(p)
+  return gateTurns(p).map(t=>strike+(p.motion==='Ease'?t-.71*Math.sin(t*turnAngle)/turnAngle:t))
+}
 // A trail runs back along its lane in sixteen steps and through every corner
 // it passes (the vertices of a polygon, star or drawn path), so it bends with
 // the path; a chord of three points cut across corners and stuck out of it.
@@ -116,7 +123,8 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
     c.beginPath();c.arc(v.x,v.y,r,0,turnAngle)
     c.globalAlpha=alpha;c.strokeStyle=col;c.lineWidth=width;c.stroke()
   }
-  const strike=pathGate(p),gates=lanes.map(l=>l(strike))
+  // One set of diamonds per strike point (Points per lap); the first is the strike point itself.
+  const places=gatePhases(p),many=places.length,gateSets=places.map(u=>lanes.map(l=>l(u))),gates=gateSets[0]
   // Straight bends each lane near the strike point, so draw polygon edges with more points.
   const fine=p.strikeLine==='Straight'&&!!p.twist
   const segments=p.anchors?.length&&!fine?p.anchors.length:(p.path==='Star'||p.path==='Polygon')&&!fine&&!p.anchors?p.sides*2:Math.max(96,p.sides*12,(p.anchors?.length??0)*12)
@@ -126,27 +134,33 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
     const track=Array.from({length:segments+1},(_,j)=>lanes[n](j/segments))
     line(track,'#c4e1ec',Math.min(.23,4/p.notes),.85)
   }
-  line(inward.map(n=>gates[n]),'#ffe5ac',.62,1.3)
-  for(const [n,v] of gates.entries()){
-    const active=n===selected%p.notes
-    if(!active&&slots[n]%stride)continue
-    const r=active?7:Math.min(3.8,45/p.notes)
-    line([{...v,y:v.y-r},{...v,x:v.x+r},{...v,y:v.y+r},{...v,x:v.x-r},{...v,y:v.y-r}],'#ffdfa1',active?1:.78,active?2:1)
+  for(const [m,set] of gateSets.entries()){
+    line(inward.map(n=>set[n]),'#ffe5ac',.62,1.3)
+    for(const [n,v] of set.entries()){
+      const active=!m&&n===selected%p.notes
+      if(!active&&slots[n]%stride)continue
+      const r=active?7:Math.min(3.8,45/p.notes)
+      line([{...v,y:v.y-r},{...v,x:v.x+r},{...v,y:v.y+r},{...v,x:v.x-r},{...v,y:v.y-r}],'#ffdfa1',active?1:.78,active?2:1)
+    }
   }
   const points=[]
   let strand:Point[]=[]
   for(let i=0;i<total;i++){
     const {group,n,phase,u,period,along,at}=patternBody(p,lanes,i,b,lap)
-    const v=at(u),color=pal[group%pal.length],gate=gates[n]
+    const v=at(u),color=pal[group%pal.length]
     const audible=groupAudible(p,group)
     if(!audible){
       if(i===selected)ring(v,radius+5,'#ffe7a9',1,1.8)
       ring(v,radius,color,.28)
       continue
     }
-    const age=u*period*seconds,until=(1-u)*period*seconds,lead=s.cueSeconds??2
-    if(lead&&until<lead)ring(gate,6+until/lead*15,color,.8*(1-until/lead))
-    if(phase>=0&&age<1)ring(gate,5+age*32,color,1-age,1.8)
+    // The last strike point passed and the next one: with several a lap, a note
+    // strikes those it passes before its first lap too, after the start.
+    const m=many>1?Math.floor(u*many):0,last=gateSets[m][n],next=gateSets[(m+1)%many][n]
+    const age=(u-m/many)*period*seconds,until=((m+1)/many-u)*period*seconds,lead=s.cueSeconds??2
+    const struck=many>1?b-(u-m/many)*period>1e-9:phase>=0
+    if(lead&&until<lead)ring(next,6+until/lead*15,color,.8*(1-until/lead))
+    if(struck&&age<1)ring(last,5+age*32,color,1-age,1.8)
     if(s.trail){
       const length=.055*s.trail/100
       c.lineJoin='round'
@@ -159,7 +173,7 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
       if(s.links||s.chains)line(strand,color,Math.max(s.links*.007,s.chains?.3:0),1.35)
       strand=[]
     }
-    points.push({...v,color,selected:i===selected,flash:phase>=0?Math.max(0,1-age*2):0})
+    points.push({...v,color,selected:i===selected,flash:struck?Math.max(0,1-age*2):0})
   }
   for(const v of points.sort((a,b)=>a.depth-b.depth)){
     const r=radius*v.scale*(1+v.flash*.69)

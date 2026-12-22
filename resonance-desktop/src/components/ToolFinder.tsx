@@ -14,13 +14,14 @@ const entries=[
   ...tools('Design','Draw path|Duplicate shape|Send back|Bring forward|Delete shape|Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Shape instrument|Semitones|Level %'),
   ...tools('Library','Saved scenes|Rename|Delete'),
   ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Points per turn|Rotate points|Trigger points|Point motion|View triggers|Bell angle|Bow angle|Master tempo|Cycle length|Duration in seconds|Start|Jump to together|Jump to apart|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos|Harmony','Individual voices'),
-  ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift','Repeating groups'),
+  ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift|Points per lap|Rotate lap points','Repeating groups'),
   ...tools('Layers','Layer instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
   ...tools('Layers','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Add|Duplicate|Remove|Inward|Outward','Individual voices'),
   ...tools('Layers','Add bass voice|Bass note|Changes chord|Bass dynamics','Individual voices'),
   ...tools('Layers','Group layer|Auto spread','Repeating groups'),
   ...tools('Music','Jump to|Instrument|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Bass octave|Bass tuning|Key|Base octave|Scale|Blend|Attack|Release|Echo time|Wet filter'),
-  ...tools('Music','Melodic motion|Melody shape|Change chord|Bass voice octave','Individual voices'),
+  ...tools('Music','Harmony walk|Walk|Add colour|Walk length|New walk|Apply walk'),
+  ...tools('Music','Melodic motion|Melody shape|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains'),
@@ -35,6 +36,8 @@ const entries=[
   // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
   ...tools('Scene','Save as preset|Reset preset|Favorite|Export backup|Import backup'),
   // The header: Shuffle, its options panel and scene history.
+  // Hide or show the side panels: tabs at the stage corners on desktop, the dock on phones.
+  ...tools('Panels','Scene panel|Editor panel'),
   ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer')
 ]
 // Header tools and their panel (Shuffle options) sit outside the editor tabs.
@@ -51,7 +54,11 @@ const aliases:Record<string,string>={
   'Sides':'triangle square pentagon hexagon heptagon octagon vertices corners',
   'Chord intervals':'custom chord voicing semitones','Resonance':'deep full fuller sound body sympathetic strings bloom convergence alignment bass',
   'Deep resonance':'deep full fuller sound preset','Strike line':'straight curved diamonds gate anticipate strike points line up',
-  'Write progression':'chord names roman numerals type text','Progression text':'chord names roman numerals I IV V','Voice leading':'inversions smooth common tones',
+  'Write progression':'chord names roman numerals type text',
+  'Harmony walk':'neo-riemannian tonnetz plr parallel relative leading tone hexatonic octatonic cycle chords move travel lattice transform','Walk':'hexatonic octatonic every chord once free walk cycle path',
+  'Add colour':'sevenths ninths maj7 m7 maj9 m9 triads richer chords colour color extensions','Walk length':'free walk chords number how many','New walk':'another free walk reroll different path seed',
+  'Walk timing':'fit one cycle 24 chords spread chord clock faster','Apply walk':'write walk chords progression',
+  'Scale follows chord':'melody chord scale key outside chromatic follow chords modes harmony walk','Progression text':'chord names roman numerals I IV V','Voice leading':'inversions smooth common tones',
   'Invert down':'inversion','Invert up':'inversion','Bass interval':'octave transpose',
   'Add bass voice':'new bass line low voice deep root under melody','Bass note':'root chord root bass line own pitch follow chords',
   'Changes chord':'conductor conducts leads chord changes harmony on each strike bass strike progression advance','Bass dynamics':'velocity loudness accent swell cycle arc meetings steady louder softer',
@@ -65,6 +72,8 @@ const aliases:Record<string,string>={
   'Bell angle':'view rhythm pendulum bell lilt long short swing figure','Bow angle':'view rhythm strings bow slant lilt figure',
   'View triggers':'pendulum center edge targets','Trigger points':'custom moving markers diamonds',
   'Points per turn':'left right both sides other side opposite two points three four more strikes more often where notes play trigger positions strike places sooner long paths slow voices',
+  'Points per lap':'left right both sides other side opposite ends pendulum swing two points three four every corner corners more strikes more often strike points gates diamonds trigger positions patterns groups',
+  'Rotate lap points':'rotate turn move points gates diamonds strike position shift pendulum path corner angle degrees patterns groups',
   'Rotate points':'rotate turn move points left right side top bottom angle degrees where strike position shift trigger place',
   'Advance by':'chord timing change chord hold strike cycle timer','Chord sound':'sustain resonate notes only',
   'Note order':'arpeggio melody ascending descending','3D':'camera rotate orbit tilt perspective angle view from above turn spin depth',
@@ -73,6 +82,8 @@ const aliases:Record<string,string>={
   'Pitch layout':'low notes inside high notes outside order lanes pitch position inner outer pendulum length left right speed order fastest slowest rod order rods wave',
   'Melody shape':'scale steps chord arpeggio pentatonic ordered notes logical order distinct pitches jumping random',
   'Bass currents':'background animation','Air':'noise texture',
+  'Scene panel':'hide show collapse expand left sidebar side panel rail composition library shapes palette wider stage more room bigger',
+  'Editor panel':'hide show collapse expand right sidebar side panel inspector tabs settings wider stage more room bigger',
   'Chorus':'width wide wider stereo doubling double detune detuned thicker ensemble','Chorus rate':'chorus speed modulation wobble drift',
   'Reflections':'early reflections room walls real room first echoes','Room size':'reflections small large hall walls distance',
   'Shimmer':'halo octave fifth twelfth sparkle ambient heavenly angelic overtones','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue',
@@ -110,6 +121,7 @@ const aliases:Record<string,string>={
   'More like this':'similar shuffle variation same mood another one','Add as layer':'add layer stack shuffle combine layered sounds shape layer second scene','Discovery version':'v1 v2 v3 v4 v5 v6 generator older shuffle number recall structure family','Recall discovery':'shuffle seed number','Recall options':'shuffle options steered rebuild recall mood kept','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
 }
 const prerequisites:Record<string,[string,string]>={
+  'Walk length':['Walk','Choose Free walk.'],'New walk':['Walk','Choose Free walk.'],
   'Bass interval':['Role','Select Bass as the voice role.'],
   'Bass note':['Role','Select Bass as the voice role.'],'Changes chord':['Role','Select Bass as the voice role.'],'Bass dynamics':['Role','Select Bass as the voice role.'],
   'Recall options':['Discovery number','Open a scene shuffled with Shuffle options first.'],
@@ -174,6 +186,20 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
     set('')
     // On phones the Scene panel and the ⋯ tools hide the editor, so their notes show under the header.
     const phone=matchMedia('(max-width:980px)').matches
+    if(entry.tab==='Panels'){
+      // The tab at the stage corner on desktop; on phones the dock opens the panels instead.
+      input.current?.blur()
+      requestAnimationFrame(()=>{
+        inform('')
+        const target=Array.from(document.querySelectorAll<HTMLElement>('[data-tool="'+entry.name+'"]')).find(el=>el.getClientRects().length>0)
+        const control=target?.matches('button')?target:target?.querySelector<HTMLElement>('button[aria-pressed=true]:not([data-tool])')??target?.querySelector<HTMLElement>('button:not([data-tool])')
+        if(!control)return
+        control.focus({preventScroll:true})
+        control.scrollIntoView({block:'nearest'})
+        control.animate([{backgroundColor:'#d9c09a44'},{backgroundColor:'transparent'}],{duration:1350})
+      })
+      return
+    }
     if(entry.tab==='Shuffle'){
       // On phones the header tools are behind ⋯; the panel opens for its own controls.
       showTools?.(!header.has(entry.name))
@@ -190,6 +216,8 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       return
     }
     const other=entry.family&&entry.family!==currentFamily(entry)
+    // In a scene of several shapes another layer may already be of that family: Edit layer picks it.
+    const owner=other&&entry.tab!=='Music'&&(master.stack?.length??0)>1?artLayers(master).find(a=>{const c=a.content??master;return (c.conversation?'Conversation':c.ensemble?'Repeating groups':'Individual voices')===entry.family}):undefined
     let tab=entry.tab
     if(['Bass root','Chord pad'].includes(entry.name)&&(!master.progression||master.ensemble?.texture==='Notes only'))tab='Music'
     if(['Ducking','Recovery'].includes(entry.name)&&!master.progression?.length)tab='Music'
@@ -197,7 +225,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
     const library=tab==='Library'||tab==='Scene'
     if(!library)editTab(tab)
     // On phones the scene rail is a panel of its own; open it for library and arrangement choices.
-    if(library||other)showScene?.()
+    if(library||other&&!owner)showScene?.()
     input.current?.blur()
     requestAnimationFrame(()=>{
       const panel=document.querySelector(tab==='Scene'?'.sceneRail':library?'.library':'aside')!
@@ -206,7 +234,10 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       let target=find(entry.name)
       if(library&&target?.matches(':disabled'))target=undefined
       let message=''
-      if(other){
+      if(owner){
+        target=document.querySelector<HTMLElement>('[aria-label="Edit layer"]')??undefined
+        message='Choose '+owner.title+' in Edit layer, then open '+entry.tab+'.'
+      }else if(other){
         // The arrangement button of the entry's own family (there are three).
         target=[...document.querySelectorAll<HTMLElement>('.family')].find(b=>b.textContent?.trim()===entry.family)??document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
         message=(entry.tab==='Music'&&master!==score?'Select the main layer in Edit shapes. ':'')+'Choose '+entry.family+(phone?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
@@ -222,7 +253,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
           message='Turn on Chord progression in Music.'
         }
       }
-      inform(message?entry.name+' · '+message:'',phone&&(library||other)?'scene':undefined)
+      inform(message?entry.name+' · '+message:'',phone&&(library||other&&!owner)?'scene':undefined)
       if(!target)return
       const details=target.closest('details')
       if(details)details.open=true

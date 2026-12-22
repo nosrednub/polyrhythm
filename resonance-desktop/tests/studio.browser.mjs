@@ -7,7 +7,9 @@ import {createServer} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {fresh,phase,nextStart,startPlan,crossings,cycleBeats} from '../src/engine/rhythm.ts'
 import {voiceLanes,laneLocal} from '../src/visualizers/lanes.ts'
+import {ensembleLanes,patternBody} from '../src/visualizers/ensemble.ts'
 import {latestVersion} from '../src/engine/share.ts'
+import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
 let server,browser
 before(async()=>{
@@ -1017,6 +1019,49 @@ test('a bass voice added to Low Tide changes the chord on its strikes',async t=>
   assert.equal((await score()).layers[8].changesChord,undefined)
   assert.equal((await score()).chordSpan,1)
 })
+// Harmony walk (docs/FEATURES.md, HARMONY-WALK): the walk writes the progression the chord readout follows.
+test('Harmony walk: Hexatonic in Low Tide walks the chord readout through six chords',async t=>{
+  const {page,click,button,score}=await studio(t,'Low Tide')
+  await page.evaluate(()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  await click('Music')
+  await page.locator('summary').filter({hasText:'Harmony walk'}).click()
+  assert.equal(await page.getByLabel('Walk',{exact:true}).inputValue(),'Hexatonic')
+  await click('Apply walk')
+  const s=await score()
+  const names=walk('Hexatonic',homeTriad(s)).map(triadName)
+  assert.deepEqual(names,['Dm','D','F♯m','F♯','B♭m','B♭'])
+  assert.equal(s.progression.length,6)
+  assert.equal(s.scaleFollowsChord,true)
+  assert.equal(await button('Scale follows chord').getAttribute('aria-pressed'),'true')
+  const readout=(from,to)=>page.waitForFunction(([a,b])=>{
+    const m=(document.querySelector('.heading small span')?.textContent??'').match(/^(\S+)\s+→\s+(\S+)\s+·/)
+    return m&&m[1]===a&&m[2]===b
+  },[from,to])
+  await readout(names[0],names[1])
+  // Playing, each 64 s chord hands over to the next, and the sixth leads home.
+  await click('Play')
+  await button('Pause').waitFor()
+  for(let i=1;i<=6;i++){
+    await page.evaluate(()=>{window.skew+=64})
+    await readout(names[i%6],names[(i+1)%6])
+  }
+  await click('Pause')
+  await page.reload()
+  assert.deepEqual((await score()).voicings,s.voicings)
+  // Every chord once fitted into Low Tide's 64 s cycle: 24 chords of 2.7 s, and Music says that is quick.
+  await click('Music')
+  await page.locator('summary').filter({hasText:'Harmony walk'}).click()
+  await page.getByLabel('Walk',{exact:true}).selectOption('Every chord once')
+  await page.getByLabel('Walk timing',{exact:true}).selectOption('fit')
+  assert.match(await page.locator('aside').innerText(),/All 24 chords fit one cycle: each lasts 00:03\. That is shorter than the 40 s the calm bar likes\./)
+  await click('Apply walk')
+  const fitted=await score()
+  assert.equal(fitted.progression.length,24)
+  assert.equal(fitted.chordSpan,1/24)
+})
 test('rendered instruments stay below the output ceiling\'s knee for 88 keys and a 30-voice alignment, and a full budget sounds every strike',async t=>{
   const page=await browser.newPage()
   const errors=[]
@@ -1349,7 +1394,7 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   assert.equal(await page.locator('aside [data-help="Bass voice octave"]').count(),1)
   await preset('Sixfold')
   await check('Visuals','Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
-  await check('Rhythm','Repeating groups',[])
+  await check('Rhythm','Repeating groups',['Strike points'])
   await click('Edit shapes')
   await click('Duplicate shape')
   await check('Visuals','This shape · Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
@@ -1477,6 +1522,44 @@ test('Long Arc: Two points · both sides and Rotate points put strikes on the le
   // Back at 0° it is Play point again.
   await page.locator('aside').getByRole('slider',{name:'Rotate points',exact:true}).press('Home')
   await stored(`(s=>s.trigger==='Top')(${read})`)
+})
+// Discovery 14184 (v6): Orbits voices behind a Halo pattern on the Pendulum path.
+// Edit layer picks the pattern; Two points · both sides strikes at both ends of its swing.
+test('14184: Edit layer picks the Halo pendulum, Two points · both sides strikes at both ends and survives a reload',async t=>{
+  const {page,click,button,menu}=await studio(t)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await stored(`${read}.name.startsWith('Discovery 14184')`)
+  await click('Visuals')
+  // The main layer (Orbits) is edited first; Edit layer lists the front layer first.
+  const pick=menu('Edit layer')
+  assert.deepEqual(await pick.locator('option').allTextContents(),['Halo · Pendulum path','Main · Orbits'])
+  // Find a tool leads to the pattern layer, not to converting the orbits.
+  await findNote(page,'Points per lap','Choose Halo in Edit layer, then open Rhythm.')
+  await page.locator('[aria-label="Edit layer"]:focus').waitFor()
+  assert.equal(await button('Points per lap').count()+await page.locator('aside [data-help="Points per lap"]').count(),0)
+  await pick.selectOption({label:'Halo · Pendulum path'})
+  await page.getByText('This shape · Repeating groups').waitFor()
+  assert.equal(await button('One point').getAttribute('aria-pressed'),'true')
+  assert.match(await page.locator('aside').innerText(),/0° is the left end of the swing/)
+  await click('Two points · both sides')
+  await stored(`(s=>s.stack[1].content.ensemble.gates===2&&s.ensemble===undefined)(${read})`)
+  assert.equal(await button('Two points · both sides').getAttribute('aria-pressed'),'true')
+  assert.match(await page.locator('aside').innerText(),/About 0\.60 strikes a second \(One point: 0\.30 strikes a second\)/)
+  // Struck at both ends: the stage draws each body at patternBody, and the gates where they sound.
+  const s=JSON.parse(await page.evaluate(`JSON.stringify(${read})`)),content=s.stack[1].content,p=content.ensemble
+  const lanes=ensembleLanes(p,content.camera,300),B=cycleBeats(content)
+  const sides=new Set(crossings(content,B,2*B).map(h=>{const b=patternBody(p,lanes,h.i,h.beat,B);return Math.sign(Math.round(b.at(b.u).x*1e6))}))
+  assert.deepEqual([...sides].sort(),[-1,1])
+  await page.reload()
+  await click('Visuals')
+  await menu('Edit layer').selectOption({label:'Halo · Pendulum path'})
+  await page.getByText('This shape · Repeating groups').waitFor()
+  assert.equal(await button('Two points · both sides').getAttribute('aria-pressed'),'true')
+  // Back to one point stores neither field.
+  await click('One point')
+  await stored(`(e=>!('gates' in e)&&!('gateRotate' in e))(${read}.stack[1].content.ensemble)`)
 })
 test('Target base speed says when every voice has a fixed speed',async t=>{
   const {page}=await studio(t,'Long Arc')
@@ -2016,4 +2099,75 @@ test('Space & depth dials set Chorus, Chorus rate, Reflections, Room size and Sh
   assert.equal(await dial('Chorus rate').getAttribute('aria-valuetext'),'0.35 Hz')
   assert.equal(await dial('Room size').getAttribute('aria-valuenow'),'51')
   assert.equal(await dial('Shimmer').getAttribute('aria-valuenow'),'3')
+})
+// Desktop side panels: [ and ] or the tabs at the stage corners hide the scene rail and the editor.
+test('the side panels hide one at a time, widen a crisp stage, are kept through reload and leave Zen alone',async t=>{
+  const {page,button,score}=await studio(t,'Long Arc')
+  const before=await score()
+  const toggle=name=>page.locator('.panelToggle[data-tool="'+name+'"]')
+  const width=()=>page.locator('canvas').first().evaluate(c=>c.clientWidth)
+  // The backing store follows the CSS box at the device pixel ratio, so the wider stage stays sharp.
+  const crisp=()=>page.waitForFunction(()=>{
+    const c=document.querySelector('canvas'),d=Math.min(devicePixelRatio,2)
+    return c.clientWidth>0&&c.width===Math.round(c.clientWidth*d)&&c.height===Math.round(c.clientHeight*d)
+  })
+  const open=await width()
+  assert.equal(await toggle('Scene panel').getAttribute('aria-expanded'),'true')
+  assert.equal(await toggle('Editor panel').getAttribute('aria-expanded'),'true')
+  await toggle('Scene panel').click()
+  await page.locator('.sceneRail').waitFor({state:'hidden'})
+  await page.waitForFunction(w=>document.querySelector('canvas').clientWidth>w+150,open)
+  await crisp()
+  assert.ok(await page.locator('aside').isVisible(),'the editor stays')
+  assert.equal(await toggle('Scene panel').getAttribute('aria-expanded'),'false')
+  const left=await width()
+  await page.keyboard.press(']')
+  await page.locator('aside').waitFor({state:'hidden'})
+  await page.waitForFunction(w=>document.querySelector('canvas').clientWidth>w+250,left)
+  await crisp()
+  const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.panels.v1')))
+  assert.deepEqual(await stored(),{scene:true,editor:true})
+  await page.reload()
+  await page.locator('canvas').first().waitFor()
+  await toggle('Editor panel').waitFor()
+  assert.ok(await page.locator('.sceneRail').isHidden(),'kept through reload')
+  assert.ok(await page.locator('aside').isHidden(),'kept through reload')
+  // Zen hides everything, ignores [ and ], and returns to the same panels.
+  await page.keyboard.press('z')
+  await button('Exit Zen').waitFor()
+  assert.ok(await toggle('Scene panel').isHidden())
+  await page.keyboard.press('[')
+  await page.keyboard.press('Escape')
+  await button('Exit Zen').waitFor({state:'hidden'})
+  assert.deepEqual(await stored(),{scene:true,editor:true})
+  assert.ok(await page.locator('.sceneRail').isHidden()&&await page.locator('aside').isHidden())
+  await toggle('Scene panel').click()
+  await page.locator('.sceneRail').waitFor()
+  await page.keyboard.press(']')
+  await page.locator('aside').waitFor()
+  await page.waitForFunction(w=>document.querySelector('canvas').clientWidth===w,open)
+  await crisp()
+  assert.deepEqual(await stored(),{scene:false,editor:false})
+  assert.deepEqual(await score(),before,'hiding panels never changes the scene')
+})
+// Find a tool shows a hidden panel first. Both panels are hidden again before every entry.
+test('Find a tool shows a hidden side panel to open its control, in Individual voices and Repeating groups',async t=>{
+  const problems=[]
+  for(const scene of ['Still Water','Sixfold']){
+    const {page,score}=await studio(t,scene)
+    const before=await score()
+    async function hide(){
+      for(const name of ['Scene panel','Editor panel']){
+        const b=page.locator('.panelToggle[data-tool="'+name+'"]')
+        if(await b.getAttribute('aria-expanded')==='true')await b.click()
+      }
+      await page.locator('.sceneRail').waitFor({state:'hidden'})
+      await page.locator('aside').waitFor({state:'hidden'})
+    }
+    problems.push(...await sweepFinder(page,{place:'on the left',disabled:documentedDisabled(),where:'desktop, panels hidden, '+scene,beforeEach:hide,
+      only:['Pace','Orbital voices','Groups','Volume','Key','Reverb','Master volume','Palette','Fit to stage','Saved scenes','Rename','Share',
+        'Save as preset','Export backup','Back','Forward','Scene panel','Editor panel']}))
+    assert.deepEqual(await score(),before,'Find a tool changed '+scene)
+  }
+  if(problems.length)assert.fail('Find a tool entries that no longer open their control with the panels hidden:\n  '+problems.join('\n  '))
 })

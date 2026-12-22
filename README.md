@@ -179,6 +179,7 @@ Your last scene is remembered in the browser and reopens, paused, the next time 
 ### Zen, recording and other tools
 
 - **Zen** (or press Z, double-click the stage, or double-tap it on a phone) hides the panels. Escape brings them back. F toggles fullscreen.
+- **Hide one side panel** on a computer with the small tabs at the top corners of the stage, or press [ for the scene rail and ] for the editor. The stage widens; a Scene or Editor tab at the edge brings the panel back. The browser remembers your choice.
 - **● Record** captures the studio as a WebM video (1080p or 720p, 24, 30 or 60 fps) or as audio only, with an optional automatic stop time.
 - **Clean output** opens a separate window with just the stage, for screen capture tools such as OBS.
 - **Find a tool** (or press /) searches every control by name, including plain words, and jumps to it (see [Find a tool](#find-a-tool)).

@@ -36,6 +36,7 @@ export function validateScore(s:Score):Score{
   check(s.bassSound===undefined||Object.hasOwn(bassPatches,s.bassSound))
   check(s.pitchLayout===undefined||pitchLayouts.includes(s.pitchLayout))
   check(s.shareRings===undefined||typeof s.shareRings==='boolean')
+  check(s.scaleFollowsChord===undefined||typeof s.scaleFollowsChord==='boolean')
   check(s.start===undefined||startChoices.includes(s.start))
   check(s.chains===undefined||typeof s.chains==='boolean')
   check(s.melodyShape===undefined||melodyShapes.includes(s.melodyShape))
@@ -109,6 +110,8 @@ export function validateScore(s:Score):Score{
     check(p.anchorGate===undefined||!!p.anchors&&whole(p.anchorGate,p.anchors.length-1,0))
     check(p.soloGroup===undefined||whole(p.soloGroup,p.groups-1,0))
     check(p.strikeLine===undefined||strikeLines.includes(p.strikeLine))
+    check(p.gates===undefined||whole(p.gates,24,1))
+    check(p.gateRotate===undefined||valid(p.gateRotate,0,359.999999))
     if(p.unlocked!==undefined)check(p.unlocked&&valid(p.unlocked.drift,0,2500)&&valid(p.unlocked.noteDrift,0,2500))
     if(p.groupLayers!==undefined){
       check(p.groupLayers&&typeof p.groupLayers==='object'&&!Array.isArray(p.groupLayers))

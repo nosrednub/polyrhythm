@@ -153,17 +153,19 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/visualizers/orbits.ts draws directly on Canvas 2D using the audio clock. Animation does not issue React state updates per frame.
 - scripts/player.html and scripts/player.mjs produce the dependency-free player. Keep engine imports on single lines and module-level names unique for this small packaging script.
 - src/components/Feel.tsx and src/engine/macros.ts own the Feel dials and moods.
+- src/panels.ts keeps which desktop side panels are hidden (`resonance.panels.v1`); App.tsx applies it as the rail-hidden and editor-hidden classes.
 - src/components/Jump.tsx owns the Jump to row at the top of the long tabs; Controls.tsx marks each section with `section(label)`.
 - src/components/Night.tsx, src/engine/night.ts and src/engine/nightScene.ts own Night mode: the sheet, the gentle profile, the timer and the descent.
 - src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v6.
 - src/engine/share.ts and src/components/OpenDiscovery.tsx own share links, Share and Open discovery #.
 - src/engine/instruments.ts renders the instruments; src/engine/musicality.ts is the checker.
+- src/engine/walk.ts (pure: transform, walk, applyWalk) and src/components/HarmonyWalk.tsx own Harmony walk; `chordMode` in score.ts is Scale follows chord.
 - src/mobile.ts handles the phone audio session, wake lock, fullscreen and lifecycle.
 - tests contains the Node timing tests, a browser API simulation and the desktop and phone browser suites.
 
 ## Desktop controls
 
-- Space plays or pauses when the canvas or page has focus. R restarts, M mutes, Z toggles Zen, F toggles fullscreen and Escape exits. When a button has focus, Space activates it.
+- Space plays or pauses when the canvas or page has focus. R restarts, M mutes, Z toggles Zen, F toggles fullscreen, [ and ] hide or show the scene rail and the editor, and Escape exits. When a button has focus, Space activates it.
 - Choose Five · Seven · Eleven or Three against Two from Composition. In Rhythm, open the rhythm editor and enter your own counts or select Randomize, then Apply rhythm. This sets the voice count, clears solo and resets drift and offsets. Cycle length sets the pace for custom counts.
 - In Orbit speeds, set the target base RPM and inspect the actual RPM of each voice. Select a voice to edit it. Starting positions can also spread the voices evenly.
 - **Start** (Rhythm → Cycle & tempo, Individual voices) sets where playback starts and Restart returns. **Together** starts where the voices gather closest, to watch them separate: all in one line where they meet (offsets of your own, such as Spread evenly, can meet later in the cycle), or for rotated copies that never all meet, each copy in its own line (as Arms return counts). **Apart** starts where they are spread most evenly, the last such moment before they meet (a pendulum wave of n voices: 1/n of the return before it, 8 s in Low Tide), to watch them come together. **Jump to together** and **Jump to apart** move the playhead to the next such moment. Only the starting point moves, never the music.
@@ -178,6 +180,8 @@ In Rhythm, choose Note trigger. Play point sounds at the top of an orbit or on e
 Path intersections switches the orbital display to overlapping circles. Each voice plays as it crosses either marked intersection with the next numbered path, wrapping from the last to the first. This is a geometric crossing, so the other planet can be elsewhere. Pendulums and Ripples keep the same underlying event times. In both alternate modes, one step still spans an entire turn. Muting silences a voice and preserves its path.
 
 Points per turn, at the top of Strike points in Rhythm and Visuals, sets every voice to One point, Two points · both sides, Three points or Four points evenly round each turn, and Rotate points turns them along every path (0° is the play point). In Long Arc, Two points · both sides adds a point on the left of each figure, so the slow voices play twice as often; One point turned to 180° moves the point to the left. The readout gives the strikes a second, and Edit points… opens the Custom points editor on the same points. These are Custom points, so bass voices follow them too; One point at 0° is Play point.
+
+Repeating groups have Points per lap under Strike points in Rhythm and Visuals: One point, Two points · both sides, Three points or Four points evenly spaced in each note's lap, and Every corner on a polygon, star or drawn path of 5 to 24 corners. Every note strikes at each point it passes, so on the Pendulum path Two points · both sides strikes at both ends of the swing. Rotate points moves the points along the path. Each point is drawn as its own gold line of diamonds, and the readout gives the strikes a second. In a scene of several shapes, Edit layer at the top of the tab picks the layer to edit, for example the pendulum pattern in front of the orbits in discovery 14184.
 
 Full and partial timers track shared top crossings independently of note triggers. Hover over the partial time to see the voice numbers. None means no partial meeting remains before the next full alignment. With starting offsets (a v5 discovery's rotated or mirrored bands, or after Freeze) the full timer reads Arms return: it counts down to when every voice is back at its starting angle, and the partial timer counts to the next pair striking together or back on a shared arm. A dash means the forecast is unavailable during drift, the first glide cycle or expressive timing.
 
@@ -197,7 +201,7 @@ The scheduler polls every 25 ms and queues 120 ms ahead on the audio clock. A de
 
 1. **Deeper sound.** Open Long Arc. In Mix press Deep resonance, then Play. When the notes align, listen for the low bloom and the strings ringing underneath. Move Resonance between 0% and 75% to compare. 0% is the original sound.
    - **Space & depth** (Mix): Chorus widens the notes with slow detuned copies (Chorus rate sets how fast they drift). Reflections adds the first echoes of a room, 7 to 67 ms after each note at Room size 100%; Room size (50–150%) spaces them. Shimmer adds a soft halo an octave and a twelfth above each note, in the reverb only, so it needs Reverb above 0 (Night halves it). All three are off by default and return through Effects.
-2. **Write a progression.** Open Still Water. In Music open Write progression, choose Examples → Open air and press Apply progression. Then try I–IV–V–I with Voice leading on Smooth and on As written. In Custom chords, Invert up and Invert down move one chord.
+2. **Write a progression.** Open Still Water. In Music open Write progression, choose Examples → Open air and press Apply progression. Then try I–IV–V–I with Voice leading on Smooth and on As written. In Custom chords, Invert up and Invert down move one chord. Then open Harmony walk, choose Hexatonic and press Apply walk: the chords travel one edge at a time (P, L or R) and return home.
 3. **See strikes coming.** Choose Polygon under Repeating groups. New patterns start with Strike line set to Straight in Visuals, so the diamonds line up on one vertical line and each note's arrival is easy to predict. Patterns saved earlier keep the curve until you switch them.
 
 A progression written in numerals is stored as fixed chords. Changing Key afterwards does not transpose it. Write it again in the new key.

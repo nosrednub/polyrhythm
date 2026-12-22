@@ -7,7 +7,7 @@ import {presets,makeScore,note,playbackBpm,instruments,tidalLoom,withVoices} fro
 import {renderedInstruments,layerFor} from '../src/engine/instruments.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {cycleBeats,crossings} from '../src/engine/rhythm.ts'
-import {population,ensembleDefaults} from '../src/engine/ensemble.ts'
+import {population,ensembleDefaults,gateCount} from '../src/engine/ensemble.ts'
 import {duplicateArt,artLayers,artClock} from '../src/engine/art.ts'
 
 // Rounded so Linux CI and macOS agree on the last bits of Math.sin and friends.
@@ -84,7 +84,7 @@ function legacyStrike(s,i,k,t,b=0,harmony=s,art,sampleRate=48000){
     const weight=Math.max(.25,Math.min(1,(84-midi)/36))
     parts.push({ratio:.5,amp:.75*body*weight,length:2.6,instrument:'Sine'},{ratio:1.0035,amp:.3*body,length:1.4,instrument:'Sine'})
   }
-  const density=s.ensemble?population(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
+  const density=s.ensemble?population(s.ensemble)*gateCount(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
   const balance=Math.sqrt(7/(s.ensemble?Math.max(7,3*density):s.count))
   return parts.map(({ratio,amp,length,instrument})=>{
     const drum=l.role==='Drum'
