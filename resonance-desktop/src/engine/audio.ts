@@ -2,6 +2,7 @@ import {artClock,artLayers,soloShapes,voiceSolo,type ArtLayer} from './art.ts'
 import {population,gateCount} from './ensemble.ts'
 import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,maxVoices,type Layer,type Score} from './score.ts'
 import {crossings,retraces,cycleBeats,startBeat,type Crossing} from './rhythm.ts'
+import {talkLayer,talkPart,talkReleaseAt} from './voice.ts'
 import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,type ModelName,type RenderedInstrument} from './instruments.ts'
 import {NightGuard,nightCurve,nightOrder,nightOver,nightPitch,type NightSession,type NightSound,type NightTimer} from './night.ts'
 
@@ -44,7 +45,8 @@ export function strikePlan(s:Score,i:number,k:number,b=0,harmony=s,art?:ArtLayer
   const p=s.ensemble
   const g=p?.groupLayers?.[Math.floor(i/(p.notes*p.copies))]
   // An unset group pan is the automatic spread.
-  const l:Layer=p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
+  // A Conversation part plays as its own layer (voice.ts talkLayer).
+  const l:Layer=s.conversation?talkLayer(s,i):p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
   const voice:string=l.sound==='Inherit'?(l.role==='Drum'?'Sine':s.sound):l.sound
   const hit=note(s,i,k,b,harmony)
   const midi=nightPitch(Math.min(120,Math.max(12,hit.midi+(art?.transpose??0))),ceiling)
@@ -676,7 +678,8 @@ export class Mixer {
       if(!--active){pan.disconnect();this.strikes.delete(pan)}
     }
     const density=s.ensemble?population(s.ensemble)*gateCount(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
-    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.count)
+    // A Conversation's level never depends on the voices it keeps for another arrangement.
+    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.conversation?8:s.count)
     const oscillator=({ratio,amp,length,instrument}:Part)=>{
       const o=a.createOscillator(),g=a.createGain()
       o.type=wave[instrument]??'sine'
@@ -1063,6 +1066,7 @@ export async function startContext(ctx:Startable,wait=2500,slow?:()=>void){
 export function usesRendered(s:Score):boolean{
   if(isRendered(s.sound)||isRendered(s.overlay))return true
   if(s.ensemble?Object.values(s.ensemble.groupLayers??{}).some(g=>isRendered(g?.sound)):s.layers.some((l,i)=>i<s.count&&isRendered(l.sound)))return true
+  if(s.conversation&&Array.from({length:9},(_,i)=>talkPart(s,i).sound).some(isRendered))return true
   return !!s.stack?.some(a=>a.content&&usesRendered(a.content))
 }
 // Pre-warm window: render the notes of the next 30 s of playback ahead of time, refreshed
@@ -1070,7 +1074,7 @@ export function usesRendered(s:Score):boolean{
 const warmSeconds=30,warmLead=10,warmLimit=4000
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
 const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
-  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord'] as const
+  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation'] as const
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 export class Player {
   // The scene as the user has it (what App saves), and what actually plays: the same object,
@@ -1194,7 +1198,7 @@ export class Player {
       ;(this.warmTimer as {unref?:()=>void}).unref?.()
     }
     if(restart||old.start!==s.start)this.seek()
-    else if(old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
+    else if(old.conversation!==s.conversation||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
       (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
@@ -1267,8 +1271,10 @@ export class Player {
         const chord=chordWindow(s,at)
         if(chord.index>this.lastChord){
           const t=this.origin+(at-this.anchor)*60/bpm
-          const duration=(chord.end-at)*60/bpm
-          this.mixer.sustain(s,at,Math.max(a.currentTime,t),duration)
+          // A Conversation's bed stops at its release, so the held silence is silent.
+          const stop=s.conversation?Math.min(chord.end,talkReleaseAt(s,at)):chord.end
+          const duration=(stop-at)*60/bpm
+          if(duration>0)this.mixer.sustain(s,at,Math.max(a.currentTime,t),duration)
           this.lastChord=chord.index
         }
         at=chord.end

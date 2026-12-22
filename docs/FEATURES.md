@@ -35,7 +35,7 @@ How an entry reaches its control (`src/components/ToolFinder.tsx`):
 
 - **Entries** are `tools(tab, 'Name|Name|…', family?)` calls in the `entries` array. `tab` is the editor tab (Feel, Rhythm, Layers, Music, Mix, Visuals), `Design` (Edit shapes), `Library` (the Library in the scene rail, the Scene panel on phones), `Scene` (anywhere in the scene rail: saving, favorites and backups) `Shuffle` (the header tools and the Shuffle options panel) or `Panels` (the side panel tabs at the stage corners; the dock on phones).
 - **Matching a control.** In an editor tab the finder looks in the editor (`aside`) for `[data-help="Name"]` (the `?` of a `<Hint name="Name"/>` inside the control's label, dial or row), then for a button or `<summary>` whose text is exactly the name. Library entries look inside `.library` and Scene entries in the whole `.sceneRail`, also matching `data-tool`; both skip disabled matches. Shuffle entries look for `[data-tool="Name"]` anywhere. So an entry's name must equal its Hint name, its button text or its `data-tool`.
-- **Families.** An entry with a family (`Individual voices` or `Repeating groups`) belongs to one arrangement. In the other arrangement the finder focuses the arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Edit shapes."). In a scene of several shapes where another layer already has that arrangement, it opens the scene rail (the Scene panel on phones), focuses that layer's row in Layers and says "Choose ‹layer› in Layers, then open ‹tab›." Results from the other family rank lower and are labelled with the family.
+- **Families.** An entry with a family (`Individual voices`, `Repeating groups` or `Conversation`) belongs to one arrangement. In another arrangement the finder focuses that family's arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Edit shapes."). In a scene of several shapes where another layer already has that arrangement, it opens the scene rail (the Scene panel on phones), focuses that layer's row in Layers and says "Choose ‹layer› in Layers, then open ‹tab›." Results from the other family rank lower and are labelled with the family.
 - **Prerequisites.** When a control is not shown yet (Freeze before anything drifts, Zoom in 2D), `prerequisites` maps the entry to the control that unlocks it and a note, e.g. `Zoom: ['3D','Switch to 3D.']`; the finder focuses that control and shows "Zoom · Switch to 3D." in the editor. An entry with no prerequisite whose control is missing falls back to Chord sound or Chord progression; the browser sweep treats that as a lost control.
 - **Header tools.** Back, Forward and Shuffle options are in `header`; on phones the finder opens the ⋯ tools for them, and for the panel's own controls it also opens Shuffle options. A disabled header tool shows "Available after going Back.", "Available after opening another scene." or "Not available in this scene."
 - **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."
@@ -50,7 +50,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 ### FIND-A-TOOL · Find a tool search
 - where: desktop: header search field · phone: header search field, on-screen keyboard
 - does: Searches every control by name or plain words and opens, focuses and flashes it, or says what to choose first; never edits the scene. Reaches the saving tools too: Save as preset, Reset preset, Favorite, Export backup and Import backup.
-- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices and Repeating groups
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
 - test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite
 - test: studio.browser.mjs :: Find a tool says what to do first for disabled shape, solo and voice order buttons
 - test: mobile.browser.mjs :: phone: Find a tool notes are on screen from the Scene panel, the ⋯ tools and the editor
@@ -84,16 +84,69 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Jump to scrolls each section of the long tabs into view and says what each tab edits
 - test: mobile.browser.mjs :: phone: Jump to is one line that scrolls sideways, and each link brings its section into view
 
-### ARRANGEMENT · Individual voices and Repeating groups
+### ARRANGEMENT · Individual voices, Repeating groups and Conversation
 - where: desktop: scene rail shape palette · phone: Scene panel
-- does: Switches a scene between independent voices (six views) and repeated phrase groups (five paths); each arrangement keeps its own edits.
-- controls: Individual voices | Repeating groups
+- does: Switches a scene between independent voices (seven views), repeated phrase groups (five paths) and a Conversation (the Iris tile); each arrangement keeps its own edits. Only the main layer can be a Conversation; a shape duplicated from one plays its voices.
+- controls: Individual voices | Repeating groups | Conversation
 - test: studio.browser.mjs :: palette opens the requested editor and preserves both arrangements across all shapes
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 
+### CONVERSATION · Conversation scenes and Between the Words
+- where: engine: a scene kind of its own (`score.conversation`), drawn by the Conversation view
+- does: Rings of whole-number turns round a vertical line; the voice sounds only where enough rings agree, drawn by a seeded voice-leading choice; canons echo it; a conversation lasts whole phrases until its context is full, then a singing bowl, a held silence and the next seed. Between the Words is the built-in piece. Seekable and exact.
+- test: conversation.test.mjs :: Conversation: agreement notes equal a brute-force count of coinciding rings
+- test: conversation.test.mjs :: Conversation: seeking gives the same strikes and notes as playing through
+- test: conversation.test.mjs :: Conversation: the voice is deterministic for each seed, and each conversation takes the next seed
+- test: conversation.test.mjs :: Conversation: the voice leads mostly by step and lands full agreements on chord tones
+- test: conversation.test.mjs :: Conversation: Temperature changes how the voice chooses
+- test: conversation.test.mjs :: Conversation: boundaries are exact: whole phrases, a release, the bowl, the next chord
+- test: conversation.test.mjs :: Conversation: canons are transposed and delayed exactly, and never double or rub what sounds with them
+- test: conversation.test.mjs :: Conversation: parts mute, solo and change sound without moving any note
+- test: conversation.test.mjs :: Between the Words scores 100 on the calm bar over a whole conversation
+- test: conversation.test.mjs :: Between the Words is pinned: its first conversation never changes
+- test: conversation.test.mjs :: Conversation scenes validate, round-trip through a backup and keep their own voices
+- test: conversation.test.mjs :: Shuffle options read a Conversation: Keep rhythm lends its rings, Keep sound and Keep look still work
+- test: conversation.test.mjs :: Conversation: every harmony walk plays in its own chords and keeps the calm bar
+- test: conversation.test.mjs :: Conversation keeps its own phrase: the voices keep their cycle
+
+### CONVERSATION-ARRANGEMENT · Conversation in the editor
+- where: desktop: scene rail, Conversation (Iris) · phone: Scene panel · editor tabs Rhythm, Music, Layers and Visuals show the Conversation's own controls
+- does: Makes the scene a Conversation, keeping its voices and pattern for later; the header counts down to the release and counts the notes said.
+- test: studio.browser.mjs :: Conversation: choose it, play, watch the notes said grow, and it survives a reload
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite
+
+### CONVERSATION-RHYTHM · Rings, agreement and conversation length
+- where: desktop: Rhythm (Conversation) · phone: Rhythm panel
+- does: Rings sets how many rings turn, Ring turns their whole numbers (Counting, From five, Rich, Primes, Fibonacci), Agreement how many must cross together for a note, Context length the notes in a conversation (55, 89, 144, 233) and Phrase length the seconds from one full agreement to the next (the conversation's own, so the voices keep their cycle).
+- find: Rings | Ring turns | Agreement | Context length | Phrase length
+- test: conversation.test.mjs :: Conversation: agreement notes equal a brute-force count of coinciding rings
+- test: conversation.test.mjs :: Conversation: boundaries are exact: whole phrases, a release, the bowl, the next chord
+- test: studio.browser.mjs :: Conversation: choose it, play, watch the notes said grow, and it survives a reload
+
+### CONVERSATION-VOICE · Temperature, Canons and Voice register
+- where: desktop: Music (Conversation voice) · phone: Music panel
+- does: Temperature sets how adventurous the seeded voice is; Canons adds 0 to 4 quieter echoes, transposed and delayed by whole beats, skipped where they would double or rub; Voice register sets the voice's range.
+- find: Temperature | Canons | Voice register
+- test: conversation.test.mjs :: Conversation: Temperature changes how the voice chooses
+- test: conversation.test.mjs :: Conversation: canons are transposed and delayed exactly, and never double or rub what sounds with them
+
+### CONVERSATION-PARTS · Conversation parts
+- where: desktop: Layers (Conversation) · phone: Layers panel
+- does: Each part (voice, four canons, ticks, root, bed, bowl) has its own instrument, level and pan, and can be soloed, muted or reset; Layer instrument, Solo, Mute, Clear solos, Volume and Stereo pan act on the chosen part.
+- find: Conversation part | Reset part
+- test: conversation.test.mjs :: Conversation: parts mute, solo and change sound without moving any note
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
+
+### CONVERSATION-VIEW · The Conversation view
+- where: desktop: stage, and Visuals (Conversation view) · phone: stage and Visuals panel
+- does: Draws the iris (rings, beads, the line), each note as a seed on a spiral (Spiral angle), canons as rotated reflections, Attention threads (Off, Subtle, Full) and the Lattice harmony map; Cue lead shows the next note's cloud of candidates, Pitch layout orders it, Chains joins the last notes, Links brightens the lattice path.
+- find: Spiral angle | Attention threads | Lattice
+- test: studio.browser.mjs :: Conversation: choose it, play, watch the notes said grow, and it survives a reload
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
+
 ### PRESET-MENU · Composition menu and built-in scenes
 - where: desktop: scene rail, Composition · phone: Scene panel
-- does: Opens one of the nineteen built-in scenes or a saved preset (★); Long Arc opens first. Many Voices, One Breath (Spokes, 48 voices) is the newest.
+- does: Opens one of the twenty built-in scenes or a saved preset (★); Long Arc opens first. Between the Words (a Conversation) is the newest, after Many Voices, One Breath (Spokes, 48 voices).
 - controls: Composition | Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
 - test: musicality.test.mjs :: presets: the calm bar, or a known issue that has not got worse

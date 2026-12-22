@@ -1,7 +1,10 @@
 import {ensembleHits} from './ensemble.ts'
+import {talkHits,phraseBeatsOf} from './voice.ts'
 import {playbackBpm,randomAt,audible,playsStep,laneGroup,ladderLane,type Score,type startChoices} from './score.ts'
 
 export function cycleBeats(s:Score){
+  // A Conversation's cycle is its phrase.
+  if(s.conversation)return phraseBeatsOf(s)
   if(s.ensemble)return s.ensemble.lap*s.bpm/60
   return s.seconds ? s.seconds*s.bpm/60 : s.cycle
 }
@@ -123,6 +126,7 @@ export function phase(s:Score,i:number,b:number){
 }
 export interface Crossing {i:number;k:number;beat:number;at?:number}
 export function crossings(s:Score,from:number,to:number):Crossing[]{
+  if(s.conversation)return talkHits(s,from,to)
   if(s.ensemble)return ensembleHits(s.ensemble,cycleBeats(s),from,to)
   if(s.grid&&s.trigger==='Angle')return snapHits(s,from,to)
   if(placed(s))return knotHits(s,from,to)
@@ -339,7 +343,7 @@ export function nextStart(s:Score,b:number,to:typeof startChoices[number]){
 }
 // Where playback starts and Restart returns to: 0 unless Start is set and available.
 export function startBeat(s:Score){
-  return s.start?nextStart(s,0,s.start)??0:0
+  return s.start&&!s.conversation?nextStart(s,0,s.start)??0:0
 }
 
 // Interpolate within one turn using precisely the same endpoints as phase().

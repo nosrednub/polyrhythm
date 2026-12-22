@@ -3,6 +3,7 @@ import {moods} from './discovery.ts'
 import {validLook,validSound} from './kits.ts'
 import {randomVersions,validRandomOptions} from './randomize.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
+import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns} from './iris.ts'
 import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,ladderGroupKinds,bassNotes,bassDynamicsModes,type Score} from './score.ts'
 
 const prefix='resonance.library.v1.'
@@ -85,7 +86,8 @@ export function validateScore(s:Score):Score{
       check((a.solo===undefined||typeof a.solo==='boolean')&&(a.lock===undefined||typeof a.lock==='boolean'))
       if(!a.id)check(a.content===undefined&&a.rate===1)
       else{
-        check(a.content&&a.content.stack===undefined)
+        // A shape layer holds individual voices or a pattern, never a Conversation.
+        check(a.content&&a.content.stack===undefined&&a.content.conversation===undefined)
         validateScore(a.content)
       }
     }
@@ -131,6 +133,31 @@ export function validateScore(s:Score):Score{
     check(p.noteDrift===undefined||valid(p.noteDrift,0,2500))
     check(valid(p.drift,0,2500)&&valid(p.twist,-180,180)&&valid(p.depth))
     check(Array.isArray(p.motif)&&whole(p.motif.length,pointBudget)&&p.motif.every(n=>whole(n,28)))
+  }
+  // Conversation (iris.ts), playing or kept while another arrangement plays.
+  for(const c of [s.conversation,s.savedConversation]){
+    if(c===undefined)continue
+    const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&valid(v,min,max)
+    check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['rings','agree','context','temperature','canons','low','high','seed','phrase','window','spiral','threads','lattice','parts','soloPart'].includes(k)))
+    check(Array.isArray(c.rings)&&c.rings.length>=minRings&&c.rings.length<=maxRings&&c.rings.every(t=>whole(t,1,maxRingTurns))&&new Set(c.rings).size===c.rings.length)
+    check(whole(c.agree,2,c.rings.length)&&(contextLengths as readonly number[]).includes(c.context)&&valid(c.temperature)&&whole(c.canons,0,4))
+    check(whole(c.low,40,96)&&whole(c.high,c.low+7,96)&&whole(c.seed,0,1e9))
+    check(c.window===undefined||valid(c.window,8,1e6))
+    check(c.phrase===undefined||valid(c.phrase,8,600))
+    check(c.spiral===undefined||valid(c.spiral,1,359))
+    check(c.threads===undefined||threadModes.includes(c.threads))
+    check(c.lattice===undefined||typeof c.lattice==='boolean')
+    check(c.soloPart===undefined||whole(c.soloPart,0,talkParts.length-1))
+    if(c.parts!==undefined){
+      check(c.parts&&typeof c.parts==='object'&&!Array.isArray(c.parts))
+      for(const [key,l] of Object.entries(c.parts)){
+        check(String(Number(key))===key&&whole(Number(key),0,talkParts.length-1)&&l&&typeof l==='object')
+        check(Object.keys(l).every(k=>['sound','muted','pan','volume'].includes(k)))
+        check(l.sound===undefined||l.sound==='Inherit'||instruments.includes(l.sound))
+        check(l.muted===undefined||typeof l.muted==='boolean')
+        ranges(l,{volume:[0,100],pan:[-100,100]})
+      }
+    }
   }
   ranges(s,{bassOffset:[-12,12],air:[0,100],seconds:[8,3600],slowdown:[1/maxPlaybackSpeed,256],currentPeriod:[12,180],currentDepth:[0,100],chordSpan:[1/64,1],
     bass:[0,100],pad:[0,100],bassOctave:[-1,1],bassVoiceOctave:[-2,1],feedback:[0,82],echoTime:[50,1600],tone:[300,10000],

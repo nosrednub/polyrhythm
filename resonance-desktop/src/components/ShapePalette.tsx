@@ -1,12 +1,13 @@
 import {ensembleDefaults,paths,type Ensemble} from '../engine/ensemble.ts'
 import type {Geometry,Score} from '../engine/score.ts'
+import {conversationDefaults} from '../engine/iris.ts'
 
 const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes']
 const tau=Math.PI*2
 function loop(f:(a:number)=>number[],segments=96){
   return Array.from({length:segments+1},(_,j)=>f(j*tau/segments).join(',')).join(' ')
 }
-function Glyph({name}:{name:Geometry|Ensemble['path']}){
+function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'}){
   const dot=(x:number,y:number)=><circle cx={x} cy={y} r="1.9" fill="currentColor" stroke="none"/>
   const drawing=()=>{
     switch(name){
@@ -28,26 +29,40 @@ function Glyph({name}:{name:Geometry|Ensemble['path']}){
       case 'Petals':return <polygon points={loop(a=>{const r=12+4*Math.cos(6*a);return [r*Math.cos(a),r*Math.sin(a)]})}/>
       case 'Star':return <polygon points={loop(a=>{const r=12+4*Math.cos(6*a);return [r*Math.cos(a),r*Math.sin(a)]},12)}/>
       case 'Pendulum':return <><path d="M-19 3Q0 23 19 3M0 -15L12 9"/>{dot(12,9)}{dot(0,-15)}</>
+      // Rings round a line, seeds on a golden spiral round them.
+      case 'Iris':return <>{[4,7,10].map(r=><circle key={r} r={r}/>)}<path d="M0 -3V-12"/>{Array.from({length:13},(_,k)=>{
+        const r=12.5+4.2*Math.sqrt(k/12),a=-Math.PI/2+k*2.39996
+        return <circle key={k} cx={(r*Math.cos(a)).toFixed(2)} cy={(r*Math.sin(a)).toFixed(2)} r="1.1" fill="currentColor" stroke="none"/>
+      })}</>
     }
   }
   return <svg viewBox="-25 -20 50 40" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true">{drawing()}</svg>
 }
 
-export function ShapePalette({score:s,change,inspect}:{score:Score;change:(patch:Partial<Score>)=>void;inspect:()=>void}){
+// talk: whether this layer may be a Conversation (only the main layer; shape layers hold voices or patterns).
+export function ShapePalette({score:s,change,inspect,talk=true}:{score:Score;change:(patch:Partial<Score>)=>void;inspect:()=>void;talk?:boolean}){
   const p=s.ensemble??s.savedEnsemble??ensembleDefaults
+  // Leaving a Conversation keeps it, as savedEnsemble keeps a pattern.
+  const away=s.conversation?{conversation:undefined,savedConversation:s.conversation}:{}
   function individual(view?:Geometry){
-    change({view:view??s.view,savedEnsemble:s.ensemble??s.savedEnsemble,ensemble:undefined})
+    change({view:view??s.view,savedEnsemble:s.ensemble??s.savedEnsemble,ensemble:undefined,...away})
     if(view)inspect()
   }
   function repeated(path?:Ensemble['path']){
-    change({ensemble:path?{...p,path,anchors:undefined,anchorGate:undefined}:p,savedEnsemble:undefined})
+    change({ensemble:path?{...p,path,anchors:undefined,anchorGate:undefined}:p,savedEnsemble:undefined,...away})
     if(path)inspect()
   }
+  function conversation(tile=false){
+    change({conversation:s.conversation??s.savedConversation??conversationDefaults,savedConversation:undefined,
+      ensemble:undefined,savedEnsemble:s.ensemble??s.savedEnsemble})
+    if(tile)inspect()
+  }
+  const talking=!!s.conversation
   return <div className="shapePalette" role="group" aria-label="Arrangement">
-    <button className="family" aria-pressed={!s.ensemble} onClick={()=>individual()}>Individual voices</button>
+    <button className="family" aria-pressed={!s.ensemble&&!talking} onClick={()=>individual()}>Individual voices</button>
     <p>Independent speeds and triggers</p>
     <div className="shapes">
-      {views.map(v=><button key={v} aria-label={'Choose '+v} aria-pressed={!s.ensemble&&v===(s.view??'Orbits')} onClick={()=>individual(v)}>
+      {views.map(v=><button key={v} aria-label={'Choose '+v} aria-pressed={!s.ensemble&&!talking&&v===(s.view??'Orbits')} onClick={()=>individual(v)}>
         <Glyph name={v}/>{v}</button>)}
     </div>
     <button className="family" aria-pressed={!!s.ensemble} onClick={()=>repeated()}>Repeating groups</button>
@@ -56,5 +71,12 @@ export function ShapePalette({score:s,change,inspect}:{score:Score;change:(patch
       {paths.map(path=><button key={path} aria-label={'Choose '+path} aria-pressed={s.ensemble?.path===path} onClick={()=>repeated(path)}>
         <Glyph name={path}/>{path}</button>)}
     </div>
+    {talk&&<>
+      <button className="family" aria-pressed={talking} onClick={()=>conversation()}>Conversation</button>
+      <p>Rings that agree make a voice</p>
+      <div className="shapes">
+        <button aria-label="Choose Iris" aria-pressed={talking} onClick={()=>conversation(true)}><Glyph name="Iris"/>Iris</button>
+      </div>
+    </>}
   </div>
 }

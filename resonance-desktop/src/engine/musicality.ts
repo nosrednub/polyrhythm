@@ -10,6 +10,8 @@ import {crossings,cycleBeats} from './rhythm.ts'
 import {population} from './ensemble.ts'
 import {artClock,artLayers} from './art.ts'
 import {laneOrder,basePitch} from '../visualizers/lanes.ts'
+import {talkLayer} from './voice.ts'
+import {talkRoot} from './iris.ts'
 
 export interface Window {
   // Real seconds to analyse, or whole cycles; default one cycle.
@@ -38,7 +40,7 @@ const mean=(v:number[])=>v.length?v.reduce((a,b)=>a+b,0)/v.length:0
 const round=(x:number,d=3)=>Number.isFinite(x)?Math.round(x*10**d)/10**d:x
 
 export function secondsPerBeat(s:Score){return 60/playbackBpm(s)}
-export function voiceCount(s:Score){return s.ensemble?population(s.ensemble):s.count}
+export function voiceCount(s:Score){return s.conversation?s.conversation.rings.length:s.ensemble?population(s.ensemble):s.count}
 export function windowBeats(s:Score,w:Window={}){
   const cycle=cycleBeats(s)*secondsPerBeat(s)
   const wanted=w.seconds??(w.cycles??1)*cycle
@@ -47,6 +49,8 @@ export function windowBeats(s:Score,w:Window={}){
 function hasBed(s:Score){return !!s.progression?.length&&s.ensemble?.texture!=='Notes only'}
 // Voices the audio engine would drop entirely, or treats as unpitched.
 function silent(s:Score,i:number){
+  // Conversation ticks without an instrument are a Drum strike, unpitched.
+  if(s.conversation){const l=talkLayer(s,i);return !l.volume||l.role==='Drum'}
   if(s.ensemble)return false
   const l=s.layers[i]
   return !l||!l.volume||l.role==='Drum'
@@ -55,6 +59,7 @@ function silent(s:Score,i:number){
 // them, as pattern copies do; so may the groups a Melody shape or a plain
 // ladder forms past baseVoices voices (shapeGroup, ladderLane).
 function groupOf(s:Score,i:number){
+  if(s.conversation)return i
   if(s.ensemble)return Math.floor(i/s.ensemble.notes)
   const shaped=shapeGroup(s,i)
   if(shaped!==undefined)return shaped
@@ -62,7 +67,14 @@ function groupOf(s:Score,i:number){
   return s.ladder?ladderLane(s,i).group:0
 }
 function positionOf(s:Score,i:number){return s.ensemble?i%s.ensemble.notes:i}
-function isBass(s:Score,i:number){return !s.ensemble&&s.layers[i]?.role==='Bass'}
+function isBass(s:Score,i:number){return s.conversation?i===talkRoot:!s.ensemble&&s.layers[i]?.role==='Bass'}
+// A Conversation is one melodic line with its canons, not voices on fixed
+// notes: each pitch a part plays is its own lane, as each note of a phrase is
+// in Repeating groups, and each part is its own group. So the per-voice checks
+// (one pitch per voice, shared notes, order) have nothing to hold, and every
+// harmony, bed, rhythm and pacing check reads the voice, canons, bed, root and
+// bowl together. docs/musicality.md explains why.
+function laneOf(s:Score,i:number,midi:number){return s.conversation?i*128+midi:i}
 function chordTones(s:Score,beat:number){
   if(!s.progression?.length)return null
   const c=chordAt(s,beat)
@@ -83,7 +95,7 @@ export function onsets(score:Score,w:Window={}):Onset[]{
   for(const h of crossings(s,0,windowBeats(s,w))){
     if(silent(s,h.i))continue
     const midi=note(s,h.i,h.k,h.beat).midi,tones=chordTones(s,harmonyBeat(s,h.beat))
-    out.push({i:h.i,k:h.k,beat:h.beat,t:h.beat*spb,midi,group:groupOf(s,h.i),position:positionOf(s,h.i),
+    out.push({i:laneOf(s,h.i,midi),k:h.k,beat:h.beat,t:h.beat*spb,midi,group:groupOf(s,h.i),position:positionOf(s,h.i),
       bass:isBass(s,h.i),chord:tones?.index??0,inChord:tones?tones.pcs.has(pc(midi)):null,inScale:scaleAt(s,harmonyBeat(s,h.beat),inScale).has(pc(midi))})
   }
   return out.sort((a,b)=>a.t-b.t||a.midi-b.midi)
@@ -219,6 +231,7 @@ export function chordSlots(s:Score){
 // The pitch each voice is assigned at a moment (its first step), by group.
 export function layout(score:Score,beat=0){
   const s=expandScore(score),voices=voiceCount(s),out:{i:number;midi:number;group:number;position:number;bass:boolean}[]=[]
+  if(s.conversation)return out
   for(let i=0;i<voices;i++){
     if(silent(s,i)||(!s.ensemble&&s.layers[i].muted))continue
     out.push({i,midi:note(s,i,0,beat).midi,group:groupOf(s,i),position:positionOf(s,i),bass:isBass(s,i)})

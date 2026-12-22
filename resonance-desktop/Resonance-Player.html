@@ -292,8 +292,163 @@ function motifDegree(p         ,i       ,len       ){
   }
 }
 
+                                          
+
+// Conversation (docs/compositions/between-the-words.md): a scene kind of its own,
+// like Repeating groups. The iris is N rings, each with one bead, turning a whole
+// number of times a phrase. A ring crossing the vertical line ticks softly; a note
+// of the voice sounds only where k or more rings cross together (an agreement).
+// When every ring agrees the phrase ends and the chord moves. A conversation lasts
+// whole phrases until it has said at least its context length of notes, then a
+// singing bowl releases it, a held silence follows, and the next conversation
+// begins from the next seed. This module is the arithmetic only: no imports but
+// types, so score.ts can build presets from it at load.
+                                                                                                         
+// Parts are the conversation's sounding layers, by index (Crossing.i).
+const talkParts=['Voice','Canon 1','Canon 2','Canon 3','Canon 4','Ticks','Root','Bed','Bowl']         
+const talkVoice=0,talkTicks=5,talkRoot=6,talkBed=7,talkBowl=8
+// Context length: Fibonacci numbers of notes, as a sunflower's spirals are.
+const contextLengths=[55,89,144,233]         
+const threadModes=['Off','Subtle','Full']         
+// Spiral angle (Visuals): the golden angle by default; the others draw spokes and spirals.
+const goldenAngle=180*(3-Math.sqrt(5))
+const spiralChoices=[goldenAngle,90,120,144,222.5]         
+// Ring turns (Rhythm): families of whole numbers. Counting is the default (3, 4, 5, …).
+const ringFamilies=['Counting','From five','Rich','Primes','Fibonacci']         
+const maxRingTurns=24,minRings=3,maxRings=16,phraseDefault=40
+// Canons: the voice again, transposed and delayed by whole beats (Fibonacci
+// delays), quieter, wider and darker. Octaves move by semitones; the fifth
+// and the tenth move along the scale (the target snaps down to the scale), so
+// a canon stays in key. A canon note that would land in the release, leave
+// E2–C7, double a note sounding with it, rub it (semitone, minor ninth or a
+// rough low interval) or rub the chord bed is skipped.
+const canonVoices=[{semitones:12,delay:5},{semitones:7,delay:3},{semitones:-12,delay:8},{semitones:16,delay:13}]         
+                               
+                                                                                  
+                
+                                                                          
+              
+                                                  
+                
+                                                                               
+                    
+                
+               
+                          
+                        
+                                                                                      
+             
+                                                                                
+                                                            
+                
+                                                                                  
+                
+                                                                              
+                                                
+                                                                     
+                                                                        
+                                                         
+ 
+const talkPartDefaults                             =[
+  {sound:'Felt Piano',volume:74,pan:0,muted:false},
+  {sound:'Celesta',volume:40,pan:-68,muted:false},
+  {sound:'Glass Bell',volume:34,pan:68,muted:false},
+  {sound:'Harp',volume:40,pan:-42,muted:false},
+  {sound:'Vibraphone',volume:30,pan:42,muted:false},
+  // Ticks: Inherit plays a soft woody tock (an unpitched Drum strike); any
+  // instrument makes them pitched notes.
+  {sound:'Inherit',volume:22,pan:0,muted:false},
+  {sound:'Warm Bass',volume:58,pan:0,muted:false},
+  {sound:'Soft Pad',volume:34,pan:0,muted:false},
+  {sound:'Singing Bowl',volume:44,pan:0,muted:false}
+]
+const conversationDefaults             ={rings:[3,4,5,6,7,8,9,10,11,12,13,14],agree:2,context:144,temperature:40,canons:2,low:55,high:84,seed:1}
+function ringFamily(family                            ,n       ){
+  const primes=[2,3,5,7,11,13,17,19,23],fib=[1,2,3,5,8,13,21]
+  const rich=[2,3,4,6,8,9,10,12,15,16,18,20,24]
+  const pick=(list         )=>list.slice(0,Math.min(n,list.length))
+  switch(family){
+    case 'From five':return Array.from({length:Math.min(n,maxRingTurns-4)},(_,i)=>5+i)
+    case 'Rich':return pick(rich)
+    case 'Primes':return pick(primes)
+    case 'Fibonacci':return pick(fib)
+    default:return Array.from({length:Math.min(n,maxRingTurns-2)},(_,i)=>3+i)
+  }
+}
+// Which family a ring list is, or undefined for one of the user's own.
+function ringFamilyOf(rings         ){
+  return ringFamilies.find(f=>{const r=ringFamily(f,rings.length);return r.length===rings.length&&r.every((t,i)=>t===rings[i])})
+}
+
+function irisGcd(a       ,b       )       {return b?irisGcd(b,a%b):a}
+// One phrase of the iris, exactly. Positions are whole numbers of 1/L of a
+// phrase, L the least common multiple of the turns (at most lcm(1…24) ≈ 5.4e9,
+// so every product below stays an exact integer in a double). A crossing of
+// ring j at its m-th turn sits at m·L/t_j. Crossings join the agreement that
+// starts at the first of them while they lie within L/window of it, so the
+// grouping is fixed by the turns alone, never by frame timing. Each group of
+// at least `agree` rings is a note; each smaller group is one tick.
+                                                                   
+                                                                          
+const irisMemo=new Map                   ()
+function irisPhrase(rings         ,agree       ,window=240)           {
+  const key=rings.join(' ')+'|'+agree+'|'+window
+  const hit=irisMemo.get(key)
+  if(hit)return hit
+  const L=rings.reduce((a,t)=>a/irisGcd(a,t)*t,1)
+  const marks                           =[]
+  rings.forEach((t,ring)=>{for(let m=0;m<t;m++)marks.push({pos:m*(L/t),ring})})
+  marks.sort((a,b)=>a.pos-b.pos||a.ring-b.ring)
+  const notes            =[],ticks            =[]
+  for(let x=0;x<marks.length;){
+    const anchor=marks[x].pos,members         =[]
+    // Within the window of the anchor: (pos − anchor)·window ≤ L, in integers.
+    while(x<marks.length&&(marks[x].pos-anchor)*window<=L){members.push(marks[x].ring);x++}
+    const ringsHere=[...new Set(members)].sort((a,b)=>a-b)
+    const event={pos:anchor,rings:ringsHere,count:ringsHere.length}
+    ;(ringsHere.length>=agree?notes:ticks).push(event)
+  }
+  const result={L,notes,ticks}
+  if(irisMemo.size>64)irisMemo.clear()
+  irisMemo.set(key,result)
+  return result
+}
+// The conversation's timeline in beats: P beats a phrase, S speaking phrases
+// (whole phrases until at least `context` notes), then R beats of release.
+// Every conversation has the same length T = S·P + R, so the conversation at
+// any beat is floor(beat / T), computable from the beat alone.
+                                                                                                    
+function talkClock(c             ,phraseBeats       ,bpm       )          {
+  const phrase=irisPhrase(c.rings,c.agree,c.window)
+  const N=phrase.notes.length,M=phrase.ticks.length
+  const S=N?Math.max(1,Math.ceil(c.context/N)):1
+  // A held breath of about eight seconds, in whole beats of the score's tempo.
+  const R=Math.max(1,Math.round(8*bpm/60))
+  return {P:phraseBeats,S,R,T:S*phraseBeats+R,N,M,phrase}
+}
+// Where a beat falls: conversation n, its local beat, phrase q (S during the release).
+function talkAt(k          ,b       ){
+  const n=Math.max(0,Math.floor(b/k.T+1e-12)),local=b-n*k.T
+  const q=local>=k.S*k.P-1e-9?k.S:Math.floor(local/k.P+1e-12)
+  return {n,local,q,release:q>=k.S}
+}
+// A 32-bit integer hash for the seeded draws: the same on every engine.
+function talkHash(...xs         ){
+  let h=0x9e3779b9
+  for(const x of xs){
+    h=Math.imul(h^(x>>>0),0x85ebca6b)>>>0
+    h=Math.imul(h^(h>>>13),0xc2b2ae35)>>>0
+    h=(h^(h>>>16))>>>0
+  }
+  return h
+}
+// The seed of conversation n: the next in a fixed sequence from the scene's seed.
+function talkSeed(c             ,n       ){return talkHash(c.seed,n)%100000}
+
 
                                       
+
+
 
 
                                                                                                                 
@@ -382,6 +537,9 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                                
                                                                        
                                                                                      
+                                                                                
+                                                                                       
+                                                             
                                                                                                                                                                            
                                                                            
                                                                               
@@ -610,7 +768,8 @@ const presets         = [
   preset('Sixfold',{...slowScene('Sixfold',24,[2,3,4,5]),ensemble:{...ensembleDefaults,clock:'Strike',lap:48,order:'Broken chord'},
     progression:[0,5,2,6,3,1,4,2],chordSpan:1,bassSound:'Bowed bass',bassOctave:-1,
     bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16}),
-  manyVoices()
+  manyVoices(),
+  betweenTheWords()
 ]
 // Many Voices, One Breath (docs/compositions/many-voices-one-breath.md), on
 // Spokes: a slow breath at the centre, six arms of six voices, and starlight.
@@ -650,6 +809,28 @@ function manyVoices()      {
     const g=Math.floor((i-2)/arm),k=(i-2)%arm
     Object.assign(l,{turns:31-k,phase:(360-7.5*g)%360,sound:g%2?'Celesta':'Felt Piano',volume:48-2*k,pan:Math.round(50*Math.sin(Math.PI*g/3))})
   })
+  return s
+}
+// Between the Words (docs/compositions/between-the-words.md): a Conversation.
+// Twelve rings turning 3 to 14 times a 40 s phrase; a Felt Piano voice sings
+// only where two or more rings agree (18 notes a phrase, each phrase a rhythmic
+// palindrome), so 144 notes are eight phrases, one chord each: the whole
+// progression once a conversation. Three canons (Celesta an octave up, Glass
+// Bell a fifth up, Harp an octave down), a Soft Pad bed, a Warm Bass root and a
+// Singing Bowl at each release and rebirth. C♯ (D♭) Lydian on Many Voices'
+// chord shapes, a whole step lower.
+function betweenTheWords()      {
+  const s=preset('Between the Words',{bpm:60,seconds:40,root:1,scale:'Lydian',octave:3,sound:'Felt Piano',chaos:0,harmony:100,
+    palette:'Dusk',progression:[0,5,2,2,1,4,0,2],chordSpan:1,
+    voicings:{0:{root:1,tones:[12,16,19,23,26],label:'maj9'},1:{root:10,tones:[12,15,19,22,26,29],label:'m11'},
+      2:{root:6,tones:[0,7,11,16,18],label:'maj7♯11'},3:{root:5,tones:[0,10,15,19,26],label:'m9'},
+      4:{root:3,tones:[0,14,16,19],label:'add9/G',bass:7},5:{root:8,tones:[-5,5,12],label:'sus4'},
+      6:{root:1,tones:[12,16,19],label:'/F',bass:5},7:{root:6,tones:[-5,9,12,14,16],label:'6/9'}},
+    bassSound:'Sub bass',bassOctave:-1,bass:44,pad:30,resonance:35,air:6,
+    attack:30,release:6500,space:80,delay:12,echoTime:750,feedback:26,tone:3200,ambienceLevel:55,effectsLevel:62,
+    chorus:18,reflections:28,roomSize:120,shimmer:16,
+    trail:55,glow:52,links:30,stars:34,cueSeconds:2.5,currentDepth:22,currentPeriod:72,
+    conversation:{...conversationDefaults,canons:3,seed:7}})
   return s
 }
 function voicesTurned(s      ,first       ){
@@ -711,7 +892,7 @@ function playbackBpm(s      ){return s.bpm*effectiveSpeed(s)}
 // harmony scene, so shapes follow the main scene's bass. Repeating groups
 // have their own clock (Advance by).
 function chordLeader(s      ){
-  if(s.ensemble)return -1
+  if(s.ensemble||s.conversation)return -1
   let lead=-1,slowest=Infinity
   for(let i=0;i<s.count;i++){
     const l=s.layers[i]
@@ -722,6 +903,7 @@ function chordLeader(s      ){
   return lead
 }
 function chordLength(s      ){
+  if(s.conversation)return phraseBeatsOf(s)
   const p=s.ensemble,lead=chordLeader(s)
   if(lead>=0)return 1/(rate(s,lead)*turnPoints(s,lead).length)
   if(p){
@@ -733,6 +915,7 @@ function chordLength(s      ){
 }
 // Compute boundaries from absolute time so a seek has the same harmony as playback.
 function chordWindow(s      ,b       ){
+  if(s.conversation)return talkChordWindow(s,b)
   const lead=chordLeader(s)
   if(lead>=0)return strikeWindow(s,lead,b)
   const p=s.ensemble,length=chordLength(s)
@@ -806,6 +989,7 @@ function voicedPitch(octave       ,v        ,n       ){
 // puts its beat a hair before it: within a millionth of a beat.
 function harmonyBeat(s      ,beat       ){return s.sweepOrder?beat+1e-6:beat}
 function note(s      ,i       ,k       ,beat=0,harmony      =s) {
+  if(s.conversation)return talkNote(s,i,k)
   if(s.ensemble){
     const p=s.ensemble,scale=scales[s.scale],len=scale.length
     // Let the selected strike resolve the old chord or introduce the next one.
@@ -1146,6 +1330,267 @@ function timeLabel(sec       ) {
   const parts=[Math.floor(t/60)%60,t%60]
   if(t>=3600)parts.unshift(Math.floor(t/3600))
   return parts.map(n=>String(n).padStart(2,'0')).join(':')
+}
+
+
+
+
+// The voice of a Conversation scene (iris.ts): which note each agreement
+// sings, the canons that echo it, and every other strike of the scene (ticks,
+// the bass root, the bed and the bowl), all computed per conversation from the
+// beat alone, so a seek hears exactly what playback does.
+                           
+                                                                       
+                                                                           
+                                                                     
+                                                                                             
+ 
+                                                                                                                               
+
+function phraseBeatsOf(s      ){return (s.conversation?.phrase??phraseDefault)*s.bpm/60}
+// Where the voice falls silent in the conversation at beat b: its release.
+function talkReleaseAt(s      ,b       ){const k=talkClockOf(s),n=Math.max(0,Math.floor(b/k.T+1e-12));return n*k.T+k.S*k.P}
+function talkClockOf(s      ){return talkClock(s.conversation ,phraseBeatsOf(s),s.bpm)}
+// Chords: one per phrase, the last phrase's chord held through the release.
+// Conversation n, phrase q is chord n·S + q of the progression.
+function talkChordWindow(s      ,b       ){
+  const k=talkClockOf(s),{n,q}=talkAt(k,Math.max(0,b)),last=Math.min(q,k.S-1)
+  const start=n*k.T+last*k.P,end=last<k.S-1?start+k.P:(n+1)*k.T
+  const index=n*k.S+last
+  return {index,start,end,position:index+Math.max(0,b-start)/(end-start)}
+}
+function talkPart(s      ,i       )                           {
+  const c=s.conversation ,own=c.parts?.[i]
+  return {...talkPartDefaults[i]??talkPartDefaults[0],...own}
+}
+function talkAudible(s      ,i       ){
+  const c=s.conversation ,p=talkPart(s,i)
+  if(i>=1&&i<=4&&i>c.canons)return false
+  return !p.muted&&p.volume>0&&(c.soloPart===undefined||c.soloPart===i)
+}
+// The part as a voice layer for the Mixer (audio.ts strikePlan): its sound,
+// level, pan and mute (a solo mutes the others). Ticks without an instrument are
+// a Drum strike: a soft woody tock swept down to about F4.
+function talkLayer(s      ,i       )      {
+  const c=s.conversation ,p=talkPart(s,i),tock=i===talkTicks&&p.sound==='Inherit'
+  return {degree:tock?36:0,volume:p.volume,pan:p.pan,phase:0,sound:p.sound,
+    muted:p.muted||c.soloPart!==undefined&&c.soloPart!==i,...tock?{role:'Drum'         }:{}}
+}
+// Ticks are a soft unpitched tock (a Drum strike) unless the part has an instrument.
+function pitchedTicks(s      ){return talkPart(s,talkTicks).sound!=='Inherit'}
+
+const pcOf=(m       )=>((m%12)+12)%12
+// The clean pool of the chord sounding at beat b: chord tones and the scale's
+// tensions a whole step clear of them, with nothing that rubs the bed (the
+// project's clean ladder, score.ts ladderTones).
+// With Scale follows chord (a Harmony walk sets it) a custom chord brings its
+// own scale, as the voice ladder's does (score.ts ladderPitch).
+const talkPools=new Map                                                                                                  ()
+function chordPool(s      ,b       ){
+  const chord=chordAt(s,b),scale=scales[s.scale]
+  const root=chord.custom?.root??s.root+scale[chord.degree%scale.length]
+  const scalePcs=s.scaleFollowsChord&&chord.custom?chordMode(chord.custom).map(x=>(chord.custom .root+x)%12):scale.map(x=>(s.root+x)%12)
+  const key=[chord.bass,...chord.pad].join(' ')+'|'+root+'|'+scalePcs.join(' ')
+  let hit=talkPools.get(key)
+  if(!hit){
+    const bed=[chord.bass,...chord.pad]
+    const pool=ladderTones(chord.pad.map(p=>p%12),chord.bass,root,scalePcs,bed)
+    const tones=new Set([...chord.pad.map(pcOf),pcOf(chord.bass)])
+    const fifth=[7,6,8].map(x=>pcOf(root+x)).find(p=>tones.has(p))??pcOf(root+7)
+    hit={pool,tones,bed,root:pcOf(root),fifth,scale:new Set(scalePcs.map(pcOf))}
+    if(talkPools.size>256)talkPools.clear()
+    talkPools.set(key,hit)
+  }
+  return {chord,...hit}
+}
+// Integer weights after Temperature: low sharpens toward the likeliest note,
+// high flattens the choice. Quantised to whole numbers so the draw is the
+// same on every engine.
+function tempered(w         ,temperature       ){
+  const tau=.1+1.9*Math.max(0,Math.min(100,temperature))/100,top=Math.max(...w)
+  return w.map(x=>x>0?Math.max(1,Math.round(1000*(x/top)**(1/tau))):0)
+}
+function draw(weights         ,h       ){
+  const total=weights.reduce((a,b)=>a+b,0)
+  let r=Math.floor(h/4294967296*total)
+  for(let j=0;j<weights.length;j++){if(r<weights[j])return j;r-=weights[j]}
+  return weights.length-1
+}
+// The weights of each candidate, by voice-leading rules: steps are favoured,
+// a leap after a leap is avoided (a step back the other way is welcome), a
+// tension resolves by step to a chord tone, strong agreements land on chord
+// tones, a full agreement on the root or fifth, and the line keeps to its register.
+function voiceWeights(cands         ,o                                                                                          
+                                                                    ){
+  const centre=(o.low+o.high)/2,span=Math.max(3,(o.high-o.low)/2)
+  return cands.map(m=>{
+    const tone=o.tones.has(pcOf(m))
+    if(o.full&&!tone)return 0
+    let w=1
+    if(o.prev!==undefined){
+      const d=m-o.prev,a=Math.abs(d)
+      w=a===0?.16:a<=2?1:a<=4?.62:a===5?.34:a<=7?.2:.05
+      if(Math.abs(o.prevStep)>=5){
+        if(a>=5)w*=.15
+        else if(a&&a<=2&&Math.sign(d)!==Math.sign(o.prevStep))w*=1.7
+      }
+      if(o.tension)w*=tone&&a<=2?2.2:.5
+      if(o.prev2!==undefined&&m===o.prev2&&a)w*=.75
+    }else{
+      const x=(m-centre)/span
+      w=1/(1+4*x*x)
+    }
+    w*=tone?1+.6*o.strength:Math.max(.15,1-.85*o.strength)
+    if(o.full)w*=pcOf(m)===o.root?2:pcOf(m)===o.fifth?1.4:1
+    const x=(m-centre)/span
+    return w/(1+1.5*x**4)
+  })
+}
+const talkMemo=new Map                         ()
+const talkScoreMemo=new WeakMap                                    ()
+function talkKey(s      ){
+  const c=s.conversation 
+  return JSON.stringify([c.phrase,c.rings,c.agree,c.window,c.context,c.temperature,c.low,c.high,c.seed,pitchedTicks(s),
+    s.root,s.scale,s.bpm,phraseBeatsOf(s),s.progression,s.voicings,s.bassOctave,s.bassOffset,!!s.scaleFollowsChord])
+}
+// Everything conversation n plays, in time order. Canon j is checked against
+// the voice, the root, the bed, the bowl, pitched ticks and canons before it,
+// so its notes never depend on later canons, on mutes or on how many canons play.
+function talkConversation(s      ,n       )                 {
+  let own=talkScoreMemo.get(s)
+  const mine=own?.get(n)
+  if(mine)return mine
+  const key=talkKey(s)+'|'+n
+  let hit=talkMemo.get(key)
+  if(!hit){
+    hit=buildConversation(s,n)
+    if(talkMemo.size>24)talkMemo.clear()
+    talkMemo.set(key,hit)
+  }
+  if(!own)talkScoreMemo.set(s,own=new Map())
+  own.set(n,hit)
+  return hit
+}
+function buildConversation(s      ,n       )                 {
+  const c=s.conversation ,clock=talkClockOf(s),{P,S,T,N,M,phrase}=clock,L=phrase.L
+  const seed=talkSeed(c,n),rings=c.rings.length,base=n*T
+  const events           =[],voice           =[]
+  // Phrase starts: the bass root (bass-led), the bed, the rebirth bowl.
+  for(let q=0;q<S;q++){
+    const b=base+q*P,{chord,pool,tones,root}=chordPool(s,b+1e-6)
+    let low=chord.bass
+    while(low<36)low+=12
+    while(low>=48)low-=12
+    events.push({i:talkRoot,k:n*S+q,beat:b,midi:low,velocity:.8,gate:1.6})
+    pool.filter(p=>p>low&&p>=48&&p<72&&tones.has(p%12)).slice(0,3).forEach((m,j)=>
+      events.push({i:talkBed,k:(n*S+q)*3+j,beat:b,midi:m,velocity:.55,gate:2.4}))
+    if(!q){
+      const bowl=pool.filter(p=>p>=48&&p<72&&p%12===root).sort((a,x)=>Math.abs(a-60)-Math.abs(x-60))[0]??60
+      events.push({i:talkBowl,k:n*2,beat:b,midi:bowl,velocity:.62,gate:2})
+    }
+    // Ticks: rings crossing alone, or fewer than the agreement needs.
+    phrase.ticks.forEach((e,m)=>{
+      const tb=base+q*P+P*e.pos/L,t=chordPool(s,tb+1e-6)
+      const want=e.rings[0]%2?t.fifth:t.root
+      const high=t.pool.filter(p=>p<=96&&p>=72&&p%12===want)
+      events.push({i:talkTicks,k:(n*S+q)*M+m,beat:tb,midi:high[high.length-1]??84,velocity:.5+.1*(e.count-1),gate:.6,rings:e.rings,count:e.count})
+    })
+  }
+  // The release bowl, on the last chord, as the context fills.
+  {
+    const b=base+S*P,{pool,root}=chordPool(s,b-1e-6)
+    const bowl=pool.filter(p=>p>=48&&p<72&&p%12===root).sort((a,x)=>Math.abs(a-60)-Math.abs(x-60))[0]??60
+    events.push({i:talkBowl,k:n*2+1,beat:b,midi:bowl,velocity:.7,gate:2.6})
+  }
+  // The voice: one note per agreement, each drawn from its cloud.
+  let prev                 ,prev2                 ,prevStep=0,tension=false
+  for(let q=0;q<S;q++)phrase.notes.forEach((e,j)=>{
+    const index=q*N+j,beat=base+q*P+P*e.pos/L
+    const {chord,pool,tones,root,fifth}=chordPool(s,beat+1e-6)
+    let cands=pool.filter(p=>p>=c.low&&p<=c.high)
+    if(!cands.length)cands=pool.slice().sort((a,x)=>Math.abs(a-(c.low+c.high)/2)-Math.abs(x-(c.low+c.high)/2)).slice(0,4).sort((a,x)=>a-x)
+    if(prev!==undefined){
+      const near=cands.filter(m=>Math.abs(m-prev )<=7)
+      if(near.length)cands=near
+    }
+    const strength=rings>1?(e.count-1)/(rings-1):1,full=e.count===rings
+    let w=voiceWeights(cands,{prev,prevStep,prev2,tension,strength,full,tones,root,fifth,low:c.low,high:c.high})
+    if(!w.some(x=>x>0))w=cands.map(()=>1)
+    const weights=tempered(w,c.temperature)
+    const pick=draw(weights,talkHash(seed,index))
+    const midi=cands[pick]
+    const note         ={i:talkVoice,k:n*S*N+index,beat,midi,velocity:.5+.4*Math.sqrt(strength),gate:.8+.9*strength,
+      rings:e.rings,count:e.count,cands,weights,index,chord:chord.index}
+    voice.push(note);events.push(note)
+    if(prev!==undefined)prevStep=midi-prev
+    prev2=prev;prev=midi;tension=!tones.has(pcOf(midi))
+  })
+  // Pitches sounding at each moment, for the canon checks.
+  const at=new Map                 (),slot=(b       )=>Math.round(b*64)
+  const sounding=(e         )=>e.i!==talkTicks||pitchedTicks(s)
+  for(const e of events)if(sounding(e)){const key=slot(e.beat);at.set(key,[...at.get(key)??[],e.midi])}
+  const near=(b       )=>[-1,0,1].flatMap(d=>at.get(slot(b)+d)??[])
+  const canons=canonVoices.map((v,j)=>{
+    const out           =[]
+    for(const src of voice){
+      const beat=src.beat+v.delay
+      if(beat>=base+S*P-1e-9)continue
+      // The fifth and the tenth move along the scale sounding when the canon does.
+      const {bed,scale}=chordPool(s,beat+1e-6)
+      let m=src.midi+v.semitones
+      if(v.semitones%12)for(let d=0;d<3&&!scale.has(pcOf(m));d++)m--
+      if(m<40||m>96)continue
+      if(bed.some(x=>Math.abs(m-x)===1||Math.abs(m-x)===13))continue
+      const clash=near(beat).some(x=>{
+        const gap=Math.abs(m-x),lo=Math.min(m,x)
+        return gap===0||gap===1||gap===13||gap<12&&(lo<roughLimits[gap]||lo<lowIntervalLimits[gap])
+      })
+      if(clash)continue
+      const note         ={i:1+j,k:src.k,beat,midi:m,velocity:src.velocity*.85,gate:src.gate,index:src.index}
+      out.push(note)
+      const key=slot(beat);at.set(key,[...at.get(key)??[],m])
+    }
+    return out
+  })
+  for(const list of canons)events.push(...list)
+  events.sort((a,b)=>a.beat-b.beat||a.i-b.i||a.k-b.k)
+  return {n,seed,clock,voice,canons,events}
+}
+// Strikes in [from, to): every audible part, from the conversations the window touches.
+function talkHits(s      ,from       ,to       ){
+  const clock=talkClockOf(s),hits                                  =[]
+  if(!(to>from))return hits
+  const audible=Array.from({length:9},(_,i)=>talkAudible(s,i))
+  for(let n=Math.max(0,Math.floor(from/clock.T)-1);n*clock.T<to;n++){
+    const list=talkConversation(s,n).events
+    let lo=0,hi=list.length
+    while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].beat<from-1e-9)lo=mid+1;else hi=mid}
+    for(let x=lo;x<list.length&&list[x].beat<to-1e-9;x++){
+      const e=list[x]
+      if(audible[e.i])hits.push({i:e.i,k:e.k,beat:e.beat})
+    }
+  }
+  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
+}
+// The note of strike (i, k). Read from its conversation, decoded from k, so a
+// strike sounds the same wherever playback started. A probe that names no
+// strike (a skipped canon, a layout check) gets the nearest sensible pitch.
+function talkNote(s      ,i       ,k       ){
+  const clock=talkClockOf(s),{S,N,M}=clock
+  const per=i===talkTicks?S*Math.max(1,M):i===talkRoot?S:i===talkBed?S*3:i===talkBowl?2:S*Math.max(1,N)
+  const n=Math.max(0,Math.floor(k/per)),talk=talkConversation(s,n)
+  const found=talk.events.find(e=>e.i===i&&e.k===k)??(i>=1&&i<=4?talk.events.find(e=>e.i===talkVoice&&e.k===k):undefined)
+  if(found)return {midi:found.midi,velocity:found.velocity,gate:found.gate,rogue:false}
+  const v=talk.voice[Math.max(0,Math.min(talk.voice.length-1,k-n*per))]
+  return {midi:v?.midi??Math.round((s.conversation .low+s.conversation .high)/2),velocity:.6,gate:1,rogue:false}
+}
+// What the stage needs at beat b: the conversation, where it is, and how many
+// of its notes have sounded.
+function talkNow(s      ,b       ){
+  const clock=talkClockOf(s),where=talkAt(clock,b),talk=talkConversation(s,where.n)
+  let said=0
+  while(said<talk.voice.length&&talk.voice[said].beat<=b+1e-9)said++
+  return {...where,clock,talk,said}
 }
 
 
@@ -2199,6 +2644,8 @@ function peakStrikes(turns         ,seconds       ,swings       ,life       ){
  
                                                                      
 function rhythmOf(s      )                          {
+  // A Conversation lends its rings: voices turning as its rings do, a phrase a cycle.
+  if(s.conversation)return {view:'Orbits',bpm:s.bpm,seconds:s.conversation.phrase??40,turns:[...s.conversation.rings]}
   if(s.ensemble||!s.seconds)return undefined
   return {view:s.view??'Orbits',bpm:s.bpm,seconds:s.seconds,turns:s.layers.slice(0,s.count).map((l,i)=>l.turns??4+i)}
 }
@@ -3405,7 +3852,9 @@ const artOrigin         ={id:0,title:'Main',x:0,y:0,sx:1,sy:1,angle:0,
 const maxArtLayers=12
 function artLayers(s      ){return s.stack??[artOrigin]}
 function duplicateArt(s      ,layer         )         {
-  const {stack,...content}=layer.content??s
+  // A shape layer holds voices or a pattern: a Conversation copies as its voices, the conversation kept.
+  const {stack,conversation,...content}=layer.content??s
+  if(conversation)content.savedConversation=conversation
   const id=Math.max(...artLayers(s).map(v=>v.id))+1
   return {...layer,id,title:'Shape '+(id+1),content:structuredClone(content),
     x:Math.min(1.5,layer.x+.22),y:Math.min(1.5,layer.y+.12),hidden:false,
@@ -3444,7 +3893,10 @@ function soloShapes(master      ){
 
 
 
+
 function cycleBeats(s      ){
+  // A Conversation's cycle is its phrase.
+  if(s.conversation)return phraseBeatsOf(s)
   if(s.ensemble)return s.ensemble.lap*s.bpm/60
   return s.seconds ? s.seconds*s.bpm/60 : s.cycle
 }
@@ -3566,6 +4018,7 @@ function phase(s      ,i       ,b       ){
 }
                                                                     
 function crossings(s      ,from       ,to       )           {
+  if(s.conversation)return talkHits(s,from,to)
   if(s.ensemble)return ensembleHits(s.ensemble,cycleBeats(s),from,to)
   if(s.grid&&s.trigger==='Angle')return snapHits(s,from,to)
   if(placed(s))return knotHits(s,from,to)
@@ -3782,7 +4235,7 @@ function nextStart(s      ,b       ,to                            ){
 }
 // Where playback starts and Restart returns to: 0 unless Start is set and available.
 function startBeat(s      ){
-  return s.start?nextStart(s,0,s.start)??0:0
+  return s.start&&!s.conversation?nextStart(s,0,s.start)??0:0
 }
 
 // Interpolate within one turn using precisely the same endpoints as phase().
@@ -4734,6 +5187,7 @@ function nightOrder                                           (hits    ){
 
 
 
+
 const partials                          ={
   Glass:[[1,1,1],[2.01,.22,.5],[3.98,.095,.25]],
   Felt:[[1,1,1],[2,.28,.47],[3,.11,.19],[4,.04,.12]],
@@ -4773,7 +5227,8 @@ function strikePlan(s      ,i       ,k       ,b=0,harmony=s,art          ,ceilin
   const p=s.ensemble
   const g=p?.groupLayers?.[Math.floor(i/(p.notes*p.copies))]
   // An unset group pan is the automatic spread.
-  const l      =p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
+  // A Conversation part plays as its own layer (voice.ts talkLayer).
+  const l      =s.conversation?talkLayer(s,i):p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
   const voice       =l.sound==='Inherit'?(l.role==='Drum'?'Sine':s.sound):l.sound
   const hit=note(s,i,k,b,harmony)
   const midi=nightPitch(Math.min(120,Math.max(12,hit.midi+(art?.transpose??0))),ceiling)
@@ -5405,7 +5860,8 @@ class Mixer {
       if(!--active){pan.disconnect();this.strikes.delete(pan)}
     }
     const density=s.ensemble?population(s.ensemble)*gateCount(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
-    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.count)
+    // A Conversation's level never depends on the voices it keeps for another arrangement.
+    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.conversation?8:s.count)
     const oscillator=({ratio,amp,length,instrument}     )=>{
       const o=a.createOscillator(),g=a.createGain()
       o.type=wave[instrument]??'sine'
@@ -5792,6 +6248,7 @@ async function startContext(ctx          ,wait=2500,slow          ){
 function usesRendered(s      )        {
   if(isRendered(s.sound)||isRendered(s.overlay))return true
   if(s.ensemble?Object.values(s.ensemble.groupLayers??{}).some(g=>isRendered(g?.sound)):s.layers.some((l,i)=>i<s.count&&isRendered(l.sound)))return true
+  if(s.conversation&&Array.from({length:9},(_,i)=>talkPart(s,i).sound).some(isRendered))return true
   return !!s.stack?.some(a=>a.content&&usesRendered(a.content))
 }
 // Pre-warm window: render the notes of the next 30 s of playback ahead of time, refreshed
@@ -5799,7 +6256,7 @@ function usesRendered(s      )        {
 const warmSeconds=30,warmLead=10,warmLimit=4000
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
 const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
-  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord']         
+  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation']         
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 class Player {
   // The scene as the user has it (what App saves), and what actually plays: the same object,
@@ -5923,7 +6380,7 @@ class Player {
       ;(this.warmTimer                     ).unref?.()
     }
     if(restart||old.start!==s.start)this.seek()
-    else if(old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
+    else if(old.conversation!==s.conversation||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
       (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
@@ -5996,8 +6453,10 @@ class Player {
         const chord=chordWindow(s,at)
         if(chord.index>this.lastChord){
           const t=this.origin+(at-this.anchor)*60/bpm
-          const duration=(chord.end-at)*60/bpm
-          this.mixer.sustain(s,at,Math.max(a.currentTime,t),duration)
+          // A Conversation's bed stops at its release, so the held silence is silent.
+          const stop=s.conversation?Math.min(chord.end,talkReleaseAt(s,at)):chord.end
+          const duration=(stop-at)*60/bpm
+          if(duration>0)this.mixer.sustain(s,at,Math.max(a.currentTime,t),duration)
           this.lastChord=chord.index
         }
         at=chord.end
@@ -6226,6 +6685,317 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
     c.shadowBlur=0
     c.beginPath();c.arc(v.x-r*.15,v.y-r*.15,r*.44,0,turnAngle);c.fillStyle='#fff8e5';c.fill()
   }
+}
+
+
+
+
+
+// The Conversation view (docs/compositions/between-the-words.md), back to front:
+// 1. the lattice field, a faint Tonnetz whose current chord sits behind the iris;
+// 2. the sunflower, every note of this conversation on a golden-angle spiral;
+// 3. reflections, the canons as faint rotated copies of the sunflower;
+// 4. attention threads from the newest note back to earlier ones;
+// 5. the iris, rings and beads round a vertical line, flashing where they agree;
+// 6. the probability cloud, the candidates of the next note before it sounds.
+// Everything is drawn from (score, beat) alone, so a seek shows what playback does.
+const talkTau=Math.PI*2,talkRoot3=Math.sqrt(3)/2
+// Pitch-class colours: the palette as a gradient round the circle of fifths.
+const talkColours=new Map                 ()
+function talkMix(a       ,b       ,f       ){
+  const p=(h       ,i       )=>parseInt(h.slice(1+2*i,3+2*i),16)
+  return '#'+[0,1,2].map(i=>Math.round(p(a,i)+(p(b,i)-p(a,i))*f).toString(16).padStart(2,'0')).join('')
+}
+function pitchColours(palette       ){
+  let hit=talkColours.get(palette)
+  if(!hit){
+    const pal=palettes[palette]??palettes.Dusk
+    hit=Array.from({length:12},(_,pc)=>{
+      const x=((pc*7)%12)/12*pal.length,j=Math.floor(x)
+      return talkMix(pal[j%pal.length],pal[(j+1)%pal.length],x-j)
+    })
+    talkColours.set(palette,hit)
+  }
+  return hit
+}
+// Tonnetz: pitch class at lattice point (a, b) is 7a + 4b: fifths along a,
+// major thirds along b, minor thirds along b − a. A major triad is the
+// triangle (a,b),(a+1,b),(a,b+1); a minor triad (a+1,b),(a,b+1),(a+1,b+1).
+const latticePc=(a       ,b       )=>(((7*a+4*b)%12)+12)%12
+function latticeXY(a       ,b       ,sp       ){return [sp*(a+b/2),-sp*talkRoot3*b]}
+                                                                                 
+function triadNear(root       ,minor        ,near                )      {
+  let best                ,dist=Infinity
+  const [na,nb]=near
+  for(let a=Math.round(na)-8;a<=Math.round(na)+8;a++)for(let b=Math.round(nb)-8;b<=Math.round(nb)+8;b++){
+    if(minor?latticePc(a,b+1)!==root:latticePc(a,b)!==root)continue
+    const cx=minor?a+2/3:a+1/3,cy=minor?b+2/3:b+1/3
+    const d=(cx-na)**2+(cy-nb)**2+(cx-na)*(cy-nb)
+    if(d<dist-1e-9){dist=d;best={a,b,minor,cx,cy,root}}
+  }
+  return best 
+}
+// The walk: each chord's triangle placed nearest the one before it.
+const walkMemo=new WeakMap               ()
+function chordWalk(s      ,index       ){
+  let path=walkMemo.get(s)
+  if(!path)walkMemo.set(s,path=[])
+  const clock=talkClockOf(s)
+  while(path.length<=index){
+    const i=path.length,n=Math.floor(i/clock.S),q=i-n*clock.S
+    const chord=chordAt(s,n*clock.T+q*clock.P+1e-6),scale=scales[s.scale]
+    const root=((chord.custom?.root??s.root+scale[chord.degree%scale.length])%12+12)%12
+    const pcs=new Set([...chord.pad,chord.bass].map(m=>((m%12)+12)%12))
+    const minor=pcs.has((root+3)%12)&&!pcs.has((root+4)%12)
+    const last=path[i-1]
+    path.push(triadNear(root,minor,last?[last.cx,last.cy]:[0,0]))
+  }
+  return path
+}
+function triadPoints(t      )                  {
+  return t.minor?[[t.a+1,t.b],[t.a,t.b+1],[t.a+1,t.b+1]]:[[t.a,t.b],[t.a+1,t.b],[t.a,t.b+1]]
+}
+const talkEase=(x       )=>x<=0?0:x>=1?1:x*x*(3-2*x)
+
+function drawConversation(c                         ,s      ,b       ,R       ,w       ,h       ){
+  const talk=s.conversation ,now=talkNow(s,b),{clock,local,q,release,said}=now,conv=now.talk
+  const spb=60/playbackBpm(s),colours=pitchColours(s.palette),pal=palettes[s.palette]??palettes.Dusk
+  const rings=talk.rings,nr=rings.length,glow=(s.glow??72)/100
+  const r0=R*.085,rI=R*.27,ringR=(j       )=>nr>1?r0+(rI-r0)*j/(nr-1):rI
+  const total=clock.S*clock.N,seedOut=R*.98,seedIn=rI+R*.04
+  const spiral=(talk.spiral??goldenAngle)*Math.PI/180
+  // Seeds fill the ring between the iris and the edge evenly by area, so the
+  // golden angle packs them as a sunflower's are. The flower turns a quarter
+  // turn over a conversation, slowly enough to read.
+  const turn=talkTau/4*Math.min(local,clock.S*clock.P)/(clock.S*clock.P)
+  const seedAt=(g       )                =>{
+    const r=Math.sqrt(seedIn*seedIn+(seedOut*seedOut-seedIn*seedIn)*(g+.5)/Math.max(1,total)),a=-Math.PI/2+g*spiral+turn
+    return [r*Math.cos(a),r*Math.sin(a)]
+  }
+  const pitch=Math.sqrt(Math.PI*(seedOut*seedOut-seedIn*seedIn)/Math.max(1,total))
+  const seedSize=(count       )=>Math.max(1.6,pitch*.2)*(.72+.55*Math.sqrt(Math.max(0,count-2)/Math.max(1,nr-2)))
+  const age=(beat       )=>(b-beat)*spb
+  // Release: the seeds drift outward and fade; at rebirth a new flower starts.
+  const out=release?talkEase((local-clock.S*clock.P)/clock.R):0
+  const drift=(x       ,y       )                =>{
+    if(!out)return [x,y]
+    const k=1+.55*out**1.3,a=.18*out,co=Math.cos(a),si=Math.sin(a)
+    return [(x*co-y*si)*k,(x*si+y*co)*k]
+  }
+  const fade=(1-out)**1.5
+
+  // 1. Lattice field.
+  if(talk.lattice!==false){
+    const chordNow=chordAt(s,b),path=chordWalk(s,chordNow.index),cur=path[chordNow.index]
+    const prev=path[Math.max(0,chordNow.index-1)]
+    const since=Math.max(0,(b-chordNow.start)*spb),move=chordNow.index?talkEase(since/3.2):1
+    const sp=R*.46,fx=prev.cx+(cur.cx-prev.cx)*move,fy=prev.cy+(cur.cy-prev.cy)*move
+    const [ox,oy]=latticeXY(fx,fy,sp)
+    c.save()
+    c.translate(-ox,-oy)
+    // The visible patch of lattice.
+    const span=Math.ceil(Math.max(w,h)/sp/talkRoot3)+2,ca=Math.round(fx),cb=Math.round(fy)
+    c.lineWidth=.6;c.strokeStyle='#b9d2e6';c.globalAlpha=.055
+    c.beginPath()
+    for(let a=ca-span;a<=ca+span;a++)for(let bb=cb-span;bb<=cb+span;bb++){
+      // Only the edges that can be seen.
+      const [x,y]=latticeXY(a,bb,sp)
+      if(Math.abs(x-ox)>w/2+sp||Math.abs(y-oy)>h/2+sp)continue
+      const [x1,y1]=latticeXY(a+1,bb,sp),[x2,y2]=latticeXY(a,bb+1,sp),[x3,y3]=latticeXY(a-1,bb+1,sp)
+      c.moveTo(x,y);c.lineTo(x1,y1);c.moveTo(x,y);c.lineTo(x2,y2);c.moveTo(x,y);c.lineTo(x3,y3)
+    }
+    c.stroke()
+    // The path walked: recent chords, oldest faintest.
+    const from=Math.max(0,chordNow.index-12)
+    const link=Math.max(.12,(s.links??20)/100)
+    c.lineWidth=1.2;c.strokeStyle='#e8cf9e'
+    for(let i=from+1;i<=chordNow.index;i++){
+      const [x0,y0]=latticeXY(path[i-1].cx,path[i-1].cy,sp),[x1,y1]=latticeXY(path[i].cx,path[i].cy,sp)
+      c.globalAlpha=link*.5*(1-(chordNow.index-i)/13)*(i===chordNow.index?move:1)
+      c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+(x1-x0)*(i===chordNow.index?move:1),y0+(y1-y0)*(i===chordNow.index?move:1));c.stroke()
+    }
+    // The current chord's triangle fills softly; the one it left fades.
+    for(const [t,alpha] of [[prev,chordNow.index?(1-move):0],[cur,move]]                    ){
+      if(alpha<.01)continue
+      const pts=triadPoints(t).map(([a,bb])=>latticeXY(a,bb,sp))
+      c.globalAlpha=.13*alpha;c.fillStyle=colours[t.root]
+      c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));c.closePath();c.fill()
+      c.globalAlpha=.32*alpha;c.strokeStyle=colours[t.root];c.lineWidth=1;c.stroke()
+    }
+    // Nodes and their names; the current chord's in gold.
+    const own=new Set(triadPoints(cur).map(([a,bb])=>a+','+bb))
+    c.font=Math.max(8,Math.round(R*.034))+'px system-ui, sans-serif';c.textAlign='center';c.textBaseline='middle'
+    for(let a=ca-span;a<=ca+span;a++)for(let bb=cb-span;bb<=cb+span;bb++){
+      const [x,y]=latticeXY(a,bb,sp),pc=latticePc(a,bb),mine=own.has(a+','+bb)
+      if(Math.abs(x-ox)>w/2+20||Math.abs(y-oy)>h/2+20)continue
+      c.globalAlpha=mine?.55*move+.1:.12
+      c.fillStyle=mine?'#f3dcae':colours[pc]
+      c.beginPath();c.arc(x,y,mine?2.6:1.6,0,talkTau);c.fill()
+      c.globalAlpha=mine?.5*move+.08:.1
+      c.fillText(keys[pc],x,y-R*.045)
+    }
+    c.restore()
+  }
+
+  // 2–4. The sunflower, its reflections and the attention threads.
+  const voice=conv.voice
+  const shown=Math.min(said,voice.length)
+  const canonCount=Math.min(talk.canons,canonVoices.length)
+  // 3. Reflections first, behind the flower itself.
+  for(let j=0;j<canonCount;j++){
+    const turn=talkTau*(j+1)/(canonCount+1),co=Math.cos(turn),si=Math.sin(turn)
+    for(const note of conv.canons[j]){
+      if(note.beat>b)break
+      const g=note.index ,[sx,sy]=seedAt(g),[x,y]=drift(sx*co-sy*si,sx*si+sy*co),a=age(note.beat)
+      // A glimmer as the canon sounds, then only a faint trace: the other
+      // conversations are glimpsed, never in the way of this one.
+      const r=seedSize(voice[g]?.count??2)*(.45+.5*Math.exp(-a*1.5))*(a<.12?a/.12:1)
+      c.globalAlpha=(.07+.6*Math.exp(-a*1.2))*fade
+      c.strokeStyle=colours[((note.midi%12)+12)%12];c.lineWidth=.8
+      c.beginPath();c.arc(x,y,r,0,talkTau);c.stroke()
+    }
+  }
+  // Chains: the latest sentence, the last dozen notes joined in order, oldest faintest.
+  if(s.chains&&shown>1){
+    c.lineWidth=.8;c.strokeStyle='#e9d6ae'
+    for(let g=Math.max(1,shown-12);g<shown;g++){
+      const [x0,y0]=drift(...seedAt(g-1)),[x1,y1]=drift(...seedAt(g))
+      c.globalAlpha=.3*fade*(1-(shown-1-g)/12)
+      c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()
+    }
+  }
+  // 4. Attention threads from the newest note, for a while after it sounds.
+  const threads=talk.threads??'Subtle'
+  if(threads!=='Off'&&shown>1){
+    const n=shown-1,last=voice[n],a=age(last.beat),hold=.8+3.2*(s.trail??65)/100
+    if(a<hold){
+      const fadeT=Math.exp(-a/hold*2.2)*fade,[x0,y0]=drift(...seedAt(n))
+      const chord=chordAt(s,last.beat+1e-6),root=((chord.bass%12)+12)%12,pc=(m       )=>((m%12)+12)%12
+      const lines                         =[]
+      // Three heads: the bass, the previous notes, the last time this pitch was heard.
+      let found=0
+      for(let g=n-1;g>=0&&found<3;g--)if(pc(voice[g].midi)===root){lines.push([g,[.55,.3,.18][found],'#f2cf8a']);found++}
+      for(let k=1;k<=2&&n-k>=0;k++)lines.push([n-k,k===1?.6:.3,'#8fd6cf'])
+      found=0
+      for(let g=n-1;g>=0&&found<2;g--)if(pc(voice[g].midi)===pc(last.midi)){lines.push([g,found?.25:.6,'#b9a3ff']);found++}
+      // The faint field: earlier notes weighed by nearness in pitch and time.
+      const many=threads==='Full'?14:5
+      const field=voice.slice(0,n).map((v,g)=>({g,w:Math.exp(-Math.abs(v.midi-last.midi)/4)*Math.exp(-(n-g)/30)}))
+        .sort((x,y)=>y.w-x.w||x.g-y.g).slice(0,many)
+      for(const f of field)lines.push([f.g,.05+.12*f.w,'#c9dbe8'])
+      c.lineWidth=threads==='Full'?.9:.75
+      for(const [g,strength,col] of lines){
+        const [x1,y1]=drift(...seedAt(g)),mx=(x0+x1)/2*.55,my=(y0+y1)/2*.55
+        c.globalAlpha=strength*fadeT;c.strokeStyle=col
+        c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(mx,my,x1,y1);c.stroke()
+      }
+    }
+  }
+  // 2. The flower: settled seeds, then the newest ones blooming.
+  for(let g=0;g<shown;g++){
+    const v=voice[g],a=age(v.beat),[x,y]=drift(...seedAt(g)),r=seedSize(v.count??2)
+    const grow=a<.15?a/.15:1,swell=1+.8*Math.exp(-a*3)
+    const col=colours[((v.midi%12)+12)%12]
+    if(a<2&&glow){
+      const k=r*(4+6*glow)*Math.exp(-a*1.2),gr=c.createRadialGradient(x,y,0,x,y,k)
+      gr.addColorStop(0,col);gr.addColorStop(1,col+'00')
+      c.globalAlpha=.5*glow*Math.exp(-a*1.5)*fade;c.fillStyle=gr
+      c.beginPath();c.arc(x,y,k,0,talkTau);c.fill()
+    }
+    c.globalAlpha=.88*fade;c.fillStyle=col
+    c.beginPath();c.arc(x,y,r*grow*swell,0,talkTau);c.fill()
+    // Full agreements, where the chord moves, wear a thin gold ring.
+    if(v.count===nr){c.globalAlpha=.5*fade;c.strokeStyle='#f3dcae';c.lineWidth=1;c.beginPath();c.arc(x,y,r*grow*swell+2.5,0,talkTau);c.stroke()}
+  }
+
+  // 5. The iris.
+  const u=release?0:(local-q*clock.P)/clock.P
+  // The line, and its flash when the rings agree.
+  const lastNote=shown?voice[shown-1]:undefined,flashAge=lastNote?age(lastNote.beat):Infinity
+  const flash=lastNote&&!release?Math.exp(-flashAge*2.4)*(lastNote.count??2)/nr:0
+  c.lineCap='round'
+  c.strokeStyle='#f6deb7';c.lineWidth=1+2.5*flash;c.globalAlpha=.28+.6*flash
+  c.beginPath();c.moveTo(0,-r0*.6);c.lineTo(0,-rI-R*.03-R*.12*flash);c.stroke()
+  c.lineCap='butt'
+  for(let j=0;j<nr;j++){
+    const r=ringR(j),turns=rings[j],p=turns*u,f=p-Math.floor(p)
+    // Seconds since this ring last crossed, and until it next does.
+    const since=f*clock.P/turns*spb,until=(1-f)*clock.P/turns*spb
+    const lit=release?.35:Math.max(Math.exp(-since*3.2),Math.exp(-until*6)*.5)
+    c.globalAlpha=.14+.16*lit;c.strokeStyle='#c4e1ec';c.lineWidth=.9
+    c.beginPath();c.arc(0,0,r,0,talkTau);c.stroke()
+    const angle=-Math.PI/2+talkTau*f,x=r*Math.cos(angle),y=r*Math.sin(angle)
+    const col=pal[j%pal.length],br=Math.max(1.8,R*.012)*(1+.6*lit)
+    // A short tail behind each bead, so every ring's speed reads at a glance.
+    if(!release&&s.trail){
+      const tail=Math.min(talkTau*.45,talkTau*turns/nr*.06*(.4+s.trail/100)),steps=6
+      c.strokeStyle=col;c.lineWidth=Math.max(1,br*.7)
+      for(let k=0;k<steps;k++){
+        c.globalAlpha=.32*(1-k/steps)
+        c.beginPath();c.arc(0,0,r,angle-tail*(k+1)/steps,angle-tail*k/steps);c.stroke()
+      }
+    }
+    if(lit>.05&&glow){
+      const k=br*5,gr=c.createRadialGradient(x,y,0,x,y,k)
+      gr.addColorStop(0,col);gr.addColorStop(1,col+'00')
+      c.globalAlpha=.55*lit*glow;c.fillStyle=gr
+      c.beginPath();c.arc(x,y,k,0,talkTau);c.fill()
+    }
+    c.globalAlpha=.7+.3*lit;c.fillStyle=col
+    c.beginPath();c.arc(x,y,br,0,talkTau);c.fill()
+  }
+  // The silence at the centre, breathing with the conversation.
+  const breath=release?.5+.5*Math.cos(talkTau*(local-clock.S*clock.P)/clock.R):.5+.5*Math.cos(talkTau*u)
+  c.globalAlpha=1;c.fillStyle='#070b11'
+  c.beginPath();c.arc(0,0,r0*.72,0,talkTau);c.fill()
+  c.globalAlpha=.25+.3*breath;c.strokeStyle='#e7c98f';c.lineWidth=1
+  c.beginPath();c.arc(0,0,r0*.72,0,talkTau);c.stroke()
+  // Ticks: a ring crossing alone leaves a small ripple where it meets the line.
+  if(!release){
+    const phraseStart=now.n*clock.T+q*clock.P,L=clock.phrase.L
+    for(const e of clock.phrase.ticks){
+      const a=(b-(phraseStart+clock.P*e.pos/L))*spb
+      if(a<0||a>.9)continue
+      const r=ringR(e.rings[0])
+      c.globalAlpha=.5*(1-a/.9);c.strokeStyle='#f6deb7';c.lineWidth=1
+      c.beginPath();c.arc(0,-r,2+a*10,0,talkTau);c.stroke()
+    }
+  }
+  // An agreement's spark carries the new note from the line out to its seed.
+  if(lastNote&&flashAge<.9&&!release){
+    const [sx,sy]=drift(...seedAt(shown-1)),k=talkEase(flashAge/.55),y0=-rI
+    const x=sx*k,y=y0+(sy-y0)*k,col=colours[((lastNote.midi%12)+12)%12]
+    c.globalAlpha=.55*(1-flashAge/.9);c.strokeStyle=col;c.lineWidth=1.4
+    c.beginPath();c.moveTo(0,y0);c.quadraticCurveTo(sx*.15,y0+(sy-y0)*.15-R*.08,x,y);c.stroke()
+    c.globalAlpha=.9*(1-flashAge/.9);c.fillStyle='#fff6e2'
+    c.beginPath();c.arc(x,y,Math.max(1.5,R*.008),0,talkTau);c.fill()
+  }
+
+  // 6. The probability cloud: the next note's candidates, as bright as they are likely.
+  const lead=s.cueSeconds??2
+  const cloud=(v         ,g       ,alpha       ,chosenOnly        )=>{
+    const cands=v.cands ,weights=v.weights ,top=Math.max(...weights),[sx,sy]=seedAt(g),d=Math.hypot(sx,sy)||1
+    const ux=sx/d,uy=sy/d,inward=s.pitchLayout==='High inside'?-1:1,K=cands.length
+    cands.forEach((m,j)=>{
+      const chosen=m===v.midi
+      if(chosenOnly&&!chosen)return
+      const off=(j-(K-1)/2)*pitch*.32*inward,fan=(j-(K-1)/2)*pitch*.08
+      const x=sx+ux*off-uy*fan,y=sy+uy*off+ux*fan,p=weights[j]/top,col=colours[((m%12)+12)%12]
+      // A thread from the top of the line to each possibility, as bright as it is likely.
+      if(!chosenOnly){c.globalAlpha=alpha*.3*p;c.strokeStyle=col;c.lineWidth=.7;c.beginPath();c.moveTo(0,-rI);c.lineTo(x,y);c.stroke()}
+      const r=Math.max(1.8,pitch*.19)*(.5+.7*Math.sqrt(p))
+      c.globalAlpha=alpha*(.18+.5*p);c.fillStyle=col
+      c.beginPath();c.arc(x,y,r,0,talkTau);c.fill()
+      c.globalAlpha=Math.min(1,alpha*(.45+.8*p));c.strokeStyle=col;c.lineWidth=1.2
+      c.stroke()
+    })
+  }
+  if(lead>0&&!release){
+    const next=voice[shown]
+    if(next?.cands&&(next.beat-b)*spb<lead)cloud(next,shown,talkEase(1-(next.beat-b)*spb/lead)*.9,false)
+    if(lastNote?.cands&&flashAge<.6)cloud(lastNote,shown-1,(1-flashAge/.6)*.6,false)
+  }
+  c.globalAlpha=1
 }
 
 
@@ -6580,6 +7350,8 @@ function spokeLanes(s      ,w       ,h       ,R       )       {
 
 
 
+
+
                                               
 
 
@@ -6685,11 +7457,17 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     if(!w||!h)return
     c.globalAlpha=1;c.globalCompositeOperation='source-over'
     const s=shown(),bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
-    const sync=s.ensemble?cycleBeats(s):returnBeats(s,b), period=sync??cycleBeats(s)
-    const local=since(s,b),lap=local%period+(local<0?period:0)
+    // A Conversation counts down to its release, and counts the notes said.
+    const talk=s.conversation?talkNow(s,b):undefined
+    const sync=talk?talk.clock.T:s.ensemble?cycleBeats(s):returnBeats(s,b), period=sync??cycleBeats(s)
+    const local=talk?b:since(s,b),lap=local%period+(local<0?period:0)
     const label=sync?timeLabel((period-lap)*60/bpm):'Free'
     if(label!==last){timer.textContent=last=label}
-    if(partial&&s.ensemble){
+    if(partial&&talk){
+      const value=talk.said+' / '+talk.clock.S*talk.clock.N
+      if(partial.textContent!==value)partial.textContent=value
+      partial.title='Conversation '+(talk.n+1)+' · seed '+talk.talk.seed
+    }else if(partial&&s.ensemble){
       const value=String(population(s.ensemble))
       if(partial.textContent!==value)partial.textContent=value
       partial.title='Groups × copies × notes'
@@ -6767,6 +7545,11 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
   }
   function foreground(s                ,b       ,R       ,art       ,ratio       ){
     const bpm=playbackBpm(s),pal=palettes[s.palette]
+    if(s.conversation){
+      drawConversation(c,s,b,R,w,h)
+      points=[]
+      return
+    }
     if(s.ensemble){
       drawEnsemble(c,s,b,R,art===0)
       return

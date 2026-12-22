@@ -1,5 +1,6 @@
 import {artLayers,type ArtLayer} from './art.ts'
 import {type LadderGroup,type Score} from './score.ts'
+import {talkParts} from './iris.ts'
 
 // Layers panel (LayersPanel.tsx): the shape layers of a scene as a list, front first,
 // and the voice or pattern groups inside each. Every action returns a new stack or a
@@ -7,13 +8,18 @@ import {type LadderGroup,type Score} from './score.ts'
 
 // What a layer is: "Orbits · 9 voices", "Pendulum path · 12 notes", "Drawn path · 8 notes".
 export function describeLayer(c:Score){
+  if(c.conversation)return 'Conversation · '+c.conversation.rings.length+' rings'
   const p=c.ensemble
   if(p)return (p.anchors?'Drawn path':p.path+' path')+' · '+p.notes*p.groups+' notes'
   return (c.view??'Orbits')+' · '+c.count+(c.count===1?' voice':' voices')
 }
 export type LayerGroup={index:number;name:string;solo:boolean;muted:boolean;first:number;size:number}
-// Voice groups of a clean ladder (lane order, only the shown voices), or the groups of a pattern.
+// Voice groups of a clean ladder (lane order, only the shown voices), the groups of a pattern,
+// or the parts of a Conversation (canons beyond its count are left out).
 export function layerGroups(c:Score):LayerGroup[]{
+  const talk=c.conversation
+  if(talk)return talkParts.map((name,j)=>({index:j,name,solo:talk.soloPart===j,muted:!!talk.parts?.[j]?.muted,first:j,size:1}))
+    .filter(g=>g.index<1||g.index>4||g.index<=talk.canons)
   const p=c.ensemble
   if(p)return Array.from({length:p.groups},(_,g)=>({index:g,name:'Group '+(g+1)+' · '+p.notes*p.copies+' notes',
     solo:p.soloGroup===g,muted:!!p.groupLayers?.[g]?.muted,first:g,size:1}))
@@ -44,6 +50,12 @@ export function groupStart(c:Score,group:number){
 // Solo or mute a whole group. Voices: every voice in it, as Solo and Mute in Layers do one
 // voice (a solo unmutes, a mute clears the solo). Patterns: Solo and Mute in Group layer.
 export function soloGroup(c:Score,group:number):Partial<Score>{
+  const talk=c.conversation
+  // Conversation parts: Solo and Mute in Layers (TalkParts).
+  if(talk){
+    if(talk.soloPart===group)return {conversation:{...talk,soloPart:undefined}}
+    return {conversation:{...talk,soloPart:group,parts:{...talk.parts,[group]:{...talk.parts?.[group],muted:false}}}}
+  }
   const p=c.ensemble
   if(p){
     if(p.soloGroup===group)return {ensemble:{...p,soloGroup:undefined}}
@@ -56,6 +68,11 @@ export function soloGroup(c:Score,group:number):Partial<Score>{
   return {layers:c.layers.map((v,j)=>j>=g.first&&j<g.first+g.size?{...v,solo:on,...on?{muted:false}:{}}:v)}
 }
 export function muteGroup(c:Score,group:number):Partial<Score>{
+  const talk=c.conversation
+  if(talk){
+    const own=talk.parts?.[group]??{}
+    return {conversation:{...talk,soloPart:talk.soloPart===group?undefined:talk.soloPart,parts:{...talk.parts,[group]:{...own,muted:!own.muted}}}}
+  }
   const p=c.ensemble
   if(p){
     const own=p.groupLayers?.[group]??{}

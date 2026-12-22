@@ -418,7 +418,7 @@ export default function App(){
         <button aria-label="Edit shapes" className="designButton" aria-pressed={design} onClick={()=>{draw(false);showDesign(!design);if(!design){openSheet('editor');showPanel('editor')}inspector.current?.scrollTo({top:0})}}>
           <span>Edit shapes</span><span>{artLayers(score).length} {score.stack?.length&&score.stack.length>1?'layers':'layer'}</span>
         </button>
-        <ShapePalette score={active} change={change} inspect={()=>{if(!design)editTab('Visuals',false)}}/>
+        <ShapePalette score={active} change={change} talk={!layer.content} inspect={()=>{if(!design)editTab('Visuals',false)}}/>
       </div>
       <div className="saveActions">
       <div className="row"><button onClick={()=>setScore(baseline.current,true)}>Reset preset</button>
@@ -427,7 +427,7 @@ export default function App(){
     </div>
     <section>
       <div className="heading row">
-        <div><small>{score.stack&&score.stack.length>1?score.stack.length+' shapes':score.ensemble?.anchors?'Custom':score.ensemble?.path??score.view??'Orbits'}　<span ref={chord}/></small><div className="titleLine"><h1>{score.discoveryVersion&&/^Discovery \d+ · ./.test(score.name)?<>
+        <div><small>{score.stack&&score.stack.length>1?score.stack.length+' shapes':score.conversation?'Conversation':score.ensemble?.anchors?'Custom':score.ensemble?.path??score.view??'Orbits'}　<span ref={chord}/></small><div className="titleLine"><h1>{score.discoveryVersion&&/^Discovery \d+ · ./.test(score.name)?<>
           <span className="titleNumber">{score.name.slice(0,score.name.indexOf(' · ')+3)}</span>{score.name.slice(score.name.indexOf(' · ')+3)}</>:score.name}</h1>{!!score.discoveryVersion&&<span className="versionTag"
           title={'Discovery '+score.seed+', version '+score.discoveryVersion+'. To open it elsewhere, type the number with v'+score.discoveryVersion+' or use Share.'}>
           <span className="narrowOnly">#{score.seed} · </span>v{score.discoveryVersion}</span>}</div></div>
@@ -472,8 +472,8 @@ export default function App(){
       </div>
       <div className="stats">
         <div>{Number(playbackBpm(score).toFixed(4))}<small>Playback BPM</small></div>
-        <div><span ref={timer}/><small>{score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small></div>
-        <div><span ref={partial}/><small>{score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small></div>
+        <div><span ref={timer}/><small>{score.conversation?'Conversation ends':score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small></div>
+        <div><span ref={partial}/><small>{score.conversation?'Notes said':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small></div>
         <div>{keys[score.root]} {score.scale}<small>Tonality</small></div>
       </div>
       <div className="track"><div ref={bar}/></div>

@@ -534,9 +534,9 @@ test('finder opens advanced controls and explains inactive options without chang
 })
 // Every Find a tool entry (docs/FEATURES.md, Find a tool): searched by its name, it opens its
 // own control or the note ToolFinder documents, in both arrangements, and changes nothing.
-test('Find a tool opens every entry or explains its prerequisite, in Individual voices and Repeating groups',async t=>{
+test('Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation',async t=>{
   const problems=[]
-  for(const scene of ['Still Water','Sixfold']){
+  for(const scene of ['Still Water','Sixfold','Between the Words']){
     const {page,score}=await studio(t,scene)
     const before=await score()
     // Buttons in the header, scene rail and transport must be in the registry too.
@@ -547,6 +547,64 @@ test('Find a tool opens every entry or explains its prerequisite, in Individual 
     assert.deepEqual(await score(),before,'Find a tool changed '+scene)
   }
   if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
+})
+// Conversation (docs/FEATURES.md, CONVERSATION-ARRANGEMENT): the third arrangement keeps the others.
+test('Conversation: choose it, play, watch the notes said grow, and it survives a reload',async t=>{
+  const {page,click,button,score}=await studio(t,'Still Water')
+  // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
+  await page.evaluate(()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  const voices=(await score()).layers,cycle=(await score()).seconds
+  await click('Conversation')
+  const s=await score()
+  assert.ok(s.conversation,'the scene is a conversation')
+  assert.deepEqual(s.layers,voices,'its individual voices are kept')
+  // The stage draws the seeds: count its lit pixels now, at the first note.
+  const lit=()=>page.evaluate(()=>{
+    const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
+    let n=0
+    for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>330)n++
+    return n
+  })
+  await page.waitForTimeout(300)
+  const start=await lit()
+  assert.equal(await button('Conversation').getAttribute('aria-pressed'),'true')
+  assert.equal(await button('Individual voices').getAttribute('aria-pressed'),'false')
+  const said=()=>page.evaluate(()=>[...document.querySelectorAll('small')].find(x=>x.textContent==='Notes said')?.previousElementSibling?.textContent??'')
+  // The opening full agreement is the first note.
+  await page.waitForFunction(()=>/^1 \/ \d+$/.test([...document.querySelectorAll('small')].find(x=>x.textContent==='Notes said')?.previousElementSibling?.textContent??''))
+  // Agreement in Rhythm: three rings make fewer notes a phrase.
+  await page.locator('label').filter({has:page.locator('[data-help="Agreement"]')}).locator('input').fill('3')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].conversation.agree===3)
+  await page.locator('label').filter({has:page.locator('[data-help="Agreement"]')}).locator('input').fill('2')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].conversation.agree===2)
+  await click('Play')
+  await button('Pause').waitFor()
+  await page.evaluate(()=>{window.skew+=30})
+  await page.waitForFunction(()=>{
+    const m=/^(\d+) \/ (\d+)$/.exec([...document.querySelectorAll('small')].find(x=>x.textContent==='Notes said')?.previousElementSibling?.textContent??'')
+    return m&&+m[1]>=6
+  })
+  // More of the stage is lit as the seeds grow.
+  assert.ok(await lit()>start,'the flower grows: '+start)
+  await click('Pause')
+  const before=await said()
+  await page.reload()
+  await page.waitForFunction(()=>!!JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].conversation)
+  assert.equal(await button('Conversation').getAttribute('aria-pressed'),'true')
+  assert.match(before,/^\d+ \/ 144$/)
+  // Back to Individual voices: the voices as they were, the conversation kept for later.
+  await click('Individual voices')
+  const away=await score()
+  assert.equal(away.conversation,undefined)
+  assert.deepEqual(away.savedConversation,s.conversation)
+  assert.deepEqual(away.layers,voices)
+  // Phrase length is the conversation's own: the voices keep their cycle.
+  assert.equal(away.seconds,cycle)
+  await click('Conversation')
+  assert.deepEqual((await score()).conversation,s.conversation)
 })
 // A disabled button cannot take focus, so Find a tool says what to do first.
 test('Find a tool says what to do first for disabled shape, solo and voice order buttons',async t=>{
@@ -2168,7 +2226,9 @@ test('Randomize draws a scene from every tab, keeps the volume, survives reload,
   t.after(()=>other.close())
   await other.goto(url)
   await other.waitForFunction(n=>localStorage.getItem('resonance.library.v1.last')?.includes('Random #'+n),next.seed)
-  assert.deepEqual({...await last(other),volume:next.volume},next)
+  // The other browser keeps its own Master volume, which shape layers' contents carry too.
+  const opened=await last(other),atVolume=v=>s=>({...s,volume:v,...s.stack?{stack:s.stack.map(l=>l.content?{...l,content:{...l.content,volume:v}}:l)}:{}})
+  assert.deepEqual(atVolume(next.volume)(opened),next)
   assert.equal(other.url(),home,'the address is cleaned')
   // Open discovery # takes "Random <number>".
   await page.locator('.library summary').first().click()

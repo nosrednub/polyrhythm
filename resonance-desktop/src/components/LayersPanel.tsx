@@ -143,6 +143,13 @@ function Thumb({master,art,beat}:{master:Score;art:ArtLayer;beat:number}){
   const colors=palettes[s.palette]??palettes[Object.keys(palettes)[0]]
   const color=(i:number)=>colors[i%colors.length]
   const p=s.ensemble
+  // A Conversation: its rings, round the centre, with a planet each.
+  if(s.conversation){
+    const rings=s.conversation.rings.slice(0,10),n=rings.length,phrase=cycleBeats(s)
+    return <svg viewBox="-1.25 -1.25 2.5 2.5" aria-hidden="true">{rings.map((turns,i)=>{
+      const r=.25+.95*(i+1)/n,t=b/phrase*turns*2*Math.PI
+      return <g key={i}><circle r={r} className="track"/><circle cx={Math.sin(t)*r} cy={-Math.cos(t)*r} r=".12" style={{fill:color(i)}}/></g>})}</svg>
+  }
   if(p){
     const d=Array.from({length:65},(_,j)=>outline(p,j/64)).map(([x,y],j)=>(j?'L':'M')+x.toFixed(3)+' '+y.toFixed(3)).join('')+'Z'
     const lap=cycleBeats(s)
