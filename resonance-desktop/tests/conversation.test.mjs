@@ -10,6 +10,9 @@ import {irisPhrase,conversationDefaults,canonVoices,talkParts,ringFamily,ringFam
 import {talkConversation,talkClockOf,talkHits,talkChordWindow} from '../src/engine/voice.ts'
 import {analyze,secondsPerBeat} from '../src/engine/musicality.ts'
 import {validateScore} from '../src/engine/library.ts'
+import {rhythmOf} from '../src/engine/discovery.ts'
+import {soundOf,lookOf} from '../src/engine/kits.ts'
+import {lendsRhythm} from '../src/engine/shuffle.ts'
 
 const piece=presets.find(p=>p.name==='Between the Words')
 const plain=(over={})=>({...piece,conversation:{...piece.conversation,...over}})
@@ -210,4 +213,10 @@ test('Conversation scenes validate, round-trip through a backup and keep their o
   assert.throws(()=>validateScore(JSON.parse(JSON.stringify(stacked))))
   // Ring families.
   for(const f of ringFamilies){const r=ringFamily(f,12);assert.equal(ringFamilyOf(r),f);assert.ok(r.every(t=>t>=1&&t<=24))}
+})
+test('Shuffle options read a Conversation: Keep rhythm lends its rings, Keep sound and Keep look still work',()=>{
+  assert.ok(lendsRhythm(piece))
+  assert.deepEqual(rhythmOf(piece),{view:'Orbits',bpm:60,seconds:40,turns:[3,4,5,6,7,8,9,10,11,12,13,14]})
+  assert.equal(soundOf(piece).mix.sound,'Felt Piano')
+  assert.equal(lookOf(piece).fields.palette,'Dusk')
 })

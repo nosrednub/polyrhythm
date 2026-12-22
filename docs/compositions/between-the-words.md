@@ -112,6 +112,6 @@ Steps 3 and 4 are in: a scene kind called **Conversation** (`score.conversation`
 - **Feel:** Pace, Depth, Space and Warmth work as everywhere. Density and Drift act on voices and patterns, so they change nothing in a conversation yet.
 
 ### Between the Words, the first version
-D♭ Lydian on Many Voices' chord shapes a whole step lower (D♭maj9, B♭m11, G♭maj7♯11, Fm9, E♭add9/G, A♭sus4, D♭/F, G♭6/9), 60 BPM, phrases of 40 s, Agreement 2, context 144, Temperature 40, three canons. Felt Piano voice, Celesta, Glass Bell and Harp canons, Soft Pad bed, Warm Bass root, Singing Bowl at release and rebirth; Chorus 18, Reflections 28 (room 120 %), Shimmer 16. A conversation lasts 5:28.
+C♯ (D♭) Lydian on Many Voices' chord shapes a whole step lower (C♯maj9, B♭m11, F♯maj7♯11, Fm9, E♭add9/G, A♭sus4, C♯/F, F♯6/9, as the app names them), 60 BPM, phrases of 40 s, Agreement 2, context 144, Temperature 40, three canons. Felt Piano voice, Celesta, Glass Bell and Harp canons, Soft Pad bed, Warm Bass root, Singing Bowl at release and rebirth; Chorus 18, Reflections 28 (room 120 %), Shimmer 16. A conversation lasts 5:28.
 
 Measured over one conversation: calm bar 100; 1.74 strikes a second; 64 % of quarter seconds silent; roughness p95 0.59; no semitone or bed rub; nothing outside the harmony. The voice moves four semitones or less 84 % of the time and never more than a fifth. On a phone-sized canvas with the CPU slowed four times, drawing a full sunflower takes about 1.6 ms of main-thread time (2.6 ms p95), and the page holds 60 frames a second.

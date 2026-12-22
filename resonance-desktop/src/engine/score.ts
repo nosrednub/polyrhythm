@@ -364,8 +364,8 @@ function manyVoices():Score{
 // palindrome), so 144 notes are eight phrases, one chord each: the whole
 // progression once a conversation. Three canons (Celesta an octave up, Glass
 // Bell a fifth up, Harp an octave down), a Soft Pad bed, a Warm Bass root and a
-// Singing Bowl at each release and rebirth. D♭ Lydian on Many Voices' chord
-// shapes, a whole step lower.
+// Singing Bowl at each release and rebirth. C♯ (D♭) Lydian on Many Voices'
+// chord shapes, a whole step lower.
 function betweenTheWords():Score{
   const s=preset('Between the Words',{bpm:60,seconds:40,root:1,scale:'Lydian',octave:3,sound:'Felt Piano',chaos:0,harmony:100,
     palette:'Dusk',progression:[0,5,2,2,1,4,0,2],chordSpan:1,
