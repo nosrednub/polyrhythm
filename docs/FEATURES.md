@@ -871,6 +871,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - does: MIDI input picks one keyboard or all inputs. Keys play Keyboard sound (the scene's instrument or any other) through the Mixer's notes bus at the key's velocity, with the sustain pedal. A key struck again, All notes off from the keyboard, a disconnected input and a hard stop all end held notes, so nothing hangs.
 - find: MIDI input | Keyboard sound
 - test: midi.test.mjs :: Learn maps a knob to Pace for this keyboard, kept in this browser; the pedal holds notes and a disconnect lets go
+- test: midi.test.mjs :: hand notes play at the key's velocity until released, and a hard stop ends any still held
 
 ### MIDI-CHORDS · Record chords and play chords into the scene
 - where: desktop and phone: Mix, MIDI (once connected); the chords land in Music, Chord progression
@@ -878,13 +879,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - find: Record chords | Play chords into scene | Add to progression | Replace progression | Undo chord
 - test: midi.test.mjs :: chord capture: notes held together make one chord, arpeggios and quick overlaps do not
 - test: midi.test.mjs :: held chords are named and voiced as played, and written into the progression they round-trip through validation
-- test: studio.browser.mjs :: MIDI in: a held chord records into Music's progression, a chord played into the scene replaces the chord now, and a learned knob moves Pace
+- test: studio.browser.mjs :: MIDI in: a learned knob moves Pace, a held chord records into Music's progression, and a chord played into the scene replaces the chord now
 
 ### MIDI-KNOBS · Knobs and faders
 - where: desktop and phone: Mix, MIDI, Knobs and faders (once connected)
-- does: Learn maps the next knob or fader (control change and channel) to Pace, Density, Depth, Space, Warmth or Drift (Feel) or Reverb, Shimmer, Chorus or Master volume (Mix); one knob moves one target. Maps are kept per input device in this browser (resonance.midi.knobs.v1), not in scenes. Values glide (40 ms) and apply at most every 50 ms; a sweep is one Undo step, and Feel dials move from the scene as the sweep began, as Feel's own dials do.
+- does: Learn maps the next knob or fader (control change and channel) to Pace, Density, Depth, Space, Warmth or Drift (Feel) or Reverb, Shimmer, Chorus or Master volume (Mix); one knob moves one target. Maps are kept per input device in this browser (resonance.midi.knobs.v1), not in scenes. Values glide (40 ms) and apply at most every 50 ms; a sweep is one Undo step, and Feel dials move from the scene as the sweep began, as Feel's own dials do, so turning back to the start restores it. With All inputs every keyboard shares one map; choose an input to give it its own.
 - find: Knobs and faders
 - test: midi.test.mjs :: knobs glide to their value, apply at most every 50 ms, and always reach the last value
+- test: studio.browser.mjs :: MIDI in: a learned knob moves Pace, a held chord records into Music's progression, and a chord played into the scene replaces the chord now
 - test: midi.test.mjs :: Learn maps a knob to Pace for this keyboard, kept in this browser; the pedal holds notes and a disconnect lets go
 
 ### MIDI-OUT · Notes out to a DAW

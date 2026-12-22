@@ -979,16 +979,17 @@ export class Mixer {
   // through the notes like a strike, until release(at). A hard stop ends it.
   hand(s:Score,sound:string,midi:number,velocity:number){
     const a=this.ctx,t=a.currentTime,pan=a.createStereoPanner(),level=.0016*80*velocity
+    midi=Math.max(12,Math.min(120,Math.round(midi)))
     pan.connect(this.notes)
-    let left=0
+    let left=0,done=false
     const handle={release:(_at:number)=>{},stop:(_at:number)=>{}}
-    const ended=()=>{if(--left<=0){this.hands.delete(handle);pan.disconnect()}}
+    const ended=()=>{if(--left<=0){done=true;this.hands.delete(handle);pan.disconnect()}}
     const model=isRendered(sound)?sound:undefined
     left++
     const h=model&&playNote(a,this.bank,{instrument:model,midi,velocity,gain:level*trims[model],when:t,attackSeconds:s.attack/1000,onended:ended},pan)
     if(h){
-      handle.release=at=>h.release(at,.12)
-      handle.stop=at=>h.stop(at)
+      handle.release=at=>{if(!done)h.release(at,.12)}
+      handle.stop=at=>{if(!done)h.stop(at);done=true}
     }else{
       left--
       const legacy=model?fallbackPatch[model]:legacyOf(sound)
@@ -1003,10 +1004,20 @@ export class Mixer {
         left++
         o.onended=()=>{o.disconnect();g.disconnect();ended()}
         o.start(t);o.stop(end+.03)
-        return {o,g,end}
+        return {o,g,end,peak,top:level*amp}
       })
-      handle.release=at=>{for(const {o,g,end} of voices){hold(g.gain,at);g.gain.setTargetAtTime(0,at,.08);try{o.stop(Math.min(at+.6,end+.03))}catch{/* ended */}}}
-      handle.stop=at=>{for(const {o} of voices)try{o.stop(at)}catch{/* ended */}}
+      // Once released or stopped, a note is left alone: it fades and ends by itself.
+      handle.release=at=>{
+        if(done)return
+        done=true
+        // From the envelope's own level at `at`, without cancelAndHoldAtTime.
+        for(const {o,g,end,peak,top} of voices)if(at<end){
+          const v=at<=t?.00001:at<peak?top*(at-t)/(peak-t):top*(.00001/top)**((at-peak)/(end-peak))
+          g.gain.cancelScheduledValues(at);g.gain.setValueAtTime(Math.max(.00001,v),at);g.gain.setTargetAtTime(0,at,.08)
+          try{o.stop(Math.min(at+.6,end+.03))}catch{/* ended */}
+        }
+      }
+      handle.stop=at=>{if(!done)for(const {o} of voices)try{o.stop(at)}catch{/* ended */};done=true}
     }
     this.hands.add(handle)
     return handle

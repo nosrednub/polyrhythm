@@ -114,6 +114,12 @@ test('the note queue sends only what is due, and a key struck again ends the not
   // The second C ends the first at 2 s; the first C's own off at 3 s is dropped.
   assert.deepEqual(sent,[[0x90,60,90,1000],[0x90,64,80,1500],[0x80,64,64,1750],[0x80,60,64,2000],[0x90,60,70,2000],[0x80,60,64,4000]])
   assert.equal(out.sounding(),0)
+  // Two voices on one key at one instant: one note, held for the longer.
+  const unison=[],both=new MidiOut((data,ts)=>unison.push([...data,ts]))
+  both.note(0,67,80,1,.5)
+  both.note(0,67,90,1,2)
+  both.pump(9,stamp)
+  assert.deepEqual(unison,[[0x90,67,80,1000],[0x80,67,64,3000]])
 })
 
 test('a stop ends every sent note at or after its own note-on, and drops what was not sent',()=>{
@@ -214,6 +220,32 @@ test('without a listener every strike sounds as before, and Both keeps the sound
   player.setTap(undefined)
   assert.equal(count(),plain)
   assert.ok(midi.sent.some(m=>m.data[0]===0x90))
+})
+
+test('hand notes play at the key\'s velocity until released, and a hard stop ends any still held',async t=>{
+  const {clock,created}=fakeAudio(t)
+  const s={...scene('Low Tide'),sound:'Felt',attack:8}
+  const player=new Player(s)
+  await player.unlock()
+  const m=player.mixer
+  const peak=(velocity,key=60)=>{
+    const before=created.length,h=m.hand(s,'Felt',key,velocity)
+    const g=created.slice(before).find(n=>n.kind==='gain'&&n.gain.events.some(e=>e[0]==='linearRampToValueAtTime'))
+    return {h,level:g.gain.events.find(e=>e[0]==='linearRampToValueAtTime')[1],g,osc:created.slice(before).find(n=>n.kind==='osc')}
+  }
+  const soft=peak(.25),loud=peak(1)
+  assert.ok(Math.abs(loud.level/soft.level-4)<1e-9,'level follows velocity')
+  assert.equal(m.hands.size,2)
+  loud.h.release(clock.now+.5)
+  assert.ok(loud.g.gain.events.some(e=>e[0]==='setTargetAtTime'&&e[1]===0&&e[2]===clock.now+.5))
+  assert.ok(loud.osc.stopped<=clock.now+1.1)
+  const high=peak(1)
+  assert.equal(Math.round(Math.log2(high.osc.frequency.value/261.6255653)*12),0)
+  const top=peak(1,127)
+  assert.ok(top.osc.frequency.value<440*2**((120-69)/12)*1.01,'keys above 120 clamp')
+  m.stop()
+  assert.equal(m.hands.size,0)
+  assert.ok(soft.osc.stopped<=clock.now+.05)
 })
 
 test('chord capture: notes held together make one chord, arpeggios and quick overlaps do not',()=>{

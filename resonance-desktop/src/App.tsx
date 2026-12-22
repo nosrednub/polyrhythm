@@ -274,12 +274,12 @@ export default function App(){
       playing:()=>player.playing,bpm:()=>playbackBpm(player.played),origin:()=>player.origin}}))
   const hands=useRef(new Map<number,{release(t:number):void}>())
   // A knob sweep is one Undo step; each Feel dial moves from the scene as the sweep began, as Feel's dials do.
-  const knobs=useRef<{from:Partial<Record<KnobTarget,Score>>;timer?:number}|undefined>(undefined)
+  const knobs=useRef<{from:Partial<Record<KnobTarget,Score>>;touched:Set<keyof Score>;timer?:number}|undefined>(undefined)
   const ticker=useRef<{stop():void}|undefined>(undefined)
   const mixField:Partial<Record<KnobTarget,keyof Score>>={Reverb:'space',Shimmer:'shimmer',Chorus:'chorus','Master volume':'volume'}
   function knob(target:KnobTarget,value:number){
     const h=history.current
-    if(!knobs.current){knobs.current={from:{}};h.gesture={id:-7,taken:false}}
+    if(!knobs.current){knobs.current={from:{},touched:new Set()};h.gesture={id:-7,taken:false}}
     const burst=knobs.current
     clearTimeout(burst.timer)
     burst.timer=window.setTimeout(()=>{knobs.current=undefined;if(h.gesture?.id===-7)h.gesture=null},700)
@@ -287,7 +287,11 @@ export default function App(){
     if(field){setScore(shareMusic(player.score,{[field]:value}));say(target+' '+value+'%');return}
     const dial=target.toLowerCase() as FeelDial,from=burst.from[target]??=player.score
     if(!feelStatus(from,baseline.current)[dial].available)return
-    setScore(shareMusic(player.score,applyFeel(from,{[dial]:value},baseline.current)))
+    // A field this sweep moved and the dial now leaves alone goes back to where the sweep began.
+    const patch:Partial<Score>=applyFeel(from,{[dial]:value},baseline.current)
+    for(const k of burst.touched)if(!(k in patch))(patch as Record<string,unknown>)[k]=from[k]
+    for(const k of Object.keys(patch) as (keyof Score)[])burst.touched.add(k)
+    setScore(shareMusic(player.score,patch))
     say(target+' '+value)
   }
   midi.hooks={

@@ -2667,10 +2667,26 @@ test('MIDI out: Low Tide sends ordered notes and clock to a fake output, a pause
   assert.deepEqual(await score(),before)
   assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('resonance.midi.v1'))).route,'MIDI only')
 })
-test('MIDI in: a held chord records into Music\'s progression, a chord played into the scene replaces the chord now, and a learned knob moves Pace',async t=>{
+test('MIDI in: a learned knob moves Pace, a held chord records into Music\'s progression, and a chord played into the scene replaces the chord now',async t=>{
   const {page,click,menu,score}=await studio(t,'Low Tide',fakeMidi)
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
   await connectMidi(page,click)
+  // Learn: the next knob moves Pace, kept for this keyboard in this browser; a sweep is one Undo step.
+  await page.locator('aside details.midiKnobs summary').click()
+  await page.getByRole('button',{name:'Learn Pace',exact:true}).click()
+  await page.evaluate(()=>__midi.play([0xB0,21,64],performance.now()))
+  await page.locator('.midiKnobs .knob',{hasText:'CC 21 · ch 1'}).waitFor()
+  assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('resonance.midi.knobs.v1')))['All inputs'],{Pace:{cc:21,channel:0}})
+  const slow=(await score()).slowdown??1
+  await page.evaluate(()=>{for(const v of [90,110,127])__midi.play([0xB0,21,v],performance.now())})
+  await page.waitForFunction(`(${read}.slowdown??1)===.25`)
+  await page.getByRole('button',{name:'Undo',exact:true}).click()
+  await page.waitForFunction(`(${read}.slowdown??1)===${slow}`)
+  // Down and back to the middle: the scene's own speed returns.
+  await page.evaluate(()=>__midi.play([0xB0,21,0],performance.now()))
+  await page.waitForFunction(`(${read}.slowdown??1)===8`)
+  await page.evaluate(()=>__midi.play([0xB0,21,64],performance.now()))
+  await page.waitForFunction(`(${read}.slowdown??1)===1`)
   await click('Record chords')
   // A rolled A minor chord, held 300 ms; then an arpeggio, which is left out.
   await page.evaluate(()=>{
@@ -2694,15 +2710,4 @@ test('MIDI in: a held chord records into Music\'s progression, a chord played in
   await page.waitForFunction(`${read}.voicings[0]?.root===0&&${read}.voicings[0].tones.join()==='0,4,7'`)
   await page.evaluate(()=>{for(const n of [60,64,67])__midi.play([0x80,n,0],performance.now())})
   await click('Play chords into scene')
-  // Learn: the next knob moves Pace, kept for this keyboard in this browser; a sweep is one Undo step.
-  await page.locator('aside details.midiKnobs summary').click()
-  await page.getByRole('button',{name:'Learn Pace',exact:true}).click()
-  await page.evaluate(()=>__midi.play([0xB0,21,64],performance.now()))
-  await page.locator('.midiKnobs .knob',{hasText:'CC 21 · ch 1'}).waitFor()
-  assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('resonance.midi.knobs.v1')))['All inputs'],{Pace:{cc:21,channel:0}})
-  const slow=(await score()).slowdown??1
-  await page.evaluate(()=>{for(const v of [90,110,127])__midi.play([0xB0,21,v],performance.now())})
-  await page.waitForFunction(`(${read}.slowdown??1)===.25`)
-  await page.getByRole('button',{name:'Undo',exact:true}).click()
-  await page.waitForFunction(`(${read}.slowdown??1)===${slow}`)
 })

@@ -55,6 +55,8 @@ export class MidiOut {
   }
   private noteOn(n:Queued,stamp:(t:number)=>number){
     const before=this.owner.get(n.key)
+    // Unison (two voices on one key at one instant): one note, held for the longer of the two.
+    if(before&&before.on===n.on){before.off=Math.max(before.off,n.off);this.queue.splice(this.queue.indexOf(n),1);return}
     if(before)this.noteOff(before,stamp(n.on))
     this.send([0x90|n.channel,n.midi,n.velocity],stamp(n.on))
     n.sent=true
