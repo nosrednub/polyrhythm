@@ -134,6 +134,12 @@ window.budget=async function(budget=720){
   }
   return rows
 }
+// Quick check for the browser tests: the loudest cases stay below full scale with no fallbacks.
+window.check=async function(){
+  const s={...longArc,resonance:60}
+  return [await chord('Felt Piano',88,j=>21+j,{resonance:60,runs:1,budget:720}),await chord('Felt Piano',30,j=>note(s,j,0,0,s).midi,{score:s,resonance:60,runs:1,budget:720}),
+    await chord('Soft Pad',480,j=>36+(j*7)%60,{seconds:3,runs:1,budget:720})]
+}
 window.ready=true
 </script>
 </body>

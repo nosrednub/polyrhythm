@@ -659,3 +659,16 @@ test('finder opens the library at the discovery version',async t=>{
   await page.locator('[aria-label="Discovery version"]:focus').waitFor()
   assert.equal(await page.locator('.library details').evaluate(d=>d.open),true)
 })
+test('rendered instruments stay below full scale in the real Mixer: 88 keys, a 30-voice alignment and a full budget',async t=>{
+  const page=await browser.newPage()
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  await page.goto(new URL('scripts/mixer.html',server.resolvedUrls.local[0]).href)
+  await page.waitForFunction(()=>window.ready)
+  for(const row of await page.evaluate(()=>window.check())){
+    assert.ok(row.peak>.05&&row.peak<1,JSON.stringify(row))
+    assert.equal(row.fallbacks,0)
+    assert.equal(row.strikes,row.count,'every strike sounds within the budget')
+  }
+})

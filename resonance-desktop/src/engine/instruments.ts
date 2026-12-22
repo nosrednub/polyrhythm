@@ -3,8 +3,8 @@
 // GainNode. The renderer is pure JS (testable in Node); the bank and playNote use Web Audio.
 // See docs/instruments.md for the models, the measured costs and the Mixer integration plan.
 //
-// Not wired into the Mixer yet. These names are new and never collide with the legacy
-// oscillator sounds (Glass, Felt, Marimba, Pad, Sine, Triangle, Square, Saw).
+// The Mixer (audio.ts) plays these names through playNote; the legacy oscillator sounds (Glass,
+// Felt, Marimba, Pad, Sine, Triangle, Square, Saw) keep their oscillators.
 
 export const renderedInstruments=['Felt Piano','Glass Bell','Celesta','Wood Marimba','Vibraphone','Harp','Kalimba','Singing Bowl','Soft Pad','Warm Bass'] as const
 export type RenderedInstrument=typeof renderedInstruments[number]

@@ -2,7 +2,7 @@
 
 `src/engine/instruments.ts` synthesises each instrument note **once**, offline, into a mono buffer using our own models (no samples). Each strike then plays it as one `AudioBufferSourceNode` and one `GainNode`. The legacy sounds build every strike from 1–6 live oscillators, each with its own gain envelope. The rendered notes have richer timbres (up to 60 partials, inharmonic modes, strike noise, beating, per-partial decay) and need fewer audio nodes, which leaves room for 88 voices and more.
 
-The module is not yet connected to the Mixer. See [Integration](#integration-into-the-mixer).
+The Mixer plays them; see [Integration](#integration-into-the-mixer) for how, and what was measured.
 
 ## API
 
@@ -168,6 +168,52 @@ The tests check:
 - `playNote` automation (gate damper, release before and after the start, level estimate) and absolute Body gain.
 
 ## Integration into the Mixer
+
+Done as planned below, with these decisions and measurements.
+
+- **Names.** The ten names are appended to `instruments` in score.ts, so every instrument menu (Instrument, Second voice, Layer instrument, group Layer instrument, Shape instrument) offers them, grouped as *Rendered instruments* and *Original sounds*, and saved scenes validate. Discovery v1–v3 keep their own fixed lists. Warm Bass is not a bass patch: `sustain()` holds the chord bass as a continuous oscillator bed for the whole chord, and a decaying note does not fit that.
+- **Legacy sounds are untouched.** A legacy voice builds exactly the oscillator graph it did before, including the two Resonance body oscillators (`tests/voices.test.mjs` compares every strike of every legacy preset and variation with a copy of the old code). Only a rendered main voice uses the Body buffer.
+- **Strikes.** `strikePlan()` decides each strike: a rendered main voice is one `playNote` (drums always use oscillators, with the fallback patch), a rendered second voice another, and Resonance with a rendered main voice adds Body at `level × resonance × bodyTrim`. Gate and release follow step 4: natural ring until `attack + R/2`, then `R/11.5`.
+- **One voice interface.** `Mixer.strikes` maps each panner to its source nodes (oscillators or buffer sources); `Mixer.sources` holds a `Voice` adapter per source: `{start, cost, level(t), release(t, tc)}`. `retire()` sums `level` and frees `cost`; `stop()` and `retime()` act on the source nodes, so both kinds follow the same rules.
+- **Budget.** A buffer voice costs `bufferCost` = 1.5 oscillator units.
+- **Pre-warm.** `Player.warm(from, to, head)` asks the bank for exactly the (model, key, velocity layer) of every strike in the next 30 s, at most 4,000 strikes, earliest first. It runs on Play and seek (the strikes in the first 0.3 s are rendered at once, at most 25 ms), on live retimes, every 20 s of playback, and 120 ms after an instrument, overlay, Resonance or voice edit. Scenes without rendered instruments skip it. A note still missing at strike time is rendered within the bank's sync budget (desktop only), or a cached neighbour within two semitones is repitched, or the strike plays its legacy patch (`fallbackPatch`) and the note is queued. `Mixer.renderedStats` counts strikes and fallbacks. There is no AudioContext before the first Play, so pre-warming starts there.
+- **Player.** `scripts/player.mjs` bundles instruments.ts before audio.ts.
+
+### Measurements (`node scripts/mixer.mjs`, the real Mixer in an OfflineAudioContext, installed Chrome, 48 kHz)
+
+**Loudness.** A dry strike (before the limiter) at equal velocity, MIDI 48–84, three velocity layers, against the mean of legacy Felt and Glass. The `trims` in audio.ts set the mean of the 0–400 ms and 0–1.5 s levels to 0 dB.
+
+| Instrument | Trim | dB 0–400 ms (range) | dB 0–1.5 s |
+| --- | --- | --- | --- |
+| Felt Piano | 2.51 | 0.0 (−3.5 to 1.9) | 0.0 |
+| Glass Bell | 0.93 | −1.1 (−3.1 to 0.1) | 1.1 |
+| Celesta | 0.93 | −0.6 (−2.1 to 1.1) | 0.6 |
+| Wood Marimba | 1.68 | 0.0 (−2.8 to 2.6) | 0.0 |
+| Vibraphone | 1.02 | −0.7 (−1.5 to 0.3) | 0.7 |
+| Harp | 1.51 | −0.4 (−3.9 to 3.1) | 0.4 |
+| Kalimba | 1.25 | −0.4 (−1.4 to 0.9) | 0.3 |
+| Singing Bowl | 0.90 | −1.4 (−2.9 to −0.4) | 1.5 |
+| Soft Pad | 1.02 | −2.0 (−4.1 to 0.1) | 2.1 |
+| Warm Bass | 0.98 | −0.2 (−1.2 to 1.1) | 0.2 |
+
+For comparison, the legacy sounds: Marimba −2.9, Pad +0.9, Sine −0.2, Triangle −8.5, Square −5.3, Saw −10.1 dB. The Body buffer (`bodyTrim` 0.84) is within −1.1 to +1.7 dB of the legacy body oscillators at MIDI 36–84.
+
+**Long Arc, all 30 voices at once** (full chain, 6 s; its Glass second voice and Marimba voices stay oscillators):
+
+| Sound | Resonance | Load (units) | Peak | RMS 0–2 s | Strike render ms |
+| --- | --- | --- | --- | --- | --- |
+| Felt | 0 | 205 | 0.342 | 0.072 | 202 |
+| Felt Piano | 0 | 142.5 | 0.326 | 0.042 | 141 |
+| Felt | 60 | 265 | 0.526 | 0.095 | 313–321 |
+| Felt Piano | 60 | 190 | 0.385 | 0.058 | 192–209 |
+
+Long Arc's 10.5 s Release holds the legacy Felt for about 10 s, while Felt Piano decays naturally (a long Release never stretches it), so its RMS over 2 s is 4–5 dB lower.
+
+**88 keys at once** (MIDI 21–108, 30-voice balance, full chain, 6 s): no clipping (peaks 0.20–0.52). Felt 0.357 against Felt Piano 0.436, and Glass 0.294 against Glass Bell 0.197. The strike render cost is 113 ms for Felt against 47 ms for Felt Piano, and 112 against 62 ms for Glass against Glass Bell. With Resonance 60 it is 362 against 218 ms, and 437 against 264 ms. Pre-rendering the 88 keys (and Body) takes 170–260 ms in idle slices. Scheduling the 88 strikes takes 1–3 ms when they are warm, and about 20 ms when all 88 Body notes render at strike time.
+
+**Budget.** 720 oscillator units hold 180 Felt strikes or 480 Felt Piano strikes (120 or 240 with Resonance). At the same budget the render cost is the same: 249 against 243 ms, and 399 against 386 ms. So 1.5 units per buffer voice is calibrated, and the same budget holds 2–2.7 times more strikes.
+
+### Original plan
 
 1. **Names.** Append the new names to `instruments` in score.ts; do not rename the legacy ones. `Glass`, `Felt`, `Marimba`, `Pad`, `Sine`, `Triangle`, `Square` and `Saw` stay oscillator patches with today's exact sound, so saved scenes and the v1–v3 discoveries sound the same. Do not add new names to the existing discovery pick lists or `moodPlans`: per score.ts, adding sounds must not change an existing discovery number. Offer them only in a new discovery version, or as explicit choices.
 2. **Bank.** In `Mixer`, create `bank = new InstrumentBank(this.ctx, {budgetBytes: defaultBudgetBytes(this.device), syncRender: !this.device.mobile, stride: this.device.mobile ? 2 : 1})`.
