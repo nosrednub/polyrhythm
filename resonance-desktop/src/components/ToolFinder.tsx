@@ -21,7 +21,8 @@ const entries=[
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Master volume'),
   ...tools('Visuals','Cue lead|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links'),
   ...tools('Visuals','View|Orbit flattening','Individual voices'),
-  ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Zoom|Depth|Reset camera','Repeating groups')
+  ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Zoom|Depth|Reset camera','Repeating groups'),
+  ...tools('Library','Saved scenes|Rename|Delete')
 ]
 const aliases:Record<string,string>={
   'Draw path':'pen freehand create custom shape points','Shapes':'visual repeats copies','Angle °':'rotation rotate','Duplicate shape':'copy layer',
@@ -39,6 +40,7 @@ const aliases:Record<string,string>={
   'Note order':'arpeggio melody ascending descending','3D':'camera rotate orbit',
   'Bass currents':'background animation','Air':'noise texture','Palette':'colour color',
   'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous',
+  'Saved scenes':'presets favorites manage','Rename':'preset favorite name title','Delete':'preset favorite remove',
   'Lap seconds':'speed duration tempo','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
 }
 const prerequisites:Record<string,[string,string]>={
@@ -58,7 +60,8 @@ const prerequisites:Record<string,[string,string]>={
   'Bass instrument':['Chord sound','Choose Sustain or Resonate.'],'Bass octave':['Chord sound','Choose Sustain or Resonate.'],
   'Reset camera':['3D','Switch to 3D.'],Zoom:['3D','Switch to 3D.'],Depth:['3D','Switch to 3D.'],
   Sides:['Path','Choose Polygon, Star or Petals.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
-  Mute:['Unmute','This layer is already muted.']
+  Mute:['Unmute','This layer is already muted.'],
+  Rename:['Saved scenes','Choose a saved preset or favorite first.'],Delete:['Saved scenes','Choose a saved preset or favorite first.']
 }
 export function ToolFinder({score,master,editTab,inform}:{score:Score;master:Score;editTab:(tab:string)=>void;inform:(message:string)=>void}){
   const [query,set]=useState('')
@@ -90,12 +93,15 @@ export function ToolFinder({score,master,editTab,inform}:{score:Score;master:Sco
     const other=entry.family&&entry.family!==currentFamily(entry)
     let tab=entry.tab
     if(['Bass root','Chord pad'].includes(entry.name)&&(!master.progression||master.ensemble?.texture==='Notes only'))tab='Music'
-    editTab(tab)
+    // Library tools sit in the scene rail, outside the editor tabs.
+    const library=tab==='Library'
+    if(!library)editTab(tab)
     requestAnimationFrame(()=>{
-      const panel=document.querySelector('aside')!
+      const panel=document.querySelector(library?'.library':'aside')!
       const find=(key:string)=>panel.querySelector<HTMLElement>('[data-help="'+key+'"]')??
         Array.from(panel.querySelectorAll<HTMLElement>('button,summary')).find(v=>v.textContent?.trim()===key)
       let target=find(entry.name)
+      if(library&&target?.matches(':disabled'))target=undefined
       let message=''
       if(other){
         target=document.querySelector<HTMLElement>('.family[aria-pressed=false]')!

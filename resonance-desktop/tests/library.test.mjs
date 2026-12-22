@@ -1,0 +1,91 @@
+// Saved work must never be destroyed by one unreadable scene. These tests use
+// an in-memory localStorage so they run without a browser.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {discovery,longArc,presets} from '../src/engine/score.ts'
+import {customSeconds,nameLimit,parseBackup,readBackup,readScenes,sceneName,setAside,skippedScenes,
+  unreadableScenes,validateScore,writeScenes} from '../src/engine/library.ts'
+
+const data=new Map()
+let refuse=''
+Object.defineProperty(globalThis,'localStorage',{configurable:true,writable:true,value:{
+  getItem:k=>data.has(k)?data.get(k):null,
+  setItem:(k,v)=>{if(k===refuse)throw Error('Quota exceeded');data.set(k,String(v))},
+  removeItem:k=>data.delete(k),clear:()=>data.clear()
+}})
+const key=name=>'resonance.library.v1.'+name
+const raw=name=>JSON.parse(data.get(key(name)))
+const good=presets[1],other=discovery(15316,40)
+const tooLong={...longArc,seconds:4200}
+const longName={...good,name:'n'.repeat(600)}
+// Reading empty lists resets the per-list skipped counts between tests.
+test.beforeEach(()=>{data.clear();refuse='';for(const name of ['last','recent','favorites'])readScenes(name)})
+
+test('custom duration and preset names are clamped to what a saved scene accepts',()=>{
+  assert.equal(customSeconds(1024*60/17),3600)
+  assert.equal(customSeconds(1024*60/12),3600)
+  assert.equal(customSeconds(3),8)
+  assert.equal(customSeconds(Number.NaN),8)
+  assert.equal(customSeconds(599.6),600)
+  validateScore({...longArc,seconds:customSeconds(1024*60/12)})
+  assert.throws(()=>validateScore(tooLong))
+  const name=sceneName('  '+'é'.repeat(300)+'  ')
+  assert.equal(Array.from(name).length,nameLimit)
+  assert.equal(sceneName('  Night mix  '),'Night mix')
+  validateScore({...good,name:sceneName('x'.repeat(5000))})
+})
+
+test('a list with unreadable scenes keeps the valid ones and sets the rest aside',()=>{
+  data.set(key('favorites'),JSON.stringify([good,tooLong,other,longName]))
+  const list=readScenes('favorites')
+  assert.deepEqual(list.map(s=>s.name),[good.name,other.name])
+  assert.equal(skippedScenes(),2)
+  assert.deepEqual(unreadableScenes().map(v=>v.data),[tooLong,longName])
+  assert.deepEqual(raw('favorites').map(s=>s.name),[good.name,other.name])
+  // A later Favorite click rewrites the list without losing the unreadable scenes.
+  assert.equal(writeScenes('favorites',[good]),true)
+  assert.deepEqual(raw('unreadable').map(v=>[v.source,v.data]),[['favorites',tooLong],['favorites',longName]])
+  // Reading again neither duplicates nor drops what was set aside.
+  data.set(key('favorites'),JSON.stringify([good,tooLong]))
+  readScenes('favorites')
+  assert.equal(raw('unreadable').length,2)
+})
+
+test('an unreadable last scene falls back to its preset and stays recoverable',()=>{
+  data.set(key('last'),JSON.stringify([tooLong,good]))
+  assert.deepEqual(readScenes('last').map(s=>s.name),[good.name])
+  assert.deepEqual(unreadableScenes(),[{source:'last',data:tooLong}])
+  data.set(key('recent'),'{not json')
+  assert.deepEqual(readScenes('recent'),[])
+  assert.deepEqual(unreadableScenes().at(-1),{source:'recent',data:'{not json'})
+  assert.equal(skippedScenes(),2)
+})
+
+test('backups import every valid scene and carry unreadable ones',()=>{
+  const backup={format:'resonance-v1',current:tooLong,favorites:[good,longName],recent:[other,{}],saved:[good,tooLong],
+    unreadable:[{source:'favorites',data:{name:'older'}}]}
+  const text=JSON.stringify(backup)
+  const copy=readBackup(text)
+  assert.equal(copy.current,undefined)
+  assert.deepEqual([copy.favorites,copy.recent,copy.saved].map(l=>l.map(s=>s.name)),[[good.name],[other.name],[good.name]])
+  assert.equal(copy.skipped,4)
+  assert.deepEqual(copy.unreadable.map(v=>v.source),['favorites','backup favorites','backup recent','backup saved','backup current'])
+  assert.throws(()=>parseBackup(text))
+  assert.equal(setAside(copy.unreadable),true)
+  assert.equal(setAside(copy.unreadable),true)
+  assert.equal(unreadableScenes().length,5)
+  // A valid current scene still opens when only list entries are damaged.
+  assert.deepEqual(readBackup(JSON.stringify({...backup,current:other})).current,validateScore(other))
+  assert.throws(()=>readBackup(JSON.stringify({...backup,format:'other'})))
+})
+
+// Runs last: a list that could not be set aside stays held for the session.
+test('when the unreadable scenes cannot be set aside the original list is never overwritten',()=>{
+  const original=JSON.stringify([tooLong,good])
+  data.set(key('recent'),original)
+  refuse=key('unreadable')
+  assert.deepEqual(readScenes('recent').map(s=>s.name),[good.name])
+  assert.equal(writeScenes('recent',[good,other]),false)
+  assert.equal(data.get(key('recent')),original)
+  assert.deepEqual(unreadableScenes(),[{source:'recent',data:tooLong}])
+})
