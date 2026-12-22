@@ -34,7 +34,7 @@ Resonance is a generative polyrhythm studio (React + TypeScript + Vite PWA) in `
 ## Tests
 
 - Tests must not depend on machine speed:
-  - use virtual clocks, `waitFor` conditions and the audio clock, never fixed sleeps or wall-clock budgets;
+  - use virtual clocks, `waitFor` conditions and the audio clock, never fixed sleeps or wall-clock budgets (the one exception is the human-length pause before a tap that follows a touch drag, noted above);
   - round floats before comparing goldens or fixtures.
 - Browser tests use isolated storage and muted output. Keep each test independent of the others.
 - The portable player bundles a guarded module list (`tests/player-bundle.test.mjs`). In engine files keep imports on single lines and module-level names unique; see `scripts/player.mjs`.
