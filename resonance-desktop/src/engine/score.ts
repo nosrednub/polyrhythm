@@ -1,6 +1,6 @@
 import {ensembleRate,population,ensembleDefaults,conductor,orbitTiming,motifDegree,homeCamera,type Ensemble} from './ensemble.ts'
 import type {ArtLayer} from './art.ts'
-export interface Voicing {root:number;tones:number[];label:string}
+export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 export const instruments = ['Glass', 'Felt', 'Marimba', 'Pad', 'Sine', 'Triangle', 'Square', 'Saw'] as const
 export type Instrument = typeof instruments[number]
 export const keys = 'C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' ')
@@ -58,6 +58,7 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   targets?:Partial<Record<Geometry,number[]>>
   bassSound?:keyof typeof bassPatches; bassOctave?:number
   markers?:number[]; sweep?:number; cueSeconds?:number
+  resonance?:number
   trigger?:'Geometry'|'Custom'|'Top'|'Angle'|'Intersection';seconds?:number;baseRPM?:number;swing?:number;grid?:number;settle?:boolean;view?:Geometry;stars?:number}
 function preset(name:string, changes:Partial<Score>):Score {return {...makeScore(name),...changes}}
 function slowScene(name:string,seconds:number,pattern:number[]):Score{
@@ -202,12 +203,17 @@ export function chordAt(s:Score,b:number){
   const root=custom?.root??(s.root+pitch(degree) )
   const quality=pitch(degree+2)-pitch(degree)
   const fifth=pitch(degree+4)-pitch(degree)
-  const name=custom?(keys[root%12]+(custom.label||' *')):keys[root%12]+(fifth===6?'dim':quality===3?'m':quality===4?'':'sus')
-  const bass=31+(root+5)%12+12*(s.bassOctave??0)+(s.bassOffset??0)
+  const name=custom?voicingName(custom):keys[root%12]+(fifth===6?'dim':quality===3?'m':quality===4?'':'sus')
+  const bass=31+((custom?.bass??root)+5)%12+12*(s.bassOctave??0)+(s.bassOffset??0)
   if(custom)return {index,degree,name,bass,pad:custom.tones.map(t=>48+root+t),position,start,end,custom}
   const pad=[0,2,4,6].map(n=>48+((s.root+pitch(degree+n)+12)%12)).sort((a,b)=>a-b)
   pad[1]+=12
   return {index,degree,name,bass,pad,position,start,end,custom}
+}
+// A blank suffix marks an edited chord with '*', unless it is simply a major triad.
+export function voicingName(v:Voicing){
+  const classes=[...new Set(v.tones.map(t=>(t%12+12)%12))].sort((a,b)=>a-b).join()
+  return keys[v.root%12]+(v.label||(classes==='0,4,7'?'':' *'))
 }
 function voicedPitch(octave:number,v:Voicing,n:number){
   const len=v.tones.length,span=Math.max(1,Math.floor((Math.max(...v.tones)-Math.min(...v.tones))/12)+1)

@@ -18,13 +18,13 @@ test('mix changes preserve transport position and existing voices',()=>{
 
 test('mix levels are independent and simultaneous strikes duck the pad only once',async t=>{
   const param=()=>({events:[],setTargetAtTime(...args){this.events.push(args)},cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}})
-  const node=()=>({connect:n=>n,gain:param(),delayTime:param(),frequency:param(),pan:{},threshold:{},ratio:{},start(){},stop(){}})
+  const node=()=>({connect:n=>n,gain:param(),delayTime:param(),frequency:param(),pan:{},threshold:{},ratio:{},attack:{},release:{},start(){},stop(){}})
   const previous=globalThis.AudioContext
   t.after(()=>{if(previous)globalThis.AudioContext=previous;else delete globalThis.AudioContext})
   globalThis.AudioContext=class{
     currentTime=0;state='running';sampleRate=8000
     createGain=node;createConvolver=node;createDelay=node;createBiquadFilter=node
-    createDynamicsCompressor=node;createStereoPanner=node;createOscillator=node
+    createDynamicsCompressor=node;createWaveShaper=node;createStereoPanner=node;createOscillator=node
     createBuffer(){return {getChannelData:()=>new Float32Array(8)}}
   }
   const p=new Player(tidalLoom)
@@ -47,4 +47,62 @@ test('mix levels are independent and simultaneous strikes duck the pad only once
   const silent=events.length
   m.trigger(p.score,0,2,2)
   assert.equal(events.length,silent)
+})
+
+// Resonance is opt-in: an absent or zero value must leave the original signal path untouched.
+async function fakeMixer(t,score){
+  const param=()=>({events:[],value:undefined,setTargetAtTime(...a){this.events.push(a)},cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}})
+  let oscillators=0
+  const node=()=>({connect:n=>n,disconnect(){},gain:param(),delayTime:param(),frequency:param(),Q:param(),pan:{},threshold:{},ratio:{},attack:{},release:{},curve:undefined,start(){},stop(){}})
+  const previous=globalThis.AudioContext
+  t.after(()=>{if(previous)globalThis.AudioContext=previous;else delete globalThis.AudioContext})
+  globalThis.AudioContext=class{
+    currentTime=0;state='running';sampleRate=48000
+    createGain=node;createConvolver=node;createDelay=node;createBiquadFilter=node;createWaveShaper=node
+    createDynamicsCompressor=node;createStereoPanner=node
+    createOscillator(){oscillators++;return node()}
+    createBuffer(){return {getChannelData:()=>new Float32Array(8)}}
+  }
+  const p=new Player(score)
+  await p.unlock()
+  return {p,m:p.mixer,count:()=>oscillators}
+}
+
+test('resonance off keeps the original limiter, a transparent shaper and no extra voices',async t=>{
+  for(const resonance of [undefined,0]){
+    const {m,count}=await fakeMixer(t,{...tidalLoom,resonance})
+    assert.equal(m.warmth.curve,null)
+    assert.equal(m.resonators,undefined)
+    assert.deepEqual([m.output.threshold.value,m.output.ratio.value,m.output.attack.value,m.output.release.value],[-17,6,.003,.25])
+  }
+})
+
+test('resonance adds body, tuned sympathetic strings, softer ducking and one bloom per full alignment',async t=>{
+  const score={...tidalLoom,resonance:100}
+  const {m,count}=await fakeMixer(t,score)
+  assert.ok(m.warmth.curve instanceof Float32Array)
+  assert.ok(m.resonators.lines.length===4)
+  for(const line of m.resonators.lines){
+    const [period]=line.delay.delayTime.events.at(-1)
+    assert.ok(period>=129/48000&&period<.1,'every string is tunable inside a feedback loop')
+    assert.ok(line.loop.gain.events.at(-1)[0]<1,'loop gain stays below unity')
+  }
+  assert.ok(m.output.ratio.value<6&&m.output.threshold.value>-17)
+  // Same strikes with resonance off, to count only what resonance adds.
+  const plain=await fakeMixer(t,{...tidalLoom})
+  const strikes=(mixer,s,k,at)=>{const before=mixer.count();for(let i=0;i<s.count;i++)mixer.m.trigger(s,i,k,at);return mixer.count()-before}
+  const base=strikes(plain,tidalLoom,0,.5)
+  const voices=tidalLoom.layers.slice(0,tidalLoom.count).filter(l=>!l.muted&&l.volume&&l.role!=='Drum').length
+  const bloom=4
+  assert.equal(strikes({m,count},score,0,.5)-base,2*voices+bloom,'two body partials per strike and a single bloom')
+  // Full ducking would be 5 dB; resonance 100 removes it.
+  assert.equal(m.duck.gain.events.length,0)
+  assert.equal(strikes({m,count},score,1,9)-strikes(plain,tidalLoom,1,9),2*voices+bloom,'a later alignment blooms again')
+})
+
+test('resonance round-trips through saved scenes and rejects out-of-range values',async()=>{
+  const {validateScore}=await import('../src/engine/library.ts')
+  const s=JSON.parse(JSON.stringify({...tidalLoom,resonance:75}))
+  assert.equal(validateScore(s).resonance,75)
+  assert.throws(()=>validateScore({...s,resonance:140}))
 })

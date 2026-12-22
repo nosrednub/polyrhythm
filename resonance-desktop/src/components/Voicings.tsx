@@ -1,6 +1,7 @@
 import {useState} from 'react'
 import {keys,scales,type Score,type Voicing} from '../engine/score.ts'
 import {Hint} from './Help.tsx'
+import {invert} from '../engine/chords.ts'
 
 export function withoutChord(s:Score,i:number){
   if(!s.voicings)return undefined
@@ -30,7 +31,7 @@ function ChordForm({seed,apply}:{seed:Voicing;apply:(v:Voicing)=>void}){
   const [degrees,edit]=useState(seed.tones.join(' '))
   const tones=degrees.trim().split(/[ ,]+/).map(Number)
   const valid=/^-?\d+(?:[ ,]+-?\d+)*$/.test(degrees.trim())&&tones.length<=24&&tones.every(n=>Number.isInteger(n)&&n>=-24&&n<=48)
-  return <form className="voicing" onSubmit={e=>{e.preventDefault();if(valid)apply({root,label:label.trim(),tones})}}>
+  return <form className="voicing" onSubmit={e=>{e.preventDefault();if(valid)apply({root,label:label.trim(),tones,...(seed.bass!==undefined&&label.includes('/')?{bass:seed.bass}:{})})}}>
     <div className="pair">
       <label>Chord root<Hint name="Chord root"/><select aria-label="Chord root" value={root} onChange={e=>setRoot(+e.target.value)}>
         {keys.map((k,j)=><option key={j} value={j}>{k}</option>)}
@@ -40,6 +41,10 @@ function ChordForm({seed,apply}:{seed:Voicing;apply:(v:Voicing)=>void}){
     <label>Chord intervals<Hint name="Chord intervals"/><input aria-label="Chord intervals" type="text" value={degrees} onChange={e=>edit(e.target.value)}/></label>
     <p>Semitones from the root. Try 0 4 7 11 14 for a major ninth. The pad plays these tones together. Moving notes follow the voicing.</p>
     {valid?<p className="chordPreview">{tones.map(n=>keys[(root+n+24)%12]).join('　')}</p>:<p role="alert">Enter 1–24 whole numbers from −24 to 48.</p>}
+    <div className="pair">
+      <button type="button" disabled={!valid} onClick={()=>edit(invert(tones,-1).join(' '))}>Invert down</button>
+      <button type="button" disabled={!valid} onClick={()=>edit(invert(tones,1).join(' '))}>Invert up</button>
+    </div>
     <button disabled={!valid} className="accent">Apply chord</button>
   </form>
 }

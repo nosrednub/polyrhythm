@@ -16,10 +16,10 @@ test('portable build initializes, animates and schedules using browser doubles',
    return elements.get(q)
  }
  const param={setTargetAtTime:noop,setValueAtTime:noop,linearRampToValueAtTime:noop,exponentialRampToValueAtTime:noop,cancelScheduledValues:noop}
- const node=()=>({connect:x=>x,disconnect:noop,gain:{...param},ratio:{},threshold:{},pan:{},delayTime:{...param},frequency:{...param},start(){starts++},stop:noop})
+ const node=()=>({connect:x=>x,disconnect:noop,gain:{...param},ratio:{},threshold:{},attack:{},release:{},pan:{},delayTime:{...param},frequency:{...param},start(){starts++},stop:noop})
  class AudioContext{
    currentTime=0;state='running';sampleRate=8000
-   createBiquadFilter=node;createGain=node;createConvolver=node;createDelay=node;createStereoPanner=node;createDynamicsCompressor=node;createOscillator=node
+   createBiquadFilter=node;createGain=node;createConvolver=node;createDelay=node;createStereoPanner=node;createDynamicsCompressor=node;createWaveShaper=node;createOscillator=node
    createBuffer(){return {getChannelData:()=>new Float32Array(24000)}}
  }
  const env={AudioContext,document:{querySelector,createElement:element},window:{setInterval:()=>1},clearInterval:noop,

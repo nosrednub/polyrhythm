@@ -1,4 +1,5 @@
 import {Voicings,withoutChord} from './Voicings.tsx'
+import {Progression} from './Progression.tsx'
 import {GroupLayers} from './GroupLayers.tsx'
 import {Builder} from './Builder.tsx'
 import {Markers,GeometryTargets,triggerText} from './Markers.tsx'
@@ -9,7 +10,7 @@ import {Pattern} from './Pattern.tsx'
 import {editLayers,type Edit} from '../engine/layers.ts'
 import {cycleBeats,maxTurns,turns,rate,freeRunning} from '../engine/rhythm.ts'
 import {useState} from 'react'
-import {playbackBpm,clearMix,originalMix,bassPatches,maxVoices,keys,chordAt,chordLength,scales,instruments,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+import {voicingName,playbackBpm,clearMix,originalMix,bassPatches,maxVoices,keys,chordAt,chordLength,scales,instruments,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 
 export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;change:(patch:Partial<Score>)=>void}){
   const [selected,select]=useState(0)
@@ -124,6 +125,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
         <button onClick={()=>change(clearMix)}>Clear notes</button>
         <button onClick={()=>change(originalMix)}>Original</button>
         <button onClick={()=>change({ambienceLevel:0,effectsLevel:0})}>Dry notes</button>
+        <button onClick={()=>change({resonance:75,ambienceLevel:80})}>Deep resonance</button>
       </div>
       <div className="dials">
         {dial('notesLevel','Struck notes',clearMix.notesLevel,0,200)}
@@ -131,6 +133,9 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
         {dial('effectsLevel','Effects',clearMix.effectsLevel)}
       </div>
       <p>Ambience controls bass, chord pad and Air. Effects controls the reverb and echo returns.</p>
+      <hr/><strong>Resonance</strong>
+      <div className="dials">{dial('resonance','Resonance',0)}</div>
+      <p>Adds low body under each note, low strings in the key that ring in sympathy, and a deep bloom when many notes land together. It also softens ducking and limiting. 0% is the original sound.</p>
       <hr/><strong>Make room for each note</strong>
       <div className="dials">
         {dial('duckDepth','Ducking',clearMix.duckDepth,0,15,' dB')}
@@ -161,13 +166,14 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
       {s.progression&&<>
         <div className="chords">{s.progression.map((degree,j)=>
           <select key={j} aria-label={'Chord '+(j+1)} value={s.voicings?.[j]?'custom':degree} onChange={e=>change({voicings:withoutChord(s,j),progression:s.progression!.map((v,n)=>j===n?+e.target.value:v)})}>
-            {s.voicings?.[j]&&<option disabled value="custom">{keys[s.voicings[j].root]}{s.voicings[j].label||' *'}</option>}
+            {s.voicings?.[j]&&<option disabled value="custom">{voicingName(s.voicings[j])}</option>}
             {scales[s.scale].map((_,d)=><option key={d} value={d}>{chordAt({...s,voicings:undefined,progression:[d]},0).name}</option>)}
           </select>)}</div>
         <div className="pair">
           <button disabled={s.progression.length>=1024} onClick={()=>change({progression:[...s.progression!,0]})}>Add chord</button>
           <button disabled={s.progression.length<=1} onClick={()=>change({progression:s.progression!.slice(0,-1),voicings:withoutChord(s,s.progression!.length-1)})}>Remove last</button>
         </div>
+        <Progression score={s} change={change}/>
         <Voicings score={s} change={change}/>
         {s.ensemble?<Builder tab={tab} score={s} change={change}/>:<label>Change chord <Hint name="Change chord"/><span className="accentText">every {timeLabel(chordLength(s)*60/playbackBpm(s))}</span>
           <select value={s.chordSpan??.5} onChange={e=>change({chordSpan:+e.target.value})}>

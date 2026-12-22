@@ -52,6 +52,7 @@ export function validateScore(s:Score):Score{
     for(const [key,v] of Object.entries(s.voicings)){
       check(Number.isInteger(+key)&&String(+key)===key&&valid(+key,0,(s.progression??s.savedProgression??[]).length-1))
       check(v&&Number.isInteger(v.root)&&valid(v.root,0,11)&&typeof v.label==='string'&&v.label.length<=16)
+      check(v.bass===undefined||Number.isInteger(v.bass)&&valid(v.bass,0,11))
       check(Array.isArray(v.tones)&&v.tones.length>=1&&v.tones.length<=24&&v.tones.every(n=>Number.isInteger(n)&&valid(n,-24,48)))
     }
   }
@@ -87,7 +88,7 @@ export function validateScore(s:Score):Score{
   ranges(s,{bassOffset:[-12,12],air:[0,100],seconds:[8,3600],slowdown:[1/maxPlaybackSpeed,256],currentPeriod:[12,180],currentDepth:[0,100],chordSpan:[1/64,1],
     bass:[0,100],pad:[0,100],bassOctave:[-1,1],feedback:[0,82],echoTime:[50,1600],tone:[300,10000],
     notesLevel:[0,200],ambienceLevel:[0,100],effectsLevel:[0,100],duckDepth:[0,15],duckRecovery:[100,2500],
-    stars:[0,100],sweep:[0,6],cueSeconds:[0,6],swing:[0,33],grid:[0,1],baseRPM:[1,60],blend:[0,100]})
+    stars:[0,100],resonance:[0,100],sweep:[0,6],cueSeconds:[0,6],swing:[0,33],grid:[0,1],baseRPM:[1,60],blend:[0,100]})
   for(const seq of [s.progression,s.savedProgression])
     check(seq===undefined||Array.isArray(seq)&&seq.length<=1024&&seq.every(d=>Number.isInteger(d)&&valid(d,0,11)))
   markers(s.markers)

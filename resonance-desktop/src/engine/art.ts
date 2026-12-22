@@ -33,6 +33,6 @@ export function artClock(master:Score,layer:ArtLayer){
   const score={...source,slowdown:1/(effectiveSpeed(master)*layer.rate),
     scale:master.scale,root:master.root,octave:master.octave,progression:master.progression,
     duckDepth:master.duckDepth,duckRecovery:master.duckRecovery,
-    notesLevel:master.notesLevel}
+    notesLevel:master.notesLevel,resonance:master.resonance}
   return {score,ratio:score.bpm*effectiveSpeed(score)/(master.bpm*effectiveSpeed(master))}
 }

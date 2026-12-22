@@ -31,11 +31,18 @@ class Mixer {
   strikes=new Map<StereoPannerNode,OscillatorNode[]>()
   voices=new Map<OscillatorNode,GainNode>()
   output=this.ctx.createDynamicsCompressor()
+  // Resonance (opt-in): soft saturation before the limiter, a bank of tuned
+  // sympathetic resonators and a low bloom when many notes land together.
+  // With resonance absent the shaper curve is null, which passes audio unchanged.
+  warmth=this.ctx.createWaveShaper()
+  resonators?:{send:GainNode;out:GainNode;lines:{delay:DelayNode;loop:GainNode;midi:number}[]}
+  resonance=0
+  onset={t:-1,count:0,bloomed:false}
   constructor(){
     const a=this.ctx, limiter=this.output, room=a.createConvolver()
     limiter.threshold.value=-17
     limiter.ratio.value=6
-    this.bus.connect(this.master).connect(limiter).connect(a.destination)
+    this.bus.connect(this.master).connect(this.warmth).connect(limiter).connect(a.destination)
     this.notes.connect(this.bus)
     this.bass.connect(this.ambience)
     this.pad.connect(this.ambience)
@@ -101,6 +108,7 @@ class Mixer {
     this.delay.delayTime.setTargetAtTime((s.echoTime??375)/1000,t,.12)
     this.filter.frequency.setTargetAtTime(s.tone??5500,t,.06)
     this.master.gain.setTargetAtTime(muted?0:s.volume*.006,t,.018)
+    this.resonate(s,t)
     this.wet.gain.setTargetAtTime(s.space*.008,t,.035)
     this.echo.gain.setTargetAtTime(s.delay*.005,t,.035)
   }
@@ -147,13 +155,90 @@ class Mixer {
       tone(f+.11+j*.037,.039*padLevel,j%2?-.6:.6,this.pad)
     })
   }
+  resonate(s:Score,t:number){
+    const r=Math.max(0,Math.min(100,s.resonance??0))/100,a=this.ctx,limiter=this.output
+    this.resonance=r
+    // At r=0 these are the original limiter settings and an unmodified signal.
+    limiter.threshold.value=-17+4*r
+    limiter.ratio.value=6-3*r
+    limiter.attack.value=.003+.022*r
+    limiter.release.value=.25+.35*r
+    if(!r)this.warmth.curve=null
+    else{
+      const curve=new Float32Array(1025),drive=1+1.5*r
+      // Unity gain for quiet signals, gentle rounding for loud coincidences.
+      for(let i=0;i<curve.length;i++){const x=i/512-1;curve[i]=Math.tanh(drive*x)/drive}
+      this.warmth.curve=curve
+    }
+    if(!r&&!this.resonators)return
+    if(!this.resonators){
+      const send=a.createGain(),out=a.createGain(),band=a.createBiquadFilter()
+      band.type='lowpass';band.frequency.value=900
+      send.gain.value=0
+      this.notes.connect(send).connect(band)
+      out.connect(this.bus)
+      // Low strings that ring in sympathy: root and fifth in two low octaves.
+      const lines=[0,7,12,19].map(interval=>{
+        const delay=a.createDelay(.1),damp=a.createBiquadFilter(),loop=a.createGain()
+        damp.type='lowpass';damp.frequency.value=1400
+        // Negative Q (dB) removes the filter's resonant peak, so loop gain stays below 1.
+        damp.Q.value=-12
+        loop.gain.value=.97
+        band.connect(delay)
+        delay.connect(damp).connect(loop).connect(delay)
+        delay.connect(out)
+        return {delay,loop,midi:36+interval}
+      })
+      this.resonators={send,out,lines}
+    }
+    const {send,out,lines}=this.resonators
+    send.gain.setTargetAtTime(.32*r,t,.05)
+    out.gain.setTargetAtTime(.55,t,.05)
+    for(const line of lines){
+      let f=440*2**((line.midi+s.root-69)/12)
+      // A feedback delay cannot be shorter than one 128-sample render quantum.
+      while(1/f<129/a.sampleRate)f/=2
+      line.delay.delayTime.setTargetAtTime(1/f,t,.08)
+      // Up to about seven seconds of ring on the lowest string; always below unity.
+      line.loop.gain.setTargetAtTime(.965+.02*r,t,.05)
+    }
+  }
+  bloom(s:Score,t:number,share:number){
+    const a=this.ctx,r=this.resonance
+    const base=440*2**((38+s.root-69)/12)
+    for(const [ratio,level,pan] of [[1,1,0],[1.5,.42,-.35],[2,.5,.35],[2.003,.3,-.5]]){
+      const o=a.createOscillator(),g=a.createGain(),p=a.createStereoPanner()
+      o.frequency.value=base*ratio
+      p.pan.value=pan
+      const peak=.2*r*level*Math.min(1,Math.sqrt(share))
+      g.gain.setValueAtTime(.00001,t)
+      g.gain.linearRampToValueAtTime(peak,t+.08)
+      g.gain.setTargetAtTime(0,t+.08,2.4)
+      o.connect(g).connect(p).connect(this.bus)
+      this.voices.set(o,g)
+      o.onended=()=>{this.voices.delete(o);o.disconnect();g.disconnect();p.disconnect()}
+      o.start(t);o.stop(t+14)
+    }
+  }
+  countOnset(s:Score,t:number){
+    if(!this.resonance)return
+    const o=this.onset
+    if(Math.abs(t-o.t)>.02){o.t=t;o.count=0;o.bloomed=false}
+    o.count++
+    const voices=s.ensemble?population(s.ensemble):s.layers.slice(0,s.count).filter(l=>!l.muted).length
+    const needed=Math.max(3,Math.ceil(voices/2))
+    if(!o.bloomed&&o.count>=needed){
+      o.bloomed=true
+      this.bloom(s,o.t,voices/12)
+    }
+  }
   resetDuck(t:number){
     this.duck.gain.cancelScheduledValues(t)
     this.duck.gain.setTargetAtTime(1,t,.035)
     this.lastDuck=-Infinity
   }
   duckForNote(s:Score,t:number){
-    const depth=s.duckDepth??clearMix.duckDepth
+    const depth=(s.duckDepth??clearMix.duckDepth)*(1-Math.min(100,s.resonance??0)/100)
     if(!depth||!s.progression?.length||s.notesLevel===0||t<=this.lastDuck+1e-6)return
     // One dip per onset, independent of the number of simultaneous voices.
     this.lastDuck=t
@@ -184,6 +269,13 @@ class Mixer {
         ({ratio,amp:amp*level,length,instrument}))
     const parts=patch(voice,1-blend)
     if(s.overlay&&blend)parts.push(...patch(s.overlay,blend))
+    const body=Math.min(100,s.resonance??0)/100
+    if(body&&l.role!=='Drum'){
+      // Lower notes carry more weight, the way larger bodies ring deeper.
+      const weight=Math.max(.25,Math.min(1,(84-midi)/36))
+      parts.push({ratio:.5,amp:.75*body*weight,length:2.6,instrument:'Sine'},{ratio:1.0035,amp:.3*body,length:1.4,instrument:'Sine'})
+    }
+    this.countOnset(s,t)
     if(this.strikes.size>=96){
       const oldest=this.strikes.keys().next().value!
       const now=a.currentTime
@@ -228,6 +320,7 @@ class Mixer {
   }
   stop(){
     const now=this.ctx.currentTime
+    this.onset={t:-1,count:0,bloomed:false}
     this.breeze(0)
     this.resetDuck(now)
     for(const [osc,g] of this.voices){
