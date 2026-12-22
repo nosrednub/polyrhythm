@@ -9,7 +9,7 @@ import {Guide,guideTab,guideNamesScene,remember,readGuide} from './components/Gu
 import {cycleBeats,retime,fresh,armsReturn,nextStart} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
 import {Recorder} from './components/Recorder.tsx'
-import {useCallback,useEffect,useRef,useState} from 'react'
+import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {Controls} from './components/Controls.tsx'
 import {Feel,editorTabs,savedTab,rememberTab} from './components/Feel.tsx'
 import {Player,AudioStartError} from './engine/audio.ts'
@@ -30,6 +30,9 @@ import {buildRandom,randomRequest} from './engine/shuffle.ts'
 import {newRandomSeed} from './engine/randomize.ts'
 import {LayersPanel} from './components/LayersPanel.tsx'
 import {lockedBy,lockedText} from './engine/stack.ts'
+import {SoundsContext,type SoundHub} from './components/InstrumentOptions.tsx'
+import {embedSounds} from './engine/sounds.ts'
+import {findSound,savedSounds,watchSounds} from './engine/soundLibrary.ts'
 
 export default function App(){
   // Find a tool's note: in the editor, or under the header while a phone shows the Scene panel or ⋯ tools instead.
@@ -199,6 +202,8 @@ export default function App(){
   function keepTrail(){writeScenes('trail',keptScenes(trail.current))}
   function setScore(s:Score,restart=false){
     inform('')
+    // The scene keeps a copy of every user sound it plays (Sound designer), and only those.
+    s=embedSounds(s,findSound)
     if(restart)s=fresh(s)
     const h=history.current
     // Opening another scene: the one left, with its edits and undo steps, goes on Back.
@@ -396,7 +401,17 @@ export default function App(){
   // A mouse that moves with no button held has lifted somewhere the page did not see.
   function lift(e:React.PointerEvent){if(history.current.gesture?.id===e.pointerId&&(e.type!=='pointermove'||e.pointerType==='mouse'&&!e.buttons))history.current.gesture=null}
   const closeOptions=useCallback(()=>showOptions(false),[])
-  return <main onPointerDownCapture={press} onPointerMoveCapture={lift} onPointerUpCapture={lift} onPointerCancelCapture={lift} className={(zen?'workspace zen':'workspace')+(sheet?' sheet-'+sheet+(tall?' sheet-full':''):'')+(tools?' tools-open':'')+(night==='on'?' nightMode':'')+(hidden.scene?' rail-hidden':'')+(hidden.editor?' editor-hidden':'')}>
+  // Sound designer: the user's sounds for every instrument menu, and Design a sound… from any of them.
+  const library=useSyncExternalStore(watchSounds,savedSounds)
+  const [designing,requestDesign]=useState<SoundHub['request']>({n:0})
+  const sounds:SoundHub={library,scene:score.userSounds,request:designing,
+    design(from){editTab('Music');requestDesign(r=>({n:r.n+1,from}))},
+    preview:(spec,notes,velocity,spread)=>player.preview(spec,notes,velocity,spread),
+    updated(id,sound){
+      const s=player.score
+      if(s.userSounds?.[id])setScore({...s,userSounds:{...s.userSounds,[id]:sound}})
+    }}
+  return <SoundsContext.Provider value={sounds}><main onPointerDownCapture={press} onPointerMoveCapture={lift} onPointerUpCapture={lift} onPointerCancelCapture={lift} className={(zen?'workspace zen':'workspace')+(sheet?' sheet-'+sheet+(tall?' sheet-full':''):'')+(tools?' tools-open':'')+(night==='on'?' nightMode':'')+(hidden.scene?' rail-hidden':'')+(hidden.editor?' editor-hidden':'')}>
     <Tooltips/>
     <header><strong><b>◎</b> Resonance</strong>
       <button aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
@@ -552,7 +567,7 @@ export default function App(){
       close={()=>{nightOn.current=false;setNight('')}} start={async()=>{if(!player.playing)await toggle()}}
       stopped={()=>{play(false);say('Night timer ended')}}/>}
     {zen&&night!=='on'&&<button className="exit" onClick={()=>{if(document.fullscreenElement)void fullscreen();else focus(false)}}>Exit Zen</button>}
-  </main>
+  </main></SoundsContext.Provider>
 }
 // iOS reports 'interrupted' while a call, another app or another tab holds audio.
 // The status is one line on phones, so keep these short.

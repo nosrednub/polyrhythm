@@ -22,6 +22,8 @@ const entries=[
   ...tools('Layers','Group layer|Auto spread','Repeating groups'),
   ...tools('Music','Jump to|Instrument|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Bass octave|Bass tuning|Key|Base octave|Scale|Blend|Attack|Release|Echo time|Wet filter'),
   ...tools('Music','Harmony walk|Walk|Add colour|Walk length|New walk|Apply walk'),
+  // Sound designer (Music, under the instruments): user sounds, their dials, keyboard and files.
+  ...tools('Music','Sound designer|Your sounds|Base sound|Brightness|Overtones|Stretch|Ring time|High fade|Swell|Hardness|Body|Detune|Tail|Touch|Sound level|Exciter|Keyboard|Play chord|Reset dials|Save as new sound|Update sound|Duplicate sound|Rename sound|Delete sound|Use as instrument|Export sound|Import sound'),
   ...tools('Music','Melodic motion|Melody shape|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume'),
@@ -50,6 +52,18 @@ const entries=[
 // Header tools and their panel (Shuffle options) sit outside the editor tabs.
 const header=new Set(['Back','Forward','Shuffle options','Randomize scene'])
 const aliases:Record<string,string>={
+  'Sound designer':'sound design synth synthesizer patch timbre make a sound instrument editor design my own custom new instrument tone bells pads',
+  'Your sounds':'my sounds saved sounds user sounds patches custom instruments','Base sound':'start from model instrument family',
+  'Brightness':'dark darker mellow tilt spectrum glassy','Overtones':'partials harmonics pure simpler count',
+  'Stretch':'inharmonic inharmonicity metallic stiffness bell partials spread','Ring time':'decay sustain ring out long short length',
+  'High fade':'decay tilt damping highs die away','Swell':'attack fade in slow onset soft start',
+  'Hardness':'mallet hammer harder softer click strike','Body':'sympathetic strings resonant box wood warmth',
+  'Detune':'chorus unison spread thick wide','Tail':'release damper fade after','Touch':'velocity dynamics sensitivity strength',
+  'Sound level':'volume gain loudness trim decibels','Exciter':'strike pluck bow hammer finger excitation',
+  'Keyboard':'piano keys audition play hear try listen test computer keys','Play chord':'audition hear chord test listen',
+  'Save as new sound':'save patch keep my sound','Update sound':'save changes overwrite patch','Export sound':'download file share patch json',
+  'Import sound':'upload load open file patch json','Delete sound':'remove trash patch','Rename sound':'name title patch',
+  'Duplicate sound':'copy clone variation patch','Use as instrument':'apply choose set main instrument',
   'Layers panel':'layer list photoshop stack shapes pick choose select which layer edit layer foreground background front back',
   'Layer visibility':'eye hide layer show layer hidden visible mute layer silence shape layer off',
   'Solo layer':'solo shape hear only this layer listen alone isolate','Lock layer':'lock protect freeze edits read only padlock keep safe',
@@ -170,6 +184,14 @@ const prerequisites:Record<string,[string,string]>={
 }
 // What to do first when an editor control is shown disabled: [with one shape layer or voice, or in Individual voices; otherwise].
 const unavailable:Record<string,string[]>={
+  // Sound designer: these act on a saved sound picked in Your sounds.
+  'Update sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Duplicate sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Rename sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Delete sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Use as instrument':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Export sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  'Reset dials':['Turn a dial first.','Turn a dial first.'],
   'Send back':['Add another shape layer first.','Select a shape in front of the back one.'],
   'Bring forward':['Add another shape layer first.','Select a shape behind the front one.'],
   'Delete shape':['Add another shape layer first.','The main shape stays. Select another shape.'],

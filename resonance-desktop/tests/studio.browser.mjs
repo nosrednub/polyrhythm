@@ -3,6 +3,7 @@
 import {test,before,after} from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
+import {readFileSync} from 'node:fs'
 import {createServer} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {fresh,phase,nextStart,startPlan,crossings,cycleBeats} from '../src/engine/rhythm.ts'
@@ -101,7 +102,7 @@ test('every guide step opens the tab and panel of the controls it names, for voi
     5:['Rhythm','[data-help="Points per turn"]','[data-help="Rotate points"]'],
     6:['Rhythm','[data-help="Start"]','Jump to together','Jump to apart'],
     7:['Rhythm','Repeating groups','Individual voices'],
-    8:['Music','[data-help="Chord progression"]','[data-help="Bass instrument"]','[data-help="Bass octave"]','[data-help="Instrument"]'],
+    8:['Music','[data-help="Chord progression"]','[data-help="Bass instrument"]','[data-help="Bass octave"]','[data-help="Instrument"]','summary:has-text("Sound designer")'],
     9:['Layers','Add bass voice'],
     10:['Music','summary:has-text("Write progression")','summary:has-text("Harmony walk")'],
     11:['Mix','Original','Clear notes','Deep resonance','[data-help="Ambience"]'],
@@ -2612,4 +2613,161 @@ test('Edit shapes: 14184 picks Halo in Layers and edits only its properties on t
   await click('Edit shapes')
   assert.equal(await page.locator('aside .shapeTitle').count(),0)
   assert.deepEqual(await score(),opened)
+})
+// Sound designer (SOUND-DESIGNER, USER-SOUNDS, SOUND-FILES).
+const userSoundsKey='resonance.sounds.v1'
+async function designer(page,click){
+  await click('Music')
+  const box=page.locator('.soundDesigner')
+  if(!await box.evaluate(d=>d.open))await box.locator('summary').click()
+  await page.locator('.soundDesigner[open]').waitFor()
+}
+async function turn(page,name,presses){
+  const dial=page.getByRole('slider',{name,exact:true})
+  await dial.focus()
+  for(let i=0;i<Math.abs(presses);i++)await dial.press(presses>0?'ArrowUp':'ArrowDown')
+  return Number(await dial.getAttribute('aria-valuenow'))
+}
+async function saveSound(page,click,name){
+  page.once('dialog',d=>d.accept(name))
+  await click('Save as new sound')
+  await page.locator('label').filter({has:page.locator('[data-help="Your sounds"]')}).locator('select option',{hasText:name}).waitFor({state:'attached'})
+}
+const played=(page,n)=>page.locator('.keyStrip[data-played="'+n+'"]').waitFor({timeout:8000})
+test('Sound designer: Design a sound… opens it from an instrument menu; a dial changes the draft and the keyboard plays it',async t=>{
+  const {page,click,field,score}=await studio(t,'Low Tide')
+  await click('Layers')
+  const before=await score()
+  assert.equal(before.layers[0].sound,'Pad')
+  await field('Layer instrument').selectOption('Design a sound…')
+  // Music opens at the designer, starting from that menu's sound (Pad is closest to Soft Pad); the scene is unchanged.
+  await page.locator('.soundDesigner[open]').waitFor()
+  assert.equal(await page.locator('nav[aria-label="Editing tools"] button[aria-pressed="true"]').innerText(),'Music')
+  assert.equal(await field('Base sound').inputValue(),'Soft Pad')
+  assert.deepEqual(await score(),before)
+  assert.equal(await page.locator('label').filter({has:page.locator('[data-help="Layer instrument"]')}).count(),0)
+  // A dial changes the draft; Reset dials puts it back.
+  assert.equal(await turn(page,'Brightness',5),10)
+  await field('Exciter').selectOption('Pluck')
+  assert.equal(await page.getByRole('button',{name:'Reset dials',exact:true}).isEnabled(),true)
+  // A key plays the draft, rendered on demand, even while the scene is paused.
+  await page.getByRole('button',{name:'C4',exact:true}).click()
+  await played(page,1)
+  assert.match(await page.locator('.soundStatus').innerText(),/Playing C4 · unsaved sound/)
+  // Computer keys play while the keyboard has focus and never reach the studio's shortcuts (Z is Zen, D randomizes).
+  await page.keyboard.press('z')
+  await page.keyboard.press('d')
+  await played(page,3)
+  assert.equal(await page.locator('.workspace.zen').count(),0)
+  assert.equal((await score()).name,before.name)
+  // Play chord: four notes, bass first.
+  await click('Play chord')
+  await played(page,7)
+  assert.match(await page.locator('.soundStatus').innerText(),/Playing D3 A3 F4 A4/)
+  await click('Reset dials')
+  assert.equal(await page.getByRole('slider',{name:'Brightness',exact:true}).getAttribute('aria-valuenow'),'0')
+  assert.equal(await field('Exciter').inputValue(),'')
+  assert.deepEqual(await score(),before,'designing changes no scene')
+})
+test('Sound designer: a saved sound joins the instrument menus, plays in Low Tide and stays after a reload',async t=>{
+  const {page,click,field,score}=await studio(t,'Low Tide')
+  await designer(page,click)
+  await field('Base sound').selectOption('Glass Bell')
+  assert.equal(await turn(page,'Ring time',4),120)
+  await turn(page,'Detune',10)
+  await saveSound(page,click,'Night bell')
+  const stored=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),userSoundsKey)
+  assert.equal(stored.length,1)
+  const {id,sound}=stored[0]
+  assert.deepEqual(sound,{version:1,name:'Night bell',base:'Glass Bell',params:{decay:120,detune:10}})
+  // Every instrument menu offers it in a group of its own.
+  const ref='user:'+id
+  for(const name of ['Instrument','Second voice'])
+    assert.equal(await field(name).locator('optgroup[label="Your sounds"] option').getAttribute('value'),ref,name)
+  await click('Layers')
+  assert.equal(await field('Layer instrument').locator('optgroup[label="Your sounds"] option').innerText(),'Night bell')
+  // Use it in Low Tide: the scene keeps a copy and plays.
+  await field('Layer instrument').selectOption(ref)
+  await page.waitForFunction(([key,ref])=>JSON.parse(localStorage.getItem(key))[0].layers[0].sound===ref,['resonance.library.v1.last',ref])
+  const scene=await score()
+  assert.deepEqual(scene.userSounds,{[id]:sound})
+  await click('Music')
+  await click('Use as instrument')
+  await page.waitForFunction(ref=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].sound===ref,ref)
+  await click('Play')
+  await page.waitForFunction(()=>document.querySelector('.play')?.textContent==='Pause')
+  await page.waitForTimeout(400)
+  await click('Pause')
+  // After a reload the sound, the scene's choice and its copy are all still there.
+  await page.reload()
+  await click('Music')
+  assert.equal(await field('Instrument').inputValue(),ref)
+  assert.equal(await field('Instrument').locator('option:checked').innerText(),'Night bell')
+  const back=await score()
+  assert.equal(back.sound,ref);assert.deepEqual(back.userSounds,{[id]:sound})
+  await designer(page,click)
+  assert.equal(await field('Your sounds').locator('option',{hasText:'Night bell'}).count(),1)
+  // Update: the open scene follows the new dials; Rename keeps the sound and its key.
+  await field('Your sounds').selectOption(id)
+  assert.equal(await turn(page,'Swell',3),60)
+  await click('Update sound')
+  await page.waitForFunction(id=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].userSounds[id].params.attack===60,id)
+  page.once('dialog',d=>d.accept('Evening bell'))
+  await click('Rename sound')
+  await page.waitForFunction(id=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].userSounds[id].name==='Evening bell',id)
+  assert.equal(await field('Instrument').locator('option:checked').innerText(),'Evening bell')
+  // Duplicate makes a second sound to vary.
+  await click('Duplicate sound')
+  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).length===2,userSoundsKey)
+  assert.equal(await field('Your sounds').locator('option:checked').innerText(),'Evening bell copy')
+})
+test('Sound designer: a sound exports to a file and imports back; a backup carries it and the scene keeps its copy after the sound is deleted',async t=>{
+  const {page,click,field,score}=await studio(t,'Low Tide')
+  await designer(page,click)
+  await field('Base sound').selectOption('Kalimba')
+  await turn(page,'Stretch',10)
+  await saveSound(page,click,'Bright tine')
+  await click('Use as instrument')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].sound.startsWith('user:'))
+  const {sound:ref,userSounds}=await score(),id=ref.slice(5)
+  // Export: a .resonance-sound.json file holding the spec.
+  const download=page.waitForEvent('download')
+  await click('Export sound')
+  const file=await download
+  assert.equal(file.suggestedFilename(),'Bright tine.resonance-sound.json')
+  const path=await file.path(),text=readFileSync(path,'utf8')
+  assert.deepEqual(JSON.parse(text),{format:'resonance-sound',...userSounds[id]})
+  // Delete it from the library: the scene keeps its copy, and the menu says so.
+  page.once('dialog',d=>d.accept())
+  await click('Delete sound')
+  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).length===0,userSoundsKey)
+  assert.equal(await field('Instrument').inputValue(),ref)
+  assert.equal(await field('Instrument').locator('option:checked').innerText(),'Bright tine (this scene only)')
+  assert.deepEqual((await score()).userSounds,userSounds)
+  // Import it back; junk and sounds from a newer version are refused.
+  const input=page.locator('.soundDesigner input[type=file]')
+  await input.setInputFiles({name:'junk.resonance-sound.json',mimeType:'application/json',buffer:Buffer.from('{"version":1,"name":"x"}')})
+  await page.locator('.soundStatus',{hasText:'Could not import'}).waitFor()
+  await input.setInputFiles({name:'future.resonance-sound.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...userSounds[id],version:9}))})
+  await page.locator('.soundStatus',{hasText:'newer version'}).waitFor()
+  await input.setInputFiles(path)
+  await page.locator('.soundStatus',{hasText:'Imported Bright tine'}).waitFor()
+  const imported=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),userSoundsKey)
+  assert.deepEqual(imported.map(v=>v.sound),[userSounds[id]])
+  // A backup carries the user's sounds; importing it into a fresh browser brings them back.
+  await page.locator('.library summary').click()
+  const saved=page.waitForEvent('download')
+  await click('Export backup')
+  const backup=await (await saved).path()
+  const data=JSON.parse(readFileSync(backup,'utf8'))
+  assert.deepEqual(data.sounds.map(v=>v.sound),[userSounds[id]])
+  assert.deepEqual(data.current.userSounds,userSounds)
+  await page.evaluate(()=>localStorage.clear())
+  await page.reload()
+  await click('Skip')
+  await page.locator('.library summary').click()
+  await page.locator('.library input[type=file]').setInputFiles(backup)
+  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)??'[]').length===1,userSoundsKey)
+  await page.waitForFunction(ref=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))?.[0]?.sound===ref,ref)
+  assert.deepEqual((await score()).userSounds,userSounds)
 })
