@@ -4,15 +4,19 @@ import {presets,note,scales,timeLabel} from '../src/engine/score.ts'
 import {surprise} from '../src/engine/discovery.ts'
 import {crossings,phase,turns,cycleBeats,reunionBeats} from '../src/engine/rhythm.ts'
 import {Player} from '../src/engine/audio.ts'
+import {frozenPreset} from './presets-0.10.mjs'
+
+// The 0.10 Great Convergence (12 voices, 150–161 turns) is the timing fixture.
+const convergence=frozenPreset('The Great Convergence')
 
 test('every preset converges at the specified beat',()=>{
  for(const s of presets)for(let i=0;i<s.count;i++)assert.ok(Math.abs(phase(s,i,cycleBeats(s))-(s.layers[i].turns??s.cycle/4+i))<1e-9)
- const s=presets[2]
+ const s=presets.find(p=>p.name==='The Great Convergence')
  assert.equal(timeLabel(s.cycle*60/s.bpm),'05:00')
 })
 test('adjacent windows partition each full cycle exactly',()=>{
  for(const cycle of [16,32,64,128,256,480,512,1024]){
-   const s={...presets[2],cycle}
+   const s={...convergence,cycle}
    const all=crossings(s,0,cycle),windows=[]
    for(let j=0;j<673;j++)windows.push(...crossings(s,j*cycle/673,(j+1)*cycle/673))
    assert.deepEqual(windows,all)
@@ -27,7 +31,7 @@ test('phase and mute alter crossing times',()=>{
 })
 test('fully harmonic notes are repeatable and in scale',()=>{
  for(const scale of Object.keys(scales)){
-   const s={...presets[2],scale,mode:'Wander',chaos:100}
+   const s={...convergence,scale,mode:'Wander',chaos:100}
    for(let i=0;i<12;i++)for(let k=0;k<50;k++){
      const x=note(s,i,k)
      assert.deepEqual(x,note(s,i,k))
@@ -42,7 +46,7 @@ test('shuffle preserves volume and isolates layers',()=>{
  assert.ok(presets.every(p=>!p.layers[0].muted))
 })
 test('live scheduler matches the analytical score over five minutes',()=>{
- const s=presets[2],p=new Player(s),heard=[]
+ const s=convergence,p=new Player(s),heard=[]
  const ctx={currentTime:0}
  p.mixer={ctx,trigger:(_,i,k,t)=>heard.push([i,k,t])}
  p.playing=true
@@ -55,21 +59,27 @@ test('live scheduler matches the analytical score over five minutes',()=>{
  })
 })
 test('long interruption skips stale events without a burst',()=>{
- const p=new Player(presets[2]),hits=[]
+ const p=new Player(convergence),hits=[]
  p.mixer={ctx:{currentTime:89},trigger:(_,i,k,t)=>hits.push(t)}
  p.playing=true;p.tick()
  assert.ok(hits.length<=12&&hits.every(t=>t>=89))
 })
 
-test('Great Convergence makes 150 through 161 turns in 300 seconds',()=>{
- const s=presets[2]
+test('Great Convergence makes 150 through 161 turns in 300 seconds (0.10 copy)',()=>{
+ const s=convergence
  assert.equal(reunionBeats(s)*60/s.bpm,300)
  for(let i=0;i<12;i++) assert.equal(turns(s,i),150+i)
  assert.equal(crossings(s,0,cycleBeats(s)).length,1866)
 })
+test('Great Convergence now makes 60 through 71 turns and still meets at five minutes',()=>{
+ const s=presets.find(p=>p.name==='The Great Convergence')
+ assert.equal(reunionBeats(s)*60/s.bpm,300)
+ for(let i=0;i<12;i++) assert.equal(turns(s,i),60+i)
+ assert.equal(crossings(s,0,cycleBeats(s)).length,786)
+})
 test('timed scores retain duration across tempos and reunite on fractional beats',()=>{
  for(const seconds of [8,30,37,300,600,3600])for(const bpm of [40,73,160]){
-   const s={...presets[2],seconds,bpm}
+   const s={...convergence,seconds,bpm}
    const end=cycleBeats(s)
    assert.ok(Math.abs(reunionBeats(s)*60/bpm-seconds)<1e-8)
    assert.equal(crossings(s,end,end+.001).length,12)

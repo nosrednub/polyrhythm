@@ -5,14 +5,15 @@ import {Player} from '../src/engine/audio.ts'
 import {cycleBeats,turns} from '../src/engine/rhythm.ts'
 
 test('Still Water follows the four roots and resolves back to D minor',()=>{
+  // Each chord lasts the whole 48 s cycle (24 s until 0.10).
   const s=openingScene
-  assert.equal(chordLength(s),24)
-  const chords=[0,24,48,72,96].map(b=>chordAt(s,b))
+  assert.equal(chordLength(s),48)
+  const chords=[0,48,96,144,192].map(b=>chordAt(s,b))
   assert.deepEqual(chords.map(c=>c.name),['Dm','B♭','F','C','Dm'])
   assert.deepEqual(chords.map(c=>c.bass),[38,34,41,36,38])
-  assert.equal(chordAt(s,23.999).name,'Dm')
-  assert.deepEqual(chords.map((_,i)=>note(s,0,0,i*24).midi%12),[2,10,5,0,2])
-  assert.equal(chordLength({...s,chordSpan:1}),48)
+  assert.equal(chordAt(s,47.999).name,'Dm')
+  assert.deepEqual(chords.map((_,i)=>note(s,0,0,i*48).midi%12),[2,10,5,0,2])
+  assert.equal(chordLength({...s,chordSpan:.5}),24)
 })
 test('one simulated hour schedules each chord once, even when no orbit strikes',()=>{
   const s={...openingScene,chordSpan:.125}

@@ -27,7 +27,10 @@ export interface Ensemble {
 export const ensembleDefaults:Ensemble={
   notes:8,groups:6,copies:1,lap:24,drift:500,noteDrift:700,
   path:'Polygon',sides:8,motion:'Forward',twist:20,depth:55,
-  order:'Ascending',motif:[1,3,5,7,9,7,5,3],
+  // Custom order starts from a phrase with no repeated note: up the minor
+  // arpeggio over two octaves, then down through the seventh and fourth.
+  // Saved patterns and every discovery version store their own motif.
+  order:'Ascending',motif:[1,3,5,8,10,12,7,4],
   clock:'Cycle',interval:12,group:6,copy:1,slot:8,texture:'Resonate',
   // New patterns line strikes up; saved patterns without the field stay Curved.
   strikeLine:'Straight'

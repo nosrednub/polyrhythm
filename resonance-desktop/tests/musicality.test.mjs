@@ -8,8 +8,8 @@
 // a change pass without saying why in the comment beside it.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {analyze,onsets,clusters,dyadRoughness,roughness,muddy,kendall,intervalContent,layout,chordSlots,calm} from '../src/engine/musicality.ts'
-import {presets,makeScore} from '../src/engine/score.ts'
+import {analyze,onsets,clusters,dyadRoughness,roughness,muddy,kendall,intervalContent,layout,chordSlots,calm,sweepWindow,sweepEvents} from '../src/engine/musicality.ts'
+import {presets,makeScore,roughLimits,chordLength,playbackBpm,note} from '../src/engine/score.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 
 const seeds=n=>Array.from({length:n},(_,i)=>i*197%100000)
@@ -65,7 +65,7 @@ test('checker: a hand-counted scene',()=>{
   const r=analyze(s)
   assert.equal(r.onsets,5);assert.equal(r.seconds,60);assert.equal(r.rhythm.reunions,1)
   assert.equal(r.harmony.multiClusters,1)
-  assert.equal(r.pacing.chordMin,30)
+  assert.equal(r.pacing.chordMin,60)
   assert.equal(r.score,Math.round(100-r.checks.reduce((a,c)=>a+c.penalty,0)))
 })
 
@@ -78,6 +78,16 @@ test('checker: catches doubled voices and wrapped degrees',()=>{
   assert.ok(analyze(thirteen).flags.some(f=>f.includes('share a note')))
   const [first,last]=layout(thirteen).filter(v=>v.i===0||v.i===12)
   assert.equal(first.midi,last.midi)
+})
+
+test('checker: the roughness limits of the clean ladder match dyadRoughness',()=>{
+  // roughLimits[gap] is the lowest lower note whose interval is no rougher
+  // than the calm limit; one semitone lower it is rougher (or the floor).
+  for(let gap=1;gap<12;gap++){
+    const lo=roughLimits[gap]
+    for(let a=lo;a<=100;a++)assert.ok(dyadRoughness(a,a+gap)<=calm.roughnessP95,`${gap} at ${a}`)
+    if(lo>20)assert.ok(dyadRoughness(lo-1,lo-1+gap)>calm.roughnessP95,`${gap} at ${lo-1}`)
+  }
 })
 
 // ------------------------------------------------------------- Shuffle (v3)
@@ -162,48 +172,14 @@ test('every preset meets the baseline',()=>{
   }
 })
 
-// Presets that miss the calm bar today, with the measured values. Each line
-// names the musical problem; these are the improvement candidates.
+// Presets that miss the calm bar today, with the measured values and the
+// reason. Every other preset meets the whole bar (see the deliberate preset
+// changes in REGRESSION.md for the values before).
 const presetKnown={
-  // Chaos 8 and Harmony 85 likely move voices onto each other's notes. The
-  // roughness miss is one coincidence: D3–F3 (50/53), a low minor third. The
-  // low interval limits call that clear, so treat it as mild.
-  'Celestial Clockwork':{sharedPitchVoices:.875,pitchesPerVoice:2.125,roughnessP95:.804},
-  // Wander mode: every voice roams the scale, so voices trade notes freely.
-  'Midnight Rain':{sharedPitchVoices:1,pitchesPerVoice:5.889},
-  // Twelve voices at 120 BPM: over six strikes a second, little silence, and
-  // degrees that land a semitone apart in the Major scale.
-  'The Great Convergence':{semitoneClusters:.036,roughnessP95:.766,perSecondMean:6.22,betweenP95:10,silence:.166},
-  // Rise mode walks every voice through four notes.
-  'Japanese Garden':{sharedPitchVoices:1,pitchesPerVoice:4,roughnessP95:.603},
-  // Voices 4 and 5 start on E4 and F4 (major seventh and root of F Lydian), a
-  // semitone apart in the layout itself; chaos likely adds the shared notes.
-  'Northern Lights':{sharedPitchVoices:.875,pitchesPerVoice:2.875,semitoneClusters:.167,roughnessP95:.962},
-  // Bounce mode and chaos 28 at 104 BPM, likely the source of the semitones and
-  // minor ninths; busy.
-  'Ember Dance':{sharedPitchVoices:1,pitchesPerVoice:4.571,semitoneClusters:.167,minorNinthClusters:.333,roughnessP95:.962,perSecondMean:4.17,silence:.243},
-  // Octave 2: the layout starts E2 G2 B2 D3 E3, so E2–G2 is mud.
-  'Deep Space':{sharedPitchVoices:1,pitchesPerVoice:3.8,mudClusters:.25,roughnessP95:.986},
-  // Whole tone, Wander, Harmony 40: degrees likely collide and order is lost.
-  'Prism':{duplicateVoices:6,sharedPitchVoices:1,pitchesPerVoice:5.4,order:.622,roughnessP95:.698,perSecondMean:4.7,betweenP95:6},
-  // Slow scenes: the opening reunion has D3–F3 (50/53), a low minor third
-  // (mild, see Celestial Clockwork). Chords last 24 or 30 s, and struck voices
-  // rub the pad.
-  'Still Water':{bedRubClusters:.3,roughnessP95:.804,chordMin:24},
-  'Five · Seven · Eleven':{roughnessP95:.804},
-  'Three against Two':{bedRubClusters:.25,roughnessP95:.804,chordMin:30},
-  // Journey scenes: degrees repeat every eight voices, so many voices share a
-  // note and pitch does not follow the lane; steps of ±2 add more notes.
-  'Tidal Loom':{duplicateVoices:24,sharedPitchVoices:1,pitchesPerVoice:1.635,order:.163,semitoneClusters:.028,bedRubClusters:.103,roughnessP95:.804,chordMin:37.5},
-  'Quiet Symmetry':{duplicateVoices:30,sharedPitchVoices:1,pitchesPerVoice:1.643,order:.094,roughnessP95:.804},
-  'First Rain':{duplicateVoices:16,sharedPitchVoices:1,order:.25,semitoneClusters:.083,roughnessP95:.698,chordMin:15},
-  'Crossing Light':{duplicateVoices:18,sharedPitchVoices:1,pitchesPerVoice:1.514,order:.085,semitoneClusters:.043,bedRubClusters:.158,roughnessP95:.804,perSecondMean:3.16,betweenP95:6,betweenSparse:.796,chordMin:30},
-  'Low Tide':{duplicateVoices:2,sharedPitchVoices:1,order:.536,roughnessP95:.804,perSecondMean:3.75,chordMin:8},
-  // Thirty voices on a fifteen-note melody: pairs of voices share each note
-  // and pitch zigzags across the lanes.
-  'Long Arc':{duplicateVoices:30,sharedPitchVoices:.867,order:.014},
-  // Strike clock: a chord every lap (24 s) and the struck phrase rubs the pad.
-  'Sixfold':{bedRubClusters:.245,roughnessP95:.641,chordMin:24},
+  // Deliberately lively: seven Marimba voices at 104 BPM, about four strikes a
+  // second and a little under a quarter of the time silent. Its pitch checks
+  // pass: no shared notes, no semitone or minor-ninth rubs.
+  'Ember Dance':{perSecondMean:4.17,silence:.243},
 }
 
 test('presets: the calm bar, or a known issue that has not got worse',t=>{
@@ -255,4 +231,83 @@ test('Discovery v1 and v2: known issues have not got worse',t=>{
       assert.ok(within({...now,id,value:now.worst},known.worst),`v${version} ${id}: worst ${now.worst}, recorded ${known.worst}`)
     }
   }
+})
+
+// ------------------------------------------------------------- Shuffle (v4)
+
+// Discovery v4 over the same 200 seeds, each analysed over its whole cycle
+// and progression (up to an hour), not only the first ten minutes: the full
+// calm bar with no known issues, and pad rubs at most 2 %.
+const whole=s=>{
+  if(s.ensemble)return {}
+  const span=Math.max(s.seconds,s.progression.length*chordLength(s)*60/playbackBpm(s))
+  return {seconds:span,maxSeconds:span}
+}
+test('Shuffle v4, 200 seeds: the whole calm bar over the whole cycle, and no pad rubs',()=>{
+  let struck=0,multi=0
+  for(const seed of seeds(200)){
+    const s=recallDiscovery(seed,55,4),r=analyze(s,whole(s)),where='v4 seed '+seed
+    struck+=r.onsets;multi+=r.harmony.multiClusters
+    assert.deepEqual(r.checks.filter(c=>!c.pass).map(c=>`${c.id} ${c.value}`),[],where)
+    assert.ok(r.harmony.bedRubClusters<=.02,`${where}: pad rubs ${r.harmony.bedRubClusters}`)
+    assert.equal(r.score,100,where)
+  }
+  assert.ok(struck>200000&&multi>2000,`non-vacuous: ${struck} strikes, ${multi} coincidences`)
+})
+
+// Sweeps (individual voices; pattern phrases are pad arpeggios by design).
+// Windows are fixed in real seconds: the first minute, and the half-minute
+// either side of the first sweep event (5–11 minutes in). Each voice group is
+// read as its own line (sweepWindow): the waves are layered in their own
+// instruments and registers. Neighbour voices: successive single strikes of a
+// line from neighbouring lanes; stepwise: its successive tops moving at most
+// two semitones.
+//
+// Known shortfall: the brief asked for 50 % stepwise. The stepwise waves
+// reach about 48 % (only about 57 % of clean gaps above E4 are whole steps,
+// and each sweep wraps from top to bottom); the arpeggio wave moves by chord
+// tones by design (about 21 %), so all lines together average about 39 %.
+// These are floors, not targets.
+test('Shuffle v4 sweeps: mostly neighbouring voices in the first minute and around sweep events',t=>{
+  const first=[],event=[]
+  for(const seed of seeds(200)){
+    const s=recallDiscovery(seed,55,4)
+    if(s.ensemble)continue
+    const at=sweepEvents(s)[0]
+    assert.ok(at>=300&&at<=700,`seed ${seed}: first sweep at ${at} s`)
+    first.push(sweepWindow(s,0,60));event.push(sweepWindow(s,at-30,at+30))
+  }
+  const mean=(list,k)=>list.reduce((a,w)=>a+w[k],0)/list.length
+  const least=(list,k)=>Math.min(...list.map(w=>w[k]))
+  assert.ok(first.length>140,String(first.length))
+  for(const [name,list] of [['first minute',first],['around the first sweep',event]]){
+    assert.ok(least(list,'neighbourVoice')>=.75,`${name}: worst neighbour share ${least(list,'neighbourVoice')}`)
+    assert.ok(mean(list,'neighbourVoice')>=.85,`${name}: mean neighbour share ${mean(list,'neighbourVoice')}`)
+    assert.ok(mean(list,'stepwise')>=.35,`${name}: mean stepwise ${mean(list,'stepwise')}`)
+    assert.ok(least(list,'stepwise')>=.2,`${name}: worst stepwise ${least(list,'stepwise')}`)
+    t.diagnostic(`${name}: neighbours ${mean(list,'neighbourVoice').toFixed(2)} (worst ${least(list,'neighbourVoice')}), stepwise ${mean(list,'stepwise').toFixed(2)} (worst ${least(list,'stepwise')})`)
+  }
+  // Line by line, v4 is more ordered than v3 over its first ten minutes too.
+  const tenMinutes=v=>{
+    const w=seeds(60).map(seed=>recallDiscovery(seed,55,v)).filter(s=>!s.ensemble).map(s=>sweepWindow(s,0,600))
+    return w.reduce((a,x)=>a+x.neighbourVoice,0)/w.length
+  }
+  const [v3,v4]=[tenMinutes(3),tenMinutes(4)]
+  assert.ok(v4>v3+.1,JSON.stringify({v3,v4}))
+})
+
+// A pleasant register: melody from E2 (MIDI 40) to C7 (96), only Bass-role
+// voices lower (from E1, 28). Every preset (Melody shapes and motion as
+// written, the first strikes of every chord) and every v4 scene.
+test('register: presets and Shuffle v4 keep melody within E2–C7 and bass from E1',()=>{
+  const check=(s,where)=>{
+    const voices=s.ensemble?Math.min(60,s.ensemble.notes*s.ensemble.groups*s.ensemble.copies):s.count
+    const beats=[0,...(s.progression??[]).map((_,c)=>(c+.5)*chordLength(s))]
+    for(let i=0;i<voices;i++)for(const b of beats)for(let k=0;k<4;k++){
+      const midi=note(s,i,k,b).midi,bass=!s.ensemble&&s.layers[i].role==='Bass'
+      assert.ok(bass?midi>=28&&midi<=96:midi>=40&&midi<=96,`${where}: voice ${i} on ${midi}`)
+    }
+  }
+  for(const p of presets)check(p,p.name)
+  for(const seed of seeds(200))check(recallDiscovery(seed,55,4),'v4 seed '+seed)
 })

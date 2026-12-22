@@ -1,14 +1,18 @@
 // Captures crossing times and note() pitches before the Pitch layout and
 // Melody shape settings existed. Both are written once; the tests compare.
 import {createHash} from 'node:crypto'
-import {writeFileSync} from 'node:fs'
-import {presets,note} from '../src/engine/score.ts'
+import {writeFileSync,readFileSync} from 'node:fs'
+import {note} from '../src/engine/score.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {crossings} from '../src/engine/rhythm.ts'
 const views=['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples']
 const triggers=['Top','Geometry','Angle','Intersection','Custom']
+// The built-in presets as they were when these goldens were written (0.10).
+// Presets may be improved later; users' saved copies keep this data, so the
+// goldens check the engine against the copies, not the current presets.
+export const frozenPresets=JSON.parse(readFileSync(new URL('../tests/fixtures/presets-0.10.json',import.meta.url),'utf8'))
 export function goldenScenes(){
-  const base=presets.map(p=>[p.name,p])
+  const base=frozenPresets.map(p=>[p.name,p])
   for(const seed of [0,7,31,402,1999,12345,40404,77777,99999,315])base.push(['v3/'+seed,recallDiscovery(seed,55,3)])
   for(const seed of [3,15316,60921])base.push(['v2/'+seed,recallDiscovery(seed,55,2)])
   for(const seed of [5,15316])base.push(['v1/'+seed,recallDiscovery(seed,55,1)])

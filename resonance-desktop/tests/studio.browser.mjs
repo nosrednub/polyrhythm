@@ -59,10 +59,12 @@ test('the guide opens the layer tools it describes in a grouped scene',async t=>
   assert.ok(await button('Solo').isVisible(),await page.locator('.guide').innerText())
 })
 test('view targets, custom markers and individual step edits survive group editing',async t=>{
+  // Low Tide strikes at the center only; the edges toggle on.
   const {page,click,button,menu,field,score}=await studio(t,'Low Tide')
+  assert.deepEqual((await score()).targets.Pendulums,[0,50])
   await click('Left edge')
   await click('Right edge')
-  assert.deepEqual((await score()).targets.Pendulums,[0,50])
+  assert.deepEqual((await score()).targets.Pendulums,[0,25,50,75])
   await field('Note trigger').selectOption('Custom')
   await click('+ Point')
   assert.deepEqual((await score()).markers,[0,50])
@@ -86,7 +88,7 @@ test('view targets, custom markers and individual step edits survive group editi
   await click('Rhythm')
   await field('Note trigger').selectOption('Geometry')
   assert.equal(await button('Center').getAttribute('aria-pressed'),'true')
-  assert.equal(await button('Left edge').getAttribute('aria-pressed'),'false')
+  assert.equal(await button('Left edge').getAttribute('aria-pressed'),'true')
   await click('Repeating groups')
   assert.equal((await score()).ensemble.groupLayers[1].sound,'Felt')
 })
@@ -332,7 +334,8 @@ test('palette opens the requested editor and preserves both arrangements across 
   }
 })
 test('Pitch layout and Melody shape are chosen in Visuals and Music, explained, and kept through reload',async t=>{
-  const {page,click,field,score,preset}=await studio(t,'Prism')
+  // Northern Lights has no Melody shape of its own.
+  const {page,click,field,score,preset}=await studio(t,'Northern Lights')
   await click('Visuals')
   // Absent means Low inside; nothing is written until the user picks.
   assert.equal(await field('Pitch layout').inputValue(),'Low inside')
@@ -398,7 +401,7 @@ test('the shape editor exposes the same strike settings as Rhythm',async t=>{
   assert.equal(await field('Note trigger').inputValue(),'Custom')
   await click('Visuals')
   await click('Follow geometry')
-  assert.equal(await button('Left edge').getAttribute('aria-pressed'),'false')
+  assert.equal(await button('Left edge').getAttribute('aria-pressed'),'true')
   assert.equal(await button('Center').getAttribute('aria-pressed'),'true')
 })
 test('shape handles, editable points, repetition and layer order survive undo and reload',async t=>{
@@ -613,14 +616,14 @@ test('Freeze on a shape layer keeps the transport running for the whole scene',a
   await click('Restart')
   assert.equal((await score()).stack[1].content.epoch,undefined)
 })
-test('Shuffle builds a v3 discovery that survives reload, and Recall rebuilds v3, v2 and v1 numbers',async t=>{
+test('Shuffle builds a v4 discovery that survives reload, and Recall rebuilds v4, v3, v2 and v1 numbers',async t=>{
   const {page,click,menu,field,score}=await studio(t)
   const library=async()=>{if(!await page.locator('.library details').evaluate(d=>d.open))await page.locator('.library summary').click()}
   await click('Shuffle')
   const shuffled=await score()
-  assert.equal(shuffled.discoveryVersion,3)
+  assert.equal(shuffled.discoveryVersion,4)
   const voices=shuffled.ensemble?shuffled.ensemble.notes*shuffled.ensemble.groups*shuffled.ensemble.copies:shuffled.count
-  assert.ok(voices>=16&&voices<=30,String(voices))
+  assert.ok(voices>=12&&voices<=30,String(voices))
   const [,number,title]=shuffled.name.match(/^Discovery (\d+) · (.+)$/)
   assert.ok(title.length>0)
   assert.ok(shuffled.progression.length>=4&&Object.keys(shuffled.voicings).length===shuffled.progression.length)
@@ -632,7 +635,7 @@ test('Shuffle builds a v3 discovery that survives reload, and Recall rebuilds v3
   await library()
   await field('Recent discoveries').locator('option').filter({hasText:shuffled.name}).waitFor({state:'attached'})
   await page.locator('.library input[type=number]').fill(number)
-  assert.equal(await menu('Discovery version').inputValue(),'3')
+  assert.equal(await menu('Discovery version').inputValue(),'4')
   await click('Recall discovery')
   assert.deepEqual(await score(),shuffled)
   await library()
@@ -657,6 +660,13 @@ test('Shuffle builds a v3 discovery that survives reload, and Recall rebuilds v3
   assert.ok(fresh.ensemble||fresh.count>=16&&fresh.count<=30)
   // Fewer Orbital voices hide the fastest voices and keep the bass.
   if(!fresh.ensemble)assert.equal(fresh.layers[0].role,'Bass')
+  await library()
+  await menu('Discovery version').selectOption('4')
+  await click('Recall discovery')
+  const current=await score()
+  assert.match(current.name,/^Discovery 15316 · /)
+  assert.equal(current.discoveryVersion,4)
+  assert.ok(current.ensemble||current.cleanLadder&&current.layers[0].role==='Bass')
   await click('Play')
   await page.waitForTimeout(400)
   await click('Pause')

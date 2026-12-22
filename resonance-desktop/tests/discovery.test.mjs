@@ -28,7 +28,7 @@ test('Discovery v2 numbers are pinned, deterministic and independent of earlier 
   assert.deepEqual(discoveryV2(41207,40),a)
   assert.deepEqual(recallDiscovery(41207,40,2),a)
   assert.deepEqual({...discoveryV2(41207,90),volume:40},a)
-  assert.equal(surprise(33).discoveryVersion,3)
+  assert.equal(surprise(33).discoveryVersion,4)
   assert.equal(surprise(33).volume,33)
   for(const bad of [-1,12.5,100000,NaN])assert.throws(()=>discoveryV2(bad,50))
 })
@@ -46,7 +46,7 @@ test('every v2 setting survives a JSON round trip through validation unchanged',
     const s=discoveryV2(seed,55)
     assert.deepEqual(validateScore(JSON.parse(JSON.stringify(s))),s,'seed '+seed)
   }
-  assert.throws(()=>validateScore({...discoveryV2(1,55),discoveryVersion:4}))
+  assert.throws(()=>validateScore({...discoveryV2(1,55),discoveryVersion:5}))
 })
 
 test('the progression bank: original, varied, and parsable in all twelve keys',()=>{

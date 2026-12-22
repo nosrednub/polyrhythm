@@ -197,7 +197,10 @@ const homeCamera={yaw:-24,pitch:32,zoom:100}
 const ensembleDefaults         ={
   notes:8,groups:6,copies:1,lap:24,drift:500,noteDrift:700,
   path:'Polygon',sides:8,motion:'Forward',twist:20,depth:55,
-  order:'Ascending',motif:[1,3,5,7,9,7,5,3],
+  // Custom order starts from a phrase with no repeated note: up the minor
+  // arpeggio over two octaves, then down through the seventh and fourth.
+  // Saved patterns and every discovery version store their own motif.
+  order:'Ascending',motif:[1,3,5,8,10,12,7,4],
   clock:'Cycle',interval:12,group:6,copy:1,slot:8,texture:'Resonate',
   // New patterns line strikes up; saved patterns without the field stay Curved.
   strikeLine:'Straight'
@@ -323,7 +326,7 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                                
                                                                        
                                                                                      
-                                                                                                                                                                     
+                                                                                                                                                                       
                                                                                                 
                                                                                       
                                              
@@ -332,6 +335,15 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                       
                    
                                                                                     
+                                                                             
+                                                                                
+                      
+                                                                            
+                                                                          
+                            
+                             
+                                                                               
+                
                                                                                                                                                                     
 function preset(name       , changes               )       {return {...makeScore(name),...changes}}
 function slowScene(name       ,seconds       ,pattern         )      {
@@ -342,7 +354,29 @@ function slowScene(name       ,seconds       ,pattern         )      {
   pattern.forEach((turns,i)=>Object.assign(s.layers[i],{turns,volume:62,degree:[0,1,2,4,5,3][i%6]}))
   return s
 }
-const openingScene=slowScene('Still Water',48,[2,3,4,5])
+// Built-in presets below are edited on their own objects, never inside
+// slowScene or journey: Discovery v1 is built from journey, and users' saved
+// copies keep their own data. Deliberate changes are listed in REGRESSION.md.
+// Open voicings: degrees index the Harmony chord-tone table, so [0,2,4,5]
+// gives root, fifth, octave and tenth (D3 A3 D4 F4) with no low third.
+const voiced=(s      ,degrees         )=>{degrees.forEach((d,i)=>{s.layers[i].degree=d});return s}
+// One pitch per voice: keep a step's accent and probability, drop its pitch.
+const steady=(s      )=>{for(const l of s.layers)l.steps=l.steps?.map(({pitch:_,...step})=>step);return s}
+// More voices than one clean ladder holds between E2 and C7: voice groups
+// (see groupRungs), each with its own notes. The lowest group plays the bass.
+const bass=(size       )            =>({size,floor:28,top:47,kind:'spread'})
+const low=(size       )            =>({size,floor:40,top:63,kind:'spread',above:true})
+const arpeggio=(size       )            =>({size,floor:48,top:96,kind:'chord'})
+const middle=(size       )            =>({size,floor:55,top:84,kind:'steps'})
+const high=(size       )            =>({size,floor:64,top:91,kind:'steps'})
+function grouped(s      ,groups              ){
+  steady(s)
+  s.layers.forEach((l,i)=>{l.degree=0;if(i<groups[0].size)Object.assign(l,{role:'Bass',bassInterval:0})})
+  delete s.melodyShape
+  return Object.assign(s,{ladder:s.count,cleanLadder:true,ladderGroups:groups})
+}
+// Chords last one cycle (48 s) instead of half.
+const openingScene=voiced({...slowScene('Still Water',48,[2,3,4,5]),chordSpan:1},[0,2,4,5])
 function expandScore(s      )      {
   if(s.layers.length>=maxVoices)return s
   return {...s,layers:[...s.layers,...makeScore('').layers.slice(s.layers.length)]}
@@ -362,10 +396,15 @@ function journey(name       ,count       ,seconds       ,view              )    
   })
   return s
 }
-const tidalLoom=journey('Tidal Loom',24,300,'Strings')
+// Journeys: a Melody shape gives every voice its own chord tone in lane
+// order (the journey degrees repeat every eight voices), chords of 40 s or more.
+const tidalLoom      =grouped({...journey('Tidal Loom',24,300,'Strings'),chordSpan:.25},[bass(2),low(2),arpeggio(9),high(11)])
+// Low Tide: strikes at the top and middle of each swing (not four points),
+// one chord per 64 s cycle, and an open low voicing D3 A3 D4 F4 A4 D5 F5 A5.
 const lowTide      ={...journey('Low Tide',8,64,'Pendulums'),trigger:'Geometry',cueSeconds:2.5,
-  bassSound:'Bowed bass',bassOctave:-1,bass:76,targets:{Pendulums:[0,25,50,75]}}
+  bassSound:'Bowed bass',bassOctave:-1,bass:76,targets:{Pendulums:[0,50]},chordSpan:1}
 for(const layer of lowTide.layers)layer.steps=layer.steps?.map(step=>({...step,probability:100}))
+voiced(steady(lowTide),[0,2,4,5,6,8,9,10])
 // Start the faster voices on smaller curves. Solve for the initial phase
 // that reaches turn one at t, then shed the offset over the first cycle.
 const longArc      ={...journey('Long Arc',30,3600,'Lissajous'),
@@ -378,27 +417,55 @@ longArc.layers.forEach((l,i)=>{
     degree:melody[i%melody.length],sound:i%6===4?'Marimba':'Inherit',
     volume:65+(i%3)*4,steps:[{},{pitch:2},{pitch:-2},{pitch:0,velocity:80}]})
 })
-const presets = [
-  makeScore('Celestial Clockwork'),
-  preset('Midnight Rain',{count:9,bpm:64,cycle:128,root:9,scale:'Minor pentatonic',sound:'Felt',space:65,palette:'Glacier',mode:'Wander'}),
-  preset('The Great Convergence',{count:12,bpm:120,cycle:600,root:0,scale:'Major',harmony:100,chaos:0,links:50}),
-  preset('Japanese Garden',{count:6,bpm:56,cycle:32,root:7,scale:'Pentatonic',sound:'Marimba',mode:'Rise',release:1300}),
-  preset('Northern Lights',{bpm:52,cycle:128,root:5,scale:'Lydian',sound:'Pad',attack:340,release:4200,ellipse:24,trail:90}),
-  preset('Ember Dance',{bpm:104,cycle:32,count:7,scale:'Dorian',palette:'Ember',sound:'Marimba',mode:'Bounce',chaos:28}),
-  preset('Deep Space',{count:5,bpm:42,octave:2,cycle:256,root:4,sound:'Sine',space:80,delay:42,release:5000,palette:'Glacier'}),
-  preset('Prism',{count:10,bpm:88,scale:'Whole tone',mode:'Wander',ellipse:38,links:80,harmony:40}),
+// Thirty voices on a fifteen-note melody shared notes in pairs; voice groups
+// give each voice its own note in its group, low to high by lane, E2–C7.
+grouped(longArc,[bass(2),low(2),arpeggio(9),middle(8),high(9)])
+const presets         = [
+  // Chaos and Harmony 85 moved voices onto each other's notes; a pentatonic
+  // shape an octave up keeps the clockwork bright without low thirds.
+  preset('Celestial Clockwork',{chaos:0,octave:4,melodyShape:'Pentatonic'}),
+  preset('Midnight Rain',{count:9,bpm:64,cycle:128,root:9,scale:'Minor pentatonic',sound:'Felt',space:65,palette:'Glacier',melodyShape:'Pentatonic'}),
+  // Twelve voices meet after five minutes as before, at 60 to 71 turns
+  // instead of 150 to 161 (about 2.6 strikes a second, not 6), on the tonic triad.
+  voicesTurned(preset('The Great Convergence',{count:12,bpm:120,cycle:600,root:0,scale:'Major',harmony:100,chaos:0,links:50,melodyShape:'Chord arpeggio'}),60),
+  preset('Japanese Garden',{count:6,bpm:56,cycle:32,root:7,scale:'Pentatonic',sound:'Marimba',octave:4,melodyShape:'Pentatonic',release:1300}),
+  // An open F Lydian voicing with its raised fourth (F4 A4 B4 D5 E5 G5 A5 B5),
+  // no chaos: no semitone between voices.
+  voiced(preset('Northern Lights',{bpm:52,cycle:128,root:5,scale:'Lydian',sound:'Pad',attack:340,release:4200,ellipse:24,trail:90,chaos:0,harmony:0,octave:4}),[0,2,3,5,6,8,9,10]),
+  // Deliberately lively (about four strikes a second); the pentatonic shape
+  // replaces Bounce and chaos 28, which caused semitone and minor-ninth rubs.
+  preset('Ember Dance',{bpm:104,cycle:32,count:7,scale:'Dorian',palette:'Ember',sound:'Marimba',chaos:0,octave:4,melodyShape:'Pentatonic'}),
+  // Two deep voices on E2 and B2 (bass role, an octave under their degree),
+  // the rest spread as D4 G4 B4: no thirds low in the register.
+  deepSpace(),
+  // The whole-tone scale's augmented triad, one note per voice; six voices
+  // at its own tempo instead of ten (2.5 strikes a second, not 4.7).
+  preset('Prism',{count:6,bpm:88,scale:'Whole tone',ellipse:38,links:80,harmony:40,chaos:0,octave:4,melodyShape:'Chord arpeggio'}),
   openingScene,
-  slowScene('Five · Seven · Eleven',120,[5,7,11]),
-  slowScene('Three against Two',60,[3,2]),
+  voiced(slowScene('Five · Seven · Eleven',120,[5,7,11]),[0,2,5]),
+  voiced({...slowScene('Three against Two',60,[3,2]),chordSpan:1},[0,2]),
   tidalLoom,
-  journey('Quiet Symmetry',30,600,'Lissajous'),
-  {...journey('First Rain',16,120,'Cascade'),trigger:'Geometry'         ,cueSeconds:3,bassSound:'Bowed bass'         ,bassOctave:-1},
-  {...journey('Crossing Light',18,240,'Strings'),trigger:'Custom'         ,markers:[0,50],sweep:2,cueSeconds:3,bassSound:'Pipe organ'         ,bassOctave:-1},
+  grouped(journey('Quiet Symmetry',30,600,'Lissajous'),[bass(2),low(2),arpeggio(9),middle(8),high(9)]),
+  {...journey('First Rain',16,120,'Cascade'),trigger:'Geometry'         ,cueSeconds:3,bassSound:'Bowed bass'         ,bassOctave:-1,chordSpan:.5,melodyShape:'Chord arpeggio'         },
+  // One strike line per string (not two); voice groups clear of the pad.
+  grouped({...journey('Crossing Light',18,240,'Strings'),trigger:'Custom'         ,markers:[0],sweep:2,cueSeconds:3,bassSound:'Pipe organ'         ,bassOctave:-1,
+    chordSpan:.25},[bass(2),low(2),arpeggio(7),high(7)]),
   lowTide,longArc,
-  preset('Sixfold',{...slowScene('Sixfold',24,[2,3,4,5]),ensemble:{...ensembleDefaults,clock:'Strike'},
+  // Broken-chord phrases over a 48 s lap: a chord per lap of 48 s, not 24, and
+  // chord tones in place of scale runs that rubbed the pad.
+  preset('Sixfold',{...slowScene('Sixfold',24,[2,3,4,5]),ensemble:{...ensembleDefaults,clock:'Strike',lap:48,order:'Broken chord'},
     progression:[0,5,2,6,3,1,4,2],chordSpan:1,bassSound:'Bowed bass',bassOctave:-1,
     bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16})
 ]
+function voicesTurned(s      ,first       ){
+  for(let i=0;i<s.count;i++)s.layers[i].turns=first+i
+  return s
+}
+function deepSpace(){
+  const s=preset('Deep Space',{count:5,bpm:42,octave:3,cycle:256,root:4,sound:'Sine',space:80,delay:42,release:5000,palette:'Glacier',chaos:0,harmony:0})
+  for(const i of [0,1])Object.assign(s.layers[i],{role:'Bass',bassInterval:-12})
+  return voiced(s,[0,4,6,9,11])
+}
 // Shuffle uses Discovery v3 (discovery.ts); v1 and v2 stay for recall. Keep v1 choices in fixed order. Adding presets or sounds must not change
 // an existing discovery number. Store the complete score for edited copies.
 function discovery(seed       ,volume       )      {
@@ -525,7 +592,27 @@ function note(s      ,i       ,k       ,beat=0,harmony      =s) {
   const pitch=s.ladder?ladderPitch(harmony,chordAt(harmony,beat),s.ladder,s.octave,i+d+moved):
     chord?.custom?voicedPitch(s.octave,chord.custom,degree):12*(s.octave+1)+s.root+scale[(degree%len+len)%len]+12*Math.floor(degree/len)
   const midi=pitch+interval+Number(rogue)
-  return {midi:Math.max(24,Math.min(108,midi)),velocity:(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1),gate:(step?.gate??100)/100,rogue}
+  return {midi:Math.max(24,Math.min(108,midi)),velocity:(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1)*swell(s,beat),gate:(step?.gate??100)/100,rogue}
+}
+// Sweep events (Discovery v4, s.sweeps = d): every voice lines up in phase d
+// times a cycle, 2d on swinging views, and the strikes that follow run voice
+// by voice. Strikes near an event swell gently, up to a quarter louder, over
+// about the time the sweep stays in order; full reunions (every d-th event)
+// do not, so the meeting of every voice is never the loudest moment.
+// A sweep stays in order for about (gap between events) ÷ (voices − 1) of
+// its largest wave.
+function sweepWidth(s      ){
+  const waves=s.ladderGroups?.filter(g=>g.kind!=='spread').map(g=>g.size)
+  return waves?.length?Math.max(...waves):s.count
+}
+function swell(s      ,beat       ){
+  const width=sweepWidth(s)
+  if(!s.sweeps||!s.seconds||width<2)return 1
+  const events=s.sweeps*(s.view==='Pendulums'||s.view==='Strings'?2:1)
+  const gap=s.seconds*s.bpm/60/events,j=Math.round(beat/gap)
+  if(j%s.sweeps===0)return 1
+  const near=Math.max(0,1-Math.abs(beat-j*gap)/(gap/(width-1)))
+  return 1+.25*near*near
 }
 // Voice ladder (Discovery v3). Voice i takes rung i of a ladder of distinct
 // pitches built for s.ladder voices: slow voices low, fast voices high, no two
@@ -538,7 +625,12 @@ function note(s      ,i       ,k       ,beat=0,harmony      =s) {
 // voice's scale degree move a voice along the ladder.
 const ladderFloor=33,ladderCeiling=100
 const ladderMemo=new Map                                       ()
-function ladderTones(pcs         ,bass       ,root       ,scalePcs         ){
+// With bed (the sounding pad and bass pitches, for a clean ladder:
+// Discovery v4), no rung lies a semitone or a minor ninth from any of them:
+// the pad rings under every strike, so a rub against it is heard like one
+// between voices. Pitch classes alone cannot see that (a maj7 pad holds both
+// B and C).
+function ladderTones(pcs         ,bass       ,root       ,scalePcs         ,bed          ){
   const m=(n       )=>((n%12)+12)%12
   const chord=new Set(pcs.map(m)),b=m(bass),r=m(root)
   // Tensions only a whole step or more from every chord tone.
@@ -553,8 +645,9 @@ function ladderTones(pcs         ,bass       ,root       ,scalePcs         ){
   const high=new Set([...chord,...scaled.filter(pc=>!chord.has(pc)&&!near(pc))])
   const pool         =[]
   // Nothing sounds under the bass note itself.
+  const rubs=(n       )=>!!bed?.some(x=>Math.abs(n-x)===1||Math.abs(n-x)===13)
   for(let n=28+m(b-28);n<=108;n++)
-    if(n<48?low.has(n%12)||n>=40&&colour.has(n%12):(n<55?middle:high).has(n%12))pool.push(n)
+    if((n<48?low.has(n%12)||n>=40&&colour.has(n%12):(n<55?middle:high).has(n%12))&&!rubs(n))pool.push(n)
   // Neighbours never rub: no semitones anywhere, nothing closer than a minor
   // third below middle C, and wider still in the bass. Where two notes clash
   // the less essential one goes: tension, then other chord tones, then third
@@ -570,20 +663,37 @@ function ladderTones(pcs         ,bass       ,root       ,scalePcs         ){
     pool.splice(rank(pool[x])>rank(pool[x-1])?x-1:x,1)
     x=Math.max(1,x-1)
   }
+  // A clean ladder (with bed) also holds no minor ninth between any two
+  // rungs, and no pair within an octave below its low interval limit or
+  // rougher than an open third in the middle register, so the full reunion
+  // and every partial meeting stay clear.
+  if(bed)for(let changed=true;changed;){
+    changed=false
+    for(let x=0;x<pool.length&&!changed;x++)for(let y=x+1;y<pool.length&&pool[y]-pool[x]<=13;y++){
+      const gap=pool[y]-pool[x]
+      if(gap===13||gap<12&&pool[x]<Math.max(lowIntervalLimits[gap],roughLimits[gap])){
+        pool.splice(rank(pool[y])>rank(pool[x])?x:y,1)
+        changed=true;break
+      }
+    }
+  }
   return pool
 }
-function ladderRungs(pcs         ,bass       ,root       ,scalePcs         ,size       ,octave=3){
-  const key=[pcs.map(p=>p%12).sort((a,b)=>a-b),bass%12,root%12,scalePcs,size,octave].join('|')
-  const hit=ladderMemo.get(key)
-  if(hit)return hit
-  const pool=ladderTones(pcs,bass,root,scalePcs),n=Math.max(1,Math.min(size,pool.length)),M=pool.length
-  const lift=12*(octave-3)
-  // Rungs widen toward the bass the way the pool does.
-  const target=(i       )=>lift+ladderFloor+(ladderCeiling-ladderFloor)*(n>1?(i/(n-1))**.7:0)
-  // Choose n ascending pool notes nearest their targets.
+// The lowest a lower note may sit before an interval turns to mud, as taught
+// in arranging texts (MIDI of the lower note; index = semitones). The
+// musicality checker grades coincidences against the same table.
+const lowIntervalLimits=[0,52,51,48,46,46,47,34,43,41,41,41]
+// The lowest lower note at which each interval is no rougher than 0.6 (about
+// a minor third at A3), by the checker's dyadRoughness. Written out as whole
+// numbers so the ladder never depends on floating-point detail; a test in
+// musicality.test.mjs derives it again from dyadRoughness.
+const roughLimits=[0,95,64,58,56,49,54,20,51,41,46,20]
+// Choose k ascending pool notes nearest their targets (dynamic programming).
+function nearestNotes(pool         ,k       ,target                   ){
+  const M=pool.length
   let cost=pool.map(p=>Math.abs(p-target(0)))
   const from           =[]
-  for(let i=1;i<n;i++){
+  for(let i=1;i<k;i++){
     const next=new Array(M).fill(Infinity),back=new Array(M).fill(-1)
     let best=Infinity,at=-1
     for(let j=0;j<M;j++){
@@ -595,16 +705,71 @@ function ladderRungs(pcs         ,bass       ,root       ,scalePcs         ,size
   let j=0
   for(let x=1;x<M;x++)if(cost[x]<cost[j])j=x
   const rungs=[pool[j]]
-  for(let i=n-2;i>=0;i--){j=from[i][j];rungs.unshift(pool[j])}
+  for(let i=k-2;i>=0;i--){j=from[i][j];rungs.unshift(pool[j])}
+  return rungs
+}
+function ladderRungs(pcs         ,bass       ,root       ,scalePcs         ,size       ,octave=3,bed          ){
+  const key=[pcs.map(p=>p%12).sort((a,b)=>a-b),bass%12,root%12,scalePcs,size,octave,bed?[...bed].sort((a,b)=>a-b).join(' '):''].join('|')
+  const hit=ladderMemo.get(key)
+  if(hit)return hit
+  const pool=ladderTones(pcs,bass,root,scalePcs,bed),n=Math.max(1,Math.min(size,pool.length))
+  const lift=12*(octave-3)
+  // Rungs widen toward the bass the way the pool does.
+  const rungs=nearestNotes(pool,n,i=>lift+ladderFloor+(ladderCeiling-ladderFloor)*(n>1?(i/(n-1))**.7:0))
   const result={rungs,pool}
   if(ladderMemo.size>400)ladderMemo.clear()
   ladderMemo.set(key,result)
   return result
 }
+// Voice groups on a clean ladder (Discovery v4, and presets with more voices
+// than one clean ladder holds in a pleasant register). Groups take lanes in
+// order. Each picks its notes from the clean pool between floor and top:
+// spread (widening toward the bass, as the ladder does), steps (consecutive
+// pool notes from the floor up: whole steps and minor thirds) or chord
+// (consecutive chord tones from the floor up: an arpeggio). With above, a
+// group starts over the highest note of the groups before it. A group short
+// of notes gets fewer rungs; generators check that every chord fills them.
+                                                                                                               
+const ladderGroupKinds=['spread','steps','chord']         
+const groupMemo=new Map                   ()
+function groupRungs(pool         ,chordPcs         ,groups              ){
+  const key=pool.join(' ')+'|'+chordPcs.join(' ')+'|'+JSON.stringify(groups)
+  const hit=groupMemo.get(key)
+  if(hit)return hit
+  const chord=new Set(chordPcs.map(p=>((p%12)+12)%12))
+  let below=-Infinity
+  const out=groups.map(g=>{
+    const notes=pool.filter(p=>p>=g.floor&&p<=g.top&&(!g.above||p>below)&&(g.kind!=='chord'||chord.has(p%12)))
+    const k=Math.min(g.size,notes.length)
+    const lo=notes[0]??g.floor
+    const rungs=g.kind==='spread'?(k>0?nearestNotes(notes,k,i=>lo+(g.top-lo)*(k>1?(i/(k-1))**.7:0)):[]):notes.slice(0,k)
+    if(rungs.length)below=Math.max(below,rungs[rungs.length-1])
+    return rungs
+  })
+  if(groupMemo.size>400)groupMemo.clear()
+  groupMemo.set(key,out)
+  return out
+}
+// The group a lane belongs to, and its place in the group.
+function laneGroup(groups              ,lane       ){
+  let from=0
+  for(let g=0;g<groups.length;g++){
+    if(lane<from+groups[g].size)return {group:g,index:lane-from}
+    from+=groups[g].size
+  }
+  return {group:groups.length-1,index:lane-from+groups[groups.length-1].size}
+}
 function ladderPitch(s      ,chord                           ,size       ,octave       ,rank       ){
   const scale=scales[s.scale]
   const root=chord.custom?.root??s.root+scale[chord.degree%scale.length]
-  const {rungs,pool}=ladderRungs(chord.pad.map(p=>p%12),chord.bass,root,scale.map(x=>(s.root+x)%12),size,octave)
+  const bed=s.cleanLadder?[chord.bass,...chord.pad]:undefined
+  if(bed&&s.ladderGroups?.length){
+    const pool=ladderTones(chord.pad.map(p=>p%12),chord.bass,root,scale.map(x=>(s.root+x)%12),bed)
+    const rungs=groupRungs(pool,chord.pad,s.ladderGroups),{group,index}=laneGroup(s.ladderGroups,Math.max(0,rank))
+    const own=rungs[group]
+    if(own.length)return own[Math.max(0,Math.min(own.length-1,index))]
+  }
+  const {rungs,pool}=ladderRungs(chord.pad.map(p=>p%12),chord.bass,root,scale.map(x=>(s.root+x)%12),size,octave,bed)
   if(rank>=0&&rank<rungs.length)return rungs[rank]
   const edge=pool.indexOf(rank<0?rungs[0]:rungs[rungs.length-1])
   return pool[Math.max(0,Math.min(pool.length-1,edge+(rank<0?rank:rank-rungs.length+1)))]
@@ -1559,13 +1724,287 @@ function groupedV3(s      ,r                             ,chords          ,bands
   return {...s,octave,ensemble,chordSpan:1,mode:'Fixed',chaos:0,harmony:100}
 }
 
-const discoveryVersions=[3,2,1]         
+// Discovery v4: pendulum waves you can hear, 20 to 30 voices. v3 chose nearly
+// consecutive turn counts on cycles of 3–10 minutes, so after the opening the
+// voices interleave and successive strikes rarely come from neighbouring
+// voices. v4 layers voice groups (score.ladderGroups), each in its own
+// rendered instrument: bass, a slow low band, an arpeggio wave on chord
+// tones, and middle and high stepwise waves. Each wave's turn counts are
+// spaced d apart (d = 2, 3 or 4), so every wave lines up in phase d times a
+// cycle (twice as often on swinging views) without striking together, and
+// the strikes that follow run voice by voice through its register: a sweep.
+// Events are far enough apart that each sweep stays in order for about a
+// minute (sweepSeconds), and strikes near them swell gently (score.sweeps,
+// see swell() in score.ts). The slow groups pass alone between sweeps. All
+// notes come from a clean ladder (score.cleanLadder): clear of the sustained
+// pad and bass, with no minor ninths, mud or rough low intervals, melody
+// between E2 and C7. One clean ladder holds only 12–18 notes there, so groups
+// may share a note with each other, never within one. Never reorder or edit
+// the draws below: they are part of what a v4 number means.
+const sweepSeconds=60
+// Voice groups, low to high: bass, slow low band, arpeggio wave, middle and
+// high stepwise waves (sizes are the most a scene takes).
+const v4Groups              =[{size:3,floor:28,top:47,kind:'spread'},{size:3,floor:40,top:63,kind:'spread',above:true},
+  {size:12,floor:48,top:96,kind:'chord'},{size:12,floor:55,top:84,kind:'steps'},{size:12,floor:64,top:91,kind:'steps'}]
+const v4Notes                =[20,30]
+function commonFactor(a       ,b       )       {return b?commonFactor(b,a%b):a}
+// v4 instruments: the rendered sounds, one per voice group, chosen per mood.
+// Never reorder or edit: part of what a v4 number means.
+                                                                                           
+const v4Ensembles                       ={
+  Dawn:[{bass:'Warm Bass',low:'Felt Piano',arp:'Harp',mid:'Felt Piano',high:'Celesta'},{bass:'Warm Bass',low:'Soft Pad',arp:'Harp',mid:'Kalimba',high:'Celesta'}],
+  Night:[{bass:'Warm Bass',low:'Soft Pad',arp:'Felt Piano',mid:'Soft Pad',high:'Glass Bell'},{bass:'Warm Bass',low:'Felt Piano',arp:'Soft Pad',mid:'Felt Piano',high:'Glass Bell'}],
+  Tide:[{bass:'Warm Bass',low:'Soft Pad',arp:'Harp',mid:'Vibraphone',high:'Glass Bell'},{bass:'Warm Bass',low:'Harp',arp:'Vibraphone',mid:'Harp',high:'Glass Bell'}],
+  Glass:[{bass:'Soft Pad',low:'Vibraphone',arp:'Celesta',mid:'Vibraphone',high:'Glass Bell'},{bass:'Warm Bass',low:'Soft Pad',arp:'Glass Bell',mid:'Vibraphone',high:'Celesta'}],
+  Ember:[{bass:'Warm Bass',low:'Felt Piano',arp:'Wood Marimba',mid:'Felt Piano',high:'Kalimba'},{bass:'Warm Bass',low:'Wood Marimba',arp:'Felt Piano',mid:'Wood Marimba',high:'Kalimba'}],
+  Cathedral:[{bass:'Warm Bass',low:'Soft Pad',arp:'Singing Bowl',mid:'Soft Pad',high:'Celesta'},{bass:'Soft Pad',low:'Singing Bowl',arp:'Soft Pad',mid:'Singing Bowl',high:'Celesta'}],
+}
+function discoveryV4(seed       ,volume       ,request                  )      {
+  if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
+  const {keepRhythmFrom,...rest}=request??{}
+  const kept=keepRhythmFrom?rhythmOf(keepRhythmFrom):rest.rhythm
+  // A v4 source keeps its lane order (its wave has slow voices above it);
+  // any other source is sorted slow to fast, as in v3.
+  const ordered=keepRhythmFrom?keepRhythmFrom.discoveryVersion===4:true
+  const options                 ={...rest,...(kept?{rhythm:{...kept,turns:ordered?[...kept.turns]:[...kept.turns].sort((a,b)=>a-b)}}:{})}
+  if(!kept)delete options.rhythm
+  const steered=Object.keys(options).length>0
+  const r=generator(seed,0x4a17e5d9)
+  const entry=r.pick(options.mood?progressionBank.filter(p=>p.mood===options.mood):progressionBank),style=styles[entry.mood]
+  const drawnRoot=r.int(0,11),root=options.key??drawnRoot
+  const scale=entry.mode
+  const drawnView=r.pick(style.views.filter(v=>v==='Orbits'||v==='Pendulums'||v==='Strings'))
+  const view=options.rhythm?.view??drawnView
+  const drawnGrouped=r.next()<.2
+  const grouped=options.rhythm?false:options.arrangement?options.arrangement==='Patterns':drawnGrouped
+  const bands=r.pick(v4Ensembles[entry.mood])
+  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
+  const s      ={...makeScore('Discovery '+seed+' · '+entry.name),
+    discoveryVersion:4,seed,volume,root,scale,sound:bands.arp,view,palette:r.pick(v3Palettes[entry.mood]),
+    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
+    bassSound:r.pick(style.bass),bassOctave:-1,
+    resonance:r.int(lo,hi),air:r.int(...style.air),
+    bass:r.int(52,72),pad:r.int(30,48),
+    attack:r.int(20,120),release:r.int(5200,9000),
+    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
+    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
+    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
+    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    // Written out so the scene says how it sounds and draws: one ladder
+    // rung per voice, low notes on the inner orbits and short pendulums.
+    melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true}
+  if(options.rhythm)s.bpm=options.rhythm.bpm
+  if(steered)s.discoveryOptions=options
+  const chords=settleHarmony(s,entry,root)
+  if(grouped)return groupedV4(s,r,chords,bands,options.notes)
+
+  // Voice groups on the clean ladder, in lanes from low to high: bass (under
+  // C3), a slow low band (C3 range, never under E2), an arpeggio wave on
+  // chord tones (C3–C7), a stepwise middle wave (G3–C6) and a stepwise high
+  // wave (E4–G6). One clean ladder holds only 12–18 notes in that register,
+  // so the groups may share notes with each other, never within one.
+  const scalePcs=scales[scale].map(x=>(root+x)%12)
+  const sounding=chords.map((_,c)=>{
+    const chord=chordAt({...s,chordSpan:1/8,seconds:240},(c+.5)*30*s.bpm/60)
+    return {pcs:chord.pad.map(p=>p%12),pad:chord.pad,pool:ladderTones(chord.pad.map(p=>p%12),chord.bass,chord.custom .root,scalePcs,[chord.bass,...chord.pad])}
+  })
+  const shapes=v4Groups
+  // How many notes every chord gives each group (bass and low band together,
+  // since the low band starts over the bass).
+  const capacity=(sizes         )=>Math.min(...sounding.map(({pool,pad})=>{
+    const rungs=groupRungs(pool,pad,shapes.map((g,k)=>({...g,size:sizes[k]})))
+    return rungs.every((r,k)=>r.length===sizes[k])?1:0
+  }))
+  const most=(k       ,sizes         )=>{let n=0;while(n<12&&capacity(sizes.map((x,j)=>j===k?n+1:x)))n++;return n}
+  const [fewest,greatest]=options.rhythm?[options.rhythm.turns.length,options.rhythm.turns.length]:options.notes??v4Notes
+  const wanted=r.int(fewest,greatest)
+  const drawnHigh=r.int(8,12)
+  let left=wanted
+  const sizes=[0,0,0,0,0]
+  const take=(k       ,want       )=>{sizes[k]=Math.max(0,Math.min(want,most(k,sizes),left));left-=sizes[k]}
+  // A kept v4 rhythm brings its groups: its waves are the runs of turn
+  // counts d apart at the top, its slow voices the lanes below them.
+  const keptSizes=(()=>{
+    const given=options.rhythm?.turns
+    if(!given)return
+    const runs           =[]
+    for(let i=given.length-1;i>0&&runs.length<3;){
+      const step=given[i]-given[i-1]
+      if(step<2||step>4||runs.length&&step!==runs[0][2])break
+      let j=i
+      while(j>0&&given[j]-given[j-1]===step)j--
+      runs.unshift([j,i-j+1,step]);i=j-1
+    }
+    const slow=runs.length?runs[0][0]:0
+    if(!runs.length||slow<1||slow>6)return
+    // Split the slow lanes between bass and low band as the new chords allow.
+    for(let bass=Math.min(3,slow);bass>=1;bass--){
+      if(slow-bass>3)break
+      const out=[bass,slow-bass,0,0,0]
+      runs.forEach(([,size],k)=>{out[5-runs.length+k]=size})
+      if(capacity(out))return out
+    }
+  })()
+  if(keptSizes)keptSizes.forEach((n,k)=>{sizes[k]=n})
+  else{
+    take(0,wanted>=26?3:wanted>=8?2:1)
+    take(4,drawnHigh)
+    take(1,wanted>=16?3:wanted>=10?2:wanted>=6?1:0)
+    take(2,12)
+    take(3,12)
+    // A middle wave of one or two voices is no wave: give them to the arpeggio.
+    if(sizes[3]>0&&sizes[3]<3){
+      const spare=sizes[3]
+      sizes[3]=0;left+=spare
+      for(const k of [2,4,1]){left+=sizes[k];take(k,sizes[k]+left)}
+      if(left)take(3,left)
+    }
+  }
+  const groups=shapes.map((g,k)=>({...g,size:sizes[k]})).filter(g=>g.size>0)
+  const count=sizes.reduce((a,b)=>a+b,0)
+  const lane=(k       )=>sizes.slice(0,k).reduce((a,b)=>a+b,0)
+  const basses=sizes[0]
+  const swings=view==='Pendulums'||view==='Strings'?2:1
+  // Sweep events: every wave lines up d times a cycle (2d on swinging views),
+  // all at once. Each wave stays in order for about (event spacing) ÷
+  // (its voices − 1), so space events sweepSeconds × (largest wave − 1) apart,
+  // within an hour's cycle.
+  const largest=Math.max(2,sizes[2],sizes[3],sizes[4])
+  const spacing=Math.ceil(sweepSeconds*(largest-1)/30)*30
+  const ds=[2,2,3,4].filter(d=>spacing*d*swings<=3600)
+  const d=r.pick(ds.length?ds:[2])
+  // Seconds between a voice's strikes: high wave 9–12, middle 13–16, arpeggio 15–20.
+  const every=[r.int(9,12),r.int(13,16),r.int(15,20)]
+  let turns         
+  if(options.rhythm){
+    const given=options.rhythm.turns
+    turns=[...given,...Array.from({length:30-given.length},(_,i)=>given[given.length-1]+1+i)]
+    s.seconds=options.rhythm.seconds
+    // A v4 rhythm keeps its sweep events (and swell) under new harmony when
+    // its high wave lands on the same lanes.
+    const high=turns.slice(lane(4),lane(4)+sizes[4]),step=high[1]-high[0]
+    if(sizes[4]>=2&&step>=2&&step<=4&&high.every((n,j)=>!j||n-high[j-1]===step)&&commonFactor(high[0],step)===1)s.sweeps=step
+  }else{
+    const cycle=Math.min(3600,spacing*d*swings)
+    s.seconds=cycle
+    const used         =[]
+    const wave=(size       ,seconds       )=>{
+      let a=Math.max(d+1,Math.round(cycle/swings/seconds-d*(size-1)/2))
+      // A wave never continues another one's run, so each reads as its own.
+      const clash=(a       )=>commonFactor(a,d)!==1||Array.from({length:size+2},(_,j)=>a+d*(j-1)).some(n=>used.includes(n))
+      while(clash(a))a++
+      const out=Array.from({length:size},(_,j)=>a+d*j)
+      used.push(...out)
+      return out
+    }
+    const high=wave(sizes[4],every[0]),middle=wave(sizes[3],every[1]),arp=wave(sizes[2],every[2])
+    // Slow voices pass alone between sweeps: the bass about every four to two
+    // and a half minutes, the low band every two and a half minutes to eighty
+    // seconds. The clean ladder keeps any meeting clear.
+    const slow=(size       ,from       ,to       )=>Array.from({length:size},(_,k)=>{
+      let b=Math.max(1,Math.round(cycle/swings/(from*(to/from)**(size>1?k/(size-1):0))))
+      while(used.includes(b))b++
+      used.push(b)
+      return b
+    })
+    const bassTurns=slow(sizes[0],240,150),lowTurns=slow(sizes[1],150,80)
+    turns=[...bassTurns,...lowTurns,...arp,...middle,...high]
+    turns.push(...Array.from({length:30-count},(_,i)=>high[high.length-1]+d*(i+1)))
+    s.sweeps=d
+  }
+  const active=turns.slice(0,count)
+  // Chords change on the sweep events or an even share of the gap between
+  // them: every 40 s to about 3 minutes.
+  const event=s.seconds/((s.sweeps??1)*swings)
+  const parts=[1,2,3,4,6,8].filter(m=>event/m>=40&&event/m<=200)
+  const calmMood=entry.mood==='Night'||entry.mood==='Cathedral'
+  const part=parts.length?r.pick(calmMood?parts.slice(0,2):parts.slice(-3)):Math.max(1,Math.floor(event/40))
+  s.chordSpan=Math.max(1/64,1/(s.seconds/event*part))
+  while(s.release>2400&&peakStrikes(active,s.seconds,swings,s.attack/1000+s.release/1000*v3Release.life)>v3Release.cap)s.release-=200
+  s.count=count
+  s.ladder=count
+  s.ladderGroups=groups
+
+  // One instrument per group; quieter toward the top, where voices strike
+  // most often. No rests: every wave voice sounds in every sweep.
+  const sound=[bands.bass,bands.low,bands.arp,bands.mid,bands.high],level=[72,64,58,54,50]
+  s.layers=s.layers.map((l,i)      =>{
+    const layer      ={degree:0,pan:Math.round(58*Math.sin(i*2.39996))||0,volume:44,phase:0,muted:false,sound:bands.high,turns:turns[i]}
+    if(i>=count)return layer
+    const k=[0,1,2,3,4].find(k=>i<lane(k)+sizes[k]) ,along=sizes[k]>1?(i-lane(k))/(sizes[k]-1):0
+    if(k===0)return {...layer,role:'Bass',bassInterval:0,sound:sound[0],volume:level[0]-i*3,pan:i%2?-10:10}
+    return {...layer,sound:sound[k],volume:Math.round(level[k]-4*along)}
+  })
+  return s
+}
+
+// Repeating groups in v4: each phrase arpeggiates the pad's own voiced notes
+// where it can, so a struck note never rubs the pad (a maj7 pad holds a note
+// a semitone under its root; the same note an octave away would rub).
+function groupedV4(s      ,r                             ,chords          ,bands        ,range                 )      {
+  const within=range?v3Patterns.filter(([n,g])=>n*g>=range[0]&&n*g<=range[1]):[]
+  const near=range?[...v3Patterns].sort((a,b)=>Math.min(...range.map(x=>Math.abs(a[0]*a[1]-x)))-Math.min(...range.map(x=>Math.abs(b[0]*b[1]-x)))).slice(0,1):[]
+  const chosen=r.pick(range?within.length?within:near:v3Patterns)
+  const lap=r.pick([40,48,54,60,66,72])
+  const pads=chords.map(v=>{
+    // As chordAt sounds them.
+    const pad=v.tones.map(t=>48+v.root+t)
+    const bass=31+((v.bass??v.root)+5)%12+12*(s.bassOctave??0)
+    return {pad,bass}
+  })
+  const clear=(octave       ,v        ,n       ,c       )=>{
+    const x=voicedPitch(octave,v,n),{pad,bass}=pads[c]
+    return ![bass,...pad].some(b=>Math.abs(x-b)===1||Math.abs(x-b)===13)
+  }
+  // Voicing steps (ascending) that every chord can sound at this octave:
+  // between E2 and C7, clear of the pad and bass (a pad can hold a minor
+  // ninth inside itself, so a pad note may still rub), and no semitone or
+  // low second against the step below.
+  const usable=(octave       )=>{
+    const picks         =[]
+    for(let k=0;k<28;k++)if(chords.every((v,c)=>{
+      const x=voicedPitch(octave,v,k),last=picks[picks.length-1]
+      if(x<40||x>96||!clear(octave,v,k,c))return false
+      if(last===undefined)return true
+      const y=voicedPitch(octave,v,last)
+      return x-y>1&&!(y<60&&x-y<3)
+    }))picks.push(k)
+    return picks
+  }
+  const octaves=[3,4,2].map(octave=>({octave,picks:usable(octave)}))
+  const [least,most]=range??[20,30]
+  const shapes                  =[[chosen[0],chosen[1]],...([...v3Patterns,[4,5],[4,6],[4,7],[3,7]]                     )
+    .filter(([n,g])=>n<chosen[0]&&n*g>=Math.min(least,20)&&n*g<=Math.max(most,20)).sort((a,b)=>b[0]-a[0]||b[1]-a[1])]
+  let [notes,groups]=shapes[shapes.length-1],{octave,picks}=octaves.reduce((a,b)=>b.picks.length>a.picks.length?b:a)
+  for(const shape of shapes){
+    const place=octaves.find(o=>o.picks.length>=shape[0])
+    if(place){[notes,groups]=shape;({octave,picks}=place);break}
+  }
+  // The first note of each phrase is its fastest and takes the top step.
+  const motif=picks.slice(0,notes).reverse().map(k=>k+1)
+  if(motif.length<notes)notes=motif.length
+  const groupLayers=Object.fromEntries(Array.from({length:groups},(_,g)=>{
+    const band=g<groups/3?'high':g<2*groups/3?'middle':'low'
+    return [g,{sound:{high:bands.high,middle:bands.arp,low:bands.low}[band],volume:{high:52,middle:58,low:64}[band]}]
+  }))
+  const ensemble         ={...ensembleDefaults,notes,groups,copies:1,lap,
+    drift:r.int(30,70)*10,noteDrift:r.int(40,80)*10,
+    path:r.pick(['Polygon','Circle','Star','Petals','Pendulum']         ),sides:r.pick([5,6,7,8,9,12]),
+    motion:'Forward',twist:r.int(0,30),depth:r.int(40,70),
+    order:'Custom',motif,clock:r.next()<.35?'Strike':'Cycle',interval:12,
+    group:groups,copy:1,slot:notes,texture:'Resonate',strikeLine:'Straight',groupLayers}
+  const out      ={...s,octave,ensemble,chordSpan:1,mode:'Fixed',chaos:0,harmony:100}
+  delete out.cleanLadder
+  return out
+}
+
+const discoveryVersions=[4,3,2,1]         
                                                              
-function recallDiscovery(seed       ,volume       ,version                 =3,options                  )      {
-  return version===1?discovery(seed,volume):version===2?discoveryV2(seed,volume):discoveryV3(seed,volume,options)
+function recallDiscovery(seed       ,volume       ,version                 =4,options                  )      {
+  return version===1?discovery(seed,volume):version===2?discoveryV2(seed,volume):version===3?discoveryV3(seed,volume,options):discoveryV4(seed,volume,options)
 }
 function surprise(volume       )      {
-  return discoveryV3(Math.floor(Math.random()*100000),volume)
+  return discoveryV4(Math.floor(Math.random()*100000),volume)
 }
 
 

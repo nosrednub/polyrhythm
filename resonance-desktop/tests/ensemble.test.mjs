@@ -1,12 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {presets,chordAt,note,effectiveSpeed} from '../src/engine/score.ts'
+import {frozenPreset} from './presets-0.10.mjs'
 import {crossings} from '../src/engine/rhythm.ts'
-import {conductor,population,orbitTiming,homeCamera,paths} from '../src/engine/ensemble.ts'
+import {conductor,population,orbitTiming,homeCamera,paths,ensembleDefaults} from '../src/engine/ensemble.ts'
 import {Player} from '../src/engine/audio.ts'
 import {parseBackup,validateScore} from '../src/engine/library.ts'
 
-const demo=presets.find(s=>s.name==='Sixfold')
+// The 0.10 Sixfold (scale-run phrases, 24 s lap) is the fixture here.
+const demo=frozenPreset('Sixfold')
 const scene=changes=>({...demo,ensemble:{...demo.ensemble,...changes}})
 test('Sixfold finishes its outgoing phrase before the next chord',()=>{
   const s=scene({drift:0,noteDrift:0})
@@ -164,4 +166,10 @@ test('new patterns start with a straight strike line, older saved patterns keep 
   const old=JSON.parse(JSON.stringify(demo))
   delete old.ensemble.strikeLine
   assert.equal(validateScore(old).ensemble.strikeLine,undefined)
+})
+
+test('the default Custom phrase for new patterns repeats no note',()=>{
+  const motif=ensembleDefaults.motif
+  assert.equal(new Set(motif).size,motif.length,String(motif))
+  assert.equal(motif.length,ensembleDefaults.notes)
 })

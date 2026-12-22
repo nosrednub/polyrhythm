@@ -2,12 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {artOrigin,duplicateArt,artTransform,artClock} from '../src/engine/art.ts'
 import {presets,chordAt,note} from '../src/engine/score.ts'
+import {frozenPreset} from './presets-0.10.mjs'
 import {outline} from '../src/visualizers/ensemble.ts'
 import {crossings} from '../src/engine/rhythm.ts'
 import {Player} from '../src/engine/audio.ts'
 import {validateScore} from '../src/engine/library.ts'
 
-const base=presets.find(s=>s.name==='Sixfold')
+// The 0.10 Sixfold (scale-run phrases, 24 s lap) is the fixture here.
+const base=frozenPreset('Sixfold')
 test('layer copies are independent, repeats use the same strike clock',()=>{
   const copy=duplicateArt(base,artOrigin)
   copy.rate=1.5;copy.repeats=5;copy.dx=.2
