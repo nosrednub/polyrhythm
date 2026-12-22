@@ -5,7 +5,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Player,strikePlan} from '../src/engine/audio.ts'
 import {makeScore,tidalLoom} from '../src/engine/score.ts'
-import {validateScore} from '../src/engine/library.ts'
+import {validateScore,parseBackup} from '../src/engine/library.ts'
+import {recallDiscovery} from '../src/engine/discovery.ts'
+import {buildShuffle,shuffleDefaults,shuffleRequest} from '../src/engine/shuffle.ts'
+import {latestVersion,linkFor,readLink,sceneOf,urlFor} from '../src/engine/share.ts'
 import {validSound,soundOf,applySound} from '../src/engine/kits.ts'
 import {gentleScene,nightDefaults} from '../src/engine/nightScene.ts'
 
@@ -183,4 +186,20 @@ test('space and depth round-trip through saved scenes, sound kits and Night',()=
     assert.equal(gentleScene(v,nightDefaults(preset,v)).shimmer,22)
     assert.ok(!('shimmer' in gentleScene(tidalLoom,nightDefaults(preset,tidalLoom))))
   }
+})
+
+test('Keep sound carries space and depth into a shuffle whose link and backup rebuild it exactly',()=>{
+  const depth={chorus:40,chorusRate:.3,reflections:55,roomSize:80,shimmer:25}
+  const current={...recallDiscovery(321,60,latestVersion),...depth}
+  const {scene}=buildShuffle(777,60,shuffleRequest({...shuffleDefaults,keepSound:true},current))
+  assert.deepEqual(Object.fromEntries(Object.keys(depth).map(k=>[k,scene[k]])),depth)
+  const read=readLink(new URL(urlFor(linkFor(scene).link,'https://example.test/resonance/')).search)
+  assert.deepEqual(sceneOf(read.link,60),scene)
+  const backup={format:'resonance-v1',current:scene,favorites:[scene],recent:[],saved:[]}
+  const back=parseBackup(JSON.stringify(backup))
+  assert.deepEqual(back.current,scene)
+  assert.deepEqual(back.favorites[0],scene)
+  // A shuffle without Keep sound has none of them.
+  const plain=buildShuffle(777,60,shuffleRequest(shuffleDefaults,current)).scene
+  for(const k of Object.keys(depth))assert.ok(!(k in plain),k)
 })

@@ -684,6 +684,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: depth.test.mjs :: space and depth build once, move only their sends, and retime the room while silent
 - test: depth.test.mjs :: shimmer adds two partials per strike to the reverb alone, inside the budget, and fades on a hard stop
 - test: depth.test.mjs :: space and depth round-trip through saved scenes, sound kits and Night
+- test: depth.test.mjs :: Keep sound carries space and depth into a shuffle whose link and backup rebuild it exactly
 - test: studio.browser.mjs :: chorus, reflections and shimmer measured offline: energy where expected, peaks under the ceiling, no clicks
 - test: studio.browser.mjs :: Space & depth dials set Chorus, Chorus rate, Reflections, Room size and Shimmer, and they persist through reload
 - test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
