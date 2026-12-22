@@ -324,7 +324,10 @@ export class MidiLink {
     this.out=new MidiOut(send)
     this.clock=new MidiClock(send)
   }
-  private changed(){this.hooks?.change()}
+  private watchers=new Set<()=>void>()
+  // Panels re-render on every change; hooks.change keeps App's routing in step.
+  watch(fn:()=>void){this.watchers.add(fn);return ()=>{this.watchers.delete(fn)}}
+  private changed(){this.hooks?.change();for(const fn of this.watchers)fn()}
   inputs(){return this.access?[...this.access.inputs.values()].filter(p=>p.state!=='disconnected'):[]}
   outputs(){return this.access?[...this.access.outputs.values()].filter(p=>p.state!=='disconnected'):[]}
   async connect(){
@@ -345,7 +348,8 @@ export class MidiLink {
     try{this.env.storage?.setItem(settingsKey,JSON.stringify(this.settings))}catch{/* optional */}
     if('input' in patch&&patch.input!==before.input){this.release();this.listen()}
     if('output' in patch&&patch.output!==before.output)this.choose()
-    if(patch.clock===false||patch.route==='Internal sounds')this.stopSending()
+    if(patch.clock===false&&this.wasPlaying){const c=this.env.transport.clock();this.clock.end(c?.now??0,this.stamp());this.wasPlaying=false}
+    if(patch.route==='Internal sounds')this.stopSending()
     this.changed()
   }
   // Notes go out when an output is chosen and the route sends MIDI.
@@ -413,6 +417,10 @@ export class MidiLink {
     this.lastLive=id!
     this.hooks?.live(v)
   }
+  record(on:boolean){this.recording=on;this.capture.reset();this.changed()}
+  playInto(on:boolean){this.live=on;this.lastLive='';this.capture.reset();this.changed()}
+  undoChord(){this.captured=this.captured.slice(0,-1);this.changed()}
+  clearChords(){this.captured=[];this.changed()}
   learn(target:KnobTarget|undefined){this.learning=target;this.changed()}
   forget(target:KnobTarget){
     const next={...this.knobs};delete next[target]
@@ -474,8 +482,11 @@ export class MidiLink {
   }
   tick(){
     this.pump()
+    if(this.live)this.steady(this.env.now())
     if(!this.smoother.idle())this.applyKnobs(this.env.now())
   }
+  // The page is going away, or notes should stop leaving: end what was sent.
+  hush(){this.stopSending()}
   private stopSending(){
     const c=this.env.transport.clock(),stamp=this.stamp()
     this.out.stop(c?.now??0,stamp)

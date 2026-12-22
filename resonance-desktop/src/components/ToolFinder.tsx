@@ -25,6 +25,8 @@ const entries=[
   ...tools('Music','Melodic motion|Melody shape|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume'),
+  // MIDI (Mix → MIDI): a keyboard or controller in, notes out to a DAW. All but Connect MIDI and DAW setup show once connected.
+  ...tools('Mix','Connect MIDI|MIDI input|Keyboard sound|Record chords|Play chords into scene|Add to progression|Replace progression|Undo chord|Knobs and faders|MIDI output|Note routing|Keep chord bed|MIDI clock|MIDI channels|First channel|Chord bed channel|Panic|DAW setup'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains'),
   ...tools('Visuals','View|Orbit flattening|Copies share rings','Individual voices'),
   ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Camera tilt|Camera turn|Zoom|3D depth|Reset camera','Repeating groups'),
@@ -104,6 +106,15 @@ const aliases:Record<string,string>={
   'Reflections':'early reflections room walls real room first echoes','Room size':'reflections small large hall walls distance',
   'Shimmer':'halo octave fifth twelfth sparkle ambient heavenly angelic overtones','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue',
   'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous spokes starburst radial rays arms',
+  'Connect MIDI':'midi keyboard controller piano keys plug in device usb web midi connect daw logic bitwig ableton vst au iac',
+  'MIDI input':'midi keyboard controller device port in input piano keys','Keyboard sound':'midi keyboard play by hand instrument sound piano keys try sounds',
+  'Record chords':'midi chords in record chords capture play chords keyboard progression write','Play chords into scene':'midi chords in live chord change current chord keyboard hold',
+  'Add to progression':'midi recorded chords in append write progression','Replace progression':'midi recorded chords in replace write progression','Undo chord':'midi recorded chords remove last chord',
+  'Knobs and faders':'midi cc learn knob fader controller map mapping control change','MIDI output':'midi out daw logic bitwig ableton vst au iac loopmidi port send notes external synth',
+  'Note routing':'midi only both internal sounds mute daw route','Keep chord bed':'midi only bass pad bed keep sound',
+  'MIDI clock':'midi clock sync tempo daw start stop 24 ppqn','MIDI channels':'midi channel per voice per group per role bass channel',
+  'First channel':'midi channel number','Chord bed channel':'midi pad chords bass bed channel sustain',
+  'Panic':'midi panic all notes off stuck notes stop hanging','DAW setup':'midi daw logic bitwig ableton vst au iac driver loopmidi windows mac how to setup help',
   'Saved scenes':'presets favorites manage save export keep store','Rename':'preset favorite name title','Delete':'preset favorite remove',
   'Lap seconds':'speed duration tempo','Jump to':'sections contents overview map navigate scroll where find top whole scene this shape',
   'Save as preset':'save keep store name my scene preset copy','Reset preset':'revert discard undo changes original reload',
@@ -166,7 +177,24 @@ const prerequisites:Record<string,[string,string]>={
   // Layers shows rows from two shape layers; with one it is a single line with Add layer.
   'Layer visibility':['Layers panel','Add another layer first.'],'Solo layer':['Layers panel','Add another layer first.'],
   'Lock layer':['Layers panel','Add another layer first.'],'Layer order':['Layers panel','Add another layer first.'],
-  'Layer groups':['Layers panel','Shown when a layer has voice groups, pattern groups or Conversation parts.']
+  'Layer groups':['Layers panel','Shown when a layer has voice groups, pattern groups or Conversation parts.'],
+  // MIDI controls show once the browser allows MIDI.
+  'MIDI input':['Connect MIDI','Press Connect MIDI first.'],
+  'Keyboard sound':['Connect MIDI','Press Connect MIDI first.'],
+  'Record chords':['Connect MIDI','Press Connect MIDI first.'],
+  'Play chords into scene':['Connect MIDI','Press Connect MIDI first.'],
+  'Add to progression':['Connect MIDI','Press Connect MIDI first.'],
+  'Replace progression':['Connect MIDI','Press Connect MIDI first.'],
+  'Undo chord':['Connect MIDI','Press Connect MIDI first.'],
+  'Knobs and faders':['Connect MIDI','Press Connect MIDI first.'],
+  'MIDI output':['Connect MIDI','Press Connect MIDI first.'],
+  'Note routing':['Connect MIDI','Press Connect MIDI first.'],
+  'Keep chord bed':['Connect MIDI','Press Connect MIDI first.'],
+  'MIDI clock':['Connect MIDI','Press Connect MIDI first.'],
+  'MIDI channels':['Connect MIDI','Press Connect MIDI first.'],
+  'First channel':['Connect MIDI','Press Connect MIDI first.'],
+  'Chord bed channel':['Connect MIDI','Press Connect MIDI first.'],
+  'Panic':['Connect MIDI','Press Connect MIDI first.']
 }
 // What to do first when an editor control is shown disabled: [with one shape layer or voice, or in Individual voices; otherwise].
 const unavailable:Record<string,string[]>={

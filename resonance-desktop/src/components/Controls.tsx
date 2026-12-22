@@ -141,7 +141,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   const lowest=tab==='Music'&&basses>0&&s.layers.every((v,j)=>j>=s.count||v.role!=='Bass'||note({...s,bassVoiceOctave:(s.bassVoiceOctave??0)-1},j,0).midi===note(s,j,0).midi)
   const jumps:Record<string,[string,string[]]>={
     Music:['Whole scene',['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...bass||!grouped&&!talking?['Bass & pad']:[],'Melody','Echo']],
-    Mix:['Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth']],
+    Mix:['Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI']],
     Rhythm:[arrangement,talking?['Iris','Conversations']:grouped?['Strike points']:['Voices','Strike points','Cycle & tempo','Variation']],
     Layers:[arrangement,talking?['Parts']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
     Visuals:[arrangement,talking?['Conversation view','Color & light','Strike points']:[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
