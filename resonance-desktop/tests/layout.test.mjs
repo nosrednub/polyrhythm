@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {presets,note,palettes,scales,chordAt,pitchLayouts,melodyShapes} from '../src/engine/score.ts'
+import {turns} from '../src/engine/rhythm.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {validateScore,parseBackup} from '../src/engine/library.ts'
 import {artOrigin,duplicateArt,artClock,shareMusic} from '../src/engine/art.ts'
@@ -24,6 +25,9 @@ const groupScenes=[...presets.filter(p=>p.ensemble),...v3.filter(s=>s.ensemble)]
 // A voice's register as the listener hears it at the start, without motion.
 const register=(s,i)=>note({...s,mode:'Fixed',chaos:0},i,0,0).midi
 const melodic=(s,i)=>!['Bass','Drum'].includes(s.layers[i].role)
+// Melody voices low to high: voice order, or by speed with a Rising sweep
+// order and no voice ladder (the fastest lowest; see sweepRank).
+const byPitch=(s,melody)=>s.sweepOrder==='Rising'&&!s.ladder?melody.slice().sort((a,b)=>turns(s,b)-turns(s,a)||a-b):melody
 
 test('crossing times are bit-identical under every Pitch layout and Melody shape',()=>{
   // Captured before either setting existed (scripts/pitch-golden.mjs).
@@ -151,12 +155,12 @@ const beatsOf=s=>{
   return Array.from({length:40},(_,j)=>j*span*.37+.01)
 }
 const shapeScenes=[...presets.filter(p=>!p.ensemble),...v3.filter(s=>!s.ensemble).slice(0,25)]
-test('each Melody shape gives melody voices ascending, distinct pitches in voice order',()=>{
+test('each Melody shape gives melody voices ascending, distinct pitches in voice order (by speed with a sweep order)',()=>{
   for(const base of shapeScenes)for(const melodyShape of melodyShapes.slice(1))for(const mode of ['Fixed','Rise','Fall','Bounce','Wander']){
     // Chaos, Harmony and pattern pitch shifts must not break the order.
     const s={...base,melodyShape,mode,chaos:70,harmony:20,
       layers:base.layers.map((l,i)=>({...l,steps:[{pitch:i%2?5:-4},{},{pitch:3}]}))}
-    const melody=Array.from({length:s.count},(_,i)=>i).filter(i=>melodic(s,i))
+    const melody=byPitch(s,Array.from({length:s.count},(_,i)=>i).filter(i=>melodic(s,i)))
     for(const beat of beatsOf(s))for(const k of [0,1,2]){
       const all=sounding(s,beat,k),p=melody.map(i=>all[i])
       for(let j=1;j<p.length;j++)assert.ok(p[j]>p[j-1],`${s.name} ${melodyShape} ${mode} beat ${beat}: ${p}`)
@@ -221,7 +225,8 @@ test('melodic motion moves the whole shaped set together',()=>{
     // Every voice moves the same way, by the same number of scale steps.
     const steps=p.map((x,i)=>scaleSteps(s,q[i],x))
     assert.equal(new Set(steps).size,1,String(steps))
-    assert.ok(p.every((x,i)=>!i||x>p[i-1]))
+    const up=byPitch(s,p.map((_,i)=>i)).map(i=>p[i])
+    assert.ok(up.every((x,i)=>!i||x>up[i-1]),String(up))
   }
 })
 test('Bass and Drum voices keep their own pitches under a Melody shape',()=>{

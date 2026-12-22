@@ -12,7 +12,8 @@ test('Still Water follows the four roots and resolves back to D minor',()=>{
   assert.deepEqual(chords.map(c=>c.name),['Dm','B♭','F','C','Dm'])
   assert.deepEqual(chords.map(c=>c.bass),[38,34,41,36,38])
   assert.equal(chordAt(s,47.999).name,'Dm')
-  assert.deepEqual(chords.map((_,i)=>note(s,0,0,i*48).midi%12),[2,10,5,0,2])
+  // The fastest voice (5 turns) plays the lowest note, the root (sweepOrder Rising).
+  assert.deepEqual(chords.map((_,i)=>note(s,3,0,i*48).midi%12),[2,10,5,0,2])
   assert.equal(chordLength({...s,chordSpan:.5}),24)
 })
 test('one simulated hour schedules each chord once, even when no orbit strikes',()=>{

@@ -1,4 +1,4 @@
-import {scales,chordAt,chordLength,chordWindow,randomAt,baseVoices,type Score} from './score.ts'
+import {scales,chordAt,chordLength,chordWindow,randomAt,baseVoices,sweepRank,type Score} from './score.ts'
 
 // Melody shape (Music, individual voices). With a shape chosen, the tuned
 // melody voices take one ascending set of pitches in voice order: the first
@@ -201,10 +201,12 @@ function groupedPitch(s:Score,rank:number,beat:number,harmony:Score,size:number)
 
 export function shapedPitch(s:Score,i:number,beat:number,harmony:Score=s):number|undefined{
   const shape=s.melodyShape
-  const voices=shapedVoices(s),rank=voices.indexOf(i)
-  if(!shape||shape==='As composed'||rank<0)return undefined
+  const voices=shapedVoices(s)
+  if(!shape||shape==='As composed'||!voices.includes(i))return undefined
   const m=voices.length,floor=12*(s.octave+1)+s.root
   const grouped=m>baseVoices?shapeGroupSize(s,harmony):undefined
+  // A sweep order (no voice ladder) gives each voice its place by speed.
+  const rank=sweepRank(s,voices,i,grouped)
   if(grouped)return groupedPitch(s,rank,beat,harmony,grouped)
   const scale=scales[s.scale]
   let choice:Choice

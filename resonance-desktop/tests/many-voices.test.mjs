@@ -195,9 +195,10 @@ function assertGroups(s,label){
     for(const [g,list] of groups){
       const notes=list.map(v=>v.midi)
       assert.equal(new Set(notes).size,notes.length,`${label}: group ${g} shares a note ${notes}`)
-      // With a sweep order a group's notes follow speed: the fastest lowest.
+      // With a sweep order a group's notes follow speed: the fastest lowest
+      // (on a voice ladder only as composed; without one under any shape).
       const melody=list.filter(v=>!v.bass)
-      if(s.sweepOrder==='Rising'&&(s.melodyShape??'As composed')==='As composed')melody.sort((a,b)=>rate(s,b.i)-rate(s,a.i)||a.i-b.i)
+      if(s.sweepOrder==='Rising'&&((s.melodyShape??'As composed')==='As composed'||!s.ladder))melody.sort((a,b)=>rate(s,b.i)-rate(s,a.i)||a.i-b.i)
       for(let j=1;j<melody.length;j++)assert.ok(melody[j].midi>melody[j-1].midi,`${label}: group ${g} out of order ${melody.map(v=>v.midi)}`)
     }
   }

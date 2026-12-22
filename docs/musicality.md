@@ -107,7 +107,7 @@ A pendulum wave is only in order near the moments its voices line up.
 
 - **rising** (`sweepRise(score, at)`): for each voice group, the strikes after a moment `at` until a voice of the group strikes a second time (its first pass), and the share of consecutive strikes that go up. `first` pools the groups at the start, `firstWorst` is the worst group, `later` averages the moments the groups line up again in the first cycle (Discovery v4 sweep events; otherwise the fractions of the cycle where a group's turn counts realign). Bass voices are the floor of the harmony, not a line, and are left out. Settling scenes (Long Arc) are read at the start only.
 - **lanes** (`laneBands(score)`): the share of groups drawn as one band of neighbouring lanes whose pitch rises lane by lane under Low inside.
-- **Bars.** first and firstWorst ≥ 0.9 and lanes = 1 for every preset with voice groups and for Shuffle (v5, 100 seeds; later ≥ 0.85). A chord change in the middle of a pass can step a line down, which is why the bar is not 1.
+- **Bars.** first and firstWorst ≥ 0.9 and lanes = 1 for every built-in preset (no exceptions today; an exception needs a reason in `sweepExceptions` in the test and here) and for Shuffle (v5, 100 seeds; later ≥ 0.85). A chord change in the middle of a pass can step a line down, which is why the bar is not 1.
 - **How the scenes meet it.** `score.sweepOrder: 'Rising'` gives the fastest melody voice of each group its lowest note (`ladderRank` in score.ts; Falling gives it the highest). It moves pitch only: crossings are identical with and without it. The lane layout (`laneOrder` in lanes.ts) draws each clean-ladder group as one band, bands in register order (floor, then group order), pitch rising within a band; High inside reverses it and Voice order keeps the voice numbers. On Lissajous the strike points now run outward with the lanes (half a turn of shift across them instead of a whole one, which folded the outer lanes back to the centre).
 
 Measured (before → after this change):
@@ -119,7 +119,14 @@ Measured (before → after this change):
 | Discovery v4, 200 seeds (recall only, sound unchanged) | 0.000 → 0.000 | 0.185 → 1 |
 | Discovery v5, 200 seeds | – → 1.000 (later 0.971) | – → 1 |
 
-Presets without voice groups (Celestial Clockwork, Still Water and the other single-ladder scenes) also strike their fastest, highest voice first, so their first pass falls (first = 0). They are outside this bar for now.
+**Presets without a voice ladder (2026-12-22).** Celestial Clockwork, Still Water and the other presets without voice groups were composed low to high by voice with the fastest voice last, so their first pass fell (first = 0). They now store `sweepOrder: 'Rising'` too. Without a voice ladder the melody voices (no Bass or Drum role) are one group, or one per Melody-shape group past 30 voices: the k-th fastest voice plays the note the k-th voice was composed with (`sweepRank` in score.ts; its degree under the degree path, its rank under a Melody shape; its steps stay its own). Each preset keeps the same notes, reordered, and the same crossings (tested); Low inside then draws the fastest voice innermost. A scene with a voice ladder is unchanged: there only voice groups take the order. Lowering the voice count or Density (which drops the fastest voices) lets the voices left take the lowest notes again, so the sweep still starts on the same note.
+
+| Preset | first sweep (worst group) | score |
+| --- | --- | --- |
+| Celestial Clockwork, Midnight Rain, The Great Convergence, Japanese Garden, Northern Lights, Deep Space, Prism, Still Water, First Rain, Low Tide | 0 → 1 | 100 → 100 |
+| Ember Dance | 0 → 1 | 99 → 99 (known: lively) |
+| Five · Seven · Eleven | 0 → 1 | 100 → 100 (voicing A3 F4 A4: with the root on its fastest voice, 24 % of strikes rubbed the B flat chord's major seventh in the pad, score 98) |
+| Three against Two, Sixfold and the four presets with voice groups | 1 → 1 (unchanged) | 100 |
 
 ## Groups
 
@@ -244,7 +251,7 @@ Measured over 200 seeds: the whole calm bar over the whole cycle with no misses 
   - chords of 40 s or more
 
   Misses are listed in `v3Known` with the number of seeds and the worst value.
-- **Presets.** Every preset must pass a looser baseline: it sounds, it stays in key, it is not harsh (semitone share ≤ 20 %, roughness ≤ 1.1) and it is not frantic (≤ 8 strikes per second). Misses against the calm bar are recorded in `presetKnown` with the measured value and a comment naming the musical problem.
+- **Presets.** Every preset must pass a looser baseline: it sounds, it stays in key, it is not harsh (semitone share ≤ 20 %, roughness ≤ 1.1) and it is not frantic (≤ 8 strikes per second). Misses against the calm bar are recorded in `presetKnown` with the measured value and a comment naming the musical problem. Every preset's first sweep must also rise (Sweep pitch order); exceptions go in `sweepExceptions` with a reason (none today).
 - **Shuffle v4, 200 seeds.** These are analysed over the whole cycle and progression.
   - They must meet the whole calm bar with no known issues and pad rubs of 2 % or less.
   - Individual-voice scenes must meet the sweep floors, line by line: neighbour voices of at least 0.75 on every seed and 0.85 on average in both windows, and stepwise of at least 0.35 on average and 0.2 on every seed.

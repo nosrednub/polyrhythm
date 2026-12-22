@@ -115,3 +115,30 @@ Reported: in scenes with voice groups the notes of a sweep jumped low, high, low
 - **Lanes (drawing only, every version).** Groups on a clean ladder are drawn as one band of neighbouring lanes each, bands in register order, pitch rising within a band (`laneBand`/`laneOrder` in lanes.ts); the global pitch sort interleaved the groups' lanes (lanes metric 0 → 1 for the four presets, 0.185 → 1 over 200 v4 seeds). On Lissajous the strike points now run outward with the lanes (half a turn of shift across them, not a whole one, which folded the outer lanes back beside the inner one). High inside and Voice order work as before within this. The layout tests now read pitch order within each band.
 - **Discovery v5 (Shuffle default).** v4 numbers fell in every sweep (first sweep rising 0.000 over 200 seeds) and their patterns' phrases fell too, so the fix is a new version, not a change to v4: v1–v4 fixtures and recall are unchanged. v5 builds every scene from one run of consecutive turn counts, bands as rotations or rhythmic octaves of it, and a conducting bass whose strikes are the chord changes (`docs/musicality.md`, Structure). Library's Version menu defaults to v5. The Notes range past 30 grows v5 scenes by adding bands and slowing every voice (mean under 2 strikes a second at 88). On Pendulums and Strings, rotated bands start mirrored about the strike line. With a sweep order, a strike within a millionth of a beat of a chord change plays the new chord (`harmonyBeat`; presets with voice groups and v5 only). `tests/discovery-v5.test.mjs`, `tests/fixtures/discovery-v5.json`; the Shuffle tests in shuffle, steered-voices and studio.browser now expect v5.
 - **Validation.** `sweepOrder` ('Rising' or 'Falling'), `discoveryVersion` 5, and a v5 kept rhythm's `phases` and `groups` are accepted; kits (Keep sound, Keep look) apply to v4 and v5.
+
+## Deliberate preset changes (2026-12-22): rising first sweeps in every preset
+
+Reported: when the voices first strike as a line, the notes should rise, not jump around. The four presets with voice groups already rose; the twelve others were composed low to high by voice with the fastest voice last, so the fastest (first to strike) held the top note and every first sweep fell. Measured with `sweepOrder` (`node scripts/musicality.mjs preset "<name>"`, order line: first sweep, worst group) and the score out of 100, before → after.
+
+| Preset | Change | First sweep | Score |
+| --- | --- | --- | --- |
+| Celestial Clockwork | `sweepOrder: 'Rising'` | 0 → 1 | 100 → 100 |
+| Midnight Rain | `sweepOrder: 'Rising'` | 0 → 1 | 100 → 100 |
+| The Great Convergence | `sweepOrder: 'Rising'` | 0 → 1 | 100 → 100 |
+| Japanese Garden | `sweepOrder: 'Rising'` | 0 → 1 | 100 → 100 |
+| Northern Lights | `sweepOrder: 'Rising'` | 0 → 1 | 100 → 100 |
+| Ember Dance | `sweepOrder: 'Rising'` | 0 → 1 | 99 → 99 (known issue unchanged: lively) |
+| Deep Space | `sweepOrder: 'Rising'` (the two bass voices keep E2 and B2) | 0 → 1 | 100 → 100 |
+| Prism | `sweepOrder: 'Rising'` | 0 → 1 | 100 → 100 |
+| Still Water (opening scene) | `sweepOrder: 'Rising'`: the five-turn voice plays D3, the two-turn voice F4 | 0 → 1 | 100 → 100 |
+| Five · Seven · Eleven | `sweepOrder: 'Rising'` and voicing A3 F4 A4 (was D3 A3 F4) | 0 → 1 | 100 → 100 |
+| First Rain | `sweepOrder: 'Rising'` | 0 → 1 | 100 → 100 |
+| Low Tide | `sweepOrder: 'Rising'` | 0 → 1 | 100 → 100 |
+
+Unchanged: Three against Two (its faster voice was already the lower: 1), Sixfold (patterns, 1), Tidal Loom, Quiet Symmetry, Crossing Light and Long Arc (voice groups, 1).
+
+- **What moves.** Only which voice plays which note. Without a voice ladder `sweepOrder` now makes the melody voices one group (`sweepRank` in score.ts): the k-th fastest voice plays the note the k-th voice was composed with. Each preset keeps the same notes, reordered, and identical crossings, reunions and onset times (tested for every preset; per-voice onset times compared over 600 s before and after). Low inside draws by pitch, so the fastest voice is now the innermost lane: lanes still rise inside to outside. No strike of these presets lands on a chord change, so the chord-on-the-strike rule (`harmonyBeat`) changes none of them.
+- **Five · Seven · Eleven** is the one pitch change beyond the order. With the root on the eleven-turn voice (the busiest), 24 % of strikes rubbed the B flat chord's major seventh in the pad (score 98, bed rubs over the 10 % limit). Fifth, tenth and twelfth (A3 F4 A4) keep the open voicing and score 100; the bass and pad keep the root.
+- **Voice count and Density.** In these presets, lowering the voice count or Density (both drop the fastest voices first) now lets the remaining voices take the lowest notes again, so each sweep still starts on the same low note; before, the remaining voices kept their notes. Raising the count adds faster voices, which take the lowest notes.
+- **Compatibility.** The field is optional and only these presets gain it. Saved copies of presets keep their own data and sound as before. Scenes with a voice ladder (Discovery v3–v5, the presets with voice groups) are unchanged, under every Melody shape (tested on v5). The phone and desktop Melody shape, Pitch layout and Density controls are unchanged.
+- **Tests.** `musicality.test.mjs`: every preset's first sweep rises (≥ 0.9 in each group, lanes 1, at least one line; no exceptions), and presets without a voice ladder keep their notes, reordered by speed. Tests that read pitch in voice order now read it by speed for these presets: Still Water's roots (the fourth voice, the fastest, plays the root), the Melody shape order tests in `layout.test.mjs` (one renamed: "… in voice order (by speed with a sweep order)", updated in `docs/FEATURES.md`) and the group order check in `many-voices.test.mjs`.

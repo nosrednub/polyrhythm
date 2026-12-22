@@ -9,7 +9,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {analyze,onsets,clusters,dyadRoughness,roughness,muddy,kendall,intervalContent,layout,chordSlots,calm,sweepWindow,sweepEvents,sweepOrder,sweepRise,laneBands} from '../src/engine/musicality.ts'
-import {crossings} from '../src/engine/rhythm.ts'
+import {crossings,turns} from '../src/engine/rhythm.ts'
 import {presets,makeScore,roughLimits,chordLength,playbackBpm,note} from '../src/engine/score.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 
@@ -357,6 +357,44 @@ test('presets with voice groups: every first sweep climbs, each group one band, 
   // Long Arc already ran fastest-lowest: its notes are unchanged.
   const arc=presets.find(p=>p.name==='Long Arc'),plain={...arc,sweepOrder:undefined}
   for(let i=0;i<arc.count;i++)for(const beat of [0,500,4000])assert.equal(note(arc,i,0,beat).midi,note(plain,i,0,beat).midi)
+})
+// Every built-in preset's first sweep climbs in every group, inside to
+// outside. An exception needs a reason here and in docs/musicality.md.
+const sweepExceptions={}
+test('every preset: the first sweep climbs in each group, drawn as rising bands; timing untouched',t=>{
+  assert.deepEqual(Object.keys(sweepExceptions).filter(n=>!presets.some(p=>p.name===n)),[],'exceptions name real presets')
+  for(const s of presets){
+    const o=sweepOrder(s),lines=sweepRise(s,0).lines,rises=o.firstWorst>=.9&&o.lanes===1&&lines>=1
+    if(sweepExceptions[s.name]){assert.ok(!rises,`${s.name} now rises: remove it from sweepExceptions`);continue}
+    assert.ok(rises,`${s.name}: first sweep ${JSON.stringify(o)}, ${lines} lines`)
+    // Only pitch moves: the strikes are the same with or without the order.
+    if(s.sweepOrder&&!s.ensemble)assert.deepEqual(crossings(s,0,400),crossings({...s,sweepOrder:undefined},0,400),s.name)
+    t.diagnostic(`${s.name}: first sweep ${o.firstWorst} in ${lines} lines`)
+  }
+})
+// Presets without a voice ladder take their notes by speed (sweepRank): the
+// same notes as before, reordered, so the fastest voice plays the lowest.
+test('presets without a voice ladder: Rising reorders the same notes by speed',()=>{
+  const plain=presets.filter(p=>p.sweepOrder&&!p.ladder&&!p.ensemble)
+  assert.ok(plain.length>=12,String(plain.length))
+  for(const s of plain){
+    const voices=Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass'&&s.layers[i].role!=='Drum')
+    for(const beat of [0,chordLength(s)*1.5]){
+      const now=voices.map(i=>note(s,i,0,beat).midi),was=voices.map(i=>note({...s,sweepOrder:undefined},i,0,beat).midi)
+      assert.deepEqual(now.slice().sort((a,b)=>a-b),was.slice().sort((a,b)=>a-b),s.name)
+      const fastFirst=voices.slice().sort((a,b)=>turns(s,b)-turns(s,a)||a-b).map(i=>now[voices.indexOf(i)])
+      assert.ok(fastFirst.every((m,k)=>!k||m>fastFirst[k-1]),`${s.name} beat ${beat}: ${fastFirst}`)
+    }
+  }
+  // A voice ladder keeps its own rule: a v5 scene under a Melody shape
+  // sounds as it did before presets used the order without a ladder.
+  for(const seed of seeds(10)){
+    const v5=recallDiscovery(seed,55,5)
+    if(v5.ensemble)continue
+    const shaped={...v5,melodyShape:'Pentatonic'}
+    for(let i=0;i<v5.count;i++)if(v5.layers[i].role!=='Bass')
+      assert.equal(note(shaped,i,0,100).midi,note({...shaped,sweepOrder:undefined},i,0,100).midi,'v5 seed '+seed)
+  }
 })
 test('Shuffle v5 sweeps climb (100 seeds); v4 sweeps fell, kept for recall',t=>{
   let v4=0

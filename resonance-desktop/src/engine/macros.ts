@@ -140,7 +140,10 @@ const pace:Dial={
 // When the list runs slow to fast (Discovery, the journeys, automatic
 // speeds), Density is Score.count, the same field as Orbital voices: the top
 // of the list goes first, which in Discovery is also the highest pitch, and
-// the voice ladder is kept so no remaining voice moves. Otherwise (Long Arc
+// the voice ladder is kept so no remaining voice moves. (A preset with a sweep
+// order and no voice ladder plays its fastest voices lowest: the voices left
+// take the scene's lowest notes again, so every sweep still climbs from the
+// same note; see sweepRank.) Otherwise (Long Arc
 // runs fast to slow) it mutes the fastest voices instead.
 function voiceRange(s:Score,base?:Score){
   const ceiling=Math.min(s.layers.length,Math.max(s.count,base&&!base.ensemble?base.count:0,s.ladder??0))

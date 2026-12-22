@@ -1,6 +1,6 @@
 import {ensembleRate,population,ensembleDefaults,conductor,orbitTiming,motifDegree,homeCamera,type Ensemble} from './ensemble.ts'
 import type {ArtLayer} from './art.ts'
-import {shapedPitch} from './shape.ts'
+import {shapedPitch,shapedVoices} from './shape.ts'
 import {turns} from './rhythm.ts'
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
@@ -89,7 +89,9 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // notes (ladderRank). Rising gives the fastest voice the lowest note, so
   // after the voices line up, the strikes that follow run up the group, one
   // voice after another (the fastest always strikes first). Falling runs
-  // them down. Absent keeps lane order (Discovery v4, saved scenes).
+  // them down. Absent keeps lane order (Discovery v4, saved scenes). Without
+  // a voice ladder (built-in presets) the melody voices are one group (see
+  // sweepRank).
   sweepOrder?:'Rising'|'Falling'
   // Sweep events per cycle (Discovery v4): strikes near each one swell gently.
   sweeps?:number
@@ -111,6 +113,10 @@ function slowScene(name:string,seconds:number,pattern:number[]):Score{
 const voiced=(s:Score,degrees:number[])=>{degrees.forEach((d,i)=>{s.layers[i].degree=d});return s}
 // One pitch per voice: keep a step's accent and probability, drop its pitch.
 const steady=(s:Score)=>{for(const l of s.layers)l.steps=l.steps?.map(({pitch:_,...step})=>step);return s}
+// Rising first sweep (see sweepRank): the fastest voice, which strikes first
+// after the voices line up, takes the lowest of the scene's notes, so the
+// strikes that follow climb. Timing is unchanged.
+const rising=<T extends Score>(s:T):T=>Object.assign(s,{sweepOrder:'Rising' as const})
 // More voices than one clean ladder holds between E2 and C7: voice groups
 // (see groupRungs), each with its own notes. The lowest group plays the bass.
 const bass=(size:number):LadderGroup=>({size,floor:28,top:47,kind:'spread'})
@@ -125,7 +131,7 @@ function grouped(s:Score,groups:LadderGroup[]){
   return Object.assign(s,{ladder:s.count,cleanLadder:true,ladderGroups:groups,sweepOrder:'Rising' as const})
 }
 // Chords last one cycle (48 s) instead of half.
-export const openingScene=voiced({...slowScene('Still Water',48,[2,3,4,5]),chordSpan:1},[0,2,4,5])
+export const openingScene=rising(voiced({...slowScene('Still Water',48,[2,3,4,5]),chordSpan:1},[0,2,4,5]))
 // Set the voice count. Lowering it hides the higher voices and keeps their
 // layers; raising it within the stored layers shows them again, unchanged.
 // Only raising it past the stored layers adds new ones: each starts from
@@ -213,7 +219,7 @@ export const tidalLoom:Score=grouped({...journey('Tidal Loom',24,300,'Strings'),
 const lowTide:Score={...journey('Low Tide',8,64,'Pendulums'),trigger:'Geometry',cueSeconds:2.5,
   bassSound:'Bowed bass',bassOctave:-1,bass:76,targets:{Pendulums:[0,50]},chordSpan:1}
 for(const layer of lowTide.layers)layer.steps=layer.steps?.map(step=>({...step,probability:100}))
-voiced(steady(lowTide),[0,2,4,5,6,8,9,10])
+rising(voiced(steady(lowTide),[0,2,4,5,6,8,9,10]))
 // Start the faster voices on smaller curves. Solve for the initial phase
 // that reaches turn one at t, then shed the offset over the first cycle.
 export const longArc:Score={...journey('Long Arc',30,3600,'Lissajous'),
@@ -232,30 +238,33 @@ grouped(longArc,[bass(2),low(2),arpeggio(9),middle(8),high(9)])
 export const presets:Score[] = [
   // Chaos and Harmony 85 moved voices onto each other's notes; a pentatonic
   // shape an octave up keeps the clockwork bright without low thirds.
-  preset('Celestial Clockwork',{chaos:0,octave:4,melodyShape:'Pentatonic'}),
-  preset('Midnight Rain',{count:9,bpm:64,cycle:128,root:9,scale:'Minor pentatonic',sound:'Felt',space:65,palette:'Glacier',melodyShape:'Pentatonic'}),
+  preset('Celestial Clockwork',{chaos:0,octave:4,melodyShape:'Pentatonic',sweepOrder:'Rising'}),
+  preset('Midnight Rain',{count:9,bpm:64,cycle:128,root:9,scale:'Minor pentatonic',sound:'Felt',space:65,palette:'Glacier',melodyShape:'Pentatonic',sweepOrder:'Rising'}),
   // Twelve voices meet after five minutes as before, at 60 to 71 turns
   // instead of 150 to 161 (about 2.6 strikes a second, not 6), on the tonic triad.
-  voicesTurned(preset('The Great Convergence',{count:12,bpm:120,cycle:600,root:0,scale:'Major',harmony:100,chaos:0,links:50,melodyShape:'Chord arpeggio'}),60),
-  preset('Japanese Garden',{count:6,bpm:56,cycle:32,root:7,scale:'Pentatonic',sound:'Marimba',octave:4,melodyShape:'Pentatonic',release:1300}),
+  voicesTurned(preset('The Great Convergence',{count:12,bpm:120,cycle:600,root:0,scale:'Major',harmony:100,chaos:0,links:50,melodyShape:'Chord arpeggio',sweepOrder:'Rising'}),60),
+  preset('Japanese Garden',{count:6,bpm:56,cycle:32,root:7,scale:'Pentatonic',sound:'Marimba',octave:4,melodyShape:'Pentatonic',release:1300,sweepOrder:'Rising'}),
   // An open F Lydian voicing with its raised fourth (F4 A4 B4 D5 E5 G5 A5 B5),
   // no chaos: no semitone between voices.
-  voiced(preset('Northern Lights',{bpm:52,cycle:128,root:5,scale:'Lydian',sound:'Pad',attack:340,release:4200,ellipse:24,trail:90,chaos:0,harmony:0,octave:4}),[0,2,3,5,6,8,9,10]),
+  voiced(preset('Northern Lights',{bpm:52,cycle:128,root:5,scale:'Lydian',sound:'Pad',attack:340,release:4200,ellipse:24,trail:90,chaos:0,harmony:0,octave:4,sweepOrder:'Rising'}),[0,2,3,5,6,8,9,10]),
   // Deliberately lively (about four strikes a second); the pentatonic shape
   // replaces Bounce and chaos 28, which caused semitone and minor-ninth rubs.
-  preset('Ember Dance',{bpm:104,cycle:32,count:7,scale:'Dorian',palette:'Ember',sound:'Marimba',chaos:0,octave:4,melodyShape:'Pentatonic'}),
+  preset('Ember Dance',{bpm:104,cycle:32,count:7,scale:'Dorian',palette:'Ember',sound:'Marimba',chaos:0,octave:4,melodyShape:'Pentatonic',sweepOrder:'Rising'}),
   // Two deep voices on E2 and B2 (bass role, an octave under their degree),
   // the rest spread as D4 G4 B4: no thirds low in the register.
   deepSpace(),
   // The whole-tone scale's augmented triad, one note per voice; six voices
   // at its own tempo instead of ten (2.5 strikes a second, not 4.7).
-  preset('Prism',{count:6,bpm:88,scale:'Whole tone',ellipse:38,links:80,harmony:40,chaos:0,octave:4,melodyShape:'Chord arpeggio'}),
+  preset('Prism',{count:6,bpm:88,scale:'Whole tone',ellipse:38,links:80,harmony:40,chaos:0,octave:4,melodyShape:'Chord arpeggio',sweepOrder:'Rising'}),
   openingScene,
-  voiced(slowScene('Five · Seven · Eleven',120,[5,7,11]),[0,2,5]),
+  // Rising: the eleven-turn voice strikes most and plays lowest. On the root
+  // it rubbed the B flat chord's major seventh in the pad (24 % of strikes),
+  // so the voices take fifth, tenth and twelfth (A3 F4 A4); the bass keeps the root.
+  rising(voiced(slowScene('Five · Seven · Eleven',120,[5,7,11]),[2,5,6])),
   voiced({...slowScene('Three against Two',60,[3,2]),chordSpan:1},[0,2]),
   tidalLoom,
   grouped(journey('Quiet Symmetry',30,600,'Lissajous'),[bass(2),low(2),arpeggio(9),middle(8),high(9)]),
-  {...journey('First Rain',16,120,'Cascade'),trigger:'Geometry' as const,cueSeconds:3,bassSound:'Bowed bass' as const,bassOctave:-1,chordSpan:.5,melodyShape:'Chord arpeggio' as const},
+  {...journey('First Rain',16,120,'Cascade'),trigger:'Geometry' as const,cueSeconds:3,bassSound:'Bowed bass' as const,bassOctave:-1,chordSpan:.5,melodyShape:'Chord arpeggio' as const,sweepOrder:'Rising' as const},
   // One strike line per string (not two); voice groups clear of the pad.
   grouped({...journey('Crossing Light',18,240,'Strings'),trigger:'Custom' as const,markers:[0],sweep:2,cueSeconds:3,bassSound:'Pipe organ' as const,bassOctave:-1,
     chordSpan:.25},[bass(2),low(2),arpeggio(7),high(7)]),
@@ -271,7 +280,7 @@ function voicesTurned(s:Score,first:number){
   return s
 }
 function deepSpace(){
-  const s=preset('Deep Space',{count:5,bpm:42,octave:3,cycle:256,root:4,sound:'Sine',space:80,delay:42,release:5000,palette:'Glacier',chaos:0,harmony:0})
+  const s=preset('Deep Space',{count:5,bpm:42,octave:3,cycle:256,root:4,sound:'Sine',space:80,delay:42,release:5000,palette:'Glacier',chaos:0,harmony:0,sweepOrder:'Rising'})
   for(const i of [0,1])Object.assign(s.layers[i],{role:'Bass',bassInterval:-12})
   return voiced(s,[0,4,6,9,11])
 }
@@ -379,7 +388,10 @@ export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
     const midi=chord.custom?voicedPitch(s.octave,chord.custom,n):12*(s.octave+1)+s.root+scale[degree%len]+12*Math.floor(degree/len)
     return {midi:Math.max(24,Math.min(108,midi)),velocity:i%p.notes===0?.86:.7,gate:1,rogue:false}
   }
-  const d=s.layers[i].degree, scale=scales[s.scale], len=scale.length
+  // A sweep order without a voice ladder: voice i plays the composed pitch of
+  // the melody voice at its place by speed (sweepRank); steps stay its own.
+  const melody=s.sweepOrder&&!s.ladder?shapedVoices(s):undefined,src=melody?melody[sweepRank(s,melody,i)]??i:i
+  const d=s.layers[src].degree, scale=scales[s.scale], len=scale.length
   const noise=(j:number)=>randomAt(s.seed,k*139+i*23+j)
   // A Melody shape replaces the pitch of melody voices only; the rest of
   // this function is the original As composed path.
@@ -388,7 +400,7 @@ export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
     const step=stepAt(s,i,k)
     return {midi:shaped,velocity:(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1),gate:(step?.gate??100)/100,rogue:false}
   }
-  let degree=randomAt(s.seed,i+17)<s.harmony/100? [0,2,4,6,7,9,11,13,14,16,18,20][d]:d
+  let degree=randomAt(s.seed,src+17)<s.harmony/100? [0,2,4,6,7,9,11,13,14,16,18,20][d]:d
   const base=degree
   if(s.mode==='Rise') degree+=k%4
   if(s.mode==='Fall') degree+=3-k%4
@@ -609,6 +621,22 @@ export function ladderRank(s:Score,i:number){
   }
   // Bass voices of a mixed group keep the lanes at its foot.
   for(let j=from;j<end;j++)if(s.layers[j]?.role==='Bass')k++
+  return from+k
+}
+// A sweep order on a scene without a voice ladder (built-in presets composed
+// low to high by voice): its melody voices (voices, in voice order) are one
+// group, or runs of size voices past baseVoices shaped voices, and take the
+// group's pitches by speed as ladderRank does: the place in voices whose
+// pitch voice i plays. Only pitch moves: timing never reads it.
+export function sweepRank(s:Score,voices:number[],i:number,size=voices.length){
+  const at=voices.indexOf(i)
+  if(!s.sweepOrder||s.ladder||at<0)return at
+  const from=at-at%size,end=Math.min(voices.length,from+size),mine=turns(s,i),up=s.sweepOrder==='Rising'
+  let k=0
+  for(let j=from;j<end;j++){
+    const v=voices[j],r=turns(s,v)
+    if(v!==i&&(up?r>mine:r<mine)||r===mine&&v<i)k++
+  }
   return from+k
 }
 export function ladderPitch(s:Score,chord:ReturnType<typeof chordAt>,size:number,octave:number,rank:number){

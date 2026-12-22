@@ -289,11 +289,13 @@ Known gaps (reported, not yet fixed in the app):
 - test: musicality.test.mjs :: Shuffle v5, 200 seeds: the whole calm bar over the whole cycle, no pad rubs, neighbouring voices in the first minute
 - test: musicality.test.mjs :: Shuffle v5 sweeps climb (100 seeds); v4 sweeps fell, kept for recall
 
-### SWEEP-ORDER · Rising sweeps in voice groups
-- where: engine (presets with voice groups and Discovery v5; score field sweepOrder)
-- does: Within each voice group the fastest melody voice takes the lowest note, so after the voices line up each group's strikes climb; only pitch moves, never timing.
+### SWEEP-ORDER · Rising sweeps in voice groups and every preset
+- where: engine (every built-in preset and Discovery v5; score field sweepOrder)
+- does: Within each voice group the fastest melody voice takes the lowest note, so after the voices line up each group's strikes climb; a preset without a voice ladder is one group, reordering its own notes by speed. Only pitch moves, never timing.
 - test: musicality.test.mjs :: checker: sweep order reads a rising, a falling and an interleaved line
 - test: musicality.test.mjs :: presets with voice groups: every first sweep climbs, each group one band, timing untouched
+- test: musicality.test.mjs :: every preset: the first sweep climbs in each group, drawn as rising bands; timing untouched
+- test: musicality.test.mjs :: presets without a voice ladder: Rising reorders the same notes by speed
 
 ### RECENT-DISCOVERIES · Recent discoveries
 - where: desktop: Library · phone: Scene panel → Library
@@ -568,7 +570,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Music (Individual voices)
 - does: Scale steps, Chord arpeggio or Pentatonic give melody voices one ordered set of distinct notes; Melodic motion moves them together.
 - find: Melodic motion | Melody shape
-- test: layout.test.mjs :: each Melody shape gives melody voices ascending, distinct pitches in voice order
+- test: layout.test.mjs :: each Melody shape gives melody voices ascending, distinct pitches in voice order (by speed with a sweep order)
 - test: layout.test.mjs :: melodic motion moves the whole shaped set together
 - test: studio.browser.mjs :: Pitch layout and Melody shape are chosen in Visuals and Music, explained, and kept through reload
 - test: mobile.browser.mjs :: phone: Pitch layout and Melody shape are reachable and saved
