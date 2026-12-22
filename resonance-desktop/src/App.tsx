@@ -11,6 +11,7 @@ import {Projector} from './components/Projector.tsx'
 import {Recorder} from './components/Recorder.tsx'
 import {useEffect,useRef,useState} from 'react'
 import {Controls} from './components/Controls.tsx'
+import {Feel,editorTabs,savedTab,rememberTab} from './components/Feel.tsx'
 import {Player,AudioStartError} from './engine/audio.ts'
 import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,type Score} from './engine/score.ts'
 import {surprise} from './engine/discovery.ts'
@@ -24,7 +25,9 @@ export default function App(){
   const [tip,inform]=useState('')
   const inspector=useRef<HTMLDivElement>(null)
   const [step,setStep]=useState(readGuide)
-  const [tab,setTab]=useState(()=>guideTab(step)==='Design'?'Visuals':guideTab(step))
+  // The guide opens its step's tab; otherwise the last tab used, and Feel for someone new.
+  const [tab,setTab]=useState(()=>step<0?savedTab():guideTab(step)==='Design'?'Visuals':guideTab(step))
+  useEffect(()=>rememberTab(tab),[tab])
   // Phones and narrow tablets show one panel at a time above a tab dock. Desktop ignores these.
   const [sheet,openSheet]=useState<''|'scene'|'editor'>(()=>step>=0?'editor':'')
   const [tall,expand]=useState(false),[tools,showTools]=useState(false)
@@ -67,7 +70,7 @@ export default function App(){
     setScore({...score,...shared,stack:artLayers(score).map(v=>v.id===layer.id?{...v,content:local}:v)})
   }
   const artProps={score,layer,select,update,change,pointTool,setPointTool}
-  const globalTab=tab==='Music'||tab==='Mix'
+  const globalTab=tab==='Music'||tab==='Mix'||tab==='Feel'
   const editorScore=globalTab?score:layer.content?{...active,stars:score.stars,currentDepth:score.currentDepth,
     currentPeriod:score.currentPeriod,slowdown:(score.slowdown??1)/layer.rate}:score
   function travel(back:boolean){
@@ -331,7 +334,7 @@ export default function App(){
     </section>
     <aside aria-label="Editor">
       <SheetBar title={design?'Edit shapes':tab} tall={tall} expand={expand} close={()=>openSheet('')}/>
-      <nav aria-label="Editing tools">{['Rhythm','Layers','Music','Mix','Visuals'].map(t=>
+      <nav aria-label="Editing tools">{editorTabs.map(t=>
         <button key={t} aria-pressed={!design&&tab===t} onClick={()=>editTab(t)}>{t}</button>)}</nav>
       <div className="editorBody">
       {tip&&<div className="finderTip" role="note">{tip}</div>}
@@ -343,13 +346,14 @@ export default function App(){
       {!!score.stack&&<button className="layerContext" onClick={()=>{showDesign(true);inspector.current?.scrollTo({top:0})}}>
         {globalTab?'Composition · shared settings':'Editing · '+layer.title}　↗</button>}
       <Guide grouped={!!editorScore.ensemble} step={step} go={go}/>
+      {tab==='Feel'?<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>:
       <Controls key={layer.id} tab={tab} setTab={editTab} score={editorScore} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.
         const beat=player.beat()*active.bpm/score.bpm*layer.rate,grid=active.grid
         const timed=retime(active,grid?Math.floor(beat/grid+1e-9)*grid:beat,action,true)
         change({layers:timed.layers,settle:timed.settle,epoch:timed.epoch})
         say(action==='align'?'Aligned':action==='freeze'?'Drift frozen at current positions':'Returning over one cycle')
-      }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>
+      }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>}
       </>}
       <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 Esc · Exit</p>
       </div>
@@ -360,7 +364,7 @@ export default function App(){
     </aside>
     <div className="dock" role="toolbar" aria-label="Panels">
       <button aria-pressed={sheet==='scene'} onClick={()=>openSheet(sheet==='scene'?'':'scene')}>Scene</button>
-      {['Rhythm','Layers','Music','Mix','Visuals'].map(t=><button key={t} aria-pressed={sheet==='editor'&&!design&&tab===t}
+      {editorTabs.map(t=><button key={t} aria-pressed={sheet==='editor'&&!design&&tab===t}
         onClick={()=>{if(sheet==='editor'&&!design&&tab===t)openSheet('');else editTab(t)}}>{t}</button>)}
     </div>
     {zen&&<button className="exit" onClick={()=>{if(document.fullscreenElement)void fullscreen();else focus(false)}}>Exit Zen</button>}

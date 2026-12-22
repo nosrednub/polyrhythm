@@ -1,5 +1,5 @@
 const steps=[
-  ['Rhythm','Start with sound','Pick a shape {shapes} and press Play below the stage. Adjust timing in Rhythm. Use Find a tool to jump to a setting.'],
+  ['Feel','Start with sound','Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene: Pace, Density, Depth, Space, Warmth or Drift. Tap a Mood such as Night or Sleep for a ready-made character. Undo steps back one move. Use Find a tool to jump to a setting.'],
   ['Rhythm','Set the pace','Click Faster to double the pace, even above 1×. Slower halves it. Use the Speed menu for smaller adjustments like 1.25×.'],
   ['Rhythm','Read a strike','A diamond marks a trigger. The ring shrinks as the note approaches, then expands on impact. Try Low Tide under Composition and toggle the left edge, center and right edge.'],
   ['Music','Follow the chords','Enable Chord progression in Music. Choose a Bass instrument and try Deep (−1). Instrument at the top changes the melody independently.'],
@@ -26,7 +26,7 @@ export function remember(step:number){
 }
 export function guideTab(step:number){return steps[step]?.[0]??'Rhythm'}
 const groupTips:Record<number,string>={
-  0:'Press Play and choose a shape {shapes}. In Rhythm, change Copies to repeat the phrase. Use Find a tool to locate other settings.',
+  0:'Press Play and choose a shape {shapes}. {drag}: Density rests whole groups and Drift spreads the phrases apart. In Rhythm, change Copies to repeat the phrase. Use Find a tool to locate other settings.',
   2:'Each note plays at its diamond. A closing ring predicts the strike. Lock speeds to hear the same spacing on every lap.',
   3:'In Music, enable Chord progression. Choose Resonate for a low accent, Sustain for a continuous chord or Notes only for the melody alone.',
   5:'Choose a group and press Solo. Change its Layer instrument, then Clear solos to hear it in the pattern.',
@@ -37,9 +37,13 @@ const groupTips:Record<number,string>={
 export function ShapesPlace(){
   return <><span className="wideOnly">on the left</span><span className="narrowOnly">in the Scene panel</span></>
 }
+// Dials drag with a mouse on desktop and with a finger on phones.
+function DragWords(){
+  return <><span className="wideOnly">Drag a dial in Feel up or down</span><span className="narrowOnly">In Feel, slide a finger up or down on a dial</span></>
+}
 function words(text:string){
-  const [before,after]=text.split('{shapes}')
-  return after===undefined?text:<>{before}<ShapesPlace/>{after}</>
+  const parts=text.split(/(\{shapes\}|\{drag\})/)
+  return parts.length===1?text:<>{parts.map((part,i)=>part==='{shapes}'?<ShapesPlace key={i}/>:part==='{drag}'?<DragWords key={i}/>:part)}</>
 }
 export function Guide({step,go,grouped}:{grouped:boolean;step:number;go:(n:number)=>void}){
   if(step<0)return null

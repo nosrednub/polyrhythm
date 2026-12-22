@@ -107,6 +107,7 @@ async function reachable(page,names,where){
 const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
 const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Master volume']
 const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Pitch layout']
+const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
 for(const device of Object.keys(devices))
 test(device+': every editor and the desktop control inventory are reachable by touch',async t=>{
   const {page,tap,panel,preset,button}=await studio(t,device,'Still Water')
@@ -117,6 +118,7 @@ test(device+': every editor and the desktop control inventory are reachable by t
     await transportVisible(page,device+' '+tab)
     await audit(page,device+' '+tab)
   }
+  await tools('Feel',feel)
   await tools('Rhythm',['Turns pattern','Orbital voices','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
   await tools('Music',[...instruments,'Melodic motion','Melody shape','Change chord'])
   await tools('Mix',mix)
@@ -126,6 +128,7 @@ test(device+': every editor and the desktop control inventory are reachable by t
   await transportVisible(page,device+' Scene')
   await tools('Layers',['Voice name','Layer instrument','Role','Volume','Stereo pan','Scale degree index','Start phase','Turns per cycle','Speed ratio','Fine drift','Shift','Humanize','Pattern length','Pitch shift','Probability','Velocity','Gate'])
   await preset('Sixfold')
+  await tools('Feel',feel)
   await tools('Rhythm',['Groups','Copies','Notes','Lap seconds','Note order','Note drift','Group drift','Spacing'])
   await tools('Layers',['Group layer','Layer instrument','Volume','Stereo pan'])
   await tools('Music',[...instruments,'Advance by','Chord sound','Group','Copy','Note','Strike pitch'])
@@ -242,7 +245,7 @@ test('a touch tablet in landscape keeps the desktop layout with touch-sized cont
   page.setDefaultTimeout(3000)
   await page.goto(server.resolvedUrls.local[0])
   await page.getByRole('button',{name:'Skip',exact:true}).tap()
-  for(const tab of ['Rhythm','Layers','Music','Mix','Visuals']){
+  for(const tab of ['Feel','Rhythm','Layers','Music','Mix','Visuals']){
     await page.getByRole('button',{name:tab,exact:true}).tap()
     await audit(page,'tablet landscape '+tab)
     await transportVisible(page,'tablet landscape '+tab)
@@ -374,6 +377,9 @@ test('the guide names the Scene panel for shapes on a phone',async t=>{
   const text=await page.locator('.guide').innerText()
   assert.match(text,/a shape in the Scene panel/)
   assert.doesNotMatch(text,/on the left/)
+  assert.match(text,/In Feel, slide a finger up or down on a dial/)
+  assert.doesNotMatch(text,/Drag a dial/)
+  assert.equal(await page.getByRole('button',{name:'Feel',exact:true}).getAttribute('aria-pressed'),'true')
   for(let i=0;i<7;i++)await tap('Continue')
   const pattern=await page.locator('.guide').innerText()
   assert.match(pattern,/Build a pattern/)
@@ -440,4 +446,38 @@ test('the production build is an installable web app that works offline',async t
     site.httpServer.closeAllConnections?.()
     await new Promise(r=>site.httpServer.close(r))
   }
+})
+test('phone: Feel is first in the dock, its dials drag by touch as one undo step, and moods fit',async t=>{
+  const {page,tap,drag,touch,panel,score}=await studio(t,'phone','Prism')
+  assert.deepEqual(await page.locator('.dock button').allTextContents(),['Scene','Feel','Rhythm','Layers','Music','Mix','Visuals'])
+  await panel('Feel')
+  const dial=page.getByRole('slider',{name:'Space',exact:true})
+  await dial.scrollIntoViewIfNeeded()
+  const before=await score(),inspector=page.locator('aside .inspector'),top=await inspector.evaluate(el=>el.scrollTop)
+  const level=Number(await dial.getAttribute('aria-valuenow'))
+  await drag(dial,0,-70)
+  assert.ok(Number(await dial.getAttribute('aria-valuenow'))>level,'Space rose')
+  const after=await score()
+  assert.ok(after.space>before.space)
+  assert.deepEqual(Object.keys({...before,...after}).filter(k=>JSON.stringify(before[k])!==JSON.stringify(after[k])).filter(k=>!['space','delay','feedback','effectsLevel'].includes(k)),[])
+  assert.equal(await inspector.evaluate(el=>el.scrollTop),top,'panel did not scroll during the drag')
+  // Up and back down in one touch leaves the scene as it was, then one Undo removes the first drag.
+  await drag(dial,0,-50,6)
+  const moved=await score()
+  await tap('Undo')
+  assert.deepEqual(await score(),after)
+  await tap('Undo')
+  assert.deepEqual(await score(),before)
+  const box=await dial.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
+  await touch('touchStart',x,y)
+  for(let i=1;i<=6;i++)await touch('touchMove',x,y-10*i)
+  for(let i=5;i>=0;i--)await touch('touchMove',x,y-10*i)
+  await touch('touchEnd')
+  assert.deepEqual(await score(),before,'a round trip leaves the scene identical')
+  assert.notDeepEqual(moved,before)
+  await page.locator('.moods').getByRole('button',{name:'Night',exact:true}).scrollIntoViewIfNeeded()
+  await page.locator('.moods').getByRole('button',{name:'Night',exact:true}).tap()
+  assert.equal(await page.locator('.moods').getByRole('button',{name:'Night',exact:true}).getAttribute('aria-pressed'),'true')
+  await audit(page,'phone Feel')
+  await transportVisible(page,'phone Feel')
 })

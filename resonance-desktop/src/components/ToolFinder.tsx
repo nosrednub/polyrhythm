@@ -9,6 +9,7 @@ function tools(tab:string,names:string,family?:Family):Entry[]{
 // Names correspond to the help anchors on controls. Inactive options lead
 // to their prerequisite without committing a change to the score.
 const entries=[
+  ...tools('Feel','Pace|Density|Feel depth|Space|Warmth|Drift|Mood'),
   ...tools('Design','Draw path|Duplicate shape|Send back|Bring forward|Delete shape|Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Shape instrument|Semitones|Level %'),
   ...tools('Library','Saved scenes|Rename|Delete'),
   ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Trigger points|Point motion|View triggers|Master tempo|Cycle length|Duration in seconds|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos|Harmony','Individual voices'),
@@ -26,6 +27,13 @@ const entries=[
   ...tools('Library','Discovery number|Discovery version|Recall discovery')
 ]
 const aliases:Record<string,string>={
+  'Pace':'slower faster slow down speed up tempo calmer quicker',
+  'Density':'fewer notes more notes less busy sparse thinner thin out full fuller simpler calmer voices parts',
+  'Feel depth':'deep deeper body bass low lower heavier weight resonance pad',
+  'Space':'reverb echo room hall vast spacious wet bigger',
+  'Warmth':'warm warmer brighter brightness darker clear soft softer mellow gentle tone',
+  'Drift':'loose looser tight tighter exact humanize spread apart phrases timing',
+  'Mood':'dawn night tide glass ember cathedral sleep calm calmer relax relaxing ambient preset character feel',
   'Draw path':'pen freehand create custom shape points','Shapes':'visual repeats copies','Angle °':'rotation rotate','Duplicate shape':'copy layer',
   'Sides':'triangle square pentagon hexagon heptagon octagon vertices corners',
   'Chord intervals':'custom chord voicing semitones','Resonance':'deep full fuller sound body sympathetic strings bloom convergence alignment bass',

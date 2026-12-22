@@ -1,6 +1,6 @@
 # Feel controls
 
-Engine: `src/engine/macros.ts`. Tests: `tests/macros.test.mjs`. Not yet wired to the UI. The proposal is in `../../docs/plans/clearer-controls.md`, section 2A.
+Engine: `src/engine/macros.ts`. Tests: `tests/macros.test.mjs`. UI: the Feel tab, `src/components/Feel.tsx`, first in the desktop tab bar and the phone dock; browser tests in `tests/studio.browser.mjs` and `tests/mobile.browser.mjs`. The proposal is in `../../docs/plans/clearer-controls.md`, section 2A.
 
 Six dials, each 0–100, over existing Score fields. They add no saved fields, so preset and favorite matching by `JSON.stringify` still works.
 
