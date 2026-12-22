@@ -1,7 +1,7 @@
 import {ensembleRate,population,ensembleDefaults,conductor,orbitTiming,motifDegree,homeCamera,type Ensemble} from './ensemble.ts'
 import type {ArtLayer} from './art.ts'
 import {shapedPitch,shapedVoices} from './shape.ts'
-import {turns} from './rhythm.ts'
+import {turns,rate,phase,turnPoints,turnBeat,returnBeats,cycleBeats,since} from './rhythm.ts'
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
 // instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one.
@@ -32,6 +32,12 @@ export interface Step {
 export interface Layer {
   markers?:number[]
   bassInterval?:number; role?:'Melody'|'Bass'|'Drum'; humanize?:number; shift?:number
+  // Bass voices only (absent: as before). changesChord: each strike moves the
+  // progression to its next chord (chordLeader). bassNote 'Chord root': the
+  // voice plays the sounding chord's bass note, under the melody, instead of
+  // its own pitch. bassDynamics: how loud each strike is (bassLevel); absent
+  // is Steady.
+  changesChord?:boolean; bassNote?:typeof bassNotes[number]; bassDynamics?:typeof bassDynamicsModes[number]
   name?:string; solo?:boolean; multiplier?:number; drift?:number; steps?:Step[]
 
   turns?:number; degree:number; pan:number; volume:number; phase:number; muted:boolean; sound:Instrument|'Inherit'
@@ -63,6 +69,14 @@ export const melodyShapes=['As composed','Scale steps','Chord arpeggio','Pentato
 // Where playback starts (Rhythm, Individual voices): Together or Apart (rhythm.ts
 // startBeat). Absent means As composed: the transport starts at 0 as before.
 export const startChoices=['Together','Apart'] as const
+// Bass voices (Layers): what a Bass voice plays, and how loud each strike is.
+// Steady and Own pitch are the absent values.
+export const bassNotes=['Chord root'] as const
+export const bassDynamicsModes=['Cycle arc','Meetings'] as const
+// Bass voice octave (Music): octaves every Bass voice moves, −2 to +1. Set,
+// or on a Chord root voice, a note below A0 (MIDI 21, 27.5 Hz) folds up an
+// octave instead of stopping at C1, so nothing goes subsonic.
+export const bassFloor=21
 export const bassPatches={
   'Pure sine':[.24,.08],
   'Sub bass':[.34,.105,.035],
@@ -79,7 +93,7 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   overlay?:Instrument; blend?:number; feedback?:number; tone?:number; echoTime?:number
   targets?:Partial<Record<Geometry,number[]>>
   epoch?:number
-  bassSound?:keyof typeof bassPatches; bassOctave?:number
+  bassSound?:keyof typeof bassPatches; bassOctave?:number; bassVoiceOctave?:number
   markers?:number[]; sweep?:number; cueSeconds?:number
   resonance?:number
   pitchLayout?:typeof pitchLayouts[number]; melodyShape?:typeof melodyShapes[number]
@@ -385,8 +399,25 @@ export function effectiveSpeed(s:Score){
   return p?Math.min(requested,96*p.lap/population(p)/ensembleRate(p,0)):requested
 }
 export function playbackBpm(s:Score){return s.bpm*effectiveSpeed(s)}
+// Changes chord: the Bass voice whose strikes move the chords, or -1. Of the
+// shown Bass voices with changesChord, the slowest leads (fewest strikes a
+// cycle; the lowest voice of equals); the others add nothing. Read from the
+// harmony scene, so shapes follow the main scene's bass. Repeating groups
+// have their own clock (Advance by).
+export function chordLeader(s:Score){
+  if(s.ensemble)return -1
+  let lead=-1,slowest=Infinity
+  for(let i=0;i<s.count;i++){
+    const l=s.layers[i]
+    if(!l?.changesChord||l.role!=='Bass')continue
+    const pace=rate(s,i)*turnPoints(s,i).length
+    if(pace<slowest-1e-12){slowest=pace;lead=i}
+  }
+  return lead
+}
 export function chordLength(s:Score){
-  const p=s.ensemble
+  const p=s.ensemble,lead=chordLeader(s)
+  if(lead>=0)return 1/(rate(s,lead)*turnPoints(s,lead).length)
   if(p){
     if(p.clock==='Timer')return p.interval*s.bpm/60
     if(p.clock==='Strike')return orbitTiming(p,conductor(p),p.lap*s.bpm/60).period
@@ -396,12 +427,26 @@ export function chordLength(s:Score){
 }
 // Compute boundaries from absolute time so a seek has the same harmony as playback.
 export function chordWindow(s:Score,b:number){
+  const lead=chordLeader(s)
+  if(lead>=0)return strikeWindow(s,lead,b)
   const p=s.ensemble,length=chordLength(s)
   if(p?.clock==='Hold')return {index:0,start:0,end:Infinity,position:0}
   const first=p?.clock==='Strike'?orbitTiming(p,conductor(p),p.lap*s.bpm/60).first:length
   let index=Math.max(0,1+Math.floor((b-first)/length+1e-12))
   if(first+index*length<=b)index++
   const start=index?first+(index-1)*length:0,end=first+index*length
+  return {index,start,end,position:index+Math.max(0,b-start)/(end-start)}
+}
+// A chord for each strike of voice i: chord 0 from the start to its first
+// strike after it, chord n from its nth strike to the next. Counted from its
+// phase, so a seek lands on the same chord as playback. A strike within a
+// billionth of a turn of a boundary plays the new chord.
+function strikeWindow(s:Score,i:number,b:number){
+  const F=turnPoints(s,i),n=F.length
+  const count=(x:number)=>{const k=Math.floor(x+1e-9),r=x-k;let c=k*n;for(const f of F)if(f<=r+1e-9)c++;return c}
+  const point=(q:number)=>{const k=Math.floor(q/n);return k+F[q-k*n]}
+  const zero=count(phase(s,i,0)),index=Math.max(0,count(phase(s,i,Math.max(0,b)))-zero)
+  const start=index?turnBeat(s,i,point(zero+index-1)):0,end=turnBeat(s,i,point(zero+index))
   return {index,start,end,position:index+Math.max(0,b-start)/(end-start)}
 }
 export function chordAt(s:Score,b:number){
@@ -471,12 +516,66 @@ export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
   const chord=harmony.progression?.length?chordAt(harmony,at):undefined
   if(chord&&!chord.custom)degree+=chord.degree
   const rogue=noise(4)<s.chaos*.0014*(1-s.harmony/100)
-  const role=s.layers[i].role
-  const interval=role==='Bass'?(s.layers[i].bassInterval??(s.octave>1?-12:0)):0
+  const l=s.layers[i],role=l.role
+  const velocity=(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1)*swell(s,beat)
+  // A Chord root voice strikes the sustained bass's note: the chord's root (or
+  // slash bass) at Bass octave and Bass tuning.
+  if(role==='Bass'&&l.bassNote){
+    return {midi:bassPitch(s,chordAt(harmony,at).bass+(l.bassInterval??0)),velocity:velocity*bassLevel(s,i,beat),gate:(step?.gate??100)/100,rogue:false}
+  }
+  const interval=role==='Bass'?(l.bassInterval??(s.octave>1?-12:0)):0
   const pitch=s.ladder?ladderPitch(harmony,chordAt(harmony,at),s.ladder,s.octave,ladderRank(s,i)+d+moved):
     chord?.custom?voicedPitch(s.octave,chord.custom,degree):12*(s.octave+1)+s.root+scale[(degree%len+len)%len]+12*Math.floor(degree/len)
   const midi=pitch+interval+Number(rogue)
-  return {midi:Math.max(24,Math.min(108,midi)),velocity:(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1)*swell(s,beat),gate:(step?.gate??100)/100,rogue}
+  if(role==='Bass'&&(s.bassVoiceOctave||l.bassDynamics))return {midi:s.bassVoiceOctave?bassPitch(s,midi):Math.max(24,Math.min(108,midi)),velocity:velocity*bassLevel(s,i,beat),gate:(step?.gate??100)/100,rogue}
+  return {midi:Math.max(24,Math.min(108,midi)),velocity,gate:(step?.gate??100)/100,rogue}
+}
+// A Bass voice's pitch moved by the Bass voice octave, folded up by octaves
+// to stay at or above A0.
+export function bassPitch(s:Score,midi:number){
+  let m=midi+12*(s.bassVoiceOctave??0)
+  while(m<bassFloor)m+=12
+  return Math.min(108,m)
+}
+// Bass dynamics: a gain of at most 1 on Steady's velocity, so a Bass voice is
+// never louder than before and the limiter targets hold. Read from the beat
+// alone, so a seek hears what playback does.
+// - Cycle arc: softest (0.55) just after the voices meet, swelling (raised
+//   cosine) to full at their next return (returnBeats: full alignment, or the
+//   arms' return); the strike on the return itself is full. Without an exact
+//   return (free timing), the cycle.
+// - Meetings: full when every melody voice is back (a multiple of the return),
+//   else 0.6 rising to 0.9 with the largest set of melody voices at one phase
+//   (within a millionth of a turn) as the strike sounds: alone 0.6.
+export function bassLevel(s:Score,i:number,beat:number){
+  const mode=s.layers[i]?.bassDynamics
+  if(!mode)return 1
+  const B=cycleBeats(s),period=returnBeats(s,beat)||B,local=since(s,beat)
+  let u=(local-Math.floor(local/period+1e-9)*period)/period
+  if(mode==='Cycle arc'){
+    if(u<1e-6)u=1
+    return .55+.45*(1-Math.cos(Math.PI*u))/2
+  }
+  if(u<1e-6||u>1-1e-6)return 1
+  const p:number[]=[]
+  for(let j=0;j<s.count;j++){
+    const r=s.layers[j].role
+    if(r==='Bass'||r==='Drum')continue
+    const x=phase(s,j,beat)
+    p.push(x-Math.floor(x))
+  }
+  if(p.length<2)return 1
+  p.sort((a,b)=>a-b)
+  let most=1
+  for(let a=0,b=0;b<p.length;b++){
+    while(p[b]-p[a]>1e-6)a++
+    most=Math.max(most,b-a+1)
+  }
+  // Phases either side of a whole turn are one set.
+  let wrap=0
+  for(const x of p)if(x<1e-6||x>1-1e-6)wrap++
+  most=Math.max(most,wrap)
+  return .6+.3*Math.sqrt((most-1)/(p.length-1))
 }
 // Sweep events (Discovery v4, s.sweeps = d): every voice lines up in phase d
 // times a cycle, 2d on swinging views, and the strikes that follow run voice
@@ -676,8 +775,9 @@ export function ladderRank(s:Score,i:number){
     if(up?r>mine:r<mine)k++
     else if(r===mine&&j<i)k++
   }
-  // Bass voices of a mixed group keep the lanes at its foot.
-  for(let j=from;j<end;j++)if(s.layers[j]?.role==='Bass')k++
+  // Bass voices of a mixed group keep the lanes at its foot. A Chord root
+  // voice plays outside the ladder, so it takes no rung.
+  for(let j=from;j<end;j++)if(s.layers[j]?.role==='Bass'&&!s.layers[j].bassNote)k++
   return from+k
 }
 // A sweep order on a scene without a voice ladder (built-in presets composed

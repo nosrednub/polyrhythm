@@ -549,6 +549,21 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: simulation.test.mjs :: layer edits retain thirty slots, names and independent patterns
 - test: studio.browser.mjs :: custom chord and bass interval can be changed and restored
 
+### BASS-VOICES · Bass voices: add, chord root, changes chord, dynamics and octave
+- where: desktop and phone: Layers (Add bass voice in the voice buttons; Bass note, Changes chord and Bass dynamics when the voice's Role is Bass), Music → Bass & pad (Bass voice octave), Individual voices
+- does: Add bass voice appends a slow Bass voice on the chord's bass note (Warm Bass), keeping every other voice. Bass note: Own pitch or Chord root (strikes the sustained bass's note). Changes chord: each strike of the voice moves the progression to its next chord (the slowest such voice leads; Music shows it in Change chord and warns under 40 s). Bass dynamics: Steady, Cycle arc (soft after a meeting, full at the return) or Meetings (full when the melody lines up), never louder than Steady. Bass voice octave moves Bass voices −2 to +1 octaves, folding anything below A0 up an octave. Density keeps an added bass (it mutes melody voices); Orbital voices hides it first and says so. Score fields (all optional): layer changesChord, bassNote, bassDynamics; scene bassVoiceOctave.
+- find: Add bass voice | Bass note | Changes chord | Bass dynamics | Bass voice octave
+- test: bass-voices.test.mjs :: Add bass voice keeps every other voice and plays the chord’s bass note under the melody
+- test: bass-voices.test.mjs :: Bass voice octave moves Bass voices by octaves and never below A0
+- test: bass-voices.test.mjs :: below E1 the bass sounds can still be heard through their harmonics
+- test: bass-voices.test.mjs :: Changes chord: each strike of the bass moves to the next chord, on every view and trigger
+- test: bass-voices.test.mjs :: Changes chord: the slowest Bass voice leads; other roles and repeating groups ignore it
+- test: bass-voices.test.mjs :: Bass dynamics are deterministic, seekable, never louder than Steady, and Steady is unchanged
+- test: bass-voices.test.mjs :: a chord-changing bass keeps Long Arc on the calm bar and flags Low Tide’s short chords
+- test: bass-voices.test.mjs :: Density keeps an added bass voice and mutes melody voices instead
+- test: library.test.mjs :: bass voice fields are saved, validated and carried through backups
+- test: studio.browser.mjs :: a bass voice added to Low Tide changes the chord on its strikes
+
 ### VOICE-TIMING · Free timing and microtiming
 - where: desktop and phone: Layers → Free timing, Microtiming
 - does: Fine drift, Shift and Humanize loosen one voice's timing while keeping reunions.
@@ -630,7 +645,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### BASS · Bass instrument, octave and tuning
 - where: desktop and phone: Music
-- does: The sustained bass under the chords: instrument, octave and a semitone offset.
+- does: The sustained bass under the chords: instrument, octave and a semitone offset. Deep (−1) already reaches G0 to F♯1, so the range stays −1 to +1; Bass voice octave (BASS-VOICES) lowers the struck Bass voices.
 - find: Bass instrument | Bass octave | Bass tuning
 - test: simulation.test.mjs :: bass sounds one octave below the melody
 - test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
@@ -652,7 +667,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### CHORD-CLOCKS · When the chord changes
 - where: desktop and phone: Music
-- does: Voices: Change chord sets how much of a cycle each chord lasts; a span outside the list (a discovery's bass clock) shows as its own selected entry, e.g. "Every 1/12 cycle · on each bass strike". Groups: Advance by Strike, Hold, Timer or Cycle; Chord sound Resonate, Sustain or Notes only; Strike pitch picks the chord that supplies the cue note.
+- does: Voices: Change chord sets how much of a cycle each chord lasts; a span outside the list (a discovery's bass clock) shows as its own selected entry, e.g. "Every 1/12 cycle · on each bass strike". With a Bass voice set to Changes chord (BASS-VOICES) it shows "On each strike of ‹voice›" and choosing a span returns to the clock. Groups: Advance by Strike, Hold, Timer or Cycle; Chord sound Resonate, Sustain or Notes only; Strike pitch picks the chord that supplies the cue note.
 - find: Change chord | Advance by | Chord sound | Strike pitch | Timer seconds
 - controls: Group | Copy | Note
 - test: ensemble.test.mjs :: hold, interval, lap and silent chord changes are independent

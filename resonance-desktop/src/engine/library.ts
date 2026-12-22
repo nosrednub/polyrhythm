@@ -2,7 +2,7 @@ import {maxArtLayers} from './art.ts'
 import {moods} from './discovery.ts'
 import {validLook,validSound} from './kits.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
-import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,ladderGroupKinds,type Score} from './score.ts'
+import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,ladderGroupKinds,bassNotes,bassDynamicsModes,type Score} from './score.ts'
 
 const prefix='resonance.library.v1.'
 const valid=(v:unknown,min=0,max=100)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
@@ -125,9 +125,10 @@ export function validateScore(s:Score):Score{
     check(Array.isArray(p.motif)&&whole(p.motif.length,pointBudget)&&p.motif.every(n=>whole(n,28)))
   }
   ranges(s,{bassOffset:[-12,12],air:[0,100],seconds:[8,3600],slowdown:[1/maxPlaybackSpeed,256],currentPeriod:[12,180],currentDepth:[0,100],chordSpan:[1/64,1],
-    bass:[0,100],pad:[0,100],bassOctave:[-1,1],feedback:[0,82],echoTime:[50,1600],tone:[300,10000],
+    bass:[0,100],pad:[0,100],bassOctave:[-1,1],bassVoiceOctave:[-2,1],feedback:[0,82],echoTime:[50,1600],tone:[300,10000],
     notesLevel:[0,200],ambienceLevel:[0,100],effectsLevel:[0,100],duckDepth:[0,15],duckRecovery:[100,2500],
     stars:[0,100],resonance:[0,100],sweep:[0,6],cueSeconds:[0,6],swing:[0,33],grid:[0,1],baseRPM:[1,60],blend:[0,100]})
+  check(s.bassVoiceOctave===undefined||Number.isInteger(s.bassVoiceOctave))
   for(const seq of [s.progression,s.savedProgression])
     check(seq===undefined||Array.isArray(seq)&&seq.length<=1024&&seq.every(d=>Number.isInteger(d)&&valid(d,0,11)))
   markers(s.markers)
@@ -136,6 +137,9 @@ export function validateScore(s:Score):Score{
     check(l&&valid(l.degree,0,11)&&Number.isInteger(l.degree)&&valid(l.phase,0,359.99999999999994)&&valid(l.volume)&&valid(l.pan,-100,100))
     check(l.sound==='Inherit'||instruments.includes(l.sound))
     check(l.name===undefined||typeof l.name==='string')
+    check(l.changesChord===undefined||typeof l.changesChord==='boolean')
+    check(l.bassNote===undefined||bassNotes.includes(l.bassNote))
+    check(l.bassDynamics===undefined||bassDynamicsModes.includes(l.bassDynamics))
     ranges(l,{bassInterval:[-36,24],turns:[1,20000],multiplier:[1/11,11],drift:[-200,200],shift:[-100,100],humanize:[0,100]})
     markers(l.markers)
     if(l.steps){

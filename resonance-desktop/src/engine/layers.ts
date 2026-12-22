@@ -1,4 +1,5 @@
-import {defaultLayer,maxVoices,withVoices,type Score} from './score.ts'
+import {defaultLayer,maxVoices,withVoices,playbackBpm,chordLength,type Score} from './score.ts'
+import {cycleBeats,turns,maxTurns,turnPoints} from './rhythm.ts'
 
 export type Edit='Add'|'Duplicate'|'Remove'|'Inward'|'Outward'
 // Add and Duplicate reach maxVoices: past the stored layers they grow the
@@ -36,3 +37,27 @@ export function editLayers(s:Score,i:number,action:Edit){
   }
   return {index,layers,count,...groups}
 }
+// Add bass voice (Layers): a slow Bass voice after the others, on the chord's
+// bass note (Chord root), so any scene of individual voices can have a bass
+// line under its melody. Every other voice keeps its timing, lane order and note.
+// Its turns make one chord per strike last the scene's chord length, at
+// least 40 s (the calm bar), where the cycle allows: at most one turn a
+// cycle. A whole multiple of the voices' common turns keeps their reunion.
+export function addBass(s:Score){
+  const result=editLayers(s,s.count-1,'Add')
+  if(!result)return
+  const {index}=result,layers=result.layers.slice()
+  layers[index]={...defaultLayer(index),name:'Bass',role:'Bass',bassNote:'Chord root',bassInterval:0,sound:'Warm Bass',volume:72,pan:0,degree:0,turns:1}
+  const next={...s,...result,layers}
+  const spb=60/playbackBpm(s),cycle=cycleBeats(s)*spb
+  const chord=s.progression?.length?chordLength(s)*spb:60
+  const fit=Math.floor(cycle/(turnPoints(next,index).length*Math.max(40,chord))+1e-9)
+  let common=0
+  for(let j=0;j<s.count;j++)common=divisor(common,turns(s,j))
+  const T=Math.max(1,Math.min(maxTurns(s),common>1&&fit>=common?fit-fit%common:fit))
+  layers[index]={...layers[index],turns:T}
+  // It takes no rung, so voice groups stay as they are, even where the
+  // scene grew to hold it.
+  return {index,count:result.count,layers}
+}
+function divisor(a:number,b:number):number{return b?divisor(b,a%b):a}

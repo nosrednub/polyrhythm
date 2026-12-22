@@ -930,6 +930,40 @@ test('Discovery 76 shows its bass chord clock and counts down to its arms and ne
   assert.equal((await score()).chordSpan,.25)
   assert.equal(await chord.locator('option').count(),7)
 })
+// Bass voices (docs/FEATURES.md, BASS-VOICES): any scene can add one, and its strikes can change the chord.
+test('a bass voice added to Low Tide changes the chord on its strikes',async t=>{
+  const {page,click,button,field,score}=await studio(t,'Low Tide')
+  // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
+  await page.evaluate(()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  await page.waitForFunction(()=>/^Dm\s+→\s+B♭\s+·\s+01:04$/.test(document.querySelector('.heading small span')?.textContent??''))
+  await click('Layers')
+  await click('Add bass voice')
+  const added=await score()
+  assert.equal(added.count,9)
+  assert.deepEqual([added.layers[8].role,added.layers[8].bassNote,added.layers[8].sound,added.layers[8].turns],['Bass','Chord root','Warm Bass',1])
+  assert.equal(await field('Role').inputValue(),'Bass')
+  await click('Changes chord')
+  assert.equal(await button('Changes chord').getAttribute('aria-pressed'),'true')
+  assert.equal((await score()).layers[8].changesChord,true)
+  // One turn a cycle strikes twice on Pendulums: 32 s chords, under the calm bar's 40 s.
+  assert.match(await page.locator('aside').innerText(),/Bass changes the chord on each strike, every 00:32\. That is faster than the calm bar likes/)
+  await page.waitForFunction(()=>/^Dm\s+→\s+B♭\s+·\s+00:32$/.test(document.querySelector('.heading small span')?.textContent??''))
+  await click('Music')
+  assert.equal(await field('Change chord').locator('option:checked').innerText(),'On each strike of Bass')
+  // Playing, the chord turns to B flat on the bass's second strike, 32 s in.
+  await click('Play')
+  await button('Pause').waitFor()
+  await page.evaluate(()=>{window.skew+=33})
+  await page.waitForFunction(()=>/^B♭\s+→\s+F\s+·/.test(document.querySelector('.heading small span')?.textContent??''))
+  await click('Pause')
+  // A span from the list returns the chords to the clock.
+  await field('Change chord').selectOption({label:'Every full cycle'})
+  assert.equal((await score()).layers[8].changesChord,undefined)
+  assert.equal((await score()).chordSpan,1)
+})
 test('rendered instruments stay below the output ceiling\'s knee for 88 keys and a 30-voice alignment, and a full budget sounds every strike',async t=>{
   const page=await browser.newPage()
   const errors=[]
@@ -1256,7 +1290,10 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   await check('Visuals','Individual voices',['Views','Camera & depth','Color & light','Strike points'])
   await click('Music')
   await click('On')
-  await check('Music','Whole scene',['Instruments','Key & scale','Chords','Melody','Echo'])
+  // Without chords Bass & pad keeps Bass voice octave (Individual voices); the sustained bass and pad go.
+  await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
+  assert.equal(await page.locator('aside [data-help="Bass octave"]').count(),0)
+  assert.equal(await page.locator('aside [data-help="Bass voice octave"]').count(),1)
   await preset('Sixfold')
   await check('Visuals','Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
   await check('Rhythm','Repeating groups',[])

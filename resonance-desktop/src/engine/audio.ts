@@ -922,7 +922,7 @@ export function usesRendered(s:Score):boolean{
 const warmSeconds=30,warmLead=10,warmLimit=4000
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
 const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
-  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset'] as const
+  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave'] as const
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 export class Player {
   // The scene as the user has it (what App saves), and what actually plays: the same object,

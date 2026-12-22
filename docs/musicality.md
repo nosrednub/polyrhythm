@@ -275,6 +275,18 @@ Measured over 500 seeds (`tests/discovery-v6.test.mjs`):
 
 `tests/fixtures/discovery-v6.json` pins nineteen v6 numbers, covering every family.
 
+## Bass voices
+
+Options on any Individual-voices scene (Layers and Music; `tests/bass-voices.test.mjs`). Every field is optional and leaving it out sounds as before.
+
+- **Add bass voice** appends a Bass voice on the chord's bass note (`bassNote: 'Chord root'`: the sustained bass's pitch, at Bass octave and Bass tuning), so the chords stay bass-led in any scene. Its turns make one strike last the scene's chord length, at least 40 s where the cycle allows. Every other voice keeps its timing, lane and note, ladder scenes included: a Chord root voice takes no rung.
+- **Changes chord** (`changesChord`): each strike of the voice moves the progression on, so chord boundaries are its strike beats (`chordLeader`, `strikeWindow` in score.ts; `turnPoints` in rhythm.ts gives the places in a turn where it strikes, second passes included on retraced views). Audio, the chord readout, Next change and the pad bed all read `chordWindow`, so they agree. The slowest such voice leads. Music warns when its chords are shorter than the calm bar's 40 s.
+- **Bass dynamics** (`bassDynamics`): Cycle arc (0.55 just after the voices meet, a raised cosine to 1 at their return) or Meetings (1 on a return, else 0.6–0.9 with the largest set of melody voices at one phase). A gain of at most 1 on Steady's velocity, so peaks never rise.
+- **Bass voice octave** (`bassVoiceOctave`, −2 to +1): Bass voices only. Set, a note below A0 (MIDI 21) folds up an octave. The sustained bass keeps −1 to +1: Deep (−1) already reaches G0–F♯1. A Chord root voice sits with the sustained bass, so with Bass octave at Deep it is already in the lowest octave and lower settings play the same notes (Music says so). −3 is not offered: no bass voice in the presets or Shuffle sits high enough for it to differ from −2.
+- Measured at −1 and −2 (opt-in): folding can put two bass voices on one note or a fifth under its root (Tidal Loom's D2/A2 pair becomes D1/A0 at −2), so the calm bar drops from 100 to 93–97 on Tidal Loom, Long Arc with a bass added, Many Voices and Deep Space (shared notes, low intervals), and to 89 on a v5 shuffle at −2. Original is unchanged.
+
+Measured: Long Arc with a chord-changing bass added keeps every check (its 64-turn bass changes chord every 56 s, as before). Low Tide's slowest possible bass strikes twice a turn on Pendulums, so its chords last 32 s and the shortest-chord check flags it, as Music says. Over the same two chords its other checks match the scene on its own clock; the second chord, B♭, rubs Low Tide's melody against the pad (23 % bed rubs) either way, which the default one-cycle window never reaches.
+
 ## Tests and known issues
 
 `tests/musicality.test.mjs` contains four kinds of test.

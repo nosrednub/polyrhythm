@@ -127,6 +127,26 @@ test('Start is saved, validated and carried through backups',()=>{
   assert.equal('start' in lookOf({...other,start:'Apart'}).fields,false)
 })
 
+test('bass voice fields are saved, validated and carried through backups',()=>{
+  const layers=other.layers.map((l,i)=>i===0?{...l,role:'Bass',changesChord:true,bassNote:'Chord root',bassDynamics:'Cycle arc'}:i===1?{...l,role:'Bass',bassDynamics:'Meetings'}:l)
+  const scene={...other,layers,bassVoiceOctave:-2}
+  const check=s=>{
+    assert.equal(s.bassVoiceOctave,-2)
+    assert.deepEqual([s.layers[0].changesChord,s.layers[0].bassNote,s.layers[0].bassDynamics,s.layers[1].bassDynamics],[true,'Chord root','Cycle arc','Meetings'])
+  }
+  check(validateScore(structuredClone(scene)))
+  writeScenes('favorites',[scene,other])
+  const [saved,plain]=readScenes('favorites')
+  check(saved)
+  assert.equal('bassVoiceOctave' in plain,false)
+  assert.ok(plain.layers.every(l=>!('changesChord' in l)&&!('bassNote' in l)&&!('bassDynamics' in l)))
+  const copy=parseBackup(JSON.stringify({format:'resonance-v1',current:scene,favorites:[scene],recent:[],saved:[other]}))
+  check(copy.current);check(copy.favorites[0])
+  for(const bad of [-3,2,.5,'low'])assert.throws(()=>validateScore({...other,bassVoiceOctave:bad}))
+  const bent=(patch)=>({...other,layers:other.layers.map((l,i)=>i?l:{...l,...patch})})
+  for(const patch of [{changesChord:1},{bassNote:'Root'},{bassDynamics:'Steady'},{bassDynamics:'loud'}])assert.throws(()=>validateScore(bent(patch)),JSON.stringify(patch))
+})
+
 // Runs last: a list that could not be set aside stays held for the session.
 test('when the unreadable scenes cannot be set aside the original list is never overwritten',()=>{
   const original=JSON.stringify([tooLong,good])

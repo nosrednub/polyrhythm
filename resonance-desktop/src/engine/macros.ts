@@ -153,7 +153,11 @@ function voiceRange(s:Score,base?:Score){
 }
 function slowToFast(s:Score,base?:Score){
   const {ceiling}=voiceRange(s,base),rates:number[]=[]
-  for(let i=0;i<ceiling;i++)if(s.layers[i].role!=='Bass')rates.push(rate(s,i))
+  for(let i=0;i<ceiling;i++){
+    if(s.layers[i].role!=='Bass')rates.push(rate(s,i))
+    // A Bass voice above the melody (Add bass voice) would be hidden first, so mute instead.
+    else if(rates.length)return false
+  }
   return rates.every((r,j)=>!j||r>=rates[j-1]-1e-12)
 }
 const playing=(l:Layer)=>!l.muted&&l.volume>0

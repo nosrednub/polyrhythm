@@ -152,7 +152,7 @@ export function seatVoices(content:Score,master:Score):Score{
     if(i>=content.count)return l
     const band=bandOf(groups[laneGroup(groups,i+shift).group])
     if(band==='bass')return {...l,degree:shift,muted:true}
-    const {role:_,bassInterval:__,...rest}=l
+    const {role:_,bassInterval:__,changesChord:_c,bassNote:_n,bassDynamics:_d,...rest}=l
     return {...rest,degree:shift,muted:false,sound:bandSound(kit,band)??l.sound}
   })
   return {...content,layers}
