@@ -26,6 +26,8 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
   const [favorites,setFavorites]=useState(()=>readScenes('favorites'))
   const [shared,setShared]=useState<ShareInfo|null>(null)
   const unshare=useCallback(()=>setShared(null),[])
+  // A link is for the scene it was made from: another scene closes the panel.
+  useEffect(unshare,[score,unshare])
   const [aside,countAside]=useState(()=>unreadableScenes().length)
   const [pick,setPick]=useState('')
   const list=pick[0]==='p'?saved:favorites

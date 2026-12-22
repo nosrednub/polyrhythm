@@ -42,20 +42,20 @@ export function readLink(search:string):{link:Link}|{error:string}|undefined{
   if(p!==null){
     const name=p.trim()
     return presets.some(s=>s.name===name)?{link:{kind:'preset',name}}:
-      {error:'This link names a composition'+(name?', “'+name.slice(0,40)+'”,':'')+' that Resonance does not have.'}
+      {error:'Link not opened: no composition '+(name?'“'+name.slice(0,40)+'”':'named')+'.'}
   }
   const d=(q.get('d')??'').trim(),v=(q.get('v')??String(latestVersion)).trim().replace(/^v/i,''),o=q.get('o')
-  if(!/^\d{1,5}$/.test(d))return {error:'This link has no discovery number from 0 to 99999.'}
+  if(!/^\d{1,5}$/.test(d))return {error:'Link not opened: no discovery number 0–99999.'}
   const version=Number(v)
   if(!/^\d{1,4}$/.test(v)||!discoveryVersions.includes(version as DiscoveryVersion))return {error:/^\d{1,4}$/.test(v)&&version>latestVersion?
-    'This link needs Discovery v'+version+', newer than this copy of Resonance (v'+latestVersion+'). Reload to update, then open the link again.':
-    'This link has an unknown discovery version.'}
+    'Link needs Discovery v'+version+' (this app has v'+latestVersion+'): reload to update, then open it again.':
+    'Link not opened: unknown discovery version.'}
   const link:Link={kind:'discovery',seed:Number(d),version:version as DiscoveryVersion}
   if(o===null||o==='')return {link}
-  if(o.length>optionsLimit)return {error:'This link’s shuffle options are too long to be from Resonance.'}
+  if(o.length>optionsLimit)return {error:'Link not opened: its options are too long.'}
   let options:unknown
-  try{options=JSON.parse(decode(o))}catch{return {error:'This link’s shuffle options are damaged.'}}
-  if(!options||typeof options!=='object'||Array.isArray(options))return {error:'This link’s shuffle options are damaged.'}
+  try{options=JSON.parse(decode(o))}catch{return {error:'Link not opened: its options are damaged.'}}
+  if(!options||typeof options!=='object'||Array.isArray(options))return {error:'Link not opened: its options are damaged.'}
   return {link:{...link,options:options as DiscoveryOptions}}
 }
 // A number or a link typed or pasted into Open discovery: "12345", "12345 v3",
@@ -66,7 +66,7 @@ export function readTyped(text:string,version:DiscoveryVersion):{link:Link}|{err
   if(plain)return readLink('?d='+plain[1]+'&v='+(plain[2]??version))!
   let search=typed.startsWith('?')?typed:''
   try{search=new URL(typed).search}catch{/* not an address */}
-  return readLink(search)??{error:'Type a discovery number from 0 to 99999, or paste a shared link.'}
+  return readLink(search)??{error:'Type a discovery number (0–99999) or paste a link.'}
 }
 
 // The scene a link opens, at the listener's own volume. Throws if it would not

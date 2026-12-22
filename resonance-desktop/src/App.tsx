@@ -371,8 +371,10 @@ export default function App(){
     </div>
     <section>
       <div className="heading row">
-        <div><small>{score.stack&&score.stack.length>1?score.stack.length+' shapes':score.ensemble?.anchors?'Custom':score.ensemble?.path??score.view??'Orbits'}　<span ref={chord}/></small><div className="titleLine"><h1>{score.name}</h1>{!!score.discoveryVersion&&<span className="versionTag"
-          title={'Discovery version '+score.discoveryVersion+'. To open this number elsewhere, choose v'+score.discoveryVersion+' or use Share.'}>v{score.discoveryVersion}</span>}</div></div>
+        <div><small>{score.stack&&score.stack.length>1?score.stack.length+' shapes':score.ensemble?.anchors?'Custom':score.ensemble?.path??score.view??'Orbits'}　<span ref={chord}/></small><div className="titleLine"><h1>{score.discoveryVersion&&/^Discovery \d+ · ./.test(score.name)?<>
+          <span className="titleNumber">{score.name.slice(0,score.name.indexOf(' · ')+3)}</span>{score.name.slice(score.name.indexOf(' · ')+3)}</>:score.name}</h1>{!!score.discoveryVersion&&<span className="versionTag"
+          title={'Discovery '+score.seed+', version '+score.discoveryVersion+'. To open it elsewhere, type the number with v'+score.discoveryVersion+' or use Share.'}>
+          <span className="narrowOnly">#{score.seed} · </span>v{score.discoveryVersion}</span>}</div></div>
         <div className="pace">
           <small>Speed <Hint name="Speed"/>　Cycle {timeLabel(cycleBeats(score)*60/playbackBpm(score))}</small>
           <div>

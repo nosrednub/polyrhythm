@@ -32,6 +32,8 @@ export function ShufflePanel({settings,change,score,layers,shuffle,more,addLayer
   return <div className="panel shufflePanel" ref={panel} role="dialog" aria-label="Shuffle options">
     <div className="row"><strong>Shuffle options</strong><button aria-label="Close shuffle options" onClick={close}>×</button></div>
     <p>Shuffle uses these every time, and they are kept in this browser. Each new scene stores them: Library recalls its number with them.</p>
+    <OpenDiscovery openLink={openLink} say={say}/>
+    <p>Type a number from a Discovery title, or paste a link someone shared. Share, beside Favorite, sends this scene.</p>
     <small>Mood<Hint name="Shuffle mood"/></small>
     <div className="chips shuffleMoods" role="group" aria-label="Mood" data-tool="Shuffle mood">
       {(['Any',...moods] as const).map(m=><button key={m} aria-pressed={settings.mood===m} onClick={()=>set({mood:m})}>{m}</button>)}
@@ -66,7 +68,5 @@ export function ShufflePanel({settings,change,score,layers,shuffle,more,addLayer
     </div>
     <p>{layers>=maxArtLayers?'This scene has '+maxArtLayers+' shape layers, the most it can hold.':
       'Add as layer shuffles a lighter scene and stacks it on this one as shape layer '+(layers+1)+' of '+maxArtLayers+': smaller, off-centre, slower and quieter, in this scene’s key and chords so it stays in tune. Undo removes it.'}</p>
-    <OpenDiscovery openLink={openLink} say={say}/>
-    <p>Open a number from a Discovery title, or paste a link someone shared. Share (beside Favorite) sends this scene.</p>
   </div>
 }

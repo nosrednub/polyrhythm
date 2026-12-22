@@ -641,7 +641,8 @@ test('phone: a shared link opens its scene over the last one, and Share uses the
   const opened=await score()
   assert.deepEqual(opened,JSON.parse(JSON.stringify(fresh(recallDiscovery(4242,before.volume,latestVersion)))))
   assert.equal(page.url(),home)
-  assert.ok(await page.locator('.heading .versionTag').isVisible())
+  // The title is one line on a phone; the tag beside it carries the number and version.
+  await page.locator('.heading .versionTag').filter({hasText:'#4242 · v'+latestVersion}).waitFor()
   await tap('More tools')
   await tap('Back to previous scene')
   assert.deepEqual(await score(),before)
@@ -669,4 +670,13 @@ test('phone: a shared link opens its scene over the last one, and Share uses the
   await page.locator('.library').getByRole('button',{name:'Open',exact:true}).tap()
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery 808 '))
   assert.deepEqual(await score(),JSON.parse(JSON.stringify(fresh(recallDiscovery(808,before.volume,latestVersion)))))
+  // A built-in composition by name, then a link this app cannot open: the reason comes first on the one-line status.
+  await page.goto(home+'?p=Low+Tide')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name==='Low Tide')
+  assert.equal(page.url(),home)
+  const tide=await score()
+  await page.goto(home+'?d=12&v='+(latestVersion+1))
+  await page.locator('section [role=status]').filter({hasText:/^Link needs Discovery v\d+ .*Showing your last scene\.$/}).waitFor()
+  assert.equal(page.url(),home)
+  assert.deepEqual(await score(),tide)
 })

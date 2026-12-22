@@ -1235,8 +1235,8 @@ test('a discovery link opens that exact scene, cleans the address and keeps the 
   const opened=await score()
   assert.deepEqual(opened,recalled(4242,before.volume,latestVersion))
   assert.equal(page.url(),home)
-  assert.match(await status(page),/^Opened shared link · Discovery 4242/)
-  assert.equal(await page.locator('.heading .versionTag').innerText(),'v'+latestVersion)
+  await page.locator('section [role=status]').filter({hasText:/^Opened shared link · Discovery 4242/}).waitFor()
+  await page.locator('.heading .versionTag').filter({hasText:'v'+latestVersion}).waitFor()
   await click('Back to previous scene')
   assert.deepEqual(await score(),before)
   await click('Forward to next scene')
@@ -1256,10 +1256,10 @@ test('Share copies a link that opens the same discovery in another browser; edit
   await click('Share')
   await page.waitForFunction(()=>window.copied)
   const url=await page.evaluate(()=>window.copied)
-  assert.equal(url,home+'?d='+number+'&v='+latestVersion)
+  assert.equal(url,home+'?d='+number+'&v='+shuffled.discoveryVersion)
   assert.equal(await page.getByRole('textbox',{name:'Share link',exact:true}).inputValue(),url)
-  assert.equal(await status(page),'Link copied')
-  assert.match(await page.getByRole('dialog',{name:'Share'}).innerText(),new RegExp('Discovery '+number+' · v'+latestVersion+'[\\s\\S]*Opens this exact scene'))
+  await page.locator('section [role=status]').filter({hasText:'Link copied'}).waitFor()
+  assert.match(await page.getByRole('dialog',{name:'Share'}).innerText(),new RegExp('Discovery '+number+' · v'+shuffled.discoveryVersion+'[\\s\\S]*Opens this exact scene'))
   await click('Close share')
   // Another browser: its own storage, nothing in common but the link.
   const other=await browser.newPage({viewport:{width:1440,height:940}})
@@ -1290,7 +1290,7 @@ test('Share copies a link that opens the same discovery in another browser; edit
 test('a bad link says why and keeps the last scene; Open discovery takes a number or a link',async t=>{
   const {page,click,score}=await studio(t)
   const before=await score(),home=server.resolvedUrls.local[0]
-  for(const [search,reason] of [['?d=12&v='+(latestVersion+1),'newer than this copy'],['?d=123456&v=4','number from 0 to 99999'],['?d=12&v=4&o=%%%','damaged'],['?p=Nowhere','composition']]){
+  for(const [search,reason] of [['?d=12&v='+(latestVersion+1),'reload to update'],['?d=123456&v=4','no discovery number'],['?d=12&v=4&o=%%%','damaged'],['?p=Nowhere','no composition']]){
     await page.goto(home+search)
     await page.locator('section [role=status]').filter({hasText:reason}).waitFor()
     assert.match(await status(page),/Showing your last scene\.$/)
@@ -1306,7 +1306,7 @@ test('a bad link says why and keeps the last scene; Open discovery takes a numbe
   await panel.getByRole('button',{name:'Open',exact:true}).click()
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery 31 '))
   assert.deepEqual(await score(),recalled(31,before.volume,2))
-  assert.equal(await page.locator('.heading .versionTag').innerText(),'v2')
+  await page.locator('.heading .versionTag').filter({hasText:'v2'}).waitFor()
   // Library, found by plain words: a pasted link.
   const search=page.getByRole('searchbox',{name:'Find a tool'})
   await search.fill('open discovery')

@@ -69,11 +69,11 @@ test('bad, unknown and oversize links are refused with a reason',()=>{
   assert.equal(readLink(''),undefined)
   assert.equal(readLink('?utm_source=x'),undefined)
   const error=search=>readLink(search)?.error
-  for(const search of ['?d=','?d=abc&v=4','?d=-1&v=4','?d=123456&v=4','?d=1.5&v=4','?v=4'])assert.match(error(search),/number from 0 to 99999/,search)
+  for(const search of ['?d=','?d=abc&v=4','?d=-1&v=4','?d=123456&v=4','?d=1.5&v=4','?v=4'])assert.match(error(search),/no discovery number 0–99999/,search)
   assert.match(error('?d=12&v=0'),/unknown discovery version/)
   assert.match(error('?d=12&v=x'),/unknown discovery version/)
-  assert.match(error('?d=12&v='+(latestVersion+1)),new RegExp('needs Discovery v'+(latestVersion+1)+', newer'))
-  assert.match(error('?p=Nope'),/composition, “Nope”/)
+  assert.match(error('?d=12&v='+(latestVersion+1)),new RegExp('^Link needs Discovery v'+(latestVersion+1)+' \\(this app has v'+latestVersion+'\\): reload'))
+  assert.match(error('?p=Nope'),/no composition “Nope”/)
   assert.match(error('?d=12&v=4&o=!!'),/damaged/)
   assert.match(error('?d=12&v=4&o='+b64('[1,2]')),/damaged/)
   assert.match(error('?d=12&v=4&o='+b64('nope')),/damaged/)
@@ -96,7 +96,7 @@ test('typed numbers and pasted links open the same way',()=>{
   assert.deepEqual(readTyped('123v1',latestVersion),{link:{kind:'discovery',seed:123,version:1}})
   assert.deepEqual(readTyped(page+'?d=55&v=3',latestVersion),{link:{kind:'discovery',seed:55,version:3}})
   assert.deepEqual(readTyped('?p=Sixfold',latestVersion),{link:{kind:'preset',name:'Sixfold'}})
-  assert.match(readTyped('hello',latestVersion).error,/Type a discovery number/)
+  assert.match(readTyped('hello',latestVersion).error,/^Type a discovery number/)
   assert.match(readTyped(page,latestVersion).error,/Type a discovery number/)
 })
 test('cleaning the address removes only share parameters',()=>{
