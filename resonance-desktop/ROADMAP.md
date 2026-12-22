@@ -1,15 +1,5 @@
 # Resonance — A Generative Music Playground
 
-## Desktop 0.10.0 · Shape design
-
-Shipped independent shape layers, frame transforms, editable polygonal paths, selectable strike vertices, offset and radial repeats, adjustable bass intervals and chromatic chord voicings. Future possibilities include spline handles, snapping, inter-layer collision cues and physical resonators.
-
-## Desktop 0.9.0 · Pattern builder
-
-Shipped a repeated motif with editable groups, copies, phrase spacing and drift. Path, camera, chord timing and chord sound are independent controls. Sixfold is an example. Existing simulations and user discoveries remain available.
-
-Future options include per-group motion, physical resonators, and spatial controls for the original views. Keep these composable and opt-in.
-
 ## Product intent
 
 Create an instrument for composition, mathematical exploration and deep listening. The defining experience is a stable musical pattern gradually separating into intricate relationships and returning to a shared pulse. A beginner should discover a beautiful sound with one tap. A musician should be able to control each note and reproduce an entire performance. Use original art, sounds and compositions.
@@ -18,23 +8,26 @@ This document retains the complete design backlog, including the original Harmon
 
 **Status key** — [x] means implemented in source, [~] means partial, [ ] means planned. Read HANDOFF.md for actual test evidence. An implementation mark alone does not establish browser verification.
 
-## Desktop checkpoint · 0.8.0
+## Release history
 
-0.8.0 adds an independent slow transport, Long Arc, background currents, seeded recall, favorites, local recovery and portable backups. Keep Discovery v1 reproducible when expanding scenes. Store full scores for customizations and preserve old backups. Verify timing and persistence alongside new features.
+- 0.10.0 Shape design: independent shape layers, frame transforms, editable polygonal paths, selectable strike vertices, offset and radial repeats, adjustable bass intervals and chromatic chord voicings.
+- 0.9.0 Pattern builder: a repeated motif with editable groups, copies, phrase spacing and drift. Path, camera, chord timing and chord sound are independent. Sixfold is an example. Keep new options composable and opt-in. Existing simulations and user discoveries remain available.
+- 0.8.0 Independent slow transport, Long Arc, background currents, seeded recall, favorites, local recovery and portable backups. Keep Discovery v1 reproducible. Store full scores for customizations and preserve old backups.
+- 0.7.0 Per-view trigger switches, editable shared and individual markers, moving targets, cue forecasts, independent bass timbres and register, and the Cascade view. Low Tide, First Rain and Crossing Light demonstrate them.
+- 0.6.0 Thirty voices, slow 24- and 30-voice journeys, Strings and Lissajous geometry, inline control help and a replayable guide. Keep the guide and control help current as features ship.
+- 0.5.0 Still Water, editable rhythm counts, two blended strike instruments, sustained root and pad, chord-linked ambient motion, filtered echo and a longer stereo reverb. See README for listening tests.
 
-0.7.0 adds per-view trigger switches, editable shared and individual markers, moving targets, cue forecasts, independent bass timbres and register, and the Cascade view. Low Tide, First Rain and Crossing Light demonstrate these settings. Continue working toward the harmony and visual milestones.
+Guidance: use virtual time for long simulation tests. Verify timing and persistence alongside new features. Retain the original presets. Phone validation and further recording and streaming work are deferred. The desktop preview runs on port 5175.
 
-The studio now supports 30 voices, slow 24- and 30-voice journeys, Strings and Lissajous geometry, inline control help and a replayable guide. Keep the guide and control help current as features ship. Continue M2 harmony and M3 visual development. Retain the original presets.
-
-Focus on timing, pattern editing and musical development. Use virtual time for long simulation tests. Phone validation and further recording and streaming work are deferred. The separate desktop preview runs on port 5174.
+Future possibilities, tracked under M3 and M5: spline handles, snapping, inter-layer collision cues, physical resonators, per-group motion and spatial controls for the original views.
 
 ## M0 · Foundation and first playable studio
 
 - [x] React components, strict TypeScript configuration, Vite, separate score, clock, audio, Canvas 2D and IndexedDB modules. Portable HTML built from shared engine code.
 - [x] Web Audio master clock with lookahead, independent animation frames, deterministic crossing math and seeded pitches. Play, pause, restart, previous, next, mute, shuffle and audition.
-- [x] Two to twelve voices, master tempo, eight cycle lengths, individual sound, degree, level, stereo pan, mute and initial phase. Automatic speed distribution with exact periodic reunion.
+- [x] Two to thirty voices (maxVoices is 30), master tempo, eight cycle lengths, individual sound, degree, level, stereo pan, mute and initial phase. Automatic speed distribution with exact periodic reunion.
 - [x] Circular or elliptical stage, star field, colored planets, ring accents, bloom, trails, central pulse, impact sparks and ripples, optional connection lines. Settings for glow, trail length, orbit shape and connection intensity.
-- [x] Eight synthesized timbres, global attack/release, reverb, delay, key and octave, ten scale choices, five pitch-motion modes, Chaos and Harmony.
+- [x] Eight synthesized timbres, global attack/release, reverb, delay, key and octave, thirteen scale choices, five pitch-motion modes, Chaos and Harmony.
 - [x] Responsive dark layout, transport, Zen, four control tabs, shuffle, eight built-in compositions, local save/load in the studio.
 - [~] 0.3.0 installed with lockfile, built and tested in muted Chrome. Phone checks deferred by user preference.
 
@@ -44,8 +37,9 @@ Focus on timing, pattern editing and musical development. Use virtual time for l
 
 - [~] Preserve exact convergence as one mode. Allow a target duration in seconds, minutes or hours, node count, starting alignment, base RPM, distribution and countdown. Support linear and custom integer turn counts. Show calculated RPM per layer and the next full or partial coincidence.
 - [x] Reference scene with 12 nodes completing 150 through 161 turns in five minutes at a base 30 RPM. Also support 30 seconds, 10 minutes and one hour.
-- [ ] Provide a 16-node showcase after profiling.
+- [x] Superseded: 24- and 30-voice journeys (Tidal Loom, Long Arc) exist. A dedicated 16-node showcase remains optional after profiling.
 - [x] Add free-running drift with individual tempo multipliers/dividers, subdivisions including 2, 3, 4, 5, 7 and 11, independent offsets and subtle long-term deviations. Include freeze, realign and smooth return. Explain when exact reunion cannot be guaranteed.
+- [x] Pattern builder: repeating groups and copies, phrase spacing, group and note drift, and Sixfold as an example. Clock, geometry, note order and chord timing are independent.
 - [x] Add/remove/reorder, duplicate, solo and name layers. Include drum, bass and melody roles. Add a step grid with variable length, rests, per-step pitch, probability, velocity, gate and accents.
 - [x] Quantization grid, independent microtiming/humanization and global swing/shuffle. Define whether each transformation affects motion, audio or both. Schedule visual hits at actual note times.
 - [~] Offer trigger modes for play point, angular coincidence and actual path intersections. Use tolerance, debouncing and pair tracking to avoid duplicate notes. Make orbital speed and radius reflect subdivision. Share event timestamps across audio, sparks and MIDI.
@@ -59,6 +53,7 @@ Focus on timing, pattern editing and musical development. Use virtual time for l
 0.5.0 introduces Still Water, two slow ratio presets, editable and randomized rhythm counts, two blended strike instruments, sustained root and pad, chord-linked ambient motion, filtered echo with feedback and a longer stereo reverb. See README for listening tests.
 
 - [~] Complete scale catalog with major, natural/harmonic/melodic minor, both pentatonics, blues, Dorian, Phrygian, Lydian, Mixolydian, whole tone, diminished and user-defined intervals. Add pitch spelling and register limits.
+- [x] Adjustable bass interval and offset, and chromatic chord voicings that round-trip through backups.
 - [~] Four editable diatonic chords, cycle-relative timing, sustained bass and seventh-chord pad implemented. Chord progression editor and generator supporting roman numerals and chord names, including I–IV–V–I and Am–G–C–F. Specify chord duration, harmonize each layer, support inversions, common-tone voice leading, octave spread, 7ths, 9ths, 11ths, 13ths, suspensions, pedal tones, modal interchange, tension and resolution.
 - [~] Fixed, up, down, up/down and seeded wandering exist. Add random arpeggiation, stateful scale walk, fractal and weighted probabilistic melody, repetition rules, independent bass and melody generation. Preserve repeatable output on seek and export.
 - [~] Polyphonic sine, triangle, square, saw and layered timbres. Add full ADSR, filters, customizable partials, instrument-specific effects, tempo-synced delay, reverb controls, panning, stereo width, voice limits, smooth edits and limiter metering.
@@ -70,9 +65,11 @@ Focus on timing, pattern editing and musical development. Use virtual time for l
 ## M3 · Interaction, visual language and alternate engines
 
 - [~] Harmonic Orbits remains the default. Extend circular and elliptical paths to a spherical cosmic scene. Give each node distinct texture, user color, pitch-responsive hue/size, velocity-driven sparks, adjustable beat rings and distinct in-scale and rogue-note glows.
-- [~] Add Nebula, Circuits and Liquid visual themes alongside Aurora, Ember and Glacier. Save theme settings, camera, trails and particle parameters independently of sound.
+- [~] Aurora, Ember, Glacier, Nebula, Circuits and Liquid palettes exist in source, alongside Dusk. Palette, trail, glow and camera are saved inside the score with the sound. Independent visual presets are not implemented.
 - [ ] Define a replaceable renderer interface with initialize, resize, draw, hit-test and dispose. Keep Canvas 2D fallback. Add WebGL for high particle counts and 3D after profiling. Switching views must preserve the transport and notes.
-- [~] Pendulum Waves with phase-separated swings, Gravity with physically timed bounces, Spirograph with evolving curves, Strings with decaying vibration, Ripple with interference, Constellations with dynamic connections, Vortex with depth, Mandala with radial symmetry and Rainfall with droplet impacts. Give each view its own saved controls. Current orbital lines are an early Constellations effect.
+- [x] Independent shape layers (up to 12) with frame transforms, editable polygonal paths, selectable strike vertices, and offset and radial repeats.
+- [ ] Future shape work: spline handles, snapping, inter-layer collision cues, physical resonators, per-group motion and spatial controls for the original views.
+- [~] Views in source: Orbits, Pendulums, Strings, Lissajous, Cascade and Ripples. Wish list status: Pendulum Waves [x] as Pendulums, Strings [x], Ripple [x] as Ripples, Constellations [~] as orbital lines, Gravity [ ], Spirograph [ ], Vortex [ ], Mandala [ ], Rainfall [ ] (Cascade is a related droplet-style view). Original wish list: Pendulum Waves with phase-separated swings, Gravity with physically timed bounces, Spirograph with evolving curves, Strings with decaying vibration, Ripple with interference, Constellations with dynamic connections, Vortex with depth, Mandala with radial symmetry and Rainfall with droplet impacts. Give each view its own saved controls. Current orbital lines are an early Constellations effect.
 - [~] Refine translucent panels, responsive typography, transitions, collapsible advanced controls, touch sliders and rotary controls. Add landscape and portrait refinements, accessible keyboard shortcuts, reduced motion, double-tap Zen, dedicated fullscreen where supported and clear exit gestures. Organize mature studio into Orbits, Music, Effects, Visuals and Studio, retaining per-layer editing.
 
 **Exit check** — Switch visualizers during a held chord with no playback restart. Verify impacts, aspect ratio, focus navigation and Zen recovery on touch and desktop.

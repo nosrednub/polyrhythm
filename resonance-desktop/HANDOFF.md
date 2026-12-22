@@ -1,6 +1,8 @@
 # Handoff · desktop 0.10.0
 
-The working preview is in resonance-desktop on localhost:5174. The original resonance folder and its server on localhost:5173 remain at 0.3.0. Browser storage is separate by origin. Continue in the desktop folder unless directed otherwise.
+The project is a git repo at /Users/nosrednub/Sites/polyrhythm (root). It includes the legacy resonance/ 0.3.0 folder and the 0.2.0 zip, and is pushed to the private GitHub repo nosrednub/polyrhythm. 
+
+The working preview is in resonance-desktop on localhost:5175 (`.claude/launch.json` at the repo root), because 5174 is now used by another project on this machine. The original resonance folder and its server on localhost:5173 remain at 0.3.0. Browser storage is separate by origin. Continue in the desktop folder unless directed otherwise.
 
 ## Shape layers and harmony
 
@@ -46,9 +48,7 @@ Short muted Chrome checks covered layer duplication, rename, solo, drum role, re
 
 ## Next checkpoint
 
-The desktop now has Play point, Angular coincidence and Path intersections. A short muted Chrome check switched modes during playback and restored a saved Intersection preset. Hover over the partial timer for voice numbers. Regular timing uses exact pairwise turn counts. Expressive timing and free drift suppress the partial forecast.
-
-Remaining M1 work includes subdivision-sensitive radii. M2 focuses on harmony and synthesis. Keep real-time endurance runs and further capture work deferred.
+Current focus is M2: a chord progression editor. It takes chord names and roman numerals such as I–IV–V–I and Am–G–C–F, with inversions, common-tone voice leading, and 7ths, 9ths and suspensions. It is being built now. Its exit check is the D minor add9 listening study. Play point, Angular coincidence and Path intersections are done. Remaining M1 work is subdivision-sensitive radii. Keep real-time endurance runs and further capture work deferred.
 
 ## Working agreement
 
