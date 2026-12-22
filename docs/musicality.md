@@ -106,14 +106,17 @@ Shuffle uses v4. v1–v3 numbers recall unchanged.
   - No pair within an octave is below its low interval limit, or below the lowest note at which it is no rougher than 0.6 (`roughLimits`, derived from `dyadRoughness` and checked by a test).
 - **Patterns** (20 % of numbers, or on request). Each phrase takes voicing steps that every chord can sound clear of the pad and bass.
 - **Pitch settings.** `melodyShape: 'As composed'` (the ladder) and `pitchLayout: 'Low inside'` are written out.
-- **Steering.** Mood, arrangement, notes, key and keepRhythmFrom work as in v3. A kept rhythm keeps lane order and as many voices as the clean ladder holds.
+- **Steering.** Mood, arrangement, notes, key and keepRhythmFrom work as in v3.
+  - A kept rhythm keeps as many voices as the clean ladder holds.
+  - A v4 source keeps its lane order, and its wave stays on the pitch wave where the new ladder allows (87 % of kept v4 scenes keep their sweeps).
+  - Other sources are sorted slow to fast.
 
 Measured on the 200 test seeds (`node scripts/musicality.mjs all --seeds 40` gives the same picture):
 
-- **Calm bar.** Every seed scores 100 over its whole cycle and progression (up to an hour), with no pad rubs.
+- **Calm bar.** Every seed scores 100 over its whole cycle and progression (up to an hour), with no pad rubs. 1,000 other seeds (`50000 + j × 7919 mod 50000`) also meet the bar with no misses.
 - **Order within each window.** Neighbour voices average 0.89 in the first minute and 0.90 around the first sweep event (worst 0.85).
 - **Order over ten minutes.** Neighbour voices are 0.33 against v3's 0.22, and the mean leap is 9.0 semitones against 11.0.
-- **Stepwise.** It averages 0.50 in the first minute and 0.48 around the event (worst about 0.29). Stepwise is limited by pitch spacing. The clean ladder bars whole steps below E4 and thirds below A3, so only about 57 % of the wave's own gaps are whole steps, and each sweep wraps from top to bottom.
+- **Stepwise.** It averages 0.50 in the first minute and 0.48 around the event (worst about 0.29). Over 0–120 s neighbours fall to 0.56 and stepwise to 0.31; over 0–180 s they are 0.38 and 0.21. The next sweep comes 5–11 minutes in. Stepwise is limited by pitch spacing. The clean ladder bars whole steps below E4 and thirds below A3, so only about 57 % of the wave's own gaps are whole steps, and each sweep wraps from top to bottom.
 
 ## Tests and known issues
 

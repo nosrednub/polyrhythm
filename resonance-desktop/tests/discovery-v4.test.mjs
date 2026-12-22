@@ -195,6 +195,7 @@ test('patterns: phrase notes never rub the pad or the bass, in every mood and ke
 test('options steer v4 deterministically, are stored, validated and rebuild the scene',()=>{
   assert.deepEqual(discoveryV4(4242,55,{}),discoveryV4(4242,55))
   assert.equal(discoveryV4(4242,55).discoveryOptions,undefined)
+  let wavy=0,keptSweeps=0
   for(const seed of seeds(40)){
     const night=discoveryV4(seed,55,{mood:'Night',key:5,arrangement:'Voices',notes:[16,18]})
     assert.equal(progressionBank.find(p=>p.name===night.name.split(' · ')[1]).mood,'Night')
@@ -213,6 +214,7 @@ test('options steer v4 deterministically, are stored, validated and rebuild the 
     assert.deepEqual([kept.view,kept.bpm,kept.seconds],[source.view,source.bpm,source.seconds])
     assert.ok(kept.count<=source.count&&kept.count>=4)
     assert.deepEqual(kept.layers.slice(0,kept.count).map(l=>l.turns),source.layers.slice(0,kept.count).map(l=>l.turns))
+    wavy++;if(kept.sweeps===source.sweeps)keptSweeps++
     assert.deepEqual(recallDiscovery(seed+1,55,4,kept.discoveryOptions),kept)
     assert.deepEqual(validateScore(JSON.parse(JSON.stringify(kept))),kept)
     // A v3 rhythm works too.
@@ -221,7 +223,15 @@ test('options steer v4 deterministically, are stored, validated and rebuild the 
       const mixed=discoveryV4(seed,55,{keepRhythmFrom:old})
       assert.equal(mixed.seconds,old.seconds)
       assert.ok(mixed.count<=old.count)
+      const turns=mixed.layers.slice(0,mixed.count).map(l=>l.turns)
+      assert.ok(turns.every((n,i)=>!i||n>=turns[i-1]),'a v3 rhythm stays slow to fast')
     }
   }
+  // Most kept v4 rhythms keep their wave on the pitch wave, and so their sweeps.
+  assert.ok(keptSweeps>=.8*wavy,`${keptSweeps} of ${wavy}`)
+  // A preset whose turn counts fall with the lane (Long Arc) is sorted slow to fast.
+  const arc=discoveryV4(5,55,{keepRhythmFrom:{...makeScore('Falling'),seconds:600,count:12,layers:makeScore('').layers.map((l,i)=>({...l,turns:40-i}))}})
+  const arcTurns=arc.layers.slice(0,arc.count).map(l=>l.turns)
+  assert.ok(arcTurns.every((n,i)=>!i||n>arcTurns[i-1]),String(arcTurns))
   assert.throws(()=>validateScore({...discoveryV4(3,55,{mood:'Night'}),discoveryOptions:{mood:'Noon'}}))
 })

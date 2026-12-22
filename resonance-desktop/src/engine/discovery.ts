@@ -517,8 +517,10 @@ export function discoveryV4(seed:number,volume:number,request?:DiscoveryRequest)
   if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
   const {keepRhythmFrom,...rest}=request??{}
   const kept=keepRhythmFrom?rhythmOf(keepRhythmFrom):rest.rhythm
-  // Turn counts stay in lane order: a v4 wave has slow voices above it too.
-  const options:DiscoveryOptions={...rest,...(kept?{rhythm:{...kept,turns:[...kept.turns]}}:{})}
+  // A v4 source keeps its lane order (its wave has slow voices above it);
+  // any other source is sorted slow to fast, as in v3.
+  const ordered=keepRhythmFrom?keepRhythmFrom.discoveryVersion===4:true
+  const options:DiscoveryOptions={...rest,...(kept?{rhythm:{...kept,turns:ordered?[...kept.turns]:[...kept.turns].sort((a,b)=>a-b)}}:{})}
   if(!kept)delete options.rhythm
   const steered=Object.keys(options).length>0
   const r=generator(seed,0x4a17e5d9)
@@ -562,14 +564,34 @@ export function discoveryV4(seed:number,volume:number,request?:DiscoveryRequest)
   const pools=sounding.map(([pcs,bass,root,bed])=>ladderTones(pcs,bass,root,scalePcs,[...bed]))
   // Slow voices below the wave on every clean note under E4 that every chord
   // has (at most seven), the wave above them, and the rest above the wave.
-  const low=Math.max(1,Math.min(7,...pools.map(p=>p.filter(x=>x<waveFloor).length)))
+  let low=Math.max(1,Math.min(7,...pools.map(p=>p.filter(x=>x<waveFloor).length)))
   const ladder=(n:number,size:number)=>sounding.map(([pcs,bass,root,bed])=>ladderRungs(pcs,bass,root,scalePcs,n,3,[...bed],{size,lane:low}).rungs)
-  const sizeOf=(n:number)=>Math.max(2,Math.min(drawnWave,n-low))
+  let sizeOf=(n:number)=>Math.max(2,Math.min(drawnWave,n-low))
+  // A kept rhythm with a wave (the longest run of turn counts 2–4 apart)
+  // keeps it on the pitch wave when the new ladder holds it there.
+  if(options.rhythm){
+    const given=options.rhythm.turns
+    let best=[0,0]
+    for(let i=0;i<given.length;){
+      const d=given[i+1]-given[i]
+      let j=i+1
+      if(d>=2&&d<=4)while(j+1<given.length&&given[j+1]-given[j]===d)j++
+      if(d>=2&&d<=4&&j-i+1>best[1])best=[i,j-i+1]
+      i=j
+    }
+    const [lane,size]=best,previous=low
+    low=lane
+    if(size>=4&&lane>=1&&ladder(given.length,size).every(rungs=>rungs.length===given.length&&new Set(rungs).size===given.length&&rungs[given.length-1]<=ladderCeiling+3))
+      sizeOf=()=>size
+    else low=previous
+  }
   const fits=(n:number)=>ladder(n,sizeOf(n)).every(rungs=>rungs.length===n&&new Set(rungs).size===n&&rungs[n-1]<=ladderCeiling+3)
   const [fewest,most]=options.rhythm?[options.rhythm.turns.length,options.rhythm.turns.length]:options.notes??v4Notes
   let count=r.int(fewest,most)
   while(count>Math.min(12,fewest)&&!fits(count))count--
   if(options.rhythm){count=fewest;while(count>4&&!fits(count))count--}
+  // Very small requests (a few voices): keep at least a pair in the wave.
+  low=Math.max(1,Math.min(low,count-2))
   const wave=sizeOf(count)
   // Bass voices: one to three, as many rungs as every chord has under C3.
   const basses=Math.max(1,Math.min(3,low,...ladder(count,wave).map(rungs=>rungs.filter(x=>x<48).length)))
