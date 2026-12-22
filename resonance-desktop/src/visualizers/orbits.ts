@@ -4,7 +4,7 @@ import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
 import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextMeeting,phase,returnBeats,cycleBeats,since} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
-import {voiceLanes,voiceSlots,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
+import {voiceLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
 
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement){
   const view=canvas.ownerDocument?.defaultView
@@ -505,7 +505,30 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       c.globalAlpha=.004*s.links*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))
       c.lineWidth=.8;c.strokeStyle=pal[i%pal.length];c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
     }
+    if(s.chains)strands()
     points.forEach((_,i)=>{if(!lanes?.[i].bass)planet(i)})
+    // Chains (Visuals): one thin line through each voice group in lane order,
+    // low to high with Low inside, under the bodies. Bass voices keep their
+    // own lanes at the flanks and stay out.
+    function strands(){
+      const groups=new Map<number,number[]>()
+      for(let i=0;i<s.count;i++){
+        if(lanes?.[i].bass)continue
+        const g=voiceGroup(s,i),list=groups.get(g)
+        if(list)list.push(i);else groups.set(g,[i])
+      }
+      const place=(i:number)=>lanes?lanes[i].slot:slots[i]
+      c.lineWidth=k;c.lineJoin='round'
+      for(const [g,list] of groups){
+        if(list.length<2)continue
+        list.sort((a,b)=>place(a)-place(b)||a-b)
+        c.strokeStyle=pal[g%pal.length];c.globalAlpha=.3
+        c.beginPath()
+        for(const i of list)c.lineTo(points[i][0],points[i][1])
+        c.stroke()
+      }
+      c.lineJoin='miter'
+    }
     function planet(i:number){
       const [x,y]=points[i]
       const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)*(lanes?.[i].bass?1:k)

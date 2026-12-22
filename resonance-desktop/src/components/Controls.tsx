@@ -369,6 +369,8 @@ export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stack
       <hr/><strong {...section('Color & light')}>Color & light</strong>
       {field('palette','Palette',Object.keys(palettes))}
       <div className="dials">{dial('trail','Trail',65)}{dial('glow','Bloom',72)}{dial('links','Links',20)}</div>
+      <div className="row"><button aria-pressed={!!s.chains} onClick={()=>change({chains:s.chains?undefined:true})}>Chains</button></div>
+      <p>{grouped?'Chains shows each group’s strand, the line Links draws, even with Links at zero.':'Chains threads each voice group on one thin line, low notes to high.'}</p>
       {slider('Star field',s.stars??100,0,100,stars=>change({stars}))}
       <div className="dials">{dial('currentDepth','Bass currents',50)}{dial('currentPeriod','Pass time',48,12,180,' s')}</div>
       <hr/><strong {...section('Strike points')}>Strike points & pitch layout</strong>

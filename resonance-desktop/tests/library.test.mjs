@@ -96,6 +96,21 @@ test('Copies share rings is saved, validated, kept by Keep look and carried thro
   assert.equal('shareRings' in applyLook(scene,lookOf(other)),false)
 })
 
+test('Chains is saved, validated, kept by Keep look and carried through backups',()=>{
+  const scene={...other,chains:true}
+  assert.equal(validateScore(structuredClone(scene)).chains,true)
+  for(const bad of ['yes',0,null])assert.throws(()=>validateScore({...other,chains:bad}))
+  writeScenes('recent',[scene,other])
+  assert.deepEqual(readScenes('recent').map(s=>s.chains),[true,undefined])
+  const copy=parseBackup(JSON.stringify({format:'resonance-v1',current:scene,favorites:[],recent:[scene],saved:[other]}))
+  assert.equal(copy.current.chains,true)
+  assert.equal(copy.recent[0].chains,true)
+  assert.equal('chains' in copy.saved[0],false)
+  assert.ok(validLook(lookOf(scene))&&!validLook({...lookOf(scene),fields:{chains:1}}))
+  assert.equal(applyLook(other,lookOf(scene)).chains,true)
+  assert.equal('chains' in applyLook(scene,lookOf(other)),false)
+})
+
 // Runs last: a list that could not be set aside stays held for the session.
 test('when the unreadable scenes cannot be set aside the original list is never overwritten',()=>{
   const original=JSON.stringify([tooLong,good])

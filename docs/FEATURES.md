@@ -685,6 +685,15 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
 - test: simulation.test.mjs :: names and visuals do not interrupt held notes, tempo edits preserve cycle position
 
+### CHAINS · Chains
+- where: desktop and phone: Visuals → Color & light (both arrangements)
+- does: A switch, off by default: Individual voices thread each voice group (the melody as one group without voice groups) on one thin, faint line in the group's colour, in lane order, low to high with Low inside, under the bodies; Bass voices stay out. Repeating groups show each group's strand, the line Links draws, even with Links at zero. Saved with the scene and carried by Keep look; only the drawing moves.
+- find: Chains
+- test: visual-layout.test.mjs :: Chains thread each voice group once, low to high, and change nothing else
+- test: visual-layout.test.mjs :: Chains add one short path per voice group at 88 voices
+- test: library.test.mjs :: Chains is saved, validated, kept by Keep look and carried through backups
+- test: studio.browser.mjs :: Chains switches on in Visuals in both arrangements and is kept through reload
+
 ### BACKGROUND · Bass currents and Pass time
 - where: desktop and phone: Visuals
 - does: Large background shapes that follow the root at their own pace.

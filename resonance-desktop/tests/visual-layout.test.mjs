@@ -12,6 +12,7 @@ import {population,pathGate} from '../src/engine/ensemble.ts'
 import {note} from '../src/engine/score.ts'
 import {voiceLanes,voiceSlots,lanePoint,basePitch,hasCopies} from '../src/visualizers/lanes.ts'
 import {ensembleLanes,noteSlots,patternBody,trailPoints} from '../src/visualizers/ensemble.ts'
+import {mountOrbits} from '../src/visualizers/orbits.ts'
 
 // Stage canvases: desktop at 1400×900, phone 390×844 with no sheet and with the Feel sheet.
 const stages=[[812,612],[390,539],[390,197]]
@@ -191,4 +192,80 @@ test('Copies share rings off or absent draws exactly as before and never moves a
   assert.equal(new Set(off).size,plain.count)
   assert.equal(new Set(on).size,plain.count-18)
   assert.deepEqual(voiceSlots({...plain,shareRings:true,view:'Ripples'}),off)
+})
+
+// Chains (Visuals): one still frame through a recording canvas, as many-voices.test.mjs draws.
+function still(s,beat=0){
+  const calls=[]
+  const ctx=new Proxy({},{get(target,key){
+    if(key in target)return target[key]
+    return (...args)=>{calls.push({key,args,stroke:target.strokeStyle,alpha:target.globalAlpha,join:target.lineJoin});return {addColorStop(){}}}
+  },set(target,key,value){target[key]=value;return true}})
+  const canvas={width:1200,height:800,getContext:()=>ctx}
+  const element=()=>({textContent:'',title:'',style:{}})
+  const player={score:s,beat:()=>beat,recent:[],playing:false,elapsed:()=>0,audition:async()=>{}}
+  const saved=[globalThis.requestAnimationFrame,globalThis.cancelAnimationFrame,globalThis.ResizeObserver]
+  globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{}
+  globalThis.ResizeObserver=class{observe(){}disconnect(){}}
+  try{mountOrbits(canvas,player,element(),element(),true)()}
+  finally{[globalThis.requestAnimationFrame,globalThis.cancelAnimationFrame,globalThis.ResizeObserver]=saved}
+  return calls
+}
+// The calls Chains adds: the frame with it on is the frame without it plus one
+// block (the same calls before and after it; the bodies after it only fill).
+function added(off,on){
+  const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y),call=c=>({key:c.key,args:c.args})
+  let a=0
+  while(a<off.length&&same(off[a],on[a]))a++
+  const extra=on.length-off.length
+  assert.ok(same(on.slice(a+extra).map(call),off.slice(a).map(call)),'only one block is added')
+  return on.slice(a,a+extra)
+}
+// Each path of a block: [colour, alpha, points].
+function paths(block){
+  const out=[]
+  for(const c of block){
+    if(c.key==='beginPath')out.push({stroke:null,points:[]})
+    else if(c.key==='lineTo')out.at(-1).points.push(c.args.map(x=>round(x)))
+    else if(c.key==='stroke'){out.at(-1).stroke=c.stroke;out.at(-1).alpha=c.alpha}
+  }
+  return out
+}
+
+test('Chains thread each voice group once, low to high, and change nothing else',async()=>{
+  const {palettes,presets}=await import('../src/engine/score.ts')
+  const [w,h]=[1200,800],R=Math.min(w,h)*.436,beat=7.3
+  for(const seed of [76,69739])for(const view of allViews)for(const share of [undefined,true]){
+    const s={...recallDiscovery(seed,55,5),view,shareRings:share},pal=palettes[s.palette],where=seed+' '+view+' '+share
+    const off=still(s,beat)
+    assert.equal(JSON.stringify(still({...s,chains:false},beat)),JSON.stringify(off),where+' off draws as absent')
+    const drawn=paths(added(off,still({...s,chains:true},beat)))
+    const lanes=voiceLanes(s,view,w,h,R),[,...bands]=bandsOf(s)
+    // One faint line per melody group, in its colour, through its voices from low to high.
+    assert.deepEqual(drawn.map(p=>p.stroke),bands.map((_,g)=>pal[(g+1)%pal.length]),where)
+    drawn.forEach((p,g)=>{
+      assert.ok(p.alpha<=.3,where)
+      const order=bands[g].slice().sort((a,b)=>basePitch(s,a)-basePitch(s,b))
+      assert.deepEqual(p.points,order.map(i=>lanePoint(view,lanes[i],phase(s,i,beat),w,h,R).map(x=>round(x))),where+' group '+(g+1))
+    })
+  }
+  // Without voice groups the melody is one chain; strikes and notes never move.
+  const plain=presets.find(p=>p.name==='Still Water')
+  const one=paths(added(still(plain,3),still({...plain,chains:true},3)))
+  assert.equal(one.length,1)
+  assert.equal(one[0].points.length,plain.count)
+  const end=cycleBeats(plain)
+  assert.deepEqual(crossings({...plain,chains:true},0,end),crossings(plain,0,end))
+})
+
+test('Chains add one short path per voice group at 88 voices',async()=>{
+  // Cost is counted, not timed: one path per group, one segment per voice.
+  const {withVoices}=await import('../src/engine/score.ts')
+  const base=recallDiscovery(76,55,5),s={...base,...withVoices(base,88),view:'Pendulums',shareRings:true}
+  const block=added(still(s,2),still({...s,chains:true},2)),drawn=paths(block)
+  const melody=s.ladderGroups.slice(1)
+  assert.equal(drawn.length,melody.length)
+  assert.deepEqual(drawn.map(p=>p.points.length),melody.map(g=>g.size))
+  assert.equal(block.filter(c=>c.key==='stroke').length,melody.length)
+  assert.ok(block.length<=2*melody.length+86+4,String(block.length))
 })

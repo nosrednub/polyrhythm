@@ -1,4 +1,4 @@
-import {note,baseVoices,laneGroup,type Score,type Geometry} from '../engine/score.ts'
+import {note,baseVoices,laneGroup,ladderLane,type Score,type Geometry} from '../engine/score.ts'
 import {rate,pathCircle} from '../engine/rhythm.ts'
 
 // Bass voices get their own lane in every individual-voices view: larger,
@@ -102,6 +102,13 @@ export function ringSlots(s:Score,order:number[],view:Geometry=s.view??'Orbits')
 export function hasCopies(s:Score){
   const melody=laneOrder(s,Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass'))
   return ringSlots({...s,shareRings:true},melody,'Strings').rings<melody.length
+}
+// A voice's group for Chains (Visuals): its voice group on a clean ladder,
+// its copy of the ladder past baseVoices voices, else 0: without groups the
+// melody is one group.
+export function voiceGroup(s:Score,i:number){
+  const groups=s.cleanLadder?s.ladderGroups:undefined
+  return groups?.length?laneGroup(groups,i).group:ladderLane(s,i).group
 }
 // Each voice's slot, 0 innermost, for scenes drawn without bass lanes.
 export function voiceSlots(s:Score){

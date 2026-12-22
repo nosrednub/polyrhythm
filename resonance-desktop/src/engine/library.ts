@@ -31,6 +31,7 @@ export function validateScore(s:Score):Score{
   check(s.bassSound===undefined||Object.hasOwn(bassPatches,s.bassSound))
   check(s.pitchLayout===undefined||pitchLayouts.includes(s.pitchLayout))
   check(s.shareRings===undefined||typeof s.shareRings==='boolean')
+  check(s.chains===undefined||typeof s.chains==='boolean')
   check(s.melodyShape===undefined||melodyShapes.includes(s.melodyShape))
   check(s.discoveryVersion===undefined||[1,2,3,4,5].includes(s.discoveryVersion))
   check(s.cleanLadder===undefined||typeof s.cleanLadder==='boolean')
