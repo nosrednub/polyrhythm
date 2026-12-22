@@ -5,7 +5,7 @@ import {discovery,note,chordAt,scales,keys,playbackBpm} from '../src/engine/scor
 import {discoveryV2,recallDiscovery,surprise,progressionBank,moods,v2Scales,rhythmFamilies,familyTurns,transposeProgression} from '../src/engine/discovery.ts'
 import {parseProgression,parseChord} from '../src/engine/chords.ts'
 import {validateScore} from '../src/engine/library.ts'
-import {crossings,cycleBeats} from '../src/engine/rhythm.ts'
+import {crossings,cycleBeats,reunionBeats} from '../src/engine/rhythm.ts'
 
 // Snapshot taken before the v2 generator existed. Old discovery numbers must
 // recall exactly the same scene forever, so this fixture is never regenerated.
@@ -107,24 +107,30 @@ test('500 seeds: allowed scales, a progression, clean pads and no rogue notes',(
   }
 })
 
-// Mud check. At every full alignment (all voices strike at once) in the first
-// progression-length of cycles, gather the struck notes plus the chord's bass.
+// Mud check. Over one full pass of the progression, group every strike by
+// time. At each coincidence (two or more voices together, full alignments
+// included) gather the struck notes plus the chord's bass part.
 // Rule: no two notes a semitone apart with the lower one below C4 (MIDI 60),
 // and below C3 (MIDI 48) no two different notes closer than a minor third.
 // Upper-register semitones (a major seventh rubbing the octave) are allowed.
-// Also every struck note is a tone of the sounding chord and never clamped.
-test('struck notes are chord tones and full alignments are free of low clusters',()=>{
-  let checked=0
+// Every struck note must also be a tone of the sounding chord, never clamped.
+test('coincidences and full alignments are chord tones free of low clusters',()=>{
+  let full=0,together=0
   for(const seed of seeds(500)){
     const s=discoveryV2(seed,55)
     if(s.ensemble)continue
-    const C=cycleBeats(s),cycles=s.progression.length
-    for(let m=1;m<=cycles;m++){
-      const b=m*C,hits=crossings(s,b-1e-6,b+1e-6)
+    const groups=new Map()
+    for(const h of crossings(s,0,s.progression.length*cycleBeats(s))){
+      const key=Math.round(h.beat*1e6)
+      if(!groups.has(key))groups.set(key,[])
+      groups.get(key).push(h)
+    }
+    for(const hits of groups.values()){
       if(hits.length<2)continue
-      checked++
+      together++
+      if(hits.length===s.count)full++
+      const b=hits[0].beat,chord=chordAt(s,b)
       const notes=hits.map(h=>note(s,h.i,h.k,h.beat).midi)
-      const chord=chordAt(s,b)
       for(const n of notes){
         assert.ok(n>24&&n<108,`clamped ${n}, seed ${seed}`)
         assert.ok(chord.custom.tones.some(t=>mod12(chord.custom.root+t)===mod12(n)),`seed ${seed}: ${n} outside ${chord.name}`)
@@ -132,12 +138,12 @@ test('struck notes are chord tones and full alignments are free of low clusters'
       const all=[...new Set([...notes,chord.bass])].sort((a,b)=>a-b)
       for(let x=0;x<all.length;x++)for(let y=x+1;y<all.length;y++){
         const gap=all[y]-all[x]
-        assert.ok(!(gap===1&&all[x]<60),`seed ${seed} cycle ${m}: semitone ${all[x]}/${all[y]} in ${all}`)
-        assert.ok(!(all[y]<48&&gap<3),`seed ${seed} cycle ${m}: low cluster ${all[x]}/${all[y]} in ${all}`)
+        assert.ok(!(gap===1&&all[x]<60),`seed ${seed} beat ${b}: semitone ${all[x]}/${all[y]} in ${all}`)
+        assert.ok(!(all[y]<48&&gap<3),`seed ${seed} beat ${b}: low cluster ${all[x]}/${all[y]} in ${all}`)
       }
     }
   }
-  assert.ok(checked>1000,String(checked))
+  assert.ok(full>1000&&together>full,full+' '+together)
 })
 test('every struck note in whole cycles stays a chord tone below the clamp',()=>{
   for(const seed of seeds(40,7)){
@@ -156,10 +162,13 @@ test('every struck note in whole cycles stays a chord tone below the clamp',()=>
 
 test('rhythm: families, 8–24 voices, long slow cycles and chord changes on simple fractions',()=>{
   assert.deepEqual(familyTurns('Consecutive',4,5),[5,6,7,8])
-  assert.deepEqual(familyTurns('Harmonic',4,2),[2,4,6,8])
+  assert.deepEqual(familyTurns('Harmonic',4,1),[1,2,3,4])
   assert.deepEqual(familyTurns('Odd ladder',3,2),[5,7,9])
-  assert.deepEqual(familyTurns('Twin ladder',3,2),[4,6,8])
   assert.deepEqual(familyTurns('Golden',5,3),[4,6,7,9,11])
+  assert.deepEqual(familyTurns('Silver',5,3),[4,5,7,8,10])
+  const gcd=(a,b)=>b?gcd(b,a%b):a
+  for(const family of rhythmFamilies)for(const start of [1,2,3,4,5,6,7,8,12])for(const n of [8,13,24])
+    assert.equal(familyTurns(family,n,start).reduce(gcd),1,family+' '+start+' '+n)
   let grouped=0
   for(const seed of seeds(300)){
     const s=discoveryV2(seed,55)
@@ -172,6 +181,10 @@ test('rhythm: families, 8–24 voices, long slow cycles and chord changes on sim
     }
     const seconds=s.seconds*(s.slowdown??1)
     assert.ok(seconds>=180&&seconds<=600,String(seconds))
+    // Every voice meets once per cycle; Pendulums and Strings also meet halfway.
+    const reunion=reunionBeats(s)*60/playbackBpm(s)/(['Pendulums','Strings'].includes(s.view)?2:1)
+    assert.ok(reunion>=180&&reunion<=600,`seed ${seed}: all voices meet every ${reunion}s`)
+    assert.ok(s.layers.slice(0,s.count).every(l=>(l.steps??[]).every(step=>step.probability===undefined)),'no rests')
     assert.ok(s.count>=8&&s.count<=24)
     assert.ok(s.bpm<=40)
     assert.ok([1,1/2,1/4,1/8].includes(s.chordSpan),String(s.chordSpan))
@@ -194,7 +207,7 @@ test('note density stays calm',()=>{
     const s=discoveryV2(seed,55)
     const beats=cycleBeats(s),seconds=beats*60/playbackBpm(s)
     const rate=crossings(s,0,beats).length/seconds
-    assert.ok(rate>=.2&&rate<=3.5,`seed ${seed}: ${rate.toFixed(2)} notes per second`)
+    assert.ok(rate>=.15&&rate<=3.5,`seed ${seed}: ${rate.toFixed(2)} notes per second`)
   }
 })
 

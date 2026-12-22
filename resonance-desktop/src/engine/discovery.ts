@@ -60,18 +60,19 @@ export const progressionBank:BankEntry[]=[
   {name:'Rose Window',mood:'Cathedral',mode:'Major',text:'Cadd9 – Fm6/C – Cmaj9 – A♭maj7/C – B♭6/9/C – Fmaj7♯11/C – Gsus4/C – Csus2'},
 ]
 
-// Turn counts per voice, slowest first. Each family reunites completely once
-// per cycle and meets in part at simple fractions of it.
-export const rhythmFamilies=['Consecutive','Harmonic','Golden','Odd ladder','Twin ladder'] as const
+// Turn counts per voice, slowest first. Every family is coprime (the counts
+// share no common factor), so all voices meet only once per cycle; pairs and
+// subsets meet at simple fractions of it along the way.
+export const rhythmFamilies=['Consecutive','Harmonic','Golden','Silver','Odd ladder'] as const
 export type RhythmFamily=typeof rhythmFamilies[number]
 export function familyTurns(family:RhythmFamily,count:number,start:number){
-  const phi=(1+Math.sqrt(5))/2
+  const beatty=(ratio:number,i:number)=>start+Math.floor((i+1)*ratio)
   return Array.from({length:count},(_,i)=>{
     switch(family){
-      case 'Harmonic':return start*(i+1)
-      case 'Golden':return start+Math.floor((i+1)*phi)
+      case 'Harmonic':return start+i // the harmonic series from its first or second partial
+      case 'Golden':return beatty((1+Math.sqrt(5))/2,i)
+      case 'Silver':return beatty(Math.SQRT2,i)
       case 'Odd ladder':return 2*(start+i)+1
-      case 'Twin ladder':return 2*(start+i)
       default:return start+i
     }
   })
@@ -120,7 +121,7 @@ function footing(v:Voicing){
   return {strict,loose}
 }
 // A clean pad: no adjacent minor second anywhere, nothing closer than a minor
-// third below G3, and a root, fifth or slash bass at the bottom.
+// third below G3, and a bottom tone that sits consonantly over the bass part.
 export function cleanVoicing(v:Voicing,base=48){
   const bad=(t:number[],bottom:Set<number>)=>{
     if(new Set(t).size!==t.length||t[0]<toneLow||t[t.length-1]>toneHigh||t[t.length-1]-t[0]>31)return true
@@ -222,12 +223,15 @@ export function discoveryV2(seed:number,volume:number):Score{
   // change on a simple fraction of it so harmony moves at partial alignments.
   const count=r.pick([8,10,12,12,14,16,16,18,20,24])
   const family=r.pick(rhythmFamilies)
-  const start=family==='Harmonic'?r.pick([1,2,2,3]):family==='Golden'?r.int(3,8):family==='Consecutive'?r.int(4,12):r.int(2,6)
+  const start=family==='Harmonic'?r.pick([1,2]):family==='Consecutive'?r.int(4,12):family==='Odd ladder'?r.int(2,6):r.int(3,8)
   const turns=familyTurns(family,count,start)
-  const strikes=turns.reduce((a,b)=>a+b,0)*(view==='Pendulums'||view==='Strings'?2:1)
-  const lengths=[180,240,300,360,420,480,540,600]
+  // Pendulums and Strings strike at both ends of a swing, so every voice also
+  // meets halfway through the cycle; give them the longer cycles.
+  const swings=view==='Pendulums'||view==='Strings'?2:1
+  const strikes=turns.reduce((a,b)=>a+b,0)*swings
+  const lengths=[180,240,300,360,420,480,540,600].filter(t=>t/swings>=180)
   const calm=lengths.filter(t=>strikes/t>=.45&&strikes/t<=2.2)
-  s.seconds=calm.length?r.pick(calm):lengths[strikes/600>2.2?lengths.length-1:0]
+  s.seconds=calm.length?r.pick(calm):lengths[strikes/lengths[lengths.length-1]>2.2?lengths.length-1:0]
   const spans=[1/2,1/4,1/8].filter(f=>s.seconds!*f>=25&&s.seconds!*f<=100)
   const home=spans.find(f=>Math.abs(f*chords.length-1)<1e-9)
   s.chordSpan=home&&r.next()<.5?home:r.pick(spans.length?spans:[1/8])
@@ -261,7 +265,9 @@ export function discoveryV2(seed:number,volume:number):Score{
   if(p.short&&Math.min(...pitch(p.low,2))>=48){s.octave=2;p=plan()}
   const {basses,low,high}=p
   const melodic=count-basses
-  const patterns:(Step[]|undefined)[]=[undefined,[{},{probability:82},{pitch:1,velocity:86},{probability:70}],[{},{pitch:-1,velocity:80},{},{pitch:1,velocity:90}]]
+  // Patterns shape accents and neighbour tones but never rest, so every
+  // reunion sounds with all of its voices.
+  const patterns:(Step[]|undefined)[]=[undefined,[{},{velocity:84},{pitch:1,velocity:88},{velocity:80}],[{},{pitch:-1,velocity:82},{},{pitch:1,velocity:90}]]
   s.layers=s.layers.map((l,i):Layer=>{
     const layer:Layer={degree:0,pan:Math.round(62*Math.sin(i*2.39996))||0,volume:58,phase:0,muted:false,sound:'Inherit',turns:turns[i]??4+i}
     if(i>=count)return layer
@@ -286,7 +292,6 @@ export function discoveryV2(seed:number,volume:number):Score{
       const out:Step={...step}
       const shift=(step.pitch??0)+offset
       if(shift)out.pitch=shift;else delete out.pitch
-      if(step.probability)out.probability=Math.max(55,Math.round(step.probability-20*faster))
       return out
     })
     return {...layer,degree,volume:Math.round(66-20*faster)+(j%3)*2,...(steps?{steps}:{})}
