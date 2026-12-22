@@ -21,7 +21,8 @@ const entries=[
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Master volume'),
   ...tools('Visuals','Cue lead|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links'),
   ...tools('Visuals','View|Orbit flattening','Individual voices'),
-  ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Zoom|Depth|Reset camera','Repeating groups')
+  ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Zoom|Depth|Reset camera','Repeating groups'),
+  ...tools('Library','Discovery number|Discovery version|Recall discovery')
 ]
 const aliases:Record<string,string>={
   'Draw path':'pen freehand create custom shape points','Shapes':'visual repeats copies','Angle °':'rotation rotate','Duplicate shape':'copy layer',
@@ -39,7 +40,8 @@ const aliases:Record<string,string>={
   'Note order':'arpeggio melody ascending descending','3D':'camera rotate orbit',
   'Bass currents':'background animation','Air':'noise texture','Palette':'colour color',
   'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous',
-  'Lap seconds':'speed duration tempo','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
+  'Lap seconds':'speed duration tempo',
+  'Discovery number':'shuffle seed recall','Discovery version':'v1 v2 generator older shuffle number recall','Recall discovery':'shuffle seed number','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
 }
 const prerequisites:Record<string,[string,string]>={
   'Bass interval':['Role','Select Bass as the voice role.'],
@@ -87,6 +89,20 @@ export function ToolFinder({score,master,editTab,inform}:{score:Score;master:Sco
     [e.name,aliases[e.name],e.tab].join(' ').toLowerCase().includes(word))).sort((a,b)=>rank(a)-rank(b)):[]
   function open(entry:Entry){
     set('')
+    if(entry.tab==='Library'){
+      // The library sits beside the composition menu, outside the inspector.
+      const library=document.querySelector<HTMLDetailsElement>('.library details')
+      if(library)library.open=true
+      requestAnimationFrame(()=>{
+        const help=document.querySelector<HTMLElement>('.library [data-help="'+entry.name+'"]')
+        const target=help?.closest('label')?.querySelector<HTMLElement>('select,input')??
+          Array.from(document.querySelectorAll<HTMLElement>('.library button')).find(v=>v.textContent?.trim()===entry.name)
+        inform('')
+        target?.focus({preventScroll:true})
+        target?.scrollIntoView({block:'nearest'})
+      })
+      return
+    }
     const other=entry.family&&entry.family!==currentFamily(entry)
     let tab=entry.tab
     if(['Bass root','Chord pad'].includes(entry.name)&&(!master.progression||master.ensemble?.texture==='Notes only'))tab='Music'

@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
-import {speedLabel,discovery,type Score} from '../engine/score.ts'
+import {speedLabel,type Score} from '../engine/score.ts'
+import {recallDiscovery} from '../engine/discovery.ts'
 import {parseBackup,readScenes,uniqueScenes,writeScenes} from '../engine/library.ts'
 import {download} from '../engine/capture.ts'
 import {Hint} from './Help.tsx'
@@ -21,6 +22,7 @@ export function Library({score,saved,open,recent,updateRecent,say,restore}:{
   },[])
   const [favorites,setFavorites]=useState(()=>readScenes('favorites'))
   const [seed,enter]=useState('')
+  const [version,choose]=useState<1|2>(2)
   const file=useRef<HTMLInputElement>(null)
   const index=favorites.findIndex(s=>JSON.stringify(s)===JSON.stringify(score))
   function store(list:Score[]){
@@ -56,11 +58,15 @@ export function Library({score,saved,open,recent,updateRecent,say,restore}:{
         <option disabled value="">Last 20 shuffles</option>
         {recent.map((v,i)=><option key={i} value={i}>{v.name} · {v.view}</option>)}
       </select></label>
-      <form onSubmit={e=>{e.preventDefault();open(discovery(Number(seed),score.volume))}}>
+      <form onSubmit={e=>{e.preventDefault();open(recallDiscovery(Number(seed),score.volume,version))}}>
         <label>Discovery number<Hint name="Discovery number"/><input required type="number" min={0} max={99999} value={seed} onChange={e=>enter(e.target.value)}/></label>
+        <label>Version<Hint name="Discovery version"/><select aria-label="Discovery version" value={version} onChange={e=>choose(Number(e.target.value) as 1|2)}>
+          <option value={2}>v2 · current shuffles</option>
+          <option value={1}>v1 · numbers from v0.8–v0.10</option>
+        </select></label>
         <button>Recall discovery</button>
       </form>
-      <p>Numbers reproduce new shuffles from v0.8 onward. Favorite the current version to keep edits. This browser remembers your last scene.</p>
+      <p>Shuffle uses v2. Choose v1 to recall a number from an older version. Favorite the current version to keep edits. This browser remembers your last scene.</p>
       <div className="row">
         <button onClick={backup}>Export backup</button>
         <button onClick={()=>file.current?.click()}>Import backup</button>

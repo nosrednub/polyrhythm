@@ -233,3 +233,30 @@ test('examples all parse in several keys and scales', () => {
   }
   assert.deepEqual(names('Am–G–C–F', 5, 'Minor'), ['Am', 'G', 'C', 'F'])
 })
+
+test('open colours: ♯11, sus2 sevenths, add11, 9sus4, 13sus4 and minor 6/9', () => {
+  const cases = {
+    'Cmaj7♯11': [[0, 4, 7, 11, 18], 'maj7♯11'], 'Cmaj7#11': [[0, 4, 7, 11, 18], 'maj7♯11'], 'CM7#11': [[0, 4, 7, 11, 18], 'maj7♯11'],
+    'Cmaj9♯11': [[0, 4, 7, 11, 14, 18], 'maj9♯11'], 'CΔ9#11': [[0, 4, 7, 11, 14, 18], 'maj9♯11'],
+    Cmaj7sus2: [[0, 2, 7, 11], 'maj7sus2'],
+    Cadd11: [[0, 4, 7, 17], 'add11'], Cadd4: [[0, 4, 7, 17], 'add11'],
+    'Cm(add11)': [[0, 3, 7, 17], 'm(add11)'], Cmadd11: [[0, 3, 7, 17], 'm(add11)'],
+    'Cm7(add11)': [[0, 3, 7, 10, 17], 'm7(add11)'],
+    C9sus4: [[0, 5, 7, 10, 14], '9sus4'], C9sus: [[0, 5, 7, 10, 14], '9sus4'],
+    C13sus4: [[0, 5, 7, 10, 14, 21], '13sus4'],
+    'Cm6/9': [[0, 3, 7, 9, 14], 'm6/9'], Cm69: [[0, 3, 7, 9, 14], 'm6/9'],
+  }
+  for (const [token, [tones, label]] of Object.entries(cases)) {
+    const c = chord(token)
+    assert.deepEqual([c.root, c.tones, c.label, c.name], [0, tones, label, 'C' + label], token)
+    assert.ok(c.label.length <= 16, token)
+  }
+  assert.equal(chord('Fmaj9♯11/C').label, 'maj9♯11/C')
+  assert.equal(chord('Cm6/9/E♭').bass, 3)
+  // Lower-case numerals read the new minor qualities; upper case stays major.
+  assert.deepEqual(names('vi6/9 IVmaj7♯11 iiadd11 V9sus4'), ['Am6/9', 'Fmaj7♯11', 'Dm(add11)', 'G9sus4'])
+  // The written name of every new quality parses back to itself in every key.
+  for (let key = 0; key < 12; key++)
+    for (const label of ['maj7♯11', 'maj9♯11', 'maj7sus2', 'add11', 'm(add11)', 'm7(add11)', '9sus4', '13sus4', 'm6/9'])
+      assert.equal(chord(keys[key] + label).name, keys[key] + label)
+})

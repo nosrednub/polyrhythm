@@ -1,0 +1,320 @@
+// Discovery v2: curated harmony, intentional rhythm and register.
+// A pure function of (seed, volume). Never reorder or edit the tables below:
+// every entry, weight and draw order is part of what a discovery number means.
+// Add new material only in a new generator version.
+import {ensembleDefaults,type Ensemble} from './ensemble.ts'
+import {discovery,keys,makeScore,randomAt,voicedPitch,type Geometry,type Instrument,type Layer,type Score,type Step,type Voicing,bassPatches} from './score.ts'
+import {parseProgression} from './chords.ts'
+import {applyProgression} from './progression.ts'
+
+export const moods=['Dawn','Night','Tide','Glass','Ember','Cathedral'] as const
+export type Mood=typeof moods[number]
+export const v2Scales=['Major','Minor','Dorian','Lydian','Mixolydian','Pentatonic','Minor pentatonic'] as const
+type Mode='Major'|'Minor'|'Dorian'|'Lydian'|'Mixolydian'
+export interface BankEntry {name:string;mood:Mood;mode:Mode;text:string;chromatic?:boolean}
+
+// Original progressions, all written with a C tonic and transposed to the
+// chosen key. Chord names follow chords.ts; slash basses are pedal or line tones.
+export const progressionBank:BankEntry[]=[
+  // Dawn: bright, opening, rising lines.
+  {name:'First Light',mood:'Dawn',mode:'Lydian',text:'Cmaj7 – D/C – Em9 – Bm7 – Am11 – D6/9'},
+  {name:'Orchard Morning',mood:'Dawn',mode:'Major',text:'Cadd9 – G/B – Am7 – Fmaj9 – C/E – Fmaj7♯11 – Gsus4 – G'},
+  {name:'Paper Kite',mood:'Dawn',mode:'Major',text:'Fmaj9 – C/E – Dm11 – Cadd9 – B♭maj7 – Fmaj7/A – G9sus4 – C6/9'},
+  {name:'Rising Sap',mood:'Dawn',mode:'Major',text:'C – Caug – C6 – C7 – Fmaj9 – Fm6 – Cmaj9/G – G13sus4'},
+  {name:'Skylark Field',mood:'Dawn',mode:'Lydian',text:'Cadd9 – D/C – Gmaj7/B – Em9 – Am7 – Bm7 – Cmaj9♯11 – D9sus4'},
+  {name:'Thaw',mood:'Dawn',mode:'Major',text:'Csus4 – Cadd9 – Gsus4/B – G/B – Asus4 – Am7 – Fsus2 – Fmaj7'},
+  // Night: minor and Dorian colour, slow descents, a Phrygian sigh.
+  {name:'Night Ferry',mood:'Night',mode:'Minor',text:'Cm9 – A♭maj9 – E♭maj7/G – B♭sus2 – Fm11 – A♭6/9 – B♭9sus4 – Cm(add9)'},
+  {name:'Slow Descent',mood:'Night',mode:'Minor',text:'Cm(add9) – Cm(maj7) – Cm7 – Cm6 – A♭maj7 – Fm9 – G7sus4 – G7'},
+  {name:'Lamplighter',mood:'Night',mode:'Dorian',text:'Cm11 – F13 – E♭maj9 – Dm7 – Cm9 – B♭6/9 – F9sus4'},
+  {name:'Velvet Hour',mood:'Night',mode:'Minor',text:'Cm9 – A♭maj7 – Fm9 – D♭maj7♯11 – E♭6/9 – Gsus4',chromatic:true},
+  {name:'Moth Orbit',mood:'Night',mode:'Dorian',text:'Cm9 – Gm7/D – E♭maj9 – F/E♭ – B♭/D – Cm11'},
+  {name:'Cold Harbor',mood:'Night',mode:'Minor',text:'Fm9 – Cm/E♭ – A♭maj7 – B♭6 – Gm7 – Cm(add11) – A♭maj9♯11 – B♭sus2'},
+  // Tide: oscillating, borrowed chords that pull and release.
+  {name:'Lantern Tide',mood:'Tide',mode:'Major',text:'Cmaj9 – Em7 – Fmaj7♯11 – Fm6 – Cmaj7/G – Am9 – Dm11 – G9sus4'},
+  {name:'Kelp Forest',mood:'Tide',mode:'Dorian',text:'Cm11 – F13 – Cm9 – F9 – E♭maj7 – B♭6/9 – F9sus4 – F13'},
+  {name:'Harbor Lights',mood:'Tide',mode:'Major',text:'Cadd9 – Em7 – A♭maj7 – B♭6/9 – Csus2 – Fmaj9 – A♭maj7♯11 – B♭add9'},
+  {name:'Undertow',mood:'Tide',mode:'Minor',text:'Cm9 – B♭add9 – A♭maj9 – Gm7 – Fm11 – E♭maj7 – A♭6/9 – Gsus4'},
+  {name:'Brine Swell',mood:'Tide',mode:'Lydian',text:'Cmaj9 – D/C – Cmaj9 – Bm7 – Em9 – Am11 – D9sus4 – D/F♯'},
+  {name:'Slack Water',mood:'Tide',mode:'Major',text:'Fmaj9 – G6 – Em7 – Am7 – Dm9 – B♭maj7 – Fmaj7/C – Gsus4'},
+  // Glass: clear fifths, suspensions, mediant shifts.
+  {name:'Hollow Bell',mood:'Glass',mode:'Lydian',text:'Cmaj9♯11 – Bm7 – Am9 – D6/9'},
+  {name:'Frost Lattice',mood:'Glass',mode:'Major',text:'Csus2 – G/C – Fmaj9/C – Cadd9 – Am(add11) – Em7 – Fmaj7sus2 – Gsus2'},
+  {name:'Glass Meridian',mood:'Glass',mode:'Major',text:'Cmaj9 – E♭maj9 – A♭maj7♯11 – Fm9 – Cmaj7/G – Dm11 – B♭6/9 – G9sus4',chromatic:true},
+  {name:'Clear Water Lens',mood:'Glass',mode:'Lydian',text:'Cadd9 – D/C – Em(add9) – Cmaj9♯11 – Am9 – Bm7 – Em7 – D6/9'},
+  {name:'Quartz Garden',mood:'Glass',mode:'Major',text:'Cadd9 – Am(add11) – Fmaj9 – Dm11 – Cadd9/E – Fmaj7♯11 – Dm9 – Gsus2'},
+  {name:'Starlit Mirror',mood:'Glass',mode:'Major',text:'Fmaj7♯11 – Em7 – Dm9 – Cmaj9 – B♭maj7♯11 – Am11 – Gsus4 – Fadd9'},
+  // Ember: warm Mixolydian and Dorian, soul-tinged extensions, deceptive turns.
+  {name:'Ember Road',mood:'Ember',mode:'Mixolydian',text:'C9sus4 – B♭add9 – Fmaj7/A – Gm9 – Dm11 – B♭maj9 – Csus4 – C6/9'},
+  {name:'Hearthstone',mood:'Ember',mode:'Dorian',text:'Cm9 – F13 – B♭maj9 – E♭maj7♯11 – Dm7 – Gm9 – Cm11 – F9sus4'},
+  {name:'Unfinished Letter',mood:'Ember',mode:'Major',text:'Fmaj9 – G9sus4 – Em7 – Am9 – Dm11 – G13sus4 – A♭maj7 – B♭add9'},
+  {name:'Copper Dusk',mood:'Ember',mode:'Mixolydian',text:'C – B♭/C – Fmaj9/C – C9sus4 – Gm7 – B♭6/9 – Fadd9/A – Csus4'},
+  {name:'Amber Turn',mood:'Ember',mode:'Major',text:'Cmaj9 – Am9 – Dm9 – G13 – Em7 – A7sus4 – Dm11 – G9sus4'},
+  {name:'Low Sun',mood:'Ember',mode:'Minor',text:'Cm(add9) – Fm9 – B♭13 – E♭maj9 – A♭maj7♯11 – Dm7♭5 – G7sus4 – G7'},
+  // Cathedral: pedal points and organ space.
+  {name:'Cathedral Floor',mood:'Cathedral',mode:'Major',text:'Csus2 – Fmaj7/C – G/C – Fadd9/C – A♭maj7/C – B♭/C – Csus4 – C'},
+  {name:'Vaulted Air',mood:'Cathedral',mode:'Minor',text:'Cm(add9) – A♭/C – B♭/C – Cm7 – Fm9/C – D♭maj7/C – B♭/C – Gsus4/C',chromatic:true},
+  {name:'Nave Light',mood:'Cathedral',mode:'Lydian',text:'Cmaj9 – D/C – G/B – Em9 – Am11 – D/F♯ – Cmaj7♯11/G – D9sus4'},
+  {name:'Choir Loft',mood:'Cathedral',mode:'Major',text:'C – Gsus4/B – G/B – Am7 – Fmaj9 – C/E – Dm11 – G9sus4'},
+  {name:'Stone Psalm',mood:'Cathedral',mode:'Minor',text:'Cm – Gm/B♭ – A♭maj7 – E♭/G – Fm9 – Cm/E♭ – D♭maj7♯11 – Gsus4',chromatic:true},
+  {name:'Rose Window',mood:'Cathedral',mode:'Major',text:'Cadd9 – Fm6/C – Cmaj9 – A♭maj7/C – B♭6/9/C – Fmaj7♯11/C – Gsus4/C – Csus2'},
+]
+
+// Turn counts per voice, slowest first. Each family reunites completely once
+// per cycle and meets in part at simple fractions of it.
+export const rhythmFamilies=['Consecutive','Harmonic','Golden','Odd ladder','Twin ladder'] as const
+export type RhythmFamily=typeof rhythmFamilies[number]
+export function familyTurns(family:RhythmFamily,count:number,start:number){
+  const phi=(1+Math.sqrt(5))/2
+  return Array.from({length:count},(_,i)=>{
+    switch(family){
+      case 'Harmonic':return start*(i+1)
+      case 'Golden':return start+Math.floor((i+1)*phi)
+      case 'Odd ladder':return 2*(start+i)+1
+      case 'Twin ladder':return 2*(start+i)
+      default:return start+i
+    }
+  })
+}
+
+// Rewrite a C-tonic progression in another key using the app's own note names.
+export function transposeProgression(text:string,key:number){
+  const {chords,errors}=parseProgression(text,0,'Major')
+  if(errors.length)throw Error('Unparsable progression: '+errors.map(e=>e.source).join(' '))
+  return chords.map(c=>{
+    const quality=c.bass===undefined?c.label:c.label.slice(0,c.label.lastIndexOf('/'))
+    return keys[(c.root+key)%12]+quality+(c.bass===undefined?'':'/'+keys[(c.bass+key)%12])
+  }).join(' – ')
+}
+
+// Seeded generator (mulberry32). Distinct from v1's LCG so the two never share draws.
+function generator(seed:number){
+  let state=(seed^0x5eed2a17)>>>0
+  const next=()=>{
+    state=(state+0x6d2b79f5)>>>0
+    let t=state
+    t=Math.imul(t^(t>>>15),t|1)
+    t^=t+Math.imul(t^(t>>>7),t|61)
+    return ((t^(t>>>14))>>>0)/4294967296
+  }
+  return {
+    next,
+    pick<T>(choices:readonly T[]):T{return choices[Math.floor(next()*choices.length)]},
+    int(min:number,max:number){return min+Math.floor(next()*(max-min+1))}
+  }
+}
+
+const pitchClass=(n:number)=>((n%12)+12)%12
+const sorted=(t:number[])=>[...t].sort((a,b)=>a-b)
+const toneLow=-24,toneHigh=40
+
+// Interval classes a pad may rest on, relative to the chord root: the root
+// or fifth (or the written bass), else a third or sus tone, but only those
+// that sit consonantly over the bass part (a pedal may lie outside the chord).
+function footing(v:Voicing){
+  const classes=new Set(v.tones.map(pitchClass))
+  const under=pitchClass((v.bass??v.root)-v.root)
+  const over=(c:number)=>[0,3,4,5,7,8,9].includes(pitchClass(c-under))
+  const strict=new Set([0,7,...(v.bass===undefined?[]:[under])].filter(c=>classes.has(c)&&over(c)))
+  const loose=new Set([...classes].filter(over))
+  return {strict,loose}
+}
+// A clean pad: no adjacent minor second anywhere, nothing closer than a minor
+// third below G3, and a root, fifth or slash bass at the bottom.
+export function cleanVoicing(v:Voicing,base=48){
+  const bad=(t:number[],bottom:Set<number>)=>{
+    if(new Set(t).size!==t.length||t[0]<toneLow||t[t.length-1]>toneHigh||t[t.length-1]-t[0]>31)return true
+    if(!bottom.has(pitchClass(t[0])))return true
+    for(let j=1;j<t.length;j++){
+      const gap=t[j]-t[j-1]
+      if(gap===1||(base+v.root+t[j-1]<55&&gap<3))return true
+    }
+    // Moving voices climb the voicing in repeats (see voicedPitch); the top
+    // tone must not rub a semitone against the next repeat of the bottom one.
+    const span=Math.floor((t[t.length-1]-t[0])/12)+1
+    return t[0]+12*span-t[t.length-1]===1
+  }
+  return {bad,footing:footing(v)}
+}
+// Search octave moves of each tone for the nearest voicing that passes.
+function refine(v:Voicing,base:number):Voicing{
+  const original=sorted(v.tones),{bad,footing:f}=cleanVoicing(v,base)
+  for(const bottom of [f.strict,f.loose]){
+    let best:number[]|undefined,cost=Infinity
+    const total=3**original.length
+    for(let code=0;code<total;code++){
+      let c=code,moved=0
+      const t=original.map(x=>{const shift=c%3-1;c=Math.floor(c/3);moved+=Math.abs(shift);return x+12*shift})
+      const s=sorted(t)
+      if(bad(s,bottom))continue
+      // Prefer few moves, then keep the pad near its voice-led height.
+      const drift=Math.abs(s.reduce((a,b)=>a+b,0)-original.reduce((a,b)=>a+b,0))/s.length
+      const score=moved*100+drift
+      if(score<cost){cost=score;best=s}
+    }
+    if(best)return {...v,tones:best}
+  }
+  return {...v,tones:original}
+}
+
+type MoodStyle={views:Geometry[];palettes:string[];sounds:Instrument[];overlays:Instrument[];bass:(keyof typeof bassPatches)[];resonance:[number,number];air:[number,number]}
+const styles:Record<Mood,MoodStyle>={
+  Dawn:{views:['Pendulums','Strings','Orbits'],palettes:['Dusk','Aurora'],sounds:['Felt','Glass','Marimba'],overlays:['Glass','Pad'],bass:['Bowed bass'],resonance:[45,62],air:[0,6]},
+  Night:{views:['Orbits','Cascade','Pendulums','Ripples'],palettes:['Nebula','Glacier'],sounds:['Felt','Pad','Glass'],overlays:['Pad','Glass'],bass:['Sub bass','Bowed bass'],resonance:[55,75],air:[4,14]},
+  Tide:{views:['Ripples','Pendulums','Strings'],palettes:['Liquid','Glacier','Aurora'],sounds:['Glass','Marimba','Pad'],overlays:['Felt','Glass'],bass:['Bowed bass','Sub bass'],resonance:[50,70],air:[6,16]},
+  Glass:{views:['Lissajous','Orbits','Strings'],palettes:['Glacier','Liquid','Circuits'],sounds:['Glass','Marimba'],overlays:['Pad','Glass'],bass:['Bowed bass','Sub bass'],resonance:[40,55],air:[0,8]},
+  Ember:{views:['Cascade','Orbits','Pendulums'],palettes:['Ember','Dusk'],sounds:['Marimba','Felt','Pad'],overlays:['Felt','Marimba'],bass:['Bowed bass'],resonance:[50,68],air:[0,8]},
+  Cathedral:{views:['Pendulums','Lissajous','Ripples'],palettes:['Dusk','Aurora','Nebula'],sounds:['Pad','Glass','Felt'],overlays:['Pad','Glass'],bass:['Pipe organ'],resonance:[60,75],air:[2,10]},
+}
+const pentatonic:Partial<Record<Mode,Score['scale']>>={Major:'Pentatonic',Lydian:'Pentatonic',Minor:'Minor pentatonic',Dorian:'Minor pentatonic'}
+// Degree index → voicing index when Harmony is 100 (see note() in score.ts).
+const harmonic=[0,2,4,6,7,9,11,13,14,16,18,20]
+const ceiling=100
+
+export function discoveryV2(seed:number,volume:number):Score{
+  if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
+  const r=generator(seed)
+  const entry=r.pick(progressionBank),style=styles[entry.mood]
+  const root=r.int(0,11)
+  const scale=r.next()<.25&&pentatonic[entry.mode]?pentatonic[entry.mode]!:entry.mode
+  const view=r.pick(style.views)
+  const grouped=r.next()<.25
+  const sound=r.pick(style.sounds)
+  const overlays=style.overlays.filter(o=>o!==sound)
+  const overlay=r.next()<.55&&overlays.length?r.pick(overlays):undefined
+  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
+  const base=makeScore('Discovery '+seed+' · '+entry.name)
+  const s:Score={...base,
+    discoveryVersion:2,seed,volume,root,scale,sound,view,palette:r.pick(style.palettes),
+    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
+    bassSound:r.pick(style.bass),bassOctave:r.pick([-1,-1,0]),
+    resonance:r.int(lo,hi),air:r.int(...style.air),
+    bass:r.int(58,80),pad:r.int(40,60),
+    attack:sound==='Pad'?r.int(150,320):r.int(25,140),release:r.int(5200,9800),
+    space:r.int(62,84),delay:r.int(14,30),echoTime:r.int(5,9)*100,feedback:r.int(28,46),tone:r.int(22,40)*100,
+    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
+    stars:r.int(8,30),links:r.int(0,28),glow:r.int(36,60),trail:r.int(40,74),ellipse:0,
+    currentDepth:r.int(28,58),currentPeriod:r.int(30,64)}
+  if(overlay){s.overlay=overlay;s.blend=r.int(14,34)}
+
+  // Harmony: voice-lead the progression, then settle every pad into a clean
+  // register around A2–A3 so moving voices index only consonant chord tones.
+  const applied=applyProgression(s,transposeProgression(entry.text,root),true)
+  if(!applied)throw Error('Progression failed to parse: '+entry.name)
+  s.progression=applied.progression
+  const leading=Object.values(applied.voicings!)
+  const floor=(list:Voicing[])=>list.reduce((sum,v)=>sum+48+v.root+Math.min(...v.tones),0)/list.length
+  const lift=12*Math.round((51-floor(leading))/12)
+  let clean=leading.map(v=>refine({...v,tones:v.tones.map(t=>t+lift)},48))
+  // Refining can sink or raise a pad;
+  // or lift it; move the whole progression back an octave together when that stays clean.
+  const shift=(list:Voicing[],by:number)=>list.map(v=>({...v,tones:v.tones.map(t=>t+by)}))
+  const passes=(v:Voicing)=>{const {bad,footing:f}=cleanVoicing(v,48);return !bad(sorted(v.tones),f.loose)}
+  if(floor(clean)<46&&clean.every(v=>Math.max(...v.tones)+12<=toneHigh))clean=shift(clean,12)
+  else if(floor(clean)>57&&shift(clean,-12).every(passes))clean=shift(clean,-12)
+  s.voicings=Object.fromEntries(clean.map((v,i)=>[i,v]))
+  const chords=clean
+  const pitch=(n:number,octave=s.octave)=>chords.map(v=>voicedPitch(octave,v,n))
+
+  if(grouped)return groupedScene(s,r,chords)
+
+  // Rhythm with intention: a family of turn counts, a long cycle and a chord
+  // change on a simple fraction of it so harmony moves at partial alignments.
+  const count=r.pick([8,10,12,12,14,16,16,18,20,24])
+  const family=r.pick(rhythmFamilies)
+  const start=family==='Harmonic'?r.pick([1,2,2,3]):family==='Golden'?r.int(3,8):family==='Consecutive'?r.int(4,12):r.int(2,6)
+  const turns=familyTurns(family,count,start)
+  const strikes=turns.reduce((a,b)=>a+b,0)*(view==='Pendulums'||view==='Strings'?2:1)
+  const lengths=[180,240,300,360,420,480,540,600]
+  const calm=lengths.filter(t=>strikes/t>=.45&&strikes/t<=2.2)
+  s.seconds=calm.length?r.pick(calm):lengths[strikes/600>2.2?lengths.length-1:0]
+  const spans=[1/2,1/4,1/8].filter(f=>s.seconds!*f>=25&&s.seconds!*f<=100)
+  const home=spans.find(f=>Math.abs(f*chords.length-1)<1e-9)
+  s.chordSpan=home&&r.next()<.5?home:r.pick(spans.length?spans:[1/8])
+  s.count=count
+  // One source of melodic movement at a time keeps every voice in its register.
+  s.mode=r.pick(['Fixed','Fixed','Fixed','Fixed','Rise','Bounce'])
+  if(s.mode==='Fixed'&&r.next()<.35)s.chaos=r.int(2,6)
+  else s.harmony=r.pick([94,97,100,100])
+
+  // Register = size: the slowest voices sit lowest and the fastest highest,
+  // climbing the chord tones of the pad. Without chaos the one or two slowest
+  // become bass voices an octave under the pad's root or fifth.
+  let motion=r.pick(s.mode==='Fixed'?[0,1,2]:[0,1])
+  const plan=()=>{
+    const basses=s.chaos?0:count>=16?2:count>=10?1:0
+    // Keep downward steps and chaos from wrapping a low voice under the pad.
+    const low=Math.max(basses?1:0,(s.chaos?2:0)+(motion===2?1:0))
+    // The highest chord-tone index whose upward motion stays under the ceiling.
+    const reach=(s.mode==='Fixed'?0:3)+(motion?1:0)+(s.chaos?2:0)
+    let high=low
+    while(high<21&&Math.max(...pitch(high+1+reach))<=ceiling)high++
+    return {basses,low,high,short:high-low<Math.min(count-basses-1,s.mode==='Fixed'?5:3)}
+  }
+  // A high or wide pad leaves a short ladder of chord tones. Give voices room
+  // by removing chaos, then Rise or Bounce, then the downward step, and last
+  // by moving the voices down an octave.
+  let p=plan()
+  if(p.short&&s.chaos){s.chaos=0;s.harmony=100;p=plan()}
+  if(p.short&&s.mode!=='Fixed'){s.mode='Fixed';p=plan()}
+  if(p.short&&motion===2){motion=1;p=plan()}
+  if(p.short&&Math.min(...pitch(p.low,2))>=48){s.octave=2;p=plan()}
+  const {basses,low,high}=p
+  const melodic=count-basses
+  const patterns:(Step[]|undefined)[]=[undefined,[{},{probability:82},{pitch:1,velocity:86},{probability:70}],[{},{pitch:-1,velocity:80},{},{pitch:1,velocity:90}]]
+  s.layers=s.layers.map((l,i):Layer=>{
+    const layer:Layer={degree:0,pan:Math.round(62*Math.sin(i*2.39996))||0,volume:58,phase:0,muted:false,sound:'Inherit',turns:turns[i]??4+i}
+    if(i>=count)return layer
+    if(i<basses){
+      // Steps cancel the melodic motion so bass voices stay on the pad's floor.
+      const hold=s.mode==='Rise'?[0,-1,-2,-3]:s.mode==='Bounce'?[-3,-2,-1,0,-1,-2]:[]
+      return {...layer,degree:0,role:'Bass',bassInterval:s.octave===3?-12:0,volume:72-i*4,pan:i?-14:12,
+        sound:sound==='Glass'||sound==='Marimba'?'Pad':'Inherit',...(hold.length?{steps:hold.map(p=>p?{pitch:p}:{})}:{})}
+    }
+    const j=i-basses,faster=melodic>1?j/(melodic-1):0
+    const index=Math.round(low+(Math.max(low,high)-low)*faster)
+    // Reach the chosen chord tone through the degree and, where Harmony's
+    // mapping skips it, a constant pitch step.
+    const mapped=randomAt(s.seed,i+17)<s.harmony/100
+    let degree=Math.min(11,index),offset=index-degree
+    if(mapped){
+      degree=harmonic.reduce((best,e,d)=>Math.abs(index-e)<Math.abs(index-harmonic[best])?d:best,0)
+      offset=index-harmonic[degree]
+    }
+    const pattern=patterns[j%2?motion:Math.max(0,motion-1)]??(offset?[{}]:undefined)
+    const steps=pattern?.map(step=>{
+      const out:Step={...step}
+      const shift=(step.pitch??0)+offset
+      if(shift)out.pitch=shift;else delete out.pitch
+      if(step.probability)out.probability=Math.max(55,Math.round(step.probability-20*faster))
+      return out
+    })
+    return {...layer,degree,volume:Math.round(66-20*faster)+(j%3)*2,...(steps?{steps}:{})}
+  })
+  return s
+}
+
+function groupedScene(s:Score,r:ReturnType<typeof generator>,chords:Voicing[]):Score{
+  const notes=r.int(5,8),groups=r.int(3,6),lap=r.pick([30,36,40,48,54,60])
+  const motifs=[[1,2,3,4,5,4,3,2],[1,3,2,4,3,5,4,6],[1,2,3,5,4,3,2,1],[2,1,3,2,4,3,5,4],[1,3,5,4,2,3,4,6]]
+  const motif=r.pick(motifs).slice(0,notes)
+  const top=Math.max(...motif)-1
+  let octave=4
+  while(octave>2&&Math.max(...chords.map(v=>voicedPitch(octave,v,top)))>ceiling)octave--
+  const strike=r.next()<.35
+  const ensemble:Ensemble={...ensembleDefaults,notes,groups,copies:1,lap,
+    drift:r.int(30,70)*10,noteDrift:r.int(40,80)*10,
+    path:r.pick(['Polygon','Circle','Star','Petals','Pendulum'] as const),sides:r.pick([5,6,7,8,9,12]),
+    motion:'Forward',twist:r.int(0,30),depth:r.int(40,70),
+    order:'Custom',motif,clock:strike?'Strike':'Cycle',interval:12,
+    group:groups,copy:1,slot:notes,texture:'Resonate',strikeLine:'Straight'}
+  return {...s,octave,ensemble,chordSpan:1,mode:'Fixed',chaos:0,harmony:100}
+}
+
+export const discoveryVersions=[2,1] as const
+export function recallDiscovery(seed:number,volume:number,version:1|2=2):Score{
+  return version===1?discovery(seed,volume):discoveryV2(seed,volume)
+}
+export function surprise(volume:number):Score{
+  return discoveryV2(Math.floor(Math.random()*100000),volume)
+}
