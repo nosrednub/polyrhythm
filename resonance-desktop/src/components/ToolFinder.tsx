@@ -42,19 +42,22 @@ const entries=[
   ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer'),
   // Randomize, beside Shuffle: a scene drawn from every setting.
   ...tools('Shuffle','Randomize scene'),
+  // New scene, beside Shuffle: a guided path of six steps (Maker.tsx).
+  ...tools('Shuffle','New scene'),
   // Layers, in the scene rail (the Scene panel on phones): pick, show, solo, lock and order shape layers and their groups.
   ...tools('Scene','Layers panel|Layer visibility|Solo layer|Lock layer|Layer order|Layer groups'),
   // Its header and tools: Edit shapes, Add shape (Draw path inside), and the selected layer's Duplicate, Delete and order.
   ...tools('Scene','Edit shapes|Add shape|Draw path|Duplicate shape|Delete shape|Send back|Bring forward')
 ]
 // Header tools and their panel (Shuffle options) sit outside the editor tabs.
-const header=new Set(['Back','Forward','Shuffle options','Randomize scene'])
+const header=new Set(['Back','Forward','Shuffle options','Randomize scene','New scene'])
 const aliases:Record<string,string>={
   'Layers panel':'layer list photoshop stack shapes pick choose select which layer edit layer foreground background front back',
   'Layer visibility':'eye hide layer show layer hidden visible mute layer silence shape layer off',
   'Solo layer':'solo shape hear only this layer listen alone isolate','Lock layer':'lock protect freeze edits read only padlock keep safe',
   'Layer order':'reorder drag move front back foreground background stack order z order bring forward send back up down',
   'Layer groups':'groups voice groups pattern groups expand collapse children bands bass arpeggio solo group mute group',
+  'New scene':'create wizard guided guide me step by step start fresh make build compose blank begin new simulation design my own choose everything walk through',
   'Randomize scene':'random randomise randomize everything surprise dice roll wild chaos any settings all tabs new scene unchecked',
   'Pace':'slower faster slow down speed up tempo calmer quicker',
   'Density':'fewer notes more notes less busy sparse sparser thinner thin out full fuller simpler calmer voices parts',

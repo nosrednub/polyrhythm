@@ -6,6 +6,7 @@ import './mobile.css'
 import './feel.css'
 import './shuffle.css'
 import './layers.css'
+import './maker.css'
 createRoot(document.getElementById('root')!).render(<App/>)
 // Offline support for the installed web app. The dev server and tests never register it.
 if(import.meta.env.PROD&&'serviceWorker' in navigator)

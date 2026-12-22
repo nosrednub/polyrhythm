@@ -250,6 +250,8 @@ const tips:Record<string,string>={
   Mute:'Silence the mix while motion continues.',Unmute:'Restore the mix at the current position.',
   Shuffle:'Build a new scene from a curated chord progression, steered by Shuffle options. The scene you leave, edits and all, is kept: Back returns to it.',
   'Recall options':'Plain number rebuilds the number as Shuffle first made it. With this scene’s shuffle options rebuilds it with the mood, notes and kept key, sound, look or rhythm stored on the open scene: its own number gives back this scene as shuffled.',
+  'New scene':'Make a scene in six steps: how it moves, voices and symmetry, how they meet, harmony, sounds, and colour and light. Each choice changes the stage at once. Skip leaves a step to chance, Undo steps back one choice and Cancel returns to the scene you had. Finish keeps it as a normal scene: every setting stays editable in the tabs, and Favorite keeps it.',
+  'Calm badge':'Calm when the scene meets the calm bar over its first cycle: one note per voice, no rubs, sparse strikes between meetings and chords of 40 s or more. Lively when it is busier; the tip names what it misses. Calm choices are drawn calm.',
   'Randomize scene':'Draw a scene from every setting in every tab: arrangement, rhythm, layers, music, mix, visuals and sometimes extra shapes. Not checked for calm, so some are rough: try again, Shuffle, or adjust. Master volume stays. Follows the Keep choices in Shuffle options. Its link opens the same scene. Shortcut: D.',
   'Shuffle options':'Choose the mood, arrangement and number of notes for every Shuffle, and what to keep from this scene. Also More like this and Add as layer.',
   'Back to previous scene':'Return to the scene you had open before, as you left it, edits and undo steps included. Remembers the last 30 scenes.',
@@ -306,8 +308,27 @@ export function Hint({name}:{name:string}){
     onClick={e=>{e.preventDefault();e.stopPropagation();e.currentTarget.focus()}}>?</span>
 }
 
+// New scene (Maker.tsx): its steps and buttons, which share names with editor controls.
+const makerSteps:Record<string,string>={
+  Motion:'Choose how the scene moves: a view for Individual voices, a path for Repeating groups, or Iris for a Conversation. Any lets it be drawn.',
+  Voices:'Set how many voices (notes, or rings) and groups, and how copies sit: evenly spaced arms, a mirrored pair on Pendulums or Strings, or octave copies that run faster outside.',
+  Meeting:'Calm keeps the calm bar; Lively plays half as fast again; a long journey takes a longer cycle. Start and strike points shape how the voices meet.',
+  Harmony:'Choose the key, a mood and its progressions, or a Harmony walk that moves the chords one smooth step at a time. The bass can change the chords on its strikes.',
+  Sounds:'Pick instrument families for the melody, bass and pad. ▶ plays four notes of each in the scene’s key. Space sets the reverb and Space & depth.',
+  Colour:'Choose a palette, lines through each group, shared rings for copies and the 3D camera for groups. Name the scene, then Finish.'
+}
+const makerButtons:Record<string,string>={Cancel:'Leave New scene and return to the scene you had before it.','Previous step':'Go back a step. Choices stay as they are.',
+  'Skip step':'Leave this step to chance: its choices are drawn, then the next step opens.','Next step':'Keep these choices and open the next step.',
+  Finish:'Keep this scene and open the studio. Every setting stays editable in the tabs.'}
+function makerTip(el:HTMLElement,name:string){
+  if(makerButtons[name])return makerButtons[name]
+  if(name.startsWith('Step '))return 'Open this step. Choices stay as they are.'
+  if(name.startsWith('Listen to '))return 'Play four notes of '+name.slice(10)+' in the scene’s key.'
+  return makerSteps[el.closest<HTMLElement>('.maker')?.dataset.step??'']
+}
 function message(el:HTMLElement){
   const name=el.dataset.help||el.getAttribute('aria-label')||el.textContent?.trim()||''
+  if(el.closest('.maker')&&!el.matches('.hint,[data-help]'))return makerTip(el,name)
   if(el.closest('.addTiles'))return 'Add a new shape layer drawn as '+name.replace(/^Add /,'')+'. It copies the selected layer’s rhythm and sound, and opens for editing.'
   if(el.matches('.addShape>summary'))return tips['Add shape']
   if(el.closest('.shapes'))return name+' and open Visuals. The other arrangement keeps its settings.'

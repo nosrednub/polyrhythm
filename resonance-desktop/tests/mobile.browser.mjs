@@ -832,6 +832,40 @@ test('phone: Randomize in the ⋯ tools draws a random scene by touch, keeps the
   await tap('Back to previous scene')
   assert.deepEqual(await score(),before)
 })
+// New scene (NEW-SCENE) on a phone: a bottom sheet over the dock, the stage still in view.
+test('phone: New scene in the ⋯ tools steps through by touch in a bottom sheet that keeps the stage in view and fits touch targets',async t=>{
+  const {page,tap,score}=await studio(t,'phone','Sixfold',undefined,()=>{Math.random=()=>.4242})
+  const key='resonance.library.v1.last',raw=()=>page.evaluate(k=>localStorage.getItem(k),key)
+  async function choose(act){const before=await raw();await act();await page.waitForFunction(([k,b])=>localStorage.getItem(k)!==b,[key,before])}
+  const before=await score()
+  await tap('More tools')
+  await choose(()=>tap('New scene'))
+  const maker=page.locator('aside .maker'),own=name=>maker.getByRole('button',{name,exact:true})
+  await maker.first().waitFor()
+  const stage=await page.locator('canvas').boundingBox(),sheet=await page.locator('aside').boundingBox()
+  assert.ok(stage.height>=150&&stage.y+stage.height<=sheet.y+1,'the stage stays visible above the sheet')
+  await audit(page,'phone New scene step 1')
+  await choose(()=>maker.getByRole('button',{name:'Motion Pendulums',exact:true}).tap())
+  assert.equal((await score()).view,'Pendulums')
+  for(let step=2;step<=6;step++){
+    await own('Next step').tap()
+    await maker.getByRole('heading',{name:new RegExp('^'+step+' · ')}).waitFor()
+    await audit(page,'phone New scene step '+step)
+  }
+  await choose(()=>maker.getByRole('button',{name:'Palette Glacier',exact:true}).tap())
+  assert.equal((await score()).palette,'Glacier')
+  // The progress row jumps between steps.
+  await own('Step 3 · How they meet').tap()
+  await choose(()=>own('Apart').tap())
+  assert.equal((await score()).start,'Apart')
+  await own('Step 6 · Colour and light').tap()
+  await own('Finish').tap()
+  await maker.first().waitFor({state:'detached'})
+  const made=await score()
+  assert.notDeepEqual(made,before)
+  await page.reload()
+  assert.deepEqual(await score(),made)
+})
 // Layers (LAYERS-PANEL): on a phone the list sits in the Scene panel, with touch-sized rows.
 test('phone: the Layers list in the Scene panel picks a layer and fits touch targets',async t=>{
   const {page,tap,panel,button}=await studio(t)

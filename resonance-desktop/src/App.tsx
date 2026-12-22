@@ -30,6 +30,9 @@ import {buildRandom,randomRequest} from './engine/shuffle.ts'
 import {newRandomSeed} from './engine/randomize.ts'
 import {LayersPanel} from './components/LayersPanel.tsx'
 import {lockedBy,lockedText} from './engine/stack.ts'
+import {Maker,type Making} from './components/Maker.tsx'
+import {makeScene,makeStepKeys,arrangementOf,progressionsFor,voiceRange,type MakeChoices} from './engine/create.ts'
+import {makeScore,type Instrument} from './engine/score.ts'
 
 export default function App(){
   // Find a tool's note: in the editor, or under the header while a phone shows the Scene panel or ⋯ tools instead.
@@ -56,6 +59,8 @@ export default function App(){
   // A note under the header goes with the panel it was shown for.
   useEffect(()=>{if(tip.place==='scene'&&sheet!=='scene'||tip.place==='tools'&&!tools)inform('')},[tip.place,sheet,tools,inform])
   function editTab(name:string,reveal=true){
+    // Any editor tab ends New scene, keeping the scene as made.
+    if(makingNow.current)settleMaker()
     if(name==='Library'){openSheet('scene');showPanel('scene');return}
     if(reveal){openSheet('editor');showPanel('editor')}
     inform('')
@@ -92,6 +97,10 @@ export default function App(){
   // gesture: its first edit takes one step and the rest of the drag joins it, until that same
   // pointer lifts. A key or a second finger mid-drag does not split it.
   const history=useRef<{past:Score[];future:Score[];gesture:{id:number;taken:boolean}|null}>({past:[],future:[],gesture:null})
+  // New scene: its choices and step while open, and the choices behind each scene it built (for Undo).
+  const [making,setMaking]=useState<Making|null>(null)
+  const makingNow=useRef(making);makingNow.current=making
+  const building=useRef(false),makerSteps=useRef(new WeakMap<Score,Making>())
   const layer=artLayers(score).find(v=>v.id===selected)??artLayers(score).find(v=>!v.id)!
   const active=layer.content??score
   // A locked layer (Layers) refuses edits from the editor, Edit shapes and the stage, with a note.
@@ -121,6 +130,9 @@ export default function App(){
     to.push(player.score)
     if(h.gesture)h.gesture.taken=false
     player.update(target);set(target)
+    // New scene: Undo and Redo step through its choices too.
+    const made=makerSteps.current.get(target)
+    if(made&&makingNow.current)setMaking({...made,step:makingNow.current.step})
     if(!artLayers(target).some(l=>l.id===selected))select(0)
     writeScenes('last',[target,baseline.current])
     say(back?'Undone':'Redone')
@@ -204,6 +216,8 @@ export default function App(){
     // Opening another scene: the one left, with its edits and undo steps, goes on Back.
     if(restart){trail.current=leave(trail.current,here(),s);keepTrail()}
     if(restart){h.past=[];h.future=[];select(0);focusGroup(undefined);draw(false);showDesign(false)}
+    // Another scene opened from outside (Shuffle, a preset, a link) ends New scene.
+    if(restart&&makingNow.current&&!building.current)setMaking(null)
     else if(!h.gesture?.taken){
       if(h.gesture)h.gesture.taken=true
       h.past.push(player.score)
@@ -231,6 +245,7 @@ export default function App(){
     const {trail:next,target}=travelTrail(trail.current,here(),by)
     if(!target)return
     trail.current=next;keepTrail()
+    setMaking(null)
     inform('');select(0);focusGroup(undefined);draw(false);showDesign(false)
     history.current={past:[...target.past],future:[...target.future],gesture:null}
     baseline.current=target.baseline
@@ -240,6 +255,87 @@ export default function App(){
     inspector.current?.scrollTo({top:0})
     if(!writeScenes('last',[s,target.baseline]))say('Recovery unavailable. Export a backup before closing.')
     else say((by<0?'Back to ':'Forward to ')+s.name)
+  }
+  // New scene (Maker.tsx, engine/create.ts): the first build opens a scene (one Back
+  // entry); each choice after is one undo step on it. Cancel goes Back.
+  function buildMaker(m:Making,first=false,seek=false){
+    // The name is given at Finish, so typing it changes nothing on the way.
+    const {name:_,...choices}=m.choices,r=makeScene(m.seed,player.score.volume,choices)
+    const next:Making={...m,seed:r.seed,calm:r.calm,fails:r.fails,dropped:r.dropped}
+    building.current=true
+    try{
+      if(first){choose(-1);setScore(r.scene,true)}
+      else{setScore(fresh(r.scene));if(seek)player.seek()}
+    }finally{building.current=false}
+    makerSteps.current.set(player.score,next)
+    setMaking(next)
+    say((first?'New scene · ':'')+r.scene.name+' · '+(r.calm?'calm':'lively')+(r.dropped.length?' · could not keep '+r.dropped.join(', '):''))
+  }
+  function showMaker(){
+    inform('');draw(false);showDesign(false);showTools(false);showOptions(false)
+    openSheet('editor');showPanel('editor')
+  }
+  function openMaker(){
+    showMaker()
+    if(making)return
+    buildMaker({seed:randomSeed(),choices:{},step:0,calm:true,fails:[],dropped:[]},true)
+  }
+  function makeChoice<K extends keyof MakeChoices>(key:K,value:MakeChoices[K]){
+    const m=makingNow.current
+    if(!m)return
+    const c:MakeChoices={...m.choices,[key]:value}
+    if(value===undefined)delete c[key]
+    if(key==='name'){setMaking({...m,choices:c});return}
+    if(key==='walk'&&value)delete c.progression
+    if(key==='mood'&&c.progression&&!progressionsFor(c.mood).includes(c.progression))delete c.progression
+    // Another arrangement asks a size in its own range.
+    if(key==='shape'&&c.voices!==undefined){const [lo,hi]=voiceRange(arrangementOf(c.shape));c.voices=Math.max(lo,Math.min(hi,c.voices))}
+    const step=makeStepKeys.findIndex(k=>k.includes(key))
+    buildMaker({...m,choices:c},false,step>=0&&step<4)
+  }
+  function makeStep(step:number){
+    const m=makingNow.current
+    if(m)setMaking({...m,step:Math.max(0,Math.min(5,step))})
+  }
+  // Skip: this step's choices are drawn, then the next step.
+  function skipStep(){
+    const m=makingNow.current
+    if(!m)return
+    const keys=makeStepKeys[m.step],c={...m.choices}
+    if(keys.some(k=>c[k]!==undefined)){for(const k of keys)delete c[k];buildMaker({...m,choices:c,step:m.step+1},false,m.step<4)}
+    else makeStep(m.step+1)
+  }
+  // Finish (or any editor tab): the scene as made is what Reset preset returns to.
+  function settleMaker(){
+    baseline.current=player.score
+    writeScenes('last',[player.score,baseline.current])
+    setMaking(null)
+  }
+  function finishMaker(){
+    const name=sceneName(makingNow.current?.choices.name??'')
+    if(name&&name!==player.score.name)setScore({...player.score,name})
+    settleMaker()
+    editTab('Feel')
+    say('Made '+player.score.name+'. Everything stays editable in the tabs; Favorite or Save as preset keeps it.')
+  }
+  function cancelMaker(){
+    setMaking(null)
+    if(canGo(trail.current,-1))revisit(-1)
+    say('New scene cancelled · back to '+player.score.name)
+  }
+  // A quick listen: four notes of the scene's key in this instrument.
+  function listen(sound:Instrument,low:boolean){
+    void (async()=>{
+      await player.unlock()
+      const m=player.mixer
+      if(!m)return
+      const base=makeScore('Listen')
+      const s={...base,root:player.score.root,scale:player.score.scale,octave:low?1:3,sound,harmony:0,chaos:0,attack:20,release:2600,count:4,
+        layers:base.layers.map((l,i)=>({...l,degree:[0,2,4,7][i%4],volume:72,pan:0}))}
+      const t=m.ctx.currentTime+.05
+      for(let i=0;i<4;i++)m.trigger(s,i,0,t+i*.3,0)
+      say('Listening · '+sound)
+    })().catch(()=>say('Audio unavailable. Check browser permissions.'))
   }
   function steer(next:ShuffleSettings){setShuffling(next);writeShuffleSettings(next)}
   function shuffleWith(request:DiscoveryRequest,notes:string[]=[]){
@@ -406,6 +502,7 @@ export default function App(){
       <div className="headerTools">
       <button onClick={()=>go(0)}>Guide</button>
       <button className="sceneStep" data-tool="Back" aria-label="Back to previous scene" disabled={!canGo(trail.current,-1)} onClick={()=>revisit(-1)}><span aria-hidden="true">←</span><span className="stepWord"> Back</span></button>
+      <button className="newScene" data-tool="New scene" aria-expanded={!!making} onClick={openMaker}>New scene</button>
       <button data-tool="Shuffle" onClick={shuffle}>Shuffle</button>
       <div className="shuffleOptions">
         <button className="shuffleCaret" data-tool="Shuffle options" aria-label="Shuffle options" aria-expanded={options} onClick={()=>showOptions(!options)}>
@@ -503,8 +600,10 @@ export default function App(){
       </footer>
       <div role="status">{status}</div>
     </section>
-    <aside aria-label="Editor">
-      <SheetBar title={design?(drawing?'Draw a new shape':'Shape · '+layer.title):tab} tall={tall} expand={expand} close={()=>openSheet('')}/>
+    <aside aria-label="Editor" className={making?'making':undefined}>
+      <SheetBar title={making?'New scene':design?(drawing?'Draw a new shape':'Shape · '+layer.title):tab} tall={tall} expand={expand} close={()=>openSheet('')}/>
+      {making?<Maker making={making} score={score} set={makeChoice} go={makeStep} skip={skipStep}
+        finish={finishMaker} cancel={cancelMaker} listen={listen}/>:<>
       <nav aria-label="Editing tools">{editorTabs.map(t=>
         <button key={t} aria-pressed={!design&&tab===t} onClick={()=>editTab(t)}>{t}</button>)}</nav>
       <div className="editorBody">
@@ -537,14 +636,14 @@ export default function App(){
       </>}
       <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 D · Randomize　 [ ] · Panels　 Esc · Exit</p>
       </div>
-      </div>
+      </div></>}
       <label className="master">Master volume<Hint name="Master volume"/><output>{score.volume}%</output>
         <input type="range" aria-label="Master volume" min={0} max={100} value={score.volume} onChange={e=>setScore({...score,volume:+e.target.value})}/>
       </label>
     </aside>
     <div className="dock" role="toolbar" aria-label="Panels" data-tool="Editor panel">
       <button data-tool="Scene panel" aria-pressed={sheet==='scene'} onClick={()=>openSheet(sheet==='scene'?'':'scene')}>Scene</button>
-      {editorTabs.map(t=><button key={t} aria-pressed={sheet==='editor'&&!design&&tab===t}
+      {editorTabs.map(t=><button key={t} aria-pressed={sheet==='editor'&&!design&&!making&&tab===t}
         onClick={()=>{if(sheet==='editor'&&!design&&tab===t)openSheet('');else editTab(t)}}>{t}</button>)}
     </div>
     {night&&<Night player={player} base={()=>baseline.current} running={night==='on'} say={say}

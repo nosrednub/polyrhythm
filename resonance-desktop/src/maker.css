@@ -1,0 +1,52 @@
+/* New scene (Maker.tsx): six steps in the editor panel (a bottom sheet on phones); the stage stays in view. */
+.workspace:not(.zen) aside.making{grid-template-rows:auto minmax(0,1fr) auto}
+.makerTop{padding:12px 16px 10px;background:#131b25;border-bottom:1px solid var(--line)}
+.makeHead{display:flex;align-items:center;gap:10px}
+.makeHead strong{flex:1;font-size:15px;font-weight:550;color:#f2d6ac}
+.calmBadge{font-size:11px;letter-spacing:.8px;text-transform:uppercase;padding:2px 10px;border-radius:10px;border:1px solid;cursor:default}
+.calmBadge.calm{color:#a8e6cf;border-color:#a8e6cf66}
+.calmBadge.lively{color:#f2b38a;border-color:#f2b38a66}
+.makeSteps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0 0;padding:0;background:none}
+.workspace .makeSteps button{min-height:30px;padding:2px 0;font-size:12px;border-radius:6px}
+.makeSteps button[aria-current=step]{background:#d9c09a2e;border-color:#d9c09aa0;color:#f2d6ac}
+.makerBody{overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 0;scrollbar-width:thin;scrollbar-color:#3a4652 transparent}
+.makerBody h2{margin:0;font-size:16px;font-weight:550}
+.makerBody>p{font-size:12px;line-height:1.5;color:var(--dim);margin:4px 0 8px}
+.makerBody small{display:block;margin:12px 0 6px}
+.makerBody .makeNote{color:#f2b38a;font-size:12px}
+.makerBody .choices{display:flex;flex-wrap:wrap;gap:5px}
+.makerBody .choices button{flex:1 1 auto;padding:6px 9px;font-size:12px;min-height:34px;width:auto}
+.makerBody .choices button[aria-pressed=true],.makerBody .makeAny[aria-pressed=true],.makeTiles button[aria-pressed=true]{background:#d9c09a24;border-color:#d9c09aa0;color:#f2d6ac}
+.makerBody .choices button:disabled{opacity:.4}
+.makeTiles.shapes{grid-template-columns:repeat(4,minmax(0,1fr))}
+.makeTiles.shapes button{min-height:56px}
+.makeTiles button[aria-pressed=true] svg{animation:makeTurn 9s linear infinite}
+@keyframes makeTurn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.makeTiles button[aria-pressed=true] svg{animation:none}}
+.makeAny{margin-top:10px;width:100%;min-height:34px}
+.makeSlider{display:block;margin:12px 0 4px}
+.makeSlider span{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--dim);font-weight:600}
+.makeSlider output{float:right;font-size:12px;color:#f0d5b0}
+.makeSlider input{display:block;width:100%;margin:6px 0 0}
+.makeSummary{font-size:12px;color:var(--dim);margin:10px 0 0}
+.makeField{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;gap:8px;margin:10px 0}
+.makeField span{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--dim);font-weight:600}
+.makeField :is(select,input){margin:0;min-height:34px;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#0b1118;color:inherit;font:inherit;font-size:13px}
+.makeCheck{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:13px}
+.makerBody .families .famChoice{display:inline-flex;flex:1 1 auto;gap:2px}
+.makerBody .families .famChoice>button:first-child{flex:1}
+.makerBody .families .listen{flex:none;min-width:34px;padding:0;color:var(--mint)}
+.makerBody .swatches button{display:grid;gap:4px;justify-items:center;flex:1 1 22%}
+.makerBody .swatches i{display:block;width:100%;height:8px;border-radius:4px}
+.makeFoot{position:sticky;bottom:0;display:flex;gap:6px;margin:16px -16px 0;padding:10px 16px;background:#10161e;border-top:1px solid var(--line)}
+.makeFoot button{flex:1;width:auto;min-height:36px;padding:7px 8px;font-size:13px}
+.workspace header .newScene{color:#f2d6ac}
+@media(max-width:980px){
+  .workspace.sheet-editor:not(.zen) aside.making{grid-template-rows:auto auto minmax(0,1fr) auto}
+  .makerTop{padding:6px 12px 8px}
+  .workspace .makeSteps button,.makerBody .choices button,.makeFoot button,.makeAny,.makeTiles.shapes button,.makerBody .families .listen{min-height:44px;min-width:44px}
+  .makerBody .makeField :is(select,input){min-height:44px;font-size:16px}
+  .makeCheck input{width:44px;height:44px;margin:0;font-size:16px}
+  .makeSlider input{min-height:44px}
+  .makeHead .makeTitle{display:none}
+}

@@ -7,7 +7,7 @@ const tau=Math.PI*2
 function loop(f:(a:number)=>number[],segments=96){
   return Array.from({length:segments+1},(_,j)=>f(j*tau/segments).join(',')).join(' ')
 }
-function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'}){
+export function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'}){
   const dot=(x:number,y:number)=><circle cx={x} cy={y} r="1.9" fill="currentColor" stroke="none"/>
   const drawing=()=>{
     switch(name){
