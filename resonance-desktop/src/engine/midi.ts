@@ -347,7 +347,7 @@ export class MidiLink {
     this.settings={...before,...patch}
     try{this.env.storage?.setItem(settingsKey,JSON.stringify(this.settings))}catch{/* optional */}
     if('input' in patch&&patch.input!==before.input){this.release();this.listen()}
-    if('output' in patch&&patch.output!==before.output)this.choose()
+    if('output' in patch&&patch.output!==before.output){this.choose();this.listen()}
     if(patch.clock===false&&this.wasPlaying){const c=this.env.transport.clock();this.clock.end(c?.now??0,this.stamp());this.wasPlaying=false}
     if(patch.route==='Internal sounds')this.stopSending()
     this.changed()
@@ -364,7 +364,8 @@ export class MidiLink {
   private listen(){
     for(const p of this.listening)p.onmidimessage=null
     const all=this.inputs(),wanted=this.settings.input
-    this.listening=wanted?all.filter(p=>p.name===wanted):all
+    // All inputs leaves out the port notes go out on (an IAC bus is both), so sent notes do not come back as played ones.
+    this.listening=wanted?all.filter(p=>p.name===wanted):all.filter(p=>!this.settings.output||p.name!==this.settings.output)
     for(const p of this.listening)p.onmidimessage=e=>{if(e.data)this.receive([...e.data],e.timeStamp)}
     this.knobs=readKnobs(this.env.storage,this.device())
   }

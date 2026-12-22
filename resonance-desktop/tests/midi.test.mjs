@@ -310,6 +310,15 @@ test('Learn maps a knob to Pace for this keyboard, kept in this browser; the ped
   link.recording=true
   midi.input.state='connected'
   midi.access.onstatechange({port:midi.input})
+  // All inputs leaves out a port that notes also go out on (an IAC bus is both in and out).
+  const loop={id:'i2',name:'IAC Driver Bus 1',type:'input',state:'connected',onmidimessage:null}
+  midi.access.inputs.set('i2',loop)
+  link.set({input:''})
+  assert.equal(typeof loop.onmidimessage,'function')
+  link.set({output:'IAC Driver Bus 1'})
+  assert.equal(loop.onmidimessage,null)
+  assert.equal(typeof midi.input.onmidimessage,'function')
+  link.set({input:'Keys'})
   midi.play([0x90,57,90],1000);midi.play([0x90,60,90],1010);midi.play([0x90,64,90],1020)
   midi.play([0x80,57,0],1400);midi.play([0x80,60,0],1400);midi.play([0x80,64,0],1410)
   assert.deepEqual(link.captured.map(v=>v.label),['m'])
