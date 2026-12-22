@@ -64,8 +64,69 @@ test('navigation remains available when moving between compositions',async t=>{
 test('the guide opens the layer tools it describes in a grouped scene',async t=>{
   const {page,click,button}=await studio(t)
   await click('Guide')
-  for(let i=0;i<5;i++)await click('Continue')
+  for(let i=0;i<3;i++)await click('Continue')
   assert.ok(await button('Solo').isVisible(),await page.locator('.guide').innerText())
+})
+test('every guide step opens the tab and panel of the controls it names, for voices, groups and a Conversation',async t=>{
+  const {page,click,preset}=await studio(t,'Low Tide')
+  // 'Name' is a button with that exact name; anything else is a CSS selector.
+  const find=c=>/^[A-Z0-9]/.test(c)?page.getByRole('button',{name:c,exact:true}):page.locator(c)
+  const guide=page.locator('.guide')
+  async function tour(plan,check){
+    await click('Guide')
+    for(let i=0;i<17;i++){
+      await guide.filter({hasText:'Studio guide　'+(i+1)+' / 17'}).waitFor()
+      const [tab,...controls]=plan[i]??[]
+      for(const c of tab?[tab,...controls]:[])try{
+        await (c!==tab?find(c):tab==='Design'?page.locator('.designButton[aria-pressed="true"]'):
+          page.locator('nav[aria-label="Editing tools"] button[aria-pressed="true"]',{hasText:tab})).first().waitFor()
+      }catch{assert.fail('Guide step '+(i+1)+' ('+await guide.locator('strong').innerText()+') does not show '+(c===tab?'the '+tab+' tab':c))}
+      await check?.(i,await guide.innerText())
+      // Steps that name the scene rail show it again: hide it before them.
+      if(plan[i+1]?.rail){
+        const toggle=page.getByRole('button',{name:'Scene panel',exact:true})
+        await toggle.click()
+        assert.equal(await toggle.getAttribute('aria-expanded'),'false','the scene rail is hidden before step '+(i+2))
+      }
+      await click(i===16?'Finish':'Continue')
+    }
+    await guide.waitFor({state:'detached'})
+  }
+  const rail=(...a)=>Object.assign(a,{rail:true})
+  await tour({
+    0:['Feel','aside [data-help="Pace"]','.moods'],1:['Feel','Faster','Slower'],
+    2:['Feel','[data-tool="Shuffle"]','[data-tool="Shuffle options"]','[data-tool="Randomize scene"]'],
+    3:['Layers','.voices button','Solo','summary:has-text("Step pattern")','Clear solos'],
+    4:['Visuals','[data-help="View"]','Chains','[data-help="Bass currents"]'],
+    5:['Rhythm','[data-help="Points per turn"]','[data-help="Rotate points"]'],
+    6:['Rhythm','[data-help="Start"]','Jump to together','Jump to apart'],
+    7:['Rhythm','Repeating groups','Individual voices'],
+    8:['Music','[data-help="Chord progression"]','[data-help="Bass instrument"]','[data-help="Bass octave"]','[data-help="Instrument"]'],
+    9:['Layers','Add bass voice'],
+    10:['Music','summary:has-text("Write progression")','summary:has-text("Harmony walk")'],
+    11:['Mix','Original','Clear notes','Deep resonance','[data-help="Ambience"]'],
+    12:['Mix','[data-help="Chorus"]','[data-help="Reflections"]','[data-help="Shimmer"]'],
+    13:['Rhythm','Conversation','[aria-label="Preset"]'],
+    14:['Design'],
+    15:rail('Feel','[data-tool="Favorite"]','Share'),
+    16:['Feel','input[aria-label="Find a tool"]']})
+  await preset('Sixfold')
+  await tour({
+    3:['Layers','Solo','[data-help="Layer instrument"]','Clear solos'],
+    4:['Visuals','[data-help="Path"]','3D'],
+    5:['Rhythm','[data-help="Points per lap"]'],
+    6:['Rhythm','Individual voices'],
+    8:['Music','[data-help="Advance by"]','[data-help="Chord sound"]']},
+  (i,text)=>{if(i===6||i===9)assert.match(text,/belongs? to Individual voices on the left/)})
+  await preset('Between the Words')
+  await tour({
+    3:['Layers','[data-help="Conversation part"]','Solo','Mute'],
+    4:['Visuals','[data-help="Spiral angle"]','[data-help="Attention threads"]','Lattice'],
+    5:['Rhythm','[data-help="Agreement"]'],
+    8:['Music','[data-help="Temperature"]','[data-help="Canons"]'],
+    13:['Rhythm','[data-help="Context length"]']},
+  (i,text)=>{if(i===3)assert.match(text,/Conversation part/)
+    if(i===5)assert.match(text,/rings/)})
 })
 test('view targets, custom markers and individual step edits survive group editing',async t=>{
   // Low Tide strikes at the center only; the edges toggle on.

@@ -4,6 +4,17 @@ Every user-facing feature of the studio (`resonance-desktop/`), where it lives, 
 
 This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engine suite) and the Find a tool sweeps in `tests/studio.browser.mjs` and `tests/mobile.browser.mjs` read it; see [Guard tests](#guard-tests) at the end.
 
+## What's new (2026-12-22)
+
+- Interface: [Jump to row](#tab-map--jump-to-row-and-tab-scope), [Camera tilt and Camera turn](#camera--2d-and-3d-camera), [Find a tool notes and plain words](#find-a-tool--find-a-tool-search), [hide the side panels](#side-panels--hide-the-side-panels), [the Studio guide](#guide--studio-guide).
+- Shuffle and Randomize: [Discovery v6](#discovery-v6--discovery-v6-many-structures-over-every-view-shuffle-default), [Randomize](#randomize--randomize).
+- Layers: [the Layers panel](#layers-panel--layers-shape-layers-and-their-groups) (eye, solo, lock, order, groups).
+- Rhythm: [Points per turn](#point-presets--points-per-turn-and-rotate-points), [Points per lap](#lap-points--points-per-lap-and-rotate-points-repeating-groups), [Start Together or Apart](#start--start-together-or-apart), [View rhythm](#view-rhythm--view-rhythm-bell-bow).
+- Visuals: [Spokes](#views--individual-views), [Speed order](#pitch-layout--pitch-layout), [Copies share rings](#share-rings--copies-share-rings), [Chains](#chains--chains).
+- Music: [Bass voices](#bass-voices--bass-voices-add-chord-root-changes-chord-dynamics-and-octave), [Harmony walk](#harmony-walk--harmony-walk), [Scale follows chord](#scale-follows-chord--scale-follows-chord).
+- Mix: [Space & depth](#space-depth--chorus-reflections-and-shimmer) (Chorus, Reflections, Shimmer).
+- Scenes: [Many Voices, One Breath and Between the Words](#preset-menu--composition-menu-and-built-in-scenes), [the Conversation arrangement](#conversation-arrangement--conversation-in-the-editor) and [its controls](#conversation-rhythm--rings-agreement-and-conversation-length).
+
 ## How to keep this file
 
 When you add or change a user-facing control, in the same change:
@@ -180,10 +191,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### GUIDE · Studio guide
 - where: desktop: header Guide · phone: ⋯ → Guide
-- does: A fourteen-step tour that opens the tab each step describes, with grouped-scene and phone wording; Skip, Back, Continue, Finish; remembers the step.
+- does: A seventeen-step tour in this order: play and Feel, pace, Shuffle and Randomize, solo a part, views, strike points, Start, patterns, chords, bass voices, Harmony walk, the mix, Space & depth, Conversation, Edit shapes and Layers, Favorite and Share, Find a tool. Each step opens its tab (and the scene rail when it names it), with its own wording for Repeating groups, a Conversation and phones; Skip, Back, Continue, Finish; remembers the step.
 - controls: Guide | Continue | Skip | Finish
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: studio.browser.mjs :: the guide opens the layer tools it describes in a grouped scene
+- test: studio.browser.mjs :: every guide step opens the tab and panel of the controls it names, for voices, groups and a Conversation
 - test: mobile.browser.mjs :: the guide names the Scene panel for shapes on a phone
 
 ## Transport and playback
@@ -398,7 +410,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### DISCOVERY-V6 · Discovery v6: many structures over every view (Shuffle default)
 - where: engine (Shuffle default; Library and Open discovery recall v6)
-- does: Draws one of eight whole-number structures (Rotations, Octaves, Drone, Nested, Canon, Response, Patterns, Halo) and a view or path for it from v6's own tables, so no view or path passes a fifth of shuffles: all six views, all five paths, stacked shape layers on about a fifth of scenes, View rhythm (Bell, Bow), Copies share rings, Chains and a 3D camera on patterns. Every scene starts as one line, evenly spaced arms or a mirrored fan (its twins mirrored all cycle), low notes inside, its first sweeps climbing, and returns there exactly; the slowest bass changes the chord on its strikes. Notes ranges outside 12–40 and Keep rhythm are built the v5 way and stored as v6.
+- does: Draws one of eight whole-number structures (Rotations, Octaves, Drone, Nested, Canon, Response, Patterns, Halo) and a view or path for it from v6's own tables, so no view or path passes a fifth of shuffles: every view but Spokes, all five paths, stacked shape layers on about a fifth of scenes, View rhythm (Bell, Bow), Copies share rings, Chains and a 3D camera on patterns. Every scene starts as one line, evenly spaced arms or a mirrored fan (its twins mirrored all cycle), low notes inside, its first sweeps climbing, and returns there exactly; the slowest bass changes the chord on its strikes. Notes ranges outside 12–40 and Keep rhythm are built the v5 way and stored as v6.
 - test: discovery-v6.test.mjs :: Shuffle spreads over every view, path and family (500 seeds)
 - test: discovery-v6.test.mjs :: every scene is valid, in range and on whole numbers, so it returns exactly
 - test: discovery-v6.test.mjs :: each family keeps its design

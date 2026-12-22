@@ -56,7 +56,7 @@ Shipped after 0.10.0, not yet versioned (the README and ROADMAP describe each; d
 
 - **Feel** (first tab): Pace, Density, Depth, Space, Warmth and Drift dials and seven mood chips over existing score fields. src/components/Feel.tsx, src/engine/macros.ts, [docs/feel-controls.md](docs/feel-controls.md).
 - **Night mode** (top bar, ⋯ on phones): Screen saver, Wind down and Sleep sounds; timer and long fade on the audio clock, gentle profile, coincidence strum and onset cap, wake lock, dimmer, burn-in drift, clock. The Player plays Night's version of the scene and returns to it exactly. src/components/Night.tsx, src/engine/night.ts, src/engine/nightScene.ts, `scripts/mixer.mjs --night`.
-- **Shuffle**: Discovery v4 (20–30 voices in layered groups, pad-clear ladder, audible sweeps, E2–C7, rendered instruments per mood); Shuffle options (mood, arrangement, notes range, Keep key/sound/look/rhythm, More like this, Add as layer); Back/Forward scene history (30); Library Version select (v4 default; v1–v3 recall exactly). src/components/ShufflePanel.tsx, src/engine/shuffle.ts, src/engine/discovery.ts.
+- **Shuffle**: Discovery v3 to v5, then v6 (below), each a new version that leaves older numbers recalling exactly; Shuffle options (mood, arrangement, notes range, Keep key/sound/look/rhythm, More like this, Add as layer); Back/Forward scene history (30); Library Version select (v6 default; v1–v5 recall exactly). src/components/ShufflePanel.tsx, src/engine/shuffle.ts, src/engine/discovery.ts.
 - **Rendered instruments** and an adaptive polyphony budget per device. src/engine/instruments.ts, [docs/instruments.md](docs/instruments.md).
 - **88 voices** on computers (48 on phones), groups past 30, 1/n voice balance, crowded-stage drawing. **Pitch layout** and **Melody shape**; bass voices on their own larger lane.
 - **Mobile web app**: dock, touch dials, long-press help, safe areas, installable and offline, iOS audio start hardening.
@@ -64,7 +64,7 @@ Shipped after 0.10.0, not yet versioned (the README and ROADMAP describe each; d
 - Earlier in this cycle: Write progression, Resonance and Deep resonance, Straight strike line.
 - **Randomize** (random v1, 2026-12-22): header button beside Shuffle, key D, ⋯ on phones. Draws every setting in every tab with no calm bar; keeps Master volume and level bands; follows Shuffle options' Keep toggles; seeded, recallable and shareable as `?r=<seed>&rv=1` (+`o` for the phone cap and kept parts). src/engine/randomize.ts, `randomRequest`/`buildRandom` in src/engine/shuffle.ts, `kind:'random'` links in src/engine/share.ts, `randomVersion`/`randomOptions` checked in validateScore.
   - Tests: `tests/randomize.test.mjs` (1000 seeds valid and in bands, even views and paths, density ceiling, Keep, links, fixture `tests/fixtures/random-v1.json`) and three studio tests plus one phone test.
-  - Not yet: the Conversation scene kind (being added separately), custom chord voicings, per-voice strike-point overrides and custom pattern outlines.
+  - Not yet: the Conversation scene kind, custom chord voicings, per-voice strike-point overrides and custom pattern outlines.
 - **Discovery v6** (Shuffle default, 2026-12-22):
   - Eight structure families over all six views and five paths, with stacked shape layers on about a fifth of scenes. View rhythm, Copies share rings, Chains and a pattern camera are drawn as options.
   - Every family is a whole-number design: it starts as a line or evenly spaced arms and returns exactly.
@@ -74,6 +74,9 @@ Shipped after 0.10.0, not yet versioned (the README and ROADMAP describe each; d
 - **Drawn layout check** (tests/visual-layout.test.mjs): reads v5 scenes from the positions the renderer draws (lanePoint; patternBody and trailPoints in visualizers/ensemble.ts) on desktop and phone stages. Each band starts as one straight arm, same-speed bands evenly round the centre on Orbits and mirrored in angle on Pendulums and Strings, pitch rising outward; patterns start evenly spaced. Pattern trails now run through the corners of polygons and stars instead of cutting across them. Mirrored Pendulums arms (69739) are mirrored in angle but sit on different rod lengths, because each band keeps its own lanes in register order (low inside); drawing copies on shared lanes would need a user decision (it changes the one-band-per-group layout).
 - **Speed order** (Pitch layout, Visuals): lanes in strict speed order, fastest inside (the shortest rod), one pendulum wave whatever the bands; equal speeds side by side, or one ring per speed with Copies share rings. A note says when it mixes the pitches (v5 upper bands turn faster than the lower band). Drawing only (lanes.ts laneOrder, ringSlots, speedKeepsPitch).
 - **Start** (Rhythm → Cycle & tempo): As composed, Together (the moment of each return period when the melody's widest empty arc is widest: one line where they meet, each rotated copy on its own arm for v5, Long Arc after Glide's hour) or Apart (the latest moment before the next Together when that arc is narrowest: 1/n of the period before a pendulum wave meets). Jump to together / Jump to apart seek the playhead. Transport only: rhythm.ts startPlan, nextStart, startBeat; Player constructor, seek() default and a Start change seek there. ?debug shows the transport beat. Note: Low Tide's voices turn 4 to 11 times a cycle (fastest 2.75× the slowest), so they separate within seconds even from Together; a slowly separating wave needs close turn counts (e.g. 51 to 65).
+
+- Also on 2026-12-22, each with its block in [docs/FEATURES.md](../docs/FEATURES.md) ("What's new"): Points per turn and Points per lap, View rhythm, Spokes and Many Voices, One Breath, Copies share rings and Chains, Bass voices, Space & depth, Harmony walk and Scale follows chord, hideable side panels, the Conversation arrangement and Between the Words, and the Layers panel.
+- **Docs and Guide catch-up** (2026-12-22): the Studio guide is seventeen steps in a newcomer's order (Play and Feel, pace, Shuffle and Randomize, solo a part, views, strike points, Start, patterns, chords, bass voices, Harmony walk, the mix, Space & depth, Conversation, Edit shapes and Layers, Favorite and Share, Find a tool), with wording for Repeating groups and a Conversation. `every guide step opens the tab and panel of the controls it names…` in tests/studio.browser.mjs walks it in Low Tide, Sixfold and Between the Words. `npm run screenshots` picks the discovery version and adds between-the-words, spokes, layers-panel and randomize.
 
 Try it on localhost:5175:
 1. Still Water → Feel → Tide, then drag Density down and back. Each tap or drag is one undo step.
@@ -90,7 +93,7 @@ Open, needs human listening:
 Open, needs real devices:
 - iPhone: the ring/silent switch with the playback audio session, interruptions (calls, other apps), the Home Screen app, and the wake lock in Night mode. Android: the same checks.
 
-In progress: Shuffle building scenes above 30 notes (the Notes range already reaches 88; v4 makes 20–30).
+Shuffles above 30 notes are built (SHUFFLE-LARGE in docs/FEATURES.md); Notes range reaches 88 on a computer, 48 on a phone.
 
 Remaining M1 work is subdivision-sensitive radii. Keep real-time endurance runs and further capture work deferred.
 
