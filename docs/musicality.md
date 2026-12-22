@@ -287,6 +287,27 @@ Options on any Individual-voices scene (Layers and Music; `tests/bass-voices.tes
 
 Measured: Long Arc with a chord-changing bass added keeps every check (its 64-turn bass changes chord every 56 s, as before). Low Tide's slowest possible bass strikes twice a turn on Pendulums, so its chords last 32 s and the shortest-chord check flags it, as Music says. Over the same two chords its other checks match the scene on its own clock; the second chord, B♭, rubs Low Tide's melody against the pad (23 % bed rubs) either way, which the default one-cycle window never reaches.
 
+## Harmony walk
+
+Music → Harmony walk (`src/engine/walk.ts`; `tests/walk.test.mjs`) writes a neo-Riemannian walk into the progression and custom chords, the data Write progression writes. P (C ↔ Cm), L (C ↔ Em) and R (C ↔ Am) each keep two notes and move one by a semitone or whole tone, and each undoes itself. Walks: Hexatonic (PLPLPL), Octatonic (RPRPRPRP), Every chord once (LR twelve times, all 24 major and minor triads) and a seeded Free walk (an even length of six or more, closed, never undoing the step before, the last step included).
+
+- **Start:** the key's tonic triad when the scale has a perfect fifth and a major or minor third over the key; otherwise the relative chord (Diminished: the major triad on its minor third; Whole tone: the minor triad a major sixth up).
+- **Voicing:** Write progression's `voiceLead`, so each change moves one voice by a step. Octatonic and Every chord once climb or sink a little every step; the first chord takes the inversion that keeps the whole walk nearest the home chord's register, and the return from the last chord to the first is the one larger move (Hexatonic and Free walk: one step; Octatonic: up to 11 semitones of motion in all; Every chord once: up to 34, every voice back by about an octave). In 4 of the 24 keys Every chord once instead re-centres one voice by an octave on the way, at most twice. Colour (Sevenths: maj7/m7; Ninths: maj9/m9) sits over the triad, never a semitone or minor ninth from a triad note, and leaves the triad's motion unchanged.
+- **Bass:** the root of every chord (bass-led).
+- **Melody: the scale follows the chord.** A walk leaves the key at once (Dm → D brings F♯). On Individual voices Apply walk turns on **Scale follows chord** (`scaleFollowsChord`): each custom chord brings its own scale (`chordMode`: Major on a chord with a major third, Minor on one with only a minor third, any other chord tone taking the place of the scale note in its role). Composed degrees read that scale on the chord's root, placed within a tritone of the key so the register holds, and a voice ladder takes its tensions from it, so every chord has as many clean rungs as the home chord. Melody shapes read it too: Scale steps and Pentatonic step through the chord's scale (or its pentatonic subset), and Chord arpeggio takes its tensions from it. The checker hears each strike in the same scale, so the calm-bar passes below rest on that change. Repeating groups play each custom chord's own tones and are not switched. Absent, nothing changes. Measured with a Hexatonic or Octatonic walk on Low Tide and Long Arc, every shape stays inside each chord's scale (outside harmony 0, against 34–45 % when the scale stays in the key) and rubs the pad no more than the same shape over the scene's own progression.
+- **Timing:** the chord clock (Change chord) or a chord-changing bass voice. Walk timing → Fit to one cycle spreads the walk over one cycle (`chordSpan` 1/n) and warns when chords would be shorter than 40 s (24 chords in Low Tide's 64 s cycle last under 3 s).
+
+Measured over one lap of the walk and at least one cycle (triads unless named):
+
+| Walk | Low Tide | Long Arc |
+| --- | --- | --- |
+| Hexatonic, Octatonic | pass | pass |
+| Every chord once | pass | 2 shared voices, order 0 at E and E minor |
+| Free walk (scene seed) | pass | pass |
+| Sevenths / Ninths | bed rubs 11–13 % / 23–25 % | pass (Every chord once as above) |
+
+Before Scale follows chord, Low Tide's composed degrees ran off the top of a three-note voicing (two voices on C8) and Long Arc's upper groups ran short on chords far from D minor (A♭m gave one rung for two voices). Long Arc's E and E minor still leave its two-voice low group one note above its E1 bass, as a written E does. Sevenths and ninths hold a semitone between octaves (a maj7 under the root, a ninth under a minor third), which Low Tide's open melody strikes against the pad.
+
 ## Tests and known issues
 
 `tests/musicality.test.mjs` contains four kinds of test.

@@ -131,6 +131,8 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // long-short lilt), bow for the slowest voice of each group on Strings
   // (default 60). Absent: the defaults. Other triggers ignore it.
   figure?:{bell?:number;bow?:number}
+  // Scale follows chord (Music, individual voices): each custom chord brings its own scale (chordMode), so melody voices and a voice ladder's tensions follow chords that leave the key (Harmony walk). Absent: the scene's scale, as before.
+  scaleFollowsChord?:boolean
   trigger?:'Geometry'|'Custom'|'Top'|'Angle'|'Intersection'|'View';seconds?:number;baseRPM?:number;swing?:number;grid?:number;settle?:boolean;view?:Geometry;stars?:number}
 function preset(name:string, changes:Partial<Score>):Score {return {...makeScore(name),...changes}}
 function slowScene(name:string,seconds:number,pattern:number[]):Score{
@@ -473,6 +475,24 @@ export function chordAt(s:Score,b:number){
   pad[1]+=12
   return {index,degree,name,bass,pad,position,start,end,custom}
 }
+// Scale follows chord: a custom chord's own scale, in semitones over its root.
+// Major (Ionian) for a chord with a major third, Minor (Aeolian) for one with
+// only a minor third; each chord tone outside it takes the place of the scale
+// note in its role (ninth, third, fourth, fifth, sixth, seventh), the third,
+// fifth and seventh first. Every Harmony walk chord (triads, maj7, m7, maj9,
+// m9) fits Major or Minor as it is.
+export function chordMode(v:Voicing){
+  const pcs=new Set(v.tones.map(t=>((t%12)+12)%12)),seventh=pcs.has(10)||pcs.has(11)
+  const out=[...(pcs.has(3)&&!pcs.has(4)?scales.Minor:scales.Major)],set=new Set<number>()
+  const role=(x:number)=>x<=2?1:x<=4?2:x===5?3:x===6?(seventh?3:4):x===7?4:x===8?(seventh?5:4):x===9?5:6
+  const first=(x:number)=>[3,4].includes(x)?0:[6,7,8].includes(x)?1:[10,11].includes(x)?2:3
+  for(const x of [...pcs].filter(x=>x).sort((a,b)=>first(a)-first(b)||a-b)){
+    if(out.includes(x)){set.add(out.indexOf(x));continue}
+    if(set.has(role(x)))continue
+    out[role(x)]=x;set.add(role(x))
+  }
+  return out.sort((a,b)=>a-b)
+}
 // A blank suffix marks an edited chord with '*', unless it is simply a major triad.
 export function voicingName(v:Voicing){
   const classes=[...new Set(v.tones.map(t=>(t%12+12)%12))].sort((a,b)=>a-b).join()
@@ -530,7 +550,11 @@ export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
     return {midi:bassPitch(s,chordAt(harmony,at).bass+(l.bassInterval??0)),velocity:velocity*bassLevel(s,i,beat),gate:(step?.gate??100)/100,rogue:false}
   }
   const interval=role==='Bass'?(l.bassInterval??(s.octave>1?-12:0)):0
+  // Scale follows chord: the composed degrees read the chord's own scale on
+  // its root, placed within a tritone of the key so the register holds.
+  const own=harmony.scaleFollowsChord&&chord?.custom?chordMode(chord.custom):undefined
   const pitch=s.ladder?ladderPitch(harmony,chordAt(harmony,at),s.ladder,s.octave,ladderRank(s,i)+d+moved):
+    own&&chord?.custom?12*(s.octave+1)+s.root+((chord.custom.root-s.root+18)%12-6)+own[(degree%7+7)%7]+12*Math.floor(degree/7):
     chord?.custom?voicedPitch(s.octave,chord.custom,degree):12*(s.octave+1)+s.root+scale[(degree%len+len)%len]+12*Math.floor(degree/len)
   const midi=pitch+interval+Number(rogue)
   if(role==='Bass'&&(s.bassVoiceOctave||l.bassDynamics))return {midi:s.bassVoiceOctave?bassPitch(s,midi):Math.max(24,Math.min(108,midi)),velocity:velocity*bassLevel(s,i,beat),gate:(step?.gate??100)/100,rogue}
@@ -806,13 +830,15 @@ export function ladderPitch(s:Score,chord:ReturnType<typeof chordAt>,size:number
   const scale=scales[s.scale]
   const root=chord.custom?.root??s.root+scale[chord.degree%scale.length]
   const bed=s.cleanLadder?[chord.bass,...chord.pad]:undefined
+  // Scale follows chord: tensions come from the chord's own scale.
+  const scalePcs=s.scaleFollowsChord&&chord.custom?chordMode(chord.custom).map(x=>(chord.custom!.root+x)%12):scale.map(x=>(s.root+x)%12)
   if(bed&&s.ladderGroups?.length){
-    const pool=ladderTones(chord.pad.map(p=>p%12),chord.bass,root,scale.map(x=>(s.root+x)%12),bed)
+    const pool=ladderTones(chord.pad.map(p=>p%12),chord.bass,root,scalePcs,bed)
     const rungs=groupRungs(pool,chord.pad,s.ladderGroups),{group,index}=laneGroup(s.ladderGroups,Math.max(0,rank))
     const own=rungs[group]
     if(own.length)return own[Math.max(0,Math.min(own.length-1,index))]
   }
-  const {rungs,pool}=ladderRungs(chord.pad.map(p=>p%12),chord.bass,root,scale.map(x=>(s.root+x)%12),size,octave,bed)
+  const {rungs,pool}=ladderRungs(chord.pad.map(p=>p%12),chord.bass,root,scalePcs,size,octave,bed)
   if(rank>=0&&rank<rungs.length)return rungs[rank]
   const edge=pool.indexOf(rank<0?rungs[0]:rungs[rungs.length-1])
   return pool[Math.max(0,Math.min(pool.length-1,edge+(rank<0?rank:rank-rungs.length+1)))]

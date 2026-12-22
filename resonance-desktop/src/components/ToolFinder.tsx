@@ -20,7 +20,8 @@ const entries=[
   ...tools('Layers','Add bass voice|Bass note|Changes chord|Bass dynamics','Individual voices'),
   ...tools('Layers','Group layer|Auto spread','Repeating groups'),
   ...tools('Music','Jump to|Instrument|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Bass octave|Bass tuning|Key|Base octave|Scale|Blend|Attack|Release|Echo time|Wet filter'),
-  ...tools('Music','Melodic motion|Melody shape|Change chord|Bass voice octave','Individual voices'),
+  ...tools('Music','Harmony walk|Walk|Add colour|Walk length|New walk|Apply walk'),
+  ...tools('Music','Melodic motion|Melody shape|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains'),
@@ -48,7 +49,11 @@ const aliases:Record<string,string>={
   'Sides':'triangle square pentagon hexagon heptagon octagon vertices corners',
   'Chord intervals':'custom chord voicing semitones','Resonance':'deep full fuller sound body sympathetic strings bloom convergence alignment bass',
   'Deep resonance':'deep full fuller sound preset','Strike line':'straight curved diamonds gate anticipate strike points line up',
-  'Write progression':'chord names roman numerals type text','Progression text':'chord names roman numerals I IV V','Voice leading':'inversions smooth common tones',
+  'Write progression':'chord names roman numerals type text',
+  'Harmony walk':'neo-riemannian tonnetz plr parallel relative leading tone hexatonic octatonic cycle chords move travel lattice transform','Walk':'hexatonic octatonic every chord once free walk cycle path',
+  'Add colour':'sevenths ninths maj7 m7 maj9 m9 triads richer chords colour color extensions','Walk length':'free walk chords number how many','New walk':'another free walk reroll different path seed',
+  'Walk timing':'fit one cycle 24 chords spread chord clock faster','Apply walk':'write walk chords progression',
+  'Scale follows chord':'melody chord scale key outside chromatic follow chords modes harmony walk','Progression text':'chord names roman numerals I IV V','Voice leading':'inversions smooth common tones',
   'Invert down':'inversion','Invert up':'inversion','Bass interval':'octave transpose',
   'Add bass voice':'new bass line low voice deep root under melody','Bass note':'root chord root bass line own pitch follow chords',
   'Changes chord':'conductor conducts leads chord changes harmony on each strike bass strike progression advance','Bass dynamics':'velocity loudness accent swell cycle arc meetings steady louder softer',
@@ -96,6 +101,7 @@ const aliases:Record<string,string>={
   'More like this':'similar shuffle variation same mood another one','Add as layer':'add layer stack shuffle combine layered sounds shape layer second scene','Discovery version':'v1 v2 v3 v4 v5 v6 generator older shuffle number recall structure family','Recall discovery':'shuffle seed number','Recall options':'shuffle options steered rebuild recall mood kept','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
 }
 const prerequisites:Record<string,[string,string]>={
+  'Walk length':['Walk','Choose Free walk.'],'New walk':['Walk','Choose Free walk.'],
   'Bass interval':['Role','Select Bass as the voice role.'],
   'Bass note':['Role','Select Bass as the voice role.'],'Changes chord':['Role','Select Bass as the voice role.'],'Bass dynamics':['Role','Select Bass as the voice role.'],
   'Recall options':['Discovery number','Open a scene shuffled with Shuffle options first.'],

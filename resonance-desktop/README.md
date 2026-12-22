@@ -159,6 +159,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v6.
 - src/engine/share.ts and src/components/OpenDiscovery.tsx own share links, Share and Open discovery #.
 - src/engine/instruments.ts renders the instruments; src/engine/musicality.ts is the checker.
+- src/engine/walk.ts (pure: transform, walk, applyWalk) and src/components/HarmonyWalk.tsx own Harmony walk; `chordMode` in score.ts is Scale follows chord.
 - src/mobile.ts handles the phone audio session, wake lock, fullscreen and lifecycle.
 - tests contains the Node timing tests, a browser API simulation and the desktop and phone browser suites.
 
@@ -198,7 +199,7 @@ The scheduler polls every 25 ms and queues 120 ms ahead on the audio clock. A de
 
 1. **Deeper sound.** Open Long Arc. In Mix press Deep resonance, then Play. When the notes align, listen for the low bloom and the strings ringing underneath. Move Resonance between 0% and 75% to compare. 0% is the original sound.
    - **Space & depth** (Mix): Chorus widens the notes with slow detuned copies (Chorus rate sets how fast they drift). Reflections adds the first echoes of a room, 7 to 67 ms after each note at Room size 100%; Room size (50–150%) spaces them. Shimmer adds a soft halo an octave and a twelfth above each note, in the reverb only, so it needs Reverb above 0 (Night halves it). All three are off by default and return through Effects.
-2. **Write a progression.** Open Still Water. In Music open Write progression, choose Examples → Open air and press Apply progression. Then try I–IV–V–I with Voice leading on Smooth and on As written. In Custom chords, Invert up and Invert down move one chord.
+2. **Write a progression.** Open Still Water. In Music open Write progression, choose Examples → Open air and press Apply progression. Then try I–IV–V–I with Voice leading on Smooth and on As written. In Custom chords, Invert up and Invert down move one chord. Then open Harmony walk, choose Hexatonic and press Apply walk: the chords travel one edge at a time (P, L or R) and return home.
 3. **See strikes coming.** Choose Polygon under Repeating groups. New patterns start with Strike line set to Straight in Visuals, so the diamonds line up on one vertical line and each note's arrival is easy to predict. Patterns saved earlier keep the curve until you switch them.
 
 A progression written in numerals is stored as fixed chords. Changing Key afterwards does not transpose it. Write it again in the new key.

@@ -1,5 +1,6 @@
 import {Voicings,withoutChord} from './Voicings.tsx'
 import {Progression} from './Progression.tsx'
+import {HarmonyWalk} from './HarmonyWalk.tsx'
 import {GroupLayers} from './GroupLayers.tsx'
 import {Builder,spanChoice} from './Builder.tsx'
 import {homeCamera} from '../engine/ensemble.ts'
@@ -279,7 +280,10 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
           <button disabled={s.progression.length<=1} onClick={()=>change({progression:s.progression!.slice(0,-1),voicings:withoutChord(s,s.progression!.length-1)})}>Remove last</button>
         </div>
         <Progression score={s} change={change}/>
+        <HarmonyWalk score={s} change={change}/>
         <Voicings score={s} change={change}/>
+        {!grouped&&<><div className="row"><button aria-pressed={!!s.scaleFollowsChord} onClick={()=>change({scaleFollowsChord:s.scaleFollowsChord?undefined:true})}>Scale follows chord</button></div>
+          <p>{s.scaleFollowsChord?'Melody voices take each custom chord’s own scale, so they follow chords outside the key (Harmony walk).':'Melody voices keep the key’s scale under custom chords.'}</p></>}
         {s.ensemble?<Builder tab={tab} score={s} change={change}/>:<><label>Change chord <Hint name="Change chord"/><span className="accentText">every {timeLabel(chordSeconds)}</span>
           <select value={leader<0?span.value:'leader'} onChange={e=>{if(e.target.value!=='leader')change({chordSpan:+e.target.value,...leader<0?{}:{layers:s.layers.map(v=>v.changesChord?{...v,changesChord:undefined}:v)}})}}>
             {leader>=0&&<option value="leader">On each strike of {s.layers[leader].name||'voice '+(leader+1)}</option>}
