@@ -32,6 +32,7 @@ const kitNearest:Record<Band,Band[]>={bass:['bass'],low:['low','arp','mid'],arp:
 function kitPick(kit:SoundKit,band:Band){
   for(const b of kitNearest[band])if(kit.bands[b])return kit.bands[b]
 }
+export function bandSound(kit:SoundKit,band:Band){return kitPick(kit,band)}
 const kitOwn=(s:Score,x:Instrument|'Inherit'|undefined)=>!x||x==='Inherit'?s.sound:x
 
 export function soundOf(s:Score):SoundKit{
@@ -88,7 +89,8 @@ export function applySound(s:Score,kit:SoundKit):Score{
   return out
 }
 export function applyLook(s:Score,kit:LookKit):Score{
-  const out:Score={...s,view:kit.view}
+  // The view is already in place: discoveryV4 takes it as an input.
+  const out:Score={...s}
   kitCopy(out,lookFields,kit.fields)
   return out
 }

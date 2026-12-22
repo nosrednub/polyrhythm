@@ -29,7 +29,7 @@ export function ShufflePanel({settings,change,score,layers,shuffle,more,addLayer
       <span>{name}</span><small>{note}</small></button>
   return <div className="panel shufflePanel" ref={panel} role="dialog" aria-label="Shuffle options">
     <div className="row"><strong>Shuffle options</strong><button aria-label="Close shuffle options" onClick={close}>×</button></div>
-    <p>Shuffle uses these every time. Your choices are kept in this browser, and each new scene remembers them, so its number still rebuilds it.</p>
+    <p>Shuffle uses these every time, and they are kept in this browser. Each new scene stores them: Library recalls its number with them.</p>
     <small>Mood<Hint name="Shuffle mood"/></small>
     <div className="chips shuffleMoods" role="group" aria-label="Mood" data-tool="Shuffle mood">
       {(['Any',...moods] as const).map(m=><button key={m} aria-pressed={settings.mood===m} onClick={()=>set({mood:m})}>{m}</button>)}

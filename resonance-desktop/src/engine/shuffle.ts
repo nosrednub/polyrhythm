@@ -6,9 +6,9 @@
 import {artLayers,artOrigin,maxArtLayers,type ArtLayer} from './art.ts'
 import {discoveryV4,moods,progressionBank,rhythmOf,v4Notes,type DiscoveryRequest,type Mood} from './discovery.ts'
 import {population} from './ensemble.ts'
-import {lookOf,soundOf} from './kits.ts'
+import {bandOf,bandSound,lookOf,soundOf} from './kits.ts'
 import {validateScore} from './library.ts'
-import {maxVoices,voicedPitch,type Score,type Voicing} from './score.ts'
+import {laneGroup,maxVoices,voicedPitch,type Score,type Voicing} from './score.ts'
 
 export const arrangements=['Any','Voices','Patterns'] as const
 export interface ShuffleSettings {
@@ -89,23 +89,25 @@ export function likeRequest(current:Score,settings:ShuffleSettings):DiscoveryReq
 // aside on the next reload. Steering that cannot be stored is dropped, most
 // specific first, and named so the status can say so.
 export function buildShuffle(seed:number,volume:number,request:DiscoveryRequest){
-  const dropped:string[]=[]
-  const attempts:[string,(r:DiscoveryRequest)=>DiscoveryRequest][]=[
-    ['',r=>r],
-    ['rhythm',({keepRhythmFrom:_,...r})=>r],
-    ['sound and look',({sound:_,look:__,...r})=>r],
-    ['options',()=>({})]
-  ]
-  let req=request
-  for(const [what,strip] of attempts){
-    req=strip(req)
-    if(what)dropped.push(what)
+  const build=(r:DiscoveryRequest)=>{
     try{
-      const scene=discoveryV4(seed,volume,req)
+      const scene=discoveryV4(seed,volume,r)
       validateScore(JSON.parse(JSON.stringify(scene)))
-      return {scene,dropped}
-    }catch{/* try with less steering */}
+      return scene
+    }catch{return undefined}
   }
+  const whole=build(request)
+  if(whole)return {scene:whole,dropped:[] as string[]}
+  // One part at a time first, then all of them, then a plain number.
+  const parts:[string,(keyof DiscoveryRequest)[]][]=[['notes range',['notes']],['rhythm',['keepRhythmFrom']],['sound and look',['sound','look']]]
+  const without=(keys:(keyof DiscoveryRequest)[])=>Object.fromEntries(Object.entries(request).filter(([k])=>!keys.includes(k as keyof DiscoveryRequest))) as DiscoveryRequest
+  const present=parts.filter(([,keys])=>keys.some(k=>request[k]!==undefined))
+  for(const [name,keys] of present){
+    const scene=build(without(keys))
+    if(scene)return {scene,dropped:[name]}
+  }
+  const scene=build(without(present.flatMap(([,keys])=>keys)))
+  if(scene)return {scene,dropped:present.map(([name])=>name)}
   return {scene:discoveryV4(seed,volume),dropped:['options']}
 }
 export const randomSeed=()=>Math.floor(Math.random()*100000)
@@ -114,17 +116,40 @@ export const randomSeed=()=>Math.floor(Math.random()*100000)
 // Shape layers play in the main scene's key, scale and chords (artClock and
 // the scheduler's harmony), so the layer stays in tune whatever it was
 // shuffled in. It is generated lighter, drawn smaller and off-centre, and
-// mixed quieter; its own bass voices rest when the main scene has a bass.
+// mixed quieter.
 export const layerNotes:[number,number]=[8,14]
+// Voices take their notes from the main scene's ladder. Only a clean ladder
+// (Discovery v4) keeps them clear of the pad and in E2–C7, so over any other
+// scene the layer is a pattern, whose phrase is fitted to the main chords.
+export function cleanVoices(master:Score){return !!master.cleanLadder&&!!master.ladderGroups?.length&&!master.ensemble}
 export function layerRequest(master:Score,settings:ShuffleSettings):DiscoveryRequest{
-  // A voices layer takes the main scene's lanes from the bottom: never more
-  // voices than it has, so no two of the layer's voices share a lane.
-  const lanes=master.ladder&&!master.ensemble?master.ladder:Infinity
+  const clean=cleanVoices(master)
+  // Never more voices than the main scene has lanes, so no two share one.
+  const lanes=clean?master.ladderGroups!.reduce((a,g)=>a+g.size,0):Infinity
   const most=Math.min(layerNotes[1],lanes),least=Math.min(layerNotes[0],most)
   const o:DiscoveryRequest={key:master.root,notes:[least,most]}
   if(settings.mood!=='Any')o.mood=settings.mood
-  if(settings.arrangement!=='Any')o.arrangement=settings.arrangement
+  if(!clean)o.arrangement='Patterns'
+  else if(settings.arrangement!=='Any')o.arrangement=settings.arrangement
   return o
+}
+// A voices layer sits on the main scene's upper lanes (its lane i plays the
+// main lane i + shift, through each voice's degree), so its slow voices take
+// the middle and its fast ones the top, as in the main scene, and none
+// doubles the main bass. Each voice takes the layer's own instrument for the
+// main lane's register; a voice that still lands in the bass rests.
+export function seatVoices(content:Score,master:Score):Score{
+  if(content.ensemble||!cleanVoices(master))return content
+  const groups=master.ladderGroups!,lanes=groups.reduce((a,g)=>a+g.size,0)
+  const shift=Math.max(0,Math.min(11,lanes-content.count)),kit=soundOf(content)
+  const layers=content.layers.map((l,i)=>{
+    if(i>=content.count)return l
+    const band=bandOf(groups[laneGroup(groups,i+shift).group])
+    if(band==='bass')return {...l,degree:shift,muted:true}
+    const {role:_,bassInterval:__,...rest}=l
+    return {...rest,degree:shift,muted:false,sound:bandSound(kit,band)??l.sound}
+  })
+  return {...content,layers}
 }
 // A pattern's phrase is a list of steps through the voiced chord, which mean
 // different notes over different chords. A pattern layer plays over the main
@@ -160,10 +185,7 @@ export function addAsLayer(master:Score,scene:Score):Score{
   const stack=artLayers(master)
   if(stack.length>=maxArtLayers)return master
   const id=Math.max(...stack.map(v=>v.id))+1,k=stack.length,turn=k*2.39996
-  const {stack:_,...content}=fitPhrase(structuredClone(scene),master)
-  const main=stack.find(v=>!v.id)?.content??master
-  if(!main.ensemble&&main.layers.slice(0,main.count).some(l=>l.role==='Bass'))
-    content.layers=content.layers.map((l,i)=>l.role==='Bass'&&i<content.count?{...l,muted:true}:l)
+  const {stack:_,...content}=seatVoices(fitPhrase(structuredClone(scene),master),master)
   const round=(n:number)=>Math.round(n*100)/100
   const layer:ArtLayer={...artOrigin,id,title:('Layer · '+(scene.name.split(' · ')[1]??scene.name)).slice(0,40),content,
     x:round(.42*Math.sin(turn)),y:round(-.42*Math.cos(turn)),sx:.55,sy:.55,level:55}

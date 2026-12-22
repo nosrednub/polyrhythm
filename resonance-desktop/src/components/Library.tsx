@@ -29,6 +29,9 @@ export function Library({score,saved,open,recent,updateRecent,say,restore,editPr
   const chosen=list[picked]
   const [seed,enter]=useState('')
   const [version,choose]=useState<DiscoveryVersion>(4)
+  // A steered shuffle stores its options: its number with them rebuilds it exactly.
+  const [steered,steer]=useState(false)
+  const stored=score.discoveryOptions&&(version===3&&!score.discoveryOptions.sound&&!score.discoveryOptions.look||version===4)?score.discoveryOptions:undefined
   const file=useRef<HTMLInputElement>(null)
   const index=favorites.findIndex(s=>JSON.stringify(s)===JSON.stringify(score))
   function store(list:Score[]){
@@ -91,7 +94,7 @@ export function Library({score,saved,open,recent,updateRecent,say,restore,editPr
         <option disabled value="">Last 20 shuffles</option>
         {recent.map((v,i)=><option key={i} value={i}>{v.name} · {v.view}</option>)}
       </select></label>
-      <form onSubmit={e=>{e.preventDefault();open(recallDiscovery(Number(seed),score.volume,version))}}>
+      <form onSubmit={e=>{e.preventDefault();open(recallDiscovery(Number(seed),score.volume,version,steered&&stored?stored:undefined))}}>
         <label>Discovery number<Hint name="Discovery number"/><input required type="number" min={0} max={99999} value={seed} onChange={e=>enter(e.target.value)}/></label>
         <label>Version<Hint name="Discovery version"/><select aria-label="Discovery version" value={version} onChange={e=>choose(Number(e.target.value) as DiscoveryVersion)}>
           <option value={4}>v4 · current shuffles</option>
@@ -99,6 +102,10 @@ export function Library({score,saved,open,recent,updateRecent,say,restore,editPr
           <option value={2}>v2 · earlier shuffles</option>
           <option value={1}>v1 · numbers from v0.8–v0.10</option>
         </select></label>
+        {stored&&<label>Options<Hint name="Recall options"/><select aria-label="Recall options" value={steered?'scene':'plain'} onChange={e=>steer(e.target.value==='scene')}>
+          <option value="plain">Plain number</option>
+          <option value="scene">With this scene’s shuffle options</option>
+        </select></label>}
         <button>Recall discovery</button>
       </form>
       <p>Shuffle uses v4. Choose v3, v2 or v1 to recall a number from an older version. Favorite the current version to keep edits. This browser remembers your last scene.</p>

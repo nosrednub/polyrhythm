@@ -24,7 +24,7 @@ const entries=[
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links'),
   ...tools('Visuals','View|Orbit flattening','Individual voices'),
   ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Zoom|Depth|Reset camera','Repeating groups'),
-  ...tools('Library','Discovery number|Discovery version|Recall discovery'),
+  ...tools('Library','Discovery number|Discovery version|Recall discovery|Recall options'),
   // The header: Shuffle, its options panel and scene history.
   ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer')
 ]
@@ -63,10 +63,11 @@ const aliases:Record<string,string>={
   'Arrangement':'shuffle voices patterns groups repeating individual','Notes range':'shuffle how many notes voices fewer more size density count',
   'Keep key':'shuffle same key tonic home note root','Keep sound':'shuffle same instruments mix sound resonance',
   'Keep look':'shuffle same view palette colours colors visuals light','Keep rhythm':'shuffle same speeds turns cycle timing tempo',
-  'More like this':'similar shuffle variation same mood another one','Add as layer':'add layer stack shuffle combine layered sounds shape layer second scene','Discovery version':'v1 v2 v3 v4 generator older shuffle number recall','Recall discovery':'shuffle seed number','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
+  'More like this':'similar shuffle variation same mood another one','Add as layer':'add layer stack shuffle combine layered sounds shape layer second scene','Discovery version':'v1 v2 v3 v4 generator older shuffle number recall','Recall discovery':'shuffle seed number','Recall options':'shuffle options steered rebuild recall mood kept','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
 }
 const prerequisites:Record<string,[string,string]>={
   'Bass interval':['Role','Select Bass as the voice role.'],
+  'Recall options':['Discovery number','Open a scene shuffled with Shuffle options first.'],
   Rename:['Saved scenes','Choose a saved preset or favorite first.'],Delete:['Saved scenes','Choose a saved preset or favorite first.'],
   'Repeat layout':['Shapes','Set Shapes to two or more.'],
   Freeze:['Starting positions','Freeze becomes available after changing drift, speed ratio or starting positions.'],
