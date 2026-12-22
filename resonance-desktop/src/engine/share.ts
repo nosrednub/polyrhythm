@@ -1,0 +1,144 @@
+// Share links: the page address with a discovery's number, version and the
+// shuffle options stored on it (?d=12345&v=4&o=…), or a built-in
+// composition's name (?p=Low%20Tide). Opening one rebuilds the scene the same
+// way Library recalls a number, so a link is short and works in any browser,
+// offline too. Edits are not in links: a whole scene is tens of kilobytes,
+// which chat apps and text messages cut off; Export backup sends that as a file.
+import {discoveryVersions,recallDiscovery,type DiscoveryOptions,type DiscoveryVersion} from './discovery.ts'
+import {validateScore} from './library.ts'
+import {fresh} from './rhythm.ts'
+import {presets,type Score} from './score.ts'
+
+export const latestVersion=Math.max(...discoveryVersions) as DiscoveryVersion
+// The o parameter: base64url JSON. Every option a shuffle can store comes to
+// under 1,000 characters; anything much longer is not a link this app made.
+export const optionsLimit=2000
+export const shareParams=['d','v','o','p'] as const
+export type Link={kind:'discovery';seed:number;version:DiscoveryVersion;options?:DiscoveryOptions}|{kind:'preset';name:string}
+
+export function versionLabel(v:number){
+  return v===latestVersion?'v'+v+' · current shuffles':v===1?'v1 · numbers from v0.8–v0.10':v===2?'v2 · earlier shuffles':'v'+v+' · shuffles before v'+(v+1)
+}
+
+function encode(text:string){
+  let bin=''
+  for(const b of new TextEncoder().encode(text))bin+=String.fromCharCode(b)
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+}
+function decode(text:string){
+  if(!/^[A-Za-z0-9_-]+$/.test(text))throw Error('not base64url')
+  const bin=atob(text.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-text.length%4)%4))
+  return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))
+}
+const hasOptions=(o:DiscoveryOptions|undefined):o is DiscoveryOptions=>!!o&&Object.keys(o).length>0
+
+// What the address asks for: undefined when it has no share parameters, else
+// a link or a reason it cannot be opened. Values are checked again, against
+// the score validator, when the scene is built (sceneOf).
+export function readLink(search:string):{link:Link}|{error:string}|undefined{
+  const q=new URLSearchParams(search)
+  if(!shareParams.some(k=>q.has(k)))return
+  const p=q.get('p')
+  if(p!==null){
+    const name=p.trim()
+    return presets.some(s=>s.name===name)?{link:{kind:'preset',name}}:
+      {error:'This link names a composition'+(name?', “'+name.slice(0,40)+'”,':'')+' that Resonance does not have.'}
+  }
+  const d=(q.get('d')??'').trim(),v=(q.get('v')??String(latestVersion)).trim().replace(/^v/i,''),o=q.get('o')
+  if(!/^\d{1,5}$/.test(d))return {error:'This link has no discovery number from 0 to 99999.'}
+  const version=Number(v)
+  if(!/^\d{1,4}$/.test(v)||!discoveryVersions.includes(version as DiscoveryVersion))return {error:/^\d{1,4}$/.test(v)&&version>latestVersion?
+    'This link needs Discovery v'+version+', newer than this copy of Resonance (v'+latestVersion+'). Reload to update, then open the link again.':
+    'This link has an unknown discovery version.'}
+  const link:Link={kind:'discovery',seed:Number(d),version:version as DiscoveryVersion}
+  if(o===null||o==='')return {link}
+  if(o.length>optionsLimit)return {error:'This link’s shuffle options are too long to be from Resonance.'}
+  let options:unknown
+  try{options=JSON.parse(decode(o))}catch{return {error:'This link’s shuffle options are damaged.'}}
+  if(!options||typeof options!=='object'||Array.isArray(options))return {error:'This link’s shuffle options are damaged.'}
+  return {link:{...link,options:options as DiscoveryOptions}}
+}
+// A number or a link typed or pasted into Open discovery: "12345", "12345 v3",
+// "#12345 · v4", a full share address or just its ?query.
+export function readTyped(text:string,version:DiscoveryVersion):{link:Link}|{error:string}{
+  const typed=text.trim()
+  const plain=typed.match(/^#?\s*(\d{1,5})(?:\s*[·,/]?\s*v(\d{1,4}))?$/i)
+  if(plain)return readLink('?d='+plain[1]+'&v='+(plain[2]??version))!
+  let search=typed.startsWith('?')?typed:''
+  try{search=new URL(typed).search}catch{/* not an address */}
+  return readLink(search)??{error:'Type a discovery number from 0 to 99999, or paste a shared link.'}
+}
+
+// The scene a link opens, at the listener's own volume. Throws if it would not
+// pass validation, so nothing unreadable is opened or stored.
+export function sceneOf(link:Link,volume:number):Score{
+  if(link.kind==='preset'){
+    const preset=presets.find(s=>s.name===link.name)
+    if(!preset)throw Error('Unknown composition')
+    return preset
+  }
+  const {seed,version,options}=link
+  const check=(s:Score)=>validateScore(JSON.parse(JSON.stringify(s)))
+  // Options are checked by the score validator before any generator sees
+  // them: on the plain scene for this number, as a stored shuffle keeps them.
+  if(options)check({...recallDiscovery(seed,volume,version),discoveryOptions:options})
+  const scene=recallDiscovery(seed,volume,version,hasOptions(options)?options:undefined)
+  check(scene)
+  return scene
+}
+// Two scenes are the same for sharing when only the listener's volume differs.
+function same(a:Score,b:Score){
+  const plain=(s:Score)=>JSON.stringify(fresh({...s,volume:0}))
+  return plain(a)===plain(b)
+}
+// The link for the open scene, and whether it rebuilds the scene exactly.
+// Edited scenes link to what they came from.
+export function linkFor(score:Score):{link?:Link;exact:boolean}{
+  const version=score.discoveryVersion,seed=score.seed
+  if(version&&discoveryVersions.includes(version as DiscoveryVersion)&&Number.isInteger(seed)&&seed>=0&&seed<=99999){
+    const base:Link={kind:'discovery',seed,version:version as DiscoveryVersion}
+    const steered:Link|undefined=hasOptions(score.discoveryOptions)?{...base,options:score.discoveryOptions}:undefined
+    for(const link of steered?[steered,base]:[base]){
+      try{return {link,exact:same(sceneOf(link,score.volume),score)}}catch{/* try the plain number */}
+    }
+    return {exact:false}
+  }
+  const preset=presets.find(s=>s.name===score.name)
+  return preset?{link:{kind:'preset',name:preset.name},exact:same(preset,score)}:{exact:false}
+}
+// The address of this page with the link's parameters (and no others).
+export function urlFor(link:Link,page:string){
+  const url=new URL(page)
+  url.search='';url.hash=''
+  if(link.kind==='preset')url.searchParams.set('p',link.name)
+  else{
+    url.searchParams.set('d',String(link.seed))
+    url.searchParams.set('v',String(link.version))
+    if(hasOptions(link.options))url.searchParams.set('o',encode(JSON.stringify(link.options)))
+  }
+  return url.href
+}
+// The address without share parameters, for history.replaceState, so a
+// reload opens the last scene instead of the link again.
+export function cleanAddress(href:string){
+  const url=new URL(href)
+  for(const k of shareParams)url.searchParams.delete(k)
+  return url.pathname+url.search+url.hash
+}
+export function linkTitle(link:Link){
+  return link.kind==='preset'?link.name:'Discovery '+link.seed+' · v'+link.version
+}
+
+export interface ShareInfo {url?:string;title:string;note:string}
+export function shareInfo(score:Score,page:string):ShareInfo{
+  const {link,exact}=linkFor(score)
+  if(!link)return {title:score.name,note:'Only discoveries (from Shuffle) and the built-in compositions have links. To send this scene, use Export backup in Library and send the file: Import backup opens it.'}
+  const url=urlFor(link,page),title=linkTitle(link)
+  if(link.kind==='preset')return {url,title,note:exact?'Opens the built-in composition '+link.name+'.':
+    'Your edits aren’t in the link: it opens '+link.name+' as built in. To send the edited scene, use Export backup in Library.'}
+  const typed='Anyone can also type '+link.seed+' with v'+link.version+' into Open discovery.'
+  if(!exact)return {url,title,note:'Your edits aren’t in the link: it opens Discovery '+link.seed+' (v'+link.version+') as first shuffled'+
+    (link.options?', with its shuffle options':'')+'. To send the edited scene, use Export backup in Library. '+typed}
+  return {url,title,note:'Opens this exact scene'+(link.options?', shuffle options included':'')+', at the listener’s own volume. '+
+    (link.options?'The number alone gives the plain shuffle; the link keeps the options.':typed)}
+}

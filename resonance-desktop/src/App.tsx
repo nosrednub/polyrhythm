@@ -24,6 +24,7 @@ import {editBank} from './engine/storage.ts'
 import {audioSession,watchLifecycle,canFullscreen} from './mobile.ts'
 import {mountDebug,note} from './debug.ts'
 import {Night} from './components/Night.tsx'
+import {cleanAddress,readLink,sceneOf,type Link} from './engine/share.ts'
 
 export default function App(){
   const [tip,inform]=useState('')
@@ -145,6 +146,16 @@ export default function App(){
     window.addEventListener('keydown',onKey)
     return ()=>{document.removeEventListener('fullscreenchange',onFull);lifecycle();debug();cleanup();player.dispose();window.removeEventListener('keydown',onKey)}
   },[player])
+  // A share link (?d=…&v=… or ?p=…) opens its scene once, on top of the last
+  // scene, which stays on Back. The address is cleaned so a reload does not
+  // open the link again.
+  const [arrival]=useState(()=>readLink(location.search))
+  useEffect(()=>{
+    if(!arrival)return
+    window.history.replaceState(window.history.state,'',cleanAddress(location.href))
+    if('error' in arrival){say(arrival.error+' Showing your last scene.');return}
+    if(!openLink(arrival.link,true))say('This link could not be opened. Showing your last scene.')
+  },[])
   // The open scene as it is now, to come back to.
   function here():Visit{
     const h=history.current
@@ -218,6 +229,19 @@ export default function App(){
     say('Loaded '+scene.name)
     setScore(scene,true)
     if(track&&scene.discoveryVersion)updateRecent(uniqueScenes([scene,...recent]).slice(0,20))
+  }
+  // A share link, a typed number or a pasted link. False if it cannot be built.
+  function openLink(link:Link,shared=false){
+    let scene:Score
+    try{scene=sceneOf(link,player.score.volume)}catch{
+      if(!shared)say('Could not open '+(link.kind==='preset'?link.name:'Discovery '+link.seed+' v'+link.version)+'.')
+      return false
+    }
+    if(link.kind==='preset'){
+      choose(presets.indexOf(scene));setScore(scene,true)
+    }else openScene(scene)
+    say((shared?'Opened shared link · ':'Loaded ')+scene.name+(link.kind==='discovery'?' · v'+link.version:''))
+    return true
   }
   async function restore(list:Score[]){
     const existing=new Set(saved.map(s=>JSON.stringify(s)))
@@ -315,7 +339,7 @@ export default function App(){
         <button className="shuffleCaret" data-tool="Shuffle options" aria-label="Shuffle options" aria-expanded={options} onClick={()=>showOptions(!options)}>
           <span aria-hidden="true">▾</span><span className="stepWord"> Options</span></button>
         {options&&<ShufflePanel settings={shuffling} change={steer} score={score} layers={artLayers(score).length}
-          shuffle={shuffle} more={moreLikeThis} addLayer={addLayer} close={closeOptions}/>}
+          shuffle={shuffle} more={moreLikeThis} addLayer={addLayer} openLink={link=>{openLink(link);showOptions(false)}} say={say} close={closeOptions}/>}
       </div>
       <button className="sceneStep" data-tool="Forward" aria-label="Forward to next scene" disabled={!canGo(trail.current,1)} onClick={()=>revisit(1)}><span className="stepWord">Forward </span><span aria-hidden="true">→</span></button>
       <Projector player={player} say={say}/>
@@ -332,7 +356,7 @@ export default function App(){
         {slot<0&&<option value={-1}>{score.name}</option>}
         {all.map((s,i)=><option key={i} value={i}>{i>=presets.length?'★ ':''}{s.name}</option>)}
       </select>
-      <Library score={score} saved={saved} open={openScene} recent={recent} updateRecent={updateRecent} restore={restore} say={say} editPreset={editPreset} retitle={retitle}/>
+      <Library score={score} saved={saved} open={openScene} openLink={openLink} recent={recent} updateRecent={updateRecent} restore={restore} say={say} editPreset={editPreset} retitle={retitle}/>
       </div>
       <div className="artRail">
         <button aria-label="Edit shapes" className="designButton" aria-pressed={design} onClick={()=>{draw(false);showDesign(!design);if(!design)openSheet('editor');inspector.current?.scrollTo({top:0})}}>
@@ -347,7 +371,8 @@ export default function App(){
     </div>
     <section>
       <div className="heading row">
-        <div><small>{score.stack&&score.stack.length>1?score.stack.length+' shapes':score.ensemble?.anchors?'Custom':score.ensemble?.path??score.view??'Orbits'}　<span ref={chord}/></small><h1>{score.name}</h1></div>
+        <div><small>{score.stack&&score.stack.length>1?score.stack.length+' shapes':score.ensemble?.anchors?'Custom':score.ensemble?.path??score.view??'Orbits'}　<span ref={chord}/></small><div className="titleLine"><h1>{score.name}</h1>{!!score.discoveryVersion&&<span className="versionTag"
+          title={'Discovery version '+score.discoveryVersion+'. To open this number elsewhere, choose v'+score.discoveryVersion+' or use Share.'}>v{score.discoveryVersion}</span>}</div></div>
         <div className="pace">
           <small>Speed <Hint name="Speed"/>　Cycle {timeLabel(cycleBeats(score)*60/playbackBpm(score))}</small>
           <div>

@@ -4,12 +4,14 @@ import {maxArtLayers} from '../engine/art.ts'
 import {arrangements,customised,fewestNotes,lendsRhythm,mostNotes,shuffleDefaults,type ShuffleSettings} from '../engine/shuffle.ts'
 import {keys,type Score} from '../engine/score.ts'
 import {Hint} from './Help.tsx'
+import {OpenDiscovery} from './OpenDiscovery.tsx'
+import type {Link} from '../engine/share.ts'
 
 // Shuffle options: steer the next Shuffle and keep parts of the open scene.
 // Shuffle itself stays one tap; this panel only changes what it builds.
-export function ShufflePanel({settings,change,score,layers,shuffle,more,addLayer,close}:{
+export function ShufflePanel({settings,change,score,layers,shuffle,more,addLayer,openLink,say,close}:{
   settings:ShuffleSettings;change:(s:ShuffleSettings)=>void;score:Score;layers:number
-  shuffle:()=>void;more:()=>void;addLayer:()=>void;close:()=>void
+  shuffle:()=>void;more:()=>void;addLayer:()=>void;openLink:(link:Link)=>void;say:(message:string)=>void;close:()=>void
 }){
   const panel=useRef<HTMLDivElement>(null)
   useEffect(()=>{
@@ -63,5 +65,7 @@ export function ShufflePanel({settings,change,score,layers,shuffle,more,addLayer
     </div>
     <p>{layers>=maxArtLayers?'This scene has '+maxArtLayers+' shape layers, the most it can hold.':
       'Add as layer shuffles a lighter scene and stacks it on this one as shape layer '+(layers+1)+' of '+maxArtLayers+': smaller, off-centre, slower and quieter, in this scene’s key and chords so it stays in tune. Undo removes it.'}</p>
+    <OpenDiscovery openLink={openLink} say={say}/>
+    <p>Open a number from a Discovery title, or paste a link someone shared. Share (beside Favorite) sends this scene.</p>
   </div>
 }

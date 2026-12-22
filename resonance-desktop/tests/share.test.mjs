@@ -1,0 +1,105 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {discoveryVersions,recallDiscovery} from '../src/engine/discovery.ts'
+import {buildShuffle,shuffleDefaults,shuffleRequest} from '../src/engine/shuffle.ts'
+import {presets} from '../src/engine/score.ts'
+import {cleanAddress,latestVersion,linkFor,optionsLimit,readLink,readTyped,sceneOf,shareInfo,urlFor,versionLabel} from '../src/engine/share.ts'
+
+const page='https://example.test/resonance/'
+const b64=text=>Buffer.from(text).toString('base64url')
+
+test('the latest version is the newest generator, and every version has a label',()=>{
+  assert.equal(latestVersion,Math.max(...discoveryVersions))
+  assert.match(versionLabel(latestVersion),/current shuffles/)
+  for(const v of discoveryVersions)assert.match(versionLabel(v),new RegExp('^v'+v+' · '))
+})
+test('a plain discovery link round-trips and opens the same scene as Library',()=>{
+  for(const version of discoveryVersions){
+    const scene=recallDiscovery(4242,55,version)
+    const {link,exact}=linkFor(scene)
+    assert.ok(exact,'v'+version)
+    const url=urlFor(link,page+'index.html?d=1&x=2#top')
+    assert.equal(url,page+'index.html?d=4242&v='+version)
+    const read=readLink(new URL(url).search)
+    assert.deepEqual(read,{link:{kind:'discovery',seed:4242,version}})
+    assert.deepEqual(sceneOf(read.link,55),scene)
+    // The listener's own volume is kept; nothing else changes.
+    assert.deepEqual({...sceneOf(read.link,10),volume:55},scene)
+  }
+})
+test('a steered shuffle carries its options and rebuilds exactly',()=>{
+  const current=recallDiscovery(321,60,latestVersion)
+  const settings={...shuffleDefaults,mood:'Night',notes:[16,24],keepKey:true,keepSound:true,keepLook:true,keepRhythm:true}
+  const {scene}=buildShuffle(777,60,shuffleRequest(settings,current))
+  assert.ok(scene.discoveryOptions)
+  const {link,exact}=linkFor(scene)
+  assert.ok(exact)
+  const url=urlFor(link,page)
+  assert.ok(url.length<page.length+optionsLimit,String(url.length))
+  const read=readLink(new URL(url).search)
+  assert.deepEqual(read.link.options,scene.discoveryOptions)
+  assert.deepEqual(sceneOf(read.link,60),scene)
+  assert.match(shareInfo(scene,page).note,/shuffle options included/)
+})
+test('an edited discovery links to the scene it came from and says so',()=>{
+  const scene=recallDiscovery(99,40,latestVersion)
+  const edited={...scene,bpm:scene.bpm+1}
+  const {link,exact}=linkFor(edited)
+  assert.equal(exact,false)
+  assert.deepEqual(link,{kind:'discovery',seed:99,version:latestVersion})
+  assert.match(shareInfo(edited,page).note,/edits aren’t in the link/)
+  // A volume change is the listener's, not an edit.
+  assert.equal(linkFor({...scene,volume:90}).exact,true)
+})
+test('built-in compositions share by name; other scenes have no link',()=>{
+  const preset=presets.find(p=>p.name==='Low Tide')
+  const {link,exact}=linkFor(preset)
+  assert.ok(exact)
+  const url=urlFor(link,page)
+  assert.equal(url,page+'?p=Low+Tide')
+  assert.deepEqual(readLink(new URL(url).search),{link:{kind:'preset',name:'Low Tide'}})
+  assert.equal(sceneOf({kind:'preset',name:'Low Tide'},10),preset)
+  assert.equal(linkFor({...preset,bpm:preset.bpm+1}).exact,false)
+  const own={...preset,name:'My mix'}
+  assert.deepEqual(linkFor(own),{exact:false})
+  assert.equal(shareInfo(own,page).url,undefined)
+  assert.match(shareInfo(own,page).note,/Export backup/)
+})
+test('bad, unknown and oversize links are refused with a reason',()=>{
+  assert.equal(readLink(''),undefined)
+  assert.equal(readLink('?utm_source=x'),undefined)
+  const error=search=>readLink(search)?.error
+  for(const search of ['?d=','?d=abc&v=4','?d=-1&v=4','?d=123456&v=4','?d=1.5&v=4','?v=4'])assert.match(error(search),/number from 0 to 99999/,search)
+  assert.match(error('?d=12&v=0'),/unknown discovery version/)
+  assert.match(error('?d=12&v=x'),/unknown discovery version/)
+  assert.match(error('?d=12&v='+(latestVersion+1)),new RegExp('needs Discovery v'+(latestVersion+1)+', newer'))
+  assert.match(error('?p=Nope'),/composition, “Nope”/)
+  assert.match(error('?d=12&v=4&o=!!'),/damaged/)
+  assert.match(error('?d=12&v=4&o='+b64('[1,2]')),/damaged/)
+  assert.match(error('?d=12&v=4&o='+b64('nope')),/damaged/)
+  assert.match(error('?d=12&v=4&o='+'A'.repeat(optionsLimit+1)),/too long/)
+  // Missing version: the latest.
+  assert.deepEqual(readLink('?d=12'),{link:{kind:'discovery',seed:12,version:latestVersion}})
+})
+test('options that the score validator refuses never reach a generator',()=>{
+  const v=latestVersion
+  const open=options=>sceneOf(readLink('?d=12&v='+v+'&o='+b64(JSON.stringify(options))).link,50)
+  for(const options of [{notes:[2,1e9]},{notes:[8]},{mood:'Party'},{key:12},{surprise:1},{rhythm:{view:'Orbits',bpm:60,seconds:60,turns:[1e9,2]}},
+    JSON.parse('{"__proto__":{"mood":"Night"}}')])assert.throws(()=>open(options),JSON.stringify(options))
+  // Kept sound and look are v4 options and later; v1 and v2 store none.
+  assert.throws(()=>sceneOf({kind:'discovery',seed:12,version:2,options:{mood:'Night'}},50))
+  assert.equal(open({mood:'Night'}).discoveryOptions.mood,'Night')
+})
+test('typed numbers and pasted links open the same way',()=>{
+  assert.deepEqual(readTyped(' 123 ',3),{link:{kind:'discovery',seed:123,version:3}})
+  assert.deepEqual(readTyped('#123 · v2',latestVersion),{link:{kind:'discovery',seed:123,version:2}})
+  assert.deepEqual(readTyped('123v1',latestVersion),{link:{kind:'discovery',seed:123,version:1}})
+  assert.deepEqual(readTyped(page+'?d=55&v=3',latestVersion),{link:{kind:'discovery',seed:55,version:3}})
+  assert.deepEqual(readTyped('?p=Sixfold',latestVersion),{link:{kind:'preset',name:'Sixfold'}})
+  assert.match(readTyped('hello',latestVersion).error,/Type a discovery number/)
+  assert.match(readTyped(page,latestVersion).error,/Type a discovery number/)
+})
+test('cleaning the address removes only share parameters',()=>{
+  assert.equal(cleanAddress(page+'?d=1&v=4&o=abc'),'/resonance/')
+  assert.equal(cleanAddress(page+'index.html?p=Sixfold&lang=en#x'),'/resonance/index.html?lang=en#x')
+})

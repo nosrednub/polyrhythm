@@ -24,3 +24,28 @@
   .workspace.tools-open .headerTools .stepWord{display:inline}
   .shufflePanel{position:fixed;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));width:auto;max-height:calc(100dvh - 150px)}
 }
+
+/* Share (beside Favorite) and Open discovery # (top of Library and in Shuffle options). */
+.library .libraryActions{position:absolute;right:0;top:0;display:flex;align-items:center;gap:2px}
+.library .libraryActions .star{position:static}
+.scenePicker .library .shareScene{border:none;background:transparent;padding:6px 8px;color:var(--mint)}
+.library>.sharePanel{left:0;right:auto;top:calc(100% + 6px);width:340px;z-index:8;text-align:left}
+.sharePanel .row strong{font-size:15px;overflow-wrap:anywhere}
+.sharePanel input{display:block;width:100%;margin:12px 0 8px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#0b1118;color:inherit;font:inherit;font-size:12px}
+.sharePanel .shareActions{display:flex;gap:6px}
+.sharePanel .shareActions button{flex:1;width:auto;padding:8px 10px;font-size:13px;min-height:36px}
+.sharePanel p{font-size:12px;line-height:1.5;color:var(--dim);margin:10px 0 0}
+.openDiscovery{margin:12px 0 4px}
+.openDiscovery label{display:block}
+.openDiscovery input{display:block;width:100%;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#0b1118;color:inherit;font:inherit;font-size:14px;min-height:36px}
+.openDiscovery .openRow{display:flex;gap:6px;margin-top:6px}
+.openDiscovery .openRow select{flex:1;min-width:0;margin:0}
+.openDiscovery .openRow button{flex:none;width:auto;padding:7px 16px;min-height:36px}
+.shufflePanel .openDiscovery{border-top:1px solid var(--line);padding-top:12px}
+.shufflePanel .openDiscovery label{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--dim);font-weight:600}
+.titleLine{display:flex;align-items:baseline;gap:10px;min-width:0}
+.titleLine h1{min-width:0}
+.heading .versionTag{flex:none;font-size:12px;letter-spacing:.4px;padding:1px 8px;border:1px solid #d9c09a66;border-radius:10px;color:#f2d6ac;cursor:default}
+@media(max-width:980px){
+  .library>.sharePanel{position:fixed;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));width:auto;max-height:calc(100dvh - 150px);z-index:30}
+}

@@ -49,6 +49,10 @@ While Night is on, every note starts softly, very high notes drop an octave, a l
 
 Each shuffle has 20–30 voices in layered groups over one clean note ladder: a bass, a slow low band, an arpeggio wave on chord tones and stepwise waves in the middle and high registers, each group in one rendered instrument chosen for the mood. The ladder keeps every note clear of the pad and bass (no semitone or minor-ninth rubs), the melody stays between E2 and C7 (bass from E1), and turn counts are spaced so pendulum-wave sweeps run audibly voice by voice. Notes can repeat across groups but never within one. Library → Version keeps v3, v2 and v1 numbers recalling exactly as before.
 
+### Share a discovery
+
+Share (beside Favorite in the left rail; Scene panel on phones) makes a link: `?d=<number>&v=<version>` for a discovery, plus `&o=<options>` (base64url JSON of the stored Shuffle options) for a steered one, or `?p=<name>` for a built-in composition. Phones use the share sheet; computers copy the link and show *Link copied*; the Share panel always shows the link. Opening a link rebuilds the scene with `recallDiscovery` at the listener's volume, after checking every value with the score validator, puts the previous scene on Back and removes the parameters from the address (`history.replaceState`), so a reload does not open it again. A bad or newer-version link says why and keeps the last scene. It works offline: the service worker serves the page for any query string. Edits are not in links (a whole scene is tens of kilobytes, too long for chat apps and text messages); Share says so and points to Export backup. **Open discovery #** (top of Library and in Shuffle options) takes a number with its version, defaulting to the newest, or a pasted link. Code: src/engine/share.ts and src/components/OpenDiscovery.tsx.
+
 ### Voices, pitch layout and instruments
 
 - **Orbital voices** (Rhythm) goes from 2 to 88 on computers and to 48 on phones. Raising it past the voices a scene stores adds new ones that continue its top voice; lowering it hides voices without erasing them. Past 30 voices a Melody shape or voice ladder plays in groups: every voice has its own note within its group, and groups may share notes. Past 30 voices the stage draws thinner rings and shorter trails, and the voice balance falls so an 88-voice alignment is no louder than 30.
@@ -129,6 +133,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy. Use `
 - src/components/Feel.tsx and src/engine/macros.ts own the Feel dials and moods.
 - src/components/Night.tsx, src/engine/night.ts and src/engine/nightScene.ts own Night mode: the sheet, the gentle profile, the timer and the descent.
 - src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v4.
+- src/engine/share.ts and src/components/OpenDiscovery.tsx own share links, Share and Open discovery #.
 - src/engine/instruments.ts renders the instruments; src/engine/musicality.ts is the checker.
 - src/mobile.ts handles the phone audio session, wake lock, fullscreen and lifecycle.
 - tests contains the Node timing tests, a browser API simulation and the desktop and phone browser suites.

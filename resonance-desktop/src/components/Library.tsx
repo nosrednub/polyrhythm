@@ -1,12 +1,14 @@
-import {useEffect,useRef,useState} from 'react'
+import {useCallback,useEffect,useRef,useState} from 'react'
 import {speedLabel,type Score} from '../engine/score.ts'
 import {recallDiscovery,type DiscoveryVersion} from '../engine/discovery.ts'
 import {nameLimit,readBackup,readScenes,sceneName,setAside,uniqueScenes,unreadableScenes,writeScenes} from '../engine/library.ts'
 import {download} from '../engine/capture.ts'
 import {Hint} from './Help.tsx'
+import {OpenDiscovery,SharePanel,startShare} from './OpenDiscovery.tsx'
+import type {Link,ShareInfo} from '../engine/share.ts'
 
-export function Library({score,saved,open,recent,updateRecent,say,restore,editPreset,retitle}:{
-  score:Score;saved:Score[];open:(scene:Score,track?:boolean)=>void;recent:Score[];updateRecent:(list:Score[])=>void
+export function Library({score,saved,open,openLink,recent,updateRecent,say,restore,editPreset,retitle}:{
+  score:Score;saved:Score[];open:(scene:Score,track?:boolean)=>void;openLink:(link:Link)=>void;recent:Score[];updateRecent:(list:Score[])=>void
   say:(message:string)=>void;restore:(list:Score[])=>Promise<void>
   editPreset:(target:Score,next:Score|null)=>Promise<void>;retitle:(old:Score,next:Score)=>void
 }){
@@ -22,6 +24,8 @@ export function Library({score,saved,open,recent,updateRecent,say,restore,editPr
     return ()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',close)}
   },[])
   const [favorites,setFavorites]=useState(()=>readScenes('favorites'))
+  const [shared,setShared]=useState<ShareInfo|null>(null)
+  const unshare=useCallback(()=>setShared(null),[])
   const [aside,countAside]=useState(()=>unreadableScenes().length)
   const [pick,setPick]=useState('')
   const list=pick[0]==='p'?saved:favorites
@@ -81,11 +85,16 @@ export function Library({score,saved,open,recent,updateRecent,say,restore,editPr
     }catch{say('Could not restore backup. Check the file and browser storage.')}
   }
   return <div className="library">
-    <button className="star" aria-label="Favorite" aria-pressed={index>=0}
-      onClick={()=>store(index<0?[score,...favorites]:favorites.filter((_,j)=>j!==index))}>{index<0?'☆':'★'} Favorite</button>
+    <div className="libraryActions">
+      <button className="shareScene" aria-expanded={!!shared} onClick={()=>setShared(startShare(score,say))}>Share</button>
+      <button className="star" aria-label="Favorite" aria-pressed={index>=0}
+        onClick={()=>store(index<0?[score,...favorites]:favorites.filter((_,j)=>j!==index))}>{index<0?'☆':'★'} Favorite</button>
+    </div>
+    {shared&&<SharePanel info={shared} say={say} close={unshare}/>}
     <details ref={library}>
       <summary>Library ({favorites.length})</summary>
       <div className="libraryBody">
+      <OpenDiscovery openLink={link=>{library.current!.open=false;openLink(link)}} say={say}/>
       <label>Favorites<Hint name="Favorites"/><select value="" onChange={e=>open(favorites[+e.target.value])}>
         <option disabled value="">Choose a saved favorite</option>
         {favorites.map((v,i)=><option key={i} value={i}>{v.name} · {v.ensemble?.path??v.view??'Orbits'} · {speedLabel(v.slowdown)} · #{favorites.length-i}</option>)}

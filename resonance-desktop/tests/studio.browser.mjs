@@ -4,6 +4,9 @@ import {test,before,after} from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {createServer} from 'vite'
+import {recallDiscovery} from '../src/engine/discovery.ts'
+import {fresh} from '../src/engine/rhythm.ts'
+import {latestVersion} from '../src/engine/share.ts'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
@@ -11,12 +14,13 @@ before(async()=>{
   browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',args:['--mute-audio']})
 })
 after(async()=>{await browser?.close();await server?.close()})
-async function studio(t,scene='Sixfold'){
+async function studio(t,scene='Sixfold',init){
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
   page.setDefaultTimeout(2500)
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  if(init)await page.addInitScript(init)
   await page.goto(server.resolvedUrls.local[0])
   const button=name=>page.getByRole('button',{name,exact:true})
   const click=name=>button(name).click()
@@ -1187,4 +1191,114 @@ test('Orbital voices reaches 88 on a computer: raising it grows the scene, lower
   await click('Play')
   await page.waitForTimeout(600)
   await click('Pause')
+})
+
+// Share links. A desktop shares by copying (navigator.share is removed, as on
+// most desktop browsers); the clipboard is stubbed so the copied text is read.
+const copyOnly=()=>{
+  Object.defineProperty(navigator,'share',{value:undefined,configurable:true})
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}},configurable:true})
+}
+const last=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0])
+const status=page=>page.locator('section [role=status]').innerText()
+// The scene Library's Recall builds, as stored (JSON) after opening.
+const recalled=(seed,volume,version,options)=>JSON.parse(JSON.stringify(fresh(recallDiscovery(seed,volume,version,options))))
+test('a discovery link opens that exact scene, cleans the address and keeps the last scene on Back',async t=>{
+  const {page,click,score}=await studio(t)
+  const before=await score()
+  const home=server.resolvedUrls.local[0]
+  await page.goto(home+'?d=4242&v='+latestVersion)
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery 4242'))
+  const opened=await score()
+  assert.deepEqual(opened,recalled(4242,before.volume,latestVersion))
+  assert.equal(page.url(),home)
+  assert.match(await status(page),/^Opened shared link · Discovery 4242/)
+  assert.equal(await page.locator('.heading .versionTag').innerText(),'v'+latestVersion)
+  await click('Back to previous scene')
+  assert.deepEqual(await score(),before)
+  await click('Forward to next scene')
+  assert.deepEqual(await score(),opened)
+  // The cleaned address does not open the link again, and the last scene is still behind it.
+  await page.reload()
+  assert.deepEqual(await score(),opened)
+  await click('Back to previous scene')
+  assert.deepEqual(await score(),before)
+})
+test('Share copies a link that opens the same discovery in another browser; edits and presets are handled',async t=>{
+  const {page,click,score,preset}=await studio(t,'Sixfold',copyOnly)
+  const home=server.resolvedUrls.local[0]
+  await click('Shuffle')
+  const shuffled=await score()
+  const number=shuffled.name.match(/^Discovery (\d+)/)[1]
+  await click('Share')
+  await page.waitForFunction(()=>window.copied)
+  const url=await page.evaluate(()=>window.copied)
+  assert.equal(url,home+'?d='+number+'&v='+latestVersion)
+  assert.equal(await page.getByRole('textbox',{name:'Share link',exact:true}).inputValue(),url)
+  assert.equal(await status(page),'Link copied')
+  assert.match(await page.getByRole('dialog',{name:'Share'}).innerText(),new RegExp('Discovery '+number+' · v'+latestVersion+'[\\s\\S]*Opens this exact scene'))
+  await click('Close share')
+  // Another browser: its own storage, nothing in common but the link.
+  const other=await browser.newPage({viewport:{width:1440,height:940}})
+  t.after(()=>other.close())
+  await other.goto(url)
+  await other.waitForFunction(n=>localStorage.getItem('resonance.library.v1.last')?.includes('Discovery '+n),number)
+  assert.deepEqual({...await last(other),volume:shuffled.volume},shuffled)
+  // An edited discovery still links to the number, and says the edits are not in it.
+  await click('Slower')
+  await page.evaluate(()=>{window.copied=''})
+  await click('Share')
+  await page.waitForFunction(()=>window.copied)
+  assert.equal(await page.evaluate(()=>window.copied),url)
+  assert.match(await page.getByRole('dialog',{name:'Share'}).innerText(),/edits aren’t in the link/)
+  await click('Close share')
+  // A built-in composition shares its name.
+  await preset('Low Tide')
+  await page.evaluate(()=>{window.copied=''})
+  await click('Share')
+  await page.waitForFunction(()=>window.copied)
+  const tide=await page.evaluate(()=>window.copied)
+  assert.equal(tide,home+'?p=Low+Tide')
+  await other.goto(tide)
+  await other.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name==='Low Tide')
+  assert.equal(await other.getByRole('combobox',{name:'Preset',exact:true}).locator('option:checked').innerText(),'Low Tide')
+  assert.equal(other.url(),home)
+})
+test('a bad link says why and keeps the last scene; Open discovery takes a number or a link',async t=>{
+  const {page,click,score}=await studio(t)
+  const before=await score(),home=server.resolvedUrls.local[0]
+  for(const [search,reason] of [['?d=12&v='+(latestVersion+1),'newer than this copy'],['?d=123456&v=4','number from 0 to 99999'],['?d=12&v=4&o=%%%','damaged'],['?p=Nowhere','composition']]){
+    await page.goto(home+search)
+    await page.locator('section [role=status]').filter({hasText:reason}).waitFor()
+    assert.match(await status(page),/Showing your last scene\.$/)
+    assert.equal(page.url(),home)
+    assert.deepEqual(await score(),before)
+  }
+  // Shuffle options: number and version.
+  await click('Shuffle options')
+  const panel=page.locator('.shufflePanel')
+  await panel.getByRole('textbox',{name:'Open discovery number'}).fill('31')
+  assert.equal(await panel.getByRole('combobox',{name:'Open discovery version'}).inputValue(),String(latestVersion))
+  await panel.getByRole('combobox',{name:'Open discovery version'}).selectOption('2')
+  await panel.getByRole('button',{name:'Open',exact:true}).click()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery 31 '))
+  assert.deepEqual(await score(),recalled(31,before.volume,2))
+  assert.equal(await page.locator('.heading .versionTag').innerText(),'v2')
+  // Library, found by plain words: a pasted link.
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill('open discovery')
+  await search.press('Enter')
+  const input=page.locator('.library').getByRole('textbox',{name:'Open discovery number'})
+  await page.locator('.library [aria-label="Open discovery number"]:focus').waitFor()
+  await input.fill(home+'?d=77&v=1')
+  await input.press('Enter')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery 77'))
+  assert.deepEqual(await score(),recalled(77,before.volume,1))
+  for(const [q,name] of [['share','Share'],['link','Share'],['number','Open discovery']]){
+    await search.fill(q)
+    assert.ok((await page.locator('.results button').allInnerTexts()).some(r=>r.startsWith(name)),q)
+  }
+  await search.fill('share')
+  await search.press('Enter')
+  await page.locator('.library .shareScene:focus').waitFor()
 })

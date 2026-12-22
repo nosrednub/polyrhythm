@@ -8,6 +8,9 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {chromium} from 'playwright-core'
 import {createServer,build,preview} from 'vite'
+import {recallDiscovery} from '../src/engine/discovery.ts'
+import {fresh} from '../src/engine/rhythm.ts'
+import {latestVersion} from '../src/engine/share.ts'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
@@ -17,7 +20,7 @@ before(async()=>{
 after(async()=>{await browser?.close();await server?.close()})
 
 const devices={phone:[390,844],landscape:[844,390],tablet:[820,1180]}
-async function studio(t,device='phone',scene='Sixfold',userAgent){
+async function studio(t,device='phone',scene='Sixfold',userAgent,init){
   const [width,height]=devices[device]
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2,userAgent})
   const page=await context.newPage()
@@ -25,6 +28,7 @@ async function studio(t,device='phone',scene='Sixfold',userAgent){
   page.on('pageerror',err=>errors.push(err.message))
   page.setDefaultTimeout(3000)
   t.after(async()=>{await context.close();assert.deepEqual(errors,[])})
+  if(init)await page.addInitScript(init)
   await page.goto(server.resolvedUrls.local[0])
   const cdp=await context.newCDPSession(page)
   const button=name=>page.getByRole('button',{name,exact:true})
@@ -441,6 +445,12 @@ test('the production build is an installable web app that works offline',async t
     await offline.goto(site.resolvedUrls.local[0])
     await offline.getByRole('button',{name:'Play',exact:true}).waitFor()
     assert.equal(await offline.title(),'Resonance · Harmonic Orbits')
+    // A share link opens offline too: the service worker serves the page for any query.
+    await offline.goto(site.resolvedUrls.local[0]+'?d=4242&v='+latestVersion)
+    await offline.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last')??'[{}]')[0].name?.startsWith('Discovery 4242'))
+    assert.equal(offline.url(),site.resolvedUrls.local[0])
+    const opened=await offline.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0])
+    assert.deepEqual(opened,JSON.parse(JSON.stringify(fresh(recallDiscovery(4242,opened.volume,latestVersion)))))
   }finally{
     await context.close()
     site.httpServer.closeAllConnections?.()
@@ -595,4 +605,46 @@ test('phone: Orbital voices offers up to 48 voices and says why',async t=>{
   assert.equal(await page.locator('.voices button').count(),48)
   assert.equal(await page.getByRole('button',{name:'Add',exact:true}).isDisabled(),true)
   await audit(page,'phone 48 voices Layers')
+})
+
+test('phone: a shared link opens its scene over the last one, and Share uses the share sheet',async t=>{
+  const share=()=>{
+    Object.defineProperty(navigator,'share',{value:async data=>{window.shared=data},configurable:true})
+    Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}},configurable:true})
+  }
+  const {page,tap,score,panel}=await studio(t,'phone','Sixfold',undefined,share)
+  const before=await score(),home=server.resolvedUrls.local[0]
+  await page.goto(home+'?d=4242&v='+latestVersion)
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery 4242'))
+  const opened=await score()
+  assert.deepEqual(opened,JSON.parse(JSON.stringify(fresh(recallDiscovery(4242,before.volume,latestVersion)))))
+  assert.equal(page.url(),home)
+  assert.ok(await page.locator('.heading .versionTag').isVisible())
+  await tap('More tools')
+  await tap('Back to previous scene')
+  assert.deepEqual(await score(),before)
+  await tap('Forward to next scene')
+  assert.deepEqual(await score(),opened)
+  await tap('More tools')
+  await panel('Scene')
+  await tap('Share')
+  await page.waitForFunction(()=>window.shared)
+  assert.deepEqual(await page.evaluate(()=>window.shared),{title:'Resonance · Discovery 4242 · v'+latestVersion,url:home+'?d=4242&v='+latestVersion})
+  const dialog=page.getByRole('dialog',{name:'Share'})
+  assert.equal(await dialog.getByRole('textbox',{name:'Share link'}).inputValue(),home+'?d=4242&v='+latestVersion)
+  const box=await dialog.boundingBox(),size=page.viewportSize()
+  assert.ok(box.x>=0&&box.x+box.width<=size.width&&box.y>=0&&box.y+box.height<=size.height,'the share panel fits the screen')
+  await audit(page,'phone share')
+  await dialog.getByRole('button',{name:'Copy link'}).tap()
+  await page.waitForFunction(()=>window.copied)
+  await tap('Close share')
+  // Open discovery # in the Scene panel's Library, by touch.
+  await page.locator('.library summary').tap()
+  await audit(page,'phone library')
+  const input=page.locator('.library').getByRole('textbox',{name:'Open discovery number'})
+  await input.tap()
+  await input.fill('808')
+  await page.locator('.library').getByRole('button',{name:'Open',exact:true}).tap()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery 808 '))
+  assert.deepEqual(await score(),JSON.parse(JSON.stringify(fresh(recallDiscovery(808,before.volume,latestVersion)))))
 })

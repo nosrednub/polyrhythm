@@ -24,7 +24,7 @@ const entries=[
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links'),
   ...tools('Visuals','View|Orbit flattening','Individual voices'),
   ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Zoom|Depth|Reset camera','Repeating groups'),
-  ...tools('Library','Discovery number|Discovery version|Recall discovery|Recall options'),
+  ...tools('Library','Open discovery|Share|Discovery number|Discovery version|Recall discovery|Recall options'),
   // The header: Shuffle, its options panel and scene history.
   ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer')
 ]
@@ -58,6 +58,8 @@ const aliases:Record<string,string>={
   'Saved scenes':'presets favorites manage','Rename':'preset favorite name title','Delete':'preset favorite remove',
   'Lap seconds':'speed duration tempo',
   'Discovery number':'shuffle seed recall',
+  'Open discovery':'open discovery number enter type paste link shared url address id code seed recall go to another browser friend',
+  'Share':'share link url address send copy friend another browser device phone discovery number version',
   'Back':'previous scene go back history lost scene return undo shuffle before last scene','Forward':'next scene history redo shuffle',
   'Shuffle options':'steer shuffle settings choose mood keep random new scene','Shuffle mood':'shuffle dawn night tide glass ember cathedral character',
   'Arrangement':'shuffle voices patterns groups repeating individual','Notes range':'shuffle how many notes voices fewer more size density count',
