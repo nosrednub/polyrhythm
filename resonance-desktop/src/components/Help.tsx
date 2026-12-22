@@ -230,22 +230,31 @@ function message(el:HTMLElement){
 export function Tooltips(){
   const [tip,set]=useState<{text:string;x:number;y:number}|null>(null)
   useEffect(()=>{
-    let pending=0
-    const hide=()=>{clearTimeout(pending);set(null)}
+    let pending=0,current:HTMLElement|null=null,text=''
+    const hide=()=>{clearTimeout(pending);current=null;set(null)}
+    const place=(el:HTMLElement)=>{
+      const r=el.getBoundingClientRect()
+      set({text,x:Math.max(10,Math.min(innerWidth-274,r.left+r.width/2-132)),y:r.bottom+126<innerHeight?r.bottom+9:r.top-110})
+    }
     function show(e:Event){
       const target=e.target as HTMLElement
       const el=target.closest<HTMLElement>('[data-help],button,summary,input,select,[role=slider]')
       if(!el){hide();return}
       const hint=el.closest('label')?.querySelector<HTMLElement>('[data-help]')
-      const text=message(hint??el)
-      if(!text){hide();return}
-      const r=el.getBoundingClientRect()
+      const next=message(hint??el)
+      if(!next){hide();return}
       hide()
-      const display=()=>set({text,x:Math.max(10,Math.min(innerWidth-274,r.left+r.width/2-132)),y:r.bottom+126<innerHeight?r.bottom+9:r.top-110})
+      const display=()=>{text=next;current=el;place(el)}
       if(el.matches('[data-help]')||e.type==='focusin')display()
       else pending=window.setTimeout(display,400)
     }
     function key(e:KeyboardEvent){if(e.key==='Escape')hide()}
+    // Focusing a control scrolls it into view; keep a focused control's tip and move it.
+    function scrolled(){
+      const focused=document.activeElement
+      if(current&&focused instanceof HTMLElement&&(current===focused||current.contains(focused)))place(current)
+      else hide()
+    }
     function leave(e:MouseEvent){
       if(!e.relatedTarget)hide()
     }
@@ -255,7 +264,7 @@ export function Tooltips(){
     document.addEventListener('focusout',hide)
     document.addEventListener('pointerdown',hide)
     document.addEventListener('keydown',key)
-    document.addEventListener('scroll',hide,true)
+    document.addEventListener('scroll',scrolled,true)
     return ()=>{
       clearTimeout(pending)
       document.removeEventListener('mouseout',leave)
@@ -264,7 +273,7 @@ export function Tooltips(){
       document.removeEventListener('focusout',hide)
       document.removeEventListener('pointerdown',hide)
       document.removeEventListener('keydown',key)
-      document.removeEventListener('scroll',hide,true)
+      document.removeEventListener('scroll',scrolled,true)
     }
   },[])
   return tip?createPortal(<div role="tooltip" className="tip" style={{left:tip.x,top:tip.y}}>{tip.text}</div>,document.body):null

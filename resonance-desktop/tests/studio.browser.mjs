@@ -196,6 +196,11 @@ test('guide resets, shortcuts and help remain usable on desktop',async t=>{
   await click('Guide')
   assert.match(await page.locator('.guide').innerText(),/Start with sound/)
   await click('Skip')
+  // Closing the guide moves focus; focus the control only once it has gone.
+  await page.locator('.guide').waitFor({state:'hidden'})
+  // Park the pointer on the stage so a hover on a shifted control can't replace the focus tip.
+  const stage=await page.locator('canvas').first().boundingBox()
+  await page.mouse.move(stage.x+stage.width/2,stage.y+stage.height/2)
   await page.locator('[data-help="Note drift"]').focus()
   assert.match(await page.getByRole('tooltip').innerText(),/faster/)
   await page.keyboard.press('Escape')
