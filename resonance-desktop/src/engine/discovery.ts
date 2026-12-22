@@ -412,7 +412,7 @@ export function discoveryV3(seed:number,volume:number,request?:DiscoveryRequest)
   const top=(n:number)=>Math.max(...sounding.map(([pcs,bass,root])=>Math.max(...ladderRungs(pcs,bass,root,scalePcs,n).rungs)))
   const [fewest,most]=options.rhythm?[options.rhythm.turns.length,options.rhythm.turns.length]:options.notes??[22,30]
   let count=r.int(fewest,most)
-  while(count>Math.min(20,fewest)&&top(count)>ladderCeiling+3)count--
+  while(count>Math.min(16,fewest)&&top(count)>ladderCeiling+3)count--
   if(options.rhythm)count=fewest
   // Two to four bass voices, as many as every chord's ladder holds below C3.
   const deep=Math.min(...sounding.map(([pcs,bass,root])=>ladderRungs(pcs,bass,root,scalePcs,count).rungs.filter(p=>p<48).length))
@@ -459,14 +459,28 @@ function groupedV3(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands
   // Notes per group × groups; a requested range picks the sizes inside it, or the nearest.
   const within=range?v3Patterns.filter(([n,g])=>n*g>=range[0]&&n*g<=range[1]):[]
   const near=range?[...v3Patterns].sort((a,b)=>Math.min(...range.map(x=>Math.abs(a[0]*a[1]-x)))-Math.min(...range.map(x=>Math.abs(b[0]*b[1]-x)))).slice(0,1):[]
-  const [notes,groups]=r.pick(range?within.length?within:near:v3Patterns)
+  const chosen=r.pick(range?within.length?within:near:v3Patterns)
   const lap=r.pick([40,48,54,60,66,72])
   // The first note of each phrase is its fastest: it takes the top of a
   // descending chord arpeggio, so pitch rises with speed and never repeats
   // inside a group. Every group plays the same phrase at its own rate.
-  const motif=Array.from({length:notes},(_,n)=>notes-n)
-  let octave=4
-  while(octave>2&&Math.max(...chords.map(v=>voicedPitch(octave,v,notes-1)))>ceiling)octave--
+  // Find a register where the phrase stays under the ceiling and no two of
+  // its notes rub (a semitone, or a second below middle C); a wide pad may
+  // need a shorter phrase with more groups.
+  const fits=(notes:number,octave:number,lift:number)=>chords.every(v=>{
+    const p=Array.from({length:notes},(_,n)=>voicedPitch(octave,v,n+lift))
+    return p[notes-1]<=ladderCeiling+3&&p.every((x,n)=>!n||x-p[n-1]>1&&!(p[n-1]<60&&x-p[n-1]<3))
+  })
+  const places=[4,3,2].flatMap(octave=>[0,1,2,3,4].map(lift=>[octave,lift] as const))
+  const [least,most]=range??[20,30]
+  const shapes:[number,number][]=[[chosen[0],chosen[1]],...([...v3Patterns,[4,5],[4,6],[4,7],[3,7]] as [number,number][])
+    .filter(([n,g])=>n<chosen[0]&&n*g>=Math.min(least,20)&&n*g<=Math.max(most,20)).sort((a,b)=>b[0]-a[0]||b[1]-a[1])]
+  let [notes,groups]=shapes[0],[octave,lift]=[2,0]
+  for(const shape of shapes){
+    const place=places.find(([o,l])=>fits(shape[0],o,l))
+    if(place){[notes,groups]=shape;[octave,lift]=place;break}
+  }
+  const motif=Array.from({length:notes},(_,n)=>notes-n+lift)
   const groupLayers=Object.fromEntries(Array.from({length:groups},(_,g)=>{
     const band=g<groups/3?'high':g<2*groups/3?'middle':'low'
     return [g,{sound:bands[band],volume:{high:52,middle:58,low:64}[band]}]

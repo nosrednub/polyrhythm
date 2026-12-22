@@ -252,7 +252,8 @@ export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
 // pitches built for s.ladder voices: slow voices low, fast voices high, no two
 // voices on one note. Each chord fills the same register template with its own
 // tones (wide and plain in the bass: its note, fifth and from E2 a third or sixth; chord tones below middle C, then chord
-// tones plus the scale's tensions, never a semitone above a chord tone), so a chord change moves
+// tones plus the scale's tensions a whole step clear of them; no two
+// neighbours a semitone apart, nor closer than a minor third below C4), so a chord change moves
 // every voice to a nearby rung. It is rebuilt from the sounding chord, scale
 // and octave, so edits never leave a stale ladder. Mode, chaos, steps and the
 // voice's scale degree move a voice along the ladder.
@@ -261,7 +262,8 @@ const ladderMemo=new Map<string,{rungs:number[];pool:number[]}>()
 export function ladderTones(pcs:number[],bass:number,root:number,scalePcs:number[]){
   const m=(n:number)=>((n%12)+12)%12
   const chord=new Set(pcs.map(m)),b=m(bass),r=m(root)
-  const avoid=(pc:number)=>chord.has(m(pc-1))
+  // Tensions only a whole step or more from every chord tone.
+  const near=(pc:number)=>[...chord].some(c=>m(pc-c)===1||m(c-pc)===1)
   const fifth=m(b+7),scaled=scalePcs.map(m)
   // A pedal's own fifth rings true under the chord when the scale has it.
   const low=new Set([b,...(chord.has(fifth)||scaled.includes(fifth)?[fifth]:[]),...(r!==b&&[3,4,7,8,9].includes(m(r-b))?[r]:[])])
@@ -269,14 +271,25 @@ export function ladderTones(pcs:number[],bass:number,root:number,scalePcs:number
   // diminished fifth when it has no perfect one.
   const colour=new Set([...chord].filter(pc=>[3,4,8,9,...(low.has(fifth)?[]:[6])].includes(m(pc-b))))
   const middle=new Set([b,...[...chord].filter(pc=>![1,6,11].includes(m(pc-b)))])
-  const high=new Set([...chord,...scaled.filter(pc=>!chord.has(pc)&&!avoid(pc))])
+  const high=new Set([...chord,...scaled.filter(pc=>!chord.has(pc)&&!near(pc))])
   const pool:number[]=[]
   // Nothing sounds under the bass note itself.
-  for(let n=28+m(b-28);n<=108;n++){
-    if(!(n<48?low.has(n%12)||n>=40&&colour.has(n%12):(n<55?middle:high).has(n%12)))continue
-    const prev=pool[pool.length-1]
-    if(prev!==undefined&&(prev<43&&n-prev<5||prev<55&&n-prev<3||prev<60&&n-prev<2))continue
-    pool.push(n)
+  for(let n=28+m(b-28);n<=108;n++)
+    if(n<48?low.has(n%12)||n>=40&&colour.has(n%12):(n<55?middle:high).has(n%12))pool.push(n)
+  // Neighbours never rub: no semitones anywhere, nothing closer than a minor
+  // third below middle C, and wider still in the bass. Where two notes clash
+  // the less essential one goes: tension, then other chord tones, then third
+  // and fifth, then the root, keeping the bass note longest; the bass zone
+  // under C3 keeps its notes.
+  const rank=(n:number)=>{
+    const pc=m(n)
+    return (n<48?10:0)+(pc===b?5:pc===r?4:!chord.has(pc)?1:[3,4,7].includes(m(pc-r))?3:2)
+  }
+  const clash=(lo:number,hi:number)=>hi-lo<2||lo<60&&hi-lo<3||lo<43&&hi-lo<5
+  for(let x=1;x<pool.length;){
+    if(!clash(pool[x-1],pool[x])){x++;continue}
+    pool.splice(rank(pool[x])>rank(pool[x-1])?x-1:x,1)
+    x=Math.max(1,x-1)
   }
   return pool
 }

@@ -568,7 +568,7 @@ test('Shuffle builds a v3 discovery that survives reload, and Recall rebuilds v3
   const shuffled=await score()
   assert.equal(shuffled.discoveryVersion,3)
   const voices=shuffled.ensemble?shuffled.ensemble.notes*shuffled.ensemble.groups*shuffled.ensemble.copies:shuffled.count
-  assert.ok(voices>=20&&voices<=30,String(voices))
+  assert.ok(voices>=16&&voices<=30,String(voices))
   const [,number,title]=shuffled.name.match(/^Discovery (\d+) · (.+)$/)
   assert.ok(title.length>0)
   assert.ok(shuffled.progression.length>=4&&Object.keys(shuffled.voicings).length===shuffled.progression.length)
@@ -602,7 +602,7 @@ test('Shuffle builds a v3 discovery that survives reload, and Recall rebuilds v3
   const fresh=await score()
   assert.match(fresh.name,/^Discovery 15316 · /)
   assert.equal(fresh.discoveryVersion,3)
-  assert.ok(fresh.ensemble||fresh.count>=20&&fresh.count<=30)
+  assert.ok(fresh.ensemble||fresh.count>=16&&fresh.count<=30)
   // Fewer Orbital voices hide the fastest voices and keep the bass.
   if(!fresh.ensemble)assert.equal(fresh.layers[0].role,'Bass')
   await click('Play')
