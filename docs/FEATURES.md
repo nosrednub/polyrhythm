@@ -14,6 +14,7 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 - Music: [Bass voices](#bass-voices--bass-voices-add-chord-root-changes-chord-dynamics-and-octave), [Harmony walk](#harmony-walk--harmony-walk), [Scale follows chord](#scale-follows-chord--scale-follows-chord).
 - Mix: [Space & depth](#space-depth--chorus-reflections-and-shimmer) (Chorus, Reflections, Shimmer).
 - Sounds: [the Sound designer](#sound-designer--sound-designer), [your sounds in every instrument menu](#user-sounds--your-sounds-in-every-instrument-menu), [sound files](#sound-files--export-and-import-sounds).
+- MIDI (Mix): [Connect MIDI](#midi-connect--connect-midi-and-daw-setup), [play a keyboard](#midi-in--play-a-midi-keyboard-over-the-scene), [record chords](#midi-chords--record-chords-and-play-chords-into-the-scene), [knobs](#midi-knobs--knobs-and-faders), [notes out to a DAW](#midi-out--notes-out-to-a-daw).
 - Scenes: [Many Voices, One Breath and Between the Words](#preset-menu--composition-menu-and-built-in-scenes), [the Conversation arrangement](#conversation-arrangement--conversation-in-the-editor) and [its controls](#conversation-rhythm--rings-agreement-and-conversation-length).
 
 ## How to keep this file
@@ -884,6 +885,51 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: chorus, reflections and shimmer measured offline: energy where expected, peaks under the ceiling, no clicks
 - test: studio.browser.mjs :: Space & depth dials set Chorus, Chorus rate, Reflections, Room size and Shimmer, and they persist through reload
 - test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
+
+### MIDI-CONNECT · Connect MIDI and DAW setup
+- where: desktop and phone: Mix, MIDI (Jump to MIDI), below Space & depth. Browsers without Web MIDI (Safari, iPhone) show a plain note.
+- does: Connect MIDI asks the browser for MIDI only when pressed, starts the audio in the same click, and lists inputs and outputs (pressed again, it looks for new devices). The other MIDI controls show once connected. DAW setup explains the IAC Driver (Mac), Logic Pro, Bitwig, Ableton Live and loopMIDI (Windows). Settings and knob maps stay in this browser, never in scenes or backups; a scene sounds exactly as before while MIDI is off.
+- find: Connect MIDI | DAW setup
+- test: midi.test.mjs :: audio-clock times become Web MIDI timestamps, and velocity is always a note-on
+- test: studio.browser.mjs :: MIDI out: Low Tide sends ordered notes and clock to a fake output, a pause ends every note and Panic sends all notes off
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite
+
+### MIDI-IN · Play a MIDI keyboard over the scene
+- where: desktop and phone: Mix, MIDI (once connected)
+- does: MIDI input picks one keyboard or all inputs. Keys play Keyboard sound (the scene's instrument or any other) through the Mixer's notes bus at the key's velocity, with the sustain pedal. A key struck again, All notes off from the keyboard, a disconnected input and a hard stop all end held notes, so nothing hangs.
+- find: MIDI input | Keyboard sound
+- test: midi.test.mjs :: Learn maps a knob to Pace for this keyboard, kept in this browser; the pedal holds notes and a disconnect lets go
+- test: midi.test.mjs :: hand notes play at the key's velocity until released, and a hard stop ends any still held
+
+### MIDI-CHORDS · Record chords and play chords into the scene
+- where: desktop and phone: Mix, MIDI (once connected); the chords land in Music, Chord progression
+- does: Record chords lists each chord held on the keyboard and let go (notes held together for 80 ms; an arpeggio, even a legato one, is left out), named and voiced as played (slash chords when the root is not lowest). Add to progression appends them to Music's progression (turning it on), Replace progression replaces it, as Write progression does: a scale degree and a custom voicing per chord, so Undo, saving and validation work as usual. Undo chord drops the last one from the list. Play chords into scene makes each held chord the chord sounding now (an ordinary edit, undone by Undo or Reset preset).
+- find: Record chords | Play chords into scene | Add to progression | Replace progression | Undo chord
+- test: midi.test.mjs :: chord capture: notes held together make one chord, arpeggios and quick overlaps do not
+- test: midi.test.mjs :: held chords are named and voiced as played, and written into the progression they round-trip through validation
+- test: studio.browser.mjs :: MIDI in: a learned knob moves Pace, a held chord records into Music's progression, and a chord played into the scene replaces the chord now
+
+### MIDI-KNOBS · Knobs and faders
+- where: desktop and phone: Mix, MIDI, Knobs and faders (once connected)
+- does: Learn maps the next knob or fader (control change and channel) to Pace, Density, Depth, Space, Warmth or Drift (Feel) or Reverb, Shimmer, Chorus or Master volume (Mix); one knob moves one target. Maps are kept per input device in this browser (resonance.midi.knobs.v1), not in scenes. Values glide (40 ms) and apply at most every 50 ms; a sweep is one Undo step, and Feel dials move from the scene as the sweep began, as Feel's own dials do, so turning back to the start restores it. With All inputs every keyboard shares one map; choose an input to give it its own.
+- find: Knobs and faders
+- test: midi.test.mjs :: knobs glide to their value, apply at most every 50 ms, and always reach the last value
+- test: studio.browser.mjs :: MIDI in: a learned knob moves Pace, a held chord records into Music's progression, and a chord played into the scene replaces the chord now
+- test: midi.test.mjs :: Learn maps a knob to Pace for this keyboard, kept in this browser; the pedal holds notes and a disconnect lets go
+
+### MIDI-OUT · Notes out to a DAW
+- where: desktop and phone: Mix, MIDI (once connected)
+- does: MIDI output sends every strike the Mixer schedules as note-on and note-off, timed with Web MIDI timestamps from the audio clock (AudioContext.getOutputTimestamp), velocity 1–127. Note routing: Internal sounds (nothing sent), MIDI only (the strikes are silent here; Keep chord bed keeps the bass and pad), or Both. MIDI channels: One channel, By role (melody, bass on the next channel, drums on 10), By group (voice group, pattern group, Conversation part, or shape layer) or By voice (up to 16), from First channel. Chord bed channel sends the sustained bass and pad, held for each chord. MIDI clock sends Start, 24 pulses a beat at the playback BPM, and Stop. Notes wait in a queue and go out 60 ms before they are due, so pause, seek, a new scene, a new output or leaving the page end every note after its own note-on; a key struck again ends the note before it. Panic ends them all, then sends sustain off, All sound off and All notes off on all 16 channels. A worker clock keeps notes going while the tab is in the background.
+- find: MIDI output | Note routing | Keep chord bed | MIDI clock | MIDI channels | First channel | Chord bed channel | Panic
+- test: midi.test.mjs :: channels: one for all, by role with bass on its own and drums on 10, by group, and by voice up to 16
+- test: midi.test.mjs :: the note queue sends only what is due, and a key struck again ends the note before it
+- test: midi.test.mjs :: a stop ends every sent note at or after its own note-on, and drops what was not sent
+- test: midi.test.mjs :: MIDI clock: Start, then 24 pulses a beat at the playback BPM, a new tempo from the next pulse, then Stop
+- test: midi.test.mjs :: Low Tide sends ordered note messages from the audio clock, MIDI only silences the strikes, and stop, seek and a new scene leave no note hanging
+- test: midi.test.mjs :: without a listener every strike sounds as before, and Both keeps the sound while sending
+- test: midi.test.mjs :: Panic ends sent notes, then sends sustain off, All sound off and All notes off on every channel
+- test: studio.browser.mjs :: MIDI out: Low Tide sends ordered notes and clock to a fake output, a pause ends every note and Panic sends all notes off
 
 ### DUCKING · Ducking
 - where: desktop and phone: Mix (needs Chord progression)

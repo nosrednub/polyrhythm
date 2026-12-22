@@ -13,7 +13,7 @@ import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {Controls} from './components/Controls.tsx'
 import {Feel,editorTabs,savedTab,rememberTab} from './components/Feel.tsx'
 import {Player,AudioStartError} from './engine/audio.ts'
-import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,type Score} from './engine/score.ts'
+import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,chordWindow,voicingName,type Score} from './engine/score.ts'
 import {ShufflePanel} from './components/ShufflePanel.tsx'
 import {addAsLayer,buildShuffle,canAddLayer,layerRequest,lendsRhythm,likeRequest,moodOf,randomSeed,readShuffleSettings,shuffleRequest,writeShuffleSettings,type ShuffleSettings} from './engine/shuffle.ts'
 import {canGo,go as travelTrail,keptScenes,leave,restoreTrail,type Visit} from './engine/history.ts'
@@ -33,6 +33,9 @@ import {lockedBy,lockedText} from './engine/stack.ts'
 import {SoundsContext,type SoundHub} from './components/InstrumentOptions.tsx'
 import {embedSounds} from './engine/sounds.ts'
 import {findSound,savedSounds,watchSounds} from './engine/soundLibrary.ts'
+import {Midi} from './components/Midi.tsx'
+import {MidiLink,clockPair,liveChord,writeChords,type KnobTarget,type MidiAccess} from './engine/midi.ts'
+import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 
 export default function App(){
   // Find a tool's note: in the editor, or under the header while a phone shows the Scene panel or ⋯ tools instead.
@@ -267,6 +270,84 @@ export default function App(){
   }
   const randomizer=useRef(randomize)
   randomizer.current=randomize
+  // MIDI (Mix → MIDI, engine/midi.ts): one link for the session, whichever tab is open. Hand
+  // notes play through the Mixer; MIDI out listens to its strikes; knobs and chords are edits.
+  const [midi]=useState(()=>new MidiLink({
+    request:typeof navigator!=='undefined'&&typeof navigator.requestMIDIAccess==='function'?o=>navigator.requestMIDIAccess(o) as unknown as Promise<MidiAccess>:undefined,
+    storage:(()=>{try{return localStorage}catch{return undefined}})(),now:()=>performance.now(),
+    transport:{clock:()=>{const c=player.mixer?.ctx;return c?{now:c.currentTime,pair:clockPair(c,()=>performance.now())}:undefined},
+      playing:()=>player.playing,bpm:()=>playbackBpm(player.played),origin:()=>player.origin}}))
+  const hands=useRef(new Map<number,{release(t:number):void}>())
+  // A knob sweep is one Undo step; each Feel dial moves from the scene as the sweep began, as Feel's dials do.
+  const knobs=useRef<{from:Partial<Record<KnobTarget,Score>>;touched:Set<keyof Score>;timer?:number}|undefined>(undefined)
+  const ticker=useRef<{stop():void}|undefined>(undefined)
+  const mixField:Partial<Record<KnobTarget,keyof Score>>={Reverb:'space',Shimmer:'shimmer',Chorus:'chorus','Master volume':'volume'}
+  function knob(target:KnobTarget,value:number){
+    const h=history.current
+    if(!knobs.current){knobs.current={from:{},touched:new Set()};h.gesture={id:-7,taken:false}}
+    const burst=knobs.current
+    clearTimeout(burst.timer)
+    burst.timer=window.setTimeout(()=>{knobs.current=undefined;if(h.gesture?.id===-7)h.gesture=null},700)
+    const field=mixField[target]
+    if(field){setScore(shareMusic(player.score,{[field]:value}));say(target+' '+value+'%');return}
+    const dial=target.toLowerCase() as FeelDial,from=burst.from[target]??=player.score
+    if(!feelStatus(from,baseline.current)[dial].available)return
+    // A field this sweep moved and the dial now leaves alone goes back to where the sweep began.
+    const patch:Partial<Score>=applyFeel(from,{[dial]:value},baseline.current)
+    for(const k of burst.touched)if(!(k in patch))(patch as Record<string,unknown>)[k]=from[k]
+    for(const k of Object.keys(patch) as (keyof Score)[])burst.touched.add(k)
+    setScore(shareMusic(player.score,patch))
+    say(target+' '+value)
+  }
+  midi.hooks={
+    noteOn:(n,velocity)=>{
+      const m=player.mixer
+      if(!m)return
+      hands.current.get(n)?.release(m.ctx.currentTime)
+      hands.current.set(n,m.hand(player.played,midi.settings.sound||player.played.sound,n,velocity))
+    },
+    noteOff:n=>{hands.current.get(n)?.release(player.mixer?.ctx.currentTime??0);hands.current.delete(n)},
+    allOff:()=>{for(const h of hands.current.values())h.release(player.mixer?.ctx.currentTime??0);hands.current.clear()},
+    live:v=>{
+      const s=player.score
+      setScore(shareMusic(s,liveChord(s,chordWindow(player.played,player.beat()).index,v)))
+      say('Chord · '+voicingName(v))
+    },
+    knob,
+    change:()=>{
+      player.setTap(midi.sending()?midi.routing():undefined)
+      // A worker's clock keeps notes and knobs going while this tab is in the background.
+      if(midi.state==='on'&&!ticker.current){
+        const run=()=>{midi.tick();if(midi.sending()&&player.playing)player.tick()}
+        try{
+          const url=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)'],{type:'text/javascript'}))
+          const w=new Worker(url)
+          w.onmessage=run
+          ticker.current={stop:()=>{w.terminate();URL.revokeObjectURL(url)}}
+        }catch{
+          const id=window.setInterval(run,25)
+          ticker.current={stop:()=>clearInterval(id)}
+        }
+      }
+    }
+  }
+  useEffect(()=>{
+    const away=()=>midi.hush()
+    window.addEventListener('pagehide',away)
+    return ()=>{window.removeEventListener('pagehide',away);ticker.current?.stop();ticker.current=undefined;midi.hush()}
+  },[midi])
+  async function connectMidi(){
+    // Inside the click: the audio starts here, so the first key played sounds.
+    try{await player.unlock()}catch{/* Play reports audio problems */}
+    await midi.connect()
+    if(midi.state==='on')say('MIDI connected')
+  }
+  function writeMidiChords(mode:'append'|'replace'){
+    const n=midi.captured.length
+    setScore(shareMusic(player.score,writeChords(player.score,midi.captured,mode)))
+    midi.clearChords()
+    say((mode==='append'?'Added ':'Replaced the progression with ')+n+(n===1?' chord':' chords')+' · Undo restores it')
+  }
   // Layers: a row makes the editor edit that layer (Edit shapes follows it); a group row also
   // opens Layers on that group. On a phone the Scene panel stays open.
   // quiet: just select (after Duplicate layer or Delete layer, whose status stays).
@@ -549,6 +630,7 @@ export default function App(){
         player.seek(b)
         say(to+' · '+timeLabel(b*60/playbackBpm(s))+' into the scene')
       }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>
+      {tab==='Mix'&&<Midi link={midi} score={score} connect={()=>void connectMidi()} write={writeMidiChords} say={say}/>}
       </>}
       <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 D · Randomize　 [ ] · Panels　 Esc · Exit</p>
       </div>

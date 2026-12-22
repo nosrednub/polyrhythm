@@ -99,12 +99,12 @@ Future possibilities, tracked under M3 and M5: spline handles, snapping, inter-l
 
 ## M6 · MIDI and native instrument integration
 
-- [ ] **MIDI input (asked 2026-12-22).** Connect a MIDI keyboard or controller via Web MIDI: the browser asks permission when you choose to connect. Uses:
+- [x] **MIDI input (asked 2026-12-22; built: Mix → MIDI, MIDI-IN, MIDI-CHORDS and MIDI-KNOBS in docs/FEATURES.md; the real-keyboard exit check is still open).** Connect a MIDI keyboard or controller via Web MIDI: the browser asks permission when you choose to connect. Uses:
   - play any instrument by hand over the scene;
   - **play chords into a scene**: chords held on the keyboard replace the current chord or are written into Music's progression (record mode: one chord per bar or per bass strike, then edit);
   - map knobs to Feel dials and Mix levels.
   - Exit check on a real keyboard: latency, sustain pedal, stuck-note cleanup.
-- [ ] Route note-on/off, velocity, channel, clock and panic to internal synth, external MIDI or both per layer. Detect Web MIDI support and request permission on demand. Provide MIDI file export when live output is unavailable.
+- [x] Route note-on/off, velocity, channel, clock and panic to internal synth, external MIDI or both (built 2026-12-22: MIDI-OUT; channels by role, group or voice stand in for per-layer routing; MIDI file export is still open). Detect Web MIDI support and request permission on demand. Provide MIDI file export when live output is unavailable.
 - [ ] Map speed, collision intensity, phase shift and macros to CC numbers with ranges, smoothing, inversion, rate limits, learn and saved mappings.
 - [ ] First validate a virtual MIDI route to a desktop DAW hosting VST or AU instruments. Investigate a separate native companion for discovery, loading, state, editor windows and audio routing. Use explicit user-approved local connections, origin checks, limited permissions and isolated plug-in execution. Assess AUv3 in a native iOS app. Browser-only DSP can use AudioWorklet or WebAssembly. Native plug-in loading requires a host.
 
