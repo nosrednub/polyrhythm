@@ -36,7 +36,7 @@ export function validateScore(s:Score):Score{
   check(s.shareRings===undefined||typeof s.shareRings==='boolean')
   check(s.chains===undefined||typeof s.chains==='boolean')
   check(s.melodyShape===undefined||melodyShapes.includes(s.melodyShape))
-  check(s.discoveryVersion===undefined||[1,2,3,4,5].includes(s.discoveryVersion))
+  check(s.discoveryVersion===undefined||[1,2,3,4,5,6].includes(s.discoveryVersion))
   check(s.cleanLadder===undefined||typeof s.cleanLadder==='boolean')
   check(s.sweepOrder===undefined||s.sweepOrder==='Rising'||s.sweepOrder==='Falling')
   check(s.sweeps===undefined||Number.isInteger(s.sweeps)&&valid(s.sweeps,1,8))
@@ -47,14 +47,14 @@ export function validateScore(s:Score):Score{
   check(s.ladder===undefined||Number.isInteger(s.ladder)&&valid(s.ladder,2,maxVoices))
   const o=s.discoveryOptions,int=(n:unknown,min:number,max:number)=>Number.isInteger(n)&&valid(n,min,max)
   if(o!==undefined){
-    check(o&&typeof o==='object'&&(s.discoveryVersion===3||s.discoveryVersion===4||s.discoveryVersion===5)&&Object.keys(o).every(k=>['mood','arrangement','notes','key','rhythm','sound','look'].includes(k)))
+    check(o&&typeof o==='object'&&(s.discoveryVersion===3||s.discoveryVersion===4||s.discoveryVersion===5||s.discoveryVersion===6)&&Object.keys(o).every(k=>['mood','arrangement','notes','key','rhythm','sound','look'].includes(k)))
     check(o.mood===undefined||moods.includes(o.mood))
     check(o.arrangement===undefined||['Voices','Patterns'].includes(o.arrangement))
     check(o.notes===undefined||Array.isArray(o.notes)&&o.notes.length===2&&int(o.notes[0],2,maxVoices)&&int(o.notes[1],o.notes[0],maxVoices))
     check(o.key===undefined||int(o.key,0,11))
     const r=o.rhythm
-    // A v5 rhythm may also carry its starting angles and group sizes (structureOf).
-    const structured=s.discoveryVersion===5&&r&&typeof r==='object'&&('phases' in r||'groups' in r)
+    // A v5 or v6 rhythm may also carry its starting angles and group sizes (structureOf).
+    const structured=(s.discoveryVersion===5||s.discoveryVersion===6)&&r&&typeof r==='object'&&('phases' in r||'groups' in r)
     if(structured)check(Object.keys(r).length===6&&Array.isArray(r.phases)&&r.phases.length===r.turns?.length&&r.phases.every(p=>valid(p,0,360))&&
       Array.isArray(r.groups)&&r.groups.length>=2&&r.groups.every(n=>int(n,1,30))&&r.groups.reduce((a,n)=>a+n,0)===r.turns.length)
     check(r===undefined||r&&typeof r==='object'&&Object.keys(r).length===(structured?6:4)&&['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade'].includes(r.view)&&
@@ -62,8 +62,8 @@ export function validateScore(s:Score):Score{
   }
   check(valid(s.seed,0,1e9)&&valid(s.root,0,11)&&valid(s.octave,1,6)&&valid(s.attack,1,5000)&&valid(s.release,1,20000))
   for(const v of [s.volume,s.harmony,s.chaos,s.ellipse,s.trail,s.glow,s.links,s.space,s.delay])check(valid(v))
-  // Keep sound and Keep look kits (kits.ts): v4 and v5 only.
-  if(o?.sound!==undefined||o?.look!==undefined)check((s.discoveryVersion===4||s.discoveryVersion===5)&&(o.sound===undefined||validSound(o.sound))&&(o.look===undefined||validLook(o.look)))
+  // Keep sound and Keep look kits (kits.ts): v4, v5 and v6 only.
+  if(o?.sound!==undefined||o?.look!==undefined)check((s.discoveryVersion===4||s.discoveryVersion===5||s.discoveryVersion===6)&&(o.sound===undefined||validSound(o.sound))&&(o.look===undefined||validLook(o.look)))
   if(s.stack!==undefined){
     check(Array.isArray(s.stack)&&s.stack.length>=1&&s.stack.length<=maxArtLayers)
     const ids=new Set<number>()

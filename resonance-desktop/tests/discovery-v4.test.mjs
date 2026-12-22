@@ -35,7 +35,7 @@ test('v4 is deterministic, Recall keeps it (Shuffle moved to v5), and it differs
   assert.deepEqual(recallDiscovery(41207,40,4),a)
   assert.deepEqual({...discoveryV4(41207,90),volume:40},a)
   assert.equal(a.discoveryVersion,4)
-  assert.equal(surprise(33).discoveryVersion,5)
+  assert.equal(surprise(33).discoveryVersion,6)
   assert.equal(surprise(33).volume,33)
   for(const bad of [-1,12.5,100000,NaN])assert.throws(()=>discoveryV4(bad,50))
   assert.notDeepEqual(discoveryV4(41207,55).layers,discoveryV3(41207,55).layers)
@@ -88,7 +88,7 @@ test('300 seeds: valid, explicit about pitch, 20–30 voices or pattern notes, r
   assert.throws(()=>validateScore({...v4(1),cleanLadder:'yes'}))
   assert.throws(()=>validateScore({...v4(1),ladderGroups:[{size:2,floor:40,top:30,kind:'steps'}]}))
   assert.throws(()=>validateScore({...v4(1),ladderGroups:[{size:2,floor:40,top:60,kind:'zigzag'}]}))
-  assert.throws(()=>validateScore({...v4(1),discoveryVersion:6}))
+  assert.throws(()=>validateScore({...v4(1),discoveryVersion:7}))
 })
 
 // Each voice owns a pitch in its group, rising with its lane; no struck note

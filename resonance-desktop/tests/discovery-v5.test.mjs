@@ -22,14 +22,13 @@ const moodOf=s=>progressionBank.find(p=>p.name===s.name.split(' · ')[1]).mood
 const pinned=JSON.parse(readFileSync(new URL('./fixtures/discovery-v5.json',import.meta.url),'utf8'))
 const pinnedOptions={steered:{mood:'Night',key:5,arrangement:'Voices',notes:[16,18]},patterns:{arrangement:'Patterns'},large:{notes:[60,88],arrangement:'Voices'}}
 
-test('v5 is deterministic, Shuffle and Recall use it, v4 still recalls as v4',()=>{
+test('v5 is deterministic, Recall keeps it (Shuffle moved to v6), v4 still recalls as v4',()=>{
   const a=discoveryV5(41207,40)
   discoveryV5(3,9);surprise(12);discoveryV4(41207,40)
   assert.deepEqual(discoveryV5(41207,40),a)
-  assert.deepEqual(recallDiscovery(41207,40),a)
   assert.deepEqual(recallDiscovery(41207,40,5),a)
   assert.equal(a.discoveryVersion,5)
-  assert.equal(surprise(33).discoveryVersion,5)
+  assert.equal(surprise(33).discoveryVersion,6)
   assert.equal(recallDiscovery(41207,40,4).discoveryVersion,4)
   for(const bad of [-1,12.5,100000,NaN])assert.throws(()=>discoveryV5(bad,50))
 })

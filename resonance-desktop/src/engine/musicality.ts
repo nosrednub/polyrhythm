@@ -8,6 +8,7 @@ import {note,chordAt,chordWindow,chordLength,playbackBpm,scales,expandScore,lowI
 import {shapeGroup} from './shape.ts'
 import {crossings,cycleBeats} from './rhythm.ts'
 import {population} from './ensemble.ts'
+import {artClock,artLayers} from './art.ts'
 import {laneOrder,basePitch} from '../visualizers/lanes.ts'
 
 export interface Window {
@@ -79,6 +80,35 @@ export function onsets(score:Score,w:Window={}):Onset[]{
     out.push({i:h.i,k:h.k,beat:h.beat,t:h.beat*spb,midi,group:groupOf(s,h.i),position:positionOf(s,h.i),
       bass:isBass(s,h.i),chord:tones?.index??0,inChord:tones?tones.pcs.has(pc(midi)):null,inScale:inScale.has(pc(midi))})
   }
+  return out.sort((a,b)=>a.t-b.t||a.midi-b.midi)
+}
+
+// Shape layers (score.stack) sound with the main scene. A stacked scene is
+// heard as the scheduler plays it (audio.ts tick): each sounding layer's
+// strikes through artClock, its beats scaled by its ratio onto the main
+// clock, each note in the main scene's harmony and transposed by the layer.
+// Voices and groups are numbered apart per layer (layerStride × the layer's
+// place + its own number), so a note shared between layers is not a shared
+// pitch within a group. Pitch layout checks (duplicates, order) read the
+// main scene; rhythm and harmony read every layer together.
+export const layerStride=1000
+function stacked(s:Score){return !!s.stack?.some(a=>a.id&&a.content)}
+function sounding(s:Score){return artLayers(s).filter(a=>!a.mute&&a.level)}
+function stackVoices(s:Score){return sounding(s).reduce((n,a)=>n+voiceCount(expandScore(artClock(s,a).score)),0)}
+export function stackOnsets(score:Score,w:Window={}):Onset[]{
+  const master=expandScore(score),spb=secondsPerBeat(master),inScale=scaleSet(master),end=windowBeats(master,w)
+  const out:Onset[]=[]
+  artLayers(master).forEach((art,n)=>{
+    if(art.mute||!art.level)return
+    const clock=artClock(master,art),s=expandScore(clock.score),ratio=clock.ratio
+    for(const h of crossings(s,0,end*ratio)){
+      if(silent(s,h.i))continue
+      const beat=h.beat/ratio,midi=Math.min(120,Math.max(12,note(s,h.i,h.k,beat,master).midi+art.transpose))
+      const tones=chordTones(master,harmonyBeat(master,beat))
+      out.push({i:n*layerStride+h.i,k:h.k,beat,t:beat*spb,midi,group:n*layerStride+groupOf(s,h.i),position:positionOf(s,h.i),
+        bass:isBass(s,h.i),chord:tones?.index??0,inChord:tones?tones.pcs.has(pc(midi)):null,inScale:inScale.has(pc(midi))})
+    }
+  })
   return out.sort((a,b)=>a.t-b.t||a.midi-b.midi)
 }
 
@@ -241,8 +271,8 @@ export const calm={
 }
 
 export function analyze(score:Score,w:Window={}):Report{
-  const s=expandScore(score),voices=voiceCount(s)
-  const list=onsets(s,w),spb=secondsPerBeat(s)
+  const s=expandScore(score),layered=stacked(s),voices=layered?stackVoices(s):voiceCount(s)
+  const list=layered?stackOnsets(s,w):onsets(s,w),spb=secondsPerBeat(s)
   const seconds=windowBeats(s,w)*spb
   const groups=clusters(list)
 

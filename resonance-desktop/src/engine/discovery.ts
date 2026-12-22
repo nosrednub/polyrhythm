@@ -7,6 +7,7 @@ import {discovery,keys,makeScore,defaultLayer,withVoices,maxVoices,baseVoices,lo
 import {parseProgression} from './chords.ts'
 import {applyProgression} from './progression.ts'
 import {applyLook,applySound,type LookKit,type SoundKit} from './kits.ts'
+import {artOrigin} from './art.ts'
 
 export const moods=['Dawn','Night','Tide','Glass','Ember','Cathedral'] as const
 export type Mood=typeof moods[number]
@@ -953,7 +954,9 @@ export function v5Bands(relation:V5Relation,G:number,swings:number){
 // angles and its group sizes.
 export function structureOf(s:Score):DiscoveryRhythm|undefined{
   const r=rhythmOf(s)
-  if(!r||s.discoveryVersion!==5||!s.ladderGroups?.length)return r
+  if(!r||s.discoveryVersion!==5&&s.discoveryVersion!==6||!s.ladderGroups?.length||s.stack)return r
+  // A v6 structure is v5's when its bands are one size on v5's registers.
+  if(s.discoveryVersion===6&&(s.ladderGroups.slice(1).some(g=>g.size!==s.ladderGroups![1].size||g.above)))return r
   return {...r,phases:s.layers.slice(0,s.count).map(l=>l.phase),groups:s.ladderGroups.map(g=>g.size)}
 }
 export function discoveryV5(seed:number,volume:number,request?:DiscoveryRequest):Score{
@@ -1109,11 +1112,450 @@ function composeV5(seed:number,volume:number,request?:DiscoveryRequest):Score{
   })
   return s
 }
-export const discoveryVersions=[5,4,3,2,1] as const
+// Discovery v6: many structures, every view. v5 built every voices scene
+// from one run of consecutive turns on Orbits, Pendulums or Strings, so most
+// shuffles looked and sounded alike. v6 draws a family of structure first,
+// then a view or path for it, from its own tables, so no view and no family
+// dominates. Every family is a whole-number design: each voice completes
+// whole turns a cycle (patterns: whole laps a super-cycle), so the scene
+// starts legible (one line, evenly spaced arms or a mirrored fan) and returns
+// to that start exactly. Within every band the fastest voice takes the
+// lowest note and the innermost lane (sweepOrder Rising, Low inside), so the
+// drawing reads as one wave; bands sit low register inside to high outside.
+// The deepest bass conducts as in v5: the chord changes on its strikes.
+// - Rotations: G = 2–6 bands play one run N…N+k−1, as copies set out as arms.
+// - Octaves: bands play the run at 1, 2, 3 or 4 times its speed (a rhythmic
+//   harmonic series: a band of speed m lines up m times a cycle).
+// - Drone: two or three low voices strike on the chord clock at 2:3, 3:4 or
+//   3:4:5 of the conductor, under one or two waves.
+// - Nested: an inner wave spaced d = 2 or 3 apart lines up d times a cycle
+//   inside an outer wave that lines up once.
+// - Canon (stacked): the main scene's waves at twice the speed of a shape
+//   layer playing the same notes on another view.
+// - Response (stacked): a layer on an odd run starts opposite the main
+//   scene's line and lines up half a cycle later, where the main scene is
+//   spread out: call at the top, answer at the half cycle.
+// - Patterns: Repeating groups whose path has a corner count divisible by its
+//   phrases, straight strike lines, a 3D camera on half of them, and drifts
+//   chosen so every note completes whole laps in a super-cycle of 40–80 laps.
+// - Halo (stacked): a voices scene drawn small inside a slow pattern layer
+//   whose phrase uses only notes of the scene's clean ladder.
+// A notes range wholly outside v6Size, and Keep rhythm, are built as v5
+// builds them (as v5 gives way to v4), and stored as v6.
+// Never reorder or edit the tables and draws below: they are part of what a
+// v6 number means.
+export const v6Families=['Rotations','Octaves','Drone','Nested','Canon','Response','Patterns','Halo'] as const
+export type V6Family=typeof v6Families[number]
+export const v6Stacked:readonly V6Family[]=['Canon','Response','Halo']
+export const v6Notes:[number,number]=[20,30]
+export const v6Size:[number,number]=[12,40]
+const v6FamilyWeights:[V6Family,number][]=[['Rotations',16],['Octaves',13],['Drone',11],['Nested',11],['Canon',8],['Response',7],['Patterns',26],['Halo',12]]
+type V6Voices=Exclude<V6Family,'Patterns'>
+export const v6Views:Record<V6Voices,[Geometry,number][]>={
+  Rotations:[['Orbits',3],['Pendulums',3],['Strings',3],['Cascade',2],['Ripples',2]],
+  Octaves:[['Orbits',3],['Pendulums',3],['Strings',2],['Cascade',2],['Ripples',2]],
+  Drone:[['Pendulums',3],['Strings',2],['Orbits',2],['Ripples',2],['Cascade',1],['Lissajous',2]],
+  Nested:[['Orbits',3],['Pendulums',3],['Strings',2],['Cascade',2],['Lissajous',2],['Ripples',1]],
+  Canon:[['Orbits',2],['Pendulums',2],['Strings',2],['Cascade',1],['Ripples',1]],
+  Response:[['Orbits',2],['Cascade',2],['Ripples',2]],
+  Halo:[['Pendulums',3],['Orbits',2],['Strings',2],['Ripples',2],['Cascade',1]],
+}
+const v6Paths:[Ensemble['path'],number][]=[['Polygon',5],['Star',5],['Petals',4],['Circle',3],['Pendulum',4]]
+// Speeds of the Octaves bands, low register to high.
+export const v6Octaves=[[1,2],[1,3],[1,2,4],[1,2,3],[1,1,2],[1,2,3,4],[1,1,2,2]]
+// Drone voices' strikes a cycle, in conductor strikes, fastest first.
+const v6Drones=[[3,2],[4,3],[4,3,2],[5,4,3]]
+// Instruments: v4's two ensembles per mood and a third of v6's own.
+const v6Ensembles:Record<Mood,V4Bands[]>={
+  Dawn:[...v4Ensembles.Dawn,{bass:'Warm Bass',low:'Kalimba',arp:'Celesta',mid:'Harp',high:'Glass Bell'}],
+  Night:[...v4Ensembles.Night,{bass:'Soft Pad',low:'Singing Bowl',arp:'Felt Piano',mid:'Vibraphone',high:'Celesta'}],
+  Tide:[...v4Ensembles.Tide,{bass:'Warm Bass',low:'Felt Piano',arp:'Harp',mid:'Kalimba',high:'Celesta'}],
+  Glass:[...v4Ensembles.Glass,{bass:'Warm Bass',low:'Harp',arp:'Vibraphone',mid:'Glass Bell',high:'Celesta'}],
+  Ember:[...v4Ensembles.Ember,{bass:'Warm Bass',low:'Soft Pad',arp:'Harp',mid:'Wood Marimba',high:'Vibraphone'}],
+  Cathedral:[...v4Ensembles.Cathedral,{bass:'Warm Bass',low:'Soft Pad',arp:'Celesta',mid:'Singing Bowl',high:'Glass Bell'}],
+}
+const v6Palettes:Record<Mood,string[]>={Dawn:['Dusk','Aurora','Ember'],Night:['Nebula','Glacier','Liquid'],Tide:['Liquid','Glacier','Aurora'],
+  Glass:['Glacier','Circuits','Liquid'],Ember:['Ember','Dusk','Nebula'],Cathedral:['Dusk','Nebula','Aurora']}
+// 3D camera poses for patterns (yaw, pitch, zoom).
+const v6Poses=[{yaw:-24,pitch:32,zoom:100},{yaw:18,pitch:26,zoom:96},{yaw:-10,pitch:40,zoom:92},{yaw:28,pitch:22,zoom:100}]
+// The low drone register: v4's slow low band.
+export const v6Drone:LadderGroup={size:1,floor:40,top:63,kind:'spread',above:true}
+// Swinging views: arms fan out to this share of the swing.
+export const v6Fan=.8
+function v6Weighted<T>(x:number,list:readonly (readonly [T,number])[]):T{
+  let at=x*list.reduce((a,[,w])=>a+w,0)
+  for(const [v,w] of list){if(at<w)return v;at-=w}
+  return list[list.length-1][0]
+}
+// Starting phases, in turns, of G bands drawn as arms. Rotary views: evenly
+// round the centre. Cascade (height reads |2u−1|, so u and 1−u look alike):
+// terraces down from the top. Swinging views (position sin 2πu): evenly
+// spaced angles mirrored about the strike line, or for two bands half a turn
+// apart, which start on one line, strike together and stay mirror images.
+export function v6Arms(view:Geometry,G:number,mirror:boolean){
+  return Array.from({length:G},(_,g)=>{
+    if(G<2)return 0
+    if(view==='Pendulums'||view==='Strings'){
+      if(G===2&&mirror)return g/2
+      const a=Math.asin(v6Fan*(2*g/(G-1)-1))/(2*Math.PI)
+      return a-Math.floor(a)
+    }
+    return view==='Cascade'?g/(2*G):g/G
+  })
+}
+// Corners for a path that carries this many phrases: a multiple of them, near eight.
+function v6Sides(phrases:number){
+  const fits=Array.from({length:24},(_,j)=>j+1).filter(n=>n>=3&&n%phrases===0)
+  return fits.length?fits.reduce((a,b)=>Math.abs(b-8)<Math.abs(a-8)?b:a):Math.max(3,Math.min(24,phrases))
+}
+// Whole laps: rates 1 + ((G−1−g) + (n−1−j))/M, so over M laps (M = 10000/unit)
+// note j of group g completes M + (G−1−g) + (n−1−j) of them.
+function v6Drifts(p:Ensemble,unit:number){
+  return {drift:(p.groups-1)*unit,noteDrift:(p.notes-1)*unit}
+}
+// A band of voices: speed·(N + base + step·(size−1−x)) turns for its x-th
+// (fastest first) voice, on a view that strikes swings times a turn.
+interface V6Band {reg:LadderGroup;size:number;speed:number;step:number;base:number;swings:number;phase:number;layer:number}
+const v6Swings=(view:Geometry)=>view==='Pendulums'||view==='Strings'?2:1
+function v6Run(b:V6Band,N:number){return Array.from({length:b.size},(_,x)=>b.speed*(N+b.base+b.step*(b.size-1-x)))}
+// The family a v6 scene was built as, read from its structure.
+export function v6Family(s:Score):V6Family|undefined{
+  if(s.discoveryVersion!==6)return
+  if(s.ensemble)return 'Patterns'
+  const layer=s.stack?.find(a=>a.content)?.content
+  if(layer){
+    if(layer.ensemble)return 'Halo'
+    const voices=layer.layers.slice(0,layer.count).filter(l=>l.role!=='Bass')
+    return voices.every(l=>l.turns!%2===1&&Math.abs(l.phase-180)<1e-6)?'Response':'Canon'
+  }
+  const groups=s.ladderGroups??[]
+  if(groups.some(g=>g.above))return 'Drone'
+  let from=0
+  const bands=groups.map(g=>{const t=s.layers.slice(from,from+g.size).map(l=>l.turns!);from+=g.size;return t}).slice(1)
+  if(bands.some(t=>t.length>1&&t[0]-t[1]!==t[t.length-2]-t[t.length-1]))return
+  // Nested: the inner wave is spaced wider than the outer ones (Octaves'
+  // faster bands lie outside, spaced by their speed).
+  const step=(t:number[])=>t.length>1?t[0]-t[1]:1
+  if(step(bands[0])>step(bands[bands.length-1]))return 'Nested'
+  return bands.every(t=>t.join()===bands[0].join())?'Rotations':'Octaves'
+}
+export function discoveryV6(seed:number,volume:number,request?:DiscoveryRequest):Score{
+  const s=composeV6(seed,volume,request),o=s.discoveryOptions
+  if(!o?.sound&&!o?.look)return s
+  const looked=o.look?applyLook(s,o.look):s
+  return o.sound?applySound(looked,o.sound):looked
+}
+function composeV6(seed:number,volume:number,request?:DiscoveryRequest):Score{
+  if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
+  const {keepRhythmFrom,...rest}=request??{}
+  const kept=keepRhythmFrom?structureOf(keepRhythmFrom):rest.rhythm
+  const asked=rest.notes
+  if(kept||asked&&(asked[1]<v6Size[0]||asked[0]>v6Size[1])){
+    const v5=composeV5(seed,volume,request)
+    return {...v5,discoveryVersion:6}
+  }
+  const options:DiscoveryOptions={...rest}
+  const steered=Object.keys(options).length>0
+  const r=generator(seed,0x6a3d9e41)
+  const entry=r.pick(options.mood?progressionBank.filter(p=>p.mood===options.mood):progressionBank),mood=entry.mood,style=styles[mood]
+  const drawnRoot=r.int(0,11),root=options.key??drawnRoot
+  // Draws for the structure, all taken in this order whether or not they are used.
+  const x={family:r.next(),view:r.next(),path:r.next(),second:r.next(),bands:r.next(),speeds:r.next(),step:r.next(),drone:r.next(),
+    mirror:r.next(),figure:r.next(),angle:r.next(),share:r.next(),chains:r.next(),camera:r.next(),pose:r.next(),unit:r.next(),place:r.next(),
+    wanted:r.int(0,1e6),slowness:r.pick([2,3,4]),chordTarget:r.int(60,120)}
+  const bands=r.pick(v6Ensembles[mood])
+  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
+  const s:Score={...makeScore('Discovery '+seed+' · '+entry.name),
+    discoveryVersion:6,seed,volume,root,scale:entry.mode,sound:bands.arp,view:'Orbits',palette:r.pick(v6Palettes[mood]),
+    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
+    bassSound:r.pick(style.bass),bassOctave:-1,
+    resonance:r.int(lo,hi),air:r.int(...style.air),
+    bass:r.int(52,72),pad:r.int(30,48),
+    attack:r.int(20,120),release:r.int(5200,9000),
+    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
+    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
+    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
+    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true,sweepOrder:'Rising'}
+  if(steered)s.discoveryOptions=options
+  const chords=settleHarmony(s,entry,root)
+  const notes=asked??v6Notes
+  const span:[number,number]=[Math.max(notes[0],v6Size[0]),Math.min(notes[1],v6Size[1])]
+  const wanted=span[0]+x.wanted%(span[1]-span[0]+1)
+  const look=options.look?.view
+  const allowed=v6FamilyWeights.filter(([f])=>(options.arrangement==='Patterns'?f==='Patterns':options.arrangement==='Voices'?f!=='Patterns'&&f!=='Halo':true)&&
+    (!asked||!v6Stacked.includes(f))&&(!look||f==='Patterns'||v6Views[f].some(([v])=>v===look)))
+  const family=v6Weighted(x.family,allowed)
+  // A family that cannot hold the scene gives way to the next that can, in this order.
+  const order=[family,...(['Rotations','Octaves','Drone','Nested'] as const).filter(f=>f!==family&&allowed.some(([a])=>a===f))]
+  for(const f of order){
+    const out=f==='Patterns'?patternsV6(s,r,chords,bands,options,x):voicesV6(f,s,chords,bands,{wanted,notes,look,x})
+    if(out)return out
+  }
+  const v5=composeV5(seed,volume,request)
+  return {...v5,discoveryVersion:6}
+}
+type V6Draws={family:number;view:number;path:number;second:number;bands:number;speeds:number;step:number;drone:number;mirror:number;figure:number;angle:number;
+  share:number;chains:number;camera:number;pose:number;unit:number;place:number;wanted:number;slowness:number;chordTarget:number}
+// Patterns: v5's rising phrase, on a path whose corners its phrases divide, in whole laps.
+function patternsV6(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],bands:V4Bands,options:DiscoveryOptions,x:V6Draws):Score|undefined{
+  const pattern=groupedV4(s,r,chords,bands,options.notes,true),p=pattern.ensemble!,asked=options.notes
+  const n=population(p)
+  if(asked&&asked[1]>patternTable&&!options.arrangement&&!(n>=asked[0]&&n<=asked[1]&&(n<=patternTable||p.notes>=minGrownPhrase)))return
+  delete pattern.sweepOrder
+  const path=v6Weighted(x.path,v6Paths),phrases=p.groups*p.copies<=24?p.groups*p.copies:p.groups
+  const units=[250,200,125].filter(u=>u*Math.max(p.groups-1,p.notes-1)<=2500)
+  const unit=units[Math.floor(x.unit*units.length)]??125
+  pattern.ensemble={...p,path,sides:v6Sides(phrases),twist:path==='Circle'||path==='Pendulum'?p.twist:0,strikeLine:'Straight',...v6Drifts(p,unit)}
+  pattern.view=options.look?.view??'Orbits'
+  if(x.camera<.5)pattern.camera={...v6Poses[Math.floor(x.pose*v6Poses.length)]}
+  if(x.chains<.4)pattern.chains=true
+  return pattern
+}
+function voicesV6(family:V6Voices,s:Score,chords:Voicing[],bands:V4Bands,{wanted,notes,look,x}:{wanted:number;notes:[number,number];look?:Geometry;x:V6Draws}):Score|undefined{
+  const scalePcs=scales[s.scale].map(n=>(s.root+n)%12)
+  const sounding=chords.map((_,c)=>{
+    const chord=chordAt({...s,chordSpan:1/8,seconds:240},(c+.5)*30*s.bpm/60)
+    return {pad:chord.pad,bass:chord.bass,pool:ladderTones(chord.pad.map(p=>p%12),chord.bass,chord.custom!.root,scalePcs,[chord.bass,...chord.pad])}
+  })
+  const fills=(groups:LadderGroup[])=>sounding.every(({pool,pad})=>groupRungs(pool,pad,groups).every((g,k)=>g.length===groups[k].size))
+  // A second bass where every chord gives the bass two notes, and a drone still fits over them.
+  // A stacked layer draws its bass lane (silent) and its bands on the main
+  // scene's first lanes, so its notes are the main scene's: one bass.
+  let bassN=wanted>=16&&!v6Stacked.includes(family)&&fills([{...v5Bass,size:2}])?2:1
+  if(family==='Drone'&&bassN===2&&!fills([{...v5Bass,size:2},{...v6Drone,size:2}]))bassN=1
+  const bass:LadderGroup={...v5Bass,size:bassN}
+  const room=(reg:LadderGroup,before:LadderGroup[]=[])=>{let n=0;while(n<v5Wave[1]&&fills([bass,...before,{...reg,size:n+1}]))n++;return n}
+  const caps=v5Registers.map(reg=>room(reg))
+  const reg=(g:number,G:number)=>v5Registers[v5Register(g,G)]
+  const views=v6Views[family]
+  const view=look??v6Weighted(x.view,views)
+  // Another view for a stacked layer: rotary for a response, else any but the main one.
+  const others=(family==='Response'?views:v6Views.Canon).filter(([v])=>v!==view)
+  const second=v6Weighted(x.second,others.length?others:views)
+  const sw=v6Swings(view),sw2=v6Swings(second)
+  const inRange=(n:number)=>n>=notes[0]&&n<=notes[1]
+  // The sizes nearest the voices wanted that every chord can give their notes.
+  let plan:V6Band[]|undefined,drone:LadderGroup|undefined,droneTurns:number[]=[],pattern:{groups:number;notes:number}|undefined
+  const band=(g:LadderGroup,size:number,speed:number,step:number,base:number,swings:number,layer:number):V6Band=>({reg:g,size,speed,step,base,swings,phase:0,layer})
+  const best=<T>(list:{cost:number;value:T}[])=>list.filter(c=>c.cost<100).sort((a,b)=>a.cost-b.cost)[0]?.value
+  const sizes=Array.from({length:v5Wave[1]-v5Wave[0]+1},(_,j)=>v5Wave[0]+j)
+  if(family==='Rotations'){
+    const drawn=2+Math.floor(x.bands*5)
+    const pick=best([2,3,4,5,6].flatMap(G=>sizes.filter(k=>Array.from({length:G},(_,g)=>caps[v5Register(g,G)]).every(c=>c>=k)).map(k=>{
+      const n=bassN+G*k
+      return {cost:(inRange(n)?0:100)+Math.abs(n-wanted)+3*Math.abs(G-drawn)+2*Math.max(0,6-k),value:[G,k]}
+    })))
+    if(pick){const [G,k]=pick;plan=Array.from({length:G},(_,g)=>band(reg(g,G),k,1,1,0,sw,0))}
+  }else if(family==='Octaves'){
+    const drawn=Math.floor(x.speeds*v6Octaves.length)
+    const pick=best(v6Octaves.flatMap((speeds,j)=>sizes.filter(k=>speeds.every((_,g)=>caps[v5Register(g,speeds.length)]>=k)).map(k=>{
+      const n=bassN+speeds.length*k
+      return {cost:(inRange(n)?0:100)+Math.abs(n-wanted)+(j===drawn?0:4)+2*Math.max(0,6-k),value:[j,k]}
+    })))
+    if(pick){const speeds=v6Octaves[pick[0]],G=speeds.length;plan=speeds.map((m,g)=>band(reg(g,G),pick[1],m,1,0,sw,0))}
+  }else if(family==='Drone'){
+    // Two or three drone voices (two where the chords give three no room)
+    // under one to three waves, as many as the voices wanted need.
+    const D=x.drone<.5||!fills([bass,{...v6Drone,size:3}])?2:3
+    drone={...v6Drone,size:D}
+    const drawn=x.bands<.5?1:2,waveSpeeds=(W:number)=>x.speeds<.5||W===1?Array(W).fill(1):[...Array(W-1).fill(1),2]
+    if(fills([bass,drone])){
+      const pick=best([1,2,3].flatMap(W=>sizes.filter(k=>waveSpeeds(W).every((_,g)=>room(reg(g,W),[drone!])>=k)).map(k=>{
+        const n=bassN+D+W*k
+        return {cost:(inRange(n)?0:100)+Math.abs(n-wanted)+3*Math.abs(W-drawn)+2*Math.max(0,6-k),value:[W,k]}
+      })))
+      if(pick)plan=waveSpeeds(pick[0]).map((m,g)=>band(reg(g,pick[0]),pick[1],m,1,0,sw,0))
+      droneTurns=v6Drones.filter(m=>m.length===D)[x.step<.5?0:1]
+    }
+  }else if(family==='Nested'){
+    // The inner wave (chord tones from C3) spaced d apart; one or two outer
+    // waves (steps from G3, from E4) that line up once a cycle.
+    const d=x.step<.5?2:3
+    const pick=best([1,2].flatMap(O=>sizes.filter(a=>caps[0]>=a).flatMap(a=>sizes.filter(b=>(O===1?[x.speeds<.5?1:2]:[1,2]).every(j=>caps[j]>=b)).map(b=>{
+      const n=bassN+a+O*b
+      return {cost:(inRange(n)?0:100)+Math.abs(n-wanted)+Math.abs(a-b)/2+(O===1?0:2),value:[O,a,b]}
+    }))))
+    // The outer waves (step 1) set the run; the inner one starts past them.
+    // Two outer waves continue one run: the second starts where the first ends.
+    if(pick){
+      const [O,a,b]=pick
+      plan=[band(v5Registers[0],a,1,d,O*b+1,sw,0),...(O===1?[x.speeds<.5?1:2]:[1,2]).map((j,o)=>band(v5Registers[j],b,1,1,o*b,sw,0))]
+    }
+  }else if(family==='Canon'){
+    const B=x.bands<.5?1:2
+    const pick=best(sizes.filter(k=>Array.from({length:B},(_,g)=>caps[v5Register(g,B)]).every(c=>c>=k)).map(k=>{
+      const n=bassN+2*B*k
+      return {cost:Math.abs(n-wanted)+2*Math.max(0,6-k),value:k}
+    }))
+    if(pick)plan=[...Array.from({length:B},(_,g)=>band(reg(g,B),pick,2,1,0,sw,0)),...Array.from({length:B},(_,g)=>band(reg(g,B),pick,1,1,0,sw2,1))]
+  }else if(family==='Response'){
+    const B=x.bands<.5?1:2
+    const pick=best(sizes.filter(k=>Array.from({length:B},(_,g)=>caps[v5Register(g,B)]).every(c=>c>=k)).map(k=>{
+      const n=bassN+(B+1)*k
+      return {cost:Math.abs(n-wanted)+2*Math.max(0,6-k),value:k}
+    }))
+    // The call: one run, a second band at twice its speed. The answer: an odd
+    // run (step 2) on the first band's notes, placed past the call below.
+    if(pick)plan=[...Array.from({length:B},(_,g)=>band(reg(g,B),pick,g+1,1,0,sw,0)),band(reg(0,B),pick,1,2,pick+1,sw2,1)]
+  }else{
+    // Halo: the pattern takes about two fifths of the notes.
+    const B=x.bands<.5?1:2,G=3+Math.floor(x.step*4),n=4+Math.floor(x.speeds*3)
+    pattern={groups:G,notes:n}
+    const pick=best(sizes.filter(k=>caps[2]>=k).map(k=>{
+      const total=bassN+B*k+G*n
+      return {cost:Math.abs(total-wanted)+2*Math.max(0,5-k),value:k}
+    }))
+    // The voices take the high register, leaving the pad's own octave to the halo.
+    if(pick)plan=Array.from({length:B},()=>band(v5Registers[2],pick,1,1,0,sw,0))
+  }
+  if(!plan)return
+  const main=plan.filter(b=>b.layer===0)
+  // A Halo pattern's phrase: steps of the pad, rising from C3, that never
+  // rub the pad, the bass or any note the voices hold under any chord (no
+  // semitone, minor ninth, mud or rough low interval), nor each other.
+  let motif:number[]=[]
+  if(pattern){
+    const groups=[bass,...(drone?[drone]:[]),...main.map(b=>({...b.reg,size:b.size}))]
+    const held=sounding.map(({pool,pad})=>groupRungs(pool,pad,groups).flat())
+    const rubs=(a:number,b:number)=>{const lo=Math.min(a,b),gap=Math.abs(a-b);return gap===1||gap===13||gap>0&&gap<12&&lo<Math.max(lowIntervalLimits[gap],roughLimits[gap])}
+    const picks:number[]=[]
+    for(let k=0;k<28&&picks.length<pattern.notes;k++)if(chords.every((v,c)=>{
+      const m=voicedPitch(s.octave,v,k)
+      return m>=48&&m<=96&&![sounding[c].bass,...sounding[c].pad].some(h=>Math.abs(m-h)===1||Math.abs(m-h)===13)&&!held[c].some(h=>rubs(m,h))&&picks.every(j=>{const y=voicedPitch(s.octave,v,j);return m-y>1&&!rubs(m,y)})
+    }))picks.push(k)
+    if(picks.length<3)return
+    motif=picks.map(k=>k+1)
+    pattern.notes=motif.length
+  }
+  // The cycle lets the main wave stay in order slowness minutes or so after
+  // it lines up; the run start N holds the scene near v5Strikes (a stacked
+  // layer shares them), each voice striking no more than every 8 s (12 s
+  // for the run's own speed).
+  const waves=main.filter(b=>b.step===1),K=Math.max(...waves.map(b=>b.size)),fastest=Math.max(...plan.map(b=>b.speed))
+  const patternRate=pattern?pattern.groups*pattern.notes/60:0
+  // Copies that strike together (a canon's octave) leave a little less room.
+  const target=Math.max(.8,v5Strikes-patternRate-(drone?.size??0)*.1-(family==='Canon'?.2:0))
+  const solve=(cycle:number)=>{
+    const A=plan!.reduce((a,b)=>a+b.swings*b.speed*b.size,0),B=plan!.reduce((a,b)=>a+b.swings*b.speed*b.size*(b.base+b.step*(b.size-1)/2),0)
+    let N=(target*cycle-B)/A
+    for(const b of plan!)N=Math.min(N,cycle/(Math.max(v5Interval,12/b.speed)*b.swings*b.speed)-b.base-b.step*(b.size-1)/2)
+    return Math.round(N)
+  }
+  // A halo needs 20 minutes or more, so its laps (36–96 s) can divide the cycle 20 times or more.
+  let cycle=Math.min(3600,Math.max(pattern?1200:0,Math.ceil(sweepSeconds*Math.max(1,K-1)*fastest*x.slowness/30)*30))
+  const least=Math.max(...plan.map(b=>b.size))
+  while(solve(cycle)<least&&cycle<3600)cycle=Math.min(3600,cycle+30)
+  // Halo: a pattern lap that divides the cycle, 36–96 s.
+  let lap=0,laps=0
+  if(pattern){
+    const fits=Array.from({length:81},(_,j)=>j+20).filter(M=>cycle%M===0&&cycle/M>=36&&cycle/M<=96)
+    if(!fits.length)return
+    laps=fits.reduce((a,b)=>Math.abs(b-50)<Math.abs(a-50)?b:a);lap=cycle/laps
+  }
+  let N=Math.max(least,solve(cycle))
+  // Distinct turns between bands that are not copies of each other (and the
+  // answer's run odd and past the call's).
+  const runs=()=>plan!.map(b=>v6Run(b,N))
+  const answer=plan.find(b=>b.step===2&&b.layer===1)
+  for(let tries=0;tries<200;tries++){
+    if(answer){const top=Math.max(...main.flatMap(b=>v6Run(b,N)));answer.base=top+1-N+((top+1)%2===0?1:0)}
+    const t=runs(),clash=t.some((a,i)=>t.some((b,j)=>j<i&&a.join()!==b.join()&&a.some(n=>b.includes(n))))
+    if(!clash)break
+    N++
+  }
+  s.seconds=cycle
+  // The conductor, as v5: E chord changes a cycle, a whole number of
+  // progressions, each change one of its strikes, chords about chordTarget s.
+  const P=chords.length
+  let E=0
+  for(let q=1;q<=64;q++){
+    const e=P*q
+    if(e%sw||cycle/e<40)continue
+    if(!E||Math.abs(cycle/e-x.chordTarget)<Math.abs(cycle/E-x.chordTarget))E=e
+  }
+  if(!E)E=sw*Math.max(1,Math.floor(cycle/40/sw))
+  const conductor=E/sw
+  const bassTurns=[conductor,...(bassN>1?[2*conductor]:[])]
+  const droneRun=drone?droneTurns.map(m=>m*conductor):[]
+  // Arms: the bands of one layer start at v6Arms (a drone's voices on the
+  // line); a nested scene's waves and the call start on one line, the answer
+  // half a turn round.
+  const arms=family!=='Nested'&&family!=='Response'
+  for(const layer of [0,1]){
+    const own=plan.filter(b=>b.layer===layer&&b.step===1),v=layer?second:view
+    const at=arms?v6Arms(v,own.length,x.mirror<.5):own.map(()=>0)
+    own.forEach((b,g)=>{b.phase=at[g]})
+  }
+  if(answer)answer.phase=.5
+  const degrees=(t:number)=>Math.round((t-Math.floor(t))*360*1e6)/1e6
+  const level={bass:72,low:64,arp:58,mid:54,high:50},sound={bass:bands.bass,low:bands.low,arp:bands.arp,mid:bands.mid,high:bands.high}
+  const kind=(g:LadderGroup)=>g.above?'low':g.kind==='chord'?'arp':g.floor>=64?'high':'mid'
+  // One layer's voices: its bass (sounding in the main scene, silent in a
+  // stacked one, which keeps its lanes), its drone, then its bands.
+  const voicesOf=(layer:number)=>{
+    const own=plan!.filter(b=>b.layer===layer)
+    const groups:LadderGroup[]=[layer?{...v5Bass,size:1}:bass,...(layer===0&&drone?[drone]:[]),...own.map(b=>({...b.reg,size:b.size}))]
+    const out:Layer[]=[]
+    bassTurns.slice(0,layer?1:bassN).forEach((t,i)=>out.push({degree:0,pan:i%2?-10:10,volume:level.bass-i*3,phase:0,muted:layer>0,sound:sound.bass,turns:t,role:'Bass',bassInterval:0}))
+    droneRun.forEach((t,j)=>{if(!layer)out.push({degree:0,pan:Math.round(58*Math.sin(out.length*2.39996))||0,volume:level.low-2*j,phase:0,muted:false,sound:sound.low,turns:t})})
+    for(const b of own){
+      const band=kind(b.reg),run=v6Run(b,N),lane=out.length
+      run.forEach((t,j)=>out.push({degree:0,pan:Math.round(58*Math.sin((lane+j)*2.39996))||0,
+        volume:Math.round(level[band]-4*(b.size>1?j/(b.size-1):0)),phase:degrees(b.phase),muted:false,sound:sound[band],turns:t}))
+    }
+    return {groups,layers:out}
+  }
+  const own=voicesOf(0)
+  const count=own.layers.length
+  s.view=view
+  s.count=count
+  s.ladder=count
+  s.ladderGroups=own.groups
+  s.chordSpan=1/(conductor*sw)
+  s.layers=[...own.layers,...Array.from({length:Math.max(0,baseVoices-count)},(_,j)=>({...defaultLayer(count+j),volume:44,sound:bands.high,turns:own.layers[count-1].turns!+1+j}))]
+  const struck=[...own.layers.map(l=>l.turns!),...plan.filter(b=>b.layer===1).flatMap(b=>v6Run(b,N).map(t=>t*v6Swings(second)/sw))]
+  while(s.release>2400&&peakStrikes(struck,cycle,sw,s.attack/1000+s.release/1000*v3Release.life)>v3Release.cap)s.release-=200
+  if((view==='Pendulums'||view==='Strings')&&x.figure<.4){
+    s.trigger='View'
+    s.figure=view==='Pendulums'?{bell:[20,30,40,50][Math.floor(x.angle*4)]}:{bow:[45,60,75][Math.floor(x.angle*3)]}
+  }
+  const copies=family==='Rotations'||family==='Octaves'&&new Set(plan.map(b=>b.speed)).size<plan.length
+  if(copies&&x.share<.5)s.shareRings=true
+  if(x.chains<.45)s.chains=true
+  // Stacked: the main scene and one shape layer, placed side by side, the
+  // layer inside, or the scene inside a pattern halo.
+  if(family==='Canon'||family==='Response'||family==='Halo'){
+    const {stack:_,discoveryOptions:__,discoveryVersion:___,...harmony}=s
+    let content:Score
+    if(pattern){
+      const G=pattern.groups,n=pattern.notes,units=10000/laps
+      const p:Ensemble={...ensembleDefaults,notes:n,groups:G,copies:1,lap,drift:0,noteDrift:0,path:v6Weighted(x.path,v6Paths),sides:v6Sides(G),
+        motion:'Forward',twist:0,depth:55,order:'Custom',motif,clock:'Cycle',interval:12,group:G,copy:1,slot:n,texture:'Resonate',strikeLine:'Straight',
+        groupLayers:Object.fromEntries(Array.from({length:G},(_,g)=>[g,{sound:g%2?bands.mid:bands.high,volume:g%2?50:46}]))}
+      Object.assign(p,v6Drifts(p,units))
+      const {cleanLadder:_c,ladderGroups:_l,sweepOrder:_o,trigger:_t,figure:_f,shareRings:_r,...plain}=harmony
+      content={...plain,name:'Halo',ensemble:p,chordSpan:1}
+    }else{
+      const layer=voicesOf(1),n=layer.layers.length
+      const {trigger:_t,figure:_f,...plain}=harmony
+      content={...plain,name:family==='Canon'?'Canon':'Response',view:second,count:n,ladder:n,ladderGroups:layer.groups,
+        layers:[...layer.layers,...Array.from({length:Math.max(0,baseVoices-n)},(_,j)=>({...defaultLayer(n+j),volume:44,turns:layer.layers[n-1].turns!+1+j}))]}
+      if(!(copies&&x.share<.5))delete content.shareRings
+    }
+    const side=x.place<.5
+    const [mainAt,layerAt]=family==='Halo'?[{sx:.55,sy:.55},{sx:1,sy:1}]:
+      family==='Canon'?side?[{x:-.5,sx:.5,sy:.5},{x:.5,sx:.5,sy:.5}]:[{},{sx:.42,sy:.42}]:
+      side?[{x:-.52,sx:.48,sy:.48},{x:.52,sx:.48,sy:.48}]:[{y:-.5,sx:.48,sy:.48},{y:.5,sx:.48,sy:.48}]
+    s.stack=[{...artOrigin,...mainAt},{...artOrigin,...layerAt,id:1,title:family,content,level:80}]
+  }
+  return s
+}
+export const discoveryVersions=[6,5,4,3,2,1] as const
 export type DiscoveryVersion=typeof discoveryVersions[number]
-export function recallDiscovery(seed:number,volume:number,version:DiscoveryVersion=5,options?:DiscoveryOptions):Score{
-  return version===1?discovery(seed,volume):version===2?discoveryV2(seed,volume):version===3?discoveryV3(seed,volume,options):version===4?discoveryV4(seed,volume,options):discoveryV5(seed,volume,options)
+export function recallDiscovery(seed:number,volume:number,version:DiscoveryVersion=6,options?:DiscoveryOptions):Score{
+  return version===1?discovery(seed,volume):version===2?discoveryV2(seed,volume):version===3?discoveryV3(seed,volume,options):version===4?discoveryV4(seed,volume,options):version===5?discoveryV5(seed,volume,options):discoveryV6(seed,volume,options)
 }
 export function surprise(volume:number):Score{
-  return discoveryV5(Math.floor(Math.random()*100000),volume)
+  return discoveryV6(Math.floor(Math.random()*100000),volume)
 }
