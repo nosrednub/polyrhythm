@@ -540,6 +540,10 @@ test('phone: Feel is first in the dock, its dials drag by touch as one undo step
     while(JSON.stringify(got)!==JSON.stringify(want)&&Date.now()<end){await page.waitForTimeout(50);got=await score()}
     assert.deepEqual(got,want,JSON.stringify(got)===JSON.stringify(want)?what:what+' · '+await tapLog(page))
   }
+  // Chrome treats a tap that lands while a just-finished swipe is still settling as "stop the
+  // fling" and sends no click (seen on GitHub's faster runners ~110 ms after the drag). A person
+  // pauses before reaching for Undo; so does the test.
+  await page.waitForTimeout(500)
   await tap('Undo')
   await becomes(after,'one Undo removes the round-trip drag')
   await tap('Undo')
