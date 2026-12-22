@@ -479,6 +479,13 @@ test('saved presets and favorites can be renamed and deleted, and the changes su
   assert.deepEqual(favorites.map(n=>n.split(' · ')[0]),['Evening'])
   assert.deepEqual(await score(),open)
   assert.equal(await button('Favorite').getAttribute('aria-pressed'),'true')
+  // The longer Library panel still reaches its last controls on a small display.
+  await page.setViewportSize({width:1280,height:720})
+  for(const name of ['Delete','Import backup']){
+    await button(name).scrollIntoViewIfNeeded()
+    const box=await button(name).boundingBox()
+    assert.ok(box.y>=0&&box.y+box.height<=720,name+' off screen')
+  }
   await preset('★ Dawn chorus')
   assert.equal((await score()).name,'Dawn chorus')
 })

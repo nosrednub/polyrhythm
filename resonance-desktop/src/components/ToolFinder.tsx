@@ -10,6 +10,7 @@ function tools(tab:string,names:string,family?:Family):Entry[]{
 // to their prerequisite without committing a change to the score.
 const entries=[
   ...tools('Design','Draw path|Duplicate shape|Send back|Bring forward|Delete shape|Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Shape instrument|Semitones|Level %'),
+  ...tools('Library','Saved scenes|Rename|Delete'),
   ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Trigger points|Point motion|View triggers|Master tempo|Cycle length|Duration in seconds|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos|Harmony','Individual voices'),
   ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift','Repeating groups'),
   ...tools('Layers','Layer instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
@@ -21,8 +22,7 @@ const entries=[
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Master volume'),
   ...tools('Visuals','Cue lead|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links'),
   ...tools('Visuals','View|Orbit flattening','Individual voices'),
-  ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Zoom|Depth|Reset camera','Repeating groups'),
-  ...tools('Library','Saved scenes|Rename|Delete')
+  ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Zoom|Depth|Reset camera','Repeating groups')
 ]
 const aliases:Record<string,string>={
   'Draw path':'pen freehand create custom shape points','Shapes':'visual repeats copies','Angle °':'rotation rotate','Duplicate shape':'copy layer',
@@ -45,6 +45,7 @@ const aliases:Record<string,string>={
 }
 const prerequisites:Record<string,[string,string]>={
   'Bass interval':['Role','Select Bass as the voice role.'],
+  Rename:['Saved scenes','Choose a saved preset or favorite first.'],Delete:['Saved scenes','Choose a saved preset or favorite first.'],
   'Repeat layout':['Shapes','Set Shapes to two or more.'],
   Freeze:['Starting positions','Freeze becomes available after changing drift, speed ratio or starting positions.'],
   Glide:['Starting positions','Glide becomes available after changing drift, speed ratio or starting positions.'],
@@ -60,8 +61,7 @@ const prerequisites:Record<string,[string,string]>={
   'Bass instrument':['Chord sound','Choose Sustain or Resonate.'],'Bass octave':['Chord sound','Choose Sustain or Resonate.'],
   'Reset camera':['3D','Switch to 3D.'],Zoom:['3D','Switch to 3D.'],Depth:['3D','Switch to 3D.'],
   Sides:['Path','Choose Polygon, Star or Petals.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
-  Mute:['Unmute','This layer is already muted.'],
-  Rename:['Saved scenes','Choose a saved preset or favorite first.'],Delete:['Saved scenes','Choose a saved preset or favorite first.']
+  Mute:['Unmute','This layer is already muted.']
 }
 export function ToolFinder({score,master,editTab,inform}:{score:Score;master:Score;editTab:(tab:string)=>void;inform:(message:string)=>void}){
   const [query,set]=useState('')

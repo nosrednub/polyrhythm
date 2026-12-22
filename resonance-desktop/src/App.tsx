@@ -13,8 +13,9 @@ import {useEffect,useRef,useState} from 'react'
 import {Controls} from './components/Controls.tsx'
 import {Player} from './engine/audio.ts'
 import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,surprise,type Score} from './engine/score.ts'
-import {bank,editBank} from './engine/storage.ts'
+import {bank} from './engine/storage.ts'
 import {mountOrbits} from './visualizers/orbits.ts'
+import {editBank} from './engine/storage.ts'
 
 export default function App(){
   const [tip,inform]=useState('')

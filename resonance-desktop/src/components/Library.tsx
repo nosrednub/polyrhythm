@@ -94,6 +94,15 @@ export function Library({score,saved,open,recent,updateRecent,say,restore,editPr
         <button>Recall discovery</button>
       </form>
       <p>Numbers reproduce new shuffles from v0.8 onward. Favorite the current version to keep edits. This browser remembers your last scene.</p>
+      <div className="row">
+        <button onClick={backup}>Export backup</button>
+        <button onClick={()=>file.current?.click()}>Import backup</button>
+        <input hidden ref={file} type="file" accept=".json" onChange={e=>{
+          const f=e.target.files?.[0];e.target.value=''
+          if(f)void load(f)
+        }}/>
+      </div>
+      <p>Export before clearing browser data. Import merges saved scenes and opens the backed-up scene.</p>
       <label>Saved scenes<Hint name="Saved scenes"/><select value={chosen?pick[0]+picked:''} onChange={e=>{
         const v=e.target.value
         setPick(v[0]+JSON.stringify((v[0]==='p'?saved:favorites)[+v.slice(1)]))
@@ -106,15 +115,6 @@ export function Library({score,saved,open,recent,updateRecent,say,restore,editPr
         <button disabled={!chosen} onClick={()=>void rename()}>Rename</button>
         <button disabled={!chosen} onClick={()=>void remove()}>Delete</button>
       </div>
-      <div className="row">
-        <button onClick={backup}>Export backup</button>
-        <button onClick={()=>file.current?.click()}>Import backup</button>
-        <input hidden ref={file} type="file" accept=".json" onChange={e=>{
-          const f=e.target.files?.[0];e.target.value=''
-          if(f)void load(f)
-        }}/>
-      </div>
-      <p>Export before clearing browser data. Import merges saved scenes and opens the backed-up scene.</p>
       {!!aside&&<p>{aside} unreadable {aside>1?'scenes are':'scene is'} kept aside in this browser and included in exported backups.</p>}
       </div>
     </details>
