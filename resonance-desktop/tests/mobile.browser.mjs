@@ -577,6 +577,8 @@ test('phone: a dial drag stays one undo step when a key is pressed during it',as
   await touch('touchEnd')
   const dragged=await score()
   assert.ok(dragged.space>before.space,'Space rose')
+  // A tap right after a swipe can be taken as a fling stop with no click; pause as a person would.
+  await page.waitForTimeout(500)
   await tap('Undo')
   await page.locator('section [role=status]').filter({hasText:/^Undone$/}).waitFor()
   assert.deepEqual(await score(),before,'one Undo removes the whole drag · '+await tapLog(page))
