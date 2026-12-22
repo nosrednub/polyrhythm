@@ -27,7 +27,8 @@ export function validateScore(s:Score):Score{
   check(Object.hasOwn(scales,s.scale)&&Object.hasOwn(palettes,s.palette)&&instruments.includes(s.sound))
   check(s.overlay===undefined||instruments.includes(s.overlay))
   check(s.bassSound===undefined||Object.hasOwn(bassPatches,s.bassSound))
-  check(s.discoveryVersion===undefined||s.discoveryVersion===1||s.discoveryVersion===2)
+  check(s.discoveryVersion===undefined||[1,2,3].includes(s.discoveryVersion))
+  check(s.ladder===undefined||Number.isInteger(s.ladder)&&valid(s.ladder,2,30))
   check(valid(s.seed,0,1e9)&&valid(s.root,0,11)&&valid(s.octave,1,6)&&valid(s.attack,1,5000)&&valid(s.release,1,20000))
   for(const v of [s.volume,s.harmony,s.chaos,s.ellipse,s.trail,s.glow,s.links,s.space,s.delay])check(valid(v))
   if(s.stack!==undefined){

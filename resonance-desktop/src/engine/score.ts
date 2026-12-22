@@ -52,7 +52,7 @@ export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duck
 export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   stack?:ArtLayer[];voicings?:Record<number,Voicing>;bassOffset?:number
   ensemble?:Ensemble; savedEnsemble?:Ensemble; camera?:typeof homeCamera; air?:number
-  discoveryVersion?:1|2; slowdown?:number; currentDepth?:number; currentPeriod?:number
+  discoveryVersion?:1|2|3; ladder?:number; slowdown?:number; currentDepth?:number; currentPeriod?:number
   savedProgression?:number[];progression?:number[]; chordSpan?:number; bass?:number; pad?:number
   overlay?:Instrument; blend?:number; feedback?:number; tone?:number; echoTime?:number
   targets?:Partial<Record<Geometry,number[]>>
@@ -127,7 +127,7 @@ export const presets = [
     progression:[0,5,2,6,3,1,4,2],chordSpan:1,bassSound:'Bowed bass',bassOctave:-1,
     bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16})
 ]
-// Shuffle uses Discovery v2 (discovery.ts). Keep v1 choices in fixed order. Adding presets or sounds must not change
+// Shuffle uses Discovery v3 (discovery.ts); v1 and v2 stay for recall. Keep v1 choices in fixed order. Adding presets or sounds must not change
 // an existing discovery number. Store the complete score for edited copies.
 export function discovery(seed:number,volume:number):Score{
   if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
@@ -229,6 +229,7 @@ export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
   const d=s.layers[i].degree, scale=scales[s.scale], len=scale.length
   const noise=(j:number)=>randomAt(s.seed,k*139+i*23+j)
   let degree=randomAt(s.seed,i+17)<s.harmony/100? [0,2,4,6,7,9,11,13,14,16,18,20][d]:d
+  const base=degree
   if(s.mode==='Rise') degree+=k%4
   if(s.mode==='Fall') degree+=3-k%4
   if(s.mode==='Bounce') degree+=Math.abs(k%6-3)
@@ -236,14 +237,84 @@ export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
   if(noise(2)<s.chaos/100) degree+=Math.floor(noise(3)*5)-2
   const step=stepAt(s,i,k)
   degree+=step?.pitch??0
+  const moved=degree-base
   const chord=harmony.progression?.length?chordAt(harmony,beat):undefined
   if(chord&&!chord.custom)degree+=chord.degree
   const rogue=noise(4)<s.chaos*.0014*(1-s.harmony/100)
   const role=s.layers[i].role
   const interval=role==='Bass'?(s.layers[i].bassInterval??(s.octave>1?-12:0)):0
-  const pitch=chord?.custom?voicedPitch(s.octave,chord.custom,degree):12*(s.octave+1)+s.root+scale[(degree%len+len)%len]+12*Math.floor(degree/len)
+  const pitch=s.ladder?ladderPitch(harmony,chordAt(harmony,beat),s.ladder,s.octave,i+d+moved):
+    chord?.custom?voicedPitch(s.octave,chord.custom,degree):12*(s.octave+1)+s.root+scale[(degree%len+len)%len]+12*Math.floor(degree/len)
   const midi=pitch+interval+Number(rogue)
   return {midi:Math.max(24,Math.min(108,midi)),velocity:(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1),gate:(step?.gate??100)/100,rogue}
+}
+// Voice ladder (Discovery v3). Voice i takes rung i of a ladder of distinct
+// pitches built for s.ladder voices: slow voices low, fast voices high, no two
+// voices on one note. Each chord fills the same register template with its own
+// tones (wide and plain in the bass: its note, fifth and from E2 a third or sixth; chord tones below middle C, then chord
+// tones plus the scale's tensions, never a semitone above a chord tone), so a chord change moves
+// every voice to a nearby rung. It is rebuilt from the sounding chord, scale
+// and octave, so edits never leave a stale ladder. Mode, chaos, steps and the
+// voice's scale degree move a voice along the ladder.
+export const ladderFloor=33,ladderCeiling=100
+const ladderMemo=new Map<string,{rungs:number[];pool:number[]}>()
+export function ladderTones(pcs:number[],bass:number,root:number,scalePcs:number[]){
+  const m=(n:number)=>((n%12)+12)%12
+  const chord=new Set(pcs.map(m)),b=m(bass),r=m(root)
+  const avoid=(pc:number)=>chord.has(m(pc-1))
+  const fifth=m(b+7),scaled=scalePcs.map(m)
+  // A pedal's own fifth rings true under the chord when the scale has it.
+  const low=new Set([b,...(chord.has(fifth)||scaled.includes(fifth)?[fifth]:[]),...(r!==b&&[3,4,7,8,9].includes(m(r-b))?[r]:[])])
+  // From E2 a third or sixth over the bass may join, or a chord's own
+  // diminished fifth when it has no perfect one.
+  const colour=new Set([...chord].filter(pc=>[3,4,8,9,...(low.has(fifth)?[]:[6])].includes(m(pc-b))))
+  const middle=new Set([b,...[...chord].filter(pc=>![1,6,11].includes(m(pc-b)))])
+  const high=new Set([...chord,...scaled.filter(pc=>!chord.has(pc)&&!avoid(pc))])
+  const pool:number[]=[]
+  for(let n=28;n<=108;n++){
+    if(!(n<48?low.has(n%12)||n>=40&&colour.has(n%12):(n<55?middle:high).has(n%12)))continue
+    const prev=pool[pool.length-1]
+    if(prev!==undefined&&(prev<43&&n-prev<5||prev<55&&n-prev<3||prev<60&&n-prev<2))continue
+    pool.push(n)
+  }
+  return pool
+}
+export function ladderRungs(pcs:number[],bass:number,root:number,scalePcs:number[],size:number,octave=3){
+  const key=[pcs.map(p=>p%12).sort((a,b)=>a-b),bass%12,root%12,scalePcs,size,octave].join('|')
+  const hit=ladderMemo.get(key)
+  if(hit)return hit
+  const pool=ladderTones(pcs,bass,root,scalePcs),n=Math.max(1,Math.min(size,pool.length)),M=pool.length
+  const lift=12*(octave-3)
+  // Rungs widen toward the bass the way the pool does.
+  const target=(i:number)=>lift+ladderFloor+(ladderCeiling-ladderFloor)*(n>1?(i/(n-1))**.7:0)
+  // Choose n ascending pool notes nearest their targets.
+  let cost=pool.map(p=>Math.abs(p-target(0)))
+  const from:number[][]=[]
+  for(let i=1;i<n;i++){
+    const next=new Array(M).fill(Infinity),back=new Array(M).fill(-1)
+    let best=Infinity,at=-1
+    for(let j=0;j<M;j++){
+      if(j>0&&cost[j-1]<best){best=cost[j-1];at=j-1}
+      if(at>=0){next[j]=best+Math.abs(pool[j]-target(i));back[j]=at}
+    }
+    cost=next;from.push(back)
+  }
+  let j=0
+  for(let x=1;x<M;x++)if(cost[x]<cost[j])j=x
+  const rungs=[pool[j]]
+  for(let i=n-2;i>=0;i--){j=from[i][j];rungs.unshift(pool[j])}
+  const result={rungs,pool}
+  if(ladderMemo.size>400)ladderMemo.clear()
+  ladderMemo.set(key,result)
+  return result
+}
+export function ladderPitch(s:Score,chord:ReturnType<typeof chordAt>,size:number,octave:number,rank:number){
+  const scale=scales[s.scale]
+  const root=chord.custom?.root??s.root+scale[chord.degree%scale.length]
+  const {rungs,pool}=ladderRungs(chord.pad.map(p=>p%12),chord.bass,root,scale.map(x=>(s.root+x)%12),size,octave)
+  if(rank>=0&&rank<rungs.length)return rungs[rank]
+  const edge=pool.indexOf(rank<0?rungs[0]:rungs[rungs.length-1])
+  return pool[Math.max(0,Math.min(pool.length-1,edge+(rank<0?rank:rank-rungs.length+1)))]
 }
 export function timeLabel(sec:number) {
   const t=Math.max(0,Math.ceil(sec))
