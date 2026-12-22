@@ -65,13 +65,13 @@ function expressive(s:Score,i:number){
 function shaped(s:Score){return s.trigger!=='Angle'&&!!(s.grid||s.swing)}
 function placed(s:Score){return shaped(s)&&!sweepRate(s)}
 function warped(s:Score,i:number){return shaped(s)||!!(s.layers[i].shift||s.layers[i].humanize)}
-const top=[0]
+const topKnot=[0]
 function knots(s:Score,i:number){
-  if(!placed(s))return top
+  if(!placed(s))return topKnot
   const fold=s.view==='Cascade'?1:.5
   const all=targetTurns(s,i).flatMap(m=>retraces(s)?[m,fold-m]:[m]).map(m=>m-Math.floor(m)).sort((a,b)=>a-b)
   const unique=all.filter((m,j)=>!j||m-all[j-1]>1e-9)
-  return unique.length?unique:top
+  return unique.length?unique:topKnot
 }
 function knotAt(F:number[],n:number){const k=Math.floor(n/F.length);return k+F[n-k*F.length]}
 function knotIndex(F:number[],p:number){

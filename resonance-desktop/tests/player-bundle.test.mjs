@@ -32,3 +32,16 @@ test('the bundled modules do not declare the same top-level name twice',()=>{
   }
   assert.deepEqual([...owners].filter(([,o])=>o.length>1),[])
 })
+
+// The player runs as a classic script, so a top-level const or let named after
+// an unforgeable window property (top, window, document, location) throws on
+// load and leaves the player empty.
+test('the bundled modules do not reuse a window property name at top level',()=>{
+  const listed=JSON.parse(read('scripts/player.mjs').match(/const sources=(\[[^\]]*\])/)[1].replace(/'/g,'"'))
+  const reserved=new Set(['top','window','document','location','self','parent','frames','name','length','status','origin','history','navigator','screen','event','external','closed','opener'])
+  const clashes=[]
+  for(const source of listed)
+    for(const [,name] of read('src/'+source+'.ts').matchAll(/^(?:export\s+)?(?:const|let|function|class)\s+([A-Za-z_$][\w$]*)/gm))
+      if(reserved.has(name))clashes.push(source+' → '+name)
+  assert.deepEqual(clashes,[])
+})
