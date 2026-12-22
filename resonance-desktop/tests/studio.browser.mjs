@@ -2226,7 +2226,9 @@ test('Randomize draws a scene from every tab, keeps the volume, survives reload,
   t.after(()=>other.close())
   await other.goto(url)
   await other.waitForFunction(n=>localStorage.getItem('resonance.library.v1.last')?.includes('Random #'+n),next.seed)
-  assert.deepEqual({...await last(other),volume:next.volume},next)
+  // The other browser keeps its own Master volume, which shape layers' contents carry too.
+  const opened=await last(other),atVolume=v=>s=>({...s,volume:v,...s.stack?{stack:s.stack.map(l=>l.content?{...l,content:{...l.content,volume:v}}:l)}:{}})
+  assert.deepEqual(atVolume(next.volume)(opened),next)
   assert.equal(other.url(),home,'the address is cleaned')
   // Open discovery # takes "Random <number>".
   await page.locator('.library summary').first().click()
