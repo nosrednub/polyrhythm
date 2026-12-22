@@ -302,7 +302,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   await tools('Mix',mix)
   await tools('Visuals',[...visual,'Path','Travel','Sides','Twist'])
   await click('3D')
-  await tools('Visuals',['Depth','Zoom'])
+  await tools('Visuals',['Camera tilt','Camera turn','Zoom','3D depth'])
   await preset('Celestial Clockwork')
   await tools('Rhythm',['Master tempo'])
   await field('Note trigger').selectOption('Custom')
@@ -1069,11 +1069,146 @@ test('Find a tool reaches Feel by plain words',async t=>{
   await search.fill('depth')
   const depth=await page.locator('.results').innerText()
   assert.match(depth,/Feel depth/)
-  assert.match(depth,/Depth\s*Repeating groups · Visuals/)
+  assert.match(depth,/3D depth\s*Repeating groups · Visuals/)
   await search.fill('fewer notes')
   await search.press('Enter')
   await page.locator('[aria-label="Density"]:focus').waitFor()
   assert.equal(await button('Feel').getAttribute('aria-pressed'),'true')
+})
+test('Find a tool knows plain words for camera angles, colours, groups, saving and sparser scenes',async t=>{
+  const {page}=await studio(t,'Long Arc')
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  // The names each word must reach; other results may rank above them.
+  const words={tilt:['Camera tilt','3D','Orbit flattening'],perspective:['3D','Orbit flattening'],angle:['3D','Orbit flattening'],sparser:['Density'],
+    'add group':['Groups'],'more groups':['Groups'],theme:['Palette'],save:['Saved scenes'],export:['Saved scenes'],ellipse:['Orbit flattening'],
+    camera:['3D','Zoom'],glow:['Bloom'],tonic:['Key'],major:['Scale']}
+  for(const [word,names] of Object.entries(words)){
+    await search.fill(word)
+    const found=(await page.locator('.results button').evaluateAll(list=>list.map(b=>b.firstChild?.textContent?.trim())))
+    for(const name of names)assert.ok(found.includes(name),'"'+word+'" should offer '+name+'; found '+found.join(', '))
+  }
+})
+test('Jump to scrolls each section of the long tabs into view and says what each tab edits',async t=>{
+  const {page,click,preset,menu}=await studio(t,'Still Water')
+  const row=page.getByRole('group',{name:'Jump to',exact:true})
+  async function check(tab,scope,labels){
+    await click(tab)
+    assert.equal(await row.locator('small').textContent(),scope,tab+' scope')
+    assert.deepEqual(await row.getByRole('button').evaluateAll(list=>list.map(b=>b.textContent)),labels,tab+' sections')
+    assert.deepEqual(await page.locator('aside [data-section]').evaluateAll(list=>list.map(el=>el.dataset.section)),labels,tab+' sections in order')
+    for(const label of labels){
+      await row.getByRole('button',{name:'Jump to '+label,exact:true}).click()
+      // The heading reaches the top of the panel, or the panel is scrolled as far as it goes.
+      await page.waitForFunction(label=>{
+        const el=document.querySelector('aside [data-section="'+label+'"]'),box=el.closest('.inspector')
+        const top=el.getBoundingClientRect().top-box.getBoundingClientRect().top
+        return Math.abs(top-8)<3||top>0&&top<box.clientHeight&&box.scrollTop+box.clientHeight>=box.scrollHeight-2
+      },label)
+    }
+  }
+  await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
+  await check('Mix','Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels'])
+  await check('Rhythm','Individual voices',['Voices','Strike points','Cycle & tempo','Variation'])
+  await check('Layers','Individual voices',['Voice','Sound','Pitch','Steps','Timing'])
+  await check('Visuals','Individual voices',['Views','Camera & depth','Color & light','Strike points'])
+  await click('Music')
+  await click('On')
+  await check('Music','Whole scene',['Instruments','Key & scale','Chords','Melody','Echo'])
+  await preset('Sixfold')
+  await check('Visuals','Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
+  await check('Rhythm','Repeating groups',[])
+  await click('Edit shapes')
+  await click('Duplicate shape')
+  await check('Visuals','This shape · Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
+  await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
+  await menu('Chord sound').selectOption('Notes only')
+  assert.equal(await row.getByRole('button',{name:'Jump to Bass & pad',exact:true}).count(),0)
+})
+test('Find a tool opens the saving tools in the scene rail without changing the scene',async t=>{
+  const {page,score}=await studio(t,'Sixfold')
+  const before=await score()
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  for(const [query,name] of [['save as','Save as preset'],['export','Export backup'],['bookmark','Favorite'],['revert','Reset preset'],['restore file','Import backup']]){
+    await search.fill(query)
+    const first=page.locator('.results button').first()
+    assert.equal(await first.evaluate(b=>b.firstChild.textContent.trim()),name)
+    assert.equal(await first.locator('span').innerText(),'Scene')
+    await search.press('Enter')
+    await page.waitForFunction(name=>{
+      const a=document.activeElement
+      return !!a?.closest('.sceneRail')&&(a.textContent.trim()===name||a.getAttribute('aria-label')===name)
+    },name)
+  }
+  assert.equal(await page.locator('.library details').evaluate(d=>d.open),true,'the Library opened for the backup tools')
+  assert.deepEqual(await score(),before)
+})
+test('a click shows no tip over the controls under it; the ?, keyboard focus and hover still explain',async t=>{
+  const {page,click,button}=await studio(t,'Sixfold')
+  // React renders a tip within a frame of the event that shows it.
+  const frames=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+  const tips=page.getByRole('tooltip')
+  await click('Edit shapes')
+  await frames()
+  assert.equal(await tips.count(),0,'clicking Edit shapes leaves the shape tiles uncovered')
+  await click('Edit shapes')
+  await click('Visuals')
+  assert.doesNotMatch(await page.locator('aside').innerText(),/Drag the 3D stage/,'2D says nothing about dragging')
+  await click('3D')
+  await frames()
+  assert.equal(await tips.count(),0,'clicking 3D leaves the camera dials uncovered')
+  assert.match(await page.locator('aside').innerText(),/Drag the 3D stage/)
+  await page.locator('aside [data-help="Zoom"]').click()
+  assert.match(await tips.innerText(),/closer/)
+  await page.keyboard.press('Tab')
+  assert.match(await tips.innerText(),/closer.*arrow keys/s,'keyboard focus explains the dial')
+  const twist=await page.getByRole('slider',{name:'Twist',exact:true}).boundingBox()
+  await page.mouse.move(twist.x+twist.width/2,twist.y+twist.height/2,{steps:4})
+  await page.getByRole('tooltip').filter({hasText:'Rotate inner paths'}).waitFor()
+  assert.ok(await button('Reset camera').isVisible())
+})
+test('Camera tilt and Camera turn move the same camera as a drag on the stage; 2D and older scenes keep theirs',async t=>{
+  const {page,click,score,preset}=await studio(t,'Long Arc')
+  await click('Visuals')
+  const aside=page.locator('aside')
+  assert.match(await aside.innerText(),/Choose Orbits to flatten the rings/)
+  assert.match(await aside.innerText(),/full 3D camera with tilt, turn and zoom is in Repeating groups/)
+  await preset('Sixfold')
+  await click('Visuals')
+  assert.equal((await score()).camera,undefined)
+  assert.match(await aside.innerText(),/Switch to 3D to tilt, turn and zoom/)
+  const tilt=aside.getByRole('slider',{name:'Camera tilt',exact:true}),turn=aside.getByRole('slider',{name:'Camera turn',exact:true})
+  assert.equal(await tilt.count(),0,'no camera dials in 2D')
+  assert.equal((await score()).camera,undefined,'looking at the camera section adds no camera')
+  await click('3D')
+  const shown=async()=>[Number(await tilt.getAttribute('aria-valuenow')),Number(await turn.getAttribute('aria-valuenow'))]
+  const expected=camera=>[Math.round(camera.pitch),Math.round(((camera.yaw%360)+540)%360-180)]
+  assert.deepEqual(await shown(),[32,-24])
+  await tilt.press('ArrowUp')
+  assert.equal((await score()).camera.pitch,34)
+  await turn.press('Home')
+  assert.equal((await score()).camera.yaw,-180)
+  assert.deepEqual(await shown(),[34,-180])
+  // A drag on the stage moves the same camera, and the dials follow it.
+  const stage=await page.locator('canvas').first().boundingBox()
+  const x=stage.x+stage.width/2,y=stage.y+stage.height/2
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x-140,y+40,{steps:6})
+  await page.mouse.up()
+  const dragged=(await score()).camera
+  assert.notEqual(dragged.yaw,-180)
+  assert.notEqual(dragged.pitch,34)
+  assert.deepEqual(await shown(),expected(dragged))
+  await click('Reset camera')
+  assert.deepEqual(await shown(),[32,-24])
+  assert.deepEqual((await score()).camera,{yaw:-24,pitch:32,zoom:100})
+  await click('2D')
+  assert.equal((await score()).camera,undefined)
+})
+test('Target base speed says when every voice has a fixed speed',async t=>{
+  const {page}=await studio(t,'Long Arc')
+  await page.locator('summary').filter({hasText:'Orbit speeds'}).click()
+  assert.match(await page.locator('aside').innerText(),/Not used: every voice has a fixed speed/)
 })
 test('Feel tips name its own dials, and Density offers to clear a solo it needs gone',async t=>{
   const {page,click,score}=await studio(t,'Sixfold')

@@ -62,6 +62,13 @@
 .inspector button{font-size:13px}
 .inspector hr{margin:18px 0}
 .inspector .shortcuts{font-size:11px;border-top:1px solid var(--line);padding-top:15px}
+/* Jump to: what the tab edits, then a link to each section. One line that scrolls on phones. */
+.jump{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 0 16px}
+.jump small{margin-right:3px;color:#f2d6ac;white-space:nowrap}
+.inspector .jump button{min-height:26px;padding:3px 10px;border-radius:999px;font-size:12px;color:var(--dim)}
+.inspector .jump button:hover{color:var(--mint)}
+.jump .hint{margin-left:2px}
+.inspector>strong+.pair{margin-top:10px}
 .workspace .master{margin:0;padding:14px 20px 10px;border-top:1px solid var(--line);background:#131b25}
 .workspace .master input{height:19px}
 .zen .sceneRail{display:none}

@@ -86,7 +86,9 @@ Current bounds are 88 voices per layer (48 on phones), 12 musical layers, 16 vis
 
 Choose a composition on the left. Click a shape to open its Visuals controls. For individual voices, the same trigger editor is available in Visuals and Rhythm. For repeating groups, use Visuals to set travel and camera, Rhythm to shape the phrase and Music to choose the chord cue. Click an arrangement heading to return to its last shape without leaving the current editor.
 
-Press **/** or click **Find a tool**. Try **fine drift**, **octagon**, **camera** or **bass**. Use the arrow keys and Enter to jump to a result. If the option requires another arrangement or setting, or its button is unavailable, a note says what to do first: in the editor, or under the header on a phone. Search leaves the music unchanged. How entries map to controls, and how to add one, is in [docs/FEATURES.md](../docs/FEATURES.md#find-a-tool).
+Press **/** or click **Find a tool**. Try **fine drift**, **octagon**, **camera** or **bass**. Use the arrow keys and Enter to jump to a result. If the option requires another arrangement or setting, or its button is unavailable, a note says what to do first: in the editor, or under the header on a phone. Search leaves the music unchanged. It also finds **Save as preset**, **Favorite** and **Export backup**.
+
+The long tabs (Rhythm, Layers, Music, Mix, Visuals) open with a **Jump to** row: what the tab edits (Whole scene, or the voices or groups of this shape) and a link to each section. On a phone it is one line that scrolls sideways. How entries map to controls, and how to add one, is in [docs/FEATURES.md](../docs/FEATURES.md#find-a-tool).
 
 Save as preset and Reset preset are at the bottom left. Reset discards unsaved changes. The master volume control stays below the right editor. Library contains favorites, discovery recall and backup controls.
 
@@ -107,7 +109,7 @@ Choose **Individual voices** for independent rhythms and triggers or **Repeating
 2. Under **Music**, set **Advance by** to **Hold**. The ring disappears and the chord stays fixed. Try **Timer** with 7 seconds at 1×, or **Cycle** with half a lap. For a musical cue choose **Strike**. Group 2, Copy 1, Note 4 moves the ring to a different note. Press Enter after editing a number. Strike pitch chooses which chord supplies that note.
 3. Compare **Resonate**, **Sustain** and **Notes only** under Chord sound. For just the moving notes and a soft background, choose Notes only and turn **Mix → Air** up to 30%. Air is filtered stereo noise. Ambience controls its level along with bass and pad.
 4. In **Rhythm**, set **Copies** to 2 and **Spacing** to 50%. Each group now plays two phrases with a pause between them. Note drift fans out each phrase. Group drift shifts whole groups. Lock speeds sets both to zero. Restore drift sets them to 7% and 5% respectively, including on older saved patterns. These are percentages of the base lap speed. Sixfold returns to its starting spacing after 100 laps at these settings. Set **Note order** to Custom and enter **1 3 5 8 7 5 3 2**. Edit the progression in Music with Add chord and Remove last.
-5. In **Visuals**, try **Petals**, **Sides** 5, **Travel** Alternate and **3D**. Drag the stage to orbit. Reset camera restores angle and zoom. Switch to 2D to see the paths head on.
+5. In **Visuals**, try **Petals**, **Sides** 5, **Travel** Alternate and **3D**. Drag the stage to orbit, or use **Camera tilt** and **Camera turn** under Camera & depth. Reset camera restores angle and zoom. Switch to 2D to see the paths head on.
 6. Use **Save as preset** for a reusable copy and **Library → Export backup** to keep it outside the browser. Switch between **Individual voices** and **Repeating groups** to compare arrangements. Save before switching compositions or shuffling.
 
 Each repeating layer has a path and motif. Groups × copies × notes supports up to 2,048 points. Dense combinations reduce effective playback speed to keep nominal throughput within 96 strikes per second and show a notice in Rhythm. The mixer's polyphony budget adapts to the device and retires the quietest sounding note first. Progressions hold up to 1,024 entries. A custom chord holds up to 24 tones. Camera movement uses perspective projection and depth sorting on the canvas. It is available in Visuals for repeating groups.
@@ -135,6 +137,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/visualizers/orbits.ts draws directly on Canvas 2D using the audio clock. Animation does not issue React state updates per frame.
 - scripts/player.html and scripts/player.mjs produce the dependency-free player. Keep engine imports on single lines and module-level names unique for this small packaging script.
 - src/components/Feel.tsx and src/engine/macros.ts own the Feel dials and moods.
+- src/components/Jump.tsx owns the Jump to row at the top of the long tabs; Controls.tsx marks each section with `section(label)`.
 - src/components/Night.tsx, src/engine/night.ts and src/engine/nightScene.ts own Night mode: the sheet, the gentle profile, the timer and the descent.
 - src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v5.
 - src/engine/share.ts and src/components/OpenDiscovery.tsx own share links, Share and Open discovery #.

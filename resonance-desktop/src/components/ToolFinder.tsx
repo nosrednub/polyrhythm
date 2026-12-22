@@ -18,14 +18,16 @@ const entries=[
   ...tools('Layers','Layer instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
   ...tools('Layers','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Add|Duplicate|Remove|Inward|Outward','Individual voices'),
   ...tools('Layers','Group layer|Auto spread','Repeating groups'),
-  ...tools('Music','Instrument|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Bass octave|Bass tuning|Key|Base octave|Scale|Blend|Attack|Release|Echo time|Wet filter'),
+  ...tools('Music','Jump to|Instrument|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Bass octave|Bass tuning|Key|Base octave|Scale|Blend|Attack|Release|Echo time|Wet filter'),
   ...tools('Music','Melodic motion|Melody shape|Change chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Master volume'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links'),
   ...tools('Visuals','View|Orbit flattening','Individual voices'),
-  ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Zoom|Depth|Reset camera','Repeating groups'),
+  ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Camera tilt|Camera turn|Zoom|3D depth|Reset camera','Repeating groups'),
   ...tools('Library','Open discovery|Share|Discovery number|Discovery version|Recall discovery|Recall options'),
+  // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
+  ...tools('Scene','Save as preset|Reset preset|Favorite|Export backup|Import backup'),
   // The header: Shuffle, its options panel and scene history.
   ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer')
 ]
@@ -33,7 +35,7 @@ const entries=[
 const header=new Set(['Back','Forward','Shuffle options'])
 const aliases:Record<string,string>={
   'Pace':'slower faster slow down speed up tempo calmer quicker',
-  'Density':'fewer notes more notes less busy sparse thinner thin out full fuller simpler calmer voices parts',
+  'Density':'fewer notes more notes less busy sparse sparser thinner thin out full fuller simpler calmer voices parts',
   'Feel depth':'deep deeper body bass low lower heavier weight resonance pad',
   'Space':'reverb echo room hall vast spacious wet bigger',
   'Warmth':'warm warmer brighter brightness darker clear soft softer mellow gentle tone',
@@ -51,13 +53,20 @@ const aliases:Record<string,string>={
   'Note trigger':'strike points geometry angular coincidence intersections play point',
   'View triggers':'pendulum center edge targets','Trigger points':'custom moving markers diamonds',
   'Advance by':'chord timing change chord hold strike cycle timer','Chord sound':'sustain resonate notes only',
-  'Note order':'arpeggio melody ascending descending','3D':'camera rotate orbit',
+  'Note order':'arpeggio melody ascending descending','3D':'camera rotate orbit tilt perspective angle view from above turn spin depth',
   'Pitch layout':'low notes inside high notes outside order lanes pitch position inner outer pendulum length left right',
   'Melody shape':'scale steps chord arpeggio pentatonic ordered notes logical order distinct pitches jumping random',
-  'Bass currents':'background animation','Air':'noise texture','Auto spread':'stereo pan automatic width','Palette':'colour color',
+  'Bass currents':'background animation','Air':'noise texture','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue',
   'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous',
-  'Saved scenes':'presets favorites manage','Rename':'preset favorite name title','Delete':'preset favorite remove',
-  'Lap seconds':'speed duration tempo',
+  'Saved scenes':'presets favorites manage save export keep store','Rename':'preset favorite name title','Delete':'preset favorite remove',
+  'Lap seconds':'speed duration tempo','Jump to':'sections contents overview map navigate scroll where find top whole scene this shape',
+  'Save as preset':'save keep store name my scene preset copy','Reset preset':'revert discard undo changes original reload',
+  'Favorite':'star save keep bookmark like snapshot','Export backup':'export download file save backup json move device',
+  'Import backup':'import upload restore file backup load',
+  'Groups':'add group more groups fewer groups remove group','Zoom':'camera 3D closer farther magnify','3D depth':'depth camera perspective folds distance','Camera tilt':'tilt angle perspective pitch up down above overhead view from above camera 3D',
+  'Camera turn':'turn rotate spin yaw angle around orbit camera 3D',
+  'Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Key':'tonic home note root transpose',
+  'Scale':'mode major minor dorian','Instrument':'sound timbre piano tone voice','Star field':'stars sky','Bloom':'glow light','Trail':'tails streaks fade',
   'Discovery number':'shuffle seed recall',
   'Open discovery':'open discovery number enter type paste link shared url address id code seed recall go to another browser friend',
   'Share':'share link url address send copy friend another browser device phone discovery number version',
@@ -85,7 +94,8 @@ const prerequisites:Record<string,[string,string]>={
   Velocity:['Pattern length','Set a pattern length.'],Gate:['Pattern length','Set a pattern length.'],
   'Strike pitch':['Advance by','Choose Strike.'],'Timer seconds':['Advance by','Choose Timer.'],
   'Bass instrument':['Chord sound','Choose Sustain or Resonate.'],'Bass octave':['Chord sound','Choose Sustain or Resonate.'],
-  'Reset camera':['3D','Switch to 3D.'],Zoom:['3D','Switch to 3D.'],Depth:['3D','Switch to 3D.'],
+  'Reset camera':['3D','Switch to 3D.'],Zoom:['3D','Switch to 3D.'],'3D depth':['3D','Switch to 3D.'],
+  'Camera tilt':['3D','Switch to 3D.'],'Camera turn':['3D','Switch to 3D.'],
   Sides:['Path','Choose Polygon, Star or Petals.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
   Mute:['Unmute','This layer is already muted.']
 }
@@ -148,15 +158,15 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
     let tab=entry.tab
     if(['Bass root','Chord pad'].includes(entry.name)&&(!master.progression||master.ensemble?.texture==='Notes only'))tab='Music'
     if(['Ducking','Recovery'].includes(entry.name)&&!master.progression?.length)tab='Music'
-    // Library tools sit in the scene rail, outside the editor tabs.
-    const library=tab==='Library'
+    // Library and Scene tools sit in the scene rail, outside the editor tabs.
+    const library=tab==='Library'||tab==='Scene'
     if(!library)editTab(tab)
     // On phones the scene rail is a panel of its own; open it for library and arrangement choices.
     if(library||other)showScene?.()
     input.current?.blur()
     requestAnimationFrame(()=>{
-      const panel=document.querySelector(library?'.library':'aside')!
-      const find=(key:string)=>panel.querySelector<HTMLElement>('[data-help="'+key+'"]')??
+      const panel=document.querySelector(tab==='Scene'?'.sceneRail':library?'.library':'aside')!
+      const find=(key:string)=>panel.querySelector<HTMLElement>('[data-help="'+key+'"],[data-tool="'+key+'"]')??
         Array.from(panel.querySelectorAll<HTMLElement>('button,summary')).find(v=>v.textContent?.trim()===key)
       let target=find(entry.name)
       if(library&&target?.matches(':disabled'))target=undefined

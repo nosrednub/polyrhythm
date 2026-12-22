@@ -139,7 +139,7 @@ test(device+': every editor and the desktop control inventory are reachable by t
   await tools('Music',[...instruments,'Advance by','Chord sound','Group','Copy','Note','Strike pitch'])
   await tools('Visuals',[...visual,'Path','Travel','Sides','Twist'])
   await tap('3D')
-  await tools('Visuals',['Depth','Zoom'])
+  await tools('Visuals',['Camera tilt','Camera turn','Zoom','3D depth'])
   // Enlarge, shrink and close the panel; the transport stays put.
   await tap('Enlarge panel')
   await transportVisible(page,device+' enlarged')
@@ -178,6 +178,22 @@ test('phone: Pitch layout and Melody shape are reachable and saved',async t=>{
   await panel('Visuals')
   await field('Pitch layout').selectOption('Voice order')
   assert.equal((await score()).pitchLayout,'Voice order')
+})
+test('phone: Jump to is one line that scrolls sideways, and each link brings its section into view',async t=>{
+  const {page,panel,button}=await studio(t,'phone','Sixfold')
+  await panel('Music')
+  const row=page.getByRole('group',{name:'Jump to',exact:true})
+  assert.ok((await row.boundingBox()).height<60,'one line')
+  assert.ok(await row.evaluate(el=>el.scrollWidth>el.clientWidth),'the row scrolls sideways inside itself')
+  await audit(page,'phone Jump to')
+  for(const label of ['Echo','Key & scale','Chords','Instruments']){
+    await button('Jump to '+label).tap()
+    await page.waitForFunction(label=>{
+      const el=document.querySelector('aside [data-section="'+label+'"]'),box=el.closest('.inspector')
+      const top=el.getBoundingClientRect().top-box.getBoundingClientRect().top
+      return Math.abs(top-8)<3||top>0&&top<box.clientHeight&&box.scrollTop+box.clientHeight>=box.scrollHeight-2
+    },label)
+  }
 })
 test('a dial drags by touch without scrolling its panel, and the panel still scrolls elsewhere',async t=>{
   const {page,drag,touch,panel,score}=await studio(t)
@@ -242,6 +258,12 @@ test('the 3D camera turns with a one-finger drag on the stage',async t=>{
   const after=(await score()).camera
   assert.notEqual(after.yaw,before.yaw)
   assert.notEqual(after.pitch,before.pitch)
+  // The Camera tilt and Camera turn dials show the dragged camera. A tap right after a drag needs a human-length pause.
+  await page.waitForTimeout(500)
+  await panel('Visuals')
+  const value=name=>page.locator('aside').getByRole('slider',{name,exact:true}).getAttribute('aria-valuenow').then(Number)
+  assert.equal(await value('Camera tilt'),Math.round(after.pitch))
+  assert.equal(await value('Camera turn'),Math.round(((after.yaw%360)+540)%360-180))
 })
 test('a touch tablet in landscape keeps the desktop layout with touch-sized controls',async t=>{
   const context=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true,isMobile:true})

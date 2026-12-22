@@ -1,4 +1,4 @@
-import {clocks,ensembleDefaults,homeCamera,motions,orders,paths,pointBudget,population,strikeLines,textures,type Ensemble} from '../engine/ensemble.ts'
+import {clocks,ensembleDefaults,motions,orders,paths,pointBudget,population,strikeLines,textures,type Ensemble} from '../engine/ensemble.ts'
 import {effectiveSpeed,timeLabel,type Score} from '../engine/score.ts'
 import {Hint} from './Help.tsx'
 import {Dial} from './Dial.tsx'
@@ -74,7 +74,7 @@ export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(pat
     {effectiveSpeed(s)<1/(s.slowdown??1)&&<p role="alert">Dense pattern · running at {effectiveSpeed(s).toFixed(2)}× to keep audio and motion together. Increase Lap seconds or reduce the note count to reach the selected speed.</p>}
     </>}
     {tab==='Visuals'&&<>
-    <strong>Path & motion</strong>
+    <strong data-section="Path & motion">Path & motion</strong>
     {p.anchors&&<p>Custom outline · {p.anchors.length} points. Edit shapes opens the handles. Choosing a new path replaces this outline.</p>}
     {p.anchors&&<label>Strike vertex<Hint name="Strike vertex"/><select aria-label="Strike vertex" value={p.anchorGate??0}
       onChange={e=>patch({anchorGate:+e.target.value})}>{p.anchors.map((_,i)=><option key={i} value={i}>Point {i+1}</option>)}</select></label>}
@@ -84,19 +84,7 @@ export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(pat
       <Dial label="Twist" min={-180} max={180} unit="°" value={p.twist} set={twist=>patch({twist})}/>
     </div>
     {choice('strikeLine','Strike line',strikeLines)}
-    <div className="pair">
-      <button aria-pressed={!s.camera} onClick={()=>change({camera:undefined})}>2D</button>
-      <button aria-pressed={!!s.camera} onClick={()=>change({camera:s.camera??homeCamera})}>3D</button>
-      {s.camera&&<button onClick={()=>change({camera:homeCamera})}>Reset camera</button>}
-    </div>
-    {s.camera&&<>
-      <p>Drag the stage to orbit the pattern.</p>
-      <div className="dials">
-        <Dial label="Depth" min={0} max={100} value={p.depth} set={depth=>patch({depth})}/>
-        <Dial label="Zoom" min={40} max={200} unit="%" value={s.camera.zoom} set={zoom=>change({camera:{...s.camera!,zoom}})}/>
-      </div>
     </>}
-    <hr/></>}
     {tab==='Music'&&!!s.progression?.length&&<>
       <div className="pair">{choice('clock','Advance by',clocks)}{choice('texture','Chord sound',textures)}</div>
       {p.clock==='Strike'&&<>

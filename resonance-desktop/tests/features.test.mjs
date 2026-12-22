@@ -51,7 +51,7 @@ test('the test-name reader finds tests named per device and with quotes',()=>{
 
 test('every Find a tool entry is in docs/FEATURES.md and every listed name is a live entry',()=>{
   const problems=[]
-  assert.ok(finder.entries.length>=177,'Find a tool has '+finder.entries.length+' entries, fewer than the 177 it had. Restore the lost entries; '+
+  assert.ok(finder.entries.length>=187,'Find a tool has '+finder.entries.length+' entries, fewer than the 187 it had. Restore the lost entries; '+
     'if the user decided to remove one, record it in resonance-desktop/REGRESSION.md and lower this floor. If entries were added in a new form, teach tests/feature-registry.mjs to read it.')
   const counts=new Map()
   for(const name of names)counts.set(name,(counts.get(name)??0)+1)

@@ -33,13 +33,13 @@ Format (machine-read; keep it exact):
 
 How an entry reaches its control (`src/components/ToolFinder.tsx`):
 
-- **Entries** are `tools(tab, 'Name|Name|…', family?)` calls in the `entries` array. `tab` is the editor tab (Feel, Rhythm, Layers, Music, Mix, Visuals), `Design` (Edit shapes), `Library` (the Library in the scene rail, the Scene panel on phones) or `Shuffle` (the header tools and the Shuffle options panel).
-- **Matching a control.** In an editor tab the finder looks in the editor (`aside`) for `[data-help="Name"]` (the `?` of a `<Hint name="Name"/>` inside the control's label, dial or row), then for a button or `<summary>` whose text is exactly the name. Library entries look inside `.library` and skip disabled matches. Shuffle entries look for `[data-tool="Name"]` anywhere. So an entry's name must equal its Hint name, its button text or its `data-tool`.
+- **Entries** are `tools(tab, 'Name|Name|…', family?)` calls in the `entries` array. `tab` is the editor tab (Feel, Rhythm, Layers, Music, Mix, Visuals), `Design` (Edit shapes), `Library` (the Library in the scene rail, the Scene panel on phones), `Scene` (anywhere in the scene rail: saving, favorites and backups) or `Shuffle` (the header tools and the Shuffle options panel).
+- **Matching a control.** In an editor tab the finder looks in the editor (`aside`) for `[data-help="Name"]` (the `?` of a `<Hint name="Name"/>` inside the control's label, dial or row), then for a button or `<summary>` whose text is exactly the name. Library entries look inside `.library` and Scene entries in the whole `.sceneRail`, also matching `data-tool`; both skip disabled matches. Shuffle entries look for `[data-tool="Name"]` anywhere. So an entry's name must equal its Hint name, its button text or its `data-tool`.
 - **Families.** An entry with a family (`Individual voices` or `Repeating groups`) belongs to one arrangement. In the other arrangement the finder focuses the arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Edit shapes."). Results from the other family rank lower and are labelled with the family.
 - **Prerequisites.** When a control is not shown yet (Freeze before anything drifts, Zoom in 2D), `prerequisites` maps the entry to the control that unlocks it and a note, e.g. `Zoom: ['3D','Switch to 3D.']`; the finder focuses that control and shows "Zoom · Switch to 3D." in the editor. An entry with no prerequisite whose control is missing falls back to Chord sound or Chord progression; the browser sweep treats that as a lost control.
 - **Header tools.** Back, Forward and Shuffle options are in `header`; on phones the finder opens the ⋯ tools for them, and for the panel's own controls it also opens Shuffle options. A disabled header tool shows "Available after going Back.", "Available after opening another scene." or "Not available in this scene."
 - **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."
-- **Where the note shows.** In the editor, above the open tab. On a phone, notes for Library entries, header tools and the other arrangement show under the header instead, because the Scene panel or the ⋯ tools hide the editor; closing that panel clears the note.
+- **Where the note shows.** In the editor, above the open tab. On a phone, notes for Library and Scene entries, header tools and the other arrangement show under the header instead, because the Scene panel or the ⋯ tools hide the editor; closing that panel clears the note.
 - **Special routing.** Bass root and Chord pad open Music (Chord progression) when there is no progression or the pattern plays Notes only; Ducking and Recovery open Music without a progression.
 - **Aliases** (`aliases`) are extra plain words searched with the name and tab, e.g. `'Pace':'slower faster slow down speed up tempo…'`. Every query word must match. A name match ranks above an alias match, and the entry's own name always ranks first.
 - **Labels.** Each result shows its tab ("Edit shapes" for Design; "Header" or "Shuffle options" for Shuffle).
@@ -48,13 +48,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### FIND-A-TOOL · Find a tool search
 - where: desktop: header search field · phone: header search field, on-screen keyboard
-- does: Searches every control by name or plain words and opens, focuses and flashes it, or says what to choose first; never edits the scene.
+- does: Searches every control by name or plain words and opens, focuses and flashes it, or says what to choose first; never edits the scene. Reaches the saving tools too: Save as preset, Reset preset, Favorite, Export backup and Import backup.
 - test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices and Repeating groups
 - test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite
 - test: studio.browser.mjs :: Find a tool says what to do first for disabled shape, solo and voice order buttons
 - test: mobile.browser.mjs :: phone: Find a tool notes are on screen from the Scene panel, the ⋯ tools and the editor
 - test: studio.browser.mjs :: finder opens advanced controls and explains inactive options without changing a scene
 - test: studio.browser.mjs :: Find a tool reaches Feel by plain words
+- test: studio.browser.mjs :: Find a tool knows plain words for camera angles, colours, groups, saving and sparser scenes
 - test: mobile.browser.mjs :: find a tool with the on-screen keyboard opens the right panel
 - test: features.test.mjs :: every Find a tool entry is in docs/FEATURES.md and every listed name is a live entry
 
@@ -66,6 +67,13 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - controls: Feel | Rhythm | Layers | Music | Visuals | Orbits
 - test: studio.browser.mjs :: navigation remains available when moving between compositions
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
+
+### TAB-MAP · Jump to row and tab scope
+- where: desktop: top of Rhythm, Layers, Music, Mix and Visuals · phone: the same, one line that scrolls sideways
+- does: Says what the tab edits (Whole scene, or Individual voices / Repeating groups, "This shape" with several shape layers) and scrolls the tab to each of its sections; the Bass & pad link shows only while that section does (chords on, not Notes only).
+- find: Jump to
+- test: studio.browser.mjs :: Jump to scrolls each section of the long tabs into view and says what each tab edits
+- test: mobile.browser.mjs :: phone: Jump to is one line that scrolls sideways, and each link brings its section into view
 
 ### ARRANGEMENT · Individual voices and Repeating groups
 - where: desktop: scene rail shape palette · phone: Scene panel
@@ -97,8 +105,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: finder opens advanced controls and explains inactive options without changing a scene
 
 ### HELP-TIPS · Help tips
-- where: desktop: hover or focus any control or ? · phone: tap a ? or long-press a button
-- does: Explains each control in a tooltip; Escape hides it.
+- where: desktop: hover a control, focus it with the keyboard, or click its ? · phone: tap a ? or long-press a button
+- does: Explains each control in a tooltip; Escape hides it. A mouse click shows no tip for the control it focuses, and no hover tip until the pointer moves, so tips never cover the controls under a click.
+- test: studio.browser.mjs :: a click shows no tip over the controls under it; the ?, keyboard focus and hover still explain
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: mobile.browser.mjs :: double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press
 - test: features.test.mjs :: every Find a tool entry has a Help tip
@@ -323,14 +332,17 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 ### SAVE-PRESET · Save as preset and Reset preset
 - where: desktop: scene rail, bottom · phone: Scene panel
 - does: Saves a named copy into Composition; Reset preset discards unsaved changes.
-- controls: Reset preset | Save as preset
+- find: Reset preset | Save as preset
+- test: studio.browser.mjs :: Find a tool opens the saving tools in the scene rail without changing the scene
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
 - test: library.test.mjs :: custom duration and preset names are clamped to what a saved scene accepts
 
 ### FAVORITES · Favorites
 - where: desktop: ☆ Favorite and Library → Favorites · phone: Scene panel
 - does: Keeps a full snapshot of the open scene, edits included, to reopen.
-- controls: Favorites | Favorite
+- find: Favorite
+- controls: Favorites
+- test: studio.browser.mjs :: Find a tool opens the saving tools in the scene rail without changing the scene
 - test: studio.browser.mjs :: backup restores the opened pattern, favorites and numbered discovery after clearing local data
 
 ### PRESET-MANAGE · Rename and delete saved scenes
@@ -342,7 +354,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 ### BACKUP · Export and Import backup
 - where: desktop: Library · phone: Scene panel → Library
 - does: Downloads a JSON file with the scene, presets, favorites, recent discoveries and set-aside scenes; Import merges it back.
-- controls: Export backup | Import backup
+- find: Export backup | Import backup
+- test: studio.browser.mjs :: Find a tool opens the saving tools in the scene rail without changing the scene
 - test: studio.browser.mjs :: backup restores the opened pattern, favorites and numbered discovery after clearing local data
 - test: library.test.mjs :: backups import every valid scene and carry unreadable ones
 - test: recall.test.mjs :: backups preserve full edited scenes and reject damaged scores
@@ -416,10 +429,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### ORBIT-SPEEDS · Orbit speeds
 - where: desktop and phone: Rhythm → Orbit speeds
-- does: Sets the target base RPM and shows each voice's actual speed.
+- does: Sets the target base RPM and shows each voice's actual speed; says "Not used" when every voice has a fixed speed.
 - find: Target base speed
 - controls: Restore automatic speeds | Follow tempo | Use automatic speed | Reset timing
 - test: simulation.test.mjs :: base RPM rounds to integer turns while custom speed wins
+- test: studio.browser.mjs :: Target base speed says when every voice has a fixed speed
 
 ### GRID · Quantize and swing
 - where: desktop and phone: Rhythm
@@ -670,12 +684,13 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### VIEWS · Individual views
 - where: desktop: Visuals and the shape palette · phone: Visuals and Scene panel
-- does: Orbits, Pendulums, Strings, Ripples, Lissajous and Cascade; Orbit flattening for orbits; switching keeps the music running.
+- does: Orbits, Pendulums, Strings, Ripples, Lissajous and Cascade; Orbit flattening (Visuals → Camera & depth) tilts the rings on Orbits, with a note on other views and with Path intersections, and a note that the full 3D camera is in Repeating groups; switching keeps the music running.
 - find: View | Orbit flattening
 - test: studio.browser.mjs :: all six individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: markers.test.mjs :: geometry uses reversals on strings, symmetry axes on curves and landings in Cascade
 - test: view-rhythms.test.mjs :: under Play point the four rotary views strike identically, and Pendulums and Strings match each other at twice the rate
 - test: view-rhythms.test.mjs :: Long Arc strikes per cycle match the views plan table
+- test: studio.browser.mjs :: Camera tilt and Camera turn move the same camera as a drag on the stage; 2D and older scenes keep theirs
 
 ### PATHS · Group paths and travel
 - where: desktop and phone: Visuals (Repeating groups)
@@ -694,9 +709,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: ensemble.test.mjs :: new patterns start with a straight strike line, older saved patterns keep the curve
 
 ### CAMERA · 2D and 3D camera
-- where: desktop: Visuals and a drag on the stage · phone: one-finger drag
-- does: Shows group paths head on or as a 3D scene with Zoom, Depth and Reset camera.
-- find: 2D | 3D | Zoom | Depth | Reset camera
+- where: desktop: Visuals → Camera & depth and a drag on the stage · phone: Visuals → Camera & depth and a one-finger drag
+- does: Shows group paths head on or as a 3D scene. In 3D, Camera tilt and Camera turn read and write the same camera as a drag on the stage; Zoom, 3D depth and Reset camera. In 2D a note says to switch to 3D. No new score fields: scenes without a camera stay 2D.
+- find: 2D | 3D | Camera tilt | Camera turn | Zoom | 3D depth | Reset camera
+- test: studio.browser.mjs :: Camera tilt and Camera turn move the same camera as a drag on the stage; 2D and older scenes keep theirs
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
 - test: mobile.browser.mjs :: the 3D camera turns with a one-finger drag on the stage
 
