@@ -80,7 +80,7 @@ Current bounds are 88 voices per layer (48 on phones), 12 musical layers, 16 vis
 
 Choose a composition on the left. Click a shape to open its Visuals controls. For individual voices, the same trigger editor is available in Visuals and Rhythm. For repeating groups, use Visuals to set travel and camera, Rhythm to shape the phrase and Music to choose the chord cue. Click an arrangement heading to return to its last shape without leaving the current editor.
 
-Press **/** or click **Find a tool**. Try **fine drift**, **octagon**, **camera** or **bass**. Use the arrow keys and Enter to jump to a result. If the option requires another arrangement or setting, the editor shows what to select. Search leaves the music unchanged.
+Press **/** or click **Find a tool**. Try **fine drift**, **octagon**, **camera** or **bass**. Use the arrow keys and Enter to jump to a result. If the option requires another arrangement or setting, the editor shows what to select. Search leaves the music unchanged. How entries map to controls, and how to add one, is in [docs/FEATURES.md](../docs/FEATURES.md#find-a-tool).
 
 Save as preset and Reset preset are at the bottom left. Reset discards unsaved changes. The master volume control stays below the right editor. Library contains favorites, discovery recall and backup controls.
 
@@ -114,7 +114,9 @@ Run `npm run check` before handing off changes. It regenerates the portable play
 - `npm run test:studio` starts a separate Vite server and runs the desktop suite (tests/studio.browser.mjs) and the phone and tablet suite (tests/mobile.browser.mjs, touch emulation) one after the other, using Playwright Core with installed Chrome. Each test has isolated storage and muted output. Use BROWSER_CHANNEL to choose a different installed Chromium channel. GitHub runs both suites on every push to main.
 - `npm run screenshots` re-captures the images in ../docs/screenshots.
 
-See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy. Use `npm run preview` to inspect the production build locally.
+- `tests/features.test.mjs` checks the feature registry, [docs/FEATURES.md](../docs/FEATURES.md), against the source: every Find a tool entry and named control is documented with a Help tip, and every feature names tests that exist. The Find a tool sweeps in both browser suites open every entry on desktop (both arrangements) and on a phone.
+
+See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [docs/FEATURES.md](../docs/FEATURES.md) for what each feature is and which tests protect it. Use `npm run preview` to inspect the production build locally.
 
 ## Source map
 

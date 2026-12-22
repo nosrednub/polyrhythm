@@ -4,6 +4,7 @@ import {test,before,after} from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {createServer} from 'vite'
+import {sweepFinder,documentedDisabled} from './feature-registry.mjs'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
@@ -389,6 +390,55 @@ test('finder opens advanced controls and explains inactive options without chang
   await search.fill('Zoom')
   await page.locator('.results button').first().click()
   await page.locator('[aria-label="Zoom"]:focus').waitFor()
+})
+// Every Find a tool entry (docs/FEATURES.md, Find a tool): searched by its name, it opens its
+// own control or the note ToolFinder documents, in both arrangements, and changes nothing.
+test('Find a tool opens every entry or explains its prerequisite, in Individual voices and Repeating groups',async t=>{
+  const problems=[]
+  for(const scene of ['Still Water','Sixfold']){
+    const {page,score}=await studio(t,scene)
+    const before=await score()
+    problems.push(...await sweepFinder(page,{place:'on the left',disabled:documentedDisabled(),where:'desktop '+scene}))
+    assert.deepEqual(await score(),before,'Find a tool changed '+scene)
+  }
+  if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
+})
+test('Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter and the debug readout respond',async t=>{
+  const {page,click,button,field,menu,score}=await studio(t,'Still Water')
+  const slot=await menu('Preset').inputValue()
+  await button('Next').click()
+  assert.notEqual(await menu('Preset').inputValue(),slot)
+  await button('Previous').click()
+  assert.equal(await menu('Preset').inputValue(),slot)
+  // Fullscreen enters Zen, or says why it cannot.
+  await button('Fullscreen').click()
+  await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.textContent==='Exit Zen')||
+    /Fullscreen/.test(document.querySelector('[role=status]')?.textContent??''))
+  if(await button('Exit Zen').isVisible())await button('Exit Zen').click()
+  await page.waitForFunction(()=>!document.fullscreenElement)
+  // Clean output opens a stage-only window and closes it again.
+  const popup=page.waitForEvent('popup')
+  await click('Clean output')
+  const output=await popup
+  await output.locator('canvas').waitFor({state:'attached'})
+  await click('Close output')
+  await button('Clean output').waitFor()
+  // Custom points scatter.
+  await field('Note trigger').selectOption('Custom')
+  const markers=(await score()).markers
+  await click('Scatter')
+  assert.notDeepEqual((await score()).markers,markers)
+  // A shape layer can be hidden and muted.
+  await click('Edit shapes')
+  await click('Duplicate shape')
+  await click('Hide shape')
+  await click('Mute shape')
+  const layer=(await score()).stack.at(-1)
+  assert.deepEqual([layer.hidden,layer.mute],[true,true])
+  assert.ok(await button('Show shape').isVisible()&&await button('Unmute shape').isVisible())
+  // ?debug shows the on-device readout.
+  await page.goto(page.url().split('?')[0]+'?debug')
+  await page.getByLabel('Debug').filter({hasText:'ctx'}).waitFor()
 })
 test('the shape editor exposes the same strike settings as Rhythm',async t=>{
   const {click,field,button,score}=await studio(t,'Low Tide')
