@@ -89,16 +89,16 @@ const prerequisites:Record<string,[string,string]>={
   Sides:['Path','Choose Polygon, Star or Petals.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
   Mute:['Unmute','This layer is already muted.']
 }
-// What to do first when an editor control is shown disabled: [with one shape layer, or in Individual voices; otherwise].
+// What to do first when an editor control is shown disabled: [with one shape layer or voice, or in Individual voices; otherwise].
 const unavailable:Record<string,string[]>={
-  'Send back':['Add another shape layer first.','Select a shape in front of the main one.'],
+  'Send back':['Add another shape layer first.','Select a shape in front of the back one.'],
   'Bring forward':['Add another shape layer first.','Select a shape behind the front one.'],
   'Delete shape':['Add another shape layer first.','The main shape stays. Select another shape.'],
   'Clear solos':['Solo a voice first.','Solo a group first.'],
-  Inward:['Select a voice after the first.'],Outward:['Select a voice before the last.']
+  Inward:['Add another voice first.','Select a voice after the first.'],Outward:['Add another voice first.','Select a voice before the last.']
 }
 export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{score:Score;master:Score;editTab:(tab:string)=>void
-  inform:(message:string,header?:boolean)=>void;showScene?:()=>void
+  inform:(message:string,place?:'scene'|'tools')=>void;showScene?:()=>void
   showTools?:(panel:boolean)=>void}){
   const [query,set]=useState('')
   const [index,select]=useState(0)
@@ -135,7 +135,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       input.current?.blur()
       requestAnimationFrame(()=>{
         const target=document.querySelector<HTMLElement>('[data-tool="'+entry.name+'"]')
-        inform(target?.matches(':disabled')?entry.name+' · '+(entry.name==='Forward'?'Available after going Back.':entry.name==='Back'?'Available after opening another scene.':'Not available in this scene.'):'',phone)
+        inform(target?.matches(':disabled')?entry.name+' · '+(entry.name==='Forward'?'Available after going Back.':entry.name==='Back'?'Available after opening another scene.':'Not available in this scene.'):'',phone?'tools':undefined)
         if(!target)return
         const control=target.matches('button')?target:target.querySelector<HTMLElement>('button,input')??target
         control.focus({preventScroll:true})
@@ -165,8 +165,8 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
         target=document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
         message=(entry.tab==='Music'&&master!==score?'Select the main layer in Edit shapes. ':'')+'Choose '+entry.family+(phone?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
       }else if(target?.matches(':disabled')&&unavailable[entry.name]){
-        const [first,later=first]=unavailable[entry.name]
-        message=(entry.name==='Clear solos'?!score.ensemble:artLayers(master).length<2)?first:later
+        const [first,later]=unavailable[entry.name],n=entry.name
+        message=(n==='Clear solos'?!score.ensemble:n==='Inward'||n==='Outward'?score.layers.length<2:artLayers(master).length<2)?first:later
       }else if(!target){
         const [key,tip]=prerequisites[entry.name]??['Chord sound','Choose Sustain or Resonate.']
         target=find(key)
@@ -176,7 +176,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
           message='Turn on Chord progression in Music.'
         }
       }
-      inform(message?entry.name+' · '+message:'',phone&&(library||!!other))
+      inform(message?entry.name+' · '+message:'',phone&&(library||other)?'scene':undefined)
       if(!target)return
       const details=target.closest('details')
       if(details)details.open=true

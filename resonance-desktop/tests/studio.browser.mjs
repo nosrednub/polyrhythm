@@ -423,7 +423,7 @@ test('Find a tool says what to do first for disabled shape, solo and voice order
   const before=await score()
   await findNote(page,'Bring forward','Select a shape behind the front one.')
   await page.locator('.artList button').filter({hasText:/^Main/}).click()
-  await findNote(page,'Send back','Select a shape in front of the main one.')
+  await findNote(page,'Send back','Select a shape in front of the back one.')
   await findNote(page,'Delete shape','The main shape stays. Select another shape.')
   assert.deepEqual(await score(),before)
   await preset('Sixfold')

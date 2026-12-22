@@ -27,9 +27,9 @@ import {Night} from './components/Night.tsx'
 import {cleanAddress,readLink,sceneOf,type Link} from './engine/share.ts'
 
 export default function App(){
-  // Find a tool's note: in the editor, or under the header when a phone shows the Scene panel or ⋯ tools instead.
-  const [tip,setTip]=useState({text:'',header:false})
-  const inform=useCallback((text:string,header=false)=>setTip({text,header}),[])
+  // Find a tool's note: in the editor, or under the header while a phone shows the Scene panel or ⋯ tools instead.
+  const [tip,setTip]=useState<{text:string;place?:'scene'|'tools'}>({text:''})
+  const inform=useCallback((text:string,place?:'scene'|'tools')=>setTip({text,place}),[])
   const inspector=useRef<HTMLDivElement>(null)
   const [step,setStep]=useState(readGuide)
   // The guide opens its step's tab; otherwise the last tab used, and Feel for someone new.
@@ -42,6 +42,8 @@ export default function App(){
   const taps=useRef({t:0,x:0,y:0,toggled:0})
   // Night: its sheet, or the night picture covering the studio (keys then belong to Night).
   const [night,setNight]=useState<''|'sheet'|'on'>(''),nightOn=useRef(false),zenBefore=useRef(false)
+  // A note under the header goes with the panel it was shown for.
+  useEffect(()=>{if(tip.place==='scene'&&sheet!=='scene'||tip.place==='tools'&&!tools)inform('')},[tip.place,sheet,tools,inform])
   function editTab(name:string,reveal=true){
     if(name==='Library'){openSheet('scene');return}
     if(reveal)openSheet('editor')
@@ -350,7 +352,7 @@ export default function App(){
       <button onClick={()=>focus(true)} title="Zen (Z)">Zen</button>
       <button aria-label="Fullscreen" onClick={fullscreen} title="Fullscreen (F)">⛶</button></div>
       <button className="moreTools" aria-label="More tools" aria-expanded={tools} onClick={()=>showTools(!tools)}>⋯</button>
-      {tip.text&&tip.header&&<div className="finderTip" role="note">{tip.text}</div>}</header>
+      {tip.text&&tip.place&&<div className="finderTip" role="note">{tip.text}</div>}</header>
     <div className="sceneRail">
       <SheetBar title="Scene" tall={tall} expand={expand} close={()=>openSheet('')}/>
       <div className="scenePicker">
@@ -433,7 +435,7 @@ export default function App(){
       <nav aria-label="Editing tools">{editorTabs.map(t=>
         <button key={t} aria-pressed={!design&&tab===t} onClick={()=>editTab(t)}>{t}</button>)}</nav>
       <div className="editorBody">
-      {tip.text&&!tip.header&&<div className="finderTip" role="note">{tip.text}</div>}
+      {tip.text&&!tip.place&&<div className="finderTip" role="note">{tip.text}</div>}
       <div className="inspector" ref={inspector}>
       {design&&guideTab(step)==='Design'&&<Guide grouped={!!active.ensemble} step={step} go={go}/>}
       {design&&drawing?<><strong>Draw a new shape</strong>
