@@ -166,7 +166,9 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
     <label>Exciter<Hint name="Exciter"/><select value={exciter} onChange={e=>set({exciter:(e.target.value||undefined) as SoundExciter|undefined})}>
       <option value="">As built</option>{soundExciters.map(v=><option key={v}>{v}</option>)}
     </select></label>
-    <div className="row keyRow"><span>Keyboard<Hint name="Keyboard"/></span><small>{keys[0]}{Math.floor(low/12)-1}–{keys[0]}{Math.floor(low/12)+1} · keys Z–M, Q–U</small></div>
+    {/* One block, so Find a tool's Keyboard lands on the first key. */}
+    <div className="row keyBlock">
+    <div className="keyRow"><span>Keyboard<Hint name="Keyboard"/></span><small>{keys[0]}{Math.floor(low/12)-1}–{keys[0]}{Math.floor(low/12)+1} · keys Z–M, Q–U</small></div>
     <div className="keyStrip" ref={strip} role="group" aria-label="Keyboard" data-played={played} onKeyDown={keyDown} onKeyUp={keyUp}>
       <div className="keys">{Array.from({length:25},(_,i)=>{
         const sharp=black.includes(i%12),white=Array.from({length:i},(_,j)=>j).filter(j=>!black.includes(j%12)).length
@@ -177,6 +179,7 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
           onClick={e=>{if(lastDown.current==='mouse'||lastDown.current==='pen'){lastDown.current='';return}lastDown.current='';strike(i,e.detail?e:undefined)}}>
           {!sharp&&i%12===0?<small>{name}</small>:null}</button>
       })}</div>
+    </div>
     </div>
     <div className="row">
       <button onClick={chord}>Play chord</button>

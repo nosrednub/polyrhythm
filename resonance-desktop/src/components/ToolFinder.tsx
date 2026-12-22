@@ -22,8 +22,6 @@ const entries=[
   ...tools('Layers','Group layer|Auto spread','Repeating groups'),
   ...tools('Music','Jump to|Instrument|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Bass octave|Bass tuning|Key|Base octave|Scale|Blend|Attack|Release|Echo time|Wet filter'),
   ...tools('Music','Harmony walk|Walk|Add colour|Walk length|New walk|Apply walk'),
-  // Sound designer (Music, under the instruments): user sounds, their dials, keyboard and files.
-  ...tools('Music','Sound designer|Your sounds|Base sound|Brightness|Overtones|Stretch|Ring time|High fade|Swell|Hardness|Body|Detune|Tail|Touch|Sound level|Exciter|Keyboard|Play chord|Reset dials|Save as new sound|Update sound|Duplicate sound|Rename sound|Delete sound|Use as instrument|Export sound|Import sound'),
   ...tools('Music','Melodic motion|Melody shape|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume'),
@@ -47,7 +45,10 @@ const entries=[
   // Layers, in the scene rail (the Scene panel on phones): pick, show, solo, lock and order shape layers and their groups.
   ...tools('Scene','Layers panel|Layer visibility|Solo layer|Lock layer|Layer order|Layer groups'),
   // Its header and tools: Edit shapes, Add shape (Draw path inside), and the selected layer's Duplicate, Delete and order.
-  ...tools('Scene','Edit shapes|Add shape|Draw path|Duplicate shape|Delete shape|Send back|Bring forward')
+  ...tools('Scene','Edit shapes|Add shape|Draw path|Duplicate shape|Delete shape|Send back|Bring forward'),
+  // Sound designer (Music, under the instruments): user sounds, their dials, keyboard and files.
+  // Last, so Save as preset and Export backup rank first for 'save as' and 'export'.
+  ...tools('Music','Sound designer|Your sounds|Base sound|Brightness|Overtones|Stretch|Ring time|High fade|Swell|Hardness|Body|Detune|Tail|Touch|Sound level|Exciter|Keyboard|Play chord|Reset dials|Save as new sound|Update sound|Duplicate sound|Rename sound|Delete sound|Use as instrument|Export sound|Import sound')
 ]
 // Header tools and their panel (Shuffle options) sit outside the editor tabs.
 const header=new Set(['Back','Forward','Shuffle options','Randomize scene'])
@@ -57,7 +58,7 @@ const aliases:Record<string,string>={
   'Brightness':'dark darker mellow tilt spectrum glassy','Overtones':'partials harmonics pure simpler count',
   'Stretch':'inharmonic inharmonicity metallic stiffness bell partials spread','Ring time':'decay sustain ring out long short length',
   'High fade':'decay tilt damping highs die away','Swell':'attack fade in slow onset soft start',
-  'Hardness':'mallet hammer harder softer click strike','Body':'sympathetic strings resonant box wood warmth',
+  'Hardness':'mallet hammer harder softer strike','Body':'sympathetic strings resonant box wood warmth',
   'Detune':'chorus unison spread thick wide','Tail':'release damper fade after','Touch':'velocity dynamics sensitivity strength',
   'Sound level':'volume gain loudness trim decibels','Exciter':'strike pluck bow hammer finger excitation',
   'Keyboard':'piano keys audition play hear try listen test computer keys','Play chord':'audition hear chord test listen',

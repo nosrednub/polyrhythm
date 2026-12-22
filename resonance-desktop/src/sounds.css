@@ -1,6 +1,7 @@
 /* Sound designer (Music): the keyboard strip and the sound actions. */
 .soundDesigner .dials{grid-template-columns:repeat(4,minmax(0,1fr))}
-.soundDesigner .keyRow{justify-content:space-between;margin-top:12px}
+.soundDesigner .keyBlock{display:block}
+.soundDesigner .keyRow{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:12px}
 .soundDesigner .keyRow small{color:var(--dim)}
 .soundDesigner{min-width:0}
 .keyStrip{contain:inline-size;width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:8px 0 12px;padding-bottom:4px;touch-action:pan-x}

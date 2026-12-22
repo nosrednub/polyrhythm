@@ -2664,6 +2664,13 @@ test('Sound designer: Design a sound… opens it from an instrument menu; a dial
   await click('Play chord')
   await played(page,7)
   assert.match(await page.locator('.soundStatus').innerText(),/Playing D3 A3 F4 A4/)
+  // Find a tool's Keyboard lands on the first key, ready for computer keys.
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill('Keyboard')
+  await search.press('Enter')
+  await page.locator('.keyStrip button[aria-label="C3"]:focus').waitFor()
+  await page.keyboard.press('q')
+  await played(page,8)
   await click('Reset dials')
   assert.equal(await page.getByRole('slider',{name:'Brightness',exact:true}).getAttribute('aria-valuenow'),'0')
   assert.equal(await field('Exciter').inputValue(),'')
