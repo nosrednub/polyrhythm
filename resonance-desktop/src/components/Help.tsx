@@ -214,6 +214,7 @@ const tips:Record<string,string>={
   Zen:'Hide controls. Press Escape to return.',Fullscreen:'Fill the display with the visualization. Escape exits.',
   'Exit Zen':'Return to the studio controls.', 'Clean output':'Open a separate window containing only the visualization.',
   'Close output':'Close the separate visualization window.', '● Record':'Open the experimental recording controls.',
+  'Jump to':'Scroll this tab to a section. The first words say what the tab edits: the whole scene, or the voices or groups of this shape.',
   'Reset preset':'Reload the selected composition and discard unsaved edits.',
   'Save as preset':'Save a named copy in this browser on this local address.',
   Feel:'Change the whole scene with six plain dials and a row of moods. Every other tab keeps the detailed controls.',

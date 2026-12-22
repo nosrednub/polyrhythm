@@ -179,6 +179,22 @@ test('phone: Pitch layout and Melody shape are reachable and saved',async t=>{
   await field('Pitch layout').selectOption('Voice order')
   assert.equal((await score()).pitchLayout,'Voice order')
 })
+test('phone: Jump to is one line that scrolls sideways, and each link brings its section into view',async t=>{
+  const {page,panel,button}=await studio(t,'phone','Sixfold')
+  await panel('Music')
+  const row=page.getByRole('group',{name:'Jump to',exact:true})
+  assert.ok((await row.boundingBox()).height<60,'one line')
+  assert.ok(await row.evaluate(el=>el.scrollWidth>el.clientWidth),'the row scrolls sideways inside itself')
+  await audit(page,'phone Jump to')
+  for(const label of ['Echo','Key & scale','Chords','Instruments']){
+    await button('Jump to '+label).tap()
+    await page.waitForFunction(label=>{
+      const el=document.querySelector('aside [data-section="'+label+'"]'),box=el.closest('.inspector')
+      const top=el.getBoundingClientRect().top-box.getBoundingClientRect().top
+      return Math.abs(top-8)<3||top>0&&top<box.clientHeight&&box.scrollTop+box.clientHeight>=box.scrollHeight-2
+    },label)
+  }
+})
 test('a dial drags by touch without scrolling its panel, and the panel still scrolls elsewhere',async t=>{
   const {page,drag,touch,panel,score}=await studio(t)
   await panel('Mix')

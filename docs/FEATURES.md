@@ -68,6 +68,13 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: navigation remains available when moving between compositions
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
 
+### TAB-MAP · Jump to row and tab scope
+- where: desktop: top of Rhythm, Layers, Music, Mix and Visuals · phone: the same, one line that scrolls sideways
+- does: Says what the tab edits (Whole scene, or Individual voices / Repeating groups, "This shape" with several shape layers) and scrolls the tab to each of its sections; the Bass & pad link shows only while that section does (chords on, not Notes only).
+- find: Jump to
+- test: studio.browser.mjs :: Jump to scrolls each section of the long tabs into view and says what each tab edits
+- test: mobile.browser.mjs :: phone: Jump to is one line that scrolls sideways, and each link brings its section into view
+
 ### ARRANGEMENT · Individual voices and Repeating groups
 - where: desktop: scene rail shape palette · phone: Scene panel
 - does: Switches a scene between independent voices (six views) and repeated phrase groups (five paths); each arrangement keeps its own edits.

@@ -1088,6 +1088,41 @@ test('Find a tool knows plain words for camera angles, colours, groups, saving a
     for(const name of names)assert.ok(found.includes(name),'"'+word+'" should offer '+name+'; found '+found.join(', '))
   }
 })
+test('Jump to scrolls each section of the long tabs into view and says what each tab edits',async t=>{
+  const {page,click,preset,menu}=await studio(t,'Still Water')
+  const row=page.getByRole('group',{name:'Jump to',exact:true})
+  async function check(tab,scope,labels){
+    await click(tab)
+    assert.equal(await row.locator('small').textContent(),scope,tab+' scope')
+    assert.deepEqual(await row.getByRole('button').evaluateAll(list=>list.map(b=>b.textContent)),labels,tab+' sections')
+    for(const label of labels){
+      await row.getByRole('button',{name:'Jump to '+label,exact:true}).click()
+      // The heading reaches the top of the panel, or the panel is scrolled as far as it goes.
+      await page.waitForFunction(label=>{
+        const el=document.querySelector('aside [data-section="'+label+'"]'),box=el.closest('.inspector')
+        const top=el.getBoundingClientRect().top-box.getBoundingClientRect().top
+        return Math.abs(top-8)<3||top>0&&top<box.clientHeight&&box.scrollTop+box.clientHeight>=box.scrollHeight-2
+      },label)
+    }
+  }
+  await check('Music','Whole scene',['Instruments','Chords','Bass & pad','Key & scale','Echo'])
+  await check('Mix','Whole scene',['Balance','Resonance','Room for notes','Background','Effect levels'])
+  await check('Rhythm','Individual voices',['Voices','Strike points','Cycle & tempo','Variation'])
+  await check('Layers','Individual voices',['Voice','Sound','Timing'])
+  await check('Visuals','Individual voices',['View','Color','Light & trails'])
+  await click('Music')
+  await click('On')
+  await check('Music','Whole scene',['Instruments','Chords','Key & scale','Echo'])
+  await preset('Sixfold')
+  await check('Visuals','Repeating groups',['Path & motion','Strike cues','Color','Light & trails'])
+  await check('Rhythm','Repeating groups',[])
+  await click('Edit shapes')
+  await click('Duplicate shape')
+  await check('Visuals','This shape · Repeating groups',['Path & motion','Strike cues','Color','Light & trails'])
+  await check('Music','Whole scene',['Instruments','Chords','Bass & pad','Key & scale','Echo'])
+  await menu('Chord sound').selectOption('Notes only')
+  assert.equal(await row.getByRole('button',{name:'Jump to Bass & pad',exact:true}).count(),0)
+})
 test('Find a tool opens the saving tools in the scene rail without changing the scene',async t=>{
   const {page,score}=await studio(t,'Sixfold')
   const before=await score()

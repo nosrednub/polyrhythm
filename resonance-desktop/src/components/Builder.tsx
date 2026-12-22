@@ -74,7 +74,7 @@ export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(pat
     {effectiveSpeed(s)<1/(s.slowdown??1)&&<p role="alert">Dense pattern · running at {effectiveSpeed(s).toFixed(2)}× to keep audio and motion together. Increase Lap seconds or reduce the note count to reach the selected speed.</p>}
     </>}
     {tab==='Visuals'&&<>
-    <strong>Path & motion</strong>
+    <strong data-section="Path & motion">Path & motion</strong>
     {p.anchors&&<p>Custom outline · {p.anchors.length} points. Edit shapes opens the handles. Choosing a new path replaces this outline.</p>}
     {p.anchors&&<label>Strike vertex<Hint name="Strike vertex"/><select aria-label="Strike vertex" value={p.anchorGate??0}
       onChange={e=>patch({anchorGate:+e.target.value})}>{p.anchors.map((_,i)=><option key={i} value={i}>Point {i+1}</option>)}</select></label>}

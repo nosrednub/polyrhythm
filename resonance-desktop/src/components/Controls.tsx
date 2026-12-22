@@ -13,9 +13,10 @@ import {cycleBeats,maxTurns,turns,rate,freeRunning} from '../engine/rhythm.ts'
 import {useState} from 'react'
 import {pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentOptions} from './InstrumentOptions.tsx'
+import {Jump,section} from './Jump.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
 
-export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;change:(patch:Partial<Score>)=>void}){
+export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stacked?:boolean;tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;change:(patch:Partial<Score>)=>void}){
   const [selected,select]=useState(0)
   // The most voices this device offers (a scene that has more keeps them).
   const [cap]=useState(()=>voiceCap(detectDevice()))
@@ -88,18 +89,28 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
     'Scale steps':'From the lowest voice up, each voice plays the next note of the scale.',
     'Chord arpeggio':'From the lowest voice up, each voice plays the next tone of the current chord. On a chord change each voice moves to a nearby tone.',
     'Pentatonic':'From the lowest voice up, each voice plays the next note of the scale’s pentatonic set, so no two neighbours are a semitone apart.'}
+  // What each tab edits, and its sections in the order they appear.
+  const arrangement=(stacked?'This shape · ':'')+(grouped?'Repeating groups':'Individual voices')
+  const bass=!!s.progression&&s.ensemble?.texture!=='Notes only'
+  const jumps:Record<string,[string,string[]]>={
+    Music:['Whole scene',['Instruments','Chords',...bass?['Bass & pad']:[],'Key & scale','Echo']],
+    Mix:['Whole scene',['Balance','Resonance','Room for notes','Background','Effect levels']],
+    Rhythm:[arrangement,grouped?[]:['Voices','Strike points','Cycle & tempo','Variation']],
+    Layers:[arrangement,grouped?[]:['Voice','Sound','Timing']],
+    Visuals:[arrangement,grouped?['Path & motion','Strike cues','Color','Light & trails']:['View','Color','Light & trails']]}
   return <>
+    {jumps[tab]&&<Jump scope={jumps[tab][0]} sections={jumps[tab][1]}/>}
     {s.ensemble&&tab==='Layers'&&<GroupLayers pattern={s.ensemble} change={change}/>}
     {grouped&&(tab==='Rhythm'||tab==='Visuals')&&<Builder tab={tab} score={s} change={change}/>}
     {!grouped&&tab==='Rhythm'&&<>
-      <strong>Voices & timing</strong>
+      <strong {...section('Voices')}>Voices & timing</strong>
       <RhythmEditor key={s.name+'-'+s.layers.slice(0,s.count).map((_,j)=>turns(s,j)).join()} score={s} apply={change} cap={cap}/>
       {slider('Orbital voices',s.count,2,Math.max(cap,s.count),n=>change(withVoices(s,n)),'')}
       {cap<maxVoices&&<p>Up to {cap} voices on this device{s.count>cap?' (this scene has more, and keeps them)':''}: more can stutter on a phone.</p>}
-      <hr/><strong>Strike points</strong>
+      <hr/><strong {...section('Strike points')}>Strike points</strong>
       {strikePoints}
       {s.trigger&&s.trigger!=='Top'&&<p>Steps advance per turn. Alignment timers track phase, independently of strikes.</p>}
-      <hr/><strong>Cycle & tempo</strong>
+      <hr/><strong {...section('Cycle & tempo')}>Cycle & tempo</strong>
       {s.seconds&&s.layers.slice(0,s.count).every(l=>l.turns!==undefined)
         ?<p>These voices use fixed turns. Use Speed above the stage to slow down or speed up the whole scene.</p>
         :range('bpm','Master tempo',12,160,' BPM')}
@@ -140,7 +151,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
             <span>{v.name||'Voice '+(j+1)}</span>{(rate(s,j)*playbackBpm(s)).toFixed(2)} RPM
           </button>)}</div>
       </details>
-      <hr/><strong>Timing & variation</strong>
+      <hr/><strong {...section('Variation')}>Timing & variation</strong>
       <label>Quantize to beat<Hint name="Quantize to beat"/><select value={s.grid??0} onChange={e=>change({grid:+e.target.value})}>
         <option value={0}>Off</option>
         {[2,3,4,5,7,8,11,16].map(n=><option key={n} value={1/n}>1/{n} beat</option>)}
@@ -153,7 +164,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
       {shaped&&<p>Melody shape is {s.melodyShape} (Music): Chaos only varies loudness and Harmony does not change pitch.</p>}
     </>}
     {tab==='Mix'&&<>
-      <div className="row"><strong>Mix balance</strong><Hint name="Mix"/></div>
+      <div className="row" {...section('Balance')}><strong>Mix balance</strong><Hint name="Mix"/></div>
       <div className="mixChoices">
         <button onClick={()=>change(clearMix)}>Clear notes</button>
         <button onClick={()=>change(originalMix)}>Original</button>
@@ -166,34 +177,34 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
         {dial('effectsLevel','Effects',clearMix.effectsLevel)}
       </div>
       <p>Ambience controls bass, chord pad and Air. Effects controls the reverb and echo returns.</p>
-      <hr/><strong>Resonance</strong>
+      <hr/><strong {...section('Resonance')}>Resonance</strong>
       <div className="dials">{dial('resonance','Resonance',0)}</div>
       <p>Adds low body under each note, low strings in the key that ring in sympathy, and a deep bloom when many notes land together. It also softens ducking and limiting. 0% is the original sound.</p>
-      <hr/><strong>Make room for each note</strong>
+      <hr/><strong {...section('Room for notes')}>Make room for each note</strong>
       <div className="dials">
         {dial('duckDepth','Ducking',clearMix.duckDepth,0,15,' dB',1,!s.progression?.length)}
         {dial('duckRecovery','Recovery',clearMix.duckRecovery,100,2500,' ms',25,!s.progression?.length)}
       </div>
       <p>{s.progression?.length?'Each strike briefly lowers the ambience. Set Ducking to 0 dB to keep the background steady.':'Ducking works with Chord progression on. Turn it on in Music to make room for each note. Air stays steady without it.'}</p>
-      <hr/><strong>Background levels</strong>
+      <hr/><strong {...section('Background')}>Background levels</strong>
       <div className="dials">{dial('air','Air',0)}
         {!!s.progression?.length&&s.ensemble?.texture!=='Notes only'&&<>{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}</>}
       </div>
       {!s.progression?.length?<p>Enable Chord progression in Music to hear the sustained bass and pad.</p>:
         s.ensemble?.texture==='Notes only'&&<p>Choose a chord sound in Music to hear bass and pad.</p>}
-      <hr/><strong>Effects levels</strong>
+      <hr/><strong {...section('Effect levels')}>Effects levels</strong>
       <div className="dials">{dial('space','Reverb',46)}{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}</div>
       <p>Drag up or down to adjust. Save as preset keeps your mix with this scene.</p>
     </>}
     {tab==='Music'&&<>
-      <strong>Note instruments</strong>
+      <strong {...section('Instruments')}>Note instruments</strong>
       {s.stack?.some(v=>v.id)&&<p>Every shape follows these Music settings, except Instrument, which sets the main layer. Each shape has its own Shape instrument in Edit shapes.</p>}
       <div className="pair"><label>Instrument<Hint name="Instrument"/><select value={s.sound} onChange={e=>change({sound:e.target.value as Score['sound']})}>
           <InstrumentOptions/></select></label>
         <label>Second voice<Hint name="Second voice"/><select value={s.overlay??'Off'} onChange={e=>change({overlay:e.target.value==='Off'?undefined:e.target.value as Score['overlay']})}>
           <InstrumentOptions first="Off"/>
         </select></label></div>
-      <hr/><div className="row"><strong>Chord progression<Hint name="Chord progression"/></strong>
+      <hr/><div className="row" {...section('Chords')}><strong>Chord progression<Hint name="Chord progression"/></strong>
         <button aria-pressed={!!s.progression} onClick={()=>change(s.progression
           ?{savedProgression:s.progression,progression:undefined}
           :{progression:s.savedProgression??(grouped?[0,5,2,6,3,1,4,2]:[0,5,2,6]),savedProgression:undefined})}>{s.progression?'On':'Off'}</button>
@@ -217,7 +228,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
             <option value={.125}>Every eighth cycle</option><option value={.25}>Every quarter cycle</option>
             <option value={.5}>Every half cycle</option><option value={1}>Every full cycle</option>
           </select></label>}
-        {s.ensemble?.texture!=='Notes only'&&<><div className="pair">
+        {s.ensemble?.texture!=='Notes only'&&<><div className="pair" {...section('Bass & pad')}>
           <label>Bass instrument<Hint name="Bass instrument"/><select value={s.bassSound??'Pure sine'} onChange={e=>change({bassSound:e.target.value as Score['bassSound']})}>
             {Object.keys(bassPatches).map(v=><option key={v}>{v}</option>)}
           </select></label>
@@ -228,7 +239,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
         {slider('Bass tuning',s.bassOffset??0,-12,12,bassOffset=>change({bassOffset}),' st')}
         <div className="dials">{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}{!s.ensemble&&dial('harmony','Harmony',85)}</div></>}
       </>}
-      <hr/><strong>Pitch & envelope</strong>
+      <hr/><strong {...section('Key & scale')}>Pitch & envelope</strong>
       <div className="pair">{field('root','Key',keys.map((_,j)=>j),keys)}{field('octave','Base octave',[2,3,4])}</div>
       <label>Scale<Hint name="Scale"/><select value={s.scale} onChange={e=>{
         const scale=e.target.value
@@ -242,13 +253,13 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
         </select></label>
         <p>{shapeText[s.melodyShape??'As composed']}{shaped&&' Voice 1 is lowest, and each voice gets its own note while the range allows. Melodic motion moves all voices together, keeping their order. Chaos, Harmony, Scale degree index and pattern Pitch shift do not change pitch while a shape is on. Bass and Drum voices keep their own pitches.'}</p>
       </>}
-      <hr/><strong>Space & echo</strong>
+      <hr/><strong {...section('Echo')}>Space & echo</strong>
       <div className="dials">{dial('space','Reverb',46)}{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}
       {dial('echoTime','Echo time',375,50,1600,' ms',5)}{dial('tone','Wet filter',5500,300,10000,' Hz',50)}</div>
       <p>Drag a dial up or down, or focus it and use the arrow keys.</p>
     </>}
     {!grouped&&tab==='Layers'&&<>
-      <strong>Edit a voice</strong>
+      <strong {...section('Voice')}>Edit a voice</strong>
       <div className="voices">{s.layers.slice(0,s.count).map((v,j)=>
         <button key={j} title={v.name||"Voice "+(j+1)} style={{color:palettes[s.palette][j%palettes[s.palette].length],opacity:v.muted?.5:1}}
           aria-pressed={i===j} onClick={()=>select(j)}>{j+1}{v.solo?' •':''}
@@ -272,13 +283,13 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
       {l.role==='Drum'&&<p>Drum sweeps down to the selected pitch with a short decay. Scale degree sets its tuning.</p>}
       {s.trigger==='Custom'&&<Markers key={'markers'+i} score={s} voice={i} update={markers=>layer({markers})}/>}
       <Pattern key={i} steps={l.steps} set={steps=>layer({steps})}/>
-      <label>Layer instrument<Hint name="Layer instrument"/><select value={l.sound} onChange={e=>layer({sound:e.target.value as Layer['sound']})}>
+      <label {...section('Sound')}>Layer instrument<Hint name="Layer instrument"/><select value={l.sound} onChange={e=>layer({sound:e.target.value as Layer['sound']})}>
         <InstrumentOptions first="Inherit"/></select></label>
       {slider('Volume',l.volume,0,100,volume=>layer({volume}))}
       {slider('Scale degree index',l.degree,0,11,degree=>layer({degree}),'')}
       {shaped&&l.role!=='Bass'&&l.role!=='Drum'&&<p>Melody shape ({s.melodyShape}) sets this voice’s pitch from its place among the voices. Scale degree index and Pitch shift apply with As composed.</p>}
       {slider('Stereo pan',l.pan,-100,100,pan=>layer({pan}))}
-      <hr/><strong>Voice timing</strong>
+      <hr/><strong {...section('Timing')}>Voice timing</strong>
       <label>Turns per cycle <Hint name="Turns per cycle"/><span className="accentText">{(rate(s,i)*playbackBpm(s)).toFixed(2)} RPM</span>
         <input type="number" min={1} max={maxTurns(s)} key={i+'-'+turns(s,i)+'-'+cycleBeats(s)}
           defaultValue={turns(s,i)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
@@ -311,23 +322,23 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
       <p>Use zero phase on every layer for exact alignment. Harmony favors stacked thirds.</p>
     </>}
     {tab==='Visuals'&&<>
-      {!s.ensemble&&<><strong>View & strike points</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
+      {!s.ensemble&&<><strong {...section('View')}>View & strike points</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
         <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option>
       </select></label>
       {strikePoints}
       {s.trigger!=='Geometry'&&<button onClick={()=>change({trigger:'Geometry'})}>Follow geometry</button>}</>}
       {s.ensemble&&<>
-        <strong>Strike points</strong>
+        <strong {...section('Strike cues')}>Strike points</strong>
         <p>Each note plays when it reaches its diamond. Change the spacing and drift in Rhythm, or choose a chord cue in Music.</p>
       </>}
       {pitchLayout}
       {slider('Cue lead',s.cueSeconds??2,0,6,cueSeconds=>change({cueSeconds}),' s',.5)}
-      <hr/><strong>Color & background</strong>
+      <hr/><strong {...section('Color')}>Color & background</strong>
       {field('palette','Palette',Object.keys(palettes))}
       <div className="dials">{dial('currentDepth','Bass currents',50)}{dial('currentPeriod','Pass time',48,12,180,' s')}</div>
       {slider('Star field',s.stars??100,0,100,stars=>change({stars}))}
       {!s.ensemble&&s.trigger!=='Intersection'&&(!s.view||s.view==='Orbits')&&range('ellipse','Orbit flattening',0,50)}
-      <hr/><strong>Light & trails</strong>
+      <hr/><strong {...section('Light & trails')}>Light & trails</strong>
       <div className="dials">{dial('trail','Trail',65)}{dial('glow','Bloom',72)}{dial('links','Links',20)}</div>
       <p>{s.ensemble?s.camera?'Drag the 3D stage to rotate it. ':'':'Click a point to audition its voice. '}Use Zen for an unobstructed view.</p>
     </>}

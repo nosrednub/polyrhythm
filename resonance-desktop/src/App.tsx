@@ -445,7 +445,7 @@ export default function App(){
         {globalTab?'Composition · shared settings':'Editing · '+layer.title}　↗</button>}
       <Guide grouped={!!editorScore.ensemble} step={step} go={go}/>
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>}
-      <Controls key={layer.id} tab={tab} setTab={editTab} score={editorScore} timing={action=>{
+      <Controls key={layer.id} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.
         const beat=player.beat()*active.bpm/score.bpm*layer.rate,grid=active.grid
         const timed=retime(active,grid?Math.floor(beat/grid+1e-9)*grid:beat,action,true)
