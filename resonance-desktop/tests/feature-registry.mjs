@@ -231,5 +231,16 @@ export async function sweepFinder(page,{place,disabled={},where}){
   }
   return problems
 }
+// Every control name docs/FEATURES.md accounts for: find:, controls: and the Help keys named by tip: lines.
+export function documentedNames(){
+  return new Set(features().flatMap(f=>[...f.find,...f.controls,...Object.values(f.tips).filter(v=>!v.startsWith('none:'))]))
+}
+// The names of the buttons in the header, scene rail and transport (aria-label, else text),
+// leaving out the shape palette tiles (documented as ARRANGEMENT and VIEWS).
+export async function pageButtons(page){
+  return page.evaluate(()=>[...new Set([...document.querySelectorAll('header button,.sceneRail button,.pace button,section footer button')]
+    .filter(b=>!b.closest('.shapes'))
+    .map(b=>(b.getAttribute('aria-label')??b.textContent??'').trim()).filter(Boolean))])
+}
 // Every disabled: exception documented in docs/FEATURES.md.
 export const documentedDisabled=()=>Object.assign({},...features().map(f=>f.disabled))

@@ -307,11 +307,14 @@ test('find a tool with the on-screen keyboard opens the right panel',async t=>{
 })
 // Every Find a tool entry on a phone (docs/FEATURES.md, Find a tool), without changing the scene.
 test('phone: Find a tool opens every entry or explains its prerequisite',async t=>{
-  const {page,score}=await studio(t,'phone','Still Water')
-  const before=await score()
-  const problems=await sweepFinder(page,{place:'in the Scene panel',disabled:documentedDisabled(),where:'phone Still Water'})
+  const problems=[]
+  for(const scene of ['Still Water','Sixfold']){
+    const {page,score}=await studio(t,'phone',scene)
+    const before=await score()
+    problems.push(...await sweepFinder(page,{place:'in the Scene panel',disabled:documentedDisabled(),where:'phone '+scene}))
+    assert.deepEqual(await score(),before,'Find a tool changed '+scene)
+  }
   if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
-  assert.deepEqual(await score(),before)
 })
 test('play pauses cleanly when the phone hides the page',async t=>{
   const {page,tap,button}=await studio(t)

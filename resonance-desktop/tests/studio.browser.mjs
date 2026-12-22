@@ -4,7 +4,7 @@ import {test,before,after} from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {createServer} from 'vite'
-import {sweepFinder,documentedDisabled} from './feature-registry.mjs'
+import {sweepFinder,documentedDisabled,documentedNames,pageButtons} from './feature-registry.mjs'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
@@ -398,6 +398,10 @@ test('Find a tool opens every entry or explains its prerequisite, in Individual 
   for(const scene of ['Still Water','Sixfold']){
     const {page,score}=await studio(t,scene)
     const before=await score()
+    // Buttons in the header, scene rail and transport must be in the registry too.
+    const documented=documentedNames()
+    for(const name of await pageButtons(page))if(!documented.has(name))problems.push('desktop '+scene+' · button "'+name+'" is not in docs/FEATURES.md. '+
+      'Add "'+name+'" to its feature: a Find a tool entry in ToolFinder.tsx and the "- find:" line (preferred), or a "- controls:" line; and a Help tip in Help.tsx.')
     problems.push(...await sweepFinder(page,{place:'on the left',disabled:documentedDisabled(),where:'desktop '+scene}))
     assert.deepEqual(await score(),before,'Find a tool changed '+scene)
   }

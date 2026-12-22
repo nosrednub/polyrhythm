@@ -6,8 +6,8 @@ Before delivery, run `npm run check`. Treat a lost capability, a control that si
 
 | Area | Automated coverage |
 | --- | --- |
-| Feature registry | features.test checks docs/FEATURES.md against the source: unique IDs, every listed test exists, every Find a tool entry and named control (`<Hint name>`, `data-tool`) is documented, and every entry has a Help tip. Each failure names what to add |
-| Find a tool | studio.browser searches every entry by name in Still Water and Sixfold, mobile.browser on a phone: each ranks first and opens its own visible, enabled control or the documented prerequisite note, and the scene is unchanged |
+| Feature registry | features.test checks docs/FEATURES.md against the source: unique IDs, no fewer features or Find a tool entries than today, every listed test exists and every test file is listed, every Find a tool entry, Help tip and named control (`<Hint name>`, `data-tool`) is documented, and every entry has a Help tip. Each failure names what to add |
+| Find a tool | studio.browser and mobile.browser search every entry by name in Still Water and Sixfold, on desktop and on a phone: each ranks first and opens its own visible, enabled control or the documented prerequisite note, and the scene is unchanged. The desktop sweep also requires every header, scene rail and transport button to be in the registry |
 | Studio navigation | studio.browser checks both arrangements, the core control inventory, the guide, shortcuts and contextual help |
 | Timing | engine, simulation, journey and recall cover speed, alignment, drift, exact crossings, seek, step edits and accelerated runs |
 | Visible strike locations | markers and coincidence cover projected return passes, geometry, moving targets, custom points and meetings. studio.browser exercises the six views and five trigger selections |

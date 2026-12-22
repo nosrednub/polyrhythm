@@ -5,7 +5,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
-import {app,features,toolFinder,helpTips,testNames,hasTest,namedControls} from './feature-registry.mjs'
+import {app,features,toolFinder,helpTips,testNames,testFiles,hasTest,namedControls,documentedNames} from './feature-registry.mjs'
 
 const doc='docs/FEATURES.md'
 const list=features()
@@ -16,7 +16,9 @@ for(const f of list)for(const name of f.find)listed.set(name,[...listed.get(name
 const reject=(problems,title)=>{if(problems.length)assert.fail(title+':\n  '+problems.join('\n  '))}
 
 test('docs/FEATURES.md lists features with unique IDs, a place, a purpose and tests',()=>{
-  assert.ok(list.length>=60,doc+' should list every feature; found '+list.length+'. Check the "### ID · Name" headings.')
+  // Floors at the current size: dropping features needs a deliberate edit here too.
+  assert.ok(list.length>=94,doc+' should list every feature; found '+list.length+'. Check the "### ID · Name" headings; '+
+    'if the user decided to retire features, record it in resonance-desktop/REGRESSION.md and lower this floor.')
   const problems=[]
   const seen=new Set()
   for(const f of list){
@@ -49,7 +51,8 @@ test('the test-name reader finds tests named per device and with quotes',()=>{
 
 test('every Find a tool entry is in docs/FEATURES.md and every listed name is a live entry',()=>{
   const problems=[]
-  assert.ok(finder.entries.length>=150,'ToolFinder.tsx parsed only '+finder.entries.length+' entries; update tests/feature-registry.mjs')
+  assert.ok(finder.entries.length>=177,'Find a tool has '+finder.entries.length+' entries, fewer than the 177 it had. Restore the lost entries; '+
+    'if the user decided to remove one, record it in resonance-desktop/REGRESSION.md and lower this floor. If entries were added in a new form, teach tests/feature-registry.mjs to read it.')
   const counts=new Map()
   for(const name of names)counts.set(name,(counts.get(name)??0)+1)
   for(const [name,n] of counts)if(n>1)problems.push('Find a tool lists "'+name+'" '+n+' times. Names are keys: keep one entry.')
@@ -99,4 +102,18 @@ test('every named control in the source is documented in docs/FEATURES.md',()=>{
   for(const f of list)for(const name of f.controls)if(names.includes(name))
     problems.push(f.id+' lists "'+name+'" under controls:, but it is a Find a tool entry. Move it to find:.')
   reject(problems,'Named controls')
+})
+
+test('every test file protects at least one feature in docs/FEATURES.md',()=>{
+  const used=new Set(list.flatMap(f=>f.tests.map(t=>t.file)))
+  const problems=testFiles().filter(f=>!used.has(f)).map(f=>'tests/'+f+' is not listed by any feature. Add "- test: '+f+
+    ' :: <test name>" to the feature it protects in '+doc+' (or a new "### ID · Name" block for a new feature, such as a new Discovery version).')
+  reject(problems,'Test files')
+})
+
+test('every Help tip names a documented control',()=>{
+  const documented=documentedNames()
+  const problems=[...helpTips()].filter(key=>!documented.has(key)).map(key=>'Help.tsx has a tip for "'+key+'", which is not in '+doc+
+    '. Add it to its feature: on the "- find:" line with a Find a tool entry (preferred), or on a "- controls:" line.')
+  reject(problems,'Help tips')
 })

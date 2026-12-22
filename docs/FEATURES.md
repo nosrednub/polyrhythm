@@ -64,19 +64,21 @@ Known gaps (reported, not yet fixed in the app):
 ### WORKSPACE-LAYOUT · Studio layout and editor tabs
 - where: desktop: scene rail (left), stage (centre), editor (right) with tabs Feel, Rhythm, Layers, Music, Mix, Visuals · phone: stage on top, one panel at a time above the dock
 - does: The same six editor tabs in every scene; transport and save actions stay visible at common window sizes.
+- controls: Feel | Rhythm | Layers | Music | Visuals | Orbits
 - test: studio.browser.mjs :: navigation remains available when moving between compositions
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
 
 ### ARRANGEMENT · Individual voices and Repeating groups
 - where: desktop: scene rail shape palette · phone: Scene panel
 - does: Switches a scene between independent voices (six views) and repeated phrase groups (five paths); each arrangement keeps its own edits.
+- controls: Individual voices | Repeating groups
 - test: studio.browser.mjs :: palette opens the requested editor and preserves both arrangements across all shapes
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 
 ### PRESET-MENU · Composition menu and built-in scenes
 - where: desktop: scene rail, Composition · phone: Scene panel
 - does: Opens one of the eighteen built-in scenes or a saved preset (★); Long Arc opens first.
-- controls: Composition
+- controls: Composition | Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
 - test: musicality.test.mjs :: presets: the calm bar, or a known issue that has not got worse
 - test: studio.browser.mjs :: navigation remains available when moving between compositions
@@ -84,6 +86,7 @@ Known gaps (reported, not yet fixed in the app):
 ### UNDO · Undo and Redo
 - where: desktop and phone: header ↶ ↷, Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z
 - does: Steps back and forward through the last 50 edits; a drag is one step.
+- controls: Undo | Redo
 - test: studio.browser.mjs :: shape handles, editable points, repetition and layer order survive undo and reload
 - test: studio.browser.mjs :: a Feel drag is one undo step, and dragging back to where it started leaves the scene identical
 
@@ -103,6 +106,7 @@ Known gaps (reported, not yet fixed in the app):
 ### GUIDE · Studio guide
 - where: desktop: header Guide · phone: ⋯ → Guide
 - does: A fourteen-step tour that opens the tab each step describes, with grouped-scene and phone wording; Skip, Back, Continue, Finish; remembers the step.
+- controls: Guide | Continue | Skip | Finish
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: studio.browser.mjs :: the guide opens the layer tools it describes in a grouped scene
 - test: mobile.browser.mjs :: the guide names the Scene panel for shapes on a phone
@@ -112,6 +116,7 @@ Known gaps (reported, not yet fixed in the app):
 ### TRANSPORT · Play, Pause, Restart, Mute
 - where: desktop and phone: under the stage
 - does: Starts and pauses audio, restarts the cycle, mutes output; reports audio that does not start.
+- controls: Play | Pause | Restart | Unmute
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: mobile.browser.mjs :: Play reports audio that does not start, and the next tap starts it
 - test: start.test.mjs :: a Play whose audio never starts is reported, and the next Play uses a fresh context
@@ -119,12 +124,13 @@ Known gaps (reported, not yet fixed in the app):
 ### PREV-NEXT · Previous and Next composition
 - where: desktop and phone: ‹ and › beside Play
 - does: Steps through the built-in and saved compositions.
+- controls: Previous | Next
 - test: studio.browser.mjs :: Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter and the debug readout respond
 
 ### SPEED · Playback speed
 - where: desktop and phone: Speed above the stage (Slower, menu, Faster)
 - does: Plays the whole scene from 1/256× to 32× while keeping every reunion; shows the cycle length.
-- controls: Speed
+- controls: Speed | Slower | Faster
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
 - test: recall.test.mjs :: accelerated playback scales strikes and chords and survives a backup
 
@@ -134,16 +140,19 @@ Known gaps (reported, not yet fixed in the app):
 - test: simulation.test.mjs :: one virtual hour across 12 voices has no skipped or duplicate crossings
 - test: engine.test.mjs :: live scheduler matches the analytical score over five minutes
 - test: coincidence.test.mjs :: partial forecast lists all participating voices and skips full reunions
+- test: journey.test.mjs :: Tidal Loom separates, partially aligns and returns to phase together
 
 ### ZEN · Zen
 - where: desktop: header Zen, Z, double-click the stage · phone: ⋯ → Zen, double-tap the stage
 - does: Hides the panels and leaves only the stage; Exit Zen or Escape returns.
+- controls: Zen | Exit Zen
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: mobile.browser.mjs :: double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press
 
 ### FULLSCREEN · Fullscreen
 - where: desktop: header ⛶, F · phone: ⋯ → ⛶
 - does: Toggles browser fullscreen with Zen; falls back to Zen where fullscreen is unavailable.
+- controls: Fullscreen
 - test: studio.browser.mjs :: Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter and the debug readout respond
 
 ## Feel
@@ -183,7 +192,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop: ▾ beside Shuffle · phone: ⋯ → Options
 - does: Steers every shuffle by mood, arrangement, a notes range and Keep key, sound, look or rhythm; kept in this browser and stored on the scene so its number rebuilds it.
 - find: Shuffle options | Shuffle mood | Arrangement | Notes range | Keep key | Keep sound | Keep look | Keep rhythm
-- controls: Keep from this scene | Shuffle now
+- controls: Keep from this scene | Shuffle now | Close shuffle options | Fewest notes | Most notes | Reset options
 - test: shuffle.test.mjs :: every option and Keep toggle is stored on the scene and recalls exactly
 - test: studio.browser.mjs :: Shuffle options steer every shuffle, persist through reload, and a steered scene recalls exactly
 - test: mobile.browser.mjs :: phone: Shuffle options, Back, Forward and Add as layer work by touch from the tools, and fit the screen
@@ -245,13 +254,14 @@ Known gaps (reported, not yet fixed in the app):
 ### SAVE-PRESET · Save as preset and Reset preset
 - where: desktop: scene rail, bottom · phone: Scene panel
 - does: Saves a named copy into Composition; Reset preset discards unsaved changes.
+- controls: Reset preset | Save as preset
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
 - test: library.test.mjs :: custom duration and preset names are clamped to what a saved scene accepts
 
 ### FAVORITES · Favorites
 - where: desktop: ☆ Favorite and Library → Favorites · phone: Scene panel
 - does: Keeps a full snapshot of the open scene, edits included, to reopen.
-- controls: Favorites
+- controls: Favorites | Favorite
 - test: studio.browser.mjs :: backup restores the opened pattern, favorites and numbered discovery after clearing local data
 
 ### PRESET-MANAGE · Rename and delete saved scenes
@@ -263,6 +273,7 @@ Known gaps (reported, not yet fixed in the app):
 ### BACKUP · Export and Import backup
 - where: desktop: Library · phone: Scene panel → Library
 - does: Downloads a JSON file with the scene, presets, favorites, recent discoveries and set-aside scenes; Import merges it back.
+- controls: Export backup | Import backup
 - test: studio.browser.mjs :: backup restores the opened pattern, favorites and numbered discovery after clearing local data
 - test: library.test.mjs :: backups import every valid scene and carry unreadable ones
 - test: recall.test.mjs :: backups preserve full edited scenes and reject damaged scores
@@ -287,6 +298,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Rhythm → Rhythm section
 - does: Types turn counts (e.g. 5 7 11) or Randomize, then Apply rhythm.
 - find: Turns pattern | Randomize
+- controls: Rhythm | Apply rhythm
 - test: studio.browser.mjs :: all six individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: engine.test.mjs :: custom counts reveal earlier reunions and respect phase and speed limits
 
@@ -301,6 +313,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Rhythm, Note trigger = Custom points
 - does: Click the track to add strike points, drag them, Scatter them, and move them over the cycle (Point motion); voices can override them.
 - find: Trigger points | Point motion
+- controls: Scatter | + Point | − Point | Clear voice overrides | Use shared points
 - test: markers.test.mjs :: shared points, voice overrides, rests and disabled tracks
 - test: markers.test.mjs :: the moving gate meets each point at the exact phase in each window
 - test: studio.browser.mjs :: Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter and the debug readout respond
@@ -309,6 +322,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Rhythm, Note trigger = Follow geometry
 - does: Toggles each view's own targets, such as a pendulum's edges and centre.
 - find: View triggers
+- controls: Follow geometry
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 - test: markers.test.mjs :: pendulum center sounds on both passes and edges only on reversal
 
@@ -316,6 +330,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Rhythm
 - does: Sets the shared cycle by beats or a custom duration in seconds, and the master tempo for beat counts.
 - find: Master tempo | Cycle length | Duration in seconds
+- controls: Apply
 - test: engine.test.mjs :: timed scores retain duration across tempos and reunite on fractional beats
 - test: library.test.mjs :: custom duration and preset names are clamped to what a saved scene accepts
 
@@ -332,6 +347,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Rhythm → Orbit speeds
 - does: Sets the target base RPM and shows each voice's actual speed.
 - find: Target base speed
+- controls: Restore automatic speeds | Follow tempo | Use automatic speed | Reset timing
 - test: simulation.test.mjs :: base RPM rounds to integer turns while custom speed wins
 
 ### GRID · Quantize and swing
@@ -424,6 +440,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Layers (Repeating groups)
 - does: Chooses the group to edit; Auto spread restores the automatic stereo placement.
 - find: Group layer | Auto spread
+- controls: Reset group
 - test: shared.test.mjs :: an unset group pan keeps the automatic spread, and a set pan places the group
 - test: studio.browser.mjs :: ducking shows its prerequisite, group pan shows its automatic spread and shapes share Music settings
 
@@ -456,6 +473,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Music
 - does: Turns the chord sequence on or off (the edited sequence is kept), and adds or removes chords.
 - find: Chord progression | Add chord | Remove last
+- controls: Enable chord progression | On | Off
 - test: studio.browser.mjs :: disabling and restoring harmony keeps the edited sequence
 - test: harmony.test.mjs :: one simulated hour schedules each chord once, even when no orbit strikes
 
@@ -471,6 +489,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Music → Custom chords
 - does: Edits one chord's root and semitone intervals, inverts it and names it (Apply chord).
 - find: Chord position | Chord root | Chord intervals | Invert down | Invert up | Suffix
+- controls: Apply chord | Use scale chord
 - test: studio.browser.mjs :: custom chord and bass interval can be changed and restored
 - test: chords.test.mjs :: invert rotates close voicings and round-trips
 
@@ -500,6 +519,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Music
 - does: Voices: Change chord sets how much of a cycle each chord lasts. Groups: Advance by Strike, Hold, Timer or Cycle; Chord sound Resonate, Sustain or Notes only; Strike pitch picks the chord that supplies the cue note.
 - find: Change chord | Advance by | Chord sound | Strike pitch | Timer seconds
+- controls: Group | Copy | Note
 - test: ensemble.test.mjs :: hold, interval, lap and silent chord changes are independent
 - test: ensemble.test.mjs :: selected group, copy and slot drive harmony for a virtual hour despite drift
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
@@ -617,6 +637,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop: Edit shapes (scene rail) · phone: Scene panel → Edit shapes
 - does: Duplicate shape adds an independent musical layer (up to twelve) to move, resize, rotate, name, order or delete; Fit to stage resets it.
 - find: Duplicate shape | Send back | Bring forward | Delete shape | Fit to stage | Layer name | Width % | Height % | Angle °
+- controls: Edit shapes | Rate ×
 - disabled: Send back => Needs a second shape layer; a scene opens with one.
 - disabled: Bring forward => Needs a second shape layer; a scene opens with one.
 - disabled: Delete shape => The main shape cannot be deleted; a scene opens with only the main shape.
@@ -628,6 +649,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Edit shapes
 - does: Click out a new outline (first point is the strike gate) or convert a path to editable points to drag, insert and delete.
 - find: Draw path
+- controls: Edit path points | Restore template
 - test: studio.browser.mjs :: draw a new gate and path from a voice scene, then make a ring of visual repeats
 - test: art.test.mjs :: a custom outline keeps its gate on the first vertex in both directions
 
@@ -635,6 +657,7 @@ Known gaps (reported, not yet fixed in the app):
 - where: desktop and phone: Edit shapes
 - does: Repeats a shape as offset copies or a ring, with scale and turn per copy, sharing one rhythm.
 - find: Shapes | Scale % | Turn ° | Repeat layout
+- controls: Radius % | Step X % | Step Y %
 - test: art.test.mjs :: radial repeats are evenly distributed around the layer center
 - test: studio.browser.mjs :: draw a new gate and path from a voice scene, then make a ring of visual repeats
 
@@ -647,6 +670,7 @@ Known gaps (reported, not yet fixed in the app):
 ### SHAPE-HIDE-MUTE · Hide and mute a shape
 - where: desktop and phone: Edit shapes
 - does: Hides a drawing while its music plays, or silences new strikes while it moves.
+- controls: Hide shape | Show shape | Mute shape | Unmute shape
 - test: studio.browser.mjs :: Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter and the debug readout respond
 
 ## Night mode
@@ -654,6 +678,7 @@ Known gaps (reported, not yet fixed in the app):
 ### NIGHT · Night mode
 - where: desktop: header Night mode · phone: ⋯ → Night mode
 - does: Screen saver, Wind down or Sleep sounds over the open scene, with a timer, Warm colours, Black background, Clock and Brightness; Exit Night returns the scene unchanged.
+- controls: Night mode
 - test: studio.browser.mjs :: Night: three presets and a timer, a dimmed picture that keeps the screen on, and leaving it changes nothing saved
 - test: studio.browser.mjs :: Night: when the timer runs out the picture goes black, sound stops, the screen is released and the scene is untouched
 - test: night.test.mjs :: leaving Night restores exactly the scene that was playing, including edits made during Night
@@ -677,12 +702,13 @@ Known gaps (reported, not yet fixed in the app):
 ### RECORD · Record
 - where: desktop: header ● Record · phone: ⋯ → ● Record
 - does: Captures the studio as WebM video (1080p or 720p, 24/30/60 fps) or audio only, with an optional stop time.
-- controls: Output | Frame rate | Stop recording | Save WebM
+- controls: Output | Frame rate | Stop recording | Save WebM | ● Record | Start recording | Stop and save | Close recorder
 - test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
 
 ### CLEAN-OUTPUT · Clean output
 - where: desktop: header Clean output · phone: ⋯ tools
 - does: Opens a separate window with only the stage for capture tools such as OBS.
+- controls: Clean output | Close output
 - test: studio.browser.mjs :: Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter and the debug readout respond
 
 ## Phones, install and other builds
@@ -690,12 +716,14 @@ Known gaps (reported, not yet fixed in the app):
 ### PHONE-DOCK · Phone dock and panels
 - where: phone and narrow tablet
 - does: The stage on top, one panel at a time above a dock (Scene, Feel, Rhythm, Layers, Music, Mix, Visuals) with Enlarge, Shrink and Close; 44 px targets.
+- controls: Scene | Enlarge panel | Shrink panel | Close panel
 - test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
 - test: mobile.browser.mjs :: a touch tablet in landscape keeps the desktop layout with touch-sized controls
 
 ### PHONE-TOOLS · ⋯ tools
 - where: phone: ⋯ in the header
 - does: Holds Guide, Back, Shuffle, Options, Forward, Clean output, Record, Night mode, Zen and Fullscreen.
+- controls: More tools
 - test: mobile.browser.mjs :: phone: Shuffle options, Back, Forward and Add as layer work by touch from the tools, and fit the screen
 - test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
 
@@ -739,5 +767,10 @@ Known gaps (reported, not yet fixed in the app):
 
 ## Guard tests
 
-- `tests/features.test.mjs` (engine suite, also on GitHub before every deploy) checks this file against the source: unique IDs; every feature has where, does and at least one test, and every listed test exists in its file; every Find a tool entry appears on one `find:` line and every `find:` name is a live entry; every entry has a Help tip (or a `tip:` line); aliases and prerequisites name live entries; every literal `<Hint name>` and `data-tool` in `src/` is a Find a tool entry or on a `controls:` line. Each failure says what to add.
-- `tests/studio.browser.mjs` searches every Find a tool entry by name in Still Water (Individual voices) and Sixfold (Repeating groups) and `tests/mobile.browser.mjs` does the same on a phone: each must rank first and open its own visible, enabled control, or show the note ToolFinder documents for that state (a prerequisite, the other arrangement, a disabled header tool), or be a `disabled:` exception whose button is shown disabled. The scene must be unchanged afterwards.
+- `tests/features.test.mjs` (engine suite, also on GitHub before every deploy) checks this file against the source:
+  - unique IDs, and no fewer features (94) or Find a tool entries (177) than today;
+  - every feature has where, does and at least one test, every listed test exists in its file, and every test file is listed by some feature;
+  - every Find a tool entry appears on one `find:` line, every `find:` name is a live entry, and aliases and prerequisites name live entries;
+  - every entry has a Help tip (or a `tip:` line), and every Help tip key, literal `<Hint name>` and `data-tool` in `src/` is documented.
+  Each failure says what to add.
+- `tests/studio.browser.mjs` searches every Find a tool entry by name in Still Water (Individual voices) and Sixfold (Repeating groups); `tests/mobile.browser.mjs` does the same on a phone. Each entry must rank first and open its own visible, enabled control, or show the note ToolFinder documents for that state (a prerequisite, the other arrangement, a disabled header tool), or be a `disabled:` exception whose button is shown disabled. The scene must be unchanged afterwards. The desktop sweep also requires every button in the header, scene rail and transport to be documented here.
