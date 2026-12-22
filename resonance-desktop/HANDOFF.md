@@ -62,6 +62,12 @@ Shipped after 0.10.0, not yet versioned (the README and ROADMAP describe each; d
 - **Mobile web app**: dock, touch dials, long-press help, safe areas, installable and offline, iOS audio start hardening.
 - **Musicality checker** and calm bar ([../docs/musicality.md](../docs/musicality.md)); every preset re-voiced to meet it (Ember Dance stays lively).
 - Earlier in this cycle: Write progression, Resonance and Deep resonance, Straight strike line.
+- **Discovery v6** (Shuffle default, 2026-12-22):
+  - Eight structure families over all six views and five paths, with stacked shape layers on about a fifth of scenes. View rhythm, Copies share rings, Chains and a pattern camera are drawn as options.
+  - Every family is a whole-number design: it starts as a line or evenly spaced arms and returns exactly.
+  - Tests: `tests/discovery-v6.test.mjs` (distribution, design, legible start, the calm bar on 500 seeds with layers heard together) and `tests/fixtures/discovery-v6.json`. Spec: docs/musicality.md, "Structure (Discovery v6)".
+  - Measure: `node scripts/musicality.mjs discovery <n> --version 6`.
+  - Not yet in v6: Spokes, the Orbits/Ripples/Cascade/Lissajous figures, and the `start` field.
 - **Drawn layout check** (tests/visual-layout.test.mjs): reads v5 scenes from the positions the renderer draws (lanePoint; patternBody and trailPoints in visualizers/ensemble.ts) on desktop and phone stages. Each band starts as one straight arm, same-speed bands evenly round the centre on Orbits and mirrored in angle on Pendulums and Strings, pitch rising outward; patterns start evenly spaced. Pattern trails now run through the corners of polygons and stars instead of cutting across them. Mirrored Pendulums arms (69739) are mirrored in angle but sit on different rod lengths, because each band keeps its own lanes in register order (low inside); drawing copies on shared lanes would need a user decision (it changes the one-band-per-group layout).
 
 Try it on localhost:5175:

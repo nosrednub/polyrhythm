@@ -86,6 +86,9 @@ test('every scene is valid, in range and on whole numbers, so it returns exactly
   for(const {seed,s} of all){
     const where='seed '+seed+' '+v6Family(s)
     assert.deepEqual(validateScore(JSON.parse(JSON.stringify(s))),s,where)
+    // 20–30 notes sound, every layer counted (a stacked layer's silent bass aside).
+    const sounding=played(s).reduce((n,x)=>n+(x.ensemble?population(x.ensemble):x.layers.slice(0,x.count).filter(l=>!l.muted).length),0)
+    assert.ok(sounding>=(s.stack?14:20)&&sounding<=30,where+': '+sounding+' notes')
     for(const score of played(s)){
       if(score.ensemble){
         // Whole laps: every note's rate times the super-cycle M is whole.

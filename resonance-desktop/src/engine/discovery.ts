@@ -1383,29 +1383,27 @@ function voicesV6(family:V6Voices,s:Score,chords:Voicing[],bands:V4Bands,{wanted
       plan=[band(v5Registers[0],a,1,d,O*b+1,sw,0),...(O===1?[x.speeds<.5?1:2]:[1,2]).map((j,o)=>band(v5Registers[j],b,1,1,o*b,sw,0))]
     }
   }else if(family==='Canon'){
-    const B=x.bands<.5?1:2
-    const pick=best(sizes.filter(k=>Array.from({length:B},(_,g)=>caps[v5Register(g,B)]).every(c=>c>=k)).map(k=>{
+    // One or two waves (the other count where the drawn one cannot reach the size).
+    const drawn=x.bands<.5?1:2
+    const pick=best([1,2].flatMap(B=>sizes.filter(k=>Array.from({length:B},(_,g)=>caps[v5Register(g,B)]).every(c=>c>=k)).map(k=>{
       const n=bassN+2*B*k
-      return {cost:Math.abs(n-wanted)+2*Math.max(0,6-k),value:k}
-    }))
-    if(pick)plan=[...Array.from({length:B},(_,g)=>band(reg(g,B),pick,2,1,0,sw,0)),...Array.from({length:B},(_,g)=>band(reg(g,B),pick,1,1,0,sw2,1))]
+      return {cost:(inRange(n)?0:100)+Math.abs(n-wanted)+(B===drawn?0:4)+2*Math.max(0,6-k),value:[B,k]}
+    })))
+    if(pick){const [B,k]=pick;plan=[...Array.from({length:B},(_,g)=>band(reg(g,B),k,2,1,0,sw,0)),...Array.from({length:B},(_,g)=>band(reg(g,B),k,1,1,0,sw2,1))]}
   }else if(family==='Response'){
-    const B=x.bands<.5?1:2
-    const pick=best(sizes.filter(k=>Array.from({length:B},(_,g)=>caps[v5Register(g,B)]).every(c=>c>=k)).map(k=>{
+    const drawn=x.bands<.5?1:2
+    const pick=best([1,2].flatMap(B=>sizes.filter(k=>Array.from({length:B},(_,g)=>caps[v5Register(g,B)]).every(c=>c>=k)).map(k=>{
       const n=bassN+(B+1)*k
-      return {cost:Math.abs(n-wanted)+2*Math.max(0,6-k),value:k}
-    }))
+      return {cost:(inRange(n)?0:100)+Math.abs(n-wanted)+(B===drawn?0:4)+2*Math.max(0,6-k),value:[B,k]}
+    })))
     // The call: one run, a second band at twice its speed. The answer: an odd
     // run (step 2) on the first band's notes, placed past the call below.
-    if(pick)plan=[...Array.from({length:B},(_,g)=>band(reg(g,B),pick,g+1,1,0,sw,0)),band(reg(0,B),pick,1,2,pick+1,sw2,1)]
+    if(pick){const [B,k]=pick;plan=[...Array.from({length:B},(_,g)=>band(reg(g,B),k,g+1,1,0,sw,0)),band(reg(0,B),k,1,2,k+1,sw2,1)]}
   }else{
-    // Halo: the pattern takes about two fifths of the notes.
-    const B=x.bands<.5?1:2,G=3+Math.floor(x.step*4),n=4+Math.floor(x.speeds*3)
-    pattern={groups:G,notes:n}
-    const pick=best(sizes.filter(k=>caps[2]>=k).map(k=>{
-      const total=bassN+B*k+G*n
-      return {cost:Math.abs(total-wanted)+2*Math.max(0,5-k),value:k}
-    }))
+    // Halo: the voices take about three fifths of the notes, the pattern the rest.
+    const B=x.bands<.5?1:2,n=4+Math.floor(x.speeds*3)
+    const pick=best(sizes.filter(k=>caps[2]>=k).map(k=>({cost:Math.abs(bassN+B*k-Math.round(.6*wanted))+2*Math.max(0,5-k),value:k})))
+    pattern={groups:Math.max(3,Math.min(6,Math.round((wanted-bassN-B*(pick??0))/n))),notes:n}
     // The voices take the high register, leaving the pad's own octave to the halo.
     if(pick)plan=Array.from({length:B},()=>band(v5Registers[2],pick,1,1,0,sw,0))
   }

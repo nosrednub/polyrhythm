@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Musicality report for presets and Shuffle discoveries. See docs/musicality.md.
 //   node scripts/musicality.mjs preset "Long Arc"
-//   node scripts/musicality.mjs discovery 24680 --version 4
+//   node scripts/musicality.mjs discovery 24680 --version 6
 //   node scripts/musicality.mjs all [--seeds 40] [--json]
 // Options: --seconds N (window length), --cycles N, --json.
 import {analyze,summary,calm,sweepWindow,sweepEvents,sweepOrder} from '../src/engine/musicality.ts'
@@ -91,7 +91,7 @@ if(command==='preset'){
   const rows=[]
   for(const p of presets)rows.push({source:'preset',...summary(analyze(p,window))})
   const melody={}
-  for(const v of [1,2,3,4,5])for(const seed of seeds(sample)){
+  for(const v of [1,2,3,4,5,6])for(const seed of seeds(sample)){
     const s=recallDiscovery(seed,55,v)
     rows.push({source:`v${v} ${seed}`,...summary(analyze(s,window))})
     const w=sweeps(s)
@@ -101,7 +101,7 @@ if(command==='preset'){
   table(rows)
   if(!json){
     console.log('\nAverage score by source (calm bar in docs/musicality.md):')
-    for(const g of ['preset','v1','v2','v3','v4','v5']){
+    for(const g of ['preset','v1','v2','v3','v4','v5','v6']){
       const sub=rows.filter(r=>r.source.startsWith(g))
       const fails={}
       for(const r of sub)for(const f of r.fails)fails[f]=(fails[f]??0)+1

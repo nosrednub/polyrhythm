@@ -191,7 +191,7 @@ Each increment ships alone, keeps `npm run check` green and updates FEATURES.md,
 7. **Tilt and turn** for individual views (drawing only).
 8. **Lattice and spin** for Repeating groups (drawing only).
 9. **Corner per group** gates for Repeating groups (engine; optional field).
-10. **Discovery v6.** It draws the view and its figure, sizes turns from strikes per turn per view (a generalised `swings`), uses multiples of a for Knot, and keeps the bass on the plain gate. Add a fixture and the full calm bar on 200 seeds per view. v1–v5 and their view lists stay untouched.
+10. **Discovery v6.** Built (2026-12-22), as a first step: v6 draws a structure family and a view or path for it over all six views and five paths, with View rhythm (Bell, Bow) on two fifths of swinging scenes and stacked shape layers; see docs/musicality.md, "Structure (Discovery v6)". Spokes and the figures of increments 4–5 are not in it yet: they belong to a later version or to v6 options. The plan below stays the target. It draws the view and its figure, sizes turns from strikes per turn per view (a generalised `swings`), uses multiples of a for Knot, and keeps the bass on the plain gate. Add a fixture and the full calm bar on 200 seeds per view. v1–v5 and their view lists stay untouched.
 11. **Bars, then Spokes, then Globe**, one per increment, in v6 only. Each extends the `Geometry` type, `ShapePalette` views, `kits.ts` `geometries`, the `Lane` fields in `lanes.ts`, `retraces()` and the "all six individual views" browser test. Keep look with a new view routes Shuffle to v6. Recalling a v4 or v5 number uses its stored options, so it never sees a new view.
 12. **Every corner with Keep pace**, and **Length timing for drawn paths** (Repeating groups).
 

@@ -18,7 +18,7 @@ The checker is pure and never changes a score.
 ```
 cd resonance-desktop
 node scripts/musicality.mjs preset "Long Arc"            # full report for one preset
-node scripts/musicality.mjs discovery 24680 --version 4  # one Shuffle number (v1–v4; v4 is the default)
+node scripts/musicality.mjs discovery 24680 --version 6  # one Shuffle number (v1–v6; v6 is the default)
 node scripts/musicality.mjs all --seeds 40               # every preset plus 40 seeds per version, worst first
 ```
 
@@ -216,7 +216,7 @@ Patterns at [40, 60] to [88, 88] run 0.6–2.4 strikes a second and score 100 (1
 
 ## Structure (Discovery v5)
 
-Shuffle uses v5; v1–v4 numbers recall unchanged (Library → Version). v4 drew each wave's turn counts on their own (for example 74–95, 82–100 and 148–172 in steps of 3, a bass on 6 and 10): the groups turned at unrelated rates, their arms drifted apart unevenly, and the deep bass struck between chord changes. v5 derives every timing from one run and ties the harmony to the bass.
+Shuffle used v5 until v6 (below); v1–v5 numbers recall unchanged (Library → Version). v4 drew each wave's turn counts on their own (for example 74–95, 82–100 and 148–172 in steps of 3, a bass on 6 and 10): the groups turned at unrelated rates, their arms drifted apart unevenly, and the deep bass struck between chord changes. v5 derives every timing from one run and ties the harmony to the bass.
 
 - **One run.** A run of consecutive turn counts per cycle, N, N+1, …, N+k−1 (N ≥ k). Consecutive counts are the classic pendulum wave: all voices leave one line, neighbours drift apart by one turn a cycle, at a cycle's 1/m they form m evenly spaced arms, and at the end of the cycle they are one line again. Nothing else is drawn at random.
 - **Bands.** The melody is G bands of k voices (k = 4–12, every chord must give each band k clean notes), registers low inside to high outside: arpeggio on chord tones from C3, steps from G3, steps from E4 (bands share a register when there are more than three). Within a band the fastest voice is innermost and lowest (`sweepOrder` Rising), so every sweep climbs outward.
@@ -231,6 +231,42 @@ Shuffle uses v5; v1–v4 numbers recall unchanged (Library → Version). v4 drew
 - **Keep rhythm** from a v5 scene keeps its turns, starting angles and group sizes exactly (`structureOf`; stored as `rhythm.phases` and `rhythm.groups`). From an older scene or a preset, v5 keeps the rhythm in v4's groups and its sweeps rise.
 
 Measured over 200 seeds: the whole calm bar over the whole cycle with no misses and no pad rubs, mean 1.8 strikes a second (between alignments p95 at most 5), first-minute neighbour share 0.89 (worst 0.81), first sweep rising 1.000, later sweeps 0.971. `tests/discovery-v5.test.mjs` checks the relations (every band's turns are the run or twice it, fastest first), even starting phases, the bass–chord alignment, rising sweeps, the notes range and exact recall; `tests/fixtures/discovery-v5.json` pins eleven v5 numbers.
+
+## Structure (Discovery v6)
+
+Shuffle uses v6. Over 400 v5 seeds, 41 % were Pendulums, 20 % Orbits, 17 % Strings and 21 % a pattern; Lissajous, Cascade and Ripples never appeared, and nothing stacked a second shape layer. Many shuffles therefore looked and sounded alike. v6 first draws one of eight families, then a view or path for it from v6's own table (`v6Views`, `v6Paths`), so no view or path passes a fifth of shuffles. Every family keeps v5's rules: low register inside, the fastest voice of a band on its lowest note (`sweepOrder` Rising), a clean ladder, the slowest bass conducting the chords, the strike rate near 1.8 a second, and whole turns a cycle, so the scene returns exactly to its start.
+
+- **Rotations.** G = 2–6 bands play one run N…N+k−1 as copies set out as arms. On Orbits, Ripples and Lissajous they are evenly round the centre (g/G of a turn). On Cascade, whose height reads |2u−1|, they are terraces down from the top (g/2G). On Pendulums and Strings (position sin 2πu) they form a fan: evenly spaced angles mirrored about the strike line (`v6Arms`, out to 0.8 of the swing). Two bands may instead start half a turn apart: they start on one line, strike together and stay mirror images. v5 spaced its swinging bands evenly in time, which gave uneven angles.
+- **Octaves.** Bands play the run at 1, 2, 3 or 4 times its speed (`v6Octaves`: 1:2, 1:3, 1:2:4, 1:2:3, 1:1:2, 1:2:3:4, 1:1:2:2). A band of speed m lines up m times a cycle: a rhythmic harmonic series. Every band is placed evenly round the centre. In v5 two same-speed bands at 0 and ½ left one band alone on the other side.
+- **Drone.** Two or three low voices (E2–E♭4, v4's low band) strike 2:3, 3:4, 3:4:5 or 2:3:4 times per conductor strike, so they sound in the chord clock's own polyrhythm. Above them, one to three waves are set out as arms.
+- **Nested.** An inner wave on chord tones is spaced d = 2 or 3 turns apart, so it lines up d times a cycle. Outside it, one or two outer waves continue one consecutive run and line up once. Every wave starts on one line.
+- **Canon** (a second shape layer). The main scene plays one or two waves at twice the speed. The layer, on another view, plays the same waves at the run's speed on the same notes. It is drawn beside the scene or small inside it.
+- **Response** (a second shape layer). The main scene's call starts on the strike line. The answer, on another rotary view, is an odd run (2M+1, 2M+3, …) starting half a turn round. It starts opposite the call and lines up on the strike line half a cycle later, where the call is spread out.
+- **Patterns.** v5's rising phrases, with these changes:
+  - corners are a multiple of the phrases (`v6Sides`), with no twist on Polygon, Star and Petals;
+  - the strike line is straight;
+  - half the patterns get a 3D camera;
+  - drift and note drift are whole units of 10000/M, so in a super-cycle of M = 40, 50 or 80 laps note j of group g completes M + (G−1−g) + (n−1−j) laps and every note returns.
+- **Halo** (a second shape layer). A voices scene in the high register is drawn small inside a pattern. The pattern's phrase uses pad steps that rub no note the voices hold under any chord (no semitone, minor ninth, mud or rough low interval), nor the pad or bass. Its lap divides the cycle 20 times or more, with the same whole-lap drifts.
+- **Drawn options.** View rhythm (Bell 20–50° on Pendulums, Bow 45–75° on Strings) on two fifths of swinging scenes. Copies share rings on half the scenes with copies. Chains on about two fifths.
+- **Shape layers keep the main clock.** Each layer runs at rate 1 with the main tempo and cycle, or a lap that divides it. It draws its bass lane (silent) and its bands on the main scene's first lanes, so its notes are the main scene's notes.
+- **Options.** Mood, key, arrangement, sound and look steer v6. Look's view is an input, and families without that view are skipped. A notes range in 12–40 picks the size and keeps scenes single-layer. A range wholly outside 12–40, and Keep rhythm, are built as v5 builds them and stored as v6. A family that cannot hold the scene gives way to Rotations, Octaves, Drone or Nested, in that order.
+
+**Shape layers in the checker.** `analyze` hears a stacked scene as the scheduler plays it (`stackOnsets`):
+- every sounding layer through `artClock`;
+- its beats scaled onto the main clock;
+- each note in the main scene's harmony, plus the layer's transpose.
+
+Voices and groups are numbered per layer, so a note shared between layers is not counted as a shared pitch within a group. Pitch layout checks (duplicates, order) read the main scene. Rhythm and harmony read every layer together.
+
+Measured over 500 seeds (`tests/discovery-v6.test.mjs`):
+- Every scene meets the whole calm bar over the whole cycle and progression, shape layers included, with no pad rubs.
+- Patterns are judged over one lap, as v5's are. Over ten minutes, 14 of 60 v6 patterns miss a check by a point or two (shared pitch at a chord boundary, roughness), against 18 of 60 for v5.
+- Shares: Orbits 18 %, Strings 15 %, Ripples 14 %, Pendulums 14 %, Cascade 11 %, Lissajous 3 %, Star 8 %, Polygon 5 %, Pendulum path 5 %, Petals 5 %, Circle 2 %.
+- Families: Patterns 25 %, Rotations 20 %, Octaves 13 %, Nested 11 %, Drone 10 %, Halo 8 %, Response 7 %, Canon 7 %.
+- About 21 % of scenes are stacked, with 424 distinct combinations of family, view or path, groups, size and instruments.
+
+`tests/fixtures/discovery-v6.json` pins nineteen v6 numbers, covering every family.
 
 ## Tests and known issues
 
