@@ -94,6 +94,10 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // notes and chord clock. savedConversation keeps it while another arrangement plays.
   conversation?:Conversation; savedConversation?:Conversation
   discoveryVersion?:1|2|3|4|5|6; ladder?:number; discoveryOptions?:import('./discovery.ts').DiscoveryOptions; slowdown?:number; currentDepth?:number; currentPeriod?:number
+  // Randomize (randomize.ts): the generator version and the options it was
+  // drawn with (device voice cap, kept key, sound, look or rhythm). Absent on
+  // every other scene.
+  randomVersion?:1; randomOptions?:import('./randomize.ts').RandomOptions
   savedProgression?:number[];progression?:number[]; chordSpan?:number; bass?:number; pad?:number
   overlay?:Instrument; blend?:number; feedback?:number; tone?:number; echoTime?:number
   targets?:Partial<Record<Geometry,number[]>>

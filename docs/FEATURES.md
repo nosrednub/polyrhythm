@@ -164,8 +164,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: a dial drag stays one undo step when a key is pressed during it
 
 ### SHORTCUTS · Keyboard shortcuts
-- where: desktop: Space, R, M, Z, F, [, ], Escape, / (listed under the editor)
-- does: Play/pause, restart, mute, Zen, fullscreen, hide or show the scene rail ([) and the editor (]), exit, and focus Find a tool.
+- where: desktop: Space, R, M, Z, F, D, [, ], Escape, / (listed under the editor)
+- does: Play/pause, restart, mute, Zen, fullscreen, Randomize, hide or show the scene rail ([) and the editor (]), exit, and focus Find a tool.
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: studio.browser.mjs :: finder opens advanced controls and explains inactive options without changing a scene
 
@@ -268,6 +268,27 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6, v5, v4, v3, v2 and v1 numbers
 - test: shuffle.test.mjs :: plain Shuffle passes no options: the defaults build the same plain v6 number
 
+### RANDOMIZE · Randomize
+- where: desktop: header Randomize, beside Shuffle (key D) · phone: ⋯ → Randomize
+- does: Draws a scene from every setting in every tab (arrangement, rhythm, layers, music, mix, visuals, sometimes 2–3 shapes), not checked for calm; keeps the Master volume, keeps levels in safe bands, follows the Keep toggles of Shuffle options, and recalls and shares as Random #seed (?r=123456&rv=1).
+- find: Randomize scene
+- test: randomize.test.mjs :: 1000 seeds: every random scene is valid, recalls identically, keeps the volume, stays in the level bands and under the voice cap
+- test: randomize.test.mjs :: the volume is never drawn: two volumes give the same scene but for the volume
+- test: randomize.test.mjs :: views and paths are drawn evenly (1000 seeds): voices and patterns about half each, every view and path within 5 points of its share
+- test: randomize.test.mjs :: random v1 is pinned: fixture seeds rebuild the same scenes forever
+- test: randomize.test.mjs :: the phone cap (48) bounds every draw, is stored on the scene and its link, and rebuilds the same on a computer
+- test: randomize.test.mjs :: the busiest draws stay near the density ceiling: no flood of strikes at 88 voices, shapes included
+- test: randomize.test.mjs :: every random scene sounds in its first minute, nearly all within 20 seconds
+- test: randomize.test.mjs :: a kept rhythm of 70 voices or more, on every trigger, stays near the ceiling and drops what it cannot hold
+- test: randomize.test.mjs :: Keep key, sound, look and rhythm carry into the random scene, are stored on it, and recall exactly
+- test: randomize.test.mjs :: Randomize follows Shuffle options’ Keep toggles, names what it could not keep, and every request builds
+- test: randomize.test.mjs :: a random scene shares as ?r=…&rv=1, its link rebuilds it exactly, and bad random links are refused
+- test: randomize.test.mjs :: stored random options are checked: damaged ones are refused by Library and never reach the generator
+- test: studio.browser.mjs :: Randomize draws a scene from every tab, keeps the volume, survives reload, goes Back, and its link reopens it
+- test: studio.browser.mjs :: Randomize keeps what Shuffle options keep, says so, and a kept scene still shares exactly
+- test: studio.browser.mjs :: random scenes of every view and path, 3D, three shapes and over 70 voices open from their links, show every tab and play
+- test: mobile.browser.mjs :: phone: Randomize in the ⋯ tools draws a random scene by touch, keeps the volume and caps it at 48
+
 ### SHUFFLE-OPTIONS · Shuffle options
 - where: desktop: ▾ beside Shuffle · phone: ⋯ → Options
 - does: Steers every shuffle by mood, arrangement, a notes range and Keep key, sound, look or rhythm; kept in this browser and stored on the scene so its number rebuilds it.
@@ -280,7 +301,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHARE-LINK · Share a discovery
 - where: desktop: Share beside Favorite in the scene rail · phone: Scene panel → Share
-- does: Copies (or, on phones, shares) a link such as ?d=69739&v=6 that opens the exact discovery in any browser; steered shuffles carry their options; built-in compositions share by name; edited scenes link to their original and point to Export backup. A link without v (?d=69739) opens the v5 scene, as it did before v6.
+- does: Copies (or, on phones, shares) a link such as ?d=69739&v=6 that opens the exact discovery in any browser; steered shuffles carry their options; built-in compositions share by name; edited scenes link to their original and point to Export backup. A link without v (?d=69739) opens the v5 scene, as it did before v6. Random scenes share as ?r=123456&rv=1 (with o= for kept parts).
 - find: Share
 - controls: Copy link
 - test: share.test.mjs :: a plain discovery link round-trips and opens the same scene as Library
@@ -298,7 +319,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### OPEN-DISCOVERY · Open discovery #
 - where: desktop: top of Library and Shuffle options · phone: Scene panel → Library, ⋯ → Options
-- does: Opens a discovery by number and version (newest by default), or from a pasted share link — the way to open a shared number inside the installed app.
+- does: Opens a discovery by number and version (newest by default), a random scene typed as Random 123456, or a pasted share link — the way to open a shared number inside the installed app.
 - find: Open discovery
 - controls: Open
 - test: share.test.mjs :: typed numbers and pasted links open the same way
@@ -397,7 +418,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### RECENT-DISCOVERIES · Recent discoveries
 - where: desktop: Library · phone: Scene panel → Library
-- does: Keeps the last twenty shuffled scenes to reopen.
+- does: Keeps the last twenty shuffled and randomized scenes to reopen.
 - controls: Recent discoveries
 - test: studio.browser.mjs :: backup restores the opened pattern, favorites and numbered discovery after clearing local data
 
@@ -1014,7 +1035,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PHONE-TOOLS · ⋯ tools
 - where: phone: ⋯ in the header
-- does: Holds Guide, Back, Shuffle, Options, Forward, Clean output, Record, Night mode, Zen and Fullscreen.
+- does: Holds Guide, Back, Shuffle, Options, Randomize, Forward, Clean output, Record, Night mode, Zen and Fullscreen.
 - controls: More tools
 - test: mobile.browser.mjs :: phone: Shuffle options, Back, Forward and Add as layer work by touch from the tools, and fit the screen
 - test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch

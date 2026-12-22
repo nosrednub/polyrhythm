@@ -106,7 +106,7 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
       </select></label>
       <label>Recent discoveries<Hint name="Recent discoveries"/><select value="" onChange={e=>open(recent[+e.target.value])}>
         <option disabled value="">Last 20 shuffles</option>
-        {recent.map((v,i)=><option key={i} value={i}>{v.name} · {v.view}</option>)}
+        {recent.map((v,i)=><option key={i} value={i}>{v.name} · {v.ensemble?.path??v.view??'Orbits'}</option>)}
       </select></label>
       <form onSubmit={e=>{e.preventDefault();open(recallDiscovery(Number(seed),score.volume,version,steered&&stored?stored:undefined))}}>
         <label>Discovery number<Hint name="Discovery number"/><input required type="number" min={0} max={99999} value={seed} onChange={e=>enter(e.target.value)}/></label>

@@ -62,6 +62,9 @@ Shipped after 0.10.0, not yet versioned (the README and ROADMAP describe each; d
 - **Mobile web app**: dock, touch dials, long-press help, safe areas, installable and offline, iOS audio start hardening.
 - **Musicality checker** and calm bar ([../docs/musicality.md](../docs/musicality.md)); every preset re-voiced to meet it (Ember Dance stays lively).
 - Earlier in this cycle: Write progression, Resonance and Deep resonance, Straight strike line.
+- **Randomize** (random v1, 2026-12-22): header button beside Shuffle, key D, ⋯ on phones. Draws every setting in every tab with no calm bar; keeps Master volume and level bands; follows Shuffle options' Keep toggles; seeded, recallable and shareable as `?r=<seed>&rv=1` (+`o` for the phone cap and kept parts). src/engine/randomize.ts, `randomRequest`/`buildRandom` in src/engine/shuffle.ts, `kind:'random'` links in src/engine/share.ts, `randomVersion`/`randomOptions` checked in validateScore.
+  - Tests: `tests/randomize.test.mjs` (1000 seeds valid and in bands, even views and paths, density ceiling, Keep, links, fixture `tests/fixtures/random-v1.json`) and three studio tests plus one phone test.
+  - Not yet: the Conversation scene kind (being added separately), custom chord voicings, per-voice strike-point overrides and custom pattern outlines.
 - **Discovery v6** (Shuffle default, 2026-12-22):
   - Eight structure families over all six views and five paths, with stacked shape layers on about a fifth of scenes. View rhythm, Copies share rings, Chains and a pattern camera are drawn as options.
   - Every family is a whole-number design: it starts as a line or evenly spaced arms and returns exactly.
