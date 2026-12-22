@@ -8,6 +8,7 @@ import {recallDiscovery} from '../src/engine/discovery.ts'
 import {fresh,phase,nextStart,startPlan,crossings,cycleBeats} from '../src/engine/rhythm.ts'
 import {voiceLanes,laneLocal} from '../src/visualizers/lanes.ts'
 import {latestVersion} from '../src/engine/share.ts'
+import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
 let server,browser
 before(async()=>{
@@ -963,6 +964,39 @@ test('a bass voice added to Low Tide changes the chord on its strikes',async t=>
   await field('Change chord').selectOption({label:'Every full cycle'})
   assert.equal((await score()).layers[8].changesChord,undefined)
   assert.equal((await score()).chordSpan,1)
+})
+// Harmony walk (docs/FEATURES.md, HARMONY-WALK): the walk writes the progression the chord readout follows.
+test('Harmony walk: Hexatonic in Low Tide walks the chord readout through six chords',async t=>{
+  const {page,click,button,score}=await studio(t,'Low Tide')
+  await page.evaluate(()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  await click('Music')
+  await page.locator('summary').filter({hasText:'Harmony walk'}).click()
+  assert.equal(await page.getByLabel('Walk',{exact:true}).inputValue(),'Hexatonic')
+  await click('Apply walk')
+  const s=await score()
+  const names=walk('Hexatonic',homeTriad(s)).map(triadName)
+  assert.deepEqual(names,['Dm','D','F♯m','F♯','B♭m','B♭'])
+  assert.equal(s.progression.length,6)
+  assert.equal(s.scaleFollowsChord,true)
+  assert.equal(await button('Scale follows chord').getAttribute('aria-pressed'),'true')
+  const readout=(from,to)=>page.waitForFunction(([a,b])=>{
+    const m=(document.querySelector('.heading small span')?.textContent??'').match(/^(\S+)\s+→\s+(\S+)\s+·/)
+    return m&&m[1]===a&&m[2]===b
+  },[from,to])
+  await readout(names[0],names[1])
+  // Playing, each 64 s chord hands over to the next, and the sixth leads home.
+  await click('Play')
+  await button('Pause').waitFor()
+  for(let i=1;i<=6;i++){
+    await page.evaluate(()=>{window.skew+=64})
+    await readout(names[i%6],names[(i+1)%6])
+  }
+  await click('Pause')
+  await page.reload()
+  assert.deepEqual((await score()).voicings,s.voicings)
 })
 test('rendered instruments stay below the output ceiling\'s knee for 88 keys and a 30-voice alignment, and a full budget sounds every strike',async t=>{
   const page=await browser.newPage()

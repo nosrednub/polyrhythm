@@ -94,7 +94,7 @@ const CHORD_NAME = /^([A-G])([#♯b♭]?)(.*)$/
 // Longest numerals first; upper and lower case are separate so 'Iv' is rejected.
 const ROMAN = /^([#♯b♭]?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(.*)$/
 
-function degreeOf(root: number, key: number, scale: string) {
+export function degreeOf(root: number, key: number, scale: string) {
   const steps = scales[scale] ?? scales.Major, rel = mod12(root - key)
   let degree = 0
   steps.forEach((step, i) => { if (step <= rel) degree = i })
