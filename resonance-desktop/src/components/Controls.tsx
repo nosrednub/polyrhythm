@@ -10,16 +10,16 @@ import {RhythmEditor} from './RhythmEditor.tsx'
 import {Dial} from './Dial.tsx'
 import {Pattern} from './Pattern.tsx'
 import {editLayers,type Edit} from '../engine/layers.ts'
-import {cycleBeats,maxTurns,turns,rate,freeRunning} from '../engine/rhythm.ts'
+import {cycleBeats,maxTurns,turns,rate,freeRunning,startPlan,armsReturn} from '../engine/rhythm.ts'
 import {useState} from 'react'
-import {pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+import {startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentOptions} from './InstrumentOptions.tsx'
 import {Jump,section} from './Jump.tsx'
 import {ShapesPlace} from './Guide.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
 import {hasCopies,speedKeepsPitch} from '../visualizers/lanes.ts'
 
-export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stacked?:boolean;tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;change:(patch:Partial<Score>)=>void}){
+export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{stacked?:boolean;tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;jump?:(to:typeof startChoices[number])=>void;change:(patch:Partial<Score>)=>void}){
   const [selected,select]=useState(0)
   // The most voices this device offers (a scene that has more keeps them).
   const [cap]=useState(()=>voiceCap(detectDevice()))
@@ -92,6 +92,14 @@ export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stack
     </select></label>
     <p>{layoutText}{speedText}{!grouped&&s.trigger==='Intersection'&&(s.view??'Orbits')==='Orbits'?' Path intersections keep voice order on Orbits, because each circle’s place sets when it plays.':''} Only the drawing moves: timing and sound stay the same.</p>
   </>
+  // Start (rhythm.ts startPlan): where playback starts. Shapes keep their own clocks.
+  const plan=stacked?null:startPlan(s),clock=(b:number)=>timeLabel(b*60/playbackBpm(s))
+  const startText=stacked?'With more than one shape each keeps its own clock, so the scene starts as composed.'
+    :!plan?'These voices never return exactly (free timing, or offsets with microtiming), so the scene starts as composed.'
+    :(s.settle?'Together is '+clock(plan.first)+' in, once Glide has brought every voice into one line. '
+      :armsReturn(s)?'Together is the start: these copies never all meet in one line, so each is in its own line, as when the arms return. '
+      :'Together is the start of the cycle: every voice in one line. ')+
+      'Apart is '+clock(plan.period-plan.apart)+' before they meet, when they are spread most evenly. Restart returns to your choice; only where playback starts changes.'
   // Copies share rings: drawing only, Individual voices.
   const view=s.view??'Orbits',copies=!grouped&&hasCopies(s)
   const ringsText=!copies?'No voice group here repeats another at a different angle, so each keeps its own rings.'
@@ -144,6 +152,13 @@ export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stack
       <p>{s.seconds?'Cycle length controls the pace of custom turn counts. Tempo affects automatic counts. Custom durations run from 8 seconds to one hour. ':'Longer cycles slow the drift. '+(s.cycle*60/s.bpm>3600?'Custom duration is limited to one hour, so this cycle would be shortened. ':'')}
         Adjust individual turns in Layers.</p>
       {s.layers.some(v=>v.turns!==undefined)&&<button onClick={()=>change({layers:s.layers.map(v=>({...v,turns:undefined}))})}>Restore automatic speeds</button>}
+      <label>Start<Hint name="Start"/><select value={s.start??'As composed'} onChange={e=>change({start:e.target.value==='As composed'?undefined:e.target.value as Score['start']})}>
+        <option value="As composed">As composed</option>
+        <option value="Together">Together · watch them separate</option>
+        <option value="Apart">Apart · watch them come together</option>
+      </select></label>
+      <p>{startText}</p>
+      {plan&&jump&&<div className="row">{startChoices.map(to=><button key={to} onClick={()=>jump(to)}>{'Jump to '+to.toLowerCase()}</button>)}</div>}
       {s.layers.slice(0,s.count).some(v=>freeRunning(v)||v.phase!==0)&&<>
         <p>Restart the cycle with drift removed. Freeze keeps the current offsets. Glide returns to alignment over one cycle.</p>
         <div className="row">

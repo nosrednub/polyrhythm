@@ -60,6 +60,9 @@ export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Casca
 export const pitchLayouts=['Low inside','High inside','Voice order','Speed order'] as const
 // How individual melody voices take their pitches (Music). Absent means As composed.
 export const melodyShapes=['As composed','Scale steps','Chord arpeggio','Pentatonic'] as const
+// Where playback starts (Rhythm, Individual voices): Together or Apart (rhythm.ts
+// startBeat). Absent means As composed: the transport starts at 0 as before.
+export const startChoices=['Together','Apart'] as const
 export const bassPatches={
   'Pure sine':[.24,.08],
   'Sub bass':[.34,.105,.035],
@@ -80,6 +83,9 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   markers?:number[]; sweep?:number; cueSeconds?:number
   resonance?:number
   pitchLayout?:typeof pitchLayouts[number]; melodyShape?:typeof melodyShapes[number]
+  // Start (Rhythm): where playback starts and Restart returns to. Only the
+  // transport moves: what plays at each beat is unchanged. Absent: beat 0.
+  start?:typeof startChoices[number]
   // Copies share rings (Visuals): voice groups that are copies draw on one
   // block of lanes (ringSlots in lanes.ts). Drawing only; absent draws as before.
   shareRings?:boolean

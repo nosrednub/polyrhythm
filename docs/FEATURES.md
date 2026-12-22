@@ -124,7 +124,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### TRANSPORT · Play, Pause, Restart, Mute
 - where: desktop and phone: under the stage
-- does: Starts and pauses audio, restarts the cycle, mutes output; reports audio that does not start.
+- does: Starts and pauses audio, restarts the cycle (at the scene's Start: the beginning, Together or Apart), mutes output; reports audio that does not start.
 - controls: Play | Pause | Restart | Unmute
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: mobile.browser.mjs :: Play reports audio that does not start, and the next tap starts it
@@ -426,6 +426,17 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - controls: Apply
 - test: engine.test.mjs :: timed scores retain duration across tempos and reunite on fractional beats
 - test: library.test.mjs :: custom duration and preset names are clamped to what a saved scene accepts
+
+### START · Start: Together or Apart
+- where: desktop and phone: Rhythm → Cycle & tempo (Individual voices)
+- does: Start chooses where playback starts and Restart returns: As composed (the beginning, the default), Together (the next return: every voice in one line, or for rotated copies that never all meet each copy in its own line, as Arms return counts; after Glide's first cycle on Long Arc) or Apart (the moment of each return period when the melody voices are spread most evenly, the latest of equal moments, so a pendulum wave of n voices starts 1/n of the period before it meets: Low Tide 8 s, Long Arc about 2 minutes). Jump to together and Jump to apart move the playhead to the next such moment. Choosing a Start moves the playhead there at once, playing or paused; the note under the control says how long Apart is before the voices meet. Only the transport moves, never a strike; scenes without an exact return (free timing), repeating groups and scenes of several shapes start as composed and say so. Saved with the scene; absent starts at 0 as before.
+- find: Start | Jump to together | Jump to apart
+- test: together.test.mjs :: Together starts at a return: every voice in one line, or each rotated copy in its own line
+- test: together.test.mjs :: Apart is the most even spread before the voices meet: 1/n of the return before it for a pendulum wave
+- test: together.test.mjs :: Start is optional: absent starts at 0, and only the transport moves, never a strike
+- test: together.test.mjs :: the Player waits at Start, Restart returns there, a new Start moves the playhead, and no stale note sounds
+- test: library.test.mjs :: Start is saved, validated and carried through backups
+- test: studio.browser.mjs :: Start Together lines the voices up, Apart spreads them before they meet, and the choice survives reload
 
 ### START-POSITIONS · Starting positions, Freeze, Glide, Realign
 - where: desktop and phone: Rhythm → Starting positions

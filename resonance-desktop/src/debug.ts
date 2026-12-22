@@ -23,7 +23,8 @@ export function mountDebug(player:Player,canvas:HTMLCanvasElement){
   const timer=setInterval(()=>{
     const ctx=player.mixer?.ctx,vv=visualViewport,d=devicePixelRatio,m=canvas.getContext('2d')?.getTransform()
     box.textContent=[
-      'ctx '+(ctx?ctx.state+' t='+ctx.currentTime.toFixed(2):'none')+' playing '+player.playing+' session '+
+      // The transport's beat: where Start, Restart and Jump to together or apart put the playhead.
+      'beat '+player.beat().toFixed(3)+' ctx '+(ctx?ctx.state+' t='+ctx.currentTime.toFixed(2):'none')+' playing '+player.playing+' session '+
         ((navigator as Navigator&{audioSession?:{type:string}}).audioSession?.type??'-'),
       'canvas '+canvas.width+'x'+canvas.height+' css '+canvas.clientWidth+'x'+canvas.clientHeight+' dpr '+d+' xf '+m?.a+
         ' win '+innerWidth+'x'+innerHeight+(vv?' vv '+Math.round(vv.width)+'x'+Math.round(vv.height)+' s'+vv.scale.toFixed(2):''),

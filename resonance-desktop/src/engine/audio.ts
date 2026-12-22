@@ -1,7 +1,7 @@
 import {artClock,artLayers,soloShapes,voiceSolo,type ArtLayer} from './art.ts'
 import {population} from './ensemble.ts'
 import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,maxVoices,type Layer,type Score} from './score.ts'
-import {crossings,retraces,cycleBeats,type Crossing} from './rhythm.ts'
+import {crossings,retraces,cycleBeats,startBeat,type Crossing} from './rhythm.ts'
 import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,type ModelName,type RenderedInstrument} from './instruments.ts'
 import {NightGuard,nightCurve,nightOrder,nightOver,nightPitch,type NightSession,type NightSound,type NightTimer} from './night.ts'
 
@@ -940,7 +940,8 @@ export class Player {
   recent:(Crossing&{art?:number})[]=[]
   timer?:number
   private revision=0
-  constructor(s:Score){this.scene=this.played=s}
+  // The transport waits at the scene's Start (rhythm.ts startBeat; 0 unless Start is set).
+  constructor(s:Score){this.scene=this.played=s;this.cursor=this.anchor=startBeat(s);this.elapsedAnchor=this.anchor*60/playbackBpm(s)}
   runningSeconds(){
     return this.playing&&this.mixer?Math.max(0,this.mixer.ctx.currentTime-this.origin):0
   }
@@ -980,7 +981,8 @@ export class Player {
     clearInterval(this.timer)
     this.mixer?.stop()
   }
-  seek(b=0,elapsed=b*60/playbackBpm(this.played)){
+  // With no beat, the scene's Start: Restart, a new scene and a new Start choice go there.
+  seek(b=startBeat(this.played),elapsed=b*60/playbackBpm(this.played)){
     this.elapsedAnchor=elapsed
     this.mixer?.stop()
     this.lastChord=-1
@@ -1033,7 +1035,7 @@ export class Player {
       this.warmTimer=setTimeout(()=>{const b=this.beat();this.warm(b,b+warmSeconds*playbackBpm(this.played)/60,0,true)},120)
       ;(this.warmTimer as {unref?:()=>void}).unref?.()
     }
-    if(restart)this.seek()
+    if(restart||old.start!==s.start)this.seek()
     else if(old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||

@@ -6,7 +6,7 @@ import {Library} from './components/Library.tsx'
 import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
 import {Hint,Tooltips} from './components/Help.tsx'
 import {Guide,guideTab,remember,readGuide} from './components/Guide.tsx'
-import {cycleBeats,retime,fresh,armsReturn} from './engine/rhythm.ts'
+import {cycleBeats,retime,fresh,armsReturn,nextStart} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
 import {Recorder} from './components/Recorder.tsx'
 import {useCallback,useEffect,useRef,useState} from 'react'
@@ -83,8 +83,9 @@ export default function App(){
     if(!layer.content){setScore({...score,...patch});return}
     const local={...layer.content,...patch}
     const shared:Partial<Score>={}
-    for(const key of ['stars','currentPeriod','currentDepth'] as const)
-      if(key in patch)shared[key]=patch[key]
+    // Start belongs to the transport, so the whole scene keeps it.
+    for(const key of ['stars','currentPeriod','currentDepth','start'] as const)
+      if(key in patch)(shared as Record<string,unknown>)[key]=patch[key]
     setScore({...score,...shared,stack:artLayers(score).map(v=>v.id===layer.id?{...v,content:local}:v)})
   }
   const artProps={score,layer,select,update,change,pointTool,setPointTool}
@@ -451,6 +452,12 @@ export default function App(){
         const timed=retime(active,grid?Math.floor(beat/grid+1e-9)*grid:beat,action,true)
         change({layers:timed.layers,settle:timed.settle,epoch:timed.epoch})
         say(action==='align'?'Aligned':action==='freeze'?'Drift frozen at current positions':'Returning over one cycle')
+      }} jump={to=>{
+        // The next Together or Apart at or after the playhead; the scene's music is unchanged.
+        const s=player.played,b=nextStart(s,player.beat()-1e-6,to)
+        if(b===null)return
+        player.seek(b)
+        say(to+' · '+timeLabel(b*60/playbackBpm(s))+' into the scene')
       }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>
       </>}
       <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 Esc · Exit</p>

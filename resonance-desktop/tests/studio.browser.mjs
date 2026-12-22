@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {createServer} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
-import {fresh} from '../src/engine/rhythm.ts'
+import {fresh,phase,nextStart,startPlan} from '../src/engine/rhythm.ts'
 import {latestVersion} from '../src/engine/share.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
 let server,browser
@@ -390,6 +390,49 @@ test('Pitch layout and Melody shape are chosen in Visuals and Music, explained, 
   // Repeating groups keep their own note order; Melody shape is for individual voices.
   await click('Music')
   assert.equal(await field('Melody shape').count(),0)
+})
+test('Start Together lines the voices up, Apart spreads them before they meet, and the choice survives reload',async t=>{
+  const {page,click,field,score,preset}=await studio(t,'Low Tide')
+  const stored=check=>page.waitForFunction(check,undefined,{timeout:5000})
+  // The countdown under the stage, as the user reads it.
+  const counts=text=>page.waitForFunction(text=>[...document.querySelectorAll('.stats div')].some(d=>
+    d.querySelector('small')?.textContent==='Full alignment'&&d.querySelector('span')?.textContent===text),text,{timeout:5000})
+  assert.equal(await field('Start').inputValue(),'As composed')
+  assert.equal((await score()).start,undefined)
+  // Low Tide's eight voices spread evenly 8 s before they meet; choosing Apart moves the playhead there.
+  await field('Start').selectOption('Apart')
+  await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].start==='Apart')
+  await page.getByText('Apart is 00:08 before they meet',{exact:false}).waitFor()
+  await counts('00:08')
+  await field('Start').selectOption('Together')
+  await counts('01:04')
+  // Long Arc lines up an hour in, once Glide has shed its offsets.
+  await preset('Long Arc')
+  await click('Rhythm')
+  await field('Start').selectOption('Together')
+  await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].start==='Together')
+  await page.getByText('Together is 01:00:00 in',{exact:false}).waitFor()
+  // After a reload the playhead waits at Together (the debug readout shows the transport's beat).
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
+  const s=await score(),together=nextStart(s,0,'Together')
+  assert.equal(s.start,'Together')
+  const beat=async()=>Number(/beat (\S+)/.exec(await page.getByLabel('Debug').innerText())?.[1])
+  await page.waitForFunction(b=>document.querySelector('[aria-label=Debug]')?.textContent.startsWith('beat '+b),together.toFixed(3),{timeout:5000})
+  // Played from Together, every voice is in one line, on the strike line.
+  await click('Rhythm')
+  await click('Play')
+  await page.waitForFunction(b=>Number(/beat (\S+)/.exec(document.querySelector('[aria-label=Debug]')?.textContent??'')?.[1])>b,together,{timeout:5000})
+  const now=await beat()
+  assert.ok(now<together+startPlan(s).period/60,String(now))
+  const start=Array.from({length:s.count},(_,i)=>phase(s,i,together))
+  start.forEach((p,i)=>assert.ok(Math.abs(p-Math.round(p))<1e-9,'voice '+i))
+  // Jump to apart: the next moment they are spread most evenly, about two minutes before they meet.
+  await click('Jump to apart')
+  const apart=nextStart(s,now,'Apart')
+  await page.waitForFunction(b=>Math.abs(Number(/beat (\S+)/.exec(document.querySelector('[aria-label=Debug]')?.textContent??'')?.[1])-b)<1,apart,{timeout:5000})
+  await page.waitForFunction(()=>[...document.querySelectorAll('.stats div')].some(d=>
+    d.querySelector('small')?.textContent==='Full alignment'&&/^02:0\d$/.test(d.querySelector('span')?.textContent??'')),undefined,{timeout:5000})
+  await click('Pause')
 })
 test('Speed order draws the fastest voices inside, says when it mixes the pitches and is kept through reload',async t=>{
   const {page,click,field,score}=await studio(t,'Low Tide')

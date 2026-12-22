@@ -111,6 +111,22 @@ test('Chains is saved, validated, kept by Keep look and carried through backups'
   assert.equal('chains' in applyLook(scene,lookOf(other)),false)
 })
 
+test('Start is saved, validated and carried through backups',()=>{
+  for(const start of ['Together','Apart']){
+    const scene={...other,start}
+    assert.equal(validateScore(structuredClone(scene)).start,start)
+    writeScenes('favorites',[scene,other])
+    assert.deepEqual(readScenes('favorites').map(s=>s.start),[start,undefined])
+    const copy=parseBackup(JSON.stringify({format:'resonance-v1',current:scene,favorites:[scene],recent:[],saved:[other]}))
+    assert.equal(copy.current.start,start)
+    assert.equal(copy.favorites[0].start,start)
+    assert.equal('start' in copy.saved[0],false)
+  }
+  for(const bad of ['As composed','together',1,null,true])assert.throws(()=>validateScore({...other,start:bad}))
+  // Start is the transport's, not the look's: Keep look leaves it alone.
+  assert.equal('start' in lookOf({...other,start:'Apart'}).fields,false)
+})
+
 // Runs last: a list that could not be set aside stays held for the session.
 test('when the unreadable scenes cannot be set aside the original list is never overwritten',()=>{
   const original=JSON.stringify([tooLong,good])
