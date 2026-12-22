@@ -236,7 +236,7 @@ Measured over 200 seeds: the whole calm bar over the whole cycle with no misses 
 
 Shuffle uses v6. Over 400 v5 seeds, 41 % were Pendulums, 20 % Orbits, 17 % Strings and 21 % a pattern; Lissajous, Cascade and Ripples never appeared, and nothing stacked a second shape layer. Many shuffles therefore looked and sounded alike. v6 first draws one of eight families, then a view or path for it from v6's own table (`v6Views`, `v6Paths`), so no view or path passes a fifth of shuffles. Every family keeps v5's rules: low register inside, the fastest voice of a band on its lowest note (`sweepOrder` Rising), a clean ladder, the slowest bass conducting the chords, the strike rate near 1.8 a second, and whole turns a cycle, so the scene returns exactly to its start.
 
-- **Rotations.** G = 2–6 bands play one run N…N+k−1 as copies set out as arms. On Orbits, Ripples and Lissajous they are evenly round the centre (g/G of a turn). On Cascade, whose height reads |2u−1|, they are terraces down from the top (g/2G). On Pendulums and Strings (position sin 2πu) they form a fan: evenly spaced angles mirrored about the strike line (`v6Arms`, out to 0.8 of the swing). Two bands may instead start half a turn apart: they start on one line, strike together and stay mirror images. v5 spaced its swinging bands evenly in time, which gave uneven angles.
+- **Rotations.** G = 2–6 bands play one run N…N+k−1 as copies set out as arms. On Orbits, Ripples and Lissajous they are evenly round the centre (g/G of a turn). On Cascade, whose height reads |2u−1|, they are terraces down from the top (g/2G). On Pendulums and Strings (position sin 2πu) they form a fan: evenly spaced angles about the strike line (`v6Arms`, out to 0.8 of the swing). Each arm on one side starts half a turn from its twin on the other, because sin 2π(u+½) = −sin 2πu. The twins stay mirror images all cycle and strike together. Two bands may instead start half a turn apart from the centre: they start on one line and stay mirror images. v5 spaced its swinging bands evenly in time, which gave uneven angles, and its mirrored arms were mirrored only at the start.
 - **Octaves.** Bands play the run at 1, 2, 3 or 4 times its speed (`v6Octaves`: 1:2, 1:3, 1:2:4, 1:2:3, 1:1:2, 1:2:3:4, 1:1:2:2). A band of speed m lines up m times a cycle: a rhythmic harmonic series. Every band is placed evenly round the centre. In v5 two same-speed bands at 0 and ½ left one band alone on the other side.
 - **Drone.** Two or three low voices (E2–E♭4, v4's low band) strike 2:3, 3:4, 3:4:5 or 2:3:4 times per conductor strike, so they sound in the chord clock's own polyrhythm. Above them, one to three waves are set out as arms.
 - **Nested.** An inner wave on chord tones is spaced d = 2 or 3 turns apart, so it lines up d times a cycle. Outside it, one or two outer waves continue one consecutive run and line up once. Every wave starts on one line.
@@ -248,7 +248,10 @@ Shuffle uses v6. Over 400 v5 seeds, 41 % were Pendulums, 20 % Orbits, 17 % Strin
   - half the patterns get a 3D camera;
   - drift and note drift are whole units of 10000/M, so in a super-cycle of M = 40, 50 or 80 laps note j of group g completes M + (G−1−g) + (n−1−j) laps and every note returns.
 - **Halo** (a second shape layer). A voices scene in the high register is drawn small inside a pattern. The pattern's phrase uses pad steps that rub no note the voices hold under any chord (no semitone, minor ninth, mud or rough low interval), nor the pad or bass. Its lap divides the cycle 20 times or more, with the same whole-lap drifts.
-- **Drawn options.** View rhythm (Bell 20–50° on Pendulums, Bow 45–75° on Strings) on two fifths of swinging scenes. Copies share rings on half the scenes with copies. Chains on about two fifths.
+- **Drawn options.**
+  - View rhythm: Bell 20–50° on two fifths of Pendulums scenes; Bow 45–75° on Strings only where every band is one run starting on the line or its mirror, because Bow's per-voice marks would scramble a fan's first sweep.
+  - Copies share rings on half the scenes with copies.
+  - Chains on about two fifths.
 - **Shape layers keep the main clock.** Each layer runs at rate 1 with the main tempo and cycle, or a lap that divides it. It draws its bass lane (silent) and its bands on the main scene's first lanes, so its notes are the main scene's notes.
 - **Options.** Mood, key, arrangement, sound and look steer v6. Look's view is an input, and families without that view are skipped. A notes range in 12–40 picks the size and keeps scenes single-layer. A range wholly outside 12–40, and Keep rhythm, are built as v5 builds them and stored as v6. A family that cannot hold the scene gives way to Rotations, Octaves, Drone or Nested, in that order.
 
@@ -265,6 +268,10 @@ Measured over 500 seeds (`tests/discovery-v6.test.mjs`):
 - Shares: Orbits 18 %, Strings 15 %, Ripples 14 %, Pendulums 14 %, Cascade 11 %, Lissajous 3 %, Star 8 %, Polygon 5 %, Pendulum path 5 %, Petals 5 %, Circle 2 %.
 - Families: Patterns 25 %, Rotations 20 %, Octaves 13 %, Nested 11 %, Drone 10 %, Halo 8 %, Response 7 %, Canon 7 %.
 - About 21 % of scenes are stacked, with 424 distinct combinations of family, view or path, groups, size and instruments.
+- **Sweeps.** Every band's first sweep climbs (v5's bar: at least 0.9, one band of lanes each), and every note lies within E2–C7, the bass from E1.
+  - Later sweeps, read after each line-up of the whole scene, keep v5's bar of 0.85 where every band shares one speed.
+  - Where bands line up at different times, a band can be spread when the scene lines up. Measured means and worst cases, now ceilings: Drone 0.75 (0.53), Octaves 0.87 (0.69), Nested 0.88 (0.46).
+  - First-minute neighbour voices average 0.87. Nested's wide-spaced inner wave brings its worst case to 0.54; every other family stays at 0.75 or more.
 
 `tests/fixtures/discovery-v6.json` pins nineteen v6 numbers, covering every family.
 

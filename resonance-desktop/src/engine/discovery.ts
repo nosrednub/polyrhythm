@@ -954,7 +954,7 @@ export function v5Bands(relation:V5Relation,G:number,swings:number){
 // angles and its group sizes.
 export function structureOf(s:Score):DiscoveryRhythm|undefined{
   const r=rhythmOf(s)
-  if(!r||s.discoveryVersion!==5&&s.discoveryVersion!==6||!s.ladderGroups?.length||s.stack)return r
+  if(!r||s.discoveryVersion!==5&&s.discoveryVersion!==6||!s.ladderGroups?.length||s.discoveryVersion===6&&s.stack)return r
   // A v6 structure is v5's when its bands are one size on v5's registers.
   if(s.discoveryVersion===6&&(s.ladderGroups.slice(1).some(g=>g.size!==s.ladderGroups![1].size||g.above)))return r
   return {...r,phases:s.layers.slice(0,s.count).map(l=>l.phase),groups:s.ladderGroups.map(g=>g.size)}
@@ -1189,16 +1189,18 @@ function v6Weighted<T>(x:number,list:readonly (readonly [T,number])[]):T{
 }
 // Starting phases, in turns, of G bands drawn as arms. Rotary views: evenly
 // round the centre. Cascade (height reads |2u−1|, so u and 1−u look alike):
-// terraces down from the top. Swinging views (position sin 2πu): evenly
-// spaced angles mirrored about the strike line, or for two bands half a turn
-// apart, which start on one line, strike together and stay mirror images.
+// terraces down from the top. Swinging views (position sin 2πu): a fan of
+// evenly spaced angles about the strike line, each arm on one side half a
+// turn from its twin on the other (sin 2π(u+½) = −sin 2πu), so the pairs stay
+// mirror images all cycle and strike together; or two bands half a turn
+// apart, which start on one line and stay mirror images.
 export function v6Arms(view:Geometry,G:number,mirror:boolean){
   return Array.from({length:G},(_,g)=>{
     if(G<2)return 0
     if(view==='Pendulums'||view==='Strings'){
       if(G===2&&mirror)return g/2
-      const a=Math.asin(v6Fan*(2*g/(G-1)-1))/(2*Math.PI)
-      return a-Math.floor(a)
+      const side=2*g/(G-1)-1,a=Math.asin(v6Fan*Math.abs(side))/(2*Math.PI)
+      return side<-1e-9?a+.5:a
     }
     return view==='Cascade'?g/(2*G):g/G
   })
@@ -1284,7 +1286,8 @@ function composeV6(seed:number,volume:number,request?:DiscoveryRequest):Score{
   const wanted=span[0]+x.wanted%(span[1]-span[0]+1)
   const look=options.look?.view
   const allowed=v6FamilyWeights.filter(([f])=>(options.arrangement==='Patterns'?f==='Patterns':options.arrangement==='Voices'?f!=='Patterns'&&f!=='Halo':true)&&
-    (!asked||!v6Stacked.includes(f))&&(!look||f==='Patterns'||v6Views[f].some(([v])=>v===look)))
+    // Kits (Keep sound, Keep look) dress the main scene: no second layer under them, nor under a notes range.
+    (!asked&&!options.sound&&!options.look||!v6Stacked.includes(f))&&(!look||f==='Patterns'||v6Views[f].some(([v])=>v===look)))
   const family=v6Weighted(x.family,allowed)
   // A family that cannot hold the scene gives way to the next that can, in this order.
   const order=[family,...(['Rotations','Octaves','Drone','Nested'] as const).filter(f=>f!==family&&allowed.some(([a])=>a===f))]
@@ -1514,7 +1517,12 @@ function voicesV6(family:V6Voices,s:Score,chords:Voicing[],bands:V4Bands,{wanted
   s.layers=[...own.layers,...Array.from({length:Math.max(0,baseVoices-count)},(_,j)=>({...defaultLayer(count+j),volume:44,sound:bands.high,turns:own.layers[count-1].turns!+1+j}))]
   const struck=[...own.layers.map(l=>l.turns!),...plan.filter(b=>b.layer===1).flatMap(b=>v6Run(b,N).map(t=>t*v6Swings(second)/sw))]
   while(s.release>2400&&peakStrikes(struck,cycle,sw,s.attack/1000+s.release/1000*v3Release.life)>v3Release.cap)s.release-=200
-  if((view==='Pendulums'||view==='Strings')&&x.figure<.4){
+  // View rhythm: Bell anywhere on Pendulums; Bow (a mark per voice, slanting
+  // with its speed) only where every band is one run starting on the line or
+  // its mirror (no drone, no wide-spaced wave), so each band's first strikes
+  // still climb.
+  const level0=!drone&&family!=='Nested'&&plan.filter(b=>b.layer===0).every(b=>b.phase===0||b.phase===.5)
+  if((view==='Pendulums'||view==='Strings'&&level0)&&x.figure<.4){
     s.trigger='View'
     s.figure=view==='Pendulums'?{bell:[20,30,40,50][Math.floor(x.angle*4)]}:{bow:[45,60,75][Math.floor(x.angle*3)]}
   }

@@ -11,7 +11,7 @@ import {validateScore} from '../src/engine/library.ts'
 import {crossings,cycleBeats,phase} from '../src/engine/rhythm.ts'
 import {population,ensembleRate,pathGate} from '../src/engine/ensemble.ts'
 import {artClock} from '../src/engine/art.ts'
-import {analyze} from '../src/engine/musicality.ts'
+import {analyze,sweepOrder,sweepWindow} from '../src/engine/musicality.ts'
 import {soundOf,lookOf} from '../src/engine/kits.ts'
 import {voiceLanes,lanePoint} from '../src/visualizers/lanes.ts'
 import {ensembleLanes,noteSlots,patternBody} from '../src/visualizers/ensemble.ts'
@@ -224,6 +224,8 @@ test('every scene starts legible: one line, evenly spaced arms or a mirrored fan
           // Phases are stored to a millionth of a degree.
           sorted.forEach((a,j)=>{assert.equal(round(a+sorted[G-1-j],5),0,where+' mirrored '+sorted);assert.equal(round(a-sorted[0]-j*gap,5),0,where+' even '+sorted)})
           assert.deepEqual(p.map(x=>round(x,6)),v6Arms(view,G,false).map(x=>round(x,6)),where)
+          // Twins half a turn apart (sin 2π(u+½) = −sin 2πu): mirror images all cycle, not only at the start.
+          for(let g=0;g<G/2-.5;g++)assert.equal(round(((p[g]-p[G-1-g])%1+1)%1,6),.5,where+' twins '+p)
         }
       }else{
         arms++
@@ -314,6 +316,7 @@ test('options steer v6, are stored and rebuild it; Keep rhythm and ranges outsid
     const source=v6(seed+1)
     const looked=discoveryV6(seed,55,{look:lookOf(source),sound:soundOf(source)})
     check({},looked)
+    assert.ok(!looked.stack,where+': kits dress the main scene, which stands alone')
     if(!looked.ensemble)assert.equal(looked.view,lookOf(source).view,where)
     // Past v6's sizes, and Keep rhythm, v5's structure, stored as v6.
     const large=discoveryV6(seed,55,{notes:[60,88],arrangement:'Voices'})
@@ -328,4 +331,37 @@ test('options steer v6, are stored and rebuild it; Keep rhythm and ranges outsid
   // Stacked families need room: never under a notes range.
   for(const f of v6Stacked)assert.ok(all.some(({s})=>v6Family(s)===f))
   assert.equal(v6Fan<1,true)
+})
+
+// Sweeps (docs/musicality.md, "Sweep pitch order"): every band's first sweep
+// climbs, inside to outside, and neighbouring voices follow one another in the
+// first minute. Later sweeps (after each line-up of the whole scene) hold v5's
+// bar where every band shares one speed; where bands line up at different
+// times (a drone on the chord clock, octaves, a nested wave) a band can be
+// spread when the scene lines up, and the measured floors are kept as ceilings.
+const laterFloor={Drone:.5,Octaves:.65,Nested:.45}
+test('every first sweep climbs and neighbours follow in the first minute; E2–C7 everywhere',t=>{
+  const first=[]
+  for(const {seed,s} of all){
+    if(s.ensemble)continue
+    const f=v6Family(s),o=sweepOrder(s),where='seed '+seed+' '+f+' '+s.view
+    assert.ok(o.first>=.9&&o.firstWorst>=.9&&o.lanes===1,where+' '+JSON.stringify(o))
+    if(o.later!==null)assert.ok(o.later>=(laterFloor[f]??.85),where+' '+JSON.stringify(o))
+    const w=sweepWindow(s,0,60)
+    first.push(w.neighbourVoice)
+    if(f!=='Nested')assert.ok(w.neighbourVoice>=.75,where+' '+w.neighbourVoice)
+  }
+  const mean=first.reduce((a,b)=>a+b,0)/first.length
+  assert.ok(mean>=.85,String(mean))
+  t.diagnostic('first-minute neighbour voices: mean '+mean.toFixed(3)+', worst '+Math.min(...first))
+  // Melody within E2–C7, the bass from E1, in every layer, at every chord.
+  for(const {seed,s} of all)for(const score of played(s)){
+    const voices=score.ensemble?Math.min(60,population(score.ensemble)):score.count
+    const beats=[0,...s.progression.map((_,c)=>(c+.5)*chordLength(s))]
+    for(let i=0;i<voices;i++)for(const b of beats){
+      if(!score.ensemble&&score.layers[i].muted)continue
+      const midi=note(score,i,0,b,s).midi,bass=!score.ensemble&&score.layers[i].role==='Bass'
+      assert.ok(bass?midi>=28&&midi<=96:midi>=40&&midi<=96,'seed '+seed+': voice '+i+' on '+midi)
+    }
+  }
 })

@@ -311,7 +311,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### DISCOVERY-V6 · Discovery v6: many structures over every view (Shuffle default)
 - where: engine (Shuffle default; Library and Open discovery recall v6)
-- does: Draws one of eight whole-number structures (Rotations, Octaves, Drone, Nested, Canon, Response, Patterns, Halo) and a view or path for it from v6's own tables, so no view or path passes a fifth of shuffles: all six views, all five paths, stacked shape layers on about a fifth of scenes, View rhythm (Bell, Bow), Copies share rings, Chains and a 3D camera on patterns. Every scene starts as one line, evenly spaced arms or a mirrored fan, low notes inside, and returns there exactly; the slowest bass changes the chord on its strikes. Notes ranges outside 12–40 and Keep rhythm are built the v5 way and stored as v6.
+- does: Draws one of eight whole-number structures (Rotations, Octaves, Drone, Nested, Canon, Response, Patterns, Halo) and a view or path for it from v6's own tables, so no view or path passes a fifth of shuffles: all six views, all five paths, stacked shape layers on about a fifth of scenes, View rhythm (Bell, Bow), Copies share rings, Chains and a 3D camera on patterns. Every scene starts as one line, evenly spaced arms or a mirrored fan (its twins mirrored all cycle), low notes inside, its first sweeps climbing, and returns there exactly; the slowest bass changes the chord on its strikes. Notes ranges outside 12–40 and Keep rhythm are built the v5 way and stored as v6.
 - test: discovery-v6.test.mjs :: Shuffle spreads over every view, path and family (500 seeds)
 - test: discovery-v6.test.mjs :: every scene is valid, in range and on whole numbers, so it returns exactly
 - test: discovery-v6.test.mjs :: each family keeps its design
@@ -320,6 +320,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: discovery-v6.test.mjs :: patterns start evenly spaced along their path, each phrase rising outward on the strike line, with or without the camera
 - test: discovery-v6.test.mjs :: Shuffle v6, 500 seeds: the whole calm bar over the whole cycle, shape layers included, no pad rubs
 - test: discovery-v6.test.mjs :: options steer v6, are stored and rebuild it; Keep rhythm and ranges outside 12–40 are built as v5 builds them
+- test: discovery-v6.test.mjs :: every first sweep climbs and neighbours follow in the first minute; E2–C7 everywhere
 
 ### SWEEP-ORDER · Rising sweeps in voice groups and every preset
 - where: engine (every built-in preset and Discovery v5; score field sweepOrder)
