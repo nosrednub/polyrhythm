@@ -503,10 +503,17 @@ test('phone: Feel is first in the dock, its dials drag by touch as one undo step
   // Up and back down in one touch leaves the scene as it was, then one Undo removes the first drag.
   await drag(dial,0,-50,6)
   const moved=await score()
+  // Slower machines (CI) commit the edit and the undo a moment later; wait for the stored scene.
+  const becomes=async(want,what)=>{
+    const end=Date.now()+5000
+    let got=await score()
+    while(JSON.stringify(got)!==JSON.stringify(want)&&Date.now()<end){await page.waitForTimeout(50);got=await score()}
+    assert.deepEqual(got,want,what)
+  }
   await tap('Undo')
-  assert.deepEqual(await score(),after)
+  await becomes(after,'one Undo removes the round-trip drag')
   await tap('Undo')
-  assert.deepEqual(await score(),before)
+  await becomes(before,'a second Undo removes the first drag')
   const box=await dial.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
   await touch('touchStart',x,y)
   for(let i=1;i<=6;i++)await touch('touchMove',x,y-10*i)
