@@ -147,8 +147,8 @@ export function Night({player,base,running,setRunning,close,start,stopped,say}:{
   </div>
 
   const choices=nightTimerChoices(preset)
-  return <div className="nightSheet" role="dialog" aria-label="Night">
-    <div className="nightRow"><strong>Night</strong><button aria-label="Close Night" onClick={close}>×</button></div>
+  return <div className="nightSheet" role="dialog" aria-label="Night mode">
+    <div className="nightRow"><strong>Night mode</strong><button aria-label="Close Night mode" onClick={close}>×</button></div>
     <div className="nightPresets" role="group" aria-label="Night preset">
       {nightPresets.map(p=><button key={p} aria-pressed={p===preset} onClick={()=>choose(p)}>{p}</button>)}
     </div>

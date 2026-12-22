@@ -256,7 +256,7 @@ export default function App(){
       <button onClick={()=>openScene(surprise(score.volume))}>Shuffle</button>
       <Projector player={player} say={say}/>
       <Recorder player={player} started={()=>{play(true);say('Playing')}}/>
-      <button onClick={()=>{showTools(false);setNight(night==='sheet'?'':'sheet')}} aria-expanded={night==='sheet'} title="Screen saver, wind down and sleep sounds">Night</button>
+      <button onClick={()=>{showTools(false);setNight(night==='sheet'?'':'sheet')}} aria-expanded={night==='sheet'} title="Screen saver, wind down and sleep sounds">Night mode</button>
       <button onClick={()=>focus(true)} title="Zen (Z)">Zen</button>
       <button aria-label="Fullscreen" onClick={fullscreen} title="Fullscreen (F)">⛶</button></div>
       <button className="moreTools" aria-label="More tools" aria-expanded={tools} onClick={()=>showTools(!tools)}>⋯</button></header>

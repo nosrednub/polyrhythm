@@ -11,6 +11,8 @@ import {Mixer,trims} from '/src/engine/audio.ts'
 import {makeScore,longArc,note,instruments} from '/src/engine/score.ts'
 import {artOrigin} from '/src/engine/art.ts'
 import {renderedInstruments,layerFor} from '/src/engine/instruments.ts'
+import {nightSounds,nightOrder} from '/src/engine/night.ts'
+import {nightDefaults,nightSession} from '/src/engine/nightScene.ts'
 
 const rate=48000
 // The Mixer creates `new AudioContext()`; here it gets an OfflineAudioContext of `seconds`.
@@ -139,6 +141,81 @@ window.check=async function(){
   const s={...longArc,resonance:60}
   return [await chord('Felt Piano',88,j=>21+j,{resonance:60,runs:1,budget:720}),await chord('Felt Piano',30,j=>note(s,j,0,0,s).midi,{score:s,resonance:60,runs:1,budget:720}),
     await chord('Soft Pad',480,j=>36+(j*7)%60,{seconds:3,runs:1,budget:720})]
+}
+// Spectral centroid (Hz) of the mono mix over [from, to): magnitude-weighted mean frequency of
+// Hann-windowed 4096-point frames, and the share of energy above 3 kHz (dB).
+function centroid(buf,from,to){
+  const n=4096,re=new Float64Array(n),im=new Float64Array(n),a=buf.getChannelData(0),b=buf.getChannelData(1)
+  let num=0,den=0,high=0,all=0
+  for(let start=Math.round(from*rate);start+n<=Math.min(a.length,Math.round(to*rate));start+=n/2){
+    for(let i=0;i<n;i++){re[i]=(a[start+i]+b[start+i])*.5*(.5-.5*Math.cos(2*Math.PI*i/(n-1)));im[i]=0}
+    for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[re[i],re[j]]=[re[j],re[i]]}}
+    for(let len=2;len<=n;len<<=1){
+      const w=-2*Math.PI/len
+      for(let i=0;i<n;i+=len)for(let k=0;k<len/2;k++){
+        const c=Math.cos(w*k),d=Math.sin(w*k),x=re[i+k+len/2]*c-im[i+k+len/2]*d,y=re[i+k+len/2]*d+im[i+k+len/2]*c
+        re[i+k+len/2]=re[i+k]-x;im[i+k+len/2]=im[i+k]-y;re[i+k]+=x;im[i+k]+=y
+      }
+    }
+    for(let k=1;k<n/2;k++){const m=Math.hypot(re[k],im[k]);num+=m*k*rate/n;den+=m;all+=m*m;if(k*rate/n>=3000)high+=m*m}
+  }
+  return {hz:den?num/den:0,highDb:10*Math.log10(high/all)}
+}
+// A dense alignment (Long Arc's 30 voices at once) through the full chain, with and without
+// Night: peak, RMS, how many strikes sound, how far their starts spread, spectral centroid.
+// Night here is the session's scene (slower, sparser, softer) plus the Mixer's profile, with
+// the low-pass fully in (the 4 s entry crossfade is skipped).
+window.night=async function(sound='Felt Piano',seconds=6){
+  const rows=[]
+  for(const preset of ['Off','Screen saver','Wind down','Sleep sounds']){
+    const day={...longArc,sound,resonance:60}
+    const m=offlineMixer(seconds)
+    let s=day
+    if(preset!=='Off'){
+      // At the scene's own volume (or the preset's ceiling), so levels compare like for like.
+      s=nightSession({...nightDefaults(preset,day),volume:day.volume},0).derive(day,0)
+      m.setNight(nightSounds[preset])
+      const n=m.nightChain
+      for(const [g,v] of [[n.dry,0],[n.wet,1]]){g.gain.cancelScheduledValues(0);g.gain.value=v}
+    }
+    m.mix(s,false)
+    const ceiling=m.night?.ceiling??Infinity
+    let hits=Array.from({length:s.count},(_,i)=>({i,t:at,midi:note(s,i,0,0,s).midi}))
+    if(m.night)hits=nightOrder(hits)
+    for(const h of hits){
+      let midi=h.midi;while(midi>ceiling)midi-=12
+      for(const model of renderedInstruments.includes(sound)?[sound,...(s.resonance?['Body']:[])]:[])m.bank.render(model,m.bank.anchor(midi),model==='Body'?1:layerFor(note(s,h.i,0,0,s).velocity))
+    }
+    for(const h of hits)m.trigger(s,h.i,0,at,0,s)
+    const starts=[...m.sources.values()].map(v=>v.start)
+    const buf=await m.ctx.startRendering()
+    const {peak,rms}=stats(buf,at,at+3)
+    rows.push({preset,sound,strikes:m.strikes.size,peak:+peak.toFixed(3),rmsDb:+(20*Math.log10(rms)).toFixed(1),
+      spreadMs:Math.round((Math.max(...starts)-Math.min(...starts))*1000),centroidHz:Math.round(centroid(buf,at,at+3).hz),above3kDb:+centroid(buf,at,at+3).highDb.toFixed(1),fallbacks:m.renderedStats.fallbacks})
+  }
+  return rows
+}
+// Null test: the same strikes through a mixer that never saw Night, one that entered and left
+// Night (the chain still wired, at unity), and one whose chain was then removed. Max |difference|.
+window.nightNull=async function(sound='Felt Piano'){
+  const s={...longArc,sound,resonance:60},bufs=[]
+  for(const mode of ['never','never again','left','unwired']){
+    const m=offlineMixer(4)
+    m.mix(s,false)
+    if(mode==='left'||mode==='unwired'){
+      m.setNight(nightSounds['Sleep sounds'])
+      m.setNight()
+      if(mode==='unwired'){m.nightChain.until=0;m.unwireNight()}
+    }
+    for(let i=0;i<s.count;i++){
+      const midi=note(s,i,0,0,s).midi
+      for(const model of renderedInstruments.includes(sound)?[sound,'Body']:[])m.bank.render(model,m.bank.anchor(midi),model==='Body'?1:layerFor(note(s,i,0,0,s).velocity))
+    }
+    for(let i=0;i<s.count;i++)m.trigger(s,i,0,at+i*.01,0,s)
+    bufs.push({mode,chain:!!m.nightChain,buf:await m.ctx.startRendering()})
+  }
+  const diff=(x,y)=>{let d=0;for(let c=0;c<2;c++){const a=x.getChannelData(c),b=y.getChannelData(c);for(let i=0;i<a.length;i++)d=Math.max(d,Math.abs(a[i]-b[i]))}return d}
+  return bufs.slice(1).map(b=>({mode:b.mode,chain:b.chain,maxDiff:diff(bufs[0].buf,b.buf),peak:+stats(bufs[0].buf).peak.toFixed(3)}))
 }
 window.ready=true
 </script>

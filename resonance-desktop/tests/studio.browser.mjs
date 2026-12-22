@@ -709,8 +709,8 @@ test('Night: three presets and a timer, a dimmed picture that keeps the screen o
   assert.match(before.presets,/Evening/)
   await fakeWakeLock(page)
   await page.clock.install()
-  await click('Night')
-  const sheet=page.getByRole('dialog',{name:'Night'})
+  await click('Night mode')
+  const sheet=page.getByRole('dialog',{name:'Night mode'})
   for(const name of ['Screen saver','Wind down','Sleep sounds'])assert.ok(await sheet.getByRole('button',{name,exact:true}).isVisible(),name)
   // Wind down always ends; the other two can run all night, quietly.
   await sheet.getByRole('button',{name:'Wind down',exact:true}).click()
@@ -764,8 +764,8 @@ test('Night: three presets and a timer, a dimmed picture that keeps the screen o
 test('Night: a refused wake lock says so, and Screen saver can run silent',async t=>{
   const {page,click,button}=await studio(t)
   await fakeWakeLock(page,true)
-  await click('Night')
-  const sheet=page.getByRole('dialog',{name:'Night'})
+  await click('Night mode')
+  const sheet=page.getByRole('dialog',{name:'Night mode'})
   await sheet.getByRole('button',{name:'Screen saver',exact:true}).click()
   assert.equal(await sheet.getByRole('button',{name:'All night (quiet)'}).getAttribute('aria-pressed'),'true')
   await sheet.getByRole('button',{name:'Sound',exact:true}).click()

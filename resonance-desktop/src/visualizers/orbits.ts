@@ -91,6 +91,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   // Night (not captures): a lower frame rate, softer strike flashes, an optional black
   // background, and no drawing at all once its timer has faded the picture to black.
   let flash=1,drawn=-Infinity
+  // What plays (Night's version of the scene while Night is on); stand-in players may only have a score.
+  const shown=()=>player.played??player.score
   function draw(stamp?:number){
     id=frame(draw)
     const night=fixed?undefined:player.night
@@ -105,7 +107,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     fit()
     if(!w||!h)return
     c.globalAlpha=1;c.globalCompositeOperation='source-over'
-    const s=player.played,bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
+    const s=shown(),bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
     const sync=s.ensemble?cycleBeats(s):reunionBeats(s,b), period=sync??cycleBeats(s)
     const local=since(s,b),lap=local%period+(local<0?period:0)
     const label=sync?timeLabel((period-lap)*60/bpm):'Free'
@@ -196,9 +198,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const lead=s.cueSeconds??2
     const horizon=b+lead*bpm/60
     let cache=forecasts.get(art)
-    if(!cache||cache.source!==player.played||b<cache.previous||horizon>=cache.until){
+    if(!cache||cache.source!==shown()||b<cache.previous||horizon>=cache.until){
       const until=horizon+.5*bpm/60
-      cache={source:player.played,previous:b,until,list:lead?crossings(s,b,until):[]}
+      cache={source:shown(),previous:b,until,list:lead?crossings(s,b,until):[]}
       forecasts.set(art,cache)
     }
     cache.previous=b
