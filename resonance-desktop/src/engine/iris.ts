@@ -62,13 +62,17 @@ export const talkPartDefaults:Required<ConversationPart>[]=[
   {sound:'Harp',volume:40,pan:-42,muted:false},
   {sound:'Vibraphone',volume:30,pan:42,muted:false},
   // Ticks: Inherit plays a soft woody tock (an unpitched Drum strike); any
-  // instrument makes them pitched notes.
+  // instrument makes them pitched notes. Unmuted here, so a saved conversation
+  // without parts keeps its ticks; a new one starts with them off
+  // (conversationDefaults).
   {sound:'Inherit',volume:22,pan:0,muted:false},
   {sound:'Warm Bass',volume:58,pan:0,muted:false},
   {sound:'Soft Pad',volume:34,pan:0,muted:false},
   {sound:'Singing Bowl',volume:44,pan:0,muted:false}
 ]
-export const conversationDefaults:Conversation={rings:[3,4,5,6,7,8,9,10,11,12,13,14],agree:2,context:144,temperature:40,canons:2,low:55,high:84,seed:1}
+// A new conversation starts with Ticks off: at about one a second, apart from
+// the notes, they read as clicking (REGRESSION.md). Rhythm turns them on.
+export const conversationDefaults:Conversation={rings:[3,4,5,6,7,8,9,10,11,12,13,14],agree:2,context:144,temperature:40,canons:2,low:55,high:84,seed:1,parts:{[talkTicks]:{muted:true}}}
 export function ringFamily(family:typeof ringFamilies[number],n:number){
   const primes=[2,3,5,7,11,13,17,19,23],fib=[1,2,3,5,8,13,21]
   const rich=[2,3,4,6,8,9,10,12,15,16,18,20,24]

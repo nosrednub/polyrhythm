@@ -93,11 +93,14 @@ test('voice groups, pattern groups and conversation parts solo and mute as a who
   assert.match(describeLayer(talk),/^Conversation · \d+ rings$/)
   const parts=layerGroups(talk).map(g=>g.name)
   assert.deepEqual(parts,['Voice',...['Canon 1','Canon 2','Canon 3','Canon 4'].slice(0,talk.conversation.canons),'Ticks','Root','Bed','Bowl'])
-  const quiet={...talk,...muteGroup(talk,5)}
-  assert.equal(quiet.conversation.parts[5].muted,true)
-  const alone={...quiet,...soloGroup(quiet,5)}
-  assert.deepEqual([alone.conversation.soloPart,alone.conversation.parts[5].muted],[5,false])
-  assert.equal({...alone,...soloGroup(alone,5)}.conversation.soloPart,undefined)
+  const quiet={...talk,...muteGroup(talk,6)}
+  assert.equal(quiet.conversation.parts[6].muted,true)
+  const alone={...quiet,...soloGroup(quiet,6)}
+  assert.deepEqual([alone.conversation.soloPart,alone.conversation.parts[6].muted],[6,false])
+  assert.equal({...alone,...soloGroup(alone,6)}.conversation.soloPart,undefined)
+  // Ticks start muted (off by default); M turns them on.
+  assert.equal(layerGroups(talk)[talk.conversation.canons+1].muted,true)
+  assert.equal({...talk,...muteGroup(talk,5)}.conversation.parts[5].muted,false)
   // Rows are front first: row 0 is the end of the stack, drawn last.
   assert.deepEqual(moveLayer(base,0,0).map(a=>a.id),[1,0])
   assert.deepEqual(moveLayer(base,1,1).map(a=>a.id),[1,0])

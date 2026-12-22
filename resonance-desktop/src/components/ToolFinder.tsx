@@ -28,7 +28,7 @@ const entries=[
   ...tools('Visuals','View|Orbit flattening|Copies share rings','Individual voices'),
   ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Camera tilt|Camera turn|Zoom|3D depth|Reset camera','Repeating groups'),
   // Conversation (Conversation.tsx): the iris, the voice, its parts and its view.
-  ...tools('Rhythm','Rings|Ring turns|Agreement|Context length|Phrase length','Conversation'),
+  ...tools('Rhythm','Rings|Ring turns|Agreement|Ticks|Tick level|Context length|Phrase length','Conversation'),
   ...tools('Music','Temperature|Canons|Voice register','Conversation'),
   ...tools('Layers','Conversation part|Reset part','Conversation'),
   ...tools('Visuals','Spiral angle|Attention threads|Lattice','Conversation'),
@@ -111,6 +111,8 @@ const aliases:Record<string,string>={
   'Rings':'iris circles how many rings beads attention heads',
   'Ring turns':'iris turns speeds ratios counting primes fibonacci rich polyrhythm',
   'Agreement':'coincide coincidence together how many rings agree threshold sparse sparser denser voice notes k',
+  'Ticks':'tick ticks tock click clicks clicking tap metronome pulse woody ring crossing alone off on',
+  'Tick level':'tick ticks tock click clicking tap metronome level volume loudness quieter softer',
   'Context length':'conversation length notes fibonacci 55 89 144 233 how long sunflower size',
   'Phrase length':'phrase seconds slower chord length duration iris turn',
   'Temperature':'adventurous random surprising predictable likely probability choice creativity',

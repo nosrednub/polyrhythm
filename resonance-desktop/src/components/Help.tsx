@@ -65,6 +65,8 @@ const tips:Record<string,string>={
   'Rings':'How many rings turn in the iris, each with one bead. More rings make more agreements.',
   'Ring turns':'Whole turns a phrase for each ring, inside out. Counting (3, 4, 5…) gives a palindrome of agreements each phrase; Rich agrees often; Primes rarely.',
   'Agreement':'How many rings must cross the line together for the voice to sing. Raise it for fewer, stronger notes.',
+  'Ticks':'A soft tap each time a ring crosses the line on its own, between the notes. Off by default.',
+  'Tick level':'How loud the ticks are when Ticks is on.',
   'Context length':'Notes in a conversation, a Fibonacci number. It ends at the first full agreement after that many, then a bowl and a held silence.',
   'Phrase length':'Seconds for one phrase, from one full agreement of the rings to the next. One chord a phrase.',
   'Temperature':'How adventurous the voice is. Low takes the likeliest note; high lets unlikely ones through. The choice is seeded, so it repeats exactly.',

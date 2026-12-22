@@ -235,3 +235,13 @@ The user asked for a Photoshop-style list of layers in the left rail, where each
 - **Solo across shapes.** Solo across shapes now also counts a layer's own Solo. Before, only voice and group solos counted. Scenes without the field are unchanged.
 - **Tests that moved.**
   - `14184: Edit layer picks the Halo pendulum…` is now `14184: Layers picks the Halo pendulum…`. It picks the layer from its row and checks the new Find a tool note.
+
+## Built-in preset change: Ticks off in Between the Words (2026-12-22)
+
+The user heard "a clicking noise that may be intentional, but is a little confusing" in Between the Words. Measured offline through the real Player and Mixer (60 s from the start, and 310–340 s across the release and rebirth): it was the Ticks part, not a fault. In 60 s it played 69 ticks (1.15 a second) beside 27 voice notes and 68 canon notes. Each tick is a sine swept from about 1 kHz to F4 in 60 ms, with a 3 ms attack. They fall between the notes at irregular times. Each tick also set off the notes' duck on the ambience bus (pad, bass and air), measured down to -3.2 dB: 149 dips a minute with ticks, 87 without. No discontinuity was found. The largest sample step was 0.0109 with ticks and 0.0109 without, at the top of Felt Piano attacks. Ticks alone peaked at a step of 0.0012. Across the release and the held silence the largest step was 0.0016 and 0.0005.
+
+- **What changes.** Between the Words, and every new conversation (`conversationDefaults`), now has `conversation.parts[5] = {muted:true}`. Ticks are off by default. Rhythm has a plain on/off (**Ticks**) and **Tick level**, which are the Ticks part's mute and volume. Reset part on Ticks in Layers returns to off. The tick sound itself, the Drum strike shared with other scenes, is unchanged.
+- **Saved scenes.** A saved conversation keeps what it has. One without a Ticks entry in `parts` still ticks, as before, because the part default (`talkPartDefaults`) is unchanged. Saved copies of the preset keep their own data. Discovery numbers are unaffected.
+- **Calm bar** 100 either way, because ticks are uncounted Drum strikes.
+- **Fixture.** `between-the-words.json` is unchanged. It still pins every tick. The test now pins the piece with Ticks on against the whole fixture, and the shipped piece against the fixture without part 5.
+- **Tests adjusted, each keeping its purpose.** The mute test in `conversation.test.mjs` keeps the preset's other parts when it mutes a canon. The layers-panel engine test mutes and solos Root instead of Ticks, and checks that Ticks starts muted and that M turns it on. The Layers browser test presses M on Ticks twice: once to turn them on, then again to mute them.

@@ -175,7 +175,7 @@ test('Conversation: canons are transposed and delayed exactly, and never double 
 
 test('Conversation: parts mute, solo and change sound without moving any note',()=>{
   const base=talkHits(piece,0,200)
-  const muted=talkHits(plain({parts:{2:{muted:true}}}),0,200)
+  const muted=talkHits(plain({parts:{...piece.conversation.parts,2:{muted:true}}}),0,200)
   assert.deepEqual(muted,base.filter(h=>h.i!==2))
   const solo=talkHits(plain({soloPart:0}),0,200)
   assert.deepEqual(solo,base.filter(h=>h.i===0))
@@ -198,8 +198,26 @@ test('Between the Words scores 100 on the calm bar over a whole conversation',()
 test('Between the Words is pinned: its first conversation never changes',()=>{
   const fixture=JSON.parse(readFileSync(new URL('./fixtures/between-the-words.json',import.meta.url),'utf8'))
   const k=talkClockOf(piece)
-  const now=crossings(piece,0,k.T+1).map(h=>[h.i,h.k,round(h.beat),note(piece,h.i,h.k,h.beat).midi])
-  assert.deepEqual(now,fixture)
+  const pinned=s=>crossings(s,0,k.T+1).map(h=>[h.i,h.k,round(h.beat),note(s,h.i,h.k,h.beat).midi])
+  // The fixture holds the ticks (part 5) too; the piece plays them only when Ticks is on.
+  assert.deepEqual(pinned(plain({parts:{5:{muted:false}}})),fixture)
+  assert.deepEqual(pinned(piece),fixture.filter(([i])=>i!==5))
+})
+// Ticks are off by default: at about one a second, apart from the notes, they read as clicking.
+test('Between the Words: ticks are off by default, and turning them on brings back every lone crossing',()=>{
+  const k=talkClockOf(piece),T=k.T
+  assert.equal(piece.conversation.parts[5].muted,true)
+  assert.equal(conversationDefaults.parts[5].muted,true,'a new conversation starts with them off too')
+  assert.ok(!talkHits(piece,0,T).some(h=>h.i===5),'no tick sounds')
+  const on=plain({parts:{5:{muted:false}}}),hits=talkHits(on,0,T)
+  // Every lone crossing of every phrase ticks, and nothing else moves.
+  assert.equal(hits.filter(h=>h.i===5).length,k.M*k.S)
+  assert.deepEqual(hits.filter(h=>h.i!==5),talkHits(piece,0,T))
+  // A saved conversation without parts keeps its ticks, as before.
+  const saved=plain({parts:undefined})
+  assert.equal(talkHits(saved,0,T).filter(h=>h.i===5).length,k.M*k.S)
+  // Uncounted Drum strikes: the calm bar is the same either way.
+  assert.equal(analyze(on,{seconds:T*secondsPerBeat(on)}).score,100)
 })
 
 test('Conversation keeps its own phrase: the voices keep their cycle',()=>{
