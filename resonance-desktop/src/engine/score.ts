@@ -55,7 +55,9 @@ export function makeScore(name:string) {
 }
 export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
-export const pitchLayouts=['Low inside','High inside','Voice order'] as const
+// Speed order draws the fastest voice inside (individual voices; repeating
+// groups, whose notes share one path, draw it as Low inside).
+export const pitchLayouts=['Low inside','High inside','Voice order','Speed order'] as const
 // How individual melody voices take their pitches (Music). Absent means As composed.
 export const melodyShapes=['As composed','Scale steps','Chord arpeggio','Pentatonic'] as const
 export const bassPatches={

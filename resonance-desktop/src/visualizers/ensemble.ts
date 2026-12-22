@@ -31,7 +31,8 @@ export function outline(p:Ensemble,u:number){
 // Pitch layout for a phrase: each note's lane, 0 innermost. Low inside puts
 // the phrase's lowest note on the inner lane and its highest outside, so
 // Ascending sweeps outward, Descending inward and Up and down out and back.
-// Voice order keeps note 1 inside. Only drawing moves, never timing or pitch.
+// Voice order keeps note 1 inside. The notes of a phrase share one path speed,
+// so Speed order draws as Low inside. Only drawing moves, never timing or pitch.
 export function noteSlots(s:Score){
   const p=s.ensemble!,notes=Array.from({length:p.notes},(_,n)=>n)
   const layout=s.pitchLayout??'Low inside'

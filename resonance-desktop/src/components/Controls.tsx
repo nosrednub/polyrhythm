@@ -17,7 +17,7 @@ import {InstrumentOptions} from './InstrumentOptions.tsx'
 import {Jump,section} from './Jump.tsx'
 import {ShapesPlace} from './Guide.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
-import {hasCopies} from '../visualizers/lanes.ts'
+import {hasCopies,speedKeepsPitch} from '../visualizers/lanes.ts'
 
 export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stacked?:boolean;tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;change:(patch:Partial<Score>)=>void}){
   const [selected,select]=useState(0)
@@ -81,12 +81,16 @@ export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stack
     Lissajous:['the small figures','the large figures'],Ripples:['the pools near the centre','the pools further out']}
   const [inner,outer]=grouped?['the inner lane of each group','its outer lane']:where[s.view??'Orbits']
   const layoutText=layout==='Voice order'?(grouped?'Note 1 of each phrase takes the inner lane and the last note the outer lane, whatever their pitch.':'Voices keep their numbered lanes: voice 1 is innermost, on the left or smallest.')
+    :layout==='Speed order'?(grouped?'The notes of a phrase share one speed, so Speed order draws low notes inside, as Low inside does.':'Fastest voices on '+inner+', slowest on '+outer+': one wave from inside out, like a row of pendulums.')
     :(layout==='Low inside'?'Low notes on ':'High notes on ')+inner+', '+(layout==='Low inside'?'high notes on ':'low notes on ')+outer+'.'
+  // Low notes are fastest within each voice group; Discovery's upper bands can turn faster than lower ones.
+  const speedText=grouped?'':speedKeepsPitch(s)?layout==='Speed order'?' Here the fastest voices are also the lowest, so pitch still rises outward.':''
+    :' In this scene the low notes are not all the fastest, so Speed order mixes the pitches.'
   const pitchLayout=<>
     <label>Pitch layout<Hint name="Pitch layout"/><select value={layout} onChange={e=>change({pitchLayout:e.target.value as Score['pitchLayout']})}>
-      {pitchLayouts.map(v=><option key={v} value={v}>{{'Low inside':'Low inside → high outside','High inside':'High inside → low outside','Voice order':'Voice order'}[v]}</option>)}
+      {pitchLayouts.map(v=><option key={v} value={v}>{{'Low inside':'Low inside → high outside','High inside':'High inside → low outside','Voice order':'Voice order','Speed order':'Speed order · fastest inside'}[v]}</option>)}
     </select></label>
-    <p>{layoutText}{!grouped&&s.trigger==='Intersection'&&(s.view??'Orbits')==='Orbits'?' Path intersections keep voice order on Orbits, because each circle’s place sets when it plays.':''} Only the drawing moves: timing and sound stay the same.</p>
+    <p>{layoutText}{speedText}{!grouped&&s.trigger==='Intersection'&&(s.view??'Orbits')==='Orbits'?' Path intersections keep voice order on Orbits, because each circle’s place sets when it plays.':''} Only the drawing moves: timing and sound stay the same.</p>
   </>
   // Copies share rings: drawing only, Individual voices.
   const view=s.view??'Orbits',copies=!grouped&&hasCopies(s)

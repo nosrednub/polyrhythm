@@ -57,7 +57,7 @@ const aliases:Record<string,string>={
   'Note order':'arpeggio melody ascending descending','3D':'camera rotate orbit tilt perspective angle view from above turn spin depth',
   'Chains':'chain strand necklace thread string together join connect line through group spiral',
   'Copies share rings':'symmetry symmetric even arms equal radius same lanes rods strings copied groups lopsided staircase rotations line up',
-  'Pitch layout':'low notes inside high notes outside order lanes pitch position inner outer pendulum length left right',
+  'Pitch layout':'low notes inside high notes outside order lanes pitch position inner outer pendulum length left right speed order fastest slowest rod order rods wave',
   'Melody shape':'scale steps chord arpeggio pentatonic ordered notes logical order distinct pitches jumping random',
   'Bass currents':'background animation','Air':'noise texture','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue',
   'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous',

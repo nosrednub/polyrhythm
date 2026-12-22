@@ -128,7 +128,7 @@ To open a number someone told you, type it into **Open discovery #** at the top 
 ### Voices, pitch and instruments
 
 - **Up to 88 voices**, one per key of a piano, on computers (Rhythm → Orbital voices), and up to 48 on phones. Past 30 voices the notes play in groups, like copies of a pattern: every voice has its own note within its group. The sound budget adapts to the device, so a busy moment on a slower phone stays smooth.
-- **Pitch layout** (Visuals): Low inside → high outside (the default), High inside → low outside, or Voice order. Low notes sit on inner orbits, short pendulums, left strings and inner group lanes. Bass voices are drawn larger on their own lane.
+- **Pitch layout** (Visuals): Low inside → high outside (the default), High inside → low outside, Voice order, or Speed order (the fastest voice inside, one pendulum wave). Low notes sit on inner orbits, short pendulums, left strings and inner group lanes. Bass voices are drawn larger on their own lane.
 - **Melody shape** (Music): Scale steps, Chord arpeggio or Pentatonic give the melody voices one ordered set of notes, voice 1 lowest. As composed keeps each voice's own pitch.
 - **Instruments**: Felt Piano, Glass Bell, Celesta, Wood Marimba, Vibraphone, Harp, Kalimba, Singing Bowl, Soft Pad and Warm Bass are synthesized once per note in the browser (no samples) and played back cheaply. The original synth sounds are still there and sound exactly as before.
 

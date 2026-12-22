@@ -7,10 +7,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {discoveryV5,recallDiscovery} from '../src/engine/discovery.ts'
-import {phase,cycleBeats,crossings} from '../src/engine/rhythm.ts'
+import {phase,cycleBeats,crossings,rate} from '../src/engine/rhythm.ts'
 import {population,pathGate} from '../src/engine/ensemble.ts'
 import {note} from '../src/engine/score.ts'
-import {voiceLanes,voiceSlots,lanePoint,basePitch,hasCopies} from '../src/visualizers/lanes.ts'
+import {voiceLanes,voiceSlots,lanePoint,basePitch,hasCopies,speedKeepsPitch} from '../src/visualizers/lanes.ts'
 import {ensembleLanes,noteSlots,patternBody,trailPoints} from '../src/visualizers/ensemble.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
 
@@ -204,6 +204,69 @@ test('Copies share rings off or absent draws exactly as before and never moves a
   assert.equal(new Set(off).size,plain.count)
   assert.equal(new Set(on).size,plain.count-18)
   assert.deepEqual(voiceSlots({...plain,shareRings:true,view:'Ripples'}),off)
+})
+
+// Speed order (Pitch layout): drawing only. The fastest voice takes the inner
+// lane (the shortest rod) and no lane turns faster than the one inside it, so
+// the melody draws one pendulum wave whatever its voice groups.
+test('Speed order draws one wave: fastest inside, no lane faster than the one inside it, strikes unchanged',async()=>{
+  const {presets}=await import('../src/engine/score.ts')
+  const {noteSlots}=await import('../src/visualizers/ensemble.ts')
+  const named=[76,69739,2671,92138,13207].map(seed=>({seed,s:recallDiscovery(seed,55,5)}))
+  const scenes=[...presets.filter(p=>!p.ensemble).map(s=>({seed:s.name,s})),...named,...voiceScenes.slice(0,30)]
+  let checked=0
+  for(const {seed,s:plain} of scenes)for(const view of allViews.slice(0,5))for(const share of [undefined,true]){
+    const s={...plain,view,pitchLayout:'Speed order',shareRings:share},[w,h]=stages[0],R=Math.min(w,h)*.436
+    const lanes=voiceLanes(s,view,w,h,R),slots=lanes?null:voiceSlots(s),where=seed+' '+view+' '+share
+    const melody=Array.from({length:s.count},(_,i)=>i).filter(i=>!lanes?.[i].bass)
+    // Lanes outward, read from what the renderer draws (a lane's slot without bass lanes).
+    const out=i=>lanes?round(reach(view,lanes[i],R),6):slots[i]
+    const placed=melody.slice().sort((a,b)=>out(a)-out(b))
+    placed.forEach((i,k)=>{
+      if(!k)return
+      const j=placed[k-1]
+      assert.ok(rate(s,i)<=rate(s,j),where+' lane '+k+' turns faster than the one inside it')
+      if(out(i)===out(j))assert.equal(rate(s,i),rate(s,j),where+' only equal speeds share a lane')
+    })
+    if(view==='Pendulums')assert.equal(rate(s,placed[0]),Math.max(...melody.map(i=>rate(s,i))),where+' the shortest rod is fastest')
+    checked++
+  }
+  assert.ok(checked>=400,String(checked))
+  // Discovery 69739: the doubled upper bands sit inside, side by side, then the slower band.
+  const s={...recallDiscovery(69739,55,5),pitchLayout:'Speed order'},lanes=voiceLanes(s,'Pendulums',812,612,300)
+  const order=Array.from({length:s.count},(_,i)=>i).filter(i=>!lanes[i].bass).sort((a,b)=>lanes[a].length-lanes[b].length)
+  assert.deepEqual(order.map(i=>s.layers[i].turns),[80,80,78,78,76,76,74,74,72,72,70,70,68,68,40,39,38,37,36,35,34])
+  // Copies share rings: equal speeds at different angles share a rod; no two bodies start on one point.
+  const shared=voiceLanes({...s,shareRings:true},'Pendulums',812,612,300)
+  assert.equal(new Set(order.map(i=>shared[i].length)).size,14)
+  // (13207's copies are half a turn apart: on Pendulums both would pass the centre together.)
+  for(const [seed,view] of [[76,'Orbits'],[76,'Pendulums'],[69739,'Pendulums'],[13207,'Orbits']])for(const zero of [false,true]){
+    const base=recallDiscovery(seed,55,5),on={...base,view,pitchLayout:'Speed order',shareRings:true}
+    if(zero)on.layers=on.layers.map(l=>({...l,phase:0}))
+    const drawn=voiceLanes(on,view,812,612,300),melody=Array.from({length:on.count},(_,i)=>i).filter(i=>!drawn[i].bass)
+    assert.equal(new Set(melody.map(i=>lanePoint(view,drawn[i],phase(on,i,0),812,612,300).map(x=>round(x,2)).join())).size,melody.length,seed+' '+view+' '+zero)
+  }
+  // Timing and pitch never read the layout.
+  for(const {seed,s:base} of [...named,...scenes.slice(0,8)]){
+    const end=cycleBeats(base)/4,fast={...base,pitchLayout:'Speed order'}
+    assert.deepEqual(crossings(fast,0,end),crossings(base,0,end),String(seed))
+    for(let i=0;i<base.count;i++)assert.deepEqual(note(fast,i,3,1),note(base,i,3,1))
+  }
+  // Where the fastest voices are the lowest (Low Tide) speed order is Low inside; the note says when it is not.
+  const tide=presets.find(p=>p.name==='Low Tide')
+  assert.deepEqual(voiceSlots({...tide,pitchLayout:'Speed order'}),voiceSlots(tide))
+  assert.equal(speedKeepsPitch(tide),true)
+  for(const {seed,s} of named)assert.equal(speedKeepsPitch(s),false,String(seed))
+  // Repeating groups share one speed per phrase: Speed order draws as Low inside.
+  for(const p of presets.filter(p=>p.ensemble))assert.deepEqual(noteSlots({...p,pitchLayout:'Speed order'}),noteSlots({...p,pitchLayout:'Low inside'}))
+})
+
+test('Pitch layout absent or Low inside draws exactly as before Speed order existed',()=>{
+  for(const {seed,s} of [...voiceScenes.slice(0,40),...[76,69739].map(seed=>({seed,s:recallDiscovery(seed,55,5)}))])for(const view of allViews)for(const share of [undefined,true]){
+    const base={...s,view,shareRings:share},[w,h]=stages[0],R=Math.min(w,h)*.436
+    assert.deepEqual(voiceLanes({...base,pitchLayout:'Low inside'},view,w,h,R),voiceLanes({...base,pitchLayout:undefined},view,w,h,R),seed+' '+view)
+    assert.deepEqual(voiceSlots({...base,pitchLayout:'Low inside'}),voiceSlots({...base,pitchLayout:undefined}))
+  }
 })
 
 // Chains (Visuals): one still frame through a recording canvas, as many-voices.test.mjs draws.

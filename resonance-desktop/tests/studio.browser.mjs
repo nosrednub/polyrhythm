@@ -391,6 +391,28 @@ test('Pitch layout and Melody shape are chosen in Visuals and Music, explained, 
   await click('Music')
   assert.equal(await field('Melody shape').count(),0)
 })
+test('Speed order draws the fastest voices inside, says when it mixes the pitches and is kept through reload',async t=>{
+  const {page,click,field,score}=await studio(t,'Low Tide')
+  const stored=check=>page.waitForFunction(check,undefined,{timeout:5000})
+  await click('Visuals')
+  // Low Tide's fastest voices are its lowest: speed order keeps pitch rising.
+  await field('Pitch layout').selectOption('Speed order')
+  await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].pitchLayout==='Speed order')
+  await page.getByText('Fastest voices on the short pendulums at the top, slowest on the long outer pendulums',{exact:false}).waitFor()
+  await page.getByText('Here the fastest voices are also the lowest',{exact:false}).waitFor()
+  // Discovery 69739: its upper bands turn twice as fast as its lowest band.
+  await page.goto(server.resolvedUrls.local[0]+'?d=69739&v=5')
+  await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery 69739'))
+  await click('Visuals')
+  await page.getByText('In this scene the low notes are not all the fastest, so Speed order mixes the pitches.',{exact:false}).waitFor()
+  await field('Pitch layout').selectOption('Speed order')
+  await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].pitchLayout==='Speed order')
+  await page.reload()
+  await click('Skip').catch(()=>{})
+  await click('Visuals')
+  assert.equal(await field('Pitch layout').inputValue(),'Speed order')
+  assert.equal((await score()).pitchLayout,'Speed order')
+})
 test('Copies share rings switches on in Visuals, explains itself and is kept through reload',async t=>{
   const {page,click,button,field,score}=await studio(t,'Northern Lights')
   const stored=check=>page.waitForFunction(check,undefined,{timeout:5000})

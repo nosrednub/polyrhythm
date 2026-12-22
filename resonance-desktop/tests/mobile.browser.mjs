@@ -165,6 +165,8 @@ test('phone: Pitch layout and Melody shape are reachable and saved',async t=>{
   await panel('Visuals')
   await field('Pitch layout').scrollIntoViewIfNeeded()
   assert.equal(await field('Pitch layout').inputValue(),'Low inside')
+  await field('Pitch layout').selectOption('Speed order')
+  assert.equal((await score()).pitchLayout,'Speed order')
   await field('Pitch layout').selectOption('High inside')
   assert.equal((await score()).pitchLayout,'High inside')
   await audit(page,'phone pitch layout')

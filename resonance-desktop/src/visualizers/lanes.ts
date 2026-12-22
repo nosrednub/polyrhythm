@@ -42,9 +42,10 @@ export function trailSteps(steps:number,n:number){return n<=baseVoices?steps:Mat
 
 // Pitch layout (Visuals). Low inside, the default, draws each voice's lane by
 // its register: low notes on the inner orbit, the short pendulum, the left
-// string, the small figure and the centre pool; High inside reverses that
-// and Voice order keeps the voice numbers. Only drawing moves: timing never
-// reads a lane, so every strike is still drawn where it sounds.
+// string, the small figure and the centre pool; High inside reverses that,
+// Voice order keeps the voice numbers and Speed order draws by speed. Only
+// drawing moves: timing never reads a lane, so every strike is still drawn
+// where it sounds.
 // A voice's register: its pitch at the start without melodic motion or
 // chaos. A drum's is the low pitch it sweeps down to.
 export function basePitch(s:Score,i:number){
@@ -64,13 +65,29 @@ export function laneBand(s:Score,i:number){
   return groups.filter((x,k)=>x.floor<groups[g].floor||x.floor===groups[g].floor&&k<g).length
 }
 // The voices in lane order, innermost first: by band, then pitch. Ties keep
-// voice order.
+// voice order. Speed order (Pitch layout) ignores bands: the fastest voice
+// takes the inner lane (the shortest rod, as a real pendulum of that length
+// swings fastest) and each lane out turns no faster than the one inside it,
+// so the voices draw one pendulum wave from top to bottom. Equal speeds sit
+// side by side, lower pitch first.
 export function laneOrder(s:Score,voices:number[]){
   const layout=s.pitchLayout??'Low inside'
   if(layout==='Voice order')return voices.slice()
-  const pitch=new Map(voices.map(i=>[i,basePitch(s,i)])),band=new Map(voices.map(i=>[i,laneBand(s,i)]))
+  const pitch=new Map(voices.map(i=>[i,basePitch(s,i)]))
+  if(layout==='Speed order'){
+    const speed=new Map(voices.map(i=>[i,rate(s,i)]))
+    return voices.slice().sort((a,b)=>speed.get(b)!-speed.get(a)!||pitch.get(a)!-pitch.get(b)!||a-b)
+  }
+  const band=new Map(voices.map(i=>[i,laneBand(s,i)]))
   const sorted=voices.slice().sort((a,b)=>band.get(a)!-band.get(b)!||pitch.get(a)!-pitch.get(b)!||a-b)
   return layout==='High inside'?sorted.reverse():sorted
+}
+// Whether Speed order keeps pitch rising from the inner lane out: false when
+// a faster melody voice sounds higher than a slower one (Discovery's upper
+// bands turn twice as fast), so drawing by speed mixes the pitches.
+export function speedKeepsPitch(s:Score){
+  const order=laneOrder({...s,pitchLayout:'Speed order'},Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass'))
+  return order.every((i,j)=>!j||basePitch(s,i)>=basePitch(s,order[j-1])||rate(s,i)===rate(s,order[j-1]))
 }
 // Copies share rings (Visuals, optional shareRings): with voice groups on a
 // clean ladder, groups that are copies of one another (the same speeds, voice
@@ -86,6 +103,20 @@ export function ringSlots(s:Score,order:number[],view:Geometry=s.view??'Orbits')
   const at=order.map((_,j)=>j)
   const groups=s.shareRings&&s.cleanLadder&&!s.ensemble&&view!=='Ripples'&&!(view==='Orbits'&&s.trigger==='Intersection')?s.ladderGroups:undefined
   if(!groups?.length)return {at,rings:order.length}
+  // Speed order: one ring per speed, shared by every voice at that speed,
+  // with an extra ring only where two of them start at the same angle; rings
+  // follow the lanes, so they still run from fastest inside to slowest out.
+  if(s.pitchLayout==='Speed order'){
+    let rings=0,speed=NaN,taken:Set<string>[]=[]
+    order.forEach((i,j)=>{
+      const v=rate(s,i),angle=(((phase(s,i,0)%1)+1)%1).toFixed(9)
+      if(v!==speed){rings+=taken.length;speed=v;taken=[]}
+      let k=taken.findIndex(set=>!set.has(angle))
+      if(k<0)taken.push(new Set());k=k<0?taken.length-1:k
+      taken[k].add(angle);at[j]=rings+k
+    })
+    return {at,rings:rings+taken.length}
+  }
   const members=new Map<number,number[]>()
   order.forEach((i,j)=>{const g=laneGroup(groups,i).group;members.set(g,[...members.get(g)??[],j])})
   // Blocks by speeds; a copy that starts beside one already on a block

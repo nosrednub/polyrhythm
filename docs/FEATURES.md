@@ -664,13 +664,16 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PITCH-LAYOUT · Pitch layout
 - where: desktop and phone: Visuals
-- does: Low inside → high outside (default), High inside, or Voice order; only the drawing moves. Voice groups on a clean ladder draw as one band of lanes each, bands in register order, pitch rising within a band; Lissajous strike points run outward with the lanes.
+- does: Low inside → high outside (default), High inside, Voice order, or Speed order; only the drawing moves. Voice groups on a clean ladder draw as one band of lanes each, bands in register order, pitch rising within a band; Lissajous strike points run outward with the lanes. Speed order (individual voices) ignores bands: the fastest voice takes the inner lane (the shortest rod) and no lane turns faster than the one inside it, so the melody draws one pendulum wave; equal speeds sit side by side (with Copies share rings, one ring per speed, an extra one only where two start at the same angle); a note under the control says when speed order mixes the pitches (Discovery's upper bands turn faster than its lower band); Repeating groups draw it as Low inside.
 - find: Pitch layout
 - test: layout.test.mjs :: crossing times are bit-identical under every Pitch layout and Melody shape
 - test: layout.test.mjs :: Low inside: inner orbits and short pendulums play low, in every preset and 100 v3 scenes
 - test: layout.test.mjs :: High inside reverses the lanes and Voice order keeps the voice numbers
 - test: visual-layout.test.mjs :: each voice band rises along its arm: low notes inside, high outside
 - test: studio.browser.mjs :: Pitch layout and Melody shape are chosen in Visuals and Music, explained, and kept through reload
+- test: visual-layout.test.mjs :: Speed order draws one wave: fastest inside, no lane faster than the one inside it, strikes unchanged
+- test: visual-layout.test.mjs :: Pitch layout absent or Low inside draws exactly as before Speed order existed
+- test: studio.browser.mjs :: Speed order draws the fastest voices inside, says when it mixes the pitches and is kept through reload
 
 ### SHARE-RINGS · Copies share rings
 - where: desktop and phone: Visuals → Strike points & pitch layout (Individual voices)

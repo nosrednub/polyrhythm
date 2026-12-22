@@ -34,7 +34,7 @@ test('crossing times are bit-identical under every Pitch layout and Melody shape
   const golden=fixture('layout-crossings.json'),keys=crossingKeys()
   assert.equal(keys.length,Object.keys(golden).length)
   keys.forEach(([name,s],j)=>{
-    const pitchLayout=layouts[j%4],melodyShape=shapes[(j>>2)%4]
+    const pitchLayout=layouts[j%layouts.length],melodyShape=shapes[(j>>2)%4]
     for(const scene of [s,{...s,pitchLayout,melodyShape}]){
       const list=timing(scene)
       assert.deepEqual({count:list.length,sha256:hash(list)},golden[name],name+' '+pitchLayout+' '+melodyShape)
