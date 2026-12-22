@@ -93,13 +93,15 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
     <p>{layoutText}{speedText}{!grouped&&s.trigger==='Intersection'&&(s.view??'Orbits')==='Orbits'?' Path intersections keep voice order on Orbits, because each circle’s place sets when it plays.':''} Only the drawing moves: timing and sound stay the same.</p>
   </>
   // Start (rhythm.ts startPlan): where playback starts. Shapes keep their own clocks.
-  const plan=stacked?null:startPlan(s),clock=(b:number)=>timeLabel(b*60/playbackBpm(s))
+  const plan=stacked||grouped||tab!=='Rhythm'?null:startPlan(s),clock=(b:number)=>timeLabel(b*60/playbackBpm(s))
+  const at=plan&&plan.first+plan.together,meet=plan?.line?'meet':'gather'
   const startText=stacked?'With more than one shape each keeps its own clock, so the scene starts as composed.'
     :!plan?'These voices never return exactly (free timing, or offsets with microtiming), so the scene starts as composed.'
-    :(s.settle?'Together is '+clock(plan.first)+' in, once Glide has brought every voice into one line. '
-      :armsReturn(s)?'Together is the start: these copies never all meet in one line, so each is in its own line, as when the arms return. '
+    :(!plan.line?'These voices never all meet in one line, so Together is where they gather closest'+(at?', '+clock(at)+' in. ':armsReturn(s)?': the start, each copy in its own line, as when the arms return. ':': the start. ')
+      :s.settle&&at?'Together is '+clock(at)+' in, once Glide has brought every voice into one line. '
+      :at?'Together is '+clock(at)+' in: every voice in one line. '
       :'Together is the start of the cycle: every voice in one line. ')+
-      'Apart is '+clock(plan.period-plan.apart)+' before they meet, when they are spread most evenly. Restart returns to your choice; only where playback starts changes.'
+      'Apart is '+clock(plan.lead)+' before they '+meet+', when they are spread most evenly. Restart returns to your choice; only where playback starts changes.'
   // Copies share rings: drawing only, Individual voices.
   const view=s.view??'Orbits',copies=!grouped&&hasCopies(s)
   const ringsText=!copies?'No voice group here repeats another at a different angle, so each keeps its own rings.'

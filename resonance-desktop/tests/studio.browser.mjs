@@ -417,22 +417,22 @@ test('Start Together lines the voices up, Apart spreads them before they meet, a
   const s=await score(),together=nextStart(s,0,'Together')
   assert.equal(s.start,'Together')
   const beat=async()=>Number(/beat (\S+)/.exec(await page.getByLabel('Debug').innerText())?.[1])
-  await page.waitForFunction(b=>document.querySelector('[aria-label=Debug]')?.textContent.startsWith('beat '+b),together.toFixed(3),{timeout:5000})
-  // Played from Together, every voice is in one line, on the strike line.
+  const at=b=>page.waitForFunction(b=>document.querySelector('[aria-label=Debug]')?.textContent.startsWith('beat '+b),b.toFixed(3),{timeout:5000})
+  await at(together)
+  // At the beat the page reports, every voice is in one line, on the strike line.
+  const shown=await beat()
+  for(let i=0;i<s.count;i++){const p=phase(s,i,shown);assert.ok(Math.abs(p-Math.round(p))<1e-6,'voice '+i)}
+  // Played from Together, they are still all but in one line a moment later.
   await click('Rhythm')
   await click('Play')
   await page.waitForFunction(b=>Number(/beat (\S+)/.exec(document.querySelector('[aria-label=Debug]')?.textContent??'')?.[1])>b,together,{timeout:5000})
-  const now=await beat()
-  assert.ok(now<together+startPlan(s).period/60,String(now))
-  const start=Array.from({length:s.count},(_,i)=>phase(s,i,together))
-  start.forEach((p,i)=>assert.ok(Math.abs(p-Math.round(p))<1e-9,'voice '+i))
-  // Jump to apart: the next moment they are spread most evenly, about two minutes before they meet.
-  await click('Jump to apart')
-  const apart=nextStart(s,now,'Apart')
-  await page.waitForFunction(b=>Math.abs(Number(/beat (\S+)/.exec(document.querySelector('[aria-label=Debug]')?.textContent??'')?.[1])-b)<1,apart,{timeout:5000})
-  await page.waitForFunction(()=>[...document.querySelectorAll('.stats div')].some(d=>
-    d.querySelector('small')?.textContent==='Full alignment'&&/^02:0\d$/.test(d.querySelector('span')?.textContent??'')),undefined,{timeout:5000})
+  const now=await beat(),spread=Array.from({length:s.count},(_,i)=>phase(s,i,now)-phase(s,i,together))
+  assert.ok(Math.max(...spread)-Math.min(...spread)<.05,String(now))
+  // Paused, Jump to apart: the next moment they are spread most evenly, about two minutes before they meet.
   await click('Pause')
+  await click('Jump to apart')
+  await at(nextStart(s,now,'Apart'))
+  await counts('02:09')
 })
 test('Speed order draws the fastest voices inside, says when it mixes the pitches and is kept through reload',async t=>{
   const {page,click,field,score}=await studio(t,'Low Tide')

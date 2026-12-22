@@ -139,7 +139,7 @@ const tips:Record<string,string>={
   'Orbital voices':'Choose 2–88 independent melodic parts, one per key of a piano (phones offer up to 48). Lowering this hides higher voices without erasing their settings; raising it past the voices a scene stores adds new ones that continue its top voice. Past 30 voices a Melody shape or voice ladder plays in groups, like copies of a pattern: every voice has its own note within its group, and groups may share notes.',
   'Cycle length':'Choose a beat count or set a duration in seconds. With whole turns and zero offsets, all voices meet again at the end.',
   Start:'Where playback starts and Restart returns. As composed is the beginning of the cycle. Together starts where the voices line up, to watch them separate; Apart starts where they are spread most evenly, a little before they meet, to watch them come together. Only the starting point moves, never the music.',
-  'Jump to together':'Move the playhead to the next moment the voices line up (or, for rotated copies, each copy is in its own line). The scene keeps playing from there.',
+  'Jump to together':'Move the playhead to the next moment the voices gather closest: one line where they meet, or for rotated copies each copy in its own line. The scene keeps playing from there.',
   'Jump to apart':'Move the playhead to the next moment the voices are spread most evenly, just before they come together.',
   'Duration in seconds':'Use 8–3600 seconds. More time spreads the same custom turns farther apart. Press Apply.',
   'Target base speed':'Revolutions per minute for the first automatic voice. Later voices add one turn each cycle.',

@@ -263,63 +263,78 @@ export function nextMeeting(s:Score,b:number){
 }
 
 // Start (Rhythm): Together and Apart, as beats on the transport. Only where
-// playback starts moves; every strike is still the score's own.
-// - Together is a return: every voice in one line (the Full alignment
-//   countdown), or, where voices start at offsets that never all meet (v5
-//   rotated or mirrored copies: equal speeds at different angles), every
-//   voice back at its starting angle, each copy in its own line (Arms
-//   return). Glide's first cycle sheds its offsets, so its first return is
-//   the end of that cycle. The start is the first return at or after 0.
-// - Apart is the moment in each return period when the melody voices (the
-//   bass keeps its own lane) are spread most evenly round the turn: the
-//   largest empty arc between neighbouring voices is smallest. Of equal
-//   moments, the latest, so they gather soonest after it. n voices one turn
-//   apart (a pendulum wave) spread evenly at k/n of the period, so Apart is
-//   1/n of the period before they meet: Low Tide's 8 voices 8 s before the
-//   64 s return, Long Arc's 28 about 2 minutes before the hour.
+// playback starts moves; every strike is still the score's own. Both repeat
+// every return period (returnBeats: Full alignment or Arms return), read
+// from the melody voices (the bass keeps its own lane) by the widest empty
+// arc between neighbouring voices round the turn.
+// - Together is the moment of each period when that arc is widest: the
+//   voices gather closest. A full turn means every voice in one line; a
+//   return keeps it when it ties, so zero offsets start at 0 and v5 rotated
+//   or mirrored copies (equal speeds at different angles, which never all
+//   meet) at the return, each copy in its own line. Offsets of the user's
+//   own (Spread evenly, Freeze) can meet later in the period. Glide's first
+//   cycle sheds its offsets, so Long Arc waits for its end.
+// - Apart is the moment between one Together and the next when that arc is
+//   narrowest: the voices spread most evenly. Of equal moments the latest,
+//   so they gather soonest after it. n voices one turn apart (a pendulum
+//   wave) spread evenly at k/n of the period, so Apart is 1/n of the period
+//   before they meet: Low Tide's 8 voices 8 s before the 64 s return, Long
+//   Arc's 28 about 2 minutes before the hour.
 // Unavailable (null) without an exact return (free timing, expressive timing
 // with offsets), for repeating groups and for scenes of several shapes, whose
-// shapes keep their own clocks: those start as composed.
-const togetherMemo=new WeakMap<Score,{period:number;apart:number;first:number}|null>()
-export function startPlan(s:Score){
-  if(togetherMemo.has(s))return togetherMemo.get(s)!
-  let plan:{period:number;apart:number;first:number}|null=null
+// shapes keep their own clocks: those start as composed. Remembered per
+// layers and timing, as speedRank is, so edits elsewhere cost nothing.
+export interface StartPlan {period:number;first:number;together:number;apart:number;lead:number;line:boolean}
+const startMemo=new WeakMap<Score['layers'],{key:string;plan:StartPlan|null}>()
+export function startPlan(s:Score):StartPlan|null{
+  const key=[s.count,cycleBeats(s),s.bpm,s.baseRPM,s.settle,s.epoch,!!s.ensemble,s.stack?.length??0,s.grid,s.swing].join()
+  const memo=startMemo.get(s.layers)
+  if(memo?.key===key)return memo.plan
+  let plan:StartPlan|null=null
   const first=s.settle?cycleBeats(s):0,period=!s.ensemble&&(s.stack?.length??0)<2?returnBeats(s,until(s,first)):null
-  if(period)plan={period,first,apart:spreadBeats(s,first,period)}
-  togetherMemo.set(s,plan)
+  if(period)plan=gatherings(s,first,period)
+  startMemo.set(s.layers,{key,plan})
   return plan
 }
-// The largest empty arc between phases, in turns.
-function widestGap(p:number[]){
-  const v=p.map(x=>x-Math.floor(x)).sort((a,b)=>a-b)
+// The largest empty arc between phases v (sorted in place), in turns.
+function widestGap(v:Float64Array){
+  v.sort()
   let gap=v[0]+1-v[v.length-1]
   for(let j=1;j<v.length;j++)gap=Math.max(gap,v[j]-v[j-1])
   return gap
 }
-// Beats after a return to the most even spread (see startPlan).
-function spreadBeats(s:Score,first:number,period:number){
-  const B=cycleBeats(s),all=Array.from({length:s.count},(_,i)=>i),melody=all.filter(i=>s.layers[i].role!=='Bass')
-  const voices=melody.length>1?melody:all,t=voices.map(i=>turns(s,i))
-  // Phases at the return, in turns; after it each voice gains t turns a cycle.
-  const q=voices.map((i,j)=>first/B*t[j]+(s.settle?0:s.layers[i].phase/360)),span=period/B
-  const at=(x:number)=>widestGap(q.map((v,j)=>v+x*t[j]))
-  const k=voices.length,spread=Math.max(1,Math.max(...t)-Math.min(...t))
-  // A grid that holds every k-th of the period (a pendulum wave's even spreads), then two finer looks round the best.
-  const n=k*Math.max(2,Math.ceil(Math.min(24000,Math.max(4096,8*k*spread*span))/k))
+// Where f is lowest in [0,span): a grid that holds every k-th of the span (a
+// pendulum wave's even spreads), refined three times round the best. Equal
+// lows: the latest, or the earliest.
+function lowest(f:(x:number)=>number,span:number,k:number,spread:number,latest:boolean){
+  // At most about 600 000 phase reads a search, so 88 voices stay quick on a phone.
+  const n=k*Math.max(2,Math.ceil(Math.min(24000,6e5/k,Math.max(4096,8*k*spread*span))/k))
   let best:{x:number;v:number}[]=[]
-  for(let m=1;m<n;m++){const x=m*span/n;best.push({x,v:at(x)})}
-  best=best.sort((a,b)=>a.v-b.v||b.x-a.x).slice(0,24)
+  for(let m=0;m<n;m++){const x=m*span/n;best.push({x,v:f(x)})}
+  best=best.sort((a,b)=>a.v-b.v||(latest?b.x-a.x:a.x-b.x)).slice(0,24)
   for(const c of best)for(const step of [span/n/16,span/n/256,span/n/4096]){
-    for(let d=-16;d<=16;d++){const x=c.x+d*step;if(x>0&&x<span){const v=at(x);if(v<c.v-1e-12){c.v=v;c.x=x}}}
+    for(let d=-16;d<=16;d++){const x=c.x+d*step;if(x>=0&&x<span){const v=f(x);if(v<c.v-1e-12){c.v=v;c.x=x}}}
   }
-  const low=Math.min(...best.map(c=>c.v))
-  return Math.max(...best.filter(c=>c.v<=low+1e-9).map(c=>c.x))*B
+  const low=Math.min(...best.map(c=>c.v)),ties=best.filter(c=>c.v<=low+1e-9).map(c=>c.x)
+  return {x:latest?Math.max(...ties):Math.min(...ties),v:low}
+}
+function gatherings(s:Score,first:number,period:number):StartPlan{
+  const B=cycleBeats(s),all=Array.from({length:s.count},(_,i)=>i),melody=all.filter(i=>s.layers[i].role!=='Bass')
+  const voices=melody.length>1?melody:all,t=voices.map(i=>turns(s,i)),span=period/B
+  // Phases at the first return, in turns; after it each voice gains t turns a cycle.
+  const q=voices.map((i,j)=>first/B*t[j]+(s.settle?0:s.layers[i].phase/360))
+  const k=voices.length,spread=Math.max(1,Math.max(...t)-Math.min(...t)),v=new Float64Array(k)
+  const at=(x:number)=>{for(let j=0;j<k;j++){const p=q[j]+x*t[j];v[j]=p-Math.floor(p)}return widestGap(v)}
+  // Every voice in one line at the return (no offsets, or after Glide): Together is the return.
+  const close=at(0)>1-1e-9?{x:0,v:-1}:lowest(x=>-at(x),span,k,spread,false),wide=lowest(x=>at(close.x+x),span,k,spread,true)
+  const together=close.x*B,lead=(span-wide.x)*B
+  return {period,first,together,apart:(together+wide.x*B)%period,lead,line:-close.v>1-1e-6}
 }
 // The first Together or Apart at or after beat b on the transport, or null.
 export function nextStart(s:Score,b:number,to:typeof startChoices[number]){
   const plan=startPlan(s)
   if(!plan)return null
-  const from=plan.first+(to==='Apart'?plan.apart:0),local=since(s,b)
+  const from=plan.first+(to==='Apart'?plan.apart:plan.together),local=since(s,b)
   return until(s,from+Math.max(0,Math.ceil((local-from)/plan.period-1e-9))*plan.period)
 }
 // Where playback starts and Restart returns to: 0 unless Start is set and available.

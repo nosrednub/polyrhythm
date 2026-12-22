@@ -27,7 +27,7 @@ function widest(s,b){
 // Voices of each ladder group (the bass first), or one group without them.
 const groupsOf=s=>s.ladderGroups?s.ladderGroups.map((g,k)=>{const from=s.ladderGroups.slice(0,k).reduce((a,x)=>a+x.size,0);return Array.from({length:g.size},(_,x)=>from+x).filter(i=>i<s.count)}):[Array.from({length:s.count},(_,i)=>i)]
 
-test('Together starts at a return: every voice in one line, or each rotated copy in its own line',()=>{
+test('Together is where the voices gather closest: one line, each rotated copy in its own line, or later for offsets of your own',()=>{
   // Low Tide starts together; Long Arc's Glide sheds its offsets over the first hour.
   assert.equal(nextStart(lowTide,0,'Together'),0)
   assert.equal(nextStart(longArc,0,'Together'),cycleBeats(longArc))
@@ -37,19 +37,33 @@ test('Together starts at a return: every voice in one line, or each rotated copy
     assert.equal(plan.period,returnBeats(s,b),name+' one return period, as the countdown reads')
     if(!armsReturn(s)){
       // One line: every voice at one angle, on the strike line.
+      assert.equal(plan.line,true,name)
       for(let i=0;i<s.count;i++)assert.ok(apart(phase(s,i,b),0)<1e-9,name+' voice '+i)
     }else{
-      // Rotated copies never all meet: each group is one line, at its own starting angle.
+      // Rotated copies never all meet: Together is the return, each group one line at its own starting angle.
+      assert.deepEqual([plan.line,plan.together,b],[false,0,0],name)
       for(const group of groupsOf(s))for(const i of group){
         assert.ok(apart(phase(s,i,b),phase(s,group[0],b))<1e-9,name+' voice '+i)
         assert.ok(apart(phase(s,i,b),s.layers[i].phase/360)<1e-9,name+' back at its start')
       }
       assert.ok(new Set(groupsOf(s).slice(1).map(g=>Math.round(frac(phase(s,g[0],b))*360))).size>1,name+' copies at different angles')
     }
-    // The next one is a period later; at or after a return, that return.
+    // No moment of the period gathers them closer.
+    for(let m=1;m<2000;m++)assert.ok(widest(s,b)>=widest(s,b+m*plan.period/2000)-1e-9,name+' at '+m/2000)
+    // The next one is a period later; at or after one, that one.
     assert.ok(Math.abs(nextStart(s,b+.01,'Together')-b-plan.period)<1e-9,name)
     assert.equal(nextStart(s,b,'Together'),b)
   }
+  // Spread evenly (Starting positions) puts Low Tide's voices 45° apart: they start spread
+  // and meet in one line, opposite the strike line, 7/8 of the way through the cycle.
+  const spread={...lowTide,layers:lowTide.layers.map((l,i)=>i<lowTide.count?{...l,phase:i*45}:l)},plan=startPlan(spread)
+  const b=nextStart(spread,0,'Together')
+  assert.equal(plan.line,true)
+  assert.ok(Math.abs(b-cycleBeats(spread)*7/8)<1e-6,String(b))
+  for(let i=0;i<spread.count;i++)assert.ok(apart(phase(spread,i,b),.5)<1e-6,'voice '+i)
+  // Apart is 1/8 of the cycle before that meeting.
+  assert.ok(Math.abs(nextStart(spread,0,'Apart')-cycleBeats(spread)*3/4)<1e-6)
+  assert.ok(Math.abs(plan.lead-cycleBeats(spread)/8)<1e-6)
 })
 
 test('Apart is the most even spread before the voices meet: 1/n of the return before it for a pendulum wave',()=>{
@@ -58,6 +72,7 @@ test('Apart is the most even spread before the voices meet: 1/n of the return be
     const plan=startPlan(s),b=nextStart(s,0,'Apart'),t=nextStart(s,0,'Together')
     assert.equal(melody(s).length,n,name)
     assert.ok(Math.abs(plan.apart/plan.period-(n-1)/n)<1e-6,name+' '+plan.apart/plan.period)
+    assert.ok(Math.abs(plan.lead-plan.period/n)<1e-6,name)
     assert.ok(Math.abs(b-t-plan.apart)<1e-9,name)
     // Evenly round the turn: every gap 1/n.
     const v=melody(s).map(i=>frac(phase(s,i,b))).sort((x,y)=>x-y)
@@ -68,11 +83,11 @@ test('Apart is the most even spread before the voices meet: 1/n of the return be
   // Low Tide: 8 s before its 64 s return; Long Arc about two minutes before the hour.
   const seconds=(s,b)=>b*60/(s.bpm/(s.slowdown??1))
   assert.equal(Math.round(seconds(lowTide,nextStart(lowTide,0,'Apart'))),56)
-  assert.equal(Math.round(seconds(longArc,startPlan(longArc).period-startPlan(longArc).apart)),129)
-  // Elsewhere no moment of the period is spread more evenly.
+  assert.equal(Math.round(seconds(longArc,startPlan(longArc).lead)),129)
+  // Elsewhere no moment between one Together and the next is spread more evenly.
   for(const [name,s] of [...named,['v5 13207',recallDiscovery(13207,55,5)],...presets.filter(p=>!p.ensemble).map(p=>[p.name,p])]){
-    const plan=startPlan(s),b=nextStart(s,0,'Apart'),t=b-plan.apart,best=widest(s,b)
-    assert.ok(plan.apart>0&&plan.apart<plan.period,name)
+    const plan=startPlan(s),b=nextStart(s,0,'Apart'),t=nextStart(s,b,'Together')-plan.period,best=widest(s,b)
+    assert.ok(Math.abs(nextStart(s,b,'Together')-b-plan.lead)<1e-6,name+' lead')
     for(let m=1;m<4000;m++)assert.ok(best<=widest(s,t+m*plan.period/4000)+1e-6,name+' at '+m/4000)
   }
 })
