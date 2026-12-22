@@ -2,7 +2,7 @@ import {artClock,artLayers,artTransform} from '../engine/art.ts'
 import {drawEnsemble} from './ensemble.ts'
 import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
-import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextPartial,phase,reunionBeats,cycleBeats} from '../engine/rhythm.ts'
+import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextPartial,phase,reunionBeats,cycleBeats,since} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
 
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement){
@@ -82,7 +82,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     if(!w||!h)return
     const s=player.score,bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
     const sync=s.ensemble?cycleBeats(s):reunionBeats(s,b), period=sync??cycleBeats(s)
-    const label=sync?timeLabel((period-b%period)*60/bpm):'Free'
+    const local=since(s,b),lap=local%period+(local<0?period:0)
+    const label=sync?timeLabel((period-lap)*60/bpm):'Free'
     if(label!==last){timer.textContent=last=label}
     if(partial&&s.ensemble){
       const value=String(population(s.ensemble))
@@ -95,7 +96,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       if(partial.textContent!==value)partial.textContent=value
       if(partial.title!==hint)partial.title=hint
     }
-    progress.style.transform='scaleX('+b%period/period+')'
+    progress.style.transform='scaleX('+lap/period+')'
     c.fillStyle='#090e15'
     c.fillRect(0,0,w,h)
     if(s.progression?.length){
@@ -335,7 +336,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       }
       const next=upcoming.get(i)
       if(next){
-        const target=phase(s,i,next.beat)
+        // A meeting snapped in time is still drawn where the voices meet.
+        const target=phase(s,i,next.at??next.beat)
         const [x,y]=position(target)
         const u=Math.max(0,1-(next.beat-b)*60/(bpm*lead))
         const size=6+(1-u)*Math.min(30,R*.105)
@@ -358,7 +360,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         const elapsed=(b-event.beat)*60/bpm
         const life=viewMode==='Ripples'?.5+s.trail*.055:viewMode==='Cascade'?1.65:.8
         if(elapsed>=life)continue
-        const [x,y]=position(phase(s,i,event.beat))
+        const [x,y]=position(phase(s,i,event.at??event.beat))
         const hit=note(s,i,event.k,event.beat),u=elapsed/life
         const force=Math.min(1,hit.velocity*s.layers[i].volume/65)
         bloom(x,y,R*.16,col,(1-u)**3*force)

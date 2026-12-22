@@ -280,9 +280,9 @@ export default function App(){
         {globalTab?'Composition · shared settings':'Editing · '+layer.title}　↗</button>}
       <Guide grouped={!!editorScore.ensemble} step={step} go={go}/>
       <Controls key={layer.id} tab={tab} setTab={editTab} score={editorScore} timing={action=>{
-        const timed=retime(active,player.beat()*active.bpm/score.bpm*layer.rate,action)
-        change({layers:timed.layers,settle:timed.settle})
-        player.seek()
+        // Restart only this layer's cycle. The transport, chords and other shapes keep their place.
+        const timed=retime(active,player.beat()*active.bpm/score.bpm*layer.rate,action,true)
+        change({layers:timed.layers,settle:timed.settle,epoch:timed.epoch})
         say(action==='align'?'Aligned':action==='freeze'?'Drift frozen at current positions':'Returning over one cycle')
       }} change={globalTab?patch=>setScore({...score,...patch}):change}/>
       </>}

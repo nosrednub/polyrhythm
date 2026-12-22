@@ -116,7 +116,9 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
         {[2,3,4,5,7,8,11,16].map(n=><option key={n} value={1/n}>1/{n} beat</option>)}
       </select></label>
       {slider('Swing',s.swing??0,0,33,swing=>change({swing}))}
-      {!!(s.grid||s.swing)&&<p>Snap to the grid, then delay alternate turns. Motion follows the notes. Shared downbeats stay fixed in exact mode.</p>}
+      {!!(s.grid||s.swing)&&<p>{s.trigger==='Angle'?'Meetings snap to the grid and both voices sound together. Swing delays alternate grid steps, so choose a grid to hear it.'
+        :s.trigger==='Custom'&&s.sweep?'Moving points keep exact encounters. Quantize and swing shift each turn of the motion, so notes can fall between grid steps.'
+        :'Each strike snaps to the grid, then swing delays alternate strikes. Motion follows the notes. Full reunions stay exact on the cycle boundary.'}</p>}
       <div className="dials">{dial('chaos','Chaos',0)}{dial('harmony','Harmony',100)}</div>
     </>}
     {tab==='Mix'&&<>

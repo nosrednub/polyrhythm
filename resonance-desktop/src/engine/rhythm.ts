@@ -23,7 +23,12 @@ export function rate(s:Score,i:number){
   return Math.min(speed,180/s.bpm)
 }
 function gcd(a:number,b:number):number{return b?gcd(b,a%b):a}
-export function reunionBeats(s:Score,beat=0){
+// Freeze, Glide and Realign start a layer's own cycle at epoch, counted in
+// cycles of its clock, so the transport and other layers keep their place.
+export function since(s:Score,b:number){return s.epoch?b-s.epoch*cycleBeats(s):b}
+function until(s:Score,b:number){return s.epoch?b+s.epoch*cycleBeats(s):b}
+export function reunionBeats(s:Score,beat=0){return reunion(s,since(s,beat))}
+function reunion(s:Score,beat:number){
   // Common factors produce additional meetings at the play point.
   let divisor=0
   for(let i=0;i<s.count;i++){
@@ -33,52 +38,90 @@ export function reunionBeats(s:Score,beat=0){
   return s.settle&&beat<cycleBeats(s)?cycleBeats(s):cycleBeats(s)/divisor
 }
 // Start a fresh cycle at the current angles. Freeze keeps the offsets.
-// Glide winds them down linearly to zero over the first cycle.
-export function retime(s:Score,beat:number,action:'freeze'|'glide'|'align'):Score{
-  const layers=s.layers.map((l,i)=>({
-    ...l,drift:0,multiplier:1,
-    phase:action==='align'?0:phase(s,i,beat)%1*360
-  }))
-  return {...s,layers,settle:action==='glide'}
+// Glide winds them down linearly to zero over the first cycle. With keep,
+// the cycle starts at beat instead of restarting the transport.
+export function retime(s:Score,beat:number,action:'freeze'|'glide'|'align',keep=false):Score{
+  const layers=s.layers.map((l,i)=>{
+    const p=phase(s,i,beat)%1
+    return {...l,drift:0,multiplier:1,phase:action==='align'?0:(p<0?(p+1)%1:p)*360}
+  })
+  return {...s,layers,settle:action==='glide',epoch:keep?beat/cycleBeats(s):undefined}
 }
 
 function expressive(s:Score,i:number){
   const l=s.layers[i]
   return !!(s.grid||s.swing||l.shift||l.humanize)
 }
-
-// Map each numbered strike to a unique time. Cap offsets below half a
-// revolution so even opposing shifts cannot reorder adjacent strikes.
-export function strikeBeat(s:Score,i:number,k:number){
-  const l=s.layers[i], speed=rate(s,i)
-  const offset=l.phase/360
-  const initial=s.settle&&k<turns(s,i)
-  const nominal=initial?(k-offset)/(speed-offset/cycleBeats(s)):(k-(s.settle?0:offset))/speed
-  if(!expressive(s,i)||k<=0||(k===1&&offset>0))return nominal
-  const period=reunionBeats(s,nominal)
-  if(period && k%Math.round(period*speed)===0)return nominal
-  const swing=k%2?(s.swing??0)/100/speed:0
-  const jitter=l.humanize?(randomAt(s.seed,k*157+i*337)-.5)*2*l.humanize:0
-  const grid=s.grid??0
-  const snap=grid?Math.round(nominal/grid)*grid-nominal:0
-  const delta=snap+swing+((l.shift??0)+jitter)*playbackBpm(s)/60000
-  const bound=Math.min(.45/speed,nominal*.9)
+// Quantize and swing move each fixed strike point (knot) on a voice's path
+// and the motion follows, so a target is reached as its note sounds. Angle
+// meetings depend on two voices, so they snap after they are found. Moving
+// points keep exact encounters; quantize and swing move turn boundaries.
+function shaped(s:Score){return s.trigger!=='Angle'&&!!(s.grid||s.swing)}
+function placed(s:Score){return shaped(s)&&!sweepRate(s)}
+function warped(s:Score,i:number){return shaped(s)||!!(s.layers[i].shift||s.layers[i].humanize)}
+const top=[0]
+function knots(s:Score,i:number){
+  if(!placed(s))return top
+  const fold=s.view==='Cascade'?1:.5
+  const all=targetTurns(s,i).flatMap(m=>retraces(s)?[m,fold-m]:[m]).map(m=>m-Math.floor(m)).sort((a,b)=>a-b)
+  const unique=all.filter((m,j)=>!j||m-all[j-1]>1e-9)
+  return unique.length?unique:top
+}
+function knotAt(F:number[],n:number){const k=Math.floor(n/F.length);return k+F[n-k*F.length]}
+function knotIndex(F:number[],p:number){
+  const k=Math.floor(p)
+  let j=0
+  while(j<F.length&&F[j]<=p-k)j++
+  return k*F.length+j-1
+}
+// Map each numbered knot to a unique local time. Cap offsets below half the
+// gap to a neighbour so even opposing shifts cannot reorder adjacent strikes.
+function knot(s:Score,i:number,n:number,F:number[]){
+  const l=s.layers[i], speed=rate(s,i), P=knotAt(F,n)
+  const offset=l.phase/360, tight=placed(s)
+  const initial=s.settle&&P<turns(s,i)
+  const nominal=initial?(P-offset)/(speed-offset/cycleBeats(s)):(P-(s.settle?0:offset))/speed
+  if(!warped(s,i)||(tight?nominal<=0:P<=0||(P===1&&offset>0)))return nominal
+  // Full reunions stay exact, unswung and on the cycle boundary.
+  const period=reunion(s,nominal)
+  if(period&&Number.isInteger(P)&&P%Math.round(period*speed)===0)return nominal
+  const grid=shaped(s)?s.grid??0:0, next=knotAt(F,n+1)-P
+  const snapped=grid?Math.round(nominal/grid+1e-9)*grid:nominal
+  const swing=shaped(s)&&n%2?(s.swing??0)/100*next/speed:0
+  const jitter=l.humanize?(randomAt(s.seed,n*157+i*337)-.5)*2*l.humanize:0
+  const delta=snapped-nominal+swing+((l.shift??0)+jitter)*playbackBpm(s)/60000
+  const bound=Math.min(.45*Math.min(P-knotAt(F,n-1),next)/speed,nominal*.9)
   return nominal+Math.max(-bound,Math.min(bound,delta))
 }
+function localBeat(s:Score,i:number,p:number){
+  const F=knots(s,i),n=knotIndex(F,p),P=knotAt(F,n),a=knot(s,i,n,F)
+  if(P===p)return a
+  return a+(p-P)/(knotAt(F,n+1)-P)*(knot(s,i,n+1,F)-a)
+}
+export function strikeBeat(s:Score,i:number,k:number){return until(s,localBeat(s,i,k))}
 
 export function phase(s:Score,i:number,b:number){
+  b=since(s,b)
   const weight=s.settle?Math.max(0,1-b/cycleBeats(s)):1
   const raw=b*rate(s,i)+s.layers[i].phase/360*weight
-  if(!expressive(s,i))return raw
-  let k=Math.floor(raw)
-  if(strikeBeat(s,i,k)>b)k--
-  else if(strikeBeat(s,i,k+1)<=b)k++
-  const start=strikeBeat(s,i,k)
-  return k+(b-start)/(strikeBeat(s,i,k+1)-start)
+  if(!warped(s,i))return raw
+  const F=knots(s,i)
+  let n=knotIndex(F,raw)
+  if(knot(s,i,n,F)>b)n--
+  else if(knot(s,i,n+1,F)<=b)n++
+  let start=knot(s,i,n,F),from=knotAt(F,n)
+  // A snapped first strike must not move the starting angle.
+  if(start<0&&b>=0&&placed(s)){start=0;from=s.layers[i].phase/360}
+  return from+(b-start)/(knot(s,i,n+1,F)-start)*(knotAt(F,n+1)-from)
 }
-export interface Crossing {i:number;k:number;beat:number}
-export function crossings(s:Score,from:number,to:number) {
+export interface Crossing {i:number;k:number;beat:number;at?:number}
+export function crossings(s:Score,from:number,to:number):Crossing[]{
   if(s.ensemble)return ensembleHits(s.ensemble,cycleBeats(s),from,to)
+  if(s.grid&&s.trigger==='Angle')return snapHits(s,from,to)
+  if(placed(s))return knotHits(s,from,to)
+  return exactHits(s,from,to)
+}
+function exactHits(s:Score,from:number,to:number){
   if(s.trigger==="Angle")return angularHits(s,from,to)
   if(retraces(s)||s.trigger==='Geometry'||s.trigger==='Custom')return markerHits(s,from,to)
   if(s.trigger==="Intersection")return pathHits(s,from,to)
@@ -93,11 +136,40 @@ export function crossings(s:Score,from:number,to:number) {
   }
   return hits.sort((a,b)=>a.beat-b.beat)
 }
+// Fixed targets are the knots themselves, so list them in phase order.
+function knotHits(s:Score,from:number,to:number){
+  const hits:Crossing[]=[]
+  for(let i=0;i<s.count;i++){
+    if(!audible(s,i)||!targetTurns(s,i).length)continue
+    const F=knots(s,i),lo=phase(s,i,from)-1e-9,hi=phase(s,i,to)-1e-9
+    for(let n=knotIndex(F,lo);knotAt(F,n)<hi;n++){
+      const k=Math.floor(n/F.length)
+      if(knotAt(F,n)>=lo&&playsStep(s,i,k))hits.push({i,k,beat:until(s,knot(s,i,n,F))})
+    }
+  }
+  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
+}
+// Snap meetings to the grid. Both voices of a meeting share a step and swing
+// delays odd steps. at keeps the geometric time for the visuals.
+function snapHits(s:Score,from:number,to:number){
+  const grid=s.grid!,swing=(s.swing??0)/100*grid,hits:Crossing[]=[]
+  for(const h of exactHits(s,Math.max(Math.min(from,0),from-grid),to+grid/2)){
+    const step=Math.round(h.beat/grid+1e-9),beat=step*grid+(step%2?swing:0)
+    if(beat>=from&&beat<to)hits.push({...h,beat,at:h.beat})
+  }
+  const last:number[]=[]
+  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i).filter(h=>{
+    if(last[h.i]===h.beat)return false
+    last[h.i]=h.beat
+    return true
+  })
+}
 
 // The next exact shared top crossing of a proper subset of the voices.
 // For a pair completing m and n turns the meeting interval is B/gcd(m,n).
 export function nextPartial(s:Score,b:number){
   const full=reunionBeats(s,b)
+  b=since(s,b)
   if(!full||s.settle&&b<cycleBeats(s)||s.layers.some((_,i)=>i<s.count&&expressive(s,i)))return undefined
   const end=(Math.floor(b/full+1e-9)+1)*full
   let beat=end
@@ -108,17 +180,14 @@ export function nextPartial(s:Score,b:number){
   if(end-beat<1e-8)return null
   const voices=[]
   for(let i=0;i<s.count;i++){
-    const p=phase(s,i,beat)
+    const p=phase(s,i,until(s,beat))
     if(Math.abs(p-Math.round(p))<1e-8)voices.push(i+1)
   }
-  return {beat,voices}
+  return {beat:until(s,beat),voices}
 }
 
 // Interpolate within one turn using precisely the same endpoints as phase().
-function beatAt(s:Score,i:number,p:number){
-  const k=Math.floor(p),a=strikeBeat(s,i,k)
-  return a+(p-k)*(strikeBeat(s,i,k+1)-a)
-}
+function beatAt(s:Score,i:number,p:number){return until(s,localBeat(s,i,p))}
 
 export function pathCircle(s:Score,i:number){
   const a=2*Math.PI*i/s.count
