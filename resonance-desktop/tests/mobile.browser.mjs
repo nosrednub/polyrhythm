@@ -822,3 +822,26 @@ test('phone: Randomize in the ⋯ tools draws a random scene by touch, keeps the
   await tap('Back to previous scene')
   assert.deepEqual(await score(),before)
 })
+// Layers (LAYERS-PANEL): on a phone the list sits in the Scene panel, with touch-sized rows.
+test('phone: the Layers list in the Scene panel picks a layer and fits touch targets',async t=>{
+  const {page,tap,panel,button}=await studio(t)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await page.waitForFunction(`${read}.name.startsWith('Discovery 14184')`,undefined,{polling:50,timeout:5000})
+  await panel('Scene')
+  await page.locator('.layerRows>li').nth(1).waitFor()
+  await tap('Show groups of Halo')
+  await page.locator('[data-layer="1"] .groupRows').waitFor()
+  await audit(page,'phone Layers')
+  await page.locator('[data-layer="1"] .layerName').tap()
+  await page.locator('[data-layer="1"] .layerName[aria-pressed=true]').waitFor()
+  // The Scene panel stays open; the editor then edits Halo.
+  assert.equal(await button('Scene').getAttribute('aria-pressed'),'true')
+  await panel('Rhythm')
+  await page.locator('.layerContext').filter({hasText:'Editing · Halo'}).waitFor()
+  // Find a tool opens the Scene panel at the selected row's tools.
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill('Lock layer');await search.press('Enter')
+  await page.locator('[data-layer="1"] .layerLock:focus').waitFor()
+  assert.equal(await button('Scene').getAttribute('aria-pressed'),'true')
+})

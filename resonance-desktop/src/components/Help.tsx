@@ -154,7 +154,7 @@ const tips:Record<string,string>={
   'Solo layer':'Hear only the layers with a solo. Solos of voices or groups inside a layer count too. The chords, bass and pad carry on.',
   'Lock layer':'Keep this layer as it is: Rhythm, Layers, Visuals, Edit shapes and the stage leave it alone and say so. The eye, Solo, order and name still work, and Music, Mix and Feel still reach every layer.',
   'Layer order':'Drag a thumbnail up or down to draw that layer in front of or behind the others, or focus it and press the up and down arrow keys. Each move is one Undo step.',
-  'Layer groups':'Show the voice groups or pattern groups inside a layer. Select one to open it in Layers, or solo or mute it here.',
+  'Layer groups':'Show the voice groups, pattern groups or Conversation parts inside a layer. Select one to open it in Layers, or solo or mute it here.',
   'Add layer':'Open Edit shapes to draw a path or duplicate a shape as a new layer. Add as layer in Shuffle options adds a shuffled one.',
   'Duplicate layer':'Copy the selected layer, with its own rhythm and sound, just in front of it. Undo removes it.',
   'Delete layer':'Remove the selected layer and its sound. The main layer sets the clock and stays; a locked layer must be unlocked first. Undo brings it back.',

@@ -158,7 +158,7 @@ const prerequisites:Record<string,[string,string]>={
   // Layers shows rows from two shape layers; with one it is a single line with Add layer.
   'Layer visibility':['Layers panel','Add another layer first.'],'Solo layer':['Layers panel','Add another layer first.'],
   'Lock layer':['Layers panel','Add another layer first.'],'Layer order':['Layers panel','Add another layer first.'],
-  'Layer groups':['Layers panel','Shown when a layer has voice groups or pattern groups.']
+  'Layer groups':['Layers panel','Shown when a layer has voice groups, pattern groups or Conversation parts.']
 }
 // What to do first when an editor control is shown disabled: [with one shape layer or voice, or in Individual voices; otherwise].
 const unavailable:Record<string,string[]>={

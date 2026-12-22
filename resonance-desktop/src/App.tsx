@@ -201,7 +201,7 @@ export default function App(){
     const h=history.current
     // Opening another scene: the one left, with its edits and undo steps, goes on Back.
     if(restart){trail.current=leave(trail.current,here(),s);keepTrail()}
-    if(restart){h.past=[];h.future=[];select(0);draw(false);showDesign(false)}
+    if(restart){h.past=[];h.future=[];select(0);focusGroup(undefined);draw(false);showDesign(false)}
     else if(!h.gesture?.taken){
       if(h.gesture)h.gesture.taken=true
       h.past.push(player.score)
@@ -229,7 +229,7 @@ export default function App(){
     const {trail:next,target}=travelTrail(trail.current,here(),by)
     if(!target)return
     trail.current=next;keepTrail()
-    inform('');select(0);draw(false);showDesign(false)
+    inform('');select(0);focusGroup(undefined);draw(false);showDesign(false)
     history.current={past:[...target.past],future:[...target.future],gesture:null}
     baseline.current=target.baseline
     choose(target.slot>=0&&JSON.stringify(all[target.slot])===JSON.stringify(target.baseline)?target.slot:-1)

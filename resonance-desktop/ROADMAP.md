@@ -127,12 +127,12 @@ Future possibilities, tracked under M3 and M5: spline handles, snapping, inter-l
   5. sounds (instrument families, bass);
   6. colour and light.
   - Each step previews live, can be skipped or undone, and ends in the normal studio with everything still editable.
-- [ ] **Layers panel (next, asked 2026-12-22).** A Photoshop-style list in the left rail for any scene with more than one layer (stacked v6 scenes, shape layers):
+- [x] **Layers panel (asked 2026-12-22, done: LAYERS-PANEL in docs/FEATURES.md).** A Photoshop-style list in the left rail for any scene with more than one layer (stacked v6 scenes, shape layers):
   - each row shows a live thumbnail, a name, and eye (mute), solo and lock buttons;
   - selecting a row makes the right panel edit that layer, and the panel header names it;
   - drag a row to reorder front and back; new, duplicate and delete are there too;
-  - voice groups open as indented rows, to pick, solo or retune one group.
-  - Built after the group-path strike points, collapsible panels and Conversation arrangement land.
+  - voice groups, pattern groups and Conversation parts open as indented rows, to pick, solo or mute one group.
+  - Also: a lock per layer (the editor and stage refuse edits to it). It replaces the Edit layer menu (REGRESSION.md).
 - [ ] **Rethink Edit shapes for power users.** It feels limiting today. Review how shape layers, path drawing, frame transforms and per-layer settings are presented. Consider:
   - a layer list with thumbnails, solo and mute;
   - direct manipulation on the stage;

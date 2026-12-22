@@ -7,6 +7,7 @@ import {artLayers,duplicateArt,soloShapes} from '../src/engine/art.ts'
 import {fresh} from '../src/engine/rhythm.ts'
 import {Player} from '../src/engine/audio.ts'
 import {validateScore} from '../src/engine/library.ts'
+import {presets} from '../src/engine/score.ts'
 import {layerGroups,soloGroup,muteGroup,setLayer,toggleEye,moveLayer,lockedBy,groupStart,describeLayer} from '../src/engine/stack.ts'
 
 // Discovery 14184 v6: Main (Orbits, voice groups) and Halo (a Pendulum path pattern) in front.
@@ -63,7 +64,7 @@ test('absent solo and lock leave a scene unchanged; on, they are stored, validat
   assert.equal(lockedBy(locked.stack,[...locked.stack].reverse()),undefined)
   assert.equal(lockedBy(base.stack,base.stack.map(a=>({...a,x:.1}))),undefined)
 })
-test('voice groups and pattern groups solo and mute as a whole, and rows move front and back',()=>{
+test('voice groups, pattern groups and conversation parts solo and mute as a whole, and rows move front and back',()=>{
   assert.equal(describeLayer(base),'Orbits · 13 voices')
   const halo=base.stack[1].content
   assert.equal(describeLayer(halo),'Pendulum path · 12 notes')
@@ -87,6 +88,16 @@ test('voice groups and pattern groups solo and mute as a whole, and rows move fr
   assert.equal({...p,...soloGroup(p,2)}.ensemble.soloGroup,undefined)
   const m={...p,...muteGroup(p,2)}
   assert.deepEqual([m.ensemble.soloGroup,m.ensemble.groupLayers[2].muted],[undefined,true])
+  // A Conversation's parts are its groups (canons past its count left out); Solo and Mute act on the part.
+  const talk=presets.find(p=>p.name==='Between the Words')
+  assert.match(describeLayer(talk),/^Conversation · \d+ rings$/)
+  const parts=layerGroups(talk).map(g=>g.name)
+  assert.deepEqual(parts,['Voice',...['Canon 1','Canon 2','Canon 3','Canon 4'].slice(0,talk.conversation.canons),'Ticks','Root','Bed','Bowl'])
+  const quiet={...talk,...muteGroup(talk,5)}
+  assert.equal(quiet.conversation.parts[5].muted,true)
+  const alone={...quiet,...soloGroup(quiet,5)}
+  assert.deepEqual([alone.conversation.soloPart,alone.conversation.parts[5].muted],[5,false])
+  assert.equal({...alone,...soloGroup(alone,5)}.conversation.soloPart,undefined)
   // Rows are front first: row 0 is the end of the stack, drawn last.
   assert.deepEqual(moveLayer(base,0,0).map(a=>a.id),[1,0])
   assert.deepEqual(moveLayer(base,1,1).map(a=>a.id),[1,0])

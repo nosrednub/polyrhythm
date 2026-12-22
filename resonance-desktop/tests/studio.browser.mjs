@@ -11,6 +11,7 @@ import {ensembleLanes,patternBody} from '../src/visualizers/ensemble.ts'
 import {latestVersion} from '../src/engine/share.ts'
 import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
+import {Player} from '../src/engine/audio.ts'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
@@ -2283,4 +2284,134 @@ test('random scenes of every view and path, 3D, three shapes and over 70 voices 
     await page.locator('section [role=status]').filter({hasText:/^Playing$/}).waitFor()
     await click('Pause')
   }
+})
+
+// Layers (scene rail): the strikes the scheduler sends for a stored scene in its first minutes,
+// counted per shape layer id, on a virtual clock.
+function layerStrikes(scene,seconds=240){
+  const player=new Player(fresh(scene)),out={},ctx={currentTime:0}
+  player.playing=true
+  player.mixer={ctx,sustain(){},trigger:(_,i,k,t,b,master,art)=>{out[art.id]=(out[art.id]??0)+1}}
+  for(let n=0;n<seconds*10;n++){ctx.currentTime=n/10;player.tick()}
+  return out
+}
+test('Layers: 14184 shows two rows, picks the pendulum, hides, solos, reorders and locks it, and Undo restores each step',async t=>{
+  const {page,click,button,score}=await studio(t)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await stored(`${read}.name.startsWith('Discovery 14184')`)
+  const opened=await score()
+  const rows=page.locator('.layerRows>li')
+  assert.equal(await rows.count(),2)
+  assert.deepEqual(await rows.evaluateAll(list=>list.map(li=>li.dataset.layer)),['1','0'])
+  // Picking the pendulum makes the editor edit it and name it.
+  await page.locator('[data-layer="1"] .layerName').click()
+  await page.locator('.layerContext').filter({hasText:'Editing · Halo'}).waitFor()
+  assert.equal(await page.locator('[data-layer="1"] .layerName').getAttribute('aria-pressed'),'true')
+  // Find a tool reaches the selected row's tools, and shows the rail if it was hidden.
+  await button('Scene panel').click()
+  await page.locator('.sceneRail').waitFor({state:'hidden'})
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill('Solo layer');await search.press('Enter')
+  await page.locator('[data-layer="1"] .layerSolo:focus').waitFor()
+  for(const [q,el] of [['hide layer','.layerEye'],['lock layer','.layerLock'],['reorder','.layerGrip']]){
+    await search.fill(q);await search.press('Enter')
+    await page.locator('[data-layer="1"] '+el+':focus').waitFor()
+  }
+  assert.deepEqual(await score(),opened,'Find a tool changes nothing')
+  // The eye hides and silences Halo: the scheduler sends none of its strikes, and Main's are unchanged.
+  const all=layerStrikes(opened)
+  assert.ok(all[0]>0&&all[1]>0,JSON.stringify(all))
+  await button('Hide Halo').click()
+  await stored(`(a=>a.hidden&&a.mute)(${read}.stack[1])`)
+  assert.deepEqual(layerStrikes(await score()),{0:all[0]})
+  await button('Show Halo').click()
+  await stored(`(a=>!a.hidden&&!a.mute)(${read}.stack[1])`)
+  // Solo: only Halo plays.
+  await button('Solo Halo').click()
+  await stored(`${read}.stack[1].solo===true`)
+  assert.deepEqual(layerStrikes(await score()),{1:all[1]})
+  // Drag Halo's thumbnail below Main: Main is drawn in front, last in the stack.
+  const grip=await page.locator('[data-layer="1"] .layerGrip').boundingBox(),main=await page.locator('[data-layer="0"] .layerHead').boundingBox()
+  await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2)
+  await page.mouse.down()
+  await page.mouse.move(grip.x+grip.width/2,main.y+main.height*.9,{steps:6})
+  await page.mouse.up()
+  await stored(`${read}.stack.map(a=>a.id).join()==='1,0'`)
+  assert.deepEqual(await rows.evaluateAll(list=>list.map(li=>li.dataset.layer)),['0','1'])
+  // Lock: Rhythm refuses the edit with a note, and the scene stays as it is.
+  await button('Lock Halo').click()
+  await stored(`${read}.stack[0].lock===true`)
+  const locked=await score()
+  await click('Rhythm')
+  assert.match(await page.locator('.layerContext').innerText(),/Editing · Halo · locked/)
+  assert.ok(await page.locator('.lockedLayer').isVisible())
+  await click('Two points · both sides')
+  await page.getByRole('note').filter({hasText:'Halo is locked. Unlock it in Layers to edit it.'}).waitFor()
+  assert.deepEqual(await score(),locked)
+  // Undo restores each step: lock, order, solo, show, hide.
+  for(const check of [`!('lock' in ${read}.stack[0])`,`${read}.stack.map(a=>a.id).join()==='0,1'`,`!('solo' in ${read}.stack[1])`,
+    `${read}.stack[1].hidden===true`,`${read}.stack[1].hidden===false`]){
+    await button('Undo').click()
+    await stored(check)
+  }
+  assert.deepEqual(await score(),opened)
+})
+test('Layers: voice and pattern groups open as rows that select, solo and mute a group, and a one-layer scene shows Add layer',async t=>{
+  const {page,click,button,score,preset}=await studio(t)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
+  // Sixfold has one layer: a single line, and its pattern groups behind one button.
+  assert.match(await page.locator('.layersTop').innerText(),/1 layer/)
+  assert.equal(await page.locator('.layerRows').count(),0)
+  const sixfold=await score()
+  await page.locator('.layersGroups').click()
+  const groups=page.locator('.layersPanel>.groupRows>li')
+  assert.equal(await groups.count(),sixfold.ensemble.groups)
+  await button('Solo Group 2 in Main').click()
+  await stored(`${read}.ensemble.soloGroup===1`)
+  await button('Mute Group 3 in Main').click()
+  await stored(`${read}.ensemble.groupLayers[2].muted===true`)
+  // Selecting a group opens it in Layers.
+  await button('Select Group 4 in Main').click()
+  assert.equal(await button('Layers').getAttribute('aria-pressed'),'true')
+  await page.waitForFunction(()=>document.querySelector('[aria-label="Group layer"]')?.value==='3')
+  await button('Undo').click();await button('Undo').click()
+  await stored(`${read}.ensemble.soloGroup===undefined`)
+  assert.deepEqual(await score(),sixfold)
+  // Add layer opens Edit shapes, where Duplicate shape adds a second row.
+  await click('Add layer')
+  await click('Duplicate shape')
+  await page.locator('.layerRows>li').nth(1).waitFor()
+  assert.match(await page.locator('.layersTop').innerText(),/2 layers/)
+  // Duplicate layer and Delete layer act on the selected row; the main layer stays.
+  await click('Duplicate layer')
+  await stored(`${read}.stack.length===3`)
+  await click('Delete layer')
+  await stored(`${read}.stack.length===2`)
+  await page.locator('[data-layer="0"] .layerName').click()
+  assert.equal(await button('Delete layer').isDisabled(),true)
+  // A Conversation's parts are its groups: Ticks opens in Layers.
+  await preset('Between the Words')
+  // The main layer's rows stay open from Sixfold.
+  assert.equal(await page.locator('.layersGroups').getAttribute('aria-expanded'),'true')
+  const parts=await page.locator('.layersPanel>.groupRows .groupName').allInnerTexts()
+  assert.deepEqual([parts[0],...parts.slice(-4)],['Voice','Ticks','Root','Bed','Bowl'])
+  await button('Select Ticks in Main').click()
+  assert.equal(await button('Layers').getAttribute('aria-pressed'),'true')
+  await page.waitForFunction(()=>document.querySelector('[aria-label="Conversation part"]')?.value==='5')
+  await button('Mute Ticks in Main').click()
+  await stored(`${read}.conversation.parts[5].muted===true`)
+  // Voice groups: 14184's Main opens as Bass, High 1 and High 2; High 2 opens its first voice.
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await stored(`${read}.name.startsWith('Discovery 14184')`)
+  await button('Show groups of Main').click()
+  assert.deepEqual(await page.locator('[data-layer="0"] .groupName').allInnerTexts(),['Bass · 1 voice','High 1 · 6 voices','High 2 · 6 voices'])
+  await button('Select High 2 in Main').click()
+  assert.equal(await button('Layers').getAttribute('aria-pressed'),'true')
+  await page.locator('.voices button[aria-pressed=true]').filter({hasText:/^8/}).waitFor()
+  await button('Solo High 2 in Main').click()
+  await stored(`${read}.layers.slice(0,13).map(v=>!!v.solo).join()===[...Array(7).fill(false),...Array(6).fill(true)].join()`)
+  assert.equal(await button('Solo High 2 in Main').getAttribute('aria-pressed'),'true')
 })
