@@ -1,0 +1,84 @@
+// Browser and device glue for phones and tablets. Kept out of the engine so the
+// portable player and the node tests never load it.
+import type {Player} from './engine/audio.ts'
+
+type SessionNavigator=Navigator&{audioSession?:{type:string}}
+const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+let silence:HTMLAudioElement|undefined
+
+// A tiny silent WAV so no audio file ships with the app.
+function silentWav(){
+  const rate=8000,samples=rate/2,data=new Uint8Array(44+samples),view=new DataView(data.buffer)
+  const text=(at:number,s:string)=>[...s].forEach((c,i)=>data[at+i]=c.charCodeAt(0))
+  text(0,'RIFF');view.setUint32(4,36+samples,true);text(8,'WAVEfmt ')
+  view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true)
+  view.setUint32(24,rate,true);view.setUint32(28,rate,true);view.setUint16(32,1,true);view.setUint16(34,8,true)
+  text(36,'data');view.setUint32(40,samples,true);data.fill(128,44)
+  return URL.createObjectURL(new Blob([data],{type:'audio/wav'}))
+}
+
+// iOS plays Web Audio on the "ambient" channel, which the ring/silent switch mutes.
+// Safari 17+ lets a page ask for the playback category directly. Older iOS moves the
+// page to playback when an HTML media element is playing, so a silent loop runs while
+// the studio plays. Call inside the Play gesture: iOS only starts media from a tap.
+export function audioSession(playing:boolean){
+  const session=(navigator as SessionNavigator).audioSession
+  if(session){
+    if(playing)try{session.type='playback'}catch{/* read-only in some builds */}
+    return
+  }
+  if(!ios)return
+  if(!playing){silence?.pause();return}
+  if(!silence){
+    silence=new Audio(silentWav())
+    silence.loop=true
+    silence.setAttribute('playsinline','')
+  }
+  void silence.play().catch(()=>{/* the next tap tries again */})
+}
+
+export function canFullscreen(){
+  return !!document.documentElement.requestFullscreen&&document.fullscreenEnabled!==false
+}
+
+// Touch devices freeze background pages and throttle timers, which would starve the
+// lookahead scheduler. When the page is hidden there, pause the way the Pause button
+// does (sounding notes release over a short envelope), then suspend the context to
+// save battery. Desktop keeps playing in background tabs as before.
+// A phone call or another app can also interrupt the context (iOS reports the
+// non-standard 'interrupted' state); the transport pauses so it does not run ahead.
+export function watchLifecycle(player:Player,paused:(message:string)=>void){
+  const touch=()=>matchMedia('(hover:none) and (pointer:coarse)').matches
+  const watched=new WeakSet<AudioContext>()
+  let timer=0
+  function hide(){
+    if(!touch())return
+    if(player.playing){player.pause();audioSession(false);paused('Paused in the background. Tap Play to continue.')}
+    const ctx=player.mixer?.ctx
+    clearTimeout(timer)
+    timer=window.setTimeout(()=>{if(document.hidden&&ctx?.state==='running'&&!player.playing)void ctx.suspend().catch(()=>{})},400)
+  }
+  function watch(){
+    const ctx=player.mixer?.ctx
+    if(!ctx||watched.has(ctx))return
+    watched.add(ctx)
+    ctx.addEventListener('statechange',()=>{
+      if(ctx.state!=='running'&&player.playing&&!document.hidden){
+        player.pause();audioSession(false)
+        paused('Audio was interrupted. Tap Play to resume.')
+      }
+    })
+  }
+  const visibility=()=>{if(document.hidden)hide();else watch()}
+  // The mixer is created by the first Play, so start watching it after any tap.
+  const tapped=()=>setTimeout(watch,0)
+  document.addEventListener('visibilitychange',visibility)
+  window.addEventListener('pagehide',hide)
+  document.addEventListener('click',tapped,true)
+  return ()=>{
+    clearTimeout(timer)
+    document.removeEventListener('visibilitychange',visibility)
+    window.removeEventListener('pagehide',hide)
+    document.removeEventListener('click',tapped,true)
+  }
+}

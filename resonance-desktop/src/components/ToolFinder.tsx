@@ -65,10 +65,10 @@ const prerequisites:Record<string,[string,string]>={
   Sides:['Path','Choose Polygon, Star or Petals.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
   Mute:['Unmute','This layer is already muted.']
 }
-export function ToolFinder({score,master,editTab,inform}:{score:Score;master:Score;editTab:(tab:string)=>void;inform:(message:string)=>void}){
+export function ToolFinder({score,master,editTab,inform,showScene}:{score:Score;master:Score;editTab:(tab:string)=>void;inform:(message:string)=>void;showScene?:()=>void}){
   const [query,set]=useState('')
   const [index,select]=useState(0)
-  const input=useRef<HTMLInputElement>(null)
+  const input=useRef<HTMLInputElement>(null),closing=useRef(0)
   function currentFamily(entry:Entry){
     const source=entry.tab==='Music'?master:score
     return source.ensemble?'Repeating groups':'Individual voices'
@@ -99,6 +99,9 @@ export function ToolFinder({score,master,editTab,inform}:{score:Score;master:Sco
     // Library tools sit in the scene rail, outside the editor tabs.
     const library=tab==='Library'
     if(!library)editTab(tab)
+    // On phones the scene rail is a panel of its own; open it for library and arrangement choices.
+    if(library||other)showScene?.()
+    input.current?.blur()
     requestAnimationFrame(()=>{
       const panel=document.querySelector(library?'.library':'aside')!
       const find=(key:string)=>panel.querySelector<HTMLElement>('[data-help="'+key+'"]')??
@@ -131,7 +134,9 @@ export function ToolFinder({score,master,editTab,inform}:{score:Score;master:Sco
   }
   return <div className="finder">
     <input type="search" ref={input} aria-label="Find a tool" placeholder="Find a tool" value={query}
-      onBlur={()=>set('')} onChange={e=>{set(e.target.value);select(0);e.currentTarget.parentElement?.querySelector('.results')?.scrollTo({top:0})}}
+      // A tap on a result can blur the field before its click lands, so the list closes a moment later.
+      onBlur={()=>{closing.current=window.setTimeout(()=>set(''),150)}} onFocus={()=>clearTimeout(closing.current)}
+      onChange={e=>{clearTimeout(closing.current);set(e.target.value);select(0);e.currentTarget.parentElement?.querySelector('.results')?.scrollTo({top:0})}}
       onKeyDown={e=>{
         if(e.key==='Escape'){e.currentTarget.blur();return}
         if(!q||!matches.length)return

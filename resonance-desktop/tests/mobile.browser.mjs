@@ -1,0 +1,339 @@
+// The studio on phones and tablets: Chrome device emulation with touch, isolated
+// storage and muted output. Drags use real touch events through the DevTools
+// protocol, so touch-action and pointer capture are exercised, not mouse events.
+import {test,before,after} from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtempSync,readFileSync,existsSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {chromium} from 'playwright-core'
+import {createServer,build,preview} from 'vite'
+let server,browser
+before(async()=>{
+  server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
+  await server.listen()
+  browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',args:['--mute-audio']})
+})
+after(async()=>{await browser?.close();await server?.close()})
+
+const devices={phone:[390,844],landscape:[844,390],tablet:[820,1180]}
+async function studio(t,device='phone',scene='Sixfold'){
+  const [width,height]=devices[device]
+  const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2})
+  const page=await context.newPage()
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  page.setDefaultTimeout(3000)
+  t.after(async()=>{await context.close();assert.deepEqual(errors,[])})
+  await page.goto(server.resolvedUrls.local[0])
+  const cdp=await context.newCDPSession(page)
+  const button=name=>page.getByRole('button',{name,exact:true})
+  const tap=name=>button(name).tap()
+  const score=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0])
+  const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
+  async function drag(locator,dx,dy,steps=8){
+    const box=await locator.boundingBox()
+    const x=box.x+box.width/2,y=box.y+box.height/2
+    await touch('touchStart',x,y)
+    for(let i=1;i<=steps;i++)await touch('touchMove',x+dx*i/steps,y+dy*i/steps)
+    await touch('touchEnd')
+  }
+  async function poke(x,y){await touch('touchStart',x,y);await touch('touchEnd')}
+  // The dock opens one panel; tapping the open one again closes it.
+  async function panel(name){
+    if(await button(name).getAttribute('aria-pressed')!=='true')await tap(name)
+  }
+  async function preset(label){
+    await panel('Scene')
+    await page.getByRole('combobox',{name:'Preset',exact:true}).selectOption({label})
+  }
+  await tap('Skip')
+  await preset(scene)
+  return {page,button,tap,score,drag,poke,touch,panel,preset}
+}
+// Every visible control is at least 44 px, inputs use 16 px text, and nothing scrolls sideways.
+async function audit(page,where){
+  const problems=await page.evaluate(()=>{
+    const bad=[]
+    if(document.scrollingElement.scrollWidth>innerWidth)bad.push('page scrolls sideways '+document.scrollingElement.scrollWidth)
+    for(const el of document.querySelectorAll('button,select,summary,input:not([type=hidden]):not([type=file]),[role=slider]')){
+      if(!el.getClientRects().length||el.closest('[hidden],.handles'))continue
+      // Layout size, not the brief press-scale of a tapped button.
+      const r={width:el.offsetWidth??el.getBoundingClientRect().width,height:el.offsetHeight??el.getBoundingClientRect().height},name=el.getAttribute('aria-label')||el.textContent.trim().slice(0,24)||el.tagName
+      if(el.matches('.rail button')){
+        const before=getComputedStyle(el,'::before')
+        if(parseFloat(before.top)>-14)bad.push('small diamond hit area '+name)
+        continue
+      }
+      if(r.height<43.5)bad.push('short '+name+' '+Math.round(r.height))
+      if(el.matches('button')&&r.width<43.5)bad.push('narrow '+name+' '+Math.round(r.width))
+      if(el.matches('input:not([type=range]),select,textarea')&&parseFloat(getComputedStyle(el).fontSize)<16)bad.push('small text '+name)
+    }
+    for(const el of document.querySelectorAll('.hint')){
+      if(!el.getClientRects().length)continue
+      const after=getComputedStyle(el,'::after'),r=el.getBoundingClientRect()
+      if(r.width-2*parseFloat(after.left)<43.5)bad.push('small help target '+el.dataset.help)
+    }
+    return bad
+  })
+  assert.deepEqual(problems,[],where)
+}
+async function transportVisible(page,where){
+  for(const name of ['Play','Restart']){
+    const box=await page.getByRole('button',{name,exact:true}).boundingBox()
+    const size=page.viewportSize()
+    assert.ok(box&&box.y>=0&&box.y+box.height<=size.height&&box.x>=0&&box.x+box.width<=size.width,name+' hidden · '+where)
+  }
+}
+// Each named control is shown in the open panel, can be scrolled to and is not covered.
+async function reachable(page,names,where){
+  const missing=await page.locator('aside').evaluate((aside,names)=>{
+    for(const d of aside.querySelectorAll('details:not(.library details)'))d.open=true
+    const out=[]
+    for(const name of names){
+      const help=aside.querySelector('[data-help="'+name+'"]')
+      const block=help?.closest('label,.dial')
+      const control=block?.querySelector('input,select,[role=slider]')
+      if(!control||!control.getClientRects().length){out.push(name);continue}
+      control.scrollIntoView({block:'center'})
+      const r=control.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
+      if(!hit||!(control===hit||control.contains(hit)||hit.contains(control)&&hit.closest('label,.dial')===block))out.push(name+' covered')
+    }
+    return out
+  },names)
+  assert.deepEqual(missing,[],where)
+}
+
+const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
+const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Master volume']
+const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time']
+for(const device of Object.keys(devices))
+test(device+': every editor and the desktop control inventory are reachable by touch',async t=>{
+  const {page,tap,panel,preset,button}=await studio(t,device,'Still Water')
+  async function tools(tab,expected){
+    await panel(tab)
+    assert.equal(await button(tab).getAttribute('aria-pressed'),'true')
+    await reachable(page,expected,device+' '+tab)
+    await transportVisible(page,device+' '+tab)
+    await audit(page,device+' '+tab)
+  }
+  await tools('Rhythm',['Turns pattern','Orbital voices','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
+  await tools('Music',[...instruments,'Melodic motion','Change chord'])
+  await tools('Mix',mix)
+  await tools('Visuals',[...visual,'View','Orbit flattening'])
+  await preset('Long Arc')
+  await audit(page,device+' Scene')
+  await transportVisible(page,device+' Scene')
+  await tools('Layers',['Voice name','Layer instrument','Role','Volume','Stereo pan','Scale degree index','Start phase','Turns per cycle','Speed ratio','Fine drift','Shift','Humanize','Pattern length','Pitch shift','Probability','Velocity','Gate'])
+  await preset('Sixfold')
+  await tools('Rhythm',['Groups','Copies','Notes','Lap seconds','Note order','Note drift','Group drift','Spacing'])
+  await tools('Layers',['Group layer','Layer instrument','Volume','Stereo pan'])
+  await tools('Music',[...instruments,'Advance by','Chord sound','Group','Copy','Note','Strike pitch'])
+  await tools('Visuals',[...visual,'Path','Travel','Sides','Twist'])
+  await tap('3D')
+  await tools('Visuals',['Depth','Zoom'])
+  // Enlarge, shrink and close the panel; the transport stays put.
+  await tap('Enlarge panel')
+  await transportVisible(page,device+' enlarged')
+  await audit(page,device+' enlarged')
+  await tap('Shrink panel')
+  await tap('Close panel')
+  assert.equal(await page.locator('aside').isVisible(),false)
+  await tap('Mix');await tap('Mix')
+  assert.equal(await page.locator('aside').isVisible(),false)
+  await transportVisible(page,device+' closed')
+  // The header tools and the recorder panel fit the screen.
+  await tap('More tools')
+  for(const name of ['Guide','Shuffle','Clean output','Zen'])assert.ok(await button(name).isVisible(),name)
+  await tap('● Record')
+  const box=await page.locator('.recorder .panel').boundingBox(),size=page.viewportSize()
+  assert.ok(box.x>=0&&box.x+box.width<=size.width,'recorder panel fits')
+  await audit(page,device+' recorder')
+  await tap('Close recorder')
+})
+test('a dial drags by touch without scrolling its panel, and the panel still scrolls elsewhere',async t=>{
+  const {page,drag,touch,panel,score}=await studio(t)
+  await panel('Mix')
+  const dial=page.getByRole('slider',{name:'Effects'})
+  await dial.scrollIntoViewIfNeeded()
+  const inspector=page.locator('aside .inspector')
+  const top=await inspector.evaluate(el=>el.scrollTop)
+  const level=Number(await dial.getAttribute('aria-valuenow'))
+  await drag(dial,0,-70)
+  assert.ok(Number(await dial.getAttribute('aria-valuenow'))>level,'dial value rose')
+  assert.equal((await score()).effectsLevel,Number(await dial.getAttribute('aria-valuenow')))
+  assert.equal(await inspector.evaluate(el=>el.scrollTop),top,'panel did not scroll during the drag')
+  const text=page.locator('aside .inspector p').first()
+  const box=await text.boundingBox(),before=await inspector.evaluate(el=>el.scrollTop)
+  const x=box.x+20,y=Math.min(box.y+box.height/2,page.viewportSize().height-200)
+  await touch('touchStart',x,y)
+  for(let i=1;i<=10;i++)await touch('touchMove',x,y-12*i)
+  await touch('touchEnd')
+  await page.waitForTimeout(300)
+  assert.notEqual(await inspector.evaluate(el=>el.scrollTop),before,'a swipe on text scrolls the panel')
+})
+test('double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press',async t=>{
+  const {page,tap,poke,button,panel,touch}=await studio(t)
+  await tap('Close panel')
+  const box=await page.locator('canvas').boundingBox()
+  const x=box.x+box.width*.8,y=box.y+box.height*.8
+  await poke(x,y);await page.waitForTimeout(60);await poke(x,y)
+  await page.waitForTimeout(800)
+  assert.match(await page.locator('main').getAttribute('class'),/zen/)
+  const exit=button('Exit Zen')
+  assert.ok(Number(await exit.evaluate(el=>getComputedStyle(el).opacity))>.5,'exit is visible without hover')
+  await exit.tap()
+  assert.doesNotMatch(await page.locator('main').getAttribute('class'),/zen/)
+  await poke(x,y);await page.waitForTimeout(60);await poke(x,y)
+  await page.waitForTimeout(400)
+  await poke(x,y);await page.waitForTimeout(60);await poke(x,y)
+  await page.waitForTimeout(400)
+  assert.doesNotMatch(await page.locator('main').getAttribute('class'),/zen/,'double tap leaves Zen')
+  await panel('Mix')
+  await page.waitForTimeout(700)
+  assert.equal(await page.getByRole('tooltip').count(),0,'a tap on a control opens no tooltip')
+  await page.locator('.hint[data-help="Effects"]').tap()
+  assert.match(await page.getByRole('tooltip').innerText(),/reverb and echo/)
+  await tap('Visuals')
+  assert.equal(await page.getByRole('tooltip').count(),0)
+  // A long press on a button explains it and does not press it.
+  const zen=await button('Visuals').boundingBox()
+  await touch('touchStart',zen.x+zen.width/2,zen.y+zen.height/2)
+  await page.waitForTimeout(800)
+  await touch('touchEnd')
+  assert.match(await page.getByRole('tooltip').innerText(),/geometry, color and light/)
+  assert.equal(await button('Visuals').getAttribute('aria-pressed'),'true','the long press did not close the panel')
+})
+test('the 3D camera turns with a one-finger drag on the stage',async t=>{
+  const {page,tap,drag,panel,score}=await studio(t)
+  await panel('Visuals')
+  await tap('3D')
+  await tap('Close panel')
+  const before=(await score()).camera
+  await drag(page.locator('canvas'),80,-30)
+  const after=(await score()).camera
+  assert.notEqual(after.yaw,before.yaw)
+  assert.notEqual(after.pitch,before.pitch)
+})
+test('a touch tablet in landscape keeps the desktop layout with touch-sized controls',async t=>{
+  const context=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true,isMobile:true})
+  t.after(()=>context.close())
+  const page=await context.newPage()
+  page.setDefaultTimeout(3000)
+  await page.goto(server.resolvedUrls.local[0])
+  await page.getByRole('button',{name:'Skip',exact:true}).tap()
+  for(const tab of ['Rhythm','Layers','Music','Mix','Visuals']){
+    await page.getByRole('button',{name:tab,exact:true}).tap()
+    await audit(page,'tablet landscape '+tab)
+    await transportVisible(page,'tablet landscape '+tab)
+    assert.ok(await page.evaluate(()=>document.scrollingElement.scrollHeight<=innerHeight+1),'no page scroll '+tab)
+  }
+})
+test('shape handles, point tools, trigger markers and the pen work by touch',async t=>{
+  const {page,tap,drag,poke,score,panel,preset}=await studio(t)
+  await tap('Edit shapes')
+  assert.equal(await page.locator('aside').isVisible(),true)
+  await tap('Edit path points')
+  const count=(await score()).ensemble.anchors.length
+  await tap('Remove point')
+  const point=page.locator('[aria-label="Path point 3"]')
+  const b=await point.boundingBox()
+  await poke(b.x+b.width/2+6,b.y+b.height/2+6)
+  assert.equal((await score()).ensemble.anchors.length,count-1,'a nearby tap removes the point')
+  await tap('Set strike gate')
+  const g=await page.locator('[aria-label="Path point 2"]').boundingBox()
+  await poke(g.x+g.width/2,g.y+g.height/2)
+  assert.equal((await score()).ensemble.anchorGate,1)
+  await tap('Drag point')
+  const first=(await score()).ensemble.anchors[0]
+  await drag(page.locator('[aria-label="Path point 1"]'),-20,10)
+  assert.notDeepEqual((await score()).ensemble.anchors[0],first)
+  await drag(page.locator('[aria-label="Rotate shape"]'),40,30)
+  assert.notEqual((await score()).stack[0].angle,0)
+  await tap('Draw path')
+  const pen=await page.getByLabel('Draw a path').boundingBox()
+  const c=[pen.x+pen.width/2,pen.y+pen.height/2]
+  for(const [dx,dy] of [[0,-40],[40,20],[-40,20]])await poke(c[0]+dx,c[1]+dy)
+  await poke(c[0]+6,c[1]-36)
+  assert.equal((await score()).stack.length,2,'tapping near the first point closes the path')
+  await preset('Low Tide')
+  await panel('Rhythm')
+  await page.locator('label').filter({has:page.locator('[data-help="Note trigger"]')}).locator('select').selectOption('Custom')
+  await tap('+ Point')
+  const markers=(await score()).markers
+  const diamond=page.locator('.rail button').first()
+  await diamond.scrollIntoViewIfNeeded()
+  await drag(diamond,60,0)
+  assert.notDeepEqual((await score()).markers,markers)
+})
+test('find a tool with the on-screen keyboard opens the right panel',async t=>{
+  const {page,button}=await studio(t)
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.tap()
+  await page.keyboard.type('Air')
+  await page.locator('.results button').filter({hasText:/^Air/}).tap()
+  assert.equal(await button('Mix').getAttribute('aria-pressed'),'true')
+  await page.locator('[data-help="Air"]').waitFor()
+  await search.tap()
+  await page.keyboard.type('Discovery number')
+  await page.keyboard.press('Enter')
+  assert.equal(await button('Scene').getAttribute('aria-pressed'),'true')
+  await page.getByRole('spinbutton').waitFor()
+  await audit(page,'library open')
+})
+test('play pauses cleanly when the phone hides the page',async t=>{
+  const {page,tap,button}=await studio(t)
+  await tap('Play')
+  await button('Pause').waitFor()
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{configurable:true,get:()=>true})
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await button('Play').waitFor()
+  assert.match(await page.locator('section [role=status]').innerText(),/background/)
+})
+test('the production build is an installable web app that works offline',async t=>{
+  const out=mkdtempSync(join(tmpdir(),'resonance-build-'))
+  t.after(()=>rmSync(out,{recursive:true,force:true}))
+  // The dev server above set NODE_ENV to development in this process; build as the deploy does.
+  const env=process.env.NODE_ENV
+  process.env.NODE_ENV='production'
+  try{await build({mode:'production',logLevel:'error',build:{outDir:out,emptyOutDir:true}})}finally{process.env.NODE_ENV=env}
+  const manifest=JSON.parse(readFileSync(join(out,'manifest.webmanifest'),'utf8'))
+  assert.equal(manifest.name,'Resonance')
+  assert.equal(manifest.display,'standalone')
+  assert.equal(manifest.start_url,'./')
+  for(const icon of manifest.icons)assert.ok(existsSync(join(out,icon.src)),icon.src)
+  assert.ok(manifest.icons.some(i=>i.purpose==='maskable'))
+  const html=readFileSync(join(out,'index.html'),'utf8')
+  for(const tag of ['rel="manifest" href="./manifest.webmanifest"','apple-touch-icon','viewport-fit=cover','apple-mobile-web-app-capable'])assert.ok(html.includes(tag),tag)
+  const sw=readFileSync(join(out,'sw.js'),'utf8')
+  const assets=[...html.matchAll(/\.\/(assets\/[^"]+)/g)].map(m=>m[1])
+  for(const file of [...assets,'index.html','manifest.webmanifest'])assert.ok(sw.includes('"'+file+'"'),file+' precached')
+  const site=await preview({logLevel:'error',build:{outDir:out},preview:{host:'127.0.0.1',port:0}})
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+  try{
+    const page=await context.newPage()
+    page.setDefaultTimeout(10000)
+    await page.goto(site.resolvedUrls.local[0])
+    const ready=await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready.then(()=>'ready'),
+      new Promise(r=>setTimeout(()=>navigator.serviceWorker.getRegistrations().then(list=>r('not ready: '+list.length+' registrations')),8000))]))
+    assert.equal(ready,'ready')
+    await page.reload()
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
+    // Reopen the app with the network gone, as launching it from the home screen would.
+    await context.setOffline(true)
+    // Refreshing the installed app while offline keeps it running too.
+    await page.reload()
+    await page.getByRole('button',{name:'Play',exact:true}).waitFor()
+    const offline=await context.newPage()
+    offline.setDefaultTimeout(10000)
+    await offline.goto(site.resolvedUrls.local[0])
+    await offline.getByRole('button',{name:'Play',exact:true}).waitFor()
+    assert.equal(await offline.title(),'Resonance · Harmonic Orbits')
+  }finally{
+    await context.close()
+    site.httpServer.closeAllConnections?.()
+    await new Promise(r=>site.httpServer.close(r))
+  }
+})

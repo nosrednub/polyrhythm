@@ -17,13 +17,21 @@ import {surprise} from './engine/discovery.ts'
 import {bank} from './engine/storage.ts'
 import {mountOrbits} from './visualizers/orbits.ts'
 import {editBank} from './engine/storage.ts'
+import {audioSession,watchLifecycle,canFullscreen} from './mobile.ts'
 
 export default function App(){
   const [tip,inform]=useState('')
   const inspector=useRef<HTMLDivElement>(null)
   const [step,setStep]=useState(readGuide)
   const [tab,setTab]=useState(()=>guideTab(step)==='Design'?'Visuals':guideTab(step))
-  function editTab(name:string){
+  // Phones and narrow tablets show one panel at a time above a tab dock. Desktop ignores these.
+  const [sheet,openSheet]=useState<''|'scene'|'editor'>(()=>step>=0?'editor':'')
+  const [tall,expand]=useState(false),[tools,showTools]=useState(false)
+  const [pointTool,setPointTool]=useState<'move'|'remove'|'gate'>('move')
+  const taps=useRef({t:0,x:0,y:0,toggled:0})
+  function editTab(name:string,reveal=true){
+    if(name==='Library'){openSheet('scene');return}
+    if(reveal)openSheet('editor')
     inform('')
     draw(false)
     showDesign(name==='Design')
@@ -57,7 +65,7 @@ export default function App(){
       if(key in patch)shared[key]=patch[key]
     setScore({...score,...shared,stack:artLayers(score).map(v=>v.id===layer.id?{...v,content:local}:v)})
   }
-  const artProps={score,layer,select,update,change}
+  const artProps={score,layer,select,update,change,pointTool,setPointTool}
   const globalTab=tab==='Music'||tab==='Mix'
   const editorScore=globalTab?score:layer.content?{...active,stars:score.stars,currentDepth:score.currentDepth,
     currentPeriod:score.currentPeriod,slowdown:(score.slowdown??1)/layer.rate}:score
@@ -98,6 +106,7 @@ export default function App(){
   }
   useEffect(()=>{
     const cleanup=mountOrbits(sky.current!,player,timer.current!,bar.current!,false,partial.current!,chord.current!)
+    const lifecycle=watchLifecycle(player,message=>{play(false);say(message)})
     bank().then(setSaved).catch(()=>say('Preset storage unavailable'))
     const skipped=skippedScenes()
     if(skipped)say(skipped+(skipped>1?' saved scenes':' saved scene')+' could not be opened and were set aside. Export a backup to keep them.')
@@ -118,7 +127,7 @@ export default function App(){
     const onFull=()=>focus(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange',onFull)
     window.addEventListener('keydown',onKey)
-    return ()=>{document.removeEventListener('fullscreenchange',onFull);cleanup();player.dispose();window.removeEventListener('keydown',onKey)}
+    return ()=>{document.removeEventListener('fullscreenchange',onFull);lifecycle();cleanup();player.dispose();window.removeEventListener('keydown',onKey)}
   },[player])
   function setScore(s:Score,restart=false){
     inform('')
@@ -165,15 +174,16 @@ export default function App(){
     silence(player.muted)
   }
   async function fullscreen(){
+    if(!canFullscreen()){focus(true);say('Fullscreen is not available in this browser. Showing Zen instead.');return}
     try{
       if(document.fullscreenElement)await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
-    }catch{say('Fullscreen unavailable. Press Z for Zen.')}
+    }catch{say('Fullscreen unavailable. Use Zen instead.')}
   }
   async function toggle(){
     try{
-      if(player.playing)player.pause()
-      else await player.play()
+      if(player.playing){player.pause();audioSession(false)}
+      else{audioSession(true);await player.play()}
       play(player.playing);say(player.playing?'Playing':'Paused')
     }catch{say('Audio unavailable. Check browser permissions.')}
   }
@@ -218,19 +228,22 @@ export default function App(){
       }
     }
   }} onPointerUpCapture={startAction} onPointerCancelCapture={startAction}
-  onKeyDownCapture={startAction} className={zen?'workspace zen':'workspace'}>
+  onKeyDownCapture={startAction} className={(zen?'workspace zen':'workspace')+(sheet?' sheet-'+sheet+(tall?' sheet-full':''):'')+(tools?' tools-open':'')}>
     <Tooltips/>
     <header><strong><b>◎</b> Resonance</strong>
       <button aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
       <button aria-label="Redo" title="Redo" disabled={!history.current.future.length} onClick={()=>travel(false)}>↷</button>
-      <ToolFinder score={active} master={score} editTab={editTab} inform={inform}/>
+      <ToolFinder score={active} master={score} editTab={editTab} inform={inform} showScene={()=>openSheet('scene')}/>
+      <div className="headerTools">
       <button onClick={()=>go(0)}>Guide</button>
       <button onClick={()=>openScene(surprise(score.volume))}>Shuffle</button>
       <Projector player={player} say={say}/>
       <Recorder player={player} started={()=>{play(true);say('Playing')}}/>
       <button onClick={()=>focus(true)} title="Zen (Z)">Zen</button>
-      <button aria-label="Fullscreen" onClick={fullscreen} title="Fullscreen (F)">⛶</button></header>
+      <button aria-label="Fullscreen" onClick={fullscreen} title="Fullscreen (F)">⛶</button></div>
+      <button className="moreTools" aria-label="More tools" aria-expanded={tools} onClick={()=>showTools(!tools)}>⋯</button></header>
     <div className="sceneRail">
+      <SheetBar title="Scene" tall={tall} expand={expand} close={()=>openSheet('')}/>
       <div className="scenePicker">
       <small>Composition<Hint name="Composition"/></small>
       <select aria-label="Preset" value={slot} onChange={e=>load(+e.target.value)}>
@@ -240,10 +253,10 @@ export default function App(){
       <Library score={score} saved={saved} open={openScene} recent={recent} updateRecent={updateRecent} restore={restore} say={say} editPreset={editPreset} retitle={retitle}/>
       </div>
       <div className="artRail">
-        <button aria-label="Edit shapes" className="designButton" aria-pressed={design} onClick={()=>{draw(false);showDesign(!design);inspector.current?.scrollTo({top:0})}}>
+        <button aria-label="Edit shapes" className="designButton" aria-pressed={design} onClick={()=>{draw(false);showDesign(!design);if(!design)openSheet('editor');inspector.current?.scrollTo({top:0})}}>
           <span>Edit shapes</span><span>{artLayers(score).length} {score.stack?.length&&score.stack.length>1?'layers':'layer'}</span>
         </button>
-        <ShapePalette score={active} change={change} inspect={()=>{if(!design)editTab('Visuals')}}/>
+        <ShapePalette score={active} change={change} inspect={()=>{if(!design)editTab('Visuals',false)}}/>
       </div>
       <div className="saveActions">
       <div className="row"><button onClick={()=>setScore(baseline.current,true)}>Reset preset</button>
@@ -267,6 +280,7 @@ export default function App(){
       <div className="artboard">
       <canvas className={active.ensemble&&active.camera?'spatial':''}
         onPointerDown={e=>{
+          Object.assign(taps.current,{x:e.clientX,y:e.clientY})
           if(!active.ensemble||!active.camera||editing)return
           drag.current={x:e.clientX,y:e.clientY,...active.camera}
           e.currentTarget.setPointerCapture(e.pointerId)
@@ -277,7 +291,13 @@ export default function App(){
           change({camera:{...active.camera,yaw:(d.yaw+(e.clientX-d.x)*.45)%360,
             pitch:Math.max(-90,Math.min(90,d.pitch-(e.clientY-d.y)*.45))}})
         }}
-        onDoubleClick={()=>focus(v=>!v)} ref={sky} aria-label="Harmonic orbits"/>
+        onPointerUp={e=>{
+          // Touch has no reliable dblclick, so two still taps toggle Zen. The dblclick that may follow is ignored.
+          const p=taps.current
+          if(e.pointerType==='mouse'||Math.hypot(e.clientX-p.x,e.clientY-p.y)>12)return
+          if(e.timeStamp-p.t<350){p.t=0;p.toggled=e.timeStamp;focus(v=>!v)}else p.t=e.timeStamp
+        }}
+        onDoubleClick={e=>{if(e.timeStamp-taps.current.toggled>700)focus(v=>!v)}} ref={sky} aria-label="Harmonic orbits"/>
       {editing&&(drawing?<Pen {...artProps} close={()=>draw(false)}/>:<Handles {...artProps}/>)}
       </div>
       <div className="stats">
@@ -297,6 +317,7 @@ export default function App(){
       <div role="status">{status}</div>
     </section>
     <aside aria-label="Editor">
+      <SheetBar title={design?'Edit shapes':tab} tall={tall} expand={expand} close={()=>openSheet('')}/>
       <nav aria-label="Editing tools">{['Rhythm','Layers','Music','Mix','Visuals'].map(t=>
         <button key={t} aria-pressed={!design&&tab===t} onClick={()=>editTab(t)}>{t}</button>)}</nav>
       <div className="editorBody">
@@ -324,6 +345,18 @@ export default function App(){
         <input type="range" aria-label="Master volume" min={0} max={100} value={score.volume} onChange={e=>setScore({...score,volume:+e.target.value})}/>
       </label>
     </aside>
+    <div className="dock" role="toolbar" aria-label="Panels">
+      <button aria-pressed={sheet==='scene'} onClick={()=>openSheet(sheet==='scene'?'':'scene')}>Scene</button>
+      {['Rhythm','Layers','Music','Mix','Visuals'].map(t=><button key={t} aria-pressed={sheet==='editor'&&!design&&tab===t}
+        onClick={()=>{if(sheet==='editor'&&!design&&tab===t)openSheet('');else editTab(t)}}>{t}</button>)}
+    </div>
     {zen&&<button className="exit" onClick={()=>{if(document.fullscreenElement)void fullscreen();else focus(false)}}>Exit Zen</button>}
   </main>
+}
+function SheetBar({title,tall,expand,close}:{title:string;tall:boolean;expand:(v:boolean)=>void;close:()=>void}){
+  return <div className="sheetBar">
+    <button className="grip" aria-label={tall?'Shrink panel':'Enlarge panel'} aria-expanded={tall} onClick={()=>expand(!tall)}><i/></button>
+    <strong>{title}</strong>
+    <button aria-label="Close panel" onClick={close}>×</button>
+  </div>
 }
