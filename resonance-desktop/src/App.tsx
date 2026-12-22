@@ -220,9 +220,9 @@ export default function App(){
     const h=history.current
     // Opening another scene: the one left, with its edits and undo steps, goes on Back.
     if(restart){trail.current=leave(trail.current,here(),s);keepTrail()}
-    if(restart){h.past=[];h.future=[];select(0);focusGroup(undefined);draw(false);showDesign(false)}
     // Another scene opened from outside (Shuffle, a preset, a link) ends New scene.
     if(restart&&makingNow.current&&!building.current)setMaking(null)
+    if(restart){h.past=[];h.future=[];select(0);focusGroup(undefined);draw(false);showDesign(false)}
     else if(!h.gesture?.taken){
       if(h.gesture)h.gesture.taken=true
       h.past.push(player.score)
