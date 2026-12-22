@@ -1,0 +1,722 @@
+{
+ "d60921/Orbits/Top": {
+  "count": 119,
+  "sha256": "36af1e8bea7721b20c338cf1c069afc7a90b4d1748999873008b58bb9736b85e"
+ },
+ "d60921/Orbits/Geometry": {
+  "count": 234,
+  "sha256": "a1d8b9c3f5646a3d53ef970cb523f0d4220241e6e793cd42846713467ef6ec51"
+ },
+ "d60921/Orbits/Angle": {
+  "count": 270,
+  "sha256": "76d0d69134c56113aebbc5be861b53fe2991f5f9b134e362deaba11019b68a0a"
+ },
+ "d60921/Orbits/Intersection": {
+  "count": 230,
+  "sha256": "9764245b8c09a32c7ec638228b09c4a8558e7b2b27f64f56bec2189956f02616"
+ },
+ "d60921/Orbits/Custom": {
+  "count": 119,
+  "sha256": "27cf9e064a7574a19d22c1cb3360a1a14c514cf0d1f97d09f8a0da94add5e36e"
+ },
+ "d60921/Pendulums/Top": {
+  "count": 234,
+  "sha256": "a1d8b9c3f5646a3d53ef970cb523f0d4220241e6e793cd42846713467ef6ec51"
+ },
+ "d60921/Pendulums/Geometry": {
+  "count": 233,
+  "sha256": "11f8d2cb30e692a2ec049da052cabe6ef5556111ee00827c1dd3961e21aa0f61"
+ },
+ "d60921/Pendulums/Angle": {
+  "count": 270,
+  "sha256": "76d0d69134c56113aebbc5be861b53fe2991f5f9b134e362deaba11019b68a0a"
+ },
+ "d60921/Pendulums/Intersection": {
+  "count": 413,
+  "sha256": "c2248ae19f242f639010467542a9040b8cac1a1bea88c8726d3691c80fe0cb71"
+ },
+ "d60921/Pendulums/Custom": {
+  "count": 234,
+  "sha256": "a1d8b9c3f5646a3d53ef970cb523f0d4220241e6e793cd42846713467ef6ec51"
+ },
+ "d60921/Strings/Top": {
+  "count": 234,
+  "sha256": "a1d8b9c3f5646a3d53ef970cb523f0d4220241e6e793cd42846713467ef6ec51"
+ },
+ "d60921/Strings/Geometry": {
+  "count": 233,
+  "sha256": "11f8d2cb30e692a2ec049da052cabe6ef5556111ee00827c1dd3961e21aa0f61"
+ },
+ "d60921/Strings/Angle": {
+  "count": 270,
+  "sha256": "76d0d69134c56113aebbc5be861b53fe2991f5f9b134e362deaba11019b68a0a"
+ },
+ "d60921/Strings/Intersection": {
+  "count": 413,
+  "sha256": "c2248ae19f242f639010467542a9040b8cac1a1bea88c8726d3691c80fe0cb71"
+ },
+ "d60921/Strings/Custom": {
+  "count": 234,
+  "sha256": "a1d8b9c3f5646a3d53ef970cb523f0d4220241e6e793cd42846713467ef6ec51"
+ },
+ "d60921/Lissajous/Top": {
+  "count": 119,
+  "sha256": "36af1e8bea7721b20c338cf1c069afc7a90b4d1748999873008b58bb9736b85e"
+ },
+ "d60921/Lissajous/Geometry": {
+  "count": 467,
+  "sha256": "bb4aa6f4c3fae43ff1930775673416cf2aeb8b53f11faf3ed7314cfd0489b9bb"
+ },
+ "d60921/Lissajous/Angle": {
+  "count": 270,
+  "sha256": "76d0d69134c56113aebbc5be861b53fe2991f5f9b134e362deaba11019b68a0a"
+ },
+ "d60921/Lissajous/Intersection": {
+  "count": 230,
+  "sha256": "9764245b8c09a32c7ec638228b09c4a8558e7b2b27f64f56bec2189956f02616"
+ },
+ "d60921/Lissajous/Custom": {
+  "count": 119,
+  "sha256": "27cf9e064a7574a19d22c1cb3360a1a14c514cf0d1f97d09f8a0da94add5e36e"
+ },
+ "d60921/Cascade/Top": {
+  "count": 119,
+  "sha256": "27cf9e064a7574a19d22c1cb3360a1a14c514cf0d1f97d09f8a0da94add5e36e"
+ },
+ "d60921/Cascade/Geometry": {
+  "count": 115,
+  "sha256": "56c0badbb062620d60ebab58d5fc2a28a7d414746fff6816dae030aceb4906b2"
+ },
+ "d60921/Cascade/Angle": {
+  "count": 270,
+  "sha256": "76d0d69134c56113aebbc5be861b53fe2991f5f9b134e362deaba11019b68a0a"
+ },
+ "d60921/Cascade/Intersection": {
+  "count": 462,
+  "sha256": "c6393bca569482aa76bd1c8390ecd10cb1372311c7b1299b3b3d9cbca1921e9f"
+ },
+ "d60921/Cascade/Custom": {
+  "count": 119,
+  "sha256": "27cf9e064a7574a19d22c1cb3360a1a14c514cf0d1f97d09f8a0da94add5e36e"
+ },
+ "d60921/Ripples/Top": {
+  "count": 119,
+  "sha256": "36af1e8bea7721b20c338cf1c069afc7a90b4d1748999873008b58bb9736b85e"
+ },
+ "d60921/Ripples/Geometry": {
+  "count": 234,
+  "sha256": "a1d8b9c3f5646a3d53ef970cb523f0d4220241e6e793cd42846713467ef6ec51"
+ },
+ "d60921/Ripples/Angle": {
+  "count": 270,
+  "sha256": "76d0d69134c56113aebbc5be861b53fe2991f5f9b134e362deaba11019b68a0a"
+ },
+ "d60921/Ripples/Intersection": {
+  "count": 230,
+  "sha256": "9764245b8c09a32c7ec638228b09c4a8558e7b2b27f64f56bec2189956f02616"
+ },
+ "d60921/Ripples/Custom": {
+  "count": 119,
+  "sha256": "27cf9e064a7574a19d22c1cb3360a1a14c514cf0d1f97d09f8a0da94add5e36e"
+ },
+ "d102/Orbits/Top": {
+  "count": 145,
+  "sha256": "fc83e9f623085996986f963841d2f81ef374316aa07885feea5774b4c45bc18b"
+ },
+ "d102/Orbits/Geometry": {
+  "count": 281,
+  "sha256": "ff29bb388113bc3bb66e19b0b636c8eb14c2d58aaa168c9913a9198fd3b483b1"
+ },
+ "d102/Orbits/Angle": {
+  "count": 668,
+  "sha256": "f5ebbdeee0144ee36152e085efeb7b086d84fb6d2dcd94c7fac938d87fa16743"
+ },
+ "d102/Orbits/Intersection": {
+  "count": 269,
+  "sha256": "6f7db49a0a3b6cdfb8bf65648578067b5737c5eee2d79d47d6efe6b5faaaf685"
+ },
+ "d102/Orbits/Custom": {
+  "count": 145,
+  "sha256": "1edf7b570e3bddcb628db924bdb8f2ebaf8c8d9c69636cf4425da1428f734210"
+ },
+ "d102/Pendulums/Top": {
+  "count": 281,
+  "sha256": "ff29bb388113bc3bb66e19b0b636c8eb14c2d58aaa168c9913a9198fd3b483b1"
+ },
+ "d102/Pendulums/Geometry": {
+  "count": 273,
+  "sha256": "8e5f3cea4c4dc5c273e6ead5bfd689ea3b65f42535c94e202ed94a807b000654"
+ },
+ "d102/Pendulums/Angle": {
+  "count": 668,
+  "sha256": "f5ebbdeee0144ee36152e085efeb7b086d84fb6d2dcd94c7fac938d87fa16743"
+ },
+ "d102/Pendulums/Intersection": {
+  "count": 541,
+  "sha256": "5a3573913949e7086f0cb91da69ac39a44b67506a6dd5c13187265c760049088"
+ },
+ "d102/Pendulums/Custom": {
+  "count": 281,
+  "sha256": "ff29bb388113bc3bb66e19b0b636c8eb14c2d58aaa168c9913a9198fd3b483b1"
+ },
+ "d102/Strings/Top": {
+  "count": 281,
+  "sha256": "ff29bb388113bc3bb66e19b0b636c8eb14c2d58aaa168c9913a9198fd3b483b1"
+ },
+ "d102/Strings/Geometry": {
+  "count": 273,
+  "sha256": "8e5f3cea4c4dc5c273e6ead5bfd689ea3b65f42535c94e202ed94a807b000654"
+ },
+ "d102/Strings/Angle": {
+  "count": 668,
+  "sha256": "f5ebbdeee0144ee36152e085efeb7b086d84fb6d2dcd94c7fac938d87fa16743"
+ },
+ "d102/Strings/Intersection": {
+  "count": 541,
+  "sha256": "5a3573913949e7086f0cb91da69ac39a44b67506a6dd5c13187265c760049088"
+ },
+ "d102/Strings/Custom": {
+  "count": 281,
+  "sha256": "ff29bb388113bc3bb66e19b0b636c8eb14c2d58aaa168c9913a9198fd3b483b1"
+ },
+ "d102/Lissajous/Top": {
+  "count": 145,
+  "sha256": "fc83e9f623085996986f963841d2f81ef374316aa07885feea5774b4c45bc18b"
+ },
+ "d102/Lissajous/Geometry": {
+  "count": 554,
+  "sha256": "4ee3e269729343fa5e53b485f29aae721a7d66f5d2b0efcdc45a55c17054528a"
+ },
+ "d102/Lissajous/Angle": {
+  "count": 668,
+  "sha256": "f5ebbdeee0144ee36152e085efeb7b086d84fb6d2dcd94c7fac938d87fa16743"
+ },
+ "d102/Lissajous/Intersection": {
+  "count": 269,
+  "sha256": "6f7db49a0a3b6cdfb8bf65648578067b5737c5eee2d79d47d6efe6b5faaaf685"
+ },
+ "d102/Lissajous/Custom": {
+  "count": 145,
+  "sha256": "1edf7b570e3bddcb628db924bdb8f2ebaf8c8d9c69636cf4425da1428f734210"
+ },
+ "d102/Cascade/Top": {
+  "count": 145,
+  "sha256": "1edf7b570e3bddcb628db924bdb8f2ebaf8c8d9c69636cf4425da1428f734210"
+ },
+ "d102/Cascade/Geometry": {
+  "count": 136,
+  "sha256": "b6d2f188061b4be37ed536016ae386e9a607acb97f754b19017e3bb2665be757"
+ },
+ "d102/Cascade/Angle": {
+  "count": 668,
+  "sha256": "f5ebbdeee0144ee36152e085efeb7b086d84fb6d2dcd94c7fac938d87fa16743"
+ },
+ "d102/Cascade/Intersection": {
+  "count": 543,
+  "sha256": "291fea04784dff6b865501a2ecaf043f1aac74dc2968bb10055e2089307d53f7"
+ },
+ "d102/Cascade/Custom": {
+  "count": 145,
+  "sha256": "1edf7b570e3bddcb628db924bdb8f2ebaf8c8d9c69636cf4425da1428f734210"
+ },
+ "d102/Ripples/Top": {
+  "count": 145,
+  "sha256": "fc83e9f623085996986f963841d2f81ef374316aa07885feea5774b4c45bc18b"
+ },
+ "d102/Ripples/Geometry": {
+  "count": 281,
+  "sha256": "ff29bb388113bc3bb66e19b0b636c8eb14c2d58aaa168c9913a9198fd3b483b1"
+ },
+ "d102/Ripples/Angle": {
+  "count": 668,
+  "sha256": "f5ebbdeee0144ee36152e085efeb7b086d84fb6d2dcd94c7fac938d87fa16743"
+ },
+ "d102/Ripples/Intersection": {
+  "count": 269,
+  "sha256": "6f7db49a0a3b6cdfb8bf65648578067b5737c5eee2d79d47d6efe6b5faaaf685"
+ },
+ "d102/Ripples/Custom": {
+  "count": 145,
+  "sha256": "1edf7b570e3bddcb628db924bdb8f2ebaf8c8d9c69636cf4425da1428f734210"
+ },
+ "d105/Orbits/Top": {
+  "count": 409,
+  "sha256": "de52a4b2aa77dd726845a607ecd801b1bb3e823f51f6fa657d6fbaa480c6dafb"
+ },
+ "d105/Orbits/Geometry": {
+  "count": 813,
+  "sha256": "8e7583b052876f8f1142bbcd437ab813a2065af8287e7e5d5fd4689b6c37688c"
+ },
+ "d105/Orbits/Angle": {
+  "count": 2880,
+  "sha256": "f8b15d1b5519b8682c90d36d171f1e21bda731d04d578fcfd8313c0f7e7c6298"
+ },
+ "d105/Orbits/Intersection": {
+  "count": 801,
+  "sha256": "6bc4bc18a9815aeb6a1858b8cadd00621731a2cef3c9e9f1aeae87c00904d708"
+ },
+ "d105/Orbits/Custom": {
+  "count": 409,
+  "sha256": "9d214e796a1cf82761be0e3c798064dabc5d2e1546de24966bc9a6419b626e47"
+ },
+ "d105/Pendulums/Top": {
+  "count": 813,
+  "sha256": "8e7583b052876f8f1142bbcd437ab813a2065af8287e7e5d5fd4689b6c37688c"
+ },
+ "d105/Pendulums/Geometry": {
+  "count": 803,
+  "sha256": "5ffdf93d335ce4c85c92bceff4a18c7f88ad9712cc23d48e9bad83e9bf5f9c6f"
+ },
+ "d105/Pendulums/Angle": {
+  "count": 2880,
+  "sha256": "f8b15d1b5519b8682c90d36d171f1e21bda731d04d578fcfd8313c0f7e7c6298"
+ },
+ "d105/Pendulums/Intersection": {
+  "count": 1600,
+  "sha256": "aca05cba79501c8d7f3c84847a06781976580cfa3febed2183b5e41ae58b0768"
+ },
+ "d105/Pendulums/Custom": {
+  "count": 813,
+  "sha256": "8e7583b052876f8f1142bbcd437ab813a2065af8287e7e5d5fd4689b6c37688c"
+ },
+ "d105/Strings/Top": {
+  "count": 813,
+  "sha256": "8e7583b052876f8f1142bbcd437ab813a2065af8287e7e5d5fd4689b6c37688c"
+ },
+ "d105/Strings/Geometry": {
+  "count": 803,
+  "sha256": "5ffdf93d335ce4c85c92bceff4a18c7f88ad9712cc23d48e9bad83e9bf5f9c6f"
+ },
+ "d105/Strings/Angle": {
+  "count": 2880,
+  "sha256": "f8b15d1b5519b8682c90d36d171f1e21bda731d04d578fcfd8313c0f7e7c6298"
+ },
+ "d105/Strings/Intersection": {
+  "count": 1600,
+  "sha256": "aca05cba79501c8d7f3c84847a06781976580cfa3febed2183b5e41ae58b0768"
+ },
+ "d105/Strings/Custom": {
+  "count": 813,
+  "sha256": "8e7583b052876f8f1142bbcd437ab813a2065af8287e7e5d5fd4689b6c37688c"
+ },
+ "d105/Lissajous/Top": {
+  "count": 409,
+  "sha256": "de52a4b2aa77dd726845a607ecd801b1bb3e823f51f6fa657d6fbaa480c6dafb"
+ },
+ "d105/Lissajous/Geometry": {
+  "count": 1616,
+  "sha256": "85f0da21db397f20f0a2f403cbf4044dab4f3f1ae30e4c797b9ecc2a34ae6d04"
+ },
+ "d105/Lissajous/Angle": {
+  "count": 2880,
+  "sha256": "f8b15d1b5519b8682c90d36d171f1e21bda731d04d578fcfd8313c0f7e7c6298"
+ },
+ "d105/Lissajous/Intersection": {
+  "count": 801,
+  "sha256": "6bc4bc18a9815aeb6a1858b8cadd00621731a2cef3c9e9f1aeae87c00904d708"
+ },
+ "d105/Lissajous/Custom": {
+  "count": 409,
+  "sha256": "9d214e796a1cf82761be0e3c798064dabc5d2e1546de24966bc9a6419b626e47"
+ },
+ "d105/Cascade/Top": {
+  "count": 409,
+  "sha256": "9d214e796a1cf82761be0e3c798064dabc5d2e1546de24966bc9a6419b626e47"
+ },
+ "d105/Cascade/Geometry": {
+  "count": 404,
+  "sha256": "17bd1b1c7fe3c079d1eb189bc548a56e5816c7b3f20f825e74beef54cc09cd19"
+ },
+ "d105/Cascade/Angle": {
+  "count": 2880,
+  "sha256": "f8b15d1b5519b8682c90d36d171f1e21bda731d04d578fcfd8313c0f7e7c6298"
+ },
+ "d105/Cascade/Intersection": {
+  "count": 1600,
+  "sha256": "9896a21321f0c0017d87e604769f3fbb761e11f91764563c40dc44d49e2eb973"
+ },
+ "d105/Cascade/Custom": {
+  "count": 409,
+  "sha256": "9d214e796a1cf82761be0e3c798064dabc5d2e1546de24966bc9a6419b626e47"
+ },
+ "d105/Ripples/Top": {
+  "count": 409,
+  "sha256": "de52a4b2aa77dd726845a607ecd801b1bb3e823f51f6fa657d6fbaa480c6dafb"
+ },
+ "d105/Ripples/Geometry": {
+  "count": 813,
+  "sha256": "8e7583b052876f8f1142bbcd437ab813a2065af8287e7e5d5fd4689b6c37688c"
+ },
+ "d105/Ripples/Angle": {
+  "count": 2880,
+  "sha256": "f8b15d1b5519b8682c90d36d171f1e21bda731d04d578fcfd8313c0f7e7c6298"
+ },
+ "d105/Ripples/Intersection": {
+  "count": 801,
+  "sha256": "6bc4bc18a9815aeb6a1858b8cadd00621731a2cef3c9e9f1aeae87c00904d708"
+ },
+ "d105/Ripples/Custom": {
+  "count": 409,
+  "sha256": "9d214e796a1cf82761be0e3c798064dabc5d2e1546de24966bc9a6419b626e47"
+ },
+ "lowTideBass3/Orbits/Top": {
+  "count": 342,
+  "sha256": "de7eda8d6809adb632000231bd82095ea37062316f0bad27952a4bb08336eee7"
+ },
+ "lowTideBass3/Orbits/Geometry": {
+  "count": 678,
+  "sha256": "0929d9ed90a2d5b4add977ad439e59d26b6796d7e076696db6e040e52d875014"
+ },
+ "lowTideBass3/Orbits/Angle": {
+  "count": 526,
+  "sha256": "8697d4a67bc61f3d0d30b51c54f92b62fb1a60f9e38affa1be61b70399e054b1"
+ },
+ "lowTideBass3/Orbits/Intersection": {
+  "count": 676,
+  "sha256": "b7264950fe9d00231ee3b64cb8672b4fcfd25a99e8de5d0412ca6eb033757222"
+ },
+ "lowTideBass3/Orbits/Custom": {
+  "count": 342,
+  "sha256": "71c1383c1f0821c4a3cc8c37653e3282b75ab98abe4169a9be6e4b27a3f7e342"
+ },
+ "lowTideBass3/Pendulums/Top": {
+  "count": 678,
+  "sha256": "0929d9ed90a2d5b4add977ad439e59d26b6796d7e076696db6e040e52d875014"
+ },
+ "lowTideBass3/Pendulums/Geometry": {
+  "count": 1352,
+  "sha256": "635d60a75e7c6d95ef8313620b82268aebaf49226539f8409fb8c69089a98002"
+ },
+ "lowTideBass3/Pendulums/Angle": {
+  "count": 526,
+  "sha256": "8697d4a67bc61f3d0d30b51c54f92b62fb1a60f9e38affa1be61b70399e054b1"
+ },
+ "lowTideBass3/Pendulums/Intersection": {
+  "count": 1352,
+  "sha256": "06a49de61032f1a40f03cbc89eed6b7edee321c37bd9c26118dac3d1b5cdbb4b"
+ },
+ "lowTideBass3/Pendulums/Custom": {
+  "count": 678,
+  "sha256": "0929d9ed90a2d5b4add977ad439e59d26b6796d7e076696db6e040e52d875014"
+ },
+ "lowTideBass3/Strings/Top": {
+  "count": 678,
+  "sha256": "0929d9ed90a2d5b4add977ad439e59d26b6796d7e076696db6e040e52d875014"
+ },
+ "lowTideBass3/Strings/Geometry": {
+  "count": 674,
+  "sha256": "8490e5539a4a0ce9f903bd18e9352431419e3949ce057bf393b603a89492597d"
+ },
+ "lowTideBass3/Strings/Angle": {
+  "count": 526,
+  "sha256": "8697d4a67bc61f3d0d30b51c54f92b62fb1a60f9e38affa1be61b70399e054b1"
+ },
+ "lowTideBass3/Strings/Intersection": {
+  "count": 1352,
+  "sha256": "06a49de61032f1a40f03cbc89eed6b7edee321c37bd9c26118dac3d1b5cdbb4b"
+ },
+ "lowTideBass3/Strings/Custom": {
+  "count": 678,
+  "sha256": "0929d9ed90a2d5b4add977ad439e59d26b6796d7e076696db6e040e52d875014"
+ },
+ "lowTideBass3/Lissajous/Top": {
+  "count": 342,
+  "sha256": "de7eda8d6809adb632000231bd82095ea37062316f0bad27952a4bb08336eee7"
+ },
+ "lowTideBass3/Lissajous/Geometry": {
+  "count": 1352,
+  "sha256": "635d60a75e7c6d95ef8313620b82268aebaf49226539f8409fb8c69089a98002"
+ },
+ "lowTideBass3/Lissajous/Angle": {
+  "count": 526,
+  "sha256": "8697d4a67bc61f3d0d30b51c54f92b62fb1a60f9e38affa1be61b70399e054b1"
+ },
+ "lowTideBass3/Lissajous/Intersection": {
+  "count": 676,
+  "sha256": "b7264950fe9d00231ee3b64cb8672b4fcfd25a99e8de5d0412ca6eb033757222"
+ },
+ "lowTideBass3/Lissajous/Custom": {
+  "count": 342,
+  "sha256": "71c1383c1f0821c4a3cc8c37653e3282b75ab98abe4169a9be6e4b27a3f7e342"
+ },
+ "lowTideBass3/Cascade/Top": {
+  "count": 342,
+  "sha256": "71c1383c1f0821c4a3cc8c37653e3282b75ab98abe4169a9be6e4b27a3f7e342"
+ },
+ "lowTideBass3/Cascade/Geometry": {
+  "count": 336,
+  "sha256": "89e6fd0ed72f1515ed49c8e5aaf77325495cce0836b5cf859acec734af908649"
+ },
+ "lowTideBass3/Cascade/Angle": {
+  "count": 526,
+  "sha256": "8697d4a67bc61f3d0d30b51c54f92b62fb1a60f9e38affa1be61b70399e054b1"
+ },
+ "lowTideBass3/Cascade/Intersection": {
+  "count": 1352,
+  "sha256": "39be4351dace5e14d560a13c5ea656130dcc5778f9309c870177957361d939e7"
+ },
+ "lowTideBass3/Cascade/Custom": {
+  "count": 342,
+  "sha256": "71c1383c1f0821c4a3cc8c37653e3282b75ab98abe4169a9be6e4b27a3f7e342"
+ },
+ "lowTideBass3/Ripples/Top": {
+  "count": 342,
+  "sha256": "de7eda8d6809adb632000231bd82095ea37062316f0bad27952a4bb08336eee7"
+ },
+ "lowTideBass3/Ripples/Geometry": {
+  "count": 678,
+  "sha256": "0929d9ed90a2d5b4add977ad439e59d26b6796d7e076696db6e040e52d875014"
+ },
+ "lowTideBass3/Ripples/Angle": {
+  "count": 526,
+  "sha256": "8697d4a67bc61f3d0d30b51c54f92b62fb1a60f9e38affa1be61b70399e054b1"
+ },
+ "lowTideBass3/Ripples/Intersection": {
+  "count": 676,
+  "sha256": "b7264950fe9d00231ee3b64cb8672b4fcfd25a99e8de5d0412ca6eb033757222"
+ },
+ "lowTideBass3/Ripples/Custom": {
+  "count": 342,
+  "sha256": "71c1383c1f0821c4a3cc8c37653e3282b75ab98abe4169a9be6e4b27a3f7e342"
+ },
+ "d60921swing/Orbits/Top": {
+  "count": 115,
+  "sha256": "dc734679cb9d5ef92a90b131f4d707c64f63552be7af36be92b8a9787101b215"
+ },
+ "d60921swing/Orbits/Geometry": {
+  "count": 234,
+  "sha256": "e46762ffb2880442491a67b1278cec2bf998e0970fece0a43afc8b87dbb3d934"
+ },
+ "d60921swing/Orbits/Angle": {
+  "count": 270,
+  "sha256": "7ce93cf7a0e6a1599b1ffa6a27d3aaac4487068f5e4f45e870372addfc1817a2"
+ },
+ "d60921swing/Orbits/Intersection": {
+  "count": 229,
+  "sha256": "7b3594ffa06fb19a0961cf8f8c1fbf7dbb54cc2c1f044a066e280166bbe6a0e1"
+ },
+ "d60921swing/Orbits/Custom": {
+  "count": 115,
+  "sha256": "dc734679cb9d5ef92a90b131f4d707c64f63552be7af36be92b8a9787101b215"
+ },
+ "d60921swing/Pendulums/Top": {
+  "count": 234,
+  "sha256": "e46762ffb2880442491a67b1278cec2bf998e0970fece0a43afc8b87dbb3d934"
+ },
+ "d60921swing/Pendulums/Geometry": {
+  "count": 229,
+  "sha256": "716d82270e1bdfa0f5c0cad6672b9b94c85ca6da82b65322a7ed1c50451ee952"
+ },
+ "d60921swing/Pendulums/Angle": {
+  "count": 270,
+  "sha256": "7ce93cf7a0e6a1599b1ffa6a27d3aaac4487068f5e4f45e870372addfc1817a2"
+ },
+ "d60921swing/Pendulums/Intersection": {
+  "count": 414,
+  "sha256": "f087672ec7c87cbdd98bb60d79e456079660f149670384fddee3a3cd50f8d0aa"
+ },
+ "d60921swing/Pendulums/Custom": {
+  "count": 234,
+  "sha256": "e46762ffb2880442491a67b1278cec2bf998e0970fece0a43afc8b87dbb3d934"
+ },
+ "d60921swing/Strings/Top": {
+  "count": 234,
+  "sha256": "e46762ffb2880442491a67b1278cec2bf998e0970fece0a43afc8b87dbb3d934"
+ },
+ "d60921swing/Strings/Geometry": {
+  "count": 229,
+  "sha256": "716d82270e1bdfa0f5c0cad6672b9b94c85ca6da82b65322a7ed1c50451ee952"
+ },
+ "d60921swing/Strings/Angle": {
+  "count": 270,
+  "sha256": "7ce93cf7a0e6a1599b1ffa6a27d3aaac4487068f5e4f45e870372addfc1817a2"
+ },
+ "d60921swing/Strings/Intersection": {
+  "count": 414,
+  "sha256": "f087672ec7c87cbdd98bb60d79e456079660f149670384fddee3a3cd50f8d0aa"
+ },
+ "d60921swing/Strings/Custom": {
+  "count": 234,
+  "sha256": "e46762ffb2880442491a67b1278cec2bf998e0970fece0a43afc8b87dbb3d934"
+ },
+ "d60921swing/Lissajous/Top": {
+  "count": 115,
+  "sha256": "dc734679cb9d5ef92a90b131f4d707c64f63552be7af36be92b8a9787101b215"
+ },
+ "d60921swing/Lissajous/Geometry": {
+  "count": 465,
+  "sha256": "8a1a9364aebe9e344bbeeba9a5bc1c90b7a611d8028436925092a438d39cd81a"
+ },
+ "d60921swing/Lissajous/Angle": {
+  "count": 270,
+  "sha256": "7ce93cf7a0e6a1599b1ffa6a27d3aaac4487068f5e4f45e870372addfc1817a2"
+ },
+ "d60921swing/Lissajous/Intersection": {
+  "count": 229,
+  "sha256": "7b3594ffa06fb19a0961cf8f8c1fbf7dbb54cc2c1f044a066e280166bbe6a0e1"
+ },
+ "d60921swing/Lissajous/Custom": {
+  "count": 115,
+  "sha256": "dc734679cb9d5ef92a90b131f4d707c64f63552be7af36be92b8a9787101b215"
+ },
+ "d60921swing/Cascade/Top": {
+  "count": 115,
+  "sha256": "dc734679cb9d5ef92a90b131f4d707c64f63552be7af36be92b8a9787101b215"
+ },
+ "d60921swing/Cascade/Geometry": {
+  "count": 115,
+  "sha256": "47548f93715a79a4e4733cc48b698e9fbc9865af03b6c54fa99c6fc4807d6983"
+ },
+ "d60921swing/Cascade/Angle": {
+  "count": 270,
+  "sha256": "7ce93cf7a0e6a1599b1ffa6a27d3aaac4487068f5e4f45e870372addfc1817a2"
+ },
+ "d60921swing/Cascade/Intersection": {
+  "count": 459,
+  "sha256": "8c1c8f5094da4d1cd6e49badbd2355979425b2d62d22e4f50aaaaec0ac3f2f6b"
+ },
+ "d60921swing/Cascade/Custom": {
+  "count": 115,
+  "sha256": "dc734679cb9d5ef92a90b131f4d707c64f63552be7af36be92b8a9787101b215"
+ },
+ "d60921swing/Ripples/Top": {
+  "count": 115,
+  "sha256": "dc734679cb9d5ef92a90b131f4d707c64f63552be7af36be92b8a9787101b215"
+ },
+ "d60921swing/Ripples/Geometry": {
+  "count": 234,
+  "sha256": "e46762ffb2880442491a67b1278cec2bf998e0970fece0a43afc8b87dbb3d934"
+ },
+ "d60921swing/Ripples/Angle": {
+  "count": 270,
+  "sha256": "7ce93cf7a0e6a1599b1ffa6a27d3aaac4487068f5e4f45e870372addfc1817a2"
+ },
+ "d60921swing/Ripples/Intersection": {
+  "count": 229,
+  "sha256": "7b3594ffa06fb19a0961cf8f8c1fbf7dbb54cc2c1f044a066e280166bbe6a0e1"
+ },
+ "d60921swing/Ripples/Custom": {
+  "count": 115,
+  "sha256": "dc734679cb9d5ef92a90b131f4d707c64f63552be7af36be92b8a9787101b215"
+ },
+ "d60921sweep/Orbits/Top": {
+  "count": 119,
+  "sha256": "36af1e8bea7721b20c338cf1c069afc7a90b4d1748999873008b58bb9736b85e"
+ },
+ "d60921sweep/Orbits/Geometry": {
+  "count": 234,
+  "sha256": "a1d8b9c3f5646a3d53ef970cb523f0d4220241e6e793cd42846713467ef6ec51"
+ },
+ "d60921sweep/Orbits/Angle": {
+  "count": 270,
+  "sha256": "76d0d69134c56113aebbc5be861b53fe2991f5f9b134e362deaba11019b68a0a"
+ },
+ "d60921sweep/Orbits/Intersection": {
+  "count": 230,
+  "sha256": "9764245b8c09a32c7ec638228b09c4a8558e7b2b27f64f56bec2189956f02616"
+ },
+ "d60921sweep/Orbits/Custom": {
+  "count": 264,
+  "sha256": "5b82e59a03da6d5dd22e493567d4744d29cbbda48f6c4661b00ecd0752d7cd6b"
+ },
+ "d60921sweep/Pendulums/Top": {
+  "count": 234,
+  "sha256": "a1d8b9c3f5646a3d53ef970cb523f0d4220241e6e793cd42846713467ef6ec51"
+ },
+ "d60921sweep/Pendulums/Geometry": {
+  "count": 233,
+  "sha256": "11f8d2cb30e692a2ec049da052cabe6ef5556111ee00827c1dd3961e21aa0f61"
+ },
+ "d60921sweep/Pendulums/Angle": {
+  "count": 270,
+  "sha256": "76d0d69134c56113aebbc5be861b53fe2991f5f9b134e362deaba11019b68a0a"
+ },
+ "d60921sweep/Pendulums/Intersection": {
+  "count": 413,
+  "sha256": "c2248ae19f242f639010467542a9040b8cac1a1bea88c8726d3691c80fe0cb71"
+ },
+ "d60921sweep/Pendulums/Custom": {
+  "count": 464,
+  "sha256": "5215414c1dd62cdc4f022e86f3ded24e6db757a7f8d2c5098d008e40eb6d1cb5"
+ },
+ "d60921sweep/Strings/Top": {
+  "count": 234,
+  "sha256": "a1d8b9c3f5646a3d53ef970cb523f0d4220241e6e793cd42846713467ef6ec51"
+ },
+ "d60921sweep/Strings/Geometry": {
+  "count": 233,
+  "sha256": "11f8d2cb30e692a2ec049da052cabe6ef5556111ee00827c1dd3961e21aa0f61"
+ },
+ "d60921sweep/Strings/Angle": {
+  "count": 270,
+  "sha256": "76d0d69134c56113aebbc5be861b53fe2991f5f9b134e362deaba11019b68a0a"
+ },
+ "d60921sweep/Strings/Intersection": {
+  "count": 413,
+  "sha256": "c2248ae19f242f639010467542a9040b8cac1a1bea88c8726d3691c80fe0cb71"
+ },
+ "d60921sweep/Strings/Custom": {
+  "count": 464,
+  "sha256": "5215414c1dd62cdc4f022e86f3ded24e6db757a7f8d2c5098d008e40eb6d1cb5"
+ },
+ "d60921sweep/Lissajous/Top": {
+  "count": 119,
+  "sha256": "36af1e8bea7721b20c338cf1c069afc7a90b4d1748999873008b58bb9736b85e"
+ },
+ "d60921sweep/Lissajous/Geometry": {
+  "count": 467,
+  "sha256": "bb4aa6f4c3fae43ff1930775673416cf2aeb8b53f11faf3ed7314cfd0489b9bb"
+ },
+ "d60921sweep/Lissajous/Angle": {
+  "count": 270,
+  "sha256": "76d0d69134c56113aebbc5be861b53fe2991f5f9b134e362deaba11019b68a0a"
+ },
+ "d60921sweep/Lissajous/Intersection": {
+  "count": 230,
+  "sha256": "9764245b8c09a32c7ec638228b09c4a8558e7b2b27f64f56bec2189956f02616"
+ },
+ "d60921sweep/Lissajous/Custom": {
+  "count": 264,
+  "sha256": "5b82e59a03da6d5dd22e493567d4744d29cbbda48f6c4661b00ecd0752d7cd6b"
+ },
+ "d60921sweep/Cascade/Top": {
+  "count": 119,
+  "sha256": "27cf9e064a7574a19d22c1cb3360a1a14c514cf0d1f97d09f8a0da94add5e36e"
+ },
+ "d60921sweep/Cascade/Geometry": {
+  "count": 115,
+  "sha256": "56c0badbb062620d60ebab58d5fc2a28a7d414746fff6816dae030aceb4906b2"
+ },
+ "d60921sweep/Cascade/Angle": {
+  "count": 270,
+  "sha256": "76d0d69134c56113aebbc5be861b53fe2991f5f9b134e362deaba11019b68a0a"
+ },
+ "d60921sweep/Cascade/Intersection": {
+  "count": 462,
+  "sha256": "c6393bca569482aa76bd1c8390ecd10cb1372311c7b1299b3b3d9cbca1921e9f"
+ },
+ "d60921sweep/Cascade/Custom": {
+  "count": 459,
+  "sha256": "556897c1c639efad26896f0313e5f2a6987674dcdb551bd51b5495a3a1164619"
+ },
+ "d60921sweep/Ripples/Top": {
+  "count": 119,
+  "sha256": "36af1e8bea7721b20c338cf1c069afc7a90b4d1748999873008b58bb9736b85e"
+ },
+ "d60921sweep/Ripples/Geometry": {
+  "count": 234,
+  "sha256": "a1d8b9c3f5646a3d53ef970cb523f0d4220241e6e793cd42846713467ef6ec51"
+ },
+ "d60921sweep/Ripples/Angle": {
+  "count": 270,
+  "sha256": "76d0d69134c56113aebbc5be861b53fe2991f5f9b134e362deaba11019b68a0a"
+ },
+ "d60921sweep/Ripples/Intersection": {
+  "count": 230,
+  "sha256": "9764245b8c09a32c7ec638228b09c4a8558e7b2b27f64f56bec2189956f02616"
+ },
+ "d60921sweep/Ripples/Custom": {
+  "count": 264,
+  "sha256": "5b82e59a03da6d5dd22e493567d4744d29cbbda48f6c4661b00ecd0752d7cd6b"
+ }
+}

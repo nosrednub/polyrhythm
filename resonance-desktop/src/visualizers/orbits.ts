@@ -4,6 +4,7 @@ import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
 import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextPartial,phase,reunionBeats,cycleBeats,since} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
+import {voiceLanes,laneLocal,lanePoint,applyFrame,pale,type Lane} from './lanes.ts'
 
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement){
   const view=canvas.ownerDocument?.defaultView
@@ -204,23 +205,39 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       }
     }
     points=[]
-    for(let i=0;i<s.count;i++){
+    // Bass voices take their own lanes, drawn first so the melody stays in front.
+    const lanes=voiceLanes(s,viewMode,w,h,R)
+    const order=Array.from({length:s.count},(_,i)=>i)
+    const basses=lanes?order.filter(i=>lanes[i].bass).sort((x,y)=>lanes[y].bass-lanes[x].bass||x-y):[]
+    for(const i of lanes?[...basses,...order.filter(i=>!lanes[i].bass)]:order){
+      const g=lanes?.[i]
+      if(g?.bass){
+        c.save()
+        if(g.frame){c.translate(g.frame.x,g.frame.y);c.rotate(g.frame.angle)}
+        voice(i,g)
+        c.restore()
+        if(i===basses.at(-1))basses.forEach(planet)
+      }else voice(i,g)
+    }
+    function voice(i:number,g?:Lane){
+      const heavy=g?.bass??0
       const circle=s.trigger==='Intersection'?pathCircle(s,i):null
-      const cx=(circle?.x??0)*R,cy=(circle?.y??0)*R
-      const r=R*(circle?.radius??(.12+.88*(i+1)/s.count)),ry=circle?r:r*(1-s.ellipse/100)
-      const p=phase(s,i,b),a=tau*(p%1)-Math.PI/2,col=pal[i%pal.length],muted=!audible(s,i)
+      const cx=g?g.cx:(circle?.x??0)*R,cy=g?g.cy:(circle?.y??0)*R
+      const r=g?g.r:R*(circle?.radius??(.12+.88*(i+1)/s.count)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
+      const p=phase(s,i,b),a=tau*(p%1)-Math.PI/2,col=heavy?pale(pal[i%pal.length]):pal[i%pal.length],muted=!audible(s,i)
       const lastHit=recent[i].at(-1)
       const age=lastHit?(b-lastHit.beat)*60/bpm:Infinity
       const span=s.trail*.026
-      c.strokeStyle=col;c.lineWidth=1;c.globalAlpha=muted?.05:.32
+      c.strokeStyle=col;c.lineWidth=heavy?1.5:1;c.globalAlpha=muted?.05:heavy?.22:.32
       let poolX=0,poolY=0
       const lane=i/(s.count-1)
-      const stringX=(lane-.5)*w*.82
+      const stringX=g?g.x:(lane-.5)*w*.82
       function curve(t:number){
+        if(g)return laneLocal('Lissajous',g,t/tau,w,h,R)
         const scale=.36+.64*lane
         return [R*scale*Math.sin(3*t+lane*Math.PI)*Math.min(1.45,w/h),R*scale*Math.sin(2*t)]
       }
-      const floor=R*(.52+.18*Math.sin(tau*lane*1.5)+.1*Math.cos(tau*lane*3))
+      const floor=g?g.floor:R*(.52+.18*Math.sin(tau*lane*1.5)+.1*Math.cos(tau*lane*3))
       function landing(turn:number){
         const u=turn-Math.floor(turn)
         const distance=Math.abs(2*u-1)
@@ -228,19 +245,20 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       }
       if(viewMode==='Cascade'){
         const [x,y]=landing(p)
-        points.push([x,y])
+        points[i]=g?applyFrame(g.frame,[x,y]):[x,y]
         c.globalAlpha=muted?.03:.14;c.beginPath()
-        c.ellipse(x,floor,Math.min(w*.35/s.count,27),4,0,0,tau);c.stroke()
+        c.ellipse(x,floor,heavy?40:Math.min(w*.35/s.count,27),heavy?6:4,0,0,tau);c.stroke()
         if(!muted&&span)for(let j=1;j<=36;j++){
           const [,v]=landing(p-span*j/520)
-          c.globalAlpha=.5*(1-j/36)**2
-          disk(x,v,1.8,col)
+          c.globalAlpha=.5*(1-j/36)**2*(heavy?.6:1)
+          disk(x,v,heavy?2.8:1.8,col)
         }
       }else if(viewMode==='Strings'){
         const y=R*.83*Math.sin(tau*p)
-        points.push([stringX,y])
-        const amplitude=player.playing&&lastHit?Math.exp(-age*2.4)*Math.sin(age*28)*Math.min(15,w/s.count*.34):0
-        c.globalAlpha=muted?.05:.17+Math.abs(amplitude)*.018
+        points[i]=g?applyFrame(g.frame,[stringX,y]):[stringX,y]
+        const amplitude=player.playing&&lastHit?Math.exp(-age*(heavy?1.4:2.4))*Math.sin(age*(heavy?16:28))*(heavy?22:Math.min(15,w/s.count*.34)):0
+        c.globalAlpha=muted?.05:(heavy?.13:.17)+Math.abs(amplitude)*.018
+        if(heavy)c.lineWidth=2.6
         c.beginPath()
         for(let j=0;j<=60;j++){
           const f=j/60
@@ -248,13 +266,14 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         }
         c.stroke()
         if(!muted&&span)for(let j=1;j<=32;j++){
-          c.globalAlpha=.45*(1-j/32)**2
-          disk(stringX,R*.83*Math.sin(tau*p-j*span/65),1.65,col)
+          c.globalAlpha=.45*(1-j/32)**2*(heavy?.6:1)
+          disk(stringX,R*.83*Math.sin(tau*p-j*span/65),heavy?2.6:1.65,col)
         }
       }else if(viewMode==='Lissajous'){
         const t=tau*p
-        points.push(curve(t))
-        c.globalAlpha=muted?.02:Math.min(.26,2.8/s.count)
+        const at=curve(t)
+        points[i]=g?applyFrame(g.frame,at):at
+        c.globalAlpha=muted?.02:heavy?.1:Math.min(.26,2.8/s.count)
         c.beginPath()
         for(let j=0;j<=144;j++){
           const [x,y]=curve(tau*j/144)
@@ -262,47 +281,54 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         }
         c.stroke()
         if(!muted&&span){
-          c.lineWidth=1.5
+          c.lineWidth=heavy?2.8:1.5
           for(let j=0;j<24;j++){
-            c.globalAlpha=.8*(1-j/24)**2
+            c.globalAlpha=.8*(1-j/24)**2*(heavy?.55:1)
             const [x,y]=curve(t-j*span/72),[u,v]=curve(t-(j+1)*span/72)
             c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
           }
         }
       }else if(viewMode==='Pendulums'){
         // A full swing per turn, with a downbeat at the rightward crossing.
-        const length=R*(.36+1.54*(i+1)/s.count)
+        const length=g?g.length:R*(.36+1.54*(i+1)/s.count)
         const origin=-R*.97
-        const swing=(t:number)=>Math.sin(t)*.85
+        const reach=g?g.swing:.85
+        const swing=(t:number)=>Math.sin(t)*reach
         const angle=swing(tau*p)
         const x=length*Math.sin(angle),y=origin+length*Math.cos(angle)
-        points.push([x,y])
+        points[i]=g?applyFrame(g.frame,[x,y]):[x,y]
+        if(heavy)c.lineWidth=1.8
         c.beginPath();c.moveTo(0,origin);c.lineTo(x,y);c.stroke()
         c.globalAlpha*=.4
-        c.beginPath();c.arc(0,origin,length,Math.PI/2-.85,Math.PI/2+.85);c.stroke()
+        c.beginPath();c.arc(0,origin,length,Math.PI/2-reach,Math.PI/2+reach);c.stroke()
         if(!muted&&span)for(let j=1;j<=24;j++){
           const theta=swing(tau*p-span*j/72)
-          c.globalAlpha=.48*(1-j/24)**2
-          disk(length*Math.sin(theta),origin+length*Math.cos(theta),2.6,col)
+          c.globalAlpha=.48*(1-j/24)**2*(heavy?.6:1)
+          disk(length*Math.sin(theta),origin+length*Math.cos(theta),heavy?4:2.6,col)
         }
       }else if(viewMode==='Ripples'){
-        const angle=i*2.399963+s.seed%37
-        const radius=R*.83*Math.sqrt((i+.5)/s.count)
-        poolX=Math.cos(angle)*radius*Math.min(1.75,w/h)
-        poolY=Math.sin(angle)*radius
-        points.push([poolX,poolY])
-        c.beginPath();c.arc(poolX,poolY,R*.064,0,tau);c.stroke()
+        if(g)[poolX,poolY]=g.pool
+        else{
+          const angle=i*2.399963+s.seed%37
+          const radius=R*.83*Math.sqrt((i+.5)/s.count)
+          poolX=Math.cos(angle)*radius*Math.min(1.75,w/h)
+          poolY=Math.sin(angle)*radius
+        }
+        points[i]=g?applyFrame(g.frame,[poolX,poolY]):[poolX,poolY]
+        c.beginPath();c.arc(poolX,poolY,g?g.poolRadius:R*.064,0,tau);c.stroke()
+        if(heavy){c.globalAlpha*=.4;c.beginPath();c.arc(poolX,poolY,g!.poolRadius*1.5,0,tau);c.stroke()}
       }else{
-        points.push([cx+r*Math.cos(a),cy+ry*Math.sin(a)])
+        points[i]=g?lanePoint('Orbits',g,p,w,h,R):[cx+r*Math.cos(a),cy+ry*Math.sin(a)]
         c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()
         if(!muted&&span)for(let j=0;j<24;j++){
-          c.lineWidth=1.85-j*.065;c.globalAlpha=.83*(1-j/24)**2
+          c.lineWidth=(1.85-j*.065)*(heavy?1.6:1);c.globalAlpha=.83*(1-j/24)**2*(heavy?.55:1)
           c.beginPath();c.ellipse(cx,cy,r,ry,0,a-(j+1)*span/24,a-j*span/24+.003);c.stroke()
         }
       }
-      if(muted||!s.layers[i].volume)continue
+      if(muted||!s.layers[i].volume)return
       // Map any phase, including a predicted impact, to this view's path.
       function position(turn:number){
+        if(g)return laneLocal(viewMode,g,turn,w,h,R)
         const t=tau*turn
         switch(viewMode){
           case 'Strings':return [stringX,R*.83*Math.sin(t)]
@@ -322,7 +348,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         c.closePath();c.stroke()
       }
       const markers=targetTurns(s,i).map(v=>v-sweepRate(s)*b)
-      c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=.54
+      c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=heavy?.4:.54
       const seen=new Set<number>()
       const activeStep=playsStep(s,i,Math.floor(p+1e-9))
       for(const mark of activeStep?markers:[]){
@@ -332,7 +358,13 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
           if(seen.has(key))continue
           seen.add(key)
         }
-        diamond(x,y,4)
+        diamond(x,y,heavy?6:4)
+      }
+      // A bass strike briefly flashes the point it struck.
+      if(heavy&&player.playing&&lastHit&&age<.7){
+        const u=age/.7,[x,y]=position(phase(s,i,lastHit.at??lastHit.beat))
+        c.strokeStyle='#fff0cd';c.globalAlpha=(1-u)**2;c.lineWidth=1.6
+        diamond(x,y,7+10*u)
       }
       const next=upcoming.get(i)
       if(next){
@@ -340,17 +372,20 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         const target=phase(s,i,next.at??next.beat)
         const [x,y]=position(target)
         const u=Math.max(0,1-(next.beat-b)*60/(bpm*lead))
-        const size=6+(1-u)*Math.min(30,R*.105)
-        if(s.trigger==='Angle')meetings.push({beat:next.beat,x,y,alpha:u})
+        const size=(6+(1-u)*Math.min(30,R*.105))*(heavy?1.2:1)
+        if(s.trigger==='Angle'){
+          const [mx,my]=g?applyFrame(g.frame,[x,y]):[x,y]
+          meetings.push({beat:next.beat,x:mx,y:my,alpha:u})
+        }
         // A dotted path shows the approach direction on retraced paths.
         if(viewMode!=='Ripples')for(let j=1;j<13;j++){
           const [dx,dy]=position(p+(target-p)*j/13)
-          c.globalAlpha=(.13+.45*u)*j/13
-          disk(dx,dy,1.15,col)
+          c.globalAlpha=(.13+.45*u)*j/13*(heavy?.7:1)
+          disk(dx,dy,heavy?1.8:1.15,col)
         }
-        bloom(x,y,size*1.6,col,.05+.2*u)
-        c.strokeStyle='#fff0cd';c.globalAlpha=.34+.66*u;c.lineWidth=1+u
-        diamond(x,y,5)
+        bloom(x,y,size*1.6,col,(.05+.2*u)*(heavy?.6:1))
+        c.strokeStyle='#fff0cd';c.globalAlpha=(.34+.66*u)*(heavy?.75:1);c.lineWidth=1+u
+        diamond(x,y,heavy?7:5)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size*1.35,size*.44,0,0,tau)
         else c.arc(x,y,size,0,tau)
@@ -358,15 +393,15 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       }
       if(player.playing)for(const event of recent[i]){
         const elapsed=(b-event.beat)*60/bpm
-        const life=viewMode==='Ripples'?.5+s.trail*.055:viewMode==='Cascade'?1.65:.8
+        const life=(viewMode==='Ripples'?.5+s.trail*.055:viewMode==='Cascade'?1.65:.8)*(heavy?1.6:1)
         if(elapsed>=life)continue
         const [x,y]=position(phase(s,i,event.at??event.beat))
         const hit=note(s,i,event.k,event.beat),u=elapsed/life
         const force=Math.min(1,hit.velocity*s.layers[i].volume/65)
-        bloom(x,y,R*.16,col,(1-u)**3*force)
+        bloom(x,y,R*.16*(1+.7*heavy),col,(1-u)**3*force)
         c.globalAlpha=(1-u)**2*force
-        c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=1.6
-        const size=3+R*u*(viewMode==='Ripples'?1.8:.21)
+        c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
+        const size=3+R*u*(viewMode==='Ripples'?1.8:.21)*(heavy?1.5:1)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
         else c.arc(x,y,size,0,tau)
@@ -384,12 +419,14 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       c.beginPath();c.moveTo(a.x,a.y);c.lineTo(other.x,other.y);c.stroke()
     }
     if(viewMode==='Strings'){
+      // The weave joins the melody strings; bass strings ring on their own.
+      const woven=lanes?order.filter(i=>!lanes[i].bass):order
       c.lineWidth=1
       for(let j=0;j<6;j++){
         c.globalAlpha=.3-j*.046
         c.strokeStyle=pal[j%pal.length]
         c.beginPath()
-        for(let i=0;i<s.count;i++){
+        for(const i of woven){
           const x=points[i][0],y=R*.83*Math.sin(tau*phase(s,i,Math.max(0,b-j*s.trail*bpm/16000)))
           c.lineTo(x,y)
         }
@@ -401,13 +438,32 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       c.globalAlpha=.004*s.links*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))
       c.lineWidth=.8;c.strokeStyle=pal[i%pal.length];c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
     }
-    points.forEach(([x,y],i)=>{
+    points.forEach((_,i)=>{if(!lanes?.[i].bass)planet(i)})
+    function planet(i:number){
+      const [x,y]=points[i]
       const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)
+      const heavy=lanes?.[i].bass
+      if(heavy){
+        // Bass bodies are two and a half to three times wider, pale and
+        // outlined at rest. A strike fills them with light.
+        const size=r*(2.4+.6*heavy),on=audible(s,i),tint=pale(col)
+        const last=recent[i].at(-1),age=last&&player.playing?(b-last.beat)*60/bpm:Infinity
+        const lit=on&&age<1.6?(1-age/1.6)**2:0
+        if(on)bloom(x,y,size*(2.2+2.4*lit),tint,s.glow*(.0018+.009*lit))
+        c.globalAlpha=on?.1+.75*lit:.05;disk(x,y,size*.64,tint)
+        c.strokeStyle=tint;c.lineWidth=1.4
+        c.globalAlpha=on?.5+.4*lit:.15;c.beginPath();c.arc(x,y,size*.64,0,tau);c.stroke()
+        c.lineWidth=1
+        c.globalAlpha=on?.16+.3*lit:.05;c.beginPath();c.arc(x,y,size*.95,0,tau);c.stroke()
+        c.globalAlpha=on?.45+.5*lit:.15;disk(x,y,size*.14,'#fff4de')
+        c.globalAlpha=1
+        return
+      }
       if(audible(s,i))bloom(x,y,r*5,col,s.glow*.006)
       c.globalAlpha=!audible(s,i)?.25:1
       disk(x,y,r*.64,col)
       disk(x,y,r*.23,'#fff4de')
-    })
+    }
   }
   canvas.onclick=e=>{
     let i=-1,best=18,layer=0
