@@ -295,21 +295,25 @@ test('play pauses cleanly when the phone hides the page',async t=>{
 // iOS Safari can leave resume() pending for good. Play must say so and try again on the next tap.
 test('Play reports audio that does not start, and the next tap starts it',async t=>{
   const {page,tap,button}=await studio(t)
+  // The first context never starts; the next Play must replace it, and closing the old
+  // one must not be mistaken for an interruption of the new one.
   await page.evaluate(()=>{
-    window.stuck=true
+    let first=true
     window.AudioContext=class extends AudioContext{
-      get state(){return window.stuck?'suspended':super.state}
-      resume(){return window.stuck?new Promise(()=>{}):super.resume()}
+      constructor(...a){super(...a);this.stuck=first;first=false}
+      get state(){return this.stuck?'suspended':super.state}
+      resume(){return this.stuck?new Promise(()=>{}):super.resume()}
     }
   })
   const status=page.locator('section [role=status]')
   await tap('Play')
   assert.match(await status.innerText(),/Starting audio/)
-  await status.filter({hasText:'did not start'}).waitFor({timeout:6000})
+  await status.filter({hasText:'has not started'}).waitFor({timeout:6000})
   assert.ok(await button('Play').isVisible())
-  await page.evaluate(()=>{window.stuck=false})
   await tap('Play')
   await button('Pause').waitFor()
+  await page.waitForTimeout(400)
+  assert.ok(await button('Pause').isVisible())
   assert.equal(await status.innerText(),'Playing')
 })
 // The stage keeps a backing store of its CSS size x pixel ratio (at most 2) and the matching
@@ -350,6 +354,10 @@ test('the guide names the Scene panel for shapes on a phone',async t=>{
   const text=await page.locator('.guide').innerText()
   assert.match(text,/a shape in the Scene panel/)
   assert.doesNotMatch(text,/on the left/)
+  for(let i=0;i<7;i++)await tap('Continue')
+  const pattern=await page.locator('.guide').innerText()
+  assert.match(pattern,/Build a pattern/)
+  assert.match(pattern,/Repeating groups in the Scene panel/)
 })
 test('the production build is an installable web app that works offline',async t=>{
   const out=mkdtempSync(join(tmpdir(),'resonance-build-'))

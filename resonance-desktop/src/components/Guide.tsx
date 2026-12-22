@@ -6,7 +6,7 @@ const steps=[
   ['Mix','Bring notes forward','Compare Original and Clear notes while playing. Lower Ambience to soften the sustained sound. Raise Ducking to make the background recede at each strike.'],
   ['Layers','Hear one part','Choose a numbered voice and press Solo. Open Step pattern to shape individual turns. Clear solos to hear the whole scene again.'],
   ['Visuals','See the same music differently','Try Bass currents and Pass time. These large shapes follow the root but travel at their own pace. Try Cascade and Follow geometry for falling lights.'],
-  ['Rhythm','Build a pattern','Choose Repeating groups on the left. Compare Lock speeds with Restore drift. Switch to Individual voices to return to your original arrangement.'],
+  ['Rhythm','Build a pattern','Choose Repeating groups {shapes}. Compare Lock speeds with Restore drift. Switch to Individual voices to return to your original arrangement.'],
   ['Music','Choose when harmony moves','In Repeating groups, enable Chord progression. Strike follows the ringed note. Try Hold, Timer or Cycle on the same path. Notes only removes the extra chord sound.'],
   ['Design','Arrange shapes','Select Duplicate shape. Drag the dashed frame, stretch a corner or turn the round handle. Use Send back to change the order. For a 2D group, try Edit path points.'],
   ['Music','Write a chord','Turn on Chord progression. Expand Custom chords, pick a position and root, and enter 0 4 7 11 14. Apply chord saves the notes in that position.'],
@@ -32,8 +32,8 @@ const groupTips:Record<number,string>={
   5:'Choose a group and press Solo. Change its Layer instrument, then Clear solos to hear it in the pattern.',
   6:'Try Petals under Path. Switch to 3D, drag the stage and press Reset camera. Bass currents control the background.'
 }
-// Shapes sit in the left rail on desktop and in the Scene panel on phones, where the
-// rail becomes a panel of the dock. CSS shows the words that match the layout.
+// Shapes and the voices/groups choice sit in the left rail on desktop and in the Scene
+// panel on phones, where the rail becomes a panel of the dock. CSS shows the matching words.
 export function ShapesPlace(){
   return <><span className="wideOnly">on the left</span><span className="narrowOnly">in the Scene panel</span></>
 }

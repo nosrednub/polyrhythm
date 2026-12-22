@@ -63,6 +63,8 @@ export function watchLifecycle(player:Player,paused:(message:string)=>void){
     if(!ctx||watched.has(ctx))return
     watched.add(ctx)
     ctx.addEventListener('statechange',()=>{
+      // A context replaced after a failed start closes later; only the current one counts.
+      if(ctx!==player.mixer?.ctx)return
       if(ctx.state!=='running'&&player.playing&&!document.hidden){
         player.pause();audioSession(false)
         paused('Audio was interrupted. Tap Play to resume.')

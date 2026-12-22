@@ -188,7 +188,8 @@ export default function App(){
     // The session category is set inside the tap, before the context is created.
     audioSession(true)
     say('Starting audio…')
-    try{await player.play()}
+    // If the start stalls, say so and keep the button ready: another tap starts afresh.
+    try{await player.play(()=>{note('start slow');say(startProblem('slow'))})}
     catch(e){
       note('start failed '+String(e))
       audioSession(false);play(false)
@@ -368,7 +369,8 @@ export default function App(){
 // iOS reports 'interrupted' while a call, another app or another tab holds audio.
 // The status is one line on phones, so keep these short.
 function startProblem(reason:string){
-  return reason==='interrupted'?'Another app is using audio. Tap Play to retry.':'Audio did not start. Tap Play again.'
+  return reason==='interrupted'?'Another app is using audio. Tap Play to retry.':
+    reason==='slow'?'Audio has not started yet. Tap Play again.':'Audio did not start. Tap Play again.'
 }
 function SheetBar({title,tall,expand,close}:{title:string;tall:boolean;expand:(v:boolean)=>void;close:()=>void}){
   return <div className="sheetBar">

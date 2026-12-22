@@ -12,8 +12,8 @@ const partials:Record<string,number[][]>={
 const wave:Record<string,OscillatorType>={Triangle:'triangle',Square:'square',Saw:'sawtooth'}
 class Mixer {
   ctx=new AudioContext()
-  // Set when this context did not start in time; the next Play replaces it.
-  failed=false
+  // Set while this context is slower to start than Player.startWait; another Play replaces it.
+  slow=false
   bus=this.ctx.createGain()
   notes=this.ctx.createGain()
   ambience=this.ctx.createGain()
@@ -499,18 +499,31 @@ class Mixer {
     this.onset={t:-1,count:0,bloomed:false}
     this.breeze(0)
     this.resetDuck(now)
+    // The main-thread clock can trail the audio thread by up to one output buffer (always
+    // just after a context starts). Chrome then moves a curve given for `now` later, onto
+    // the zero after it, which throws. Start the fade that far ahead; it still ends at `end`.
+    const quantum=128/this.ctx.sampleRate
+    const lead=Math.min(.012,quantum+Math.max(quantum,(this.ctx as {baseLatency?:number}).baseLatency||0))
     for(const gate of [this.transport,this.transportBed]){
       const p=gate.gain
-      // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
-      // (a second stop within 35 ms), hold the current level and fall exponentially.
-      if(open){p.cancelScheduledValues(now);p.setValueCurveAtTime(fadeCurve,now,end-now)}
-      else if(fading)p.cancelScheduledValues(end+.0005)
-      else{hold(p,now);p.setTargetAtTime(0,now,.002)}
-      p.setValueAtTime(0,end+.001)
-      // Notes reopen at once for the next scene's first strike; the ambience (air, the
-      // bed's slow fade-in) reopens over 30 ms so continuous noise doesn't puff back.
-      if(gate===this.transport)p.linearRampToValueAtTime(1,end+.005)
-      else p.setValueCurveAtTime(riseCurve,end+.002,.03)
+      try{
+        // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
+        // (a second stop within 35 ms), hold the current level and fall exponentially.
+        if(open){p.cancelScheduledValues(now);p.setValueCurveAtTime(fadeCurve,now+lead,end-now-lead)}
+        else if(fading)p.cancelScheduledValues(end+.0005)
+        else{hold(p,now);p.setTargetAtTime(0,now,.002)}
+        p.setValueAtTime(0,end+.001)
+        // Notes reopen at once for the next scene's first strike; the ambience (air, the
+        // bed's slow fade-in) reopens over 30 ms so continuous noise doesn't puff back.
+        if(gate===this.transport)p.linearRampToValueAtTime(1,end+.005)
+        else p.setValueCurveAtTime(riseCurve,end+.002,.03)
+      }catch{
+        // A clock lag beyond the lead: drop what was scheduled and fall and reopen
+        // exponentially, so the stop still completes.
+        p.cancelScheduledValues(now)
+        p.setTargetAtTime(0,now,.004)
+        p.setTargetAtTime(1,end+.002,.004)
+      }
     }
     this.silent=end
     this.reopened=end+.032
@@ -669,22 +682,20 @@ function voiceChanged(before:Partial<Layer>,after:Partial<Layer>){
   return false
 }
 // Safari can leave resume() pending indefinitely: outside a tap, while another app or
-// tab holds the audio session, or when the output will not start. Wait a short while,
-// then report it, so the transport never sits waiting with no message.
+// tab holds the audio session, or when the output will not start. A start that has not
+// finished after `wait` calls `slow`, so the caller can say so and offer another tap,
+// but keeps waiting: a busy machine can take seconds to open its audio device.
 export class AudioStartError extends Error {
   reason:string
   constructor(reason:string){super('Audio did not start ('+reason+')');this.reason=reason}
 }
 type Startable={state:string;resume():Promise<void>}
-export async function startContext(ctx:Startable,wait=2500){
+export async function startContext(ctx:Startable,wait=2500,slow?:()=>void){
   if(ctx.state==='running')return
-  let timer:ReturnType<typeof setTimeout>|undefined
-  const late=new Promise<'late'>(done=>{timer=setTimeout(()=>done('late'),wait)})
-  try{
-    if(await Promise.race([ctx.resume().then(()=>'started' as const),late])==='late')throw new AudioStartError('timeout')
-  }catch(e){
-    throw e instanceof AudioStartError?e:new AudioStartError(e instanceof Error?e.name:'refused')
-  }finally{clearTimeout(timer)}
+  const timer=setTimeout(()=>slow?.(),wait)
+  try{await ctx.resume()}
+  catch(e){throw new AudioStartError(e instanceof Error?e.name:'refused')}
+  finally{clearTimeout(timer)}
   if(ctx.state!=='running')throw new AudioStartError(ctx.state)
 }
 export class Player {
@@ -706,24 +717,25 @@ export class Player {
   }
   elapsed(){return this.elapsedAnchor+this.runningSeconds()}
   beat(){return this.anchor+this.runningSeconds()*playbackBpm(this.score)/60}
-  // How long a start may take before the caller is told audio did not start.
+  // How long a start may take before the caller hears that it is slow.
   startWait=2500
-  async unlock(){
-    // A context that failed to start is replaced, so the next tap starts from scratch.
-    if(this.mixer?.failed&&this.mixer.ctx.state!=='running'){this.mixer.close();this.mixer=undefined}
+  async unlock(slow?:()=>void){
+    // A context that was slow to start and still is not running is replaced, so another
+    // tap starts from scratch.
+    if(this.mixer?.slow&&this.mixer.ctx.state!=='running'){this.mixer.close();this.mixer=undefined}
     this.mixer??=new Mixer()
     const mixer=this.mixer
-    try{await startContext(mixer.ctx,this.startWait)}
-    catch(e){if(this.mixer===mixer)mixer.failed=true;throw e}
-    mixer.failed=false
-    mixer.mix(this.score,this.muted)
+    await startContext(mixer.ctx,this.startWait,()=>{mixer.slow=true;slow?.()})
+    mixer.slow=false
+    if(this.mixer===mixer)mixer.mix(this.score,this.muted)
   }
-  async play(){
+  // `slow` runs if audio has not started after startWait; the start keeps waiting.
+  async play(slow?:()=>void){
     if(this.playing)return
     const id=++this.revision
     // A newer play or a pause supersedes this start, including its failure.
-    try{await this.unlock()}catch(e){if(id===this.revision)throw e;return}
-    if(id!==this.revision)return
+    try{await this.unlock(()=>{if(id===this.revision)slow?.()})}catch(e){if(id===this.revision)throw e;return}
+    if(id!==this.revision||!this.mixer||this.mixer.ctx.state!=='running')return
     this.playing=true
     this.seek(this.anchor,this.elapsedAnchor)
     this.timer=window.setInterval(()=>this.tick(),25)
