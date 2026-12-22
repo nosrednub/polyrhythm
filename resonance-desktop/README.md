@@ -32,8 +32,9 @@ These steps use the newest tools. They work the same on a phone: the tabs are in
 7. **Strike points and Start.** In Long Arc, open Rhythm → Strike points and choose **Two points · both sides**: each figure now strikes on the left too. Under Cycle & tempo set **Start** to Apart and press Restart to watch the voices come together.
 8. **A bass that conducts.** In Low Tide, open Layers and press **Add bass voice**, then turn on **Changes chord**: the chord moves on each of its strikes. Try **Bass dynamics** → Cycle arc, and **Bass voice octave** → Deeper (−2) in Music.
 9. **A conversation.** Choose **Between the Words** and press Play. The header counts the notes said. In Rhythm raise **Agreement** for fewer, stronger notes; in Music raise **Temperature** for a more adventurous voice, or **Canons** for echoes.
+10. **A harmonograph.** Choose **Pendulum Garden** and press Play. Follow one pen's line: it rings its low note where it crosses the vertical line and its high note at the horizontal one. In Visuals try Line fade **Whole drawing** or **Symmetry**.
 
-The **Guide** in the header walks through these in seventeen short steps; each step opens the controls it names, with its own words for Repeating groups, a Conversation and phones.
+The **Guide** in the header walks through these in seventeen short steps; each step opens the controls it names, with its own words for Repeating groups, a Conversation, a Harmonograph and phones.
 
 ### Feel
 
@@ -182,6 +183,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/engine/sounds.ts (user sound specs, their designed renders and scene copies), src/engine/soundLibrary.ts (`resonance.sounds.v1`) and src/components/SoundDesigner.tsx own the Sound designer; InstrumentSelect in src/components/InstrumentOptions.tsx is every instrument menu.
 - src/engine/walk.ts (pure: transform, walk, applyWalk) and src/components/HarmonyWalk.tsx own Harmony walk; `chordMode` in score.ts is Scale follows chord.
 - src/engine/iris.ts, src/visualizers/conversation.ts and src/components/Conversation.tsx own the Conversation arrangement (Between the Words).
+- src/engine/pendulum.ts, src/engine/harmonograph.ts, src/visualizers/harmonograph.ts and src/components/Harmonograph.tsx own the Harmonograph arrangement (Pendulum Garden).
 - src/components/Guide.tsx holds the Studio guide: each step's tab, its text, and its wording for Repeating groups and a Conversation.
 - src/engine/midi.ts (pure: note queue, clock, chord capture, knob smoothing, the MidiLink over Web MIDI) and src/components/Midi.tsx own MIDI; audio.ts reports strikes and chord beds to a StrikeTap and plays hand notes (Mixer.hand).
 - src/mobile.ts handles the phone audio session, wake lock, fullscreen and lifecycle.

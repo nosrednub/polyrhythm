@@ -928,6 +928,14 @@ test('phone: Layers, then Edit shapes, opens the picked shape\'s properties; Bac
   assert.equal(added.content.ensemble.path,'Circle')
   await page.locator('aside .shapeTitle').filter({hasText:'Shape · '+added.title}).waitFor()
 })
+// Every Find a tool entry on a phone in a Harmonograph (docs/FEATURES.md, Find a tool), without changing the scene.
+test('phone: Find a tool opens every entry or explains its prerequisite in a Harmonograph',async t=>{
+  const {page,score}=await studio(t,'phone','Pendulum Garden')
+  const before=await score()
+  const problems=await sweepFinder(page,{place:'in the Scene panel',disabled:documentedDisabled(),where:'phone Pendulum Garden'})
+  assert.deepEqual(await score(),before,'Find a tool changed Pendulum Garden')
+  if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
+})
 // Sound designer on a phone (SOUND-DESIGNER): in the Music sheet, with 44 px keys that play by touch.
 test('phone: the Sound designer opens in the Music sheet and its keyboard keys are 44 px touch targets',async t=>{
   const {page,panel}=await studio(t,'phone','Low Tide')

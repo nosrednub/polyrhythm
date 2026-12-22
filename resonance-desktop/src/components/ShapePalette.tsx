@@ -1,13 +1,14 @@
 import {ensembleDefaults,paths,type Ensemble} from '../engine/ensemble.ts'
 import type {Geometry,Score} from '../engine/score.ts'
 import {conversationDefaults} from '../engine/iris.ts'
+import {harmonographDefaults} from '../engine/pendulum.ts'
 
 const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes']
 const tau=Math.PI*2
 function loop(f:(a:number)=>number[],segments=96){
   return Array.from({length:segments+1},(_,j)=>f(j*tau/segments).join(',')).join(' ')
 }
-function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'}){
+function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'|'Rosette'}){
   const dot=(x:number,y:number)=><circle cx={x} cy={y} r="1.9" fill="currentColor" stroke="none"/>
   const drawing=()=>{
     switch(name){
@@ -34,6 +35,11 @@ function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'}){
         const r=12.5+4.2*Math.sqrt(k/12),a=-Math.PI/2+k*2.39996
         return <circle key={k} cx={(r*Math.cos(a)).toFixed(2)} cy={(r*Math.sin(a)).toFixed(2)} r="1.1" fill="currentColor" stroke="none"/>
       })}</>
+      // A harmonograph's line: a fifth's figure, turning and shrinking toward the centre.
+      case 'Rosette':return <><polyline strokeWidth="1" points={Array.from({length:241},(_,j)=>{
+        const t=j/240*6*Math.PI,e=Math.exp(-t*.09)
+        return [(17*e*Math.sin(2*t+.6)).toFixed(2),(15*e*Math.sin(3.06*t+1.1)).toFixed(2)].join(',')
+      }).join(' ')}/>{dot(17*Math.sin(.6),15*Math.sin(1.1))}</>
     }
   }
   return <svg viewBox="-25 -20 50 40" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true">{drawing()}</svg>
@@ -57,8 +63,10 @@ export function AddShapes({add,disabled}:{add:(shape:NewShape)=>void;disabled:bo
 // talk: whether this layer may be a Conversation (only the main layer; shape layers hold voices or patterns).
 export function ShapePalette({score:s,change,inspect,talk=true}:{score:Score;change:(patch:Partial<Score>)=>void;inspect:()=>void;talk?:boolean}){
   const p=s.ensemble??s.savedEnsemble??ensembleDefaults
-  // Leaving a Conversation keeps it, as savedEnsemble keeps a pattern.
-  const away=s.conversation?{conversation:undefined,savedConversation:s.conversation}:{}
+  // Leaving a Conversation or a Harmonograph keeps it, as savedEnsemble keeps a pattern.
+  const talkAway=s.conversation?{conversation:undefined,savedConversation:s.conversation}:{}
+  const penAway=s.harmonograph?{harmonograph:undefined,savedHarmonograph:s.harmonograph}:{}
+  const away={...talkAway,...penAway}
   function individual(view?:Geometry){
     change({view:view??s.view,savedEnsemble:s.ensemble??s.savedEnsemble,ensemble:undefined,...away})
     if(view)inspect()
@@ -69,15 +77,20 @@ export function ShapePalette({score:s,change,inspect,talk=true}:{score:Score;cha
   }
   function conversation(tile=false){
     change({conversation:s.conversation??s.savedConversation??conversationDefaults,savedConversation:undefined,
-      ensemble:undefined,savedEnsemble:s.ensemble??s.savedEnsemble})
+      ensemble:undefined,savedEnsemble:s.ensemble??s.savedEnsemble,...penAway})
     if(tile)inspect()
   }
-  const talking=!!s.conversation
+  function harmonograph(tile=false){
+    change({harmonograph:s.harmonograph??s.savedHarmonograph??harmonographDefaults,savedHarmonograph:undefined,
+      ensemble:undefined,savedEnsemble:s.ensemble??s.savedEnsemble,...talkAway})
+    if(tile)inspect()
+  }
+  const talking=!!s.conversation,pens=!!s.harmonograph
   return <div className="shapePalette" role="group" aria-label="Arrangement">
-    <button className="family" aria-pressed={!s.ensemble&&!talking} onClick={()=>individual()}>Individual voices</button>
+    <button className="family" aria-pressed={!s.ensemble&&!talking&&!pens} onClick={()=>individual()}>Individual voices</button>
     <p>Independent speeds and triggers</p>
     <div className="shapes">
-      {views.map(v=><button key={v} aria-label={'Choose '+v} aria-pressed={!s.ensemble&&!talking&&v===(s.view??'Orbits')} onClick={()=>individual(v)}>
+      {views.map(v=><button key={v} aria-label={'Choose '+v} aria-pressed={!s.ensemble&&!talking&&!pens&&v===(s.view??'Orbits')} onClick={()=>individual(v)}>
         <Glyph name={v}/>{v}</button>)}
     </div>
     <button className="family" aria-pressed={!!s.ensemble} onClick={()=>repeated()}>Repeating groups</button>
@@ -91,6 +104,11 @@ export function ShapePalette({score:s,change,inspect,talk=true}:{score:Score;cha
       <p>Rings that agree make a voice</p>
       <div className="shapes">
         <button aria-label="Choose Iris" aria-pressed={talking} onClick={()=>conversation(true)}><Glyph name="Iris"/>Iris</button>
+      </div>
+      <button className="family" aria-pressed={pens} onClick={()=>harmonograph()}>Harmonograph</button>
+      <p>Pendulums draw, and strike where they cross</p>
+      <div className="shapes">
+        <button aria-label="Choose Rosette" aria-pressed={pens} onClick={()=>harmonograph(true)}><Glyph name="Rosette"/>Rosette</button>
       </div>
     </>}
   </div>

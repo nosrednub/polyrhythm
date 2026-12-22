@@ -11,8 +11,8 @@ const convergence=frozenPreset('The Great Convergence')
 
 test('every preset converges at the specified beat',()=>{
  // Back at its starting angle: turns a cycle past its starting offset (Long Arc glides its offsets away).
- // A Conversation's rings meet at every phrase end instead (conversation.test.mjs).
- for(const s of presets.filter(p=>!p.conversation))for(let i=0;i<s.count;i++)assert.ok(Math.abs(phase(s,i,cycleBeats(s))-(s.layers[i].turns??s.cycle/4+i)-(s.settle?0:s.layers[i].phase/360))<1e-9)
+ // A Conversation's rings meet at every phrase end instead (conversation.test.mjs); a Harmonograph swings again each drawing (harmonograph.test.mjs).
+ for(const s of presets.filter(p=>!p.conversation&&!p.harmonograph))for(let i=0;i<s.count;i++)assert.ok(Math.abs(phase(s,i,cycleBeats(s))-(s.layers[i].turns??s.cycle/4+i)-(s.settle?0:s.layers[i].phase/360))<1e-9)
  const s=presets.find(p=>p.name==='The Great Convergence')
  assert.equal(timeLabel(s.cycle*60/s.bpm),'05:00')
 })

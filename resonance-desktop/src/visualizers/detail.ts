@@ -24,7 +24,9 @@ export const detailCaps={
   // Faint attention threads, and how far back the threads look for them.
   threads:[14,14,8,5],threadReach:[89,89,55,34],
   // Lattice note names and dots.
-  latticeNames:[true,true,false,false],latticeDots:[true,true,true,false]
+  latticeNames:[true,true,false,false],latticeDots:[true,true,true,false],
+  // Harmonograph: the most points a pen's line is sampled at, a drawing.
+  penPoints:[1600,1600,1100,700]
 }
 export const detailSetting={mode:readDetail()}
 export function readDetail():DetailMode{

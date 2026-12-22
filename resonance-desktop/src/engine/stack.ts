@@ -1,6 +1,7 @@
 import {artLayers,type ArtLayer} from './art.ts'
 import {type LadderGroup,type Score} from './score.ts'
 import {talkParts} from './iris.ts'
+import {penParts,penBassPart,maxPens} from './pendulum.ts'
 
 // Layers panel (LayersPanel.tsx): the shape layers of a scene as a list, front first,
 // and the voice or pattern groups inside each. Every action returns a new stack or a
@@ -9,14 +10,19 @@ import {talkParts} from './iris.ts'
 // What a layer is: "Orbits · 9 voices", "Pendulum path · 12 notes", "Drawn path · 8 notes".
 export function describeLayer(c:Score){
   if(c.conversation)return 'Conversation · '+c.conversation.rings.length+' rings'
+  if(c.harmonograph)return 'Harmonograph · '+c.harmonograph.pens+(c.harmonograph.pens===1?' pen':' pens')
   const p=c.ensemble
   if(p)return (p.anchors?'Drawn path':p.path+' path')+' · '+p.notes*p.groups+' notes'
   return (c.view??'Orbits')+' · '+c.count+(c.count===1?' voice':' voices')
 }
 export type LayerGroup={index:number;name:string;solo:boolean;muted:boolean;first:number;size:number}
 // Voice groups of a clean ladder (lane order, only the shown voices), the groups of a pattern,
-// or the parts of a Conversation (canons beyond its count are left out).
+// the parts of a Conversation (canons beyond its count are left out), or the pens of a
+// Harmonograph with its bass pen and bed (pens beyond its count, and a bass pen turned off, left out).
 export function layerGroups(c:Score):LayerGroup[]{
+  const pen=c.harmonograph
+  if(pen)return penParts.map((name,j)=>({index:j,name,solo:pen.soloPart===j,muted:!!pen.parts?.[j]?.muted,first:j,size:1}))
+    .filter(g=>g.index<penBassPart?g.index<Math.min(maxPens,pen.pens):g.index>penBassPart||pen.bass)
   const talk=c.conversation
   if(talk)return talkParts.map((name,j)=>({index:j,name,solo:talk.soloPart===j,muted:!!talk.parts?.[j]?.muted,first:j,size:1}))
     .filter(g=>g.index<1||g.index>4||g.index<=talk.canons)
@@ -50,6 +56,12 @@ export function groupStart(c:Score,group:number){
 // Solo or mute a whole group. Voices: every voice in it, as Solo and Mute in Layers do one
 // voice (a solo unmutes, a mute clears the solo). Patterns: Solo and Mute in Group layer.
 export function soloGroup(c:Score,group:number):Partial<Score>{
+  const pen=c.harmonograph
+  // Harmonograph parts: Solo and Mute in Layers (PenParts).
+  if(pen){
+    if(pen.soloPart===group)return {harmonograph:{...pen,soloPart:undefined}}
+    return {harmonograph:{...pen,soloPart:group,parts:{...pen.parts,[group]:{...pen.parts?.[group],muted:false}}}}
+  }
   const talk=c.conversation
   // Conversation parts: Solo and Mute in Layers (TalkParts).
   if(talk){
@@ -68,6 +80,11 @@ export function soloGroup(c:Score,group:number):Partial<Score>{
   return {layers:c.layers.map((v,j)=>j>=g.first&&j<g.first+g.size?{...v,solo:on,...on?{muted:false}:{}}:v)}
 }
 export function muteGroup(c:Score,group:number):Partial<Score>{
+  const pen=c.harmonograph
+  if(pen){
+    const own=pen.parts?.[group]??{}
+    return {harmonograph:{...pen,soloPart:pen.soloPart===group?undefined:pen.soloPart,parts:{...pen.parts,[group]:{...own,muted:!own.muted}}}}
+  }
   const talk=c.conversation
   if(talk){
     const own=talk.parts?.[group]??{}

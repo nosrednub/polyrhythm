@@ -30,6 +30,9 @@ Sound starts after your first click or tap, because browsers don't allow pages t
 ![Between the Words: a Conversation of rings round a vertical line](docs/screenshots/between-the-words.jpg)
 *Between the Words, a Conversation: twelve rings turn round the iris, and the voice sings only where enough of them cross the line together. Each note is a seed on the spiral, over the faint lattice of chords. Rhythm shows Rings, Agreement and how long a conversation lasts.*
 
+![Pendulum Garden: a Harmonograph of three pens on damped pendulums](docs/screenshots/pendulum-garden.jpg)
+*Pendulum Garden, a Harmonograph: three pens on damped pendulums swing fifths and fourths, each figure turning slowly as it shrinks toward the centre. A pen rings its two notes where it crosses the centre lines; the rig at the foot of the stage shows its pendulums. Visuals shows Line fade, Line width and Symmetry.*
+
 ![Many Voices, One Breath on the Spokes view](docs/screenshots/spokes.jpg)
 *Many Voices, One Breath on Spokes: forty-eight voices breathe in and out along their spokes, six arms of one pendulum wave round the centre.*
 
@@ -80,6 +83,7 @@ The studio ships with twenty built-in scenes (Composition, top left; Scene on ph
 - **Low Tide**, **First Rain** and **Crossing Light**: pendulums, falling drops and moving targets.
 - **Many Voices, One Breath**: forty-eight voices on Spokes. A slow breath at the centre sets the chords; six arms play one pendulum wave round the circle in turn, with starlight on the edge, over a 12-minute cycle ([notes](docs/compositions/many-voices-one-breath.md)).
 - **Between the Words**: a Conversation. Rings that agree make a voice, with canons echoing it; each conversation ends with a singing bowl and a held silence, then the next begins.
+- **Pendulum Garden**: a Harmonograph. Damped pendulums draw with three pens, each ringing two notes where it crosses the centre lines; every drawing turns, shrinks and settles, then the pendulums are swung again on the next chord.
 - **Sixfold**: an example of repeating groups, a phrase copied around a path with gentle drift.
 - **Five · Seven · Eleven** and **Three against Two**: classic polyrhythms you can hear clearly.
 

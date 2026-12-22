@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react'
 // Each step opens its tab (Design opens Edit shapes) and, when it names the scene rail, shows it.
-// text is for Individual voices; group and talk replace it in Repeating groups and a Conversation.
-type Step={tab:string;title:string;text:string;group?:string;talk?:string}
+// text is for Individual voices; group, talk and pens replace it in Repeating groups, a Conversation and a Harmonograph.
+type Step={tab:string;title:string;text:string;group?:string;talk?:string;pens?:string}
 const onlyVoices='Individual voices {shapes}'
 const steps:Step[]=[
   {tab:'Feel',title:'Start with sound',text:'Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene, or tap a Mood such as Night. Undo steps back one move.{panels}',
@@ -10,21 +10,27 @@ const steps:Step[]=[
   {tab:'Feel',title:'Shuffle or Randomize',text:'Shuffle{tools} builds a calm new scene: {shuffle} choose its mood, size and what to keep. Randomize, beside it, draws every setting at random, rough ones included. Back returns to the scene you left, edits and all.'},
   {tab:'Layers',title:'Hear one part',text:'Choose a numbered voice and press Solo. Open Step pattern to shape its turns, then Clear solos to hear the whole scene again.',
     group:'Choose a group and press Solo. Change its Layer instrument, then Clear solos to hear it in the pattern.',
-    talk:'Choose a Conversation part, such as Voice or Canons, and press Solo or Mute. Change its Layer instrument, then Clear solos.'},
+    talk:'Choose a Conversation part, such as Voice or Canons, and press Solo or Mute. Change its Layer instrument, then Clear solos.',
+    pens:'Choose a Harmonograph part, such as Pen 1 or the Bass pen, and press Solo or Mute. Change its Layer instrument, then Clear solos.'},
   {tab:'Visuals',title:'See it differently',text:'Choose Spokes in View, where each voice breathes in and out from the centre, or Cascade for falling lights. Chains threads each voice group on one line, and Bass currents move the large shapes behind. If the picture stutters, set Detail to Light.',
     group:'Try Petals under Path. Switch to 3D, then drag the stage or turn Camera tilt and Camera turn, and press Reset camera. Bass currents move the large shapes behind.',
-    talk:'Each note is a seed on the spiral: Spiral angle turns it, Attention threads link each note to earlier ones and Lattice shows the harmony map behind the iris.'},
+    talk:'Each note is a seed on the spiral: Spiral angle turns it, Attention threads link each note to earlier ones and Lattice shows the harmony map behind the iris.',
+    pens:'Each pen draws one line you can follow. Line fade sets how long it stays, Symmetry draws rotated copies, and Show rig shows the pendulums at the foot of the stage.'},
   {tab:'Rhythm',title:'Place strike points',text:'A diamond marks a strike, and its ring shrinks as the note comes. Under Strike points, Points per turn adds points, such as the other side of each path, and Rotate points moves them.',
     group:'Each note plays at its diamond, and a closing ring predicts it. Under Strike points, Points per lap adds points, such as both ends of the Pendulum path, and Rotate points moves them.',
-    talk:'The voice sings where rings cross the line together. Agreement sets how many rings must agree, and Rings how many turn.'},
+    talk:'The voice sings where rings cross the line together. Agreement sets how many rings must agree, and Rings how many turn.',
+    pens:'A pen strikes where it crosses a centre line. Strike at can choose the turns instead, and Ratios which intervals the pendulums swing.'},
   {tab:'Rhythm',title:'Start together or apart',text:'Start, under Cycle & tempo, can begin Together to watch the voices separate, or Apart to watch them come together. Jump to together and Jump to apart go there now.',
-    group:'Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.'},
+    group:'Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.',
+    pens:'Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.'},
   {tab:'Rhythm',title:'Build a pattern',text:'Choose Repeating groups {shapes}. Compare Lock speeds with Restore drift, and change Copies to repeat the phrase. Each arrangement keeps its own edits, so you can switch back at any time.'},
   {tab:'Music',title:'Follow the chords',text:'Turn on Chord progression. Choose a Bass instrument and Bass octave for the sustained bass; Instrument at the top changes the melody, and Sound designer under it makes a sound of your own.',
     group:'Turn on Chord progression. Advance by sets when it moves (Strike follows the ringed note), and Chord sound picks Resonate, Sustain or Notes only.',
-    talk:'The chord moves once a phrase, when every ring agrees. Under Conversation voice, Temperature sets how adventurous the voice is and Canons adds echoes.'},
+    talk:'The chord moves once a phrase, when every ring agrees. Under Conversation voice, Temperature sets how adventurous the voice is and Canons adds echoes.',
+    pens:'The chord moves once a drawing, when the pendulums are swung again. Under Harmonograph sound, Bass pen strikes the chord’s bass and Pen register sets the range.'},
   {tab:'Layers',title:'Add a bass voice',text:'Add bass voice adds a slow bass on each chord’s bass note. Turn on Changes chord so its strikes move the harmony, choose Bass dynamics, and take it lower with Bass voice octave in Music.',
-    group:'Bass voices belong to '+onlyVoices+': in Layers, Add bass voice adds a slow bass whose strikes can change the chord.'},
+    group:'Bass voices belong to '+onlyVoices+': in Layers, Add bass voice adds a slow bass whose strikes can change the chord.',
+    pens:'Bass voices belong to '+onlyVoices+'. Here the Bass pen, in Music, strikes the chord’s bass at each turn of a slow pendulum.'},
   {tab:'Music',title:'Walk the harmony',text:'Open Write progression, type Am G C F or I–IV–V–I and press Apply progression. Or open Harmony walk, choose Hexatonic and press Apply walk to travel the chords one smooth step at a time.'},
   {tab:'Mix',title:'Bring notes forward',text:'Compare Original and Clear notes while playing, and lower Ambience to soften the sustained sound. Deep resonance adds body and a bloom when the notes align.'},
   {tab:'Mix',title:'Add space and depth',text:'Under Space & depth, raise Chorus for width, Reflections for the first echoes of a room and Shimmer for a soft halo above each note. All three are off at 0%. Below them, MIDI connects a keyboard or sends the notes to a DAW.'},
@@ -78,10 +84,10 @@ function words(text:string){
   return parts.length===1?text:<>{parts.map((part,i)=>{const Mark=marks[part];return Mark?<Mark key={i}/>:part})}</>
 }
 // kind: the arrangement the editor shows, so a step speaks of voices, groups or a Conversation.
-export function Guide({step,go,kind}:{kind:'voices'|'groups'|'talk';step:number;go:(n:number)=>void}){
+export function Guide({step,go,kind}:{kind:'voices'|'groups'|'talk'|'pens';step:number;go:(n:number)=>void}){
   if(step<0)return null
   const s=steps[step]
-  const text=kind==='talk'?s.talk??s.text:kind==='groups'?s.group??s.text:s.text
+  const text=kind==='pens'?s.pens??s.text:kind==='talk'?s.talk??s.text:kind==='groups'?s.group??s.text:s.text
   return <div className="guide" aria-live="polite">
     <div className="row"><small>Studio guide　{step+1} / {steps.length}</small>
       <button onClick={()=>go(-1)}>Skip</button></div>

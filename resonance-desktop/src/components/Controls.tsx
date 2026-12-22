@@ -22,12 +22,13 @@ import {ShapesPlace} from './Guide.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
 import {hasCopies,speedMatchesPitch} from '../visualizers/lanes.ts'
 import {TalkRhythm,TalkMusic,TalkVisuals,TalkParts} from './Conversation.tsx'
+import {PenRhythm,PenMusic,PenVisuals,PenParts} from './Harmonograph.tsx'
 import {detailModes,detailSetting,writeDetail,type DetailMode} from '../visualizers/detail.ts'
 
 export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,focus}:{stacked?:boolean;focus?:{group:number;n:number};tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;jump?:(to:typeof startChoices[number])=>void;change:(patch:Partial<Score>)=>void}){
   // A voice group picked in Layers (scene rail) selects its first voice.
-  const [selected,select]=useState(()=>focus&&!s.ensemble&&!s.conversation?groupStart(s,focus.group):0)
-  useEffect(()=>{if(focus&&!s.ensemble&&!s.conversation)select(groupStart(s,focus.group))},[focus?.n])
+  const [selected,select]=useState(()=>focus&&!s.ensemble&&!s.conversation&&!s.harmonograph?groupStart(s,focus.group):0)
+  useEffect(()=>{if(focus&&!s.ensemble&&!s.conversation&&!s.harmonograph)select(groupStart(s,focus.group))},[focus?.n])
   // The most voices this device offers (a scene that has more keeps them).
   const [cap]=useState(()=>voiceCap(detectDevice()))
   // Detail is this device's, not the scene's (detail.ts).
@@ -80,6 +81,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   const grouped=!!s.ensemble
   // Conversation (Conversation.tsx): the third arrangement, with its own panels.
   const talking=!!s.conversation
+  // Harmonograph (Harmonograph.tsx): the fourth arrangement. special: either of the two.
+  const pens=!!s.harmonograph,special=talking||pens
   const midi=note(s,i,0).midi
   const shaped=!grouped&&!!s.melodyShape&&s.melodyShape!=='As composed'
   const layout=s.pitchLayout??'Low inside'
@@ -103,7 +106,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     :layout==='Speed order'?(grouped?'The notes of a phrase share one speed, so Speed order draws low notes inside, as Low inside does.':'Fastest voices on '+inner+', slowest on '+outer+': one wave from inside out, like a row of pendulums.')
     :(layout==='Low inside'?'Low notes on ':'High notes on ')+inner+', '+(layout==='Low inside'?'high notes on ':'low notes on ')+outer+'.'
   // Low notes are fastest within each voice group; Discovery's upper bands can turn faster than lower ones.
-  const speedText=grouped||talking||tab!=='Visuals'?'':speedMatchesPitch(s)?layout==='Speed order'?' Here the fastest voices are also the lowest, so Speed order draws the same lanes as Low inside.':''
+  const speedText=grouped||special||tab!=='Visuals'?'':speedMatchesPitch(s)?layout==='Speed order'?' Here the fastest voices are also the lowest, so Speed order draws the same lanes as Low inside.':''
     :' In this scene speed and pitch order disagree: the low notes are not all the fastest, so Speed order mixes the pitches.'
   const pitchLayout=<>
     <label>Pitch layout<Hint name="Pitch layout"/><select value={layout} onChange={e=>change({pitchLayout:e.target.value as Score['pitchLayout']})}>
@@ -112,7 +115,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     <p>{layoutText}{speedText}{!grouped&&s.trigger==='Intersection'&&(s.view??'Orbits')==='Orbits'?' Path intersections keep voice order on Orbits, because each circle’s place sets when it plays.':''} Only the drawing moves: timing and sound stay the same.</p>
   </>
   // Start (rhythm.ts startPlan): where playback starts. Shapes keep their own clocks.
-  const plan=stacked||grouped||talking||tab!=='Rhythm'?null:startPlan(s),clock=(b:number)=>timeLabel(b*60/playbackBpm(s))
+  const plan=stacked||grouped||special||tab!=='Rhythm'?null:startPlan(s),clock=(b:number)=>timeLabel(b*60/playbackBpm(s))
   const at=plan&&plan.first+plan.together,meet=plan?.line?'meet':'gather'
   const startText=stacked?'With more than one shape each keeps its own clock, so the scene starts as composed.'
     :!plan?'These voices never return exactly (free timing, or offsets with microtiming), so the scene starts as composed.'
@@ -122,7 +125,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       :'Together is the start of the cycle: every voice in one line. ')+
       'Apart is '+clock(plan.lead)+' before they '+meet+', when they are spread most evenly. Restart returns to your choice; only where playback starts changes.'
   // Copies share rings: drawing only, Individual voices.
-  const view=s.view??'Orbits',copies=!grouped&&!talking&&hasCopies(s)
+  const view=s.view??'Orbits',copies=!grouped&&!special&&hasCopies(s)
   const ringsText=!copies?'No voice group here repeats another at a different angle, so each keeps its own rings.'
     :view==='Ripples'?'Ripples keeps a pool for each voice, because a pool shows no phase.'
     :view==='Orbits'&&s.trigger==='Intersection'?'Path intersections keep each voice’s own circle.'
@@ -138,25 +141,27 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     'Chord arpeggio':'From the lowest voice up, each voice plays the next tone of the current chord. On a chord change each voice moves to a nearby tone.',
     'Pentatonic':'From the lowest voice up, each voice plays the next note of the scale’s pentatonic set, so no two neighbours are a semitone apart.'}
   // What each tab edits, and its sections in the order they appear.
-  const arrangement=(stacked?'This shape · ':'')+(talking?'Conversation':grouped?'Repeating groups':'Individual voices')
+  const arrangement=(stacked?'This shape · ':'')+(talking?'Conversation':pens?'Harmonograph':grouped?'Repeating groups':'Individual voices')
   const bass=!!s.progression&&s.ensemble?.texture!=='Notes only'
-  const basses=grouped||talking?0:s.layers.filter((v,j)=>j<s.count&&v.role==='Bass').length
+  const basses=grouped||special?0:s.layers.filter((v,j)=>j<s.count&&v.role==='Bass').length
   // Bass voice octave: whether one octave lower would change any Bass voice's first note.
   const lowest=tab==='Music'&&basses>0&&s.layers.every((v,j)=>j>=s.count||v.role!=='Bass'||note({...s,bassVoiceOctave:(s.bassVoiceOctave??0)-1},j,0).midi===note(s,j,0).midi)
   const jumps:Record<string,[string,string[]]>={
-    Music:['Whole scene',['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...bass||!grouped&&!talking?['Bass & pad']:[],'Melody','Echo']],
+    Music:['Whole scene',['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...pens?['Harmonograph sound']:[],...bass||!grouped&&!special?['Bass & pad']:[],'Melody','Echo']],
     Mix:['Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI']],
-    Rhythm:[arrangement,talking?['Iris','Conversations']:grouped?['Strike points']:['Voices','Strike points','Cycle & tempo','Variation']],
-    Layers:[arrangement,talking?['Parts']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
-    Visuals:[arrangement,talking?['Conversation view','Color & light','Strike points']:[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
+    Rhythm:[arrangement,talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:grouped?['Strike points']:['Voices','Strike points','Cycle & tempo','Variation']],
+    Layers:[arrangement,talking?['Parts']:pens?['Pens']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
+    Visuals:[arrangement,talking?['Conversation view','Color & light','Strike points']:pens?['Harmonograph view','Color & light','Strike points']:[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
   return <>
     {jumps[tab]&&<Jump scope={jumps[tab][0]} sections={jumps[tab][1]}/>}
     {s.ensemble&&tab==='Layers'&&<GroupLayers pattern={s.ensemble} change={change} focus={focus}/>}
     {grouped&&(tab==='Rhythm'||tab==='Visuals')&&<Builder tab={tab} score={s} change={change}/>}
     {talking&&tab==='Rhythm'&&<TalkRhythm score={s} change={change}/>}
     {talking&&tab==='Layers'&&<TalkParts score={s} change={change} focus={focus}/>}
+    {pens&&tab==='Rhythm'&&<PenRhythm score={s} change={change}/>}
+    {pens&&tab==='Layers'&&<PenParts score={s} change={change} focus={focus}/>}
     {grouped&&tab==='Rhythm'&&<><hr/><strong {...section('Strike points')}>Strike points</strong><LapPoints score={s} change={change}/></>}
-    {!grouped&&!talking&&tab==='Rhythm'&&<>
+    {!grouped&&!special&&tab==='Rhythm'&&<>
       <strong {...section('Voices')}>Voices & timing</strong>
       <RhythmEditor key={s.name+'-'+s.layers.slice(0,s.count).map((_,j)=>turns(s,j)).join()} score={s} apply={change} cap={cap}/>
       {slider('Orbital voices',s.count,2,Math.max(cap,s.count),n=>change(withVoices(s,n)),'')}
@@ -293,9 +298,9 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
         <Progression score={s} change={change}/>
         <HarmonyWalk score={s} change={change}/>
         <Voicings score={s} change={change}/>
-        {!grouped&&!talking&&<><div className="row"><button aria-pressed={!!s.scaleFollowsChord} onClick={()=>change({scaleFollowsChord:s.scaleFollowsChord?undefined:true})}>Scale follows chord</button></div>
+        {!grouped&&!special&&<><div className="row"><button aria-pressed={!!s.scaleFollowsChord} onClick={()=>change({scaleFollowsChord:s.scaleFollowsChord?undefined:true})}>Scale follows chord</button></div>
           <p>{s.scaleFollowsChord?'Melody voices take each custom chord’s own scale, so they follow chords outside the key (Harmony walk).':'Melody voices keep the key’s scale under custom chords.'}</p></>}
-        {talking?<p>The chord moves each time every ring agrees: one chord a phrase, the last held through the release.</p>:s.ensemble?<Builder tab={tab} score={s} change={change}/>:<><label>Change chord <Hint name="Change chord"/><span className="accentText">every {timeLabel(chordSeconds)}</span>
+        {talking?<p>The chord moves each time every ring agrees: one chord a phrase, the last held through the release.</p>:pens?<p>The chord moves each time the pendulums are swung again: one chord a drawing.</p>:s.ensemble?<Builder tab={tab} score={s} change={change}/>:<><label>Change chord <Hint name="Change chord"/><span className="accentText">every {timeLabel(chordSeconds)}</span>
           <select value={leader<0?span.value:'leader'} onChange={e=>{if(e.target.value!=='leader')change({chordSpan:+e.target.value,...leader<0?{}:{layers:s.layers.map(v=>v.changesChord?{...v,changesChord:undefined}:v)}})}}>
             {leader>=0&&<option value="leader">On each strike of {s.layers[leader].name||'voice '+(leader+1)}</option>}
             {span.extra&&<option value={span.value}>Every {span.name??timeLabel(chordLength({...s,layers:s.layers.map(v=>({...v,changesChord:undefined}))})*60/playbackBpm(s))}{bassClock?' · on each bass strike':''}</option>}
@@ -305,8 +310,9 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
           </select></label>{leader>=0&&<p>{leaderText} Choose a span to change chords on the clock again.</p>}</>}
       </>}
       {talking&&<TalkMusic score={s} change={change}/>}
-      {(bass||!grouped&&!talking)&&<><hr/><strong {...section('Bass & pad')}>Bass & pad</strong></>}
-      {!grouped&&!talking&&<>
+      {pens&&<PenMusic score={s} change={change}/>}
+      {(bass||!grouped&&!special)&&<><hr/><strong {...section('Bass & pad')}>Bass & pad</strong></>}
+      {!grouped&&!special&&<>
         <label>Bass voice octave<Hint name="Bass voice octave"/><select value={s.bassVoiceOctave??0} onChange={e=>change({bassVoiceOctave:+e.target.value||undefined})}>
           <option value={1}>Upper (+1)</option><option value={0}>Original</option><option value={-1}>Deep (−1)</option><option value={-2}>Deeper (−2)</option>
         </select></label>
@@ -324,10 +330,10 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
         </div>
         {slider('Bass tuning',s.bassOffset??0,-12,12,bassOffset=>change({bassOffset}),' st')}
         <p>Deep (−1) already reaches G0 to F♯1, the floor of hearing, so the sustained bass goes no lower. Bass voice octave moves the struck Bass voices.</p>
-        <div className="dials">{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}{!s.ensemble&&!talking&&dial('harmony','Harmony',85)}</div></>}
+        <div className="dials">{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}{!s.ensemble&&!special&&dial('harmony','Harmony',85)}</div></>}
       <hr/><strong {...section('Melody')}>Melody & envelope</strong>
-      {(!s.ensemble&&!talking||s.stack?.some(v=>v.content&&!v.content.ensemble))&&field('mode','Melodic motion',['Fixed','Rise','Fall','Bounce','Wander'])}
-      {!s.ensemble&&!talking&&<>
+      {(!s.ensemble&&!special||s.stack?.some(v=>v.content&&!v.content.ensemble))&&field('mode','Melodic motion',['Fixed','Rise','Fall','Bounce','Wander'])}
+      {!s.ensemble&&!special&&<>
         <label>Melody shape<Hint name="Melody shape"/><select value={s.melodyShape??'As composed'} onChange={e=>change({melodyShape:e.target.value as Score['melodyShape']})}>
           {melodyShapes.map(v=><option key={v}>{v}</option>)}
         </select></label>
@@ -339,7 +345,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       {dial('echoTime','Echo time',375,50,1600,' ms',5)}{dial('tone','Wet filter',5500,300,10000,' Hz',50)}</div>
       <p>Drag a dial up or down, or focus it and use the arrow keys.</p>
     </>}
-    {!grouped&&!talking&&tab==='Layers'&&<>
+    {!grouped&&!special&&tab==='Layers'&&<>
       <strong {...section('Voice')}>Edit a voice</strong>
       <div className="voices">{s.layers.slice(0,s.count).map((v,j)=>
         <button key={j} title={v.name||"Voice "+(j+1)} style={{color:palettes[s.palette][j%palettes[s.palette].length],opacity:v.muted?.5:1}}
@@ -422,11 +428,12 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     </>}
     {tab==='Visuals'&&<>
       {talking&&<TalkVisuals score={s} change={change}/>}
-      {!grouped&&!talking&&<><strong {...section('Views')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
+      {pens&&<PenVisuals score={s} change={change}/>}
+      {!grouped&&!special&&<><strong {...section('Views')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
         <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option>
       </select></label></>}
-      {!talking&&<><hr/><strong {...section('Camera & depth')}>Camera & depth</strong></>}
-      {talking?null:grouped?<>
+      {!special&&<><hr/><strong {...section('Camera & depth')}>Camera & depth</strong></>}
+      {special?null:grouped?<>
         <div className="pair">
           <button aria-pressed={!s.camera} onClick={()=>change({camera:undefined})}>2D</button>
           <button aria-pressed={!!s.camera} onClick={()=>change({camera:s.camera??homeCamera})}>3D</button>
@@ -451,26 +458,27 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       {field('palette','Palette',Object.keys(palettes))}
       <div className="dials">{dial('trail','Trail',65)}{dial('glow','Bloom',72)}{dial('links','Links',20)}</div>
       <div className="row"><button aria-pressed={!!s.chains} onClick={()=>change({chains:s.chains?undefined:true})}>Chains</button></div>
-      <p>{talking?'Chains joins the last dozen notes in the order they were said. Links sets how bright the lattice path is.':grouped?'Chains shows each group’s strand, the line Links draws, even with Links at zero.':'Chains threads each voice group on one thin line, low notes to high.'}</p>
+      <p>{talking?'Chains joins the last dozen notes in the order they were said. Links sets how bright the lattice path is.':pens?'Chains joins the pen tips, inner to outer. Links joins two pens when they strike together. Trail keeps the strike rings longer and Bloom lights the pen tips.':grouped?'Chains shows each group’s strand, the line Links draws, even with Links at zero.':'Chains threads each voice group on one thin line, low notes to high.'}</p>
       {slider('Star field',s.stars??100,0,100,stars=>change({stars}))}
       <div className="dials">{dial('currentDepth','Bass currents',50)}{dial('currentPeriod','Pass time',48,12,180,' s')}</div>
       <label>Detail<Hint name="Detail"/><select value={detail} onChange={e=>{const m=e.target.value as DetailMode;writeDetail(m);setDetail(m)}}>
         {detailModes.map(m=><option key={m}>{m}</option>)}
       </select></label>
-      <p>How much the stage draws, on this device. Auto draws less while the picture can't keep up and more again when it can. Light draws fewer currents, stars, reflections and threads and dims older seeds sooner.</p>
+      <p>How much the stage draws, on this device. Auto draws less while the picture can't keep up and more again when it can. Light draws fewer currents, stars, reflections and threads, dims older seeds sooner and draws the Harmonograph's lines with fewer points.</p>
       <hr/><strong {...section('Strike points')}>Strike points & pitch layout</strong>
       {talking?<p>The cloud of the next note’s possible pitches appears Cue lead seconds before it sounds, each as bright as it is likely. Pitch layout puts low candidates nearer the iris (Low inside) or further out (High inside).</p>
+      :pens?<p>A ring closes on the centre line where each pen will next strike, Cue lead seconds before. Pitch layout draws the low pens inside (Low inside) or outside (High inside); Voice order and Speed order keep the pens in number order, low inside.</p>
       :grouped?<><LapPoints score={s} change={change}/>
         <p>Each note plays when it reaches a diamond. Change the spacing and drift in Rhythm, or choose a chord cue in Music.</p></>:<>
         {strikePoints}
         {s.trigger!=='Geometry'&&<button onClick={()=>change({trigger:'Geometry'})}>Follow geometry</button>}
       </>}
-      {talking?<label>Pitch layout<Hint name="Pitch layout"/><select value={layout} onChange={e=>change({pitchLayout:e.target.value as Score['pitchLayout']})}>
+      {special?<label>Pitch layout<Hint name="Pitch layout"/><select value={layout} onChange={e=>change({pitchLayout:e.target.value as Score['pitchLayout']})}>
         {pitchLayouts.map(v=><option key={v} value={v}>{{'Low inside':'Low inside → high outside','High inside':'High inside → low outside','Voice order':'Voice order','Speed order':'Speed order · fastest inside'}[v]}</option>)}
       </select></label>:pitchLayout}
-      {!grouped&&!talking&&sharedRings}
+      {!grouped&&!special&&sharedRings}
       {slider('Cue lead',s.cueSeconds??2,0,6,cueSeconds=>change({cueSeconds}),' s',.5)}
-      <p>{talking?'':grouped?s.camera?'Drag the 3D stage to rotate it. ':'':'Click a point to audition its voice. '}Use Zen for an unobstructed view.</p>
+      <p>{special?'':grouped?s.camera?'Drag the 3D stage to rotate it. ':'':'Click a point to audition its voice. '}Use Zen for an unobstructed view.</p>
     </>}
   </>
 }

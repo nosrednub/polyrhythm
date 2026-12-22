@@ -1,7 +1,9 @@
 import {artClock,artLayers,artTransform} from '../engine/art.ts'
 import {drawEnsemble} from './ensemble.ts'
 import {drawConversation} from './conversation.ts'
+import {drawHarmonograph} from './harmonograph.ts'
 import {talkNow} from '../engine/voice.ts'
+import {penNow} from '../engine/harmonograph.ts'
 import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
 import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextMeeting,phase,returnBeats,cycleBeats,since} from '../engine/rhythm.ts'
@@ -122,14 +124,20 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const s=shown(),bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
     // A Conversation counts down to its release, and counts the notes said.
     const talk=s.conversation?talkNow(s,b):undefined
-    const sync=talk?talk.clock.T:s.ensemble?cycleBeats(s):returnBeats(s,b), period=sync??cycleBeats(s)
-    const local=talk?b:since(s,b),lap=local%period+(local<0?period:0)
+    // A Harmonograph counts down to its next swing, and counts the drawings.
+    const pen=s.harmonograph?penNow(s,b):undefined
+    const sync=talk?talk.clock.T:pen?pen.D:s.ensemble?cycleBeats(s):returnBeats(s,b), period=sync??cycleBeats(s)
+    const local=talk||pen?b:since(s,b),lap=local%period+(local<0?period:0)
     const label=sync?timeLabel((period-lap)*60/bpm):'Free'
     if(label!==last){timer.textContent=last=label}
     if(partial&&talk){
       const value=talk.said+' / '+talk.clock.S*talk.clock.N
       if(partial.textContent!==value)partial.textContent=value
       partial.title='Conversation '+(talk.n+1)+' · seed '+talk.talk.seed
+    }else if(partial&&pen){
+      const value=String(pen.n+1)
+      if(partial.textContent!==value)partial.textContent=value
+      partial.title='Drawing '+(pen.n+1)+' · seed '+pen.scene.drawing.seed
     }else if(partial&&s.ensemble){
       const value=String(population(s.ensemble))
       if(partial.textContent!==value)partial.textContent=value
@@ -214,6 +222,11 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const bpm=playbackBpm(s),pal=palettes[s.palette]
     if(s.conversation){
       drawConversation(c,s,b,R,w,h,detail)
+      points=[]
+      return
+    }
+    if(s.harmonograph){
+      drawHarmonograph(c,s,b,R,w,h,detail)
       points=[]
       return
     }

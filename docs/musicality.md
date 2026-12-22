@@ -156,6 +156,16 @@ A Conversation (`score.conversation`, `iris.ts` and `voice.ts`; [Between the Wor
 
 Between the Words over one whole conversation (328 s): calm bar 100, 1.74 counted strikes a second (the voice alone 0.44; ticks, off by default, would add about 1.15 uncounted), 64 % of quarter seconds silent, roughness p95 0.59, no semitone or bed rub, nothing outside the harmony, chords of 40 s. With all four canons and pitched ticks it is 3.2 strikes a second, just over the bar's 3.
 
+## Harmonograph scenes
+
+A Harmonograph (`score.harmonograph`, `pendulum.ts` and `harmonograph.ts`; [Pendulum Garden](compositions/pendulum-garden.md)) is closer to voices on fixed notes than a Conversation is. Each pen has two lanes, its x crossings and its y crossings, and each lane plays one note a drawing, from the chord's clean pool (`ladderTones` with the bed), spread over the register in rising order: pen 1's x, pen 1's y, pen 2's x, and so on. The checker reads it as follows:
+
+- **The pens' lanes are one group, the bass pen and the bed their own.** So the per-voice checks hold as they do for voices: one pitch per lane per chord, no shared notes, and order from the inner pen out. The bed sounds the chord, so each of its notes is a lane of its own.
+- **Strikes are counted whatever their velocity.** A pen gets quieter as it settles, and stops striking at 90 % of the drawing, so each drawing ends with a short silence before the next swing.
+- **Alignments** are strikes of two pens within 60 ms. They bloom on the stage and sound slightly fuller; the checker reads them as coincidences like any other.
+
+Pendulum Garden over six drawings (576 s): calm bar 100, 1.72 strikes a second, 66 % of quarter seconds silent, roughness p95 0.55, no semitone or bed rub, nothing outside the harmony, chords of 96 s. Strike at Turns gives the same density. With four pens on every ratio and the widest detune it is 2.27 a second, still 100; one pen is 0.64 and two pens 1.19.
+
 ## Discovery v4
 
 Shuffle uses v4. v1–v3 numbers recall unchanged.

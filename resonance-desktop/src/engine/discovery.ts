@@ -377,7 +377,8 @@ export type DiscoveryRequest=DiscoveryOptions&{keepRhythmFrom?:Score}
 export function rhythmOf(s:Score):DiscoveryRhythm|undefined{
   // A Conversation lends its rings: voices turning as its rings do, a phrase a cycle.
   if(s.conversation)return {view:'Orbits',bpm:s.bpm,seconds:s.conversation.phrase??40,turns:[...s.conversation.rings]}
-  if(s.ensemble||!s.seconds)return undefined
+  // A Harmonograph's pendulums are not whole-number voices: it lends no rhythm.
+  if(s.ensemble||s.harmonograph||!s.seconds)return undefined
   return {view:s.view??'Orbits',bpm:s.bpm,seconds:s.seconds,turns:s.layers.slice(0,s.count).map((l,i)=>l.turns??4+i)}
 }
 export function discoveryV3(seed:number,volume:number,request?:DiscoveryRequest):Score{
