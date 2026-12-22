@@ -6,6 +6,7 @@ import {ensembleDefaults,type Ensemble} from './ensemble.ts'
 import {discovery,keys,makeScore,randomAt,voicedPitch,ladderRungs,ladderTones,groupRungs,ladderCeiling,chordAt,scales,type LadderGroup,type Geometry,type Instrument,type Layer,type Score,type Step,type Voicing,bassPatches} from './score.ts'
 import {parseProgression} from './chords.ts'
 import {applyProgression} from './progression.ts'
+import {applyLook,applySound,type LookKit,type SoundKit} from './kits.ts'
 
 export const moods=['Dawn','Night','Tide','Glass','Ember','Cathedral'] as const
 export type Mood=typeof moods[number]
@@ -361,8 +362,12 @@ export function peakStrikes(turns:number[],seconds:number,swings:number,life:num
 // v3 scene; with them the same number and options give the same scene, and
 // the score keeps the options so it can be rebuilt.
 export interface DiscoveryRhythm {view:Geometry;bpm:number;seconds:number;turns:number[]}
+// v4 only: sound and look carry another scene's instruments, mix and visuals
+// (kits.ts, Keep sound and Keep look). The look's view is an input, since a
+// swinging view strikes twice a lap; the rest is laid over the finished scene.
 export interface DiscoveryOptions {
   mood?:Mood;arrangement?:'Voices'|'Patterns';notes?:[number,number];key?:number;rhythm?:DiscoveryRhythm
+  sound?:SoundKit;look?:LookKit
 }
 export type DiscoveryRequest=DiscoveryOptions&{keepRhythmFrom?:Score}
 export function rhythmOf(s:Score):DiscoveryRhythm|undefined{
@@ -530,6 +535,12 @@ const v4Ensembles:Record<Mood,V4Bands[]>={
   Cathedral:[{bass:'Warm Bass',low:'Soft Pad',arp:'Singing Bowl',mid:'Soft Pad',high:'Celesta'},{bass:'Soft Pad',low:'Singing Bowl',arp:'Soft Pad',mid:'Singing Bowl',high:'Celesta'}],
 }
 export function discoveryV4(seed:number,volume:number,request?:DiscoveryRequest):Score{
+  const s=composeV4(seed,volume,request),o=s.discoveryOptions
+  if(!o?.sound&&!o?.look)return s
+  const looked=o.look?applyLook(s,o.look):s
+  return o.sound?applySound(looked,o.sound):looked
+}
+function composeV4(seed:number,volume:number,request?:DiscoveryRequest):Score{
   if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
   const {keepRhythmFrom,...rest}=request??{}
   const kept=keepRhythmFrom?rhythmOf(keepRhythmFrom):rest.rhythm
@@ -544,7 +555,7 @@ export function discoveryV4(seed:number,volume:number,request?:DiscoveryRequest)
   const drawnRoot=r.int(0,11),root=options.key??drawnRoot
   const scale=entry.mode
   const drawnView=r.pick(style.views.filter(v=>v==='Orbits'||v==='Pendulums'||v==='Strings'))
-  const view=options.rhythm?.view??drawnView
+  const view=options.rhythm?.view??options.look?.view??drawnView
   const drawnGrouped=r.next()<.2
   const grouped=options.rhythm?false:options.arrangement?options.arrangement==='Patterns':drawnGrouped
   const bands=r.pick(v4Ensembles[entry.mood])

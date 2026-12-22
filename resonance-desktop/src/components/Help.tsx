@@ -189,7 +189,24 @@ const tips:Record<string,string>={
   Play:'Start or resume the scene. Space works when the page has focus.',Pause:'Hold the current position. Reverb may continue briefly.',
   Restart:'Return to the beginning with your current settings.',Previous:'Load the previous composition.',Next:'Load the next composition.',
   Mute:'Silence the mix while motion continues.',Unmute:'Restore the mix at the current position.',
-  Shuffle:'Build a new scene of about 20 to 30 voices, each on its own pitch, from a curated chord progression. Save your current scene first.',
+  Shuffle:'Build a new scene from a curated chord progression, steered by Shuffle options. The scene you leave, edits and all, is kept: Back returns to it.',
+  'Shuffle options':'Choose the mood, arrangement and number of notes for every Shuffle, and what to keep from this scene. Also More like this and Add as layer.',
+  'Back to previous scene':'Return to the scene you had open before, as you left it, edits and undo steps included. Remembers the last 30 scenes.',
+  'Forward to next scene':'Return to the scene you went Back from, as you left it.',
+  'Close shuffle options':'Close the panel. Your choices stay set for every Shuffle.',
+  'Shuffle mood':'Shuffle only progressions of this mood. Any lets Shuffle choose. The Feel moods change the open scene instead.',
+  Arrangement:'Voices: every note is its own voice at its own speed. Patterns: a phrase repeated by groups along a shape. Any lets Shuffle choose.',
+  'Notes range':'About how many voices, or notes in all for patterns, a shuffle aims for. Patterns start at about 20. Fewer is calmer.',
+  'Fewest notes':'The fewest voices or pattern notes a shuffle aims for.','Most notes':'The most voices or pattern notes a shuffle aims for.',
+  'Keep from this scene':'Carry parts of the open scene into the next shuffle. The new scene stores them, so its number still rebuilds it.',
+  'Keep key':'Shuffle in the same home note as this scene. The chords and mode are new.',
+  'Keep sound':'Use this scene’s instruments by register (bass, low, middle, high), its mix and Resonance. Octaves and envelopes stay the new scene’s own.',
+  'Keep look':'Use this scene’s view, palette, light and background waves. A pendulum or string view also sets when notes play.',
+  'Keep rhythm':'Use this scene’s view, tempo, cycle and voice speeds under new harmony. Works from a voices scene timed in seconds, and always makes voices.',
+  'Shuffle now':'Build a new scene with these options. Same as Shuffle.',
+  'More like this':'A new number with this scene’s mood, arrangement, key and about as many notes. Keep sound and Keep look apply too.',
+  'Add as layer':'Shuffle a lighter scene and stack it on this one as a shape layer: smaller, off-centre and quieter, playing in this scene’s key and chords. Undo removes it.',
+  'Reset options':'Return to plain Shuffle: any mood and arrangement, 20 to 30 notes, nothing kept.',
   Zen:'Hide controls. Press Escape to return.',Fullscreen:'Fill the display with the visualization. Escape exits.',
   'Exit Zen':'Return to the studio controls.', 'Clean output':'Open a separate window containing only the visualization.',
   'Close output':'Close the separate visualization window.', '● Record':'Open the experimental recording controls.',
@@ -232,6 +249,8 @@ function message(el:HTMLElement){
   if(el.closest('.groupLayers')&&name==='Stereo pan')return 'Place every note of this group at one position. Auto shows the automatic spread. Auto spread restores it. Drag vertically or use the arrow keys.'
   if(el.closest('.moods'))return name==='Sleep'?'Move every dial toward calm: slower, sparser, lighter, more spacious and warmer. It never makes a scene faster or busier.':
     'Set Depth, Space and Warmth to the '+name+' mood. Pace, Density and Drift stay as they are.'
+  if(el.closest('.shuffleMoods'))return name==='Any'?'Let Shuffle choose any mood.':'Shuffle only '+name+' progressions. The open scene does not change until you shuffle.'
+  if(el.closest('.shuffleArrangement'))return tips.Arrangement
   if(el.closest('.voices'))return 'Select '+(el.title||name)+' to edit its sound, timing and pattern.'
   if(el.closest('.speedGrid'))return 'Open this voice in Layers to change its speed.'
   if(el.closest('.layerActions')===null&&el.closest('aside')&&['Mute','Unmute'].includes(name))return 'Toggle this voice without stopping the others.'

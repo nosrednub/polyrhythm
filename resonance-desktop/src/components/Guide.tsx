@@ -12,7 +12,7 @@ const steps=[
   ['Music','Write a chord','Turn on Chord progression. Expand Custom chords, pick a position and root, and enter 0 4 7 11 14. Apply chord saves the notes in that position.'],
   ['Music','Write a progression','Open Write progression under Chord progression. Type Am G C F or I–IV–V–I, or pick an Example, keep Voice leading on Smooth and press Apply progression.'],
   ['Mix','Go deeper','Press Deep resonance, then wait for the notes to align. Lower notes gain body, low strings ring with the key and full alignments bloom. Turn Resonance to 0% to compare.'],
-  ['Rhythm','Keep your scene','Favorite keeps an exact copy. Open Library to recall a new Discovery by number or export a backup before clearing browser data. Guide restarts this tour.']
+  ['Rhythm','Keep your scene','Favorite keeps an exact copy. Shuffle never loses work: Back returns to the scene you left, edits included. {shuffle} choose the mood and what to keep, or add a shuffle as a layer. Open Library to recall a Discovery by number or export a backup before clearing browser data. Guide restarts this tour.']
 ]
 const key='resonance.guide.v1'
 export function readGuide(){
@@ -41,9 +41,13 @@ export function ShapesPlace(){
 function DragWords(){
   return <><span className="wideOnly">Drag a dial in Feel up or down</span><span className="narrowOnly">In Feel, slide a finger up or down on a dial</span></>
 }
+// Shuffle options sit beside Shuffle on desktop and behind ⋯ on phones.
+function ShuffleWords(){
+  return <><span className="wideOnly">Shuffle options (▾ beside Shuffle)</span><span className="narrowOnly">Shuffle options (⋯, then Options)</span></>
+}
 function words(text:string){
-  const parts=text.split(/(\{shapes\}|\{drag\})/)
-  return parts.length===1?text:<>{parts.map((part,i)=>part==='{shapes}'?<ShapesPlace key={i}/>:part==='{drag}'?<DragWords key={i}/>:part)}</>
+  const parts=text.split(/(\{shapes\}|\{drag\}|\{shuffle\})/)
+  return parts.length===1?text:<>{parts.map((part,i)=>part==='{shapes}'?<ShapesPlace key={i}/>:part==='{drag}'?<DragWords key={i}/>:part==='{shuffle}'?<ShuffleWords key={i}/>:part)}</>
 }
 export function Guide({step,go,grouped}:{grouped:boolean;step:number;go:(n:number)=>void}){
   if(step<0)return null

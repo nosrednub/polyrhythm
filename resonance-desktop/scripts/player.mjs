@@ -2,7 +2,7 @@
 import {stripTypeScriptTypes} from 'node:module'
 import {readFileSync,writeFileSync} from 'node:fs'
 const read=f=>readFileSync(f,'utf8')
-const sources=['engine/ensemble','engine/score','engine/shape','engine/chords','engine/progression','engine/discovery','engine/art','engine/rhythm','engine/instruments','engine/night','engine/audio','visualizers/ensemble','visualizers/lanes','visualizers/orbits']
+const sources=['engine/ensemble','engine/score','engine/shape','engine/chords','engine/progression','engine/kits','engine/discovery','engine/art','engine/rhythm','engine/instruments','engine/night','engine/audio','visualizers/ensemble','visualizers/lanes','visualizers/orbits']
 const code=sources.map(f=>stripTypeScriptTypes(read('src/'+f+'.ts'))
   .replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
 const html=read('scripts/player.html').replace('/*STYLE*/',()=>read('src/style.css')).replace('/*ENGINE*/',()=>code)

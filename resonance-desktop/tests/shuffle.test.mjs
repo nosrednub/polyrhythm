@@ -1,0 +1,247 @@
+// Shuffle options, More like this, Add as layer and scene history (Back and
+// Forward). Steered scenes must recall exactly from their number and stored
+// options, and still meet the calm bar of docs/musicality.md.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {analyze,calm} from '../src/engine/musicality.ts'
+import {presets,chordAt,chordLength,playbackBpm,note,ladderTones,scales,maxVoices,laneGroup,ladderCeiling} from '../src/engine/score.ts'
+import {discoveryV4,recallDiscovery,moods,progressionBank,v4Notes} from '../src/engine/discovery.ts'
+import {validateScore} from '../src/engine/library.ts'
+import {artClock,artLayers,maxArtLayers} from '../src/engine/art.ts'
+import {soundFields,lookFields,soundOf,lookOf,validSound,validLook} from '../src/engine/kits.ts'
+import {shuffleDefaults,shuffleRequest,cleanSettings,readShuffleSettings,writeShuffleSettings,customised,likeRequest,moodOf,sizeOf,
+  buildShuffle,addAsLayer,layerRequest,canAddLayer,lendsRhythm,fewestNotes,mostNotes} from '../src/engine/shuffle.ts'
+import {emptyTrail,leave,go,canGo,keptScenes,restoreTrail,trailLimit,keptVisits} from '../src/engine/history.ts'
+import {crossings} from '../src/engine/rhythm.ts'
+
+const seeds=n=>Array.from({length:n},(_,i)=>i*7919%100000)
+const roundTrip=s=>validateScore(JSON.parse(JSON.stringify(s)))
+const settings=patch=>({...shuffleDefaults,notes:[...shuffleDefaults.notes],...patch})
+const preset=name=>presets.find(p=>p.name===name)
+const whole=s=>{
+  if(s.ensemble)return {}
+  const span=Math.max(s.seconds,s.progression.length*chordLength(s)*60/playbackBpm(s))
+  return {seconds:span,maxSeconds:span}
+}
+const group=(s,i)=>s.ladderGroups&&s.cleanLadder?laneGroup(s.ladderGroups,i).group:0
+const misses=s=>analyze(s,whole(s)).checks.filter(c=>!c.pass).map(c=>`${c.id} ${c.value}`)
+
+test('plain Shuffle passes no options: the defaults build the same v4 number as before',()=>{
+  for(const current of [preset('Sixfold'),discoveryV4(12,55)]){
+    assert.deepEqual(shuffleRequest(shuffleDefaults,current),{})
+    const {scene,dropped}=buildShuffle(4242,55,shuffleRequest(shuffleDefaults,current))
+    assert.deepEqual(scene,discoveryV4(4242,55))
+    assert.equal(scene.discoveryOptions,undefined)
+    assert.deepEqual(dropped,[])
+  }
+  assert.equal(customised(shuffleDefaults),false)
+  assert.equal(customised(settings({mood:'Night'})),true)
+  assert.deepEqual(shuffleDefaults.notes,v4Notes)
+  assert.equal(mostNotes(),maxVoices,'the Notes range reaches the engine ceiling')
+})
+
+test('settings are cleaned on the way in and persist in this browser',()=>{
+  assert.deepEqual(cleanSettings(null),shuffleDefaults)
+  assert.deepEqual(cleanSettings({mood:'Noon',arrangement:'Chaos',notes:[500,-3],keepKey:'yes',keepSound:true}),
+    {...shuffleDefaults,notes:[fewestNotes,mostNotes()],keepSound:true})
+  assert.deepEqual(cleanSettings({notes:[24,12]}).notes,[12,24])
+  const store=new Map()
+  globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))}
+  try{
+    assert.deepEqual(readShuffleSettings(),shuffleDefaults)
+    const mine=settings({mood:'Tide',arrangement:'Patterns',notes:[12,18],keepLook:true})
+    assert.equal(writeShuffleSettings(mine),true)
+    assert.deepEqual(readShuffleSettings(),mine)
+    store.set('resonance.shuffle.v1','{not json')
+    assert.deepEqual(readShuffleSettings(),shuffleDefaults)
+  }finally{delete globalThis.localStorage}
+})
+
+test('every option and Keep toggle is stored on the scene and recalls exactly',()=>{
+  const sources=[discoveryV4(4,55),discoveryV4(31,55,{arrangement:'Patterns'}),preset('Long Arc'),preset('Sixfold'),preset('Still Water')]
+  let rhythms=0
+  for(const [n,source] of sources.entries())for(const seed of seeds(6)){
+    const choice=settings({mood:moods[(seed+n)%6],arrangement:['Any','Voices','Patterns'][seed%3],notes:[12+n,24+n],
+      keepKey:true,keepSound:true,keepLook:true,keepRhythm:seed%2===0})
+    const request=shuffleRequest(choice,source)
+    const {scene,dropped}=buildShuffle(seed,55,request)
+    const where=source.name+' → '+scene.name
+    assert.deepEqual(dropped,[],where)
+    assert.deepEqual(roundTrip(scene),scene,where+': valid and stored whole')
+    assert.deepEqual(recallDiscovery(seed,55,4,scene.discoveryOptions),scene,where+': recalls exactly')
+    assert.equal(scene.root,source.root,where+': Keep key')
+    for(const k of soundFields)assert.deepEqual(scene[k],source[k],where+': Keep sound '+k)
+    for(const k of lookFields)assert.deepEqual(scene[k],source[k],where+': Keep look '+k)
+    assert.equal(scene.view,source.view??'Orbits',where+': Keep look view')
+    // Instruments follow the source's registers.
+    const kit=soundOf(source),used=new Set(scene.ensemble?Object.values(scene.ensemble.groupLayers).map(g=>g.sound):scene.layers.slice(0,scene.count).map(l=>l.sound))
+    for(const x of used)assert.ok(Object.values(kit.bands).includes(x)||x===scene.sound||kit.bands.bass===undefined,where+': instrument '+x)
+    if(request.keepRhythmFrom){
+      rhythms++
+      assert.ok(!scene.ensemble,where)
+      assert.deepEqual([scene.bpm,scene.seconds],[source.bpm,source.seconds],where+': Keep rhythm')
+    }else{
+      const progression=progressionBank.find(p=>p.name===scene.name.split(' · ')[1])
+      assert.equal(progression.mood,choice.mood,where+': mood')
+      if(choice.arrangement!=='Any')assert.equal(!!scene.ensemble,choice.arrangement==='Patterns',where+': arrangement')
+    }
+  }
+  assert.ok(rhythms>=8,'non-vacuous: '+rhythms)
+  // Keep rhythm needs voices timed in seconds; a pattern lends none, and Shuffle says so.
+  assert.equal(lendsRhythm(discoveryV4(31,55,{arrangement:'Patterns'})),false)
+  assert.equal(shuffleRequest(settings({keepRhythm:true}),discoveryV4(31,55,{arrangement:'Patterns'})).keepRhythmFrom,undefined)
+})
+
+test('kits are checked before use, and a stored scene with a bad kit is refused',()=>{
+  const s=buildShuffle(7,55,shuffleRequest(settings({keepSound:true,keepLook:true}),preset('Sixfold'))).scene
+  assert.ok(validSound(s.discoveryOptions.sound)&&validLook(s.discoveryOptions.look))
+  for(const bad of [{...s.discoveryOptions.sound,mix:{...s.discoveryOptions.sound.mix,tone:5}},{...s.discoveryOptions.sound,extra:1},
+    {...s.discoveryOptions.sound,bands:{bass:'Kazoo'}}])
+    assert.throws(()=>roundTrip({...s,discoveryOptions:{...s.discoveryOptions,sound:bad}}))
+  assert.throws(()=>roundTrip({...s,discoveryOptions:{...s.discoveryOptions,look:{view:'Spiral',fields:{}}}}))
+  assert.throws(()=>roundTrip({...s,discoveryVersion:3}),'kits are v4 only')
+  assert.equal(validLook(lookOf(preset('Long Arc'))),true)
+})
+
+test('steering that cannot be stored is dropped and named, never opened broken',()=>{
+  const odd={...preset('Still Water'),layers:preset('Still Water').layers.map(l=>({...l,turns:2.5}))}
+  const {scene,dropped}=buildShuffle(5,55,{mood:'Dawn',keepRhythmFrom:odd})
+  assert.deepEqual(dropped,['rhythm'])
+  assert.deepEqual(roundTrip(scene),scene)
+  assert.equal(scene.discoveryOptions.mood,'Dawn')
+  assert.equal(lendsRhythm(odd),false,'and Shuffle never asks for it')
+})
+
+// The calm bar (docs/musicality.md) for every mood and arrangement, with the
+// default range, a sparse range, and with Keep sound, Keep look and Keep key
+// from presets with other views.
+test('steered shuffles meet the calm bar for every mood × arrangement',()=>{
+  let scenes=0
+  for(const mood of moods)for(const arrangement of ['Voices','Patterns'])for(const [k,seed] of seeds(3).entries()){
+    const notes=[[20,30],[8,14],[14,22]][k]
+    const s=discoveryV4(seed,55,{mood,arrangement,notes})
+    assert.deepEqual(misses(s),[],`${mood} ${arrangement} ${notes} seed ${seed}`)
+    scenes++
+  }
+  // Every view: Lissajous, Pendulums, Cascade, Strings, Orbits (presets) and Ripples.
+  const sources=[...['Long Arc','Low Tide','First Rain','Crossing Light','Sixfold','Still Water'].map(preset),{...preset('Prism'),view:'Ripples'}]
+  for(const source of sources)for(const seed of seeds(4)){
+    const name=source.name+' '+source.view
+    const s=buildShuffle(seed,55,shuffleRequest(settings({keepKey:true,keepSound:true,keepLook:true,arrangement:'Voices'}),source)).scene
+    assert.deepEqual(misses(s),[],`keeping ${name}'s key, sound and look, seed ${seed} (${s.view})`)
+    scenes++
+  }
+  assert.ok(scenes>=50,String(scenes))
+})
+
+test('More like this keeps the mood, arrangement, key and about the size',()=>{
+  for(const seed of seeds(12)){
+    const current=discoveryV4(seed,55)
+    const request=likeRequest(current,shuffleDefaults)
+    const next=buildShuffle(seed+1,55,request).scene,where=current.name+' → '+next.name
+    assert.equal(moodOf(next),moodOf(current),where)
+    assert.equal(!!next.ensemble,!!current.ensemble,where)
+    assert.equal(next.root,current.root,where)
+    if(!current.ensemble)assert.ok(Math.abs(sizeOf(next)-sizeOf(current))<=3,where+': '+sizeOf(current)+' → '+sizeOf(next))
+    assert.notEqual(next.name,current.name)
+    assert.deepEqual(recallDiscovery(seed+1,55,4,next.discoveryOptions),next)
+  }
+  // A preset has no shuffle mood: More like this lets the mood vary but keeps the rest.
+  assert.equal(moodOf(preset('Sixfold')),undefined)
+  assert.equal(likeRequest(preset('Sixfold'),shuffleDefaults).mood,undefined)
+  assert.equal(moodOf(discoveryV4(9,55,{mood:'Ember'})),'Ember')
+  assert.ok(likeRequest(discoveryV4(9,55),settings({keepSound:true})).sound,'Keep sound applies to More like this')
+})
+
+test('history: Back and Forward return scenes as they were left; opening a scene drops Forward',()=>{
+  const visit=(name,edit=0)=>{const s={...preset('Sixfold'),name,volume:40+edit};return {score:s,baseline:{...s,volume:40},slot:-1,past:edit?[{...s,volume:40}]:[],future:[]}}
+  let t=emptyTrail()
+  assert.equal(canGo(t,-1)||canGo(t,1),false)
+  const a=visit('A',5),b=visit('B'),c=visit('C',2)
+  t=leave(t,a,b.score)
+  t=leave(t,b,c.score)
+  assert.deepEqual(t.back.map(v=>v.score.name),['A','B'])
+  let r=go(t,c,-1)
+  assert.equal(r.target.score.name,'B')
+  r=go(r.trail,r.target,-1)
+  assert.deepEqual(r.target,a,'A comes back edited, with its undo step and Revert target')
+  assert.equal(canGo(r.trail,-1),false)
+  r=go(r.trail,{...a,score:{...a.score,volume:77}},1)
+  assert.equal(r.target.score.name,'B')
+  assert.equal(r.trail.back[0].score.volume,77,'edits made after going Back are kept too')
+  assert.equal(canGo(r.trail,1),true)
+  const d=visit('D')
+  t=leave(r.trail,r.target,d.score)
+  assert.equal(canGo(t,1),false,'opening a scene drops Forward')
+  assert.deepEqual(t.back.map(v=>v.score.name),['A','B'])
+  assert.equal(leave(t,d,d.score),t,'reopening the open scene unchanged adds nothing')
+  for(let i=0;i<50;i++)t=leave(t,visit('S'+i),visit('S'+(i+1)).score)
+  assert.equal(t.back.length,trailLimit-1,'about thirty scenes in memory')
+  assert.deepEqual(keptScenes(t).map(s=>s.name),['S45','S46','S47','S48','S49'])
+  assert.equal(keptScenes(t).length,keptVisits)
+  const restored=restoreTrail(keptScenes(t).map(roundTrip))
+  assert.deepEqual(restored.back.map(v=>v.score.name),['S45','S46','S47','S48','S49'])
+  assert.equal(go(restored,visit('now'),-1).target.score.name,'S49')
+})
+
+// Add as layer: the layer plays in the main scene's harmony. Its pitches are
+// clean-ladder notes of the main scene's chord at that moment (v4 main), or
+// tones of the main scene's chord and scale (any main), whatever key the
+// layer was shuffled in.
+test('Add as layer stacks a lighter, quieter shape that plays in the main scene\'s harmony',()=>{
+  const m=n=>((n%12)+12)%12
+  let checked=0
+  for(const master of [discoveryV4(4,55),discoveryV4(77,55,{arrangement:'Patterns'}),preset('Sixfold'),preset('Long Arc')]){
+    for(const arrangement of ['Voices','Patterns']){
+      const req={...layerRequest(master,settings({arrangement})),key:m(master.root+5)}
+      const layered=addAsLayer(master,buildShuffle(11,55,req).scene)
+      const where=master.name+' + '+arrangement
+      assert.deepEqual(roundTrip(layered),layered,where+': valid')
+      assert.equal(artLayers(layered).length,artLayers(master).length+1)
+      const art=layered.stack.at(-1)
+      assert.ok(art.id>0&&art.content&&!art.content.stack&&art.title.length<=40)
+      assert.ok(art.level<100&&art.sx<1&&art.sy<1&&(art.x||art.y),where+': smaller, off-centre and quieter')
+      if(!art.content.ensemble)assert.ok(art.content.count>=8&&art.content.count<=14,String(art.content.count))
+      const main=master
+      if(!main.ensemble&&main.layers.slice(0,main.count).some(l=>l.role==='Bass'))
+        assert.ok(art.content.layers.every((l,i)=>i>=art.content.count||l.role!=='Bass'||l.muted),where+': its bass rests under the main bass')
+      const {score,ratio}=artClock(layered,art)
+      // Over every main chord: a voices layer's voices each hold their own note, and a phrase stays in register.
+      for(const [c] of (main.progression??[0]).entries()){
+        const beat=(c+.5)*chordLength(main)
+        const live=Array.from({length:score.ensemble?score.ensemble.notes:score.count},(_,i)=>i).filter(i=>score.ensemble||!score.layers[i].muted)
+        const pitches=live.map(i=>note(score,i,0,beat,main).midi)
+        // Voice groups may share a note with each other, never within one (the main scene's groups set the lanes).
+        if(!score.ensemble)for(const g of new Set(live.map(i=>group(main,i)))){
+          const own=pitches.filter((_,j)=>group(main,live[j])===g)
+          assert.equal(new Set(own).size,own.length,`${where}: chord ${c}, group ${g}: ${own}`)
+        }
+        // A clean main ladder keeps E1–C7 (v4); any other main ladder reaches toward its ceiling, as v3 scenes do.
+        const top=score.ensemble||main.cleanLadder?96:ladderCeiling+3
+        assert.ok(pitches.every(x=>x>=28&&x<=top),`${where}: chord ${c}: ${pitches}`)
+      }
+      const span=(main.progression?.length??1)*chordLength(main)
+      for(const hit of crossings(score,0,span*ratio).slice(0,400)){
+        const beat=hit.beat/ratio,chord=chordAt(main,beat),{midi}=note(score,hit.i,hit.k,beat,main)
+        const scalePcs=scales[main.scale].map(x=>m(main.root+x))
+        const allowed=new Set([...chord.pad.map(m),m(chord.bass),...scalePcs])
+        assert.ok(allowed.has(m(midi)),`${where}: ${midi} at beat ${beat.toFixed(1)} outside ${chord.name}`)
+        if(main.cleanLadder&&!score.ensemble){
+          const root=chord.custom?.root??main.root+scales[main.scale][chord.degree%scales[main.scale].length]
+          const pool=ladderTones(chord.pad.map(m),chord.bass,root,scalePcs,[chord.bass,...chord.pad])
+          assert.ok(pool.includes(midi),`${where}: ${midi} is a clean-ladder note of ${chord.name}`)
+        }
+        checked++
+      }
+    }
+  }
+  assert.ok(checked>1000,'non-vacuous: '+checked)
+  // Up to the shape layer limit.
+  let full=discoveryV4(4,55)
+  for(let i=1;i<maxArtLayers;i++)full=addAsLayer(full,discoveryV4(100+i,55,{notes:[8,10]}))
+  assert.equal(artLayers(full).length,maxArtLayers)
+  assert.equal(canAddLayer(full),false)
+  assert.equal(addAsLayer(full,discoveryV4(1,55)),full)
+  assert.deepEqual(roundTrip(full),full)
+  assert.equal(new Set(full.stack.map(a=>a.x+','+a.y)).size,maxArtLayers,'each layer sits in its own place')
+})

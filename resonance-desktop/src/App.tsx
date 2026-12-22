@@ -9,12 +9,15 @@ import {Guide,guideTab,remember,readGuide} from './components/Guide.tsx'
 import {cycleBeats,retime,fresh} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
 import {Recorder} from './components/Recorder.tsx'
-import {useEffect,useRef,useState} from 'react'
+import {useCallback,useEffect,useRef,useState} from 'react'
 import {Controls} from './components/Controls.tsx'
 import {Feel,editorTabs,savedTab,rememberTab} from './components/Feel.tsx'
 import {Player,AudioStartError} from './engine/audio.ts'
 import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,type Score} from './engine/score.ts'
-import {surprise} from './engine/discovery.ts'
+import {ShufflePanel} from './components/ShufflePanel.tsx'
+import {addAsLayer,buildShuffle,canAddLayer,layerRequest,lendsRhythm,likeRequest,moodOf,randomSeed,readShuffleSettings,shuffleRequest,writeShuffleSettings,type ShuffleSettings} from './engine/shuffle.ts'
+import {canGo,go as travelTrail,keptScenes,leave,restoreTrail,type Visit} from './engine/history.ts'
+import type {DiscoveryRequest} from './engine/discovery.ts'
 import {bank} from './engine/storage.ts'
 import {mountOrbits} from './visualizers/orbits.ts'
 import {editBank} from './engine/storage.ts'
@@ -54,6 +57,10 @@ export default function App(){
   }
   const [initial]=useState(()=>readScenes('last'))
   const [recent,rememberRecent]=useState(()=>readScenes('recent'))
+  // Scene history (Back and Forward): the last few scenes behind this one survive a reload.
+  const [initialTrail]=useState(()=>restoreTrail(readScenes('trail')))
+  const trail=useRef(initialTrail)
+  const [shuffling,setShuffling]=useState(readShuffleSettings),[options,showOptions]=useState(false)
   const [player]=useState(()=>new Player(fresh(initial[0]??longArc)))
   const baseline=useRef(initial[1]??player.score)
   const [score,set]=useState(player.score)
@@ -138,10 +145,18 @@ export default function App(){
     window.addEventListener('keydown',onKey)
     return ()=>{document.removeEventListener('fullscreenchange',onFull);lifecycle();debug();cleanup();player.dispose();window.removeEventListener('keydown',onKey)}
   },[player])
+  // The open scene as it is now, to come back to.
+  function here():Visit{
+    const h=history.current
+    return {score:player.score,baseline:baseline.current,slot,past:[...h.past],future:[...h.future]}
+  }
+  function keepTrail(){writeScenes('trail',keptScenes(trail.current))}
   function setScore(s:Score,restart=false){
     inform('')
     if(restart)s=fresh(s)
     const h=history.current
+    // Opening another scene: the one left, with its edits and undo steps, goes on Back.
+    if(restart){trail.current=leave(trail.current,here(),s);keepTrail()}
     if(restart){h.past=[];h.future=[];select(0);draw(false);showDesign(false)}
     else if(!h.dragging){
       h.past.push(player.score)
@@ -161,6 +176,42 @@ export default function App(){
   function updateRecent(list:Score[]){
     rememberRecent(list)
     if(!writeScenes('recent',list))say('History unavailable. Export a backup before closing.')
+  }
+  // Back (-1) and Forward (1) between opened scenes. Each comes back as it was
+  // left: edits, Revert target, preset and undo steps.
+  function revisit(by:-1|1){
+    if(nightOn.current)return
+    const {trail:next,target}=travelTrail(trail.current,here(),by)
+    if(!target)return
+    trail.current=next;keepTrail()
+    inform('');select(0);draw(false);showDesign(false)
+    history.current={past:[...target.past],future:[...target.future],dragging:false}
+    baseline.current=target.baseline
+    choose(target.slot>=0&&JSON.stringify(all[target.slot])===JSON.stringify(target.baseline)?target.slot:-1)
+    const s=fresh(target.score)
+    player.update(s,true);set(s)
+    inspector.current?.scrollTo({top:0})
+    if(!writeScenes('last',[s,target.baseline]))say('Recovery unavailable. Export a backup before closing.')
+    else say((by<0?'Back to ':'Forward to ')+s.name)
+  }
+  function steer(next:ShuffleSettings){setShuffling(next);writeShuffleSettings(next)}
+  function shuffleWith(request:DiscoveryRequest,notes:string[]=[]){
+    const {scene,dropped}=buildShuffle(randomSeed(),score.volume,request)
+    openScene(scene)
+    const mood=moodOf(scene)
+    say('Loaded '+scene.name+(mood?' · '+mood:'')+[...notes,...dropped.map(d=>'could not keep '+d)].map(n=>' · '+n).join(''))
+  }
+  function shuffle(){
+    const lost=shuffling.keepRhythm&&!lendsRhythm(score)?['rhythm not kept: it needs a voices scene timed in seconds']:[]
+    shuffleWith(shuffleRequest(shuffling,score),lost)
+  }
+  function moreLikeThis(){shuffleWith(likeRequest(score,shuffling))}
+  function addLayer(){
+    if(!canAddLayer(score)){say('This scene already holds 12 shape layers.');return}
+    const {scene}=buildShuffle(randomSeed(),score.volume,layerRequest(score,shuffling))
+    const next=addAsLayer(score,scene)
+    setScore(next)
+    say('Added '+next.stack!.at(-1)!.title+' as shape layer '+next.stack!.length+' · in this scene’s key and chords. Undo removes it.')
   }
   function openScene(scene:Score,track=true){
     choose(-1)
@@ -236,6 +287,7 @@ export default function App(){
     }catch{say('Could not change the preset. Reload and try again.')}
   }
   function startAction(){history.current.dragging=false}
+  const closeOptions=useCallback(()=>showOptions(false),[])
   return <main onPointerDownCapture={startAction} onPointerMoveCapture={e=>{
     if(e.buttons&&e.currentTarget.contains(e.target as Node)){
       const target=e.target as HTMLElement
@@ -253,10 +305,19 @@ export default function App(){
     <header><strong><b>◎</b> Resonance</strong>
       <button aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
       <button aria-label="Redo" title="Redo" disabled={!history.current.future.length} onClick={()=>travel(false)}>↷</button>
-      <ToolFinder score={active} master={score} editTab={editTab} inform={inform} showScene={()=>openSheet('scene')}/>
+      <ToolFinder score={active} master={score} editTab={editTab} inform={inform} showScene={()=>openSheet('scene')}
+        showTools={panel=>{showTools(true);if(panel)showOptions(true)}}/>
       <div className="headerTools">
       <button onClick={()=>go(0)}>Guide</button>
-      <button onClick={()=>openScene(surprise(score.volume))}>Shuffle</button>
+      <button className="sceneStep" data-tool="Back" aria-label="Back to previous scene" disabled={!canGo(trail.current,-1)} onClick={()=>revisit(-1)}><span aria-hidden="true">←</span><span className="stepWord"> Back</span></button>
+      <button data-tool="Shuffle" onClick={shuffle}>Shuffle</button>
+      <div className="shuffleOptions">
+        <button className="shuffleCaret" data-tool="Shuffle options" aria-label="Shuffle options" aria-expanded={options} onClick={()=>showOptions(!options)}>
+          <span aria-hidden="true">▾</span><span className="stepWord"> Options</span></button>
+        {options&&<ShufflePanel settings={shuffling} change={steer} score={score} layers={artLayers(score).length}
+          shuffle={shuffle} more={moreLikeThis} addLayer={addLayer} close={closeOptions}/>}
+      </div>
+      <button className="sceneStep" data-tool="Forward" aria-label="Forward to next scene" disabled={!canGo(trail.current,1)} onClick={()=>revisit(1)}><span className="stepWord">Forward </span><span aria-hidden="true">→</span></button>
       <Projector player={player} say={say}/>
       <Recorder player={player} started={()=>{play(true);say('Playing')}}/>
       <button onClick={()=>{showTools(false);setNight(night==='sheet'?'':'sheet')}} aria-expanded={night==='sheet'} title="Screen saver, wind down and sleep sounds">Night mode</button>

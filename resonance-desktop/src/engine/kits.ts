@@ -1,0 +1,123 @@
+// Keep sound and Keep look (Shuffle options): what a scene carries into the
+// next shuffle. A kit is plain data stored in the new scene's
+// discoveryOptions, so its number and options rebuild it exactly (see
+// discoveryV4). Only fields that change no pitch or timing travel: never the
+// octave, bass octave, harmony, mode, melody shape or envelope, which the
+// clean ladder and the strike budget are built on. The view does change the
+// timing (pendulums strike twice a lap), so discoveryV4 takes it as an input.
+import {bassPatches,instruments,laneGroup,palettes,pitchLayouts,type Geometry,type Instrument,type LadderGroup,type Score} from './score.ts'
+
+// Register bands, low to high, as in a v4 scene (v4Groups in discovery.ts).
+export const bands=['bass','low','arp','mid','high'] as const
+export type Band=typeof bands[number]
+export const soundFields=['sound','overlay','blend','bassSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
+  'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery'] as const
+export const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds'] as const
+type SoundField=typeof soundFields[number]
+type LookField=typeof lookFields[number]
+export interface SoundKit {bands:Partial<Record<Band,Instrument>>;mix:Partial<Pick<Score,SoundField>>}
+export interface LookKit {view:Geometry;fields:Partial<Pick<Score,LookField>>}
+export const geometries:Geometry[]=['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade']
+
+// A voice group's band from its register and kind (score.ts names them the same way).
+export function bandOf(g:LadderGroup):Band{
+  return g.kind==='chord'?'arp':g.kind==='steps'?(g.floor>=64?'high':'mid'):g.above||g.floor>=40?'low':'bass'
+}
+// Pattern groups in a v4 scene run from high (first third) to low (last third).
+export function groupBand(g:number,groups:number):Band{
+  return g<groups/3?'high':g<2*groups/3?'arp':'low'
+}
+// The nearest band that has an instrument. The bass only ever takes a bass.
+const kitNearest:Record<Band,Band[]>={bass:['bass'],low:['low','arp','mid'],arp:['arp','mid','low','high'],mid:['mid','arp','high','low'],high:['high','mid','arp']}
+function kitPick(kit:SoundKit,band:Band){
+  for(const b of kitNearest[band])if(kit.bands[b])return kit.bands[b]
+}
+const kitOwn=(s:Score,x:Instrument|'Inherit'|undefined)=>!x||x==='Inherit'?s.sound:x
+
+export function soundOf(s:Score):SoundKit{
+  const found:Partial<Record<Band,Instrument>>={}
+  const put=(band:Band,x:Instrument)=>{if(!found[band])found[band]=x}
+  if(s.ensemble){
+    const n=s.ensemble.groups
+    for(let g=0;g<n;g++)put(groupBand(g,n),kitOwn(s,s.ensemble.groupLayers?.[g]?.sound))
+  }else if(s.ladderGroups?.length){
+    let from=0
+    for(const g of s.ladderGroups){if(from<s.count)put(bandOf(g),kitOwn(s,s.layers[from].sound));from+=g.size}
+  }else{
+    const live=s.layers.slice(0,s.count).map((l,i)=>({l,i}))
+    const bass=live.find(v=>v.l.role==='Bass')
+    if(bass)put('bass',kitOwn(s,bass.l.sound))
+    const melody=live.filter(v=>v.l.role!=='Bass')
+    const third=(k:number)=>melody[Math.min(melody.length-1,Math.floor(k*melody.length/3))]
+    if(melody.length){
+      put('low',kitOwn(s,third(0).l.sound))
+      put('arp',kitOwn(s,third(1).l.sound));put('mid',kitOwn(s,third(1).l.sound))
+      put('high',kitOwn(s,melody[melody.length-1].l.sound))
+    }
+  }
+  const mix:Partial<Record<SoundField,unknown>>={}
+  for(const k of soundFields)if(s[k]!==undefined)mix[k]=s[k]
+  return {bands:found,mix:mix as SoundKit['mix']}
+}
+export function lookOf(s:Score):LookKit{
+  const fields:Partial<Record<LookField,unknown>>={}
+  for(const k of lookFields)if(s[k]!==undefined)fields[k]=s[k]
+  return {view:s.view??'Orbits',fields:fields as LookKit['fields']}
+}
+// Copy a kit's fields onto a scene: absent in the kit means absent (the
+// default) in the scene too, so the result sounds or looks the same.
+function kitCopy<K extends string>(s:Score,keys:readonly K[],from:Partial<Record<K,unknown>>){
+  const out=s as unknown as Record<string,unknown>
+  for(const k of keys){if(k in from)out[k]=from[k];else delete out[k]}
+}
+export function applySound(s:Score,kit:SoundKit):Score{
+  const out:Score={...s}
+  kitCopy(out,soundFields,kit.mix)
+  if(out.ensemble){
+    const n=out.ensemble.groups,layers={...out.ensemble.groupLayers}
+    for(let g=0;g<n;g++){const x=kitPick(kit,groupBand(g,n));if(x)layers[g]={...layers[g],sound:x}}
+    out.ensemble={...out.ensemble,groupLayers:layers}
+  }else if(out.ladderGroups?.length){
+    const groups=out.ladderGroups
+    out.layers=out.layers.map((l,i)=>{
+      if(i>=out.count)return l
+      const x=kitPick(kit,bandOf(groups[laneGroup(groups,i).group]))
+      return x?{...l,sound:x}:l
+    })
+  }
+  return out
+}
+export function applyLook(s:Score,kit:LookKit):Score{
+  const out:Score={...s,view:kit.view}
+  kitCopy(out,lookFields,kit.fields)
+  return out
+}
+
+// Kits arrive from storage and backups: check every value before use.
+const kitWithin=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
+const kitPlain=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v)
+const soundRanges:Partial<Record<SoundField,[number,number]>>={blend:[0,100],resonance:[0,100],air:[0,100],bass:[0,100],pad:[0,100],
+  space:[0,100],delay:[0,100],echoTime:[50,1600],feedback:[0,82],tone:[300,10000],notesLevel:[0,200],ambienceLevel:[0,100],
+  effectsLevel:[0,100],duckDepth:[0,15],duckRecovery:[100,2500]}
+const lookRanges:Partial<Record<LookField,[number,number]>>={trail:[0,100],glow:[0,100],links:[0,100],stars:[0,100],ellipse:[0,100],
+  currentDepth:[0,100],currentPeriod:[12,180],cueSeconds:[0,6]}
+const kitInstrument=(v:unknown)=>instruments.includes(v as Instrument)
+export function validSound(k:unknown){
+  if(!kitPlain(k)||!kitPlain(k.bands)||!kitPlain(k.mix)||Object.keys(k).length!==2)return false
+  if(!Object.entries(k.bands).every(([b,x])=>bands.includes(b as Band)&&kitInstrument(x)))return false
+  return Object.entries(k.mix).every(([f,v])=>{
+    if(f==='sound'||f==='overlay')return kitInstrument(v)
+    if(f==='bassSound')return typeof v==='string'&&Object.hasOwn(bassPatches,v)
+    const r=soundRanges[f as SoundField]
+    return !!r&&kitWithin(v,...r)
+  })&&kitInstrument(k.mix.sound)
+}
+export function validLook(k:unknown){
+  if(!kitPlain(k)||!kitPlain(k.fields)||Object.keys(k).length!==2||!geometries.includes(k.view as Geometry))return false
+  return Object.entries(k.fields).every(([f,v])=>{
+    if(f==='palette')return typeof v==='string'&&Object.hasOwn(palettes,v)
+    if(f==='pitchLayout')return pitchLayouts.includes(v as typeof pitchLayouts[number])
+    const r=lookRanges[f as LookField]
+    return !!r&&kitWithin(v,...r)
+  })
+}

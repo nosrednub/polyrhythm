@@ -24,8 +24,12 @@ const entries=[
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links'),
   ...tools('Visuals','View|Orbit flattening','Individual voices'),
   ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Zoom|Depth|Reset camera','Repeating groups'),
-  ...tools('Library','Discovery number|Discovery version|Recall discovery')
+  ...tools('Library','Discovery number|Discovery version|Recall discovery'),
+  // The header: Shuffle, its options panel and scene history.
+  ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer')
 ]
+// Header tools and their panel (Shuffle options) sit outside the editor tabs.
+const header=new Set(['Back','Forward','Shuffle options'])
 const aliases:Record<string,string>={
   'Pace':'slower faster slow down speed up tempo calmer quicker',
   'Density':'fewer notes more notes less busy sparse thinner thin out full fuller simpler calmer voices parts',
@@ -53,7 +57,13 @@ const aliases:Record<string,string>={
   'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous',
   'Saved scenes':'presets favorites manage','Rename':'preset favorite name title','Delete':'preset favorite remove',
   'Lap seconds':'speed duration tempo',
-  'Discovery number':'shuffle seed recall','Discovery version':'v1 v2 v3 v4 generator older shuffle number recall','Recall discovery':'shuffle seed number','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
+  'Discovery number':'shuffle seed recall',
+  'Back':'previous scene go back history lost scene return undo shuffle before last scene','Forward':'next scene history redo shuffle',
+  'Shuffle options':'steer shuffle settings choose mood keep random new scene','Shuffle mood':'shuffle dawn night tide glass ember cathedral character',
+  'Arrangement':'shuffle voices patterns groups repeating individual','Notes range':'shuffle how many notes voices fewer more size density count',
+  'Keep key':'shuffle same key tonic home note root','Keep sound':'shuffle same instruments mix sound resonance',
+  'Keep look':'shuffle same view palette colours colors visuals light','Keep rhythm':'shuffle same speeds turns cycle timing tempo',
+  'More like this':'similar shuffle variation same mood another one','Add as layer':'add layer stack shuffle combine layered sounds shape layer second scene','Discovery version':'v1 v2 v3 v4 generator older shuffle number recall','Recall discovery':'shuffle seed number','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
 }
 const prerequisites:Record<string,[string,string]>={
   'Bass interval':['Role','Select Bass as the voice role.'],
@@ -75,7 +85,8 @@ const prerequisites:Record<string,[string,string]>={
   Sides:['Path','Choose Polygon, Star or Petals.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
   Mute:['Unmute','This layer is already muted.']
 }
-export function ToolFinder({score,master,editTab,inform,showScene}:{score:Score;master:Score;editTab:(tab:string)=>void;inform:(message:string)=>void;showScene?:()=>void}){
+export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{score:Score;master:Score;editTab:(tab:string)=>void;inform:(message:string)=>void;showScene?:()=>void
+  showTools?:(panel:boolean)=>void}){
   const [query,set]=useState('')
   const [index,select]=useState(0)
   const input=useRef<HTMLInputElement>(null),closing=useRef(0)
@@ -102,6 +113,21 @@ export function ToolFinder({score,master,editTab,inform,showScene}:{score:Score;
     [e.name,aliases[e.name],e.tab].join(' ').toLowerCase().includes(word))).sort((a,b)=>rank(a)-rank(b)):[]
   function open(entry:Entry){
     set('')
+    if(entry.tab==='Shuffle'){
+      // On phones the header tools are behind ⋯; the panel opens for its own controls.
+      showTools?.(!header.has(entry.name))
+      input.current?.blur()
+      requestAnimationFrame(()=>{
+        const target=document.querySelector<HTMLElement>('[data-tool="'+entry.name+'"]')
+        inform(target?.matches(':disabled')?entry.name+' · '+(entry.name==='Forward'?'Available after going Back.':entry.name==='Back'?'Available after opening another scene.':'Not available in this scene.'):'')
+        if(!target)return
+        const control=target.matches('button')?target:target.querySelector<HTMLElement>('button,input')??target
+        control.focus({preventScroll:true})
+        target.scrollIntoView({block:'nearest'})
+        target.animate([{backgroundColor:'#d9c09a44'},{backgroundColor:'transparent'}],{duration:1350})
+      })
+      return
+    }
     const other=entry.family&&entry.family!==currentFamily(entry)
     let tab=entry.tab
     if(['Bass root','Chord pad'].includes(entry.name)&&(!master.progression||master.ensemble?.texture==='Notes only'))tab='Music'
@@ -163,7 +189,7 @@ export function ToolFinder({score,master,editTab,inform,showScene}:{score:Score;
       {!matches.length&&<p>No matching control. Try “drift”, “bass” or “camera”.</p>}
       {matches.map((e,i)=><button id={'result-'+i} key={e.name} className={index===i?'highlight':''}
         onMouseDown={ev=>ev.preventDefault()} onClick={()=>open(e)}>
-        {e.name}<span>{e.family&&e.family!==currentFamily(e)?e.family+' · ':''}{e.tab==='Design'?'Edit shapes':e.tab}</span>
+        {e.name}<span>{e.family&&e.family!==currentFamily(e)?e.family+' · ':''}{e.tab==='Design'?'Edit shapes':e.tab==='Shuffle'?(header.has(e.name)?'Header':'Shuffle options'):e.tab}</span>
       </button>)}
     </div>}
   </div>
