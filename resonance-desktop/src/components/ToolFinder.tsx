@@ -14,7 +14,7 @@ const entries=[
   ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift','Repeating groups'),
   ...tools('Layers','Layer instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
   ...tools('Layers','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Add|Duplicate|Remove|Inward|Outward','Individual voices'),
-  ...tools('Layers','Group layer','Repeating groups'),
+  ...tools('Layers','Group layer|Auto spread','Repeating groups'),
   ...tools('Music','Instrument|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Bass octave|Bass tuning|Key|Base octave|Scale|Blend|Attack|Release|Echo time|Wet filter'),
   ...tools('Music','Melodic motion|Change chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
@@ -37,7 +37,7 @@ const aliases:Record<string,string>={
   'View triggers':'pendulum center edge targets','Trigger points':'custom moving markers diamonds',
   'Advance by':'chord timing change chord hold strike cycle timer','Chord sound':'sustain resonate notes only',
   'Note order':'arpeggio melody ascending descending','3D':'camera rotate orbit',
-  'Bass currents':'background animation','Air':'noise texture','Palette':'colour color',
+  'Bass currents':'background animation','Air':'noise texture','Auto spread':'stereo pan automatic width','Palette':'colour color',
   'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous',
   'Lap seconds':'speed duration tempo','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
 }
@@ -90,6 +90,7 @@ export function ToolFinder({score,master,editTab,inform}:{score:Score;master:Sco
     const other=entry.family&&entry.family!==currentFamily(entry)
     let tab=entry.tab
     if(['Bass root','Chord pad'].includes(entry.name)&&(!master.progression||master.ensemble?.texture==='Notes only'))tab='Music'
+    if(['Ducking','Recovery'].includes(entry.name)&&!master.progression?.length)tab='Music'
     editTab(tab)
     requestAnimationFrame(()=>{
       const panel=document.querySelector('aside')!

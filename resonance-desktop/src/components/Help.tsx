@@ -50,6 +50,7 @@ const tips:Record<string,string>={
   'Repeating groups':'Build copies of a phrase with drifting notes. Your individual voices stay saved in this scene.',
   'Group layer':'Select a group to edit its instrument, volume and stereo position.',
   'Reset group':'Use the shared instrument, default volume and automatic stereo spread for this group.',
+  'Auto spread':'Spread this group’s notes across the stereo field automatically. Moving Stereo pan places the whole group at one position.',
   Rhythm:'Set the pace, note count and timing for this arrangement.',
   Groups:'Each group plays the motif at its own speed. Groups × copies × notes can reach 2,048.',
   Copies:'Number of repetitions inside each group. Copies travel at the same rate.',
@@ -103,8 +104,8 @@ const tips:Record<string,string>={
   'Struck notes':'Level of all triggered voices, including their second instrument. 100% is the original level.',
   Ambience:'Level of the chord pad, bass and Air together. Set to zero to hear only the rhythmic voices and their effects.',
   Effects:'Level of the combined reverb and echo tails. Zero gives a dry mix.',
-  Ducking:'Amount the sustained background drops on each note. Higher values make more room for attacks.',
-  Recovery:'Time for the ambience to return after a strike. Longer settings smooth the change between notes.',
+  Ducking:'Amount the sustained background drops on each note. Higher values make more room for attacks. Needs Chord progression on.',
+  Recovery:'Time for the ambience to return after a strike. Longer settings smooth the change between notes. Needs Chord progression on.',
   'Bass instrument':'Choose the tone beneath each chord. Bowed bass adds slowly beating harmonics. Pipe organ adds upper octaves. Sub bass emphasizes low frequencies.',
   'Bass octave':'Deep lowers the root one octave. Use Original if your speakers do not reproduce the lowest notes.',
   'View triggers':'Toggle locations independently. Center sounds in both directions. Each view remembers its own selection.',
@@ -138,7 +139,7 @@ const tips:Record<string,string>={
   Key:'The home pitch of the scale and chord sequence.',
   'Base octave':'Move the melodic voices together to a higher or lower register.',
   Scale:'Choose the pitch set used by the voices and the chord menus.',
-  Instrument:'Default instrument for voices set to Inherit.',
+  Instrument:'Default instrument for voices set to Inherit. With several shapes it sets the main layer; each shape has its own Shape instrument.',
   'Second voice':'Layer another instrument over each melodic hit. Use Blend to balance them.',
   Blend:'At zero you hear only the primary instrument. At 100% you hear only the second.',
   Attack:'Time in milliseconds for each note to reach its peak. Higher values soften the onset.',
@@ -192,7 +193,7 @@ const tips:Record<string,string>={
   Layers:'Edit the instrument and levels of a single voice or group.',Visuals:'Change the geometry, color and light.',
   Add:'Add a fresh voice at the end.',Duplicate:'Copy this voice and its pattern into the next slot.',
   Remove:'Remove the selected voice and move later voices inward.',Inward:'Move this voice one slot earlier.',Outward:'Move this voice one slot later.',
-  'Clear solos':'Restore all voices except muted ones.', Solo:'Listen to this voice and any other solos without the pad or bass.',
+  'Clear solos':'Restore all voices in this layer except muted ones. Solos in other shapes still apply.', Solo:'Listen to this voice and any other solos without the pad, bass or shapes that have no solo.',
   Rest:'Skip this step without changing the rhythm.',Accent:'Increase the strength of this step.',
   On:'Turn off the chord progression and its sustained parts.',Off:'Enable a repeating chord progression with bass and pad.',
   Randomize:'Suggest new turn counts. Review them before applying.', 'Apply rhythm':'Use these counts and restart the pattern of relative speeds. This clears offsets and solo.',
@@ -213,7 +214,8 @@ export function Hint({name}:{name:string}){
 function message(el:HTMLElement){
   const name=el.dataset.help||el.getAttribute('aria-label')||el.textContent?.trim()||''
   if(el.closest('.shapes'))return name+' and open Visuals. The other arrangement keeps its settings.'
-  if(el.closest('.groupLayers')&&name==='Solo')return 'Hear only this group over the accompaniment. Clear solos restores the other unmuted groups.'
+  if(el.closest('.groupLayers')&&name==='Solo')return 'Hear only this group over the accompaniment. Shapes without a solo rest. Clear solos restores the other unmuted groups in this shape.'
+  if(el.closest('.groupLayers')&&name==='Stereo pan')return 'Place every note of this group at one position. Auto shows the automatic spread. Auto spread restores it. Drag vertically or use the arrow keys.'
   if(el.closest('.voices'))return 'Select '+(el.title||name)+' to edit its sound, timing and pattern.'
   if(el.closest('.speedGrid'))return 'Open this voice in Layers to change its speed.'
   if(el.closest('.layerActions')===null&&el.closest('aside')&&['Mute','Unmute'].includes(name))return 'Toggle this voice without stopping the others.'

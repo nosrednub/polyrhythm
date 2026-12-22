@@ -1,4 +1,4 @@
-import {artClock,artLayers,type ArtLayer} from './art.ts'
+import {artClock,artLayers,soloShapes,voiceSolo,type ArtLayer} from './art.ts'
 import {population} from './ensemble.ts'
 import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,type Layer,type Score} from './score.ts'
 import {crossings,retraces,cycleBeats,type Crossing} from './rhythm.ts'
@@ -101,7 +101,7 @@ class Mixer {
     this.ambience.gain.setTargetAtTime((s.ambienceLevel??clearMix.ambienceLevel)/100,t,.025)
     this.effects.gain.setTargetAtTime((s.effectsLevel??clearMix.effectsLevel)/100,t,.025)
     if(s.duckDepth===0||s.notesLevel===0)this.resetDuck(t)
-    const bed=s.progression?.length&&(s.ensemble?s.ensemble.texture!=='Notes only':!s.layers.some((v,i)=>v.solo&&i<s.count))
+    const bed=s.progression?.length&&s.ensemble?.texture!=='Notes only'&&!artLayers(s).some(a=>(!a.content||!a.mute&&a.level)&&voiceSolo(a.content??s))
     this.bass.gain.setTargetAtTime(bed?(s.bass??55)/100:0,t,.08)
     this.pad.gain.setTargetAtTime(bed?(s.pad??48)/100:0,t,.08)
     this.feedback.gain.setTargetAtTime((s.feedback??34)/100,t,.1)
@@ -255,8 +255,9 @@ class Mixer {
   }
   trigger(s:Score,i:number,k:number,t:number,b=0,harmony=s,art?:ArtLayer){
     const p=s.ensemble
-    const l:Layer=p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,
-      pan:Math.round(55*Math.sin(i%p.notes*2.4)),...p.groupLayers?.[Math.floor(i/(p.notes*p.copies))]}:s.layers[i]
+    const g=p?.groupLayers?.[Math.floor(i/(p.notes*p.copies))]
+    // An unset group pan is the automatic spread.
+    const l:Layer=p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
     const a=this.ctx, voice=l.sound==='Inherit'?(l.role==='Drum'?'Sine':s.sound):l.sound
     const hit=note(s,i,k,b,harmony)
     const midi=Math.min(120,Math.max(12,hit.midi+(art?.transpose??0)))
@@ -432,8 +433,9 @@ export class Player {
       }
     }
     this.recent=this.recent.filter(h=>h.beat>=b-6*bpm/60)
+    const solos=soloShapes(s)
     for(const art of artLayers(s)){
-      if(art.mute||!art.level)continue
+      if(art.mute||!art.level||solos&&!solos.has(art.id))continue
       const {score,ratio}=artClock(s,art)
       for(const hit of crossings(score,start*ratio,end*ratio)){
         const beat=hit.beat/ratio,t=this.origin+(beat-this.anchor)*60/bpm

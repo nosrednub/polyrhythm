@@ -33,8 +33,9 @@ export function GroupLayers({pattern:p,change}:{pattern:Ensemble;change:(patch:P
     </label>
     <div className="dials">
       <Dial label="Volume" min={0} max={100} unit="%" value={layer.volume??64} set={volume=>edit({volume})}/>
-      <Dial label="Stereo pan" min={-100} max={100} value={layer.pan??0} set={pan=>edit({pan})}/>
+      <Dial label="Stereo pan" min={-100} max={100} value={layer.pan??0} format={v=>layer.pan===undefined?'Auto':String(v)} set={pan=>edit({pan})}/>
     </div>
+    <button aria-pressed={layer.pan===undefined} onClick={()=>{const {pan:_,...rest}=layer;change({ensemble:{...p,groupLayers:{...p.groupLayers,[group]:rest}}})}}>Auto spread</button>
     <button onClick={()=>change({ensemble:{...p,groupLayers:{...p.groupLayers,[group]:{}},soloGroup:solo?undefined:p.soloGroup}})}>Reset group</button>
     <p>Changes apply to every copy in group {group+1}. Muted groups keep moving. Chord timing stays in place.</p>
     <p>Switch to Individual voices for per-note steps, triggers and timing. Both arrangements keep their edits.</p>
