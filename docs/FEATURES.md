@@ -191,7 +191,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### GUIDE · Studio guide
 - where: desktop: header Guide · phone: ⋯ → Guide
-- does: An eighteen-step tour in this order: play and Feel, pace, Shuffle and Randomize, solo a part, Layers, views, strike points, Start, patterns, chords, bass voices, Harmony walk, the mix, Space & depth, Conversation, Edit shapes, Favorite and Share, Find a tool. Each step opens its tab (and the scene rail when it names it), with its own wording for Repeating groups, a Conversation and phones; Skip, Back, Continue, Finish; remembers the step.
+- does: A seventeen-step tour in this order: play and Feel, pace, Shuffle and Randomize, solo a part, views, strike points, Start, patterns, chords, bass voices, Harmony walk, the mix, Space & depth, Conversation, Edit shapes and Layers, Favorite and Share, Find a tool. Each step opens its tab (and the scene rail when it names it), with its own wording for Repeating groups, a Conversation and phones; Skip, Back, Continue, Finish; remembers the step.
 - controls: Guide | Continue | Skip | Finish
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: studio.browser.mjs :: the guide opens the layer tools it describes in a grouped scene

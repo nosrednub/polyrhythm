@@ -23,6 +23,8 @@ const publicUrl='https://nosrednub.com/resonance/'
 const publicShots=new Set(['share'])
 // Images over this size are re-taken at a lower JPEG quality.
 const maxBytes=600*1024
+// The Randomize shot's seed, chosen for a legible scene.
+const randomSeed=Number(process.env.RANDOM_SEED||123456)
 
 const shots={
   // Default scene: 30 voices on Lissajous curves, a few seconds in at 4×.
@@ -105,7 +107,7 @@ const shots={
   },
   // Shuffle options, opened last because the panel closes on any click outside it.
   'shuffle-options':async ui=>{
-    await ui.recall(2026)
+    await ui.recall(2026,6)
     await ui.speed('2×')
     await ui.play(8)
     await ui.click('Shuffle options')
@@ -115,7 +117,7 @@ const shots={
   // three rotated copies of one wave, a third of the way through the cycle on
   // Orbits. 32× gets there; 1× for the last moment keeps the frame steady.
   'shuffle-v5':async ui=>{
-    await ui.recall(76)
+    await ui.recall(76,5)
     const s=await ui.score()
     if(!/^Discovery 76 /.test(s.name)||s.discoveryVersion!==5)throw Error('Discovery 76 v5 was not recalled: '+s.name)
     await ui.click('Choose Orbits')
@@ -129,7 +131,7 @@ const shots={
   // mirrored about the strike line. Served under the public address so the link reads as it would
   // on the live site; the clipboard is stubbed so the shot never touches it.
   'share':async ui=>{
-    await ui.recall(1234)
+    await ui.recall(1234,5)
     const s=await ui.score()
     if(!/^Discovery 1234 /.test(s.name)||s.discoveryVersion!==5)throw Error('Discovery 1234 v5 was not recalled: '+s.name)
     await ui.speed('32×')
@@ -150,6 +152,39 @@ const shots={
     await voices.fill('88')
     if((await ui.score()).count!==88)throw Error('88 voices were not set')
     await ui.speed('4×')
+    await ui.play(10)
+  },
+  // Between the Words, a Conversation: rings that agree make a voice, each note a seed on the spiral.
+  'between-the-words':async ui=>{
+    await ui.scene('Between the Words')
+    await ui.tab('Rhythm')
+    await ui.speed('2×')
+    await ui.play(24)
+  },
+  // Many Voices, One Breath on Spokes: 48 voices breathing in and out along their spokes.
+  'spokes':async ui=>{
+    await ui.scene('Many Voices, One Breath')
+    await ui.tab('Visuals')
+    await ui.speed('4×')
+    await ui.play(12)
+  },
+  // The Layers panel in the scene rail: Discovery 14184's two layers, the front one selected
+  // with its groups open, and the editor naming it.
+  'layers-panel':async ui=>{
+    await ui.recall(14184,6)
+    const rows=ui.page.locator('.layerRows > li')
+    if(await rows.count()!==2)throw Error('Discovery 14184 should show two layers')
+    await rows.first().locator('.layerName').click()
+    await rows.first().locator('.layerCaret').click()
+    await ui.tab('Layers')
+    await ui.speed('2×')
+    await ui.play(10)
+  },
+  // Randomize: a random scene opened from its link, so the shot is the same every run.
+  'randomize':async ui=>{
+    await ui.page.goto(ui.local+'?r='+randomSeed+'&rv=1')
+    await ui.page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last')??'[{}]')[0]?.name?.startsWith('Random #'+n),randomSeed)
+    await ui.tab('Mix')
     await ui.play(10)
   },
   // Phone portrait: the stage above the dock, with the Feel panel open.
@@ -201,11 +236,13 @@ try{
       scene:label=>page.getByRole('combobox',{name:'Preset',exact:true}).selectOption({label}),
       speed:label=>page.getByRole('combobox',{name:'Speed',exact:true}).selectOption({label}),
       score:()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]),
-      // Library → Discovery number → Recall discovery (Version is v5 unless changed).
-      async recall(number){
+      local,
+      // Library → Discovery number → Version → Recall discovery.
+      async recall(number,version){
         const library=page.locator('.library summary')
         await library.click()
         await page.locator('.library input[type=number]').fill(String(number))
+        await page.getByRole('combobox',{name:'Discovery version',exact:true}).selectOption(String(version))
         await button('Recall discovery').click()
         await page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last')??'[{}]')[0]?.name?.startsWith('Discovery '+n+' '),number)
         if(await page.locator('.library details').evaluate(d=>d.open))await library.click()

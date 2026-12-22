@@ -11,7 +11,6 @@ const steps:Step[]=[
   {tab:'Layers',title:'Hear one part',text:'Choose a numbered voice and press Solo. Open Step pattern to shape its turns, then Clear solos to hear the whole scene again.',
     group:'Choose a group and press Solo. Change its Layer instrument, then Clear solos to hear it in the pattern.',
     talk:'Choose a Conversation part, such as Voice or Canons, and press Solo or Mute. Change its Layer instrument, then Clear solos.'},
-  {tab:'Layers',title:'Work in layers',text:'Layers {shapes} lists the scene’s shape layers, front first. Pick a row to edit that layer; its eye hides it, Solo hears it alone, the lock keeps it as it is, and the arrow opens its groups. Add layer adds another.'},
   {tab:'Visuals',title:'See it differently',text:'Choose Spokes in View, where each voice breathes in and out from the centre, or Cascade for falling lights. Chains threads each voice group on one line, and Bass currents move the large shapes behind.',
     group:'Try Petals under Path. Switch to 3D, then drag the stage or turn Camera tilt and Camera turn, and press Reset camera. Bass currents move the large shapes behind.',
     talk:'Each note is a seed on the spiral: Spiral angle turns it, Attention threads link each note to earlier ones and Lattice shows the harmony map behind the iris.'},
@@ -31,7 +30,7 @@ const steps:Step[]=[
   {tab:'Mix',title:'Add space and depth',text:'Under Space & depth, raise Chorus for width, Reflections for the first echoes of a room and Shimmer for a soft halo above each note. All three are off at 0%.'},
   {tab:'Rhythm',title:'Let rings talk',text:'Choose Conversation {shapes}, or Between the Words under Composition: rings that agree make a voice. In Rhythm, Agreement sets how many rings must line up for each note.',
     talk:'Rings that agree make the voice. Agreement sets how many must line up, Context length how long a conversation lasts, and Temperature in Music how adventurous it is.'},
-  {tab:'Design',title:'Arrange shapes',text:'Select Duplicate shape, then drag the dashed frame, stretch a corner or turn the round handle. For a 2D group, try Edit path points, or Draw path to click out your own.'},
+  {tab:'Design',title:'Arrange shapes',text:'Select Duplicate shape. Drag the dashed frame, stretch a corner or turn the round handle. Use Send back to change the order. For a 2D group, try Edit path points. Layers {shapes} lists every layer, front first: pick one to edit it, use the eye, Solo or the lock, drag a thumbnail to reorder, or open its groups.'},
   {tab:'Feel',title:'Keep and share',text:'Favorite {shapes} keeps an exact copy, and Share, beside it, copies a link that opens this scene in any browser. Open discovery # in Library opens a number or link someone sends you. Export a backup before clearing browser data.'},
   {tab:'Feel',title:'Find any tool',text:'Find a tool, at the top, searches every control by name or plain words, such as slower or bass, and opens it.{slash} Guide restarts this tour.'}
 ]
