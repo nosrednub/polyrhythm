@@ -119,7 +119,7 @@ Future possibilities, tracked under M3 and M5: spline handles, snapping, inter-l
   - save as a user sound with a name and use it in any scene like a built-in;
   - edit, duplicate, delete, export and import as a file (versioned format, validated like backups), and include user sounds in backups.
   - Scenes that use a user sound must keep playing if the sound is deleted (fall back to its base and say so).
-- [ ] **Guided creation: "Make a new scene".** A step-by-step path instead of jumping between tabs and sidebars:
+- [x] **Guided creation: "Make a new scene" (done: NEW-SCENE in docs/FEATURES.md).** A step-by-step path instead of jumping between tabs and sidebars:
   1. what kind of motion (views and paths shown as moving thumbnails);
   2. how many voices and groups (symmetry choices shown);
   3. how they meet (calm, lively, long journey: cycle length and speed runs);

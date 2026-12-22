@@ -7,7 +7,7 @@ const steps:Step[]=[
   {tab:'Feel',title:'Start with sound',text:'Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene, or tap a Mood such as Night. Undo steps back one move.{panels}',
     group:'Press Play and choose a shape {shapes}. {drag}: Density rests whole groups and Drift spreads the phrases apart. Undo steps back one move.{panels}'},
   {tab:'Feel',title:'Set the pace',text:'Faster, above the stage, doubles the pace and Slower halves it; the Speed menu has the steps between, such as 1.25×. Pace in Feel is the same setting.'},
-  {tab:'Feel',title:'Shuffle or Randomize',text:'Shuffle{tools} builds a calm new scene: {shuffle} choose its mood, size and what to keep. Randomize, beside it, draws every setting at random, rough ones included. Back returns to the scene you left, edits and all.'},
+  {tab:'Feel',title:'Shuffle or Randomize',text:'Shuffle{tools} builds a calm new scene: {shuffle} choose its mood, size and what to keep. Randomize, beside it, draws every setting at random, rough ones included. New scene walks you through six choices, from motion to colour. Back returns to the scene you left, edits and all.'},
   {tab:'Layers',title:'Hear one part',text:'Choose a numbered voice and press Solo. Open Step pattern to shape its turns, then Clear solos to hear the whole scene again.',
     group:'Choose a group and press Solo. Change its Layer instrument, then Clear solos to hear it in the pattern.',
     talk:'Choose a Conversation part, such as Voice or Canons, and press Solo or Mute. Change its Layer instrument, then Clear solos.',

@@ -6,6 +6,7 @@ import './mobile.css'
 import './feel.css'
 import './shuffle.css'
 import './layers.css'
+import './maker.css'
 import './sounds.css'
 import './midi.css'
 createRoot(document.getElementById('root')!).render(<App/>)

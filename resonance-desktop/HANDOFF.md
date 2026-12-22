@@ -20,6 +20,10 @@ Edit shapes is a document tool distinct from the voice and group editors. Keep o
 
 Run `npm run check` and review [REGRESSION.md](REGRESSION.md). Record the user decision before removing an existing capability. The builder previously replaced the tab list, so the guide could open a missing editor. Both arrangements now use Rhythm, Layers, Music, Mix and Visuals. Chord progression Off saves the sequence, and Lock speeds saves the custom drift. Group layer settings remain separate from individual voices. The 0.9.2 browser tests cover both arrangements, backups, library recovery and the guide.
 
+## New scene (guided creation)
+
+`Maker.tsx` shows six steps in the editor panel (a bottom sheet on phones). Each choice calls `makeScene` (`engine/create.ts`), a pure function of seed, volume and choices, built with Discovery v6's builders through `steeredV6` in `discovery.ts`. Its `force` option and `steeredV6` never run for a discovery number, so v1–v6 fixtures stay identical. Calm choices try up to four seeds for one that meets the calm bar over its first cycle, and that verdict is the badge. App opens the first build as a new scene (one Back entry) and each later choice as one undo step (`makerSteps` maps each built scene to its choices, so Undo moves the choices too). Finish, any editor tab, Edit shapes, or a scene opened from outside ends it. A New scene has no discovery number, so Share offers Export backup. A share link of its own (seed, version and choices, like Randomize's `?r=`) is a possible next step.
+
 ## Pattern builder
 
 Sixfold demonstrates one configuration. Geometry, note order, chord timing and chord sound are independent choices. New patterns start with cycle timing. The optional strike clock uses the chosen group's actual period and first crossing. Keep phase, scheduled events, the renderer and the selected chord boundary tied to orbitTiming in src/engine/ensemble.ts. Preserve the six legacy views and Discovery v1.

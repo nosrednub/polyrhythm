@@ -1318,7 +1318,8 @@ function patternsV6(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],band
   if(x.chains<.4)pattern.chains=true
   return pattern
 }
-function voicesV6(family:V6Voices,s:Score,chords:Voicing[],bands:V4Bands,{wanted,notes,look,x}:{wanted:number;notes:[number,number];look?:Geometry;x:V6Draws}):Score|undefined{
+// force (New scene only, steeredV6): the band count Rotations and Octaves must use. Absent: as drawn.
+function voicesV6(family:V6Voices,s:Score,chords:Voicing[],bands:V4Bands,{wanted,notes,look,x,force}:{wanted:number;notes:[number,number];look?:Geometry;x:V6Draws;force?:{groups?:number}}):Score|undefined{
   const scalePcs=scales[s.scale].map(n=>(s.root+n)%12)
   const sounding=chords.map((_,c)=>{
     const chord=chordAt({...s,chordSpan:1/8,seconds:240},(c+.5)*30*s.bpm/60)
@@ -1348,14 +1349,14 @@ function voicesV6(family:V6Voices,s:Score,chords:Voicing[],bands:V4Bands,{wanted
   const sizes=Array.from({length:v5Wave[1]-v5Wave[0]+1},(_,j)=>v5Wave[0]+j)
   if(family==='Rotations'){
     const drawn=2+Math.floor(x.bands*5)
-    const pick=best([2,3,4,5,6].flatMap(G=>sizes.filter(k=>Array.from({length:G},(_,g)=>caps[v5Register(g,G)]).every(c=>c>=k)).map(k=>{
+    const pick=best((force?.groups?[force.groups]:[2,3,4,5,6]).flatMap(G=>sizes.filter(k=>Array.from({length:G},(_,g)=>caps[v5Register(g,G)]).every(c=>c>=k)).map(k=>{
       const n=bassN+G*k
       return {cost:(inRange(n)?0:100)+Math.abs(n-wanted)+3*Math.abs(G-drawn)+2*Math.max(0,6-k),value:[G,k]}
     })))
     if(pick){const [G,k]=pick;plan=Array.from({length:G},(_,g)=>band(reg(g,G),k,1,1,0,sw,0))}
   }else if(family==='Octaves'){
     const drawn=Math.floor(x.speeds*v6Octaves.length)
-    const pick=best(v6Octaves.flatMap((speeds,j)=>sizes.filter(k=>speeds.every((_,g)=>caps[v5Register(g,speeds.length)]>=k)).map(k=>{
+    const pick=best(v6Octaves.flatMap((speeds,j)=>force?.groups&&speeds.length!==force.groups?[]:sizes.filter(k=>speeds.every((_,g)=>caps[v5Register(g,speeds.length)]>=k)).map(k=>{
       const n=bassN+speeds.length*k
       return {cost:(inRange(n)?0:100)+Math.abs(n-wanted)+(j===drawn?0:4)+2*Math.max(0,6-k),value:[j,k]}
     })))
@@ -1559,6 +1560,68 @@ function voicesV6(family:V6Voices,s:Score,chords:Voicing[],bands:V4Bands,{wanted
     s.stack=[{...artOrigin,...mainAt},{...artOrigin,...layerAt,id:1,title:family,content,level:80}]
   }
   return s
+}
+// New scene (create.ts): a v6 structure from choices instead of draws. Not a
+// discovery: it stores no version or options, and draws on a stream of its own
+// (another salt), so it shares no number with Shuffle. Every draw is taken in
+// the same order whatever is chosen, so a later choice (a sound, a colour)
+// never moves an earlier one. Undefined when the chords cannot hold the
+// structure asked for; the caller asks again with less.
+export type SteerFamily='Rotations'|'Octaves'|'Drone'|'Nested'|'Patterns'
+export interface V6Steer {family?:SteerFamily;arrangement?:'Voices'|'Patterns';view?:Geometry;path?:Ensemble['path'];wanted?:number;groups?:number;mirror?:boolean
+  slowness?:number;mood?:Mood;entry?:string;key?:number;harmony?:(s:Score)=>{progression:number[];voicings:Voicing[]}}
+export const steerNotes:[number,number]=[6,40]
+export function steeredV6(seed:number,volume:number,o:V6Steer):Score|undefined{
+  const r=generator(seed,0x2b7c6d13)
+  const pool=progressionBank.filter(p=>o.entry?p.name===o.entry:!o.mood||p.mood===o.mood)
+  const entry=r.pick(pool.length?pool:progressionBank),mood=entry.mood,style=styles[mood]
+  const drawnRoot=r.int(0,11),root=o.key??drawnRoot
+  const x={family:r.next(),view:r.next(),path:r.next(),second:r.next(),bands:r.next(),speeds:r.next(),step:r.next(),drone:r.next(),
+    mirror:r.next(),figure:r.next(),angle:r.next(),share:r.next(),chains:r.next(),camera:r.next(),pose:r.next(),unit:r.next(),place:r.next(),
+    wanted:r.int(0,1e6),slowness:r.pick([2,3,4]),chordTarget:r.int(60,120)}
+  if(o.mirror!==undefined)x.mirror=o.mirror?0:1
+  if(o.slowness)x.slowness=o.slowness
+  const bands=r.pick(v6Ensembles[mood])
+  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
+  const s:Score={...makeScore(entry.name),seed,volume,root,scale:entry.mode,sound:bands.arp,view:'Orbits',palette:r.pick(v6Palettes[mood]),
+    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
+    bassSound:r.pick(style.bass),bassOctave:-1,
+    resonance:r.int(lo,hi),air:r.int(...style.air),
+    bass:r.int(52,72),pad:r.int(30,48),
+    attack:r.int(20,120),release:r.int(5200,9000),
+    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
+    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
+    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
+    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true,sweepOrder:'Rising'}
+  let chords:Voicing[]
+  // A harmony of the caller's own (a Harmony walk), read from the scene's key and mode.
+  const own=o.harmony?.(s)
+  if(own){
+    s.progression=[...own.progression];s.voicings=Object.fromEntries(own.voicings.map((v,i)=>[i,v]));chords=own.voicings
+  }else chords=settleHarmony(s,entry,root)
+  const lean=Math.max(steerNotes[0],Math.min(steerNotes[1],o.wanted??v6Notes[0]+x.wanted%(v6Notes[1]-v6Notes[0]+1)))
+  const patterns=o.family==='Patterns'||!o.family&&o.arrangement==='Patterns'
+  if(patterns){
+    const out=patternsV6(s,r,chords,bands,o.wanted?{notes:[Math.max(8,lean-4),Math.min(patternTable,lean+4)]}:{},x)
+    if(!out)return
+    const p=out.ensemble!,G=Math.max(1,Math.min(6,o.groups??p.groups)),n=Math.max(2,Math.min(p.notes,o.wanted?Math.round(lean/G):p.notes))
+    const path=o.path??p.path,units=[250,200,125].filter(u=>u*Math.max(G-1,n-1)<=2500)
+    const band=(g:number)=>g<G/3?'high':g<2*G/3?'middle':'low'
+    const q:Ensemble={...p,path,groups:G,group:G,notes:n,slot:n,copies:1,copy:1,motif:p.motif.slice(0,n),sides:v6Sides(G),
+      twist:path===p.path?p.twist:0,
+      groupLayers:Object.fromEntries(Array.from({length:G},(_,g)=>[g,{sound:{high:bands.high,middle:bands.arp,low:bands.low}[band(g)],volume:{high:52,middle:58,low:64}[band(g)]}]))}
+    Object.assign(q,v6Drifts(q,units[Math.floor(x.unit*units.length)]??125))
+    out.ensemble=q
+    if(o.view)out.view=o.view
+    return out
+  }
+  const asked=o.family&&o.family!=='Patterns'?o.family:v6Weighted(x.family,v6FamilyWeights.filter(([f])=>f!=='Patterns'&&!v6Stacked.includes(f))) as V6Voices
+  const order=[asked,...(['Rotations','Octaves','Drone','Nested'] as const).filter(f=>f!==asked)]
+  for(const f of order){
+    const out=voicesV6(f,s,chords,bands,{wanted:lean,notes:steerNotes,look:o.view,x,force:f===asked&&o.groups?{groups:o.groups}:undefined})
+    if(out)return out
+  }
 }
 export const discoveryVersions=[6,5,4,3,2,1] as const
 export type DiscoveryVersion=typeof discoveryVersions[number]

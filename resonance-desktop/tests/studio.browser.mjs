@@ -110,7 +110,7 @@ test('every guide step opens the tab and panel of the controls it names, for voi
   const rail=(...a)=>Object.assign(a,{rail:true})
   await tour({
     0:['Feel','aside [data-help="Pace"]','.moods'],1:['Feel','Faster','Slower'],
-    2:['Feel','[data-tool="Shuffle"]','[data-tool="Shuffle options"]','[data-tool="Randomize scene"]'],
+    2:['Feel','[data-tool="Shuffle"]','[data-tool="Shuffle options"]','[data-tool="Randomize scene"]','[data-tool="New scene"]'],
     3:['Layers','.voices button','Solo','summary:has-text("Step pattern")','Clear solos'],
     4:['Visuals','[data-help="View"]','Chains','[data-help="Bass currents"]'],
     5:['Rhythm','[data-help="Points per turn"]','[data-help="Rotate points"]'],
@@ -2347,6 +2347,121 @@ test('Randomize draws a scene from every tab, keeps the volume, survives reload,
   await page.locator('.library .openDiscovery').getByRole('button',{name:'Open',exact:true}).click()
   await page.waitForFunction(seed=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].seed===seed,drawn.seed)
   assert.deepEqual(await score(),drawn)
+})
+// New scene (NEW-SCENE): a guided path of six steps in the editor panel.
+test('New scene: six steps change the stage, Finish keeps the scene through reload, Undo steps back a choice and Cancel restores the scene before',async t=>{
+  // One seed for New scene every run (it draws its seed from Math.random), so each choice differs from what was drawn.
+  const {page,button,score}=await studio(t,'Sixfold',()=>{Math.random=()=>.4242})
+  const key='resonance.library.v1.last',raw=()=>page.evaluate(k=>localStorage.getItem(k),key)
+  const maker=page.locator('aside .maker'),own=name=>maker.getByRole('button',{name,exact:true})
+  // Each choice stores a new scene: wait for it rather than reading once.
+  async function choose(act){const before=await raw();await act();await page.waitForFunction(([k,b])=>localStorage.getItem(k)!==b,[key,before]);return score()}
+  const before=await score()
+  assert.ok(await page.locator('header .headerTools [data-tool="New scene"]').isVisible())
+  let s=await choose(()=>button('New scene').click())
+  assert.ok(!s.discoveryVersion&&!s.randomVersion&&s.name!==before.name,'a plain new scene opens at once')
+  assert.equal(s.volume,before.volume)
+  await maker.first().waitFor()
+  assert.equal(await page.locator('nav[aria-label="Editing tools"]').count(),0,'the steps take the editor panel')
+  assert.match(await page.locator('.calmBadge').innerText(),/^(Calm|Lively)$/i)
+  // 1 · How it moves.
+  s=await choose(()=>maker.getByRole('button',{name:'Motion Strings',exact:true}).click())
+  assert.equal(s.view,'Strings');assert.ok(!s.ensemble&&!s.conversation)
+  assert.match(await page.locator('section h1').innerText(),/Strings$/)
+  // 2 · Voices and symmetry.
+  await own('Next step').click()
+  await maker.getByRole('heading',{name:'2 · Voices and symmetry'}).waitFor()
+  // A count other than the one drawn, so the slider changes the scene.
+  const groups=maker.getByRole('slider',{name:'Groups',exact:true}),G=+await groups.inputValue()===4?3:4
+  s=await choose(()=>groups.fill(String(G)))
+  // Arms may match what was drawn, so the scene need not change.
+  await own('Arms').click()
+  await maker.locator('button[aria-pressed=true]',{hasText:/^Arms$/}).waitFor()
+  s=await score()
+  assert.equal(s.ladderGroups.filter(g=>g.kind!=='spread'||g.above).length,G)
+  assert.match(await maker.locator('.makeSummary').innerText(),new RegExp('in '+G+' groups'))
+  assert.ok(await own('Mirrored').isEnabled(),'Strings can mirror')
+  // 3 · How they meet.
+  await own('Next step').click()
+  s=await choose(()=>own('Long journey').click())
+  s=await choose(()=>own('Apart').click())
+  assert.equal(s.start,'Apart')
+  s=await choose(()=>own('2').click())
+  assert.equal(s.trigger,'Custom');assert.equal(s.markers.length,2)
+  // Back and Next keep the choices; Skip leaves the step to chance and moves on.
+  await own('Previous step').click()
+  await maker.getByRole('heading',{name:'2 · Voices and symmetry'}).waitFor()
+  await own('Next step').click()
+  assert.equal(await own('Apart').getAttribute('aria-pressed'),'true')
+  s=await choose(()=>own('Skip step').click())
+  await maker.getByRole('heading',{name:'4 · Harmony'}).waitFor()
+  assert.equal(s.start,undefined);assert.notEqual(s.trigger,'Custom')
+  await own('Step 3 · How they meet').click()
+  assert.equal(await own('Apart').getAttribute('aria-pressed'),'false')
+  s=await choose(()=>own('Apart').click())
+  assert.equal(s.start,'Apart')
+  // 4 · Harmony.
+  await own('Next step').click()
+  s=await choose(()=>maker.getByRole('combobox',{name:'New scene key'}).selectOption({label:'A'}))
+  assert.equal(s.root,9)
+  s=await choose(()=>own('Tide').click())
+  s=await choose(()=>own('Hexatonic').click())
+  assert.equal(s.progression.length,6);assert.equal(s.scaleFollowsChord,true);assert.match(s.name,/^Hexatonic walk · Strings$/)
+  s=await choose(()=>maker.getByRole('checkbox',{name:'Bass changes the chords'}).check())
+  assert.ok(s.layers.some((l,i)=>i<s.count&&l.role==='Bass'&&l.changesChord))
+  // 5 · Sounds, with a quick listen.
+  await own('Next step').click()
+  s=await choose(()=>own('Felt keys').click())
+  assert.equal(s.sound,'Felt Piano')
+  s=await choose(()=>own('Hall').click())
+  assert.equal(s.space,76);assert.equal(s.roomSize,140)
+  await own('Listen to Felt keys').click()
+  await page.locator('section [role=status]').filter({hasText:'Listening · Felt Piano'}).waitFor()
+  // 6 · Colour and light: a choice, Undo and Redo step through the choices too.
+  await own('Next step').click()
+  const plain=await score()
+  s=await choose(()=>maker.getByRole('button',{name:'Palette Ember',exact:true}).click())
+  assert.equal(s.palette,'Ember')
+  s=await choose(()=>button('Undo').click())
+  assert.deepEqual(s,plain,'Undo returns the scene before the choice')
+  assert.equal(await maker.getByRole('button',{name:'Palette Ember',exact:true}).getAttribute('aria-pressed'),'false','and the choice with it')
+  s=await choose(()=>button('Redo').click())
+  assert.equal(s.palette,'Ember')
+  s=await choose(()=>own('No chains').click())
+  assert.equal(s.chains,false)
+  assert.ok(await own('3D').isDisabled(),'the camera is for groups')
+  await maker.getByRole('textbox',{name:'Scene name'}).fill('River test')
+  s=await choose(()=>own('Finish').click())
+  assert.equal(s.name,'River test')
+  assert.equal(await maker.count(),0,'Finish lands in the studio')
+  await page.locator('nav[aria-label="Editing tools"] button[aria-pressed="true"]',{hasText:'Feel'}).waitFor()
+  assert.match(await page.locator('section [role=status]').innerText(),/^Made River test/)
+  const made=s
+  await page.reload()
+  assert.deepEqual(await score(),made,'survives a reload')
+  // Reset preset returns to the scene as made; Back to the scene before New scene.
+  await button('Reset preset').click()
+  assert.deepEqual(await score(),made)
+  // Cancel: another New scene, a choice, then back to the scene before.
+  await button('New scene').click()
+  await maker.first().waitFor()
+  // Skip with nothing chosen only moves on.
+  const drawn=await score()
+  await own('Skip step').click()
+  await maker.getByRole('heading',{name:'2 · Voices and symmetry'}).waitFor()
+  assert.deepEqual(await score(),drawn)
+  await own('Step 1 · How it moves').click()
+  // Iris is never drawn, so choosing it always changes the scene.
+  s=await choose(()=>maker.getByRole('button',{name:'Motion Iris',exact:true}).click())
+  assert.ok(s.conversation)
+  s=await choose(()=>own('Cancel').click())
+  assert.deepEqual(s,made,'Cancel restores the scene before')
+  assert.equal(await maker.count(),0)
+  // Opening another scene from outside ends New scene, keeping that scene.
+  await button('New scene').click()
+  await maker.first().waitFor()
+  await button('Shuffle').click()
+  await maker.first().waitFor({state:'detached'})
 })
 test('Randomize keeps what Shuffle options keep, says so, and a kept scene still shares exactly',async t=>{
   const {page,click,score}=await studio(t,'Low Tide',copyOnly)

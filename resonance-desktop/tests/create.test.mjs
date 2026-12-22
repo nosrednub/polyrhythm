@@ -1,0 +1,176 @@
+// New scene (src/engine/create.ts, Maker.tsx): six steps of choices build one
+// scene from Discovery v6's builders. Valid and deterministic for every
+// combination, calm when the choices are calm, and every choice shows in the
+// scene. Discovery numbers are untouched (discovery-v6.test.mjs pins them).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {makeScene,makeViews,makePaths,makeSymmetries,makePaces,makeSpaces,makeStepKeys,melodyFamilies,bassFamilies,padChoices,spacePresets,
+  walkKinds,walkColours,moods,ringFamilies,progressionsFor,arrangementOf,voiceRange,unavailableChoice,calmVerdict} from '../src/engine/create.ts'
+import {analyze} from '../src/engine/musicality.ts'
+import {validateScore} from '../src/engine/library.ts'
+import {chordLength,playbackBpm,palettes,laneGroup,chordLeader} from '../src/engine/score.ts'
+import {bandOf,groupBand} from '../src/engine/kits.ts'
+import {linkFor} from '../src/engine/share.ts'
+import {turnPoints} from '../src/engine/rhythm.ts'
+import {v6Arms} from '../src/engine/discovery.ts'
+
+const shapes=[...makeViews,...makePaths,'Iris']
+// The calm bar over the whole cycle and progression (up to an hour), as for v6;
+// patterns over one lap, a Conversation over ten minutes.
+const whole=s=>{
+  if(s.ensemble)return {}
+  if(s.conversation)return {seconds:600}
+  const span=Math.min(3600,Math.max(s.seconds,s.progression.length*chordLength(s)*60/playbackBpm(s)))
+  return {seconds:span,maxSeconds:span}
+}
+// A small seeded stream, so the sample is the same on every run.
+function stream(seed){let x=seed>>>0;return ()=>(x=(Math.imul(x,1103515245)+12345)>>>0)/2**32}
+function sample(r,over={}){
+  const pick=a=>a[Math.floor(r()*a.length)],maybe=v=>r()<.6?v:undefined
+  return Object.fromEntries(Object.entries({shape:maybe(pick(shapes)),voices:maybe(6+Math.floor(r()*35)),groups:maybe(1+Math.floor(r()*6)),
+    symmetry:maybe(pick(makeSymmetries)),rings:maybe(pick(ringFamilies)),pace:maybe(pick(makePaces)),start:maybe(pick(['Together','Apart'])),
+    points:maybe(1+Math.floor(r()*4)),key:maybe(Math.floor(r()*12)),mood:maybe(pick(moods)),walk:r()<.3?pick(walkKinds):undefined,colour:maybe(pick(walkColours)),
+    bassLeads:maybe(r()<.5),melody:maybe(pick(Object.keys(melodyFamilies))),bass:maybe(pick(Object.keys(bassFamilies))),pad:maybe(pick(Object.keys(padChoices))),
+    space:maybe(pick(makeSpaces)),palette:maybe(pick(Object.keys(palettes))),chains:maybe(r()<.5),shareRings:maybe(r()<.5),camera:maybe(pick(['2D','3D'])),...over})
+    .filter(([,v])=>v!==undefined))
+}
+const plain=s=>JSON.parse(JSON.stringify(s))
+
+test('New scene: a sampled grid of choices builds valid, deterministic scenes with no discovery number',()=>{
+  const r=stream(11)
+  const cases=[...shapes.map(shape=>({shape})),{},...Array.from({length:120},()=>sample(r))]
+  for(const [n,c] of cases.entries()){
+    const seed=1000+n*7,{scene,seed:used,dropped}=makeScene(seed,48,c),where=n+' '+JSON.stringify(c)
+    assert.doesNotThrow(()=>validateScore(plain(scene)),where)
+    assert.deepEqual(plain(makeScene(seed,48,c).scene),plain(scene),'the same choices give the same scene · '+where)
+    assert.ok(used>=seed&&used<seed+4,where)
+    assert.equal(scene.volume,48,where)
+    // A plain scene: no discovery or random identity, so Share never links to another scene.
+    for(const k of ['discoveryVersion','discoveryOptions','randomVersion','randomOptions'])assert.equal(scene[k],undefined,k+' · '+where)
+    assert.ok(!/^Discovery \d/.test(scene.name)&&scene.name.length<=60,scene.name)
+    assert.equal(linkFor(scene).link,undefined,where)
+    assert.deepEqual(dropped,[],where)
+    // Each arrangement as chosen.
+    const a=arrangementOf(c.shape)
+    if(a)assert.equal(scene.conversation?'Conversation':scene.ensemble?'Patterns':'Voices',a,where)
+    if(a==='Voices')assert.equal(scene.view,c.shape,where)
+    if(a==='Patterns')assert.equal(scene.ensemble.path,c.shape,where)
+  }
+})
+
+test('New scene: calm choices meet the whole calm bar over the whole cycle, for every motion, walk and Conversation',t=>{
+  // Calm: Calm pace (or left open), one strike point, a walk other than Every chord once, at most three canons.
+  const r=stream(29),cases=[]
+  for(const shape of shapes)for(const extra of [{},{groups:1},{groups:4,symmetry:'Arms'},{groups:2,symmetry:'Mirrored'},{groups:3,symmetry:'Octaves'},
+    {voices:36},{start:'Apart',bassLeads:true},{pace:'Long journey'}])cases.push({shape,pace:'Calm',...extra})
+  for(const walk of walkKinds.filter(w=>w!=='Every chord once'))for(const colour of walkColours)for(const shape of ['Pendulums','Star','Iris'])
+    cases.push({shape,walk,colour,pace:'Calm'})
+  for(let i=0;i<60;i++){
+    const c=sample(r,{pace:r()<.5?'Calm':undefined,points:undefined})
+    if(c.walk==='Every chord once')delete c.walk
+    if(c.shape==='Iris'&&c.groups>4)c.groups=4
+    if(c.pace!=='Calm')c.pace=c.pace==='Long journey'?c.pace:'Calm'
+    cases.push(c)
+  }
+  let lively=0
+  for(const [n,c] of cases.entries()){
+    const {scene,calm,fails}=makeScene(5000+n*13,55,c),where=n+' '+JSON.stringify(c)+' → '+scene.name
+    assert.ok(calm,'badge: '+fails.join(', ')+' · '+where)
+    const report=analyze(scene,whole(scene))
+    assert.deepEqual(report.checks.filter(x=>!x.pass).map(x=>x.id+' '+x.value),[],where)
+    assert.ok(report.pitch.distinctPitches>=2,where)
+  }
+  // Lively and busy choices are allowed to miss it, and the badge says so.
+  for(const c of [{shape:'Orbits',pace:'Lively',points:4,groups:3,symmetry:'Arms'},{shape:'Strings',pace:'Lively',points:3}]){
+    const {scene,calm}=makeScene(77,55,c)
+    assert.equal(calm,calmVerdict(scene).calm)
+    if(!calm)lively++
+  }
+  t.diagnostic(cases.length+' calm choice sets; '+lively+' of 2 lively ones miss the bar')
+  assert.ok(lively>=1)
+})
+
+test('New scene: each choice shapes the scene: groups, symmetry, pace, start, points, harmony, bass, sounds, space and look',()=>{
+  const seed=4242
+  const groupsOf=s=>s.ladderGroups.filter(g=>g.kind!=='spread'||g.above).length
+  // Groups and how copies sit.
+  for(const G of [1,2,3,4,5,6]){
+    const s=makeScene(seed,55,{shape:'Orbits',groups:G,symmetry:G>1?'Arms':undefined,pace:'Calm'}).scene
+    assert.equal(groupsOf(s),G,'groups '+G)
+  }
+  const arms=makeScene(seed,55,{shape:'Orbits',groups:4,symmetry:'Arms'}).scene
+  const phases=[...new Set(arms.layers.slice(0,arms.count).filter(l=>l.role!=='Bass').map(l=>Math.round(l.phase)))].sort((a,b)=>a-b)
+  assert.deepEqual(phases,v6Arms('Orbits',4,false).map(p=>Math.round(p*360)).sort((a,b)=>a-b),'four arms evenly round')
+  const mirror=makeScene(seed,55,{shape:'Pendulums',groups:2,symmetry:'Mirrored'}).scene
+  assert.deepEqual([...new Set(mirror.layers.slice(0,mirror.count).filter(l=>l.role!=='Bass').map(l=>l.phase))].sort((a,b)=>a-b),[0,180])
+  assert.match(unavailableChoice({shape:'Orbits',groups:2},'Mirrored'),/Pendulums or Strings/)
+  const octaves=makeScene(seed,55,{shape:'Strings',groups:3,symmetry:'Octaves'}).scene
+  const firsts=octaves.ladderGroups.reduce((a,g)=>({at:a.at+g.size,list:[...a.list,octaves.layers[a.at].turns]}),{at:0,list:[]}).list.slice(1)
+  assert.ok(new Set(firsts.map((t,i,all)=>t/Math.min(...all))).size>1,'octave copies run at more than one speed: '+firsts)
+  // Voices asked, within reach.
+  const built=[8,20,36].map(voices=>makeScene(seed,55,{shape:'Ripples',voices}).scene.count)
+  assert.ok(built[0]<built[1]&&built[1]<built[2]&&Math.abs(built[0]-8)<=4&&built[2]>=24,'8, 20 and 36 asked, '+built+' built')
+  assert.deepEqual(voiceRange('Conversation'),[3,16])
+  const talk=makeScene(seed,55,{shape:'Iris',voices:9,groups:3,rings:'From five',pace:'Long journey'}).scene
+  assert.deepEqual(talk.conversation.rings,[5,6,7,8,9,10,11,12,13])
+  assert.equal(talk.conversation.canons,2)
+  assert.equal(talk.conversation.phrase,60)
+  const pattern=makeScene(seed,55,{shape:'Petals',groups:4,voices:20,points:2,camera:'3D'}).scene
+  assert.equal(pattern.ensemble.groups,4)
+  assert.equal(pattern.ensemble.notes*4<=24&&pattern.ensemble.notes>=2,true)
+  assert.equal(pattern.ensemble.gates,2)
+  assert.ok(pattern.camera)
+  assert.equal(makeScene(seed,55,{shape:'Petals',camera:'2D'}).scene.camera,undefined)
+  // How they meet.
+  const calm=makeScene(seed,55,{shape:'Cascade',pace:'Calm'}).scene,lively=makeScene(seed,55,{shape:'Cascade',pace:'Lively'}).scene,
+    journey=makeScene(seed,55,{shape:'Cascade',pace:'Long journey'}).scene
+  assert.equal(lively.slowdown,1/1.5)
+  assert.ok(journey.seconds>calm.seconds,'a long journey has a longer cycle')
+  const apart=makeScene(seed,55,{shape:'Orbits',start:'Apart',points:2}).scene,one=makeScene(seed,55,{shape:'Orbits'}).scene
+  assert.equal(apart.start,'Apart')
+  assert.equal(turnPoints(apart,0).length,2*turnPoints(one,0).length)
+  assert.equal(apart.seconds*(apart.slowdown??1),2*one.seconds*(one.slowdown??1),'two points: the cycle stretches so the pace holds')
+  // Harmony: key, mood, a progression, a walk, a bass that changes the chords.
+  const keyed=makeScene(seed,55,{shape:'Orbits',key:9,progression:'Lantern Tide'}).scene
+  assert.equal(keyed.root,9)
+  assert.ok(keyed.name.startsWith('Lantern Tide'))
+  assert.ok(progressionsFor('Night').includes('Night Ferry')&&!progressionsFor('Night').includes('Lantern Tide'))
+  const walked=makeScene(seed,55,{shape:'Orbits',walk:'Hexatonic',colour:'Sevenths'}).scene
+  assert.equal(walked.progression.length,6)
+  assert.equal(walked.scaleFollowsChord,true)
+  assert.match(walked.name,/^Hexatonic walk · Orbits$/)
+  const led=makeScene(seed,55,{shape:'Orbits',bassLeads:true}).scene
+  assert.ok(chordLeader(led)>=0&&led.layers[chordLeader(led)].role==='Bass')
+  // Sounds: every voice of a band takes its family's instrument.
+  const sounded=makeScene(seed,55,{shape:'Orbits',melody:'Mallets',bass:'Bowed',pad:'Soft pad',space:'Shimmer'}).scene
+  assert.equal(sounded.bassSound,'Bowed bass')
+  assert.equal(sounded.pad,44)
+  for(let i=0;i<sounded.count;i++){
+    const band=bandOf(sounded.ladderGroups[laneGroup(sounded.ladderGroups,i).group])
+    assert.equal(sounded.layers[i].sound,band==='bass'?'Warm Bass':band==='low'?'Soft Pad':melodyFamilies.Mallets[band])
+  }
+  for(const [k,v] of Object.entries(spacePresets.Shimmer))assert.equal(sounded[k],v,k)
+  const groupsSounded=makeScene(seed,55,{shape:'Star',melody:'Bells'}).scene.ensemble
+  for(let g=0;g<groupsSounded.groups;g++)assert.equal(groupsSounded.groupLayers[g].sound,melodyFamilies.Bells[groupBand(g,groupsSounded.groups)])
+  const talking=makeScene(seed,55,{shape:'Iris',melody:'Harp',bass:'Organ'}).scene.conversation
+  assert.equal(talking.parts[0].sound,'Harp')
+  assert.equal(talking.parts[6].sound,'Soft Pad')
+  // Colour and light, and a name.
+  const look=makeScene(seed,55,{shape:'Strings',palette:'Ember',chains:true,shareRings:true,name:'  My river  '}).scene
+  assert.deepEqual([look.palette,look.chains,look.shareRings,look.name],['Ember',true,true,'My river'])
+  // A choice that does not apply says why; the step lists cover every choice the UI sets.
+  assert.match(unavailableChoice({shape:'Star'},'start'),/Individual voices/)
+  assert.match(unavailableChoice({shape:'Orbits'},'camera'),/Repeating groups/)
+  assert.equal(makeStepKeys.length,6)
+  assert.deepEqual(makeStepKeys.flat().sort(),['bass','bassLeads','camera','chains','colour','groups','key','melody','mood','pace','pad','palette','points','progression','rings','shape','shareRings','space','start','symmetry','voices','walk'])
+})
+
+test('New scene: a later choice never moves an earlier one; a skipped step is drawn from the seed',()=>{
+  const seed=9090,base={shape:'Pendulums',voices:24,groups:3,symmetry:'Arms',pace:'Calm',key:2,mood:'Tide'}
+  const s=makeScene(seed,55,base).scene
+  const t=makeScene(seed,55,{...base,melody:'Harp',palette:'Glacier',chains:true}).scene
+  const structure=x=>JSON.stringify({count:x.count,seconds:x.seconds,turns:x.layers.map(l=>[l.turns,l.phase]),progression:x.progression,voicings:x.voicings,root:x.root})
+  assert.equal(structure(t),structure(s))
+  // Left open, two seeds draw two scenes.
+  assert.notEqual(JSON.stringify(makeScene(1,55,{}).scene),JSON.stringify(makeScene(2,55,{}).scene))
+})

@@ -7,7 +7,7 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 ## What's new (2026-12-22)
 
 - Interface: [Jump to row](#tab-map--jump-to-row-and-tab-scope), [Camera tilt and Camera turn](#camera--2d-and-3d-camera), [Find a tool notes and plain words](#find-a-tool--find-a-tool-search), [hide the side panels](#side-panels--hide-the-side-panels), [the Studio guide](#guide--studio-guide).
-- Shuffle and Randomize: [Discovery v6](#discovery-v6--discovery-v6-many-structures-over-every-view-shuffle-default), [Randomize](#randomize--randomize).
+- Shuffle and Randomize: [Discovery v6](#discovery-v6--discovery-v6-many-structures-over-every-view-shuffle-default), [Randomize](#randomize--randomize), [New scene](#new-scene--new-scene-guided-creation), a guided path of six steps.
 - Layers: [the Layers panel](#layers-panel--layers-shape-layers-and-their-groups) (eye, solo, lock, order, groups).
 - Rhythm: [Points per turn](#point-presets--points-per-turn-and-rotate-points), [Points per lap](#lap-points--points-per-lap-and-rotate-points-repeating-groups), [Start Together or Apart](#start--start-together-or-apart), [View rhythm](#view-rhythm--view-rhythm-bell-bow).
 - Visuals: [Spokes](#views--individual-views), [Speed order](#pitch-layout--pitch-layout), [Copies share rings](#share-rings--copies-share-rings), [Chains](#chains--chains).
@@ -368,6 +368,19 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Randomize keeps what Shuffle options keep, says so, and a kept scene still shares exactly
 - test: studio.browser.mjs :: random scenes of every view and path, 3D, three shapes and over 70 voices open from their links, show every tab and play
 - test: mobile.browser.mjs :: phone: Randomize in the ⋯ tools draws a random scene by touch, keeps the volume and caps it at 48
+
+### NEW-SCENE · New scene (guided creation)
+- where: desktop: header New scene, beside Shuffle; the steps take the editor panel and the stage stays in view · phone: ⋯ → New scene, a bottom sheet above the dock with the stage above it
+- does: Builds a scene in six steps, each changing the stage at once: how it moves (a view, a path or Iris), voices and symmetry (voices or notes or rings, groups 1–6, arms, a mirrored pair or octave copies, a ring family), how they meet (Calm, Lively or Long journey, Start, points per turn or lap), harmony (key, mood, a progression or a Harmony walk, a bass that changes the chords), sounds (melody, bass and pad families with ▶ quick listen, Space & depth presets Dry, Room, Hall, Shimmer) and colour and light (palette, Chains, Copies share rings, 2D or 3D, a name). Built with Discovery v6's builders (engine/create.ts, steeredV6), so voices keep distinct, rising notes on whole-number turns; what is left open (Skip) is drawn, and calm choices are drawn calm. A Calm or Lively badge shows the calm bar. Each choice is one undo step; Cancel goes Back to the scene before; Finish (or any editor tab) keeps it as a normal scene, editable in every tab, with Favorite and Save as preset. It has no discovery number, so Share offers Export backup.
+- find: New scene
+- controls: Calm badge
+- test: create.test.mjs :: New scene: a sampled grid of choices builds valid, deterministic scenes with no discovery number
+- test: create.test.mjs :: New scene: calm choices meet the whole calm bar over the whole cycle, for every motion, walk and Conversation
+- test: create.test.mjs :: New scene: each choice shapes the scene: groups, symmetry, pace, start, points, harmony, bass, sounds, space and look
+- test: create.test.mjs :: New scene: a later choice never moves an earlier one; a skipped step is drawn from the seed
+- test: discovery-v6.test.mjs :: v6 numbers are pinned: a v6 number recalls the same scene forever
+- test: studio.browser.mjs :: New scene: six steps change the stage, Finish keeps the scene through reload, Undo steps back a choice and Cancel restores the scene before
+- test: mobile.browser.mjs :: phone: New scene in the ⋯ tools steps through by touch in a bottom sheet that keeps the stage in view and fits touch targets
 
 ### SHUFFLE-OPTIONS · Shuffle options
 - where: desktop: ▾ beside Shuffle · phone: ⋯ → Options
