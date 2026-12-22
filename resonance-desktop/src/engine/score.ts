@@ -1,4 +1,4 @@
-import {ensembleRate,population,ensembleDefaults,conductor,orbitTiming,motifDegree,homeCamera,type Ensemble} from './ensemble.ts'
+import {ensembleRate,population,ensembleDefaults,conductor,orbitTiming,motifDegree,homeCamera,gateCount,type Ensemble} from './ensemble.ts'
 import type {ArtLayer} from './art.ts'
 import {shapedPitch,shapedVoices} from './shape.ts'
 import {turns,rate,phase,turnPoints,turnBeat,returnBeats,cycleBeats,since} from './rhythm.ts'
@@ -404,7 +404,7 @@ export function speedLabel(durationFactor=1){
 // share this clock, so the limit never discards individual crossings.
 export function effectiveSpeed(s:Score){
   const requested=1/(s.slowdown??1),p=s.ensemble
-  return p?Math.min(requested,96*p.lap/population(p)/ensembleRate(p,0)):requested
+  return p?Math.min(requested,96*p.lap/population(p)/ensembleRate(p,0)/gateCount(p)):requested
 }
 export function playbackBpm(s:Score){return s.bpm*effectiveSpeed(s)}
 // Changes chord: the Bass voice whose strikes move the chords, or -1. Of the

@@ -7,6 +7,7 @@ import {createServer} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {fresh,phase,nextStart,startPlan,crossings,cycleBeats} from '../src/engine/rhythm.ts'
 import {voiceLanes,laneLocal} from '../src/visualizers/lanes.ts'
+import {ensembleLanes,patternBody} from '../src/visualizers/ensemble.ts'
 import {latestVersion} from '../src/engine/share.ts'
 import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
@@ -1340,7 +1341,7 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   assert.equal(await page.locator('aside [data-help="Bass voice octave"]').count(),1)
   await preset('Sixfold')
   await check('Visuals','Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
-  await check('Rhythm','Repeating groups',[])
+  await check('Rhythm','Repeating groups',['Strike points'])
   await click('Edit shapes')
   await click('Duplicate shape')
   await check('Visuals','This shape · Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
@@ -1468,6 +1469,44 @@ test('Long Arc: Two points · both sides and Rotate points put strikes on the le
   // Back at 0° it is Play point again.
   await page.locator('aside').getByRole('slider',{name:'Rotate points',exact:true}).press('Home')
   await stored(`(s=>s.trigger==='Top')(${read})`)
+})
+// Discovery 14184 (v6): Orbits voices behind a Halo pattern on the Pendulum path.
+// Edit layer picks the pattern; Two points · both sides strikes at both ends of its swing.
+test('14184: Edit layer picks the Halo pendulum, Two points · both sides strikes at both ends and survives a reload',async t=>{
+  const {page,click,button,menu}=await studio(t)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await stored(`${read}.name.startsWith('Discovery 14184')`)
+  await click('Visuals')
+  // The main layer (Orbits) is edited first; Edit layer lists the front layer first.
+  const pick=menu('Edit layer')
+  assert.deepEqual(await pick.locator('option').allTextContents(),['Halo · Pendulum path','Main · Orbits'])
+  // Find a tool leads to the pattern layer, not to converting the orbits.
+  await findNote(page,'Points per lap','Choose Halo in Edit layer, then open Rhythm.')
+  await page.locator('[aria-label="Edit layer"]:focus').waitFor()
+  assert.equal(await button('Points per lap').count()+await page.locator('aside [data-help="Points per lap"]').count(),0)
+  await pick.selectOption({label:'Halo · Pendulum path'})
+  await page.getByText('This shape · Repeating groups').waitFor()
+  assert.equal(await button('One point').getAttribute('aria-pressed'),'true')
+  assert.match(await page.locator('aside').innerText(),/0° is the left end of the swing/)
+  await click('Two points · both sides')
+  await stored(`(s=>s.stack[1].content.ensemble.gates===2&&s.ensemble===undefined)(${read})`)
+  assert.equal(await button('Two points · both sides').getAttribute('aria-pressed'),'true')
+  assert.match(await page.locator('aside').innerText(),/About 0\.60 strikes a second \(One point: 0\.30 strikes a second\)/)
+  // Struck at both ends: the stage draws each body at patternBody, and the gates where they sound.
+  const s=JSON.parse(await page.evaluate(`JSON.stringify(${read})`)),content=s.stack[1].content,p=content.ensemble
+  const lanes=ensembleLanes(p,content.camera,300),B=cycleBeats(content)
+  const sides=new Set(crossings(content,B,2*B).map(h=>{const b=patternBody(p,lanes,h.i,h.beat,B);return Math.sign(Math.round(b.at(b.u).x*1e6))}))
+  assert.deepEqual([...sides].sort(),[-1,1])
+  await page.reload()
+  await click('Visuals')
+  await menu('Edit layer').selectOption({label:'Halo · Pendulum path'})
+  await page.getByText('This shape · Repeating groups').waitFor()
+  assert.equal(await button('Two points · both sides').getAttribute('aria-pressed'),'true')
+  // Back to one point stores neither field.
+  await click('One point')
+  await stored(`(e=>!('gates' in e)&&!('gateRotate' in e))(${read}.stack[1].content.ensemble)`)
 })
 test('Target base speed says when every voice has a fixed speed',async t=>{
   const {page}=await studio(t,'Long Arc')

@@ -4,7 +4,7 @@ import {HarmonyWalk} from './HarmonyWalk.tsx'
 import {GroupLayers} from './GroupLayers.tsx'
 import {Builder,spanChoice} from './Builder.tsx'
 import {homeCamera} from '../engine/ensemble.ts'
-import {Markers,GeometryTargets,ViewFigure,PointPresets,triggerText} from './Markers.tsx'
+import {Markers,GeometryTargets,ViewFigure,PointPresets,LapPoints,triggerText} from './Markers.tsx'
 import {Hint} from './Help.tsx'
 import {customSeconds} from '../engine/library.ts'
 import {RhythmEditor} from './RhythmEditor.tsx'
@@ -136,13 +136,14 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
   const jumps:Record<string,[string,string[]]>={
     Music:['Whole scene',['Instruments','Key & scale','Chords',...bass||!grouped?['Bass & pad']:[],'Melody','Echo']],
     Mix:['Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth']],
-    Rhythm:[arrangement,grouped?[]:['Voices','Strike points','Cycle & tempo','Variation']],
+    Rhythm:[arrangement,grouped?['Strike points']:['Voices','Strike points','Cycle & tempo','Variation']],
     Layers:[arrangement,grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
     Visuals:[arrangement,[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
   return <>
     {jumps[tab]&&<Jump scope={jumps[tab][0]} sections={jumps[tab][1]}/>}
     {s.ensemble&&tab==='Layers'&&<GroupLayers pattern={s.ensemble} change={change}/>}
     {grouped&&(tab==='Rhythm'||tab==='Visuals')&&<Builder tab={tab} score={s} change={change}/>}
+    {grouped&&tab==='Rhythm'&&<><hr/><strong {...section('Strike points')}>Strike points</strong><LapPoints score={s} change={change}/></>}
     {!grouped&&tab==='Rhythm'&&<>
       <strong {...section('Voices')}>Voices & timing</strong>
       <RhythmEditor key={s.name+'-'+s.layers.slice(0,s.count).map((_,j)=>turns(s,j)).join()} score={s} apply={change} cap={cap}/>
@@ -443,7 +444,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
       {slider('Star field',s.stars??100,0,100,stars=>change({stars}))}
       <div className="dials">{dial('currentDepth','Bass currents',50)}{dial('currentPeriod','Pass time',48,12,180,' s')}</div>
       <hr/><strong {...section('Strike points')}>Strike points & pitch layout</strong>
-      {grouped?<p>Each note plays when it reaches its diamond. Change the spacing and drift in Rhythm, or choose a chord cue in Music.</p>:<>
+      {grouped?<><LapPoints score={s} change={change}/>
+        <p>Each note plays when it reaches a diamond. Change the spacing and drift in Rhythm, or choose a chord cue in Music.</p></>:<>
         {strikePoints}
         {s.trigger!=='Geometry'&&<button onClick={()=>change({trigger:'Geometry'})}>Follow geometry</button>}
       </>}
