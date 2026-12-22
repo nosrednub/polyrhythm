@@ -18,6 +18,9 @@ const desktop={width:1440,height:900}
 // Phone portrait, emulated the way tests/mobile.browser.mjs does: touch, mobile, 2x.
 const phone={width:390,height:844}
 const phoneShots=new Set(['phone'])
+// Shots served under the live site's address, so links in them read as they would there.
+const publicUrl='https://nosrednub.com/resonance/'
+const publicShots=new Set(['share'])
 // Images over this size are re-taken at a lower JPEG quality.
 const maxBytes=600*1024
 
@@ -108,14 +111,35 @@ const shots={
     await ui.click('Shuffle options')
     await ui.page.getByRole('dialog',{name:'Shuffle options'}).waitFor()
   },
-  // A Discovery v4 scene, recalled by number so the shot is the same every run.
-  'shuffle-v4':async ui=>{
+  // A Discovery v5 scene, recalled by number so the shot is the same every run:
+  // three rotated copies of one wave, a third of the way through the cycle on
+  // Orbits. 32× gets there; 1× for the last moment keeps the frame steady.
+  'shuffle-v5':async ui=>{
+    await ui.recall(76)
+    const s=await ui.score()
+    if(!/^Discovery 76 /.test(s.name)||s.discoveryVersion!==5)throw Error('Discovery 76 v5 was not recalled: '+s.name)
+    await ui.click('Choose Orbits')
+    await ui.tab('Music')
+    await ui.speed('32×')
+    await ui.play(15)
+    await ui.speed('1×')
+    await ui.page.waitForTimeout(1500)
+  },
+  // Share open over Discovery 1234 halfway through its cycle, its two mirrored
+  // arms apart. Served under the public address so the link reads as it would
+  // on the live site; the clipboard is stubbed so the shot never touches it.
+  'share':async ui=>{
     await ui.recall(1234)
     const s=await ui.score()
-    if(!/^Discovery 1234 /.test(s.name))throw Error('Discovery 1234 was not recalled: '+s.name)
-    await ui.tab('Visuals')
-    await ui.speed('2×')
-    await ui.play(12)
+    if(!/^Discovery 1234 /.test(s.name)||s.discoveryVersion!==5)throw Error('Discovery 1234 v5 was not recalled: '+s.name)
+    await ui.speed('32×')
+    await ui.play(16.9)
+    await ui.speed('1×')
+    await ui.page.waitForTimeout(1500)
+    await ui.click('Share')
+    const link=ui.page.getByRole('textbox',{name:'Share link',exact:true})
+    if(await link.inputValue()!==publicUrl+'?d=1234&v=5')throw Error('Unexpected share link '+await link.inputValue())
+    await ui.page.getByText('Link copied').first().waitFor()
   },
   // Every key of a piano: Long Arc raised to 88 voices on the Orbits view, low notes inside.
   'voices-88':async ui=>{
@@ -153,11 +177,20 @@ try{
     if(only.length&&!only.includes(name))continue
     const mobile=phoneShots.has(name),viewport=mobile?phone:desktop
     const context=await browser.newContext({viewport,deviceScaleFactor:2,...mobile?{hasTouch:true,isMobile:true}:{}})
+    const local=server.resolvedUrls.local[0]
+    if(publicShots.has(name)){
+      await context.route(publicUrl.replace(/\/resonance\/$/,'/**'),async route=>{
+        const url=new URL(route.request().url())
+        const response=await route.fetch({url:new URL(url.pathname.replace(/^\/resonance\//,'/')+url.search,local).href})
+        await route.fulfill({response})
+      })
+      await context.addInitScript(()=>{if(navigator.clipboard)navigator.clipboard.writeText=async()=>{}})
+    }
     const page=await context.newPage()
     const errors=[]
     page.on('pageerror',err=>errors.push(err.message))
     page.setDefaultTimeout(5000)
-    await page.goto(server.resolvedUrls.local[0])
+    await page.goto(publicShots.has(name)?publicUrl:local)
     const button=label=>page.getByRole('button',{name:label,exact:true})
     const ui={
       page,
@@ -168,7 +201,7 @@ try{
       scene:label=>page.getByRole('combobox',{name:'Preset',exact:true}).selectOption({label}),
       speed:label=>page.getByRole('combobox',{name:'Speed',exact:true}).selectOption({label}),
       score:()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]),
-      // Library → Discovery number → Recall discovery (Version is v4 unless changed).
+      // Library → Discovery number → Recall discovery (Version is v5 unless changed).
       async recall(number){
         const library=page.locator('.library summary')
         await library.click()

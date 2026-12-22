@@ -18,17 +18,20 @@ Sound starts after your first click or tap, because browsers don't allow pages t
 ![The Feel tab after the Tide mood](docs/screenshots/feel.jpg)
 *Feel in Still Water after tapping the Tide mood: the lower dials (Depth, Space, Warmth, Drift), each with a line that says what it set, and the Mood chips. The panel now reads "Feels like Tide".*
 
-![A Discovery v4 shuffle: a pendulum wave](docs/screenshots/shuffle-v4.jpg)
-*Discovery 1234 · Undertow, a v4 shuffle: 26 voices as a pendulum wave, low notes on the short pendulums at the top and high notes on the long outer ones (Visuals → Pitch layout).*
+![A Discovery v5 shuffle: three evenly spaced arms of one wave on the Orbits view](docs/screenshots/shuffle-v5.jpg)
+*Discovery 76 · Moth Orbit, a v5 shuffle on Orbits, a third of the way through its 24-minute cycle: three copies of one pendulum wave started evenly spaced, so they turn as three matching arms, low notes inside and high outside. The two large voices at the bottom are the deep bass, which conducts: the chord changes on its strikes (Music → Chord progression).*
+
+![The Share panel with a link to Discovery 1234](docs/screenshots/share.jpg)
+*Share (beside Favorite) over Discovery 1234 · Lamplighter halfway through its cycle, its two mirrored arms apart: the link is copied and always shown, and anyone can also type 1234 with v5 into Open discovery #.*
 
 ![The Shuffle options panel](docs/screenshots/shuffle-options.jpg)
-*Shuffle options (the ▾ next to Shuffle) over Discovery 2026 · Velvet Hour: mood, arrangement, how many notes, what to keep from this scene, More like this and Add as layer. ← and → beside Shuffle step back and forward through the scenes you opened.*
+*Shuffle options (the ▾ next to Shuffle) over Discovery 2026 · Vaulted Air: Open discovery # for a number or link someone sent, then mood, arrangement, how many notes, what to keep from this scene, More like this and Add as layer. ← and → beside Shuffle step back and forward through the scenes you opened.*
 
 ![Night mode sheet with Wind down chosen](docs/screenshots/night-mode.jpg)
 *Night mode over Low Tide, with Wind down chosen: a timer, picture options and a note that your scene is left unchanged.*
 
 ![Long Arc raised to 88 voices on the Orbits view](docs/screenshots/voices-88.jpg)
-*Every key of a piano: Long Arc raised to 88 voices (Rhythm → Orbital voices) on the Orbits view, low notes on the inner orbits and the bass on its own outer lane.*
+*Every key of a piano: Long Arc raised to 88 voices (Rhythm → Orbital voices) on the Orbits view. The voices play in groups, each drawn as a band that rises from its inner, low notes to its outer, high ones; the bass has its own outer lane.*
 
 ![The studio on a phone, with the Feel panel open above the dock](docs/screenshots/phone.jpg)
 *On a phone: the stage on top, one panel at a time, and a dock with Scene, Feel and the other tabs. The ⋯ button holds Shuffle, Night mode and the other tools.*
@@ -55,7 +58,7 @@ Sound starts after your first click or tap, because browsers don't allow pages t
 
 Imagine a set of planets orbiting a centre. One makes 5 turns in two minutes, another 7, another 11. Each plays a note when it passes the top. At the start they all sound together. Then they separate, and you hear patterns form as pairs and groups line up and drift apart again. At the end of the cycle every voice has completed a whole number of turns, so they all meet again exactly. The app calculates these reunions precisely and shows countdowns to the next full alignment and the next partial one.
 
-That is the core idea, and the rest of the app builds on it. Voices can be orbits, pendulums, vibrating strings, ripples, falling drops or Lissajous figures. Notes come from a key and scale, follow a chord progression, and sit in order on the stage: low notes inside, high notes outside, like a pendulum wave. They are played by instruments synthesized in the browser over a sustained bass and chord pad. The timing runs on the Web Audio clock, so what you see and what you hear stay together.
+That is the core idea, and the rest of the app builds on it. Voices can be orbits, pendulums, vibrating strings, ripples, falling drops or Lissajous figures. Notes come from a key and scale, follow a chord progression, and sit in order on the stage: low notes inside, high notes outside, like a pendulum wave. In every built-in scene and every new shuffle, the first time a group lines up its notes sweep upward from inside to outside. They are played by instruments synthesized in the browser over a sustained bass and chord pad. The timing runs on the Web Audio clock, so what you see and what you hear stay together.
 
 The studio ships with eighteen built-in scenes (Composition, top left; Scene on phones). A few good ones to start with:
 
@@ -101,7 +104,7 @@ Set the volume as quiet as you can still hear it, and keep the phone away from t
 
 ### Shuffle and discoveries
 
-**Shuffle** (top bar) composes a new scene from a random discovery number. It uses **Discovery v5**: 20 to 30 voices built from one pendulum wave, in bands that are copies of it (evenly spaced arms) or twice as fast (rhythmic octaves), low register inside and high outside, each band in one instrument chosen for the mood. After the voices line up, each band sweeps upward from inside to outside, and the deep bass conducts: the chord changes on its strikes. Every scene is built on an original chord progression in one of six moods (Dawn, Night, Tide, Glass, Ember, Cathedral), transposed to a random key. The notes form a clean ladder that never rubs against the pad, keep the melody between E2 and C7, and are arranged so you can hear pendulum-wave sweeps run voice by voice. The name tells you the progression, for example *Discovery 1234 · Undertow*.
+**Shuffle** (top bar) composes a new scene from a random discovery number. It uses **Discovery v5**: 20 to 30 voices by default (Shuffle options go up to 88) built from one pendulum wave, a run of consecutive speeds. The other bands are related copies of it: rotated copies that start as evenly spaced, symmetric arms, or copies twice as fast (rhythmic octaves). Bands run from low register inside to high outside, each in one instrument chosen for the mood. After the voices line up, each band sweeps upward from inside to outside, and the slowest, deepest bass conducts: the chord changes on its strikes. Larger scenes slow their voices down rather than striking more, so the figure drifts in and out of sync slowly. Every scene is built on an original chord progression in one of six moods (Dawn, Night, Tide, Glass, Ember, Cathedral), transposed to a random key. The notes form a clean ladder that never rubs against the pad, keep the melody between E2 and C7, and are arranged so you can hear pendulum-wave sweeps run voice by voice. The name tells you the progression, for example *Discovery 1234 · Lamplighter*.
 
 The **▾** next to Shuffle opens **Shuffle options**:
 
@@ -114,9 +117,9 @@ The options are kept in your browser, and each new scene stores them, so its num
 
 ### Share a discovery
 
-**Share** (beside Favorite, top left; in the Scene panel on phones) makes a link to the open scene, such as `https://nosrednub.com/resonance/?d=1234&v=4`. On a phone it opens the share sheet; on a computer it copies the link and says *Link copied*. The link is always shown in the Share panel so you can copy it by hand. Opening it in any browser, or offline in the installed app, plays the same scene at the listener's own volume. The scene you had open stays one step back (**←**).
+**Share** (beside Favorite, top left; in the Scene panel on phones) makes a link to the open scene, such as `https://nosrednub.com/resonance/?d=1234&v=5`. On a phone it opens the share sheet; on a computer it copies the link and says *Link copied*. The link is always shown in the Share panel so you can copy it by hand. Opening it in any browser, or offline in the installed app, plays the same scene at the listener's own volume. The scene you had open stays one step back (**←**).
 
-- A discovery's link carries its number (`d`), its version (`v`) and, for a steered shuffle, its Shuffle options (`o`). The version tag beside the title (for example **v4**) is the one to quote with the number.
+- A discovery's link carries its number (`d`), its version (`v`) and, for a steered shuffle, its Shuffle options (`o`). The version tag beside the title (for example **v5**) is the one to quote with the number.
 - A built-in composition shares its name, for example `?p=Low+Tide`.
 - Edits are not in links. An edited discovery links to the scene as first shuffled, and Share says so. To send an edited scene or your own preset, use Library → Export backup and send the file.
 
@@ -205,7 +208,7 @@ Other commands, all run from `resonance-desktop`:
 | `npm run screenshots` | Re-captures the images in `docs/screenshots/` using installed Chrome |
 | `node scripts/musicality.mjs all --seeds 40` | Musicality report: every preset and 40 Shuffle numbers per version, worst first |
 
-`npm run screenshots -- zen night-mode` re-shoots only the named images. The musicality checker also reports one scene, for example `node scripts/musicality.mjs preset "Long Arc"` or `node scripts/musicality.mjs discovery 1234`. It measures what makes the music calm rather than random (one note per voice, no semitone rubs, wide low spacing, notes ordered with position, sparse hits between alignments), and the engine tests hold the built-in presets (except the deliberately lively Ember Dance) and Shuffle v3 and v4 to that "calm bar"; older Shuffle versions are recorded as ceilings that must not get worse. See [docs/musicality.md](docs/musicality.md).
+`npm run screenshots -- zen night-mode` re-shoots only the named images. The musicality checker also reports one scene, for example `node scripts/musicality.mjs preset "Long Arc"` or `node scripts/musicality.mjs discovery 1234`. It measures what makes the music calm rather than random (one note per voice, no semitone rubs, wide low spacing, notes ordered with position, sparse hits between alignments), and the engine tests hold the built-in presets (except the deliberately lively Ember Dance) and Shuffle v3, v4 and v5 to that "calm bar"; older Shuffle versions are recorded as ceilings that must not get worse. See [docs/musicality.md](docs/musicality.md).
 
 ## Deployment
 
