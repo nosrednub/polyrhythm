@@ -106,6 +106,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: conversation.test.mjs :: Between the Words is pinned: its first conversation never changes
 - test: conversation.test.mjs :: Conversation scenes validate, round-trip through a backup and keep their own voices
 - test: conversation.test.mjs :: Shuffle options read a Conversation: Keep rhythm lends its rings, Keep sound and Keep look still work
+- test: conversation.test.mjs :: Conversation: every harmony walk plays in its own chords and keeps the calm bar
 
 ### CONVERSATION-ARRANGEMENT · Conversation in the editor
 - where: desktop: scene rail, Conversation (Iris) · phone: Scene panel · editor tabs Rhythm, Music, Layers and Visuals show the Conversation's own controls

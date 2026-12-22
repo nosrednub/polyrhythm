@@ -1,4 +1,4 @@
-import {chordAt,scales,ladderTones,roughLimits,lowIntervalLimits,type Score,type Layer} from './score.ts'
+import {chordAt,chordMode,scales,ladderTones,roughLimits,lowIntervalLimits,type Score,type Layer} from './score.ts'
 import {talkClock,talkAt,talkHash,talkSeed,canonVoices,talkPartDefaults,talkVoice,talkTicks,talkRoot,talkBed,talkBowl,type TalkClock,type ConversationPart} from './iris.ts'
 
 // The voice of a Conversation scene (iris.ts): which note each agreement
@@ -47,18 +47,21 @@ const pcOf=(m:number)=>((m%12)+12)%12
 // The clean pool of the chord sounding at beat b: chord tones and the scale's
 // tensions a whole step clear of them, with nothing that rubs the bed (the
 // project's clean ladder, score.ts ladderTones).
-const talkPools=new Map<string,{pool:number[];tones:Set<number>;bed:number[];root:number;fifth:number}>()
+// With Scale follows chord (a Harmony walk sets it) a custom chord brings its
+// own scale, as the voice ladder's does (score.ts ladderPitch).
+const talkPools=new Map<string,{pool:number[];tones:Set<number>;bed:number[];root:number;fifth:number;scale:Set<number>}>()
 function chordPool(s:Score,b:number){
   const chord=chordAt(s,b),scale=scales[s.scale]
   const root=chord.custom?.root??s.root+scale[chord.degree%scale.length]
-  const key=[chord.bass,...chord.pad].join(' ')+'|'+root+'|'+s.root+'|'+s.scale
+  const scalePcs=s.scaleFollowsChord&&chord.custom?chordMode(chord.custom).map(x=>(chord.custom!.root+x)%12):scale.map(x=>(s.root+x)%12)
+  const key=[chord.bass,...chord.pad].join(' ')+'|'+root+'|'+scalePcs.join(' ')
   let hit=talkPools.get(key)
   if(!hit){
     const bed=[chord.bass,...chord.pad]
-    const pool=ladderTones(chord.pad.map(p=>p%12),chord.bass,root,scale.map(x=>(s.root+x)%12),bed)
+    const pool=ladderTones(chord.pad.map(p=>p%12),chord.bass,root,scalePcs,bed)
     const tones=new Set([...chord.pad.map(pcOf),pcOf(chord.bass)])
     const fifth=[7,6,8].map(x=>pcOf(root+x)).find(p=>tones.has(p))??pcOf(root+7)
-    hit={pool,tones,bed,root:pcOf(root),fifth}
+    hit={pool,tones,bed,root:pcOf(root),fifth,scale:new Set(scalePcs.map(pcOf))}
     if(talkPools.size>256)talkPools.clear()
     talkPools.set(key,hit)
   }
@@ -112,7 +115,7 @@ const talkScoreMemo=new WeakMap<Score,Map<number,TalkConversation>>()
 function talkKey(s:Score){
   const c=s.conversation!
   return JSON.stringify([c.rings,c.agree,c.window,c.context,c.temperature,c.low,c.high,c.seed,pitchedTicks(s),
-    s.root,s.scale,s.bpm,phraseBeatsOf(s),s.progression,s.voicings,s.bassOctave,s.bassOffset])
+    s.root,s.scale,s.bpm,phraseBeatsOf(s),s.progression,s.voicings,s.bassOctave,s.bassOffset,!!s.scaleFollowsChord])
 }
 // Everything conversation n plays, in time order. Canon j is checked against
 // the voice, the root, the bed, the bowl, pitched ticks and canons before it,
@@ -191,16 +194,16 @@ function buildConversation(s:Score,n:number):TalkConversation{
   const sounding=(e:TalkNote)=>e.i!==talkTicks||pitchedTicks(s)
   for(const e of events)if(sounding(e)){const key=slot(e.beat);at.set(key,[...at.get(key)??[],e.midi])}
   const near=(b:number)=>[-1,0,1].flatMap(d=>at.get(slot(b)+d)??[])
-  const scaleSet=new Set(scales[s.scale].map(x=>pcOf(s.root+x)))
   const canons=canonVoices.map((v,j)=>{
     const out:TalkNote[]=[]
     for(const src of voice){
       const beat=src.beat+v.delay
       if(beat>=base+S*P-1e-9)continue
+      // The fifth and the tenth move along the scale sounding when the canon does.
+      const {bed,scale}=chordPool(s,beat+1e-6)
       let m=src.midi+v.semitones
-      if(v.semitones%12)while(!scaleSet.has(pcOf(m)))m--
+      if(v.semitones%12)for(let d=0;d<3&&!scale.has(pcOf(m));d++)m--
       if(m<40||m>96)continue
-      const {bed}=chordPool(s,beat+1e-6)
       if(bed.some(x=>Math.abs(m-x)===1||Math.abs(m-x)===13))continue
       const clash=near(beat).some(x=>{
         const gap=Math.abs(m-x),lo=Math.min(m,x)

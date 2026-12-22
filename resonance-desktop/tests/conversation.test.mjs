@@ -13,6 +13,7 @@ import {validateScore} from '../src/engine/library.ts'
 import {rhythmOf} from '../src/engine/discovery.ts'
 import {soundOf,lookOf} from '../src/engine/kits.ts'
 import {lendsRhythm} from '../src/engine/shuffle.ts'
+import {applyWalk,walkKinds,walkColours} from '../src/engine/walk.ts'
 
 const piece=presets.find(p=>p.name==='Between the Words')
 const plain=(over={})=>({...piece,conversation:{...piece.conversation,...over}})
@@ -219,4 +220,13 @@ test('Shuffle options read a Conversation: Keep rhythm lends its rings, Keep sou
   assert.deepEqual(rhythmOf(piece),{view:'Orbits',bpm:60,seconds:40,turns:[3,4,5,6,7,8,9,10,11,12,13,14]})
   assert.equal(soundOf(piece).mix.sound,'Felt Piano')
   assert.equal(lookOf(piece).fields.palette,'Dusk')
+})
+test('Conversation: every harmony walk plays in its own chords and keeps the calm bar',()=>{
+  for(const kind of walkKinds)for(const colour of walkColours){
+    const s={...piece,...applyWalk(piece,kind,colour)},k=talkClockOf(s)
+    const r=analyze(s,{seconds:k.T*secondsPerBeat(s)})
+    assert.equal(r.score,100,kind+' '+colour+': '+r.flags.join('; '))
+    // One chord a phrase, read through chordAt: the walk's chords in order.
+    for(let q=0;q<k.S;q++)assert.equal(chordAt(s,q*k.P+1e-6).index,q)
+  }
 })

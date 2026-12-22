@@ -91,7 +91,7 @@ All three are off unless chosen. Leaving them off sounds exactly as before.
 
 ## As built (steps 3 and 4, and a first version of the piece)
 
-Steps 3 and 4 are in: a scene kind called **Conversation** (`score.conversation`; `src/engine/iris.ts`, `src/engine/voice.ts`), its view (`src/visualizers/conversation.ts`), its controls (`src/components/Conversation.tsx`) and the built-in piece **Between the Words**. The harmony walk (step 2) is built elsewhere; this scene reads every chord through `chordAt`, so the walk plugs in when it lands. Shuffle (step 6) is not done.
+Steps 3 and 4 are in: a scene kind called **Conversation** (`score.conversation`; `src/engine/iris.ts`, `src/engine/voice.ts`), its view (`src/visualizers/conversation.ts`), its controls (`src/components/Conversation.tsx`) and the built-in piece **Between the Words**. The harmony walk (step 2) landed alongside: a Conversation reads every chord through `chordAt`, so a walk written into its progression simply plays, one walked chord a phrase. A walk turns on Scale follows chord, and then the voice and the canons take each chord's own scale, as voice ladders do; every walk kind and colour keeps the calm bar at 100 (tested). Shuffle (step 6) is not done.
 
 ### How it works
 - **The iris.** Twelve rings turn 3 to 14 times a phrase. Crossings are whole numbers of 1/L of a phrase (L the least common multiple of the turns), so agreement is exact arithmetic, never frame timing. Rings within 1/240 of a phrase of the first crossing agree; for 3…14 that is exact coincidence. At two rings there are 18 agreements a phrase: 12, 6, 4, 4, 3, 3 rings and twelve pairs. Each phrase is a rhythmic palindrome round its middle.
