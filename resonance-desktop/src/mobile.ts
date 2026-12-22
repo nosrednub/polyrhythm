@@ -4,6 +4,7 @@ import type {Player} from './engine/audio.ts'
 
 type SessionNavigator=Navigator&{audioSession?:{type:string}}
 const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+export const isIOS=()=>ios
 let silence:HTMLAudioElement|undefined
 
 // A tiny silent WAV so no audio file ships with the app.
@@ -82,5 +83,38 @@ export function watchLifecycle(player:Player,paused:(message:string)=>void){
     document.removeEventListener('visibilitychange',visibility)
     window.removeEventListener('pagehide',hide)
     document.removeEventListener('click',tapped,true)
+  }
+}
+
+// Keep the screen on while Night plays (Screen Wake Lock). The browser drops the lock whenever
+// the page is hidden, so it is asked for again each time the page comes back. Reports 'on',
+// 'off' (dropped, e.g. while hidden), 'refused' (the browser said no, e.g. low battery) or
+// 'unsupported'. Returns a function that releases the lock and stops asking.
+export type AwakeStatus='on'|'off'|'refused'|'unsupported'
+type Sentinel={released:boolean;release():Promise<void>;addEventListener(type:'release',f:()=>void):void}
+export function keepAwake(report:(status:AwakeStatus)=>void){
+  const lock=(navigator as Navigator&{wakeLock?:{request(type:'screen'):Promise<Sentinel>}}).wakeLock
+  if(!lock){report('unsupported');return ()=>{}}
+  let active=true,sentinel:Sentinel|undefined,asking=false
+  async function ask(){
+    if(!active||asking||document.visibilityState!=='visible'||sentinel&&!sentinel.released)return
+    asking=true
+    try{
+      const s=await lock!.request('screen')
+      if(!active){void s.release().catch(()=>{});return}
+      sentinel=s
+      report('on')
+      s.addEventListener('release',()=>{if(active&&sentinel===s)report('off')})
+    }catch{if(active)report('refused')}
+    finally{asking=false}
+  }
+  const visible=()=>{if(document.visibilityState==='visible')void ask()}
+  document.addEventListener('visibilitychange',visible)
+  void ask()
+  return ()=>{
+    active=false
+    document.removeEventListener('visibilitychange',visible)
+    void sentinel?.release().catch(()=>{})
+    sentinel=undefined
   }
 }

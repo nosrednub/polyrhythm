@@ -19,6 +19,7 @@ import {mountOrbits} from './visualizers/orbits.ts'
 import {editBank} from './engine/storage.ts'
 import {audioSession,watchLifecycle,canFullscreen} from './mobile.ts'
 import {mountDebug,note} from './debug.ts'
+import {Night} from './components/Night.tsx'
 
 export default function App(){
   const [tip,inform]=useState('')
@@ -30,6 +31,8 @@ export default function App(){
   const [tall,expand]=useState(false),[tools,showTools]=useState(false)
   const [pointTool,setPointTool]=useState<'move'|'remove'|'gate'>('move')
   const taps=useRef({t:0,x:0,y:0,toggled:0})
+  // Night: its sheet, or the night picture covering the studio (keys then belong to Night).
+  const [night,setNight]=useState<''|'sheet'|'on'>(''),nightOn=useRef(false),zenBefore=useRef(false)
   function editTab(name:string,reveal=true){
     if(name==='Library'){openSheet('scene');return}
     if(reveal)openSheet('editor')
@@ -83,7 +86,7 @@ export default function App(){
   const drag=useRef({x:0,y:0,yaw:0,pitch:0})
   useEffect(()=>{
     function shortcut(e:KeyboardEvent){
-      if(!(e.metaKey||e.ctrlKey)||e.key.toLowerCase()!=='z'||(e.target as HTMLElement).closest('input,textarea'))return
+      if(nightOn.current||!(e.metaKey||e.ctrlKey)||e.key.toLowerCase()!=='z'||(e.target as HTMLElement).closest('input,textarea'))return
       e.preventDefault()
       travel(!e.shiftKey)
     }
@@ -113,6 +116,7 @@ export default function App(){
     const skipped=skippedScenes()
     if(skipped)say(skipped+(skipped>1?' saved scenes':' saved scene')+' could not be opened and were set aside. Export a backup to keep them.')
     const onKey=(e:KeyboardEvent)=>{
+      if(nightOn.current)return
       if(e.key==='Escape'){draw(false);focus(false);return}
       if(e.metaKey||e.altKey||e.ctrlKey||e.repeat)return
       if(e.target instanceof HTMLElement&&e.target.closest('input,select,textarea,[contenteditable]'))return
@@ -241,7 +245,7 @@ export default function App(){
       }
     }
   }} onPointerUpCapture={startAction} onPointerCancelCapture={startAction}
-  onKeyDownCapture={startAction} className={(zen?'workspace zen':'workspace')+(sheet?' sheet-'+sheet+(tall?' sheet-full':''):'')+(tools?' tools-open':'')}>
+  onKeyDownCapture={startAction} className={(zen?'workspace zen':'workspace')+(sheet?' sheet-'+sheet+(tall?' sheet-full':''):'')+(tools?' tools-open':'')+(night==='on'?' nightMode':'')}>
     <Tooltips/>
     <header><strong><b>◎</b> Resonance</strong>
       <button aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
@@ -252,6 +256,7 @@ export default function App(){
       <button onClick={()=>openScene(surprise(score.volume))}>Shuffle</button>
       <Projector player={player} say={say}/>
       <Recorder player={player} started={()=>{play(true);say('Playing')}}/>
+      <button onClick={()=>{showTools(false);setNight(night==='sheet'?'':'sheet')}} aria-expanded={night==='sheet'} title="Screen saver, wind down and sleep sounds">Night</button>
       <button onClick={()=>focus(true)} title="Zen (Z)">Zen</button>
       <button aria-label="Fullscreen" onClick={fullscreen} title="Fullscreen (F)">⛶</button></div>
       <button className="moreTools" aria-label="More tools" aria-expanded={tools} onClick={()=>showTools(!tools)}>⋯</button></header>
@@ -363,7 +368,11 @@ export default function App(){
       {['Rhythm','Layers','Music','Mix','Visuals'].map(t=><button key={t} aria-pressed={sheet==='editor'&&!design&&tab===t}
         onClick={()=>{if(sheet==='editor'&&!design&&tab===t)openSheet('');else editTab(t)}}>{t}</button>)}
     </div>
-    {zen&&<button className="exit" onClick={()=>{if(document.fullscreenElement)void fullscreen();else focus(false)}}>Exit Zen</button>}
+    {night&&<Night player={player} base={()=>baseline.current} running={night==='on'} say={say}
+      setRunning={on=>{nightOn.current=on;if(on){zenBefore.current=zen;focus(true);setNight('on')}else focus(zenBefore.current)}}
+      close={()=>{nightOn.current=false;setNight('')}} start={async()=>{if(!player.playing)await toggle()}}
+      stopped={()=>{play(false);say('Night timer ended')}}/>}
+    {zen&&night!=='on'&&<button className="exit" onClick={()=>{if(document.fullscreenElement)void fullscreen();else focus(false)}}>Exit Zen</button>}
   </main>
 }
 // iOS reports 'interrupted' while a call, another app or another tab holds audio.
