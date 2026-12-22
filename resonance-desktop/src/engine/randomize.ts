@@ -233,7 +233,7 @@ function drawVoices(s:Score,seed:number,most:number,rhythm?:RandomRhythm,view?:G
 // floods the audio. A busier draw stretches its cycle, up to an hour, then
 // thins its turns. Angular coincidence strikes at every meeting of a pair;
 // moving points (Point motion) meet each voice that many more times a cycle.
-// Whole-number arithmetic only, so the result is the same everywhere.
+// Plain arithmetic (no sines or powers), so the result is the same everywhere.
 export const randomCeiling=40
 function fitDensity(s:Score,count:number,perTurn:number,angle:boolean){
   const strikes=()=>{
