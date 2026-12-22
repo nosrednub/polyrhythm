@@ -78,7 +78,7 @@ test('every guide step opens the tab and panel of the controls it names, for voi
       await guide.filter({hasText:'Studio guide　'+(i+1)+' / 17'}).waitFor()
       const [tab,...controls]=plan[i]??[]
       for(const c of tab?[tab,...controls]:[])try{
-        await (c!==tab?find(c):tab==='Design'?page.locator('.designButton[aria-pressed="true"]'):
+        await (c!==tab?find(c):tab==='Design'?page.locator('.layersEdit[aria-pressed="true"]'):
           page.locator('nav[aria-label="Editing tools"] button[aria-pressed="true"]',{hasText:tab})).first().waitFor()
       }catch{assert.fail('Guide step '+(i+1)+' ('+await guide.locator('strong').innerText()+') does not show '+(c===tab?'the '+tab+' tab':c))}
       await check?.(i,await guide.innerText())
