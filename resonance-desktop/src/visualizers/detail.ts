@@ -33,9 +33,10 @@ export function writeDetail(mode:DetailMode){
 // Auto: fed the time between frames (ms). Every `window` frames the median is compared with
 // the budget: over it, one step down. While within it, after `probe` ms one step back up;
 // if that step goes over again at once, back down, and the next probe waits twice as long
-// (up to two minutes). A step down that gains nothing (a display that runs at 30 Hz, say)
-// is undone and that frame time is taken as the display's own. Gaps over 250 ms (a hidden
-// tab, a pause in drawing) are ignored. Pure arithmetic on the deltas: no clocks of its own.
+// (up to two minutes). Steps that gain nothing carry on down; if even Light gains nothing (a
+// display that runs at 30 Hz, say) it goes back to Full and takes that frame time as the
+// display's own. Gaps over 250 ms (a hidden tab, a pause in drawing) are ignored. Pure
+// arithmetic on the deltas: no clocks of its own.
 export class DetailGovernor {
   level=0
   budget=22
@@ -60,16 +61,17 @@ export class DetailGovernor {
     this.deltas=[]
     const over=m>this.budget&&!(this.floor&&m<=this.floor*1.1)
     if(this.down){
-      // The first window after a step down: did it help?
-      const gain=m<this.down.from*.9
-      if(!gain&&!over){this.down=undefined;return this.level}
-      if(!gain){this.floor=this.down.from;this.level--;this.down=undefined;this.changed=this.t;return this.level}
-      this.down=undefined
+      // A window after a step down: did drawing less help at all?
+      if(m<this.down.from*.9||!over)this.down=undefined
+      else if(this.level>=detailLevels-1){
+        this.floor=this.down.from;this.level=0;this.down=undefined;this.changed=this.t
+        return this.level
+      }
     }
     if(over){
       if(this.up&&this.t-this.up.at<=this.probe/2)this.probe=Math.min(120000,this.probe*2)
       this.up=undefined
-      if(this.level<detailLevels-1){this.level++;this.changed=this.t;this.down={from:m}}
+      if(this.level<detailLevels-1){this.level++;this.changed=this.t;this.down??={from:m}}
     }else{
       if(this.up&&this.t-this.up.at>this.probe/2)this.up=undefined
       if(this.level>0&&this.t-this.changed>=this.probe){this.level--;this.changed=this.t;this.up={at:this.t}}

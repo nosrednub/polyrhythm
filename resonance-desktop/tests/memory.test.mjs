@@ -169,7 +169,11 @@ test('Auto detail steps down while frames run long, probes back up with backoff 
   assert.ok(tail.filter(l=>l===2).length>.95*tail.length,'mostly at level 2')
   assert.ok(ups<=8,'probes back off: '+ups+' probes in ten minutes')
   assert.ok(slow.g.probe>6000)
-  // A display that runs at 30 Hz whatever is drawn: one step down gains nothing, so back to Full.
+  // Only Light helps (fewer pixels on a phone): the steps that gain nothing carry on down to it.
+  const steep=device([70,70,70,16.7])
+  steep.run(60)
+  assert.equal(steep.g.level,3)
+  // A display that runs at 30 Hz whatever is drawn: even Light gains nothing, so back to Full.
   const capped=device([33.3,33.3,33.3,33.3])
   capped.run(120)
   assert.equal(capped.g.level,0)

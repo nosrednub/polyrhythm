@@ -430,7 +430,8 @@ test('Play reports audio that does not start, and the next tap starts it',async 
 // transform through reflows, panels, rotation and a canvas reset (as iOS does when it
 // discards and restores a canvas), so it never draws at the wrong scale or into a corner.
 test('the stage canvas keeps its size and scale through reflows, rotation and a context reset',async t=>{
-  const {page,tap,button}=await studio(t)
+  // Detail Full: Auto may lower the pixel ratio on a slow machine (detail.ts).
+  const {page,tap,button}=await studio(t,'phone','Sixfold',undefined,()=>localStorage.setItem('resonance.detail.v1','Full'))
   async function check(where){
     const r=await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
       const c=document.querySelector('canvas[aria-label="Harmonic orbits"]'),m=c.getContext('2d').getTransform()
