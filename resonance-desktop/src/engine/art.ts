@@ -13,7 +13,9 @@ export const artOrigin:ArtLayer={id:0,title:'Main',x:0,y:0,sx:1,sy:1,angle:0,
 export const maxArtLayers=12
 export function artLayers(s:Score){return s.stack??[artOrigin]}
 export function duplicateArt(s:Score,layer:ArtLayer):ArtLayer{
-  const {stack,...content}=layer.content??s
+  // A shape layer holds voices or a pattern: a Conversation copies as its voices, the conversation kept.
+  const {stack,conversation,...content}=layer.content??s
+  if(conversation)content.savedConversation=conversation
   const id=Math.max(...artLayers(s).map(v=>v.id))+1
   return {...layer,id,title:'Shape '+(id+1),content:structuredClone(content),
     x:Math.min(1.5,layer.x+.22),y:Math.min(1.5,layer.y+.12),hidden:false,

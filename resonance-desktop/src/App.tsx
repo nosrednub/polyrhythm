@@ -368,7 +368,7 @@ export default function App(){
         <button aria-label="Edit shapes" className="designButton" aria-pressed={design} onClick={()=>{draw(false);showDesign(!design);if(!design)openSheet('editor');inspector.current?.scrollTo({top:0})}}>
           <span>Edit shapes</span><span>{artLayers(score).length} {score.stack?.length&&score.stack.length>1?'layers':'layer'}</span>
         </button>
-        <ShapePalette score={active} change={change} inspect={()=>{if(!design)editTab('Visuals',false)}}/>
+        <ShapePalette score={active} change={change} talk={!layer.content} inspect={()=>{if(!design)editTab('Visuals',false)}}/>
       </div>
       <div className="saveActions">
       <div className="row"><button onClick={()=>setScore(baseline.current,true)}>Reset preset</button>

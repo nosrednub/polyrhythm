@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import type {Score} from '../engine/score.ts'
 import {artLayers} from '../engine/art.ts'
 
-type Family='Individual voices'|'Repeating groups'
+type Family='Individual voices'|'Repeating groups'|'Conversation'
 type Entry={tab:string;name:string;family?:Family}
 function tools(tab:string,names:string,family?:Family):Entry[]{
   return names.split('|').map(name=>({tab,name,family}))
@@ -26,6 +26,11 @@ const entries=[
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains'),
   ...tools('Visuals','View|Orbit flattening|Copies share rings','Individual voices'),
   ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Camera tilt|Camera turn|Zoom|3D depth|Reset camera','Repeating groups'),
+  // Conversation (Conversation.tsx): the iris, the voice, its parts and its view.
+  ...tools('Rhythm','Rings|Ring turns|Agreement|Context length|Phrase length','Conversation'),
+  ...tools('Music','Temperature|Canons|Voice register','Conversation'),
+  ...tools('Layers','Conversation part|Reset part','Conversation'),
+  ...tools('Visuals','Spiral angle|Attention threads|Lattice','Conversation'),
   ...tools('Library','Open discovery|Share|Discovery number|Discovery version|Recall discovery|Recall options'),
   // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
   ...tools('Scene','Save as preset|Reset preset|Favorite|Export backup|Import backup'),
@@ -82,6 +87,19 @@ const aliases:Record<string,string>={
   'Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Key':'tonic home note root transpose',
   'Scale':'mode major minor dorian','Instrument':'sound timbre piano tone voice','Star field':'stars sky','Bloom':'glow light','Trail':'tails streaks fade',
   'Discovery number':'shuffle seed recall',
+  'Rings':'iris circles how many rings beads attention heads',
+  'Ring turns':'iris turns speeds ratios counting primes fibonacci rich polyrhythm',
+  'Agreement':'coincide coincidence together how many rings agree threshold sparse sparser denser voice notes k',
+  'Context length':'conversation length notes fibonacci 55 89 144 233 how long sunflower size',
+  'Phrase length':'phrase seconds slower chord length duration iris turn',
+  'Temperature':'adventurous random surprising predictable likely probability choice creativity',
+  'Canons':'reflections echo voices chorus that never meets other conversations imitation round delay',
+  'Voice register':'range high low octave melody pitch',
+  'Conversation part':'voice canon ticks root bed bowl layer part instrument',
+  'Reset part':'default part sound level pan',
+  'Spiral angle':'golden angle sunflower seeds spiral spokes phyllotaxis',
+  'Attention threads':'lines threads connections memory attention heads links',
+  'Lattice':'tonnetz harmony map grid triangles chord field background',
   'Open discovery':'open discovery number enter type paste link shared url address id code seed recall go to another browser friend',
   'Share':'share link url address send copy friend another browser device phone discovery number version',
   'Back':'previous scene go back history lost scene return undo shuffle before last scene','Forward':'next scene history redo shuffle',
@@ -132,7 +150,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
   const input=useRef<HTMLInputElement>(null),closing=useRef(0)
   function currentFamily(entry:Entry){
     const source=entry.tab==='Music'?master:score
-    return source.ensemble?'Repeating groups':'Individual voices'
+    return source.conversation?'Conversation':source.ensemble?'Repeating groups':'Individual voices'
   }
   useEffect(()=>{
     function shortcut(e:KeyboardEvent){
@@ -189,7 +207,8 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       if(library&&target?.matches(':disabled'))target=undefined
       let message=''
       if(other){
-        target=document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
+        // The arrangement button of the entry's own family (there are three).
+        target=[...document.querySelectorAll<HTMLElement>('.family')].find(b=>b.textContent?.trim()===entry.family)??document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
         message=(entry.tab==='Music'&&master!==score?'Select the main layer in Edit shapes. ':'')+'Choose '+entry.family+(phone?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
       }else if(target?.matches(':disabled')&&unavailable[entry.name]){
         const [first,later]=unavailable[entry.name],n=entry.name

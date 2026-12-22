@@ -338,7 +338,7 @@ test('find a tool with the on-screen keyboard opens the right panel',async t=>{
 // Every Find a tool entry on a phone (docs/FEATURES.md, Find a tool), without changing the scene.
 test('phone: Find a tool opens every entry or explains its prerequisite',async t=>{
   const problems=[]
-  for(const scene of ['Still Water','Sixfold']){
+  for(const scene of ['Still Water','Sixfold','Between the Words']){
     const {page,score}=await studio(t,'phone',scene)
     const before=await score()
     problems.push(...await sweepFinder(page,{place:'in the Scene panel',disabled:documentedDisabled(),where:'phone '+scene}))

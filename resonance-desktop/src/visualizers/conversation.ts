@@ -155,9 +155,11 @@ export function drawConversation(c:CanvasRenderingContext2D,s:Score,b:number,R:n
     for(const note of conv.canons[j]){
       if(note.beat>b)break
       const g=note.index!,[sx,sy]=seedAt(g),[x,y]=drift(sx*co-sy*si,sx*si+sy*co),a=age(note.beat)
-      const r=seedSize(voice[g]?.count??2)*.62*(a<.12?a/.12:1)
-      c.globalAlpha=(.2+.5*Math.exp(-a*2))*fade
-      c.strokeStyle=colours[((note.midi%12)+12)%12];c.lineWidth=1
+      // A glimmer as the canon sounds, then only a faint trace: the other
+      // conversations are glimpsed, never in the way of this one.
+      const r=seedSize(voice[g]?.count??2)*(.45+.5*Math.exp(-a*1.5))*(a<.12?a/.12:1)
+      c.globalAlpha=(.07+.6*Math.exp(-a*1.2))*fade
+      c.strokeStyle=colours[((note.midi%12)+12)%12];c.lineWidth=.8
       c.beginPath();c.arc(x,y,r,0,talkTau);c.stroke()
     }
   }
