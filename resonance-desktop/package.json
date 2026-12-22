@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "test": "npm run test:engine && npm run test:studio",
     "test:engine": "node --test tests/*.test.mjs",
-    "test:studio": "node --test tests/studio.browser.mjs",
+    "test:studio": "node --test tests/studio.browser.mjs tests/mobile.browser.mjs",
     "check": "npm run player && npm run build && npm test",
     "player": "node scripts/player.mjs",
     "screenshots": "node scripts/screenshots.mjs"

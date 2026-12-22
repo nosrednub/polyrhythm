@@ -1,5 +1,5 @@
 import {ensembleDefaults} from '../engine/ensemble.ts'
-import {useRef,useState,type PointerEvent} from 'react'
+import {useEffect,useRef,useState,type PointerEvent} from 'react'
 import {artTransform,artLayers,duplicateArt,maxArtLayers,type ArtLayer} from '../engine/art.ts'
 import {instruments,type Score} from '../engine/score.ts'
 import {outline} from '../visualizers/ensemble.ts'
@@ -108,6 +108,16 @@ export function Handles(props:EditProps){
   const vertices=!source.camera?source.ensemble?.anchors:undefined
   const ref=useRef<SVGSVGElement>(null)
   const drag=useRef<((x:number,y:number,shift:boolean)=>void)|null>(null)
+  // Touch hit areas are 44 px across whatever the stage size; one view unit is this many pixels.
+  const [unit,measure]=useState(1)
+  useEffect(()=>{
+    const svg=ref.current
+    if(!svg)return
+    const watch=new ResizeObserver(()=>measure(svg.getBoundingClientRect().width/200||1))
+    watch.observe(svg)
+    return ()=>watch.disconnect()
+  },[l.hidden])
+  const hit=22/unit
   function coord(e:PointerEvent){
     const r=ref.current!.getBoundingClientRect()
     return [(e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1]
@@ -152,16 +162,21 @@ export function Handles(props:EditProps){
     <g transform={'translate('+frame.x*100+' '+frame.y*100+') rotate('+l.angle+')'}>
       <rect className="move" aria-label="Move shape" x={-x} y={-y} width={2*x} height={2*y} onPointerDown={e=>start(e,'move')}/>
       <path d={'M0 '+(-y)+' v-6'}/>
-      <circle className="hit" cy={-y-6} r={2.2} onPointerDown={e=>start(e,'rotate')}/>
-      {[[x,y],[-x,y],[x,-y],[-x,-y]].map(([a,b],i)=><circle className="hit" key={i} cx={a} cy={b} r={2} onPointerDown={e=>start(e,'resize')}/>)}
+      {vertices?.map(([u,v],i)=>{
+        const [a,b]=vertices[(i+1)%vertices.length]
+        return <g key={i}>
+          <circle className="hit" cx={x*(u+a)/2} cy={y*(v+b)/2} r={hit*.7} onPointerDown={e=>start(e,'add',i)}/>
+          <circle className="hit" cx={u*x} cy={v*y} r={hit} onPointerDown={e=>start(e,e.altKey?'remove':'node',i)}/>
+        </g>
+      })}
+      <circle className="hit" cy={-y-6} r={hit*.6} onPointerDown={e=>start(e,'rotate')}/>
+      {[[x,y],[-x,y],[x,-y],[-x,-y]].map(([a,b],i)=><circle className="hit" key={i} cx={a} cy={b} r={hit*.7} onPointerDown={e=>start(e,'resize')}/>)}
       <circle aria-label="Rotate shape" cy={-y-6} r={2.2} onPointerDown={e=>start(e,'rotate')}/>
       {[[x,y],[-x,y],[x,-y],[-x,-y]].map(([a,b],i)=><rect key={i} aria-label="Resize shape" x={a-2} y={b-2} width={4} height={4}
         style={{cursor:a*b>0?'nwse-resize':'nesw-resize'}} onPointerDown={e=>start(e,'resize')}/>)}
       {vertices?.map(([u,v],i)=>{
         const [a,b]=vertices[(i+1)%vertices.length]
         return <g key={i}>
-          <circle className="hit" cx={x*(u+a)/2} cy={y*(v+b)/2} r={1.6} onPointerDown={e=>start(e,'add',i)}/>
-          <circle className="hit" cx={u*x} cy={v*y} r={2.3} onPointerDown={e=>start(e,e.altKey?'remove':'node',i)}/>
           <circle className="midpoint" aria-label="Insert point" cx={x*(u+a)/2} cy={y*(v+b)/2} r={1.6} onPointerDown={e=>start(e,'add',i)}/>
           <circle className={i===gate?'node gate':'node'} aria-label={'Path point '+(i+1)} cx={u*x} cy={v*y} r={2.3}
             onPointerDown={e=>start(e,e.altKey?'remove':'node',i)}/>

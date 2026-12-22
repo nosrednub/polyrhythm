@@ -7,18 +7,21 @@
 @media(max-width:1120px){.workspace header :where(.headerTools)>button,.workspace header :where(.headerTools)>.recorder>button{padding:6px 8px}}
 @media(max-width:1150px){.workspace header :where(.headerTools) button{padding-inline:7px}}
 .dock,.sheetBar,.moreTools,.handles .hit{display:none}
+/* Installed on an iPad, the status bar overlaps the page (black-translucent). Zero elsewhere. */
+@media(min-width:981px){.workspace:not(.zen){padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}}
 
 /* Touch: 44 px targets, 16 px inputs so iOS does not zoom, tap equivalents for hover. */
 @media(pointer:coarse){
   button,select,summary{min-height:44px!important;-webkit-tap-highlight-color:transparent}
   input[type=text],input[type=number],input[type=search],select,textarea,.finder input{font-size:16px!important}
-  .finder input,input[type=text],input[type=number]{min-height:44px}
-  input[type=range],.workspace .master input[type=range]{height:40px}
-  .rail button{min-height:13px!important}
+  .finder input,input[type=text],input[type=number],input[type=search]{min-height:44px!important}
+  input[type=range],.workspace .master input[type=range]{height:44px}
+  button{min-width:44px}
+  .rail button{min-height:13px!important;min-width:0}
   .rail button:before{content:'';position:absolute;inset:-15px}
   .hint{position:relative;width:22px;height:22px;font-size:13px}
   .hint:after{content:'';position:absolute;inset:-11px}
-  .handles .hit{display:inline;fill:transparent;stroke:transparent;stroke-width:44px;pointer-events:all}
+  .handles .hit{display:inline;fill:transparent;stroke:none;pointer-events:all}
   .handles .hit:hover{fill:transparent}
   .steps{grid-template-columns:repeat(4,1fr)}
   .shortcuts{display:none}
