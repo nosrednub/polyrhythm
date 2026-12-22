@@ -83,7 +83,9 @@ The Mix tab balances three groups: struck notes, ambience (bass, chord pad and A
 
 ### Shuffle and discoveries
 
-**Shuffle** (top bar) creates a new scene from a random discovery number. Library → Recent discoveries keeps your last twenty. You can type a number into Library → Discovery number and press Recall discovery to get the same scene back. Numbers reproduce shuffles made with version 0.8 and later.
+**Shuffle** (top bar) composes a new scene from a random discovery number. Since Discovery v2, every shuffle is built on one of 36 original chord progressions in six moods (Dawn, Night, Tide, Glass, Ember, Cathedral), such as *Lantern Tide* (Cmaj9 – Em7 – Fmaj7♯11 – Fm6 – Cmaj7/G – Am9 – Dm11 – G9sus4) or *Slow Descent* (a minor line cliché into a suspended dominant), transposed to a random key. The moving voices play only chord tones, with smooth voice leading. Slow voices sit low and fast voices high, the way large pendulums ring deeper. Rhythms come from families chosen to drift apart and meet again (consecutive counts, harmonic series, golden and silver ratios), and the scale always agrees with the harmony. The name tells you the progression, for example *Discovery 1234 · Ember Road*.
+
+Library → Recent discoveries keeps your last twenty. To get a scene back, type its number into Library → Discovery number and press Recall discovery. Numbers from before v2 still recall exactly as they did: set Version to v1.
 
 ### Shapes and layers
 
