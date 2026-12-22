@@ -182,7 +182,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/engine/share.ts and src/components/OpenDiscovery.tsx own share links, Share and Open discovery #.
 - src/engine/randomize.ts owns Randomize (generator v1, seeded and pinned by tests/fixtures/random-v1.json); src/engine/shuffle.ts builds its request from the Keep toggles (randomRequest, buildRandom).
 - src/engine/instruments.ts renders the instruments; src/engine/musicality.ts is the checker.
-- src/engine/sounds.ts (user sound specs, their designed renders and scene copies), src/engine/soundLibrary.ts (`resonance.sounds.v1`) and src/components/SoundDesigner.tsx own the Sound designer; InstrumentSelect in src/components/InstrumentOptions.tsx is every instrument menu.
+- src/engine/sounds.ts (user sound specs, their designed renders and scene copies), src/engine/soundLibrary.ts (`resonance.sounds.v1`) and src/components/SoundDesigner.tsx own the Sound designer; InstrumentSelect in src/components/InstrumentOptions.tsx is every instrument menu, with ▶ beside it (Listen to sounds: a listbox that previews each sound; src/engine/audition.ts holds the families, the rolled chord and the one-at-a-time preview). src/components/SoundsOverview.tsx is Every sound in this scene (Music).
 - src/engine/walk.ts (pure: transform, walk, applyWalk) and src/components/HarmonyWalk.tsx own Harmony walk; `chordMode` in score.ts is Scale follows chord.
 - src/engine/iris.ts, src/visualizers/conversation.ts and src/components/Conversation.tsx own the Conversation arrangement (Between the Words).
 - src/engine/pendulum.ts, src/engine/harmonograph.ts, src/visualizers/harmonograph.ts and src/components/Harmonograph.tsx own the Harmonograph arrangement (Pendulum Garden).
@@ -258,7 +258,7 @@ Clear notes uses 160% struck notes, 40% sustained ambience and 55% effects. The 
 
 1. Choose Low Tide under Composition. Press Play. Eight pendulums begin together. Each sounds at the right edge, center on the way back, left edge and center on the way out. Watch the rings shrink to the diamonds before the impact. The first edge arrives after about 1.45 seconds.
 2. In Rhythm, switch Left edge and Right edge off. With Center alone, each pendulum plays twice per swing. Turn Center off and Right edge on for one note per swing. Turning off all targets leaves the accompaniment. The choices are stored per view.
-3. In Music, the first Instrument menu sets the melodic sound. Try Bass instrument → Pipe organ, then Bowed bass. Compare Deep (−1) and Original under Bass octave. Low Tide changes chord every eight seconds. Individual overrides live in Layers → Layer instrument.
+3. In Music, the first Instrument menu sets the melodic sound. Try Bass instrument → Pipe organ, then Bowed bass. Compare Deep (−1) and Original under Bass octave. Low Tide changes chord every eight seconds. Individual overrides live in Layers → Layer instrument, and Every sound in this scene (under Instrument) lists them all. ▶ beside any instrument menu plays each sound as you move through the list.
 4. Choose First Rain for a landing at the bottom of each drop. Choose Crossing Light for moving diamonds. In Rhythm → Custom points click the track to add a point, drag it or use arrow keys to move it, and click − Point to remove it. Point motion at zero holds targets still. Scatter randomizes just the point locations. Layers can override the shared track per voice.
 5. In Visuals change Cue lead from 0 to 3 seconds. Zero hides the countdown ring. Guide restarts the walkthrough.
 

@@ -790,6 +790,43 @@ export class Mixer {
     if(h)this.previews++
     return h
   }
+  // Instrument menus: one quiet note of any sound (built-in, original or a user sound's spec)
+  // at `when`, held `gate` seconds, then faded. A rendered note is rendered first when not
+  // cached; a user sound's draft is kept like the Sound designer's. stop(at) cuts it with a
+  // quick fade, and a hard stop ends it like a hand note.
+  sample(s:Score,sound:string,midi:number,velocity:number,when:number,gate:number,spec?:SoundSpec){
+    const a=this.ctx,bank=this.bank,level=.0016*60*velocity
+    const model:SoundModel|undefined=spec?soundModel(spec):isRendered(sound)?sound:undefined
+    const pan=a.createStereoPanner()
+    pan.connect(this.notes)
+    let cut=(_at:number)=>{}
+    const handle={stop:(at:number)=>cut(at)}
+    const ended=()=>{this.hands.delete(handle);pan.disconnect()}
+    const key=bank.anchor(midi),layer=layerFor(velocity)
+    if(model&&!bank.get(model,key,layer))bank.render(model,key,layer)
+    const h=model&&playNote(a,bank,{instrument:model,midi,velocity,gain:level*soundTrim(model),when,gateSeconds:gate,releaseSeconds:.3,onended:ended},pan)
+    if(h)cut=at=>h.release(Math.max(at,a.currentTime),.03)
+    else{
+      const legacy=model?fallbackPatch[soundBase(model)]:legacyOf(sound)
+      const peak=when+.006,end=peak+gate+.9
+      const voices=(partials[legacy]??[[1,wave[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
+        const o=a.createOscillator(),g=a.createGain(),stop=peak+Math.max(.3,(gate+.9)*length)
+        o.type=wave[legacy]??'sine'
+        o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
+        g.gain.setValueAtTime(.00001,when)
+        g.gain.linearRampToValueAtTime(level*amp,peak)
+        g.gain.exponentialRampToValueAtTime(.00001,Math.min(end,stop))
+        o.connect(g).connect(pan)
+        o.start(when);o.stop(Math.min(end,stop)+.03)
+        return {o,g}
+      })
+      let left=voices.length
+      for(const {o,g} of voices)o.onended=()=>{o.disconnect();g.disconnect();if(!--left)ended()}
+      cut=at=>{for(const {o,g} of voices){at=Math.max(at,a.currentTime);g.gain.cancelScheduledValues(at);g.gain.setTargetAtTime(0,at,.03);try{o.stop(at+.25)}catch{/* ended */}}}
+    }
+    this.hands.add(handle)
+    return handle
+  }
   // Cost of a strike's sources in oscillator units.
   cost(group:AudioScheduledSourceNode[]){
     let n=0
@@ -1436,6 +1473,18 @@ export class Player {
     if(!m)return 0
     const t=m.ctx.currentTime+.01
     return notes.filter((midi,i)=>m.preview(spec,midi,velocity,this.played,t+i*spread)).length
+  }
+  // Instrument menus: hear a sound as rolled notes (`spread` seconds apart), each held `gate`
+  // seconds, even while paused. Returns the notes' handles; stop() cuts them short.
+  samples=0
+  async sample(sound:string,notes:number[],spec?:SoundSpec,{velocity=.55,spread=.09,gate=.9}={}){
+    await this.unlock()
+    const m=this.mixer
+    if(!m)return []
+    const t=m.ctx.currentTime+.02
+    const held=notes.map((midi,i)=>m.sample(this.played,sound,midi,velocity,t+i*spread,gate+(notes.length-1-i)*spread,spec))
+    this.samples+=held.length
+    return held.map(h=>({stop:()=>h.stop(m.ctx.currentTime)}))
   }
   dispose(){clearTimeout(this.warmTimer);this.pause();this.mixer?.close();this.mixer=undefined}
 }
