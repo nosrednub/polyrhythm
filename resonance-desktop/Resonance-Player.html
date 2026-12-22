@@ -263,6 +263,7 @@ function motifDegree(p         ,i       ,len       ){
 
 
                                       
+
                                                                                                                 
 const instruments = ['Glass', 'Felt', 'Marimba', 'Pad', 'Sine', 'Triangle', 'Square', 'Saw']         
                                                    
@@ -304,6 +305,10 @@ function makeScore(name       ) {
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
                                                                                    
+// Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
+const pitchLayouts=['Low inside','High inside','Voice order']         
+// How individual melody voices take their pitches (Music). Absent means As composed.
+const melodyShapes=['As composed','Scale steps','Chord arpeggio','Pentatonic']         
 const bassPatches={
   'Pure sine':[.24,.08],
   'Sub bass':[.34,.105,.035],
@@ -323,6 +328,7 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                          
                                                       
                    
+                                                                                    
                                                                                                                                                                     
 function preset(name       , changes               )       {return {...makeScore(name),...changes}}
 function slowScene(name       ,seconds       ,pattern         )      {
@@ -491,6 +497,13 @@ function note(s      ,i       ,k       ,beat=0,harmony      =s) {
   }
   const d=s.layers[i].degree, scale=scales[s.scale], len=scale.length
   const noise=(j       )=>randomAt(s.seed,k*139+i*23+j)
+  // A Melody shape replaces the pitch of melody voices only; the rest of
+  // this function is the original As composed path.
+  const shaped=s.melodyShape&&s.melodyShape!=='As composed'?shapedPitch(s,i,beat,harmony):undefined
+  if(shaped!==undefined){
+    const step=stepAt(s,i,k)
+    return {midi:shaped,velocity:(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1),gate:(step?.gate??100)/100,rogue:false}
+  }
   let degree=randomAt(s.seed,i+17)<s.harmony/100? [0,2,4,6,7,9,11,13,14,16,18,20][d]:d
   const base=degree
   if(s.mode==='Rise') degree+=k%4
@@ -1417,7 +1430,7 @@ function artClock(master      ,layer         ){
   return {score,ratio:score.bpm*effectiveSpeed(score)/(master.bpm*effectiveSpeed(master))}
 }
 // Music settings the shapes follow. A Music edit copies them into every shape, so old scenes keep their sound until edited. Instrument stays per shape; Harmony set in Rhythm stays per shape.
-const sharedMusic=['overlay','blend','attack','release','mode','harmony']         
+const sharedMusic=['overlay','blend','attack','release','mode','harmony','melodyShape']         
 function shareMusic(s      ,patch               )      {
   const keys=sharedMusic.filter(k=>k in patch),next={...s,...patch}
   return keys.length&&s.stack?{...next,stack:s.stack.map(a=>a.content?{...a,content:{...a.content,...Object.fromEntries(keys.map(k=>[k,patch[k]]))}}:a)}:next
@@ -2579,13 +2592,29 @@ function outline(p         ,u       ){
   return [(1-t)*left*Math.sin(x)+t*right*Math.sin(y),-(1-t)*left*Math.cos(x)-t*right*Math.cos(y)]
 }
 
+// Pitch layout for a phrase: each note's lane, 0 innermost. Low inside puts
+// the phrase's lowest note on the inner lane and its highest outside, so
+// Ascending sweeps outward, Descending inward and Up and down out and back.
+// Voice order keeps note 1 inside. Only drawing moves, never timing or pitch.
+function noteSlots(s      ){
+  const p=s.ensemble ,notes=Array.from({length:p.notes},(_,n)=>n)
+  const layout=s.pitchLayout??'Low inside'
+  if(layout==='Voice order')return notes
+  const pitch=notes.map(n=>note(s,n,0,0).midi)
+  const order=notes.slice().sort((a,b)=>pitch[a]-pitch[b]||a-b)
+  if(layout==='High inside')order.reverse()
+  const slots         =[]
+  order.forEach((n,slot)=>{slots[n]=slot})
+  return slots
+}
 // One function per note lane, from path phase u to a projected point.
-function ensembleLanes(p         ,camera                ,size       ){
+// slots places note n on lane slots[n]; without it note n takes lane n.
+function ensembleLanes(p         ,camera                ,size       ,slots          ){
   const yaw=(camera?.yaw??0)*Math.PI/180,pitch=(camera?.pitch??0)*Math.PI/180
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch)
   const strike=pathGate(p),straight=p.strikeLine==='Straight'
   return Array.from({length:p.notes},(_,n)=>{
-    const f=p.notes===1?1:n/(p.notes-1),r=.29+.71*f
+    const f=p.notes===1?1:(slots?.[n]??n)/(p.notes-1),r=.29+.71*f
     const twist=(f-1)*p.twist*Math.PI/180
     return (u       )=>{
       // Straight eases the twist to zero at the strike point and back to full
@@ -2606,7 +2635,8 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
   const size=R*(camera?camera.zoom*.0084:1),lap=cycleBeats(s),seconds=60/playbackBpm(s)
   const selected=conducting&&p.clock==='Strike'&&s.progression?.length?conductor(p):-1
   const radius=Math.max(1.7,Math.min(6,R*.021,46/Math.sqrt(total)))
-  const lanes=ensembleLanes(p,camera,size)
+  const slots=noteSlots(s),inward=slots.map((_,n)=>n).sort((a,b)=>slots[a]-slots[b])
+  const lanes=ensembleLanes(p,camera,size,slots)
                                              
   function line(points        ,color       ,alpha       ,width=1){
     c.beginPath()
@@ -2623,14 +2653,14 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
   const segments=p.anchors?.length&&!fine?p.anchors.length:(p.path==='Star'||p.path==='Polygon')&&!fine&&!p.anchors?p.sides*2:Math.max(96,p.sides*12,(p.anchors?.length??0)*12)
   const stride=Math.ceil(p.notes/96)
   for(let n=0;n<p.notes;n++){
-    if(n%stride&&n!==p.notes-1&&n!==selected%p.notes)continue
+    if(slots[n]%stride&&slots[n]!==p.notes-1&&n!==selected%p.notes)continue
     const track=Array.from({length:segments+1},(_,j)=>lanes[n](j/segments))
     line(track,'#c4e1ec',Math.min(.23,4/p.notes),.85)
   }
-  line(gates,'#ffe5ac',.62,1.3)
+  line(inward.map(n=>gates[n]),'#ffe5ac',.62,1.3)
   for(const [n,v] of gates.entries()){
     const active=n===selected%p.notes
-    if(!active&&n%stride)continue
+    if(!active&&slots[n]%stride)continue
     const r=active?7:Math.min(3.8,45/p.notes)
     line([{...v,y:v.y-r},{...v,x:v.x+r},{...v,y:v.y+r},{...v,x:v.x-r},{...v,y:v.y-r}],'#ffdfa1',active?1:.78,active?2:1)
   }
@@ -2704,6 +2734,33 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
  
 
 const clamp=(v       ,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
+
+// Pitch layout (Visuals). Low inside, the default, draws each voice's lane by
+// its register: low notes on the inner orbit, the short pendulum, the left
+// string, the small figure and the centre pool; High inside reverses that
+// and Voice order keeps the voice numbers. Only drawing moves: timing never
+// reads a lane, so every strike is still drawn where it sounds.
+// A voice's register: its pitch at the start without melodic motion or
+// chaos. A drum's is the low pitch it sweeps down to.
+function basePitch(s      ,i       ){
+  const l=s.layers[i]
+  if(l.role==='Drum')return 29+l.degree
+  return note({...s,mode:'Fixed',chaos:0},i,0,0).midi
+}
+// The voices in lane order, innermost first. Ties keep voice order.
+function laneOrder(s      ,voices         ){
+  const layout=s.pitchLayout??'Low inside'
+  if(layout==='Voice order')return voices.slice()
+  const pitch=new Map(voices.map(i=>[i,basePitch(s,i)]))
+  const sorted=voices.slice().sort((a,b)=>pitch.get(a) -pitch.get(b) ||a-b)
+  return layout==='High inside'?sorted.reverse():sorted
+}
+// Each voice's slot, 0 innermost, for scenes drawn without bass lanes.
+function voiceSlots(s      ){
+  const slots         =[]
+  laneOrder(s,Array.from({length:s.count},(_,i)=>i)).forEach((i,slot)=>{slots[i]=slot})
+  return slots
+}
 function median(values         ){
   const v=[...values].sort((a,b)=>a-b)
   return v.length%2?v[v.length>>1]:(v[v.length/2-1]+v[v.length/2])/2
@@ -2732,7 +2789,7 @@ function voiceLanes(s      ,view         ,w       ,h       ,R       )           
   const weights=bassWeights(s)
   if(!weights)return null
   const n=s.count
-  const melody=weights.map((_,i)=>i).filter(i=>!weights[i])
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
   // Heavier voices sit furthest out in the bass band.
   const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[a]-weights[b]||a-b)
   const m=melody.length,nb=basses.length
@@ -3025,6 +3082,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     points=[]
     // Bass voices take their own lanes, drawn first so the melody stays in front.
     const lanes=voiceLanes(s,viewMode,w,h,R)
+    // Without bass lanes each voice takes the original lane of its slot.
+    const slots=lanes?[]:voiceSlots(s)
     const order=Array.from({length:s.count},(_,i)=>i)
     const basses=lanes?order.filter(i=>lanes[i].bass).sort((x,y)=>lanes[y].bass-lanes[x].bass||x-y):[]
     for(const i of lanes?[...basses,...order.filter(i=>!lanes[i].bass)]:order){
@@ -3041,14 +3100,17 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       const heavy=g?.bass??0
       const circle=s.trigger==='Intersection'?pathCircle(s,i):null
       const cx=g?g.cx:(circle?.x??0)*R,cy=g?g.cy:(circle?.y??0)*R
-      const r=g?g.r:R*(circle?.radius??(.12+.88*(i+1)/s.count)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
+      // The original lanes, filled in pitch-layout order. Path intersections
+      // keep their circles: their positions set the timing.
+      const slot=slots[i]??i
+      const r=g?g.r:R*(circle?.radius??(.12+.88*(slot+1)/s.count)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
       const p=phase(s,i,b),a=tau*(p%1)-Math.PI/2,col=heavy?pale(pal[i%pal.length]):pal[i%pal.length],muted=!audible(s,i)
       const lastHit=recent[i].at(-1)
       const age=lastHit?(b-lastHit.beat)*60/bpm:Infinity
       const span=s.trail*.026
       c.strokeStyle=col;c.lineWidth=heavy?1.5:1;c.globalAlpha=muted?.05:heavy?.22:.32
       let poolX=0,poolY=0
-      const lane=i/(s.count-1)
+      const lane=slot/(s.count-1)
       const stringX=g?g.x:(lane-.5)*w*.82
       function curve(t       ){
         if(g)return laneLocal('Lissajous',g,t/tau,w,h,R)
@@ -3108,7 +3170,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         }
       }else if(viewMode==='Pendulums'){
         // A full swing per turn, with a downbeat at the rightward crossing.
-        const length=g?g.length:R*(.36+1.54*(i+1)/s.count)
+        const length=g?g.length:R*(.36+1.54*(slot+1)/s.count)
         const origin=-R*.97
         const reach=g?g.swing:.85
         const swing=(t       )=>Math.sin(t)*reach
@@ -3127,8 +3189,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
         else{
-          const angle=i*2.399963+s.seed%37
-          const radius=R*.83*Math.sqrt((i+.5)/s.count)
+          const angle=slot*2.399963+s.seed%37
+          const radius=R*.83*Math.sqrt((slot+.5)/s.count)
           poolX=Math.cos(angle)*radius*Math.min(1.75,w/h)
           poolY=Math.sin(angle)*radius
         }
@@ -3154,7 +3216,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
           case 'Lissajous':return curve(t)
           case 'Ripples':return [poolX,poolY]
           case 'Pendulums':{
-            const length=R*(.36+1.54*(i+1)/s.count),theta=Math.sin(t)*.85
+            const length=R*(.36+1.54*(slot+1)/s.count),theta=Math.sin(t)*.85
             return [length*Math.sin(theta),-R*.97+length*Math.cos(theta)]
           }
           default:return [cx+r*Math.sin(t),cy-ry*Math.cos(t)]
@@ -3238,7 +3300,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     }
     if(viewMode==='Strings'){
       // The weave joins the melody strings; bass strings ring on their own.
-      const woven=lanes?order.filter(i=>!lanes[i].bass):order
+      // Left to right, whatever the pitch layout.
+      const woven=(lanes?order.filter(i=>!lanes[i].bass):[...order]).sort((a,b)=>points[a][0]-points[b][0]||a-b)
       c.lineWidth=1
       for(let j=0;j<6;j++){
         c.globalAlpha=.3-j*.046
