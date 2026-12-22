@@ -1,15 +1,15 @@
 // Many Voices, One Breath (docs/compositions/many-voices-one-breath.md): a
 // built-in composition on Spokes. A breath at the centre conducts the chords,
-// six arms of one pendulum wave play round the circle in turn, and slow
-// starlight glimmers on the outer bands.
+// six arms of one pendulum wave start and end as one six-pointed star, each
+// strike rolling round the arms, and slow starlight glimmers on the outer bands.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {presets,chordAt,chordLength,note} from '../src/engine/score.ts'
-import {crossings,cycleBeats,turns,phase,armsReturn,returnBeats,nextMeeting} from '../src/engine/rhythm.ts'
+import {crossings,cycleBeats,turns,phase,armsReturn,returnBeats,nextMeeting,startPlan,nextStart} from '../src/engine/rhythm.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {analyze,secondsPerBeat} from '../src/engine/musicality.ts'
 import {phoneVoices} from '../src/engine/audio.ts'
-import {spokeLanes,hasCopies} from '../src/visualizers/lanes.ts'
+import {spokeLanes,hasCopies,lanePoint} from '../src/visualizers/lanes.ts'
 
 const s=presets.find(p=>p.name==='Many Voices, One Breath')
 const seconds=b=>b*secondsPerBeat(s)
@@ -23,7 +23,9 @@ test('Many Voices, One Breath: a Spokes preset of 48 voices that fits a phone an
   assert.equal(s.count,48)
   assert.ok(s.count<=phoneVoices)
   assert.equal(seconds(cycleBeats(s)),720,'a 12-minute cycle')
-  assert.ok(s.shareRings&&s.chains&&s.links>0)
+  // Chains draws each arm; Links stays off, so no lines cross between arms.
+  assert.ok(s.shareRings&&s.chains)
+  assert.equal(s.links,0)
   assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(s)))),JSON.stringify(s))
 })
 
@@ -49,28 +51,40 @@ test('Many Voices, One Breath: the breath conducts, a chord every ninth breath',
   }
 })
 
-test('Many Voices, One Breath: six arms of one run, a sixth of a turn apart, drawn as six-fold symmetric arms',()=>{
+test('Many Voices, One Breath: six arms of one run start and end as one star, each strike rolling round the arms',()=>{
   for(const [g,arm] of arms.entries()){
     assert.deepEqual(arm.map(i=>turns(s,i)),[31,30,29,28,27,26],'arm '+g)
-    assert.ok(arm.every(i=>s.layers[i].phase===60*g),'arm '+g+' starts '+g+' sixths of a turn behind')
+    assert.ok(arm.every(i=>s.layers[i].phase===(360-7.5*g)%360),'arm '+g+' strikes '+g+'/48 of a turn after arm 0')
   }
   assert.deepEqual(stars.map(i=>turns(s,i)),[15,14,13,12,11,10,9,8,7,6])
-  // Copies never strike as one: no two arms' copies of a voice sound together.
+  // Copies never strike as one: one voice's six copies sound round the circle
+  // in turn, at least 0.45 s apart, so a strike is never a six-voice unison.
   const list=crossings(s,0,cycleBeats(s))
-  const when=new Map()
-  for(const h of list)if(h.i>=2&&h.i<38){
-    const key=(h.i-2)%6+' '+h.beat.toFixed(6)
-    assert.ok(!when.has(key),'voice '+h.i+' strikes with voice '+when.get(key))
-    when.set(key,h.i)
+  for(let k=0;k<6;k++){
+    const times=list.filter(h=>h.i>=2&&h.i<38&&(h.i-2)%6===k).map(h=>seconds(h.beat)).sort((a,b)=>a-b)
+    for(let j=1;j<times.length;j++)assert.ok(times[j]-times[j-1]>.45,'voice '+k+' copies at '+times[j].toFixed(2)+' s')
   }
+  // The opening: arm 0 strikes at 0, then each arm in turn round the circle, all within 3 s.
+  const first=arms.map(arm=>Math.max(...arm.map(i=>seconds(list.find(h=>h.i===i).beat))))
+  first.forEach((t,g)=>assert.ok(t<3&&(!g||t>first[g-1]),'arm '+g+' first strikes at '+t))
   // Spokes: six arms 60° apart, sharing one set of bands.
   const lanes=spokeLanes(s,1200,800,349)
   assert.ok(hasCopies(s))
   const centre=arm=>{const a=arm.map(i=>lanes[i].spoke);return (Math.min(...a)+Math.max(...a))/2}
   arms.forEach((arm,g)=>assert.ok(Math.abs(centre(arm)-centre(arms[0])-g*Math.PI/3)<1e-9,'arm '+g))
   for(let k=0;k<6;k++)assert.equal(new Set(arms.map(arm=>lanes[arm[k]].rim.toFixed(6))).size,1,'band '+k)
-  // At the start each arm is one straight line of its own reach: arm g is g sixths of a turn on.
-  for(const [g,arm] of arms.entries())for(const i of arm)assert.ok(Math.abs(phase(s,i,0)-g/6)<1e-9)
+  // The star: at the start and at the end of the cycle every arm is the same
+  // straight line, each voice within 2 % of the radius of its copies.
+  for(const b of [0,cycleBeats(s)]){
+    for(const [g,arm] of arms.entries())for(const i of arm){const d=phase(s,i,b)+g/48;assert.ok(Math.abs(d-Math.round(d))<1e-9,'voice '+i+' at '+b)}
+    for(let k=0;k<6;k++){
+      const reach=arms.map(arm=>Math.hypot(...lanePoint('Spokes',lanes[arm[k]],phase(s,arm[k],b),1200,800,349)))
+      assert.ok(Math.max(...reach)-Math.min(...reach)<.02*349,'band '+k+' at '+b)
+    }
+  }
+  // Start Together is the star: the start of every cycle.
+  assert.equal(startPlan(s).together,0)
+  assert.equal(nextStart(s,1,'Together'),cycleBeats(s))
   // The readouts treat the offsets as arms: the figure returns once a cycle, with meetings on the way.
   assert.ok(armsReturn(s))
   assert.equal(returnBeats(s,0),cycleBeats(s))
