@@ -17,6 +17,7 @@ import {InstrumentOptions} from './InstrumentOptions.tsx'
 import {Jump,section} from './Jump.tsx'
 import {ShapesPlace} from './Guide.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
+import {hasCopies} from '../visualizers/lanes.ts'
 
 export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stacked?:boolean;tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;change:(patch:Partial<Score>)=>void}){
   const [selected,select]=useState(0)
@@ -85,6 +86,17 @@ export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stack
       {pitchLayouts.map(v=><option key={v} value={v}>{{'Low inside':'Low inside → high outside','High inside':'High inside → low outside','Voice order':'Voice order'}[v]}</option>)}
     </select></label>
     <p>{layoutText}{!grouped&&s.trigger==='Intersection'&&(s.view??'Orbits')==='Orbits'?' Path intersections keep voice order on Orbits, because each circle’s place sets when it plays.':''} Only the drawing moves: timing and sound stay the same.</p>
+  </>
+  // Copies share rings: drawing only, Individual voices.
+  const view=s.view??'Orbits',copies=!grouped&&hasCopies(s)
+  const ringsText=!copies?'No voice group here copies another, so each keeps its own rings.'
+    :view==='Ripples'?'Ripples keeps a pool for each voice, because a pool shows no phase.'
+    :view==='Orbits'&&s.trigger==='Intersection'?'Path intersections keep each voice’s own circle.'
+    :s.shareRings?'Voice groups that are copies share one set of rings, so their arms turn as true rotations.'
+    :'Turn on to draw voice groups that are copies on one set of rings, so their arms sit at equal distances.'
+  const sharedRings=<>
+    <div className="row"><button aria-pressed={!!s.shareRings} onClick={()=>change({shareRings:s.shareRings?undefined:true})}>Copies share rings</button></div>
+    <p>{ringsText} Only the drawing moves.</p>
   </>
   const shapeText:Record<string,string>={
     'As composed':'Each voice keeps its own scale degree, Harmony, Chaos and pattern pitches, so neighbouring lanes can jump around.',
@@ -365,6 +377,7 @@ export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stack
         {s.trigger!=='Geometry'&&<button onClick={()=>change({trigger:'Geometry'})}>Follow geometry</button>}
       </>}
       {pitchLayout}
+      {!grouped&&sharedRings}
       {slider('Cue lead',s.cueSeconds??2,0,6,cueSeconds=>change({cueSeconds}),' s',.5)}
       <p>{grouped?s.camera?'Drag the 3D stage to rotate it. ':'':'Click a point to audition its voice. '}Use Zen for an unobstructed view.</p>
     </>}

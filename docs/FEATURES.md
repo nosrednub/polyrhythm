@@ -663,6 +663,15 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: visual-layout.test.mjs :: each voice band rises along its arm: low notes inside, high outside
 - test: studio.browser.mjs :: Pitch layout and Melody shape are chosen in Visuals and Music, explained, and kept through reload
 
+### SHARE-RINGS · Copies share rings
+- where: desktop and phone: Visuals → Strike points & pitch layout (Individual voices)
+- does: A switch, off by default: voice groups that are copies of each other (the same speeds, voice for voice) draw on one block of lanes, so their arms sit at equal radii, rod lengths or string places and turn as true rotations; pitch still rises from inside out; Ripples and Path intersections keep their own places, with a note; saved with the scene and carried by Keep look; only the drawing moves.
+- find: Copies share rings
+- test: visual-layout.test.mjs :: Copies share rings: copies sit at equal distances on every view but Ripples, still rising inside to outside
+- test: visual-layout.test.mjs :: Copies share rings off or absent draws exactly as before and never moves a strike
+- test: library.test.mjs :: Copies share rings is saved, validated, kept by Keep look and carried through backups
+- test: studio.browser.mjs :: Copies share rings switches on in Visuals, explains itself and is kept through reload
+
 ### CUE-LEAD · Strike cues
 - where: desktop and phone: Visuals
 - does: A shrinking ring around a diamond shows a note about to play; Cue lead sets how early.

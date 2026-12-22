@@ -237,6 +237,15 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const lanes=voiceLanes(s,viewMode,w,h,R)
     // Without bass lanes each voice takes the original lane of its slot.
     const slots=lanes?[]:voiceSlots(s)
+    // Lanes drawn: one per voice, fewer when copies share rings.
+    const rings=s.shareRings&&slots.length?Math.max(0,...slots)+1:s.count
+    // With shared rings a lane's path is stroked once, by its first voice.
+    const stroked=new Set<number>(),fresh=(g:Lane|undefined,slot:number)=>{
+      if(!s.shareRings||g?.bass)return true
+      const key=g?g.slot:slot
+      if(stroked.has(key))return false
+      stroked.add(key);return true
+    }
     const order=Array.from({length:s.count},(_,i)=>i)
     const basses=lanes?order.filter(i=>lanes[i].bass).sort((x,y)=>lanes[y].bass-lanes[x].bass||x-y):[]
     for(const i of lanes?[...basses,...order.filter(i=>!lanes[i].bass)]:order){
@@ -256,7 +265,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       // The original lanes, filled in pitch-layout order. Path intersections
       // keep their circles: their positions set the timing.
       const slot=slots[i]??i
-      const r=g?g.r:R*(circle?.radius??(.12+.88*(slot+1)/s.count)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
+      const r=g?g.r:R*(circle?.radius??(.12+.88*(slot+1)/rings)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
       const p=phase(s,i,b),a=tau*(p%1)-Math.PI/2,col=heavy?pale(pal[i%pal.length]):pal[i%pal.length],muted=!audible(s,i)
       // A voice on a lane is drawn at lanePoint(), the one function its target
       // diamonds, cues, impacts and the layout tests (visual-layout.test.mjs) read.
@@ -266,7 +275,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       const span=s.trail*.026
       c.strokeStyle=col;c.lineWidth=heavy?1.5:k;c.globalAlpha=muted?.05:heavy?.22:.32*k
       let poolX=0,poolY=0
-      const lane=slot/(s.count-1)
+      const lane=rings>1?slot/(rings-1):.5
       const stringX=g?g.x:(lane-.5)*w*.82
       function curve(t:number){
         if(g)return laneLocal('Lissajous',g,t/tau,w,h,R)
@@ -283,8 +292,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       if(viewMode==='Cascade'){
         const [x,y]=landing(p)
         points[i]=drawn??[x,y]
-        c.globalAlpha=muted?.03:.14;c.beginPath()
-        c.ellipse(x,floor,heavy?40:Math.min(w*.35/s.count,27),heavy?6:4,0,0,tau);c.stroke()
+        c.globalAlpha=muted?.03:.14
+        if(fresh(g,slot)){c.beginPath();c.ellipse(x,floor,heavy?40:Math.min(w*.35/s.count,27),heavy?6:4,0,0,tau);c.stroke()}
         const n=steps(36)
         if(!muted&&span)for(let j=1;j<=n;j++){
           const [,v]=landing(p-span*j*36/n/520)
@@ -297,12 +306,15 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         const amplitude=player.playing&&lastHit?Math.exp(-age*(heavy?1.4:2.4))*Math.sin(age*(heavy?16:28))*(heavy?22:Math.min(15,w/s.count*.34)):0
         c.globalAlpha=muted?.05:(heavy?.13:.17)+Math.abs(amplitude)*.018
         if(heavy)c.lineWidth=2.6
-        c.beginPath()
-        for(let j=0;j<=60;j++){
-          const f=j/60
-          c.lineTo(stringX+amplitude*Math.sin(tau*f)*Math.sin(Math.PI*f),R*1.9*(f-.5))
+        // A shared string at rest is drawn once; each voice still shakes it.
+        if(amplitude||fresh(g,slot)){
+          c.beginPath()
+          for(let j=0;j<=60;j++){
+            const f=j/60
+            c.lineTo(stringX+amplitude*Math.sin(tau*f)*Math.sin(Math.PI*f),R*1.9*(f-.5))
+          }
+          c.stroke()
         }
-        c.stroke()
         const n=steps(32)
         if(!muted&&span)for(let j=1;j<=n;j++){
           c.globalAlpha=.45*(1-j/n)**2*(heavy?.6:1)
@@ -313,12 +325,14 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         const at=curve(t)
         points[i]=drawn??at
         c.globalAlpha=muted?.02:heavy?.1:Math.min(.26,2.8/s.count)
-        c.beginPath()
-        for(let j=0;j<=144;j++){
-          const [x,y]=curve(tau*j/144)
-          c.lineTo(x,y)
+        if(fresh(g,slot)){
+          c.beginPath()
+          for(let j=0;j<=144;j++){
+            const [x,y]=curve(tau*j/144)
+            c.lineTo(x,y)
+          }
+          c.stroke()
         }
-        c.stroke()
         if(!muted&&span){
           c.lineWidth=heavy?2.8:1.5*k
           const n=steps(24),d=24/n
@@ -330,7 +344,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         }
       }else if(viewMode==='Pendulums'){
         // A full swing per turn, with a downbeat at the rightward crossing.
-        const length=g?g.length:R*(.36+1.54*(slot+1)/s.count)
+        const length=g?g.length:R*(.36+1.54*(slot+1)/rings)
         const origin=-R*.97
         const reach=g?g.swing:.85
         const swing=(t:number)=>Math.sin(t)*reach
@@ -340,7 +354,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         if(heavy)c.lineWidth=1.8
         c.beginPath();c.moveTo(0,origin);c.lineTo(x,y);c.stroke()
         c.globalAlpha*=.4
-        c.beginPath();c.arc(0,origin,length,Math.PI/2-reach,Math.PI/2+reach);c.stroke()
+        if(fresh(g,slot)){c.beginPath();c.arc(0,origin,length,Math.PI/2-reach,Math.PI/2+reach);c.stroke()}
         const n=steps(24)
         if(!muted&&span)for(let j=1;j<=n;j++){
           const theta=swing(tau*p-span*j*24/n/72)
@@ -360,7 +374,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         if(heavy){c.globalAlpha*=.4;c.beginPath();c.arc(poolX,poolY,g!.poolRadius*1.5,0,tau);c.stroke()}
       }else{
         points[i]=drawn??[cx+r*Math.cos(a),cy+ry*Math.sin(a)]
-        c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()
+        if(fresh(g,slot)){c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()}
         const n=steps(24)
         if(!muted&&span)for(let j=0;j<n;j++){
           c.lineWidth=(1.85-j*24/n*.065)*(heavy?1.6:k);c.globalAlpha=.83*(1-j/n)**2*(heavy?.55:1)
@@ -378,7 +392,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
           case 'Lissajous':return curve(t)
           case 'Ripples':return [poolX,poolY]
           case 'Pendulums':{
-            const length=R*(.36+1.54*(slot+1)/s.count),theta=Math.sin(t)*.85
+            const length=R*(.36+1.54*(slot+1)/rings),theta=Math.sin(t)*.85
             return [length*Math.sin(theta),-R*.97+length*Math.cos(theta)]
           }
           default:return [cx+r*Math.sin(t),cy-ry*Math.cos(t)]
@@ -464,16 +478,25 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       // The weave joins the melody strings; bass strings ring on their own.
       // Left to right, whatever the pitch layout.
       const woven=(lanes?order.filter(i=>!lanes[i].bass):[...order]).sort((a,b)=>points[a][0]-points[b][0]||a-b)
+      // Copies sharing strings weave apart: the k-th voice on each string joins the k-th on the next.
+      const strands:number[][]=[]
+      let x0=NaN,row=0
+      for(const i of woven){
+        row=points[i][0]===x0?row+1:0;x0=points[i][0]
+        ;(strands[row]??=[]).push(i)
+      }
       c.lineWidth=1
       for(let j=0;j<6;j++){
         c.globalAlpha=.3-j*.046
         c.strokeStyle=pal[j%pal.length]
-        c.beginPath()
-        for(const i of woven){
-          const x=points[i][0],y=R*.83*Math.sin(tau*phase(s,i,Math.max(0,b-j*s.trail*bpm/16000)))
-          c.lineTo(x,y)
+        for(const strand of strands){
+          c.beginPath()
+          for(const i of strand){
+            const x=points[i][0],y=R*.83*Math.sin(tau*phase(s,i,Math.max(0,b-j*s.trail*bpm/16000)))
+            c.lineTo(x,y)
+          }
+          c.stroke()
         }
-        c.stroke()
       }
     }
     if(s.links&&k<1)crowdedLinks(s.count,s.links,k,R,pal)
