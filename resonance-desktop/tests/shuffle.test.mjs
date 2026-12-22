@@ -250,6 +250,24 @@ test('Add as layer stacks a lighter, quieter shape that plays in the main scene\
     }
   }
   assert.ok(checked>1000,'non-vacuous: '+checked)
+  // Lighter and at half speed: with two added layers a v4 scene strikes no
+  // more than the calm bar's mean (three a second) over ten minutes. A third
+  // can reach it (3.03 measured); stacking more is the listener's choice.
+  const rate=(s,secs=600)=>{
+    let n=0
+    for(const a of artLayers(s)){
+      const {score,ratio}=artClock(s,a)
+      n+=crossings(score,0,secs*playbackBpm(s)/60*ratio).filter(h=>score.ensemble||!score.layers[h.i].muted).length
+    }
+    return n/secs
+  }
+  for(const seed of seeds(6)){
+    const master=discoveryV4(seed,55)
+    let s=master
+    for(let k=1;k<=2;k++)s=addAsLayer(s,buildShuffle(seed+k,55,layerRequest(master,shuffleDefaults)).scene)
+    assert.ok(rate(s)<=calm.perSecondMean,`${master.name} + 2 layers: ${rate(s).toFixed(2)} strikes a second`)
+    assert.ok(s.stack.slice(1).every(a=>a.rate===.5))
+  }
   // Up to the shape layer limit.
   let full=discoveryV4(4,55)
   for(let i=1;i<maxArtLayers;i++)full=addAsLayer(full,discoveryV4(100+i,55,{notes:[8,10]}))

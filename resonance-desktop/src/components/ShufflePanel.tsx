@@ -62,6 +62,6 @@ export function ShufflePanel({settings,change,score,layers,shuffle,more,addLayer
       <button disabled={!customised(settings)} onClick={()=>change({...shuffleDefaults,notes:[...shuffleDefaults.notes]})}>Reset options</button>
     </div>
     <p>{layers>=maxArtLayers?'This scene has '+maxArtLayers+' shape layers, the most it can hold.':
-      'Add as layer shuffles a lighter scene and stacks it on this one as shape layer '+(layers+1)+' of '+maxArtLayers+': smaller, off-centre and quieter, in this scene’s key and chords so it stays in tune. Undo removes it.'}</p>
+      'Add as layer shuffles a lighter scene and stacks it on this one as shape layer '+(layers+1)+' of '+maxArtLayers+': smaller, off-centre, slower and quieter, in this scene’s key and chords so it stays in tune. Undo removes it.'}</p>
   </div>
 }

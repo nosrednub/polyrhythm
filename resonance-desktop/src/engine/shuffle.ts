@@ -115,8 +115,9 @@ export const randomSeed=()=>Math.floor(Math.random()*100000)
 // Add as layer: a shuffled scene stacked on the open one as a shape layer.
 // Shape layers play in the main scene's key, scale and chords (artClock and
 // the scheduler's harmony), so the layer stays in tune whatever it was
-// shuffled in. It is generated lighter, drawn smaller and off-centre, and
-// mixed quieter.
+// shuffled in. It is generated lighter, drawn smaller and off-centre, mixed
+// quieter, and runs at half speed, so a v4 scene with two added layers still
+// strikes no more than three notes a second (the calm bar's mean).
 export const layerNotes:[number,number]=[8,14]
 // Voices take their notes from the main scene's ladder. Only a clean ladder
 // (Discovery v4) keeps them clear of the pad and in E2–C7, so over any other
@@ -188,6 +189,6 @@ export function addAsLayer(master:Score,scene:Score):Score{
   const {stack:_,...content}=seatVoices(fitPhrase(structuredClone(scene),master),master)
   const round=(n:number)=>Math.round(n*100)/100
   const layer:ArtLayer={...artOrigin,id,title:('Layer · '+(scene.name.split(' · ')[1]??scene.name)).slice(0,40),content,
-    x:round(.42*Math.sin(turn)),y:round(-.42*Math.cos(turn)),sx:.55,sy:.55,level:55}
+    x:round(.42*Math.sin(turn)),y:round(-.42*Math.cos(turn)),sx:.55,sy:.55,level:55,rate:.5}
   return {...master,stack:[...stack,layer]}
 }

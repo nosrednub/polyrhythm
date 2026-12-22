@@ -1113,7 +1113,7 @@ test('More like this keeps the mood, arrangement, key and size of the open scene
   assert.equal(next.root,first.root)
   assert.equal(!!next.ensemble,!!first.ensemble)
   // Asked for within 3; a progression that holds fewer voices can give a few fewer.
-  if(!first.ensemble)assert.ok(Math.abs(next.count-first.count)<=8,first.count+' → '+next.count)
+  if(!first.ensemble)assert.ok(next.count<=first.count+3&&next.count>=Math.max(8,first.count-8),first.count+' → '+next.count)
   assert.deepEqual(await recall(next),next)
 })
 test('Add as layer stacks a quieter shuffled shape on the scene, plays, and Undo removes it',async t=>{

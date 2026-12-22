@@ -206,7 +206,7 @@ const tips:Record<string,string>={
   'Keep rhythm':'Use this scene’s view, tempo, cycle and voice speeds under new harmony. Works from a voices scene timed in seconds, and always makes voices.',
   'Shuffle now':'Build a new scene with these options. Same as Shuffle.',
   'More like this':'A new number with this scene’s mood, arrangement, key and about as many notes. Keep sound and Keep look apply too.',
-  'Add as layer':'Shuffle a lighter scene and stack it on this one as a shape layer: smaller, off-centre and quieter, playing in this scene’s key and chords. Undo removes it.',
+  'Add as layer':'Shuffle a lighter scene and stack it on this one as a shape layer: smaller, off-centre, slower and quieter, playing in this scene’s key and chords. Undo removes it.',
   'Reset options':'Return to plain Shuffle: any mood and arrangement, 20 to 30 notes, nothing kept.',
   Zen:'Hide controls. Press Escape to return.',Fullscreen:'Fill the display with the visualization. Escape exits.',
   'Exit Zen':'Return to the studio controls.', 'Clean output':'Open a separate window containing only the visualization.',
