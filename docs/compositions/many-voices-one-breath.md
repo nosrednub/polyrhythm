@@ -45,7 +45,7 @@ The Fadd9/A carries the Lydian colour (A natural over E♭), and the ladder adds
 - Calm bar (`node scripts/musicality.mjs preset "Many Voices, One Breath"`): 100, over the first ten minutes and over the whole 12-minute cycle.
 - 1.68 strikes a second on average; between alignments the busiest seconds hold 4 strikes (95th percentile); 96 % of strikes between alignments fall alone or in twos and threes (89 % with the earlier sixth-of-a-turn offsets); 67 % of quarter-seconds are silent.
 - 37 notes, 8 pitch classes, MIDI 31–96 (melody within E2–C7); no duplicate or shared notes in a group; pitch order 1; no semitone, minor-ninth or mud coincidences; roughness 95th percentile 0.45.
-- The busiest second is the opening star, the roll of every voice in the first 3 seconds. The calm bar counts it as an alignment.
+- The busiest second (26 strikes) is the opening star, as every arm voice rolls in over the first 3 seconds. Only its first strike (arm 0 with the starlight and the bass, 18 voices) counts as an alignment; the rest of the roll is counted between alignments, and the busiest seconds there still hold 4 strikes (95th percentile).
 - Chords of 90 s each.
 - 48 voices: the most a phone plays (`phoneVoices`), so phones play every voice.
 
