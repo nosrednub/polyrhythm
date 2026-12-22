@@ -1789,11 +1789,43 @@ class Mixer {
   echo=this.ctx.createGain()
   strikes=new Map                                   ()
   voices=new Map                         ()
+  // Envelope of every strike partial: start, peak time, peak level and end, so the
+  // polyphony budget can retire whichever strike is quietest right now.
+  envelopes=new Map                                              ()
+  // Polyphony budget in oscillators (strikes x partials), estimated from the device and
+  // adapted to how well it keeps up: lowered quickly on strain, raised slowly when healthy.
+  device=detectDevice(this.ctx.sampleRate)
+  budget=devicePolyphony(this.device)
+  minBudget=polyphonyFloor
+  maxBudget=Math.max(this.budget,polyphonyCeiling(this.device))
+  strained=false
+  health={lastPulse:-Infinity,lastStrain:-Infinity,lastDrop:-Infinity,lastRaise:-Infinity,late:0,fallbacks:0}
+  // Hard stops (pause, seek, scene change) fade these before voices stop. Notes and the
+  // ambience pass through separate gates so the resonators hear only the notes, as before.
+  transport=this.ctx.createGain()
+  transportBed=this.ctx.createGain()
+  silent=0
+  reopened=0
+  // Unity except around switching the Resonance shaper on or off, which the 2x
+  // oversampler cannot do mid-stream without a click.
+  shaperGate=this.ctx.createGain()
+  shaper                                                                        
+  shaperOpen=0
+  // Duck between the echo delay and its feedback and return, so a new echo time
+  // jumps silently rather than sliding the pitch of the tail.
+  echoGate=this.ctx.createGain()
+  echoTime=.375
+  root=NaN
+  retuned=-Infinity
+  live=false
   // Start time of every voice, and which voices form the sustained bass and pad,
   // so a live edit can keep what is already sounding instead of cutting it.
   starts=new Map                       ()
   bed=new Set                ()
   output=this.ctx.createDynamicsCompressor()
+  // A static safety ceiling after the limiter: identity below 0.9, a soft shoulder
+  // above, so a large coincidence can never exceed full scale.
+  ceiling=this.ctx.createWaveShaper()
   // Resonance (opt-in): soft saturation before the limiter, a bank of tuned
   // sympathetic resonators and a low bloom when many notes land together.
   // With resonance absent the shaper curve is null, which passes audio unchanged.
@@ -1805,13 +1837,22 @@ class Mixer {
     const a=this.ctx, limiter=this.output, room=a.createConvolver()
     limiter.threshold.value=-17
     limiter.ratio.value=6
-    this.bus.connect(this.master).connect(this.warmth).connect(limiter).connect(a.destination)
-    this.notes.connect(this.bus)
+    limiter.attack.value=.003
+    limiter.release.value=.25
+    // A null curve is bit-exact even with 2x oversampling (measured), so the oversampler
+    // is set once here rather than switched mid-stream.
+    this.warmth.curve=null
+    this.warmth.oversample='2x'
+    this.ceiling.curve=ceilingCurve()
+    this.ceiling.oversample='none'
+    this.bus.connect(this.master).connect(this.shaperGate).connect(this.warmth).connect(limiter).connect(this.ceiling).connect(a.destination)
+    this.notes.connect(this.transport).connect(this.bus)
+    this.transportBed.connect(this.bus)
     this.bass.connect(this.ambience)
     this.pad.connect(this.ambience)
     this.air.gain.value=0
     this.air.connect(this.ambience)
-    this.ambience.connect(this.duck).connect(this.bus)
+    this.ambience.connect(this.duck).connect(this.transportBed)
     this.effects.connect(this.master)
     this.notes.gain.value=this.ambience.gain.value=this.effects.gain.value=0
     const ir=a.createBuffer(2,a.sampleRate*7,a.sampleRate)
@@ -1829,10 +1870,20 @@ class Mixer {
     const delay=this.delay, feedback=this.feedback
     delay.delayTime.value=.375
     feedback.gain.value=.34
-    this.filter.connect(delay).connect(this.echo).connect(this.effects)
-    delay.connect(feedback).connect(delay)
+    this.filter.connect(delay).connect(this.echoGate).connect(this.echo).connect(this.effects)
+    this.echoGate.connect(feedback).connect(delay)
     this.echo.connect(room)
     this.master.gain.value=0
+    // Where the browser reports audio-thread load (experimental in Chrome), treat
+    // underruns or a near-full render quantum as strain.
+    const capacity=(a                                                                            ).renderCapacity
+    if(capacity?.start){
+      capacity.addEventListener('update',e=>{
+        const u=e                                                  
+        if((u.underrunRatio??0)>0||(u.peakLoad??0)>.95)this.adapt(true,a.currentTime)
+      })
+      capacity.start({updateInterval:1})
+    }
   }
   breeze(level       ){
     const a=this.ctx
@@ -1842,13 +1893,20 @@ class Mixer {
       let seed=2187
       for(let ch=0;ch<2;ch++){
         const data=buffer.getChannelData(ch)
+        // Render past the end and crossfade that overrun into the start (equal power,
+        // since the noise is uncorrelated), so the loop point has no gap or step.
+        const n=data.length,fade=Math.min(n>>1,Math.round(.08*a.sampleRate)),raw=new Float32Array(n+fade)
         let low=0,high=0
-        for(let j=0;j<data.length;j++){
+        for(let j=0;j<raw.length;j++){
           seed=(Math.imul(seed,1664525)+1013904223)>>>0
           low+=.12*(seed/2147483648-1-low)
           high+=.016*(low-high)
-          const u=j/data.length
-          data[j]=(low-high)*(.64+.24*Math.sin(4*Math.PI*u+ch)+.12*Math.sin(6*Math.PI*u))*Math.min(1,j/500,(data.length-1-j)/500)
+          const u=j/n
+          raw[j]=(low-high)*(.64+.24*Math.sin(4*Math.PI*u+ch)+.12*Math.sin(6*Math.PI*u))
+        }
+        for(let j=0;j<n;j++){
+          const w=j<fade?j/fade*Math.PI/2:Math.PI/2
+          data[j]=j<fade?raw[j]*Math.sin(w)+raw[n+j]*Math.cos(w):raw[j]
         }
       }
       source.buffer=buffer
@@ -1868,12 +1926,27 @@ class Mixer {
     this.bass.gain.setTargetAtTime(bed?(s.bass??55)/100:0,t,.08)
     this.pad.gain.setTargetAtTime(bed?(s.pad??48)/100:0,t,.08)
     this.feedback.gain.setTargetAtTime((s.feedback??34)/100,t,.1)
-    this.delay.delayTime.setTargetAtTime((s.echoTime??375)/1000,t,.12)
+    this.echo.gain.setTargetAtTime(s.delay*.005,t,.035)
+    this.retimeEcho((s.echoTime??375)/1000,t)
     this.filter.frequency.setTargetAtTime(s.tone??5500,t,.06)
     this.master.gain.setTargetAtTime(muted?0:s.volume*.006,t,.018)
     this.resonate(s,t)
     this.wet.gain.setTargetAtTime(s.space*.008,t,.035)
-    this.echo.gain.setTargetAtTime(s.delay*.005,t,.035)
+    this.live=true
+  }
+  // A new echo time: duck the delay output (return and feedback), jump the delay while
+  // silent, then bring it back. Repeated calls during a drag coalesce into one dip.
+  retimeEcho(time       ,t       ){
+    if(time===this.echoTime)return
+    this.echoTime=time
+    const delay=this.delay.delayTime
+    if(!this.live){delay.value=time;return}
+    const gate=this.echoGate.gain
+    hold(gate,t)
+    gate.setTargetAtTime(0,t,.01)
+    delay.cancelScheduledValues(t)
+    delay.setValueAtTime(time,t+.05)
+    gate.setTargetAtTime(1,t+.055,.02)
   }
   sustain(s      ,b       ,t       ,duration       ){
     const chord=chordAt(s,b)
@@ -1925,30 +1998,37 @@ class Mixer {
   }
   resonate(s      ,t       ){
     const r=Math.max(0,Math.min(100,s.resonance??0))/100,a=this.ctx,limiter=this.output
+    // Idempotent: mix() runs on every edit, and only a changed amount or key does anything.
+    const retune=!!this.resonators&&s.root!==this.root
+    if(r===this.resonance&&!retune)return
+    const changed=r!==this.resonance
     this.resonance=r
-    // At r=0 these are the original limiter settings and an unmodified signal.
-    limiter.threshold.value=-17+4*r
-    limiter.ratio.value=6-3*r
-    limiter.attack.value=.003+.022*r
-    limiter.release.value=.25+.35*r
-    if(!r)this.warmth.curve=null
-    else{
-      // Unity gain below the knee; above it, a tanh shoulder that approaches
-      // full scale, so loud coincidences round off without a lowered ceiling.
-      const curve=new Float32Array(2049),knee=1-.5*r
-      for(let i=0;i<curve.length;i++){
-        const x=i/1024-1,m=Math.abs(x)
-        curve[i]=m<=knee?x:Math.sign(x)*(knee+(1-knee)*Math.tanh((m-knee)/(1-knee)))
+    if(changed){
+      // At r=0 these are the original limiter settings and an unmodified signal.
+      const settings                      =[[limiter.threshold,-17+4*r],[limiter.ratio,6-3*r],[limiter.attack,.003+.022*r],[limiter.release,.25+.35*r]]
+      for(const [param,value] of settings){
+        if(this.live)param.setTargetAtTime(value,t,.017)
+        else param.value=value
       }
-      this.warmth.curve=curve
-      this.warmth.oversample='2x'
+      if(!this.live)this.shape(r)
+      else if(this.shaper)this.shaper.r=r
+      else if(!r===!this.warmth.curve)this.shape(r)
+      else{
+        // Switching the curve on or off restarts the oversampler. Dip the whole mix
+        // for a moment, swap while silent, then bring it back (see flushShaper).
+        const gate=this.shaperGate.gain
+        if(t>=this.shaperOpen){gate.cancelScheduledValues(t);gate.setValueCurveAtTime(fadeCurve,t,.025)}
+        else{hold(gate,t);gate.setTargetAtTime(0,t,.004)}
+        this.shaper={at:t+.028,r,tries:0}
+        this.flushShaper()
+      }
     }
     if(!r&&!this.resonators)return
     if(!this.resonators){
       const send=a.createGain(),out=a.createGain(),band=a.createBiquadFilter()
       band.type='lowpass';band.frequency.value=900
       send.gain.value=0
-      this.notes.connect(send).connect(band)
+      this.transport.connect(send).connect(band)
       out.connect(this.bus)
       // Low strings that ring in sympathy: root and fifth in two low octaves.
       const lines=[0,7,12,19].map(interval=>{
@@ -1963,18 +2043,65 @@ class Mixer {
         return {delay,loop,midi:36+interval}
       })
       this.resonators={send,out,lines}
+      this.root=NaN
     }
     const {send,out,lines}=this.resonators
+    const loop=.965+.02*r
     send.gain.setTargetAtTime(.32*r,t,.05)
-    out.gain.setTargetAtTime(.55,t,.05)
-    for(const line of lines){
-      let f=440*2**((line.midi+s.root-69)/12)
-      // A feedback delay cannot be shorter than one 128-sample render quantum.
-      while(1/f<129/a.sampleRate)f/=2
-      line.delay.delayTime.setTargetAtTime(1/f,t,.08)
-      // Up to about seven seconds of ring on the lowest string; always below unity.
-      line.loop.gain.setTargetAtTime(.965+.02*r,t,.05)
+    if(s.root!==this.root){
+      // A new key: silence the strings (output and feedback) so their tails don't slide,
+      // jump to the new tuning while silent, then let them ring again.
+      const first=Number.isNaN(this.root)
+      this.root=s.root
+      const at=first?t:t+.04
+      if(!first){
+        for(const param of [out.gain,...lines.map(l=>l.loop.gain)]){hold(param,t);param.setTargetAtTime(0,t,.015)}
+        this.retuned=at+.005
+      }
+      for(const line of lines){
+        let f=440*2**((line.midi+s.root-69)/12)
+        // A feedback delay cannot be shorter than one 128-sample render quantum.
+        while(1/f<129/a.sampleRate)f/=2
+        line.delay.delayTime.cancelScheduledValues(t)
+        line.delay.delayTime.setValueAtTime(1/f,at)
+      }
     }
+    // Don't cut short a retune dip that is still under way.
+    const from=Math.max(t,this.retuned)
+    out.gain.setTargetAtTime(.55,from,.03)
+    // Up to about seven seconds of ring on the lowest string; always below unity.
+    for(const line of lines)line.loop.gain.setTargetAtTime(loop,from,.05)
+  }
+  shape(r       ){
+    if(!r){this.warmth.curve=null;return}
+    // Unity gain below the knee; above it, a tanh shoulder that approaches
+    // full scale, so loud coincidences round off without a lowered ceiling.
+    const curve=new Float32Array(2049),knee=1-.5*r
+    for(let i=0;i<curve.length;i++){
+      const x=i/1024-1,m=Math.abs(x)
+      curve[i]=m<=knee?x:Math.sign(x)*(knee+(1-knee)*Math.tanh((m-knee)/(1-knee)))
+    }
+    this.warmth.curve=curve
+  }
+  // Swap the shaper once the dip has reached silence. Called from every scheduler tick,
+  // with a timer as a fallback while stopped; both check the audio clock, not wall time.
+  flushShaper(){
+    const p=this.shaper
+    if(!p)return
+    clearTimeout(p.timer)
+    const now=this.ctx.currentTime
+    if(now<p.at&&p.tries++<40){
+      p.timer=setTimeout(()=>this.flushShaper(),Math.max(5,(p.at-now)*1000+5))
+      ;(p.timer                     ).unref?.()
+      return
+    }
+    this.shaper=undefined
+    this.shape(p.r)
+    const gate=this.shaperGate.gain,at=Math.max(now,p.at)
+    gate.cancelScheduledValues(at)
+    gate.setValueAtTime(0,at)
+    gate.setValueCurveAtTime(riseCurve,at+.001,.025)
+    this.shaperOpen=at+.026
   }
   bloom(s      ,t       ,share       ){
     const a=this.ctx,r=this.resonance
@@ -1987,7 +2114,7 @@ class Mixer {
       g.gain.setValueAtTime(.00001,t)
       g.gain.linearRampToValueAtTime(peak,t+.08)
       g.gain.setTargetAtTime(0,t+.08,2.4)
-      o.connect(g).connect(p).connect(this.bus)
+      o.connect(g).connect(p).connect(this.transportBed)
       this.voices.set(o,g)
       this.starts.set(o,t)
       o.onended=()=>{this.voices.delete(o);this.starts.delete(o);o.disconnect();g.disconnect();p.disconnect()}
@@ -2018,7 +2145,8 @@ class Mixer {
     this.lastDuck=t
     const gain=this.duck.gain
     gain.cancelScheduledValues(t)
-    gain.setTargetAtTime(10**(-depth/20),t,.016)
+    // Slow enough not to thump on low bass at deep settings.
+    gain.setTargetAtTime(10**(-depth/20),t,.035)
     const hold=Math.min(.45,.08+s.attack/1000)
     gain.setTargetAtTime(1,t+hold,(s.duckRecovery??clearMix.duckRecovery)/3000)
   }
@@ -2033,8 +2161,6 @@ class Mixer {
     const velocity=hit.velocity*(art?.level??100)/100,gate=hit.gate
     if(l.muted||!l.volume)return
     this.duckForNote(s,t)
-    // Bound oscillator cost in dense, fast coincidence scenes. Retire the
-    // oldest strike as a group, preserving the sustained chord underneath.
     const pan=a.createStereoPanner()
     pan.pan.value=l.pan/100
     pan.connect(this.notes)
@@ -2051,14 +2177,14 @@ class Mixer {
       parts.push({ratio:.5,amp:.75*body*weight,length:2.6,instrument:'Sine'},{ratio:1.0035,amp:.3*body,length:1.4,instrument:'Sine'})
     }
     this.countOnset(s,t)
-    if(this.strikes.size>=96){
-      const oldest=this.strikes.keys().next().value 
-      const now=a.currentTime
-      for(const osc of this.strikes.get(oldest) ){
-        const g=this.voices.get(osc)
-        if(g)release(osc,g,now,.012)
-      }
-      this.strikes.delete(oldest)
+    // Bound oscillator cost in dense, fast coincidence scenes: retire the quietest
+    // sounding strikes as groups, preserving the sustained chord underneath.
+    let load=parts.length
+    for(const g of this.strikes.values())load+=g.length
+    while(load>this.budget){
+      const freed=this.retire()
+      if(!freed)break
+      load-=freed
     }
     const group                 =[]
     this.strikes.set(pan,group)
@@ -2077,61 +2203,226 @@ class Mixer {
       }
       const peak=t+(drum?.003:s.attack/1000)
       const end=peak+Math.max(.06,(drum?.34:s.release/1000)*length*gate)
+      const level=.0016*l.volume*amp*velocity*balance
       g.gain.setValueAtTime(.00001,t)
-      g.gain.linearRampToValueAtTime(.0016*l.volume*amp*velocity*balance,peak)
+      g.gain.linearRampToValueAtTime(level,peak)
       g.gain.exponentialRampToValueAtTime(.00001,end)
       o.connect(g).connect(pan)
       group.push(o)
       this.voices.set(o,g)
       this.starts.set(o,t)
+      this.envelopes.set(o,[t,peak,level,end])
       o.onended=()=>{
-        this.voices.delete(o);this.starts.delete(o);o.disconnect();g.disconnect()
+        this.voices.delete(o);this.starts.delete(o);this.envelopes.delete(o);o.disconnect();g.disconnect()
+        const i=group.indexOf(o)
+        if(i>=0)group.splice(i,1)
         if(!--active){pan.disconnect();this.strikes.delete(pan)}
       }
       o.start(t);o.stop(end+.03)
     }
   }
+  // Release the quietest strike that has already started, from its held level. A strike
+  // still waiting to start is never chosen: it is the newest music, and silent only so far.
+  retire(){
+    const now=this.ctx.currentTime
+    let quietest                           ,least=Infinity
+    for(const [pan,group] of this.strikes){
+      let sum=0
+      for(const o of group){
+        const e=this.envelopes.get(o)
+        if(!e||e[0]>now){sum=Infinity;break}
+        sum+=envelopeLevel(e,now)
+      }
+      if(group.length&&sum<least){least=sum;quietest=pan}
+    }
+    if(!quietest)return 0
+    const group=this.strikes.get(quietest) 
+    for(const o of group){
+      const g=this.voices.get(o)
+      if(g)release(o,g,now,.025,this.starts.get(o))
+    }
+    this.strikes.delete(quietest)
+    return group.length
+  }
+  // A hard stop: fade the transport gates to silence, stop every voice at the bottom of
+  // the fade (voices not yet started never play), then reopen the gates before the next
+  // scene's first note, which the player schedules 35 ms out.
   stop(){
     const now=this.ctx.currentTime
+    // Fully open: fade now. Still fading from an earlier stop: let that fade finish (its
+    // voices stop at its end). Reopening, with nothing started yet: close quickly.
+    const open=now>=this.reopened,fading=now<this.silent
+    const end=open?now+fadeOut-.001:fading?this.silent:now+.012
     this.onset={t:-1,count:0,bloomed:false}
     this.breeze(0)
     this.resetDuck(now)
-    for(const [osc,g] of this.voices)release(osc,g,now,.015)
+    for(const gate of [this.transport,this.transportBed]){
+      const p=gate.gain
+      // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
+      // (a second stop within 35 ms), hold the current level and fall exponentially.
+      if(open){p.cancelScheduledValues(now);p.setValueCurveAtTime(fadeCurve,now,end-now)}
+      else if(fading)p.cancelScheduledValues(end+.0005)
+      else{hold(p,now);p.setTargetAtTime(0,now,.002)}
+      p.setValueAtTime(0,end+.001)
+      // Notes reopen at once for the next scene's first strike; the ambience (air, the
+      // bed's slow fade-in) reopens over 30 ms so continuous noise doesn't puff back.
+      if(gate===this.transport)p.linearRampToValueAtTime(1,end+.005)
+      else p.setValueCurveAtTime(riseCurve,end+.002,.03)
+    }
+    this.silent=end
+    this.reopened=end+.032
+    for(const osc of this.voices.keys()){
+      const start=this.starts.get(osc)??0
+      try{osc.stop(start>now?now:end)}catch{}
+    }
     this.strikes.clear()
     this.voices.clear()
     this.starts.clear()
+    this.envelopes.clear()
     this.bed.clear()
+    this.health.lastPulse=-Infinity
   }
   // A live edit: notes already sounding ring out naturally, notes scheduled for later are
   // cancelled before they start, and the sustained bed stays when its chord is unchanged.
   retime(keepBed        ){
     const now=this.ctx.currentTime
     for(const [osc,g] of this.voices){
-      if(this.bed.has(osc)){if(!keepBed)release(osc,g,now,.08);continue}
+      if(this.bed.has(osc)){if(!keepBed)release(osc,g,now,.08,this.starts.get(osc));continue}
       if((this.starts.get(osc)??0)>now+1e-4)osc.stop(now)
     }
+  }
+  // Called once per scheduler tick with the number of notes that were already late.
+  // Strain (late notes, a stalled scheduler, audio underruns) lowers the budget quickly;
+  // a healthy stretch while the budget is actually in use raises it slowly.
+  pulse(late=0){
+    const now=this.ctx.currentTime,h=this.health
+    const gap=now-h.lastPulse
+    h.lastPulse=now
+    this.flushShaper()
+    const hidden=typeof document!=='undefined'&&document.visibilityState==='hidden'
+    // A background tab throttles timers to about once a second: that is not strain.
+    let strain=!hidden&&gap<.8&&(late>0||gap>.09)
+    const stats=(this.ctx                                                  ).playoutStats
+    if(stats?.fallbackFramesEvents!==undefined){
+      if(stats.fallbackFramesEvents>h.fallbacks&&Number.isFinite(gap))strain=true
+      h.fallbacks=stats.fallbackFramesEvents
+    }
+    if(late)h.late+=late
+    this.adapt(strain,now)
+  }
+  adapt(strain        ,now       ){
+    const h=this.health,before=this.budget
+    if(strain){
+      h.lastStrain=now
+      this.strained=true
+      if(now-h.lastDrop>.5){this.budget=Math.max(this.minBudget,Math.round(this.budget*.75));h.lastDrop=now}
+    }else{
+      if(now-h.lastStrain>4)this.strained=false
+      let load=0
+      for(const g of this.strikes.values())load+=g.length
+      if(!this.strained&&now-h.lastRaise>2&&now-h.lastStrain>6&&load>=.85*this.budget){
+        this.budget=Math.min(this.maxBudget,Math.round(this.budget*1.1+8))
+        h.lastRaise=now
+      }
+    }
+    if(this.budget!==before&&devMode())console.info('# polyphony',this.summary())
+  }
+  summary(){
+    let load=0
+    for(const g of this.strikes.values())load+=g.length
+    return {budget:this.budget,load,strained:this.strained,minBudget:this.minBudget,maxBudget:this.maxBudget,late:this.health.late,device:this.device}
+  }
+  // Fade everything, including reverb and resonator tails, before closing the context.
+  close(){
+    const now=this.ctx.currentTime,ctx=this.ctx
+    hold(this.master.gain,now)
+    this.master.gain.setTargetAtTime(0,now,.02)
+    setTimeout(()=>void ctx.close(),160)
   }
 }
 // Fade a voice from wherever its envelope is right now. cancelScheduledValues alone
 // jumps a ramp in progress back to its previous value, which clicks.
-function release(osc               ,g         ,now       ,tc       ){
-  const p=g.gain                                                            
-  if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(now)
-  else{const v=p.value;p.cancelScheduledValues(now);p.setValueAtTime(v,now)}
+// A voice that has not started yet is simply cancelled: holding its gain at `now` would
+// hold the parameter's default of 1, so it would start loud with no attack.
+function release(osc               ,g         ,now       ,tc       ,start=0){
+  if(start>now){try{osc.stop(now)}catch{}return}
+  const p=g.gain
+  hold(p,now)
   p.setTargetAtTime(0,now,tc)
   try{osc.stop(now+tc*8)}catch{}
+}
+// Hold a parameter at its current value. Follow it with setTargetAtTime, never a linear
+// ramp: in Chrome, a ramp after cancelAndHoldAtTime with nothing to cancel starts from the
+// previous event (possibly at time 0), which steps the level.
+function hold(p           ,now       ){
+  const q=p                                                            
+  if(q.cancelAndHoldAtTime)q.cancelAndHoldAtTime(now)
+  else{const v=p.value;p.cancelScheduledValues(now);p.setValueAtTime(v,now)}
+}
+// Hard-stop fade: the gates reach silence as voices stop (29 ms) and reopen before the
+// next scene's first note, which the player schedules 35 ms out.
+const fadeOut=.03
+const fadeCurve=Float32Array.from({length:1025},(_,i)=>.5+.5*Math.cos(Math.PI*i/1024))
+const riseCurve=fadeCurve.slice().reverse()
+// Level of a strike partial at `now` from its stored envelope: its peak until it gets
+// there (a note in its attack is about to be loud), then the exponential decay to 1e-5.
+function envelopeLevel([,peak,level,end]                              ,now       ){
+  if(now<peak)return level
+  if(now>=end||level<=1e-5)return 0
+  return level*(1e-5/level)**((now-peak)/(end-peak))
+}
+function ceilingCurve(){
+  const curve=new Float32Array(4097)
+  for(let i=0;i<curve.length;i++){
+    const x=i/2048-1,m=Math.abs(x)
+    curve[i]=m<=.9?x:Math.sign(x)*(.9+.09*Math.tanh((m-.9)/.09))
+  }
+  return curve
+}
+                                                                                         
+// Enough for one full 30-voice alignment with Resonance body partials.
+const polyphonyFloor=160
+function detectDevice(sampleRate       )       {
+  const nav=typeof navigator==='undefined'?undefined:navigator                                                                     
+  const agent=nav?.userAgent??''
+  const mobile=nav?.userAgentData?.mobile??(/Android|iPhone|iPad|iPod|Mobile/i.test(agent)||/Macintosh/.test(agent)&&(nav?.maxTouchPoints??0)>1)
+  return {cores:nav?.hardwareConcurrency,memory:nav?.deviceMemory,mobile,sampleRate}
+}
+// Starting budget in oscillators. The old cap of 96 strikes came to about 500-850
+// oscillators; offline renders on a fast laptop kept up with 2,000 but not 4,000 (rough,
+// measured under load). Start near the old cap, scaled by the cores and memory the
+// browser reports, somewhat lower on phones, and let measured strain lower it further.
+function devicePolyphony(d       ){
+  const cores=Math.min(16,Math.max(2,d.cores||4))
+  let n=(d.mobile?480:720)*Math.sqrt(cores/8)
+  if(d.memory&&d.memory<4)n*=.7
+  n*=Math.min(1,48000/(d.sampleRate||48000))
+  return Math.max(polyphonyFloor,Math.round(n))
+}
+function polyphonyCeiling(d       ){return d.mobile?900:1600}
+function devMode(){
+  return typeof location!=='undefined'&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
 }
 // A name edit has no sound. Keep the current attack and scheduler cursor.
 function ensembleAudioChanged(a                  ,b                  ){
   if(!a||!b)return a!==b
-  const soundKeys=['anchorGate','groupLayers','soloGroup','noteDrift','spacing','strikePitch','notes','groups','copies','lap','drift','order','motif','clock','interval','group','copy','slot','texture']         
+  if(a.groupLayers!==b.groupLayers){
+    const groups=new Set([...Object.keys(a.groupLayers??{}),...Object.keys(b.groupLayers??{})])
+    for(const g of groups)if(voiceChanged(a.groupLayers?.[+g]??{},b.groupLayers?.[+g]??{}))return true
+  }
+  const soundKeys=['anchorGate','soloGroup','noteDrift','spacing','strikePitch','notes','groups','copies','lap','drift','order','motif','clock','interval','group','copy','slot','texture']         
   return soundKeys.some(key=>a[key]!==b[key])||
     !!b.anchorGate&&(a.motion!==b.motion||a.anchors?.length!==b.anchors?.length)
 }
-function voiceChanged(before      ,after      ){
+// Level, pan and sound are read as each note is scheduled, so a drag reaches the next
+// notes within the lookahead without cancelling any. Volume 0 silences a voice like a
+// mute, so crossing it still reschedules.
+const perNote=new Set(['name','volume','pan','sound'])
+function voiceChanged(before               ,after               ){
   if(before===after)return false
+  if((before.volume===0)!==(after.volume===0))return true
   const keys=new Set([...Object.keys(before),...Object.keys(after)]                   )
-  for(const key of keys)if(key!=='name'&&before[key]!==after[key])return true
+  for(const key of keys)if(!perNote.has(key)&&before[key]!==after[key])return true
   return false
 }
 class Player {
@@ -2234,16 +2525,19 @@ class Player {
     }
     this.recent=this.recent.filter(h=>h.beat>=b-6*bpm/60)
     const solos=soloShapes(s)
+    let late=0
     for(const art of artLayers(s)){
       if(art.mute||!art.level||solos&&!solos.has(art.id))continue
       const {score,ratio}=artClock(s,art)
       for(const hit of crossings(score,start*ratio,end*ratio)){
         const beat=hit.beat/ratio,t=this.origin+(beat-this.anchor)*60/bpm
         this.recent.push(art.id?{...hit,beat,art:art.id}:hit)
+        if(t<a.currentTime-.003)late++
         this.mixer.trigger(score,hit.i,hit.k,Math.max(a.currentTime,t),beat,s,art)
       }
     }
     this.cursor=end
+    this.mixer.pulse?.(late)
   }
   async audition(i       ,id=0){
     await this.unlock()
@@ -2252,7 +2546,7 @@ class Player {
     const {score}=artClock(this.score,art)
     if(i<score.count&&!score.ensemble)this.mixer?.trigger(score,i,0,this.mixer.ctx.currentTime,this.beat(),this.score,art)
   }
-  dispose(){this.pause();void this.mixer?.ctx.close();this.mixer=undefined}
+  dispose(){this.pause();this.mixer?.close();this.mixer=undefined}
 }
 
 
