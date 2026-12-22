@@ -51,7 +51,8 @@ test('mix levels are independent and simultaneous strikes duck the pad only once
 
 // Resonance is opt-in: an absent or zero value must leave the original signal path untouched.
 async function fakeMixer(t,score){
-  const param=()=>({events:[],value:undefined,setTargetAtTime(...a){this.events.push(a)},cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}})
+  // setValueAtTime is recorded too: resonator strings are tuned with a jump, not a glide.
+  const param=()=>({events:[],value:undefined,setTargetAtTime(...a){this.events.push(a)},cancelScheduledValues(){},setValueAtTime(...a){this.events.push(a)},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}})
   let oscillators=0
   const node=()=>({connect:n=>n,disconnect(){},gain:param(),delayTime:param(),frequency:param(),Q:param(),pan:{},threshold:{},ratio:{},attack:{},release:{},curve:undefined,start(){},stop(){}})
   const previous=globalThis.AudioContext

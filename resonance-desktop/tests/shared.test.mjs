@@ -29,7 +29,7 @@ test('Music edits reach every shape, while instrument and untouched saved shapes
 })
 
 async function mixer(t,score){
-  const param=()=>({events:[],setTargetAtTime(...a){this.events.push(a)},cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}})
+  const param=()=>({events:[],setTargetAtTime(...a){this.events.push(a)},cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setValueCurveAtTime(){}})
   const pans=[]
   const node=()=>({connect:n=>n,disconnect(){},gain:param(),delayTime:param(),frequency:param(),Q:param(),pan:{},threshold:{},ratio:{},attack:{},release:{},start(){},stop(){}})
   const previous=globalThis.AudioContext

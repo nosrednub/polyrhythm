@@ -33,7 +33,11 @@ export async function capture(player:Player,options:CaptureOptions,
   await player.unlock()
   const mixer=player.mixer!
   const tap=mixer.ctx.createMediaStreamDestination()
-  mixer.output.connect(tap)
+  // Record the final output through a gain that fades in and out, so the file
+  // starts and ends without a click.
+  const level=mixer.ctx.createGain()
+  level.gain.value=0
+  mixer.ceiling.connect(level).connect(tap)
   const stream=tap.stream
   let disposeView=()=>{}
   let writer:FileSystemWritableFileStream|undefined
@@ -43,7 +47,8 @@ export async function capture(player:Player,options:CaptureOptions,
     clearInterval(interval)
     disposeView()
     stream.getTracks().forEach(track=>track.stop())
-    mixer.output.disconnect(tap)
+    mixer.ceiling.disconnect(level)
+    level.disconnect()
   }
   try{
     if(height){
@@ -61,6 +66,18 @@ export async function capture(player:Player,options:CaptureOptions,
     const stop=()=>{
       if(recorder.state!=='inactive')recorder.stop()
       clearInterval(interval)
+    }
+    // A user or time-limit stop fades the tap out first; failures stop at once.
+    let ending=false
+    const finish=()=>{
+      if(ending)return
+      ending=true
+      clearInterval(interval)
+      const now=mixer.ctx.currentTime
+      level.gain.cancelScheduledValues(now)
+      level.gain.setValueAtTime(level.gain.value,now)
+      level.gain.linearRampToValueAtTime(0,now+.03)
+      setTimeout(stop,80)
     }
     recorder.ondataavailable=({data})=>{
       if(!data.size||failed)return
@@ -96,14 +113,17 @@ export async function capture(player:Player,options:CaptureOptions,
       }
     }
     recorder.start(1000)
+    const now=mixer.ctx.currentTime
+    level.gain.setValueAtTime(0,now)
+    level.gain.linearRampToValueAtTime(1,now+.03)
     window.addEventListener('beforeunload',warn)
     const start=performance.now()
     interval=window.setInterval(()=>{
       const elapsed=(performance.now()-start)/1000
       progress(elapsed,bytes)
-      if(seconds&&elapsed>=seconds)stop()
+      if(seconds&&elapsed>=seconds)finish()
     },250)
-    return {stop}
+    return {stop:finish}
   }catch(error){
     cleanup()
     await writer?.abort().catch(()=>{})
