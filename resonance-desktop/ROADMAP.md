@@ -99,11 +99,44 @@ Future possibilities, tracked under M3 and M5: spline handles, snapping, inter-l
 
 ## M6 · MIDI and native instrument integration
 
+- [ ] **MIDI input (asked 2026-12-22).** Connect a MIDI keyboard or controller via Web MIDI: the browser asks permission when you choose to connect. Uses:
+  - play any instrument by hand over the scene;
+  - **play chords into a scene**: chords held on the keyboard replace the current chord or are written into Music's progression (record mode: one chord per bar or per bass strike, then edit);
+  - map knobs to Feel dials and Mix levels.
+  - Exit check on a real keyboard: latency, sustain pedal, stuck-note cleanup.
 - [ ] Route note-on/off, velocity, channel, clock and panic to internal synth, external MIDI or both per layer. Detect Web MIDI support and request permission on demand. Provide MIDI file export when live output is unavailable.
 - [ ] Map speed, collision intensity, phase shift and macros to CC numbers with ranges, smoothing, inversion, rate limits, learn and saved mappings.
 - [ ] First validate a virtual MIDI route to a desktop DAW hosting VST or AU instruments. Investigate a separate native companion for discovery, loading, state, editor windows and audio routing. Use explicit user-approved local connections, origin checks, limited permissions and isolated plug-in execution. Assess AUv3 in a native iOS app. Browser-only DSP can use AudioWorklet or WebAssembly. Native plug-in loading requires a host.
 
 **Exit check** — Validate reconnects, transport stop, stuck-note cleanup, CC rate and latency with a real device and DAW. Preserve a complete standalone synth experience.
+
+## M9 · Sound designer, guided creation and power-user editing (asked 2026-12-22)
+
+- [ ] **Sound designer panel.** Make the instrument engine (`src/engine/instruments.ts`: rendered Felt Piano, Glass Bell, Celesta, Marimba, Vibraphone, Harp, Kalimba, Singing Bowl, Soft Pad, Warm Bass; legacy oscillator patches; Body) accessible as a panel:
+  - start from any built-in sound;
+  - shape partials and inharmonicity, exciter (strike/bow/blow), decay per partial, brightness by velocity, body and resonance, attack, release, detune and chorus;
+  - hear it on a keyboard strip, or over MIDI once M6 MIDI input exists;
+  - save as a user sound with a name and use it in any scene like a built-in;
+  - edit, duplicate, delete, export and import as a file (versioned format, validated like backups), and include user sounds in backups.
+  - Scenes that use a user sound must keep playing if the sound is deleted (fall back to its base and say so).
+- [ ] **Guided creation: "Make a new scene".** A step-by-step path instead of jumping between tabs and sidebars:
+  1. what kind of motion (views and paths shown as moving thumbnails);
+  2. how many voices and groups (symmetry choices shown);
+  3. how they meet (calm, lively, long journey: cycle length and speed runs);
+  4. key, mood and harmony (progression or harmony walk);
+  5. sounds (instrument families, bass);
+  6. colour and light.
+  - Each step previews live, can be skipped or undone, and ends in the normal studio with everything still editable.
+- [ ] **Rethink Edit shapes for power users.** It feels limiting today. Review how shape layers, path drawing, frame transforms and per-layer settings are presented. Consider:
+  - a layer list with thumbnails, solo and mute;
+  - direct manipulation on the stage;
+  - per-layer Music, Mix and Visuals inheriting from the scene unless overridden;
+  - clearer stacking (foreground/background) and which layer the right panel is editing.
+  - Pair it with the guided path, which hands off into it.
+- [ ] Keep the Guide (Studio guide) and Help current with every feature added on 2026-12-22, including:
+  - Feel, Start, Speed order, Copies share rings, Chains, View rhythm, Spokes;
+  - Points per turn, Bass voices, Space & depth, Discovery v6, Randomize;
+  - panel collapse, Harmony walk, Conversation.
 
 ## M7 · Performance, delivery and maintenance
 
