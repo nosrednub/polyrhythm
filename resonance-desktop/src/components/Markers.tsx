@@ -1,7 +1,8 @@
 import {useState} from 'react'
-import {markerPositions} from '../engine/rhythm.ts'
+import {markerPositions,figureDefaults} from '../engine/rhythm.ts'
 import type {Score} from '../engine/score.ts'
 import {Hint} from './Help.tsx'
+import {Dial} from './Dial.tsx'
 
 export function Markers({score:s,voice,update}:{score:Score;voice?:number;update:(markers?:number[])=>void}){
   const [chosen,choose]=useState(0)
@@ -63,6 +64,11 @@ export function Markers({score:s,voice,update}:{score:Score;voice?:number;update
 
 export function triggerText(s:Score){
   if((s.view==='Pendulums'||s.view==='Strings')&&(!s.trigger||s.trigger==='Top'))return 'Both trips across the center play a note. Choose Follow geometry to add or remove edges.'
+  if(s.trigger==='View')switch(s.view){
+    case 'Pendulums':return 'Each pendulum rings a bell beside the centre on both swings: a long-short lilt, still two notes a turn. Bass voices keep the centre.'
+    case 'Strings':return 'A slanted bow plays each string on both passes. The fastest string of each group plays evenly; slower strings lilt more. Changing one voice’s turns can move the others in its group. Bass voices keep the centre.'
+    default:return 'This view has no rhythm of its own yet, so it plays at the play point. Choose Pendulums or Strings to hear theirs.'
+  }
   if(s.trigger==='Custom')return 'Diamonds mark the selected positions. A closing ring predicts a sounding hit. Edit individual voices in Layers.'
   if(s.trigger==='Geometry'){
     if(s.targets?.[s.view??'Orbits'])return 'Active targets are marked with diamonds. A shrinking ring signals an approaching note.'
@@ -78,6 +84,15 @@ export function triggerText(s:Score){
   if(s.trigger==='Angle')return 'Voices play together when one passes another in angular phase. Matching rings show the approaching meeting.'
   if(s.trigger==='Intersection')return 'Each voice plays where its orbit crosses the next path, even if the other voice is elsewhere.'
   return 'One strike per turn. Watch for a ring closing around a diamond. A pass without a ring is silent.'
+}
+
+// View rhythm: the swinging views' one figure dial, in degrees of a turn.
+export function ViewFigure({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
+  const [key,label]=s.view==='Pendulums'?['bell','Bell angle'] as const:s.view==='Strings'?['bow','Bow angle'] as const:[]
+  if(!key)return null
+  return <div className="dials">
+    <Dial label={label} min={0} max={80} unit="°" value={s.figure?.[key]??figureDefaults[key]} set={v=>change({figure:{...s.figure,[key]:v}})}/>
+  </div>
 }
 
 const locations={

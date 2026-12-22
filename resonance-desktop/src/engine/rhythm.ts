@@ -1,5 +1,5 @@
 import {ensembleHits} from './ensemble.ts'
-import {playbackBpm,randomAt,audible,playsStep,type Score} from './score.ts'
+import {playbackBpm,randomAt,audible,playsStep,laneGroup,ladderLane,type Score} from './score.ts'
 
 export function cycleBeats(s:Score){
   if(s.ensemble)return s.ensemble.lap*s.bpm/60
@@ -330,6 +330,7 @@ function angularHits(s:Score,from:number,to:number){
 // use extrema or symmetry axes, independent of the renderer's frame rate.
 export function markerPositions(s:Score,i:number):number[]{
   if(s.trigger==='Custom')return s.layers[i].markers??s.markers??[0]
+  if(s.trigger==='View')return viewMarkers(s,i)
   if(s.trigger==='Geometry'){
     const custom=s.targets?.[s.view??'Orbits']
     if(custom)return custom
@@ -342,6 +343,47 @@ export function markerPositions(s:Score,i:number):number[]{
     }
   }
   return [0]
+}
+
+// View rhythm (docs/plans/views-and-rhythms.md): each view's own figure, as
+// one marker a turn that the swing meets on both passes, so density stays at
+// two strikes a turn. Pendulums ring a bell beside the centre: at 30° of a
+// turn the gaps are 1/3 and 2/3 of a turn. Strings are bowed on a slant: the
+// fastest voice of each group is struck at the centre, its slowest at the bow
+// angle, so the lilt grows from string to string. Bass and Drum voices keep
+// the plain gate (the bass conducts the chords), as do views without a figure
+// yet. Every voice still completes whole turns, so the scene returns exactly.
+export const figureDefaults={bell:30,bow:60}
+export const figureViews=['Pendulums','Strings']
+function viewMarkers(s:Score,i:number){
+  const role=s.layers[i].role
+  if(role==='Bass'||role==='Drum')return [0]
+  if(s.view==='Pendulums')return [(s.figure?.bell??figureDefaults.bell)/3.6]
+  if(s.view==='Strings')return [speedRank(s,i)*(s.figure?.bow??figureDefaults.bow)/3.6]
+  return [0]
+}
+// The melody voices that share voice i's group: its ladder group (hidden
+// lanes included, as in ladderRank, so Density never moves a strike), else
+// its copy of the voice ladder, else every melody voice.
+function groupVoices(s:Score,i:number){
+  const melody=(j:number)=>!!s.layers[j]&&s.layers[j].role!=='Bass'&&s.layers[j].role!=='Drum'
+  const groups=s.cleanLadder?s.ladderGroups:undefined,out:number[]=[]
+  if(groups?.length){
+    const {group,index}=laneGroup(groups,i),from=i-index
+    const end=Math.min(s.layers.length,group===groups.length-1?Math.max(s.count,from+groups[group].size):from+groups[group].size)
+    for(let j=from;j<end;j++)if(melody(j))out.push(j)
+    return out
+  }
+  const copy=ladderLane(s,i).group
+  for(let j=0;j<s.count;j++)if(melody(j)&&ladderLane(s,j).group===copy)out.push(j)
+  return out
+}
+// 0 for the fastest voice of its group (turns a cycle), 1 for the slowest;
+// equal turns share a rank. Timing never reads lanes, pitch or layout.
+export function speedRank(s:Score,i:number){
+  let fast=-Infinity,slow=Infinity
+  for(const j of groupVoices(s,i)){const t=turns(s,j);fast=Math.max(fast,t);slow=Math.min(slow,t)}
+  return fast>slow?Math.min(1,Math.max(0,(fast-turns(s,i))/(fast-slow))):0
 }
 
 export function sweepRate(s:Score){

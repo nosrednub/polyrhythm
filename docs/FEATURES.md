@@ -386,7 +386,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### NOTE-TRIGGER · Note trigger
 - where: desktop: Rhythm and Visuals · phone: same panels
-- does: Play point, Follow geometry, Custom points, Angular coincidence or Path intersections decide where notes sound.
+- does: Play point, Follow geometry, Custom points, Angular coincidence, Path intersections or View rhythm decide where notes sound.
 - find: Note trigger
 - test: studio.browser.mjs :: all six individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: coincidence.test.mjs :: overtakes play both participants, group meetings fire once per voice
@@ -409,6 +409,15 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 - test: markers.test.mjs :: pendulum center sounds on both passes and edges only on reversal
 - test: view-rhythms.test.mjs :: under Follow geometry Orbits matches Ripples and Pendulums matches Strings unless a scene stores its own targets
+
+### VIEW-RHYTHM · View rhythm (Bell, Bow)
+- where: desktop and phone: Rhythm and Visuals, Note trigger = View rhythm (dial on Pendulums or Strings)
+- does: Gives Pendulums a long-short bell lilt and Strings a bow lilt that grows from the fastest to the slowest voice of each group, still two strikes a turn; other views keep the play point.
+- find: Bell angle | Bow angle
+- test: view-figures.test.mjs :: View rhythm strikes exactly as pinned for presets and discovery numbers
+- test: view-figures.test.mjs :: Bell lilts every melody voice 1/3 then 2/3 of a turn, and the bass keeps the centre
+- test: view-figures.test.mjs :: Bow grows from the fastest to the slowest voice of each group, by speed and never by lane
+- test: studio.browser.mjs :: View rhythm shows the Bell and Bow dials and stores the figure
 
 ### CYCLE · Cycle length and tempo
 - where: desktop and phone: Rhythm

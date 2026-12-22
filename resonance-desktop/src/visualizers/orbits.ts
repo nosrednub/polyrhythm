@@ -220,7 +220,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     if(viewMode==='Pendulums'&&s.trigger!=='Angle'&&s.trigger!=='Intersection'){
       // Join shared targets along their true radius, including moving gates.
       const axes=new Set<number>()
-      for(const mark of targetTurns(s,0)){
+      // View rhythm keeps the bass on the centre: draw the melody's bell.
+      const lead=s.trigger==='View'?Math.max(0,s.layers.findIndex((l,j)=>j<s.count&&l.role!=='Bass'&&l.role!=='Drum')):0
+      for(const mark of targetTurns(s,lead)){
         const theta=.85*Math.sin(tau*(mark-sweepRate(s)*b))
         const key=Math.round(theta*10000)
         if(axes.has(key)||s.layers.slice(0,s.count).some(l=>s.trigger==='Custom'&&l.markers))continue

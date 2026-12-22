@@ -3,7 +3,7 @@ import {Progression} from './Progression.tsx'
 import {GroupLayers} from './GroupLayers.tsx'
 import {Builder,spanChoice} from './Builder.tsx'
 import {homeCamera} from '../engine/ensemble.ts'
-import {Markers,GeometryTargets,triggerText} from './Markers.tsx'
+import {Markers,GeometryTargets,ViewFigure,triggerText} from './Markers.tsx'
 import {Hint} from './Help.tsx'
 import {customSeconds} from '../engine/library.ts'
 import {RhythmEditor} from './RhythmEditor.tsx'
@@ -55,10 +55,11 @@ export function Controls({score:s,change,timing,tab,setTab,stacked=false}:{stack
       <label>Note trigger<Hint name="Note trigger"/><select value={s.trigger??'Top'} onChange={e=>change({trigger:e.target.value as Score['trigger']})}>
         <option value="Top">Play point</option><option value="Geometry">Follow geometry</option><option value="Custom">Custom points</option>
         <option value="Angle">Angular coincidence</option>
-        <option value="Intersection">Path intersections</option>
+        <option value="Intersection">Path intersections</option><option value="View">View rhythm</option>
       </select></label>
       <p>{triggerText(s)}</p>
       {s.trigger==='Geometry'&&<GeometryTargets score={s} change={change}/>}
+      {s.trigger==='View'&&<ViewFigure score={s} change={change}/>}
       {s.trigger==='Custom'&&<>
         <Markers score={s} update={markers=>change({markers})}/>
         {slider('Point motion',s.sweep??0,0,6,sweep=>change({sweep}),' turns / cycle')}

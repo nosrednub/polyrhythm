@@ -141,7 +141,7 @@ The left rail offers two ways of arranging a scene, and you can switch between t
 
 ### Triggers
 
-In Rhythm, **Note trigger** decides where notes sound for individual voices: **Play point** (the top of the path, or each centre crossing for pendulums and strings), **Follow geometry** (each view's own targets, such as a pendulum's edges and centre), **Custom points** (click the track to add strike points), **Angular coincidence** (two voices passing the same angle) and **Path intersections** (neighbouring paths crossing). A shrinking ring around a diamond shows a note that is about to play. Visuals → Cue lead sets how early it appears.
+In Rhythm, **Note trigger** decides where notes sound for individual voices: **Play point** (the top of the path, or each centre crossing for pendulums and strings), **Follow geometry** (each view's own targets, such as a pendulum's edges and centre), **Custom points** (click the track to add strike points), **Angular coincidence** (two voices passing the same angle), **Path intersections** (neighbouring paths crossing) and **View rhythm** (a rhythm of the view's own: a bell's long-short lilt on Pendulums, a bow's growing lilt on Strings; set with Bell angle or Bow angle). A shrinking ring around a diamond shows a note that is about to play. Visuals → Cue lead sets how early it appears.
 
 ### Chords and progressions
 

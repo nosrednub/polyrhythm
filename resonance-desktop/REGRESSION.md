@@ -142,3 +142,15 @@ Unchanged: Three against Two (its faster voice was already the lower: 1), Sixfol
 - **Voice count and Density.** In these presets, lowering the voice count or Density (both drop the fastest voices first) now lets the remaining voices take the lowest notes again, so each sweep still starts on the same low note; before, the remaining voices kept their notes. Raising the count adds faster voices, which take the lowest notes.
 - **Compatibility.** The field is optional and only these presets gain it. Saved copies of presets keep their own data and sound as before. Scenes with a voice ladder (Discovery v3–v5, the presets with voice groups) are unchanged, under every Melody shape (tested on v5). The phone and desktop Melody shape, Pitch layout and Density controls are unchanged.
 - **Tests.** `musicality.test.mjs`: every preset's first sweep rises (≥ 0.9 in each group, lanes 1, at least one line; no exceptions), and presets without a voice ladder keep their notes, reordered by speed. Tests that read pitch in voice order now read it by speed for these presets: Still Water's roots (the fourth voice, the fastest, plays the root), the Melody shape order tests in `layout.test.mjs` (one renamed: "… in voice order (by speed with a sweep order)", updated in `docs/FEATURES.md`) and the group order check in `many-voices.test.mjs`.
+
+## View rhythm for Pendulums and Strings (2026-12-22)
+
+Reported: switching views often kept the same rhythm. A new, opt-in Note trigger, **View rhythm** (`trigger: 'View'`), gives the swinging views a figure of their own (docs/plans/views-and-rhythms.md, increment 3). Nothing else changes.
+
+- **Pendulums: Bell.** One marker at the bell angle, met on both swings: strikes at 1/12 and 5/12 of a turn by default (30°), so the gaps are 1/3 and 2/3 of a turn. Still two strikes a turn.
+- **Strings: Bow.** The marker grows with each voice's speed rank in its voice group, from the centre (fastest, even) to the bow angle (slowest, 60° by default: strikes at 1/6 and 1/3 of a turn). Still two strikes a turn. Rank reads turns a cycle only (never lane, pitch layout or sweep order); hidden lanes of a ladder group count, as in `ladderRank`.
+- **Other views** have no figure yet: View rhythm plays exactly as Play point there.
+- **Bass and Drum voices** keep the plain centre gate, so the bass still conducts the chords on its own strikes.
+- **Optional field** `figure?: {bell?, bow?}` (degrees, 0–80). Absent means the defaults. Scenes, presets, favorites and discovery numbers without `trigger: 'View'` sound exactly as before (`view-rhythms.test.mjs` and its fixture are unchanged).
+- **Older app versions refuse such scenes.** A scene saved with View rhythm fails `validateScore` in versions before this one ("Invalid Resonance backup"), so a backup that contains one cannot be imported there. Scenes without it import as before.
+- **Tests.** `view-figures.test.mjs` pins the new strike times (`tests/fixtures/view-figures.json`, `node scripts/view-figures-golden.mjs pin`), and checks density, exact return each cycle, the bass gate, speed rank and the calm bar on Long Arc, Low Tide and Discovery v5 scenes.

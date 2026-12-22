@@ -24,7 +24,10 @@ export function validateScore(s:Score):Score{
   check(s&&typeof s.name==='string'&&s.name.length<=500&&Array.isArray(s.layers)&&Number.isInteger(s.layers.length)&&valid(s.layers.length,12,maxVoices))
   check(Number.isInteger(s.count)&&valid(s.count,2,s.layers.length)&&valid(s.bpm,12,160)&&valid(s.cycle,8,4096))
   check(s.view===undefined||['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade'].includes(s.view))
-  check(s.trigger===undefined||['Top','Geometry','Custom','Angle','Intersection'].includes(s.trigger))
+  check(s.trigger===undefined||['Top','Geometry','Custom','Angle','Intersection','View'].includes(s.trigger))
+  // View rhythm figures (rhythm.ts viewMarkers): degrees of a turn, short of the edge.
+  check(s.figure===undefined||s.figure&&typeof s.figure==='object'&&!Array.isArray(s.figure)&&
+    Object.keys(s.figure).every(k=>['bell','bow'].includes(k))&&Object.values(s.figure).every(v=>valid(v,0,80)))
   check(s.epoch===undefined||valid(s.epoch,0,1e9))
   check(Object.hasOwn(scales,s.scale)&&Object.hasOwn(palettes,s.palette)&&instruments.includes(s.sound))
   check(s.overlay===undefined||instruments.includes(s.overlay))

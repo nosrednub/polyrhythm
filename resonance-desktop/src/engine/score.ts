@@ -95,7 +95,12 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   sweepOrder?:'Rising'|'Falling'
   // Sweep events per cycle (Discovery v4): strikes near each one swell gently.
   sweeps?:number
-  trigger?:'Geometry'|'Custom'|'Top'|'Angle'|'Intersection';seconds?:number;baseRPM?:number;swing?:number;grid?:number;settle?:boolean;view?:Geometry;stars?:number}
+  // View rhythm (trigger 'View'): each view's own figure (rhythm.ts viewMarkers).
+  // Degrees of a turn from the centre: bell for Pendulums (default 30, a
+  // long-short lilt), bow for the slowest voice of each group on Strings
+  // (default 60). Absent: the defaults. Other triggers ignore it.
+  figure?:{bell?:number;bow?:number}
+  trigger?:'Geometry'|'Custom'|'Top'|'Angle'|'Intersection'|'View';seconds?:number;baseRPM?:number;swing?:number;grid?:number;settle?:boolean;view?:Geometry;stars?:number}
 function preset(name:string, changes:Partial<Score>):Score {return {...makeScore(name),...changes}}
 function slowScene(name:string,seconds:number,pattern:number[]):Score{
   const s=preset(name,{seconds,count:pattern.length,bpm:60,progression:[0,5,2,6],chordSpan:.5,
