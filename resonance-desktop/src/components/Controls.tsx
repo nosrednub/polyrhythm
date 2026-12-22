@@ -17,7 +17,7 @@ import {InstrumentOptions} from './InstrumentOptions.tsx'
 import {Jump,section} from './Jump.tsx'
 import {ShapesPlace} from './Guide.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
-import {hasCopies,speedKeepsPitch} from '../visualizers/lanes.ts'
+import {hasCopies,speedMatchesPitch} from '../visualizers/lanes.ts'
 
 export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{stacked?:boolean;tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;jump?:(to:typeof startChoices[number])=>void;change:(patch:Partial<Score>)=>void}){
   const [selected,select]=useState(0)
@@ -84,8 +84,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false}:{
     :layout==='Speed order'?(grouped?'The notes of a phrase share one speed, so Speed order draws low notes inside, as Low inside does.':'Fastest voices on '+inner+', slowest on '+outer+': one wave from inside out, like a row of pendulums.')
     :(layout==='Low inside'?'Low notes on ':'High notes on ')+inner+', '+(layout==='Low inside'?'high notes on ':'low notes on ')+outer+'.'
   // Low notes are fastest within each voice group; Discovery's upper bands can turn faster than lower ones.
-  const speedText=grouped?'':speedKeepsPitch(s)?layout==='Speed order'?' Here the fastest voices are also the lowest, so pitch still rises outward.':''
-    :' In this scene the low notes are not all the fastest, so Speed order mixes the pitches.'
+  const speedText=grouped||tab!=='Visuals'?'':speedMatchesPitch(s)?layout==='Speed order'?' Here the fastest voices are also the lowest, so Speed order draws the same lanes as Low inside.':''
+    :' In this scene speed and pitch order disagree: the low notes are not all the fastest, so Speed order mixes the pitches.'
   const pitchLayout=<>
     <label>Pitch layout<Hint name="Pitch layout"/><select value={layout} onChange={e=>change({pitchLayout:e.target.value as Score['pitchLayout']})}>
       {pitchLayouts.map(v=><option key={v} value={v}>{{'Low inside':'Low inside → high outside','High inside':'High inside → low outside','Voice order':'Voice order','Speed order':'Speed order · fastest inside'}[v]}</option>)}

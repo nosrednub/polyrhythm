@@ -10,7 +10,7 @@ import {discoveryV5,recallDiscovery} from '../src/engine/discovery.ts'
 import {phase,cycleBeats,crossings,rate} from '../src/engine/rhythm.ts'
 import {population,pathGate} from '../src/engine/ensemble.ts'
 import {note} from '../src/engine/score.ts'
-import {voiceLanes,voiceSlots,lanePoint,basePitch,hasCopies,speedKeepsPitch} from '../src/visualizers/lanes.ts'
+import {voiceLanes,voiceSlots,lanePoint,basePitch,hasCopies,speedMatchesPitch} from '../src/visualizers/lanes.ts'
 import {ensembleLanes,noteSlots,patternBody,trailPoints} from '../src/visualizers/ensemble.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
 
@@ -252,11 +252,15 @@ test('Speed order draws one wave: fastest inside, no lane faster than the one in
     assert.deepEqual(crossings(fast,0,end),crossings(base,0,end),String(seed))
     for(let i=0;i<base.count;i++)assert.deepEqual(note(fast,i,3,1),note(base,i,3,1))
   }
-  // Where the fastest voices are the lowest (Low Tide) speed order is Low inside; the note says when it is not.
-  const tide=presets.find(p=>p.name==='Low Tide')
-  assert.deepEqual(voiceSlots({...tide,pitchLayout:'Speed order'}),voiceSlots(tide))
-  assert.equal(speedKeepsPitch(tide),true)
-  for(const {seed,s} of named)assert.equal(speedKeepsPitch(s),false,String(seed))
+  // Where the fastest voices are the lowest (Low Tide, and Long Arc band by band) speed order is Low inside;
+  // the note says when the two disagree (Tidal Loom's bands, Discovery's faster upper bands).
+  for(const name of ['Low Tide','Long Arc']){
+    const p=presets.find(p=>p.name===name),R=300
+    assert.equal(speedMatchesPitch(p),true,name)
+    assert.deepEqual(voiceLanes({...p,pitchLayout:'Speed order'},'Pendulums',812,612,R)??voiceSlots({...p,pitchLayout:'Speed order'}),voiceLanes(p,'Pendulums',812,612,R)??voiceSlots(p),name)
+  }
+  assert.equal(speedMatchesPitch(presets.find(p=>p.name==='Tidal Loom')),false)
+  for(const {seed,s} of named)assert.equal(speedMatchesPitch(s),false,String(seed))
   // Repeating groups share one speed per phrase: Speed order draws as Low inside.
   for(const p of presets.filter(p=>p.ensemble))assert.deepEqual(noteSlots({...p,pitchLayout:'Speed order'}),noteSlots({...p,pitchLayout:'Low inside'}))
 })

@@ -82,12 +82,15 @@ export function laneOrder(s:Score,voices:number[]){
   const sorted=voices.slice().sort((a,b)=>band.get(a)!-band.get(b)!||pitch.get(a)!-pitch.get(b)!||a-b)
   return layout==='High inside'?sorted.reverse():sorted
 }
-// Whether Speed order keeps pitch rising from the inner lane out: false when
-// a faster melody voice sounds higher than a slower one (Discovery's upper
-// bands turn twice as fast), so drawing by speed mixes the pitches.
-export function speedKeepsPitch(s:Score){
-  const order=laneOrder({...s,pitchLayout:'Speed order'},Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass'))
-  return order.every((i,j)=>!j||basePitch(s,i)>=basePitch(s,order[j-1])||rate(s,i)===rate(s,order[j-1]))
+// Whether Speed order draws the melody on the same lanes as Low inside: true
+// where each lane's voice is both the next lowest and the next fastest (one
+// wave, or bands that each turn slower than the band inside them); false
+// where speed and pitch order disagree (Discovery's upper bands turn faster
+// than its lower band), so drawing by speed mixes the pitches.
+export function speedMatchesPitch(s:Score){
+  const melody=Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass')
+  const fast=laneOrder({...s,pitchLayout:'Speed order'},melody),low=laneOrder({...s,pitchLayout:'Low inside'},melody)
+  return fast.every((i,j)=>i===low[j]||rate(s,i)===rate(s,low[j])&&basePitch(s,i)===basePitch(s,low[j]))
 }
 // Copies share rings (Visuals, optional shareRings): with voice groups on a
 // clean ladder, groups that are copies of one another (the same speeds, voice

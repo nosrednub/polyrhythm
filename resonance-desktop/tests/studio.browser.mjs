@@ -447,7 +447,7 @@ test('Speed order draws the fastest voices inside, says when it mixes the pitche
   await page.goto(server.resolvedUrls.local[0]+'?d=69739&v=5')
   await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery 69739'))
   await click('Visuals')
-  await page.getByText('In this scene the low notes are not all the fastest, so Speed order mixes the pitches.',{exact:false}).waitFor()
+  await page.getByText('In this scene speed and pitch order disagree',{exact:false}).waitFor()
   await field('Pitch layout').selectOption('Speed order')
   await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].pitchLayout==='Speed order')
   await page.reload()
