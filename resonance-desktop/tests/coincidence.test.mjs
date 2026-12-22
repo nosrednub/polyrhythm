@@ -89,8 +89,13 @@ test('rotated copies return as symmetric arms and meet at exact beats',()=>{
   assert.equal(nextMeeting(s,40),null)
   assert.deepEqual(nextMeeting(s,61),{beat:80,voices:[1,4]})
   for(const v of [1,4])assert.ok(Math.abs(phase(s,v-1,20)-2)<1e-9)
-  s.swing=20
+  // Swing, grid and humanize move strikes off the grid: still free.
+  s.swing=20;s.grid=.25
+  assert.ok(!armsReturn(s))
+  assert.equal(returnBeats(s),null)
   assert.equal(nextMeeting(s,0),undefined)
+  delete s.swing;delete s.grid;s.layers[2].humanize=30
+  assert.equal(returnBeats(s),null)
 })
 test('mirrored copies meet the bass and a doubled band realigns at halves',()=>{
   // Bands at ±45° (±1/8 turn) and a bass of 8 turns at zero.

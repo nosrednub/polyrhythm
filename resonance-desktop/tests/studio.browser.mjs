@@ -745,7 +745,7 @@ test('finder opens the library at the discovery version',async t=>{
   assert.equal(await page.locator('.library details').evaluate(d=>d.open),true)
 })
 test('Discovery 76 shows its bass chord clock and counts down to its arms and next meeting',async t=>{
-  const {page,click,menu,field,score}=await studio(t)
+  const {page,click,button,menu,field,score}=await studio(t)
   await page.locator('.library summary').click()
   await page.locator('.library input[type=number]').fill('76')
   await menu('Discovery version').selectOption('5')
@@ -758,9 +758,12 @@ test('Discovery 76 shows its bass chord clock and counts down to its arms and ne
   assert.equal(await chord.locator('option:checked').innerText(),'Every 1/12 cycle · on each bass strike')
   assert.equal(await chord.locator('option').count(),8)
   const readout=label=>page.locator('.stats div').filter({has:page.locator('small',{hasText:new RegExp('^'+label+'$')})}).locator('span')
-  await page.waitForFunction(()=>/^\d\d:\d\d$/.test(document.querySelectorAll('.stats span')[0]?.textContent??''))
-  assert.match(await readout('Arms return').innerText(),/^\d\d:\d\d$/)
-  assert.match(await readout('Partial alignment').innerText(),/^\d\d:\d\d$/)
+  assert.ok(await button('Play').isVisible())
+  // Stopped at the start: the arms return after the 24-minute cycle, and the
+  // 96-turn voice meets the 24-turn bass after one minute.
+  await page.locator('.stats span[title="Voices 2, 7"]').waitFor()
+  assert.equal(await readout('Arms return').innerText(),'24:00')
+  assert.equal(await readout('Partial alignment').innerText(),'01:00')
   // Another listed span replaces the extra entry.
   await chord.selectOption({label:'Every quarter cycle'})
   assert.equal((await score()).chordSpan,.25)

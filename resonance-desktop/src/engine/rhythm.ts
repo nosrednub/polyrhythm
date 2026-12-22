@@ -210,7 +210,8 @@ export function armsReturn(s:Score){
   if(s.ensemble||s.settle)return false
   let offset=false
   for(let i=0;i<s.count;i++){
-    if(freeRunning(s.layers[i]))return false
+    // Expressive timing moves strikes off the whole-number grid, so it stays free.
+    if(freeRunning(s.layers[i])||expressive(s,i))return false
     if(s.layers[i].phase%360)offset=true
   }
   return offset
@@ -236,7 +237,6 @@ function egcd(a:number,b:number):[number,number]{
 export function nextMeeting(s:Score,b:number){
   if(!armsReturn(s))return nextPartial(s,b)
   const full=returnBeats(s,b)!,B=cycleBeats(s),local=since(s,b)
-  if(s.layers.some((_,i)=>i<s.count&&expressive(s,i)))return undefined
   const end=(Math.floor(local/full+1e-9)+1)*full,u=local/B
   const t=Array.from({length:s.count},(_,i)=>turns(s,i)),f=s.layers.slice(0,s.count).map(l=>turnFraction(l.phase))
   let best=end/B
