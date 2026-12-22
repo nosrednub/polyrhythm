@@ -32,8 +32,20 @@ export function go(t:Trail,current:Visit,by:-1|1):{trail:Trail;target?:Visit}{
   if(!target)return {trail:t}
   return {trail:{back:[...t.back,current],ahead:t.ahead.slice(1)},target}
 }
-// What survives a reload: the last few scenes behind the open one, oldest first.
-export function keptScenes(t:Trail){return t.back.slice(-keptVisits).map(v=>v.score)}
+// What survives a reload: the last few scenes behind the open one, oldest
+// first, within a share of browser storage so the open scene's own recovery
+// copy always has room (stacked scenes can be large).
+export const keptBudget=400_000
+export function keptScenes(t:Trail){
+  const out=[]
+  let size=0
+  for(const v of t.back.slice(-keptVisits).reverse()){
+    size+=JSON.stringify(v.score).length
+    if(size>keptBudget)break
+    out.unshift(v.score)
+  }
+  return out
+}
 export function restoreTrail(scenes:Score[]):Trail{
   return {back:scenes.slice(-keptVisits).map(score=>({score,baseline:score,slot:-1,past:[],future:[]})),ahead:[]}
 }

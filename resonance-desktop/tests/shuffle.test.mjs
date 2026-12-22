@@ -11,7 +11,7 @@ import {artClock,artLayers,maxArtLayers} from '../src/engine/art.ts'
 import {soundFields,lookFields,soundOf,lookOf,validSound,validLook} from '../src/engine/kits.ts'
 import {shuffleDefaults,shuffleRequest,cleanSettings,readShuffleSettings,writeShuffleSettings,customised,likeRequest,moodOf,sizeOf,
   buildShuffle,addAsLayer,layerRequest,canAddLayer,lendsRhythm,fewestNotes,mostNotes} from '../src/engine/shuffle.ts'
-import {emptyTrail,leave,go,canGo,keptScenes,restoreTrail,trailLimit,keptVisits} from '../src/engine/history.ts'
+import {emptyTrail,leave,go,canGo,keptScenes,restoreTrail,trailLimit,keptVisits,keptBudget} from '../src/engine/history.ts'
 import {crossings} from '../src/engine/rhythm.ts'
 
 const seeds=n=>Array.from({length:n},(_,i)=>i*7919%100000)
@@ -179,6 +179,8 @@ test('history: Back and Forward return scenes as they were left; opening a scene
   assert.equal(t.back.length,trailLimit-1,'about thirty scenes in memory')
   assert.deepEqual(keptScenes(t).map(s=>s.name),['S45','S46','S47','S48','S49'])
   assert.equal(keptScenes(t).length,keptVisits)
+  const huge=leave(t,{...visit('big'),score:{...visit('big').score,name:'x'.repeat(keptBudget)}},visit('after').score)
+  assert.deepEqual(keptScenes(huge),[],'never more than its share of storage')
   const restored=restoreTrail(keptScenes(t).map(roundTrip))
   assert.deepEqual(restored.back.map(v=>v.score.name),['S45','S46','S47','S48','S49'])
   assert.equal(go(restored,visit('now'),-1).target.score.name,'S49')

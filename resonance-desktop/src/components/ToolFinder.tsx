@@ -107,7 +107,8 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
   const q=query.trim().toLowerCase()
   function rank(e:Entry){
     const name=e.name.toLowerCase()
-    return (e.family&&e.family!==currentFamily(e)?1:0)+(name===q?0:name.startsWith(q)?2:name.includes(q)?4:6)
+    // Every word in the name ("add layer" → Add as layer) ranks above a match in the aliases.
+    return (e.family&&e.family!==currentFamily(e)?1:0)+(name===q?0:name.startsWith(q)?2:name.includes(q)?4:q.split(/\s+/).every(w=>name.includes(w))?5:6)
   }
   const matches=q?entries.filter(e=>q.split(/\s+/).every(word=>
     [e.name,aliases[e.name],e.tab].join(' ').toLowerCase().includes(word))).sort((a,b)=>rank(a)-rank(b)):[]
