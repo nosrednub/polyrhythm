@@ -8,7 +8,8 @@ import {discoveryV4,moods,progressionBank,rhythmOf,v4Notes,type DiscoveryRequest
 import {population} from './ensemble.ts'
 import {bandOf,bandSound,lookOf,soundOf} from './kits.ts'
 import {validateScore} from './library.ts'
-import {laneGroup,maxVoices,voicedPitch,type Score,type Voicing} from './score.ts'
+import {laneGroup,voicedPitch,type Score,type Voicing} from './score.ts'
+import {detectDevice,voiceCap} from './audio.ts'
 
 export const arrangements=['Any','Voices','Patterns'] as const
 export interface ShuffleSettings {
@@ -16,8 +17,10 @@ export interface ShuffleSettings {
   keepKey:boolean;keepSound:boolean;keepLook:boolean;keepRhythm:boolean
 }
 export const fewestNotes=8
-// The most notes a shuffle may ask for: the engine's voice ceiling.
-export const mostNotes=()=>maxVoices
+// The most notes a shuffle may ask for: this device's voice cap (audio.ts
+// voiceCap), every key of a piano on a computer, 48 on a phone. A scene
+// shuffled with more on another device keeps them and recalls exactly.
+export const mostNotes=()=>voiceCap(detectDevice())
 export const shuffleDefaults:ShuffleSettings={mood:'Any',arrangement:'Any',notes:[...v4Notes],keepKey:false,keepSound:false,keepLook:false,keepRhythm:false}
 const settingsKey='resonance.shuffle.v1'
 
@@ -56,7 +59,9 @@ export function shuffleRequest(settings:ShuffleSettings,current:Score):Discovery
   const o:DiscoveryRequest={}
   if(settings.mood!=='Any')o.mood=settings.mood
   if(settings.arrangement!=='Any')o.arrangement=settings.arrangement
-  if(settings.notes[0]!==v4Notes[0]||settings.notes[1]!==v4Notes[1])o.notes=[...settings.notes]
+  const most=mostNotes(),clamp=(n:number)=>Math.max(fewestNotes,Math.min(most,n))
+  const notes:[number,number]=[clamp(settings.notes[0]),clamp(settings.notes[1])]
+  if(notes[0]!==v4Notes[0]||notes[1]!==v4Notes[1])o.notes=notes
   if(settings.keepKey)o.key=current.root
   if(settings.keepSound)o.sound=soundOf(current)
   if(settings.keepLook)o.look=lookOf(current)

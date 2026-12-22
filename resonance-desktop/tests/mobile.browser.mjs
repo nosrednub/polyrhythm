@@ -579,6 +579,28 @@ test('phone: Shuffle options, Back, Forward and Add as layer work by touch from 
   await tap('Back to previous scene')
   assert.equal((await score()).name,shuffled.name,'the scenes behind survive a reload')
 })
+test('phone: the Notes range in Shuffle options reaches 48, and says so',async t=>{
+  const phone='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36'
+  const {page,tap,score}=await studio(t,'phone','Long Arc',phone)
+  const panel=page.locator('.shufflePanel')
+  await tap('More tools')
+  await tap('Shuffle options')
+  await panel.waitFor()
+  const fewest=panel.getByRole('slider',{name:'Fewest notes',exact:true}),most=panel.getByRole('slider',{name:'Most notes',exact:true})
+  assert.deepEqual([await fewest.getAttribute('max'),await most.getAttribute('max')],['48','48'])
+  assert.match(await panel.locator('.notesCap').innerText(),/Up to 48 on this phone/)
+  await most.fill('48')
+  await fewest.fill('40')
+  assert.equal(await panel.locator('.notesRange output').innerText(),'40–48')
+  await panel.getByRole('button',{name:'Shuffle now',exact:true}).tap()
+  const s=await score()
+  const size=s.ensemble?s.ensemble.notes*s.ensemble.groups*s.ensemble.copies:s.count
+  assert.deepEqual(s.discoveryOptions,{notes:[40,48]})
+  assert.ok(size>=40&&size<=48,`seed ${s.seed}: ${size}`)
+  const box=await panel.boundingBox(),view=page.viewportSize()
+  assert.ok(box.x>=0&&box.x+box.width<=view.width,'the panel fits the screen')
+  await audit(page,'phone shuffle notes cap')
+})
 test('phone: Orbital voices offers up to 48 voices and says why',async t=>{
   const phone='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36'
   const {page,panel,score}=await studio(t,'phone','Long Arc',phone)
