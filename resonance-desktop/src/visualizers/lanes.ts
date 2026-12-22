@@ -66,7 +66,7 @@ export function voiceLanes(s:Score,view:Geometry,w:number,h:number,R:number):Lan
   melody.forEach((i,j)=>{
     const lane=m>1?j/(m-1):.5,l=blank(0)
     const slot=(j+1)/m
-    l.r=R*(.12+.74*slot);l.ry=l.r*(1-s.ellipse/100)
+    l.r=R*(.12+.66*slot);l.ry=l.r*(1-s.ellipse/100)
     l.length=R*(.36+1.04*slot)
     l.x=(lane-.5)*w*.6
     l.floor=R*(.52+.18*Math.sin(2*Math.PI*lane*1.5)+.1*Math.cos(2*Math.PI*lane*3))
@@ -82,7 +82,7 @@ export function voiceLanes(s:Score,view:Geometry,w:number,h:number,R:number):Lan
     // Orbits: an outer band beyond a gap, striking at the bottom.
     // With no melody to clear, the bass voices share the whole stage.
     const step=nb>1?k/(nb-1):0
-    l.r=R*(m?.97+.11*step:.3+.74*step);l.ry=l.r*(1-s.ellipse/100)
+    l.r=R*(m?.88+.12*step:.3+.7*step);l.ry=l.r*(1-s.ellipse/100)
     // Angle meetings join voices at equal angles, so the band only widens there.
     if(view==='Orbits'&&s.trigger!=='Angle')l.frame={x:0,y:0,angle:Math.PI}
     // Pendulums: longer strings below the melody's, on the same pivot and axis.
@@ -91,7 +91,7 @@ export function voiceLanes(s:Score,view:Geometry,w:number,h:number,R:number):Lan
     l.x=side*w*(.44-.05*row)
     l.floor=R*(.84+.08*weight)
     // Lissajous: the largest figure, behind the others, struck at its sides.
-    l.scale=.98+.1*weight;l.shift=.5+k
+    l.scale=Math.min(.98+.1*weight,Math.min(w/2/(R*aspect),h/2/R)-.14);l.shift=.5+k
     // Ripples: wide pools at the flanks.
     l.pool=[side*Math.max(R*.9,Math.min(w/2-R*.34,R*1.5*aspect)),(row%2?-1:1)*row*R*.55]
     l.poolRadius=R*.064*(1.6+weight)

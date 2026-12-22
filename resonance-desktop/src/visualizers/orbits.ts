@@ -372,7 +372,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         const target=phase(s,i,next.at??next.beat)
         const [x,y]=position(target)
         const u=Math.max(0,1-(next.beat-b)*60/(bpm*lead))
-        const size=(6+(1-u)*Math.min(30,R*.105))*(heavy?1.4:1)
+        const size=(6+(1-u)*Math.min(30,R*.105))*(heavy?1.2:1)
         if(s.trigger==='Angle'){
           const [mx,my]=g?applyFrame(g.frame,[x,y]):[x,y]
           meetings.push({beat:next.beat,x:mx,y:my,alpha:u})

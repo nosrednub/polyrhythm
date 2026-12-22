@@ -60,9 +60,9 @@ test('bass weight grows with depth and slowness',()=>{
   assert.ok(bassWeights(shallow)[0]<w[0])
 })
 
-// Every bass strike is drawn exactly on one of its lane's target diamonds,
-// so the light and the sound still meet after the lane's transform.
-test('a bass lane draws each strike on its target diamond',()=>{
+// Every strike in a scene with Bass voices, melody included, is drawn exactly on
+// one of its lane's target diamonds, so light and sound meet after the transform.
+test('every lane in a bass scene draws each strike on its target diamond',()=>{
   const [w,h,R]=[1200,800,349]
   let checked=0
   for(const [name,s] of bassScenes()){
@@ -70,7 +70,6 @@ test('a bass lane draws each strike on its target diamond',()=>{
     const lanes=voiceLanes(s,s.view,w,h,R)
     for(const hit of crossings(s,0,120)){
       const lane=lanes[hit.i]
-      if(!lane.bass)continue
       const beat=hit.at??hit.beat
       const [x,y]=lanePoint(s.view,lane,phase(s,hit.i,beat),w,h,R)
       const gap=Math.min(...targetTurns(s,hit.i).map(m=>{
@@ -81,7 +80,7 @@ test('a bass lane draws each strike on its target diamond',()=>{
       checked++
     }
   }
-  assert.ok(checked>500,String(checked))
+  assert.ok(checked>5000,String(checked))
 })
 test('bass strikes sit on their own lane, apart from the melody strike line',()=>{
   const [w,h,R]=[1200,800,349]
@@ -100,7 +99,7 @@ test('bass strikes sit on their own lane, apart from the melody strike line',()=
   const s={...recallDiscovery(60921,55,2),view:'Orbits',trigger:'Top'}
   const lanes=voiceLanes(s,'Orbits',w,h,R)
   const [bx,by]=lanePoint('Orbits',lanes[0],0,w,h,R),[mx,my]=lanePoint('Orbits',lanes[1],0,w,h,R)
-  assert.ok(Math.abs(bx)<1e-9&&by>.95*R&&my<0)
+  assert.ok(Math.abs(bx)<1e-9&&by>.85*R&&my<0)
   assert.ok(Math.min(...lanes.filter(l=>l.bass).map(l=>l.r))>Math.max(...lanes.filter(l=>!l.bass).map(l=>l.r))+.05*R)
   // Pendulums share the pivot; bass strings are longer than every melody string.
   const p=voiceLanes({...s,view:'Pendulums'},'Pendulums',w,h,R)
