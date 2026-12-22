@@ -121,6 +121,11 @@ label input[type=text]{margin-top:8px}
 .targets button{padding:6px 9px;font-size:12px;min-height:34px;flex:auto}
 .targets button[aria-pressed=true]{background:#d9c09a24;border-color:#d9c09aa0}
 .targets p{margin:0}
+.pointPresets{margin:10px 0 16px;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:13px}
+.pointPresets .choices{display:flex;gap:5px;margin:10px 0;flex-wrap:wrap}
+.pointPresets .choices button{padding:6px 9px;font-size:12px;min-height:34px;flex:auto}
+.pointPresets .choices button[aria-pressed=true]{background:#d9c09a24;border-color:#d9c09aa0}
+.pointPresets p{margin:6px 0 8px}
 .mixChoices{display:flex;gap:6px;margin:15px 0 20px}
 .mixChoices button{flex:1;padding:8px 4px;font-size:13px;min-height:36px}
 .mixChoices button:first-child{color:var(--mint);border-color:#d9c09a66}

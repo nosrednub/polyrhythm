@@ -405,6 +405,19 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: markers.test.mjs :: the moving gate meets each point at the exact phase in each window
 - test: studio.browser.mjs :: Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter and the debug readout respond
 
+### POINT-PRESETS · Points per turn and Rotate points
+- where: desktop and phone: Rhythm and Visuals, top of Strike points (every trigger)
+- does: One point, Two points · both sides, Three points or Four points evenly round each turn for every voice (bass included), and a Rotate points dial (0–359°) that turns them along every path, such as Long Arc's point to the left; shows the strikes a second and notes when that is livelier than the calm bar. Written as Custom points; One point at 0° is Play point. Edit points… opens the Custom points editor.
+- find: Points per turn | Rotate points
+- controls: Edit points
+- test: strike-points.test.mjs :: points per turn: n points strike n times a turn; a swing passes its centre twice and its ends once
+- test: strike-points.test.mjs :: one point at 0° is Play point: the same strikes in every view, and choosing it again restores Play point
+- test: strike-points.test.mjs :: rotate points turns every point and voice override, reads back, loads from a backup and the scene still returns exactly
+- test: strike-points.test.mjs :: Long Arc: each preset meets the calm bar, and the strike rate is exact
+- test: strike-points.test.mjs :: drawn points sit where they sound in every view
+- test: strike-points.test.mjs :: Long Arc: rotated to 180° the point sits left of centre on every melody figure, and both sides keep one on each side
+- test: studio.browser.mjs :: Long Arc: Two points · both sides and Rotate points put strikes on the left and survive a reload
+
 ### VIEW-TRIGGERS · View triggers (Follow geometry)
 - where: desktop and phone: Rhythm, Note trigger = Follow geometry
 - does: Toggles each view's own targets, such as a pendulum's edges and centre.

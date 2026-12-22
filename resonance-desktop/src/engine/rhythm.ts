@@ -473,6 +473,69 @@ export function speedRank(s:Score,i:number){
   return memo.ranks[i]=fast>slow?Math.min(1,Math.max(0,(fast-turns(s,i))/(fast-slow))):0
 }
 
+// Points per turn and Rotate points (Strike points): n points evenly spaced
+// round a turn, turned by a rotation in degrees of a turn (0° is the play
+// point). They are written as Custom points (trigger 'Custom' with shared
+// markers in percent of a turn), so timing, drawing and audio read the list
+// they always read, every voice (bass included) completes whole turns, and
+// the scene returns exactly. The first marker is the rotated point, so the
+// rotation reads back from it; the list is not sorted. One point at 0°
+// without Point motion is Play point itself (the same strikes, tested).
+export const pointCounts=[1,2,3,4] as const
+function swingView(s:Score){return s.view==='Pendulums'||s.view==='Strings'}
+export function evenPoints(n:number,degrees:number){
+  return Array.from({length:n},(_,k)=>Math.round(((degrees/360+k/n)%1+1)%1*1e8)/1e6%100)
+}
+// The points the presets start from: the Custom list, a view's Follow geometry
+// targets, or the play point for every other trigger.
+export function pointsNow(s:Score){
+  if(s.trigger==='Custom')return s.markers??[0]
+  return s.trigger==='Geometry'?[...markerPositions(s,0)]:[0]
+}
+// Which preset the scene shows: count 1 to 4 for evenly spaced Custom points
+// (or Play point), else null; degrees from the first point.
+export function pointLayout(s:Score):{count:number|null;degrees:number}{
+  if(!s.trigger||s.trigger==='Top')return {count:1,degrees:0}
+  if(s.trigger!=='Custom')return {count:null,degrees:0}
+  const m=s.markers??[0],degrees=m.length?Math.round((m[0]*3.6%360+360)%360*1e4)/1e4%360:0
+  if(!m.length||m.length>4||s.layers.some((l,i)=>i<s.count&&l.markers))return {count:null,degrees}
+  const sorted=[...m].sort((a,b)=>a-b),gap=100/m.length
+  const even=sorted.every((v,j)=>Math.abs((sorted[j+1]??sorted[0]+100)-v-gap)<1e-4)
+  return {count:even?m.length:null,degrees}
+}
+const plainLayers=(s:Score)=>s.layers.some(l=>l.markers)?s.layers.map(l=>l.markers?{...l,markers:undefined}:l):s.layers
+// Choose n points for every voice (voice overrides are cleared), keeping the
+// rotation. A swing passes a point and its opposite at the same place when
+// they sit on the centre, so two points there become its two ends (90°).
+export function withPoints(s:Score,n:number):Partial<Score>{
+  let degrees=pointLayout(s).degrees
+  if(n===2&&swingView(s)&&Math.abs(Math.sin(degrees*Math.PI/180))<1e-9)degrees=90
+  const layers=plainLayers(s)
+  if(n===1&&!degrees&&!s.sweep)return {trigger:'Top',layers}
+  return {trigger:'Custom',markers:evenPoints(n,degrees),layers}
+}
+// Turn every point (shared and per voice) so the first sits at degrees.
+// Back at a single point on 0° without Point motion it is Play point again.
+export function rotatePoints(s:Score,degrees:number):Partial<Score>{
+  const now=pointsNow(s)
+  if(!now.length)return {}
+  const delta=degrees/3.6-now[0],turn=(m:number[])=>m.map(v=>Math.round(((v+delta)%100+100)%100*1e6)/1e6%100)
+  const markers=turn(now),overrides=s.trigger==='Custom'&&s.layers.some(l=>l.markers)
+  if(markers.length===1&&!markers[0]&&!s.sweep&&!overrides)return {trigger:'Top'}
+  return {trigger:'Custom',markers,...overrides?{layers:s.layers.map(l=>l.markers?{...l,markers:turn(l.markers)}:l)}:{}}
+}
+// Strikes a second over every voice, read from crossings over one whole cycle
+// after Glide's first (exact, reunion included once), or a shorter window when
+// a cycle holds more than about 100 000 turns to search.
+export function strikeRate(s:Score){
+  const spb=60/playbackBpm(s),B=cycleBeats(s),from=s.settle?B:0
+  let work=0
+  for(let i=0;i<s.count;i++)work+=turns(s,i)
+  if(s.trigger==='Angle')work*=s.count
+  const span=B*Math.min(1,1e5/Math.max(1,work))
+  return crossings(s,from,from+span).length/(span*spb)
+}
+
 export function sweepRate(s:Score){
   return s.trigger==='Custom'?(s.sweep??0)/cycleBeats(s):0
 }

@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {createServer} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
-import {fresh,phase,nextStart,startPlan} from '../src/engine/rhythm.ts'
+import {fresh,phase,nextStart,startPlan,crossings,cycleBeats} from '../src/engine/rhythm.ts'
+import {voiceLanes,laneLocal} from '../src/visualizers/lanes.ts'
 import {latestVersion} from '../src/engine/share.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
 let server,browser
@@ -308,7 +309,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Pitch layout']
   const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
   await tools('Feel',feel)
-  await tools('Rhythm',['Turns pattern','Orbital voices','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
+  await tools('Rhythm',['Turns pattern','Orbital voices','Rotate points','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
   await tools('Music',[...instruments,'Melodic motion','Melody shape','Change chord'])
   await tools('Mix',mix)
   await tools('Visuals',[...visual,'View','Orbit flattening'])
@@ -1338,6 +1339,46 @@ test('Camera tilt and Camera turn move the same camera as a drag on the stage; 2
   assert.deepEqual((await score()).camera,{yaw:-24,pitch:32,zoom:100})
   await click('2D')
   assert.equal((await score()).camera,undefined)
+})
+// Points per turn and Rotate points: Long Arc's points move to the left of
+// each figure and strike there; the choice survives a reload, and One point
+// at 0° is Play point again.
+test('Long Arc: Two points · both sides and Rotate points put strikes on the left and survive a reload',async t=>{
+  const {page,click,button,score}=await studio(t,'Long Arc')
+  await click('Visuals')
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50})
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  assert.equal(await button('One point').getAttribute('aria-pressed'),'true')
+  assert.match(await page.locator('aside').innerText(),/About 0\.15 strikes a second/)
+  await click('Two points · both sides')
+  await stored(`(s=>s.trigger==='Custom'&&String(s.markers)==='0,50')(${read})`)
+  assert.equal(await button('Two points · both sides').getAttribute('aria-pressed'),'true')
+  assert.match(await page.locator('aside').innerText(),/About 0\.31 strikes a second \(Play point: 0\.15 strikes a second\)/)
+  const dial=page.locator('aside').getByRole('slider',{name:'Rotate points',exact:true})
+  await dial.press('Home')
+  for(let j=0;j<45;j++)await dial.press('ArrowUp')
+  await stored(`(s=>String(s.markers)==='50,0')(${read})`)
+  assert.equal(await dial.getAttribute('aria-valuenow'),'180')
+  await click('One point')
+  await stored(`(s=>s.trigger==='Custom'&&String(s.markers)==='50')(${read})`)
+  assert.match(await page.locator('aside').innerText(),/No point sits on the play point/)
+  // Drawn and struck on the left: the renderer draws at laneLocal of each strike's phase.
+  const s=await score()
+  const lanes=voiceLanes(s,'Lissajous',1200,800,300),B=cycleBeats(s),list=crossings(s,B,B+200)
+  assert.ok(list.length>20)
+  for(const h of list.filter(h=>s.layers[h.i].role!=='Bass'))
+    assert.ok(laneLocal('Lissajous',lanes[h.i],phase(s,h.i,h.beat),1200,800,300)[0]<=1e-9,'voice '+h.i)
+  await page.reload()
+  await click('Visuals')
+  assert.equal(await button('One point').getAttribute('aria-pressed'),'true')
+  assert.equal(await page.locator('aside').getByRole('slider',{name:'Rotate points',exact:true}).getAttribute('aria-valuenow'),'180')
+  // Edit points… opens the detailed editor on the same points.
+  await click('Edit points…')
+  await page.locator('aside .markers .rail button:focus').waitFor()
+  assert.equal(await page.locator('aside .markers .rail button').first().getAttribute('aria-label'),'Trigger point 1 at 50%')
+  // Back at 0° it is Play point again.
+  await page.locator('aside').getByRole('slider',{name:'Rotate points',exact:true}).press('Home')
+  await stored(`(s=>s.trigger==='Top')(${read})`)
 })
 test('Target base speed says when every voice has a fixed speed',async t=>{
   const {page}=await studio(t,'Long Arc')

@@ -1,8 +1,12 @@
-import {useState} from 'react'
-import {markerPositions,figureDefaults} from '../engine/rhythm.ts'
+import {useMemo,useState} from 'react'
+import {markerPositions,figureDefaults,pointCounts,pointLayout,pointsNow,withPoints,rotatePoints,strikeRate} from '../engine/rhythm.ts'
+import {calm} from '../engine/musicality.ts'
 import type {Score} from '../engine/score.ts'
 import {Hint} from './Help.tsx'
 import {Dial} from './Dial.tsx'
+
+// Rotated points can fall between whole percents: show one decimal.
+const percent=(v:number)=>String(Math.round(v*10)/10)
 
 export function Markers({score:s,voice,update}:{score:Score;voice?:number;update:(markers?:number[])=>void}){
   const [chosen,choose]=useState(0)
@@ -33,7 +37,7 @@ export function Markers({score:s,voice,update}:{score:Score;voice?:number;update
       const r=e.currentTarget.getBoundingClientRect()
       add(Math.min(99,Math.max(0,Math.round(100*(e.clientX-r.left)/r.width))))
     }}>
-      {markers.map((v,j)=><button key={j} style={{left:v+'%'}} aria-label={'Trigger point '+(j+1)+' at '+v+'%'}
+      {markers.map((v,j)=><button key={j} style={{left:v+'%'}} aria-label={'Trigger point '+(j+1)+' at '+percent(v)+'%'}
         aria-pressed={index===j} onClick={e=>{e.stopPropagation();choose(j)}}
         onPointerDown={e=>{choose(j);e.currentTarget.setPointerCapture(e.pointerId)}}
         onPointerMove={e=>{
@@ -54,7 +58,7 @@ export function Markers({score:s,voice,update}:{score:Score;voice?:number;update
         const j=gaps.indexOf(Math.max(...gaps))
         add(ordered.length?(ordered[j]+Math.round(gaps[j]/2))%100:0)
       }}>+ Point</button>
-      <span>{selected===undefined?'Silent':selected+'% of turn'}</span>
+      <span>{selected===undefined?'Silent':percent(selected)+'% of turn'}</span>
       <button disabled={!markers.length} onClick={remove}>− Point</button>
     </div>
     <p>Click the track to add a point. Drag a diamond or use the arrow keys to move it. Select one to remove it.</p>
@@ -124,5 +128,43 @@ export function GeometryTargets({score:s,change}:{score:Score;change:(patch:Part
     <p>{s.trigger!=='Geometry'?'Choose a target to switch to Follow geometry.':
       !points.length?'No targets selected. Only the accompaniment will play.':
       points.length+' possible '+(points.length===1?'strike':'strikes')+' per turn. '+(view==='Pendulums'||view==='Strings'?'The center is crossed twice.':'Watch the rings close at each target.')}</p>
+  </div>
+}
+
+// Points per turn and Rotate points (rhythm.ts withPoints, rotatePoints): plain
+// presets over Custom points, with the strikes a second they give.
+const pointNames=['One point','Two points · both sides','Three points','Four points']
+const pointPlaces:Record<string,string>={
+  Orbits:'0° is the top of each orbit, 90° the right, 180° the bottom and 270° the left.',
+  Lissajous:'0° is where each figure starts on the centre line, right of centre on the larger figures; 180° mirrors it on the left.',
+  Pendulums:'0° is the centre, passed twice a turn; 90° is the right end and 270° the left end.',
+  Strings:'0° is the middle, passed twice a turn; 90° is the bottom and 270° the top.',
+  Cascade:'0° is the release at the top and 180° the landing.',
+  Spokes:'0° is the rim of each band and 180° its inner end.',
+  Ripples:'A pool has no path to show: turning moves when in each turn it pulses.'}
+const perSecond=(n:number)=>(n<1?n.toFixed(2):n.toFixed(1))+' strikes a second'
+export function PointPresets({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
+  const {count,degrees}=pointLayout(s)
+  const rate=useMemo(()=>strikeRate(s),[s])
+  const plain=useMemo(()=>!s.trigger||s.trigger==='Top'?rate:strikeRate({...s,trigger:'Top'}),[s,rate])
+  const points=s.trigger==='Custom'?s.markers??[]:pointsNow(s)
+  const offPlay=(s.trigger==='Custom'||s.trigger==='Geometry')&&points.length>0&&!points.some(v=>v%100<1e-6||v%100>100-1e-6)
+  function edit(){
+    if(s.trigger!=='Custom')change({trigger:'Custom',markers:pointsNow(s)})
+    setTimeout(()=>{
+      const point=document.querySelector<HTMLElement>('aside .markers .rail button')
+      point?.scrollIntoView({block:'center'});point?.focus()
+    },50)
+  }
+  return <div className="pointPresets">
+    <strong>Points per turn <Hint name="Points per turn"/></strong>
+    <div className="choices">{pointCounts.map(n=><button key={n} aria-pressed={count===n} data-help="Points per turn"
+      onClick={()=>change(withPoints(s,n))}>{pointNames[n-1]}</button>)}</div>
+    <div className="dials"><Dial label="Rotate points" min={0} max={359} unit="°" value={Math.round(degrees)%360} set={v=>change(rotatePoints(s,v))}/></div>
+    <p>{pointPlaces[s.view??'Orbits']} {count===null&&s.trigger==='Custom'?'These are your own points; Rotate points turns them all. ':''}
+      {offPlay?'No point sits on the play point, so voices that line up there strike one after another, fastest first. ':''}
+      About {perSecond(rate)}{Math.abs(rate-plain)>1e-6?' (Play point: '+perSecond(plain)+')':''}.
+      {rate>calm.perSecondMean?' Livelier than the calm bar of '+calm.perSecondMean+' a second.':''}</p>
+    <button data-tool="Edit points" onClick={edit}>Edit points…</button>
   </div>
 }
