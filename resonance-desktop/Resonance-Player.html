@@ -321,9 +321,14 @@ function makeScore(name       ) {
 }
                                                                                    
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
-const pitchLayouts=['Low inside','High inside','Voice order']         
+// Speed order draws the fastest voice inside (individual voices; repeating
+// groups, whose notes share one path, draw it as Low inside).
+const pitchLayouts=['Low inside','High inside','Voice order','Speed order']         
 // How individual melody voices take their pitches (Music). Absent means As composed.
 const melodyShapes=['As composed','Scale steps','Chord arpeggio','Pentatonic']         
+// Where playback starts (Rhythm, Individual voices): Together or Apart (rhythm.ts
+// startBeat). Absent means As composed: the transport starts at 0 as before.
+const startChoices=['Together','Apart']         
 const bassPatches={
   'Pure sine':[.24,.08],
   'Sub bass':[.34,.105,.035],
@@ -344,6 +349,9 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                       
                    
                                                                                     
+                                                                           
+                                                                           
+                                    
                                                                            
                                                                                   
                      
@@ -3033,6 +3041,86 @@ function nextMeeting(s      ,b       ){
   return {beat:until(s,beat),voices}
 }
 
+// Start (Rhythm): Together and Apart, as beats on the transport. Only where
+// playback starts moves; every strike is still the score's own. Both repeat
+// every return period (returnBeats: Full alignment or Arms return), read
+// from the melody voices (the bass keeps its own lane) by the widest empty
+// arc between neighbouring voices round the turn.
+// - Together is the moment of each period when that arc is widest: the
+//   voices gather closest. A full turn means every voice in one line; a
+//   return keeps it when it ties, so zero offsets start at 0 and v5 rotated
+//   or mirrored copies (equal speeds at different angles, which never all
+//   meet) at the return, each copy in its own line. Offsets of the user's
+//   own (Spread evenly, Freeze) can meet later in the period. Glide's first
+//   cycle sheds its offsets, so Long Arc waits for its end.
+// - Apart is the moment between one Together and the next when that arc is
+//   narrowest: the voices spread most evenly. Of equal moments the latest,
+//   so they gather soonest after it. n voices one turn apart (a pendulum
+//   wave) spread evenly at k/n of the period, so Apart is 1/n of the period
+//   before they meet: Low Tide's 8 voices 8 s before the 64 s return, Long
+//   Arc's 28 about 2 minutes before the hour.
+// Unavailable (null) without an exact return (free timing, expressive timing
+// with offsets), for repeating groups and for scenes of several shapes, whose
+// shapes keep their own clocks: those start as composed. Remembered per
+// layers and timing, as speedRank is, so edits elsewhere cost nothing.
+                                                                                                             
+const startMemo=new WeakMap                                                  ()
+function startPlan(s      )               {
+  const key=[s.count,cycleBeats(s),s.bpm,s.baseRPM,s.settle,s.epoch,!!s.ensemble,s.stack?.length??0,s.grid,s.swing].join()
+  const memo=startMemo.get(s.layers)
+  if(memo?.key===key)return memo.plan
+  let plan               =null
+  const first=s.settle?cycleBeats(s):0,period=!s.ensemble&&(s.stack?.length??0)<2?returnBeats(s,until(s,first)):null
+  if(period)plan=gatherings(s,first,period)
+  startMemo.set(s.layers,{key,plan})
+  return plan
+}
+// The largest empty arc between phases v (sorted in place), in turns.
+function widestGap(v             ){
+  v.sort()
+  let gap=v[0]+1-v[v.length-1]
+  for(let j=1;j<v.length;j++)gap=Math.max(gap,v[j]-v[j-1])
+  return gap
+}
+// Where f is lowest in [0,span): a grid that holds every k-th of the span (a
+// pendulum wave's even spreads), refined three times round the best. Equal
+// lows: the latest, or the earliest.
+function lowest(f                   ,span       ,k       ,spread       ,latest        ){
+  // At most about 600 000 phase reads a search, so 88 voices stay quick on a phone.
+  const n=k*Math.max(2,Math.ceil(Math.min(24000,6e5/k,Math.max(4096,8*k*spread*span))/k))
+  let best                      =[]
+  for(let m=0;m<n;m++){const x=m*span/n;best.push({x,v:f(x)})}
+  best=best.sort((a,b)=>a.v-b.v||(latest?b.x-a.x:a.x-b.x)).slice(0,24)
+  for(const c of best)for(const step of [span/n/16,span/n/256,span/n/4096]){
+    for(let d=-16;d<=16;d++){const x=c.x+d*step;if(x>=0&&x<span){const v=f(x);if(v<c.v-1e-12){c.v=v;c.x=x}}}
+  }
+  const low=Math.min(...best.map(c=>c.v)),ties=best.filter(c=>c.v<=low+1e-9).map(c=>c.x)
+  return {x:latest?Math.max(...ties):Math.min(...ties),v:low}
+}
+function gatherings(s      ,first       ,period       )          {
+  const B=cycleBeats(s),all=Array.from({length:s.count},(_,i)=>i),melody=all.filter(i=>s.layers[i].role!=='Bass')
+  const voices=melody.length>1?melody:all,t=voices.map(i=>turns(s,i)),span=period/B
+  // Phases at the first return, in turns; after it each voice gains t turns a cycle.
+  const q=voices.map((i,j)=>first/B*t[j]+(s.settle?0:s.layers[i].phase/360))
+  const k=voices.length,spread=Math.max(1,Math.max(...t)-Math.min(...t)),v=new Float64Array(k)
+  const at=(x       )=>{for(let j=0;j<k;j++){const p=q[j]+x*t[j];v[j]=p-Math.floor(p)}return widestGap(v)}
+  // Every voice in one line at the return (no offsets, or after Glide): Together is the return.
+  const close=at(0)>1-1e-9?{x:0,v:-1}:lowest(x=>-at(x),span,k,spread,false),wide=lowest(x=>at(close.x+x),span,k,spread,true)
+  const together=close.x*B,lead=(span-wide.x)*B
+  return {period,first,together,apart:(together+wide.x*B)%period,lead,line:-close.v>1-1e-6}
+}
+// The first Together or Apart at or after beat b on the transport, or null.
+function nextStart(s      ,b       ,to                            ){
+  const plan=startPlan(s)
+  if(!plan)return null
+  const from=plan.first+(to==='Apart'?plan.apart:plan.together),local=since(s,b)
+  return until(s,from+Math.max(0,Math.ceil((local-from)/plan.period-1e-9))*plan.period)
+}
+// Where playback starts and Restart returns to: 0 unless Start is set and available.
+function startBeat(s      ){
+  return s.start?nextStart(s,0,s.start)??0:0
+}
+
 // Interpolate within one turn using precisely the same endpoints as phase().
 function beatAt(s      ,i       ,p       ){return until(s,localBeat(s,i,p))}
 
@@ -4829,7 +4917,8 @@ class Player {
   recent                           =[]
   timer        
           revision=0
-  constructor(s      ){this.scene=this.played=s}
+  // The transport waits at the scene's Start (rhythm.ts startBeat; 0 unless Start is set).
+  constructor(s      ){this.scene=this.played=s;this.cursor=this.anchor=startBeat(s);this.elapsedAnchor=this.anchor*60/playbackBpm(s)}
   runningSeconds(){
     return this.playing&&this.mixer?Math.max(0,this.mixer.ctx.currentTime-this.origin):0
   }
@@ -4869,7 +4958,8 @@ class Player {
     clearInterval(this.timer)
     this.mixer?.stop()
   }
-  seek(b=0,elapsed=b*60/playbackBpm(this.played)){
+  // With no beat, the scene's Start: Restart, a new scene and a new Start choice go there.
+  seek(b=startBeat(this.played),elapsed=b*60/playbackBpm(this.played)){
     this.elapsedAnchor=elapsed
     this.mixer?.stop()
     this.lastChord=-1
@@ -4922,7 +5012,7 @@ class Player {
       this.warmTimer=setTimeout(()=>{const b=this.beat();this.warm(b,b+warmSeconds*playbackBpm(this.played)/60,0,true)},120)
       ;(this.warmTimer                     ).unref?.()
     }
-    if(restart)this.seek()
+    if(restart||old.start!==s.start)this.seek()
     else if(old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
@@ -5071,7 +5161,8 @@ function outline(p         ,u       ){
 // Pitch layout for a phrase: each note's lane, 0 innermost. Low inside puts
 // the phrase's lowest note on the inner lane and its highest outside, so
 // Ascending sweeps outward, Descending inward and Up and down out and back.
-// Voice order keeps note 1 inside. Only drawing moves, never timing or pitch.
+// Voice order keeps note 1 inside. The notes of a phrase share one path speed,
+// so Speed order draws as Low inside. Only drawing moves, never timing or pitch.
 function noteSlots(s      ){
   const p=s.ensemble ,notes=Array.from({length:p.notes},(_,n)=>n)
   const layout=s.pitchLayout??'Low inside'
@@ -5257,9 +5348,10 @@ function trailSteps(steps       ,n       ){return n<=baseVoices?steps:Math.max(8
 
 // Pitch layout (Visuals). Low inside, the default, draws each voice's lane by
 // its register: low notes on the inner orbit, the short pendulum, the left
-// string, the small figure and the centre pool; High inside reverses that
-// and Voice order keeps the voice numbers. Only drawing moves: timing never
-// reads a lane, so every strike is still drawn where it sounds.
+// string, the small figure and the centre pool; High inside reverses that,
+// Voice order keeps the voice numbers and Speed order draws by speed. Only
+// drawing moves: timing never reads a lane, so every strike is still drawn
+// where it sounds.
 // A voice's register: its pitch at the start without melodic motion or
 // chaos. A drum's is the low pitch it sweeps down to.
 function basePitch(s      ,i       ){
@@ -5279,13 +5371,32 @@ function laneBand(s      ,i       ){
   return groups.filter((x,k)=>x.floor<groups[g].floor||x.floor===groups[g].floor&&k<g).length
 }
 // The voices in lane order, innermost first: by band, then pitch. Ties keep
-// voice order.
+// voice order. Speed order (Pitch layout) ignores bands: the fastest voice
+// takes the inner lane (the shortest rod, as a real pendulum of that length
+// swings fastest) and each lane out turns no faster than the one inside it,
+// so the voices draw one pendulum wave from top to bottom. Equal speeds sit
+// side by side, lower pitch first.
 function laneOrder(s      ,voices         ){
   const layout=s.pitchLayout??'Low inside'
   if(layout==='Voice order')return voices.slice()
-  const pitch=new Map(voices.map(i=>[i,basePitch(s,i)])),band=new Map(voices.map(i=>[i,laneBand(s,i)]))
+  const pitch=new Map(voices.map(i=>[i,basePitch(s,i)]))
+  if(layout==='Speed order'){
+    const speed=new Map(voices.map(i=>[i,rate(s,i)]))
+    return voices.slice().sort((a,b)=>speed.get(b) -speed.get(a) ||pitch.get(a) -pitch.get(b) ||a-b)
+  }
+  const band=new Map(voices.map(i=>[i,laneBand(s,i)]))
   const sorted=voices.slice().sort((a,b)=>band.get(a) -band.get(b) ||pitch.get(a) -pitch.get(b) ||a-b)
   return layout==='High inside'?sorted.reverse():sorted
+}
+// Whether Speed order draws the melody on the same lanes as Low inside: true
+// where each lane's voice is both the next lowest and the next fastest (one
+// wave, or bands that each turn slower than the band inside them); false
+// where speed and pitch order disagree (Discovery's upper bands turn faster
+// than its lower band), so drawing by speed mixes the pitches.
+function speedMatchesPitch(s      ){
+  const melody=Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass')
+  const fast=laneOrder({...s,pitchLayout:'Speed order'},melody),low=laneOrder({...s,pitchLayout:'Low inside'},melody)
+  return fast.every((i,j)=>i===low[j]||rate(s,i)===rate(s,low[j])&&basePitch(s,i)===basePitch(s,low[j]))
 }
 // Copies share rings (Visuals, optional shareRings): with voice groups on a
 // clean ladder, groups that are copies of one another (the same speeds, voice
@@ -5301,6 +5412,20 @@ function ringSlots(s      ,order         ,view         =s.view??'Orbits'){
   const at=order.map((_,j)=>j)
   const groups=s.shareRings&&s.cleanLadder&&!s.ensemble&&view!=='Ripples'&&!(view==='Orbits'&&s.trigger==='Intersection')?s.ladderGroups:undefined
   if(!groups?.length)return {at,rings:order.length}
+  // Speed order: one ring per speed, shared by every voice at that speed,
+  // with an extra ring only where two of them start at the same angle; rings
+  // follow the lanes, so they still run from fastest inside to slowest out.
+  if(s.pitchLayout==='Speed order'){
+    let rings=0,speed=NaN,taken              =[]
+    order.forEach((i,j)=>{
+      const v=rate(s,i),angle=(((phase(s,i,0)%1)+1)%1).toFixed(9)
+      if(v!==speed){rings+=taken.length;speed=v;taken=[]}
+      let k=taken.findIndex(set=>!set.has(angle))
+      if(k<0)taken.push(new Set());k=k<0?taken.length-1:k
+      taken[k].add(angle);at[j]=rings+k
+    })
+    return {at,rings:rings+taken.length}
+  }
   const members=new Map                 ()
   order.forEach((i,j)=>{const g=laneGroup(groups,i).group;members.set(g,[...members.get(g)??[],j])})
   // Blocks by speeds; a copy that starts beside one already on a block
