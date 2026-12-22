@@ -174,6 +174,8 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       return
     }
     const other=entry.family&&entry.family!==currentFamily(entry)
+    // In a scene of several shapes another layer may already be of that family: Edit layer picks it.
+    const owner=other&&entry.tab!=='Music'&&(master.stack?.length??0)>1?artLayers(master).find(a=>((a.content??master).ensemble?'Repeating groups':'Individual voices')===entry.family):undefined
     let tab=entry.tab
     if(['Bass root','Chord pad'].includes(entry.name)&&(!master.progression||master.ensemble?.texture==='Notes only'))tab='Music'
     if(['Ducking','Recovery'].includes(entry.name)&&!master.progression?.length)tab='Music'
@@ -181,7 +183,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
     const library=tab==='Library'||tab==='Scene'
     if(!library)editTab(tab)
     // On phones the scene rail is a panel of its own; open it for library and arrangement choices.
-    if(library||other)showScene?.()
+    if(library||other&&!owner)showScene?.()
     input.current?.blur()
     requestAnimationFrame(()=>{
       const panel=document.querySelector(tab==='Scene'?'.sceneRail':library?'.library':'aside')!
@@ -190,7 +192,10 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       let target=find(entry.name)
       if(library&&target?.matches(':disabled'))target=undefined
       let message=''
-      if(other){
+      if(owner){
+        target=document.querySelector<HTMLElement>('[aria-label="Edit layer"]')??undefined
+        message='Choose '+owner.title+' in Edit layer, then open '+entry.tab+'.'
+      }else if(other){
         target=document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
         message=(entry.tab==='Music'&&master!==score?'Select the main layer in Edit shapes. ':'')+'Choose '+entry.family+(phone?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
       }else if(target?.matches(':disabled')&&unavailable[entry.name]){
@@ -205,7 +210,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
           message='Turn on Chord progression in Music.'
         }
       }
-      inform(message?entry.name+' · '+message:'',phone&&(library||other)?'scene':undefined)
+      inform(message?entry.name+' · '+message:'',phone&&(library||other&&!owner)?'scene':undefined)
       if(!target)return
       const details=target.closest('details')
       if(details)details.open=true

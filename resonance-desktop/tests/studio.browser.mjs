@@ -1438,6 +1438,9 @@ test('14184: Edit layer picks the Halo pendulum, Two points · both sides strike
   // The main layer (Orbits) is edited first; Edit layer lists the front layer first.
   const pick=menu('Edit layer')
   assert.deepEqual(await pick.locator('option').allTextContents(),['Halo · Pendulum path','Main · Orbits'])
+  // Find a tool leads to the pattern layer, not to converting the orbits.
+  await findNote(page,'Points per lap','Choose Halo in Edit layer, then open Rhythm.')
+  await page.locator('[aria-label="Edit layer"]:focus').waitFor()
   assert.equal(await button('Points per lap').count()+await page.locator('aside [data-help="Points per lap"]').count(),0)
   await pick.selectOption({label:'Halo · Pendulum path'})
   await page.getByText('This shape · Repeating groups').waitFor()
@@ -1455,6 +1458,7 @@ test('14184: Edit layer picks the Halo pendulum, Two points · both sides strike
   await page.reload()
   await click('Visuals')
   await menu('Edit layer').selectOption({label:'Halo · Pendulum path'})
+  await page.getByText('This shape · Repeating groups').waitFor()
   assert.equal(await button('Two points · both sides').getAttribute('aria-pressed'),'true')
   // Back to one point stores neither field.
   await click('One point')
