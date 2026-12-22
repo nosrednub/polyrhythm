@@ -224,7 +224,7 @@ const tips:Record<string,string>={
   Warmth:'Softer note starts, longer tails and darker echoes. Instruments stay the same. With several shapes, attack and tail reach every shape.',
   Drift:'Voices: notes loosen slightly in time. Patterns: phrases spread apart. Pitches never change, and full alignments stay exact.',
   Mood:'Set Depth, Space and Warmth to a mood in one tap. A mood is highlighted when the scene is close to it. Sleep only moves toward calm. Undo restores the scene.',
-  Orbits:'Set duration, rhythm, trigger mode and timing.',Music:'Shape chords, instruments, bass, pad and effects.',
+  Orbits:'Show each voice as a ring around the centre. A note plays as each planet passes its strike point.',Music:'Shape chords, instruments, bass, pad and effects.',
   Layers:'Edit the instrument and levels of a single voice or group.',Visuals:'Change the geometry, color and light.',
   Add:'Add a fresh voice at the end.',Duplicate:'Copy this voice and its pattern into the next slot.',
   Remove:'Remove the selected voice and move later voices inward.',Inward:'Move this voice one place earlier in the voice list. Its lane moves too when Pitch layout is Voice order.',Outward:'Move this voice one place later in the voice list. Its lane moves too when Pitch layout is Voice order.',
@@ -277,15 +277,22 @@ export function Tooltips(){
     // After a tap, browsers emulate mouseover and focus the control. Only the ? hints open a tip then.
     // A long press on a button shows its tip on touch, and the click that follows is dropped.
     let press=0,held=false,start=[0,0]
+    // A mouse click shows no tip for the control it focuses, and no hover tip until the pointer
+    // moves again, so a tip never covers the controls right under a click (a button that moves
+    // under a still pointer included). The ? hints, keyboard focus and Find a tool still show tips.
+    let quiet=false,pressed:Element|null=null
     const down=(e:PointerEvent)=>{
       hide();clearTimeout(press);held=false
-      if(e.pointerType==='mouse')return
+      if(e.pointerType==='mouse'){quiet=true;pressed=e.target as Element;start=[e.clientX,e.clientY];return}
       touched=e.timeStamp;start=[e.clientX,e.clientY]
       const el=(e.target as Element).closest?.<HTMLElement>('button,summary')
       const next=el&&message(el)
       if(next)press=window.setTimeout(()=>{held=true;text=next;current=el;place(el)},550)
     }
-    const moved=(e:PointerEvent)=>{if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)clearTimeout(press)}
+    const moved=(e:PointerEvent)=>{
+      if(e.pointerType==='mouse'){if(quiet&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>4)quiet=false;return}
+      if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)clearTimeout(press)
+    }
     // Decide from the events' own timestamps, not from when the timer happened to run: on a busy
     // page (slow phone, CI) the 550 ms timer can fire before a quick tap's pointerup is processed,
     // which would swallow an ordinary tap. A press shorter than the threshold always clicks.
@@ -302,6 +309,10 @@ export function Tooltips(){
       const target=e.target as HTMLElement
       if(touched&&performance.now()-touched<1500&&!(target instanceof Element&&target.closest('.hint')))return
       const el=target.closest<HTMLElement>('[data-help],button,summary,input,select,[role=slider]')
+      // Boundary events can arrive before the pointermove that ends the quiet spell.
+      if(quiet&&e instanceof MouseEvent&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>4)quiet=false
+      if(quiet&&!(target instanceof Element&&target.closest('.hint'))&&(e.type==='mouseover'||
+        pressed&&(pressed.contains(target)||target.contains(pressed)||!!pressed.closest('label')?.contains(target))))return
       if(!el){hide();return}
       const hint=el.closest('label')?.querySelector<HTMLElement>('[data-help]')
       const next=message(hint??el)
@@ -311,7 +322,7 @@ export function Tooltips(){
       if(el.matches('[data-help]')||e.type==='focusin')display()
       else pending=window.setTimeout(display,400)
     }
-    function key(e:KeyboardEvent){if(e.key==='Escape')hide()}
+    function key(e:KeyboardEvent){quiet=false;if(e.key==='Escape')hide()}
     // Focusing a control scrolls it into view; keep a focused control's tip and move it.
     function scrolled(){
       const focused=document.activeElement

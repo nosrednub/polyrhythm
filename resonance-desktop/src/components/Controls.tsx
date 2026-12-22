@@ -133,7 +133,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
       <details>
         <summary>Orbit speeds · {(rate(s,0)*playbackBpm(s)).toFixed(2)} RPM on voice 1</summary>
         {slider('Target base speed',s.baseRPM??s.bpm/4,1,60,baseRPM=>change({baseRPM}),' RPM',.25)}
-        <p>Automatic speeds round to whole turns for exact reunion. Custom counts override the target.</p>
+        <p>{s.layers.slice(0,s.count).every(v=>v.turns!==undefined)?'Not used: every voice has a fixed speed. Restore automatic speeds to use it.':'Automatic speeds round to whole turns for exact reunion. Custom counts override the target.'}</p>
         {s.baseRPM!==undefined&&<button onClick={()=>change({baseRPM:undefined})}>Follow tempo</button>}
         <div className="speedGrid">{s.layers.slice(0,s.count).map((v,j)=>
           <button key={j} onClick={()=>{select(j);setTab('Layers')}}>
@@ -187,7 +187,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
     </>}
     {tab==='Music'&&<>
       <strong>Note instruments</strong>
-      {s.stack?.some(v=>v.id)&&<p>Every shape follows these Music settings, except Instrument, which sets the main layer. Each shape has its own Shape instrument in Design.</p>}
+      {s.stack?.some(v=>v.id)&&<p>Every shape follows these Music settings, except Instrument, which sets the main layer. Each shape has its own Shape instrument in Edit shapes.</p>}
       <div className="pair"><label>Instrument<Hint name="Instrument"/><select value={s.sound} onChange={e=>change({sound:e.target.value as Score['sound']})}>
           <InstrumentOptions/></select></label>
         <label>Second voice<Hint name="Second voice"/><select value={s.overlay??'Off'} onChange={e=>change({overlay:e.target.value==='Off'?undefined:e.target.value as Score['overlay']})}>
@@ -329,7 +329,7 @@ export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(
       {!s.ensemble&&s.trigger!=='Intersection'&&(!s.view||s.view==='Orbits')&&range('ellipse','Orbit flattening',0,50)}
       <hr/><strong>Light & trails</strong>
       <div className="dials">{dial('trail','Trail',65)}{dial('glow','Bloom',72)}{dial('links','Links',20)}</div>
-      <p>{s.ensemble?'Drag the 3D stage to rotate it.':'Click a point to audition its voice.'} Use Zen for an unobstructed view.</p>
+      <p>{s.ensemble?s.camera?'Drag the 3D stage to rotate it. ':'':'Click a point to audition its voice. '}Use Zen for an unobstructed view.</p>
     </>}
   </>
 }

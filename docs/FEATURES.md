@@ -98,8 +98,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: finder opens advanced controls and explains inactive options without changing a scene
 
 ### HELP-TIPS · Help tips
-- where: desktop: hover or focus any control or ? · phone: tap a ? or long-press a button
-- does: Explains each control in a tooltip; Escape hides it.
+- where: desktop: hover a control, focus it with the keyboard, or click its ? · phone: tap a ? or long-press a button
+- does: Explains each control in a tooltip; Escape hides it. A mouse click shows no tip for the control it focuses, and no hover tip until the pointer moves, so tips never cover the controls under a click.
+- test: studio.browser.mjs :: a click shows no tip over the controls under it; the ?, keyboard focus and hover still explain
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: mobile.browser.mjs :: double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press
 - test: features.test.mjs :: every Find a tool entry has a Help tip
@@ -415,10 +416,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### ORBIT-SPEEDS · Orbit speeds
 - where: desktop and phone: Rhythm → Orbit speeds
-- does: Sets the target base RPM and shows each voice's actual speed.
+- does: Sets the target base RPM and shows each voice's actual speed; says "Not used" when every voice has a fixed speed.
 - find: Target base speed
 - controls: Restore automatic speeds | Follow tempo | Use automatic speed | Reset timing
 - test: simulation.test.mjs :: base RPM rounds to integer turns while custom speed wins
+- test: studio.browser.mjs :: Target base speed says when every voice has a fixed speed
 
 ### GRID · Quantize and swing
 - where: desktop and phone: Rhythm
