@@ -11,7 +11,8 @@ function tools(tab:string,names:string,family?:Family):Entry[]{
 // to their prerequisite without committing a change to the score.
 const entries=[
   ...tools('Feel','Pace|Density|Feel depth|Space|Warmth|Drift|Mood'),
-  ...tools('Design','Draw path|Duplicate shape|Send back|Bring forward|Delete shape|Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Shape instrument|Semitones|Level %'),
+  // Shape properties (Edit shapes on, in the editor): the layer picked in Layers.
+  ...tools('Design','Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Shape instrument|Semitones|Level %'),
   ...tools('Library','Saved scenes|Rename|Delete'),
   ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Points per turn|Rotate points|Trigger points|Point motion|View triggers|Bell angle|Bow angle|Master tempo|Cycle length|Duration in seconds|Start|Jump to together|Jump to apart|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos|Harmony','Individual voices'),
   ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift|Points per lap|Rotate lap points','Repeating groups'),
@@ -42,7 +43,9 @@ const entries=[
   // Randomize, beside Shuffle: a scene drawn from every setting.
   ...tools('Shuffle','Randomize scene'),
   // Layers, in the scene rail (the Scene panel on phones): pick, show, solo, lock and order shape layers and their groups.
-  ...tools('Scene','Layers panel|Layer visibility|Solo layer|Lock layer|Layer order|Layer groups')
+  ...tools('Scene','Layers panel|Layer visibility|Solo layer|Lock layer|Layer order|Layer groups'),
+  // Its header and tools: Edit shapes, Add shape (Draw path inside), and the selected layer's Duplicate, Delete and order.
+  ...tools('Scene','Edit shapes|Add shape|Draw path|Duplicate shape|Delete shape|Send back|Bring forward')
 ]
 // Header tools and their panel (Shuffle options) sit outside the editor tabs.
 const header=new Set(['Back','Forward','Shuffle options','Randomize scene'])
@@ -60,7 +63,10 @@ const aliases:Record<string,string>={
   'Warmth':'warm warmer brighter brightness darker clear soft softer mellow gentle tone',
   'Drift':'loose looser tight tighter exact humanize spread apart phrases timing',
   'Mood':'dawn night tide glass ember cathedral sleep calm calmer relax relaxing ambient preset character feel',
-  'Draw path':'pen freehand create custom shape points','Shapes':'visual repeats copies','Angle °':'rotation rotate','Duplicate shape':'copy layer',
+  'Draw path':'pen freehand create custom shape points new layer','Shapes':'visual repeats copies','Angle °':'rotation rotate','Duplicate shape':'copy layer duplicate layer clone',
+  'Edit shapes':'edit layer shape properties frame handles move resize rotate transform size position pencil stage',
+  'Add shape':'add layer new layer new shape create insert plus another shape stack','Delete shape':'delete layer remove layer remove shape trash',
+  'Send back':'layer order behind backward lower','Bring forward':'layer order front upward raise',
   'Sides':'triangle square pentagon hexagon heptagon octagon vertices corners',
   'Chord intervals':'custom chord voicing semitones','Resonance':'deep full fuller sound body sympathetic strings bloom convergence alignment bass',
   'Deep resonance':'deep full fuller sound preset','Strike line':'straight curved diamonds gate anticipate strike points line up',
@@ -246,7 +252,8 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       const find=(key:string)=>panel.querySelector<HTMLElement>('[data-help="'+key+'"],[data-tool="'+key+'"]')??
         Array.from(panel.querySelectorAll<HTMLElement>('button,summary')).find(v=>v.textContent?.trim()===key)
       let target=find(entry.name)
-      if(library&&target?.matches(':disabled'))target=undefined
+      // A disabled control in the rail is skipped, unless it says what to do first (Delete shape, Send back…).
+      if(library&&target?.matches(':disabled')&&!unavailable[entry.name])target=undefined
       let message=''
       if(owner){
         target=document.querySelector<HTMLElement>('.layersPanel [data-layer="'+owner.id+'"] .layerName')??undefined
@@ -254,7 +261,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       }else if(other){
         // The arrangement button of the entry's own family (there are three).
         target=[...document.querySelectorAll<HTMLElement>('.family')].find(b=>b.textContent?.trim()===entry.family)??document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
-        message=(entry.tab==='Music'&&master!==score?'Select the main layer in Edit shapes. ':'')+'Choose '+entry.family+(phone?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
+        message=(entry.tab==='Music'&&master!==score?'Select the main layer in Layers. ':'')+'Choose '+entry.family+(phone?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
       }else if(target?.matches(':disabled')&&unavailable[entry.name]){
         const [first,later]=unavailable[entry.name],n=entry.name
         message=(n==='Clear solos'?!score.ensemble:n==='Inward'||n==='Outward'?score.layers.length<2:artLayers(master).length<2)?first:later
@@ -299,7 +306,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       {!matches.length&&<p>No matching control. Try “drift”, “bass” or “camera”.</p>}
       {matches.map((e,i)=><button id={'result-'+i} key={e.name} className={index===i?'highlight':''}
         onMouseDown={ev=>ev.preventDefault()} onClick={()=>open(e)}>
-        {e.name}<span>{e.family&&e.family!==currentFamily(e)?e.family+' · ':''}{e.tab==='Design'?'Edit shapes':e.tab==='Shuffle'?(header.has(e.name)?'Header':'Shuffle options'):e.tab}</span>
+        {e.name}<span>{e.family&&e.family!==currentFamily(e)?e.family+' · ':''}{e.tab==='Design'?'Shape properties':e.tab==='Shuffle'?(header.has(e.name)?'Header':'Shuffle options'):e.tab}</span>
       </button>)}
     </div>}
   </div>

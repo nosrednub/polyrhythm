@@ -39,6 +39,21 @@ function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'}){
   return <svg viewBox="-25 -20 50 40" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true">{drawing()}</svg>
 }
 
+// The shape a new layer starts as (Add shape in Layers): its content with that view or path.
+// A shape layer holds voices or a pattern, never a Conversation.
+export type NewShape=Geometry|Ensemble['path']
+export function shapedAs(s:Score,shape:NewShape):Partial<Score>{
+  if((views as string[]).includes(shape))return {view:shape as Geometry,ensemble:undefined,savedEnsemble:s.ensemble??s.savedEnsemble}
+  const p=s.ensemble??s.savedEnsemble??ensembleDefaults
+  return {ensemble:{...p,path:shape as Ensemble['path'],anchors:undefined,anchorGate:undefined},savedEnsemble:undefined}
+}
+export function AddShapes({add,disabled}:{add:(shape:NewShape)=>void;disabled:boolean}){
+  return <>{([['Individual voices',views],['Repeating groups',paths]] as const).map(([family,names])=><div key={family}>
+    <small>{family}</small>
+    <div className="shapes addTiles">{names.map(v=><button key={v} disabled={disabled} aria-label={'Add '+v} onClick={()=>add(v)}><Glyph name={v}/>{v}</button>)}</div>
+  </div>)}</>
+}
+
 // talk: whether this layer may be a Conversation (only the main layer; shape layers hold voices or patterns).
 export function ShapePalette({score:s,change,inspect,talk=true}:{score:Score;change:(patch:Partial<Score>)=>void;inspect:()=>void;talk?:boolean}){
   const p=s.ensemble??s.savedEnsemble??ensembleDefaults

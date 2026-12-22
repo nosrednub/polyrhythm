@@ -6,14 +6,19 @@ import {ensembleRate} from '../engine/ensemble.ts'
 import {outline} from '../visualizers/ensemble.ts'
 import {describeLayer,layerGroups,layerVisible,moveLayer,muteGroup,setLayer,soloGroup,toggleEye} from '../engine/stack.ts'
 import {Hint} from './Help.tsx'
+import {AddShapes,shapedAs,type NewShape} from './ShapePalette.tsx'
 
-// Layers (scene rail; the Scene panel on phones): the scene's shape layers, front first, with
-// an eye, solo and lock each, and their voice or pattern groups as indented rows. Selecting a
-// row makes the editor edit that layer. Expanded rows are kept here only, never in the scene.
-type Props={score:Score;selected:number;playing:boolean;beat:()=>number
-  pick:(id:number,group?:number,quiet?:boolean)=>void;commit:(next:Score,message:string)=>void;add:()=>void}
-export function LayersPanel({score,selected,playing,beat,pick,commit,add}:Props){
-  const stack=artLayers(score),rows=[...stack].reverse(),n=stack.length
+// Layers (scene rail; the Scene panel on phones): the one list of the scene's shape layers,
+// front first, with an eye, solo and lock each, and their voice or pattern groups as indented
+// rows. Selecting a row makes the editor edit that layer. Add shape, Duplicate, Delete and the
+// order live here; Edit shows the selected layer's frame on the stage and its properties in
+// the editor. Expanded rows are kept here only, never in the scene.
+type Props={score:Score;selected:number;playing:boolean;beat:()=>number;editing:boolean
+  pick:(id:number,group?:number,quiet?:boolean)=>void;commit:(next:Score,message:string)=>void
+  edit:(on:boolean)=>void;draw:()=>void;shuffled:()=>void}
+export function LayersPanel({score,selected,playing,beat,editing,pick,commit,edit,draw,shuffled}:Props){
+  const stack=artLayers(score),rows=[...stack].reverse(),n=stack.length,full=n>=maxArtLayers
+  const adder=useRef<HTMLDetailsElement>(null)
   const [open,setOpen]=useState<number[]>([])
   const [renaming,rename]=useState<number|null>(null)
   const [drag,setDrag]=useState<{id:number;y:number;row:number;moved:boolean}|null>(null)
@@ -33,15 +38,24 @@ export function LayersPanel({score,selected,playing,beat,pick,commit,add}:Props)
     return a.content?{...score,stack:stack.map(v=>v.id===id?{...v,content:{...a.content!,...patch}}:v)}:{...score,...patch}
   }
   const restack=(next:ArtLayer[],message:string)=>commit({...score,stack:next},message)
-  function move(a:ArtLayer,row:number){
+  function move(a:ArtLayer,row:number,grip=true){
     const next=moveLayer(score,a.id,row)
     if(!next)return
     restack(next,a.title+(row===0?' moved to the front':row>=n-1?' moved to the back':' moved to place '+(row+1)))
     // React moves the row, which can drop focus: keep it on the moved layer's thumbnail.
-    requestAnimationFrame(()=>list.current?.querySelector<HTMLElement>('[data-layer="'+a.id+'"] .layerGrip')?.focus())
+    if(grip)requestAnimationFrame(()=>list.current?.querySelector<HTMLElement>('[data-layer="'+a.id+'"] .layerGrip')?.focus())
+  }
+  // Add shape: a copy of the selected layer drawn as the chosen shape, just in front of it, open for editing.
+  function addShape(shape:NewShape){
+    if(full)return
+    const a=current,copy=duplicateArt(score,a),at=stack.indexOf(a)+1
+    const next={...copy,content:{...copy.content!,...shapedAs(copy.content!,shape)}}
+    restack([...stack.slice(0,at),next,...stack.slice(at)],'Added '+copy.title+' · '+shape+' · Undo removes it')
+    if(adder.current)adder.current.open=false
+    pick(copy.id,undefined,true);edit(true)
   }
   function duplicate(a:ArtLayer){
-    if(n>=maxArtLayers)return
+    if(full)return
     const copy=duplicateArt(score,a),at=stack.indexOf(a)+1
     restack([...stack.slice(0,at),copy,...stack.slice(at)],'Duplicated '+a.title+' as '+copy.title+' · Undo removes it')
     pick(copy.id,undefined,true)
@@ -90,11 +104,21 @@ export function LayersPanel({score,selected,playing,beat,pick,commit,add}:Props)
         onClick={()=>commit(content(a.id,muteGroup(c,g.index)),(g.muted?'Unmuted ':'Muted ')+a.title+' · '+g.name)}>M</button>
     </li>)}</ul>
   }
-  const main=stack[0]
+  const main=stack[0],current=stack.find(v=>v.id===selected)??main,at=rows.indexOf(current)
+  const close=()=>{if(adder.current)adder.current.open=false}
   return <div className="layersPanel" data-tool="Layers panel">
+    {/* Edit is the first button: Find a tool's Layers panel notes focus it. */}
     <div className="layersTop row"><small>Layers<Hint name="Layers panel"/></small>
       <span>{n} {single?'layer':'layers'}</span>
-      <button className="layersAdd" disabled={n>=maxArtLayers} onClick={add}>Add layer</button></div>
+      <button className="layersEdit" data-tool="Edit shapes" aria-label="Edit shapes" aria-pressed={editing} onClick={()=>edit(!editing)}>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l.7-3.1L10.6 3l2.4 2.4-6.9 6.9L3 13zM9.3 4.3l2.4 2.4"/></svg>Edit</button></div>
+    <details className="addShape" ref={adder}><summary>Add shape</summary>
+      <div className="row addWays">
+        <button disabled={full} onClick={()=>{close();draw()}}>Draw path</button>
+        <button disabled={full} onClick={()=>{close();shuffled()}}>Shuffled shape</button></div>
+      <AddShapes disabled={full} add={addShape}/>
+      {full&&<p>This scene already holds 12 shape layers.</p>}
+    </details>
     {single?groupsOf(main).length>1&&<>
       <button className="layersGroups" data-tool="Layer groups" aria-label="Layer groups" title={groupsOf(main).length+' groups · '+describeLayer(score)}
         aria-expanded={open.includes(main.id)} onClick={()=>toggle(main.id)}>
@@ -129,11 +153,13 @@ export function LayersPanel({score,selected,playing,beat,pick,commit,add}:Props)
         </div>
         {expanded&&groupRows(a)}
       </li>})}</ol>}
-    {!single&&(()=>{const a=stack.find(v=>v.id===selected)??main
-      return <div className="layerTools row">
-        <button disabled={n>=maxArtLayers} onClick={()=>duplicate(a)}>Duplicate layer</button>
-        <button disabled={!a.id||!!a.lock} title={!a.id?'The main layer sets the clock and stays.':a.lock?'Unlock it first.':undefined} onClick={()=>remove(a)}>Delete layer</button>
-      </div>})()}
+    {/* The selected layer's tools. With one layer only Duplicate shape is on; the others say what they need. */}
+    <div className="layerTools">
+      <button disabled={full} onClick={()=>duplicate(current)}>Duplicate shape</button>
+      <button disabled={!current.id||!!current.lock} title={!current.id?'The main layer sets the clock and stays.':current.lock?'Unlock it first.':undefined} onClick={()=>remove(current)}>Delete shape</button>
+      <button disabled={at>=n-1} onClick={()=>move(current,at+1,false)}>Send back</button>
+      <button disabled={at<=0} onClick={()=>move(current,at-1,false)}>Bring forward</button>
+    </div>
   </div>
 }
 function EyeIcon({open}:{open:boolean}){

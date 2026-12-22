@@ -4,7 +4,27 @@
 .layersTop{gap:8px}
 .layersTop small{display:flex;align-items:center;gap:6px;margin-right:auto}
 .layersTop>span{font-size:11px;color:var(--dim)}
-.layersPanel .layersAdd,.layerTools button{min-height:28px;padding:4px 8px;font-size:12px;border-radius:8px;white-space:nowrap}
+.layerTools button{min-height:28px;padding:4px 6px;font-size:12px;border-radius:8px;white-space:nowrap}
+/* Edit shapes: the selected layer's frame on the stage and its properties on the right. */
+.layersPanel .layersEdit{display:flex;align-items:center;gap:5px;min-height:28px;padding:4px 9px;font-size:12px;border-radius:8px;color:var(--mint)}
+.layersEdit svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round}
+.layersPanel .layersEdit[aria-pressed=true]{color:#082820;background:var(--mint);border-color:var(--mint)}
+/* Add shape: draw, shuffle or pick a shape, inline under the header. */
+.layersPanel .addShape{margin:8px 0 0;padding:0;border:0;border-radius:0;background:none}
+.layersPanel .addShape[open]{padding-bottom:4px}
+.addShape>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:28px;padding:4px 9px;font-size:12px;
+  border:1px dashed #ffffff2a;border-radius:8px;color:var(--mint)}
+.addShape>summary::-webkit-details-marker{display:none}
+.addShape>summary:before{content:'+';font-size:14px;line-height:1}
+.addShape[open]>summary{border-style:solid;background:#d9c09a10}
+.addShape small{display:block;margin:8px 0 4px;font-size:11px;color:var(--dim)}
+.addWays{gap:5px;margin-top:6px}
+.addWays button{flex:1;min-height:28px;padding:4px 6px;font-size:12px;border-radius:8px}
+.addTiles.shapes{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.addTiles.shapes button{min-height:46px;padding:4px 0;gap:2px;font-size:10.5px}
+.addTiles.shapes svg{height:22px}
+.addShape p{font-size:11.5px;margin:6px 0 0;color:#f0d5b0}
+.layersPanel:has(.addShape[open]){max-height:min(72%,560px)}
 .layersPanel .layersGroups{display:flex;align-items:center;gap:6px;width:100%;margin-top:8px;min-height:28px;padding:4px 8px;font-size:12px;border-radius:8px;text-align:left;color:var(--dim)}
 .layerRows{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}
 .layerRows>li{border:1px solid transparent;border-radius:9px}
@@ -43,15 +63,14 @@
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
 .groupName i{width:7px;height:7px;border-radius:50%;flex:none}
 .layerRename{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:4px 6px;background:#090f16;border:1px solid #ffffff30;border-radius:6px;color:inherit}
-.layerTools{gap:6px;margin-top:8px}
-.layerTools button{flex:1 1 auto}
+.layerTools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:8px}
 .lockedLayer{margin:-6px 0 14px;color:#f0d5b0}
 /* Touch: 44 px targets. In a narrow rail (a touch tablet) the eye, solo and lock go on a second line. */
 @media(pointer:coarse){
   .layerCaret{width:44px}
   .layersPanel .layerGrip{width:44px;height:44px}
   .layersPanel :is(.layerEye,.layerSolo,.layerLock,.groupSolo,.groupMute){width:44px;height:44px;font-size:13px}
-  .layersPanel .layersAdd,.layerTools button,.layersPanel .layersGroups{font-size:13px}
+  .layerTools button,.layersPanel .layersGroups,.layersPanel .layersEdit,.addShape>summary,.addWays button{font-size:13px}
   @container (max-width:340px){
     .layerHead{flex-wrap:wrap;row-gap:0}
     .layersPanel .layerName,.layerRename{flex:1 0 calc(100% - 100px)}

@@ -16,7 +16,7 @@ let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
   await server.listen()
-  browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',args:['--mute-audio']})
+  browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio']})
 })
 after(async()=>{await browser?.close();await server?.close()})
 
@@ -319,6 +319,10 @@ test('shape handles, point tools, trigger markers and the pen work by touch',asy
   assert.notDeepEqual((await score()).ensemble.anchors[0],first)
   await drag(page.locator('[aria-label="Rotate shape"]'),40,30)
   assert.notEqual((await score()).stack[0].angle,0)
+  // Draw path is in Layers (the Scene panel), under Add shape. A tap right after a drag can be lost.
+  await page.waitForTimeout(500)
+  await tap('Back to Layers')
+  await page.locator('.addShape summary').tap()
   await tap('Draw path')
   const pen=await page.getByLabel('Draw a path').boundingBox()
   const c=[pen.x+pen.width/2,pen.y+pen.height/2]
@@ -386,10 +390,12 @@ test('phone: Find a tool notes are on screen from the Scene panel, the ⋯ tools
   await findNote(page,'Rename','Choose a saved preset or favorite first.')
   await findNote(page,'Inward','Choose Individual voices in the Scene panel, then open Layers.')
   await page.locator('.family[aria-pressed=false]:focus').waitFor()
-  // Notes for disabled buttons sit in the editor panel.
+  // A note for a disabled editor button sits in the editor panel.
   await findNote(page,'Clear solos','Solo a group first.')
-  await findNote(page,'Send back','Add another shape layer first.')
   assert.equal(await button('Scene').getAttribute('aria-pressed'),'false')
+  // Send back is in Layers: its note shows under the header, with the Scene panel open.
+  await findNote(page,'Send back','Add another shape layer first.')
+  assert.equal(await button('Scene').getAttribute('aria-pressed'),'true')
 })
 test('play pauses cleanly when the phone hides the page',async t=>{
   const {page,tap,button}=await studio(t)
@@ -855,4 +861,40 @@ test('phone: the Layers list in the Scene panel picks a layer and fits touch tar
   await tablet.getByRole('button',{name:'Show groups of Main',exact:true}).tap()
   await tablet.locator('[data-layer="0"] .groupRows').waitFor()
   await audit(tablet,'tablet landscape Layers')
+})
+// Edit shapes on a phone (SHAPE-LAYERS): pick in the Scene panel, then one tap to the properties and one back.
+test('phone: Layers, then Edit shapes, opens the picked shape\'s properties; Back to Layers, Add shape and the handles work by touch',async t=>{
+  const {page,tap,panel,button,drag,score}=await studio(t)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await stored(`${read}.name.startsWith('Discovery 14184')`)
+  await panel('Scene')
+  await page.locator('[data-layer="1"] .layerName').tap()
+  await page.locator('[data-layer="1"] .layerName[aria-pressed=true]').waitFor()
+  await audit(page,'phone Layers tools')
+  await tap('Edit shapes')
+  // The editor sheet shows Halo's properties, named in its bar.
+  await page.locator('aside .sheetBar strong').filter({hasText:'Shape · Halo'}).waitFor()
+  await page.locator('aside .shapeTitle').filter({hasText:'Shape · Halo'}).waitFor()
+  assert.equal(await page.getByLabel('Layer name',{exact:true}).inputValue(),'Halo')
+  await audit(page,'phone shape properties')
+  // The frame's handles work by touch.
+  const angle=(await score()).stack[1].angle
+  await drag(page.locator('[aria-label="Rotate shape"]'),40,30)
+  await stored(`${read}.stack[1].angle!==${angle}`)
+  // Back to Layers: the list, with Halo still picked.
+  await page.waitForTimeout(500)
+  await tap('Back to Layers')
+  assert.equal(await button('Scene').getAttribute('aria-pressed'),'true')
+  await page.locator('[data-layer="1"] .layerName[aria-pressed=true]').waitFor()
+  // Add shape opens in place; a tile adds a layer and opens its properties.
+  await page.locator('.addShape summary').tap()
+  await page.locator('.addTiles').first().waitFor()
+  await audit(page,'phone Add shape')
+  await tap('Add Circle')
+  await stored(`${read}.stack.length===3`)
+  const added=(await score()).stack.find(a=>a.id>1)
+  assert.equal(added.content.ensemble.path,'Circle')
+  await page.locator('aside .shapeTitle').filter({hasText:'Shape · '+added.title}).waitFor()
 })
