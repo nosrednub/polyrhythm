@@ -96,6 +96,9 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   bassSound?:keyof typeof bassPatches; bassOctave?:number; bassVoiceOctave?:number
   markers?:number[]; sweep?:number; cueSeconds?:number
   resonance?:number
+  // Space & depth (Mix): Chorus, Reflections and Shimmer levels (0-100), Chorus rate (Hz,
+  // 0.05-1, default 0.25) and Room size (50-150%, default 100). Absent or 0 builds nothing.
+  chorus?:number; chorusRate?:number; reflections?:number; roomSize?:number; shimmer?:number
   pitchLayout?:typeof pitchLayouts[number]; melodyShape?:typeof melodyShapes[number]
   // Start (Rhythm): where playback starts and Restart returns to. Only the
   // transport moves: what plays at each beat is unchanged. Absent: beat 0.
