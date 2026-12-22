@@ -10,6 +10,8 @@ const steps=[
   ['Music','Choose when harmony moves','In Repeating groups, enable Chord progression. Strike follows the ringed note. Try Hold, Timer or Cycle on the same path. Notes only removes the extra chord sound.'],
   ['Design','Arrange shapes','Select Duplicate shape. Drag the dashed frame, stretch a corner or turn the round handle. Use Send back to change the order. For a 2D group, try Edit path points.'],
   ['Music','Write a chord','Turn on Chord progression. Expand Custom chords, pick a position and root, and enter 0 4 7 11 14. Apply chord saves the notes in that position.'],
+  ['Music','Write a progression','Open Write progression under Chord progression. Type Am G C F or I–IV–V–I, or pick an Example, keep Voice leading on Smooth and press Apply progression.'],
+  ['Mix','Go deeper','Press Deep resonance, then wait for the notes to align. Lower notes gain body, low strings ring with the key and full alignments bloom. Turn Resonance to 0% to compare.'],
   ['Rhythm','Keep your scene','Favorite keeps an exact copy. Open Library to recall a new Discovery by number or export a backup before clearing browser data. Guide restarts this tour.']
 ]
 const key='resonance.guide.v1'

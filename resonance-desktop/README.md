@@ -12,10 +12,10 @@ Install Node.js 24 with npm. In a terminal inside the extracted resonance folder
 
 ```sh
 npm install
-npm run dev -- --port 5174 --strictPort
+npm run dev -- --port 5175 --strictPort
 ```
 
-Open the local address Vite prints. The desktop preview uses port 5174 to keep v0.3.0 on port 5173 undisturbed. Their browser preset banks are separate. Use the same origin and browser to reopen saved presets. Each Save as preset creates a new IndexedDB record. Clearing site data removes these records. Save a favorite before switching presets or using Shuffle. The portable player has no preset bank.
+Open the local address Vite prints. The desktop preview uses port 5175 (5174 is taken by another project on this machine) and keeps v0.3.0 on port 5173 undisturbed. From the repository root, `.claude/launch.json` starts the same server. Their browser preset banks are separate. Use the same origin and browser to reopen saved presets. Each Save as preset creates a new IndexedDB record. Clearing site data removes these records. Save a favorite before switching presets or using Shuffle. The portable player has no preset bank.
 
 ## Design a composition
 
@@ -78,6 +78,14 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy. Use `
 - src/visualizers/orbits.ts draws directly on Canvas 2D using the audio clock. Animation does not issue React state updates per frame.
 - scripts/player.html and scripts/player.mjs produce the dependency-free player. Keep engine imports on single lines and module-level names unique for this small packaging script.
 - tests contains the Node timing tests and a browser API simulation.
+
+## Try the newest tools
+
+1. **Deeper sound.** Open Long Arc. In Mix press Deep resonance, then Play. When the notes align, listen for the low bloom and the strings ringing underneath. Move Resonance between 0% and 75% to compare. 0% is the original sound.
+2. **Write a progression.** Open Still Water. In Music open Write progression, choose Examples → Open air and press Apply progression. Then try I–IV–V–I with Voice leading on Smooth and on As written. In Custom chords, Invert up and Invert down move one chord.
+3. **See strikes coming.** Choose Polygon under Repeating groups. In Visuals set Strike line to Straight. The diamonds line up on one vertical line, so each note's arrival is easy to predict.
+
+A progression written in numerals is stored as fixed chords. Changing Key afterwards does not transpose it. Write it again in the new key.
 
 ## Start here · 0.8.0
 

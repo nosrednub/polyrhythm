@@ -67,7 +67,9 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
     c.globalAlpha=alpha;c.strokeStyle=col;c.lineWidth=width;c.stroke()
   }
   const strike=pathGate(p),gates=lanes.map(l=>l(strike))
-  const segments=p.anchors?.length??(p.path==='Star'||p.path==='Polygon'?p.sides*2:Math.max(96,p.sides*12))
+  // Straight bends each lane near the strike point, so draw polygon edges with more points.
+  const fine=p.strikeLine==='Straight'&&!!p.twist
+  const segments=p.anchors?.length&&!fine?p.anchors.length:(p.path==='Star'||p.path==='Polygon')&&!fine&&!p.anchors?p.sides*2:Math.max(96,p.sides*12,(p.anchors?.length??0)*12)
   const stride=Math.ceil(p.notes/96)
   for(let n=0;n<p.notes;n++){
     if(n%stride&&n!==p.notes-1&&n!==selected%p.notes)continue

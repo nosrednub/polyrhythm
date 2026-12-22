@@ -973,10 +973,15 @@ class Mixer {
     limiter.release.value=.25+.35*r
     if(!r)this.warmth.curve=null
     else{
-      const curve=new Float32Array(1025),drive=1+1.5*r
-      // Unity gain for quiet signals, gentle rounding for loud coincidences.
-      for(let i=0;i<curve.length;i++){const x=i/512-1;curve[i]=Math.tanh(drive*x)/drive}
+      // Unity gain below the knee; above it, a tanh shoulder that approaches
+      // full scale, so loud coincidences round off without a lowered ceiling.
+      const curve=new Float32Array(2049),knee=1-.5*r
+      for(let i=0;i<curve.length;i++){
+        const x=i/1024-1,m=Math.abs(x)
+        curve[i]=m<=knee?x:Math.sign(x)*(knee+(1-knee)*Math.tanh((m-knee)/(1-knee)))
+      }
       this.warmth.curve=curve
+      this.warmth.oversample='2x'
     }
     if(!r&&!this.resonators)return
     if(!this.resonators){
@@ -1325,7 +1330,9 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
     c.globalAlpha=alpha;c.strokeStyle=col;c.lineWidth=width;c.stroke()
   }
   const strike=pathGate(p),gates=lanes.map(l=>l(strike))
-  const segments=p.anchors?.length??(p.path==='Star'||p.path==='Polygon'?p.sides*2:Math.max(96,p.sides*12))
+  // Straight bends each lane near the strike point, so draw polygon edges with more points.
+  const fine=p.strikeLine==='Straight'&&!!p.twist
+  const segments=p.anchors?.length&&!fine?p.anchors.length:(p.path==='Star'||p.path==='Polygon')&&!fine&&!p.anchors?p.sides*2:Math.max(96,p.sides*12,(p.anchors?.length??0)*12)
   const stride=Math.ceil(p.notes/96)
   for(let n=0;n<p.notes;n++){
     if(n%stride&&n!==p.notes-1&&n!==selected%p.notes)continue

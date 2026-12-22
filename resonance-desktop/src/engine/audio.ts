@@ -165,10 +165,15 @@ class Mixer {
     limiter.release.value=.25+.35*r
     if(!r)this.warmth.curve=null
     else{
-      const curve=new Float32Array(1025),drive=1+1.5*r
-      // Unity gain for quiet signals, gentle rounding for loud coincidences.
-      for(let i=0;i<curve.length;i++){const x=i/512-1;curve[i]=Math.tanh(drive*x)/drive}
+      // Unity gain below the knee; above it, a tanh shoulder that approaches
+      // full scale, so loud coincidences round off without a lowered ceiling.
+      const curve=new Float32Array(2049),knee=1-.5*r
+      for(let i=0;i<curve.length;i++){
+        const x=i/1024-1,m=Math.abs(x)
+        curve[i]=m<=knee?x:Math.sign(x)*(knee+(1-knee)*Math.tanh((m-knee)/(1-knee)))
+      }
       this.warmth.curve=curve
+      this.warmth.oversample='2x'
     }
     if(!r&&!this.resonators)return
     if(!this.resonators){

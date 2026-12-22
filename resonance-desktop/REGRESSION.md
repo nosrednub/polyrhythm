@@ -25,3 +25,7 @@ The browser tests exercise all eleven shape tiles, switching back to edited arra
 ## Shape and harmony coverage in 0.10.0
 
 art.test.mjs checks independent layer clocks, visual repeat transforms, custom outlines, strike vertices, harmonic pitch choices and invalid nested data. The browser suite checks creation from a blank path, point insertion and dragging, frame transforms, reordering, undo and redo, reload, Zen, bass interval and custom chord editing. Rendering speed under many simultaneous layers and subjective mix quality remain manual checks.
+
+## Progression writer, Resonance and strike line
+
+chords.test.mjs covers chord names, roman numerals in major and modal keys, slash bass, separators, errors, inversions and voice leading. progression.test.mjs checks apply, playback names and bass, validation and text round trip. mix.test.mjs checks that Resonance absent or 0 leaves the limiter, shaper and voice count untouched, that resonance adds body, bounded tuned strings and one bloom per alignment, and that the value round-trips. ensemble.test.mjs checks that a Straight strike line is collinear in 2D and 3D for every path without changing timing. studio.browser writes, applies, inverts and reloads a progression. Offline renders were measured for level and tail, not judged by ear.
