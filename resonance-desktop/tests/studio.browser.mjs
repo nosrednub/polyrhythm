@@ -444,4 +444,6 @@ test('Freeze on a shape layer keeps the transport running for the whole scene',a
   const s=await score()
   assert.equal(s.epoch,undefined)
   assert.ok(s.stack[1].content.epoch>0)
+  await click('Restart')
+  assert.equal((await score()).stack[1].content.epoch,undefined)
 })

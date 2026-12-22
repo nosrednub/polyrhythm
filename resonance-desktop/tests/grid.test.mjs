@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Player} from '../src/engine/audio.ts'
 import {artOrigin,artClock,duplicateArt} from '../src/engine/art.ts'
-import {crossings,cycleBeats,phase,rate,reunionBeats,retime,retraces,targetTurns} from '../src/engine/rhythm.ts'
+import {crossings,cycleBeats,fresh,phase,rate,reunionBeats,retime,retraces,targetTurns} from '../src/engine/rhythm.ts'
 import {makeScore,presets} from '../src/engine/score.ts'
 import {validateScore} from '../src/engine/library.ts'
 
@@ -184,4 +184,25 @@ test('retiming the main layer keeps the transport position and chord timing',()=
   const saved=JSON.parse(JSON.stringify(edited.player.score))
   assert.deepEqual(validateScore(saved),saved)
   assert.throws(()=>validateScore({...saved,epoch:-1}))
+})
+
+test('a retimed layer keeps the transport grid and restarts fresh with the transport',()=>{
+  const s=preset('Five · Seven · Eleven',{grid:.25,trigger:'Geometry'})
+  s.layers[0].phase=40;s.layers[1].drift=7
+  // The engine snaps in transport time even from an epoch between steps.
+  const frozen=retime(s,37.13,'freeze',true),hits=crossings(frozen,37.13,237)
+  assert.ok(hits.length>50&&unique(hits))
+  assert.equal(hits.filter(h=>!onGrid(h.beat,.25)).length,0)
+  // The studio starts the new cycle on a step, so reunions land on the grid too.
+  for(const action of ['align','glide']){
+    const next=retime(s,37,action,true)
+    assert.equal(crossings(next,37,400).filter(h=>!onGrid(h.beat,.25)).length,0,action)
+  }
+  const glide=retime(s,525.155,'glide',true),restarted=fresh(glide),original=retime(s,525.155,'glide')
+  assert.equal(restarted.epoch,undefined)
+  assert.deepEqual(crossings(restarted,0,240),crossings(original,0,240))
+  for(let i=0;i<s.count;i++)assert.equal(phase(restarted,i,0),phase(original,i,0))
+  const layered={...s,stack:[artOrigin,{...duplicateArt(s,artOrigin),content:glide}]}
+  assert.equal(fresh(layered).stack[1].content.epoch,undefined)
+  assert.equal(fresh(s),s)
 })

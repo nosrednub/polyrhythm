@@ -27,6 +27,12 @@ function gcd(a:number,b:number):number{return b?gcd(b,a%b):a}
 // cycles of its clock, so the transport and other layers keep their place.
 export function since(s:Score,b:number){return s.epoch?b-s.epoch*cycleBeats(s):b}
 function until(s:Score,b:number){return s.epoch?b+s.epoch*cycleBeats(s):b}
+// The transport restarts at 0, so retimed layers take their fresh cycle there.
+export function fresh(s:Score):Score{
+  const strip=(v:Score)=>{if(v.epoch===undefined)return v;const copy={...v};delete copy.epoch;return copy}
+  const stack=s.stack?.map(l=>l.content?.epoch===undefined?l:{...l,content:strip(l.content)})
+  return stack?.some((l,j)=>l!==s.stack![j])?{...strip(s),stack}:strip(s)
+}
 export function reunionBeats(s:Score,beat=0){return reunion(s,since(s,beat))}
 function reunion(s:Score,beat:number){
   // Common factors produce additional meetings at the play point.
@@ -86,7 +92,8 @@ function knot(s:Score,i:number,n:number,F:number[]){
   const period=reunion(s,nominal)
   if(period&&Number.isInteger(P)&&P%Math.round(period*speed)===0)return nominal
   const grid=shaped(s)?s.grid??0:0, next=knotAt(F,n+1)-P
-  const snapped=grid?Math.round(nominal/grid+1e-9)*grid:nominal
+  // The grid belongs to the transport, also for a layer with its own epoch.
+  const shift=until(s,0),snapped=grid?Math.round((nominal+shift)/grid+1e-9)*grid-shift:nominal
   const swing=shaped(s)&&n%2?(s.swing??0)/100*next/speed:0
   const jitter=l.humanize?(randomAt(s.seed,n*157+i*337)-.5)*2*l.humanize:0
   const delta=snapped-nominal+swing+((l.shift??0)+jitter)*playbackBpm(s)/60000
