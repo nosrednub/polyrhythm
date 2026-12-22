@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resonance · Portable player</title>
+<style>/*STYLE*/</style></head>
+<body><main>
+<header><strong><b>◎</b> Resonance</strong><button id="shuffle">Shuffle</button><button id="zen">Zen ⛶</button></header>
+<section>
+<div class="heading"><small>Harmonic orbits</small><h1></h1></div>
+<canvas aria-label="Harmonic orbits"></canvas>
+<div class="stats"><div><span id="speed"></span><small>BPM</small></div><div><span id="clock"></span><small id="timerTitle">Next alignment</small></div><div><span id="key"></span><small>Tonality</small></div></div>
+<div class="track"><div id="bar"></div></div>
+<footer><button id="restart" aria-label="Restart">↺</button><button id="prev" aria-label="Previous">‹</button><button class="play" id="play">Play</button><button id="next" aria-label="Next">›</button><button id="mute">Mute</button></footer>
+<div role="status">Tap Play to begin</div>
+</section>
+<aside><small>Composition</small><select aria-label="Preset" id="preset"></select>
+<div id="controls"></div>
+<p>Tap any planet to audition its voice. Longer cycles give you slower drift. The full React studio adds custom layers and preset saving.</p>
+</aside><button class="exit" hidden>Exit Zen</button></main>
+<script>
+'use strict';
+/*ENGINE*/
+const $=q=>document.querySelector(q)
+const p=new Player(presets[0])
+mountOrbits($('canvas'),p,$('#clock'),$('#bar'))
+let slot=0
+presets.forEach((s,i)=>$('#preset').add(new Option(s.name,i)))
+function labels(){
+ const s=p.score
+ $('h1').textContent=s.name
+ $('#timerTitle').textContent=s.ensemble?'Base lap':'Next alignment'
+ $('#speed').textContent=playbackBpm(s)
+ $('#key').textContent=keys[s.root]+' '+s.scale
+}
+function controls(){
+ const box=$('#controls')
+ box.replaceChildren()
+ function field(key,title,choices,names=choices){
+   const label=document.createElement('label'),el=document.createElement('select')
+   label.textContent=title
+   names.forEach((v,i)=>el.add(new Option(v,choices[i])))
+   el.value=p.score[key]
+   el.onchange=()=>{p.update({...p.score,[key]:choices[el.selectedIndex]});labels()}
+   label.append(el);box.append(label)
+ }
+ function slider(key,title,min=0,max=100){
+   const label=document.createElement('label'),el=document.createElement('input'),out=document.createElement('output')
+   label.textContent=title;el.type='range';el.min=min;el.max=max;out.value=el.value=p.score[key]
+   el.oninput=()=>{p.update({...p.score,[key]:+el.value});out.value=el.value;labels()}
+   label.append(out,el);box.append(label)
+ }
+ if(!p.score.ensemble){
+ slider('bpm','Master tempo',12,160);slider('count','Orbital voices',2,maxVoices)
+ field('cycle','Alignment cycle in beats',[16,32,64,128,256,480,512,600,1024])
+ }
+ field('sound','Instrument',instruments);field('root','Key',keys.map((_,i)=>i),keys)
+ field('scale','Scale',Object.keys(scales));field('palette','Palette',Object.keys(palettes))
+ if(!p.score.ensemble){slider('chaos','Chaos');slider('harmony','Harmony')}slider('space','Reverb');slider('delay','Delay')
+ slider('trail','Trails');slider('links','Constellations');slider('volume','Master volume')
+ labels()
+}
+function load(i){
+ slot=(i+presets.length)%presets.length
+ p.update(presets[slot],true);$('#preset').selectedIndex=slot;controls()
+}
+$('#preset').onchange=e=>load(+e.target.value)
+$('#prev').onclick=()=>load(slot-1)
+$('#next').onclick=()=>load(slot+1)
+$('#restart').onclick=()=>p.seek()
+$('#mute').onclick=()=>{p.muted=!p.muted;p.update(p.score);$('#mute').textContent=p.muted?'Unmute':'Mute'}
+$('#play').onclick=async()=>{
+ try{
+   if(p.playing)p.pause();else await p.play()
+   $('#play').textContent=p.playing?'Pause':'Play'
+   $('[role=status]').textContent=p.playing?'Playing':'Paused'
+ }catch{$('[role=status]').textContent='Audio blocked. Check browser permissions.'}
+}
+$('#shuffle').onclick=()=>{p.update(surprise(p.score.volume),true);$('#preset').selectedIndex=-1;controls()}
+$('#zen').onclick=$('.exit').onclick=()=>{$('.exit').hidden=!$('main').classList.toggle('zen')}
+document.onkeydown=e=>{if(e.key==='Escape'&&!$('.exit').hidden)$('.exit').click()}
+controls()
+</script></body></html>

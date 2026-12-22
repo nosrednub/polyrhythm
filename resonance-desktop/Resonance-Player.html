@@ -1,0 +1,1752 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resonance · Portable player</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#92f5d1;--line:#ffffff16;--dim:#97a9c3}
+body{margin:0;background:#070d18;color:#eaf1ff;font:14px system-ui,sans-serif}
+main{max-width:1550px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 355px}
+header,.row,footer,nav,.stats,.pair{display:flex;align-items:center;gap:10px}
+header{grid-column:1/-1;padding:0 4%;height:70px;border-bottom:1px solid var(--line)}
+header strong{font-size:21px;font-weight:580;letter-spacing:-.6px;margin-right:auto}
+b{color:var(--mint);font-size:30px;vertical-align:-2px;margin-right:5px}
+button,select{border:1px solid var(--line);color:inherit;font:inherit;cursor:pointer;background:#ffffff05;padding:10px 14px;border-radius:12px;min-height:42px}
+button:hover,button[aria-pressed=true]{background:#8fe6cd12;color:var(--mint);border-color:#8fe6cd50}
+button:active{transform:scale(.97)}
+select{width:100%;background:#182232;margin:9px 0 0;min-width:0}
+section{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;height:calc(100dvh - 70px);min-height:630px;position:sticky;top:0;min-width:0;background:radial-gradient(ellipse,#11223a66,transparent 70%)}
+.heading{padding:26px 6% 0}
+small{display:block;letter-spacing:1.6px;text-transform:uppercase;font-size:10px;color:var(--dim);font-weight:600}
+h1{margin:6px 0 0;font-weight:470;font-size:clamp(20px,2vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere}
+canvas{display:block;width:100%;height:100%;min-height:0;touch-action:manipulation}
+.stats{justify-content:space-around;text-align:center;font-size:17px;font-variant-numeric:tabular-nums}
+.stats>div{flex:1}
+.stats small{margin:5px 0 18px;font-size:9px}
+.track{margin:0 7%;height:2px;background:#ffffff12}
+.track div{height:100%;transform-origin:left;background:var(--mint)}
+footer{justify-content:center;padding:20px 0 9px}
+footer button{border-radius:30px;min-width:44px;font-size:16px}
+footer button:last-child{font-size:12px}
+.play,.accent{background:var(--mint);color:#082820;font-weight:600}
+.play{height:60px;min-width:82px;box-shadow:0 0 30px #8debd425}
+.play:hover,.accent:hover{background:#c3ffef;color:#052619}
+[role=status]{text-align:center;color:var(--dim);font-size:12px;padding-bottom:18px}
+aside{padding:26px 22px 36px;background:#0e1623;border-left:1px solid var(--line);min-height:calc(100dvh - 70px)}
+nav{margin:19px 0;gap:0;border-bottom:1px solid var(--line)}
+nav button{flex:1;font-size:13px;background:none;border:0;border-radius:0;padding:10px 2px;color:var(--dim)}
+nav button[aria-pressed=true]{border-bottom:2px solid var(--mint);background:none}
+label{display:block;flex:1;min-width:0;margin:17px 0;font-size:13px}
+output,.accentText{color:var(--mint);float:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;display:block;accent-color:var(--mint);height:23px;margin:6px 0 0;cursor:pointer}
+p{font-size:12px;line-height:1.65;color:var(--dim)}
+hr{margin:20px 0;border:0;border-top:1px solid var(--line)}
+.row{justify-content:space-between}
+.voices{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:16px}
+.voices button{padding:4px}
+main.zen{position:fixed;inset:0;display:block;max-width:none}
+.zen section{height:100dvh;min-height:0;display:block}
+.zen header,.zen aside,.zen section>:not(canvas){display:none}
+.exit{position:fixed;top:16px;right:16px;opacity:.55}
+@media(max-width:780px){
+ main{display:block}header{height:60px;padding:0 15px;gap:6px}header strong{font-size:18px}
+ button{padding:9px 10px}section{position:static;min-height:0;height:auto;grid-template-rows:auto min(97vw,58dvh) auto auto auto auto}
+ .heading{padding-top:18px}aside{border:1px solid var(--line);border-radius:22px 22px 0 0;min-height:0;padding:20px}
+ footer{gap:7px;padding-top:16px}.play{height:53px}.stats{font-size:14px}.stats small{letter-spacing:1px}
+ select{font-size:16px}
+}
+input[type=number]{display:block;width:100%;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#182232;color:inherit;font:16px system-ui}
+form .row{gap:5px;flex-wrap:wrap}
+form button{padding:8px;flex:auto}
+.recorder{position:relative;z-index:5}
+.panel{position:absolute;right:0;top:calc(100% + 10px);width:325px;padding:18px 22px;background:#101b2c;border:1px solid #a7cfff33;border-radius:18px;box-shadow:0 20px 80px #000a;max-height:calc(100dvh - 80px);overflow:auto}
+.panel .row button{padding:0;min-height:30px;width:30px}
+.panel .row strong{font-size:17px}
+.panel [role=status]{margin:14px 0 0;padding:0;overflow-wrap:anywhere;text-align:left;color:var(--mint)}
+.live{color:#ffa995;background:#ff8b7514;border-color:#ff8b7544;font-variant-numeric:tabular-nums}
+button:disabled{opacity:.45;cursor:default}
+.layerActions,.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:14px}
+.steps{grid-template-columns:repeat(8,1fr)}
+.layerActions button,.steps button{min-height:34px;padding:4px;font-size:13px}
+input[type=text]{display:block;padding:10px 12px;width:100%;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:#182232;color:inherit;font:inherit}
+details{border:1px solid var(--line);padding:12px;border-radius:12px;margin:16px 0;background:#ffffff02}
+summary{color:var(--mint);cursor:pointer;font-size:13px}
+.zen{background:#070d18}
+.zen .exit{opacity:0;transition:opacity .25s}
+.zen .exit:hover,.zen .exit:focus-visible{opacity:1}
+.shortcuts{margin-top:22px;text-align:center}
+header{position:relative;z-index:4}
+.speedGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.speedGrid button{padding:8px;font-size:12px;min-width:0;text-align:left;font-variant-numeric:tabular-nums;color:var(--mint)}
+.speedGrid span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)}
+.voices button{min-width:0}
+.voices button span{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root{--mint:#d9c09a;--dim:#a2aab4;--line:#bec8d51f}
+body,section,main.zen{background:#090e15}
+aside,.panel{background:#11171f}
+main{grid-template-columns:minmax(0,1fr) 374px}
+button,select,details,input[type=number],input[type=text]{border-radius:7px}
+select,input[type=number],input[type=text]{background:#1a222c}
+button:hover,button[aria-pressed=true]{border-color:#dcc19d50;background:#d9c09a10}
+.play,.accent{color:#231d17;box-shadow:none}
+.play:hover,.accent:hover{background:#ecd9ba}
+.heading span{color:var(--mint)}
+h1{font-family:Georgia,serif;font-weight:400;font-size:32px}
+.dials,.chords{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 5px;margin:16px 0}
+.chords{grid-template-columns:repeat(4,minmax(0,1fr));margin:5px 0}
+.chords select{padding:7px;font-size:13px}
+.dial{display:grid;justify-items:center;gap:6px;color:var(--dim);font-size:12px}
+.dial span:last-child{color:var(--mint);font-variant-numeric:tabular-nums}
+.dial [role=slider]{position:relative;width:58px;height:58px;cursor:ns-resize;touch-action:none;border-radius:50%;user-select:none}
+.dial i{position:absolute;inset:3px;border:4px solid #11171f;background:radial-gradient(circle at 45% 40%,#313c49,#192029);border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff16}
+.dial i:after{content:'';position:absolute;top:3px;left:calc(50% - 1px);height:11px;width:2px;background:var(--mint)}
+.dial [role=slider]:focus-visible{outline:2px solid white;outline-offset:4px}
+
+.heading span{text-transform:none;font-size:13px;letter-spacing:.6px}
+.dial [role=slider]{background-color:#222b35}
+.hint{display:inline-grid;place-items:center;vertical-align:middle;margin-left:6px;width:15px;height:15px;border:1px solid #a2aab46b;color:#bcb4a6;border-radius:50%;font:11px system-ui;letter-spacing:0;cursor:help}
+.hint:hover,.hint:focus-visible{color:var(--mint);border-color:var(--mint)}
+.tip{position:fixed;pointer-events:none;z-index:100;width:264px;padding:11px 14px;border:1px solid #dec69d50;background:#212830;color:#f1ede4;font:13px/1.55 system-ui;box-shadow:0 10px 28px #0007;border-radius:9px}
+.guide{margin-top:14px;padding:10px 15px 13px;background:linear-gradient(135deg,#d9c09a10,#a4ceca09);border:1px solid #d9c09a36;border-radius:10px}
+.guide small{color:var(--mint)}
+.guide strong{display:block;margin-top:4px;font-size:15px}
+.guide p{margin:6px 0 10px;line-height:1.5;color:#c3cbd4}
+.guide button{min-height:28px;padding:5px 10px;font-size:12px}
+.guide .row:first-child button{padding:0;background:none;border:0;color:var(--dim)}
+label input[type=text]{margin-top:8px}
+.markers{padding:14px;border:1px solid var(--line);border-radius:10px;background:#0c131c;font-size:13px;margin:15px 0}
+.markers button{min-height:30px;padding:6px 10px;font-size:12px}
+.markers p{margin-bottom:4px}
+.rail{position:relative;height:44px;margin:8px 10px;cursor:crosshair;background:linear-gradient(#cbb99466,#cbb99466) center/100% 1px no-repeat}
+.rail:before{content:'';position:absolute;inset:17px 0;pointer-events:none;background:repeating-linear-gradient(90deg,#eee4 0 1px,transparent 1px 12.5%);border-right:1px solid #eee4}
+.rail button{position:absolute;top:50%;border-radius:2px;min-height:0;width:13px;height:13px;padding:0;background:#293747;border:1px solid var(--mint);transform:translate(-50%,-50%) rotate(45deg);cursor:ew-resize;touch-action:none}
+.rail button[aria-pressed=true]{background:var(--mint);box-shadow:0 0 13px #fad28b60;z-index:1}
+.targets{margin:13px 0 18px;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:13px}
+.targets>div{display:flex;gap:5px;margin:10px 0;flex-wrap:wrap}
+.targets button{padding:6px 9px;font-size:12px;min-height:34px;flex:auto}
+.targets button[aria-pressed=true]{background:#d9c09a24;border-color:#d9c09aa0}
+.targets p{margin:0}
+.mixChoices{display:flex;gap:6px;margin:15px 0 20px}
+.mixChoices button{flex:1;padding:8px 4px;font-size:13px;min-height:36px}
+.mixChoices button:first-child{color:var(--mint);border-color:#d9c09a66}
+.heading.row{padding:18px 5% 12px;gap:15px}
+.heading.row>div:first-child{min-width:0}
+.pace{flex:none;text-align:right}
+.pace small{letter-spacing:1px}
+.pace>div{display:flex;margin-top:6px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.pace button,.pace select{font-size:13px;border:0;border-radius:0;min-height:34px;padding:6px 11px;margin:0}
+.pace select{width:86px;color:var(--mint);text-align:center;background:#1a222c}
+.pace button:first-child{color:var(--mint)}
+.library{position:relative;margin-top:10px}
+.library details{margin:0;padding:0;border:none;background:none}
+.library summary{min-height:34px;display:flex;align-items:center;width:60%;color:var(--dim)}
+.library summary::before{content:'▸';margin-right:6px;color:var(--mint)}
+.library details[open] summary::before{content:'▾'}
+.library button{padding:7px 10px;min-height:34px;font-size:12px}
+.library .star{position:absolute;right:0;top:0;color:var(--mint)}
+.library details[open]{padding-bottom:10px;border-bottom:1px solid var(--line)}
+.builder .pair{align-items:stretch}
+.builder .pair label{margin:10px 0 2px}
+.builder .pair button{flex:auto}
+.builder input[type=number],.builder input[type=text]{display:block;width:100%;padding:10px;border:1px solid var(--line);color:inherit;font:inherit;margin-top:9px;min-height:42px}
+.builder .pair select{padding-inline:8px}
+.builder button,nav button{font-size:12px}
+canvas.spatial{cursor:grab;touch-action:none}
+canvas.spatial:active{cursor:grabbing}
+</style></head>
+<body><main>
+<header><strong><b>◎</b> Resonance</strong><button id="shuffle">Shuffle</button><button id="zen">Zen ⛶</button></header>
+<section>
+<div class="heading"><small>Harmonic orbits</small><h1></h1></div>
+<canvas aria-label="Harmonic orbits"></canvas>
+<div class="stats"><div><span id="speed"></span><small>BPM</small></div><div><span id="clock"></span><small id="timerTitle">Next alignment</small></div><div><span id="key"></span><small>Tonality</small></div></div>
+<div class="track"><div id="bar"></div></div>
+<footer><button id="restart" aria-label="Restart">↺</button><button id="prev" aria-label="Previous">‹</button><button class="play" id="play">Play</button><button id="next" aria-label="Next">›</button><button id="mute">Mute</button></footer>
+<div role="status">Tap Play to begin</div>
+</section>
+<aside><small>Composition</small><select aria-label="Preset" id="preset"></select>
+<div id="controls"></div>
+<p>Tap any planet to audition its voice. Longer cycles give you slower drift. The full React studio adds custom layers and preset saving.</p>
+</aside><button class="exit" hidden>Exit Zen</button></main>
+<script>
+'use strict';
+                                          
+
+                             
+                                                                       
+ 
+const paths=['Circle','Polygon','Star','Petals','Pendulum']         
+const motions=['Forward','Reverse','Alternate','Ease']         
+const orders=['Ascending','Descending','Up and down','Broken chord','Custom']         
+const clocks=['Cycle','Timer','Strike','Hold']         
+const textures=['Sustain','Resonate','Notes only']         
+const pointBudget=2048
+const homeCamera={yaw:-24,pitch:32,zoom:100}
+                           
+                                               
+                                                          
+                                           
+                                                                      
+                                                                  
+                                                                                   
+                                            
+                                                                                  
+                                              
+ 
+const ensembleDefaults         ={
+  notes:8,groups:6,copies:1,lap:24,drift:500,noteDrift:700,
+  path:'Polygon',sides:8,motion:'Forward',twist:20,depth:55,
+  order:'Ascending',motif:[1,3,5,7,9,7,5,3],
+  clock:'Cycle',interval:12,group:6,copy:1,slot:8,texture:'Resonate'
+}
+function population(p         ){return p.notes*p.groups*p.copies}
+function conductor(p         ){
+  return ((p.group-1)*p.copies+p.copy-1)*p.notes+p.slot-1
+}
+// Spread rates across groups and independently across the notes in a motif.
+// Missing noteDrift preserves the rigid phrases in saved 0.9.0 scores.
+// The final note of the final group always keeps the base lap.
+function ensembleRate(p         ,i       ){
+  const group=Math.floor(i/(p.notes*p.copies))
+  const groupLead=(p.groups-1-group)/Math.max(1,p.groups-1)*p.drift
+  const noteLead=(p.notes-1-i%p.notes)/Math.max(1,p.notes-1)*(p.noteDrift??0)
+  return 1+(groupLead+noteLead)/10000
+}
+function pathGate(p         ){
+  return p.anchors?(p.anchorGate??0)/p.anchors.length:0
+}
+function travelSign(p         ,group       ){
+  return p.motion==='Reverse'||(p.motion==='Alternate'&&group%2)?-1:1
+}
+function orbitTiming(p         ,i       ,lap       ){
+  const group=Math.floor(i/(p.notes*p.copies))
+  const period=lap/ensembleRate(p,i)
+  // Compress each phrase toward its final strike, leaving room between copies.
+  const remaining=p.notes-1-i%p.notes
+  const offset=i+1+remaining*(1-(p.spacing??100)/100)
+  const gate=pathGate(p)
+  if(!gate)return {group,period,first:period*offset/population(p)}
+  // A shifted gate changes crossing time without resetting the path origin.
+  const turn=offset/population(p)+travelSign(p,group)*gate
+  return {group,period,first:period*(turn-Math.ceil(turn-1e-12)+1)}
+}
+function groupAudible(p         ,group       ){
+  const layer=p.groupLayers?.[group]
+  return (p.soloGroup===undefined||p.soloGroup===group)&&!layer?.muted&&layer?.volume!==0
+}
+function ensembleHits(p         ,lap       ,from       ,to       ){
+  const hits=[]
+  for(let i=0;i<population(p);i++){
+    const {period,first,group}=orbitTiming(p,i,lap)
+    if(!groupAudible(p,group))continue
+    for(let k=Math.max(0,Math.ceil((from-first)/period-1e-9));;k++){
+      const beat=first+k*period
+      if(beat>=to-1e-9)break
+      if(beat>=from-1e-9)hits.push({i,k,beat})
+    }
+  }
+  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
+}
+function motifDegree(p         ,i       ,len       ){
+  const n=i%p.notes
+  switch(p.order){
+    case 'Custom':return p.motif[n%p.motif.length]-1
+    case 'Broken chord':return [0,2,4,6,len,len+2,len+4,len+6][n%8]
+    case 'Descending':return (p.notes-1-n)%(2*len)
+    case 'Up and down':return len-Math.abs(len-n%(2*len))
+    default:return n%(2*len)
+  }
+}
+
+
+                                      
+                                                                  
+const instruments = ['Glass', 'Felt', 'Marimba', 'Pad', 'Sine', 'Triangle', 'Square', 'Saw']         
+                                                   
+const keys = 'C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' ')
+const scales                          = {
+  Minor:[0,2,3,5,7,8,10], Major:[0,2,4,5,7,9,11], Pentatonic:[0,2,4,7,9],
+  'Melodic minor':[0,2,3,5,7,9,11], Phrygian:[0,1,3,5,7,8,10], Mixolydian:[0,2,4,5,7,9,10],
+  Diminished:[0,2,3,5,6,8,9,11],
+  'Minor pentatonic':[0,3,5,7,10], Lydian:[0,2,4,6,7,9,11], Dorian:[0,2,3,5,7,9,10],
+  'Harmonic minor':[0,2,3,5,7,8,11],
+  'Whole tone':[0,2,4,6,8,10], Blues:[0,3,5,6,7,10]
+}
+const palettes                          = {
+  Dusk:['#ead4a9','#a4ceca','#b3b5dd','#ecb898','#8fb5cc','#d6cab6'],
+  Nebula:['#f9c6ff','#e794ff','#9978ff','#69a4ff','#62e1ff','#ffe6fd','#ff75a9'],
+  Circuits:['#f8ff98','#a4f883','#5affb8','#50ffff','#97ceff','#59e6d1'],
+  Liquid:['#ccfff8','#7af5e3','#50d8ff','#5897ff','#907bff','#edc6ff'],
+  Aurora:['#92f5d1','#5ae1e5','#82baff','#ab9bf9','#dda5ff','#ffabe1','#ffaf98','#ffd798'],
+  Ember:['#fff4b6','#ffd070','#ff9765','#ff6c64','#f998b7','#c992ef'],
+  Glacier:['#f7ffff','#a8f5ff','#67d2f9','#819efb','#c3bcff']
+}
+                       
+                                                                                                    
+ 
+                        
+                   
+                                                                                     
+                                                                               
+
+                                                                                                                  
+ 
+const maxVoices=30
+function makeScore(name       ) {
+  const layers         = Array.from({length:maxVoices},(_,i)=>({
+    degree:i%12,pan:Math.round(Math.sin(i*2.4)*55),volume:80,phase:0,muted:false,sound:'Inherit'
+  }))
+  return {name,layers,count:8,bpm:72,cycle:64,root:2,scale:'Minor',sound:'Glass'              ,
+    octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
+    palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
+}
+                                                                                   
+const bassPatches={
+  'Pure sine':[.24,.08],
+  'Sub bass':[.34,.105,.035],
+  'Bowed bass':[.25,.136,.072,.041,.023,.012],
+  'Pipe organ':[.26,.14,.024,.08,0,.014,0,.022]
+}
+const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
+const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
+                                                                               
+                                                                       
+                                                                                     
+                                                                                    
+                                                                                                
+                                                                                      
+                                             
+                                                         
+                                                      
+                                                                                                                                                                    
+function preset(name       , changes               )       {return {...makeScore(name),...changes}}
+function slowScene(name       ,seconds       ,pattern         )      {
+  const s=preset(name,{seconds,count:pattern.length,bpm:60,progression:[0,5,2,6],chordSpan:.5,
+    bass:64,pad:55,overlay:'Glass',blend:24,sound:'Felt',chaos:0,harmony:100,
+    palette:'Dusk',stars:20,links:0,glow:46,trail:35,attack:24,release:5900,space:68,delay:33,
+    echoTime:750,feedback:48,tone:2800,volume:46})
+  pattern.forEach((turns,i)=>Object.assign(s.layers[i],{turns,volume:62,degree:[0,1,2,4,5,3][i%6]}))
+  return s
+}
+const openingScene=slowScene('Still Water',48,[2,3,4,5])
+function expandScore(s      )      {
+  if(s.layers.length>=maxVoices)return s
+  return {...s,layers:[...s.layers,...makeScore('').layers.slice(s.layers.length)]}
+}
+
+function journey(name       ,count       ,seconds       ,view              )      {
+  const s=slowScene(name,seconds,Array.from({length:maxVoices},(_,i)=>4+i))
+  Object.assign(s,{view,count,bpm:24,chordSpan:.125,progression:[0,5,2,6,0,3,5,4],
+    attack:175,release:8500,space:74,delay:23,feedback:35,blend:16,stars:12,trail:64,glow:38,pad:48,bass:56})
+  s.layers.forEach((l,i)=>{
+    l.degree=[0,2,1,4,3,5,6,2][i%8]
+    l.volume=50-(i%4)*4
+    l.sound=i%5===0?'Pad':i%5===2?'Marimba':'Inherit'
+    l.pan=Math.round(65*Math.sin(i*2.39996))
+    // Vary the register and leave breathing room on successive passes.
+    l.steps=[{}, {pitch:i%2?2:-2,velocity:76}, {probability:72}, {pitch:i%3?0:2,velocity:85}]
+  })
+  return s
+}
+const tidalLoom=journey('Tidal Loom',24,300,'Strings')
+const lowTide      ={...journey('Low Tide',8,64,'Pendulums'),trigger:'Geometry',cueSeconds:2.5,
+  bassSound:'Bowed bass',bassOctave:-1,bass:76,targets:{Pendulums:[0,25,50,75]}}
+for(const layer of lowTide.layers)layer.steps=layer.steps?.map(step=>({...step,probability:100}))
+// Start the faster voices on smaller curves. Solve for the initial phase
+// that reaches turn one at t, then shed the offset over the first cycle.
+const longArc      ={...journey('Long Arc',30,3600,'Lissajous'),
+  settle:true,chordSpan:1/64,bassSound:'Bowed bass',bassOctave:-1,
+  cueSeconds:5,currentDepth:70,currentPeriod:42,trail:32,attack:70,release:10500}
+const melody=[0,2,1,4,3,1,2,0,4,5,2,3,1,0,2]
+longArc.layers.forEach((l,i)=>{
+  const turns=33-i,t=3+i*6
+  Object.assign(l,{turns,phase:360*(3600-turns*t)/(3600-t),
+    degree:melody[i%melody.length],sound:i%6===4?'Marimba':'Inherit',
+    volume:65+(i%3)*4,steps:[{},{pitch:2},{pitch:-2},{pitch:0,velocity:80}]})
+})
+const presets = [
+  makeScore('Celestial Clockwork'),
+  preset('Midnight Rain',{count:9,bpm:64,cycle:128,root:9,scale:'Minor pentatonic',sound:'Felt',space:65,palette:'Glacier',mode:'Wander'}),
+  preset('The Great Convergence',{count:12,bpm:120,cycle:600,root:0,scale:'Major',harmony:100,chaos:0,links:50}),
+  preset('Japanese Garden',{count:6,bpm:56,cycle:32,root:7,scale:'Pentatonic',sound:'Marimba',mode:'Rise',release:1300}),
+  preset('Northern Lights',{bpm:52,cycle:128,root:5,scale:'Lydian',sound:'Pad',attack:340,release:4200,ellipse:24,trail:90}),
+  preset('Ember Dance',{bpm:104,cycle:32,count:7,scale:'Dorian',palette:'Ember',sound:'Marimba',mode:'Bounce',chaos:28}),
+  preset('Deep Space',{count:5,bpm:42,octave:2,cycle:256,root:4,sound:'Sine',space:80,delay:42,release:5000,palette:'Glacier'}),
+  preset('Prism',{count:10,bpm:88,scale:'Whole tone',mode:'Wander',ellipse:38,links:80,harmony:40}),
+  openingScene,
+  slowScene('Five · Seven · Eleven',120,[5,7,11]),
+  slowScene('Three against Two',60,[3,2]),
+  tidalLoom,
+  journey('Quiet Symmetry',30,600,'Lissajous'),
+  {...journey('First Rain',16,120,'Cascade'),trigger:'Geometry'         ,cueSeconds:3,bassSound:'Bowed bass'         ,bassOctave:-1},
+  {...journey('Crossing Light',18,240,'Strings'),trigger:'Custom'         ,markers:[0,50],sweep:2,cueSeconds:3,bassSound:'Pipe organ'         ,bassOctave:-1},
+  lowTide,longArc,
+  preset('Sixfold',{...slowScene('Sixfold',24,[2,3,4,5]),ensemble:{...ensembleDefaults,clock:'Strike'},
+    progression:[0,5,2,6,3,1,4,2],chordSpan:1,bassSound:'Bowed bass',bassOctave:-1,
+    bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16})
+]
+function surprise(volume       )      {
+  return discovery(Math.floor(Math.random()*100000),volume)
+}
+// Keep v1 choices in fixed order. Adding presets or sounds must not change
+// an existing discovery number. Store the complete score for edited copies.
+function discovery(seed       ,volume       )      {
+  if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
+  let state=seed
+  function pick   (choices             )  {
+    state=(Math.imul(1664525,state)+1013904223)>>>0
+    return choices[Math.floor(state/4294967296*choices.length)]
+  }
+  const view=pick(['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples']         )
+  const count=8+seed%17
+  const base=journey('',count,pick([180,240,300,420]),view)
+  return {...base,discoveryVersion:1,slowdown:4,bassSound:pick(['Sub bass','Bowed bass','Pipe organ']         ),bassOctave:-1,trigger:pick(['Geometry','Custom']         ),markers:[0,pick([25,37,50,67,75])],
+    sweep:pick([0,1,2,3]),name:'Discovery '+seed,seed,volume,
+    root:pick(keys.map((_,i)=>i)),scale:pick(['Minor','Major','Pentatonic','Melodic minor','Phrygian','Mixolydian','Diminished','Minor pentatonic','Dorian','Lydian','Harmonic minor','Whole tone','Blues']),
+    sound:pick(['Glass','Felt','Marimba','Pad','Sine']         ),palette:pick(['Dusk','Nebula','Circuits','Liquid','Aurora','Ember','Glacier']),mode:pick(['Fixed','Rise','Bounce','Wander'])}
+}
+function randomAt(seed       ,n       ) {
+  const x=Math.sin(seed*17.13+n*127.17)*43758.5453
+  return x-Math.floor(x)
+}
+function audible(s      ,i       ){
+  return !s.layers[i].muted && (s.layers[i].solo || !s.layers.some((v,j)=>j<s.count&&v.solo))
+}
+function stepAt(s      ,i       ,k       ){
+  const steps=s.layers[i].steps
+  return steps?.[k%steps.length]
+}
+function playsStep(s      ,i       ,k       ){
+  const step=stepAt(s,i,k)
+  return !step || (!step.rest && randomAt(s.seed,k*139+i*23+11)*100<(step.probability??100))
+}
+// Scores store the duration multiplier for compatibility with older favorites.
+const maxPlaybackSpeed=32
+function speedLabel(durationFactor=1){
+  return durationFactor>1&&Number.isInteger(durationFactor)?'1/'+durationFactor+'×':Number((1/durationFactor).toFixed(6))+'×'
+}
+// Bound Web Audio work in exceptionally dense scenes. The stage and audio
+// share this clock, so the limit never discards individual crossings.
+function effectiveSpeed(s      ){
+  const requested=1/(s.slowdown??1),p=s.ensemble
+  return p?Math.min(requested,96*p.lap/population(p)/ensembleRate(p,0)):requested
+}
+function playbackBpm(s      ){return s.bpm*effectiveSpeed(s)}
+function chordLength(s      ){
+  const p=s.ensemble
+  if(p){
+    if(p.clock==='Timer')return p.interval*s.bpm/60
+    if(p.clock==='Strike')return orbitTiming(p,conductor(p),p.lap*s.bpm/60).period
+    return p.lap*s.bpm/60*(s.chordSpan??.5)
+  }
+  return (s.seconds?s.seconds*s.bpm/60:s.cycle)*(s.chordSpan??.5)
+}
+// Compute boundaries from absolute time so a seek has the same harmony as playback.
+function chordWindow(s      ,b       ){
+  const p=s.ensemble,length=chordLength(s)
+  if(p?.clock==='Hold')return {index:0,start:0,end:Infinity,position:0}
+  const first=p?.clock==='Strike'?orbitTiming(p,conductor(p),p.lap*s.bpm/60).first:length
+  let index=Math.max(0,1+Math.floor((b-first)/length+1e-12))
+  if(first+index*length<=b)index++
+  const start=index?first+(index-1)*length:0,end=first+index*length
+  return {index,start,end,position:index+Math.max(0,b-start)/(end-start)}
+}
+function chordAt(s      ,b       ){
+  const seq=s.progression?.length?s.progression:[0]
+  const {index,position,start,end}=chordWindow(s,b)
+  const slot=index%seq.length
+  const custom=s.progression?.length?s.voicings?.[slot]:undefined
+  const degree=seq[slot]
+  const scale=scales[s.scale]
+  const pitch=(n       )=>scale[n%scale.length]+12*Math.floor(n/scale.length)
+  const root=custom?.root??(s.root+pitch(degree) )
+  const quality=pitch(degree+2)-pitch(degree)
+  const fifth=pitch(degree+4)-pitch(degree)
+  const name=custom?(keys[root%12]+(custom.label||' *')):keys[root%12]+(fifth===6?'dim':quality===3?'m':quality===4?'':'sus')
+  const bass=31+(root+5)%12+12*(s.bassOctave??0)+(s.bassOffset??0)
+  if(custom)return {index,degree,name,bass,pad:custom.tones.map(t=>48+root+t),position,start,end,custom}
+  const pad=[0,2,4,6].map(n=>48+((s.root+pitch(degree+n)+12)%12)).sort((a,b)=>a-b)
+  pad[1]+=12
+  return {index,degree,name,bass,pad,position,start,end,custom}
+}
+function voicedPitch(octave       ,v        ,n       ){
+  const len=v.tones.length,span=Math.max(1,Math.floor((Math.max(...v.tones)-Math.min(...v.tones))/12)+1)
+  return 12*(octave+1)+v.root+v.tones[(n%len+len)%len]+12*span*Math.floor(n/len)
+}
+function note(s      ,i       ,k       ,beat=0,harmony      =s) {
+  if(s.ensemble){
+    const p=s.ensemble,scale=scales[s.scale],len=scale.length
+    // Let the selected strike resolve the old chord or introduce the next one.
+    const chord=chordAt(harmony,Math.max(0,beat-(harmony===s&&p.clock==='Strike'&&p.strikePitch!=='Incoming'&&i===conductor(p)?1e-6:0)))
+    const n=motifDegree(p,i,len),degree=n+chord.degree
+    const midi=chord.custom?voicedPitch(s.octave,chord.custom,n):12*(s.octave+1)+s.root+scale[degree%len]+12*Math.floor(degree/len)
+    return {midi:Math.max(24,Math.min(108,midi)),velocity:i%p.notes===0?.86:.7,gate:1,rogue:false}
+  }
+  const d=s.layers[i].degree, scale=scales[s.scale], len=scale.length
+  const noise=(j       )=>randomAt(s.seed,k*139+i*23+j)
+  let degree=randomAt(s.seed,i+17)<s.harmony/100? [0,2,4,6,7,9,11,13,14,16,18,20][d]:d
+  if(s.mode==='Rise') degree+=k%4
+  if(s.mode==='Fall') degree+=3-k%4
+  if(s.mode==='Bounce') degree+=Math.abs(k%6-3)
+  if(s.mode==='Wander') degree+=Math.floor(noise(1)*5)-2
+  if(noise(2)<s.chaos/100) degree+=Math.floor(noise(3)*5)-2
+  const step=stepAt(s,i,k)
+  degree+=step?.pitch??0
+  const chord=harmony.progression?.length?chordAt(harmony,beat):undefined
+  if(chord&&!chord.custom)degree+=chord.degree
+  const rogue=noise(4)<s.chaos*.0014*(1-s.harmony/100)
+  const role=s.layers[i].role
+  const interval=role==='Bass'?(s.layers[i].bassInterval??(s.octave>1?-12:0)):0
+  const pitch=chord?.custom?voicedPitch(s.octave,chord.custom,degree):12*(s.octave+1)+s.root+scale[(degree%len+len)%len]+12*Math.floor(degree/len)
+  const midi=pitch+interval+Number(rogue)
+  return {midi:Math.max(24,Math.min(108,midi)),velocity:(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1),gate:(step?.gate??100)/100,rogue}
+}
+function timeLabel(sec       ) {
+  const t=Math.max(0,Math.ceil(sec))
+  const parts=[Math.floor(t/60)%60,t%60]
+  if(t>=3600)parts.unshift(Math.floor(t/3600))
+  return parts.map(n=>String(n).padStart(2,'0')).join(':')
+}
+
+
+
+// The original score remains the conductor. Other layers own a snapshot
+// of the shape, voices and rhythm, never a nested document.
+                           
+                                         
+                                                    
+                                                                                             
+                                                                       
+ 
+const artOrigin         ={id:0,title:'Main',x:0,y:0,sx:1,sy:1,angle:0,
+  repeats:1,shrink:85,spin:0,dx:0,dy:0,rate:1,level:100,transpose:0,hidden:false,mute:false}
+const maxArtLayers=12
+function artLayers(s      ){return s.stack??[artOrigin]}
+function duplicateArt(s      ,layer         )         {
+  const {stack,...content}=layer.content??s
+  const id=Math.max(...artLayers(s).map(v=>v.id))+1
+  return {...layer,id,title:'Shape '+(id+1),content:structuredClone(content),
+    x:Math.min(1.5,layer.x+.22),y:Math.min(1.5,layer.y+.12),hidden:false,
+    sx:Math.max(.08,layer.sx*.8),sy:Math.max(.08,layer.sy*.8),level:Math.round(layer.level*.65)}
+}
+function artTransform(layer         ,j       ){
+  const scale=(layer.shrink/100)**j
+  const turn=j*2*Math.PI/layer.repeats,r=layer.repeats===1?0:layer.radius??.4
+  const x=layer.x+(layer.radial?r*Math.sin(turn):j*layer.dx)
+  const y=layer.y+(layer.radial?-r*Math.cos(turn):j*layer.dy)
+  return {x,y,sx:layer.sx*scale,sy:layer.sy*scale,
+    angle:(layer.angle+j*layer.spin)*Math.PI/180}
+}
+function artClock(master      ,layer         ){
+  if(!layer.content)return {score:master,ratio:1}
+  const source=layer.content
+  const score={...source,slowdown:1/(effectiveSpeed(master)*layer.rate),
+    scale:master.scale,root:master.root,octave:master.octave,progression:master.progression,
+    duckDepth:master.duckDepth,duckRecovery:master.duckRecovery,
+    notesLevel:master.notesLevel}
+  return {score,ratio:score.bpm*effectiveSpeed(score)/(master.bpm*effectiveSpeed(master))}
+}
+
+
+
+
+function cycleBeats(s      ){
+  if(s.ensemble)return s.ensemble.lap*s.bpm/60
+  return s.seconds ? s.seconds*s.bpm/60 : s.cycle
+}
+function maxTurns(s      ){
+  // Limit custom voices to three strikes per second.
+  return Math.floor(180*cycleBeats(s)/s.bpm + 1e-9)
+}
+function turns(s      ,i       ){
+  const base=s.baseRPM===undefined?cycleBeats(s)/4:cycleBeats(s)*s.baseRPM/s.bpm
+  const linear=Math.max(1,Math.round(base))+i
+  return Math.min(maxTurns(s),s.layers[i].turns??linear)
+}
+function freeRunning(l                        ){
+  return (l.multiplier??1)!==1 || !!l.drift
+}
+function rate(s      ,i       ){
+  const l=s.layers[i]
+  const speed=turns(s,i)/cycleBeats(s)*(l.multiplier??1)*(1+(l.drift??0)/10000)
+  return Math.min(speed,180/s.bpm)
+}
+function gcd(a       ,b       )       {return b?gcd(b,a%b):a}
+function reunionBeats(s      ,beat=0){
+  // Common factors produce additional meetings at the play point.
+  let divisor=0
+  for(let i=0;i<s.count;i++){
+    if((s.layers[i].phase&&!s.settle)||freeRunning(s.layers[i]))return null
+    divisor=gcd(divisor,turns(s,i))
+  }
+  return s.settle&&beat<cycleBeats(s)?cycleBeats(s):cycleBeats(s)/divisor
+}
+// Start a fresh cycle at the current angles. Freeze keeps the offsets.
+// Glide winds them down linearly to zero over the first cycle.
+function retime(s      ,beat       ,action                         )      {
+  const layers=s.layers.map((l,i)=>({
+    ...l,drift:0,multiplier:1,
+    phase:action==='align'?0:phase(s,i,beat)%1*360
+  }))
+  return {...s,layers,settle:action==='glide'}
+}
+
+function expressive(s      ,i       ){
+  const l=s.layers[i]
+  return !!(s.grid||s.swing||l.shift||l.humanize)
+}
+
+// Map each numbered strike to a unique time. Cap offsets below half a
+// revolution so even opposing shifts cannot reorder adjacent strikes.
+function strikeBeat(s      ,i       ,k       ){
+  const l=s.layers[i], speed=rate(s,i)
+  const offset=l.phase/360
+  const initial=s.settle&&k<turns(s,i)
+  const nominal=initial?(k-offset)/(speed-offset/cycleBeats(s)):(k-(s.settle?0:offset))/speed
+  if(!expressive(s,i)||k<=0||(k===1&&offset>0))return nominal
+  const period=reunionBeats(s,nominal)
+  if(period && k%Math.round(period*speed)===0)return nominal
+  const swing=k%2?(s.swing??0)/100/speed:0
+  const jitter=l.humanize?(randomAt(s.seed,k*157+i*337)-.5)*2*l.humanize:0
+  const grid=s.grid??0
+  const snap=grid?Math.round(nominal/grid)*grid-nominal:0
+  const delta=snap+swing+((l.shift??0)+jitter)*playbackBpm(s)/60000
+  const bound=Math.min(.45/speed,nominal*.9)
+  return nominal+Math.max(-bound,Math.min(bound,delta))
+}
+
+function phase(s      ,i       ,b       ){
+  const weight=s.settle?Math.max(0,1-b/cycleBeats(s)):1
+  const raw=b*rate(s,i)+s.layers[i].phase/360*weight
+  if(!expressive(s,i))return raw
+  let k=Math.floor(raw)
+  if(strikeBeat(s,i,k)>b)k--
+  else if(strikeBeat(s,i,k+1)<=b)k++
+  const start=strikeBeat(s,i,k)
+  return k+(b-start)/(strikeBeat(s,i,k+1)-start)
+}
+                                                         
+function crossings(s      ,from       ,to       ) {
+  if(s.ensemble)return ensembleHits(s.ensemble,cycleBeats(s),from,to)
+  if(s.trigger==="Angle")return angularHits(s,from,to)
+  if(retraces(s)||s.trigger==='Geometry'||s.trigger==='Custom')return markerHits(s,from,to)
+  if(s.trigger==="Intersection")return pathHits(s,from,to)
+  const hits           =[]
+  for(let i=0;i<s.count;i++){
+    if(!audible(s,i))continue
+    // Half-open windows ensure a boundary hit belongs to just one window.
+    const end=phase(s,i,to)-1e-9
+    for(let k=Math.ceil(phase(s,i,from)-1e-9)||0;k<end;k++){
+      if(playsStep(s,i,k))hits.push({i,k,beat:strikeBeat(s,i,k)})
+    }
+  }
+  return hits.sort((a,b)=>a.beat-b.beat)
+}
+
+// The next exact shared top crossing of a proper subset of the voices.
+// For a pair completing m and n turns the meeting interval is B/gcd(m,n).
+function nextPartial(s      ,b       ){
+  const full=reunionBeats(s,b)
+  if(!full||s.settle&&b<cycleBeats(s)||s.layers.some((_,i)=>i<s.count&&expressive(s,i)))return undefined
+  const end=(Math.floor(b/full+1e-9)+1)*full
+  let beat=end
+  for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
+    const period=cycleBeats(s)/gcd(turns(s,i),turns(s,j))
+    beat=Math.min(beat,(Math.floor(b/period+1e-9)+1)*period)
+  }
+  if(end-beat<1e-8)return null
+  const voices=[]
+  for(let i=0;i<s.count;i++){
+    const p=phase(s,i,beat)
+    if(Math.abs(p-Math.round(p))<1e-8)voices.push(i+1)
+  }
+  return {beat,voices}
+}
+
+// Interpolate within one turn using precisely the same endpoints as phase().
+function beatAt(s      ,i       ,p       ){
+  const k=Math.floor(p),a=strikeBeat(s,i,k)
+  return a+(p-k)*(strikeBeat(s,i,k+1)-a)
+}
+
+function pathCircle(s      ,i       ){
+  const a=2*Math.PI*i/s.count
+  return {x:.34*Math.cos(a),y:.34*Math.sin(a),radius:.62}
+}
+// Each orbit listens at its two intersections with the next orbit.
+function pathMarkers(s      ,i       ){
+  const a=pathCircle(s,i),b=pathCircle(s,(i+1)%s.count)
+  const dx=b.x-a.x,dy=b.y-a.y
+  const direction=Math.atan2(dy,dx)+Math.PI/2
+  const spread=Math.acos(Math.hypot(dx,dy)/(2*a.radius))
+  return [direction-spread,direction+spread].map(t=>(1+t/(2*Math.PI))%1).sort((x,y)=>x-y)
+}
+function pathHits(s      ,from       ,to       ){
+  const hits           =[]
+  for(let i=0;i<s.count;i++){
+    if(!audible(s,i))continue
+    const start=phase(s,i,from),end=phase(s,i,to)
+    for(const offset of pathMarkers(s,i)){
+      for(let k=Math.ceil(start-offset-1e-9);k+offset<end-1e-9;k++){
+        if(playsStep(s,i,k))hits.push({i,k,beat:beatAt(s,i,k+offset)})
+      }
+    }
+  }
+  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
+}
+
+// Relative phase is linear between successive turn boundaries of either
+// voice. Solve for each integer difference, including overtakes mid-turn.
+function angularHits(s      ,from       ,to       ){
+  const hits           =[]
+  function add(i       ,b       ){
+    const k=Math.floor(phase(s,i,b)+1e-9)
+    if(audible(s,i)&&playsStep(s,i,k))hits.push({i,k,beat:b})
+  }
+  for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
+    let a=from
+    while(a<to){
+      const x=phase(s,i,a),y=phase(s,j,a)
+      const right=Math.min(to,strikeBeat(s,i,Math.floor(x+1e-9)+1),strikeBeat(s,j,Math.floor(y+1e-9)+1))
+      if(right<=a)break
+      const d=x-y,delta=phase(s,i,right)-phase(s,j,right)-d
+      if(Math.abs(delta)>1e-12){
+        const n=delta>0?Math.ceil(d-1e-10):Math.floor(d+1e-10)
+        const fraction=(n-d)/delta
+        const b=a+fraction*(right-a)
+        if(b>=a-1e-9&&b<right-1e-9){
+          add(i,Math.max(a,b));add(j,Math.max(a,b))
+        }
+      }
+      a=right
+    }
+  }
+  hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
+  const last         =[]
+  return hits.filter(h=>{
+    if(h.beat-last[h.i]<1e-8)return false
+    last[h.i]=h.beat
+    return true
+  })
+}
+
+// Marker positions are percentages of a complete turn. Geometry presets
+// use extrema or symmetry axes, independent of the renderer's frame rate.
+function markerPositions(s      ,i       )         {
+  if(s.trigger==='Custom')return s.layers[i].markers??s.markers??[0]
+  if(s.trigger==='Geometry'){
+    const custom=s.targets?.[s.view??'Orbits']
+    if(custom)return custom
+    switch(s.view){
+      case 'Strings':case 'Pendulums':return [25,75]
+      case 'Lissajous':return [0,25,50,75]
+      case 'Cascade':return [50]
+      case 'Ripples':return [0,50]
+      default:return [0,50]
+    }
+  }
+  return [0]
+}
+
+function sweepRate(s      ){
+  return s.trigger==='Custom'?(s.sweep??0)/cycleBeats(s):0
+}
+function retraces(s      ){
+  return s.view==='Pendulums'||s.view==='Strings'||s.view==='Cascade'
+}
+function targetTurns(s      ,i       ){
+  if(s.trigger==='Angle')return []
+  if(s.trigger==='Intersection')return pathMarkers(s,i)
+  return markerPositions(s,i).map(v=>v/100)
+}
+function markerHits(s      ,from       ,to       ){
+  const hits           =[]
+  const sweep=sweepRate(s)
+  for(let i=0;i<s.count;i++){
+    if(!audible(s,i))continue
+    const markers=targetTurns(s,i)
+    let left=from
+    while(left<to){
+      const p=phase(s,i,left)
+      const k=Math.floor(p+1e-9)
+      const right=Math.min(to,strikeBeat(s,i,k+1))
+      if(right<=left)break
+      if(playsStep(s,i,k)){
+        const q=phase(s,i,right)
+        const times         =[]
+        // A pendulum's position is sin(2πp). It reaches a marker at m
+        // on both p=m and p=1/2-m. A moving marker can overtake the bob.
+        function solve(offset       ,velocity       ){
+          const start=p+velocity*left-offset
+          const end=q+velocity*right-offset
+          if(Math.abs(end-start)<1e-12)return
+          const sign=end>start?1:-1
+          for(let n=Math.ceil(sign*start-1e-9);n<sign*end-1e-9;n++){
+            const t=left+Math.max(0,(sign*n-start)/(end-start))*(right-left)
+            // Both solutions describe the same strike at a reversal.
+            if(!times.some(other=>Math.abs(other-t)<1e-8))times.push(t)
+          }
+        }
+        for(const mark of markers){
+          solve(mark,sweep)
+          if(retraces(s))solve((s.view==='Cascade'?1:.5)-mark,-sweep)
+        }
+        for(const beat of times)hits.push({i,k,beat})
+      }
+      left=right
+    }
+  }
+  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
+}
+
+
+
+
+
+
+const partials                          ={
+  Glass:[[1,1,1],[2.01,.22,.5],[3.98,.095,.25]],
+  Felt:[[1,1,1],[2,.28,.47],[3,.11,.19],[4,.04,.12]],
+  Marimba:[[1,1,.5],[4,.18,.12],[7.8,.04,.06]],
+  Pad:[[1,.8,1],[1.004,.5,.95],[2,.16,.9]]
+}
+const wave                              ={Triangle:'triangle',Square:'square',Saw:'sawtooth'}
+class Mixer {
+  ctx=new AudioContext()
+  bus=this.ctx.createGain()
+  notes=this.ctx.createGain()
+  ambience=this.ctx.createGain()
+  duck=this.ctx.createGain()
+  effects=this.ctx.createGain()
+  air=this.ctx.createGain()
+  airSource                       
+  lastDuck=-Infinity
+  master=this.ctx.createGain()
+  wet=this.ctx.createGain()
+  bass=this.ctx.createGain()
+  pad=this.ctx.createGain()
+  feedback=this.ctx.createGain()
+  delay=this.ctx.createDelay(2)
+  filter=this.ctx.createBiquadFilter()
+  echo=this.ctx.createGain()
+  strikes=new Map                                   ()
+  voices=new Map                         ()
+  output=this.ctx.createDynamicsCompressor()
+  constructor(){
+    const a=this.ctx, limiter=this.output, room=a.createConvolver()
+    limiter.threshold.value=-17
+    limiter.ratio.value=6
+    this.bus.connect(this.master).connect(limiter).connect(a.destination)
+    this.notes.connect(this.bus)
+    this.bass.connect(this.ambience)
+    this.pad.connect(this.ambience)
+    this.air.gain.value=0
+    this.air.connect(this.ambience)
+    this.ambience.connect(this.duck).connect(this.bus)
+    this.effects.connect(this.master)
+    this.notes.gain.value=this.ambience.gain.value=this.effects.gain.value=0
+    const ir=a.createBuffer(2,a.sampleRate*7,a.sampleRate)
+    let noise=4719
+    for(let i=0;i<2;i++){
+      const data=ir.getChannelData(i)
+      for(let j=0;j<data.length;j++){
+        noise=(Math.imul(noise,1664525)+1013904223)>>>0
+        data[j]=(noise/2147483648-1)*(1-j/data.length)**2.4
+      }
+    }
+    room.buffer=ir
+    this.filter.type='lowpass'
+    this.bus.connect(this.filter).connect(room).connect(this.wet).connect(this.effects)
+    const delay=this.delay, feedback=this.feedback
+    delay.delayTime.value=.375
+    feedback.gain.value=.34
+    this.filter.connect(delay).connect(this.echo).connect(this.effects)
+    delay.connect(feedback).connect(delay)
+    this.echo.connect(room)
+    this.master.gain.value=0
+  }
+  breeze(level       ){
+    const a=this.ctx
+    if(level&&!this.airSource){
+      const source=this.airSource=a.createBufferSource()
+      const buffer=a.createBuffer(2,12*a.sampleRate,a.sampleRate)
+      let seed=2187
+      for(let ch=0;ch<2;ch++){
+        const data=buffer.getChannelData(ch)
+        let low=0,high=0
+        for(let j=0;j<data.length;j++){
+          seed=(Math.imul(seed,1664525)+1013904223)>>>0
+          low+=.12*(seed/2147483648-1-low)
+          high+=.016*(low-high)
+          const u=j/data.length
+          data[j]=(low-high)*(.64+.24*Math.sin(4*Math.PI*u+ch)+.12*Math.sin(6*Math.PI*u))*Math.min(1,j/500,(data.length-1-j)/500)
+        }
+      }
+      source.buffer=buffer
+      source.loop=true
+      source.connect(this.air)
+      source.start()
+    }
+    this.air.gain.setTargetAtTime(level*.002,a.currentTime,.08)
+  }
+  mix(s      ,muted        ){
+    const t=this.ctx.currentTime
+    this.notes.gain.setTargetAtTime((s.notesLevel??clearMix.notesLevel)/100,t,.012)
+    this.ambience.gain.setTargetAtTime((s.ambienceLevel??clearMix.ambienceLevel)/100,t,.025)
+    this.effects.gain.setTargetAtTime((s.effectsLevel??clearMix.effectsLevel)/100,t,.025)
+    if(s.duckDepth===0||s.notesLevel===0)this.resetDuck(t)
+    const bed=s.progression?.length&&(s.ensemble?s.ensemble.texture!=='Notes only':!s.layers.some((v,i)=>v.solo&&i<s.count))
+    this.bass.gain.setTargetAtTime(bed?(s.bass??55)/100:0,t,.08)
+    this.pad.gain.setTargetAtTime(bed?(s.pad??48)/100:0,t,.08)
+    this.feedback.gain.setTargetAtTime((s.feedback??34)/100,t,.1)
+    this.delay.delayTime.setTargetAtTime((s.echoTime??375)/1000,t,.12)
+    this.filter.frequency.setTargetAtTime(s.tone??5500,t,.06)
+    this.master.gain.setTargetAtTime(muted?0:s.volume*.006,t,.018)
+    this.wet.gain.setTargetAtTime(s.space*.008,t,.035)
+    this.echo.gain.setTargetAtTime(s.delay*.005,t,.035)
+  }
+  sustain(s      ,b       ,t       ,duration       ){
+    const chord=chordAt(s,b)
+    const ring=s.ensemble?.texture==='Resonate'
+    if(ring){
+      const age=(b-chord.start)*60/playbackBpm(s)
+      if(age>.15)return
+      duration=Math.min(duration,9)
+    }
+    const fade=ring?Math.min(.06,duration/3):Math.min(2.8,chordLength(s)*30/playbackBpm(s))
+    const a=this.ctx
+    function hz(midi       ){return 440*2**((midi-69)/12)}
+    const tone=(freq       ,gain       ,pan       ,target         )=>{
+      const osc=a.createOscillator(),env=a.createGain(),stereo=a.createStereoPanner()
+      osc.frequency.value=freq
+      stereo.pan.value=pan
+      env.gain.setValueAtTime(0,t)
+      env.gain.linearRampToValueAtTime(gain,t+Math.min(fade,duration))
+      if(ring)env.gain.exponentialRampToValueAtTime(.00001,t+duration)
+      else if(Number.isFinite(duration))env.gain.linearRampToValueAtTime(gain,t+duration)
+      if(Number.isFinite(duration))env.gain.linearRampToValueAtTime(0,t+duration+fade)
+      osc.connect(env).connect(stereo).connect(target)
+      this.voices.set(osc,env)
+      osc.onended=()=>{this.voices.delete(osc);osc.disconnect();env.disconnect();stereo.disconnect()}
+      osc.start(t)
+      if(Number.isFinite(duration))osc.stop(t+duration+fade+.02)
+    }
+    const fundamental=hz(chord.bass)
+    const patch=s.bassSound??'Pure sine'
+    bassPatches[patch].forEach((level,i)=>{
+      if(level)tone(fundamental*(i+1),level,0,this.bass)
+    })
+    if(patch==='Bowed bass'){
+      // Gentle beating in the upper harmonics leaves the lowest pitch centered.
+      tone(fundamental*2+.37,.046,-.28,this.bass)
+      tone(fundamental*3-.24,.036,.28,this.bass)
+    }
+    const padLevel=Math.min(1,Math.sqrt(4/chord.pad.length))
+    chord.pad.forEach((m,j)=>{
+      const f=hz(m)
+      tone(f,.053*padLevel,j%2?.52:-.52,this.pad)
+      tone(f+.11+j*.037,.039*padLevel,j%2?-.6:.6,this.pad)
+    })
+  }
+  resetDuck(t       ){
+    this.duck.gain.cancelScheduledValues(t)
+    this.duck.gain.setTargetAtTime(1,t,.035)
+    this.lastDuck=-Infinity
+  }
+  duckForNote(s      ,t       ){
+    const depth=s.duckDepth??clearMix.duckDepth
+    if(!depth||!s.progression?.length||s.notesLevel===0||t<=this.lastDuck+1e-6)return
+    // One dip per onset, independent of the number of simultaneous voices.
+    this.lastDuck=t
+    const gain=this.duck.gain
+    gain.cancelScheduledValues(t)
+    gain.setTargetAtTime(10**(-depth/20),t,.016)
+    const hold=Math.min(.45,.08+s.attack/1000)
+    gain.setTargetAtTime(1,t+hold,(s.duckRecovery??clearMix.duckRecovery)/3000)
+  }
+  trigger(s      ,i       ,k       ,t       ,b=0,harmony=s,art          ){
+    const p=s.ensemble
+    const l      =p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,
+      pan:Math.round(55*Math.sin(i%p.notes*2.4)),...p.groupLayers?.[Math.floor(i/(p.notes*p.copies))]}:s.layers[i]
+    const a=this.ctx, voice=l.sound==='Inherit'?(l.role==='Drum'?'Sine':s.sound):l.sound
+    const hit=note(s,i,k,b,harmony)
+    const midi=Math.min(120,Math.max(12,hit.midi+(art?.transpose??0)))
+    const velocity=hit.velocity*(art?.level??100)/100,gate=hit.gate
+    if(l.muted||!l.volume)return
+    this.duckForNote(s,t)
+    // Bound oscillator cost in dense, fast coincidence scenes. Retire the
+    // oldest strike as a group, preserving the sustained chord underneath.
+    const pan=a.createStereoPanner()
+    pan.pan.value=l.pan/100
+    pan.connect(this.notes)
+    const blend=s.overlay&&l.role!=='Drum'?(s.blend??30)/100:0
+    const patch=(instrument             ,level       )=>
+      (partials[instrument]??[[1,wave[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
+        ({ratio,amp:amp*level,length,instrument}))
+    const parts=patch(voice,1-blend)
+    if(s.overlay&&blend)parts.push(...patch(s.overlay,blend))
+    if(this.strikes.size>=96){
+      const oldest=this.strikes.keys().next().value 
+      const now=a.currentTime
+      for(const osc of this.strikes.get(oldest) ){
+        const g=this.voices.get(osc)
+        if(!g)continue
+        g.gain.cancelScheduledValues(now)
+        g.gain.setTargetAtTime(.00001,now,.008)
+        osc.stop(now+.04)
+      }
+      this.strikes.delete(oldest)
+    }
+    const group                 =[]
+    this.strikes.set(pan,group)
+    let active=parts.length
+    const density=s.ensemble?population(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
+    const balance=Math.sqrt(7/(s.ensemble?Math.max(7,3*density):s.count))
+    for(const {ratio,amp,length,instrument} of parts){
+      const o=a.createOscillator(),g=a.createGain()
+      o.type=wave[instrument]??'sine'
+      o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
+      const drum=l.role==='Drum'
+      if(drum){
+        const pitch=44*2**(l.degree/12)
+        o.frequency.setValueAtTime(pitch*3*ratio,t)
+        o.frequency.exponentialRampToValueAtTime(pitch*ratio,t+.06)
+      }
+      const peak=t+(drum?.003:s.attack/1000)
+      const end=peak+Math.max(.06,(drum?.34:s.release/1000)*length*gate)
+      g.gain.setValueAtTime(.00001,t)
+      g.gain.linearRampToValueAtTime(.0016*l.volume*amp*velocity*balance,peak)
+      g.gain.exponentialRampToValueAtTime(.00001,end)
+      o.connect(g).connect(pan)
+      group.push(o)
+      this.voices.set(o,g)
+      o.onended=()=>{
+        this.voices.delete(o);o.disconnect();g.disconnect()
+        if(!--active){pan.disconnect();this.strikes.delete(pan)}
+      }
+      o.start(t);o.stop(end+.03)
+    }
+  }
+  stop(){
+    const now=this.ctx.currentTime
+    this.breeze(0)
+    this.resetDuck(now)
+    for(const [osc,g] of this.voices){
+      g.gain.cancelScheduledValues(now)
+      g.gain.setTargetAtTime(.00001,now,.008)
+      osc.stop(now+.04)
+    }
+    this.strikes.clear()
+    this.voices.clear()
+  }
+}
+// A name edit has no sound. Keep the current attack and scheduler cursor.
+function ensembleAudioChanged(a                  ,b                  ){
+  if(!a||!b)return a!==b
+  const soundKeys=['anchorGate','groupLayers','soloGroup','noteDrift','spacing','strikePitch','notes','groups','copies','lap','drift','order','motif','clock','interval','group','copy','slot','texture']         
+  return soundKeys.some(key=>a[key]!==b[key])||
+    !!b.anchorGate&&(a.motion!==b.motion||a.anchors?.length!==b.anchors?.length)
+}
+function voiceChanged(before      ,after      ){
+  if(before===after)return false
+  const keys=new Set([...Object.keys(before),...Object.keys(after)]                   )
+  for(const key of keys)if(key!=='name'&&before[key]!==after[key])return true
+  return false
+}
+class Player {
+  score      
+  mixer       
+  playing=false
+  muted=false
+  elapsedAnchor=0
+  anchor=0
+  origin=0
+  cursor=0
+  lastChord=-1
+  recent                           =[]
+  timer        
+          revision=0
+  constructor(s      ){this.score=s}
+  runningSeconds(){
+    return this.playing&&this.mixer?Math.max(0,this.mixer.ctx.currentTime-this.origin):0
+  }
+  elapsed(){return this.elapsedAnchor+this.runningSeconds()}
+  beat(){return this.anchor+this.runningSeconds()*playbackBpm(this.score)/60}
+  async unlock(){
+    this.mixer??=new Mixer()
+    if(this.mixer.ctx.state!=='running')await this.mixer.ctx.resume()
+    this.mixer.mix(this.score,this.muted)
+  }
+  async play(){
+    if(this.playing)return
+    const id=++this.revision
+    await this.unlock()
+    if(id!==this.revision)return
+    this.playing=true
+    this.seek(this.anchor,this.elapsedAnchor)
+    this.timer=window.setInterval(()=>this.tick(),25)
+  }
+  pause(){
+    this.revision++
+    this.elapsedAnchor=this.elapsed()
+    this.anchor=this.beat()
+    this.playing=false
+    clearInterval(this.timer)
+    this.mixer?.stop()
+  }
+  seek(b=0,elapsed=b*60/playbackBpm(this.score)){
+    this.elapsedAnchor=elapsed
+    this.mixer?.stop()
+    this.lastChord=-1
+    this.recent=[]
+    this.cursor=this.anchor=b
+    this.origin=(this.mixer?.ctx.currentTime??0)+.035
+    if(this.playing&&this.score.air)this.mixer?.breeze(this.score.air)
+    this.tick()
+  }
+  update(s      ,restart=false){
+    const old=this.score,b=this.beat(),elapsed=this.elapsed()
+    this.score=s
+    this.mixer?.mix(s,this.muted)
+    if(this.playing&&old.air!==s.air)this.mixer?.breeze(s.air??0)
+    if(restart)this.seek()
+    else if(old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
+      (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
+      old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||
+      (old.view!==s.view&&(s.trigger==='Geometry'||retraces(old)||retraces(s)))||old.grid!==s.grid||old.settle!==s.settle||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
+      (old.layers!==s.layers&&old.layers.some((l,i)=>i<s.count&&voiceChanged(l,s.layers[i]))))
+      this.seek(s.ensemble?.clock==='Timer'&&old.ensemble?.clock==='Timer'?b:b*cycleBeats(s)/cycleBeats(old),elapsed)
+  }
+  tick(){
+    if(!this.playing||!this.mixer)return
+    const a=this.mixer.ctx,s=this.score,b=this.beat(),bpm=playbackBpm(s)
+    const start=Math.max(this.cursor,b-.025*bpm/60),end=b+.12*bpm/60
+    if(end<=start)return
+    if(s.progression?.length&&s.ensemble?.texture!=='Notes only'){
+      for(let at=Math.max(start,b);at<end;){
+        const chord=chordWindow(s,at)
+        if(chord.index>this.lastChord){
+          const t=this.origin+(at-this.anchor)*60/bpm
+          const duration=(chord.end-at)*60/bpm
+          this.mixer.sustain(s,at,Math.max(a.currentTime,t),duration)
+          this.lastChord=chord.index
+        }
+        at=chord.end
+      }
+    }
+    this.recent=this.recent.filter(h=>h.beat>=b-6*bpm/60)
+    for(const art of artLayers(s)){
+      if(art.mute||!art.level)continue
+      const {score,ratio}=artClock(s,art)
+      for(const hit of crossings(score,start*ratio,end*ratio)){
+        const beat=hit.beat/ratio,t=this.origin+(beat-this.anchor)*60/bpm
+        this.recent.push(art.id?{...hit,beat,art:art.id}:hit)
+        this.mixer.trigger(score,hit.i,hit.k,Math.max(a.currentTime,t),beat,s,art)
+      }
+    }
+    this.cursor=end
+  }
+  async audition(i       ,id=0){
+    await this.unlock()
+    const art=artLayers(this.score).find(v=>v.id===id)
+    if(!art||art.mute||!art.level)return
+    const {score}=artClock(this.score,art)
+    if(i<score.count&&!score.ensemble)this.mixer?.trigger(score,i,0,this.mixer.ctx.currentTime,this.beat(),this.score,art)
+  }
+  dispose(){this.pause();void this.mixer?.ctx.close();this.mixer=undefined}
+}
+
+
+
+
+
+const turnAngle=Math.PI*2
+function outline(p         ,u       ){
+  if(p.anchors){
+    const vertices=p.anchors,step=(u-Math.floor(u))*vertices.length
+    const j=Math.floor(step),f=step-j
+    const a=vertices[j%vertices.length],b=vertices[(j+1)%vertices.length]
+    return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]
+  }
+  const a=u*turnAngle
+  if(p.path==='Pendulum'){
+    // The gate is at one turning point. The return trip ends there too.
+    const swing=-1.16*Math.cos(a)
+    return [Math.sin(swing),1.7*Math.cos(swing)-1.18]
+  }
+  if(p.path==='Circle')return [Math.sin(a),-Math.cos(a)]
+  if(p.path==='Petals'){
+    const r=.78+.22*Math.cos(a*p.sides)
+    return [r*Math.sin(a),-r*Math.cos(a)]
+  }
+  const star=p.path==='Star',m=p.sides*(star?2:1)
+  const j=Math.floor(u*m),t=u*m-j
+  const left=star&&j%2?.56:1,right=star&&(j+1)%2?.56:1
+  const x=turnAngle*j/m,y=turnAngle*(j+1)/m
+  return [(1-t)*left*Math.sin(x)+t*right*Math.sin(y),-(1-t)*left*Math.cos(x)-t*right*Math.cos(y)]
+}
+
+function drawEnsemble(c                         ,s      ,b       ,R       ,conducting=true){
+  const p=s.ensemble ,camera=s.camera,pal=palettes[s.palette],total=population(p)
+  const yaw=(camera?.yaw??0)*Math.PI/180,pitch=(camera?.pitch??0)*Math.PI/180
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch)
+  const size=R*(camera?camera.zoom*.0084:1),lap=cycleBeats(s),seconds=60/playbackBpm(s)
+  const selected=conducting&&p.clock==='Strike'&&s.progression?.length?conductor(p):-1
+  const radius=Math.max(1.7,Math.min(6,R*.021,46/Math.sqrt(total)))
+  const lanes=Array.from({length:p.notes},(_,n)=>{
+    const f=p.notes===1?1:n/(p.notes-1),r=.29+.71*f
+    const theta=(f-1)*p.twist*Math.PI/180
+    const co=r*Math.cos(theta),si=r*Math.sin(theta)
+    return (u       )=>{
+      const [a,d]=outline(p,u)
+      const x=a*co-d*si,y=a*si+d*co
+      const z=camera?p.depth*.01*((f-.5)*.91+.24*Math.sin(turnAngle*u*3+theta)):0
+      const h=z*cy-x*sy,depth=h*cx+y*sx,scale=3.8/(3.8-depth)
+      return {x:(x*cy+z*sy)*size*scale,y:(y*cx-h*sx)*size*scale,depth,scale}
+    }
+  })
+                                             
+  function line(points        ,color       ,alpha       ,width=1){
+    c.beginPath()
+    for(const v of points)c.lineTo(v.x,v.y)
+    c.strokeStyle=color;c.lineWidth=width;c.globalAlpha=alpha;c.stroke()
+  }
+  function ring(v      ,r       ,col       ,alpha       ,width=1){
+    c.beginPath();c.arc(v.x,v.y,r,0,turnAngle)
+    c.globalAlpha=alpha;c.strokeStyle=col;c.lineWidth=width;c.stroke()
+  }
+  const strike=pathGate(p),gates=lanes.map(l=>l(strike))
+  const segments=p.anchors?.length??(p.path==='Star'||p.path==='Polygon'?p.sides*2:Math.max(96,p.sides*12))
+  const stride=Math.ceil(p.notes/96)
+  for(let n=0;n<p.notes;n++){
+    if(n%stride&&n!==p.notes-1&&n!==selected%p.notes)continue
+    const track=Array.from({length:segments+1},(_,j)=>lanes[n](j/segments))
+    line(track,'#c4e1ec',Math.min(.23,4/p.notes),.85)
+  }
+  line(gates,'#ffe5ac',.62,1.3)
+  for(const [n,v] of gates.entries()){
+    const active=n===selected%p.notes
+    if(!active&&n%stride)continue
+    const r=active?7:Math.min(3.8,45/p.notes)
+    line([{...v,y:v.y-r},{...v,x:v.x+r},{...v,y:v.y+r},{...v,x:v.x-r},{...v,y:v.y-r}],'#ffdfa1',active?1:.78,active?2:1)
+  }
+  const points=[]
+  let strand        =[]
+  for(let i=0;i<total;i++){
+    const {group,first,period}=orbitTiming(p,i,lap)
+    const n=i%p.notes,phase=(b-first)/period,u=phase-Math.floor(phase)
+    const sign=travelSign(p,group)
+    const at=(t       )=>lanes[n](strike+sign*(p.motion==='Ease'?t-.71*Math.sin(t*turnAngle)/turnAngle:t))
+    const v=at(u),color=pal[group%pal.length],gate=gates[n]
+    const audible=groupAudible(p,group)
+    if(!audible){
+      if(i===selected)ring(v,radius+5,'#ffe7a9',1,1.8)
+      ring(v,radius,color,.28)
+      continue
+    }
+    const age=u*period*seconds,until=(1-u)*period*seconds,lead=s.cueSeconds??2
+    if(lead&&until<lead)ring(gate,6+until/lead*15,color,.8*(1-until/lead))
+    if(phase>=0&&age<1)ring(gate,5+age*32,color,1-age,1.8)
+    if(s.trail){
+      const length=.055*s.trail/100
+      line([at(u-length),at(u-length*.5),v],color,.4,radius*.72)
+    }
+    strand.push(v)
+    if(n===p.notes-1){
+      if(s.links)line(strand,color,s.links*.007,1.35)
+      strand=[]
+    }
+    points.push({...v,color,selected:i===selected,flash:phase>=0?Math.max(0,1-age*2):0})
+  }
+  for(const v of points.sort((a,b)=>a.depth-b.depth)){
+    const r=radius*v.scale*(1+v.flash*.69)
+    if(v.selected)ring(v,r+5,'#ffe7a9',1,1.8)
+    c.globalAlpha=1
+    if(s.glow){
+      c.shadowColor=v.color;c.shadowBlur=r*s.glow*.052
+    }
+    c.beginPath();c.arc(v.x,v.y,r,0,turnAngle);c.fillStyle=v.color;c.fill()
+    c.shadowBlur=0
+    c.beginPath();c.arc(v.x-r*.15,v.y-r*.15,r*.44,0,turnAngle);c.fillStyle='#fff8e5';c.fill()
+  }
+}
+
+
+
+
+
+
+                                              
+
+function mountOrbits(canvas                  ,player       ,timer            ,progress            ,fixed=false,partial             ,chordLabel             ){
+  const view=canvas.ownerDocument?.defaultView
+  const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
+  const c=canvas.getContext('2d') ,tau=2*Math.PI
+  let w=0,h=0,id=0,last='',points           =[]
+  const resize=new ResizeObserver(()=>{
+    const d=Math.min(view?.devicePixelRatio??devicePixelRatio,2)
+    w=canvas.clientWidth;h=canvas.clientHeight
+    canvas.width=w*d;canvas.height=h*d;c.setTransform(d,0,0,d,0,0)
+  })
+  if(fixed){
+    w=canvas.width;h=canvas.height
+  }else resize.observe(canvas)
+  const stars=Array.from({length:300},(_,i)=>[randomAt(2,i),randomAt(5,i),randomAt(9,i)])
+  function disk(x       ,y       ,r       ,fill                      ){
+    c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=fill;c.fill()
+  }
+  function bloom(x       ,y       ,r       ,col       ,alpha       ){
+    const g=c.createRadialGradient(x,y,0,x,y,r)
+    g.addColorStop(0,col);g.addColorStop(1,col+'00')
+    c.globalAlpha=alpha;disk(x,y,r,g);c.globalAlpha=1
+  }
+  // Filaments move in playback seconds, even through a very slow cycle.
+  // Changes in the root bend the folds and launch a widening wave.
+  function currents(seconds       ,period       ,depth       ,root       ,since       ,R       ){
+    if(!depth)return
+    c.save()
+    c.globalCompositeOperation='screen'
+    const travel=seconds/(period*2)
+    const pitch=tau*root/12
+    const tint='#'+['649394','9d829b','81b8bc','939ac1','90aca0','b09776','7998ba','778db7','9e8098','8bb5ba','cb995f','a295bb'][Math.round(root+120)%12]
+    for(let j=0;j<2;j++){
+      const age=(travel+.23+j*.5)%1
+      const strength=depth*Math.sin(Math.PI*age)**1.5
+      const x=w*(1.64*age-.32)
+      const y=h*(.5+.21*Math.sin(tau*age+j*Math.PI+pitch*.3))
+      const spin=age*tau+j*2.1
+      c.save()
+      c.translate(x,y)
+      c.rotate(.43*Math.sin(spin)+j*.7)
+      bloom(0,0,R*1.55,tint,strength*.29)
+      c.strokeStyle=tint
+      for(let k=0;k<38;k++){
+        const f=k/37
+        c.globalAlpha=strength*(.075+.18*Math.sin(f*Math.PI)**3)
+        c.lineWidth=.75
+        c.beginPath()
+        for(let m=0;m<=116;m++){
+          const a=tau*m/116
+          const r=R*(.69+.46*f+.13*Math.sin(3*a+spin+pitch)+.09*Math.sin(5*a-spin+2*f))
+          c.lineTo(1.1*r*Math.cos(a+f*.6),r*(.48*Math.sin(a)+.34*Math.sin(2*a+f*2+spin)))
+        }
+        c.stroke()
+      }
+      c.restore()
+    }
+    if(since<14){
+      const u=since/14
+      c.strokeStyle=tint
+      for(let i=0;i<9;i++){
+        c.globalAlpha=.31*depth*(1-u)**2*Math.min(1,since)
+        c.lineWidth=1
+        c.beginPath()
+        c.ellipse(w/2,h/2,R*(.15+u*2+i*.036),R*(.12+u*1.6+i*.029),pitch,0,tau)
+        c.stroke()
+      }
+    }
+    c.restore()
+  }
+  // Cache a short window of the same events the audio scheduler will consume.
+  const forecasts=new Map                                                                              ()
+  let auditionPoints           =[]
+  function draw(){
+    id=frame(draw)
+    if(!w||!h)return
+    const s=player.score,bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
+    const sync=s.ensemble?cycleBeats(s):reunionBeats(s,b), period=sync??cycleBeats(s)
+    const label=sync?timeLabel((period-b%period)*60/bpm):'Free'
+    if(label!==last){timer.textContent=last=label}
+    if(partial&&s.ensemble){
+      const value=String(population(s.ensemble))
+      if(partial.textContent!==value)partial.textContent=value
+      partial.title='Groups × copies × notes'
+    }else if(partial){
+      const next=nextPartial(s,b)
+      const value=next?timeLabel((next.beat-b)*60/bpm):next===null?'None':'—'
+      const hint=next?'Voices '+next.voices.join(', '):next===null?'No partial meeting before full alignment':'Available with regular, aligned timing'
+      if(partial.textContent!==value)partial.textContent=value
+      if(partial.title!==hint)partial.title=hint
+    }
+    progress.style.transform='scaleX('+b%period/period+')'
+    c.fillStyle='#090e15'
+    c.fillRect(0,0,w,h)
+    if(s.progression?.length){
+      const current=chordAt(s,b),hold=!Number.isFinite(current.end)
+      const next=hold?current:chordAt(s,current.end)
+      const label=current.name+(hold?' · held':'   →   '+next.name+'   ·   '+timeLabel((current.end-b)*60/bpm))
+      if(chordLabel&&chordLabel.textContent!==label)chordLabel.textContent=label
+      // Overlapping pools of light follow the same chord boundaries as the bass.
+      const t=current.position*tau/s.progression.length
+      const prev=chordAt(s,Math.max(0,current.start-1e-6))
+      const since=Math.max(0,b-current.start)*60/bpm
+      const mix=Math.min(1,since/2.8)
+      const root=current.index===0?current.bass:prev.bass+(current.bass-prev.bass)*mix
+      currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,root,since,R)
+      for(const [root,alpha] of [[prev.bass,1-mix],[current.bass,mix]]){
+        const angle=tau*(root%12)/12
+        const col=['#456888','#616193','#387b86','#587977','#686998','#976c58','#84765e','#557987','#666291','#557f8a','#936e50','#805e69'][root%12]
+        bloom(w*(.5+.34*Math.sin(angle+t)),h*(.5+.32*Math.cos(angle-t)),R*2.6,col,.44*alpha)
+      }
+      c.save()
+      c.lineWidth=.65
+      for(let j=0;j<44;j++){
+        const z=j/44
+        c.strokeStyle='#b0cddf'
+        c.globalAlpha=.025+.045*Math.sin(Math.PI*z)
+        c.beginPath()
+        for(let x=0;x<=100;x++){
+          const f=x/100
+          const y=.54+.18*Math.sin(f*5+t+z)+.11*Math.sin(f*8-t*.75-z*2)+.27*(z-.5)
+          c.lineTo(f*w,h*y)
+        }
+        c.stroke()
+      }
+      c.restore()
+    }else{
+      if(chordLabel)chordLabel.textContent=''
+      currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,s.root,Infinity,R)
+    }
+    for(let j=0;j<(s.stars??100)*3;j++){
+      const [x,y,a]=stars[j]
+      disk(x*w,y*h,a*.85+.18,'#c7dcff55')
+    }
+    c.save();c.translate(w/2,h/2)
+    bloom(0,0,R*1.25,'#244c77',.23)
+    auditionPoints=[]
+    for(const art of artLayers(s)){
+      if(art.hidden)continue
+      const layer=artClock(s,art)
+      for(let j=art.repeats-1;j>=0;j--){
+        const tr=artTransform(art,j)
+        c.save()
+        c.translate(tr.x*R,tr.y*R)
+        c.rotate(tr.angle)
+        c.scale(tr.sx,tr.sy)
+        foreground(layer.score,b*layer.ratio,R,art.id,layer.ratio)
+        c.restore()
+        if(!layer.score.ensemble){
+          const co=Math.cos(tr.angle),si=Math.sin(tr.angle)
+          points.forEach(([x,y],i)=>auditionPoints.push([tr.x*R+x*tr.sx*co-y*tr.sy*si,tr.y*R+x*tr.sx*si+y*tr.sy*co,i,art.id]))
+        }
+      }
+    }
+    c.restore()
+  }
+  function foreground(s                ,b       ,R       ,art       ,ratio       ){
+    const bpm=playbackBpm(s),pal=palettes[s.palette]
+    if(s.ensemble){
+      drawEnsemble(c,s,b,R,art===0)
+      return
+    }
+    const viewMode=s.view??'Orbits'
+    const lead=s.cueSeconds??2
+    const horizon=b+lead*bpm/60
+    let cache=forecasts.get(art)
+    if(!cache||cache.source!==player.score||b<cache.previous||horizon>=cache.until){
+      const until=horizon+.5*bpm/60
+      cache={source:player.score,previous:b,until,list:lead?crossings(s,b,until):[]}
+      forecasts.set(art,cache)
+    }
+    cache.previous=b
+    const upcoming=new Map                 ()
+    for(const event of cache.list){
+      if(event.beat>b&&event.beat<=horizon&&!upcoming.has(event.i))upcoming.set(event.i,event)
+    }
+    const recent             =Array.from({length:s.count},()=>[])
+    for(const hit of player.recent)if((hit.art??0)===art&&hit.beat*ratio<=b&&hit.i<s.count)
+      recent[hit.i].push(art?{...hit,beat:hit.beat*ratio}:hit)
+    const meetings                                               =[]
+    if(viewMode==='Orbits'&&s.trigger!=='Intersection'){
+      const breath=.5+.5*Math.cos(tau*b/chordLength(s))
+      bloom(0,0,R*.32,pal[0],.1+breath*.15)
+      disk(0,0,2.3,'#f4e4ca')
+    }
+    if(viewMode==='Pendulums'&&s.trigger!=='Angle'&&s.trigger!=='Intersection'){
+      // Join shared targets along their true radius, including moving gates.
+      const axes=new Set        ()
+      for(const mark of targetTurns(s,0)){
+        const theta=.85*Math.sin(tau*(mark-sweepRate(s)*b))
+        const key=Math.round(theta*10000)
+        if(axes.has(key)||s.layers.slice(0,s.count).some(l=>s.trigger==='Custom'&&l.markers))continue
+        axes.add(key)
+        c.strokeStyle='#f6deb7';c.lineWidth=1.2;c.globalAlpha=.35
+        c.beginPath();c.moveTo(0,-R*.97)
+        c.lineTo(R*1.98*Math.sin(theta),R*(1.98*Math.cos(theta)-.97));c.stroke()
+      }
+    }
+    points=[]
+    for(let i=0;i<s.count;i++){
+      const circle=s.trigger==='Intersection'?pathCircle(s,i):null
+      const cx=(circle?.x??0)*R,cy=(circle?.y??0)*R
+      const r=R*(circle?.radius??(.12+.88*(i+1)/s.count)),ry=circle?r:r*(1-s.ellipse/100)
+      const p=phase(s,i,b),a=tau*(p%1)-Math.PI/2,col=pal[i%pal.length],muted=!audible(s,i)
+      const lastHit=recent[i].at(-1)
+      const age=lastHit?(b-lastHit.beat)*60/bpm:Infinity
+      const span=s.trail*.026
+      c.strokeStyle=col;c.lineWidth=1;c.globalAlpha=muted?.05:.32
+      let poolX=0,poolY=0
+      const lane=i/(s.count-1)
+      const stringX=(lane-.5)*w*.82
+      function curve(t       ){
+        const scale=.36+.64*lane
+        return [R*scale*Math.sin(3*t+lane*Math.PI)*Math.min(1.45,w/h),R*scale*Math.sin(2*t)]
+      }
+      const floor=R*(.52+.18*Math.sin(tau*lane*1.5)+.1*Math.cos(tau*lane*3))
+      function landing(turn       ){
+        const u=turn-Math.floor(turn)
+        const distance=Math.abs(2*u-1)
+        return [stringX,-R*.86+(floor+R*.86)*(1-distance)**2]
+      }
+      if(viewMode==='Cascade'){
+        const [x,y]=landing(p)
+        points.push([x,y])
+        c.globalAlpha=muted?.03:.14;c.beginPath()
+        c.ellipse(x,floor,Math.min(w*.35/s.count,27),4,0,0,tau);c.stroke()
+        if(!muted&&span)for(let j=1;j<=36;j++){
+          const [,v]=landing(p-span*j/520)
+          c.globalAlpha=.5*(1-j/36)**2
+          disk(x,v,1.8,col)
+        }
+      }else if(viewMode==='Strings'){
+        const y=R*.83*Math.sin(tau*p)
+        points.push([stringX,y])
+        const amplitude=player.playing&&lastHit?Math.exp(-age*2.4)*Math.sin(age*28)*Math.min(15,w/s.count*.34):0
+        c.globalAlpha=muted?.05:.17+Math.abs(amplitude)*.018
+        c.beginPath()
+        for(let j=0;j<=60;j++){
+          const f=j/60
+          c.lineTo(stringX+amplitude*Math.sin(tau*f)*Math.sin(Math.PI*f),R*1.9*(f-.5))
+        }
+        c.stroke()
+        if(!muted&&span)for(let j=1;j<=32;j++){
+          c.globalAlpha=.45*(1-j/32)**2
+          disk(stringX,R*.83*Math.sin(tau*p-j*span/65),1.65,col)
+        }
+      }else if(viewMode==='Lissajous'){
+        const t=tau*p
+        points.push(curve(t))
+        c.globalAlpha=muted?.02:Math.min(.26,2.8/s.count)
+        c.beginPath()
+        for(let j=0;j<=144;j++){
+          const [x,y]=curve(tau*j/144)
+          c.lineTo(x,y)
+        }
+        c.stroke()
+        if(!muted&&span){
+          c.lineWidth=1.5
+          for(let j=0;j<24;j++){
+            c.globalAlpha=.8*(1-j/24)**2
+            const [x,y]=curve(t-j*span/72),[u,v]=curve(t-(j+1)*span/72)
+            c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+          }
+        }
+      }else if(viewMode==='Pendulums'){
+        // A full swing per turn, with a downbeat at the rightward crossing.
+        const length=R*(.36+1.54*(i+1)/s.count)
+        const origin=-R*.97
+        const swing=(t       )=>Math.sin(t)*.85
+        const angle=swing(tau*p)
+        const x=length*Math.sin(angle),y=origin+length*Math.cos(angle)
+        points.push([x,y])
+        c.beginPath();c.moveTo(0,origin);c.lineTo(x,y);c.stroke()
+        c.globalAlpha*=.4
+        c.beginPath();c.arc(0,origin,length,Math.PI/2-.85,Math.PI/2+.85);c.stroke()
+        if(!muted&&span)for(let j=1;j<=24;j++){
+          const theta=swing(tau*p-span*j/72)
+          c.globalAlpha=.48*(1-j/24)**2
+          disk(length*Math.sin(theta),origin+length*Math.cos(theta),2.6,col)
+        }
+      }else if(viewMode==='Ripples'){
+        const angle=i*2.399963+s.seed%37
+        const radius=R*.83*Math.sqrt((i+.5)/s.count)
+        poolX=Math.cos(angle)*radius*Math.min(1.75,w/h)
+        poolY=Math.sin(angle)*radius
+        points.push([poolX,poolY])
+        c.beginPath();c.arc(poolX,poolY,R*.064,0,tau);c.stroke()
+      }else{
+        points.push([cx+r*Math.cos(a),cy+ry*Math.sin(a)])
+        c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()
+        if(!muted&&span)for(let j=0;j<24;j++){
+          c.lineWidth=1.85-j*.065;c.globalAlpha=.83*(1-j/24)**2
+          c.beginPath();c.ellipse(cx,cy,r,ry,0,a-(j+1)*span/24,a-j*span/24+.003);c.stroke()
+        }
+      }
+      if(muted||!s.layers[i].volume)continue
+      // Map any phase, including a predicted impact, to this view's path.
+      function position(turn       ){
+        const t=tau*turn
+        switch(viewMode){
+          case 'Strings':return [stringX,R*.83*Math.sin(t)]
+          case 'Cascade':return landing(turn)
+          case 'Lissajous':return curve(t)
+          case 'Ripples':return [poolX,poolY]
+          case 'Pendulums':{
+            const length=R*(.36+1.54*(i+1)/s.count),theta=Math.sin(t)*.85
+            return [length*Math.sin(theta),-R*.97+length*Math.cos(theta)]
+          }
+          default:return [cx+r*Math.sin(t),cy-ry*Math.cos(t)]
+        }
+      }
+      function diamond(x       ,y       ,radius       ){
+        c.beginPath()
+        c.moveTo(x,y-radius);c.lineTo(x+radius,y);c.lineTo(x,y+radius);c.lineTo(x-radius,y)
+        c.closePath();c.stroke()
+      }
+      const markers=targetTurns(s,i).map(v=>v-sweepRate(s)*b)
+      c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=.54
+      const seen=new Set        ()
+      const activeStep=playsStep(s,i,Math.floor(p+1e-9))
+      for(const mark of activeStep?markers:[]){
+        const [x,y]=position(mark)
+        if(viewMode==='Pendulums'||viewMode==='Strings'||viewMode==='Cascade'){
+          const key=Math.round((viewMode==='Pendulums'?x:y)*100)
+          if(seen.has(key))continue
+          seen.add(key)
+        }
+        diamond(x,y,4)
+      }
+      const next=upcoming.get(i)
+      if(next){
+        const target=phase(s,i,next.beat)
+        const [x,y]=position(target)
+        const u=Math.max(0,1-(next.beat-b)*60/(bpm*lead))
+        const size=6+(1-u)*Math.min(30,R*.105)
+        if(s.trigger==='Angle')meetings.push({beat:next.beat,x,y,alpha:u})
+        // A dotted path shows the approach direction on retraced paths.
+        if(viewMode!=='Ripples')for(let j=1;j<13;j++){
+          const [dx,dy]=position(p+(target-p)*j/13)
+          c.globalAlpha=(.13+.45*u)*j/13
+          disk(dx,dy,1.15,col)
+        }
+        bloom(x,y,size*1.6,col,.05+.2*u)
+        c.strokeStyle='#fff0cd';c.globalAlpha=.34+.66*u;c.lineWidth=1+u
+        diamond(x,y,5)
+        c.beginPath()
+        if(viewMode==='Cascade')c.ellipse(x,y,size*1.35,size*.44,0,0,tau)
+        else c.arc(x,y,size,0,tau)
+        c.stroke()
+      }
+      if(player.playing)for(const event of recent[i]){
+        const elapsed=(b-event.beat)*60/bpm
+        const life=viewMode==='Ripples'?.5+s.trail*.055:viewMode==='Cascade'?1.65:.8
+        if(elapsed>=life)continue
+        const [x,y]=position(phase(s,i,event.beat))
+        const hit=note(s,i,event.k,event.beat),u=elapsed/life
+        const force=Math.min(1,hit.velocity*s.layers[i].volume/65)
+        bloom(x,y,R*.16,col,(1-u)**3*force)
+        c.globalAlpha=(1-u)**2*force
+        c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=1.6
+        const size=3+R*u*(viewMode==='Ripples'?1.8:.21)
+        c.beginPath()
+        if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
+        else c.arc(x,y,size,0,tau)
+        c.stroke()
+        if(viewMode==='Ripples'){
+          c.globalAlpha*=.45;c.beginPath();c.arc(x,y,size+R*.035,0,tau);c.stroke()
+        }
+      }
+    }
+    for(let j=0;j<meetings.length;j++){
+      const a=meetings[j]
+      const other=meetings.slice(0,j).find(v=>Math.abs(v.beat-a.beat)<1e-8)
+      if(!other)continue
+      c.strokeStyle='#ffe5b3';c.globalAlpha=.25+a.alpha*.65;c.lineWidth=1
+      c.beginPath();c.moveTo(a.x,a.y);c.lineTo(other.x,other.y);c.stroke()
+    }
+    if(viewMode==='Strings'){
+      c.lineWidth=1
+      for(let j=0;j<6;j++){
+        c.globalAlpha=.3-j*.046
+        c.strokeStyle=pal[j%pal.length]
+        c.beginPath()
+        for(let i=0;i<s.count;i++){
+          const x=points[i][0],y=R*.83*Math.sin(tau*phase(s,i,Math.max(0,b-j*s.trail*bpm/16000)))
+          c.lineTo(x,y)
+        }
+        c.stroke()
+      }
+    }
+    if(s.links)for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
+      const [x,y]=points[i],[u,v]=points[j]
+      c.globalAlpha=.004*s.links*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))
+      c.lineWidth=.8;c.strokeStyle=pal[i%pal.length];c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+    }
+    points.forEach(([x,y],i)=>{
+      const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)
+      if(audible(s,i))bloom(x,y,r*5,col,s.glow*.006)
+      c.globalAlpha=!audible(s,i)?.25:1
+      disk(x,y,r*.64,col)
+      disk(x,y,r*.23,'#fff4de')
+    })
+  }
+  canvas.onclick=e=>{
+    let i=-1,best=18,layer=0
+    auditionPoints.forEach(([x,y,j,art])=>{
+      const d=Math.hypot(e.offsetX-w/2-x,e.offsetY-h/2-y)
+      if(d<=best){best=d;i=j;layer=art}
+    })
+    if(i>=0)void player.audition(i,layer).catch(()=>{timer.textContent='Audio blocked'})
+  }
+  draw()
+  return ()=>{if(view)view.cancelAnimationFrame(id);else cancelAnimationFrame(id);resize.disconnect();canvas.onclick=null}
+}
+
+const $=q=>document.querySelector(q)
+const p=new Player(presets[0])
+mountOrbits($('canvas'),p,$('#clock'),$('#bar'))
+let slot=0
+presets.forEach((s,i)=>$('#preset').add(new Option(s.name,i)))
+function labels(){
+ const s=p.score
+ $('h1').textContent=s.name
+ $('#timerTitle').textContent=s.ensemble?'Base lap':'Next alignment'
+ $('#speed').textContent=playbackBpm(s)
+ $('#key').textContent=keys[s.root]+' '+s.scale
+}
+function controls(){
+ const box=$('#controls')
+ box.replaceChildren()
+ function field(key,title,choices,names=choices){
+   const label=document.createElement('label'),el=document.createElement('select')
+   label.textContent=title
+   names.forEach((v,i)=>el.add(new Option(v,choices[i])))
+   el.value=p.score[key]
+   el.onchange=()=>{p.update({...p.score,[key]:choices[el.selectedIndex]});labels()}
+   label.append(el);box.append(label)
+ }
+ function slider(key,title,min=0,max=100){
+   const label=document.createElement('label'),el=document.createElement('input'),out=document.createElement('output')
+   label.textContent=title;el.type='range';el.min=min;el.max=max;out.value=el.value=p.score[key]
+   el.oninput=()=>{p.update({...p.score,[key]:+el.value});out.value=el.value;labels()}
+   label.append(out,el);box.append(label)
+ }
+ if(!p.score.ensemble){
+ slider('bpm','Master tempo',12,160);slider('count','Orbital voices',2,maxVoices)
+ field('cycle','Alignment cycle in beats',[16,32,64,128,256,480,512,600,1024])
+ }
+ field('sound','Instrument',instruments);field('root','Key',keys.map((_,i)=>i),keys)
+ field('scale','Scale',Object.keys(scales));field('palette','Palette',Object.keys(palettes))
+ if(!p.score.ensemble){slider('chaos','Chaos');slider('harmony','Harmony')}slider('space','Reverb');slider('delay','Delay')
+ slider('trail','Trails');slider('links','Constellations');slider('volume','Master volume')
+ labels()
+}
+function load(i){
+ slot=(i+presets.length)%presets.length
+ p.update(presets[slot],true);$('#preset').selectedIndex=slot;controls()
+}
+$('#preset').onchange=e=>load(+e.target.value)
+$('#prev').onclick=()=>load(slot-1)
+$('#next').onclick=()=>load(slot+1)
+$('#restart').onclick=()=>p.seek()
+$('#mute').onclick=()=>{p.muted=!p.muted;p.update(p.score);$('#mute').textContent=p.muted?'Unmute':'Mute'}
+$('#play').onclick=async()=>{
+ try{
+   if(p.playing)p.pause();else await p.play()
+   $('#play').textContent=p.playing?'Pause':'Play'
+   $('[role=status]').textContent=p.playing?'Playing':'Paused'
+ }catch{$('[role=status]').textContent='Audio blocked. Check browser permissions.'}
+}
+$('#shuffle').onclick=()=>{p.update(surprise(p.score.volume),true);$('#preset').selectedIndex=-1;controls()}
+$('#zen').onclick=$('.exit').onclick=()=>{$('.exit').hidden=!$('main').classList.toggle('zen')}
+document.onkeydown=e=>{if(e.key==='Escape'&&!$('.exit').hidden)$('.exit').click()}
+controls()
+</script></body></html>

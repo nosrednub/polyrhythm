@@ -1,0 +1,56 @@
+import {ensembleDefaults,paths,type Ensemble} from '../engine/ensemble.ts'
+import type {Geometry,Score} from '../engine/score.ts'
+
+const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade']
+const tau=Math.PI*2
+function loop(f:(a:number)=>number[],segments=96){
+  return Array.from({length:segments+1},(_,j)=>f(j*tau/segments).join(',')).join(' ')
+}
+function Glyph({name}:{name:Geometry|Ensemble['path']}){
+  const dot=(x:number,y:number)=><circle cx={x} cy={y} r="1.9" fill="currentColor" stroke="none"/>
+  const drawing=()=>{
+    switch(name){
+      case 'Orbits':return <>{[5,10,15].map(r=><circle key={r} r={r}/>)}{dot(-10,0)}{dot(9,-12)}</>
+      case 'Pendulums':return <>{[-.85,-.38,.1,.58].map(a=>{
+        const x=29*Math.sin(a),y=29*Math.cos(a)-15
+        return <g key={a}><path d={'M0 -15L'+x+' '+y}/>{dot(x,y)}</g>
+      })}</>
+      case 'Strings':return <>{[-12,-6,0,6,12].map(x=><g key={x}><path d={'M'+x+' -14v28'}/>{dot(x,10*Math.sin(x/6))}</g>)}</>
+      case 'Ripples':return <>{[5,12,20].map(r=><ellipse key={r} rx={r} ry={r*.54}/>)}{dot(0,0)}</>
+      case 'Lissajous':return <><polyline points={loop(a=>[17*Math.sin(3*a),13*Math.sin(2*a)])}/>{dot(0,0)}</>
+      case 'Cascade':return <>{[-14,-7,0,7,14].map((x,j)=><g key={x}><path d={'M'+x+' '+(j*5-15)+'v6'}/>{dot(x,j*5-9)}</g>)}<path d="M-19 15H19"/></>
+      case 'Circle':return <><circle r="15"/>{dot(0,-15)}{dot(15,0)}{dot(0,15)}{dot(-15,0)}</>
+      case 'Polygon':return <><polygon points={loop(a=>[16*Math.cos(a),16*Math.sin(a)],8)}/>{dot(0,-16)}</>
+      case 'Petals':return <polygon points={loop(a=>{const r=12+4*Math.cos(6*a);return [r*Math.cos(a),r*Math.sin(a)]})}/>
+      case 'Star':return <polygon points={loop(a=>{const r=12+4*Math.cos(6*a);return [r*Math.cos(a),r*Math.sin(a)]},12)}/>
+      case 'Pendulum':return <><path d="M-19 3Q0 23 19 3M0 -15L12 9"/>{dot(12,9)}{dot(0,-15)}</>
+    }
+  }
+  return <svg viewBox="-25 -20 50 40" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true">{drawing()}</svg>
+}
+
+export function ShapePalette({score:s,change,inspect}:{score:Score;change:(patch:Partial<Score>)=>void;inspect:()=>void}){
+  const p=s.ensemble??s.savedEnsemble??ensembleDefaults
+  function individual(view?:Geometry){
+    change({view:view??s.view,savedEnsemble:s.ensemble??s.savedEnsemble,ensemble:undefined})
+    if(view)inspect()
+  }
+  function repeated(path?:Ensemble['path']){
+    change({ensemble:path?{...p,path,anchors:undefined,anchorGate:undefined}:p,savedEnsemble:undefined})
+    if(path)inspect()
+  }
+  return <div className="shapePalette" role="group" aria-label="Arrangement">
+    <button className="family" aria-pressed={!s.ensemble} onClick={()=>individual()}>Individual voices</button>
+    <p>Independent speeds and triggers</p>
+    <div className="shapes">
+      {views.map(v=><button key={v} aria-label={'Choose '+v} aria-pressed={!s.ensemble&&v===(s.view??'Orbits')} onClick={()=>individual(v)}>
+        <Glyph name={v}/>{v}</button>)}
+    </div>
+    <button className="family" aria-pressed={!!s.ensemble} onClick={()=>repeated()}>Repeating groups</button>
+    <p>Phrase copies, drift and 3D paths</p>
+    <div className="shapes">
+      {paths.map(path=><button key={path} aria-label={'Choose '+path} aria-pressed={s.ensemble?.path===path} onClick={()=>repeated(path)}>
+        <Glyph name={path}/>{path}</button>)}
+    </div>
+  </div>
+}

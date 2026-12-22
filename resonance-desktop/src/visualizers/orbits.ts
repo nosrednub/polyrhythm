@@ -1,0 +1,420 @@
+import {artClock,artLayers,artTransform} from '../engine/art.ts'
+import {drawEnsemble} from './ensemble.ts'
+import {population} from '../engine/ensemble.ts'
+import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
+import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextPartial,phase,reunionBeats,cycleBeats} from '../engine/rhythm.ts'
+import type {Player} from '../engine/audio.ts'
+
+export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement){
+  const view=canvas.ownerDocument?.defaultView
+  const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
+  const c=canvas.getContext('2d')!,tau=2*Math.PI
+  let w=0,h=0,id=0,last='',points:number[][]=[]
+  const resize=new ResizeObserver(()=>{
+    const d=Math.min(view?.devicePixelRatio??devicePixelRatio,2)
+    w=canvas.clientWidth;h=canvas.clientHeight
+    canvas.width=w*d;canvas.height=h*d;c.setTransform(d,0,0,d,0,0)
+  })
+  if(fixed){
+    w=canvas.width;h=canvas.height
+  }else resize.observe(canvas)
+  const stars=Array.from({length:300},(_,i)=>[randomAt(2,i),randomAt(5,i),randomAt(9,i)])
+  function disk(x:number,y:number,r:number,fill:string|CanvasGradient){
+    c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=fill;c.fill()
+  }
+  function bloom(x:number,y:number,r:number,col:string,alpha:number){
+    const g=c.createRadialGradient(x,y,0,x,y,r)
+    g.addColorStop(0,col);g.addColorStop(1,col+'00')
+    c.globalAlpha=alpha;disk(x,y,r,g);c.globalAlpha=1
+  }
+  // Filaments move in playback seconds, even through a very slow cycle.
+  // Changes in the root bend the folds and launch a widening wave.
+  function currents(seconds:number,period:number,depth:number,root:number,since:number,R:number){
+    if(!depth)return
+    c.save()
+    c.globalCompositeOperation='screen'
+    const travel=seconds/(period*2)
+    const pitch=tau*root/12
+    const tint='#'+['649394','9d829b','81b8bc','939ac1','90aca0','b09776','7998ba','778db7','9e8098','8bb5ba','cb995f','a295bb'][Math.round(root+120)%12]
+    for(let j=0;j<2;j++){
+      const age=(travel+.23+j*.5)%1
+      const strength=depth*Math.sin(Math.PI*age)**1.5
+      const x=w*(1.64*age-.32)
+      const y=h*(.5+.21*Math.sin(tau*age+j*Math.PI+pitch*.3))
+      const spin=age*tau+j*2.1
+      c.save()
+      c.translate(x,y)
+      c.rotate(.43*Math.sin(spin)+j*.7)
+      bloom(0,0,R*1.55,tint,strength*.29)
+      c.strokeStyle=tint
+      for(let k=0;k<38;k++){
+        const f=k/37
+        c.globalAlpha=strength*(.075+.18*Math.sin(f*Math.PI)**3)
+        c.lineWidth=.75
+        c.beginPath()
+        for(let m=0;m<=116;m++){
+          const a=tau*m/116
+          const r=R*(.69+.46*f+.13*Math.sin(3*a+spin+pitch)+.09*Math.sin(5*a-spin+2*f))
+          c.lineTo(1.1*r*Math.cos(a+f*.6),r*(.48*Math.sin(a)+.34*Math.sin(2*a+f*2+spin)))
+        }
+        c.stroke()
+      }
+      c.restore()
+    }
+    if(since<14){
+      const u=since/14
+      c.strokeStyle=tint
+      for(let i=0;i<9;i++){
+        c.globalAlpha=.31*depth*(1-u)**2*Math.min(1,since)
+        c.lineWidth=1
+        c.beginPath()
+        c.ellipse(w/2,h/2,R*(.15+u*2+i*.036),R*(.12+u*1.6+i*.029),pitch,0,tau)
+        c.stroke()
+      }
+    }
+    c.restore()
+  }
+  // Cache a short window of the same events the audio scheduler will consume.
+  const forecasts=new Map<number,{list:Crossing[];until:number;previous:number;source:Player['score']}>()
+  let auditionPoints:number[][]=[]
+  function draw(){
+    id=frame(draw)
+    if(!w||!h)return
+    const s=player.score,bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
+    const sync=s.ensemble?cycleBeats(s):reunionBeats(s,b), period=sync??cycleBeats(s)
+    const label=sync?timeLabel((period-b%period)*60/bpm):'Free'
+    if(label!==last){timer.textContent=last=label}
+    if(partial&&s.ensemble){
+      const value=String(population(s.ensemble))
+      if(partial.textContent!==value)partial.textContent=value
+      partial.title='Groups × copies × notes'
+    }else if(partial){
+      const next=nextPartial(s,b)
+      const value=next?timeLabel((next.beat-b)*60/bpm):next===null?'None':'—'
+      const hint=next?'Voices '+next.voices.join(', '):next===null?'No partial meeting before full alignment':'Available with regular, aligned timing'
+      if(partial.textContent!==value)partial.textContent=value
+      if(partial.title!==hint)partial.title=hint
+    }
+    progress.style.transform='scaleX('+b%period/period+')'
+    c.fillStyle='#090e15'
+    c.fillRect(0,0,w,h)
+    if(s.progression?.length){
+      const current=chordAt(s,b),hold=!Number.isFinite(current.end)
+      const next=hold?current:chordAt(s,current.end)
+      const label=current.name+(hold?' · held':'   →   '+next.name+'   ·   '+timeLabel((current.end-b)*60/bpm))
+      if(chordLabel&&chordLabel.textContent!==label)chordLabel.textContent=label
+      // Overlapping pools of light follow the same chord boundaries as the bass.
+      const t=current.position*tau/s.progression.length
+      const prev=chordAt(s,Math.max(0,current.start-1e-6))
+      const since=Math.max(0,b-current.start)*60/bpm
+      const mix=Math.min(1,since/2.8)
+      const root=current.index===0?current.bass:prev.bass+(current.bass-prev.bass)*mix
+      currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,root,since,R)
+      for(const [root,alpha] of [[prev.bass,1-mix],[current.bass,mix]]){
+        const angle=tau*(root%12)/12
+        const col=['#456888','#616193','#387b86','#587977','#686998','#976c58','#84765e','#557987','#666291','#557f8a','#936e50','#805e69'][root%12]
+        bloom(w*(.5+.34*Math.sin(angle+t)),h*(.5+.32*Math.cos(angle-t)),R*2.6,col,.44*alpha)
+      }
+      c.save()
+      c.lineWidth=.65
+      for(let j=0;j<44;j++){
+        const z=j/44
+        c.strokeStyle='#b0cddf'
+        c.globalAlpha=.025+.045*Math.sin(Math.PI*z)
+        c.beginPath()
+        for(let x=0;x<=100;x++){
+          const f=x/100
+          const y=.54+.18*Math.sin(f*5+t+z)+.11*Math.sin(f*8-t*.75-z*2)+.27*(z-.5)
+          c.lineTo(f*w,h*y)
+        }
+        c.stroke()
+      }
+      c.restore()
+    }else{
+      if(chordLabel)chordLabel.textContent=''
+      currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,s.root,Infinity,R)
+    }
+    for(let j=0;j<(s.stars??100)*3;j++){
+      const [x,y,a]=stars[j]
+      disk(x*w,y*h,a*.85+.18,'#c7dcff55')
+    }
+    c.save();c.translate(w/2,h/2)
+    bloom(0,0,R*1.25,'#244c77',.23)
+    auditionPoints=[]
+    for(const art of artLayers(s)){
+      if(art.hidden)continue
+      const layer=artClock(s,art)
+      for(let j=art.repeats-1;j>=0;j--){
+        const tr=artTransform(art,j)
+        c.save()
+        c.translate(tr.x*R,tr.y*R)
+        c.rotate(tr.angle)
+        c.scale(tr.sx,tr.sy)
+        foreground(layer.score,b*layer.ratio,R,art.id,layer.ratio)
+        c.restore()
+        if(!layer.score.ensemble){
+          const co=Math.cos(tr.angle),si=Math.sin(tr.angle)
+          points.forEach(([x,y],i)=>auditionPoints.push([tr.x*R+x*tr.sx*co-y*tr.sy*si,tr.y*R+x*tr.sx*si+y*tr.sy*co,i,art.id]))
+        }
+      }
+    }
+    c.restore()
+  }
+  function foreground(s:Player['score'],b:number,R:number,art:number,ratio:number){
+    const bpm=playbackBpm(s),pal=palettes[s.palette]
+    if(s.ensemble){
+      drawEnsemble(c,s,b,R,art===0)
+      return
+    }
+    const viewMode=s.view??'Orbits'
+    const lead=s.cueSeconds??2
+    const horizon=b+lead*bpm/60
+    let cache=forecasts.get(art)
+    if(!cache||cache.source!==player.score||b<cache.previous||horizon>=cache.until){
+      const until=horizon+.5*bpm/60
+      cache={source:player.score,previous:b,until,list:lead?crossings(s,b,until):[]}
+      forecasts.set(art,cache)
+    }
+    cache.previous=b
+    const upcoming=new Map<number,Crossing>()
+    for(const event of cache.list){
+      if(event.beat>b&&event.beat<=horizon&&!upcoming.has(event.i))upcoming.set(event.i,event)
+    }
+    const recent:Crossing[][]=Array.from({length:s.count},()=>[])
+    for(const hit of player.recent)if((hit.art??0)===art&&hit.beat*ratio<=b&&hit.i<s.count)
+      recent[hit.i].push(art?{...hit,beat:hit.beat*ratio}:hit)
+    const meetings:{beat:number;x:number;y:number;alpha:number}[]=[]
+    if(viewMode==='Orbits'&&s.trigger!=='Intersection'){
+      const breath=.5+.5*Math.cos(tau*b/chordLength(s))
+      bloom(0,0,R*.32,pal[0],.1+breath*.15)
+      disk(0,0,2.3,'#f4e4ca')
+    }
+    if(viewMode==='Pendulums'&&s.trigger!=='Angle'&&s.trigger!=='Intersection'){
+      // Join shared targets along their true radius, including moving gates.
+      const axes=new Set<number>()
+      for(const mark of targetTurns(s,0)){
+        const theta=.85*Math.sin(tau*(mark-sweepRate(s)*b))
+        const key=Math.round(theta*10000)
+        if(axes.has(key)||s.layers.slice(0,s.count).some(l=>s.trigger==='Custom'&&l.markers))continue
+        axes.add(key)
+        c.strokeStyle='#f6deb7';c.lineWidth=1.2;c.globalAlpha=.35
+        c.beginPath();c.moveTo(0,-R*.97)
+        c.lineTo(R*1.98*Math.sin(theta),R*(1.98*Math.cos(theta)-.97));c.stroke()
+      }
+    }
+    points=[]
+    for(let i=0;i<s.count;i++){
+      const circle=s.trigger==='Intersection'?pathCircle(s,i):null
+      const cx=(circle?.x??0)*R,cy=(circle?.y??0)*R
+      const r=R*(circle?.radius??(.12+.88*(i+1)/s.count)),ry=circle?r:r*(1-s.ellipse/100)
+      const p=phase(s,i,b),a=tau*(p%1)-Math.PI/2,col=pal[i%pal.length],muted=!audible(s,i)
+      const lastHit=recent[i].at(-1)
+      const age=lastHit?(b-lastHit.beat)*60/bpm:Infinity
+      const span=s.trail*.026
+      c.strokeStyle=col;c.lineWidth=1;c.globalAlpha=muted?.05:.32
+      let poolX=0,poolY=0
+      const lane=i/(s.count-1)
+      const stringX=(lane-.5)*w*.82
+      function curve(t:number){
+        const scale=.36+.64*lane
+        return [R*scale*Math.sin(3*t+lane*Math.PI)*Math.min(1.45,w/h),R*scale*Math.sin(2*t)]
+      }
+      const floor=R*(.52+.18*Math.sin(tau*lane*1.5)+.1*Math.cos(tau*lane*3))
+      function landing(turn:number){
+        const u=turn-Math.floor(turn)
+        const distance=Math.abs(2*u-1)
+        return [stringX,-R*.86+(floor+R*.86)*(1-distance)**2]
+      }
+      if(viewMode==='Cascade'){
+        const [x,y]=landing(p)
+        points.push([x,y])
+        c.globalAlpha=muted?.03:.14;c.beginPath()
+        c.ellipse(x,floor,Math.min(w*.35/s.count,27),4,0,0,tau);c.stroke()
+        if(!muted&&span)for(let j=1;j<=36;j++){
+          const [,v]=landing(p-span*j/520)
+          c.globalAlpha=.5*(1-j/36)**2
+          disk(x,v,1.8,col)
+        }
+      }else if(viewMode==='Strings'){
+        const y=R*.83*Math.sin(tau*p)
+        points.push([stringX,y])
+        const amplitude=player.playing&&lastHit?Math.exp(-age*2.4)*Math.sin(age*28)*Math.min(15,w/s.count*.34):0
+        c.globalAlpha=muted?.05:.17+Math.abs(amplitude)*.018
+        c.beginPath()
+        for(let j=0;j<=60;j++){
+          const f=j/60
+          c.lineTo(stringX+amplitude*Math.sin(tau*f)*Math.sin(Math.PI*f),R*1.9*(f-.5))
+        }
+        c.stroke()
+        if(!muted&&span)for(let j=1;j<=32;j++){
+          c.globalAlpha=.45*(1-j/32)**2
+          disk(stringX,R*.83*Math.sin(tau*p-j*span/65),1.65,col)
+        }
+      }else if(viewMode==='Lissajous'){
+        const t=tau*p
+        points.push(curve(t))
+        c.globalAlpha=muted?.02:Math.min(.26,2.8/s.count)
+        c.beginPath()
+        for(let j=0;j<=144;j++){
+          const [x,y]=curve(tau*j/144)
+          c.lineTo(x,y)
+        }
+        c.stroke()
+        if(!muted&&span){
+          c.lineWidth=1.5
+          for(let j=0;j<24;j++){
+            c.globalAlpha=.8*(1-j/24)**2
+            const [x,y]=curve(t-j*span/72),[u,v]=curve(t-(j+1)*span/72)
+            c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+          }
+        }
+      }else if(viewMode==='Pendulums'){
+        // A full swing per turn, with a downbeat at the rightward crossing.
+        const length=R*(.36+1.54*(i+1)/s.count)
+        const origin=-R*.97
+        const swing=(t:number)=>Math.sin(t)*.85
+        const angle=swing(tau*p)
+        const x=length*Math.sin(angle),y=origin+length*Math.cos(angle)
+        points.push([x,y])
+        c.beginPath();c.moveTo(0,origin);c.lineTo(x,y);c.stroke()
+        c.globalAlpha*=.4
+        c.beginPath();c.arc(0,origin,length,Math.PI/2-.85,Math.PI/2+.85);c.stroke()
+        if(!muted&&span)for(let j=1;j<=24;j++){
+          const theta=swing(tau*p-span*j/72)
+          c.globalAlpha=.48*(1-j/24)**2
+          disk(length*Math.sin(theta),origin+length*Math.cos(theta),2.6,col)
+        }
+      }else if(viewMode==='Ripples'){
+        const angle=i*2.399963+s.seed%37
+        const radius=R*.83*Math.sqrt((i+.5)/s.count)
+        poolX=Math.cos(angle)*radius*Math.min(1.75,w/h)
+        poolY=Math.sin(angle)*radius
+        points.push([poolX,poolY])
+        c.beginPath();c.arc(poolX,poolY,R*.064,0,tau);c.stroke()
+      }else{
+        points.push([cx+r*Math.cos(a),cy+ry*Math.sin(a)])
+        c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()
+        if(!muted&&span)for(let j=0;j<24;j++){
+          c.lineWidth=1.85-j*.065;c.globalAlpha=.83*(1-j/24)**2
+          c.beginPath();c.ellipse(cx,cy,r,ry,0,a-(j+1)*span/24,a-j*span/24+.003);c.stroke()
+        }
+      }
+      if(muted||!s.layers[i].volume)continue
+      // Map any phase, including a predicted impact, to this view's path.
+      function position(turn:number){
+        const t=tau*turn
+        switch(viewMode){
+          case 'Strings':return [stringX,R*.83*Math.sin(t)]
+          case 'Cascade':return landing(turn)
+          case 'Lissajous':return curve(t)
+          case 'Ripples':return [poolX,poolY]
+          case 'Pendulums':{
+            const length=R*(.36+1.54*(i+1)/s.count),theta=Math.sin(t)*.85
+            return [length*Math.sin(theta),-R*.97+length*Math.cos(theta)]
+          }
+          default:return [cx+r*Math.sin(t),cy-ry*Math.cos(t)]
+        }
+      }
+      function diamond(x:number,y:number,radius:number){
+        c.beginPath()
+        c.moveTo(x,y-radius);c.lineTo(x+radius,y);c.lineTo(x,y+radius);c.lineTo(x-radius,y)
+        c.closePath();c.stroke()
+      }
+      const markers=targetTurns(s,i).map(v=>v-sweepRate(s)*b)
+      c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=.54
+      const seen=new Set<number>()
+      const activeStep=playsStep(s,i,Math.floor(p+1e-9))
+      for(const mark of activeStep?markers:[]){
+        const [x,y]=position(mark)
+        if(viewMode==='Pendulums'||viewMode==='Strings'||viewMode==='Cascade'){
+          const key=Math.round((viewMode==='Pendulums'?x:y)*100)
+          if(seen.has(key))continue
+          seen.add(key)
+        }
+        diamond(x,y,4)
+      }
+      const next=upcoming.get(i)
+      if(next){
+        const target=phase(s,i,next.beat)
+        const [x,y]=position(target)
+        const u=Math.max(0,1-(next.beat-b)*60/(bpm*lead))
+        const size=6+(1-u)*Math.min(30,R*.105)
+        if(s.trigger==='Angle')meetings.push({beat:next.beat,x,y,alpha:u})
+        // A dotted path shows the approach direction on retraced paths.
+        if(viewMode!=='Ripples')for(let j=1;j<13;j++){
+          const [dx,dy]=position(p+(target-p)*j/13)
+          c.globalAlpha=(.13+.45*u)*j/13
+          disk(dx,dy,1.15,col)
+        }
+        bloom(x,y,size*1.6,col,.05+.2*u)
+        c.strokeStyle='#fff0cd';c.globalAlpha=.34+.66*u;c.lineWidth=1+u
+        diamond(x,y,5)
+        c.beginPath()
+        if(viewMode==='Cascade')c.ellipse(x,y,size*1.35,size*.44,0,0,tau)
+        else c.arc(x,y,size,0,tau)
+        c.stroke()
+      }
+      if(player.playing)for(const event of recent[i]){
+        const elapsed=(b-event.beat)*60/bpm
+        const life=viewMode==='Ripples'?.5+s.trail*.055:viewMode==='Cascade'?1.65:.8
+        if(elapsed>=life)continue
+        const [x,y]=position(phase(s,i,event.beat))
+        const hit=note(s,i,event.k,event.beat),u=elapsed/life
+        const force=Math.min(1,hit.velocity*s.layers[i].volume/65)
+        bloom(x,y,R*.16,col,(1-u)**3*force)
+        c.globalAlpha=(1-u)**2*force
+        c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=1.6
+        const size=3+R*u*(viewMode==='Ripples'?1.8:.21)
+        c.beginPath()
+        if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
+        else c.arc(x,y,size,0,tau)
+        c.stroke()
+        if(viewMode==='Ripples'){
+          c.globalAlpha*=.45;c.beginPath();c.arc(x,y,size+R*.035,0,tau);c.stroke()
+        }
+      }
+    }
+    for(let j=0;j<meetings.length;j++){
+      const a=meetings[j]
+      const other=meetings.slice(0,j).find(v=>Math.abs(v.beat-a.beat)<1e-8)
+      if(!other)continue
+      c.strokeStyle='#ffe5b3';c.globalAlpha=.25+a.alpha*.65;c.lineWidth=1
+      c.beginPath();c.moveTo(a.x,a.y);c.lineTo(other.x,other.y);c.stroke()
+    }
+    if(viewMode==='Strings'){
+      c.lineWidth=1
+      for(let j=0;j<6;j++){
+        c.globalAlpha=.3-j*.046
+        c.strokeStyle=pal[j%pal.length]
+        c.beginPath()
+        for(let i=0;i<s.count;i++){
+          const x=points[i][0],y=R*.83*Math.sin(tau*phase(s,i,Math.max(0,b-j*s.trail*bpm/16000)))
+          c.lineTo(x,y)
+        }
+        c.stroke()
+      }
+    }
+    if(s.links)for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
+      const [x,y]=points[i],[u,v]=points[j]
+      c.globalAlpha=.004*s.links*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))
+      c.lineWidth=.8;c.strokeStyle=pal[i%pal.length];c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+    }
+    points.forEach(([x,y],i)=>{
+      const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)
+      if(audible(s,i))bloom(x,y,r*5,col,s.glow*.006)
+      c.globalAlpha=!audible(s,i)?.25:1
+      disk(x,y,r*.64,col)
+      disk(x,y,r*.23,'#fff4de')
+    })
+  }
+  canvas.onclick=e=>{
+    let i=-1,best=18,layer=0
+    auditionPoints.forEach(([x,y,j,art])=>{
+      const d=Math.hypot(e.offsetX-w/2-x,e.offsetY-h/2-y)
+      if(d<=best){best=d;i=j;layer=art}
+    })
+    if(i>=0)void player.audition(i,layer).catch(()=>{timer.textContent='Audio blocked'})
+  }
+  draw()
+  return ()=>{if(view)view.cancelAnimationFrame(id);else cancelAnimationFrame(id);resize.disconnect();canvas.onclick=null}
+}

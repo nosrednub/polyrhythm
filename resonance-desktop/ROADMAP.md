@@ -1,0 +1,111 @@
+# Resonance — A Generative Music Playground
+
+## Desktop 0.10.0 · Shape design
+
+Shipped independent shape layers, frame transforms, editable polygonal paths, selectable strike vertices, offset and radial repeats, adjustable bass intervals and chromatic chord voicings. Future possibilities include spline handles, snapping, inter-layer collision cues and physical resonators.
+
+## Desktop 0.9.0 · Pattern builder
+
+Shipped a repeated motif with editable groups, copies, phrase spacing and drift. Path, camera, chord timing and chord sound are independent controls. Sixfold is an example. Existing simulations and user discoveries remain available.
+
+Future options include per-group motion, physical resonators, and spatial controls for the original views. Keep these composable and opt-in.
+
+## Product intent
+
+Create an instrument for composition, mathematical exploration and deep listening. The defining experience is a stable musical pattern gradually separating into intricate relationships and returning to a shared pulse. A beginner should discover a beautiful sound with one tap. A musician should be able to control each note and reproduce an entire performance. Use original art, sounds and compositions.
+
+This document retains the complete design backlog, including the original Harmonic Orbits brief and subsequent creative proposals. Phase order is a working recommendation. Keep future items visible when a release ships.
+
+**Status key** — [x] means implemented in source, [~] means partial, [ ] means planned. Read HANDOFF.md for actual test evidence. An implementation mark alone does not establish browser verification.
+
+## Desktop checkpoint · 0.8.0
+
+0.8.0 adds an independent slow transport, Long Arc, background currents, seeded recall, favorites, local recovery and portable backups. Keep Discovery v1 reproducible when expanding scenes. Store full scores for customizations and preserve old backups. Verify timing and persistence alongside new features.
+
+0.7.0 adds per-view trigger switches, editable shared and individual markers, moving targets, cue forecasts, independent bass timbres and register, and the Cascade view. Low Tide, First Rain and Crossing Light demonstrate these settings. Continue working toward the harmony and visual milestones.
+
+The studio now supports 30 voices, slow 24- and 30-voice journeys, Strings and Lissajous geometry, inline control help and a replayable guide. Keep the guide and control help current as features ship. Continue M2 harmony and M3 visual development. Retain the original presets.
+
+Focus on timing, pattern editing and musical development. Use virtual time for long simulation tests. Phone validation and further recording and streaming work are deferred. The separate desktop preview runs on port 5174.
+
+## M0 · Foundation and first playable studio
+
+- [x] React components, strict TypeScript configuration, Vite, separate score, clock, audio, Canvas 2D and IndexedDB modules. Portable HTML built from shared engine code.
+- [x] Web Audio master clock with lookahead, independent animation frames, deterministic crossing math and seeded pitches. Play, pause, restart, previous, next, mute, shuffle and audition.
+- [x] Two to twelve voices, master tempo, eight cycle lengths, individual sound, degree, level, stereo pan, mute and initial phase. Automatic speed distribution with exact periodic reunion.
+- [x] Circular or elliptical stage, star field, colored planets, ring accents, bloom, trails, central pulse, impact sparks and ripples, optional connection lines. Settings for glow, trail length, orbit shape and connection intensity.
+- [x] Eight synthesized timbres, global attack/release, reverb, delay, key and octave, ten scale choices, five pitch-motion modes, Chaos and Harmony.
+- [x] Responsive dark layout, transport, Zen, four control tabs, shuffle, eight built-in compositions, local save/load in the studio.
+- [~] 0.3.0 installed with lockfile, built and tested in muted Chrome. Phone checks deferred by user preference.
+
+**Exit check** — Run the full studio, reload a saved score, hear each layer in sync with its visual hit and observe a complete convergence on desktop and phone.
+
+## M1 · Timing, pattern editing and phase
+
+- [~] Preserve exact convergence as one mode. Allow a target duration in seconds, minutes or hours, node count, starting alignment, base RPM, distribution and countdown. Support linear and custom integer turn counts. Show calculated RPM per layer and the next full or partial coincidence.
+- [x] Reference scene with 12 nodes completing 150 through 161 turns in five minutes at a base 30 RPM. Also support 30 seconds, 10 minutes and one hour.
+- [ ] Provide a 16-node showcase after profiling.
+- [x] Add free-running drift with individual tempo multipliers/dividers, subdivisions including 2, 3, 4, 5, 7 and 11, independent offsets and subtle long-term deviations. Include freeze, realign and smooth return. Explain when exact reunion cannot be guaranteed.
+- [x] Add/remove/reorder, duplicate, solo and name layers. Include drum, bass and melody roles. Add a step grid with variable length, rests, per-step pitch, probability, velocity, gate and accents.
+- [x] Quantization grid, independent microtiming/humanization and global swing/shuffle. Define whether each transformation affects motion, audio or both. Schedule visual hits at actual note times.
+- [~] Offer trigger modes for play point, angular coincidence and actual path intersections. Use tolerance, debouncing and pair tracking to avoid duplicate notes. Make orbital speed and radius reflect subdivision. Share event timestamps across audio, sparks and MIDI.
+
+**Evidence** — tests/simulation.test.mjs exercises both ratios, one-hour scheduling and drift, seeks, tempo changes, visual phase, repeatable steps, layer edits and one-cycle return. Full and partial top-crossing forecasts, angular overtakes and marked path intersections are implemented. tests/coincidence.test.mjs covers geometry, deduplication and scheduler windows. Subdivision-dependent orbit radii and MIDI routing remain open.
+
+**Exit check** — Test a 3-against-2 pattern, a 5/7/11 combination, a drifting duet and timed reunions. Exercise seeks, tempo changes, browser interruptions and long sessions without duplicate hits.
+
+## M2 · Music, harmony and sound design
+
+0.5.0 introduces Still Water, two slow ratio presets, editable and randomized rhythm counts, two blended strike instruments, sustained root and pad, chord-linked ambient motion, filtered echo with feedback and a longer stereo reverb. See README for listening tests.
+
+- [~] Complete scale catalog with major, natural/harmonic/melodic minor, both pentatonics, blues, Dorian, Phrygian, Lydian, Mixolydian, whole tone, diminished and user-defined intervals. Add pitch spelling and register limits.
+- [~] Four editable diatonic chords, cycle-relative timing, sustained bass and seventh-chord pad implemented. Chord progression editor and generator supporting roman numerals and chord names, including I–IV–V–I and Am–G–C–F. Specify chord duration, harmonize each layer, support inversions, common-tone voice leading, octave spread, 7ths, 9ths, 11ths, 13ths, suspensions, pedal tones, modal interchange, tension and resolution.
+- [~] Fixed, up, down, up/down and seeded wandering exist. Add random arpeggiation, stateful scale walk, fractal and weighted probabilistic melody, repetition rules, independent bass and melody generation. Preserve repeatable output on seek and export.
+- [~] Polyphonic sine, triangle, square, saw and layered timbres. Add full ADSR, filters, customizable partials, instrument-specific effects, tempo-synced delay, reverb controls, panning, stereo width, voice limits, smooth edits and limiter metering.
+- [~] Instrument library target includes felt piano, celesta, marimba, vibraphone, glass bells, Tibetan bowls, music box, harp, ambient pads, analog synth, deep resonant bass, crystal plucks, kalimba and soft percussion. Start with synthesis and introduce licensed or original samples as needed.
+- [ ] Listening study with D minor add9 across four octaves, twelve nodes and smooth transitions into related chords.
+
+**Exit check** — Compare seeded renders, verify pitch membership and voice leading, audition every patch solo and mixed, and test the busiest chord for clipping.
+
+## M3 · Interaction, visual language and alternate engines
+
+- [~] Harmonic Orbits remains the default. Extend circular and elliptical paths to a spherical cosmic scene. Give each node distinct texture, user color, pitch-responsive hue/size, velocity-driven sparks, adjustable beat rings and distinct in-scale and rogue-note glows.
+- [~] Add Nebula, Circuits and Liquid visual themes alongside Aurora, Ember and Glacier. Save theme settings, camera, trails and particle parameters independently of sound.
+- [ ] Define a replaceable renderer interface with initialize, resize, draw, hit-test and dispose. Keep Canvas 2D fallback. Add WebGL for high particle counts and 3D after profiling. Switching views must preserve the transport and notes.
+- [~] Pendulum Waves with phase-separated swings, Gravity with physically timed bounces, Spirograph with evolving curves, Strings with decaying vibration, Ripple with interference, Constellations with dynamic connections, Vortex with depth, Mandala with radial symmetry and Rainfall with droplet impacts. Give each view its own saved controls. Current orbital lines are an early Constellations effect.
+- [~] Refine translucent panels, responsive typography, transitions, collapsible advanced controls, touch sliders and rotary controls. Add landscape and portrait refinements, accessible keyboard shortcuts, reduced motion, double-tap Zen, dedicated fullscreen where supported and clear exit gestures. Organize mature studio into Orbits, Music, Effects, Visuals and Studio, retaining per-layer editing.
+
+**Exit check** — Switch visualizers during a held chord with no playback restart. Verify impacts, aspect ratio, focus navigation and Zen recovery on touch and desktop.
+
+## M4 · Creative controls and composition bank
+
+- [~] Expand macro mapping. Chaos controls timing, velocity and rogue notes. Harmony controls chord agreement and stability. Gravity controls rhythmic attraction. Drift controls separation. Density changes event rate. Space controls reverb, delay and stereo width. Warmth changes filtering. Energy links velocity, brightness and movement. Evolution changes the rate of development. Complexity changes rhythmic and harmonic structure.
+- [~] Surprise Me creates seeded variations. Add locks for any parameter or layer, key and instrument preservation, tempo limits, mood filters, randomization by category, seed entry, undo and reroll. Example request preserves key and instrument, randomizes chords and orbits and stays peaceful between 50 and 80 BPM.
+- [~] Version the IndexedDB schema. Add rename, overwrite, duplicate, delete, favorites, search, import/export JSON, validation, migrations and portable sharing. Save independent visual presets and complete audiovisual scores.
+- [~] Refine Celestial Clockwork, Midnight Rain, The Great Convergence, Japanese Garden, Northern Lights, Ember Dance, Deep Space and Prism. Add Saturn’s Rings, Fibonacci, Organ Cathedral and Controlled Chaos. Pair Midnight Rain with falling droplets, Japanese Garden with ripples, Northern Lights with green/violet pads and Great Convergence with the 16-node option.
+
+**Exit check** — Lock a key and sound, generate five distinct scenes, save and restore one and reproduce the event stream from the seed.
+
+## M5 · Arrangements, recording and publishing
+
+- [ ] Timeline with tempo, key, chord, layer entrances, instrument, visualization and macro automation. Provide editable curves, transitions, loop regions, snapshots, seek, save and replay.
+- [ ] Reference arrangement begins with three soft piano notes. At 0:30 add five orbits. At 1:00 increase drift. At 2:00 introduce ambient strings. At 3:00 move from D minor to F major. At 4:00 increase rhythmic complexity. At 5:00 align all nodes. At 5:01 play a resonant chord. Fade to silence by 5:30.
+- [~] Initial WebM capture and clean output exist. Further work is backlogged. Record live audio, render offline WAV with effect tails, export multitrack MIDI files with tempo and CC, then capture synchronized video with aspect ratio, resolution and frame-rate settings suitable for publishing. Handle unsupported encoders gracefully.
+
+**Exit check** — Render the reference arrangement twice, compare event times, inspect the MIDI in a DAW and check video synchronization at beginning, convergence and fade.
+
+## M6 · MIDI and native instrument integration
+
+- [ ] Route note-on/off, velocity, channel, clock and panic to internal synth, external MIDI or both per layer. Detect Web MIDI support and request permission on demand. Provide MIDI file export when live output is unavailable.
+- [ ] Map speed, collision intensity, phase shift and macros to CC numbers with ranges, smoothing, inversion, rate limits, learn and saved mappings.
+- [ ] First validate a virtual MIDI route to a desktop DAW hosting VST or AU instruments. Investigate a separate native companion for discovery, loading, state, editor windows and audio routing. Use explicit user-approved local connections, origin checks, limited permissions and isolated plug-in execution. Assess AUv3 in a native iOS app. Browser-only DSP can use AudioWorklet or WebAssembly. Native plug-in loading requires a host.
+
+**Exit check** — Validate reconnects, transport stop, stuck-note cleanup, CC rate and latency with a real device and DAW. Preserve a complete standalone synth experience.
+
+## M7 · Performance, delivery and maintenance
+
+- [ ] Add frame time, audio scheduling lateness, active voice count, MIDI activity and available CPU/load indicators. Label estimates accurately. Profile 12 and 16 voices on desktop and iPhone. Tune pixel ratio, particle counts and quality tiers based on measurements.
+- [ ] Address autoplay, visibility changes, interruptions, background limits, device audio routing, storage failures and accessibility. Document tested browser combinations.
+- [ ] Installable PWA, offline assets, cache upgrades, HTTPS hosting, release notes, versioned checkpoints, CI type checks, unit and browser tests, visual regression and long-running audio checks. Keep hosted deployment a separate decision.
+
+**Exit check** — Complete an hour-long session with recorded timing metrics, reopen offline, upgrade without losing scores and confirm fallback behavior on unsupported devices.

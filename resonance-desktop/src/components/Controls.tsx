@@ -1,0 +1,299 @@
+import {Voicings,withoutChord} from './Voicings.tsx'
+import {GroupLayers} from './GroupLayers.tsx'
+import {Builder} from './Builder.tsx'
+import {Markers,GeometryTargets,triggerText} from './Markers.tsx'
+import {Hint} from './Help.tsx'
+import {RhythmEditor} from './RhythmEditor.tsx'
+import {Dial} from './Dial.tsx'
+import {Pattern} from './Pattern.tsx'
+import {editLayers,type Edit} from '../engine/layers.ts'
+import {cycleBeats,maxTurns,turns,rate,freeRunning} from '../engine/rhythm.ts'
+import {useState} from 'react'
+import {playbackBpm,clearMix,originalMix,bassPatches,maxVoices,keys,chordAt,chordLength,scales,instruments,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+
+export function Controls({score:s,change,timing,tab,setTab}:{tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;change:(patch:Partial<Score>)=>void}){
+  const [selected,select]=useState(0)
+  const i=Math.min(selected,s.count-1),l=s.layers[i]
+  const layer=(patch:Partial<Layer>)=>change({
+    ...('drift' in patch||'multiplier' in patch||'phase' in patch?{settle:false}:{}),
+    layers:s.layers.map((v,j)=>i===j?{...v,...patch}:v)})
+  function slider(label:string,value:number,min:number,max:number,set:(v:number)=>void,unit='%',step=1){
+    return <label className="slider">{label}<Hint name={label}/><span className="accentText">{value}{unit}</span>
+      <input type="range" step={step} min={min} max={max} value={value} onChange={e=>set(+e.target.value)}/></label>
+  }
+  function range(key:keyof Score,label:string,min=0,max=100,unit='%'){
+    return slider(label,Number(s[key]),min,max,v=>change({[key]:v}),unit)
+  }
+  function field(key:keyof Score,label:string,values:readonly (string|number)[],names?:string[]){
+    return <label>{label}<Hint name={label}/><select value={String(s[key])} onChange={e=>change({[key]:values[e.target.selectedIndex]})}>
+      {values.map((v,j)=><option key={v} value={v}>{names?.[j]??v}</option>)}</select></label>
+  }
+  function edit(action:Edit,disabled:boolean){
+    return <button disabled={disabled} onClick={()=>{
+      const result=editLayers(s,i,action)
+      if(result){
+        change({layers:result.layers,count:result.count})
+        select(result.index)
+      }
+    }}>{action}</button>
+  }
+  function dial(key:keyof Score,label:string,fallback:number,min=0,max=100,unit='%',step=1){
+    return <Dial label={label} value={Number(s[key]??fallback)} min={min} max={max} unit={unit} step={step}
+      set={v=>change({[key]:v})}/>
+  }
+  const cycles=[16,32,64,128,256,480,512,600,1024]
+  const strikePoints=<>
+      <label>Note trigger<Hint name="Note trigger"/><select value={s.trigger??'Top'} onChange={e=>change({trigger:e.target.value as Score['trigger']})}>
+        <option value="Top">Play point</option><option value="Geometry">Follow geometry</option><option value="Custom">Custom points</option>
+        <option value="Angle">Angular coincidence</option>
+        <option value="Intersection">Path intersections</option>
+      </select></label>
+      <p>{triggerText(s)}</p>
+      {s.trigger==='Geometry'&&<GeometryTargets score={s} change={change}/>}
+      {s.trigger==='Custom'&&<>
+        <Markers score={s} update={markers=>change({markers})}/>
+        {slider('Point motion',s.sweep??0,0,6,sweep=>change({sweep}),' turns / cycle')}
+        {s.layers.some(l=>l.markers)&&<button onClick={()=>change({layers:s.layers.map(l=>({...l,markers:undefined}))})}>Clear voice overrides</button>}
+      </>}
+  </>
+  const grouped=!!s.ensemble
+  const midi=note(s,i,0).midi
+  return <>
+    {s.ensemble&&tab==='Layers'&&<GroupLayers pattern={s.ensemble} change={change}/>}
+    {grouped&&(tab==='Rhythm'||tab==='Visuals')&&<Builder tab={tab} score={s} change={change}/>}
+    {!grouped&&tab==='Rhythm'&&<>
+      <strong>Voices & timing</strong>
+      <RhythmEditor key={s.name+'-'+s.layers.slice(0,s.count).map((_,j)=>turns(s,j)).join()} score={s} apply={change}/>
+      {range('count','Orbital voices',2,maxVoices,'')}
+      <hr/><strong>Strike points</strong>
+      {strikePoints}
+      {s.trigger&&s.trigger!=='Top'&&<p>Steps advance per turn. Alignment timers track phase, independently of strikes.</p>}
+      <hr/><strong>Cycle & tempo</strong>
+      {s.seconds&&s.layers.slice(0,s.count).every(l=>l.turns!==undefined)
+        ?<p>These voices use fixed turns. Use Speed above the stage to slow down or speed up the whole scene.</p>
+        :range('bpm','Master tempo',12,160,' BPM')}
+      <label>Cycle length<Hint name="Cycle length"/><select value={s.seconds?'custom':s.cycle} onChange={e=>{
+        const value=e.target.value
+        change(value==='custom'?{seconds:Math.max(8,Math.round(s.cycle*60/s.bpm))}:{cycle:+value,seconds:undefined})
+      }}>
+        {cycles.map(n=><option key={n} value={n}>{n} beats · {timeLabel(n*60/playbackBpm(s))}</option>)}
+        <option value="custom">Custom duration</option>
+      </select></label>
+      {s.seconds&&<Duration key={s.seconds} seconds={s.seconds} apply={seconds=>change({seconds})}/>}
+      <p>{s.seconds?'Cycle length controls the pace of custom turn counts. Tempo affects automatic counts. ':'Longer cycles slow the drift. '}
+        Adjust individual turns in Layers.</p>
+      {s.layers.some(v=>v.turns!==undefined)&&<button onClick={()=>change({layers:s.layers.map(v=>({...v,turns:undefined}))})}>Restore automatic speeds</button>}
+      {s.layers.slice(0,s.count).some(v=>freeRunning(v)||v.phase!==0)&&<>
+        <p>Restart the cycle with drift removed. Freeze keeps the current offsets. Glide returns to alignment over one cycle.</p>
+        <div className="row">
+          <button onClick={()=>timing('freeze')}>Freeze</button>
+          <button onClick={()=>timing('glide')}>Glide</button>
+          <button onClick={()=>timing('align')}>Realign</button>
+        </div>
+      </>}
+      <details>
+        <summary>Starting positions</summary>
+        <p>Space active voices evenly around the circle or align them at the top. Spreading disables the reunion countdown.</p>
+        <div className="pair">
+          <button onClick={()=>change({settle:false,layers:s.layers.map((v,j)=>({...v,phase:j<s.count?Math.round(j*360/s.count):0}))})}>Spread evenly</button>
+          <button onClick={()=>change({settle:false,layers:s.layers.map(v=>({...v,phase:0}))})}>Zero phases</button>
+        </div>
+      </details>
+      <details>
+        <summary>Orbit speeds · {(rate(s,0)*playbackBpm(s)).toFixed(2)} RPM on voice 1</summary>
+        {slider('Target base speed',s.baseRPM??s.bpm/4,1,60,baseRPM=>change({baseRPM}),' RPM',.25)}
+        <p>Automatic speeds round to whole turns for exact reunion. Custom counts override the target.</p>
+        {s.baseRPM!==undefined&&<button onClick={()=>change({baseRPM:undefined})}>Follow tempo</button>}
+        <div className="speedGrid">{s.layers.slice(0,s.count).map((v,j)=>
+          <button key={j} onClick={()=>{select(j);setTab('Layers')}}>
+            <span>{v.name||'Voice '+(j+1)}</span>{(rate(s,j)*playbackBpm(s)).toFixed(2)} RPM
+          </button>)}</div>
+      </details>
+      <hr/><strong>Timing & variation</strong>
+      <label>Quantize to beat<Hint name="Quantize to beat"/><select value={s.grid??0} onChange={e=>change({grid:+e.target.value})}>
+        <option value={0}>Off</option>
+        {[2,3,4,5,7,8,11,16].map(n=><option key={n} value={1/n}>1/{n} beat</option>)}
+      </select></label>
+      {slider('Swing',s.swing??0,0,33,swing=>change({swing}))}
+      {!!(s.grid||s.swing)&&<p>Snap to the grid, then delay alternate turns. Motion follows the notes. Shared downbeats stay fixed in exact mode.</p>}
+      <div className="dials">{dial('chaos','Chaos',0)}{dial('harmony','Harmony',100)}</div>
+    </>}
+    {tab==='Mix'&&<>
+      <div className="row"><strong>Mix balance</strong><Hint name="Mix"/></div>
+      <div className="mixChoices">
+        <button onClick={()=>change(clearMix)}>Clear notes</button>
+        <button onClick={()=>change(originalMix)}>Original</button>
+        <button onClick={()=>change({ambienceLevel:0,effectsLevel:0})}>Dry notes</button>
+      </div>
+      <div className="dials">
+        {dial('notesLevel','Struck notes',clearMix.notesLevel,0,200)}
+        {dial('ambienceLevel','Ambience',clearMix.ambienceLevel)}
+        {dial('effectsLevel','Effects',clearMix.effectsLevel)}
+      </div>
+      <p>Ambience controls bass, chord pad and Air. Effects controls the reverb and echo returns.</p>
+      <hr/><strong>Make room for each note</strong>
+      <div className="dials">
+        {dial('duckDepth','Ducking',clearMix.duckDepth,0,15,' dB')}
+        {dial('duckRecovery','Recovery',clearMix.duckRecovery,100,2500,' ms',25)}
+      </div>
+      <p>Each strike briefly lowers the ambience. Set Ducking to 0 dB to keep the background steady.</p>
+      <hr/><strong>Background levels</strong>
+      <div className="dials">{dial('air','Air',0)}
+        {!!s.progression?.length&&s.ensemble?.texture!=='Notes only'&&<>{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}</>}
+      </div>
+      {!s.progression?.length?<p>Enable Chord progression in Music to hear the sustained bass and pad.</p>:
+        s.ensemble?.texture==='Notes only'&&<p>Choose a chord sound in Music to hear bass and pad.</p>}
+      <hr/><strong>Effects levels</strong>
+      <div className="dials">{dial('space','Reverb',46)}{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}</div>
+      <p>Drag up or down to adjust. Save as preset keeps your mix with this scene.</p>
+    </>}
+    {tab==='Music'&&<>
+      <strong>Note instruments</strong>
+      <div className="pair">{field('sound','Instrument',instruments)}
+        <label>Second voice<Hint name="Second voice"/><select value={s.overlay??'Off'} onChange={e=>change({overlay:e.target.value==='Off'?undefined:e.target.value as Score['overlay']})}>
+          {['Off',...instruments].map(v=><option key={v}>{v}</option>)}
+        </select></label></div>
+      <hr/><div className="row"><strong>Chord progression<Hint name="Chord progression"/></strong>
+        <button aria-pressed={!!s.progression} onClick={()=>change(s.progression
+          ?{savedProgression:s.progression,progression:undefined}
+          :{progression:s.savedProgression??(grouped?[0,5,2,6,3,1,4,2]:[0,5,2,6]),savedProgression:undefined})}>{s.progression?'On':'Off'}</button>
+      </div>
+      {s.progression&&<>
+        <div className="chords">{s.progression.map((degree,j)=>
+          <select key={j} aria-label={'Chord '+(j+1)} value={s.voicings?.[j]?'custom':degree} onChange={e=>change({voicings:withoutChord(s,j),progression:s.progression!.map((v,n)=>j===n?+e.target.value:v)})}>
+            {s.voicings?.[j]&&<option disabled value="custom">{keys[s.voicings[j].root]}{s.voicings[j].label||' *'}</option>}
+            {scales[s.scale].map((_,d)=><option key={d} value={d}>{chordAt({...s,voicings:undefined,progression:[d]},0).name}</option>)}
+          </select>)}</div>
+        <div className="pair">
+          <button disabled={s.progression.length>=1024} onClick={()=>change({progression:[...s.progression!,0]})}>Add chord</button>
+          <button disabled={s.progression.length<=1} onClick={()=>change({progression:s.progression!.slice(0,-1),voicings:withoutChord(s,s.progression!.length-1)})}>Remove last</button>
+        </div>
+        <Voicings score={s} change={change}/>
+        {s.ensemble?<Builder tab={tab} score={s} change={change}/>:<label>Change chord <Hint name="Change chord"/><span className="accentText">every {timeLabel(chordLength(s)*60/playbackBpm(s))}</span>
+          <select value={s.chordSpan??.5} onChange={e=>change({chordSpan:+e.target.value})}>
+            <option value={1/64}>Every 1/64 cycle</option><option value={1/32}>Every 1/32 cycle</option><option value={1/16}>Every 1/16 cycle</option>
+            <option value={.125}>Every eighth cycle</option><option value={.25}>Every quarter cycle</option>
+            <option value={.5}>Every half cycle</option><option value={1}>Every full cycle</option>
+          </select></label>}
+        {s.ensemble?.texture!=='Notes only'&&<><div className="pair">
+          <label>Bass instrument<Hint name="Bass instrument"/><select value={s.bassSound??'Pure sine'} onChange={e=>change({bassSound:e.target.value as Score['bassSound']})}>
+            {Object.keys(bassPatches).map(v=><option key={v}>{v}</option>)}
+          </select></label>
+          <label>Bass octave<Hint name="Bass octave"/><select value={s.bassOctave??0} onChange={e=>change({bassOctave:+e.target.value})}>
+            <option value={-1}>Deep (−1)</option><option value={0}>Original</option><option value={1}>Upper (+1)</option>
+          </select></label>
+        </div>
+        {slider('Bass tuning',s.bassOffset??0,-12,12,bassOffset=>change({bassOffset}),' st')}
+        <div className="dials">{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}{!s.ensemble&&dial('harmony','Harmony',85)}</div></>}
+      </>}
+      <hr/><strong>Pitch & envelope</strong>
+      <div className="pair">{field('root','Key',keys.map((_,j)=>j),keys)}{field('octave','Base octave',[2,3,4])}</div>
+      <label>Scale<Hint name="Scale"/><select value={s.scale} onChange={e=>{
+        const scale=e.target.value
+        change({scale,progression:s.progression?.map(n=>n%scales[scale].length),savedProgression:s.savedProgression?.map(n=>n%scales[scale].length)})
+      }}>{Object.keys(scales).map(v=><option key={v}>{v}</option>)}</select></label>
+      <div className="dials">{s.overlay&&dial('blend','Blend',30)}{dial('attack','Attack',8,3,900,' ms')}{dial('release','Release',2300,150,12000,' ms')}</div>
+      {!s.ensemble&&field('mode','Melodic motion',['Fixed','Rise','Fall','Bounce','Wander'])}
+      <hr/><strong>Space & echo</strong>
+      <div className="dials">{dial('space','Reverb',46)}{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}
+      {dial('echoTime','Echo time',375,50,1600,' ms',5)}{dial('tone','Wet filter',5500,300,10000,' Hz',50)}</div>
+      <p>Drag a dial up or down, or focus it and use the arrow keys.</p>
+    </>}
+    {!grouped&&tab==='Layers'&&<>
+      <strong>Edit a voice</strong>
+      <div className="voices">{s.layers.slice(0,s.count).map((v,j)=>
+        <button key={j} title={v.name||"Voice "+(j+1)} style={{color:palettes[s.palette][j%palettes[s.palette].length],opacity:v.muted?.5:1}}
+          aria-pressed={i===j} onClick={()=>select(j)}>{j+1}{v.solo?' •':''}
+          {v.name&&<span>{v.name}</span>}</button>)}</div>
+      <div className="layerActions">
+        {edit('Add',s.count===maxVoices)}{edit('Duplicate',s.count===maxVoices)}{edit('Remove',s.count===2)}
+        {edit('Inward',i===0)}{edit('Outward',i===s.count-1)}
+        <button disabled={!s.layers.some(v=>v.solo)} onClick={()=>change({layers:s.layers.map(v=>({...v,solo:false}))})}>Clear solos</button>
+      </div>
+      <label>Voice name<Hint name="Voice name"/><input aria-label="Voice name" type="text" maxLength={48} placeholder={'Voice '+(i+1)} value={l.name??''} onChange={e=>layer({name:e.target.value})}/></label>
+      <div className="row"><strong>Voice {i+1} · {l.role==='Drum'?Math.round(44*2**(l.degree/12))+' Hz':keys[midi%12]+(Math.floor(midi/12)-1)}</strong>
+        <button aria-pressed={!!l.solo} onClick={()=>layer({solo:!l.solo,muted:false})}>Solo</button>
+        <button onClick={()=>layer({muted:!l.muted,solo:false})}>{l.muted?'Unmute':'Mute'}</button></div>
+      <label>Role<Hint name="Role"/><select value={l.role??'Melody'} onChange={e=>layer({role:e.target.value as Layer['role']})}>
+        <option>Melody</option><option>Bass</option><option>Drum</option>
+      </select></label>
+      {l.role==='Bass'&&<>
+        {slider('Bass interval',l.bassInterval??-12,-36,24,bassInterval=>layer({bassInterval}),' st')}
+        <p>Set the offset in semitones. −12 drops one octave, −7 drops a fifth and 0 keeps the melody pitch.</p>
+      </>}
+      {l.role==='Drum'&&<p>Drum sweeps down to the selected pitch with a short decay. Scale degree sets its tuning.</p>}
+      {s.trigger==='Custom'&&<Markers key={'markers'+i} score={s} voice={i} update={markers=>layer({markers})}/>}
+      <Pattern key={i} steps={l.steps} set={steps=>layer({steps})}/>
+      <label>Layer instrument<Hint name="Layer instrument"/><select value={l.sound} onChange={e=>layer({sound:e.target.value as Layer['sound']})}>
+        {['Inherit',...instruments].map(v=><option key={v}>{v}</option>)}</select></label>
+      {slider('Volume',l.volume,0,100,volume=>layer({volume}))}
+      {slider('Scale degree index',l.degree,0,11,degree=>layer({degree}),'')}
+      {slider('Stereo pan',l.pan,-100,100,pan=>layer({pan}))}
+      <hr/><strong>Voice timing</strong>
+      <label>Turns per cycle <Hint name="Turns per cycle"/><span className="accentText">{(rate(s,i)*playbackBpm(s)).toFixed(2)} RPM</span>
+        <input type="number" min={1} max={maxTurns(s)} key={i+'-'+turns(s,i)+'-'+cycleBeats(s)}
+          defaultValue={turns(s,i)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
+          onBlur={e=>{
+            const input=e.currentTarget
+            if(input.value && input.validity.valid && input.valueAsNumber!==turns(s,i))layer({turns:input.valueAsNumber})
+            else input.value=String(turns(s,i))
+          }}/>
+      </label>
+      {l.turns===undefined?<p>Automatic · one extra turn per successive orbit</p>:
+        <button onClick={()=>layer({turns:undefined})}>Use automatic speed</button>}
+      {l.turns && l.turns>maxTurns(s)?<p>Limited to 180 RPM for this cycle. Saved turns: {l.turns}.</p>:null}
+      <details>
+        <summary>Free timing · {freeRunning(l)?'On':'Off'}</summary>
+        <label>Speed ratio<Hint name="Speed ratio"/><select value={l.multiplier??1} onChange={e=>layer({multiplier:+e.target.value})}>
+          {[1/11,1/7,1/5,1/4,1/3,1/2,2/3,1,1.5,2,3,4,5,7,11].map(n=>
+            <option key={n} value={n}>{n<1?n===2/3?'2/3×':'1/'+Math.round(1/n)+'×':n+'×'}</option>)}
+        </select></label>
+        {slider('Fine drift',(l.drift??0)/100,-2,2,drift=>layer({drift:Math.round(drift*100)}),'%',.01)}
+        <p>Speed changes move the planet to its new position at the current time. Maximum 180 RPM. Exact reunion is disabled during drift.</p>
+        <button onClick={()=>layer({multiplier:1,drift:0,phase:0})}>Reset timing</button>
+      </details>
+      <details>
+        <summary>Microtiming</summary>
+        {slider('Shift',l.shift??0,-100,100,shift=>layer({shift}),' ms')}
+        {slider('Humanize',l.humanize??0,0,100,humanize=>layer({humanize}),' ms')}
+        <p>Shift moves each strike. Humanize adds a repeatable variation. Motion follows the notes and shared downbeats stay fixed in exact mode.</p>
+      </details>
+      {slider('Start phase',Math.min(359,Math.round(l.phase)),0,359,phase=>layer({phase}),'°')}
+      <p>Use zero phase on every layer for exact alignment. Harmony favors stacked thirds.</p>
+    </>}
+    {tab==='Visuals'&&<>
+      {!s.ensemble&&<><strong>View & strike points</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
+        <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option>
+      </select></label>
+      {strikePoints}
+      {s.trigger!=='Geometry'&&<button onClick={()=>change({trigger:'Geometry'})}>Follow geometry</button>}</>}
+      {s.ensemble&&<>
+        <strong>Strike points</strong>
+        <p>Each note plays when it reaches its diamond. Change the spacing and drift in Rhythm, or choose a chord cue in Music.</p>
+      </>}
+      {slider('Cue lead',s.cueSeconds??2,0,6,cueSeconds=>change({cueSeconds}),' s',.5)}
+      <hr/><strong>Color & background</strong>
+      {field('palette','Palette',Object.keys(palettes))}
+      <div className="dials">{dial('currentDepth','Bass currents',50)}{dial('currentPeriod','Pass time',48,12,180,' s')}</div>
+      {slider('Star field',s.stars??100,0,100,stars=>change({stars}))}
+      {!s.ensemble&&s.trigger!=='Intersection'&&(!s.view||s.view==='Orbits')&&range('ellipse','Orbit flattening',0,50)}
+      <hr/><strong>Light & trails</strong>
+      <div className="dials">{dial('trail','Trail',65)}{dial('glow','Bloom',72)}{dial('links','Links',20)}</div>
+      <p>{s.ensemble?'Drag the 3D stage to rotate it.':'Click a point to audition its voice.'} Use Zen for an unobstructed view.</p>
+    </>}
+  </>
+}
+
+function Duration({seconds,apply}:{seconds:number;apply:(n:number)=>void}){
+  const [draft,setDraft]=useState(String(seconds))
+  return <form onSubmit={e=>{e.preventDefault();apply(Number(draft))}}>
+    <label>Base duration in seconds <Hint name="Duration in seconds"/><span className="accentText">{timeLabel(seconds)}</span>
+      <input type="number" required min={8} max={3600} value={draft} onChange={e=>setDraft(e.target.value)}/>
+    </label>
+    <div className="row">
+      {[30,300,600,3600].map(n=><button type="button" key={n} aria-pressed={seconds===n}
+        onClick={()=>{setDraft(String(n));apply(n)}}>{n<60?'30s':n/60+'m'}</button>)}
+      <button className="accent">Apply</button>
+    </div>
+  </form>
+}

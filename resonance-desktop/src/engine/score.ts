@@ -1,0 +1,249 @@
+import {ensembleRate,population,ensembleDefaults,conductor,orbitTiming,motifDegree,homeCamera,type Ensemble} from './ensemble.ts'
+import type {ArtLayer} from './art.ts'
+export interface Voicing {root:number;tones:number[];label:string}
+export const instruments = ['Glass', 'Felt', 'Marimba', 'Pad', 'Sine', 'Triangle', 'Square', 'Saw'] as const
+export type Instrument = typeof instruments[number]
+export const keys = 'C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' ')
+export const scales: Record<string,number[]> = {
+  Minor:[0,2,3,5,7,8,10], Major:[0,2,4,5,7,9,11], Pentatonic:[0,2,4,7,9],
+  'Melodic minor':[0,2,3,5,7,9,11], Phrygian:[0,1,3,5,7,8,10], Mixolydian:[0,2,4,5,7,9,10],
+  Diminished:[0,2,3,5,6,8,9,11],
+  'Minor pentatonic':[0,3,5,7,10], Lydian:[0,2,4,6,7,9,11], Dorian:[0,2,3,5,7,9,10],
+  'Harmonic minor':[0,2,3,5,7,8,11],
+  'Whole tone':[0,2,4,6,8,10], Blues:[0,3,5,6,7,10]
+}
+export const palettes: Record<string,string[]> = {
+  Dusk:['#ead4a9','#a4ceca','#b3b5dd','#ecb898','#8fb5cc','#d6cab6'],
+  Nebula:['#f9c6ff','#e794ff','#9978ff','#69a4ff','#62e1ff','#ffe6fd','#ff75a9'],
+  Circuits:['#f8ff98','#a4f883','#5affb8','#50ffff','#97ceff','#59e6d1'],
+  Liquid:['#ccfff8','#7af5e3','#50d8ff','#5897ff','#907bff','#edc6ff'],
+  Aurora:['#92f5d1','#5ae1e5','#82baff','#ab9bf9','#dda5ff','#ffabe1','#ffaf98','#ffd798'],
+  Ember:['#fff4b6','#ffd070','#ff9765','#ff6c64','#f998b7','#c992ef'],
+  Glacier:['#f7ffff','#a8f5ff','#67d2f9','#819efb','#c3bcff']
+}
+export interface Step {
+  rest?:boolean; pitch?:number; probability?:number; velocity?:number; gate?:number; accent?:boolean
+}
+export interface Layer {
+  markers?:number[]
+  bassInterval?:number; role?:'Melody'|'Bass'|'Drum'; humanize?:number; shift?:number
+  name?:string; solo?:boolean; multiplier?:number; drift?:number; steps?:Step[]
+
+  turns?:number; degree:number; pan:number; volume:number; phase:number; muted:boolean; sound:Instrument|'Inherit'
+}
+export const maxVoices=30
+export function makeScore(name:string) {
+  const layers:Layer[] = Array.from({length:maxVoices},(_,i)=>({
+    degree:i%12,pan:Math.round(Math.sin(i*2.4)*55),volume:80,phase:0,muted:false,sound:'Inherit'
+  }))
+  return {name,layers,count:8,bpm:72,cycle:64,root:2,scale:'Minor',sound:'Glass' as Instrument,
+    octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
+    palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
+}
+export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'
+export const bassPatches={
+  'Pure sine':[.24,.08],
+  'Sub bass':[.34,.105,.035],
+  'Bowed bass':[.25,.136,.072,.041,.023,.012],
+  'Pipe organ':[.26,.14,.024,.08,0,.014,0,.022]
+}
+export const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
+export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
+export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
+  stack?:ArtLayer[];voicings?:Record<number,Voicing>;bassOffset?:number
+  ensemble?:Ensemble; savedEnsemble?:Ensemble; camera?:typeof homeCamera; air?:number
+  discoveryVersion?:1; slowdown?:number; currentDepth?:number; currentPeriod?:number
+  savedProgression?:number[];progression?:number[]; chordSpan?:number; bass?:number; pad?:number
+  overlay?:Instrument; blend?:number; feedback?:number; tone?:number; echoTime?:number
+  targets?:Partial<Record<Geometry,number[]>>
+  bassSound?:keyof typeof bassPatches; bassOctave?:number
+  markers?:number[]; sweep?:number; cueSeconds?:number
+  trigger?:'Geometry'|'Custom'|'Top'|'Angle'|'Intersection';seconds?:number;baseRPM?:number;swing?:number;grid?:number;settle?:boolean;view?:Geometry;stars?:number}
+function preset(name:string, changes:Partial<Score>):Score {return {...makeScore(name),...changes}}
+function slowScene(name:string,seconds:number,pattern:number[]):Score{
+  const s=preset(name,{seconds,count:pattern.length,bpm:60,progression:[0,5,2,6],chordSpan:.5,
+    bass:64,pad:55,overlay:'Glass',blend:24,sound:'Felt',chaos:0,harmony:100,
+    palette:'Dusk',stars:20,links:0,glow:46,trail:35,attack:24,release:5900,space:68,delay:33,
+    echoTime:750,feedback:48,tone:2800,volume:46})
+  pattern.forEach((turns,i)=>Object.assign(s.layers[i],{turns,volume:62,degree:[0,1,2,4,5,3][i%6]}))
+  return s
+}
+export const openingScene=slowScene('Still Water',48,[2,3,4,5])
+export function expandScore(s:Score):Score{
+  if(s.layers.length>=maxVoices)return s
+  return {...s,layers:[...s.layers,...makeScore('').layers.slice(s.layers.length)]}
+}
+
+function journey(name:string,count:number,seconds:number,view:Score['view']):Score{
+  const s=slowScene(name,seconds,Array.from({length:maxVoices},(_,i)=>4+i))
+  Object.assign(s,{view,count,bpm:24,chordSpan:.125,progression:[0,5,2,6,0,3,5,4],
+    attack:175,release:8500,space:74,delay:23,feedback:35,blend:16,stars:12,trail:64,glow:38,pad:48,bass:56})
+  s.layers.forEach((l,i)=>{
+    l.degree=[0,2,1,4,3,5,6,2][i%8]
+    l.volume=50-(i%4)*4
+    l.sound=i%5===0?'Pad':i%5===2?'Marimba':'Inherit'
+    l.pan=Math.round(65*Math.sin(i*2.39996))
+    // Vary the register and leave breathing room on successive passes.
+    l.steps=[{}, {pitch:i%2?2:-2,velocity:76}, {probability:72}, {pitch:i%3?0:2,velocity:85}]
+  })
+  return s
+}
+export const tidalLoom=journey('Tidal Loom',24,300,'Strings')
+const lowTide:Score={...journey('Low Tide',8,64,'Pendulums'),trigger:'Geometry',cueSeconds:2.5,
+  bassSound:'Bowed bass',bassOctave:-1,bass:76,targets:{Pendulums:[0,25,50,75]}}
+for(const layer of lowTide.layers)layer.steps=layer.steps?.map(step=>({...step,probability:100}))
+// Start the faster voices on smaller curves. Solve for the initial phase
+// that reaches turn one at t, then shed the offset over the first cycle.
+export const longArc:Score={...journey('Long Arc',30,3600,'Lissajous'),
+  settle:true,chordSpan:1/64,bassSound:'Bowed bass',bassOctave:-1,
+  cueSeconds:5,currentDepth:70,currentPeriod:42,trail:32,attack:70,release:10500}
+const melody=[0,2,1,4,3,1,2,0,4,5,2,3,1,0,2]
+longArc.layers.forEach((l,i)=>{
+  const turns=33-i,t=3+i*6
+  Object.assign(l,{turns,phase:360*(3600-turns*t)/(3600-t),
+    degree:melody[i%melody.length],sound:i%6===4?'Marimba':'Inherit',
+    volume:65+(i%3)*4,steps:[{},{pitch:2},{pitch:-2},{pitch:0,velocity:80}]})
+})
+export const presets = [
+  makeScore('Celestial Clockwork'),
+  preset('Midnight Rain',{count:9,bpm:64,cycle:128,root:9,scale:'Minor pentatonic',sound:'Felt',space:65,palette:'Glacier',mode:'Wander'}),
+  preset('The Great Convergence',{count:12,bpm:120,cycle:600,root:0,scale:'Major',harmony:100,chaos:0,links:50}),
+  preset('Japanese Garden',{count:6,bpm:56,cycle:32,root:7,scale:'Pentatonic',sound:'Marimba',mode:'Rise',release:1300}),
+  preset('Northern Lights',{bpm:52,cycle:128,root:5,scale:'Lydian',sound:'Pad',attack:340,release:4200,ellipse:24,trail:90}),
+  preset('Ember Dance',{bpm:104,cycle:32,count:7,scale:'Dorian',palette:'Ember',sound:'Marimba',mode:'Bounce',chaos:28}),
+  preset('Deep Space',{count:5,bpm:42,octave:2,cycle:256,root:4,sound:'Sine',space:80,delay:42,release:5000,palette:'Glacier'}),
+  preset('Prism',{count:10,bpm:88,scale:'Whole tone',mode:'Wander',ellipse:38,links:80,harmony:40}),
+  openingScene,
+  slowScene('Five · Seven · Eleven',120,[5,7,11]),
+  slowScene('Three against Two',60,[3,2]),
+  tidalLoom,
+  journey('Quiet Symmetry',30,600,'Lissajous'),
+  {...journey('First Rain',16,120,'Cascade'),trigger:'Geometry' as const,cueSeconds:3,bassSound:'Bowed bass' as const,bassOctave:-1},
+  {...journey('Crossing Light',18,240,'Strings'),trigger:'Custom' as const,markers:[0,50],sweep:2,cueSeconds:3,bassSound:'Pipe organ' as const,bassOctave:-1},
+  lowTide,longArc,
+  preset('Sixfold',{...slowScene('Sixfold',24,[2,3,4,5]),ensemble:{...ensembleDefaults,clock:'Strike'},
+    progression:[0,5,2,6,3,1,4,2],chordSpan:1,bassSound:'Bowed bass',bassOctave:-1,
+    bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16})
+]
+export function surprise(volume:number):Score{
+  return discovery(Math.floor(Math.random()*100000),volume)
+}
+// Keep v1 choices in fixed order. Adding presets or sounds must not change
+// an existing discovery number. Store the complete score for edited copies.
+export function discovery(seed:number,volume:number):Score{
+  if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
+  let state=seed
+  function pick<T>(choices:readonly T[]):T{
+    state=(Math.imul(1664525,state)+1013904223)>>>0
+    return choices[Math.floor(state/4294967296*choices.length)]
+  }
+  const view=pick(['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples'] as const)
+  const count=8+seed%17
+  const base=journey('',count,pick([180,240,300,420]),view)
+  return {...base,discoveryVersion:1,slowdown:4,bassSound:pick(['Sub bass','Bowed bass','Pipe organ'] as const),bassOctave:-1,trigger:pick(['Geometry','Custom'] as const),markers:[0,pick([25,37,50,67,75])],
+    sweep:pick([0,1,2,3]),name:'Discovery '+seed,seed,volume,
+    root:pick(keys.map((_,i)=>i)),scale:pick(['Minor','Major','Pentatonic','Melodic minor','Phrygian','Mixolydian','Diminished','Minor pentatonic','Dorian','Lydian','Harmonic minor','Whole tone','Blues']),
+    sound:pick(['Glass','Felt','Marimba','Pad','Sine'] as const),palette:pick(['Dusk','Nebula','Circuits','Liquid','Aurora','Ember','Glacier']),mode:pick(['Fixed','Rise','Bounce','Wander'])}
+}
+export function randomAt(seed:number,n:number) {
+  const x=Math.sin(seed*17.13+n*127.17)*43758.5453
+  return x-Math.floor(x)
+}
+export function audible(s:Score,i:number){
+  return !s.layers[i].muted && (s.layers[i].solo || !s.layers.some((v,j)=>j<s.count&&v.solo))
+}
+export function stepAt(s:Score,i:number,k:number){
+  const steps=s.layers[i].steps
+  return steps?.[k%steps.length]
+}
+export function playsStep(s:Score,i:number,k:number){
+  const step=stepAt(s,i,k)
+  return !step || (!step.rest && randomAt(s.seed,k*139+i*23+11)*100<(step.probability??100))
+}
+// Scores store the duration multiplier for compatibility with older favorites.
+export const maxPlaybackSpeed=32
+export function speedLabel(durationFactor=1){
+  return durationFactor>1&&Number.isInteger(durationFactor)?'1/'+durationFactor+'×':Number((1/durationFactor).toFixed(6))+'×'
+}
+// Bound Web Audio work in exceptionally dense scenes. The stage and audio
+// share this clock, so the limit never discards individual crossings.
+export function effectiveSpeed(s:Score){
+  const requested=1/(s.slowdown??1),p=s.ensemble
+  return p?Math.min(requested,96*p.lap/population(p)/ensembleRate(p,0)):requested
+}
+export function playbackBpm(s:Score){return s.bpm*effectiveSpeed(s)}
+export function chordLength(s:Score){
+  const p=s.ensemble
+  if(p){
+    if(p.clock==='Timer')return p.interval*s.bpm/60
+    if(p.clock==='Strike')return orbitTiming(p,conductor(p),p.lap*s.bpm/60).period
+    return p.lap*s.bpm/60*(s.chordSpan??.5)
+  }
+  return (s.seconds?s.seconds*s.bpm/60:s.cycle)*(s.chordSpan??.5)
+}
+// Compute boundaries from absolute time so a seek has the same harmony as playback.
+export function chordWindow(s:Score,b:number){
+  const p=s.ensemble,length=chordLength(s)
+  if(p?.clock==='Hold')return {index:0,start:0,end:Infinity,position:0}
+  const first=p?.clock==='Strike'?orbitTiming(p,conductor(p),p.lap*s.bpm/60).first:length
+  let index=Math.max(0,1+Math.floor((b-first)/length+1e-12))
+  if(first+index*length<=b)index++
+  const start=index?first+(index-1)*length:0,end=first+index*length
+  return {index,start,end,position:index+Math.max(0,b-start)/(end-start)}
+}
+export function chordAt(s:Score,b:number){
+  const seq=s.progression?.length?s.progression:[0]
+  const {index,position,start,end}=chordWindow(s,b)
+  const slot=index%seq.length
+  const custom=s.progression?.length?s.voicings?.[slot]:undefined
+  const degree=seq[slot]
+  const scale=scales[s.scale]
+  const pitch=(n:number)=>scale[n%scale.length]+12*Math.floor(n/scale.length)
+  const root=custom?.root??(s.root+pitch(degree) )
+  const quality=pitch(degree+2)-pitch(degree)
+  const fifth=pitch(degree+4)-pitch(degree)
+  const name=custom?(keys[root%12]+(custom.label||' *')):keys[root%12]+(fifth===6?'dim':quality===3?'m':quality===4?'':'sus')
+  const bass=31+(root+5)%12+12*(s.bassOctave??0)+(s.bassOffset??0)
+  if(custom)return {index,degree,name,bass,pad:custom.tones.map(t=>48+root+t),position,start,end,custom}
+  const pad=[0,2,4,6].map(n=>48+((s.root+pitch(degree+n)+12)%12)).sort((a,b)=>a-b)
+  pad[1]+=12
+  return {index,degree,name,bass,pad,position,start,end,custom}
+}
+function voicedPitch(octave:number,v:Voicing,n:number){
+  const len=v.tones.length,span=Math.max(1,Math.floor((Math.max(...v.tones)-Math.min(...v.tones))/12)+1)
+  return 12*(octave+1)+v.root+v.tones[(n%len+len)%len]+12*span*Math.floor(n/len)
+}
+export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
+  if(s.ensemble){
+    const p=s.ensemble,scale=scales[s.scale],len=scale.length
+    // Let the selected strike resolve the old chord or introduce the next one.
+    const chord=chordAt(harmony,Math.max(0,beat-(harmony===s&&p.clock==='Strike'&&p.strikePitch!=='Incoming'&&i===conductor(p)?1e-6:0)))
+    const n=motifDegree(p,i,len),degree=n+chord.degree
+    const midi=chord.custom?voicedPitch(s.octave,chord.custom,n):12*(s.octave+1)+s.root+scale[degree%len]+12*Math.floor(degree/len)
+    return {midi:Math.max(24,Math.min(108,midi)),velocity:i%p.notes===0?.86:.7,gate:1,rogue:false}
+  }
+  const d=s.layers[i].degree, scale=scales[s.scale], len=scale.length
+  const noise=(j:number)=>randomAt(s.seed,k*139+i*23+j)
+  let degree=randomAt(s.seed,i+17)<s.harmony/100? [0,2,4,6,7,9,11,13,14,16,18,20][d]:d
+  if(s.mode==='Rise') degree+=k%4
+  if(s.mode==='Fall') degree+=3-k%4
+  if(s.mode==='Bounce') degree+=Math.abs(k%6-3)
+  if(s.mode==='Wander') degree+=Math.floor(noise(1)*5)-2
+  if(noise(2)<s.chaos/100) degree+=Math.floor(noise(3)*5)-2
+  const step=stepAt(s,i,k)
+  degree+=step?.pitch??0
+  const chord=harmony.progression?.length?chordAt(harmony,beat):undefined
+  if(chord&&!chord.custom)degree+=chord.degree
+  const rogue=noise(4)<s.chaos*.0014*(1-s.harmony/100)
+  const role=s.layers[i].role
+  const interval=role==='Bass'?(s.layers[i].bassInterval??(s.octave>1?-12:0)):0
+  const pitch=chord?.custom?voicedPitch(s.octave,chord.custom,degree):12*(s.octave+1)+s.root+scale[(degree%len+len)%len]+12*Math.floor(degree/len)
+  const midi=pitch+interval+Number(rogue)
+  return {midi:Math.max(24,Math.min(108,midi)),velocity:(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1),gate:(step?.gate??100)/100,rogue}
+}
+export function timeLabel(sec:number) {
+  const t=Math.max(0,Math.ceil(sec))
+  const parts=[Math.floor(t/60)%60,t%60]
+  if(t>=3600)parts.unshift(Math.floor(t/3600))
+  return parts.map(n=>String(n).padStart(2,'0')).join(':')
+}

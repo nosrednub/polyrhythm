@@ -1,0 +1,9 @@
+// Package the same browser modules as a portable instrument without a bundler.
+import {stripTypeScriptTypes} from 'node:module'
+import {readFileSync,writeFileSync} from 'node:fs'
+const read=f=>readFileSync(f,'utf8')
+const sources=['engine/score','engine/rhythm','engine/audio','visualizers/orbits']
+const code=sources.map(f=>stripTypeScriptTypes(read('src/'+f+'.ts'))
+  .replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
+const html=read('scripts/player.html').replace('/*STYLE*/',()=>read('src/style.css')).replace('/*ENGINE*/',()=>code)
+writeFileSync('Resonance-Player.html',html)

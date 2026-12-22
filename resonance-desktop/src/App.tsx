@@ -1,0 +1,298 @@
+import {ToolFinder} from './components/ToolFinder.tsx'
+import {artLayers,type ArtLayer} from './engine/art.ts'
+import {ArtEditor,Handles,Pen} from './components/ArtEditor.tsx'
+import {ShapePalette} from './components/ShapePalette.tsx'
+import {Library} from './components/Library.tsx'
+import {readScenes,writeScenes,uniqueScenes} from './engine/library.ts'
+import {Hint,Tooltips} from './components/Help.tsx'
+import {Guide,guideTab,remember,readGuide} from './components/Guide.tsx'
+import {cycleBeats,retime} from './engine/rhythm.ts'
+import {Projector} from './components/Projector.tsx'
+import {Recorder} from './components/Recorder.tsx'
+import {useEffect,useRef,useState} from 'react'
+import {Controls} from './components/Controls.tsx'
+import {Player} from './engine/audio.ts'
+import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,surprise,type Score} from './engine/score.ts'
+import {bank} from './engine/storage.ts'
+import {mountOrbits} from './visualizers/orbits.ts'
+
+export default function App(){
+  const [tip,inform]=useState('')
+  const inspector=useRef<HTMLDivElement>(null)
+  const [step,setStep]=useState(readGuide)
+  const [tab,setTab]=useState(()=>guideTab(step)==='Design'?'Visuals':guideTab(step))
+  function editTab(name:string){
+    inform('')
+    draw(false)
+    showDesign(name==='Design')
+    setTab(name==='Design'?'Visuals':name)
+    inspector.current?.scrollTo({top:0})
+  }
+  function go(n:number){
+    remember(n);setStep(n)
+    if(n>=0){
+      editTab(guideTab(n))
+      window.scrollTo({top:0})
+    }
+  }
+  const [initial]=useState(()=>readScenes('last'))
+  const [recent,rememberRecent]=useState(()=>readScenes('recent'))
+  const [player]=useState(()=>new Player(initial[0]??longArc))
+  const baseline=useRef(initial[1]??player.score)
+  const [score,set]=useState(player.score)
+  const [selected,select]=useState(0)
+  const [drawing,draw]=useState(false)
+  const [design,showDesign]=useState(()=>guideTab(step)==='Design')
+  const history=useRef<{past:Score[];future:Score[];dragging:boolean}>({past:[],future:[],dragging:false})
+  const layer=artLayers(score).find(v=>v.id===selected)??artLayers(score).find(v=>!v.id)!
+  const active=layer.content??score
+  function update(stack:ArtLayer[]){setScore({...score,stack})}
+  function change(patch:Partial<Score>){
+    if(!layer.content){setScore({...score,...patch});return}
+    const local={...layer.content,...patch}
+    const shared:Partial<Score>={}
+    for(const key of ['stars','currentPeriod','currentDepth'] as const)
+      if(key in patch)shared[key]=patch[key]
+    setScore({...score,...shared,stack:artLayers(score).map(v=>v.id===layer.id?{...v,content:local}:v)})
+  }
+  const artProps={score,layer,select,update,change}
+  const globalTab=tab==='Music'||tab==='Mix'
+  const editorScore=globalTab?score:layer.content?{...active,stars:score.stars,currentDepth:score.currentDepth,
+    currentPeriod:score.currentPeriod,slowdown:(score.slowdown??1)/layer.rate}:score
+  function travel(back:boolean){
+    const h=history.current,from=back?h.past:h.future,to=back?h.future:h.past
+    const target=from.pop()
+    if(!target)return
+    to.push(player.score);h.dragging=false
+    player.update(target);set(target)
+    if(!artLayers(target).some(l=>l.id===selected))select(0)
+    writeScenes('last',[target,baseline.current])
+    say(back?'Undone':'Redone')
+  }
+  const drag=useRef({x:0,y:0,yaw:0,pitch:0})
+  useEffect(()=>{
+    function shortcut(e:KeyboardEvent){
+      if(!(e.metaKey||e.ctrlKey)||e.key.toLowerCase()!=='z'||(e.target as HTMLElement).closest('input,textarea'))return
+      e.preventDefault()
+      travel(!e.shiftKey)
+    }
+    window.addEventListener('keydown',shortcut)
+    return ()=>window.removeEventListener('keydown',shortcut)
+  },[player,selected])
+  const [saved,setSaved]=useState<Score[]>([])
+  const [slot,choose]=useState(()=>presets.findIndex(v=>JSON.stringify(v)===JSON.stringify(baseline.current)))
+  const [playing,play]=useState(false),[zen,focus]=useState(false),[mute,silence]=useState(false)
+  const editing=design&&!zen
+  const [status,say]=useState('Tap Play to begin')
+  const chord=useRef<HTMLSpanElement>(null)
+  const partial=useRef<HTMLSpanElement>(null)
+  const sky=useRef<HTMLCanvasElement>(null),timer=useRef<HTMLSpanElement>(null),bar=useRef<HTMLDivElement>(null)
+  const all:Score[]=[...presets,...saved]
+  const speed=score.slowdown??1
+  const factors=[...new Set([speed,256,128,64,32,16,8,4,2,1,.8,1/1.5,.5,1/3,.25,.125,.0625,1/maxPlaybackSpeed])].sort((a,b)=>b-a)
+  function setSpeed(slowdown:number){
+    setScore({...score,slowdown})
+    say('Speed '+speedLabel(slowdown)+' · cycle '+timeLabel(cycleBeats(score)*60/playbackBpm({...score,slowdown})))
+  }
+  useEffect(()=>{
+    const cleanup=mountOrbits(sky.current!,player,timer.current!,bar.current!,false,partial.current!,chord.current!)
+    bank().then(setSaved).catch(()=>say('Preset storage unavailable'))
+    const onKey=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'){draw(false);focus(false);return}
+      if(e.metaKey||e.altKey||e.ctrlKey||e.repeat)return
+      if(e.target instanceof HTMLElement&&e.target.closest('input,select,textarea,[contenteditable]'))return
+      switch(e.key.toLowerCase()){
+        case ' ':
+          if(e.target instanceof HTMLElement&&e.target.closest('button,summary'))return
+          e.preventDefault();void toggle();break
+        case 'z':focus(v=>!v);break
+        case 'r':player.seek();break
+        case 'm':toggleMute();break
+        case 'f':void fullscreen();break
+      }
+    }
+    const onFull=()=>focus(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange',onFull)
+    window.addEventListener('keydown',onKey)
+    return ()=>{document.removeEventListener('fullscreenchange',onFull);cleanup();player.dispose();window.removeEventListener('keydown',onKey)}
+  },[player])
+  function setScore(s:Score,restart=false){
+    inform('')
+    const h=history.current
+    if(restart){h.past=[];h.future=[];select(0);draw(false);showDesign(false)}
+    else if(!h.dragging){
+      h.past.push(player.score)
+      if(h.past.length>50)h.past.shift()
+      h.future=[]
+    }
+    player.update(s,restart);set(s)
+    if(restart){baseline.current=s;inspector.current?.scrollTo({top:0})}
+    if(!writeScenes('last',[s,baseline.current]))say('Recovery unavailable. Export a backup before closing.')
+  }
+  function updateRecent(list:Score[]){
+    rememberRecent(list)
+    if(!writeScenes('recent',list))say('History unavailable. Export a backup before closing.')
+  }
+  function openScene(scene:Score,track=true){
+    choose(-1)
+    say('Loaded '+scene.name)
+    setScore(scene,true)
+    if(track&&scene.discoveryVersion)updateRecent(uniqueScenes([scene,...recent]).slice(0,20))
+  }
+  async function restore(list:Score[]){
+    const existing=new Set(saved.map(s=>JSON.stringify(s)))
+    const additions=uniqueScenes(list).filter(s=>!existing.has(JSON.stringify(s)))
+    if(additions.length)setSaved(await bank(additions))
+  }
+  function load(n:number){
+    const next=(n+all.length)%all.length
+    choose(next);setScore(all[next],true);say('Loaded '+all[next].name)
+  }
+  function toggleMute(){
+    player.muted=!player.muted
+    player.update(player.score)
+    silence(player.muted)
+  }
+  async function fullscreen(){
+    try{
+      if(document.fullscreenElement)await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    }catch{say('Fullscreen unavailable. Press Z for Zen.')}
+  }
+  async function toggle(){
+    try{
+      if(player.playing)player.pause()
+      else await player.play()
+      play(player.playing);say(player.playing?'Playing':'Paused')
+    }catch{say('Audio unavailable. Check browser permissions.')}
+  }
+  async function save(){
+    const name=window.prompt('Name this composition',score.name+' mix')?.trim()
+    if(!name)return
+    const copy={...score,name}
+    try{
+      const list=await bank(copy)
+      setSaved(list);choose(presets.length+list.length-1);baseline.current=copy;setScore(copy);say('Saved in this browser')
+    }catch{say('Save failed. Check browser storage permissions.')}
+  }
+  function startAction(){history.current.dragging=false}
+  return <main onPointerDownCapture={startAction} onPointerMoveCapture={e=>{
+    if(e.buttons&&e.currentTarget.contains(e.target as Node)){
+      const target=e.target as HTMLElement
+      if(target.closest('.handles,canvas,.dial,input[type=range]')&&!history.current.dragging){
+        // Capture a single document state for a continuous pointer gesture.
+        const h=history.current
+        h.past.push(player.score)
+        if(h.past.length>50)h.past.shift()
+        h.future=[];h.dragging=true
+      }
+    }
+  }} onPointerUpCapture={startAction} onPointerCancelCapture={startAction}
+  onKeyDownCapture={startAction} className={zen?'workspace zen':'workspace'}>
+    <Tooltips/>
+    <header><strong><b>◎</b> Resonance</strong>
+      <button aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
+      <button aria-label="Redo" title="Redo" disabled={!history.current.future.length} onClick={()=>travel(false)}>↷</button>
+      <ToolFinder score={active} master={score} editTab={editTab} inform={inform}/>
+      <button onClick={()=>go(0)}>Guide</button>
+      <button onClick={()=>openScene(surprise(score.volume))}>Shuffle</button>
+      <Projector player={player} say={say}/>
+      <Recorder player={player} started={()=>{play(true);say('Playing')}}/>
+      <button onClick={()=>focus(true)} title="Zen (Z)">Zen</button>
+      <button aria-label="Fullscreen" onClick={fullscreen} title="Fullscreen (F)">⛶</button></header>
+    <div className="sceneRail">
+      <div className="scenePicker">
+      <small>Composition<Hint name="Composition"/></small>
+      <select aria-label="Preset" value={slot} onChange={e=>load(+e.target.value)}>
+        {slot<0&&<option value={-1}>{score.name}</option>}
+        {all.map((s,i)=><option key={i} value={i}>{i>=presets.length?'★ ':''}{s.name}</option>)}
+      </select>
+      <Library score={score} saved={saved} open={openScene} recent={recent} updateRecent={updateRecent} restore={restore} say={say}/>
+      </div>
+      <div className="artRail">
+        <button aria-label="Edit shapes" className="designButton" aria-pressed={design} onClick={()=>{draw(false);showDesign(!design);inspector.current?.scrollTo({top:0})}}>
+          <span>Edit shapes</span><span>{artLayers(score).length} {score.stack?.length&&score.stack.length>1?'layers':'layer'}</span>
+        </button>
+        <ShapePalette score={active} change={change} inspect={()=>{if(!design)editTab('Visuals')}}/>
+      </div>
+      <div className="saveActions">
+      <div className="row"><button onClick={()=>setScore(baseline.current,true)}>Reset preset</button>
+      <button className="accent" onClick={save}>Save as preset</button></div>
+      </div>
+    </div>
+    <section>
+      <div className="heading row">
+        <div><small>{score.stack&&score.stack.length>1?score.stack.length+' shapes':score.ensemble?.anchors?'Custom':score.ensemble?.path??score.view??'Orbits'}　<span ref={chord}/></small><h1>{score.name}</h1></div>
+        <div className="pace">
+          <small>Speed <Hint name="Speed"/>　Cycle {timeLabel(cycleBeats(score)*60/playbackBpm(score))}</small>
+          <div>
+            <button disabled={speed>=256} onClick={()=>setSpeed(Math.min(256,speed*2))}>Slower</button>
+            <select aria-label="Speed" value={speed} onChange={e=>setSpeed(+e.target.value)}>
+              {factors.map(n=><option key={n} value={n}>{speedLabel(n)}</option>)}
+            </select>
+            <button disabled={speed<=1/maxPlaybackSpeed} onClick={()=>setSpeed(Math.max(1/maxPlaybackSpeed,speed/2))}>Faster</button>
+          </div>
+        </div>
+      </div>
+      <div className="artboard">
+      <canvas className={active.ensemble&&active.camera?'spatial':''}
+        onPointerDown={e=>{
+          if(!active.ensemble||!active.camera||editing)return
+          drag.current={x:e.clientX,y:e.clientY,...active.camera}
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={e=>{
+          if(!active.camera||!e.currentTarget.hasPointerCapture(e.pointerId))return
+          const d=drag.current
+          change({camera:{...active.camera,yaw:(d.yaw+(e.clientX-d.x)*.45)%360,
+            pitch:Math.max(-90,Math.min(90,d.pitch-(e.clientY-d.y)*.45))}})
+        }}
+        onDoubleClick={()=>focus(v=>!v)} ref={sky} aria-label="Harmonic orbits"/>
+      {editing&&(drawing?<Pen {...artProps} close={()=>draw(false)}/>:<Handles {...artProps}/>)}
+      </div>
+      <div className="stats">
+        <div>{Number(playbackBpm(score).toFixed(4))}<small>Playback BPM</small></div>
+        <div><span ref={timer}/><small>{score.ensemble?'Base lap':'Full alignment'}</small></div>
+        <div><span ref={partial}/><small>{score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small></div>
+        <div>{keys[score.root]} {score.scale}<small>Tonality</small></div>
+      </div>
+      <div className="track"><div ref={bar}/></div>
+      <footer>
+        <button aria-label="Restart" onClick={()=>player.seek()}>↺</button>
+        <button aria-label="Previous" onClick={()=>load(slot<0?all.length-1:slot-1)}>‹</button>
+        <button className="play" onClick={toggle}>{playing?'Pause':'Play'}</button>
+        <button aria-label="Next" onClick={()=>load(slot+1)}>›</button>
+        <button onClick={toggleMute}>{mute?'Unmute':'Mute'}</button>
+      </footer>
+      <div role="status">{status}</div>
+    </section>
+    <aside aria-label="Editor">
+      <nav aria-label="Editing tools">{['Rhythm','Layers','Music','Mix','Visuals'].map(t=>
+        <button key={t} aria-pressed={!design&&tab===t} onClick={()=>editTab(t)}>{t}</button>)}</nav>
+      <div className="editorBody">
+      {tip&&<div className="finderTip" role="note">{tip}</div>}
+      <div className="inspector" ref={inspector}>
+      {design&&guideTab(step)==='Design'&&<Guide grouped={!!active.ensemble} step={step} go={go}/>}
+      {design&&drawing?<><strong>Draw a new shape</strong>
+        <p>Click the stage to place a gold strike point. Add at least two more points, then click the first point or Close path.</p>
+        <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} draw={()=>draw(true)}/>:<>
+      {!!score.stack&&<button className="layerContext" onClick={()=>{showDesign(true);inspector.current?.scrollTo({top:0})}}>
+        {globalTab?'Composition · shared settings':'Editing · '+layer.title}　↗</button>}
+      <Guide grouped={!!editorScore.ensemble} step={step} go={go}/>
+      <Controls key={layer.id} tab={tab} setTab={editTab} score={editorScore} timing={action=>{
+        const timed=retime(active,player.beat()*active.bpm/score.bpm*layer.rate,action)
+        change({layers:timed.layers,settle:timed.settle})
+        player.seek()
+        say(action==='align'?'Aligned':action==='freeze'?'Drift frozen at current positions':'Returning over one cycle')
+      }} change={globalTab?patch=>setScore({...score,...patch}):change}/>
+      </>}
+      <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 Esc · Exit</p>
+      </div>
+      </div>
+      <label className="master">Master volume<Hint name="Master volume"/><output>{score.volume}%</output>
+        <input type="range" aria-label="Master volume" min={0} max={100} value={score.volume} onChange={e=>setScore({...score,volume:+e.target.value})}/>
+      </label>
+    </aside>
+    {zen&&<button className="exit" onClick={()=>{if(document.fullscreenElement)void fullscreen();else focus(false)}}>Exit Zen</button>}
+  </main>
+}

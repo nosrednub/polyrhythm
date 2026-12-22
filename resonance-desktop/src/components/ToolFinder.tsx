@@ -1,0 +1,143 @@
+import {useEffect,useRef,useState} from 'react'
+import type {Score} from '../engine/score.ts'
+
+type Family='Individual voices'|'Repeating groups'
+type Entry={tab:string;name:string;family?:Family}
+function tools(tab:string,names:string,family?:Family):Entry[]{
+  return names.split('|').map(name=>({tab,name,family}))
+}
+// Names correspond to the help anchors on controls. Inactive options lead
+// to their prerequisite without committing a change to the score.
+const entries=[
+  ...tools('Design','Draw path|Duplicate shape|Send back|Bring forward|Delete shape|Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Shape instrument|Semitones|Level %'),
+  ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Trigger points|Point motion|View triggers|Master tempo|Cycle length|Duration in seconds|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos|Harmony','Individual voices'),
+  ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift','Repeating groups'),
+  ...tools('Layers','Layer instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
+  ...tools('Layers','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Add|Duplicate|Remove|Inward|Outward','Individual voices'),
+  ...tools('Layers','Group layer','Repeating groups'),
+  ...tools('Music','Instrument|Second voice|Chord progression|Chord position|Chord root|Chord intervals|Suffix|Add chord|Remove last|Bass instrument|Bass octave|Bass tuning|Key|Base octave|Scale|Blend|Attack|Release|Echo time|Wet filter'),
+  ...tools('Music','Melodic motion|Change chord','Individual voices'),
+  ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
+  ...tools('Mix','Clear notes|Dry notes|Original|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Master volume'),
+  ...tools('Visuals','Cue lead|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links'),
+  ...tools('Visuals','View|Orbit flattening','Individual voices'),
+  ...tools('Visuals','Path|Travel|Sides|Twist|2D|3D|Zoom|Depth|Reset camera','Repeating groups')
+]
+const aliases:Record<string,string>={
+  'Draw path':'pen freehand create custom shape points','Shapes':'visual repeats copies','Angle °':'rotation rotate','Duplicate shape':'copy layer',
+  'Sides':'triangle square pentagon hexagon heptagon octagon vertices corners',
+  'Chord intervals':'custom chord voicing semitones','Bass interval':'octave transpose',
+  'Starting positions':'alignment offsets phases','Fine drift':'free timing offset','Shift':'microtiming',
+  'Add':'voice layer','Remove':'voice layer','Role':'bass drum melody','Travel':'reverse alternate ease',
+  'Turns pattern':'custom rhythm ratios randomize','Pattern length':'step pattern rests accent',
+  'Note trigger':'strike points geometry angular coincidence intersections play point',
+  'View triggers':'pendulum center edge targets','Trigger points':'custom moving markers diamonds',
+  'Advance by':'chord timing change chord hold strike cycle timer','Chord sound':'sustain resonate notes only',
+  'Note order':'arpeggio melody ascending descending','3D':'camera rotate orbit',
+  'Bass currents':'background animation','Air':'noise texture','Palette':'colour color',
+  'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous',
+  'Lap seconds':'speed duration tempo','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
+}
+const prerequisites:Record<string,[string,string]>={
+  'Bass interval':['Role','Select Bass as the voice role.'],
+  'Repeat layout':['Shapes','Set Shapes to two or more.'],
+  Freeze:['Starting positions','Freeze becomes available after changing drift, speed ratio or starting positions.'],
+  Glide:['Starting positions','Glide becomes available after changing drift, speed ratio or starting positions.'],
+  Realign:['Starting positions','The voices already have aligned starting positions.'],
+  Rest:['Pattern length','Set a pattern length.'],Accent:['Pattern length','Set a pattern length.'],
+  'Trigger points':['Note trigger','Choose Custom points.'],'Point motion':['Note trigger','Choose Custom points.'],
+  'View triggers':['Note trigger','Choose Follow geometry.'],'Duration in seconds':['Cycle length','Choose Custom duration.'],
+  'Master tempo':['Cycle length','For fixed turns use Speed above the stage, or choose a beat count.'],
+  'Scale degrees':['Note order','Choose Custom.'],Blend:['Second voice','Select a second instrument.'],
+  'Pitch shift':['Pattern length','Set a pattern length.'],Probability:['Pattern length','Set a pattern length.'],
+  Velocity:['Pattern length','Set a pattern length.'],Gate:['Pattern length','Set a pattern length.'],
+  'Strike pitch':['Advance by','Choose Strike.'],'Timer seconds':['Advance by','Choose Timer.'],
+  'Bass instrument':['Chord sound','Choose Sustain or Resonate.'],'Bass octave':['Chord sound','Choose Sustain or Resonate.'],
+  'Reset camera':['3D','Switch to 3D.'],Zoom:['3D','Switch to 3D.'],Depth:['3D','Switch to 3D.'],
+  Sides:['Path','Choose Polygon, Star or Petals.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
+  Mute:['Unmute','This layer is already muted.']
+}
+export function ToolFinder({score,master,editTab,inform}:{score:Score;master:Score;editTab:(tab:string)=>void;inform:(message:string)=>void}){
+  const [query,set]=useState('')
+  const [index,select]=useState(0)
+  const input=useRef<HTMLInputElement>(null)
+  function currentFamily(entry:Entry){
+    const source=entry.tab==='Music'?master:score
+    return source.ensemble?'Repeating groups':'Individual voices'
+  }
+  useEffect(()=>{
+    function shortcut(e:KeyboardEvent){
+      if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!(e.target as HTMLElement).closest('input,select,textarea,[contenteditable]')){
+        e.preventDefault()
+        input.current?.focus()
+      }
+    }
+    window.addEventListener('keydown',shortcut)
+    return ()=>window.removeEventListener('keydown',shortcut)
+  },[])
+  const q=query.trim().toLowerCase()
+  function rank(e:Entry){
+    const name=e.name.toLowerCase()
+    return (e.family&&e.family!==currentFamily(e)?1:0)+(name===q?0:name.startsWith(q)?2:name.includes(q)?4:6)
+  }
+  const matches=q?entries.filter(e=>q.split(/\s+/).every(word=>
+    [e.name,aliases[e.name],e.tab].join(' ').toLowerCase().includes(word))).sort((a,b)=>rank(a)-rank(b)):[]
+  function open(entry:Entry){
+    set('')
+    const other=entry.family&&entry.family!==currentFamily(entry)
+    let tab=entry.tab
+    if(['Bass root','Chord pad'].includes(entry.name)&&(!master.progression||master.ensemble?.texture==='Notes only'))tab='Music'
+    editTab(tab)
+    requestAnimationFrame(()=>{
+      const panel=document.querySelector('aside')!
+      const find=(key:string)=>panel.querySelector<HTMLElement>('[data-help="'+key+'"]')??
+        Array.from(panel.querySelectorAll<HTMLElement>('button,summary')).find(v=>v.textContent?.trim()===key)
+      let target=find(entry.name)
+      let message=''
+      if(other){
+        target=document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
+        message=(entry.tab==='Music'&&master!==score?'Select the main layer in Edit shapes. ':'')+'Choose '+entry.family+' on the left, then open '+entry.tab+'.'
+      }else if(!target){
+        const [key,tip]=prerequisites[entry.name]??['Chord sound','Choose Sustain or Resonate.']
+        target=find(key)
+        message=tip
+        if(!target&&tab==='Music'){
+          target=find('Chord progression')
+          message='Turn on Chord progression in Music.'
+        }
+      }
+      inform(message?entry.name+' · '+message:'')
+      if(!target)return
+      const details=target.closest('details')
+      if(details)details.open=true
+      const block=target.matches('button,summary')?target:target.closest<HTMLElement>('label,.dial,.row')??target
+      const control=block.querySelector<HTMLElement>('select,input,button,[role=slider]')??target
+      control.focus({preventScroll:true})
+      block.scrollIntoView({block:'center'})
+      block.animate([{backgroundColor:'#d9c09a44'},{backgroundColor:'transparent'}],{duration:1350})
+    })
+  }
+  return <div className="finder">
+    <input type="search" ref={input} aria-label="Find a tool" placeholder="Find a tool" value={query}
+      onBlur={()=>set('')} onChange={e=>{set(e.target.value);select(0);e.currentTarget.parentElement?.querySelector('.results')?.scrollTo({top:0})}}
+      onKeyDown={e=>{
+        if(e.key==='Escape'){e.currentTarget.blur();return}
+        if(!q||!matches.length)return
+        if(e.key==='Enter'&&q)open(matches[index]??matches[0])
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+          e.preventDefault()
+          const i=(index+(e.key==='ArrowDown'?1:-1)+matches.length)%matches.length
+          select(i)
+          document.getElementById('result-'+i)?.scrollIntoView({block:'nearest'})
+        }
+      }}/>
+    {!query&&<kbd>/</kbd>}
+    {q&&<div className="results">
+      {!matches.length&&<p>No matching control. Try “drift”, “bass” or “camera”.</p>}
+      {matches.map((e,i)=><button id={'result-'+i} key={e.name} className={index===i?'highlight':''}
+        onMouseDown={ev=>ev.preventDefault()} onClick={()=>open(e)}>
+        {e.name}<span>{e.family&&e.family!==currentFamily(e)?e.family+' · ':''}{e.tab==='Design'?'Edit shapes':e.tab}</span>
+      </button>)}
+    </div>}
+  </div>
+}

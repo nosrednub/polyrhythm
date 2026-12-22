@@ -1,0 +1,261 @@
+import {useEffect,useState} from 'react'
+import {createPortal} from 'react-dom'
+
+const tips:Record<string,string>={
+  'Strike vertex':'Select which point on the custom path plays a note. The selected strike also moves the chord cue in Strike mode.',
+  'Draw path':'Click three or more points on the stage to create a new repeating shape. The first point is the strike gate. Escape cancels.',
+  'Repeat layout':'Offset places copies in a line. Ring spaces them around the frame center.',
+  'Radius %':'Distance from the frame center to each copy, as a percentage of the stage radius.',
+  'Edit shapes':'Arrange independent shape layers. Drag the frame to move, drag a corner to resize and use the round handle to rotate.',
+  Undo:'Undo the last edit in this composition.',Redo:'Reapply the last undone edit.',
+  'Duplicate shape':'Create a separate copy with its own rhythm and sound. The original sets the chord clock.',
+  'Send back':'Move the selected shape behind the previous one.',
+  'Bring forward':'Draw the selected shape above the next one.',
+  'Delete shape':'Remove this copy and its sound. Undo brings it back.',
+  'Hide shape':'Hide the drawing and leave its music playing.','Show shape':'Reveal this drawing.',
+  'Mute shape':'Keep the motion but silence new strikes. The shared chord clock continues.',
+  'Unmute shape':'Let new strikes play again.','Fit to stage':'Center this shape and restore its size and angle.',
+  'Layer name':'Name this shape in the stack.',
+  'Width %':'Horizontal size relative to the original shape.',
+  'Height %':'Vertical size relative to the original shape.',
+  'Angle °':'Rotate the drawing around its center in degrees.',
+  'Edit path points':'Convert a 2D grouped path into an editable closed outline. Undo or Restore template returns to the original.',
+  'Restore template':'Remove custom points and use the original shape.',
+  Shapes:'Number of visual repetitions including the original. They share one rhythm.',
+  'Scale %':'Each repeat uses this percentage of the previous size.',
+  'Turn °':'Rotate each repeat by this many degrees.',
+  'Step X %':'Horizontal distance per repeat as a percentage of the base radius.',
+  'Step Y %':'Vertical distance per repeat as a percentage of the base radius.',
+  'Level %':'Level of this shape’s individual strikes.',
+  'Shape instrument':'Default sound for voices that inherit this layer’s instrument.',
+  Semitones:'Transpose every pitched strike on this shape. Twelve semitones make an octave.',
+  'Rate ×':'Multiply this layer’s movement and strike rate relative to the transport.',
+  'Bass interval':'Pitch offset from the voice’s melody in semitones. Zero gives unison.',
+  'Bass tuning':'Shift the shared chord bass by semitones after the octave setting.',
+  'Chord position':'Select a step in the progression to customize.',
+  'Chord root':'Choose any chromatic root, including notes outside the scale.',
+  Suffix:'Optional text shown after the root. Intervals determine the sound.',
+  'Chord intervals':'Enter semitone offsets from the selected root in the order you want to hear them.',
+  'Apply chord':'Replace this step with the chosen root and voicing.',
+  'Use scale chord':'Remove this custom voicing and restore the scale degree underneath.',
+  'Individual voices':'Set independent turn counts, triggers and steps. Your group pattern stays saved in this scene.',
+  'Repeating groups':'Build copies of a phrase with drifting notes. Your individual voices stay saved in this scene.',
+  'Group layer':'Select a group to edit its instrument, volume and stereo position.',
+  'Reset group':'Use the shared instrument, default volume and automatic stereo spread for this group.',
+  Rhythm:'Set the pace, note count and timing for this arrangement.',
+  Groups:'Each group plays the motif at its own speed. Groups × copies × notes can reach 2,048.',
+  Copies:'Number of repetitions inside each group. Copies travel at the same rate.',
+  Notes:'Number of notes in one copy of the phrase. Each has its own path.',
+  'Lap seconds':'Time for the last note of the last group to complete one lap at 1×. Other groups can drift ahead.',
+  'Note order':'Choose the pitch sequence within each copy. Custom uses your own scale degrees.',
+  'Scale degrees':'Enter a phrase such as 1 3 5 8. One is the current chord root. Press Enter to apply.',
+  Path:'The shape each note follows. The diamond marks its strike point.',
+  Travel:'Reverse the path, alternate direction between groups or slow down near the gate.',
+  Sides:'The number of polygon edges, star points or petals.',
+  Twist:'Rotate inner paths relative to the outside edge. The diamonds move with them.',
+  Spacing:'Lower this to pull the notes of each copy closer together and leave more silence between phrases.',
+  'Strike pitch':'Use the outgoing chord for the ringed note or play it in the incoming chord. The change happens at the same instant.',
+  'Note drift':'How much faster the first note moves than the last in each copy, as a percentage of base speed. Zero keeps each phrase together.',
+  'Group drift':'How much faster the first group moves than the last, as a percentage of base speed. Zero keeps groups evenly spaced.',
+  'Restore drift':'Recover your locked drift settings or use 7% note drift and 5% group drift.',
+  'Lock speeds':'Set both drift amounts to zero and restore the original spacing.',
+
+  '2D':'View the paths straight on.','3D':'Add depth and drag on the stage to orbit the scene.',
+  'Reset camera':'Restore the original angle and zoom without changing the pattern.',
+  Depth:'Distance between paths and the height of folds in space.',
+  Zoom:'Move the view closer or farther away.',
+  'Advance by':'Choose a lap fraction, independent interval, specific strike or hold the first chord.',
+  'Timer seconds':'Time between chord changes at 1×. Independent of lap duration.',
+  'Chord sound':'Sustain crossfades bass and pad. Resonate rings out and fades. Notes only changes pitch without a backing chord.',
+  Group:'Which group carries the gold ring that cues a chord change.',
+  Copy:'Which repetition inside that group carries the ring.',
+  Note:'Which note in that repetition ends the current chord.',
+  Air:'Filtered stereo noise under the melody. Works with the chord pad turned down or the progression off.',
+  'Add chord':'Append a chord to the sequence. Choose its root in the new menu.',
+  'Remove last':'Shorten the progression by one chord.',
+  'Enable chord progression':'Start with eight editable chords. Open Music to change the sequence.',
+  Favorite:'Save this exact scene in Favorites. A filled star removes that saved copy when clicked.',
+  Favorites:'Open a full snapshot, including your edits, mix and speed.',
+  'Recent discoveries':'Return to a recent shuffle even if you forgot its number.',
+  'Discovery number':'Enter the number from a new Discovery title. It recreates the unedited scene at your current master volume.',
+  'Recall discovery':'Rebuild this discovery using the v0.8 generator.',
+  'Export backup':'Download the current scene, favorites, recent discoveries and saved presets in one local file.',
+  'Import backup':'Merge a Resonance backup and open its current scene.',
+  Speed:'Choose 1/256× through 32× for motion, notes and chords. Pitch, note decay and bass currents keep their natural timing. Save as preset to keep this speed.',
+  Slower:'Halve motion and note frequency without moving your place in the cycle.',
+  Faster:'Double the current speed up to 32×. For smaller changes use the speed menu.',
+  'Bass currents':'Intensity of large drifting forms. Their shape and light follow the bass root. Set to zero to hide them.',
+  'Pass time':'Seconds between background passes. Independent of the scene speed.',
+  Mix:'Balance struck notes against the sustained background and effects without restarting playback.',
+  'Clear notes':'Bring the notes forward, lower the background and effects, and use 5 dB of ducking.',
+  Original:'Restore the earlier group levels and disable ducking. Individual instrument and effect settings stay as edited.',
+  'Dry notes':'Set ambience and effects to zero. Choose Clear notes or turn the levels up again to restore them.',
+  'Struck notes':'Level of all triggered voices, including their second instrument. 100% is the original level.',
+  Ambience:'Level of the chord pad, bass and Air together. Set to zero to hear only the rhythmic voices and their effects.',
+  Effects:'Level of the combined reverb and echo tails. Zero gives a dry mix.',
+  Ducking:'Amount the sustained background drops on each note. Higher values make more room for attacks.',
+  Recovery:'Time for the ambience to return after a strike. Longer settings smooth the change between notes.',
+  'Bass instrument':'Choose the tone beneath each chord. Bowed bass adds slowly beating harmonics. Pipe organ adds upper octaves. Sub bass emphasizes low frequencies.',
+  'Bass octave':'Deep lowers the root one octave. Use Original if your speakers do not reproduce the lowest notes.',
+  'View triggers':'Toggle locations independently. Center sounds in both directions. Each view remembers its own selection.',
+  'Follow geometry':'Use the selected view’s strike locations. Switching views will change the rhythm.',
+  'Trigger points':'One trip across the track is one turn. Add up to eight points. Removing every point silences strikes without muting the pad.',
+  'Point motion':'Move all trigger points against the voices. Each sweep adds one encounter per point per cycle. Zero holds them still.',
+  'Cue lead':'Seconds of warning before a note. The ring shrinks to the impact. Zero hides the forecast.',
+  Scatter:'Replace these points with two to four randomly spaced positions.',
+  '+ Point':'Place a trigger in the widest empty interval.',
+  '− Point':'Remove the selected diamond. Removing every point silences these hits.',
+  'Clear voice overrides':'Use the shared track for all voices.',
+  'Use shared points':'Discard this voice’s custom track and follow the shared points.',
+  Preset:'Choose a complete scene. Changing scenes restarts the cycle. Save edits first to keep them.',
+  'Chord progression':'Toggle the moving harmony, sustained bass and pad. Edit the chord menus below to change the sequence.',
+  Back:'Return to the previous guide step.',Continue:'Show the next guide step and open its controls.',
+  Skip:'Close the tour. Guide can restart it at any time.',Finish:'Close the guide and remember completion in this browser.',
+  'Composition':'Load a complete sound and visual scene. Save edits first if you want to keep them.',
+  'Note trigger':'Play point sounds once per turn. Follow geometry changes timing with the view. Custom points lets you place and move triggers.',
+  'Master tempo':'Beats per minute. Slower tempo stretches beat-based cycles. For fixed seconds and custom counts, change duration instead.',
+  'Orbital voices':'Choose 2–30 independent melodic parts. Lowering this hides higher voices without erasing their settings.',
+  'Cycle length':'Choose a beat count or set a duration in seconds. With whole turns and zero offsets, all voices meet again at the end.',
+  'Duration in seconds':'Use 8–3600 seconds. More time spreads the same custom turns farther apart. Press Apply.',
+  'Target base speed':'Revolutions per minute for the first automatic voice. Later voices add one turn each cycle.',
+  'Quantize to beat':'Nudge strikes toward a subdivision of the beat. Choose Off for unmodified timing.',
+  Swing:'Delay every other turn for an uneven pulse. Shared downbeats stay fixed in exact mode.',
+  Chaos:'Raise for unexpected scale steps and velocity changes. At lower Harmony, some notes can leave the scale.',
+  Harmony:'Raise to favor stacked thirds and reduce out-of-scale notes.',
+  'Change chord':'Choose the fraction of a cycle each chord lasts. Shorter fractions move the bass and pad more often.',
+  'Bass root':'Level of the low sustained pitch beneath the melody. Zero removes it.',
+  'Chord pad':'Level of the sustained, slowly crossfading chord behind individual strikes.',
+  Key:'The home pitch of the scale and chord sequence.',
+  'Base octave':'Move the melodic voices together to a higher or lower register.',
+  Scale:'Choose the pitch set used by the voices and the chord menus.',
+  Instrument:'Default instrument for voices set to Inherit.',
+  'Second voice':'Layer another instrument over each melodic hit. Use Blend to balance them.',
+  Blend:'At zero you hear only the primary instrument. At 100% you hear only the second.',
+  Attack:'Time in milliseconds for each note to reach its peak. Higher values soften the onset.',
+  Release:'Time in milliseconds for a note to fade. Long values let notes overlap.',
+  'Melodic motion':'Choose how pitch changes with each turn. Fixed follows the chord without adding a melodic pattern.',
+  Reverb:'Level of the long stereo room reflections. More creates a deeper space.',
+  Delay:'Level of the repeating echoes. Set to zero to remove repeats.',
+  Feedback:'How much echo feeds back into the delay. Higher settings give more repeats.',
+  'Echo time':'Milliseconds between echoes. Try 750 for a slow pulse.',
+  'Wet filter':'Cutoff frequency for reverb and echoes. Lower values darken the reflections.',
+  Role:'Melody follows the scale, Bass has an adjustable interval and Drum produces a short pitch sweep.',
+  'Layer instrument':'Choose the sound for this layer alone. Inherit follows the primary instrument.',
+  Volume:'Level of this voice before the master mix.',
+  'Scale degree index':'Choose a starting scale step, counted from zero. Harmony and the current chord may shift it.',
+  'Stereo pan':'Move this voice left or right. Zero places it in the center.',
+  'Turns per cycle':'Whole revolutions made by this voice during a cycle. Press Enter to set an independent speed.',
+  'Speed ratio':'Multiply or divide this voice’s speed. Non-unit ratios disable exact forecasts.',
+  'Fine drift':'A tiny speed change that accumulates over time. Zero removes the extra drift.',
+  'Start phase':'Initial position in degrees. Zero starts at the play point.',
+  Shift:'Move strikes earlier or later by a fixed number of milliseconds.',
+  Humanize:'Add repeatable timing variation in milliseconds. Higher values loosen the pulse.',
+  'Pattern length':'Choose how many turns repeat before the pattern starts again. Shortening removes later steps.',
+  'Pitch shift':'Offset this step by scale degrees, up or down.',
+  Probability:'Chance this step plays on each pass. The same seed reproduces the choices.',
+  Velocity:'Strength of this step relative to the normal note.',
+  Gate:'Scale the release for this step. Below 100% shortens it.',
+  View:'Choose a path for the voices. Follow geometry uses each view’s own targets. Strings and pendulums play on the return pass too.',
+  Palette:'Choose a color family for all voices. Sound stays the same.',
+  'Star field':'Adjust the density of background stars.',
+  'Orbit flattening':'Compress the circular paths vertically into ellipses.',
+  Trail:'Length of the fading path behind a voice or the lifetime of a ripple.',
+  Bloom:'Intensity of the soft light around each voice.',
+  Links:'Brightness of lines between nearby voices.',
+  'Master volume':'Overall output level including bass, pad and effects.',
+  'Voice name':'Give this layer a name so you can identify it in the voice grid.',
+  'Turns pattern':'Enter a whole number per voice, separated by spaces or colons. Each number sets the turns in one cycle.',
+  'Output':'Choose the recorded frame size or capture stereo audio only.',
+  'Frame rate':'Target video frames per second. Higher rates need more processing power.',
+  'Stop recording':'Stop automatically after this duration or stop by hand.',
+  'Save WebM':'Choose direct disk writing or a size-limited download.',
+  Play:'Start or resume the scene. Space works when the page has focus.',Pause:'Hold the current position. Reverb may continue briefly.',
+  Restart:'Return to the beginning with your current settings.',Previous:'Load the previous composition.',Next:'Load the next composition.',
+  Mute:'Silence the mix while motion continues.',Unmute:'Restore the mix at the current position.',
+  Shuffle:'Build a new variation. Save your current scene first.',
+  Zen:'Hide controls. Press Escape to return.',Fullscreen:'Fill the display with the visualization. Escape exits.',
+  'Exit Zen':'Return to the studio controls.', 'Clean output':'Open a separate window containing only the visualization.',
+  'Close output':'Close the separate visualization window.', '● Record':'Open the experimental recording controls.',
+  'Reset preset':'Reload the selected composition and discard unsaved edits.',
+  'Save as preset':'Save a named copy in this browser on this local address.',
+  Orbits:'Set duration, rhythm, trigger mode and timing.',Music:'Shape chords, instruments, bass, pad and effects.',
+  Layers:'Edit the instrument and levels of a single voice or group.',Visuals:'Change the geometry, color and light.',
+  Add:'Add a fresh voice at the end.',Duplicate:'Copy this voice and its pattern into the next slot.',
+  Remove:'Remove the selected voice and move later voices inward.',Inward:'Move this voice one slot earlier.',Outward:'Move this voice one slot later.',
+  'Clear solos':'Restore all voices except muted ones.', Solo:'Listen to this voice and any other solos without the pad or bass.',
+  Rest:'Skip this step without changing the rhythm.',Accent:'Increase the strength of this step.',
+  On:'Turn off the chord progression and its sustained parts.',Off:'Enable a repeating chord progression with bass and pad.',
+  Randomize:'Suggest new turn counts. Review them before applying.', 'Apply rhythm':'Use these counts and restart the pattern of relative speeds. This clears offsets and solo.',
+  Apply:'Use the typed duration for this cycle.',Freeze:'Remove drift and keep the current offsets.',Glide:'Return to zero offsets over one cycle.',Realign:'Start all voices together immediately.',
+  'Spread evenly':'Space all starting positions evenly around the cycle.', 'Zero phases':'Move all starting positions to the play point.',
+  'Restore automatic speeds':'Remove custom turn counts for all voices.', 'Follow tempo':'Use the tempo to calculate automatic orbital speeds.',
+  'Use automatic speed':'Clear this voice’s turn override.', 'Reset timing':'Remove this voice’s drift, speed ratio and offset.',
+  'Guide':'Restart the walkthrough without changing the music or saved presets.',
+  'Start recording':'Begin capturing the studio mix. Playback starts if paused.', 'Stop and save':'Finish and save the capture.',
+  'Close recorder':'Hide this panel without stopping a recording.'
+}
+
+export function Hint({name}:{name:string}){
+  return <span className="hint" tabIndex={0} data-help={name} aria-label={'Help for '+name}
+    onClick={e=>{e.preventDefault();e.stopPropagation();e.currentTarget.focus()}}>?</span>
+}
+
+function message(el:HTMLElement){
+  const name=el.dataset.help||el.getAttribute('aria-label')||el.textContent?.trim()||''
+  if(el.closest('.shapes'))return name+' and open Visuals. The other arrangement keeps its settings.'
+  if(el.closest('.groupLayers')&&name==='Solo')return 'Hear only this group over the accompaniment. Clear solos restores the other unmuted groups.'
+  if(el.closest('.voices'))return 'Select '+(el.title||name)+' to edit its sound, timing and pattern.'
+  if(el.closest('.speedGrid'))return 'Open this voice in Layers to change its speed.'
+  if(el.closest('.layerActions')===null&&el.closest('aside')&&['Mute','Unmute'].includes(name))return 'Toggle this voice without stopping the others.'
+  if(/^Chord [0-9]/.test(name))return 'Choose the chord at this position in the repeating sequence.'
+  if(name.startsWith('Trigger point '))return name+'. Drag or use arrow keys to reposition.'
+  if(name.startsWith('Step '))return 'Edit this turn in the repeating pattern.'
+  if(el.closest('.inspector form')&&name!=='Apply')return 'Use this cycle duration immediately.'
+  if(el.matches('summary'))return 'Expand or collapse '+name.split(' · ')[0].toLowerCase()+' settings.'
+  if(el.closest('.dial'))return tips[name]+' Drag vertically or use the arrow keys.'
+  if(name.startsWith('● 0'))return 'Open the current recording.'
+  return tips[name]
+}
+
+export function Tooltips(){
+  const [tip,set]=useState<{text:string;x:number;y:number}|null>(null)
+  useEffect(()=>{
+    let pending=0
+    const hide=()=>{clearTimeout(pending);set(null)}
+    function show(e:Event){
+      const target=e.target as HTMLElement
+      const el=target.closest<HTMLElement>('[data-help],button,summary,input,select,[role=slider]')
+      if(!el){hide();return}
+      const hint=el.closest('label')?.querySelector<HTMLElement>('[data-help]')
+      const text=message(hint??el)
+      if(!text){hide();return}
+      const r=el.getBoundingClientRect()
+      hide()
+      const display=()=>set({text,x:Math.max(10,Math.min(innerWidth-274,r.left+r.width/2-132)),y:r.bottom+126<innerHeight?r.bottom+9:r.top-110})
+      if(el.matches('[data-help]')||e.type==='focusin')display()
+      else pending=window.setTimeout(display,400)
+    }
+    function key(e:KeyboardEvent){if(e.key==='Escape')hide()}
+    function leave(e:MouseEvent){
+      if(!e.relatedTarget)hide()
+    }
+    document.addEventListener('mouseout',leave)
+    document.addEventListener('mouseover',show)
+    document.addEventListener('focusin',show)
+    document.addEventListener('focusout',hide)
+    document.addEventListener('pointerdown',hide)
+    document.addEventListener('keydown',key)
+    document.addEventListener('scroll',hide,true)
+    return ()=>{
+      clearTimeout(pending)
+      document.removeEventListener('mouseout',leave)
+      document.removeEventListener('mouseover',show)
+      document.removeEventListener('focusin',show)
+      document.removeEventListener('focusout',hide)
+      document.removeEventListener('pointerdown',hide)
+      document.removeEventListener('keydown',key)
+      document.removeEventListener('scroll',hide,true)
+    }
+  },[])
+  return tip?createPortal(<div role="tooltip" className="tip" style={{left:tip.x,top:tip.y}}>{tip.text}</div>,document.body):null
+}
