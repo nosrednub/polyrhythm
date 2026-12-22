@@ -28,18 +28,19 @@ export function outline(p:Ensemble,u:number){
   return [(1-t)*left*Math.sin(x)+t*right*Math.sin(y),-(1-t)*left*Math.cos(x)-t*right*Math.cos(y)]
 }
 
-export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:number,conducting=true){
-  const p=s.ensemble!,camera=s.camera,pal=palettes[s.palette],total=population(p)
+// One function per note lane, from path phase u to a projected point.
+export function ensembleLanes(p:Ensemble,camera:Score['camera'],size:number){
   const yaw=(camera?.yaw??0)*Math.PI/180,pitch=(camera?.pitch??0)*Math.PI/180
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch)
-  const size=R*(camera?camera.zoom*.0084:1),lap=cycleBeats(s),seconds=60/playbackBpm(s)
-  const selected=conducting&&p.clock==='Strike'&&s.progression?.length?conductor(p):-1
-  const radius=Math.max(1.7,Math.min(6,R*.021,46/Math.sqrt(total)))
-  const lanes=Array.from({length:p.notes},(_,n)=>{
+  const strike=pathGate(p),straight=p.strikeLine==='Straight'
+  return Array.from({length:p.notes},(_,n)=>{
     const f=p.notes===1?1:n/(p.notes-1),r=.29+.71*f
-    const theta=(f-1)*p.twist*Math.PI/180
-    const co=r*Math.cos(theta),si=r*Math.sin(theta)
+    const twist=(f-1)*p.twist*Math.PI/180
     return (u:number)=>{
+      // Straight eases the twist to zero at the strike point and back to full
+      // twist opposite it, so every lane meets the gate on one ray from the centre.
+      const theta=straight?twist*(1-Math.cos(turnAngle*(u-strike)))/2:twist
+      const co=r*Math.cos(theta),si=r*Math.sin(theta)
       const [a,d]=outline(p,u)
       const x=a*co-d*si,y=a*si+d*co
       const z=camera?p.depth*.01*((f-.5)*.91+.24*Math.sin(turnAngle*u*3+theta)):0
@@ -47,6 +48,14 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
       return {x:(x*cy+z*sy)*size*scale,y:(y*cx-h*sx)*size*scale,depth,scale}
     }
   })
+}
+
+export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:number,conducting=true){
+  const p=s.ensemble!,camera=s.camera,pal=palettes[s.palette],total=population(p)
+  const size=R*(camera?camera.zoom*.0084:1),lap=cycleBeats(s),seconds=60/playbackBpm(s)
+  const selected=conducting&&p.clock==='Strike'&&s.progression?.length?conductor(p):-1
+  const radius=Math.max(1.7,Math.min(6,R*.021,46/Math.sqrt(total)))
+  const lanes=ensembleLanes(p,camera,size)
   type Point=ReturnType<typeof lanes[number]>
   function line(points:Point[],color:string,alpha:number,width=1){
     c.beginPath()

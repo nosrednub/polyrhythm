@@ -43,6 +43,7 @@ const tips:Record<string,string>={
   'Apply progression':'Replace the chord sequence with the written chords. Each step becomes a custom chord you can still edit below.',
   'Invert down':'Move the highest tone down an octave.',
   'Invert up':'Move the lowest tone up an octave.',
+  'Strike line':'Straight lines every note up on one ray from the centre at the moment it strikes, so you can see the sound coming. Curved keeps the twist all the way to the diamonds. Timing is the same either way.',
   'Apply chord':'Replace this step with the chosen root and voicing.',
   'Use scale chord':'Remove this custom voicing and restore the scale degree underneath.',
   'Individual voices':'Set independent turn counts, triggers and steps. Your group pattern stays saved in this scene.',

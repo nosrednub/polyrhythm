@@ -21,13 +21,13 @@ const entries=[
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Master volume'),
   ...tools('Visuals','Cue lead|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links'),
   ...tools('Visuals','View|Orbit flattening','Individual voices'),
-  ...tools('Visuals','Path|Travel|Sides|Twist|2D|3D|Zoom|Depth|Reset camera','Repeating groups')
+  ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Zoom|Depth|Reset camera','Repeating groups')
 ]
 const aliases:Record<string,string>={
   'Draw path':'pen freehand create custom shape points','Shapes':'visual repeats copies','Angle °':'rotation rotate','Duplicate shape':'copy layer',
   'Sides':'triangle square pentagon hexagon heptagon octagon vertices corners',
   'Chord intervals':'custom chord voicing semitones','Resonance':'deep full fuller sound body sympathetic strings bloom convergence alignment bass',
-  'Deep resonance':'deep full fuller sound preset',
+  'Deep resonance':'deep full fuller sound preset','Strike line':'straight curved diamonds gate anticipate strike points line up',
   'Write progression':'chord names roman numerals type text','Progression text':'chord names roman numerals I IV V','Voice leading':'inversions smooth common tones',
   'Invert down':'inversion','Invert up':'inversion','Bass interval':'octave transpose',
   'Starting positions':'alignment offsets phases','Fine drift':'free timing offset','Shift':'microtiming',

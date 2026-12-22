@@ -1,4 +1,4 @@
-import {clocks,ensembleDefaults,homeCamera,motions,orders,paths,pointBudget,population,textures,type Ensemble} from '../engine/ensemble.ts'
+import {clocks,ensembleDefaults,homeCamera,motions,orders,paths,pointBudget,population,strikeLines,textures,type Ensemble} from '../engine/ensemble.ts'
 import {effectiveSpeed,timeLabel,type Score} from '../engine/score.ts'
 import {Hint} from './Help.tsx'
 import {Dial} from './Dial.tsx'
@@ -72,6 +72,7 @@ export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(pat
       {!p.anchors&&!['Circle','Pendulum'].includes(p.path)&&<Dial label="Sides" min={3} max={24} value={p.sides} set={sides=>patch({sides})}/>}
       <Dial label="Twist" min={-180} max={180} unit="°" value={p.twist} set={twist=>patch({twist})}/>
     </div>
+    {choice('strikeLine','Strike line',strikeLines)}
     <div className="pair">
       <button aria-pressed={!s.camera} onClick={()=>change({camera:undefined})}>2D</button>
       <button aria-pressed={!!s.camera} onClick={()=>change({camera:s.camera??homeCamera})}>3D</button>

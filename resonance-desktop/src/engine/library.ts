@@ -1,5 +1,5 @@
 import {maxArtLayers} from './art.ts'
-import {clocks,motions,orders,paths,pointBudget,population,textures} from './ensemble.ts'
+import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
 import {maxPlaybackSpeed,bassPatches,expandScore,instruments,palettes,scales,type Score} from './score.ts'
 
 const prefix='resonance.library.v1.'
@@ -68,6 +68,7 @@ export function validateScore(s:Score):Score{
       p.anchors.every(point=>Array.isArray(point)&&point.length===2&&point.every(n=>valid(n,-1.25,1.25))))
     check(p.anchorGate===undefined||!!p.anchors&&whole(p.anchorGate,p.anchors.length-1,0))
     check(p.soloGroup===undefined||whole(p.soloGroup,p.groups-1,0))
+    check(p.strikeLine===undefined||strikeLines.includes(p.strikeLine))
     if(p.unlocked!==undefined)check(p.unlocked&&valid(p.unlocked.drift,0,2500)&&valid(p.unlocked.noteDrift,0,2500))
     if(p.groupLayers!==undefined){
       check(p.groupLayers&&typeof p.groupLayers==='object'&&!Array.isArray(p.groupLayers))

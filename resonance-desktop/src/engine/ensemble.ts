@@ -8,6 +8,8 @@ export const motions=['Forward','Reverse','Alternate','Ease'] as const
 export const orders=['Ascending','Descending','Up and down','Broken chord','Custom'] as const
 export const clocks=['Cycle','Timer','Strike','Hold'] as const
 export const textures=['Sustain','Resonate','Notes only'] as const
+// Curved keeps each lane's twist at the strike point; Straight lines every strike up on one ray.
+export const strikeLines=['Curved','Straight'] as const
 export const pointBudget=2048
 export const homeCamera={yaw:-24,pitch:32,zoom:100}
 export interface Ensemble {
@@ -15,6 +17,7 @@ export interface Ensemble {
   groupLayers?:Record<number,GroupLayer>;soloGroup?:number
   unlocked?:{drift:number;noteDrift:number}
   noteDrift?:number;spacing?:number;strikePitch?:"Outgoing"|"Incoming"
+  strikeLine?:typeof strikeLines[number]
   notes:number;groups:number;copies:number;lap:number;drift:number
   path:typeof paths[number];sides:number;motion:typeof motions[number];twist:number
   order:typeof orders[number];motif:number[]

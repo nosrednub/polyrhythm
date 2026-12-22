@@ -136,3 +136,22 @@ test('group mute, volume and solo affect all copies without retiming the strike 
     assert.throws(()=>validateScore(scene(patch)))
   }
 })
+
+test('a straight strike line puts every lane\'s strike on one ray without changing timing',async()=>{
+  const {ensembleLanes}=await import('../src/visualizers/ensemble.ts')
+  const {ensembleDefaults,orbitTiming,homeCamera}=await import('../src/engine/ensemble.ts')
+  const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
+  for(const camera of [undefined,homeCamera])for(const path of ['Polygon','Circle','Star','Petals']){
+    const curved={...ensembleDefaults,path,twist:40}
+    const straight={...curved,strikeLine:'Straight'}
+    const gates=p=>ensembleLanes(p,camera,100).map(l=>l(0))
+    const g=gates(straight),c=gates(curved)
+    const bend=p=>Math.max(...p.slice(1,-1).map(v=>Math.abs(cross(p[0],p.at(-1),v))))
+    assert.ok(bend(g)<1e-6,`${path} ${camera?'3D':'2D'} strike points are collinear`)
+    assert.ok(bend(c)>1,`${path} curved twist still bends the strike line`)
+    // Away from the strike point the twist is unchanged.
+    const half=p=>ensembleLanes(p,camera,100).map(l=>l(.5))
+    assert.deepEqual(half(straight),half(curved))
+    for(let i=0;i<16;i++)assert.deepEqual(orbitTiming(straight,i,96),orbitTiming(curved,i,96))
+  }
+})
