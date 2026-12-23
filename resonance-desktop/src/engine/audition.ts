@@ -32,7 +32,7 @@ export function auditionSound(value:string,inherit:string,library:(id:string)=>S
 export const soundFamilies:{name:string;sounds:[string,string][]}[]=[
   {name:'Keys & plucked',sounds:[['Felt Piano','warm, soft attack'],['Celesta','sweet, music box'],['Harp','clear pluck'],['Kalimba','thumb piano, short']]},
   {name:'Mallets & bells',sounds:[['Wood Marimba','woody, round'],['Vibraphone','mellow, gentle shimmer'],['Glass Bell','bright, long ring'],['Singing Bowl','deep, slow beating']]},
-  {name:'Pads & bass',sounds:[['Soft Pad','slow swell, held'],['Warm Bass','deep, round']]},
+  {name:'Pads & bass',sounds:[['Soft Pad','slow swell, held'],['Warm Bass','deep, round'],['Drawbar Organ','held, soft organ'],['Low Strings','bowed, warm'],['Breath Sub','deep, breathy swell']]},
   {name:'Original sounds',sounds:[['Glass','light chime'],['Felt','soft, mellow'],['Marimba','short, woody'],['Pad','soft, held'],['Sine','pure tone'],['Triangle','hollow, gentle'],['Square','hollow, buzzy'],['Saw','bright, buzzy']]}
 ]
 export type Held={stop():void}

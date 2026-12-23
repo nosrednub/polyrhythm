@@ -25,7 +25,7 @@ const steps:Step[]=[
     group:'Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.',
     pens:'Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.'},
   {tab:'Rhythm',title:'Build a pattern',text:'Choose Repeating groups {shapes}, change Copies to repeat the phrase, and compare Lock speeds with Restore drift. Each arrangement keeps its own edits.'},
-  {tab:'Music',title:'Follow the chords',text:'Turn on Chord progression, and choose a Bass instrument and Bass octave for the sustained bass. ▶ beside Instrument plays each sound before you choose, Every sound in this scene re-voices every part, and Sound designer makes a sound of your own.',
+  {tab:'Music',title:'Follow the chords',text:'Turn on Chord progression, and choose a Bass instrument and Bass octave for the sustained bass. ▶ beside Instrument plays each sound before you choose, Every sound in this scene re-voices every part, and Sound designer makes a sound of your own from any of them, the original sounds included.',
     group:'Turn on Chord progression. Advance by sets when it moves (Strike follows the ringed note), and Chord sound picks Resonate, Sustain or Notes only.',
     talk:'The chord moves once a phrase, when every ring agrees. Under Conversation voice, Temperature sets how adventurous the voice is and Canons adds echoes.',
     pens:'The chord moves once a drawing, when the pendulums are swung again. Under Harmonograph sound, Bass pen strikes the chord’s bass and Pen register sets the range.'},

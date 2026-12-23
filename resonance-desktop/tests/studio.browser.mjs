@@ -1357,6 +1357,31 @@ test('rendered instruments stay below the output ceiling\'s knee for 88 keys and
   for(const row of rows.slice(0,2))assert.ok(row.peak>.05&&row.peak<.9,JSON.stringify(row))
   assert.ok(rows[2].peak<.98)
 })
+// Listening checks through the real Mixer in an OfflineAudioContext (scripts/mixer.html quality and
+// legacyMatch; `node scripts/mixer.mjs --quality --legacy` prints every sound). Clicks are the largest
+// second difference at an event over the steady sound around it, in dB.
+test('Sound quality: the sustained bass family and the original patches as bases play without clicks or clipping, at a steady level',async t=>{
+  const page=await browser.newPage()
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  await page.goto(new URL('scripts/mixer.html',server.resolvedUrls.local[0]).href)
+  await page.waitForFunction(()=>window.ready)
+  const rows=await page.evaluate(()=>window.quality(['Felt Piano','Warm Bass','Drawbar Organ','Low Strings','Breath Sub'],['Sine','Saw']))
+  for(const r of rows){
+    const at=JSON.stringify(r)
+    // No click at the start, the damper, a hard stop or a retire (measured -44 to 0 dB).
+    for(const k of ['onset','damper','stop','retire'])if(r[k]!==null)assert.ok(r[k]<=3,k+' '+at)
+    // ... and the stop and the retire did happen: the sound is far quieter just after them.
+    assert.ok(r.stopDrop>=30&&r.retireDrop>=20,at)
+    // Twelve voices at full velocity over the chord bed stay under the ceiling's knee.
+    assert.ok(r.densePeak>.02&&r.densePeak<.9,at)
+    assert.ok(r.spread<=(r.sound==='Felt Piano'?11:4),at)
+  }
+  // A neutral user sound from an original patch matches its oscillators within 1.5 dB.
+  for(const r of await page.evaluate(()=>window.legacyMatch([60])))
+    for(const k of ['400','1500'])assert.ok(Math.abs(20*Math.log10(r['base'+k]/r['osc'+k]))<1.5&&r.fallbacks===0,JSON.stringify(r))
+})
 // Everything the studio keeps between visits: local storage and the saved presets.
 export async function stored(page){
   return page.evaluate(async()=>{
@@ -3699,10 +3724,12 @@ test('Sound designer: Design a sound… opens it from an instrument menu; a dial
   const before=await score()
   assert.equal(before.layers[0].sound,'Pad')
   await field('Part instrument').selectOption('Design a sound…')
-  // Music opens at the designer, starting from that menu's sound (Pad is closest to Soft Pad); the scene is unchanged.
+  // Music opens at the designer, starting from that menu's sound: the original Pad patch itself, listed
+  // under Original sounds after the rendered instruments; the scene is unchanged.
   await page.locator('.soundDesigner[open]').waitFor()
   assert.equal(await page.locator('nav[aria-label="Editing tools"] button[aria-pressed="true"]').innerText(),'Music')
-  assert.equal(await field('Base sound').inputValue(),'Soft Pad')
+  assert.equal(await field('Base sound').inputValue(),'Pad')
+  assert.deepEqual(await field('Base sound').locator('optgroup').evaluateAll(g=>g.map(x=>x.label+': '+x.children.length)),['Rendered instruments: 13','Original sounds: 8'])
   assert.deepEqual(await score(),before)
   assert.equal(await page.locator('label').filter({has:page.locator('[data-help="Part instrument"]')}).count(),0)
   // A dial changes the draft; Reset dials puts it back.

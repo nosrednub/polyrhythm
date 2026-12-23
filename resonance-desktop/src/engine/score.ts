@@ -8,9 +8,11 @@ import {penChordWindow,penNote,penBeats} from './harmonograph.ts'
 import {harmonographDefaults,type Harmonograph} from './pendulum.ts'
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
-// instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one.
+// instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one,
+// and Randomize v1 from the first eighteen (randomize.ts). The last three are the sustained bass family.
 export const instruments = ['Glass', 'Felt', 'Marimba', 'Pad', 'Sine', 'Triangle', 'Square', 'Saw',
-  'Felt Piano', 'Glass Bell', 'Celesta', 'Wood Marimba', 'Vibraphone', 'Harp', 'Kalimba', 'Singing Bowl', 'Soft Pad', 'Warm Bass'] as const
+  'Felt Piano', 'Glass Bell', 'Celesta', 'Wood Marimba', 'Vibraphone', 'Harp', 'Kalimba', 'Singing Bowl', 'Soft Pad', 'Warm Bass',
+  'Drawbar Organ', 'Low Strings', 'Breath Sub'] as const
 // A built-in sound, or one of the user's sounds by id (sounds.ts), whose spec the scene keeps in userSounds.
 export type BuiltInInstrument = typeof instruments[number]
 export type Instrument = BuiltInInstrument | `user:${string}`
@@ -83,11 +85,16 @@ export const bassDynamicsModes=['Cycle arc','Meetings'] as const
 // or on a Chord root voice, a note below A0 (MIDI 21, 27.5 Hz) folds up an
 // octave instead of stopping at C1, so nothing goes subsonic.
 export const bassFloor=21
+// The sustained bass (chord bed): harmonic levels from the fundamental up. Append only: Randomize
+// v1 draws from the first four. Drawbar organ and Low strings match the struck sustained bass
+// sounds of the same names (audio.ts sustain() adds their slow beating).
 export const bassPatches={
   'Pure sine':[.24,.08],
   'Sub bass':[.34,.105,.035],
   'Bowed bass':[.25,.136,.072,.041,.023,.012],
-  'Pipe organ':[.26,.14,.024,.08,0,.014,0,.022]
+  'Pipe organ':[.26,.14,.024,.08,0,.014,0,.022],
+  'Drawbar organ':[.24,.1,.045,.04,.012,0,0,.009],
+  'Low strings':[.22,.12,.07,.046,.03,.019,.012,.008]
 }
 export const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}

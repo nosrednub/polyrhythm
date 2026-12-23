@@ -29,7 +29,7 @@ import type {Making} from './components/Maker.tsx'
 import type {MakeChoices} from './engine/create.ts'
 import {scales,type Instrument} from './engine/score.ts'
 import {soundVersion} from './engine/sounds.ts'
-import type {RenderedInstrument} from './engine/instruments.ts'
+import {bassInstruments,type SoundBase} from './engine/instruments.ts'
 import {SoundsContext,type SoundHub} from './components/InstrumentOptions.tsx'
 import {Audition,auditionNotes,auditionSound} from './engine/audition.ts'
 import {embedSounds} from './engine/sounds.ts'
@@ -417,7 +417,7 @@ export default function App(){
   function listen(sound:Instrument,low:boolean){
     const {root,scale}=player.score,steps=scales[scale]??scales.Major,base=12*(low?3:5)+root
     const notes=[0,2,4,7].map(d=>base+steps[d%steps.length]+12*Math.floor(d/steps.length))
-    player.preview({version:soundVersion,name:sound,base:sound as RenderedInstrument,params:{}},notes,.7,.3)
+    player.preview({version:soundVersion,name:sound,base:sound as SoundBase,params:{}},notes,.7,.3)
       .then(()=>say('Listening · '+sound),()=>say('Audio unavailable. Check browser permissions.'))
   }
   function steer(next:ShuffleSettings){setShuffling(next);loadShuffle.now()?.writeShuffleSettings(next)}
@@ -695,7 +695,7 @@ export default function App(){
     listen(value,inherit){
       const heard=auditionSound(value,inherit??player.score.sound,findSound,player.score.userSounds)
       if(!heard){audition.stop();return Promise.resolve(0)}
-      const bass=heard.sound==='Warm Bass'||heard.spec?.base==='Warm Bass'
+      const bass=bassInstruments.includes(heard.spec?.base??heard.sound)
       return audition.play(heard.sound,auditionNotes(player.played,player.beat(),bass),heard.spec)
     },
     hush:()=>audition.stop(),

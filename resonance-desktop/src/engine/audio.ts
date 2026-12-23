@@ -5,36 +5,37 @@ import {crossings,retraces,cycleBeats,startBeat,type Crossing} from './rhythm.ts
 import {talkLayer,talkPart,talkReleaseAt} from './voice.ts'
 import {penLayer,penPart} from './harmonograph.ts'
 import {penPartOf} from './pendulum.ts'
-import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,designedModels,type RenderedInstrument,type SoundModel} from './instruments.ts'
+import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,legacyPartials,legacyWaves,modelOf,type RenderedInstrument,type SoundBase,type SoundModel} from './instruments.ts'
 import {isSoundRef,missingSoundBase,sceneSound,soundKey,soundModel,type SoundSpec} from './sounds.ts'
 import {NightGuard,nightCurve,nightOrder,nightOver,nightPitch,type NightSession,type NightSound,type NightTimer} from './night.ts'
 
-const partials:Record<string,number[][]>={
-  Glass:[[1,1,1],[2.01,.22,.5],[3.98,.095,.25]],
-  Felt:[[1,1,1],[2,.28,.47],[3,.11,.19],[4,.04,.12]],
-  Marimba:[[1,1,.5],[4,.18,.12],[7.8,.04,.06]],
-  Pad:[[1,.8,1],[1.004,.5,.95],[2,.16,.9]]
-}
-const wave:Record<string,OscillatorType>={Triangle:'triangle',Square:'square',Saw:'sawtooth'}
 // Rendered instruments (instruments.ts) play one buffer source per strike instead of oscillators.
-// The legacy names above keep their oscillator patches, so old scenes sound exactly the same.
+// The legacy names (legacyPartials, legacyWaves) keep their oscillator patches, so old scenes sound exactly the same.
 const rendered=new Set<string>(renderedInstruments)
 export function isRendered(name:string|undefined):name is RenderedInstrument{return !!name&&rendered.has(name)}
-// The legacy patch that stands in when a rendered note is not ready (and for drums).
-export const fallbackPatch:Record<RenderedInstrument,string>={'Felt Piano':'Felt','Glass Bell':'Glass',Celesta:'Glass',
-  'Wood Marimba':'Marimba',Vibraphone:'Marimba',Kalimba:'Marimba','Soft Pad':'Pad','Singing Bowl':'Pad',Harp:'Felt','Warm Bass':'Sine'}
+// The legacy patch that stands in when a rendered note is not ready (and for drums). A user
+// sound made from an original patch falls back to that patch itself.
+export const fallbackPatch:Record<SoundBase,string>={'Felt Piano':'Felt','Glass Bell':'Glass',Celesta:'Glass',
+  'Wood Marimba':'Marimba',Vibraphone:'Marimba',Kalimba:'Marimba','Soft Pad':'Pad','Singing Bowl':'Pad',Harp:'Felt','Warm Bass':'Sine',
+  'Drawbar Organ':'Pad','Low Strings':'Pad','Breath Sub':'Sine',Glass:'Glass',Felt:'Felt',Marimba:'Marimba',Pad:'Pad',Sine:'Sine',Triangle:'Triangle',Square:'Square',Saw:'Saw'}
 const legacyOf=(name:string)=>isRendered(name)?fallbackPatch[name]:name
 // Loudness trims: the strike gain of a rendered note (peak 0.9) relative to a legacy partial of
 // amplitude 1. Measured with `node scripts/mixer.mjs --levels`: an equal-velocity dry strike
 // matches the mean RMS of legacy Felt and Glass, averaged over 0-400 ms and 0-1.5 s, MIDI 48-84
 // and the three velocity layers (so long-ringing bells and pads are not louder over time).
-export const trims:Record<RenderedInstrument,number>={'Felt Piano':2.51,'Glass Bell':.93,Celesta:.93,'Wood Marimba':1.68,
-  Vibraphone:1.02,Harp:1.51,Kalimba:1.25,'Singing Bowl':.9,'Soft Pad':1.02,'Warm Bass':.98}
-// A user sound (sounds.ts) plays at its base's trim times its own level, and its Tail scales the
-// damper the scene's Release sets. Built-in sounds: their trim, and Release as it is.
-export function soundTrim(m:SoundModel){const d=designedModels.get(m);return d?.base?trims[d.base]*(d.gain??1):trims[m as RenderedInstrument]}
-export function soundTail(m:SoundModel){return designedModels.get(m)?.tail??1}
-const soundBase=(m:SoundModel)=>m.split('~')[0] as RenderedInstrument
+// The sustained bass family is trimmed to sit about 3 dB under Warm Bass over its first 1.5 s at
+// MIDI 33-57, so it holds under a scene without covering it (`--bass`). The original patches as
+// designer bases play at their oscillators' own level: the pre-normalisation peak over 0.9 (`--legacy`).
+export const trims:Record<SoundBase,number>={'Felt Piano':2.51,'Glass Bell':.93,Celesta:.93,'Wood Marimba':1.68,
+  Vibraphone:1.02,Harp:1.51,Kalimba:1.25,'Singing Bowl':.9,'Soft Pad':1.02,'Warm Bass':.98,
+  'Drawbar Organ':.4,'Low Strings':.5,'Breath Sub':.44,
+  Glass:1.22,Felt:1.23,Marimba:1.3,Pad:1.56,Sine:1.14,Triangle:.52,Square:.57,Saw:.54}
+// A user sound (sounds.ts) plays at its base's trim times its own level. The damper the scene's
+// Release sets is scaled by the model's tail: 2 for the sustained bass family, a user sound's Tail
+// times its base's. Other built-in sounds: their trim, and Release as it is.
+export function soundTrim(m:SoundModel){const d=modelOf(m);return d.base?trims[d.base]*(d.gain??1):trims[m as RenderedInstrument]}
+export function soundTail(m:SoundModel){return modelOf(m).tail??1}
+const soundBase=(m:SoundModel)=>m.split('~')[0] as SoundBase
 // The rendered model a sound plays, if any: a built-in rendered instrument, or a user sound's
 // design from the scene's copies (the main layer's, then a shape's own).
 function playable(name:string|undefined,s:Score,master:Score):SoundModel|undefined{
@@ -506,6 +507,15 @@ export class Mixer {
       // Gentle beating in the upper harmonics leaves the lowest pitch centered.
       tone(fundamental*2+.37,.046,-.28,this.bass)
       tone(fundamental*3-.24,.036,.28,this.bass)
+    }else if(patch==='Drawbar organ'){
+      // A faint slow chorus on the 4' and 2', as the struck Drawbar Organ has.
+      tone(fundamental*2+.31,.018,-.2,this.bass)
+      tone(fundamental*4-.23,.008,.2,this.bass)
+    }else if(patch==='Low strings'){
+      // A second desk of players a little off on the upper harmonics, spread wider.
+      tone(fundamental*2+.29,.04,-.32,this.bass)
+      tone(fundamental*3-.21,.03,.32,this.bass)
+      tone(fundamental*4+.17,.018,-.16,this.bass)
     }
     const padLevel=Math.min(1,Math.sqrt(4/chord.pad.length))
     chord.pad.forEach((m,j)=>{
@@ -728,7 +738,7 @@ export class Mixer {
     pan.pan.value=art?.pan?Math.max(-1,Math.min(1,(l.pan+art.pan)/100)):l.pan/100
     pan.connect(this.shapeRoute(art))
     const patch=(instrument:string,level:number):Part[]=>
-      (partials[instrument]??[[1,wave[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
+      (legacyPartials[instrument]??[[1,legacyWaves[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
         ({ratio,amp:amp*level,length,instrument}))
     // Resonance body: a sub octave and a detuned unison. Lower notes carry more weight, the
     // way larger bodies ring deeper.
@@ -766,7 +776,7 @@ export class Mixer {
     const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.conversation||s.harmonograph?8:s.count)
     const oscillator=({ratio,amp,length,instrument}:Part)=>{
       const o=a.createOscillator(),g=a.createGain()
-      o.type=wave[instrument]??'sine'
+      o.type=legacyWaves[instrument]??'sine'
       o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
       if(drum){
         const pitch=44*2**(l.degree/12)
@@ -850,9 +860,9 @@ export class Mixer {
     else{
       const legacy=model?fallbackPatch[soundBase(model)]:legacyOf(sound)
       const peak=when+.006,end=peak+gate+.9
-      const voices=(partials[legacy]??[[1,wave[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
+      const voices=(legacyPartials[legacy]??[[1,legacyWaves[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
         const o=a.createOscillator(),g=a.createGain(),stop=peak+Math.max(.3,(gate+.9)*length)
-        o.type=wave[legacy]??'sine'
+        o.type=legacyWaves[legacy]??'sine'
         o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
         g.gain.setValueAtTime(.00001,when)
         g.gain.linearRampToValueAtTime(level*amp,peak)
@@ -1110,9 +1120,9 @@ export class Mixer {
     }else{
       left--
       const legacy=model?fallbackPatch[soundBase(model)]:legacyOf(sound)
-      const voices=(partials[legacy]??[[1,wave[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
+      const voices=(legacyPartials[legacy]??[[1,legacyWaves[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
         const o=a.createOscillator(),g=a.createGain(),peak=t+s.attack/1000,end=peak+Math.max(.06,s.release/1000*length)
-        o.type=wave[legacy]??'sine'
+        o.type=legacyWaves[legacy]??'sine'
         o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
         g.gain.setValueAtTime(.00001,t)
         g.gain.linearRampToValueAtTime(level*amp,peak)
