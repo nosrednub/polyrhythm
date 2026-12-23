@@ -668,7 +668,7 @@ function makeScore(name       ) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-                                                                                            
+                                                                                                    
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
 // Speed order draws the fastest voice inside (individual voices; repeating
 // groups, whose notes share one path, draw it as Low inside).
@@ -936,8 +936,36 @@ const presets         = [
     bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16}),
   manyVoices(),
   betweenTheWords(),
-  pendulumGarden()
+  pendulumGarden(),
+  singingSand()
 ]
+// Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
+// ringing plate's edge, and the sand draws the patterns of the voices just struck.
+// - Two bass voices: the conductor (6 turns a 4-minute cycle) changes the chord on each
+//   strike, every 40 s; the breath (12 turns) strikes twice a chord.
+// - Twelve voices on consecutive turns, 24 down to 13, the fastest lowest, so every sweep
+//   after a reunion climbs: six Vibraphone chord tones, six Glass Bell steps above them.
+// - D major, I vi IV V I vi, bass-led, 40 s a chord; about one strike a second, so between
+//   alignments one voice at a time leads the figure. Shimmer for the plate's ring.
+function singingSand()      {
+  const count=14
+  const s=grouped(preset('Singing Sand',{view:'Plate',count,seconds:240,bpm:30,root:2,scale:'Major',octave:3,
+    sound:'Glass Bell',blend:0,chaos:0,harmony:100,palette:'Dusk',progression:[0,5,3,4,0,5],chordSpan:1/6,
+    bassSound:'Bowed bass',bassOctave:-1,bass:56,pad:40,resonance:60,air:8,
+    attack:30,release:3600,space:80,delay:14,echoTime:700,feedback:26,tone:3200,ambienceLevel:55,effectsLevel:60,
+    chorus:10,reflections:24,roomSize:120,shimmer:30,
+    trail:50,glow:44,links:0,stars:24,cueSeconds:2.5,currentDepth:28,currentPeriod:60,pitchLayout:'Low inside',
+    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+    [bass(2),arpeggio(6),high(6)])
+  s.layers.forEach((l,i)=>{
+    if(i===0)return Object.assign(l,{turns:6,sound:'Warm Bass',volume:64,pan:0,changesChord:true})
+    if(i===1)return Object.assign(l,{turns:12,sound:'Soft Pad',volume:50,pan:0})
+    if(i>=count)return
+    const k=i-2
+    Object.assign(l,{turns:24-k,sound:k<6?'Vibraphone':'Glass Bell',volume:(k<6?46:40)-k%6,pan:Math.round(55*Math.sin(k*2.39996))})
+  })
+  return s
+}
 // Many Voices, One Breath (docs/compositions/many-voices-one-breath.md), on
 // Spokes: a slow breath at the centre, six arms of six voices, and starlight.
 // - The breath: two Bass voices. The conductor strikes 8 times a 12-minute
@@ -2540,6 +2568,10 @@ const lookFields=['palette','trail','glow','links','stars','ellipse','currentDep
                                                                                                       
                                                                               
 const geometries           =['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade','Spokes']
+// Every view a saved scene, a kit or a kept rhythm may name. Randomize and Discovery draw from
+// geometries above, which stays as it is so every number recalls the same scene; Plate is chosen
+// by hand (and kept by Keep look or Keep rhythm), never drawn.
+const everyView           =[...geometries,'Plate']
 
 // A voice group's band from its register and kind (score.ts names them the same way).
 function bandOf(g            )     {
@@ -2648,7 +2680,7 @@ function validSound(k        ){
   })&&kitInstrument(k.mix.sound)
 }
 function validLook(k        ){
-  if(!kitPlain(k)||!kitPlain(k.fields)||Object.keys(k).length!==2||!geometries.includes(k.view            ))return false
+  if(!kitPlain(k)||!kitPlain(k.fields)||Object.keys(k).length!==2||!everyView.includes(k.view            ))return false
   return Object.entries(k.fields).every(([f,v])=>{
     if(f==='palette')return typeof v==='string'&&Object.hasOwn(palettes,v)
     if(f==='pitchLayout')return pitchLayouts.includes(v                               )
@@ -8015,7 +8047,10 @@ const detailCaps={
   // Lattice note names and dots.
   latticeNames:[true,true,false,false],latticeDots:[true,true,true,false],
   // Harmonograph: the most points a pen's line is sampled at, a drawing.
-  penPoints:[1600,1600,1100,700]
+  penPoints:[1600,1600,1100,700],
+  // Plate: grains of sand, the grid its nodal lines are traced on, and the most struck
+  // patterns whose lines glow at once (the newest).
+  grains:[6000,4000,2500,1200],plateGrid:[96,80,64,48],plateGlows:[4,3,2,1]
 }
 const detailSetting={mode:readDetail()}
 function readDetail()           {
@@ -8721,6 +8756,10 @@ function drawHarmonograph(c                         ,s      ,b       ,R       ,w
                                                                             
                                                          
                                          
+                                                                                   
+                                                                                      
+                                          
+              
  
 
 const clamp=(v       ,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -8824,8 +8863,9 @@ function ringSlots(s      ,order         ,view         =s.view??'Orbits'){
   for(const list of members.values()){
     const key=list.map(j=>rate(s,order[j])).join(),options=blocks.get(key)??[]
     const angles=list.map(j=>(((phase(s,order[j],0)%1)+1)%1).toFixed(9))
-    // On Spokes every copy has its own spoke, so copies at one angle share too.
-    let block=options.find(b=>view==='Spokes'||b.angles.every(a=>a.every((x,k)=>x!==angles[k])))
+    // On Spokes every copy has its own spoke, so copies at one angle share too; on
+    // Plate a shared lane is a shared mode, and each copy keeps its own wheel.
+    let block=options.find(b=>view==='Spokes'||view==='Plate'||b.angles.every(a=>a.every((x,k)=>x!==angles[k])))
     if(!block){options.push(block={start:rings,angles:[]});blocks.set(key,options);rings+=list.length}
     block.angles.push(angles)
     const start=block.start
@@ -8837,7 +8877,7 @@ function ringSlots(s      ,order         ,view         =s.view??'Orbits'){
 // so Copies share rings moves the drawing (asked of Strings, a view where copies always share).
 function hasCopies(s      ){
   const melody=laneOrder(s,Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass'))
-  return ringSlots({...s,shareRings:true},melody,s.view==='Spokes'?'Spokes':'Strings').rings<melody.length
+  return ringSlots({...s,shareRings:true},melody,s.view==='Spokes'||s.view==='Plate'?s.view:'Strings').rings<melody.length
 }
 // A voice's group for Chains (Visuals): its voice group on a clean ladder,
 // its copy of the ladder past baseVoices voices, else 0: without groups the
@@ -8958,6 +8998,11 @@ function laneLocal(view         ,l     ,turn       ,w       ,h       ,R       ) 
     }
     case 'Lissajous':return [R*l.scale*Math.sin(3*t+l.shift*Math.PI)*Math.min(1.45,w/h),R*l.scale*Math.sin(2*t)]
     case 'Ripples':return l.pool
+    case 'Plate':{
+      // Round a small wheel beside the plate: it touches the plate at the play point.
+      const a=(l.spoke??0)+t
+      return [l.cx+l.r*Math.cos(a),l.cy+l.r*Math.sin(a)]
+    }
     case 'Spokes':{
       // In and out along the spoke: the rim at the play point, the inner end half a turn later.
       const r=(l.rim??0)-(l.depth??0)*(1-Math.cos(t))/2,a=l.spoke??0
@@ -8975,6 +9020,30 @@ function lanePoint(view         ,l     ,turn       ,w       ,h       ,R       ){
   return applyFrame(l.frame,laneLocal(view,l,turn,w,h,R))
 }
 
+// The arms of Spokes (and the wheels round Plate): each melody voice's angle round the
+// centre. Groups in lane order, then families of copies by speeds, in group order: copies
+// are arms 1/G of a turn apart, each a narrow fan in lane order; a group with no copies
+// spreads its voices evenly round the whole circle (those voices are in spread).
+function armAngles(s      ,melody         ){
+  const groups=new Map                 ()
+  melody.forEach(i=>{const g=voiceGroup(s,i),list=groups.get(g);if(list)list.push(i);else groups.set(g,[i])})
+  const families=new Map                 ()
+  for(const g of [...groups.keys()].sort((a,b)=>a-b)){
+    const key=groups.get(g) .map(i=>rate(s,i)).join(),list=families.get(key)
+    if(list)list.push(g);else families.set(key,[g])
+  }
+  const angle=new Map               (),spread=new Set        ()
+  ;[...families.values()].forEach((copies,f)=>{
+    const base=-Math.PI/2+f*2.399963,G=copies.length
+    copies.forEach((g,c)=>{
+      const list=groups.get(g) ,K=list.length
+      if(G===1){list.forEach((i,k)=>{angle.set(i,base+2*Math.PI*k/K);if(K>2)spread.add(i)});return}
+      const fan=Math.min(.6,.4*2*Math.PI/G)
+      list.forEach((i,k)=>angle.set(i,base+2*Math.PI*c/G+(K>1?(k/(K-1)-.5)*fan:0)))
+    })
+  })
+  return {angle,spread}
+}
 // Spokes: each voice moves in and out along its own spoke, within its own
 // band: the rim (the band's outer edge, where the play point strikes) rises
 // with the lane, so low notes sit near the centre and high notes near the
@@ -8993,24 +9062,7 @@ function spokeLanes(s      ,w       ,h       ,R       )       {
   const lanes       =[]
   const blank=(bass       )     =>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
     scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n)),slot:-1})
-  // Groups in lane order, then families of copies by speeds, in group order.
-  const groups=new Map                 ()
-  melody.forEach(i=>{const g=voiceGroup(s,i),list=groups.get(g);if(list)list.push(i);else groups.set(g,[i])})
-  const families=new Map                 ()
-  for(const g of [...groups.keys()].sort((a,b)=>a-b)){
-    const key=groups.get(g) .map(i=>rate(s,i)).join(),list=families.get(key)
-    if(list)list.push(g);else families.set(key,[g])
-  }
-  const angle=new Map               (),spread=new Set        ()
-  ;[...families.values()].forEach((copies,f)=>{
-    const base=-Math.PI/2+f*2.399963,G=copies.length
-    copies.forEach((g,c)=>{
-      const list=groups.get(g) ,K=list.length
-      if(G===1){list.forEach((i,k)=>{angle.set(i,base+2*Math.PI*k/K);if(K>2)spread.add(i)});return}
-      const fan=Math.min(.6,.4*2*Math.PI/G)
-      list.forEach((i,k)=>angle.set(i,base+2*Math.PI*c/G+(K>1?(k/(K-1)-.5)*fan:0)))
-    })
-  })
+  const {angle,spread}=armAngles(s,melody)
   // Bands: rims from the hub to the edge, rising with the slot. A group
   // spread round the circle keeps its voices apart by angle, so its bands
   // sit closer (when arms share the stage); each band is a few rims deep
@@ -9036,6 +9088,316 @@ function spokeLanes(s      ,w       ,h       ,R       )       {
   return lanes
 }
 
+// Plate: the square plate's half side, as a share of the stage radius R.
+const plateSide=.78
+// Plate's modes (plate.ts plateModes): the bass and melody share them out in order, and past
+// that many places neighbouring places share a mode, so complexity still rises with pitch.
+const plateModeCount=36
+// Plate (plate.ts draws the sand): each voice is a small wheel just outside the plate's edge
+// and plays as it touches the plate at the play point, so timing is Orbits' own. The wheels go
+// evenly round the plate, clockwise from the top, in the order Spokes gives its arms (copies of
+// a voice group evenly round it), clear of the corners. Each voice rings a mode of the plate:
+// the bass the simplest (the heaviest first), then the melody in lane order, so with Low
+// inside low notes draw simple figures and high notes intricate ones, and Pitch layout
+// reorders them. With Copies share rings copies share a mode (ringSlots). Bass wheels sit
+// at the corners, larger. Drawing only.
+function plateLanes(s      ,w       ,h       ,R       )       {
+  const n=s.count,weights=bassWeights(s)??Array.from({length:n},()=>0)
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
+  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[b]-weights[a]||a-b)
+  const m=melody.length,nb=basses.length,{at,rings}=ringSlots(s,melody,'Plate'),{angle}=armAngles(s,melody)
+  const places=nb+rings,mode=(q       )=>places>plateModeCount?Math.floor(q*plateModeCount/places):q
+  const H=R*plateSide,gap=R*.03,edge=H*.88,lanes       =[]
+  const blank=(bass       )     =>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
+    scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n)),slot:-1})
+  // Places round the plate in the arms' order, from the top: a quarter of the way round is a
+  // quarter turn of the square, so copies a quarter or half apart sit at its symmetries.
+  const turn=(a       )=>((a+Math.PI/2)/(2*Math.PI)%1+1)%1
+  const rank=melody.map((i,j)=>j).sort((x,y)=>turn(angle.get(melody[x])??0)-turn(angle.get(melody[y])??0)||x-y)
+  const place=new Array        (m)
+  rank.forEach((j,k)=>{place[j]=k/m})
+  const r=clamp(.38*8*edge/Math.max(1,m),R*.012,R*.05)
+  melody.forEach((i,j)=>{
+    const u=(place[j]+.125)%1,side=Math.floor(u*4),along=(u*4-side)*2-1,l=blank(0)
+    // Top left to right, right top to bottom, bottom right to left, left bottom to top.
+    const [x,y,nx,ny]=[[along*edge,-H,0,-1],[H,along*edge,1,0],[-along*edge,H,0,1],[-H,-along*edge,-1,0]][side]
+    Object.assign(l,{slot:at[j],mode:mode(nb+at[j]),r,ry:r,cx:x+nx*(gap+r),cy:y+ny*(gap+r),spoke:Math.atan2(-ny,-nx)})
+    lanes[i]=l
+  })
+  basses.forEach((i,k)=>{
+    const l=blank(weights[i]),big=R*(.045+.025*weights[i])
+    // Corners in turn: lower left, upper right, lower right, upper left, then a little further out.
+    const sx=[-1,1,1,-1][k%4],sy=[1,-1,1,-1][k%4],out=gap+big+(k>>2)*big*1.2
+    Object.assign(l,{mode:mode(k),r:big,ry:big,cx:sx*(H+out/Math.SQRT2),cy:sy*(H+out/Math.SQRT2),spoke:Math.atan2(-sy,-sx)})
+    lanes[i]=l
+  })
+  return lanes
+}
+
+
+
+
+
+
+// Plate (an Individual-voices view): cymatics on a square Chladni plate. Each voice rings one
+// standing-wave mode of the plate, u(x,y) = cos(nπx)·cos(mπy) ± cos(mπx)·cos(nπy) on the unit
+// square, and sand gathers on the mode's nodal lines (u = 0). The picture is the sum of the
+// modes struck lately, each fading with the note's release, so the figure morphs as the
+// polyrhythm moves and blooms into a rich one when the voices meet. Everything here is a pure
+// function of the scene and the beat (the strikes come from crossings(), as the audio's do), so
+// seeking, recording and captures draw the same frame. Drawing only: timing never reads it.
+
+// The plate's 36 modes, by m² + n² (a plate's frequency rises with it, so higher notes draw
+// more intricate figures): the sum form with m < n ≤ 12 and m + n even. Every one of these
+// figures, and every sum of them, is mirrored across both diagonals, so the figures the
+// voices make together keep the plate's symmetry. lanes.ts gives the bass the first modes and
+// the melody the next, in lane order; past 36 voices neighbouring voices share a mode.
+const plateTop=12,plateCols=plateTop+1
+const plateModes                         =(()=>{
+  const out                         =[]
+  for(let n=1;n<=plateTop;n++)for(let m=n%2;m<n;m+=2)out.push([m,n,1])
+  return out.sort((a,b)=>a[0]*a[0]+a[1]*a[1]-b[0]*b[0]-b[1]*b[1]||a[0]-b[0])
+})()
+// A mode's value and slope at a point of the unit square.
+function plateValue(k       ,x       ,y       ){
+  const [m,n,sign]=plateModes[k],p=Math.PI
+  return Math.cos(n*p*x)*Math.cos(m*p*y)+sign*Math.cos(m*p*x)*Math.cos(n*p*y)
+}
+
+// Grains: homes spread evenly over the plate (a low-discrepancy sequence with a little seeded
+// jitter, so any count is even), with each home's cos and sin of jπx and jπy precomputed.
+                                                                           
+const plateGrainCache=new Map                    ()
+function plateGrains(n       )            {
+  const kept=plateGrainCache.get(n)
+  if(kept)return kept
+  const home=new Float32Array(2*n),trig=new Float32Array(4*plateCols*n),jitter=.35/Math.sqrt(n)
+  for(let i=0;i<n;i++){
+    const x=Math.min(.997,Math.max(.003,(.5+i*.7548776662)%1+(randomAt(41,i)-.5)*jitter))
+    const y=Math.min(.997,Math.max(.003,(.5+i*.5698402910)%1+(randomAt(43,i)-.5)*jitter))
+    home[2*i]=x;home[2*i+1]=y
+    const at=4*plateCols*i
+    for(let j=0;j<plateCols;j++){
+      trig[at+j]=Math.cos(j*Math.PI*x);trig[at+plateCols+j]=Math.sin(j*Math.PI*x)
+      trig[at+2*plateCols+j]=Math.cos(j*Math.PI*y);trig[at+3*plateCols+j]=Math.sin(j*Math.PI*y)
+    }
+  }
+  const g={n,home,trig}
+  plateGrainCache.set(n,g)
+  return g
+}
+
+// How long a struck mode rings on the plate, in seconds: from the scene's note release, at
+// least long enough to see the sand move.
+function plateTail(s      ){return Math.min(8,Math.max(1.2,s.release/1000*.6))}
+// The strikes that ring the plate: when, which voice, how hard (as the stage's impacts read it).
+                                                             
+function plateHits(s      ,from       ,to       )           {
+  // A silent voice (level 0) does not ring the plate.
+  return crossings(s,Math.max(0,from),to).map(h=>({i:h.i,beat:h.beat,force:Math.min(1,note(s,h.i,h.k,h.beat).velocity*s.layers[h.i].volume/65)})).filter(h=>h.force>0)
+}
+// A window of strikes kept between frames: everything from five tails back to a little ahead.
+                                                                                  
+function plateRecent(s      ,b       ,cache                     ,source        )           {
+  const spb=playbackBpm(s)/60,back=5*plateTail(s)*spb
+  if(cache&&cache.source===source&&Math.max(0,b-back)>=cache.from&&b<=cache.to)return cache
+  const from=Math.max(0,b-back*1.25),to=b+Math.max(back*.5,4*spb)
+  return {source,from,to,hits:plateHits(s,from,to)}
+}
+
+// The plate at a beat: each mode's amplitude (a quick rise, then the tail), the age of each
+// voice's last strike, and together: how fully the voices just met, 1 as every voice that
+// plays strikes within a fifth of a second, fading over a couple of seconds (the bloom).
+// Fewer than half of them together is no meeting.
+                                                                                                                                 
+function plateState(s      ,b       ,lanes       ,hits           )           {
+  const spb=playbackBpm(s)/60,tail=plateTail(s),back=5*tail*spb
+  const amps=new Float64Array(plateModes.length),age=new Float64Array(s.count).fill(Infinity),force=new Float64Array(s.count)
+  const playing=new Set        (),near                      =[]
+  for(const h of hits){
+    if(h.beat>b||h.beat<=b-back||h.i>=s.count)continue
+    const a=(b-h.beat)/spb,k=lanes[h.i]?.mode
+    // Every voice is a near-equal partner in the figure: loudness shades it, and sets the glow.
+    if(k!==undefined)amps[k]+=(.5+.5*h.force)*(1-Math.exp(-a/.09))*Math.exp(-a/tail)
+    if(a<age[h.i]){age[h.i]=a;force[h.i]=h.force}
+    playing.add(h.i)
+    if(a<4)near.push({i:h.i,a})
+  }
+  // The fullest meeting of the last few seconds: the most voices within a fifth of a second.
+  near.sort((x,y)=>x.a-y.a||x.i-y.i)
+  let together=0,energy=0,dominant=-1
+  const count=new Map               (),whole=Math.max(2,playing.size)
+  for(let j=0,from=0;j<near.length;j++){
+    count.set(near[j].i,(count.get(near[j].i)??0)+1)
+    while(near[j].a-near[from].a>.2){const i=near[from++].i,left=count.get(i) -1;if(left)count.set(i,left);else count.delete(i)}
+    const f=count.size/whole
+    if(f>.5)together=Math.max(together,(f-.5)/.5*Math.exp(-near[from].a/2))
+  }
+  amps.forEach((a,k)=>{energy+=a;if(a>1e-4&&(dominant<0||a>amps[dominant]))dominant=k})
+  return {amps,age,force,together,energy,dominant}
+}
+
+// The sand at a beat: each grain moves from its home toward the nearest nodal line of the
+// summed field U (one Newton step, −U·∇U/|∇U|², no longer than half the active modes' line
+// spacing), as far as the plate's energy carries it, so a quiet plate lets the sand spread
+// again. owner is the active mode whose own line lies nearest the grain (its colour), and
+// light how far the grain reached a line (0 dim, 1, 2 bright). The loudest few modes take
+// part (ties to the simpler mode). No history: the same beat gives the same sand.
+const plateActive=10
+function plateField(g            ,st           ,pos             ,owner           ,light           ){
+  const ranked=[...st.amps.keys()].filter(k=>st.amps[k]>1e-4).sort((a,b)=>st.amps[b]-st.amps[a]||a-b).slice(0,plateActive)
+  const K=ranked.length,M=new Int32Array(K),N=new Int32Array(K),S=new Float64Array(K),A=new Float64Array(K)
+  let total=0,spacing=0
+  // Weighted by amplitude squared, so the newest, loudest strike leads the figure.
+  ranked.forEach((k,j)=>{[M[j],N[j],S[j]]=plateModes[k];A[j]=st.amps[k]**2;total+=A[j];spacing+=A[j]*N[j]})
+  const gain=1-Math.exp(-st.energy/.35),reach=K?Math.min(.25,.5/(spacing/total)):0,p=Math.PI,C=plateCols
+  const {n,home,trig}=g
+  for(let i=0;i<n;i++){
+    const hx=home[2*i],hy=home[2*i+1],at=4*C*i
+    let U=0,Ux=0,Uy=0,best=Infinity,who=-1
+    for(let j=0;j<K;j++){
+      const m=M[j],nn=N[j],sg=S[j],a=A[j]
+      const cnx=trig[at+nn],cmx=trig[at+m],snx=trig[at+C+nn],smx=trig[at+C+m]
+      const cny=trig[at+2*C+nn],cmy=trig[at+2*C+m],sny=trig[at+3*C+nn],smy=trig[at+3*C+m]
+      const u=cnx*cmy+sg*cmx*cny
+      const ux=-p*(nn*snx*cmy+sg*m*smx*cny),uy=-p*(m*cnx*smy+sg*nn*cmx*sny)
+      U+=a*u;Ux+=a*ux;Uy+=a*uy
+      // This mode's own distance to its line, squared, in favour of the louder modes.
+      const d=u*u/((ux*ux+uy*uy+1e-6)*a)
+      if(d<best){best=d;who=ranked[j]}
+    }
+    let x=hx,y=hy,lit=0
+    if(K){
+      const slope=Ux*Ux+Uy*Uy,step=-U/(slope+1e-6),dx=step*Ux,dy=step*Uy,len=Math.hypot(dx,dy)
+      const t=len>reach?reach/len:1,f=gain*t
+      x=Math.min(1,Math.max(0,hx+f*dx));y=Math.min(1,Math.max(0,hy+f*dy))
+      lit=f>.72?2:f>.36?1:0
+    }
+    pos[2*i]=x;pos[2*i+1]=y;owner[i]=who;light[i]=lit
+  }
+  return K
+}
+
+// A mode's nodal lines (u = 0) traced on a G×G grid of the unit square by marching squares:
+// segments x1,y1,x2,y2 in plate units. Kept per mode and grid.
+const plateLineCache=new Map                 ()
+function plateLines(k       ,G       ){
+  const key=k+':'+G,kept=plateLineCache.get(key)
+  if(kept)return kept
+  const v=new Float64Array((G+1)*(G+1)),out         =[]
+  // A hair off the grid, so lines along the diagonal fall inside cells, not on their corners.
+  const at=(j       )=>(j+.0137)/(G+.0274)
+  for(let r=0;r<=G;r++)for(let q=0;q<=G;q++)v[r*(G+1)+q]=plateValue(k,at(q),at(r))
+  const cross=(a       ,b       )=>a/(a-b)
+  for(let r=0;r<G;r++)for(let q=0;q<G;q++){
+    const a=v[r*(G+1)+q],b=v[r*(G+1)+q+1],c=v[(r+1)*(G+1)+q+1],d=v[(r+1)*(G+1)+q]
+    const x0=at(q),x1=at(q+1),y0=at(r),y1=at(r+1),pts         =[]
+    if(a>0!==b>0)pts.push(x0+(x1-x0)*cross(a,b),y0)
+    if(b>0!==c>0)pts.push(x1,y0+(y1-y0)*cross(b,c))
+    if(c>0!==d>0)pts.push(x1+(x0-x1)*cross(c,d),y1)
+    if(d>0!==a>0)pts.push(x0,y1+(y0-y1)*cross(d,a))
+    if(pts.length===4)out.push(...pts)
+    else if(pts.length===8){
+      // A saddle: pair the crossings by the cell's centre.
+      const centre=(a+b+c+d)/4>0===a>0
+      if(centre)out.push(pts[0],pts[1],pts[2],pts[3],pts[4],pts[5],pts[6],pts[7])
+      else out.push(pts[0],pts[1],pts[6],pts[7],pts[2],pts[3],pts[4],pts[5])
+    }
+  }
+  plateLineCache.set(key,out)
+  return out
+}
+
+// One whole plate at a beat at a detail level, for tests and captures: the state and the sand.
+function plateFrame(s      ,b       ,lanes       ,hits           ,level=0){
+  const g=plateGrains(detailCaps.grains[level]),st=plateState(s,b,lanes,hits)
+  const pos=new Float32Array(2*g.n),owner=new Int16Array(g.n),light=new Uint8Array(g.n)
+  const active=plateField(g,st,pos,owner,light)
+  return {grains:g,state:st,pos,owner,light,active}
+}
+
+// What the Plate view drew in its last frame (the ?debug readout and the browser tests).
+const plateDrawn={grains:0,active:0,detail:0,ms:0,frames:0,energy:0}
+const plateBuffers={n:0,pos:new Float32Array(0),owner:new Int16Array(0),light:new Uint8Array(0),order:new Int32Array(0)}
+
+// Draw the plate on a stage centred at the origin with radius R: a dark plate in a thin gold
+// frame, its sand tinted by the voices whose lines it lies on, the loudest mode's lines faint,
+// a struck voice's lines glowing in its colour for a moment, and a bloom when the voices meet.
+function drawPlate(c                         ,s      ,b       ,R       ,lanes       ,pal         ,hits           ,detail       ,flash       ){
+  const t0=typeof performance!=='undefined'?performance.now():0
+  const H=R*plateSide,g=plateGrains(detailCaps.grains[detail]),st=plateState(s,b,lanes,hits)
+  if(plateBuffers.n!==g.n)Object.assign(plateBuffers,{n:g.n,pos:new Float32Array(2*g.n),owner:new Int16Array(g.n),light:new Uint8Array(g.n),order:new Int32Array(g.n)})
+  const {pos,owner,light,order}=plateBuffers
+  const active=plateField(g,st,pos,owner,light)
+  // Each mode's colour: its first voice's.
+  const voiceOf=new Map               ()
+  lanes.forEach((l,i)=>{if(l.mode!==undefined&&!voiceOf.has(l.mode))voiceOf.set(l.mode,i)})
+  c.save()
+  // The plate itself, and a bloom when the voices meet.
+  c.globalAlpha=.62;c.fillStyle='#080c13';c.fillRect(-H,-H,2*H,2*H)
+  const meet=st.together
+  if(meet>.01){
+    const glow=c.createRadialGradient(0,0,0,0,0,H*1.45)
+    glow.addColorStop(0,'#f3d9a0');glow.addColorStop(.55,'#f3d9a033');glow.addColorStop(1,'#f3d9a000')
+    c.globalAlpha=.3*meet*flash;c.fillStyle=glow;c.fillRect(-H*1.45,-H*1.45,2.9*H,2.9*H)
+  }
+  // Sand: one path per colour and brightness.
+  const keys         =[],counts=new Map               ()
+  for(let i=0;i<g.n;i++){
+    const key=(owner[i]+1)*3+light[i]
+    counts.set(key,(counts.get(key)??0)+1)
+  }
+  let start=0
+  const starts=new Map               ()
+  for(const key of [...counts.keys()].sort((a,b)=>a-b)){starts.set(key,start);keys.push(key);start+=counts.get(key) }
+  const fill=new Map(starts)
+  for(let i=0;i<g.n;i++){const key=(owner[i]+1)*3+light[i],at=fill.get(key) ;order[at]=i;fill.set(key,at+1)}
+  const size=Math.max(1,H/170)*(detail>=2?1.25:1),half=size/2,span=2*H,alphas=[.26,.5,.86]
+  for(const key of keys){
+    const mode=Math.floor(key/3)-1,lit=key%3,voice=mode<0?-1:voiceOf.get(mode)??-1
+    c.fillStyle=voice<0?'#cdbd98':pale(pal[voice%pal.length],.15)
+    c.globalAlpha=Math.min(1,alphas[lit]*(1+.3*meet))
+    c.beginPath()
+    const from=starts.get(key) ,to=from+counts.get(key) 
+    for(let q=from;q<to;q++){const i=order[q];c.rect(pos[2*i]*span-H-half,pos[2*i+1]*span-H-half,size,size)}
+    c.fill()
+  }
+  const G=detailCaps.plateGrid[detail]
+  const trace=(k       )=>{
+    const seg=plateLines(k,G)
+    c.beginPath()
+    for(let q=0;q<seg.length;q+=4){c.moveTo(seg[q]*span-H,seg[q+1]*span-H);c.lineTo(seg[q+2]*span-H,seg[q+3]*span-H)}
+    c.stroke()
+  }
+  // The loudest mode's lines, faint.
+  if(st.dominant>=0){
+    c.strokeStyle='#e9d3a2';c.lineWidth=.8;c.globalAlpha=Math.min(.16,.05+.12*st.amps[st.dominant])
+    trace(st.dominant)
+  }
+  // A struck voice's lines glow in its colour for a moment (once per mode, its newest strike);
+  // when several glow at once they share the light, so a meeting shows its sand, not a drawing.
+  c.globalCompositeOperation='lighter';c.lineWidth=1.4
+  const glowed         =[]
+  const fresh=[...st.age.keys()].filter(i=>st.age[i]<1.1&&lanes[i]?.mode!==undefined).sort((x,y)=>st.age[x]-st.age[y]||x-y)
+  for(const i of fresh){
+    if(glowed.length>=detailCaps.plateGlows[detail])break
+    if(!glowed.some(j=>lanes[j].mode===lanes[i].mode))glowed.push(i)
+  }
+  for(const i of glowed){
+    const u=st.age[i]/1.1
+    c.strokeStyle=pal[i%pal.length];c.globalAlpha=(1-u)**2*.5*st.force[i]*flash/Math.sqrt(glowed.length)
+    trace(lanes[i].mode )
+  }
+  c.globalCompositeOperation='source-over'
+  // The frame: a thin gold line, brighter as the voices meet.
+  c.strokeStyle='#d7b675';c.lineWidth=1.2;c.globalAlpha=.42+.4*meet*flash
+  c.strokeRect(-H,-H,2*H,2*H)
+  c.globalAlpha=.1;c.lineWidth=1;c.strokeRect(-H-R*.012,-H-R*.012,2*H+R*.024,2*H+R*.024)
+  c.restore()
+  Object.assign(plateDrawn,{grains:g.n,active,detail,energy:st.energy,frames:plateDrawn.frames+1,
+    ms:typeof performance!=='undefined'?performance.now()-t0:0})
+}
+
 
 
 
@@ -9046,6 +9408,7 @@ function spokeLanes(s      ,w       ,h       ,R       )       {
 
 
                                               
+
 
 
 
@@ -9135,6 +9498,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
   // Cache a short window of the same events the audio scheduler will consume.
   const forecasts=new Map                                                                              ()
   let auditionPoints           =[]
+  // Plate: each layer's window of strikes, kept between frames (plate.ts plateRecent).
+  const plateCaches=new Map                   ()
   // Night (not captures): a lower frame rate, softer strike flashes, an optional black
   // background, and no drawing at all once its timer has faded the picture to black.
   let flash=1,drawn=-Infinity
@@ -9237,6 +9602,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     const stack=artLayers(s)
     // Forecasts of shape layers no longer in the scene go, with the scene they hold.
     if(forecasts.size>stack.length)for(const key of forecasts.keys())if(!stack.some(a=>a.id===key))forecasts.delete(key)
+    if(plateCaches.size>stack.length)for(const key of plateCaches.keys())if(!stack.some(a=>a.id===key))plateCaches.delete(key)
     for(const art of stack){
       if(art.hidden)continue
       const layer=artClock(s,art)
@@ -9314,8 +9680,14 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     // Past 30 voices: thinner, smaller, shorter trails (crowd in lanes.ts); 1 up to 30.
     const k=crowd(s.count),steps=(n       )=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
-    // Spokes always draws on its own lanes: each voice's spoke and band.
-    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
+    // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels.
+    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
+    // Plate: the plate and its sand, under the wheels, from the strikes the audio plays.
+    if(viewMode==='Plate'&&lanes){
+      const cache=plateRecent(s,b,plateCaches.get(art),shown())
+      plateCaches.set(art,cache)
+      drawPlate(c,s,b,R,lanes,pal,cache.hits,detail,flash)
+    }
     // Without bass lanes each voice takes the original lane of its slot.
     const slots=lanes?[]:voiceSlots(s)
     // Lanes drawn: one per voice, fewer when copies share rings.
@@ -9466,6 +9838,17 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
           c.globalAlpha=.48*(1-j/n)**2*(heavy?.6:1)
           disk(x,y,heavy?4:2.4*k,col)
         }
+      }else if(viewMode==='Plate'&&g){
+        // The wheel, faint, its bead turning toward the plate; it plays as it touches.
+        points[i]=drawn 
+        const angle=(g.spoke??0)+tau*p
+        c.globalAlpha=muted?.04:heavy?.2:.3*Math.max(.6,k)
+        c.beginPath();c.arc(g.cx,g.cy,g.r,0,tau);c.stroke()
+        const n=steps(16)
+        if(!muted&&span)for(let j=0;j<n;j++){
+          c.lineWidth=(1.6-j*16/n*.06)*(heavy?1.5:k);c.globalAlpha=.8*(1-j/n)**2*(heavy?.55:1)
+          c.beginPath();c.arc(g.cx,g.cy,g.r,angle-(j+1)*span*1.6/n,angle-j*span*1.6/n+.003);c.stroke()
+        }
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
         else{
@@ -9562,7 +9945,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         bloom(x,y,R*.16*(heavy?1+.7*heavy:k),col,(1-u)**3*force*flash)
         c.globalAlpha=(1-u)**2*force*flash
         c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
-        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:.21)*(heavy?1.5:k)
+        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:.21)*(heavy?1.5:k)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
         else c.arc(x,y,size,0,tau)
@@ -9604,7 +9987,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         }
       }
     }
-    if(s.links&&k<1)crowdedLinks(s.count,s.links,k,R,pal)
+    // Plate: the sand joins the voices, so Links draws nothing there (a note under the dial).
+    if(viewMode==='Plate'){/* no links */}
+    else if(s.links&&k<1)crowdedLinks(s.count,s.links,k,R,pal)
     else if(s.links)for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
       const [x,y]=points[i],[u,v]=points[j]
       c.globalAlpha=.004*s.links*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))
