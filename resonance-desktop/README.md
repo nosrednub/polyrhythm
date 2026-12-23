@@ -17,7 +17,7 @@ That is the core idea, and the rest of the app builds on it. Voices can be orbit
 These work the same on a phone: the tabs are in the dock at the bottom, the scene list is under **Scene**, and Shuffle, New scene, Night mode and the other header tools are under **⋯**.
 
 1. **Feel.** Choose Still Water and press Play. Turn the six dials in Feel, then tap the **Tide** mood. Each drag or tap is one undo step.
-2. **Shuffle.** Press **Shuffle** for a calm new scene (Discovery v7). Press **▾** beside it to choose a mood, then **More like this**. **←** goes back.
+2. **Shuffle.** Press **Shuffle** for a calm new scene (Discovery v8). Press **▾** beside it to choose a mood, then **More like this**. **←** goes back.
 3. **New scene.** Press **New scene** and make a scene in six steps, from how it moves to colour and light. **Finish** keeps it; **Cancel** returns.
 4. **A singing plate.** Choose **Singing Sand**. Sand runs to the lines of each pattern struck, and the plate blooms when all fourteen voices meet. Then choose **Sunflower** and watch the voices grow a sunflower head, a seed a strike, and **Mandala**, where a chain of arms draws an eight-fold figure that closes as the voices meet.
 5. **A conversation.** Choose **Between the Words**. In Rhythm raise **Agreement** for fewer, stronger notes.
@@ -71,7 +71,22 @@ Choose **Individual voices** for independent rhythms and triggers or **Repeating
 
 Press the **▾** next to Shuffle. Choose a **Mood** (Any, Dawn, Night, Tide, Glass, Ember or Cathedral), an **Arrangement** (Voices · own speeds or Patterns · repeated phrase) and a **Notes** range, and press **Shuffle now**. **Keep key**, **Keep sound**, **Keep look** and **Keep rhythm** carry parts of the open scene into the next one. **More like this** keeps the mood, arrangement, key and size with a new number. **Add as layer** stacks a lighter shuffle on this scene as a shape layer, in the same key and chords; Undo removes it. **←** and **→** step through the last 30 scenes you opened, edits included. The options are kept in this browser and stored on each new scene, so Library recalls its number with them.
 
-### Shuffle · Discovery v7
+### Shuffle · Discovery v8
+
+Every voice has a note of its own, under every chord, so nothing repeats inside an arpeggio. A shuffle is one of eight kinds:
+- **Wave:** one line of voices that climbs the whole register after each reunion.
+- **Arms:** the same line cut into two to five arms.
+- **Two paces:** the low voices run faster than the high ones, twice or half as fast again.
+- **Duet:** a low wave, and a high one above it on another view.
+- **Choir:** a phrase of 8 to 20 notes, each sung by two to four copies that slowly part and meet again.
+- **Choir and wave:** a choir round a small wave.
+- **Conversation** and **Harmonograph,** as in v7, the Harmonograph always with two pens or more.
+
+Voices and patterns hold 12 to 48 notes (Shuffle options go up to 88). Most scenes move (**Motion**), have a **Backdrop** and mark their chord changes with **Chord swell**, and about one in five plays **Grand Piano**. The bass still conducts, and the figure returns exactly. The name tells you the progression, for example *Discovery 1234 · Lamplighter*. Library → Recent discoveries keeps your last twenty.
+
+Low keys and some progressions hold fewer clear notes, so a large range may give fewer voices than you asked for. A Voices range starting above 27 is built the v5 way, and its waves share notes.
+
+### Discovery v7 (shuffles before v8)
 
 v7 keeps all of v6 (below) and adds:
 - **Conversation** scenes (about a tenth): 6–14 rings of one family turning whole times a phrase, the voice singing where enough rings agree (the agreement chosen for 10–22 notes a phrase), Temperature 20–70, up to three canons, Ticks off, a golden, 120° or 144° spiral.
@@ -106,11 +121,15 @@ Each shuffle has 20 to 30 voices by default (the Notes range in Shuffle options 
 
 Discovery v4 (recall only): each shuffle has 20–30 voices in layered groups over one clean note ladder: a bass, a slow low band, an arpeggio wave on chord tones and stepwise waves in the middle and high registers, each group in one rendered instrument chosen for the mood. The ladder keeps every note clear of the pad and bass (no semitone or minor-ninth rubs), the melody stays between E2 and C7 (bass from E1), and turn counts are spaced so pendulum-wave sweeps run audibly voice by voice. Notes can repeat across groups but never within one. Library → Version keeps v3, v2 and v1 numbers recalling exactly as before.
 
-### Randomize · random v1
+### Randomize · random v2
 
-Press **Randomize** beside Shuffle (or **Shift+D**). Every setting in every tab is drawn at random, and the status says *Random: not checked for calm*. Master volume stays where it was. Press it again, Shuffle, or adjust what you hear; **←** returns to the scene before. The Keep toggles in Shuffle options apply. Share sends `?r=<number>&rv=1`, which rebuilds the same scene anywhere.
+Press **Randomize** beside Shuffle (or **Shift+D**). A scene is drawn by chance, and the status says *Random: drawn by chance*. Master volume stays where it was. Press it again, Shuffle, or adjust what you hear; **←** returns to the scene before. The Keep toggles in Shuffle options apply. Share sends `?r=<number>&rv=2`, which rebuilds the same scene anywhere.
 
-Randomize draws from every setting instead of a curated structure, with no calm bar. Each tab's choices are drawn evenly over what its controls offer: the arrangement half and half, then each view (Individual voices) or path (Repeating groups) evenly. Sizes and times are drawn evenly by ratio (as many from 8 to 80 as from 80 to 800): voice count 2 up to the device cap, cycle 8 s to an hour, lap 8–600 s, attack and release. Turns are whole numbers in one of four shapes (a run, any numbers, harmonics, one speed) sized by a density of 0.3–24 strikes a second; a draw busier than about 40 strikes a second stretches its cycle, then thins its turns. Angular coincidence and Path intersections are drawn with at most 32 voices. A long cycle keeps at most about 8,000 turns, so the Rhythm tab stays quick; a draw under 0.3 strikes a second plays on a shorter cycle, and a pattern's first note comes within 12 s, so every scene sounds in its first minute. Added shapes are held to 10 strikes a second each as they play. Levels stay in bands: Struck notes 90–180%, Ambience and Effects 20–80%, voices and groups 40–100%, shapes 40–90%. Mute, solo, hidden and Master volume are never drawn. A quarter of scenes add one or two shapes, which share the voice cap. Each part of a scene draws from its own seeded stream, so keeping one part (Keep rhythm, say) leaves the others as the plain number draws them. The version (`rv`) and the stored options (`randomOptions`: the phone's voice cap and any kept key, sound, look or rhythm) rebuild the scene; a change to the generator must be a new version.
+Randomize draws from a wider range than Shuffle: any scale, any view or path, most instruments and any palette. A scene is one set of voices, a phrase whose copies part, or two lines. Every voice has a note of its own, and there are 12 to 72 voices or notes (up to 48 on a phone). Strikes stay near the calm bar and chords last 42 seconds or more in nearly every scene.
+
+#### Random v1 (before 2026-12-23)
+
+Its links (`rv=1`) and numbers open exactly as before; type *Random 123456 r1* into Open discovery. It drew every setting with no calm bar, and voices could share notes. Each tab's choices are drawn evenly over what its controls offer: the arrangement half and half, then each view (Individual voices) or path (Repeating groups) evenly. Sizes and times are drawn evenly by ratio (as many from 8 to 80 as from 80 to 800): voice count 2 up to the device cap, cycle 8 s to an hour, lap 8–600 s, attack and release. Turns are whole numbers in one of four shapes (a run, any numbers, harmonics, one speed) sized by a density of 0.3–24 strikes a second; a draw busier than about 40 strikes a second stretches its cycle, then thins its turns. Angular coincidence and Path intersections are drawn with at most 32 voices. A long cycle keeps at most about 8,000 turns, so the Rhythm tab stays quick; a draw under 0.3 strikes a second plays on a shorter cycle, and a pattern's first note comes within 12 s, so every scene sounds in its first minute. Added shapes are held to 10 strikes a second each as they play. Levels stay in bands: Struck notes 90–180%, Ambience and Effects 20–80%, voices and groups 40–100%, shapes 40–90%. Mute, solo, hidden and Master volume are never drawn. A quarter of scenes add one or two shapes, which share the voice cap. Each part of a scene draws from its own seeded stream, so keeping one part (Keep rhythm, say) leaves the others as the plain number draws them. The version (`rv`) and the stored options (`randomOptions`: the phone's voice cap and any kept key, sound, look or rhythm) rebuild the scene; a change to the generator must be a new version.
 
 ### New scene
 
@@ -278,7 +297,7 @@ How it works: src/address.ts rewrites the address in place (`history.replaceStat
 
 ### Recall a number
 
-In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Ember Road*, 29 pendulums. Version is v7; choose v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v5 1234 is *Lamplighter*, v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** in the header, or copy the address (`?d=1234&v=7`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
+In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Clear Water Lens*, a Harmonograph. Version is v8; choose v7, v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v7 1234 is *Moth Orbit*, v5 1234 is *Lamplighter*, v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** in the header, or copy the address (`?d=1234&v=8`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
 
 ### Presets, favorites and backups
 
@@ -352,13 +371,13 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 
 ### Musicality checker
 
-`node scripts/musicality.mjs all --seeds 40` reports every preset and 40 Shuffle numbers per version, worst first. `node scripts/musicality.mjs preset "Long Arc"` and `node scripts/musicality.mjs discovery 1234` report one scene. The engine tests hold every preset (except Ember Dance, which is deliberately lively) and Shuffle v3 to v7 to the calm bar (a v6 or v7 scene's shape layers heard together), and presets with voice groups and Shuffle v5 to rising sweeps; v1 and v2 misses are recorded ceilings. See [../docs/musicality.md](../docs/musicality.md).
+`node scripts/musicality.mjs all --seeds 40` reports every preset and 40 Shuffle numbers per version, worst first. `node scripts/musicality.mjs preset "Long Arc"` and `node scripts/musicality.mjs discovery 1234` report one scene. The engine tests hold every preset (except Ember Dance, which is deliberately lively) and Shuffle v3 to v7 to the calm bar, and nearly every v8 shuffle (a scene's shape layers heard together), and presets with voice groups and Shuffle v5 to rising sweeps; v1 and v2 misses are recorded ceilings. See [../docs/musicality.md](../docs/musicality.md).
 
 ### Source map
 
 - src/main.tsx and src/App.tsx own React initialization, transport and composition selection.
 - src/App.tsx arranges the workspace. ShapePalette.tsx selects geometry and Finder.tsx (Find a tool) locates controls from the index in ToolFinder.tsx. Controls.tsx renders the active editor. Builder.tsx edits repeated groups.
-- src/lazy.ts and src/parts.tsx split the studio: the stage, transport, Feel, the editor tabs, Layers and Find a tool's field come in the first download; the Guide (its step tabs are in src/guide.ts), Find a tool's index, Help tips (Help.tsx; the ? itself is Hint.tsx), Shuffle and Randomize with Discovery v1–v7, New scene, share links, MIDI, the Library, Recorder, Night mode, Sound designer, Harmony walk, the shape editor and the Conversation and Harmonograph editors load just after or on first use, and every part at idle. Import those through parts.tsx, never statically: tests/bundle.test.mjs holds the first download under its budget and checks the service worker precaches every chunk. Startup checks that need Discovery's moods or Randomize's versions use src/engine/moods.ts and src/engine/randomOptions.ts. Never write `import()` in a module the portable player bundles.
+- src/lazy.ts and src/parts.tsx split the studio: the stage, transport, Feel, the editor tabs, Layers and Find a tool's field come in the first download; the Guide (its step tabs are in src/guide.ts), Find a tool's index, Help tips (Help.tsx; the ? itself is Hint.tsx), Shuffle and Randomize with Discovery v1–v8, New scene, share links, MIDI, the Library, Recorder, Night mode, Sound designer, Harmony walk, the shape editor and the Conversation and Harmonograph editors load just after or on first use, and every part at idle. Import those through parts.tsx, never statically: tests/bundle.test.mjs holds the first download under its budget and checks the service worker precaches every chunk. Startup checks that need Discovery's moods or Randomize's versions use src/engine/moods.ts and src/engine/randomOptions.ts. Never write `import()` in a module the portable player bundles.
 - src/engine/score.ts defines typed scores, instruments, palettes, preset factories and deterministic pitch selection.
 - src/engine/rhythm.ts converts absolute beats into phase and half-open windows of play-point crossings.
 - src/engine/unfold.ts (Unfold) decides when each voice or group joins and leaves, and how loud and bright it is at a beat; crossings(), note(), the chord bed and the views read it.
@@ -372,11 +391,11 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/panels.ts keeps which desktop side panels are hidden (`resonance.panels.v1`); App.tsx applies it as the rail-hidden and editor-hidden classes.
 - src/components/Jump.tsx owns the Jump to row at the top of the long tabs; Controls.tsx marks each section with `section(label)`.
 - src/components/Night.tsx, src/engine/night.ts and src/engine/nightScene.ts own Night mode: the sheet, the gentle profile, the timer and the descent.
-- src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v7.
+- src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v8.
 - src/components/Maker.tsx and src/engine/create.ts own New scene: makeScene builds a scene from the six steps' choices with Discovery v6's builders (steeredV6 in discovery.ts), or a Conversation (Iris), a Harmonograph (Rosette) or a piece (Wheel; engine/pieceScene.ts, shared with the Pieces editor), retrying a few seeds for calm choices.
 - src/engine/stories.ts holds each built-in scene's story, one entry each: its header says how to write one, and tests/stories.test.mjs checks its facts against the scene. src/engine/story.ts works out the settings and describes other scenes; src/components/Story.tsx draws both.
 - src/engine/share.ts and src/components/OpenDiscovery.tsx own share links, Share and Open discovery #.
-- src/engine/randomize.ts owns Randomize (generator v1, seeded and pinned by tests/fixtures/random-v1.json); src/engine/shuffle.ts builds its request from the Keep toggles (randomRequest, buildRandom).
+- src/engine/randomize.ts owns Randomize (generators v1 and v2, seeded and pinned by tests/fixtures/random-v1.json and random-v2.json); src/engine/shuffle.ts builds its request from the Keep toggles (randomRequest, buildRandom).
 - src/engine/instruments.ts renders the instruments and src/engine/beds.ts the looped chord beds; src/engine/musicality.ts is the checker and src/engine/calm.ts its limits.
 - src/engine/sounds.ts (user sound specs, their designed renders and scene copies), src/engine/soundLibrary.ts (`resonance.sounds.v1`) and src/components/SoundDesigner.tsx own the Sound designer; InstrumentSelect in src/components/InstrumentOptions.tsx is every instrument menu, with ▶ beside it (Listen to sounds: a listbox that previews each sound; src/engine/audition.ts holds the families, the rolled chord and the one-at-a-time preview). src/components/SoundsOverview.tsx is Every sound in this scene (Music).
 - src/engine/walk.ts (pure: transform, walk, applyWalk) and src/components/HarmonyWalk.tsx own Harmony walk; `chordMode` in score.ts is Scale follows chord.

@@ -105,12 +105,12 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 
 ## Shuffle, Randomize and New scene
 
-- **Shuffle** builds a calm new scene from a discovery number. It uses **Discovery v7**, which draws one of ten kinds of scene (rotating arms, octaves, a drone, nested waves, a canon, a call and answer, patterns, a halo, a Conversation or a Harmonograph) and a view or path for it. About one in six walks Hexatonic or Octatonic chords. Each starts as one line or evenly spaced arms, keeps low notes inside and high notes outside, and returns exactly.
+- **Shuffle** builds a calm new scene from a discovery number. It uses **Discovery v8**: every voice has a note of its own, 12 to 48 of them. It draws one of eight kinds of scene (a wave, arms, two paces, a duet, a choir whose copies part and meet, a choir round a wave, a Conversation or a Harmonograph) and a view or path for it. Each keeps low notes inside and high notes outside, and returns exactly.
 - **Shuffle options** (▾ beside Shuffle) choose the mood, arrangement and number of notes, and what to keep from this scene. **More like this** gives a new number of the same kind; **Add as layer** stacks a lighter shuffle on this scene.
 - **← and →** step through the last 30 scenes you opened, edits included.
-- **Randomize** (beside Shuffle, or Shift+D) draws every setting at random. It is not checked for calm, so some scenes are rough.
+- **Randomize** (beside Shuffle, or Shift+D) draws a scene by chance, from a wider range than Shuffle. Every voice still has a note of its own.
 - **New scene** walks you through six steps while the stage plays: how it moves (a view, a path, Iris, Rosette or a piece), voices and symmetry, how they meet, harmony, sounds and colour and light. Each choice is one Undo step; Finish keeps it as a normal scene.
-- A discovery number and its version open the same scene in any browser. Library → Discovery number recalls one; Version is v7 by default, and v1 to v6 still recall exactly.
+- A discovery number and its version open the same scene in any browser. Library → Discovery number recalls one; Version is v8 by default, and v1 to v7 still recall exactly.
 
 ![A Discovery v7 shuffle on Spokes](docs/screenshots/shuffle-v7.jpg)
 *Discovery 1576 · First Light, a v7 shuffle on Spokes, a view v6 never drew: an Octaves scene of twenty-five voices, waves at whole multiples of one speed, low notes near the centre.*

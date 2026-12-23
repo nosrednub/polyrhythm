@@ -14,7 +14,7 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 Everything added or changed on 2026-12-22, by area. [CHANGELOG.md](../CHANGELOG.md) has the same list in one line each.
 
 - Interface: [the Parts tab](#workspace-layout--studio-layout-and-editor-tabs) (was Layers), [Jump to row](#tab-map--jump-to-row-and-tab-scope), [hide the side panels](#side-panels--hide-the-side-panels), [the header ⋯ under 1360 px](#phone-tools---tools), [Shift+D and Escape one layer at a time](#shortcuts--keyboard-shortcuts), [Find a tool for the header, transport and old names](#find-a-tool--find-a-tool-search), [the Studio guide](#guide--studio-guide) (folds to one line on a phone), [faster first load](#fast-start--fast-first-load).
-- Shuffle and Randomize: [Discovery v7](#discovery-v7--discovery-v7-everything-the-app-plays-shuffle-default) (the Shuffle default: Conversation and Harmonograph scenes, Spokes, harmony walks, bass leads, Space & depth by mood), [Discovery v6](#discovery-v6--discovery-v6-many-structures-over-every-view), [More like this keeps the kind](#shuffle-more--more-like-this), [Randomize](#randomize--randomize), [New scene](#new-scene--new-scene-guided-creation) (six steps, with the Plate, Iris and Rosette tiles).
+- Shuffle and Randomize: [Discovery v8](#discovery-v8--discovery-v8-and-random-v2-a-note-of-its-own-for-every-voice) (the Shuffle default: every voice on a note of its own, and more of them), [Discovery v7](#discovery-v7--discovery-v7-everything-the-app-plays) (Conversation and Harmonograph scenes, Spokes, harmony walks, bass leads, Space & depth by mood), [Discovery v6](#discovery-v6--discovery-v6-many-structures-over-every-view), [More like this keeps the kind](#shuffle-more--more-like-this), [Randomize](#randomize--randomize), [New scene](#new-scene--new-scene-guided-creation) (six steps, with the Plate, Iris and Rosette tiles).
 - Sharing: [whole-scene links](#share-link--share-a-discovery) (`#sv=`, edits and your sounds included).
 - Arrangements and scenes: [Conversation scenes](#conversation--conversation-scenes-and-between-the-words), [in the editor](#conversation-arrangement--conversation-in-the-editor), [rings and agreement](#conversation-rhythm--rings-agreement-and-conversation-length), [Ticks](#conversation-ticks--ticks), [voice](#conversation-voice--temperature-canons-and-voice-register), [parts](#conversation-parts--conversation-parts) and [view](#conversation-view--the-conversation-view); [Harmonograph scenes](#harmonograph--harmonograph-scenes-and-pendulum-garden), [in the editor](#harmonograph-arrangement--harmonograph-in-the-editor), [pens and ratios](#harmonograph-rhythm--pens-ratios-figure-turn-strike-at-and-drawing-period), [sound](#harmonograph-sound--bass-pen-and-pen-register), [parts](#harmonograph-parts--harmonograph-pens-and-parts) and [view](#harmonograph-view--the-harmonograph-view); [four arrangements](#arrangement--individual-voices-repeating-groups-conversation-and-harmonograph); [Feel in both](#feel-dials--feel-dials), [Many Voices, One Breath, Between the Words, Pendulum Garden, Singing Sand, Sunflower, Rose Window, Mandala, Venus Rose and Resonant Chain](#preset-menu--composition-menu-and-built-in-scenes).
 - Rhythm: [Points per turn](#point-presets--points-per-turn-and-rotate-points), [Points per lap](#lap-points--points-per-lap-and-rotate-points-repeating-groups), [Start Together or Apart](#start--start-together-or-apart), [View rhythm](#view-rhythm--view-rhythm-bell-bow-gate-tilt-wavefront-terraces-breath-knot-slope-voices-per-fraction) (Bell, Bow, Gate tilt, Wavefront, Terraces, Breath, Knot, Slope, Voices per fraction).
@@ -482,14 +482,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHUFFLE · Shuffle
 - where: desktop: header Shuffle · phone: ⋯ → Shuffle
-- does: Builds a new scene from a random Discovery v7 number; the scene left is kept on Back.
+- does: Builds a new scene from a random Discovery v8 number; the scene left is kept on Back.
 - controls: Shuffle
-- test: studio.browser.mjs :: Shuffle builds a v7 discovery that survives reload, and Recall rebuilds v7, v6, v5, v4, v3, v2 and v1 numbers
-- test: shuffle.test.mjs :: plain Shuffle passes no options: the defaults build the same plain v7 number
+- test: studio.browser.mjs :: Shuffle builds a v8 discovery that survives reload, and Recall rebuilds v8, v7, v6, v5, v4, v3, v2 and v1 numbers
+- test: shuffle.test.mjs :: plain Shuffle passes no options: the defaults build the same plain v8 number
 
 ### RANDOMIZE · Randomize
 - where: desktop: header Randomize, beside Shuffle (Shift+D) · phone: ⋯ → Randomize
-- does: Draws a scene from every setting in every tab (arrangement, rhythm, layers, music, mix, visuals, sometimes 2–3 shapes), not checked for calm; keeps the Master volume, keeps levels in safe bands, follows the Keep toggles of Shuffle options, and recalls and shares as Random #seed (?r=123456&rv=1).
+- does: Draws a scene by chance from a wider range than Shuffle (arrangement, rhythm, layers, music, mix, visuals, sometimes a second line). Every voice has a note of its own and a scene holds 12 to 72 voices or notes. Keeps the Master volume, keeps levels in safe bands, follows the Keep toggles of Shuffle options, and recalls and shares as Random #seed (?r=123456&rv=2). Random v1 numbers and links (rv=1) open as before; type "Random 123456 r1" in Open discovery for one without a link.
 - find: Randomize scene
 - test: randomize.test.mjs :: 1000 seeds: every random scene is valid, recalls identically, keeps the volume, stays in the level bands and under the voice cap
 - test: randomize.test.mjs :: the volume is never drawn: two volumes give the same scene but for the volume
@@ -502,6 +502,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: randomize.test.mjs :: Keep key, sound, look and rhythm carry into the random scene, are stored on it, and recall exactly
 - test: randomize.test.mjs :: Randomize follows Shuffle options’ Keep toggles, names what it could not keep, and every request builds
 - test: randomize.test.mjs :: a random scene shares as ?r=…&rv=1, its link rebuilds it exactly, and bad random links are refused
+- test: own-notes.test.mjs :: Randomize keeps the key, sound, look and rhythm, fits a phone, and an r1 or r2 number opens as typed
 - test: randomize.test.mjs :: stored random options are checked: damaged ones are refused by Library and never reach the generator
 - test: studio.browser.mjs :: Randomize draws a scene from every tab, keeps the volume, survives reload, goes Back, and its link reopens it
 - test: studio.browser.mjs :: Randomize keeps what Shuffle options keep, says so, and a kept scene still shares exactly
@@ -603,7 +604,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHUFFLE-MORE · More like this
 - where: desktop and phone: Shuffle options
-- does: A new number with the open scene's mood, arrangement, key and about its size. From a Conversation it gives another Conversation (the same ring family when Discovery v7 draws it, about as many rings, a nearby Agreement and canons); from a Harmonograph another Harmonograph (about as many pens, the same ratio set). These are Discovery v7 options stored on the scene (conversation, harmonograph), so the number and options recall it exactly and its link carries them; older links and numbers are unchanged.
+- does: A new number with the open scene's mood, arrangement, key and about its size. From a Conversation it gives another Conversation (the same ring family when Shuffle draws it, about as many rings, a nearby Agreement and canons); from a Harmonograph another Harmonograph (about as many pens, the same ratio set). These are options stored on the scene (conversation, harmonograph), so the number and options recall it exactly and its link carries them; older links and numbers are unchanged.
 - find: More like this
 - test: shuffle.test.mjs :: More like this keeps the mood, arrangement, key and about the size
 - test: shuffle.test.mjs :: More like this from a Conversation or a Harmonograph keeps the kind, calm, and recalls exactly from its number, options and link
@@ -629,13 +630,13 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### DISCOVERY-RECALL · Discovery number recall
 - where: desktop: Library (scene rail) · phone: Scene panel → Library
-- does: Rebuilds any discovery from its number and Version (v7 default, v6, v5, v4, v3, v2, v1), optionally with the open scene's stored shuffle options.
+- does: Rebuilds any discovery from its number and Version (v8 default, v7, v6, v5, v4, v3, v2, v1), optionally with the open scene's stored shuffle options.
 - find: Discovery number | Discovery version | Recall discovery | Recall options
-- test: studio.browser.mjs :: Shuffle builds a v7 discovery that survives reload, and Recall rebuilds v7, v6, v5, v4, v3, v2 and v1 numbers
+- test: studio.browser.mjs :: Shuffle builds a v8 discovery that survives reload, and Recall rebuilds v8, v7, v6, v5, v4, v3, v2 and v1 numbers
 - test: studio.browser.mjs :: finder opens the library at the discovery version
 - test: discovery-v4.test.mjs :: v4 numbers are pinned: a v4 number recalls the same scene forever
 
-### DISCOVERY-VERSIONS · Discovery generators v1 to v7
+### DISCOVERY-VERSIONS · Discovery generators v1 to v8
 - where: engine (Shuffle and Recall)
 - does: Each version's numbers recall identically forever; a new generator is a new version.
 - test: discovery.test.mjs :: Discovery v1 numbers recall bit-for-bit identical scenes
@@ -647,7 +648,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: discovery-v6.test.mjs :: v6 numbers are pinned: a v6 number recalls the same scene forever
 - test: discovery-v6.test.mjs :: v6 is deterministic, Recall keeps it, v5 and older still recall as before
 - test: discovery-v7.test.mjs :: v7 numbers are pinned: a v7 number recalls the same scene forever
-- test: discovery-v7.test.mjs :: v7 is deterministic and the Shuffle default; v6 and older still recall as before
+- test: discovery-v7.test.mjs :: v7 is deterministic, Recall keeps it (Shuffle moved to v8), v6 and older still recall as before
+- test: own-notes.test.mjs :: v8 and r2 numbers are pinned and are what Shuffle and Randomize draw; older numbers recall as before
 
 ### DISCOVERY-V5 · Discovery v5: one structure, conducting bass, rising sweeps
 - where: engine (Library and Open discovery recall v5; Shuffle used it before v6, and v6 builds Keep rhythm and notes ranges outside 12–40 the v5 way)
@@ -665,8 +667,18 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: visual-layout.test.mjs :: voice bands start as straight arms, evenly round the centre on Orbits and mirrored on Pendulums and Strings
 - test: visual-layout.test.mjs :: patterns start evenly spaced along their path, each phrase rising outward on the strike line
 
-### DISCOVERY-V7 · Discovery v7: everything the app plays (Shuffle default)
-- where: engine (Shuffle default; Library and Open discovery recall v7; links ?d=<n>&v=7)
+### DISCOVERY-V8 · Discovery v8 and Random v2: a note of its own for every voice
+- where: engine (Shuffle and Randomize; Library and Open discovery recall both; links ?d=<n>&v=8 and ?r=<n>&rv=2)
+- does: No two voices share a note under any chord, across every shape of the scene, so nothing repeats inside an arpeggio. Only copies that part share a note, on purpose. A shuffle is a Wave, Arms, Two paces, a Duet of two lines, a Choir whose copies part and meet, a Choir round a wave, a Conversation or a Harmonograph of two pens or more. Voices and patterns hold 12 to 48 notes, at least 8 of them different. Motion, Backdrop, Chord swell, Grand Piano and the Square, Rectangle and Cross paths are part of the draw. Two cases may still share notes: a Voices range starting above 27, and a kept rhythm with more voices than the key has clear notes.
+- test: own-notes.test.mjs :: no note is ever shared: 400 shuffles and 400 random scenes, every part, every chord, and no note strikes twice running
+- test: own-notes.test.mjs :: scenes are full: 12 to 48 voices or notes in a shuffle, 12 to 72 in a random scene, and never a single pen
+- test: own-notes.test.mjs :: the newer material comes in proportion: families, paths, parting copies, Motion, Backdrop, Chord swell and Grand Piano
+- test: own-notes.test.mjs :: the calm bar holds: nearly every shuffle meets all of it and none strays far; random scenes stay close
+- test: own-notes.test.mjs :: steered shuffles and kept parts rebuild exactly from their options and link, each voice still on its own note
+- test: own-notes.test.mjs :: a generated scene’s story says what is true of it: notes of their own, copies that part, and the reunion
+
+### DISCOVERY-V7 · Discovery v7: everything the app plays
+- where: engine (Shuffle used it before v8; Library and Open discovery recall v7; links ?d=<n>&v=7)
 - does: Keeps all of v6 and adds Conversation scenes (6–14 rings of one family, an Agreement chosen for 10–22 notes a phrase, a 3–12 minute conversation, Temperature 20–70, 0–3 canons, Ticks off, a golden, 120° or 144° spiral) and Harmonograph scenes (1–4 pens, a ratio set, Figure turn, Strike at, the bass pen, Symmetry and Line fade), each about a tenth of shuffles; the Spokes view in every voices family; Hexatonic or Octatonic harmony walks on about a sixth of scenes, built into the structure with Scale follows chord (never on patterns); a bass that changes the chord with Cycle arc or Meetings dynamics; Space & depth (Chorus, Reflections, Room size, Shimmer) drawn by mood; Start Together on rotations; Two points · both sides on Pendulums and Strings, the chord following the bass to the ends of the swing. No view, path or kind passes 15 % of shuffles. A Conversation's Context length is chosen so its bowl rings clean roots, and the bowl rests where none can (about a third of Conversations); its (or a Harmonograph's) bed rests where it would sound rough over the bass. An arrangement, a notes range, a kit or Keep rhythm asks for voices or patterns, so it never draws the new kinds; Keep sound, look and rhythm read a Conversation or Harmonograph as a source.
 - test: discovery-v7.test.mjs :: Shuffle spreads over every kind, view, path and family; no one dominates (500 seeds)
 - test: discovery-v7.test.mjs :: every scene is valid, in range and on whole numbers, so it returns exactly
@@ -676,7 +688,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: discovery-v7.test.mjs :: Shuffle v7, 500 seeds: the whole calm bar over each scene's run, no pad rubs
 - test: discovery-v7.test.mjs :: every first sweep climbs and neighbours follow; every note within E2–C7 (bass from E1), every kind
 - test: discovery-v7.test.mjs :: options steer v7 and rebuild it; a request for an arrangement, a range or a kit never draws a Conversation or a Harmonograph
-- test: discovery-v7.test.mjs :: links: ?d=n&v=7 opens the v7 scene, links made now carry v7, and a link without a version still opens v5
+- test: discovery-v7.test.mjs :: links: ?d=n&v=7 opens the v7 scene, and a link without a version still opens v5
 - test: studio.browser.mjs :: v7 links open a Conversation and a Harmonograph that show their kind, play and match their number
 
 ### DISCOVERY-V6 · Discovery v6: many structures over every view

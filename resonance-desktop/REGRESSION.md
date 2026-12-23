@@ -671,3 +671,16 @@ Asked by the user: the pieces should sound like a piano, with the pedal at the r
 - **New optional fields** `chordSwell`, `swellFade` and `tuning`. Absent, every node, envelope, pitch and level is as before; no fixture or golden changed. Older versions ignore them and play the scene without.
 - **With Chord swell on, the steady bass and pad sink between changes** (to 60 % at Soft, 40 % at Deep). They held one level for the whole chord, which is what lingered: with the strikes stopped, scenes with chords stayed within 1 dB of their playing level.
 - **Custom points and Follow geometry's targets load on first use** (`Points.tsx`), to keep the first download in its budget.
+
+## Discovery v8 and Random v2: a note of its own for every voice (2026-12-23)
+
+Asked by the user: the randomizer repeated notes in an arpeggio, and five or six notes are far too few.
+
+- **Shuffle default changes from v7 to v8, and Randomize from random v1 to v2.** Both are new generators. Every older number, link, saved scene and fixture is unchanged.
+- **What goes from new shuffles:** v7's Octaves, Nested, Canon, Response, Drone and Halo families, Two points · both sides, and single-pen Harmonographs. They filled scenes by repeating a wave's notes. All stay as controls in the studio, and v7 and older numbers still build them.
+- **What goes from Randomize:** scenes of 2 to 11 voices, up to 24 strikes a second, three shapes, drums and Angular coincidence or Path intersections. Every setting is still in its tab, and random v1 numbers and links (`rv=1`) still open.
+- **Random numbers have a version.** A number typed without one opens v2; add `r1` for an older one ("Random 123456 r1").
+- **Status text** after Randomize now ends "Random: drawn by chance". It said "not checked for calm", which is no longer true.
+- **Steering.** A large Voices range in a low key may give fewer voices than asked, never doubles. A range starting above 27 still copies a wave, as v5 did.
+- **Validation** accepts `discoveryVersion` 8 and `randomVersion` 2. Older builds refuse such scenes in a backup, as they refuse any newer version.
+- **Tests that moved.** Tests of `surprise`, Shuffle, More like this and the version list now expect v8; an invalid version is 9. The random v1 tests ask for version 1. discovery-v7 no longer claims the default. The browser tests expect v8, `rv=2` and the new status.

@@ -4,6 +4,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Shuffle and Randomize](docs/FEATURES.md#discovery-v8--discovery-v8-and-random-v2-a-note-of-its-own-for-every-voice) give every voice a note of its own, so nothing repeats inside an arpeggio, and scenes hold 12 to 48 voices or notes (Randomize up to 72). Older numbers and links open the scenes they always did.
 - [About this scene](docs/FEATURES.md#story--about-this-scene): why each scene exists, in a line beside its name and a panel behind the book button, with what to listen and watch for, changes to try and put back, and the settings that make it work.
 - [Share](docs/FEATURES.md#share-link--share-and-the-address-bar) is in the header on every screen, and the address bar always holds the open scene: copy it to share what you see.
 - [Motion](docs/FEATURES.md#motion--motion-and-hold-still): let the whole figure sway, turn or tumble in space, in every view, in step with the scene. Hold still, on the stage, stops the figure while the music plays.

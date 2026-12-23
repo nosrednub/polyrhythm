@@ -18,7 +18,7 @@ The checker is pure and never changes a score.
 ```
 cd resonance-desktop
 node scripts/musicality.mjs preset "Long Arc"            # full report for one preset
-node scripts/musicality.mjs discovery 24680 --version 7  # one Shuffle number (v1–v7; v7 is the default)
+node scripts/musicality.mjs discovery 24680 --version 8  # one Shuffle number (v1–v8; v8 is the default)
 node scripts/musicality.mjs all --seeds 40               # every preset plus 40 seeds per version, worst first
 ```
 
@@ -309,9 +309,33 @@ Measured over 500 seeds (`tests/discovery-v6.test.mjs`):
 
 `tests/fixtures/discovery-v6.json` pins nineteen v6 numbers, covering every family.
 
+## Structure (Discovery v8 and Random v2)
+
+Shuffle uses v8 and Randomize uses Random v2. Before them, waves shared one short ladder, so the same notes came round again: about half of all shuffles and random scenes repeated a note inside a line, and a fifth to a third had six voices or fewer. Now:
+
+- **A note of its own.** No two voices have the same note under any chord, across every shape of the scene. Copies of a choir are the one exception: they start as one note, part and meet again.
+- **How notes are chosen.** Voices arpeggiate the chord upward. The generator tries the largest set first and keeps it if every chord passes: all notes different, melody within E2–C7, at most one pair in 32 that rubs, and few rubs against the bed. Close low pairs never fall on the home chord. Two parts take their notes from one row of chord steps, the upper part above the lower.
+- **Fuller.** 12 to 26 voices in a wave, or 8 to 20 notes with two to four copies. Random v2 goes to 72.
+- **Families** are Wave, Arms, Two paces, Duet, Choir, Choir and wave, Conversation and Harmonograph. Where a key and progression hold too few clear notes for the family drawn, another is used, most often a Choir (28 % of shuffles).
+- **Low keys hold fewer.** From C to F about twelve voices stay clear, so a large range there gives fewer voices than asked, not doubles. A Voices range starting above 27 is built from v5's waves and shares notes, and so may a kept rhythm of about 19 voices or more.
+
+Measured over 1,000 seeds each:
+
+| | Shuffle v8 | Random v2 |
+| --- | --- | --- |
+| Voices or notes: smallest, median, largest | 12, 19, 48 | 12, 19, 72 |
+| Notes shared by two voices | none | none |
+| Same note twice running, copies counted as one | 0.00 % | 0.01 % |
+| Meets every calm check | 99 % | 92 % |
+| Lowest score | 95 | 92 |
+
+Random v2 misses are mostly roughness between voices (up to 0.85 against 0.8) and a few bed rubs. Counting each copy of a choir as its own strike, 8 to 9 % of strikes repeat the note before: that is the chorus parting.
+
+`tests/own-notes.test.mjs` checks these rules; `tests/fixtures/discovery-v8.json` and `random-v2.json` pin the numbers.
+
 ## Structure (Discovery v7)
 
-Shuffle uses v7. v6 drew every scene from eight structures over six views and five paths; the app can now also play a Conversation and a Harmonograph, the Spokes view, harmony walks, a bass that changes the chord, Space & depth, Start and strike points. v7 keeps v6's builders and tables and draws those too, from its own seeded stream (`composeV7`), so no view, path or kind passes 15 % of shuffles.
+Shuffle used v7 before v8. v6 drew every scene from eight structures over six views and five paths; the app can now also play a Conversation and a Harmonograph, the Spokes view, harmony walks, a bass that changes the chord, Space & depth, Start and strike points. v7 keeps v6's builders and tables and draws those too, from its own seeded stream (`composeV7`), so no view, path or kind passes 15 % of shuffles.
 
 - **v6's families,** unchanged in design: the same eight structures, legible start and whole-number returns. Spokes joins every voices family's view table (`v7Views`). On Spokes, copies are arms evenly round the centre by their spokes and start at g/G of a turn, as on Orbits; each voice strikes at the rim of its band, low notes near the centre.
 - **Conversation** (about 10 %). Rings of one family (Counting, From five, Rich; Fibonacci at seven), 6–14 of them, whole turns a phrase, inside out. Primes are not drawn: coprime rings almost never agree inside the window, so a phrase would hold one or two notes. The Agreement is the one whose phrase holds nearest a drawn 10–22 notes (at least six). The Context length makes a conversation of three to twelve minutes. Temperature 20–70, Canons 0–3 (at most two where the voice says more than 18 notes a phrase), Ticks off, a phrase of 40, 48 or 60 s (one chord, so chords last 40 s or more), the spiral golden, else 120° or 144°. The phrase opens with every ring on the line: a full agreement.
