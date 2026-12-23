@@ -110,7 +110,7 @@ h1{font-family:Georgia,serif;font-weight:400;font-size:32px}
 .guide strong{display:block;margin-top:4px;font-size:15px}
 .guide p{margin:6px 0 10px;line-height:1.5;color:#c3cbd4}
 .guide button{min-height:28px;padding:5px 10px;font-size:12px}
-.guide .row:first-child button{padding:0;background:none;border:0;color:var(--dim)}
+.guide .guideHead button{padding:0;background:none;border:0;color:var(--dim)}
 label input[type=text]{margin-top:8px}
 .markers{padding:14px;border:1px solid var(--line);border-radius:10px;background:#0c131c;font-size:13px;margin:15px 0}
 .markers button{min-height:30px;padding:6px 10px;font-size:12px}
@@ -678,7 +678,7 @@ const melodyShapes=['As composed','Scale steps','Chord arpeggio','Pentatonic']
 // Where playback starts (Rhythm, Individual voices): Together or Apart (rhythm.ts
 // startBeat). Absent means As composed: the transport starts at 0 as before.
 const startChoices=['Together','Apart']         
-// Bass voices (Layers): what a Bass voice plays, and how loud each strike is.
+// Bass voices (Parts): what a Bass voice plays, and how loud each strike is.
 // Steady and Own pitch are the absent values.
 const bassNotes=['Chord root']         
 const bassDynamicsModes=['Cycle arc','Meetings']         
@@ -4755,7 +4755,7 @@ function surprise(volume       )      {
                                                                                              
                                                                        
                                                                                                
-                                                                                                 
+                                                                                                
                              
  
 const artOrigin         ={id:0,title:'Main',x:0,y:0,sx:1,sy:1,angle:0,
