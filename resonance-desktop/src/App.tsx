@@ -38,7 +38,7 @@ import {embedSounds} from './engine/sounds.ts'
 import {findSound,savedSounds,watchSounds} from './engine/soundLibrary.ts'
 import type {KnobTarget,MidiAccess,MidiLink} from './engine/midi.ts'
 import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
-import {liveOn,liveOff,liveAllOff} from './engine/perform.ts'
+import {liveOn,liveOff,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
 import {ArtEditor,Handles,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
@@ -494,9 +494,9 @@ export default function App(){
     say(target+' '+value)
   }
   if(midiKit&&midi)midi.hooks={
-    noteOn:(n,velocity)=>{
-      // Pieces draw the keys played (perform.ts); Your playing: Silent leaves the sound to another app (Pianoteq).
-      liveOn(n,velocity,performance.now()/1000)
+    noteOn:(n,velocity,t)=>{
+      // Pieces draw and record the keys played (perform.ts); Your playing: Silent leaves the sound to another app (Pianoteq).
+      liveOn(n,velocity,t/1000,player.playing?player.beat()-(performance.now()-t)/60000*playbackBpm(player.played):undefined)
       const m=player.mixer
       if(!m||player.played.piece?.hands==='Silent')return
       hands.current.get(n)?.release(m.ctx.currentTime)
@@ -504,7 +504,7 @@ export default function App(){
       const heard=auditionSound(midi.settings.sound||'Inherit',player.played.sound,findSound,player.played.userSounds)??{sound:player.played.sound}
       hands.current.set(n,m.hand(player.played,heard.sound,n,velocity,heard.spec))
     },
-    noteOff:n=>{liveOff(n,performance.now()/1000);hands.current.get(n)?.release(player.mixer?.ctx.currentTime??0);hands.current.delete(n)},
+    noteOff:(n,t)=>{liveOff(n,t/1000);hands.current.get(n)?.release(player.mixer?.ctx.currentTime??0);hands.current.delete(n)},
     allOff:()=>{liveAllOff(performance.now()/1000);for(const h of hands.current.values())h.release(player.mixer?.ctx.currentTime??0);hands.current.clear()},
     live:v=>{
       const s=player.score
@@ -535,6 +535,14 @@ export default function App(){
     window.addEventListener('pagehide',away)
     return ()=>{window.removeEventListener('pagehide',away);ticker.current?.stop();ticker.current=undefined;midi.hush()}
   },[midi])
+  // A take (Pieces, Record what I play) goes on whichever editor is open, and ends when the scene is no longer a piece.
+  useEffect(()=>watchTakes(()=>say(takeSaid())),[])
+  useEffect(()=>{if(!score.piece)stopTake(performance.now()/1000)},[!score.piece])
+  useEffect(()=>{
+    const warn=(e:BeforeUnloadEvent)=>{if(takeAtRisk())e.preventDefault()}
+    window.addEventListener('beforeunload',warn)
+    return ()=>window.removeEventListener('beforeunload',warn)
+  },[])
   // The MIDI panel shows once the link is made, so both have it.
   async function connectMidi(link:MidiLink){
     // Inside the click: the audio starts here, so the first key played sounds.

@@ -1,6 +1,7 @@
 import {pieceWork,pieceHarmony,workScore,type Piece,type PieceScore} from './piece.ts'
 import type {Score} from './score.ts'
-import {inferChords} from './smf.ts'
+import {inferChords,readSmf,takeFile} from './smf.ts'
+import type {Take} from './perform.ts'
 import {validPieceScore} from './library.ts'
 
 // What choosing a piece changes in a scene, for the Pieces editor (Pieces.tsx) and New scene (create.ts).
@@ -22,4 +23,8 @@ export function scorePatch(p:Piece,read:PieceScore,name:string):Partial<Score>{
   const bpm=Math.max(12,Math.min(160,Math.round(score.tempo[0][1])))
   return {piece:{...p,work:'file',file:score,fileName:name.slice(0,200),path:p.path==='Perform'?'Perform':'Play'},bpm,...pieceHarmony(score),pad:0,bass:0,
     ...score.key?{root:score.key.root,scale:score.key.scale}:{}}
+}
+// A take kept as the scene's piece: its MIDI file, opened. It plays as written at Speed 1×, so it sounds as it was played.
+export function takePatch(p:Piece,t:Take):Partial<Score>{
+  return {...scorePatch({...p,path:'Play'},readSmf(takeFile(t),t.name),t.name),slowdown:1}
 }

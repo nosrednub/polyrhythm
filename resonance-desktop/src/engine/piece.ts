@@ -64,12 +64,15 @@ export interface Piece {
   voices:number;rhythm:string;low:number;high:number;seed:number
   // Perform: the ground plays under your playing (absent) or rests; your keys sound here (absent) or only in another app.
   accompany?:false;hands?:'Silent'
+  // Name held chords on the stage: absent, on in Perform only.
+  chordNames?:boolean
   // Drawing only: the view (absent Score wheel) and the turns of rings shown (absent 6).
   view?:typeof pieceViews[number];rings?:number
   // An imported MIDI file (smf.ts), with its name.
   file?:PieceScore;fileName?:string
   parts?:Record<number,PiecePart>;soloPart?:number
 }
+export const pieceNames=(p:Piece)=>p.chordNames??p.path==='Perform'
 export const pieceDefaults:Piece={work:'ground-g-minor',voices:3,rhythm:'Gentle',low:62,high:86,seed:1}
 
 // ---------------------------------------------------------------- built-in works

@@ -1,9 +1,11 @@
-import {useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {keys,timeLabel,playbackBpm,type Score} from '../engine/score.ts'
-import {pieceWork,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceViews,maxPieceVoices,type Piece,type PieceScore} from '../engine/piece.ts'
-import {pieceBeats,pieceVoices} from '../engine/pieces.ts'
-import {workPatch,scorePatch} from '../engine/pieceScene.ts'
-import {readSmf,SmfError} from '../engine/smf.ts'
+import {pieceWork,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceViews,maxPieceVoices,pieceNames,type Piece,type PieceScore} from '../engine/piece.ts'
+import {pieceBeats,pieceSource,pieceVoices} from '../engine/pieces.ts'
+import {workPatch,scorePatch,takePatch} from '../engine/pieceScene.ts'
+import {takes,takeNow,takeSaid,startTake,stopTake,takeKept,watchTakes} from '../engine/perform.ts'
+import {download} from '../engine/capture.ts'
+import {readSmf,takeFile,SmfError} from '../engine/smf.ts'
 import {libraryScores,libraryEntry,loadLibraryScore,libraryFailed} from '../pieces/index.ts'
 import {Hint} from './Hint.tsx'
 import {PieceOptions} from './PieceOptions.tsx'
@@ -38,6 +40,7 @@ export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?
   }
   async function choose(value:string){
     const entry=libraryEntry(value)
+    if(value==='file'){play(p.file!,p.fileName??'Your file');return}
     if(!entry){change(workPatch(p,value));return}
     try{play(await loadLibraryScore(entry.id),entry.title)}catch{setProblem(libraryFailed)}
   }
@@ -57,6 +60,7 @@ export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?
       <option value="Perform">Perform · your keyboard</option>
     </select></label>
     <p>{pathText[p.path??'Variations']}</p>
+    <TakeRecorder score={s} change={change}/>
     <div className="row"><button onClick={()=>file.current?.click()}>Open MIDI file</button><Hint name="Open MIDI file"/>
       <input ref={file} type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void open(f)}}/></div>
     <p role={problem?'alert':undefined}>{problem||'A standard MIDI file (.mid) of a piece you own or a public-domain one, read on this device; nothing is uploaded. It plays as written (the left hand is the lower track), and its chords, read a bar at a time, let Variations sing over it.'}</p>
@@ -70,6 +74,37 @@ export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?
     <p>{!chords?'Variation voices need chords, and this score has none.':p.path==='Play'?'Variation voices rest while the piece plays as written.':voices
       ?'Each voice sings one chord tone per chord, the lowest voice fastest, a whole number of notes a ground, so they all meet again at its downbeat. New variations changes which tones and which variations run twice as fast; the ground never changes.'
       :'Raise Variation voices to let voices sing over the ground.'}</p>
+  </>
+}
+// Record what I play (perform.ts keeps the takes, so they outlast this panel).
+function TakeRecorder({score:s,change}:{score:Score;change:Change}){
+  const [,render]=useState(0),[picked,pick]=useState(-1),taking=takeNow()
+  useEffect(()=>watchTakes(()=>{if(takeNow())pick(-1);render(n=>n+1)}),[])
+  useEffect(()=>{
+    if(!taking)return
+    const id=setInterval(()=>render(n=>n+1),250)
+    return ()=>clearInterval(id)
+  },[taking])
+  const now=()=>performance.now()/1000,t=takes[picked]??takes[takes.length-1]
+  const about=(notes:number,seconds:number)=>timeLabel(seconds)+' · '+notes+(notes===1?' note':' notes')
+  return <>
+    <hr/><strong {...section('Your recording')}>Your recording</strong>
+    <p>Your timing is kept exactly, never moved to a grid: beats are counted at the tempo you hear, from your first key, or in the piece’s bars if it is playing.</p>
+    <div className="row"><button className={taking?'live':''} aria-pressed={!!taking} onClick={()=>taking?stopTake(now())
+      :startTake(Math.max(12,Math.min(160,Math.round(playbackBpm(s)))),pieceSource(s.piece!).meter,now())}>{taking?'Stop recording':'Record what I play'}</button><Hint name="Record what I play"/></div>
+    {(taking||takeSaid())&&<p>{taking?about(taking.notes.length,now()-taking.start)+(taking.notes.length?'':'. Play a key on your MIDI keyboard (connect it in Mix → MIDI).')
+      :takeSaid()}</p>}
+    <label>Take<Hint name="Take"/><select disabled={!takes.length} value={t?takes.indexOf(t):''} onChange={e=>pick(+e.target.value)}>
+      {!takes.length&&<option value="">No takes yet</option>}
+      {takes.map((x,j)=><option key={j} value={j}>{x.name} · {about(x.notes.length,x.end-x.notes[0].on)}</option>)}
+    </select></label>
+    <div className="row"><button disabled={!t} onClick={()=>{change(takePatch(s.piece!,t));takeKept(t,t.name+' is now the piece. Press Play to hear it.')}}>Keep as piece</button><Hint name="Keep as piece"/></div>
+    <div className="row"><button disabled={!t} onClick={()=>{
+      download(new Blob([takeFile(t)],{type:'audio/midi'}),'Resonance-'+t.name.replace(/ /g,'-')+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.mid')
+      takeKept(t,'Exported '+t.name)
+    }}>Export MIDI file</button><Hint name="Export MIDI file"/></div>
+    <p>Keep as piece replaces the scene’s piece, and Undo brings it back. Takes stay here until you close the page.</p>
+    <hr/>
   </>
 }
 export function PieceMusic({score:s,change}:{score:Score;change:Change}){
@@ -107,6 +142,8 @@ export function PieceVisuals({score:s,change}:{score:Score;change:Change}){
       {pieceViews.map(v=><option key={v}>{v}</option>)}
     </select></label>
     <p>{viewText[view]} {view==='Seeds'?'Keys you play open as white petals round the rim.':'Keys you play are drawn in white.'}</p>
+    <div className="row"><button aria-pressed={pieceNames(p)} onClick={()=>edit(s,change,{chordNames:pieceNames(p)===(p.path==='Perform')?!pieceNames(p):undefined})}>Name held chords</button><Hint name="Name held chords"/></div>
+    <p>Shows the chord you are holding, such as Dm7/F, quietly on the stage. Notes that make no known chord show nothing. On in Perform unless you switch it off.</p>
     {slider('Rings shown',p.rings??6,1,12,rings=>edit(s,change,{rings:rings===6?undefined:rings}))}
     <p>How many past turns stay on the Score wheel.</p>
   </>

@@ -303,9 +303,9 @@ test('Pieces on the timeline: a ground\'s downbeat is the full alignment, and Pr
 })
 
 // The Pieces views on the Individual-voices drawers (visualizers/pieces.ts, plate.ts, seeds.ts), drawn on a stand-in canvas.
-const {pieceSeedState,pieceHeadPasses,drawPieces}=await import('../src/visualizers/pieces.ts')
+const {pieceSeedState,pieceHeadPasses,drawPieces,heldNameAt}=await import('../src/visualizers/pieces.ts')
 const {plateDrawn}=await import('../src/visualizers/plate.ts')
-const {liveOn,liveNotes}=await import('../src/engine/perform.ts')
+const {liveOn,liveOff,liveAllOff,liveNotes,liveCap,takes,startTake,stopTake,takeNow,takeSaid,takeAtRisk,takeMinutes,takeNoteCap}=await import('../src/engine/perform.ts')
 const canvas=(seen={})=>new Proxy(seen,{get:(o,k)=>k in o?o[k]:k.startsWith('create')?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{o[k]=v;if(k==='fillStyle')(o.fills??=new Set).add(v);return true}})
 test('Pieces on Seeds: a head is whole passes, a seed a note in time order, whole as it comes round, and the same after a seek',()=>{
   // One breath of three voices is four grounds; a long score is a head in one pass.
@@ -355,4 +355,81 @@ test('Pieces on Plate: each sounding note and each key held rings a mode, higher
     const s=validateScore(structuredClone(withPiece(ground,{view})))
     assert.deepEqual(pieceHits(s,0,64),pieceHits(ground,0,64))
   }
+})
+
+// Recording and chord names in Perform (perform.ts), on explicit times: no keyboard and no clock.
+const {takeFile}=await import('../src/engine/smf.ts')
+const {takePatch}=await import('../src/engine/pieceScene.ts')
+const {heldName}=await import('../src/engine/chords.ts')
+const clear=()=>{stopTake(0);liveAllOff(0);liveNotes.length=0;takes.length=0}
+test('Recording what is played: a take keeps every note past the stage\'s cap, and kept or exported it plays as it was played',()=>{
+  clear()
+  startTake(46,[4,4],100)
+  // A pedal note held under 600 others, and a last chord, its fingers 15 ms apart, still down at Stop.
+  liveOn(36,.5,103)
+  for(let j=0;j<600;j++){liveOn(60+j%12,.8,103.2+j*.13);liveOff(60+j%12,103.3+j*.13)}
+  assert.equal(liveNotes.length,liveCap)
+  liveOff(36,182)
+  ;[43,59,62,67].forEach((m,j)=>liveOn(m,1,190+j*.015))
+  stopTake(192)
+  assert.equal(takeNow(),undefined)
+  assert.equal(takeAtRisk(),true)
+  const t=takes[0],s=validateScore(structuredClone({...ground,slowdown:4,...takePatch({...ground.piece,path:'Perform',accompany:false},t)})),file=s.piece.file
+  assert.deepEqual([takes.length,file.notes.length,s.piece.fileName,s.piece.path,s.bpm,s.slowdown],[1,605,'My playing 1','Play',46,1])
+  // Every note, at the second it was played and for as long as it was held, whatever the tempo.
+  const at=b=>b*60/s.bpm+103,near=(a,b,what)=>assert.ok(Math.abs(a-b)<.003,what+' '+a+' '+b)
+  t.notes.forEach(n=>{
+    const hit=file.notes.find(([b,,m])=>m===n.midi&&Math.abs(at(b)-n.on)<.003)
+    assert.ok(hit,'note '+n.midi+' at '+n.on)
+    near(hit[1]*60/s.bpm,n.off-n.on,'length')
+  })
+  near(file.notes.find(n=>n[2]===36)[1]*60/46,79,'held past the cap')
+  near(file.notes.find(n=>n[2]===43)[1]*60/46,2,'held at Stop')
+  // The last chord is one onset: a bass, two inner notes and a melody.
+  assert.deepEqual(file.notes.slice(-4).map(n=>n[4]),[0,1,1,2])
+  assert.equal(pieceHits(s,0,file.length).length,605,'it sounds, though the ground was resting')
+  // The export opens as the same piece.
+  assert.deepEqual(readSmf(takeFile(t)).notes,file.notes)
+  clear()
+})
+test('Recording what is played: a take in time with the piece starts in its bar, an empty one is not kept, and a full one says so',()=>{
+  clear()
+  startTake(60,[3,4],0)
+  liveOn(60,.5,5,7.5);liveOff(60,6);stopTake(8)
+  assert.deepEqual(readSmf(takeFile(takes[0])).notes,[[1.5,1,60,64,2]])
+  startTake(60,[4,4],10);stopTake(20)
+  assert.equal(takes.length,1)
+  assert.match(takeSaid(),/nothing was recorded/)
+  startTake(60,[4,4],30)
+  for(let j=0;j<takeNoteCap+5;j++)liveOn(60+j%2,.5,30+j*.01)
+  assert.equal(takeNow(),undefined)
+  assert.equal(takes[1].notes.length,takeNoteCap)
+  assert.match(takeSaid(),new RegExp('at most '+takeMinutes+' minutes or '+takeNoteCap+' notes'))
+  assert.equal(readSmf(takeFile(takes[1])).notes.length,takeNoteCap)
+  clear()
+})
+test('Held chords are named exactly or not at all, once the keys settle, and never flicker',()=>{
+  for(const [notes,name] of [[[53,57,60,62],'Dm7/F'],[[60,64,67],'C'],[[52,60,67],'C/E'],[[43,59,62,65],'G7'],[[38,57,61,66],'Dmaj7'],
+    [[60,61,62],''],[[60,64,65,66],''],[[60,67],''],[[60],''],[[],'']])assert.equal(heldName(notes),name,notes.join())
+  clear()
+  const names=[],step=(from,to)=>{for(let t=from;t<to;t+=.01){const {name}=heldNameAt(t);if(name!==names.at(-1)?.[0])names.push([name,t])}}
+  // Fingers landing over 90 ms, a quick passing note, then a cluster and hands off.
+  step(9,10)
+  ;[60,64,67,71].forEach((m,j)=>liveOn(m,.6,10+j*.03));step(10.09,11)
+  liveOn(74,.6,11);step(11,11.1);liveOff(74,11.1);step(11.1,12)
+  liveOn(61,.6,12);step(12,13)
+  liveAllOff(13);step(13,14)
+  assert.deepEqual(names.map(n=>n[0]),['','Cmaj7',''])
+  assert.ok(names[1][1]>=10.24&&names[1][1]<10.27)
+  // Fast changes: never more than about two names a second.
+  names.length=0
+  for(let j=0;j<20;j++){liveAllOff(20+j*.2);for(const m of j%2?[60,64,67]:[62,65,69])liveOn(m,.6,20+j*.2);step(20+j*.2,20+(j+1)*.2)}
+  assert.ok(names.length>2&&names.every((n,j)=>j<2||n[1]-names[j-1][1]>.44))
+  // The stage writes it in Perform, and only when asked elsewhere.
+  const now=performance.now()/1000
+  liveAllOff(now-2);for(const m of [60,64,67])liveOn(m,.6,now-1)
+  const wrote=piece=>{const texts=[];drawPieces(canvas({fillText:t=>texts.push(t)}),withPiece(ground,piece),1,300,900,700);return texts.includes('C')}
+  assert.deepEqual([{path:'Perform'},{path:'Perform',chordNames:false},{},{chordNames:true}].map(wrote),[true,false,false,true])
+  assert.equal(validateScore(structuredClone(withPiece(ground,{chordNames:true}))).piece.chordNames,true)
+  clear()
 })

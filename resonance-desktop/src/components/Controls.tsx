@@ -186,7 +186,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
   const jumps:Record<string,[string,string[]]>={
     Music:[sh?sh.title:'Whole scene',['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...pens?['Harmonograph sound']:[],...piecing?['Piece sound']:[],...bass||!grouped&&!special?['Bass & pad']:[],'Melody','Echo']],
     Mix:[sh?sh.title:'Whole scene',[...sh?['Shape mix']:[],'Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI']],
-    Rhythm:[arrangement,talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:piecing?['The piece','Variations']:grouped?['Strike points']:['Voices','Strike points','Cycle & tempo','Variation']],
+    Rhythm:[arrangement,talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:piecing?['The piece','Your recording','Variations']:grouped?['Strike points']:['Voices','Strike points','Cycle & tempo','Variation']],
     Parts:[arrangement,talking?['Conversation parts']:pens?['Pens']:piecing?['Piece parts']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
     Visuals:[arrangement,talking?['Conversation view','Color & light','Strike points']:pens?['Harmonograph view','Color & light','Strike points']:piecing?['Piece drawing','Color & light','Strike points']:[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
   return <>

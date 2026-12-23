@@ -41,10 +41,10 @@ export const entries=[
   ...tools('Parts','Harmonograph part|Reset pen','Harmonograph'),
   ...tools('Visuals','Show rig|Line fade|Line width|Symmetry','Harmonograph'),
   // Pieces (Pieces.tsx): the piece, its path and variations, its sound, its parts and its drawing.
-  ...tools('Rhythm','Piece|Piece path|Open MIDI file|Piece tempo|Variation voices|Variation rhythm|New variations','Pieces'),
+  ...tools('Rhythm','Piece|Piece path|Record what I play|Take|Keep as piece|Export MIDI file|Open MIDI file|Piece tempo|Variation voices|Variation rhythm|New variations','Pieces'),
   ...tools('Music','Variation register|Accompaniment|Your playing','Pieces'),
   ...tools('Parts','Piece part|Reset piece part','Pieces'),
-  ...tools('Visuals','Piece view|Rings shown','Pieces'),
+  ...tools('Visuals','Piece view|Name held chords|Rings shown','Pieces'),
   ...tools('Library','Open discovery|Share|Discovery number|Discovery version|Recall discovery|Recall options'),
   // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
   ...tools('Scene','Save as preset|Reset preset|Favorite|Export backup|Import backup'),
@@ -246,6 +246,11 @@ export const aliases:Record<string,string>={
   'Piece':'pieces piano classical song work composer passacaglia handel halvorsen ground bach prelude broken chords satie gymnopedie gymnopédie waltz chopin beethoven pathetique schumann traumerei träumerei liszt consolation tchaikovsky seasons january mutopia score public domain after serene',
   'Piece path':'play as written variations perform live keyboard improvise mode how it plays',
   'Open MIDI file':'midi file import mid load song open file my own piece standard midi upload read',
+  'Record what I play':'record my playing performance keyboard midi recording capture improvisation stop recording perform live',
+  'Take':'recording my playing takes performance choose which',
+  'Keep as piece':'keep recording take use my playing as the piece play back performance save',
+  'Export MIDI file':'save midi download mid recording take performance daw logic bitwig export',
+  'Name held chords':'chord name label what chord am i playing held keys identify harmony perform live',
   'Piece tempo':'tempo bpm speed slower faster piece piano',
   'Variation voices':'variations improvise improvisation voices over the ground descant counterpoint how many more fewer',
   'Variation rhythm':'polyrhythm rhythm how often notes every two bars faster slower variations',
@@ -341,6 +346,8 @@ export const unavailable:Record<string,string[]>={
   'Delete sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
   'Use as instrument':['Choose one of your sounds first.','Choose one of your sounds first.'],
   'Export sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
+  // Pieces: these act on a take.
+  'Take':['Record what you play first.'],'Keep as piece':['Record what you play first.'],'Export MIDI file':['Record what you play first.'],
   'Reset dials':['Turn a dial first.','Turn a dial first.'],
   'Send back':['Add another shape layer first.','Select a shape in front of the back one.'],
   'Bring forward':['Add another shape layer first.','Select a shape behind the front one.'],

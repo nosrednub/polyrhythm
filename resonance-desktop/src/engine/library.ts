@@ -174,10 +174,10 @@ export function validateScore(s:Score):Score{
   // Pieces (piece.ts), playing or kept while another arrangement plays; an imported file within its caps.
   for(const c of [s.piece,s.savedPiece]){
     if(c===undefined)continue
-    check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['work','path','voices','rhythm','low','high','seed','accompany','hands','view','rings','file','fileName','parts','soloPart'].includes(k)))
+    check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['work','path','voices','rhythm','low','high','seed','accompany','hands','chordNames','view','rings','file','fileName','parts','soloPart'].includes(k)))
     check((c.work==='file'||pieceWorks.some(w=>w.id===c.work))&&(c.path===undefined||(c.path==='Play'||c.path==='Perform')))
     check(whole(c.voices,0,maxPieceVoices)&&pieceRhythms.some(r=>r.name===c.rhythm)&&whole(c.low,40,96)&&whole(c.high,c.low+7,96)&&whole(c.seed,0,1e9))
-    check((c.accompany===undefined||c.accompany===false)&&(c.hands===undefined||c.hands==='Silent'))
+    check((c.accompany===undefined||c.accompany===false)&&(c.hands===undefined||c.hands==='Silent')&&(c.chordNames===undefined||typeof c.chordNames==='boolean'))
     check((c.view===undefined||pieceViews.includes(c.view))&&(c.rings===undefined||whole(c.rings,1,12)))
     check(c.fileName===undefined||typeof c.fileName==='string'&&c.fileName.length<=200)
     if(c.file!==undefined)validPieceScore(c.file)

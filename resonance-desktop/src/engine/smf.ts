@@ -1,5 +1,6 @@
 import {pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore,type PieceNote,type PieceChord} from './piece.ts'
 import {chordQuality} from './chords.ts'
+import type {Take} from './perform.ts'
 
 // Standard MIDI files (type 0 and 1) as a piece's note score (piece.ts), read in the
 // browser from a file the user chooses: nothing is sent anywhere. Notes keep their
@@ -7,7 +8,8 @@ import {chordQuality} from './chords.ts'
 // signature. Parts: in a file of two or more note tracks the lowest-sounding track
 // is the left hand (its notes below F3 the bass, the rest inner voices) and the others
 // the right hand: its highest note at each onset the melody, the rest inner voices. A
-// single track: the lowest note at an onset below E3 is the bass, the highest from C4 the melody. Sustain pedal (CC 64)
+// single track: the lowest note at an onset below E3 is the bass, the highest from C4 the melody. Notes
+// struck within 50 ms are one onset, as fingers land. Sustain pedal (CC 64)
 // holds released notes until the pedal lifts, as a piano does. Not in the portable player.
 export class SmfError extends Error {}
 const fail=(why:string):never=>{throw new SmfError(why)}
@@ -75,10 +77,14 @@ export function readSmf(bytes:Uint8Array,title='Your file'):PieceScore{
   // so a chord under a held melody note reads as harmony.
   notes.sort((a,b)=>a.on-b.on||a.midi-b.midi)
   const tops=new Map<number,number>(),lows=new Map<number,number>()
-  for(const n of notes){tops.set(n.on,Math.max(tops.get(n.on)??0,n.midi));lows.set(n.on,Math.min(lows.get(n.on)??127,n.midi))}
+  // Onsets: each note's tick becomes that of the first note struck with it, 50 ms at the first tempo.
+  const near=.05*(tempo[0]?.[1]??120)/60*tpq
+  let onset=-Infinity
+  for(const n of notes){if(n.on-onset>near)onset=n.on;n.tick=onset}
+  for(const n of notes){tops.set(n.tick,Math.max(tops.get(n.tick)??0,n.midi));lows.set(n.tick,Math.min(lows.get(n.tick)??127,n.midi))}
   const part=(n:Raw)=>{
-    if(left>=0)return n.track===left?(n.midi<53?0:1):n.midi===tops.get(n.on)?2:1
-    return n.midi<52&&n.midi===lows.get(n.on)?0:n.midi>=60&&n.midi===tops.get(n.on)?2:1
+    if(left>=0)return n.track===left?(n.midi<53?0:1):n.midi===tops.get(n.tick)?2:1
+    return n.midi<52&&n.midi===lows.get(n.tick)?0:n.midi>=60&&n.midi===tops.get(n.tick)?2:1
   }
   const list:PieceNote[]=notes.map(n=>[beat(n.on),Math.max(.01,beat(n.off)-beat(n.on)),n.midi,Math.max(1,Math.min(127,n.velocity)),part(n)])
   const firstMeter=meters.sort((a,b)=>a[0]-b[0])[0]
@@ -100,7 +106,7 @@ export function readSmf(bytes:Uint8Array,title='Your file'):PieceScore{
   const key=firstKey?{root:(((sharps*7)%12+12)%12+(firstKey[2]?9:0))%12,scale:firstKey[2]?'Minor' as const:'Major' as const}:undefined
   return {v:1,title:title.slice(0,200),after:'your file',fidelity:'your file',meter,tempo:steady.slice(0,pieceTempoCap),length,notes:list,...key?{key}:{}}
 }
-// A small type 1 file from notes (tests and round trips): [tick, length, key, velocity, track].
+// A small type 1 file from notes (recordings and tests): [tick, length, key, velocity, track].
 export function writeSmf(notes:[number,number,number,number,number][],{tpq=480,bpm=60,meter=[4,4] as [number,number]}={}){
   const vlq=(v:number)=>{const out=[v&127];while((v>>=7))out.unshift((v&127)|128);return out}
   const track=(events:[number,number[]][])=>{
@@ -115,6 +121,13 @@ export function writeSmf(notes:[number,number,number,number,number][],{tpq=480,b
   const ids=[...new Set(notes.map(n=>n[4]))].sort((a,b)=>a-b)
   const tracks=ids.map(id=>track(notes.filter(n=>n[4]===id).flatMap(([t,d,k,v]):[number,number[]][]=>[[t,[0x90,k,v]],[t+d,[0x80,k,0]]])))
   return new Uint8Array([0x4D,0x54,0x68,0x64,0,0,0,6,0,1,0,tracks.length+1,(tpq>>8)&255,tpq&255,...track(head),...tracks.flat()])
+}
+// A take (perform.ts) as a MIDI file: seconds become beats at its steady tempo, nothing is moved to
+// a grid. Beat 0 is its first note, or the start of the bar that note fell in when the piece was playing.
+export function takeFile(t:Take){
+  const tpq=960,bar=t.meter[0]*4/t.meter[1],lead=(t.beat??0)%bar,first=t.notes[0].on
+  const tick=(at:number)=>Math.max(0,Math.round((lead+(at-first)*t.bpm/60)*tpq))
+  return writeSmf(t.notes.map(n=>[tick(n.on),Math.max(1,tick(n.off!)-tick(n.on)),n.midi,Math.max(1,Math.round(n.velocity*127)),1]),{tpq,bpm:t.bpm,meter:t.meter})
 }
 
 // Chords read from a score's notes, one a bar (consecutive equal bars merged), so the variation

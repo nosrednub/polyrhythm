@@ -37,6 +37,10 @@ So Pieces is a fifth arrangement next to Conversation and Harmonograph. It uses 
 - **Input.** Keys from a MIDI keyboard (Mix → MIDI) are drawn on the stage in white. The MIDI link's existing sustain handling (CC 64) holds notes until the pedal lifts.
 - **Accompaniment.** It decides whether the ground and its voices play under you while the transport plays.
 - **Your playing.** "Sounds here" plays your keys with the Keyboard sound. "Silent" leaves the sound to another app, such as Pianoteq.
+- **Recording.** *Record what I play* (Rhythm) keeps a take apart from the notes drawn on the stage, so their cap of 400 never cuts it. How it behaves is in [FEATURES.md](../FEATURES.md), PIECES-RECORD.
+  - Playing is not moved to a grid. Seconds become beats at the steady tempo heard, so a take plays back as it was played. Its bars follow your playing only if you kept to that tempo, and chords are read a bar at a time, so Variations suit takes played with the ground.
+  - A take becomes a MIDI file, and Keep opens that file, so a kept take and its export are the same notes. Notes struck within 50 ms count as one onset when a file's parts are told apart.
+- **Chord names.** *Name held chords* (Visuals) names the notes sounding, the pedal's included, by exact match with the chord table (`heldName` in `chords.ts`). A sixth chord is named as the seventh chord it inverts (Dm7/F, not F6). A name waits until the keys are still for 0.15 s and changes at most every 0.45 s.
 - **Loading.** A piece loads the MIDI engine as soon as it opens.
 
 ## Built-in works and presets
@@ -186,6 +190,11 @@ The written notes of a piece have no fixed lanes. Each pitch of the bass, inner 
 - **Done, with the user's approval (2026-12-23).** Twelve scores were taken from the Mutopia Project (see above and [SOURCES.md](../pieces/SOURCES.md)). Only Public Domain and CC BY files were used; CC BY-SA and non-commercial files were skipped. The raw MIDI files stayed outside the repository; only the converted scores are committed.
 - **IMSLP.** Not used. Its scans could check our Handel ground against Suite HWV 432, but its MIDI files are often user-made and copyrighted.
 - **Halvorsen.** His Passacaglia (1897) is public domain in the US and in life+70 countries (he died in 1935). Modern editions and recordings may not be. Only the ground is used here.
+- **Keyboard check.** Recording and chord names are tested with simulated MIDI only. On the real keyboard, check:
+  - the timing of a kept take against what you played, with and without the ground;
+  - long pedal passages: note lengths, and whether names under the pedal help;
+  - whether 0.15 s feels right for chords you roll;
+  - an exported take in Pianoteq or a DAW.
 - **Pianoteq check.** Run the IAC route above on the user's Mac. Confirm the notes and their lengths, and that legato with no pedal sounds right.
 
 ## Plugins in the browser: Web Audio Modules and WebCLAP
@@ -212,9 +221,6 @@ None of this replaces MIDI out. Pianoteq, Logic or Bitwig stay the way to use th
   - Chopin's E minor prelude: left-hand chords that move one note at a time. A voice-leading lattice view would suit it.
   - The Moonlight Sonata: a triplet ground.
   - Gnossienne No. 1, and Chopin's Waltz in A minor.
-- **Perform extras:**
-  - record what you play into a `PieceScore` (and export it as a MIDI file);
-  - name the held chord on the stage;
-  - an optional score-follow mode that advances the ground with you.
+- **Perform extras:** an optional score-follow mode that advances the ground with you.
 - **Finer chord reading.** Chords are now read from a score's notes a bar at a time (`inferChords` in smf.ts), so Variations can sing over Satie, Bach or a MIDI file. They match Bach's and Satie's harmony exactly, but a chromatic Chopin prelude changes chords inside a bar, so voices over it rub more. Reading half bars, or following the bass, would help.
 - **Discovery.** Pieces is not in Shuffle, Randomize or Discovery v7, so every discovery number still recalls exactly. A future Discovery v8 could add it.

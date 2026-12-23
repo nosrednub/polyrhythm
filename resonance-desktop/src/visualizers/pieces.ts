@@ -1,7 +1,8 @@
 import {palettes,keys,chordAt,playbackBpm,type Score} from '../engine/score.ts'
 import {pieceNow,pieceScene,pieceAudible,pieceLayer,pieceVoices,piecePart,pieceBaked,pieceSource,type PieceStrike} from '../engine/pieces.ts'
-import {pieceLanes,pieceVoiceLane} from '../engine/piece.ts'
-import {liveNotes} from '../engine/perform.ts'
+import {pieceLanes,pieceVoiceLane,pieceNames} from '../engine/piece.ts'
+import {heldName} from '../engine/chords.ts'
+import {liveNotes,liveHeld} from '../engine/perform.ts'
 import {plateModes,plateTail,drawPlate,type PlateHit} from './plate.ts'
 import {drawSeeds,type SeedState} from './seeds.ts'
 import {seedHead,seedCap,type Lane} from './lanes.ts'
@@ -77,6 +78,28 @@ function glowAt(c:CanvasRenderingContext2D,x:number,y:number,r:number,col:string
   c.globalAlpha=alpha;c.fillStyle=g
   c.beginPath();c.arc(x,y,r,0,wheelTau);c.fill()
 }
+// The chord held on the keyboard, named under the figure (Name held chords). Fingers land one by
+// one, so a new name waits until the keys have been still for settleTime, and names change at most
+// once in nameGap; each fades in as the last fades out.
+const settleTime=.15,nameGap=.45,nameFade=.3
+const nameShown={name:'',was:'',at:-9}
+export function heldNameAt(now:number){
+  const v=nameShown
+  if(now-liveHeld.since>=settleTime&&now-v.at>=nameGap){
+    const name=heldName([...liveHeld.notes.keys()])
+    if(name!==v.name){v.was=v.name;v.name=name;v.at=now}
+  }
+  return {name:v.name,was:v.was,shown:Math.min(1,(now-v.at)/nameFade)}
+}
+// Below the figure where the stage is tall (a phone) or the view is the Timeline, else in the clear corner at its lower left.
+function nameChord(c:CanvasRenderingContext2D,R:number,w:number,h:number,roll:boolean){
+  const {name,was,shown}=heldNameAt(performance.now()/1000),size=Math.max(18,Math.round(R*.085)),below=roll||h>w,x=below?0:-R*1.08,y=below?Math.min(R*1.22,h/2-size):R*.98
+  c.font='300 '+size+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=liveColour
+  for(const [text,alpha] of [[was,1-shown],[name,shown]] as const){
+    if(!text||alpha<=0)continue
+    c.globalAlpha=.72*alpha;c.fillText(text,x,y)
+  }
+}
 export function drawPieces(c:CanvasRenderingContext2D,s:Score,b:number,R:number,w:number,h:number,detail=0){
   const view=s.piece!.view??'Score wheel'
   c.save()
@@ -85,6 +108,7 @@ export function drawPieces(c:CanvasRenderingContext2D,s:Score,b:number,R:number,
   else if(view==='Plate')piecePlate(c,s,b,R,detail)
   else if(view==='Seeds')pieceSeeds(c,s,b,R,detail)
   else scoreWheel(c,s,b,R,detail)
+  if(pieceNames(s.piece!))nameChord(c,R,w,h,view==='Timeline')
   c.restore()
   c.globalAlpha=1
 }
