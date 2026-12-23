@@ -17,6 +17,7 @@ import {presets} from '../src/engine/score.ts'
 import {readSound,soundRef} from '../src/engine/sounds.ts'
 import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
+import {stress} from './stress.mjs'
 import {Player} from '../src/engine/audio.ts'
 import {detailCaps} from '../src/visualizers/detail.ts'
 import {talkCacheLimit,talkMemoLimit} from '../src/engine/voice.ts'
@@ -46,6 +47,7 @@ async function studio(t,scene='Sixfold',init){
     assert.ok(!(heap>heapCeiling),'renderer JS heap '+Math.round(heap)+' MB at the end of the test')
   })
   if(init)await page.addInitScript(init)
+  await stress(page)
   await page.goto(server.resolvedUrls.local[0])
   const button=name=>page.getByRole('button',{name,exact:true})
   const click=name=>button(name).click()
@@ -4029,6 +4031,117 @@ test('a first click waits for its part: Shuffle says Loading… once, and Find a
   await page.waitForFunction(()=>!!document.activeElement?.closest('label')?.querySelector('[data-help="Your sounds"]'))
   assert.equal(await page.locator('.finderTip').count(),0,'no prerequisite note once it has drawn')
   assert.equal(await page.locator('details.soundDesigner').getAttribute('open'),'')
+})
+// A studio whose parts (src/parts.tsx) named in paths are held back until released, with no timers:
+// release[path]() lets one through.
+async function heldStudio(t,paths){
+  const page=await browser.newPage({viewport:{width:1440,height:940}})
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  page.setDefaultTimeout(2500)
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  await stress(page)
+  const release={}
+  for(const path of paths){
+    let open
+    const gate=new Promise(done=>open=done)
+    release[path]=open
+    await page.route(url=>url.pathname===path,async route=>{await gate;await route.continue()})
+  }
+  await page.goto(server.resolvedUrls.local[0])
+  await page.getByRole('button',{name:'Skip',exact:true}).click()
+  // A released part as the app sees it: arrived, and drawn a couple of frames since.
+  const arrived=path=>page.evaluate(path=>import(path).then(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))),path)
+  // Every part arrived (lazy.ts preload, once none is held) and a few frames drawn: anything waiting on a part has run.
+  const idle=()=>page.evaluate(async()=>{
+    await (await import('/src/lazy.ts')).preload()
+    for(let i=0;i<3;i++)await new Promise(done=>requestAnimationFrame(done))
+  })
+  return {page,release,arrived,idle,button:name=>page.getByRole('button',{name,exact:true})}
+}
+// Find a tool, with the shape properties' module (ArtEditor.tsx) still on its way: it shows the
+// placeholder, then focuses Fit to stage once it arrives. It never ends with no control and no note.
+// A newer search wins: one still waiting for its panel never takes focus or shows a note after it.
+test('Find a tool waits for a panel still loading, then focuses its control, unless a newer search came first',async t=>{
+  const {page,release,idle,button}=await heldStudio(t,['/src/components/ArtEditor.tsx','/src/components/SoundDesigner.tsx'])
+  const finder=page.getByRole('searchbox',{name:'Find a tool'})
+  async function find(name){
+    await finder.fill(name)
+    await page.locator('.finder .results button').filter({hasText:new RegExp('^'+name)}).first().waitFor()
+    await finder.press('Enter')
+  }
+  // With both side panels hidden, as on CI.
+  for(const name of ['Scene panel','Editor panel'])await page.locator('.panelToggle[data-tool="'+name+'"]').click()
+  await page.locator('aside').waitFor({state:'hidden'})
+  await find('Fit to stage')
+  await page.locator('aside [data-loading]').filter({hasText:'Shape'}).waitFor()
+  assert.equal(await page.locator('.finderTip').count(),0,'no note while the panel loads')
+  release['/src/components/ArtEditor.tsx']()
+  await button('Fit to stage').and(page.locator(':focus')).waitFor()
+  assert.equal(await page.locator('.finderTip').count(),0,'no note once it has drawn')
+  // Your sounds waits for the Sound designer; Pace, searched meanwhile, takes focus and keeps it.
+  await find('Your sounds')
+  await page.locator('aside [data-loading]').filter({hasText:'Sound designer'}).waitFor()
+  await find('Pace')
+  const pace=page.locator('[role=slider][aria-label="Pace"]:focus')
+  await pace.waitFor()
+  release['/src/components/SoundDesigner.tsx']()
+  await idle()
+  assert.equal(await pace.count(),1,'focus stays on Pace')
+  assert.equal(await page.locator('.finderTip').count(),0,'no note for the older search')
+})
+// Escape closes the surface on top even while it is still loading, and it stays closed when its part arrives.
+test('Escape closes Shuffle options, Night mode and New scene while their parts are still loading',async t=>{
+  const {page,release,arrived,button}=await heldStudio(t,['/src/engine/shuffle.ts','/src/components/ShufflePanel.tsx','/src/components/Night.tsx','/src/engine/create.ts'])
+  const options=page.locator('.shufflePanel')
+  // Shuffle options, waiting for Shuffle's engine.
+  await button('Shuffle options').click()
+  await options.locator('[data-loading]').waitFor()
+  await page.keyboard.press('Escape')
+  await options.waitFor({state:'detached'})
+  assert.equal(await button('Shuffle options').getAttribute('aria-expanded'),'false')
+  // A press outside closes it too.
+  await button('Shuffle options').click()
+  await options.locator('[data-loading]').waitFor()
+  await page.locator('section canvas').first().click({position:{x:5,y:5}})
+  await options.waitFor({state:'detached'})
+  release['/src/engine/shuffle.ts']()
+  await arrived('/src/engine/shuffle.ts')
+  assert.equal(await options.count(),0,'Shuffle options stays closed when its engine arrives')
+  // Then waiting for the panel itself.
+  await button('Shuffle options').click()
+  await options.locator('[data-loading]').waitFor()
+  await page.keyboard.press('Escape')
+  await options.waitFor({state:'detached'})
+  release['/src/components/ShufflePanel.tsx']()
+  await arrived('/src/components/ShufflePanel.tsx')
+  assert.equal(await options.count(),0)
+  await button('Shuffle options').click()
+  await page.getByRole('dialog',{name:'Shuffle options'}).waitFor()
+  await page.keyboard.press('Escape')
+  await options.waitFor({state:'detached'})
+  // Night mode's sheet.
+  const night=page.getByRole('dialog',{name:'Night mode'})
+  await button('Night mode').click()
+  await night.locator('[data-loading]').waitFor()
+  await page.keyboard.press('Escape')
+  await night.waitFor({state:'detached'})
+  assert.equal(await button('Night mode').getAttribute('aria-expanded'),'false')
+  release['/src/components/Night.tsx']()
+  await arrived('/src/components/Night.tsx')
+  assert.equal(await night.count(),0,'Night mode stays closed when it arrives')
+  // New scene, waiting for its engine: Escape cancels it, and no scene is made when the engine arrives.
+  const name=await page.locator('h1').innerText()
+  const status=page.locator('section>[role=status]')
+  await button('New scene').click()
+  await status.filter({hasText:/^Loading…$/}).waitFor()
+  await page.keyboard.press('Escape')
+  await status.filter({hasText:/^New scene cancelled$/}).waitFor()
+  release['/src/engine/create.ts']()
+  await arrived('/src/engine/create.ts')
+  assert.equal(await page.locator('aside .maker').count(),0,'New scene stays closed when its engine arrives')
+  assert.equal(await page.locator('h1').innerText(),name,'no scene was made')
+  assert.equal(await button('Back to previous scene').isDisabled(),true)
 })
 // Offline (scripts/sw.js): the built app, once loaded, reopens with no network, and the parts that load
 // on first use come from the service worker's cache. Only a production build registers the worker.

@@ -12,6 +12,7 @@ import {recallDiscovery} from '../src/engine/discovery.ts'
 import {fresh} from '../src/engine/rhythm.ts'
 import {latestVersion} from '../src/engine/share.ts'
 import {sweepFinder,documentedDisabled,findNote} from './feature-registry.mjs'
+import {stress} from './stress.mjs'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
@@ -38,12 +39,11 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
   })
   if(init)await page.addInitScript(init)
   await page.addInitScript(watchPointer)
+  await stress(page)
   await page.goto(server.resolvedUrls.local[0])
   const start=await touchState(page)
   assert.ok(start.touch,'touch emulation missing at load · '+JSON.stringify(start))
   const cdp=await context.newCDPSession(page)
-  // CPU_THROTTLE=4 runs the page as on a slow CI machine, to stress timing-sensitive tests.
-  if(process.env.CPU_THROTTLE)await cdp.send('Emulation.setCPUThrottlingRate',{rate:Number(process.env.CPU_THROTTLE)})
   const button=name=>page.getByRole('button',{name,exact:true})
   const tap=name=>button(name).tap()
   const score=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0])

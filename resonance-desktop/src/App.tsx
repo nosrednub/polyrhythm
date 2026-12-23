@@ -37,7 +37,7 @@ import type {KnobTarget,MidiAccess,MidiLink} from './engine/midi.ts'
 import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
 import {ArtEditor,Handles,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
-import {Loading,useModule} from './lazy.ts'
+import {Loading,Pending,useModule} from './lazy.ts'
 
 export default function App(){
   // Find a tool's note: in the editor, or under the header while a phone shows the Scene panel or ⋯ tools instead.
@@ -197,6 +197,8 @@ export default function App(){
         if(drawingNow.current||zenNow.current){draw(false);focus(false);return}
         if(typing||above)return
         if(makingNow.current){canceller.current();return}
+        // New scene still waiting for its engine: nothing is made when it arrives.
+        if(waiting.current.delete('openMaker')){say('New scene cancelled');return}
         showTools(false);return
       }
       if(e.metaKey||e.altKey||e.ctrlKey||e.repeat)return
@@ -217,7 +219,7 @@ export default function App(){
     }
     // What was open when Escape went down: those close in their own listeners before onKey runs.
     let above=false
-    const look=(e:KeyboardEvent)=>{if(e.key==='Escape')above=!!document.querySelector('[role=tooltip],.shufflePanel,.recorder .panel,.library details[open]')}
+    const look=(e:KeyboardEvent)=>{if(e.key==='Escape')above=!!document.querySelector('[role=tooltip],.shufflePanel,.recorder .panel,.library details[open],[data-dismiss]')}
     window.addEventListener('keydown',look,true)
     const onFull=()=>focus(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange',onFull)
@@ -315,8 +317,9 @@ export default function App(){
     if(waiting.current.has(action))return
     waiting.current.add(action)
     say('Loading…')
-    void load().then(()=>{waiting.current.delete(action);actions.current[action]()},
-      ()=>{waiting.current.delete(action);say('Could not load this tool. Check the connection and try again.')})
+    // Escape may have cancelled it meanwhile (New scene): then it does not run.
+    void load().then(()=>{if(waiting.current.delete(action))actions.current[action]()},
+      ()=>{if(waiting.current.delete(action))say('Could not load this tool. Check the connection and try again.')})
   }
   // Shuffle options as stored, once Shuffle's engine is here.
   const shuffleKit=useModule(loadShuffle,options)
@@ -702,7 +705,7 @@ export default function App(){
           <span aria-hidden="true">▾</span><span className="stepWord"> Options</span></button>
         {options&&(shuffleKit?<ShufflePanel settings={settings(shuffleKit)} change={steer} score={score} layers={artLayers(score).length}
           shuffle={shuffle} more={moreLikeThis} addLayer={addLayer} openLink={link=>{openLink(link);showOptions(false)}} say={say} close={closeOptions}/>:
-          <div className="panel shufflePanel"><Loading label="Shuffle options"/></div>)}
+          <Pending className="panel shufflePanel" label="Shuffle options" close={closeOptions} outside/>)}
       </div>
       <button className="sceneStep" data-tool="Forward" aria-label="Forward to next scene" disabled={!canGo(trail.current,1)} onClick={()=>revisit(1)}><span className="stepWord">Forward </span><span aria-hidden="true">→</span></button>
       <div className="headerExtra">

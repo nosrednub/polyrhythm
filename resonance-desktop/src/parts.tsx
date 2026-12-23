@@ -1,7 +1,7 @@
 // The parts of the studio that load on first use (lazy.ts). The stage, transport, Feel, the editor
 // tabs, Layers, Find a tool and the Guide stay in the first download; tests/bundle.test.mjs checks
 // that the modules below do not.
-import {once,part,Loading} from './lazy.ts'
+import {once,part,Loading,Pending} from './lazy.ts'
 
 // Engines: share links (and the full-scene codec), Shuffle and Randomize (with every Discovery
 // version), New scene, MIDI.
@@ -18,9 +18,10 @@ export const Tooltips=part(once(()=>import('./components/Help.tsx')),m=>m.Toolti
 export const Library=part(once(()=>import('./components/Library.tsx')),m=>m.Library,()=><div className="library" data-loading="">
   <div className="libraryActions"><button disabled>Share</button><button className="star" disabled>☆ Favorite</button></div>
   <Loading label="Library"/></div>)
-export const ShufflePanel=part(once(()=>import('./components/ShufflePanel.tsx')),m=>m.ShufflePanel,()=><div className="panel shufflePanel"><Loading label="Shuffle options"/></div>)
+// Placeholders of panels that open on top close on Escape (and a press outside) as the panels do.
+export const ShufflePanel=part(once(()=>import('./components/ShufflePanel.tsx')),m=>m.ShufflePanel,p=><Pending className="panel shufflePanel" label="Shuffle options" close={p.close} outside/>)
 export const Recorder=part(once(()=>import('./components/Recorder.tsx')),m=>m.Recorder,()=><div className="recorder" data-loading=""><button data-tool="Record" disabled>● Record</button></div>)
-export const Night=part(once(()=>import('./components/Night.tsx')),m=>m.Night,()=><div className="nightSheet" role="dialog" aria-label="Night mode"><Loading label="Night mode"/></div>)
+export const Night=part(once(()=>import('./components/Night.tsx')),m=>m.Night,p=><Pending className="nightSheet" dialog="Night mode" label="Night mode" close={p.close}/>)
 export const Maker=part(once(()=>import('./components/Maker.tsx')),m=>m.Maker,()=><Loading label="New scene"/>)
 export const Midi=part(once(()=>import('./components/Midi.tsx')),m=>m.Midi,()=><><hr/><Loading label="MIDI"/></>)
 const art=once(()=>import('./components/ArtEditor.tsx'))
