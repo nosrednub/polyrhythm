@@ -1,5 +1,5 @@
 // The parts of the studio that load on first use (lazy.ts). The stage, transport, Feel, the editor
-// tabs, Layers, Find a tool and the Guide stay in the first download; tests/bundle.test.mjs checks
+// tabs, Layers and Find a tool stay in the first download; tests/bundle.test.mjs checks
 // that the modules below do not.
 import {once,part,Loading,Pending} from './lazy.ts'
 import {viewLoads} from './visualizers/registry.ts'
@@ -16,6 +16,7 @@ export const loadFinder=once(()=>import('./components/ToolFinder.tsx'))
 // Tips for every control (the table of tips is large): they start loading as the studio first draws.
 export const Tooltips=part(once(()=>import('./components/Help.tsx')),m=>m.Tooltips,()=>null)
 // Panels.
+export const Guide=part(once(()=>import('./components/Guide.tsx')),m=>m.Guide,()=><Loading label="Guide"/>)
 export const Library=part(once(()=>import('./components/Library.tsx')),m=>m.Library,()=><div className="library" data-loading="">
   <div className="libraryActions"><button disabled>Share</button><button className="star" aria-label="Favorite" disabled>☆ Favorite</button></div>
   <Loading label="Library"/></div>)
