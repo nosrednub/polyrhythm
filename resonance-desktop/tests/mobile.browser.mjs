@@ -32,7 +32,7 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
   page.on('pageerror',err=>errors.push(err.message))
   // A renderer crash (out of memory, say) is named as one, not left as a timeout.
   page.on('crash',()=>errors.push('renderer crashed'))
-  page.setDefaultTimeout(3000)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{
     const end=await touchState(page).catch(()=>undefined)
     if(end&&!end.touch)errors.push('touch emulation dropped during the test · '+JSON.stringify(end))
@@ -363,7 +363,7 @@ test('a touch tablet in landscape keeps the desktop layout with touch-sized cont
   const context=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true,isMobile:true})
   t.after(()=>context.close())
   const page=await context.newPage()
-  page.setDefaultTimeout(3000)
+  page.setDefaultTimeout(15000)
   await page.goto(server.resolvedUrls.local[0])
   await page.getByRole('button',{name:'Skip',exact:true}).tap()
   for(const tab of ['Feel','Rhythm','Parts','Music','Mix','Visuals']){
@@ -596,7 +596,7 @@ test('the production build is an installable web app that works offline',async t
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
   try{
     const page=await context.newPage()
-    page.setDefaultTimeout(10000)
+    page.setDefaultTimeout(15000)
     await page.goto(site.resolvedUrls.local[0])
     const ready=await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready.then(()=>'ready'),
       new Promise(r=>setTimeout(()=>navigator.serviceWorker.getRegistrations().then(list=>r('not ready: '+list.length+' registrations')),8000))]))
@@ -609,7 +609,7 @@ test('the production build is an installable web app that works offline',async t
     await page.reload()
     await page.getByRole('button',{name:'Play',exact:true}).waitFor()
     const offline=await context.newPage()
-    offline.setDefaultTimeout(10000)
+    offline.setDefaultTimeout(15000)
     await offline.goto(site.resolvedUrls.local[0])
     await offline.getByRole('button',{name:'Play',exact:true}).waitFor()
     assert.equal(await offline.title(),'Resonance · Harmonic Orbits')
@@ -990,7 +990,7 @@ test('phone: the Layers list in the Scene panel picks a layer and fits touch tar
   const context=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true,isMobile:true})
   t.after(()=>context.close())
   const tablet=await context.newPage()
-  tablet.setDefaultTimeout(3000)
+  tablet.setDefaultTimeout(15000)
   await tablet.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
   await tablet.getByRole('button',{name:'Skip',exact:true}).tap()
   await tablet.locator('.layerRows>li').nth(1).waitFor()

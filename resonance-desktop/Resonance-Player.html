@@ -861,7 +861,7 @@ function makeScore(name       ) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-                                                                                                                                         
+                                                                                                                                                     
 // Orrery (Visuals): which planets the woven lines join, and how long the lines stay. Absent:
 // Neighbours and Whole cycle. Drawing only.
 const orreryWeaves=['Neighbours','All pairs','With the outermost','Off']         
@@ -970,8 +970,9 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                              
                                                                              
                                                                             
-                                                                                
-                                                                                                           
+                                                                            
+                                                                                     
+                                                                                                                         
                                                                                                                                                                                                                                               
                             
                                                                                                                         
@@ -1168,6 +1169,8 @@ const presets         = [
   resonantChain(),
   silk(),
   rosette(),
+  cornerToCorner(),
+  carom(),
   groundInGMinorScene(),
   brokenChordsScene(),
   preludeInCScene()
@@ -1229,7 +1232,7 @@ function sunflower()      {
   })
   return s
 }
-// What the Orrery and Moiré pieces share (each may override any of it): a 4-minute cycle at 30 bpm in a major key, five chords a cycle
+// What the Orrery, Moiré and Billiards pieces share (each may override any of it): a 4-minute cycle at 30 bpm in a major key, five chords a cycle
 // led by a Bowed bass, calm and clear (no chaos), one long, spacious mix and the same light.
 function orreryPiece(name       ,own               ,groups              )      {
   const s=grouped(preset(name,{view:'Orrery',seconds:240,bpm:30,scale:'Major',octave:3,blend:0,chaos:0,harmony:100,chordSpan:1/5,
@@ -1316,6 +1319,32 @@ function rosette()      {
   s.layers.forEach((l,i)=>{
     if(i===1)Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
     else if(i&&i<count){const k=i-2,v=k<3;Object.assign(l,{turns:[16,15,13,12,10,9][k],sound:v?'Vibraphone':'Celesta',volume:v?46-k:34-(k-3),pan:Math.round(45*Math.sin(k*2.39996))})}
+  })
+  return s
+}
+// Corner to Corner (docs/compositions/billiards.md), on Billiards: six balls at 2:3, every other one
+// mirrored, each a circuit fewer than the one inside it: 8 down to 3 circuits of 8 turns in 4 minutes.
+// - The lap has two against three in it six times over, at six speeds; all are home once, at the reunion.
+// - A Warm Bass conducts on 6 turns, a chord every 40 s; a Soft Pad breathes on 12.
+// - E major, I vi IV I ii V, bass-led: Vibraphone chord tones inside, Glass Bell steps outside.
+function cornerToCorner()      {
+  return billiardsPiece('Corner to Corner',{root:4,sound:'Vibraphone',palette:'Aurora',progression:[0,5,3,0,1,4],chordSpan:1/6,resonance:58,stars:18,figure:{slope:5}},
+    [6,12],[64,56,48,40,32,24],['Vibraphone','Glass Bell'],3)
+}
+// Carom (docs/compositions/billiards.md), on Billiards: four balls at 3:4 and 2:5, on 6, 5, 4 and 3
+// circuits of 12 turns: slower, wider, the two cross-rhythms side by side.
+// - A Drawbar Organ conducts on 4 turns, a chord a minute; Low Strings breathe on 12.
+// - G major, I iii IV V, bass-led: Harp inside, Celesta outside.
+function carom()      {
+  return billiardsPiece('Carom',{root:7,sound:'Harp',palette:'Ember',progression:[0,2,3,4],chordSpan:1/4,bassSound:'Low strings',resonance:54,stars:26,figure:{slope:7}},
+    [4,12],[72,60,48,36],['Harp','Celesta'],2,['Drawbar Organ','Low Strings'])
+}
+// Both: two bass voices, then a ball for each of runs, the first `inner` of them on sounds[0].
+function billiardsPiece(name       ,own               ,low                ,runs         ,sounds                        ,inner       ,lows                        =['Warm Bass','Soft Pad'])      {
+  const s=orreryPiece(name,{view:'Billiards',trigger:'View',count:2+runs.length,...own},[bass(2),arpeggio(runs.length)])
+  s.layers.forEach((l,i)=>{
+    if(i<2)Object.assign(l,{turns:low[i],sound:lows[i],volume:i?42:60,pan:0})
+    else if(i<s.count){const k=i-2,deep=k<inner;Object.assign(l,{turns:runs[k],sound:sounds[deep?0:1],volume:deep?46-k:36-(k-inner),pan:Math.round(45*Math.sin(k*2.39996))})}
   })
   return s
 }
@@ -3214,8 +3243,8 @@ const lookFields=['palette','trail','glow','links','stars','ellipse','currentDep
 const geometries           =['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade','Spokes']
 // Every view a saved scene, a kit or a kept rhythm may name. Randomize and Discovery draw from
 // geometries above, which stays as it is so every number recalls the same scene; Plate is chosen
-// by hand (and kept by Keep look or Keep rhythm), never drawn; so are Seeds, Epicycles, Orrery and Moiré.
-const everyView           =[...geometries,'Plate','Seeds','Epicycles','Orrery','Moiré']
+// by hand (and kept by Keep look or Keep rhythm), never drawn; so are Seeds, Epicycles, Orrery, Moiré and Billiards.
+const everyView           =[...geometries,'Plate','Seeds','Epicycles','Orrery','Moiré','Billiards']
 
 // A voice group's band from its register and kind (score.ts names them the same way).
 function bandOf(g            )     {
@@ -5561,16 +5590,20 @@ function warped(s      ,i       ){return shaped(s)||!!(s.layers[i].shift||s.laye
 const topKnot=[0]
 function knots(s      ,i       ){
   if(!placed(s))return topKnot
+  const ball=ballPlaces(s,i)
+  if(ball)return ball
   const fold=foldAt(s)
   const all=targetTurns(s,i).flatMap(m=>folds(s)?[m,fold-m]:[m]).map(m=>m-Math.floor(m)).sort((a,b)=>a-b)
   const unique=all.filter((m,j)=>!j||m-all[j-1]>1e-9)
   return unique.length?unique:topKnot
 }
-function knotAt(F         ,n       ){const k=Math.floor(n/F.length);return k+F[n-k*F.length]}
+// The turns a list of knots spans: one, or a ball's whole traverse (as many turns as strikes).
+function knotSpan(F         ){return F[F.length-1]>=1?F.length:1}
+function knotAt(F         ,n       ){const k=Math.floor(n/F.length);return k*knotSpan(F)+F[n-k*F.length]}
 function knotIndex(F         ,p       ){
-  const k=Math.floor(p)
+  const L=knotSpan(F),k=Math.floor(p/L)
   let j=0
-  while(j<F.length&&F[j]<=p-k)j++
+  while(j<F.length&&F[j]<=p-k*L)j++
   return k*F.length+j-1
 }
 // Map each numbered knot to a unique local time. Cap offsets below half the
@@ -5646,7 +5679,7 @@ function knotHits(s      ,from       ,to       ){
     if(!audible(s,i)||!targetTurns(s,i).length)continue
     const F=knots(s,i),lo=phase(s,i,from)-1e-9,hi=phase(s,i,to)-1e-9,a=melodic(s,i)?knotOf(s):0
     for(let n=knotIndex(F,lo);knotAt(F,n)<hi;n++){
-      const k=Math.floor(n/F.length)
+      const k=knotSpan(F)>1?Math.floor(knotAt(F,n)+1e-9):Math.floor(n/F.length)
       // Knot: of its a places a turn, turn k plays one.
       if(a&&Math.abs(F[n-k*F.length]-knotPlace(a,k))>1e-9)continue
       if(knotAt(F,n)>=lo&&playsStep(s,i,k))hits.push({i,k,beat:until(s,knot(s,i,n,F))})
@@ -5721,7 +5754,7 @@ function returnBeats(s      ,beat=0){
   for(let i=0;i<s.count;i++)divisor=gcd(divisor,turns(s,i))
   return cycleBeats(s)/divisor
 }
-// The Full alignment readout: the return, or under Knot the figure's return,
+// The Full alignment readout: the return, or under Knot and Slope the figure's return,
 // a whole number of returns (Start and bass dynamics keep returnBeats).
 function figureReturn(s      ,beat=0){
   const full=returnBeats(s,beat)
@@ -5730,9 +5763,10 @@ function figureReturn(s      ,beat=0){
 // Knot: the voices line up at the gate every B/g (g the gcd of all turns),
 // and the whole figure returns when each melody voice has also played whole
 // cells of a turns: after n line-ups, n the lcm of a/gcd(a, t/g). 1 when
-// every melody voice's turns are a multiple of a, and without Knot.
+// every melody voice's turns are a multiple of a, and without Knot. Slope
+// the same, a the turns of a ball's circuit: out to the far corner and home.
 function knotReturn(s      ){
-  const a=knotOf(s)
+  const a=knotOf(s)||2*(slopeSum(s)-1)
   if(!a)return 1
   let g=0,n=1
   for(let i=0;i<s.count;i++)g=gcd(g,turns(s,i))
@@ -5917,7 +5951,8 @@ function heardMeeting(s      ,b       ){
 // The latest a voice can strike after passing the gate, in beats: its last
 // place in a turn over its speed (Knot: (a−1)/a of a turn).
 function rollLag(s      ){
-  let lag=0
+  // A ball crosses the table for up to two turns between strikes.
+  let lag=slopeSum(s)>1?2/Math.min(...Array.from({length:s.count},(_,i)=>rate(s,i))):0
   for(let i=0;i<s.count;i++){
     const r=rate(s,i),a=melodic(s,i)?knotOf(s):0
     const last=a?(a-1)/a:Math.max(0,...targetTurns(s,i).flatMap(m=>folds(s)?[m,foldAt(s)-m]:[m]).map(m=>m-Math.floor(m)))
@@ -5950,7 +5985,7 @@ function findHeard(s      ,b       ){
 // (Knot: its turn's one place; retraced paths: both passes).
 function strikeAfter(s      ,i       ,b       ){
   const p=phase(s,i,b),k=Math.floor(p+1e-9)
-  for(let turn=k;turn<=k+1;turn++){
+  for(let turn=k;turn<=k+2;turn++){
     const F=turnPlaces(s,i,turn).flatMap(m=>folds(s)?[m,foldAt(s)-m]:[m]).map(m=>m-Math.floor(m)).sort((x,y)=>x-y)
     for(const f of F)if(turn+f>=p-1e-9)return turnBeat(s,i,turn+f)
   }
@@ -6158,17 +6193,20 @@ function markerPositions(s      ,i       )         {
 // - Lissajous (Knot, Figure ratio a:a−1): turn k plays the figure's crossing
 //   at (−k mod a)/a, so each voice walks a cell of a turns: one long gap and
 //   a−1 short ones (3:2 gives 5/3, 2/3, 2/3 of a turn).
+// - Billiards (Slope p:q): the voice's ball rolls corner to corner of its table in
+//   p + q − 1 turns and strikes each cushion it meets, p against q, a corner once.
+//   So it strikes as often as it turns, unevenly (2:3 gives 4/3, 2/3, 2/3, 4/3 of a turn).
 // Plate keeps the plain gate: its modes follow pitch, and timing never does.
 // Bell and Bow sound at their defaults when absent; the once-a-turn figures
-// (tilt, wave, terraces, breath, knot) keep the plain gate when absent, so a
+// (tilt, wave, terraces, breath, knot, slope) keep the plain gate when absent, so a
 // scene saved with View rhythm on those views before they had a figure, and
 // Random v1 numbers, sound as before. Choosing View rhythm writes
 // figureStart. Bass and Drum voices keep the plain gate (the bass conducts
 // the chords). Every voice completes whole turns, so the scene returns
-// exactly: every cycle, or for Knot when each voice has completed a whole
-// number of cells (knotReturn).
+// exactly: every cycle, or for Knot and Slope when each voice has completed a
+// whole number of cells or circuits (knotReturn).
 const figureDefaults={bell:30,bow:60,tilt:0,wave:0,terraces:0,breath:0}
-const figureStart={tilt:45,wave:45,terraces:45,breath:90,knot:3}
+const figureStart={tilt:45,wave:45,terraces:45,breath:90,knot:3,slope:5}
 const knotRatios=[2,3,4,5]         
 function melodic(s      ,i       ){const r=s.layers[i]?.role;return r!=='Bass'&&r!=='Drum'}
 function viewMarkers(s      ,i       ){
@@ -6190,6 +6228,33 @@ function knotOf(s      ){
   const a=s.trigger==='View'&&(s.view??'Orbits')==='Lissajous'?s.figure?.knot:undefined
   return a&&a>=2?Math.round(a):0
 }
+// Billiards. A family of slopes shares one sum p + q, stored as figure.slope, so its balls all
+// cross their tables in the same number of turns. The first names the family.
+const slopeFamilies                                 ={5:[[2,3]],7:[[3,4],[2,5]],8:[[3,5]],9:[[4,5],[2,7]]}
+// The family playing under View rhythm on Billiards, else 1 (the plain gate).
+function slopeSum(s      ){return s.trigger==='View'&&s.view==='Billiards'?s.figure?.slope??1:1}
+// Voice i's slope p:q, bounces off the sides against the ends. Neighbours in a group mirror each
+// other (p:q, then q:p), then take the family's next slope. On the plain gate a melody ball runs
+// at 1:q and a Bass or Drum ball at 1:1 or 1:2: such a ball meets a cushion once every turn.
+function slopeOf(s      ,i       )                {
+  if(!melodic(s,i))return [1,1+s.layers.slice(0,i).filter((_,j)=>!melodic(s,j)).length%2]
+  const j=groupVoices(s,i).indexOf(i),list=slopeFamilies[slopeSum(s)]??[[1,3],[1,4],[1,5]]
+  const [p,q]=list[(j>>1)%list.length]
+  return j%2?[q,p]:[p,q]
+}
+// Where a ball strikes, in turns from its corner over one traverse of p + q − 1 turns: at every
+// p-th and every q-th of it, once where they agree. Undefined off View rhythm's Slope.
+const ballMemo=new WeakMap                                                                       ()
+function ballPlaces(s      ,i       ){
+  if(slopeSum(s)===1||!melodic(s,i))return undefined
+  let memo=ballMemo.get(s)
+  if(!memo||memo.layers!==s.layers||memo.count!==s.count)ballMemo.set(s,memo={layers:s.layers,count:s.count,at:[]})
+  return memo.at[i]??=traversePlaces(...slopeOf(s,i))
+}
+function traversePlaces(p       ,q       ){
+  const N=p+q-1,all=[p,q].flatMap(n=>Array.from({length:n},(_,j)=>j*N/n)).sort((a,b)=>a-b)
+  return all.filter((v,j)=>!j||v-all[j-1]>1e-9)
+}
 // The one place in turn k that a Knot voice plays, as a fraction of the turn.
 function knotPlace(a       ,k       ){return ((-k%a)+a)%a/a}
 // Whether View rhythm moves any strike off the plain gate.
@@ -6203,12 +6268,14 @@ function figured(s      ){
     case 'Cascade':return !!f?.terraces
     case 'Spokes':return !!f?.breath
     case 'Lissajous':return !!knotOf(s)
+    case 'Billiards':return slopeSum(s)>1
   }
   return false
 }
 // Strike points a turn under each figure: where the voice may strike in turn k.
 function turnPlaces(s      ,i       ,k       ){
-  const a=knotOf(s)
+  const a=knotOf(s),ball=ballPlaces(s,i)
+  if(ball){const t=(k%ball.length+ball.length)%ball.length;return ball.filter(v=>Math.floor(v+1e-9)===t).map(v=>Math.max(0,v-t))}
   return a&&melodic(s,i)?[knotPlace(a,k)]:targetTurns(s,i)
 }
 // The melody voices that share voice i's group: its ladder group (hidden
@@ -6360,7 +6427,7 @@ function markerHits(s      ,from       ,to       ){
   const sweep=sweepRate(s)
   for(let i=0;i<s.count;i++){
     if(!audible(s,i))continue
-    const markers=targetTurns(s,i),a=melodic(s,i)?knotOf(s):0,fold=folds(s)
+    const fold=folds(s)
     let left=from
     while(left<to){
       const p=phase(s,i,left)
@@ -6383,7 +6450,7 @@ function markerHits(s      ,from       ,to       ){
             if(!times.some(other=>Math.abs(other-t)<1e-8))times.push(t)
           }
         }
-        for(const mark of a?[knotPlace(a,k)]:markers){
+        for(const mark of turnPlaces(s,i,k)){
           solve(mark,sweep)
           if(fold)solve(foldAt(s)-mark,-sweep)
         }
@@ -9300,6 +9367,7 @@ class DetailGovernor {
                                           
                                           
                                                   
+                                                                 
 
 // Stage views that load on first use in the studio and are bundled statically in the portable
 // player (scripts/player.mjs, which lists this module before them). In the studio the stage
@@ -9334,6 +9402,7 @@ const stageViews
                     
                   
                                     
+                                                                                                                             
                                     
                                                     
                                                                                                           
@@ -9347,7 +9416,7 @@ function viewsOf(s      )           {
     if(v.conversation)names.add('conversation')
     else if(v.harmonograph)names.add('harmonograph')
     else if(v.piece)names.add('pieces')
-    else if(!v.ensemble&&(v.view==='Plate'||v.view==='Seeds'||v.view==='Epicycles'||v.view==='Orrery'))names.add(v.view.toLowerCase()            )
+    else if(!v.ensemble&&(v.view==='Plate'||v.view==='Seeds'||v.view==='Epicycles'||v.view==='Orrery'||v.view==='Billiards'))names.add(v.view.toLowerCase()            )
     else if(!v.ensemble&&v.view==='Moiré')names.add('moire')
   }
   return [...names]
@@ -10301,6 +10370,9 @@ stageViews.pieces=drawPieces
                                                                                                 
                                                                                                      
                           
+                                                                                                        
+                                             
+                       
  
 
 const clamp=(v       ,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -10541,6 +10613,13 @@ function laneLocal(view         ,l     ,turn       ,w       ,h       ,R       ) 
     case 'Ripples':return l.pool
     // Round the arm's joint, straight up at whole turns (backwards when it spins back).
     case 'Epicycles':return [l.cx+(l.spin??1)*l.r*Math.sin(t),l.cy-l.r*Math.cos(t)]
+    case 'Billiards':{
+      // Across and along the table are triangle waves, p against q: from the top corner to the far
+      // one in p + q − 1 turns, and home again.
+      const [p,q]=l.ball??[1,1],fold=(n       )=>{const v=n*turn/(p+q-1)/2;return 1-Math.abs(1-2*(v-Math.floor(v)))}
+      const u=fold(p),v=fold(q)
+      return [(u-v)*l.r,(u+v-1)*l.r]
+    }
     case 'Plate':{
       // Round a small wheel beside the plate: it touches the plate at the play point.
       const a=(l.spoke??0)+t
@@ -11917,6 +11996,134 @@ stageViews.moire={notes:moireNotes,drawn:moireDrawn,
 
 
 
+// Billiards (an Individual-voices view): each voice a ball on a square table of its own, the
+// tables nested and stood on a corner, low notes on the small inner ones. A ball leaves the top
+// corner at a whole-number slope p:q (rhythm.ts slopeOf). Rolling without friction it unfolds to a
+// straight line on a torus, so across and along are triangle waves (lanes.ts laneLocal): it meets
+// one pair of cushions p-wise and the other q-wise, reaches the far corner after p + q − 1 turns
+// and comes home the same way. Every turn lands on a cushion on the plain gate (slopes 1:q); View
+// rhythm's Slope makes every cushion a strike, p against q. Each path glows as its ball strikes and
+// where it has just rolled; the largest table shows the whole weave of its slope. Light runs along a
+// struck cushion, and thin lines join the balls that struck together. All of it is a pure function of
+// the scene and the beat. The stage loads this module when a scene first shows Billiards (orbits.ts,
+// registry.ts); the portable player bundles it.
+
+const billiardsOuter=.95
+const billiardsNotes={
+  view:'Slope: each ball strikes every cushion it meets, one pair of sides against the other (2:3 is two against three), and a corner once. It strikes as often as it turns, unevenly, and the scene returns when every ball is back in its corner. Bass voices keep the plain gate.',
+  off:'Slope is off: each ball meets a cushion once a turn, as Play point. Choose a slope to hear one pair of cushions against the other.',
+  plain:'Each voice is a ball on a table of its own and plays once a turn as it meets a cushion. They all leave the top corner together. Choose View rhythm to play every cushion, one pair of sides against the other.'}
+// Tables: concentric squares standing on a corner, half a diagonal r, evenly spaced in lane order
+// (copies that share rings share a table). Bass voices take the innermost, the heaviest first.
+function billiardsLanes(s      ,w       ,h       ,R       )       {
+  const n=s.count,weights=bassWeights(s)??Array.from({length:n},()=>0),lanes       =[]
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
+  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[b]-weights[a]||a-b)
+  const {at,rings}=ringSlots(s,melody,'Billiards'),inner=basses.length?.34:.2,nb=basses.length
+  const table=(i       ,r       ,slot       )=>{lanes[i]={bass:weights[i],cx:0,cy:0,r,ry:r,length:0,swing:.85,x:0,floor:0,
+    scale:0,shift:0,pool:[0,0],poolRadius:R*.064*crowd(n),slot,ball:slopeOf(s,i)}}
+  basses.forEach((i,k)=>table(i,R*(melody.length?.24*(k+1)/nb:billiardsOuter*(k+1)/nb),-1))
+  melody.forEach((i,j)=>table(i,R*(rings>1?inner+(billiardsOuter-inner)*at[j]/(rings-1):billiardsOuter),at[j]))
+  return lanes
+}
+// What the view drew in its last frame (the ?debug readout and the browser tests).
+const billiardsDrawn={tables:0,glows:0,links:0,frames:0,ms:0}
+
+function drawBilliards(c                         ,s      ,b       ,R       ,lanes       ,pal         ,flash       ,hits                                      ,detail=0){
+  const t0=typeof performance!=='undefined'?performance.now():0,spb=playbackBpm(s)/60,k=crowd(s.count)
+  const at=(i       ,turn       )=>laneLocal('Billiards',lanes[i],turn,0,0,R)
+  const square=(r       )=>{c.beginPath();c.moveTo(0,-r);c.lineTo(r,0);c.lineTo(0,r);c.lineTo(-r,0);c.closePath()}
+  const recent=hits.filter(x=>x.i<s.count&&audible(s,x.i)&&x.beat<=b+1e-9&&b-x.beat<4*spb)
+  const lit=new Float64Array(s.count)
+  for(const x of recent)lit[x.i]=Math.max(lit[x.i],Math.exp(-(b-x.beat)/spb/1.1)*(.4+.6*x.force))
+  c.save();c.lineJoin='round'
+  // The lamp over the tables, breathing with the chords.
+  const breath=.5+.5*Math.cos(2*Math.PI*b/chordLength(s)),lamp=c.createRadialGradient(0,0,0,0,0,R)
+  lamp.addColorStop(0,'#f3d9a03a');lamp.addColorStop(.45,'#d7b67514');lamp.addColorStop(1,'#d7b67500')
+  c.globalAlpha=.6+.3*breath;c.fillStyle=lamp;square(R*billiardsOuter);c.fill()
+  const order=lanes.map((_,i)=>i).sort((x,y)=>lanes[y].r-lanes[x].r),drawn=new Set        ()
+  for(const i of order){
+    const l=lanes[i],on=audible(s,i),[p,q]=l.ball ,N=p+q-1,turn=phase(s,i,b),col=pal[i%pal.length],glow=lit[i]*flash
+    // The cushions, once a table: a gold rail with the ball's colour inside it.
+    if(!drawn.has(l.r)){
+      drawn.add(l.r)
+      square(l.r);c.fillStyle='#f3d9a0';c.globalAlpha=Math.min(.014,.12/s.count);c.fill()
+      c.strokeStyle='#d7b675';c.lineWidth=l.bass?1.2:Math.max(.6,k);c.globalAlpha=on?.26*k+.05:.06;c.stroke()
+    }
+    if(!on)continue
+    const bends=[...traversePlaces(p,q),N],path=bends.map(v=>at(i,v))
+    // The largest table shows the whole weave: the same roll from every corner, both ways.
+    if(i===order[0]){
+      c.strokeStyle='#e9d3a2';c.lineWidth=.8;c.globalAlpha=.13+.1*breath+.2*glow;c.beginPath()
+      for(const sx of [-1,1])for(const sy of [-1,1])for(const flip of [0,1])
+        path.forEach((v,j)=>{const x=sx*v[flip],y=sy*v[1-flip];if(j)c.lineTo(x,y);else c.moveTo(x,y)})
+      c.stroke()
+    }
+    // Each ball's own path, faint, brighter as it strikes.
+    c.strokeStyle=col;c.lineWidth=l.bass?1.1:.9*k;c.globalAlpha=(l.bass?.1:.15*k)+.35*glow
+    c.beginPath();for(const [x,y] of path)c.lineTo(x,y)
+    c.stroke()
+    // Where the ball has just been: its last stretch with every bend kept, fading with age.
+    const span=N*(.25+.008*s.trail),steps=Math.max(6,Math.round((detail>1?12:22)*k)),stops         =[]
+    for(let j=0;j<=steps;j++)stops.push(turn-span*j/steps)
+    for(let m=Math.floor((turn-span)/N);m<=Math.floor(turn/N);m++)for(const v of bends){
+      // The way home meets the same cushions in reverse.
+      const e=m*N+(m%2?N-v:v)
+      if(e<turn&&e>turn-span)stops.push(e)
+    }
+    stops.sort((x,y)=>y-x)
+    c.lineCap='round'
+    let [x,y]=at(i,stops[0])
+    for(let j=1;j<stops.length;j++){
+      const u=1-(turn-stops[j])/span,[x1,y1]=at(i,stops[j])
+      c.lineWidth=(l.bass?1.6:.8+2.1*u)*Math.max(.6,k);c.globalAlpha=(l.bass?.4:.72)*u**1.8
+      c.beginPath();c.moveTo(x,y);c.lineTo(x1,y1);c.stroke()
+      x=x1;y=y1
+    }
+    c.lineCap='butt'
+  }
+  // Light runs along each cushion from where it was struck, both ways; a corner lights two.
+  let glows=0,links=0
+  for(const h of recent){
+    const l=lanes[h.i],age=(b-h.beat)/spb,a=Math.exp(-age/.9)*(.35+.65*h.force)*flash
+    if(a<.02)continue
+    const [x,y]=at(h.i,phase(s,h.i,h.beat)),u=(x+y+l.r)/2/l.r,v=(y-x+l.r)/2/l.r,run=.1+.75*(1-Math.exp(-age/.8))
+    const edge=(w       )=>Math.abs(w-Math.round(w))<1e-3
+    for(const [on,f,sx] of [[edge(u),v,-1],[edge(v),u,1]]         ){
+      if(!on)continue
+      const from=Math.max(0,f-run)-f,to=Math.min(1,f+run)-f,g=c.createLinearGradient(x-sx*run*l.r,y-run*l.r,x+sx*run*l.r,y+run*l.r)
+      const col=pal[h.i%pal.length]
+      g.addColorStop(0,col+'00');g.addColorStop(.5,'#fff1cf');g.addColorStop(1,col+'00')
+      c.strokeStyle=g;c.lineWidth=(l.bass?3:2.2)*k;c.globalAlpha=Math.min(1,a)
+      c.beginPath();c.moveTo(x+sx*from*l.r,y+from*l.r);c.lineTo(x+sx*to*l.r,y+to*l.r);c.stroke()
+      glows++
+    }
+  }
+  // Balls that struck together, joined from the inner table outward.
+  const melody=recent.filter(x=>!lanes[x.i].bass).sort((x,y)=>x.beat-y.beat||lanes[x.i].r-lanes[y.i].r)
+  c.strokeStyle='#ffe5b3';c.lineWidth=.9
+  for(let j=1;j<melody.length;j++){
+    const o=melody[j-1],h=melody[j],a=Math.exp(-(b-h.beat)/spb/1.2)
+    if((h.beat-o.beat)/spb>.02||a<.04)continue
+    const [x,y]=at(o.i,phase(s,o.i,o.beat)),[x1,y1]=at(h.i,phase(s,h.i,h.beat))
+    c.globalAlpha=.5*a*flash;c.beginPath();c.moveTo(x,y);c.lineTo(x1,y1);c.stroke();links++
+  }
+  c.restore()
+  Object.assign(billiardsDrawn,{tables:drawn.size,glows,links,frames:billiardsDrawn.frames+1,ms:typeof performance!=='undefined'?performance.now()-t0:0})
+}
+// Registered for the stage (registry.ts); kept is this shape's window of strikes the audio plays (plate.ts).
+stageViews.billiards={lanes:billiardsLanes,notes:billiardsNotes,drawn:billiardsDrawn,draw:(c,s,b,R,lanes,pal,flash,detail,kept,source)=>{
+  const cache=plateRecent(s,b,kept                        ,source)
+  drawBilliards(c,s,b,R,lanes,pal,flash,cache.hits,detail)
+  return cache
+}}
+
+
+
+
+
+
+
 
 // Epicycles (an Individual-voices view): a Fourier chain of turning arms. Each voice is one arm,
 // pinned to the tip of the arm inside it: the bass first and longest, then the melody in lane
@@ -12220,9 +12427,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
   // Cache a short window of the same events the audio scheduler will consume.
   const forecasts=new Map                                                                              ()
   let auditionPoints           =[]
-  // Plate, Seeds and Epicycles: what each layer's view keeps between frames on this canvas (its
+  // Plate, Seeds, Epicycles and Billiards: what each layer's view keeps between frames on this canvas (its
   // window of strikes, plate.ts plateRecent, and Epicycles' paths).
-  const plateCaches=new Map                (),seedCaches=new Map                (),armCaches=new Map                ()
+  const plateCaches=new Map                (),seedCaches=new Map                (),armCaches=new Map                (),tableCaches=new Map                ()
   // Night (not captures): a lower frame rate, softer strike flashes, an optional black
   // background, and no drawing at all once its timer has faded the picture to black.
   let flash=1,drawn=-Infinity
@@ -12402,14 +12609,14 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       drawEnsemble(c,s,b,R,art===0)
       return
     }
-    // Plate, Seeds, Epicycles, Orrery and Moiré load the first time a scene or shape shows them (registry.ts).
+    // Plate, Seeds, Epicycles, Orrery, Moiré and Billiards load the first time a scene or shape shows them (registry.ts).
     // Until then Plate's wheels and Seeds' runs turn without their sand and seeds, Orrery's planets
-    // ride plain orbits, and Epicycles and Moiré scenes draw as Orbits. The portable player bundles them all.
+    // ride plain orbits, and Epicycles, Moiré and Billiards scenes draw as Orbits. The portable player bundles them all.
     const plate=s.view==='Plate'?stageView('plate'):undefined,seeds=s.view==='Seeds'?stageView('seeds'):undefined
     const arms=s.view==='Epicycles'?stageView('epicycles'):undefined,orrery=s.view==='Orrery'?stageView('orrery'):undefined
-    const moire=s.view==='Moiré'?stageView('moire'):undefined
+    const moire=s.view==='Moiré'?stageView('moire'):undefined,tables=s.view==='Billiards'?stageView('billiards'):undefined
     // Moiré rides Orbits' rings and markers over its gratings.
-    const viewMode=s.view==='Epicycles'&&!arms||s.view==='Moiré'?'Orbits':s.view??'Orbits'
+    const viewMode=s.view==='Epicycles'&&!arms||s.view==='Billiards'&&!tables||s.view==='Moiré'?'Orbits':s.view??'Orbits'
     const lead=s.cueSeconds??2
     const horizon=b+lead*bpm/60
     let cache=forecasts.get(art)
@@ -12454,12 +12661,14 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels;
     // Seeds on its runs of the sunflower's spiral; Epicycles on its chain of arms at this beat; Orrery on its Kepler orbits.
     const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R)
-      :arms?arms.lanes(s,w,h,R,b):viewMode==='Orrery'?orrery?.lanes(s,w,h,R)??voiceLanes(s,'Orbits',w,h,R):voiceLanes(s,viewMode,w,h,R)
+      :arms?arms.lanes(s,w,h,R,b):tables?tables.lanes(s,w,h,R):viewMode==='Orrery'?orrery?.lanes(s,w,h,R)??voiceLanes(s,'Orbits',w,h,R):voiceLanes(s,viewMode,w,h,R)
     // Epicycles: the pen's figure and the arms, under the bodies, flashing with the strikes the audio plays.
     if(arms&&lanes)armCaches.set(art,arms.draw(c,s,b,R,lanes,pal,flash,detail,armCaches.get(art),shown()))
     // Seeds: the sunflower head, under the voices, from each voice's phase.
     // The glow follows the strikes the audio plays (the same window of strikes Plate keeps).
     if(seeds&&lanes)seedCaches.set(art,seeds.draw(c,s,b,R,lanes,pal,flash,detail,seedCaches.get(art),shown()))
+    // Billiards: the tables, the balls' paths and the light along struck cushions, under the balls.
+    if(tables&&lanes)tableCaches.set(art,tables.draw(c,s,b,R,lanes,pal,flash,detail,tableCaches.get(art),shown()))
     // Orrery: the star, the woven lines and the conjunctions, under the orbits and planets.
     if(orrery&&lanes)orrery.draw(c,s,b,R,lanes,pal,flash,detail,art,shown())
     // Moiré: its gratings and their interference, under the rings and markers.
@@ -12636,8 +12845,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
           c.globalAlpha=.5*(1-j/n)**2*(heavy?.6:1)
           disk(x,y,heavy?3:2*k,col)
         }
-      }else if(viewMode==='Epicycles'&&g){
-        // An arm of the chain (drawEpicycles drew it, its circle and the figure): the body rides its tip.
+      }else if((viewMode==='Epicycles'||viewMode==='Billiards')&&g){
+        // Billiards draws its tables and paths itself (drawBilliards). An arm of the chain (drawEpicycles drew it, its circle and the figure): the body rides its tip.
         points[i]=drawn 
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
@@ -12681,9 +12890,10 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         c.moveTo(x,y-radius);c.lineTo(x+radius,y);c.lineTo(x,y+radius);c.lineTo(x-radius,y)
         c.closePath();c.stroke()
       }
-      // Seeds' path never repeats within a cycle: a target is the next turn's place there.
+      // Seeds' path never repeats within a cycle: a target is the next turn's place there. A ball's
+      // takes several turns: this turn's places.
       const turn=Math.floor(p+1e-9)
-      const markers=turnPlaces(s,i,turn).map(v=>v-sweepRate(s)*b).map(v=>viewMode==='Seeds'?turn+v-Math.floor(v)+(turn+v-Math.floor(v)<p-1e-9?1:0):v)
+      const markers=turnPlaces(s,i,turn).map(v=>v-sweepRate(s)*b).map(v=>viewMode==='Billiards'?turn+v:viewMode==='Seeds'?turn+v-Math.floor(v)+(turn+v-Math.floor(v)<p-1e-9?1:0):v)
       c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=heavy?.4:.54
       const seen=new Set        ()
       const activeStep=playsStep(s,i,Math.floor(p+1e-9))
@@ -12737,7 +12947,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         bloom(x,y,R*.16*(heavy?1+.7*heavy:k),col,(1-u)**3*force*flash)
         c.globalAlpha=(1-u)**2*force*flash
         c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
-        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:viewMode==='Epicycles'?.1:.21)*(heavy?1.5:k)
+        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:viewMode==='Epicycles'||viewMode==='Billiards'?.1:.21)*(heavy?1.5:k)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
         else c.arc(x,y,size,0,tau)

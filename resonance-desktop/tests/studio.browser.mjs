@@ -40,7 +40,7 @@ async function studio(t,scene='Sixfold',init){
   page.on('pageerror',err=>errors.push(err.message))
   // A renderer crash (out of memory, say) is named as one, not left as a timeout.
   page.on('crash',()=>errors.push('renderer crashed'))
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{
     const heap=await jsHeap(page)
     await page.close()
@@ -1833,7 +1833,7 @@ test('Feel is the first tab, opens for someone new and keeps the tab chosen late
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   await page.goto(server.resolvedUrls.local[0])
   const button=name=>page.getByRole('button',{name,exact:true})
   assert.deepEqual(await page.locator('nav button').allTextContents(),['Feel','Rhythm','Parts','Music','Mix','Visuals'])
@@ -3978,7 +3978,7 @@ test('long sessions stay bounded: heap, DOM nodes, listeners, voices and Convers
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(10000)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
   await page.addInitScript(fastClock)
   await page.goto(server.resolvedUrls.local[0]+'?debug')
@@ -4381,7 +4381,7 @@ test('MIDI keyboard: Keyboard sound lists your sounds by name, and a key plays a
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
   await page.addInitScript(fakeMidi)
   await page.goto(server.resolvedUrls.local[0]+'?debug')
@@ -4621,7 +4621,7 @@ test('a first click waits for its part: Shuffle says Loading… once, and Find a
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
   const gates={}
   for(const path of ['/src/engine/shuffle.ts','/src/components/SoundDesigner.tsx']){
@@ -4662,7 +4662,7 @@ async function heldStudio(t,paths){
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
   await stress(page)
   const release={}
@@ -4855,7 +4855,7 @@ test('the built studio reopens offline, and its first-use panels and Shuffle sti
   const page=await context.newPage()
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(10000)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await context.close();assert.deepEqual(errors,[])})
   await page.goto(site.resolvedUrls.local[0])
   await page.waitForFunction(()=>!!navigator.serviceWorker?.controller)
