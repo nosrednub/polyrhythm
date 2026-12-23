@@ -204,9 +204,9 @@ test('Moiré draws its gratings, and every frame is finite at 88 voices',()=>{
 
 test('Silk and Rosette: Moiré pieces that meet the calm bar and save as they are',()=>{
   assert.ok(silk&&rosette,'the presets exist')
-  // After the Orrery pieces, before the Pieces presets.
+  // After the Orrery pieces (pieces.test.mjs pins the whole order).
   const names=presets.map(p=>p.name)
-  assert.deepEqual(names.slice(names.indexOf('Resonant Chain'),names.indexOf('Resonant Chain')+4),['Resonant Chain','Silk','Rosette','Ground in G Minor'])
+  assert.deepEqual(names.slice(names.indexOf('Resonant Chain'),names.indexOf('Resonant Chain')+3),['Resonant Chain','Silk','Rosette'])
   for(const s of [silk,rosette]){
     assert.equal(s.view,'Moiré')
     assert.equal(cycleBeats(s)*60/playbackBpm(s),240,'a 4-minute cycle')

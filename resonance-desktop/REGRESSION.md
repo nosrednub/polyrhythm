@@ -329,6 +329,15 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 - **README** has a new screenshot, `docs/screenshots/pendulum-garden.jpg` (`npm run screenshots -- pendulum-garden`).
 - **Portable player.** `scripts/player.mjs` bundles the new modules; the committed `Resonance-Player.html` is rebuilt by CI.
 
+## New view and built-in preset: Farey, Mediant (2026-12-23)
+
+A deliberate addition: a thirteenth Individual-voices view, its own View rhythm figure and one scene. Notes: [docs/compositions/farey.md](../docs/compositions/farey.md).
+
+- **Timing.** Without the figure, Farey strikes exactly as Orbits under every Note trigger (`farey.test.mjs` checks the Plate pins). No fixture changed.
+- **New optional value** `figure.share` (Voices per fraction, 1 to 3). Absent means every voice plays, so scenes saved before it are unchanged. Like the other figures, choosing View rhythm writes its start value (1) on any view, and older versions refuse a scene that has it.
+- **Discovery, Randomize and New scene unchanged.** Farey is in `everyView` only.
+- **Preset order.** Mediant sits between Rosette and Ground in G Minor (`pieces.test.mjs`). It has voice groups, so that count in `musicality.test.mjs` is 14.
+
 ## New view and built-in presets: Moiré, Silk, Rosette (2026-12-23)
 
 A deliberate addition. Moiré is a twelfth Individual-voices view (`view: 'Moiré'`): each melody voice turns a fine grating as it circles on Orbits' rings, and the interference of neighbouring gratings glows as large, slow shapes that clear as the voices meet. Silk and Rosette are inserted after Resonant Chain and before Ground in G Minor, so every existing preset keeps its data; the three Pieces presets move two places down the menu. Notes: [docs/compositions/moire.md](../docs/compositions/moire.md).

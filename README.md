@@ -30,7 +30,7 @@ Lost? Press **/** and type what you want, such as "slower", "bass" or "camera". 
 
 ## Scenes and arrangements
 
-The studio has thirty-two built-in scenes (Composition, top left; Scene on phones). A few to start with:
+The studio has thirty-three built-in scenes (Composition, top left; Scene on phones). A few to start with:
 
 - **Long Arc**: thirty voices on Lissajous curves that separate and meet again over one hour.
 - **Still Water**: four orbits making 2, 3, 4 and 5 turns in 48 seconds, over a low root and a soft pad.
@@ -43,6 +43,7 @@ The studio has thirty-two built-in scenes (Composition, top left; Scene on phone
 - **Sunflower**: eight voices on Seeds, on every Fibonacci number from 3 to 89. Each strike drops a seed a golden angle round from the last, and the sunflower head is whole when the voices meet ([notes](docs/compositions/sunflower.md)).
 - **Rose Window** and **Mandala**: chains of turning arms on Epicycles. The last arm's tip draws a six-fold rose once a minute, or an eight-fold mandala over five, and the figure closes exactly as the voices come home together ([notes](docs/compositions/epicycles.md)).
 - **Venus Rose** and **Resonant Chain**: planets on Orrery. Venus orbits 13 times while Earth orbits 8, so the line between them weaves a five-petal rose and their conjunctions trace a pentagram; Resonant Chain plays the seven planets of TRAPPIST-1 on their chain of ratios ([notes](docs/compositions/orrery.md)).
+- **Mediant**: arithmetic on Farey. The rim is one cycle, and every strike is a fraction of it with its own circle. Twelve voices share the fractions out, one voice each ([notes](docs/compositions/farey.md)).
 - **Silk** and **Rosette**: gratings on Moiré. Each voice turns a fine grating, and where two overlap their interference draws huge, slow fans and swirls that open and close as often as the voices' turns differ, and clear when they meet ([notes](docs/compositions/moire.md)).
 - **Ground in G Minor**, **Broken Chords in C** and **Prelude in C**: Pieces. Slow piano music after Handel's Passacaglia and Bach's Prelude in C, with voices improvising variations over the ground, or the prelude played as written ([notes](docs/plans/pieces.md)).
 - **Sixfold**: repeating groups, a phrase copied around a path with gentle drift.
@@ -50,7 +51,7 @@ The studio has thirty-two built-in scenes (Composition, top left; Scene on phone
 
 Every scene is one of five arrangements, chosen on the left. Each keeps its own edits, so you can switch back at any time.
 
-- **Individual voices**: every voice has its own speed. Twelve views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes, Plate, Seeds, Epicycles, Orrery and Moiré.
+- **Individual voices**: every voice has its own speed. Thirteen views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes, Plate, Seeds, Epicycles, Orrery, Moiré and Farey.
 - **Repeating groups**: a short phrase copied around a path (Circle, Polygon, Star, Petals or Pendulum), in 2D or 3D.
 - **Conversation** (the Iris tile): rings turn round a vertical line, and a voice sings only where enough of them cross it together.
 - **Harmonograph** (the Rosette tile): pens on damped pendulums draw slowly turning figures and ring where they cross the centre lines.
@@ -67,6 +68,9 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 
 ![Venus Rose on the Orrery view](docs/screenshots/venus-rose.jpg)
 *Venus Rose on Orrery, half a minute before the reunion. Faint lines join Earth to Venus and Mercury as they move. The five points where Venus and Earth lined up with the Sun are joined in turn, the pentagram of Venus, and the figure closes when all the planets meet.*
+
+![Mediant on the Farey view](docs/screenshots/mediant.jpg)
+*Mediant on Farey, two thirds of the way round. The rim is the whole cycle, and a circle stands over each fraction where a voice strikes: the heart over the full alignment, then 1/2, then 1/3 and 2/3. Circles the hand has passed stay lit. All the voices ride the hand and touch the rim as they play.*
 
 ![Silk on the Moiré view](docs/screenshots/silk.jpg)
 *Silk on Moiré, 48 seconds into its four-minute cycle. Each of the four voices turns a fine ring grating, centred a little toward it; where neighbouring gratings overlap, their interference glows as fans of soft rays. The fans open as the voices drift apart and close again as they meet.*

@@ -224,6 +224,15 @@ const shots={
     await ui.speed('1×')
     await ui.page.waitForTimeout(1500)
   },
+  // Mediant on Farey about two thirds of the way round, most of its circles lit.
+  'mediant':async ui=>{
+    await ui.scene('Mediant')
+    await ui.tab('Visuals')
+    await ui.speed('8×')
+    await ui.play(13)
+    await ui.speed('1×')
+    await ui.page.waitForTimeout(1500)
+  },
   // Silk on Moiré a little over a third of the way through its four minutes: each neighbouring pair
   // of ring gratings has opened into a fan of soft rays, the fans crossing at the voices' angles.
   // 32× gets there; 1× for the last moment keeps the frame steady.

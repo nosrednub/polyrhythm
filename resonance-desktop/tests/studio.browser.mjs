@@ -290,6 +290,7 @@ test('View rhythm shows the Bell and Bow dials and stores the figure',async t=>{
 test('Farey: Mediant draws its circles, Voices per fraction thins the strikes, and it survives a reload',async t=>{
   const {page,click,score}=await studio(t,'Mediant'),stored=share=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.share===n,share)
   const strikes=s=>crossings(s,0,cycleBeats(s)).length,choice=name=>page.locator('.choices [data-help="Voices per fraction"]').filter({hasText:name})
+  await page.goto(page.url().split('?')[0]+'?debug')
   await page.waitForFunction(()=>window.__resonance?.counters().farey.beads===58)
   await click('Rhythm')
   assert.equal(await choice('1').getAttribute('aria-pressed'),'true')
