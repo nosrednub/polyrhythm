@@ -1,6 +1,6 @@
 # Resonance: working agreements
 
-Resonance is a generative polyrhythm studio (React + TypeScript + Vite PWA) in `resonance-desktop/`. `resonance/` is the legacy 0.3.0 app, kept for reference only. Read [README.md](README.md) for the product, [resonance-desktop/README.md](resonance-desktop/README.md) for the user guide and source map, and [resonance-desktop/HANDOFF.md](resonance-desktop/HANDOFF.md) for development notes.
+Resonance is a generative polyrhythm studio (React + TypeScript + Vite PWA) in `resonance-desktop/`. `resonance/` is the legacy 0.3.0 app, kept for reference only. Start with [docs/NEXT-AGENT.md](docs/NEXT-AGENT.md) (current state, open asks, backlog). Read [README.md](README.md) for the product, [resonance-desktop/README.md](resonance-desktop/README.md) for the user guide and source map, and [resonance-desktop/HANDOFF.md](resonance-desktop/HANDOFF.md) for development notes.
 
 ## Never lose a feature
 
