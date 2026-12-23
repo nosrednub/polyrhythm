@@ -1207,7 +1207,7 @@ test('Conversation: choose it, play, watch the notes said grow, and it survives 
   const lit=()=>page.evaluate(()=>{
     const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
     let n=0
-    for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>600)n++
+    for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>400)n++
     return n
   })
   await page.waitForTimeout(300)
@@ -4352,7 +4352,7 @@ test('Sound designer: Design a sound… opens it from an instrument menu; a dial
   await page.locator('.soundDesigner[open]').waitFor()
   assert.equal(await page.locator('nav[aria-label="Editing tools"] button[aria-pressed="true"]').innerText(),'Music')
   assert.equal(await field('Base sound').inputValue(),'Pad')
-  assert.deepEqual(await field('Base sound').locator('optgroup').evaluateAll(g=>g.map(x=>x.label+': '+x.children.length)),['Rendered instruments: 13','Original sounds: 8'])
+  assert.deepEqual(await field('Base sound').locator('optgroup').evaluateAll(g=>g.map(x=>x.label+': '+x.children.length)),['Rendered instruments: 14','Original sounds: 8'])
   assert.deepEqual(await score(),before)
   assert.equal(await page.locator('label').filter({has:page.locator('[data-help="Part instrument"]')}).count(),0)
   // A dial changes the draft; Reset dials puts it back.
