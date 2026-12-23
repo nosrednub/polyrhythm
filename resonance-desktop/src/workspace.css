@@ -23,6 +23,7 @@
 .sceneRail{display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-right:1px solid var(--line)}
 .scenePicker{padding:20px 15px 9px;border-bottom:1px solid var(--line);position:relative;z-index:2}
 .scenePicker select{font-size:13px;margin-top:8px}
+.scenePicker>.composition{display:block;margin:0;font-size:inherit}
 .scenePicker .library{margin-top:6px}
 .scenePicker .library summary{font-size:12px;width:max-content;max-width:62%}
 .scenePicker .library .star{border:none;background:transparent;padding:6px 0}
@@ -99,7 +100,7 @@
   .workspace aside{order:2;position:static;height:auto}
   .libraryBody{max-width:calc(100vw - 30px)}
 }
-.finder{width:clamp(175px,22vw,360px);position:relative;margin-right:auto}
+.finder{width:clamp(175px,22vw,360px);min-width:175px;position:relative;margin-right:auto}
 .finder input{padding:8px 32px 8px 14px;background:#090f16;border:1px solid #ffffff20;border-radius:8px;font:13px system-ui;color:inherit;width:100%;height:35px}
 .finder input::placeholder{color:#96a3b3}
 .finder kbd{pointer-events:none;position:absolute;top:7px;right:9px;padding:2px 6px;color:var(--dim);border:1px solid var(--line);border-radius:4px}
@@ -147,7 +148,7 @@
 .voicing button{margin-bottom:10px}
 .chordPreview{color:var(--mint);font-size:14px}
 .chords{max-height:190px;overflow:auto}
-@media(max-width:1150px){.workspace header{gap:4px}.workspace header button{padding-inline:7px}.finder{width:170px}}
+@media(max-width:1150px){.workspace header{gap:4px}.workspace header button{padding-inline:7px}}
 .pen{position:absolute;inset:0;background:#0a111d99}
 .pen>svg{width:100%;height:100%;touch-action:none;cursor:crosshair}
 .penBar{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;background:#111a24;border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:12px}
@@ -171,4 +172,41 @@
 @media(min-width:981px) and (pointer:coarse){
   .workspace:not(.zen) .panelToggle{width:44px}
   .workspace:not(.zen) .panelToggle[aria-expanded=false]{width:44px}
+}
+/* The header on desktop: one line, its tools in the same order everywhere. The extra tools sit in
+   .headerExtra, after Forward in the page; order puts New scene and Randomize back beside Shuffle. */
+.headerExtra{display:contents}
+@media(min-width:981px){.workspace header button{white-space:nowrap}.workspace header .shuffleCaret{min-height:34px;padding-block:6px}}
+.headerTools [data-tool=Guide]{order:1}
+.headerTools [data-tool=Back]{order:2}
+.headerTools .newScene{order:3}
+.headerTools [data-tool=Shuffle]{order:4}
+.headerTools .shuffleOptions{order:5}
+.headerTools .randomize{order:6}
+.headerTools [data-tool=Forward]{order:7}
+.headerTools [data-tool="Clean output"]{order:8}
+.headerTools .recorder{order:9}
+.headerTools [data-tool="Night mode"]{order:10}
+.headerTools [data-tool=Zen]{order:11}
+.headerTools [data-tool=Fullscreen]{order:12}
+/* From 981 to 1359 px New scene, Randomize, Clean output, Record, Night mode, Zen and Fullscreen
+   move behind ⋯, a popover under the header, so the row never wraps and Find a tool keeps its width. */
+@media(min-width:981px) and (max-width:1359px){
+  .workspace header strong{margin-right:10px}
+  .workspace .finder{width:clamp(175px,30vw,360px)}
+  .workspace header .moreTools{display:inline-block;order:13;min-width:44px;min-height:34px;padding:6px 10px;font-size:17px;line-height:1}
+  .workspace .headerExtra{display:none}
+  .workspace.tools-open .headerExtra{display:flex;flex-direction:column;align-items:stretch;gap:6px;position:absolute;top:calc(100% + 6px);right:10px;z-index:8;
+    min-width:180px;padding:8px;background:#131b25;border:1px solid #39434e;border-radius:12px;box-shadow:0 24px 60px #0009}
+  .workspace.tools-open .headerExtra .recorder>button{width:100%}
+  /* Panels open from the right-hand end of the row: they hang left, inside the window. */
+  .workspace .shufflePanel{left:auto;right:0}
+  .workspace .headerExtra .recorder .panel{position:fixed;top:66px;right:10px}
+}
+/* From 1360 to 1499 px every tool is in the row: tighter spacing keeps it on one line, with room
+   for wider system fonts than a Mac's. */
+@media(min-width:1360px) and (max-width:1499px){
+  .workspace header{gap:5px;padding:0 12px}
+  .workspace header :where(.headerTools,.headerExtra)>button,.workspace header :where(.headerTools,.headerExtra)>.recorder>button,.workspace header>button{padding-inline:9px}
+  .workspace header .sceneStep,.workspace header .shuffleCaret{padding-inline:8px}
 }

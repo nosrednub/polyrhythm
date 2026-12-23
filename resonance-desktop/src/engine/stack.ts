@@ -49,21 +49,21 @@ export function layerGroups(c:Score):LayerGroup[]{
 function bandName(g:LadderGroup,bass:boolean){
   return bass?'Bass':g.above?'Low':g.kind==='chord'?'Arpeggio':g.kind==='spread'?'Spread':g.floor>=64?'High':'Middle'
 }
-// The first voice of a voice group, for Layers to select.
+// The first voice of a voice group, for Parts to select.
 export function groupStart(c:Score,group:number){
   return layerGroups(c).find(g=>g.index===group)?.first??0
 }
-// Solo or mute a whole group. Voices: every voice in it, as Solo and Mute in Layers do one
-// voice (a solo unmutes, a mute clears the solo). Patterns: Solo and Mute in Group layer.
+// Solo or mute a whole group. Voices: every voice in it, as Solo and Mute in Parts do one
+// voice (a solo unmutes, a mute clears the solo). Patterns: Solo and Mute in Group part.
 export function soloGroup(c:Score,group:number):Partial<Score>{
   const pen=c.harmonograph
-  // Harmonograph parts: Solo and Mute in Layers (PenParts).
+  // Harmonograph parts: Solo and Mute in Parts (PenParts).
   if(pen){
     if(pen.soloPart===group)return {harmonograph:{...pen,soloPart:undefined}}
     return {harmonograph:{...pen,soloPart:group,parts:{...pen.parts,[group]:{...pen.parts?.[group],muted:false}}}}
   }
   const talk=c.conversation
-  // Conversation parts: Solo and Mute in Layers (TalkParts).
+  // Conversation parts: Solo and Mute in Parts (TalkParts).
   if(talk){
     if(talk.soloPart===group)return {conversation:{...talk,soloPart:undefined}}
     return {conversation:{...talk,soloPart:group,parts:{...talk.parts,[group]:{...talk.parts?.[group],muted:false}}}}
@@ -100,9 +100,10 @@ export function muteGroup(c:Score,group:number):Partial<Score>{
   const on=!g.muted
   return {layers:c.layers.map((v,j)=>j>=g.first&&j<g.first+g.size?{...v,muted:on,...on?{solo:false}:{}}:v)}
 }
-// The eye: shown and heard, or hidden and silent. A layer only hidden or only muted (Edit
-// shapes) counts as off, and the eye turns both back on.
-export const layerVisible=(a:ArtLayer)=>!a.hidden&&!a.mute
+// The eye: shown or hidden, the drawing only (Hide shape). The speaker beside it mutes the
+// strikes (Mute shape). Until 2026-12-22 the eye did both, so an older scene's eye-off layer
+// is hidden and muted, and the speaker turns its sound back on.
+export const layerVisible=(a:ArtLayer)=>!a.hidden
 export function setLayer(s:Score,id:number,values:Partial<ArtLayer>):ArtLayer[]{
   return artLayers(s).map(a=>{
     if(a.id!==id)return a
@@ -114,8 +115,12 @@ export function setLayer(s:Score,id:number,values:Partial<ArtLayer>):ArtLayer[]{
   })
 }
 export function toggleEye(s:Score,id:number){
-  const a=artLayers(s).find(v=>v.id===id)!,show=!layerVisible(a)
-  return setLayer(s,id,{hidden:!show,mute:!show})
+  const a=artLayers(s).find(v=>v.id===id)!
+  return setLayer(s,id,{hidden:!a.hidden})
+}
+export function toggleMute(s:Score,id:number){
+  const a=artLayers(s).find(v=>v.id===id)!
+  return setLayer(s,id,{mute:!a.mute})
 }
 // Move a layer to another place in the list (0 is the front row). The stack is drawn back to front.
 export function moveLayer(s:Score,id:number,row:number){

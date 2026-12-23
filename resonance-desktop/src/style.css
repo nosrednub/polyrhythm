@@ -107,7 +107,7 @@ h1{font-family:Georgia,serif;font-weight:400;font-size:32px}
 .guide strong{display:block;margin-top:4px;font-size:15px}
 .guide p{margin:6px 0 10px;line-height:1.5;color:#c3cbd4}
 .guide button{min-height:28px;padding:5px 10px;font-size:12px}
-.guide .row:first-child button{padding:0;background:none;border:0;color:var(--dim)}
+.guide .guideHead button{padding:0;background:none;border:0;color:var(--dim)}
 label input[type=text]{margin-top:8px}
 .markers{padding:14px;border:1px solid var(--line);border-radius:10px;background:#0c131c;font-size:13px;margin:15px 0}
 .markers button{min-height:30px;padding:6px 10px;font-size:12px}

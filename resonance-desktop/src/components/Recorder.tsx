@@ -44,7 +44,7 @@ export function Recorder({player,started}:{player:Player;started:()=>void}){
     }
   }
   return <div className="recorder" ref={panel}>
-    <button className={state==='live'?'live':''} aria-expanded={open} onClick={()=>show(!open)}>
+    <button data-tool="Record" className={state==='live'?'live':''} aria-expanded={open} onClick={()=>show(!open)}>
       {state==='live'?'● '+clock(stats.elapsed):state==='saving'?'Saving…':'● Record'}
     </button>
     {open&&<div className="panel">

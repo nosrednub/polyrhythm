@@ -8,7 +8,7 @@ import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {section} from './Jump.tsx'
 
 // The Conversation arrangement's own controls (iris.ts, voice.ts): the rings in
-// Rhythm, the voice in Music, the parts in Layers and the view in Visuals.
+// Rhythm, the voice in Music, the parts in Parts and the view in Visuals.
 type Change=(patch:Partial<Score>)=>void
 const phraseChoices=[40,48,60,72,90,120]
 export const voiceRegisters:[string,number,number][]=[['Low · C3 to G5',48,79],['Middle · G3 to C6',55,84],['High · C4 to G6',60,91]]
@@ -30,7 +30,7 @@ export function TalkRhythm({score:s,change}:{score:Score;change:Change}){
   const c=s.conversation!,clock=talkClockOf(s),spb=60/s.bpm,family=ringFamilyOf(c.rings)
   const most=family?ringFamily(family,maxRings).length:maxRings
   const phrase=Math.round(clock.P*spb)
-  // Ticks are the Ticks part (Layers): on is unmuted, the level its volume.
+  // Ticks are the Ticks part (Parts): on is unmuted, the level its volume.
   const ticks=talkPart(s,talkTicks)
   const tick=(values:ConversationPart)=>edit(s,change,{parts:{...c.parts,[talkTicks]:{...c.parts?.[talkTicks],...values}}})
   return <>
@@ -108,7 +108,7 @@ export function TalkParts({score:s,change,focus}:{score:Score;change:Change;focu
     edit(s,change,{soloPart,parts:{...c.parts,[i]:{...own,...values}}})
   }
   return <div className="groupLayers">
-    <strong {...section('Parts')}>Parts</strong>
+    <strong {...section('Conversation parts')}>Conversation parts</strong>
     <label>Conversation part<Hint name="Conversation part"/>
       <select aria-label="Conversation part" value={i} onChange={e=>select(+e.target.value)}>
         {talkParts.map((p,j)=><option key={p} value={j}>{p}{c.soloPart===j?' · solo':c.parts?.[j]?.muted?' · muted':j>=1&&j<=4&&j>c.canons?' · off':''}</option>)}
@@ -119,8 +119,8 @@ export function TalkParts({score:s,change,focus}:{score:Score;change:Change;focu
       <button aria-pressed={!!part.muted} onClick={()=>set({muted:!part.muted},solo?undefined:c.soloPart)}>{part.muted?'Unmute':'Mute'}</button>
       <button disabled={c.soloPart===undefined} onClick={()=>edit(s,change,{soloPart:undefined})}>Clear solos</button>
     </div>
-    <label>Layer instrument<Hint name="Layer instrument"/>
-      <InstrumentSelect label="Layer instrument" value={part.sound??'Inherit'} first="Inherit" inherit={s.sound} set={v=>set({sound:v as ConversationPart['sound']})}/>
+    <label>Part instrument<Hint name="Part instrument"/>
+      <InstrumentSelect label="Part instrument" value={part.sound??'Inherit'} first="Inherit" inherit={s.sound} set={v=>set({sound:v as ConversationPart['sound']})}/>
     </label>
     <div className="dials">
       <Dial label="Volume" min={0} max={100} unit="%" value={part.volume} set={volume=>set({volume})}/>

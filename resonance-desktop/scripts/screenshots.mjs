@@ -183,7 +183,7 @@ const shots={
     if(await rows.count()!==2)throw Error('Discovery 14184 should show two layers')
     await rows.first().locator('.layerName').click()
     await rows.first().locator('.layerCaret').click()
-    await ui.tab('Layers')
+    await ui.tab('Parts')
     await ui.speed('2×')
     await ui.play(10)
   },

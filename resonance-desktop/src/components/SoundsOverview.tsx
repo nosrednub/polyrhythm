@@ -3,7 +3,7 @@
 // re-voiced in one place. Individual voices: a menu per voice group sets every voice in it (Same
 // sound for the whole group), with each voice inside. Repeating groups: a menu per group.
 // Conversation: a menu per part. Harmonograph: a menu per pen, the bass pen and the bed. Then the sustained bass (its own organ-style patches) and shape layers: each shape's Shape instrument. Each row writes
-// exactly what the menu it mirrors writes (Group layer, Conversation part, Harmonograph part, Edit shapes).
+// exactly what the menu it mirrors writes (Group part, Conversation part, Harmonograph part, Edit shapes).
 import {artLayers} from '../engine/art.ts'
 import {layerGroups} from '../engine/stack.ts'
 import {talkPartDefaults} from '../engine/iris.ts'

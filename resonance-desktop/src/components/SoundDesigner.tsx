@@ -205,6 +205,7 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
         if(f)void importSound(f)
       }}/>
     </div>
+    {!stored&&<p className="soundWhy">Update, Duplicate, Rename, Delete, Use as instrument and Export act on a saved sound: Save as new sound, or choose one in Your sounds.</p>}
     {using&&stored&&<div className="row useChoice" role="group" aria-label="Use as instrument in">
       <span>Play {stored.sound.name} in</span>
       <button className="accent" onClick={()=>use(true)}>All parts</button>

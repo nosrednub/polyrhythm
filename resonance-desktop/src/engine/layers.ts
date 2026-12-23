@@ -37,7 +37,7 @@ export function editLayers(s:Score,i:number,action:Edit){
   }
   return {index,layers,count,...groups}
 }
-// Add bass voice (Layers): a slow Bass voice after the others, on the chord's
+// Add bass voice (Parts): a slow Bass voice after the others, on the chord's
 // bass note (Chord root), so any scene of individual voices can have a bass
 // line under its melody. Every other voice keeps its timing, lane order and note.
 // Its turns make one chord per strike last the scene's chord length, at

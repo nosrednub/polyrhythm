@@ -33,5 +33,5 @@ export function Projector({player,say}:{player:Player;say:(message:string)=>void
     setActive(true)
     say('Capture the clean window in OBS. Double-click it for fullscreen. Audio stays in the studio.')
   }
-  return <button title="Open a clean window for OBS" aria-pressed={active} onClick={toggle}>{active?'Close output':'Clean output'}</button>
+  return <button data-tool="Clean output" title="Open a clean window for OBS" aria-pressed={active} onClick={toggle}>{active?'Close output':'Clean output'}</button>
 }

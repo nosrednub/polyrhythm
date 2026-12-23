@@ -5,12 +5,12 @@ import {cycleBeats,phase} from '../engine/rhythm.ts'
 import {ensembleRate} from '../engine/ensemble.ts'
 import {outline} from '../visualizers/ensemble.ts'
 import {penNow,penPoint} from '../engine/harmonograph.ts'
-import {describeLayer,layerGroups,layerVisible,moveLayer,muteGroup,setLayer,soloGroup,toggleEye} from '../engine/stack.ts'
+import {describeLayer,layerGroups,layerVisible,moveLayer,muteGroup,setLayer,soloGroup,toggleEye,toggleMute} from '../engine/stack.ts'
 import {Hint} from './Help.tsx'
 import {AddShapes,shapedAs,type NewShape} from './ShapePalette.tsx'
 
 // Layers (scene rail; the Scene panel on phones): the one list of the scene's shape layers,
-// front first, with an eye, solo and lock each, and their voice or pattern groups as indented
+// front first, with an eye (shown or hidden), a speaker (heard or muted), solo and lock each, and their voice or pattern groups as indented
 // rows. Selecting a row makes the editor edit that layer. Add shape, Duplicate, Delete and the
 // order live here; Edit shows the selected layer's frame on the stage and its properties in
 // the editor. Expanded rows are kept here only, never in the scene.
@@ -128,7 +128,7 @@ export function LayersPanel({score,selected,playing,beat,editing,pick,commit,edi
     :<ol className="layerRows" ref={list}>{rows.map((a,row)=>{
       const on=a.id===selected,visible=layerVisible(a),groups=groupsOf(a),expanded=open.includes(a.id)
       const target=drag?.moved&&drag.row===row&&drag.id!==a.id
-      return <li key={a.id} data-layer={a.id} className={(on?'on ':'')+(visible?'':'off ')+(target?'drop '+(stack.findIndex(v=>v.id===drag!.id)>stack.indexOf(a)?'below':'above'):'')+(drag?.moved&&drag.id===a.id?' dragging':'')}>
+      return <li key={a.id} data-layer={a.id} className={(on?'on ':'')+(visible?'':'off ')+(a.mute?'silent ':'')+(target?'drop '+(stack.findIndex(v=>v.id===drag!.id)>stack.indexOf(a)?'below':'above'):'')+(drag?.moved&&drag.id===a.id?' dragging':'')}>
         <div className="layerHead">
           {groups.length>1?<button className="layerCaret" data-tool={on?'Layer groups':undefined} aria-expanded={expanded} aria-label={(expanded?'Hide groups of ':'Show groups of ')+a.title}
             onClick={()=>toggle(a.id)}><span aria-hidden="true">{expanded?'▾':'▸'}</span></button>:<span className="layerCaret"/>}
@@ -146,9 +146,11 @@ export function LayersPanel({score,selected,playing,beat,editing,pick,commit,edi
             onKeyDown={e=>{if(e.key==='F2'){e.preventDefault();rename(a.id)}}}>
             <span>{a.title}{a.lock?<LockIcon locked/>:null}</span><span>{describeLayer(own(a))}</span></button>}
           <button className="layerEye" data-tool={on?'Layer visibility':undefined} aria-pressed={!visible} aria-label={(visible?'Hide ':'Show ')+a.title}
-            onClick={()=>restack(toggleEye(score,a.id),(visible?'Hidden and silent · ':'Shown · ')+a.title)}><EyeIcon open={visible}/></button>
+            onClick={()=>restack(toggleEye(score,a.id),visible?'Hidden · '+a.title+(a.mute?'':' · still playing'):'Shown · '+a.title)}><EyeIcon open={visible}/></button>
+          <button className="layerMute" data-tool={on?'Mute layer':undefined} aria-pressed={!!a.mute} aria-label={(a.mute?'Unmute ':'Mute ')+a.title}
+            onClick={()=>restack(toggleMute(score,a.id),(a.mute?'Unmuted · ':'Muted · ')+a.title)}><SpeakerIcon on={!a.mute}/></button>
           <button className="layerSolo" data-tool={on?'Solo layer':undefined} aria-pressed={!!a.solo} aria-label={'Solo '+a.title}
-            onClick={()=>restack(setLayer(score,a.id,{solo:!a.solo,...!a.solo&&!visible?{hidden:false,mute:false}:{}}),(a.solo?'Solo off · ':'Solo · ')+a.title)}>S</button>
+            onClick={()=>restack(setLayer(score,a.id,{solo:!a.solo,...!a.solo&&a.mute?{mute:false}:{}}),(a.solo?'Solo off · ':'Solo · ')+a.title)}>S</button>
           <button className="layerLock" data-tool={on?'Lock layer':undefined} aria-pressed={!!a.lock} aria-label={(a.lock?'Unlock ':'Lock ')+a.title}
             onClick={()=>restack(setLayer(score,a.id,{lock:!a.lock}),(a.lock?'Unlocked ':'Locked ')+a.title)}><LockIcon locked={!!a.lock}/></button>
         </div>
@@ -158,14 +160,21 @@ export function LayersPanel({score,selected,playing,beat,editing,pick,commit,edi
     <div className="layerTools">
       <button disabled={full} onClick={()=>duplicate(current)}>Duplicate shape</button>
       <button disabled={!current.id||!!current.lock} title={!current.id?'The main layer sets the clock and stays.':current.lock?'Unlock it first.':undefined} onClick={()=>remove(current)}>Delete shape</button>
-      <button disabled={at>=n-1} onClick={()=>move(current,at+1,false)}>Send back</button>
-      <button disabled={at<=0} onClick={()=>move(current,at-1,false)}>Bring forward</button>
+      <button disabled={at>=n-1} title={single?'Add another shape layer first.':at>=n-1?'Select a shape in front of the back one.':undefined} onClick={()=>move(current,at+1,false)}>Send back</button>
+      <button disabled={at<=0} title={single?'Add another shape layer first.':at<=0?'Select a shape behind the front one.':undefined} onClick={()=>move(current,at-1,false)}>Bring forward</button>
     </div>
+    {/* Touch shows no title: the reason for an order button that is off is a line of its own. */}
+    {(single||at<=0||at>=n-1)&&<p className="layerWhy">{single?'One shape: Add shape or Duplicate shape to delete or reorder shapes.':
+      at<=0?current.title+' is in front: it can only go back.':current.title+' is at the back: it can only come forward.'}</p>}
   </div>
 }
 function EyeIcon({open}:{open:boolean}){
   return <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.2 8s2.5-4.3 6.8-4.3S14.8 8 14.8 8s-2.5 4.3-6.8 4.3S1.2 8 1.2 8z"/>
     {open?<circle cx="8" cy="8" r="2.1"/>:<path d="M2.5 13.5l11-11"/>}</svg>
+}
+function SpeakerIcon({on}:{on:boolean}){
+  return <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6.2h2.6L8.6 3.4v9.2L5.1 9.8H2.5z"/>
+    {on?<path d="M10.8 5.6a3.4 3.4 0 0 1 0 4.8M12.6 3.9a5.8 5.8 0 0 1 0 8.2"/>:<path d="M10.6 6.1l3.8 3.8M14.4 6.1l-3.8 3.8"/>}</svg>
 }
 function LockIcon({locked}:{locked:boolean}){
   return <svg className="lockIcon" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7.2" width="9" height="6.6" rx="1.2"/>

@@ -8,7 +8,7 @@ export interface ArtLayer {
   radial?:boolean;radius?:number;repeats:number;shrink:number;spin:number;dx:number;dy:number
   rate:number;level:number;transpose:number;hidden:boolean;mute:boolean
   // Layers panel, stored only while on (absent: as before). solo: any solo silences the shapes
-  // without one. lock: Rhythm, Layers, Visuals, Edit shapes and the stage leave the layer alone.
+  // without one. lock: Rhythm, Parts, Visuals, Edit shapes and the stage leave the layer alone.
   solo?:boolean;lock?:boolean
 }
 export const artOrigin:ArtLayer={id:0,title:'Main',x:0,y:0,sx:1,sy:1,angle:0,
