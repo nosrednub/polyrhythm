@@ -89,6 +89,7 @@ export function triggerText(s:Score){
       case 'Seeds':return 'Seeds keeps the plain gate: each voice plays once a turn as it drops a seed. Its spiral follows pitch, and timing never does.'
       case 'Orrery':return stageViews.orrery?.notes.view??''
       case 'Moiré':return stageViews.moire?.notes.view??''
+      case 'Farey':return stageViews.farey?.notes.view??''
       case 'Epicycles':return 'Epicycles keeps the plain gate: each arm plays once a turn as it points straight up. Its chain follows pitch, and timing never does.'
     }
   }
@@ -97,6 +98,7 @@ export function triggerText(s:Score){
   if(s.view==='Orrery'&&stageViews.orrery&&(!s.trigger||s.trigger==='Top'))return stageViews.orrery.notes.plain
   if(s.view==='Orrery'&&stageViews.orrery&&s.trigger==='Angle')return stageViews.orrery.notes.angle
   if(s.view==='Moiré'&&stageViews.moire&&(!s.trigger||s.trigger==='Top'))return stageViews.moire.notes.plain
+  if(s.view==='Farey'&&stageViews.farey&&(!s.trigger||s.trigger==='Top'))return stageViews.farey.notes.plain
   if(s.view==='Epicycles'&&(!s.trigger||s.trigger==='Top'))return 'Each voice is an arm pinned to the tip of the one inside it, the bass longest at the centre, and plays once a turn as its arm points straight up. The last arm’s tip draws a figure that closes as the voices come home together, then starts again.'
   if(s.view==='Spokes'&&(!s.trigger||s.trigger==='Top'))return 'Each voice moves in and out along its spoke and plays once a turn as it reaches the rim of its band. A faint ring marks each rim.'
   if(s.trigger==='Custom')return 'Diamonds mark the selected positions. A closing ring predicts a sounding hit. Edit individual voices in Parts.'
@@ -110,6 +112,7 @@ export function triggerText(s:Score){
       case 'Plate':return 'Each wheel plays as it touches the plate and again on its far side.'
       case 'Seeds':return 'Each voice plays as it drops its seed and again halfway to the next.'
       case 'Epicycles':return 'Each arm plays as it points straight up and again as it points straight down.'
+      case 'Farey':return 'Each voice plays as it touches the rim and again at its deepest, halfway to the next touch.'
       case 'Lissajous':return 'Each curve plays at all four crossings of its horizontal axis.'
       case 'Ripples':return 'Each pool releases a wave twice per turn.'
       default:return 'An orbit plays at the top and bottom of its path.'
@@ -127,17 +130,18 @@ function knotGaps(a:number){return [a+a-1+'/'+a,...Array(a-1).fill(a-1+'/'+a)].j
 export function triggerPatch(s:Score,trigger:Score['trigger']):Partial<Score>{
   return trigger==='View'?{trigger,figure:{...figureStart,...s.figure}}:{trigger}
 }
-// View rhythm: each view's one figure dial, in degrees of a turn, or Lissajous' Figure ratio.
+// View rhythm: each view's one figure dial, in degrees of a turn, or its choices (0 is the plain gate).
 const figureDials={Pendulums:['bell','Bell angle',80],Strings:['bow','Bow angle',80],Orbits:['tilt','Gate tilt',90],
   Ripples:['wave','Wavefront',90],Cascade:['terraces','Terraces',90],Spokes:['breath','Breath',180]} as const
+const figureChoices={Lissajous:['knot','Figure ratio',knotRatios,'Off'],Farey:['share','Voices per fraction',[1,2,3],'All']} as const
 export function ViewFigure({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
   const view=s.view??'Orbits'
-  if(view==='Lissajous'){
-    const a=s.figure?.knot??0
-    const set=(n:number)=>{const {knot:_,...rest}=s.figure??{};change({figure:n?{...rest,knot:n}:rest})}
-    return <div className="pointPresets"><strong>Figure ratio <Hint name="Figure ratio"/></strong>
-      <div className="choices">{[0,...knotRatios].map(n=><button key={n} aria-pressed={a===n} data-help="Figure ratio"
-        onClick={()=>set(n)}>{n?n+':'+(n-1):'Off'}</button>)}</div></div>
+  if(view==='Lissajous'||view==='Farey'){
+    const [key,label,choices,none]=figureChoices[view],a=s.figure?.[key]??0
+    const set=(n:number)=>{const {[key]:_,...rest}=s.figure??{};change({figure:n?{...rest,[key]:n}:rest})}
+    return <div className="pointPresets"><strong>{label} <Hint name={label}/></strong>
+      <div className="choices">{[0,...choices].map(n=><button key={n} aria-pressed={a===n} data-help={label}
+        onClick={()=>set(n)}>{!n?none:key==='knot'?n+':'+(n-1):n}</button>)}</div></div>
   }
   if(!(view in figureDials))return null
   const [key,label,max]=figureDials[view as keyof typeof figureDials]
@@ -155,6 +159,7 @@ const locations={
   Plate:[['Touch',0],['Sides',25,75],['Far side',50]],
   Seeds:[['Seed',0],['Between',25,75],['Halfway',50]],
   Epicycles:[['Up',0],['Sides',25,75],['Down',50]],
+  Farey:[['Rim',0],['Midway',25,75],['Deepest',50]],
   Lissajous:[['Crossing 1',0],['Crossing 2',25],['Crossing 3',50],['Crossing 4',75]],
   Ripples:[['Pulse 1',0],['Pulse 2',25],['Pulse 3',50],['Pulse 4',75]]
 } as const

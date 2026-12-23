@@ -43,6 +43,8 @@ export interface Lane {
   // Epicycles (epicycles.ts epicycleLanes, built at a beat): the arm's joint is cx, cy (the tip
   // of the arm inside it), its length r; spin 1 turns forward, −1 back; arm, its place in the chain.
   spin?:number;arm?:number
+  // Farey (farey.ts fareyLanes, built at a beat): where the voice is at a phase.
+  at?:(turn:number)=>[number,number]
 }
 
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -175,6 +177,14 @@ export function voiceSlots(s:Score){
   order.forEach((i,j)=>{slots[i]=at[j]})
   return slots
 }
+// Every voice from the inside out: bass voices, heaviest first, then the melody in lane order
+// (Epicycles' chain of arms, Farey's depths).
+export function laneChain(s:Score):number[]{
+  const weights=bassWeights(s)??Array.from({length:s.count},()=>0)
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
+  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[b]-weights[a]||a-b)
+  return [...basses,...melody]
+}
 function median(values:number[]){
   const v=[...values].sort((a,b)=>a-b)
   return v.length%2?v[v.length>>1]:(v[v.length/2-1]+v[v.length/2])/2
@@ -281,6 +291,7 @@ export function laneLocal(view:Geometry,l:Lane,turn:number,w:number,h:number,R:n
     }
     case 'Lissajous':return [R*l.scale*Math.sin(3*t+l.shift*Math.PI)*Math.min(1.45,w/h),R*l.scale*Math.sin(2*t)]
     case 'Ripples':return l.pool
+    case 'Farey':return l.at!(turn)
     // Round the arm's joint, straight up at whole turns (backwards when it spins back).
     case 'Epicycles':return [l.cx+(l.spin??1)*l.r*Math.sin(t),l.cy-l.r*Math.cos(t)]
     case 'Plate':{

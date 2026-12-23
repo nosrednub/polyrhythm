@@ -286,6 +286,23 @@ test('View rhythm shows the Bell and Bow dials and stores the figure',async t=>{
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.bow===0)
   assert.deepEqual((await score()).figure,{...figureStart,bell:31,bow:0})
 })
+// Farey (docs/FEATURES.md, VIEWS and VIEW-RHYTHM): Mediant opens on it, and Voices per fraction shares its strikes out.
+test('Farey: Mediant draws its circles, Voices per fraction thins the strikes, and it survives a reload',async t=>{
+  const {page,click,score}=await studio(t,'Mediant'),stored=share=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.share===n,share)
+  const strikes=s=>crossings(s,0,cycleBeats(s)).length,choice=name=>page.locator('.choices [data-help="Voices per fraction"]').filter({hasText:name})
+  await page.waitForFunction(()=>window.__resonance?.counters().farey.beads===58)
+  await click('Rhythm')
+  assert.equal(await choice('1').getAttribute('aria-pressed'),'true')
+  const one=strikes(await score())
+  await choice('2').click();await stored(2)
+  const two=strikes(await score())
+  await choice('All').click();await stored(undefined)
+  assert.ok(one<two&&two<strikes(await score()))
+  await choice('3').click();await stored(3)
+  await page.reload()
+  await page.waitForFunction(()=>window.__resonance?.counters().farey.frames>0)
+  assert.deepEqual((await score()).figure,{share:3})
+})
 test('View rhythm dials on Orbits, Ripples, Cascade and Lissajous move the strikes and survive a reload',async t=>{
   // Long Arc has voice groups, so Terraces steps.
   const {page,click,field,score}=await studio(t,'Long Arc')
@@ -334,7 +351,7 @@ test('every individual view, five trigger choices, typed rhythms and instrument 
     assert.equal((await score()).trigger,mode)
   }
   await click('Visuals')
-  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré']){
+  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Farey']){
     await field('View').selectOption(view)
     assert.equal((await score()).view,view)
   }
@@ -469,7 +486,7 @@ test('palette opens the requested editor and preserves both arrangements across 
   }
   await click('3D')
   const pattern=await score()
-  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Pendulums']){
+  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Farey','Pendulums']){
     await click('Choose '+view)
     assert.equal((await score()).view,view)
   }
@@ -924,8 +941,8 @@ test('a scene saved in each stage view opens cold, plays while its view loads, t
   const {page,click,button,preset}=await studio(t,'Still Water')
   const base=page.url().split('?')[0]
   const counters=()=>page.evaluate(()=>window.__resonance.counters())
-  const views=['Plate','Seeds','Epicycles','Orrery','Moiré']
-  for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],['Moiré','moire'],
+  const views=['Plate','Seeds','Epicycles','Orrery','Moiré','Farey']
+  for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],['Moiré','moire'],['Farey','farey'],
     ['Between the Words','conversation'],['Pendulum Garden','harmonograph'],['Ground in G Minor','pieces']]){
     if(views.includes(scene)){
       await preset('Still Water')

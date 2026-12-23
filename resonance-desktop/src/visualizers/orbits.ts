@@ -6,7 +6,7 @@ import {penNow} from '../engine/harmonograph.ts'
 import {pieceNow} from '../engine/pieces.ts'
 import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
-import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,phase,turnPlaces,alignClock,pieceReturn} from '../engine/rhythm.ts'
+import {crossings,sharesTurn,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,phase,turnPlaces,alignClock,pieceReturn} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
 import {voiceLanes,spokeLanes,plateLanes,seedLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
 import {DetailGovernor,detailCaps,alignGlow} from './detail.ts'
@@ -281,14 +281,14 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       drawEnsemble(c,s,b,R,art===0)
       return
     }
-    // Plate, Seeds, Epicycles, Orrery and Moiré load the first time a scene or shape shows them (registry.ts).
+    // Plate, Seeds, Epicycles, Orrery, Moiré and Farey load the first time a scene or shape shows them (registry.ts).
     // Until then Plate's wheels and Seeds' runs turn without their sand and seeds, Orrery's planets
-    // ride plain orbits, and Epicycles and Moiré scenes draw as Orbits. The portable player bundles them all.
+    // ride plain orbits, and Epicycles, Farey and Moiré scenes draw as Orbits. The portable player bundles them all.
     const plate=s.view==='Plate'?stageView('plate'):undefined,seeds=s.view==='Seeds'?stageView('seeds'):undefined
-    const arms=s.view==='Epicycles'?stageView('epicycles'):undefined,orrery=s.view==='Orrery'?stageView('orrery'):undefined
+    const arms=s.view==='Epicycles'?stageView('epicycles'):s.view==='Farey'?stageView('farey'):undefined,orrery=s.view==='Orrery'?stageView('orrery'):undefined
     const moire=s.view==='Moiré'?stageView('moire'):undefined
     // Moiré rides Orbits' rings and markers over its gratings.
-    const viewMode=s.view==='Epicycles'&&!arms||s.view==='Moiré'?'Orbits':s.view??'Orbits'
+    const viewMode=(s.view==='Epicycles'||s.view==='Farey')&&!arms||s.view==='Moiré'?'Orbits':s.view??'Orbits'
     const lead=s.cueSeconds??2
     const horizon=b+lead*bpm/60
     let cache=forecasts.get(art)
@@ -331,10 +331,10 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const k=crowd(s.count),steps=(n:number)=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
     // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels;
-    // Seeds on its runs of the sunflower's spiral; Epicycles on its chain of arms at this beat; Orrery on its Kepler orbits.
+    // Seeds on its runs of the sunflower's spiral; Epicycles on its chain of arms and Farey on its hand at this beat; Orrery on its Kepler orbits.
     const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R)
       :arms?arms.lanes(s,w,h,R,b):viewMode==='Orrery'?orrery?.lanes(s,w,h,R)??voiceLanes(s,'Orbits',w,h,R):voiceLanes(s,viewMode,w,h,R)
-    // Epicycles: the pen's figure and the arms, under the bodies, flashing with the strikes the audio plays.
+    // Epicycles: the pen's figure and the arms, and Farey: its lace of circles, under the bodies, flashing with the strikes the audio plays.
     if(arms&&lanes)armCaches.set(art,arms.draw(c,s,b,R,lanes,pal,flash,detail,armCaches.get(art),shown()))
     // Seeds: the sunflower head, under the voices, from each voice's phase.
     // The glow follows the strikes the audio plays (the same window of strikes Plate keeps).
@@ -506,8 +506,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
           c.lineWidth=(1.6-j*16/n*.06)*(heavy?1.5:k);c.globalAlpha=.8*(1-j/n)**2*(heavy?.55:1)
           c.beginPath();c.arc(g.cx,g.cy,g.r,angle-(j+1)*span*1.6/n,angle-j*span*1.6/n+.003);c.stroke()
         }
-      }else if(viewMode==='Seeds'&&g){
-        // A voice travels its run of the spiral, a golden angle a turn, and drops a seed as it plays.
+      }else if((viewMode==='Seeds'||viewMode==='Farey')&&g){
+        // A voice travels its run of the spiral, a golden angle a turn, and drops a seed as it plays;
+        // on Farey it swings in from the rim and touches it at each fraction it could play.
         points[i]=drawn!
         const n=steps(24)
         if(!muted&&span)for(let j=1;j<=n;j++){
@@ -562,10 +563,12 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       }
       // Seeds' path never repeats within a cycle: a target is the next turn's place there.
       const turn=Math.floor(p+1e-9)
-      const markers=turnPlaces(s,i,turn).map(v=>v-sweepRate(s)*b).map(v=>viewMode==='Seeds'?turn+v-Math.floor(v)+(turn+v-Math.floor(v)<p-1e-9?1:0):v)
+      // So does Farey's: its next place is a fraction further round the rim.
+      const onward=viewMode==='Seeds'||viewMode==='Farey'
+      const markers=turnPlaces(s,i,turn).map(v=>v-sweepRate(s)*b).map(v=>onward?turn+v-Math.floor(v)+(turn+v-Math.floor(v)<p-1e-9?1:0):v)
       c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=heavy?.4:.54
       const seen=new Set<number>()
-      const activeStep=playsStep(s,i,Math.floor(p+1e-9))
+      const activeStep=playsStep(s,i,Math.floor(p+1e-9))&&sharesTurn(s,i,turn+1)
       for(const mark of activeStep?markers:[]){
         const [x,y]=position(mark)
         if(viewMode==='Pendulums'||viewMode==='Strings'||viewMode==='Cascade'||viewMode==='Spokes'){
@@ -616,7 +619,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         bloom(x,y,R*.16*(heavy?1+.7*heavy:k),col,(1-u)**3*force*flash)
         c.globalAlpha=(1-u)**2*force*flash
         c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
-        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:viewMode==='Epicycles'?.1:.21)*(heavy?1.5:k)
+        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:viewMode==='Epicycles'||viewMode==='Farey'?.1:.21)*(heavy?1.5:k)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
         else c.arc(x,y,size,0,tau)

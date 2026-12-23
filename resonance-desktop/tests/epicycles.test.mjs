@@ -16,7 +16,7 @@ import {lookOf,validLook,geometries,everyView} from '../src/engine/kits.ts'
 import {validRandomRhythm} from '../src/engine/randomize.ts'
 import {makeViews} from '../src/engine/create.ts'
 import {lanePoint,laneLocal,laneOrder,basePitch} from '../src/visualizers/lanes.ts'
-import {epicycleLanes,epicycleChain,epicycleLengths,epicycleSpin,epicyclePeriod,epicycleBlock,epicyclePen,epicycleShade,epicycleFade,epicycleReach,drawEpicycles,epicyclesDrawn} from '../src/visualizers/epicycles.ts'
+import {epicycleLanes,epicycleLengths,epicycleSpin,epicyclePeriod,epicycleBlock,epicyclePen,epicycleShade,epicycleFade,epicycleReach,drawEpicycles,epicyclesDrawn} from '../src/visualizers/epicycles.ts'
 import {plateHits} from '../src/visualizers/plate.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
 import {detailCaps} from '../src/visualizers/detail.ts'
@@ -47,7 +47,7 @@ test('Epicycles strikes exactly as Orbits and Plate do under every Note trigger,
 test('Epicycles lanes: one chain, the bass first and longest, arms shorter and higher outward, each pointing straight up as it plays',()=>{
   for(const base of scenes())for(const patch of options)for(const pitchLayout of [undefined,'High inside']){
     const s=arms({...base,pitchLayout:pitchLayout??base.pitchLayout},patch),where=s.name+' '+JSON.stringify(patch)+' '+(pitchLayout??'')
-    const chain=epicycleChain(s),len=epicycleLengths(s,chain.length)
+    const chain=laneChain(s),len=epicycleLengths(s,chain.length)
     // Every voice once: the bass first, then the melody in lane order.
     assert.deepEqual([...chain].sort((a,b)=>a-b),[...Array(s.count).keys()],where)
     const bass=chain.filter(i=>s.layers[i].role==='Bass'),melody=chain.filter(i=>s.layers[i].role!=='Bass')
@@ -92,7 +92,7 @@ test('the pen draws a finite Fourier series that closes exactly at the return',(
     // Glide's first cycle, which sheds the starting angles).
     const c=cycleBeats(s)
     for(const f of [.1,.45,.83])assert.ok(close(epicyclePen(s,c+period*f),epicyclePen(s,c+period*(f+1)),1e-7),where)
-    const path=epicycleBlock(s,epicycleChain(s),epicycleLengths(s,s.count),2*period,period,600)
+    const path=epicycleBlock(s,laneChain(s),epicycleLengths(s,s.count),2*period,period,600)
     assert.ok(close([path[0],path[1]],[path.at(-2),path.at(-1)],1e-7),where)
     // At the reunion every arm points up: the pen is at the top, the whole reach out.
     if(!s.settle&&s.layers.slice(0,s.count).every(l=>!l.phase))assert.ok(close(epicyclePen(s,period),[0,-1],1e-7),where)
@@ -107,7 +107,7 @@ test('Rose Window and Mandala: Epicycles presets whose figures have six- and eig
     assert.equal(cycleBeats(s)*60/playbackBpm(s),seconds,s.name)
     // The chain's signed rates, innermost first: every one a whole number one more than a multiple
     // of the fold, so turning the figure by 1/fold of a turn maps it onto itself.
-    const chain=epicycleChain(s),signed=chain.map((i,j)=>epicycleSpin(s,j)*turns(s,i))
+    const chain=laneChain(s),signed=chain.map((i,j)=>epicycleSpin(s,j)*turns(s,i))
     assert.deepEqual(signed,rates,s.name)
     assert.ok(signed.every(f=>((f-1)%fold+fold)%fold===0),s.name)
     const period=figureReturn(s,0),a=2*Math.PI/fold
@@ -226,6 +226,6 @@ test('Epicycles is saved and validated, never drawn by Randomize, Discovery or N
   const back=sceneOf(read.link,60)
   assert.deepEqual([back.view,back.armSpin,back.armLengths],['Epicycles','Alternate','Golden'])
   // Pitch layout still decides the chain: High inside puts the high notes on the long arms.
-  const high=arms({...roseWindow,pitchLayout:'High inside'}),chain=epicycleChain(high).filter(i=>high.layers[i].role!=='Bass')
+  const high=arms({...roseWindow,pitchLayout:'High inside'}),chain=laneChain(high).filter(i=>high.layers[i].role!=='Bass')
   chain.forEach((i,k)=>assert.ok(!k||basePitch(high,i)<basePitch(high,chain[k-1])))
 })

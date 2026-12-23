@@ -151,7 +151,7 @@ function exactHits(s:Score,from:number,to:number){
     // Half-open windows ensure a boundary hit belongs to just one window.
     const end=phase(s,i,to)-1e-9
     for(let k=Math.ceil(phase(s,i,from)-1e-9)||0;k<end;k++){
-      if(playsStep(s,i,k))hits.push({i,k,beat:strikeBeat(s,i,k)})
+      if(playsStep(s,i,k)&&sharesTurn(s,i,k))hits.push({i,k,beat:strikeBeat(s,i,k)})
     }
   }
   return hits.sort((a,b)=>a.beat-b.beat)
@@ -166,7 +166,7 @@ function knotHits(s:Score,from:number,to:number){
       const k=Math.floor(n/F.length)
       // Knot: of its a places a turn, turn k plays one.
       if(a&&Math.abs(F[n-k*F.length]-knotPlace(a,k))>1e-9)continue
-      if(knotAt(F,n)>=lo&&playsStep(s,i,k))hits.push({i,k,beat:until(s,knot(s,i,n,F))})
+      if(knotAt(F,n)>=lo&&playsStep(s,i,k)&&sharesTurn(s,i,k))hits.push({i,k,beat:until(s,knot(s,i,n,F))})
     }
   }
   return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
@@ -675,6 +675,7 @@ export function markerPositions(s:Score,i:number):number[]{
 // - Lissajous (Knot, Figure ratio a:a−1): turn k plays the figure's crossing
 //   at (−k mod a)/a, so each voice walks a cell of a turns: one long gap and
 //   a−1 short ones (3:2 gives 5/3, 2/3, 2/3 of a turn).
+// - Farey (Voices per fraction): voices keep the gate and take turns at it (sharesTurn).
 // Plate keeps the plain gate: its modes follow pitch, and timing never does.
 // Bell and Bow sound at their defaults when absent; the once-a-turn figures
 // (tilt, wave, terraces, breath, knot) keep the plain gate when absent, so a
@@ -685,7 +686,7 @@ export function markerPositions(s:Score,i:number):number[]{
 // exactly: every cycle, or for Knot when each voice has completed a whole
 // number of cells (knotReturn).
 export const figureDefaults={bell:30,bow:60,tilt:0,wave:0,terraces:0,breath:0}
-export const figureStart={tilt:45,wave:45,terraces:45,breath:90,knot:3}
+export const figureStart={tilt:45,wave:45,terraces:45,breath:90,knot:3,share:1}
 export const knotRatios=[2,3,4,5] as const
 function melodic(s:Score,i:number){const r=s.layers[i]?.role;return r!=='Bass'&&r!=='Drum'}
 function viewMarkers(s:Score,i:number){
@@ -709,6 +710,27 @@ export function knotOf(s:Score){
 }
 // The one place in turn k that a Knot voice plays, as a fraction of the turn.
 function knotPlace(a:number,k:number){return ((-k%a)+a)%a/a}
+// Farey (Voices per fraction): turn k of a voice with t turns a cycle ends at the fraction k/t of the
+// cycle. In lowest terms p/q, the voices whose turns q divides all meet there, and only the `share`
+// slowest of them play it: at 1 each fraction sounds once and, with voices on 1 to N turns, voice n
+// plays φ(n) times a cycle, at k/n with k and n coprime. Equal speeds play together. The pattern
+// chooses which strikes sound, never when, so quantize, swing and Glide move them as at Play point,
+// and it is counted in turns, so it repeats every cycle. Voices share only with those that start at
+// the same angle (the others meet elsewhere), so no voice falls silent: every voice keeps its first
+// turn, k = 1. Free-running voices never meet exactly and Bass and Drum voices conduct: they play
+// every turn. Mute, level and steps never change who plays what.
+export function sharesTurn(s:Score,i:number,k:number){
+  const share=s.trigger==='View'&&s.view==='Farey'?s.figure?.share:undefined
+  const takes=(j:number)=>melodic(s,j)&&!freeRunning(s.layers[j])
+  if(!share||!takes(i))return true
+  const t=turns(s,i),turn=k%t,start=(j:number)=>s.settle?0:s.layers[j].phase
+  let slower=0
+  for(let j=0;j<s.count;j++){
+    const v=turns(s,j)
+    if(v<t&&v*turn%t===0&&takes(j)&&Math.abs(start(j)-start(i))<1e-6&&++slower>=share)return false
+  }
+  return true
+}
 // Whether View rhythm moves any strike off the plain gate.
 function figured(s:Score){
   if(s.trigger!=='View')return false

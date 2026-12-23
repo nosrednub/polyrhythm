@@ -353,8 +353,8 @@ test('checker: sweep order reads a rising, a falling and an interleaved line',()
 })
 test('presets with voice groups: every first sweep climbs, each group one band, timing untouched',t=>{
   // Sunflower (2026-12-22) made it 7: two bass voices, a chord group and a steps group;
-  // Rose Window and Mandala (2026-12-23) made it 9, Venus Rose and Resonant Chain 11, and Silk and Rosette 13.
-  assert.equal(grouped.length,13)
+  // Rose Window and Mandala (2026-12-23) made it 9, Venus Rose and Resonant Chain 11, Silk and Rosette 13, and Mediant 14.
+  assert.equal(grouped.length,14)
   for(const s of grouped){
     const o=sweepOrder(s)
     assert.ok(o.first>=.9&&o.firstWorst>=.9,s.name+' '+JSON.stringify(o))

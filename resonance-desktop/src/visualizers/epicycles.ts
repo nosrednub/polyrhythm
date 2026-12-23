@@ -1,6 +1,6 @@
 import {playbackBpm,audible,type Score} from '../engine/score.ts'
 import {phase,cycleBeats,figureReturn,since} from '../engine/rhythm.ts'
-import {bassWeights,laneOrder,crowd,pale,type Lane} from './lanes.ts'
+import {bassWeights,laneChain,crowd,pale,type Lane} from './lanes.ts'
 import {detailCaps} from './detail.ts'
 import {plateRecent,type PlateHit,type PlateCache} from './plate.ts'
 import {stageViews} from './registry.ts'
@@ -22,13 +22,6 @@ import {stageViews} from './registry.ts'
 export const epicycleReach=.92
 const epicycleGold='#ebc57e'
 const epicyclePhi=(1+Math.sqrt(5))/2
-// The chain, innermost arm first: bass voices heaviest first, then the melody in lane order.
-export function epicycleChain(s:Score):number[]{
-  const weights=bassWeights(s)??Array.from({length:s.count},()=>0)
-  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
-  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[b]-weights[a]||a-b)
-  return [...basses,...melody]
-}
 // Arm j's length as a share of the reach: Harmonic 1/(j+1) or Golden 1/φ^j, summing to 1.
 export function epicycleLengths(s:Score,n:number){
   const raw=Array.from({length:n},(_,j)=>s.armLengths==='Golden'?epicyclePhi**-j:1/(j+1)),sum=raw.reduce((a,x)=>a+x,0)
@@ -43,7 +36,7 @@ function epicycleArm(spin:number,L:number,p:number):[number,number]{const t=2*Ma
 // and direction spin, so laneLocal draws the arm's own circle round its joint. The voice's body
 // rides its arm's tip; its play point is the top of that circle.
 export function epicycleLanes(s:Score,w:number,h:number,R:number,b:number):Lane[]{
-  const chain=epicycleChain(s),len=epicycleLengths(s,chain.length),weights=bassWeights(s),reach=R*epicycleReach,lanes:Lane[]=[]
+  const chain=laneChain(s),len=epicycleLengths(s,chain.length),weights=bassWeights(s),reach=R*epicycleReach,lanes:Lane[]=[]
   let x=0,y=0,slot=0
   chain.forEach((i,j)=>{
     const L=reach*len[j],spin=epicycleSpin(s,j),bass=weights?.[i]??0
@@ -79,7 +72,7 @@ export function epicycleBlock(s:Score,chain:number[],len:number[],start:number,p
 }
 // The pen at one beat, in units of the reach.
 export function epicyclePen(s:Score,b:number):[number,number]{
-  const chain=epicycleChain(s),len=epicycleLengths(s,chain.length)
+  const chain=laneChain(s),len=epicycleLengths(s,chain.length)
   let x=0,y=0
   chain.forEach((i,j)=>{const [dx,dy]=epicycleArm(epicycleSpin(s,j),len[j],phase(s,i,b));x+=dx;y+=dy})
   return [x,y]
@@ -104,7 +97,7 @@ export const epicyclesDrawn={arms:0,points:0,period:0,closed:false,flashing:0,fr
 export function drawEpicycles(c:CanvasRenderingContext2D,s:Score,b:number,R:number,lanes:Lane[],pal:string[],flash:number,
   hits:PlateHit[]=[],detail=0,cache?:EpicycleCache,source?:unknown):EpicycleCache{
   const t0=typeof performance!=='undefined'?performance.now():0,tau=2*Math.PI
-  const chain=epicycleChain(s),len=epicycleLengths(s,chain.length),reach=R*epicycleReach,spb=playbackBpm(s)/60
+  const chain=laneChain(s),len=epicycleLengths(s,chain.length),reach=R*epicycleReach,spb=playbackBpm(s)/60
   const {period,closed}=epicyclePeriod(s,b),local=since(s,b),m=Math.floor(local/period+1e-9),start=b-local+m*period
   const n=detailCaps.armPoints[detail],u=Math.min(1,Math.max(0,(b-start)/period))
   const key=chain.join()+'|'+len.join()+'|'+period+'|'+n+'|'+(s.armSpin??'')

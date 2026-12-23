@@ -36,6 +36,8 @@ export const detailCaps={
   // Epicycles: the points the pen's path is sampled at each period, and whether each arm's
   // faint circle is drawn (the arms and the figure always are).
   armPoints:[2400,2000,1400,900],armCircles:[true,true,true,false],
+  // Farey: the most circles drawn, the simplest fractions first.
+  fareyBeads:[600,420,260,140],
   // Seed spirals: the most arms lit at once (the newest strikes) and meetings drawn.
   seedArms:[10,10,5,2],seedMeets:[3,3,2,1]
 }

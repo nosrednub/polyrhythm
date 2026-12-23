@@ -42,16 +42,17 @@ function partMixes(parts:unknown,n:number){
 }
 // An optional object of named choices: absent, or each key known and each value one of its choices.
 const choices=(o:unknown,t:Record<string,readonly unknown[]>)=>o===undefined||!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([k,v])=>Object.hasOwn(t,k)&&t[k].includes(v))
-const figureRanges:Record<string,[number,number]>={bell:[0,80],bow:[0,80],tilt:[0,90],wave:[0,90],terraces:[0,90],breath:[0,180],knot:[2,5]}
+const figureRanges:Record<string,[number,number]>={bell:[0,80],bow:[0,80],tilt:[0,90],wave:[0,90],terraces:[0,90],breath:[0,180],knot:[2,5],share:[1,3]}
 export function validateScore(s:Score):Score{
   check(s&&typeof s.name==='string'&&s.name.length<=500&&Array.isArray(s.layers)&&Number.isInteger(s.layers.length)&&valid(s.layers.length,12,maxVoices))
   check(Number.isInteger(s.count)&&valid(s.count,2,s.layers.length)&&valid(s.bpm,12,160)&&valid(s.cycle,8,4096))
   check(s.view===undefined||everyView.includes(s.view))
   check(s.trigger===undefined||['Top','Geometry','Custom','Angle','Intersection','View'].includes(s.trigger))
   // View rhythm figures (rhythm.ts viewMarkers): degrees of a turn, short of the
-  // edge or the hub; knot is the figure ratio's a, a whole number 2 to 5.
+  // edge or the hub; knot is the figure ratio's a, a whole number 2 to 5; share
+  // is Farey's Voices per fraction, 1 to 3.
   check(s.figure===undefined||s.figure&&typeof s.figure==='object'&&!Array.isArray(s.figure)&&
-    Object.entries(s.figure).every(([k,v])=>Object.hasOwn(figureRanges,k)&&valid(v,...figureRanges[k])&&(k!=='knot'||Number.isInteger(v))))
+    Object.entries(s.figure).every(([k,v])=>Object.hasOwn(figureRanges,k)&&valid(v,...figureRanges[k])&&(k!=='knot'&&k!=='share'||Number.isInteger(v))))
   check(s.epoch===undefined||valid(s.epoch,0,1e9))
   check(s.userSounds===undefined||validSoundCopies(s.userSounds))
   check(Object.hasOwn(scales,s.scale)&&Object.hasOwn(palettes,s.palette)&&validInstrument(s.sound))

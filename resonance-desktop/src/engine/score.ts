@@ -69,7 +69,7 @@ export function makeScore(name:string) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'|'Seeds'|'Epicycles'|'Orrery'|'Moiré'
+export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'|'Seeds'|'Epicycles'|'Orrery'|'Moiré'|'Farey'
 // Orrery (Visuals): which planets the woven lines join, and how long the lines stay. Absent:
 // Neighbours and Whole cycle. Drawing only.
 export const orreryWeaves=['Neighbours','All pairs','With the outermost','Off'] as const
@@ -178,8 +178,9 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // (default 60). Absent: the defaults. Once a turn, absent or 0 keeping the
   // plain gate: tilt (Orbits), wave (Ripples), terraces (Cascade) and breath
   // (Spokes) in degrees of a turn for the slowest voice or last group; knot
-  // (Lissajous) the figure ratio's a, 2 to 5 (a:a−1). Other triggers ignore it.
-  figure?:{bell?:number;bow?:number;tilt?:number;wave?:number;terraces?:number;breath?:number;knot?:number}
+  // (Lissajous) the figure ratio's a, 2 to 5 (a:a−1); share (Farey) how many
+  // of the voices that meet at a fraction of the cycle play it, 1 to 3. Other triggers ignore it.
+  figure?:{bell?:number;bow?:number;tilt?:number;wave?:number;terraces?:number;breath?:number;knot?:number;share?:number}
   // Scale follows chord (Music, individual voices): each custom chord brings its own scale (chordMode), so melody voices and a voice ladder's tensions follow chords that leave the key (Harmony walk). Absent: the scene's scale, as before.
   scaleFollowsChord?:boolean
   // Orrery (Visuals, on the Orrery view): the weave's pairs and fade (orreryWeaves, orreryFades). Absent: the defaults.
@@ -376,6 +377,7 @@ export const presets:Score[] = [
   resonantChain(),
   silk(),
   rosette(),
+  mediant(),
   groundInGMinorScene(),
   brokenChordsScene(),
   preludeInCScene()
@@ -524,6 +526,24 @@ function rosette():Score{
   s.layers.forEach((l,i)=>{
     if(i===1)Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
     else if(i&&i<count){const k=i-2,v=k<3;Object.assign(l,{turns:[16,15,13,12,10,9][k],sound:v?'Vibraphone':'Celesta',volume:v?46-k:34-(k-3),pan:Math.round(45*Math.sin(k*2.39996))})}
+  })
+  return s
+}
+// Mediant (docs/compositions/farey.md), on Farey: twelve voices on 13 to 2 turns of a 160 s
+// cycle share out its fractions, one voice each, so voice n plays φ(n) times a cycle and the strikes
+// run through the Farey sequence F13. Each strike's circle touches the last one's, and the cycle
+// reads the same backwards from halfway.
+// - The fastest plays lowest, so each cycle opens 1/13, 1/12, 1/11: a rising line that broadens, and
+//   the last bars bring it back down. Harp on 13 to 8 turns, Glass Bell on 7 to 2.
+// - The conductor on 4 turns changes the chord on the quarters, 40 s each: E major, I iii IV V, the
+//   iii being the mediant. A Soft Pad rings at the reunion.
+function mediant():Score{
+  const count=14,s=orreryPiece('Mediant',{view:'Farey',trigger:'View',figure:{share:1},count,seconds:160,root:4,sound:'Harp',palette:'Aurora',
+    progression:[0,2,3,4],chordSpan:1/4,resonance:58,stars:14,trail:26,glow:40},[bass(2),{size:12,floor:48,top:96,kind:'steps'}])
+  s.layers.forEach((l,i)=>{
+    if(i>=count)return
+    const harp=i<8
+    Object.assign(l,i>1?{turns:15-i,sound:harp?'Harp':'Glass Bell',volume:harp?44+i:50-i,pan:Math.round(45*Math.sin(i*2.39996))}:{turns:i?1:4,...i?{sound:'Soft Pad',volume:46,pan:0}:{}})
   })
   return s
 }

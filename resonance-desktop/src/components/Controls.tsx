@@ -158,6 +158,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     :view==='Orbits'&&s.trigger==='Intersection'?'Path intersections keep each voice’s own circle.'
     :view==='Seeds'?'Seeds keeps a run of the spiral for each voice, so every voice drops its own seeds.'
     :view==='Epicycles'?'Epicycles keeps an arm of the chain for each voice, so every voice turns its own arm.'
+    :view==='Farey'?'Farey keeps a depth of its own for each voice.'
     :view==='Plate'?(s.shareRings?'Voice groups that are copies ring the same pattern on the plate, so their strikes build one figure.':'Turn on to let voice groups that are copies ring the same pattern on the plate.')
     :s.shareRings?'Voice groups that are copies share one set of rings, so their arms turn as true rotations.'
     :'Turn on to draw voice groups that are copies on one set of rings, so their arms sit at equal distances.'
@@ -493,7 +494,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       {pens&&<PenVisuals score={s} change={change}/>}
       {piecing&&<PieceVisuals score={s} change={change}/>}
       {!grouped&&!special&&<><strong {...section('Views')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
-        <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option><option>Seeds</option><option>Epicycles</option><option>Orrery</option><option>Moiré</option>
+        <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option><option>Seeds</option><option>Epicycles</option><option>Orrery</option><option>Moiré</option><option>Farey</option>
       </select></label>
       {s.view==='Orrery'&&<OrreryOptions score={s} change={change}/>}
       {s.view==='Moiré'&&<MoireOptions score={s} change={change}/>}

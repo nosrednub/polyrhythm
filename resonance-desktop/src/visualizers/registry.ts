@@ -4,6 +4,7 @@ import type {conversationDrawn} from './conversation.ts'
 import type {plateDrawn} from './plate.ts'
 import type {seedsDrawn} from './seeds.ts'
 import type {epicyclesDrawn} from './epicycles.ts'
+import type {fareyDrawn} from './farey.ts'
 
 // Stage views that load on first use in the studio and are bundled statically in the portable
 // player (scripts/player.mjs, which lists this module before them). In the studio the stage
@@ -31,6 +32,7 @@ export interface MoireView {
   notes:{view:string;plain:string}
   drawn:{gratings:number;lines:number;cells:number;frames:number;ms:number}
 }
+interface BeatLanes {lanes:(s:Score,w:number,h:number,R:number,b:number)=>Lane[]}
 export const stageViews:{
   pieces?:StageView
   conversation?:{draw:StageView;drawn:typeof conversationDrawn}
@@ -39,8 +41,9 @@ export const stageViews:{
   moire?:MoireView
   plate?:LaneView<typeof plateDrawn>
   seeds?:LaneView<typeof seedsDrawn>
-  // Epicycles' arms are its lanes, built at a beat.
-  epicycles?:LaneView<typeof epicyclesDrawn>&{lanes:(s:Score,w:number,h:number,R:number,b:number)=>Lane[]}
+  // Epicycles' arms are its lanes, and Farey's voices ride its hand: both are built at a beat.
+  epicycles?:LaneView<typeof epicyclesDrawn>&BeatLanes
+  farey?:LaneView<typeof fareyDrawn>&BeatLanes&{notes:{view:string;plain:string}}
 }={}
 export type ViewName=keyof typeof stageViews
 // The views a scene and its shapes draw.
@@ -51,7 +54,7 @@ export function viewsOf(s:Score):ViewName[]{
     if(v.conversation)names.add('conversation')
     else if(v.harmonograph)names.add('harmonograph')
     else if(v.piece)names.add('pieces')
-    else if(!v.ensemble&&(v.view==='Plate'||v.view==='Seeds'||v.view==='Epicycles'||v.view==='Orrery'))names.add(v.view.toLowerCase() as ViewName)
+    else if(!v.ensemble&&(v.view==='Plate'||v.view==='Seeds'||v.view==='Epicycles'||v.view==='Orrery'||v.view==='Farey'))names.add(v.view.toLowerCase() as ViewName)
     else if(!v.ensemble&&v.view==='Moiré')names.add('moire')
   }
   return [...names]
