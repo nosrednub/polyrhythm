@@ -4,9 +4,8 @@ import {artTransform,artLayers,duplicateArt,maxArtLayers,shapeSetting,type ArtLa
 import {type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {outline} from '../visualizers/ensemble.ts'
-import {Hint} from './Hint.tsx'
+import {Hint,ShapesPlace} from './Hint.tsx'
 import {OwnMark} from './Dial.tsx'
-import {ShapesPlace} from './Guide.tsx'
 
 export function bounded(n:number,a:number,b:number){return Math.min(b,Math.max(a,n))}
 type EditProps={

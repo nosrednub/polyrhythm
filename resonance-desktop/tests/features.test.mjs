@@ -3,7 +3,7 @@
 // Help tip. A failure says exactly what to add. See docs/FEATURES.md, "How to keep this file".
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {existsSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {app,features,toolFinder,helpTips,testNames,testFiles,hasTest,namedControls,documentedNames} from './feature-registry.mjs'
 
@@ -117,4 +117,12 @@ test('every Help tip names a documented control',()=>{
   const problems=[...helpTips()].filter(key=>!documented.has(key)).map(key=>'Help.tsx has a tip for "'+key+'", which is not in '+doc+
     '. Add it to its feature: on the "- find:" line with a Find a tool entry (preferred), or on a "- controls:" line.')
   reject(problems,'Help tips')
+})
+
+test('the first download knows every Guide step, and which of them point at the scene rail',async()=>{
+  const {guideTabs,guideRail}=await import('../src/guide.ts')
+  const text=readFileSync(join(app,'src/components/Guide.tsx'),'utf8').replaceAll("'+onlyVoices+'",'{shapes}')
+  const steps=text.slice(text.indexOf('const steps')).split(/\n  \{title:/).slice(1).map(s=>s.split('\n]')[0].split('pens:')[0].split('piece:')[0])
+  assert.equal(steps.length,guideTabs.length,'src/guide.ts lists one tab for each step in Guide.tsx')
+  assert.deepEqual(steps.flatMap((s,i)=>/\{shapes\}|Composition/.test(s)?[i]:[]),guideRail,'update guideRail in src/guide.ts')
 })

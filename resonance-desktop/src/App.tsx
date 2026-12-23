@@ -3,7 +3,7 @@ import {artLayers,shareScene,editShape,resetShape,shapeSetting,shapeApart,type A
 import {ShapePalette} from './components/ShapePalette.tsx'
 import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
 import {Hint,openHint} from './components/Hint.tsx'
-import {Guide,guideTab,guideNamesScene,remember,readGuide} from './components/Guide.tsx'
+import {guideTab,guideNamesScene,remember,readGuide} from './guide.ts'
 import {cycleBeats,retime,fresh,armsReturn,nextStart} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
 import {Timeline,timelineTools} from './components/Timeline.tsx'
@@ -41,7 +41,7 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Handles,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
+import {ArtEditor,Guide,Handles,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -860,7 +860,7 @@ export default function App(){
         <p>Click the stage to place a gold strike point. Add at least two more points, then click the first point or Close path.</p>
         <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} back={toLayers}/>:<>
       {layer.lock&&tab!=='Feel'&&(!globalTab||!!layer.content)&&<p className="lockedLayer">{layer.title} is locked, so its settings stay as they are. Unlock it in Layers to edit it. {layer.content?'Feel and scene-wide edits still reach what it does not keep as its own.':'Feel, Music and Mix still reach it.'}</p>}
-      <Guide kind={editorScore.piece?'piece':editorScore.conversation?'talk':editorScore.harmonograph?'pens':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>
+      {step>=0&&<Guide kind={editorScore.piece?'piece':editorScore.conversation?'talk':editorScore.harmonograph?'pens':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>}
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareScene(from,patch))}/>}
       <Controls key={layer.id} focus={groupFocus} shape={shape} named={namePart} tab={tab} setTab={editTab} score={editorScore} stacked={score.stack&&score.stack.length>1?layer.title:undefined} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.

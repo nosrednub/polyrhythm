@@ -18,7 +18,7 @@ const budget=680_000
 // Modules that load on first use. None may be pulled into the first download by a static import.
 const later=['src/engine/discovery.ts','src/engine/musicality.ts','src/engine/shuffle.ts','src/engine/randomize.ts','src/engine/create.ts','src/engine/share.ts',
   'src/engine/sceneLink.ts','src/engine/deflate.ts','src/engine/midi.ts','src/engine/nightScene.ts','src/engine/capture.ts',
-  'src/components/Library.tsx','src/components/OpenDiscovery.tsx','src/components/ShufflePanel.tsx','src/components/Recorder.tsx',
+  'src/components/Guide.tsx','src/components/Library.tsx','src/components/OpenDiscovery.tsx','src/components/ShufflePanel.tsx','src/components/Recorder.tsx',
   'src/components/Night.tsx','src/components/Maker.tsx','src/components/Midi.tsx','src/components/ArtEditor.tsx',
   'src/components/SoundDesigner.tsx','src/components/HarmonyWalk.tsx','src/components/Conversation.tsx','src/components/Harmonograph.tsx',
   'src/components/Pieces.tsx','src/engine/smf.ts','src/visualizers/pieces.ts','src/visualizers/orrery.ts','src/components/Orrery.tsx','src/components/Unfold.tsx','src/components/Voicings.tsx','src/components/SoundsOverview.tsx',
