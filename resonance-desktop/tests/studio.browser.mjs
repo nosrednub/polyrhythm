@@ -2278,7 +2278,7 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   await check('Mix','Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
   await check('Rhythm','Individual voices',['Voices','Strike points','Cycle & tempo','Over time','Variation'])
   await check('Parts','Individual voices',['Voice','Sound','Pitch','Steps','Timing'])
-  await check('Visuals','Individual voices',['Views','Camera & depth','Color & light','Strike points'])
+  await check('Visuals','Individual voices',['Views','Camera & depth','Movement','Color & light','Strike points'])
   await click('Music')
   await click('On')
   // Without chords Bass & pad keeps Bass voice octave (Individual voices); the sustained bass and pad go.
@@ -2286,11 +2286,11 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   assert.equal(await page.locator('aside [data-help="Bass octave"]').count(),0)
   assert.equal(await page.locator('aside [data-help="Bass voice octave"]').count(),1)
   await preset('Sixfold')
-  await check('Visuals','Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
+  await check('Visuals','Repeating groups',['Path & motion','Camera & depth','Movement','Color & light','Strike points'])
   await check('Rhythm','Repeating groups',['Strike points','Over time'])
   await click('Edit shapes')
   await click('Duplicate shape')
-  await check('Visuals','Shape 2 · Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
+  await check('Visuals','Shape 2 · Repeating groups',['Path & motion','Camera & depth','Movement','Color & light','Strike points'])
   // The copy is picked: Music and Mix name it and Mix opens with its own mix; Whole scene goes back.
   await check('Music','Shape 2',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
   await check('Mix','Shape 2',['Shape mix','Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
@@ -4236,18 +4236,21 @@ test('Motion: a click finds each voice where the turned figure draws it, Hold st
   const {page,click,field,score,preset}=await studio(t,'Still Water')
   // Which voice a click on the stage plays, without playing it.
   await page.evaluate(async()=>{const {Player}=await import('/src/engine/audio.ts');Player.prototype.audition=async i=>{window.heard=i}})
-  const box=await page.locator('canvas').first().evaluate(c=>[c.clientWidth,c.clientHeight]),[w,h]=box
-  const at=(x,y)=>page.evaluate(([x,y])=>{
-    window.heard=-1
+  const [w,h]=await page.locator('canvas').first().evaluate(c=>[c.clientWidth,c.clientHeight])
+  const all=spots=>page.evaluate(([spots,w,h])=>{
     const c=document.querySelector('canvas'),r=c.getBoundingClientRect()
-    c.dispatchEvent(new MouseEvent('click',{clientX:r.left+x,clientY:r.top+y}))
-    return window.heard
-  },[w/2+x,h/2+y])
+    return spots.map(([x,y])=>{
+      window.heard=-1
+      c.dispatchEvent(new MouseEvent('click',{clientX:r.left+w/2+x,clientY:r.top+h/2+y}))
+      return window.heard
+    })
+  },[spots,w,h])
   // The figure eases to its new pose: here, and no longer there.
-  const moved=async(here,there)=>{for(let n=0;n<100;n++){if(await at(...here)===last&&await at(...there)!==last)return true;await page.waitForTimeout(50)}return false}
+  const moved=async(here,there)=>{for(let n=0;n<100;n++){const [a,b]=await all([here,there]);if(a===last&&b!==last)return true;await page.waitForTimeout(50)}return false}
   // Where the last voice is on the flat figure, paused at the start: the middle of the places that find it.
-  const last=(await score()).count-1,R=Math.min(w,h)*.436,spots=[]
-  for(let y=-h/2;y<h/2;y+=8)for(let x=-w/2;x<w/2;x+=8)if(await at(x,y)===last)spots.push([x,y])
+  const last=(await score()).count-1,R=Math.min(w,h)*.436,grid=[]
+  for(let y=-h/2;y<h/2;y+=8)for(let x=-w/2;x<w/2;x+=8)grid.push([x,y])
+  const hits=await all(grid),spots=grid.filter((_,i)=>hits[i]===last)
   assert.ok(spots.length>4)
   const flat=[0,1].map(k=>spots.reduce((n,p)=>n+p[k],0)/spots.length)
   await click('Visuals')

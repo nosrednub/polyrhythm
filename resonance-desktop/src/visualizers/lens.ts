@@ -53,11 +53,12 @@ export function blendPose(a:Pose,b:Pose,u:number):Pose{
 // Views as wide as the stage draw smaller as they turn on their side, so nothing leaves it.
 export function lensFit(s:Score,pose:Pose,w:number,h:number):number{
   const R=Math.min(w,h)*.436,own=!s.ensemble&&!s.conversation&&!s.harmonograph
-  const wide=own&&(s.piece?s.piece.view==='Timeline':['Strings','Cascade','Lissajous','Ripples'].includes(s.view??''))?Math.max(R,w*.45):R
+  const wide=own&&(s.piece?s.piece.view==='Timeline':['Strings','Cascade','Lissajous','Ripples'].includes(s.view??''))?Math.max(R,w*.45):own&&s.view==='Pendulums'?Math.max(R,Math.min(w*.45,1.4*R)):R
   const co=Math.abs(Math.cos(pose.spin)),si=Math.abs(Math.sin(pose.spin)),x=wide*co+R*si*.6,y=wide*si*.85+R*co*.6
-  // How much larger the side turned toward the eye is drawn.
-  const near=1/(1-Math.min(.5,(x*Math.abs(Math.sin(pose.yaw))+y*Math.abs(Math.sin(pose.pitch))*.5)/(3.4*R)))
-  return Math.min(1,w*.49/(x*Math.cos(pose.yaw)*near),h*.49/(y*Math.cos(pose.pitch)*near))
+  // The sheet's lift at that side, and how much larger the side turned toward the eye is drawn.
+  const sy=Math.abs(Math.sin(pose.yaw)),z=pose.bowl*R*(Math.sqrt((wide/R)**2+.12)-.8)
+  const near=1/(1-Math.min(.5,(x*sy+y*Math.abs(Math.sin(pose.pitch))*.5+z)/(3.4*R)))
+  return Math.min(1,w*.485/((x*Math.cos(pose.yaw)+z*sy)*near),h*.49/(y*Math.cos(pose.pitch)*near))
 }
 type Matrix=[number,number,number,number,number,number]
 // A path is runs of projected points (x, y, depth, scale), whole circles and small squares, which stay flat to the eye.

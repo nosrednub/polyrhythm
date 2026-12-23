@@ -34,7 +34,7 @@ test('every scene’s motion comes round with its reunions, slowly, and never sh
     for(let j=0;j<40;j++){
       const q=poseAt(s,round*j/40)
       assert.ok(Math.cos(q.yaw)*Math.cos(q.pitch)>.45,p.name+' '+kind)
-      const fit=lensFit(s,q,w,h);assert.ok(fit>.5&&fit<=1,p.name+' '+fit)
+      const fit=lensFit(s,q,w,h);assert.ok(fit>.4&&fit<=1,p.name+' '+fit)
     }
     // At the top speed a round still takes 25 s or more.
     const fast=moving(p,kind,{speed:100}),c2=clockAt(fast,0)

@@ -47,7 +47,7 @@ function chordCurtains(c:CanvasRenderingContext2D,s:Score,b:number,w:number,h:nu
 export function echoSpread(clock:AlignClock){return clock.exact?Math.sin(Math.PI*clock.lap/clock.period):.8}
 let soft:HTMLCanvasElement|undefined
 function figureEchoes(c:CanvasRenderingContext2D,w:number,h:number,clock:AlignClock,detail:number,figure:HTMLCanvasElement){
-  const out=echoSpread(clock),copies=detail>1?2:3,clear=Math.min(1,out*2.5)
+  const out=echoSpread(clock),copies=detail?2:3,clear=Math.min(1,out*2.5)
   // Copied small and laid down large, so an echo is soft where a note is sharp.
   soft??=document.createElement('canvas')
   const W=Math.max(1,Math.round(w*.4)),H=Math.max(1,Math.round(h*.4)),q=soft.getContext('2d')!
@@ -57,7 +57,7 @@ function figureEchoes(c:CanvasRenderingContext2D,w:number,h:number,clock:AlignCl
   for(let j=copies;j;j--){
     const k=1+.5*j*out
     c.save();c.translate(w/2,h/2);c.rotate(.24*j*out);c.scale(k,k)
-    c.globalAlpha=.3*.62**(j-1)*clear*clear
+    c.globalAlpha=.24*.62**(j-1)*clear*clear
     c.drawImage(soft,-w/2,-h/2,w,h);c.restore()
   }
 }

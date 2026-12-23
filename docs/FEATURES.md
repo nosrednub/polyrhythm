@@ -1361,6 +1361,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: motion.test.mjs :: a moving figure held still, or with its shapes being edited, draws exactly as without motion
 - test: motion.test.mjs :: Motion and Backdrop are saved, shared and kept in a look, and bad values are refused
 - test: studio.browser.mjs :: Motion: a click finds each voice where the turned figure draws it, Hold still stops the figure alone, and Backdrop is kept
+- test: mobile.browser.mjs :: phone: Hold still sits on the stage while the scene has Motion, and a tap stops and frees the figure
 
 ### BACKDROP · Backdrop
 - where: desktop and phone: Visuals → Movement & background
