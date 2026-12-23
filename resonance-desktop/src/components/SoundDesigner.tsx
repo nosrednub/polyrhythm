@@ -23,6 +23,8 @@ const kept={open:false,picked:'',draft:fresh('Glass Bell')}
 // shape: the shape picked in Layers, whose instrument Use as instrument sets.
 export function SoundDesigner({score:s,change,shape}:{score:Score;change:(patch:Partial<Score>)=>void;shape?:ShapeView}){
   const hub=useContext(SoundsContext),target=shape?.content??s
+  // The main layer of a scene of several shapes: its instrument is the scene's.
+  const main=!shape&&s.stack?.some(a=>a.id)?s.stack.find(a=>!a.id)?.title:undefined
   const box=useRef<HTMLDetailsElement>(null),file=useRef<HTMLInputElement>(null),strip=useRef<HTMLDivElement>(null)
   // The panel picks up where it was left when Music opens again.
   const [open,setOpen]=useState(kept.open)
@@ -200,7 +202,7 @@ export function SoundDesigner({score:s,change,shape}:{score:Score;change:(patch:
       <button disabled={!stored} onClick={duplicate}>Duplicate sound</button>
       <button disabled={!stored} onClick={rename}>Rename sound</button>
       <button disabled={!stored} onClick={remove}>Delete sound</button>
-      <button className="useIn" data-tool="Use as instrument" disabled={!stored} aria-expanded={using} onClick={()=>setUsing(!using)}>Use as instrument{shape?' · '+shape.title:s.stack?.some(a=>a.id)?' · whole scene':''}</button>
+      <button className="useIn" data-tool="Use as instrument" disabled={!stored} aria-expanded={using} onClick={()=>setUsing(!using)}>Use as instrument{shape?' · '+shape.title:main?' · whole scene':''}</button>
       <button disabled={!stored} onClick={exportSound}>Export sound</button>
       <button onClick={()=>file.current?.click()}>Import sound</button>
       <input hidden ref={file} type="file" accept=".json,application/json" onChange={e=>{
@@ -210,10 +212,11 @@ export function SoundDesigner({score:s,change,shape}:{score:Score;change:(patch:
     </div>
     {!stored&&<p className="soundWhy">Update, Duplicate, Rename, Delete, Use as instrument and Export act on a saved sound: Save as new sound, or choose one in Your sounds.</p>}
     {using&&stored&&<div className="row useChoice" role="group" aria-label="Use as instrument in">
-      <span>Play {stored.sound.name} in{shape&&' '+shape.title+':'}</span>
+      <span>Play {stored.sound.name} in{(shape||main)&&' '+(shape?.title??main)+':'}</span>
       <button className="accent" onClick={()=>use(true)}>All parts</button>
       <button disabled={!inheriting} onClick={()=>use(false)}>Only parts set to Inherit</button>
       {!inheriting&&<small>No part is set to Inherit.</small>}
+      {main&&<small>Shapes that follow the scene’s Instrument play it too.</small>}
     </div>}
     <p className="soundStatus" aria-live="polite">{status||(stored?(changed?stored.sound.name+' · changed: Update sound keeps it.':'Editing '+stored.sound.name+'.'):'Unsaved: Save as new sound keeps it.')}</p>
   </details>

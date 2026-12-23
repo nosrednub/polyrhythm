@@ -65,6 +65,8 @@ test('the look follows the scene the same way, and an older shape that looks dif
   assert.deepEqual([shape(s).content.palette,shape(s).content.trail,shape(s).content.chains],['Dusk',12,true])
   assert.equal(shape(s).content.harmony,longArc.harmony)
   assert.ok(!('own' in shape(s)))
+  // An absent setting is its default.
+  assert.deepEqual(shapeOwnKeys(s,{...shape(s),content:{...shape(s).content,pitchLayout:'Low inside',cueSeconds:s.cueSeconds??2}}),[])
   // Older scenes: a different look was always the shape's own, also where the shape already lists Music settings.
   for(const own of [undefined,['attack']]){
     const old=stacked(longArc,c=>({...c,palette:'Ember',trail:90,links:77}),own&&{own})

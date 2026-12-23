@@ -539,7 +539,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         <p>A full 3D camera with tilt, turn and zoom is in Repeating groups (<ShapesPlace/>).</p>
       </>}
       <hr/><strong {...section('Color & light')}>Color & light{sh&&' · '+sh.title}</strong>
-      {sh?<p className="shapeOwn">{sh.title} looks like the scene unless it keeps its own: a gold dot <OwnMark state="own"/> marks an own setting. Its view, path, camera and strike points are always its own.</p>:followed}
+      {sh?<p className="shapeOwn">{sh.title} looks like the scene unless it keeps its own: a gold dot <OwnMark state="own"/> marks an own setting, and Reset look to scene gives back all of them, with Pitch layout, Copies share rings and Cue lead further down. Its view, path, camera and strike points are always its own.</p>:followed}
       {field('palette','Palette',Object.keys(palettes))}
       <div className="dials">{ownDial('trail','Trail',65)}{ownDial('glow','Bloom',72)}{ownDial('links','Links',20)}</div>
       <div className="row"><span><button aria-pressed={!!s.chains} onClick={()=>change({chains:s.chains?undefined:true})}>Chains</button><OwnMark state={sh?.state('chains')}/></span>

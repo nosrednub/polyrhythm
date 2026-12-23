@@ -58,7 +58,9 @@ export const shapeLook=['palette','trail','glow','links','chains','pitchLayout',
 export const shapeApart=['sound',...shapeLook] as const
 export const shapeKeys=['sound',...sharedMusic,...shapeLook] as const
 export type ShapeOwnKey=typeof shapeApart[number]|typeof sharedMusic[number]
-const sameSetting=(master:Score,content:Score,k:ShapeOwnKey)=>(content[k]??null)===(master[k]??null)
+// An absent look setting draws as its default, so the two count as the same.
+const lookDefaults:Partial<Score>={pitchLayout:'Low inside',cueSeconds:2}
+const sameSetting=(master:Score,content:Score,k:ShapeOwnKey)=>(content[k]??lookDefaults[k]??null)===(master[k]??lookDefaults[k]??null)
 // What a shape keeps for itself.
 export function shapeOwnKeys(master:Score,a:ArtLayer):ShapeOwnKey[]{
   const c=a.content
