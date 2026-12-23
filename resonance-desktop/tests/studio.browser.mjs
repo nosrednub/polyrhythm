@@ -311,7 +311,8 @@ test('Farey: Mediant draws its circles, Voices per fraction thins the strikes, a
 // Ringing (docs/FEATURES.md, VIEWS and VIEW-RHYTHM): Evensong opens on it, and Method orders the bells.
 test('Ringing: Evensong braids its bells, Method reorders the strikes, Ring together makes a band, and it survives a reload',async t=>{
   const {page,click,field,preset,score}=await studio(t,'Evensong'),stored=method=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.method===n,method)
-  const strikes=s=>crossings(s,0,cycleBeats(s)/10).map(x=>x.i).join(),choice=name=>page.locator('.choices [data-help="Method"]').filter({hasText:name})
+  // The two methods part after the first lead, a fifth of the way.
+  const strikes=s=>crossings(s,0,cycleBeats(s)/3).map(x=>x.i).join(),choice=name=>page.locator('.choices [data-help="Method"]').filter({hasText:name})
   const drawn=want=>page.waitForFunction(w=>{const r=window.__resonance?.counters().ringing;return r&&Object.entries(w).every(([k,v])=>r[k]===v)},want)
   await page.goto(page.url().split('?')[0]+'?debug')
   await drawn({bells:6,rows:60,closed:true})

@@ -236,12 +236,13 @@ const shots={
     await ui.page.waitForTimeout(1500)
   },
   // Evensong on Ringing about two thirds of the way round, the braid lit behind the hand.
+  // The countdown runs in real time, 11 s a lap at 32×.
   'evensong':async ui=>{
     await ui.scene('Evensong')
     await ui.tab('Visuals')
     await ui.speed('32×')
-    await ui.play(1)
-    await untilReturn(ui,120)
+    await ui.play(0)
+    await untilReturn(ui,4)
     await ui.speed('1×')
     await ui.page.waitForTimeout(3000)
   },

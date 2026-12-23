@@ -112,7 +112,7 @@ export function drawRinging(c:CanvasRenderingContext2D,s:Score,b:number,R:number
   c.strokeStyle='#d7b675';c.lineWidth=1
   for(const r of [ringEdges.inner,ringEdges.outer]){c.globalAlpha=.16;c.beginPath();c.arc(0,0,R*r,0,ringTau);c.stroke()}
   // A bell's strand in two layers: under where it stays or comes in, over where it goes out.
-  const wide=(i:number)=>{const x=bellOf(s,i);return x?Math.min(2.6,R*(strands[i].to-strands[i].from)/x.n*.16)*(x.bell?1:1.5):1.3*thin}
+  const wide=(i:number)=>{const x=bellOf(s,i);return x?Math.min(2.6,R*(strands[i].to-strands[i].from)/x.n*.11)*(x.bell?1:1.5):1.3*thin}
   for(const over of [false,true])for(const i of order){
     const bell=bellOf(s,i)
     if(!bell&&over)continue
@@ -126,7 +126,7 @@ export function drawRinging(c:CanvasRenderingContext2D,s:Score,b:number,R:number
         for(let t=p0;t<p1-1e-9;){
           const m=ringStretch(s,i,t),end=Math.min(p1,m.v)
           if(m.z>m.a===over){
-            const n=m.z===m.a?2:Math.ceil(detailCaps.ringPoints[detail]*thin)
+            const n=Math.ceil(Math.max(m.z===m.a?2:detailCaps.ringPoints[detail]*thin,120/(lap*speed)))
             for(let j=0;j<=n;j++){const x=t+(end-t)*j/n,q=place(i,x,now,speed,ringOut(strands[i],m.at(x),bell.n));j?c.lineTo(...q):c.moveTo(...q)}
             points+=n+1
           }
@@ -146,7 +146,7 @@ export function drawRinging(c:CanvasRenderingContext2D,s:Score,b:number,R:number
   // Each strike to come and gone is a bead on its strand, unless the bells are too many to tell apart.
   for(const i of order){
     const bell=bellOf(s,i)
-    if(!bell||wide(i)<1)continue
+    if(!bell||wide(i)<.7)continue
     const now=phase(s,i,b),speed=rate(s,i),col=tint(i),r=wide(i)*1.25
     for(const [from,to] of spans){
       c.beginPath()
