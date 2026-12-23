@@ -1,4 +1,5 @@
-import {playbackBpm,audible,type Score} from '../engine/score.ts'
+import {playbackBpm,type Score} from '../engine/score.ts'
+import {seen,between} from '../engine/unfold.ts'
 import {phase,turns,rate,cycleBeats,since,figureReturn,bellOf,bellPlace,ringBell} from '../engine/rhythm.ts'
 import {bassWeights,laneChain,crowd,pale,type Lane} from './lanes.ts'
 import {detailCaps} from './detail.ts'
@@ -116,7 +117,7 @@ export function drawRinging(c:CanvasRenderingContext2D,s:Score,b:number,R:number
   for(const over of [false,true])for(const i of order){
     const bell=bellOf(s,i)
     if(!bell&&over)continue
-    const now=phase(s,i,b),speed=rate(s,i),on=audible(s,i)?1:.25,col=tint(i),w=wide(i)
+    const now=phase(s,i,b),speed=rate(s,i),on=between(seen(s,i,b),.25,1),col=tint(i),w=wide(i)
     if(bell)bells.add(i)
     for(const [from,to] of spans){
       const p0=now+from*lap*speed,p1=now+to*lap*speed
@@ -156,13 +157,13 @@ export function drawRinging(c:CanvasRenderingContext2D,s:Score,b:number,R:number
         const [x,y]=place(i,turn,now,speed)
         c.moveTo(x+r,y);c.arc(x,y,r,0,ringTau)
       }
-      c.fillStyle=col;c.globalAlpha=Math.min(1,light((from+to)/2)*1.25)*(audible(s,i)?1:.25);c.fill()
+      c.fillStyle=col;c.globalAlpha=Math.min(1,light((from+to)/2)*1.25)*between(seen(s,i,b),.25,1);c.fill()
     }
     // The stretch each bell is on: where it goes next, and whom it passes.
     const m=ringStretch(s,i,now)
     c.beginPath()
     for(let j=0;j<=12;j++){const x=m.u+(m.v-m.u)*j/12;c.lineTo(...place(i,x,now,speed,ringOut(strands[i],m.at(x),bell.n)))}
-    c.strokeStyle=pale(col,.6);c.lineWidth=wide(i)*1.3;c.globalAlpha=audible(s,i)?.85:.2;c.stroke()
+    c.strokeStyle=pale(col,.6);c.lineWidth=wide(i)*1.3;c.globalAlpha=between(seen(s,i,b),.2,.85);c.stroke()
   }
   // Each strike leaves its light on the strand.
   for(const h of hits){

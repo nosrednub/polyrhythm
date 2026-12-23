@@ -10,6 +10,7 @@ import {penParts,maxPens,ratioSets,strikeModes,lineFades,penSymmetries} from './
 import {pieceWorks,pieceParts,pieceViews,pieceRhythms,maxPieceVoices,pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore} from './piece.ts'
 import {slopeFamilies} from './rhythm.ts'
 import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,orreryWeaves,orreryFades,moireGratings,moireDensities,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
+import {unfoldLengths,unfoldShapes} from './unfold.ts'
 
 const prefix='resonance.library.v1.'
 const valid=(v:unknown,min=0,max=100)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
@@ -65,6 +66,7 @@ export function validateScore(s:Score):Score{
   check(s.shareRings===undefined||typeof s.shareRings==='boolean')
   check(s.scaleFollowsChord===undefined||typeof s.scaleFollowsChord==='boolean')
   check(s.start===undefined||startChoices.includes(s.start))
+  check(choices(s.unfold,{shape:unfoldShapes,cycles:unfoldLengths})&&(s.unfold===undefined||s.unfold.shape!==undefined&&s.unfold.cycles!==undefined))
   check(s.chains===undefined||typeof s.chains==='boolean')
   // Orrery's Weave and Weave fade, and Moiré's Grating and Density: each key known, each value one of its choices.
   check(choices(s.orrery,{weave:orreryWeaves,fade:orreryFades}))
@@ -129,8 +131,8 @@ export function validateScore(s:Score):Score{
       if(!a.id)check(a.own===undefined&&a.pan===undefined&&a.send===undefined)
       if(!a.id)check(a.content===undefined&&a.rate===1)
       else{
-        // A shape layer holds individual voices or a pattern, never a Conversation, a Harmonograph or a piece.
-        check(a.content&&a.content.stack===undefined&&a.content.conversation===undefined&&a.content.harmonograph===undefined&&a.content.piece===undefined)
+        // A shape layer holds individual voices or a pattern, never a Conversation, a Harmonograph or a piece. Unfold is the scene's.
+        check(a.content&&a.content.stack===undefined&&a.content.conversation===undefined&&a.content.harmonograph===undefined&&a.content.piece===undefined&&a.content.unfold===undefined)
         validateScore(a.content)
       }
     }

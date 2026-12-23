@@ -4,6 +4,8 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Unfold](docs/FEATURES.md#unfold--unfold-voices-join-stay-and-leave): in Rhythm, let a scene begin with a few low voices, grow as the others join on its own chord changes and meetings, then thin out and come round. The timeline marks each moment and says what comes next.
+- [Daybreak](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in scene that uses it. Three soft notes grow into twelve voices and fade back over eight minutes.
 - [Transpose](docs/FEATURES.md#transpose--transpose-the-whole-scene): lower (or raise) everything you hear by a 3rd, 4th, 5th or octave.
 - [Master volume](docs/FEATURES.md#master-volume--master-volume) stays where you set it when you open another scene, and everything plays clearly louder (+6 dB) outside Night mode.
 - [Listen before choosing](docs/FEATURES.md#sound-audition--listen-before-choosing): ▶ on a pad plays it at once on a slow phone, instead of after everything else has rendered.

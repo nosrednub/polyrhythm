@@ -4,6 +4,7 @@ import {penHits,penBeats} from './harmonograph.ts'
 import {pieceHits,pieceBeats,pieceChordWindow} from './pieces.ts'
 import {playbackBpm,randomAt,audible,playsStep,laneGroup,ladderLane,chordLength,type Score,type startChoices} from './score.ts'
 import {artLayers,artClock} from './art.ts'
+import {unfoldLevel} from './unfold.ts'
 
 export function cycleBeats(s:Score){
   // A Conversation's cycle is its phrase.
@@ -136,7 +137,12 @@ export function phase(s:Score,i:number,b:number){
   return from+(b-start)/(knot(s,i,n+1,F)-start)*(knotAt(F,n+1)-from)
 }
 export interface Crossing {i:number;k:number;beat:number;at?:number}
+// Unfold: a part that is away does not strike.
 export function crossings(s:Score,from:number,to:number):Crossing[]{
+  const hits=everyCrossing(s,from,to)
+  return s.unfold?hits.filter(h=>unfoldLevel(s,h.i,h.beat)>0):hits
+}
+function everyCrossing(s:Score,from:number,to:number):Crossing[]{
   if(s.conversation)return talkHits(s,from,to)
   if(s.harmonograph)return penHits(s,from,to)
   if(s.piece)return pieceHits(s,from,to)
@@ -967,8 +973,9 @@ export function rotatePoints(s:Score,degrees:number):Partial<Score>{
 }
 // Strikes a second over every voice, read from crossings over one whole cycle
 // after Glide's first (exact, reunion included once), or a shorter window when
-// a cycle holds more than about 100 000 turns to search.
+// a cycle holds more than about 100 000 turns to search. Under Unfold, with every part playing.
 export function strikeRate(s:Score){
+  if(s.unfold)s={...s,unfold:undefined}
   const spb=60/playbackBpm(s),B=cycleBeats(s),from=s.settle?B:0
   let work=0
   for(let i=0;i<s.count;i++)work+=turns(s,i)

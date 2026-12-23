@@ -2,6 +2,7 @@ import {artClock,artLayers,soloShapes,voiceSolo,type ArtLayer} from './art.ts'
 import {population,gateCount} from './ensemble.ts'
 import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,maxVoices,type Layer,type Score,heard,heardBed} from './score.ts'
 import {crossings,retraces,cycleBeats,startBeat,type Crossing} from './rhythm.ts'
+import {unfoldBed,unfoldBends} from './unfold.ts'
 import {talkLayer,talkPart,talkReleaseAt} from './voice.ts'
 import {penLayer,penPart} from './harmonograph.ts'
 import {pieceLayer,piecePart} from './pieces.ts'
@@ -61,7 +62,8 @@ interface Part {ratio:number;amp:number;length:number;instrument:string}
 // midi.ts). Absent, nothing changes. `notes` false silences the strikes it hears (MIDI only),
 // `bed` false the sustained bass and pad. stop() follows a hard stop, cancel() a live edit.
 export interface StrikeEvent {midi:number;velocity:number;time:number;duration:number;voice:number;group:number;layer:number;role:string;volume:number}
-export interface BedEvent {bass:number;pad:number[];time:number;duration:number}
+// level: how loud the bed starts, 0 to 1 (Unfold); absent 1.
+export interface BedEvent {bass:number;pad:number[];time:number;duration:number;level?:number}
 export interface StrikeTap {notes:boolean;bed:boolean;strike(e:StrikeEvent):void;chord(e:BedEvent):void;stop(now:number):void;cancel(now:number,keepBed:boolean):void}
 // The voice group of strike i: a pattern group, a Conversation part, a Harmonograph part, or a band of a voices ladder.
 export function strikeGroup(s:Score,i:number){
@@ -503,18 +505,23 @@ export class Mixer {
     // chord's full crossfade, so the bed doesn't drop out for seconds.
     const late=(b-chord.start)*60/playbackBpm(s)>.2
     if(this.tap){
-      this.tap.chord({bass:chord.bass,pad:chord.pad,time:t,duration})
+      this.tap.chord({bass:chord.bass,pad:chord.pad,time:t,duration,...s.unfold?{level:unfoldBed(s,b)}:{}})
       if(!this.tap.bed)return
     }
     const fade=ring?Math.min(.06,duration/3):Math.min(late?.35:2.8,chordLength(s)*30/playbackBpm(s))
     const a=this.ctx,whole={from:t,length:duration,rise:fade}
+    // Unfold: the level at a time, and the times its straight rises and falls bend during the chord.
+    const pace=playbackBpm(s)/60,at=(x:number)=>s.unfold?unfoldBed(s,b+(x-t)*pace):1
+    const bends=s.unfold?unfoldBends(s,b,b+duration*pace).map(x=>t+(x-b)/pace):[]
     // One source of the bed under its envelope, straight to the bus or through a panner.
     const play=(source:OscillatorNode|AudioBufferSourceNode,gain:number,target:GainNode,pan:number|undefined,{from,length,rise}=whole)=>{
       const env=a.createGain(),stereo=pan===undefined?undefined:a.createStereoPanner(),end=from+length
       env.gain.setValueAtTime(0,from)
-      env.gain.linearRampToValueAtTime(gain,from+Math.min(rise,length))
+      const up=from+Math.min(rise,length)
+      env.gain.linearRampToValueAtTime(gain*at(up),up)
+      if(!ring)for(const x of bends)if(x>up&&x<end)env.gain.linearRampToValueAtTime(gain*at(x),x)
       if(ring)env.gain.exponentialRampToValueAtTime(.00001,end)
-      else if(Number.isFinite(length))env.gain.linearRampToValueAtTime(gain,end)
+      else if(Number.isFinite(length))env.gain.linearRampToValueAtTime(gain*at(end),end)
       if(Number.isFinite(length))env.gain.linearRampToValueAtTime(0,end+fade)
       source.connect(env)
       if(stereo){stereo.pan.value=pan!;env.connect(stereo).connect(target)}
@@ -1346,7 +1353,7 @@ export function usesRendered(s:Score):boolean{
 const warmSeconds=30,warmLead=10,warmLimit=4000
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
 const warmKeys=['sound','transpose','padSound','bassSound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
-  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','piece','userSounds'] as const
+  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','piece','unfold','userSounds'] as const
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 // The strikes of every playing shape in the six seconds before beat b (Player.travel): what
 // recent holds after playing up to b. Never before 0, where playback starts.
@@ -1512,7 +1519,7 @@ export class Player {
     else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.piece!==s.piece||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.padSound!==s.padSound||old.transpose!==s.transpose||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
-      (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
+      (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.unfold!==s.unfold||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
       (old.layers!==s.layers&&old.layers.some((l,i)=>i<s.count&&voiceChanged(l,s.layers[i]))))
       this.retime(s.ensemble?.clock==='Timer'&&old.ensemble?.clock==='Timer'?b:b*cycleBeats(s)/cycleBeats(old),elapsed,old)
   }
@@ -1523,7 +1530,7 @@ export class Player {
     const was=chordWindow(old,b),now=chordWindow(s,b)
     const keep=!!s.progression?.length&&!!old.progression?.length&&s.ensemble?.texture!=='Notes only'&&
       was.index===now.index&&was.start===now.start&&was.end===now.end&&playbackBpm(old)===playbackBpm(s)&&
-      ['progression','voicings','root','scale','octave','bassSound','padSound','transpose','bassOctave','bassOffset'].every(k=>old[k as keyof Score]===s[k as keyof Score])&&
+      ['progression','voicings','root','scale','octave','bassSound','padSound','transpose','bassOctave','bassOffset','unfold'].every(k=>old[k as keyof Score]===s[k as keyof Score])&&
       old.ensemble?.texture===s.ensemble?.texture&&this.lastChord===was.index
     this.mixer.retime(keep)
     this.elapsedAnchor=elapsed

@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type RefObject} from 'react'
 import type {Player} from '../engine/audio.ts'
 import {alignClock,alignMarks,stepAlignment,type AlignMark} from '../engine/rhythm.ts'
+import {unfoldMarks,unfoldMarkText,unfoldNext} from '../engine/unfold.ts'
 import {playbackBpm,timeLabel,type Score} from '../engine/score.ts'
 import {alignGlow,writeAlignGlow} from '../visualizers/detail.ts'
 
@@ -15,9 +16,9 @@ export const replaySeconds=10
 export const timelineTools=['Previous alignment','Replay','Timeline','Next alignment','Alignment glow']
 // After a press this soon after a moment, Previous alignment goes to the one before it.
 const graceSeconds=1.5
-type Tick={x:number;full:boolean;title:string}
+type Tick={x:number;kind?:'full'|'joins'|'leaves';title:string}
 export function Timeline({player,score,bar,say,blocked}:{player:Player;score:Score;bar:RefObject<HTMLDivElement|null>;say:(text:string)=>void;blocked:()=>boolean}){
-  const rail=useRef<HTMLDivElement>(null),thumb=useRef<HTMLSpanElement>(null)
+  const next=useRef<HTMLParagraphElement>(null),rail=useRef<HTMLDivElement>(null),thumb=useRef<HTMLSpanElement>(null)
   const [ticks,setTicks]=useState<Tick[]>([]),[glow,setGlow]=useState(alignGlow.on)
   // The lap being dragged through: it stays put while the pointer moves.
   const drag=useRef<{start:number;period:number;id:number}|null>(null)
@@ -52,12 +53,17 @@ export function Timeline({player,score,bar,say,blocked}:{player:Player;score:Sco
       const c=alignClock(s,b),start=d?d.start:b-c.lap,period=d?d.period:c.period,v=Math.min(1,Math.max(0,(b-start)/period))
       if(thumb.current)thumb.current.style.left=v*100+'%'
       if(d&&bar.current)bar.current.style.transform='scaleX('+v+')'
-      const next=start.toFixed(6)+'|'+period
+      // Unfold: who joins or leaves next, in words.
+      const words=unfoldNext(s,b)
+      if(next.current&&next.current.textContent!==words)next.current.textContent=words
+      const lap=start.toFixed(6)+'|'+period
       // A new lap at once; an edit (a dial drag sends many) at most three times a second.
-      if((next!==key||s!==shown&&performance.now()-built>300)&&!d){
-        key=next;shown=s;built=performance.now()
-        const list=alignMarks(s,start,start+period)
-        setTicks(list.map(m=>({x:(m.beat-start)/period,full:m.full,title:named(m)+' · '+timeLabel((m.beat-start)*60/playbackBpm(s))})))
+      if((lap!==key||s!==shown&&performance.now()-built>300)&&!d){
+        key=lap;shown=s;built=performance.now()
+        const tick=(beat:number,title:string,kind?:Tick['kind'])=>({x:(beat-start)/period,kind,title:title+' · '+timeLabel((beat-start)*60/playbackBpm(s))})
+        setTicks([...alignMarks(s,start,start+period).map(m=>tick(m.beat,named(m),m.full?'full':undefined)),
+          // Unfold's joins and leaves; one on the lap's end shows as the next lap starts.
+          ...unfoldMarks(s,start,start+period-1e-3).map(m=>tick(m.beat,unfoldMarkText(s,m),m.joins?'joins':'leaves'))])
       }
       const text=timeLabel((b-start)*60/playbackBpm(s))+' of '+timeLabel(period*60/playbackBpm(s))
       if(text!==label&&rail.current){label=text;rail.current.setAttribute('aria-valuetext',text);rail.current.setAttribute('aria-valuenow',String(Math.round(v*1000)/10))}
@@ -103,7 +109,7 @@ export function Timeline({player,score,bar,say,blocked}:{player:Player;score:Sco
     player.travel(Math.max(0,to))
     say('Timeline · '+at(Math.max(0,to)))
   }
-  return <div className="timeline" role="group" aria-label="Time travel">
+  return <><div className="timeline" role="group" aria-label="Time travel">
     <button data-tool="Previous alignment" aria-label="Previous alignment" onClick={()=>step(-1)}><span aria-hidden="true">⏮</span></button>
     <button data-tool="Replay" aria-label="Replay" onClick={replay}><span aria-hidden="true">↶{replaySeconds}</span></button>
     <div className="scrub" ref={rail} role="slider" tabIndex={0} data-tool="Timeline" aria-label="Timeline" aria-valuemin={0} aria-valuemax={100}
@@ -121,7 +127,7 @@ export function Timeline({player,score,bar,say,blocked}:{player:Player;score:Sco
       onPointerMove={e=>{if(drag.current?.id===e.pointerId)place(e)}}
       onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo}>
       <div className="rail"><div ref={bar}/></div>
-      {ticks.map((t,j)=><i key={j} className={t.full?'full':undefined} style={{left:t.x*100+'%'}} title={t.title}/>)}
+      {ticks.map((t,j)=><i key={j} className={t.kind} style={{left:t.x*100+'%'}} title={t.title}/>)}
       <span className="thumb" ref={thumb} aria-hidden="true"/>
     </div>
     <button data-tool="Next alignment" aria-label="Next alignment" onClick={()=>step(1)}><span aria-hidden="true">⏭</span></button>
@@ -129,4 +135,5 @@ export function Timeline({player,score,bar,say,blocked}:{player:Player;score:Sco
       writeAlignGlow(!glow);setGlow(!glow);say(glow?'Alignment glow off':'Alignment glow on: a soft ring as every voice meets')
     }}><span aria-hidden="true">◎</span></button>
   </div>
+  <p className="unfoldNext" ref={next}/></>
 }

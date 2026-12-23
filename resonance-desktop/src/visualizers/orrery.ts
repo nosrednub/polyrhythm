@@ -1,4 +1,5 @@
 import {playbackBpm,audible,chordLength,type Score} from '../engine/score.ts'
+import {seen} from '../engine/unfold.ts'
 import {phase,rate,cycleBeats,since} from '../engine/rhythm.ts'
 import {bassWeights,laneOrder,ringSlots,crowd,type Lane} from './lanes.ts'
 import {stageViews} from './registry.ts'
@@ -217,10 +218,14 @@ export function drawOrrery(c:CanvasRenderingContext2D,s:Score,b:number,R:number,
     if(!p){p=orreryAt(s,lanes,i,beat);v.set(j,p)}
     return p
   }
+  // Unfold: a pair weaves while both its planets play, as bright as the fainter one.
+  const woven=(q:number,beat:number)=>Math.min(seen(s,pairs[q][0],beat),seen(s,pairs[q][1],beat)),now=pairs.map((_,q)=>woven(q,b))
   const oldest=lines.length?lines[0].j:0
   for(const v of kept.voices.values())if(v.size>3*samples)for(const j of v.keys())if(j<oldest||j>oldest+2*samples)v.delete(j)
   for(const l of lines){
-    const key=l.pair*steps+Math.min(steps-1,Math.floor(l.value*steps)),[x,y]=at(pairs[l.pair][0],l.j,l.beat),[p,q]=at(pairs[l.pair][1],l.j,l.beat),list=paths.get(key)
+    const value=s.unfold?l.value*woven(l.pair,l.beat):l.value
+    if(!value)continue
+    const key=l.pair*steps+Math.min(steps-1,Math.floor(value*steps)),[x,y]=at(pairs[l.pair][0],l.j,l.beat),[p,q]=at(pairs[l.pair][1],l.j,l.beat),list=paths.get(key)
     if(list)list.push(x,y,p,q);else paths.set(key,[x,y,p,q])
   }
   const thin=(1500/Math.max(1500,lines.length))**.35
@@ -235,9 +240,9 @@ export function drawOrrery(c:CanvasRenderingContext2D,s:Score,b:number,R:number,
   }
   // The shuttle: the line joining each woven pair right now.
   c.lineWidth=1
-  for(const [i,j] of pairs){
+  for(const [n,[i,j]] of pairs.entries()){
     const [x,y]=orreryAt(s,lanes,i,b),[p,q]=orreryAt(s,lanes,j,b)
-    c.strokeStyle=orreryTint(pal[i%pal.length],pal[j%pal.length]);c.globalAlpha=.32
+    c.strokeStyle=orreryTint(pal[i%pal.length],pal[j%pal.length]);c.globalAlpha=.32*now[n]
     c.beginPath();c.moveTo(x,y);c.lineTo(p,q);c.stroke()
   }
   // Conjunctions: the points this cycle where each woven pair lined up with the centre, on the
@@ -245,10 +250,11 @@ export function drawOrrery(c:CanvasRenderingContext2D,s:Score,b:number,R:number,
   let shown=0
   // Polygons for pairs that line up 3 to 12 times a cycle; the more of them, the fainter each.
   const polygon=(i:number,j:number)=>{const D=Math.round(Math.abs(rate(s,i)-rate(s,j))*C);return D>=3&&D<=12}
-  const many=pairs.filter(([i,j])=>polygon(i,j)).length,shade=Math.min(1,1.6/Math.sqrt(Math.max(1,many)))
-  for(const [i,j] of pairs){
+  const many=pairs.filter(([i,j])=>polygon(i,j)).length,haze=Math.min(1,1.6/Math.sqrt(Math.max(1,many)))
+  for(const [n,[i,j]] of pairs.entries()){
     // Past 48 line-ups a cycle the points would only crowd the rim: not searched at all.
-    if(Math.abs(rate(s,i)-rate(s,j))*C>48)continue
+    if(!now[n]||Math.abs(rate(s,i)-rate(s,j))*C>48)continue
+    const shade=now[n]*haze
     const outer=Math.max(lanes[i].r,lanes[j].r),list=orreryConjunctions(s,i,j,start-1e-6,b)
     if(!list.length)continue
     const pt=(a:number):[number,number]=>[outer*Math.sin(a),-outer*Math.cos(a)]
@@ -272,7 +278,7 @@ export function drawOrrery(c:CanvasRenderingContext2D,s:Score,b:number,R:number,
     const last=list.at(-1)!,age=(b-last.beat)/spb
     shown+=list.length
     if(age<4){
-      const glow=Math.exp(-age/1.2)*flash,[px,py]=pt(last.angle),far=outer+R*.06
+      const glow=Math.exp(-age/1.2)*flash*now[n],[px,py]=pt(last.angle),far=outer+R*.06
       c.strokeStyle='#f3d9a0';c.lineWidth=1.2;c.globalAlpha=.5*glow
       c.beginPath();c.moveTo(0,0);c.lineTo(far*Math.sin(last.angle),-far*Math.cos(last.angle));c.stroke()
       const halo=c.createRadialGradient(px,py,0,px,py,R*.07)

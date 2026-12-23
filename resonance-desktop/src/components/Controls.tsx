@@ -1,7 +1,7 @@
-import {Voicings,withoutChord} from './Voicings.tsx'
+import {withoutChord} from '../engine/chords.ts'
 import {Progression} from './Progression.tsx'
 // Loaded on first use (parts.tsx).
-import {HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions} from '../parts.tsx'
+import {HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,UnfoldOptions,Voicings} from '../parts.tsx'
 import {GroupLayers} from './GroupLayers.tsx'
 import {Builder,spanChoice} from './Builder.tsx'
 import {homeCamera} from '../engine/ensemble.ts'
@@ -157,6 +157,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       :at?'Together is '+clock(at)+' in: every voice in one line. '
       :'Together is the start of the cycle: every voice in one line. ')+
       'Apart is '+clock(plan.lead)+' before they '+meet+', when they are spread most evenly. Restart returns to your choice; only where playback starts changes.'
+  // Unfold (Unfold.tsx): a scene of one shape, voices or groups.
+  const unfolding=special||stacked||tab!=='Rhythm'?null:<><hr/><strong {...section('Over time')}>Over time</strong><UnfoldOptions score={s} change={change}/></>
   // Copies share rings: drawing only, Individual voices.
   const view=s.view??'Orbits',copies=!grouped&&!special&&hasCopies(s)
   const ringsText=!copies?'No voice group here repeats another at a different angle, so each keeps its own rings.'
@@ -187,7 +189,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
   const jumps:Record<string,[string,string[]]>={
     Music:[sh?sh.title:'Whole scene',['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...pens?['Harmonograph sound']:[],...piecing?['Piece sound']:[],...bass||!grouped&&!special?['Bass & pad']:[],'Melody','Echo']],
     Mix:[sh?sh.title:'Whole scene',[...sh?['Shape mix']:[],'Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI']],
-    Rhythm:[arrangement,talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:piecing?['The piece','Your recording','Variations']:grouped?['Strike points']:['Voices','Strike points','Cycle & tempo','Variation']],
+    Rhythm:[arrangement,talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:piecing?['The piece','Your recording','Variations']:grouped?['Strike points',...stacked?[]:['Over time']]:['Voices','Strike points','Cycle & tempo',...stacked?[]:['Over time'],'Variation']],
     Parts:[arrangement,talking?['Conversation parts']:pens?['Pens']:piecing?['Piece parts']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
     Visuals:[arrangement,talking?['Conversation view','Color & light','Strike points']:pens?['Harmonograph view','Color & light','Strike points']:piecing?['Piece drawing','Color & light','Strike points']:[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
   return <>
@@ -200,7 +202,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
     {pens&&tab==='Parts'&&<PenParts score={s} change={change} focus={focus} named={namePart}/>}
     {piecing&&tab==='Rhythm'&&<PieceRhythm score={s} change={change}/>}
     {piecing&&tab==='Parts'&&<PieceParts score={s} change={change} focus={focus} named={namePart}/>}
-    {grouped&&tab==='Rhythm'&&<><hr/><strong {...section('Strike points')}>Strike points</strong><LapPoints score={s} change={change}/></>}
+    {grouped&&tab==='Rhythm'&&<><hr/><strong {...section('Strike points')}>Strike points</strong><LapPoints score={s} change={change}/>{unfolding}</>}
     {!grouped&&!special&&tab==='Rhythm'&&<>
       <strong {...section('Voices')}>Voices & timing</strong>
       <RhythmEditor key={s.name+'-'+s.layers.slice(0,s.count).map((_,j)=>turns(s,j)).join()} score={s} apply={change} cap={cap}/>
@@ -258,6 +260,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
             <span>{v.name||'Voice '+(j+1)}</span>{(rate(s,j)*playbackBpm(s)).toFixed(2)} RPM
           </button>)}</div>
       </details>
+      {unfolding}
       <hr/><strong {...section('Variation')}>Timing & variation</strong>
       <label>Quantize to beat<Hint name="Quantize to beat"/><select value={s.grid??0} onChange={e=>change({grid:+e.target.value})}>
         <option value={0}>Off</option>

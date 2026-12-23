@@ -1,14 +1,8 @@
 import {useState} from 'react'
 import {keys,scales,type Score,type Voicing} from '../engine/score.ts'
 import {Hint} from './Hint.tsx'
-import {invert} from '../engine/chords.ts'
+import {invert,withoutChord} from '../engine/chords.ts'
 
-export function withoutChord(s:Score,i:number){
-  if(!s.voicings)return undefined
-  const result={...s.voicings}
-  delete result[i]
-  return Object.keys(result).length?result:undefined
-}
 export function Voicings({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
   const [index,set]=useState(0)
   const steps=s.progression!,slot=Math.min(index,steps.length-1)

@@ -1,0 +1,139 @@
+// Unfold (src/engine/unfold.ts): a scene that grows and thins out over whole cycles.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {presets,note,playbackBpm,chordWindow} from '../src/engine/score.ts'
+import {crossings,cycleBeats,turns,returnBeats,strikeRate} from '../src/engine/rhythm.ts'
+import {unfoldPlan,unfoldLevel,unfoldBed,unfoldBends,unfoldMarks,unfoldNext,unfoldShapes,unfolds,seen} from '../src/engine/unfold.ts'
+import {artOrigin,duplicateArt} from '../src/engine/art.ts'
+import {validateScore} from '../src/engine/library.ts'
+import {packScene,unpackScene} from '../src/engine/sceneLink.ts'
+import {analyze} from '../src/engine/musicality.ts'
+import {Mixer} from '../src/engine/audio.ts'
+
+const named=n=>presets.find(p=>p.name===n),daybreak=named('Daybreak')
+const plain=s=>({...s,unfold:undefined}),fold=(s,shape='Grow',cycles=2)=>({...s,unfold:{shape,cycles}})
+const near=(a,b,e=1e-6)=>Math.abs(a-b)<e
+const scenes=presets.filter(p=>unfolds(fold(p)))
+const id=h=>h.i+'|'+h.beat.toFixed(6)
+
+test('Unfold only takes strikes away or softens them: the full scene between, the same notes and moments, every journey alike',()=>{
+  for(const base of scenes.filter(s=>cycleBeats(s)<400))for(const shape of unfoldShapes){
+    const s=fold(base,shape,2),p=unfoldPlan(s),where=base.name+' '+shape
+    if(!p)continue
+    const all=crossings(plain(s),0,p.length),hits=crossings(s,0,p.length),whole=new Set(all.map(id)),K=p.units.length-1
+    assert.ok(hits.length&&hits.length<all.length&&hits.every(h=>whole.has(id(h))),where)
+    // From the last join (once risen) to the first leave (before it falls) nothing differs.
+    const fade=Math.max(...p.fade),from=p.enter[K]+fade,to=p.leave[K]-fade
+    if(to>from)assert.deepEqual(crossings(s,from,to),crossings(plain(s),from,to),where)
+    for(const h of hits.filter((_,j)=>j%7===0)){
+      const a=note(s,h.i,h.k,h.beat),b=note(plain(s),h.i,h.k,h.beat)
+      assert.equal(a.midi,b.midi,where)
+      assert.ok(a.velocity>0&&a.velocity<=b.velocity+1e-12,where)
+      if(h.beat>from&&h.beat<to)assert.equal(a.velocity,b.velocity,where)
+    }
+    // The next journey enters and leaves at the same places.
+    for(let j=0;j<50;j++){const b=(j+.37)*p.length/50;for(let i=0;i<p.of.length;i++)assert.ok(near(unfoldLevel(s,i*p.size,b),unfoldLevel(s,i*p.size,b+p.length)),where)}
+    assert.equal(strikeRate(s),strikeRate(plain(s)),where)
+  }
+})
+
+test('Unfold: parts join low to high at moments the scene has, and leave in reverse',()=>{
+  for(const base of scenes)for(const shape of unfoldShapes){
+    const s=fold(base,shape,3),p=unfoldPlan(s),B=cycleBeats(s),where=base.name+' '+shape
+    if(!p)continue
+    const units=p.units,t=s.ensemble?[]:Array.from({length:s.count},(_,i)=>turns(s,i))
+    assert.equal(new Set(units.flat()).size,units.flat().length,where)
+    assert.ok(p.enter.every((x,u)=>!u||x>=p.enter[u-1])&&p.leave.every((x,u)=>!u||x<=p.leave[u-1])&&p.leave.at(-1)>p.enter.at(-1),where)
+    if(shape==='One by one')assert.ok(units.slice(1).every(u=>u.length===1),where)
+    // Each join and leave: a chord change, or a whole fraction of the cycle.
+    for(const x of [...p.enter,...p.leave].filter(x=>x&&x<p.length)){
+      const parts=[16,...s.ensemble?[s.ensemble.groups]:[...t,...Array.from({length:32},(_,q)=>q+1)]]
+      assert.ok(near(chordWindow(s,x+p.origin+1e-6).start,x+p.origin,1e-4)||parts.some(q=>near(x*q/B,Math.round(x*q/B),1e-6)),where+' '+x)
+    }
+    if(s.ensemble)continue
+    // Bass voices are always among the first in.
+    const basses=units.flat().filter(i=>s.layers[i].role==='Bass').length,first=units.flat().slice(0,basses)
+    assert.ok(first.every(i=>s.layers[i].role==='Bass'),where)
+  }
+  // Six groups: opposite sides of the lap first, so the phrases stay evenly spread.
+  assert.deepEqual(unfoldPlan(fold(named('Sixfold'))).units,[[0,3],[1,4],[2,5]])
+  assert.deepEqual(unfoldPlan(fold(named('Tidal Loom'))).units.flat().toSorted((a,b)=>a-b),Array.from({length:24},(_,i)=>i))
+})
+
+test('Unfold follows mutes and Start, and waits unused where it has no meaning',()=>{
+  const muted={...daybreak,layers:daybreak.layers.map((l,i)=>i===4?{...l,muted:true}:l)}
+  assert.ok(!unfoldPlan(muted).units.flat().includes(4))
+  assert.equal(seen(muted,4,200),0)
+  // Apart: the first voices play up to the next return, where the journey begins.
+  const apart=unfoldPlan({...daybreak,start:'Apart'})
+  assert.equal(apart.origin,cycleBeats(daybreak))
+  assert.equal(unfoldLevel({...daybreak,start:'Apart'},11,apart.origin-1),0)
+  for(const base of [...presets.filter(p=>p.conversation||p.harmonograph||p.piece),{...daybreak,stack:[artOrigin,duplicateArt(daybreak,artOrigin)].map((a,j)=>({...a,id:j}))}]){
+    const s=fold(base)
+    assert.ok(!unfolds(s)&&unfoldPlan(s)===null&&unfoldNext(s,0)==='',base.name)
+    assert.deepEqual(crossings(s,0,60),crossings(plain(s),0,60),base.name)
+    assert.equal(unfoldLevel(s,0,0)*unfoldBed(s,0)*seen(s,0,0),1,base.name)
+  }
+  // One voice left: nothing to join.
+  assert.equal(unfoldPlan({...daybreak,layers:daybreak.layers.map((l,i)=>({...l,muted:i>0}))}),null)
+})
+
+test('Unfold is saved, shared and checked; a shape layer never holds one',()=>{
+  const s=validateScore(structuredClone(daybreak))
+  assert.deepEqual(s.unfold,{shape:'Grow and settle',cycles:3})
+  assert.deepEqual(unpackScene(packScene(s),s.volume).unfold,s.unfold)
+  assert.equal(validateScore(structuredClone(named('Long Arc'))).unfold,undefined)
+  for(const unfold of [{},{shape:'Grow'},{shape:'Bloom',cycles:2},{shape:'Grow',cycles:5},{shape:'Grow',cycles:'2'},'Grow',null])
+    assert.throws(()=>validateScore({...structuredClone(daybreak),unfold}),JSON.stringify(unfold))
+  const copy=duplicateArt(daybreak,artOrigin)
+  assert.equal(copy.content.unfold,undefined)
+  const stack=content=>({...structuredClone(daybreak),stack:[artOrigin,{...copy,id:1,content}]})
+  validateScore(stack(copy.content))
+  assert.throws(()=>validateScore(stack({...copy.content,unfold:daybreak.unfold})))
+})
+
+test('Unfold: the bass and pad rise and fall with the voices and never pass their full level',()=>{
+  const p=unfoldPlan(daybreak),K=p.units.length-1,K1=p.enter[K],K2=p.leave[K]
+  assert.equal(unfoldBed(daybreak,0),.25)
+  assert.equal(unfoldBed(daybreak,(K1+K2)/2),1)
+  assert.deepEqual(unfoldBends(daybreak,0,p.length+1),[K1,K2,p.length])
+  let last=0
+  for(let b=0;b<=K1;b+=K1/40){const v=unfoldBed(daybreak,b);assert.ok(v>=last&&v<=1);last=v}
+  // The Mixer's envelopes, on a stand-in for the bed's own audio context.
+  const bed=s=>{
+    const ramps=[],param=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(v,t){ramps.push([v,t])}})
+    const node=()=>({gain:param(),frequency:{},pan:{},connect:x=>x,disconnect(){},start(){},stop(){}})
+    const m=Object.assign(Object.create(Mixer.prototype),{ctx:{createGain:node,createOscillator:node,createStereoPanner:node},voices:new Map(),starts:new Map(),bed:new Set(),bedStats:{},
+      bank:{anchor:x=>x,key:String,cache:{has:()=>false},request(){}}})
+    m.sustain(s,0,0,p.length*60/playbackBpm(s))
+    return ramps
+  }
+  const soft=bed(daybreak),full=bed(plain(daybreak)),peak=Math.max(...full.map(r=>r[0])),at=t=>soft.filter(r=>near(r[1],t)).map(r=>r[0])
+  assert.ok(soft.length>full.length&&Math.max(...soft.map(r=>r[0]))<=peak+1e-12)
+  assert.ok(near(Math.max(...at(K1*60/playbackBpm(daybreak))),peak),'full as the last voices join')
+  assert.ok(near(Math.max(...at(p.length*60/playbackBpm(daybreak))),peak/4),'a quarter at the end')
+})
+
+test('Unfold on the timeline: its marks and what comes next, in words',()=>{
+  const p=unfoldPlan(daybreak),f=60/playbackBpm(daybreak),cycle=returnBeats(daybreak,0)
+  assert.deepEqual(unfoldMarks(daybreak,0,p.length-1).map(m=>[Math.round(m.beat*f),m.joins,m.parts]),
+    [[40,true,3],[80,true,3],[120,true,3],[213,false,3],[304,false,3],[400,false,3]])
+  assert.deepEqual(unfoldMarks(daybreak,p.length,p.length+cycle-1).map(m=>m.beat-p.length),p.enter.slice(1))
+  assert.equal(unfoldNext(daybreak,0),'3 voices join in 00:40')
+  assert.equal(unfoldNext(daybreak,200/f),'3 voices leave in 00:14')
+  assert.equal(unfoldNext(daybreak,p.leave[1]),'Begins again in 01:20')
+  assert.equal(unfoldNext(plain(daybreak),0),'')
+})
+
+test('Daybreak: three soft notes, each group the same three turns faster, calm with and without Unfold',()=>{
+  const p=unfoldPlan(daybreak),t=i=>turns(daybreak,i)
+  assert.deepEqual(p.units,[[0,1,2],[3,4,5],[6,7,8],[9,10,11]])
+  assert.deepEqual(p.units.map(u=>u.map(t).toSorted((a,b)=>b-a)),[1,2,3,4].map(n=>[5*n,4*n,3*n]))
+  for(const s of [daybreak,plain(daybreak)]){
+    const a=analyze(s)
+    assert.equal(a.score,100)
+  }
+  assert.equal(analyze(daybreak).seconds,480)
+  const end=crossings(daybreak,p.leave[1]+1,p.length-1e-6)
+  assert.ok(end.length&&end.every(h=>h.i<3&&note(daybreak,h.i,h.k,h.beat).velocity<.75*note(plain(daybreak),h.i,h.k,h.beat).velocity))
+})

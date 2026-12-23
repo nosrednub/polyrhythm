@@ -22,8 +22,8 @@ const withPiece=(s,over={})=>({...s,piece:{...s.piece,...over}})
 
 test('Pieces: three presets after public-domain works, appended after Mandala, that validate and recall',()=>{
   const names=presets.map(p=>p.name),at=names.indexOf('Mandala')
-  // Venus Rose and Resonant Chain (Orrery), then Silk and Rosette (Moiré) and the Billiards pair and Mediant (Farey) and Evensong (Ringing), sit between Mandala and the pieces.
-  assert.deepEqual(names.slice(at,at+12),['Mandala','Venus Rose','Resonant Chain','Silk','Rosette','Corner to Corner','Carom','Mediant','Evensong','Ground in G Minor','Broken Chords in C','Prelude in C'])
+  // Venus Rose and Resonant Chain (Orrery), then Silk and Rosette (Moiré) and the Billiards pair and Mediant (Farey) and Evensong (Ringing) and Daybreak (Orrery), sit between Mandala and the pieces.
+  assert.deepEqual(names.slice(at,at+13),['Mandala','Venus Rose','Resonant Chain','Silk','Rosette','Corner to Corner','Carom','Mediant','Evensong','Daybreak','Ground in G Minor','Broken Chords in C','Prelude in C'])
   for(const s of [ground,broken,prelude]){
     assert.deepEqual(validateScore(structuredClone(s)).piece,s.piece)
     // Every work is labelled 'after' until checked against an edition.

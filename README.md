@@ -30,7 +30,7 @@ Lost? Press **/** and type what you want, such as "slower", "bass" or "camera". 
 
 ## Scenes and arrangements
 
-The studio has thirty-six built-in scenes (Composition, top left; Scene on phones). A few to start with:
+The studio has thirty-seven built-in scenes (Composition, top left; Scene on phones). A few to start with:
 
 - **Long Arc**: thirty voices on Lissajous curves that separate and meet again over one hour.
 - **Still Water**: four orbits making 2, 3, 4 and 5 turns in 48 seconds, over a low root and a soft pad.
@@ -45,6 +45,7 @@ The studio has thirty-six built-in scenes (Composition, top left; Scene on phone
 - **Venus Rose** and **Resonant Chain**: planets on Orrery. Venus orbits 13 times while Earth orbits 8, so the line between them weaves a five-petal rose and their conjunctions trace a pentagram; Resonant Chain plays the seven planets of TRAPPIST-1 on their chain of ratios ([notes](docs/compositions/orrery.md)).
 - **Mediant**: arithmetic on Farey. The rim is one cycle, and every strike is a fraction of it with its own circle. Twelve voices share the fractions out, one voice each ([notes](docs/compositions/farey.md)).
 - **Evensong**: change ringing on Ringing. Six bells ring sixty orders, neighbours swapping between rows, and no order comes twice before they come round ([notes](docs/compositions/ringing.md)).
+- **Daybreak**: a scene that unfolds on Orrery. Three soft notes begin alone, the same three join twice, three and four times as fast, and the weave grows with them, then thins to near silence over eight minutes.
 - **Silk** and **Rosette**: gratings on Moiré. Each voice turns a fine grating, and where two overlap their interference draws huge, slow fans and swirls that open and close as often as the voices' turns differ, and clear when they meet ([notes](docs/compositions/moire.md)).
 - **Corner to Corner** and **Carom**: balls on Billiards. Each rolls round its own table and plays the cushions it meets, two against three or three against four, and all come home to the top corner together ([notes](docs/compositions/billiards.md)).
 - **Ground in G Minor**, **Broken Chords in C** and **Prelude in C**: Pieces. Slow piano music after Handel's Passacaglia and Bach's Prelude in C, with voices improvising variations over the ground, or the prelude played as written ([notes](docs/plans/pieces.md)).

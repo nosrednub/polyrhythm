@@ -1,4 +1,5 @@
 import {playbackBpm,audible,chordLength,type Score} from '../engine/score.ts'
+import {seen} from '../engine/unfold.ts'
 import {phase,rate,cycleBeats} from '../engine/rhythm.ts'
 import {laneOrder} from './lanes.ts'
 import {stageViews} from './registry.ts'
@@ -67,7 +68,7 @@ export function moireBeats(s:Score,a:number,c:number){
 // eye can follow or wider than the stage, squared so the bright fringes stay narrow, and weighted by
 // the two gratings' mean strength. Returns a function of a point (stage pixels from the centre) that fills `out`
 // with each pair's glow and gives their sum. cell: the size of a cell of the field, which fringes
-// must stay wider than. weights: each grating's strength (1 at rest, more just after its voice strikes).
+// must stay wider than. weights: each grating's strength (1 at rest, more just after its voice strikes, less as Unfold brings it in; a pair fades with its fainter one).
 export function moireSampler(s:Score,state:MoireGrating[],R:number,cell:number,weights=state.map(()=>1)){
   const g=state.length,kind=s.moire?.grating??'Rings',{p,n}=moirePitch(s,R),E=R*moireReach,k=moireTau/p
   // Fringes finer than two grating spacings (and two and a half cells) fade out, whole from four (and
@@ -115,7 +116,7 @@ export function moireSampler(s:Score,state:MoireGrating[],R:number,cell:number,w
         const [fd,fs]=lineFade[a],pa=k*(x*co[a]+y*si[a]),pq=k*(x*co[q]+y*si[q])
         glow=fd*(.5+.5*Math.cos(pa-pq))*(1-fs)+fs*(.5+.5*Math.cos(pa+pq))
       }
-      glow*=glow*calm[a]*(weights[a]+weights[q])/2
+      glow*=glow*calm[a]*(weights[a]+weights[q])/2*Math.min(1,weights[a],weights[q])
       out[a]=glow;sum+=glow
     }
     return sum
@@ -174,7 +175,7 @@ export function drawMoire(c:CanvasRenderingContext2D,s:Score,b:number,R:number,p
     if(s.layers[h.i].role==='Bass')lamp=Math.max(lamp,v)
     else lift.set(h.i,Math.max(lift.get(h.i)??0,v))
   }
-  const weights=state.map(x=>1+1.6*(lift.get(x.i)??0)*flash)
+  const weights=state.map(x=>seen(s,x.i,b)*(1+1.6*(lift.get(x.i)??0)*flash))
   const breath=.5+.5*Math.cos(moireTau*b/chordLength(s))
   c.save()
   c.beginPath();c.arc(0,0,E,0,moireTau);c.clip()
@@ -208,7 +209,7 @@ export function drawMoire(c:CanvasRenderingContext2D,s:Score,b:number,R:number,p
     const turnsPerSecond=Math.abs(rate(s,x.i))*spb,move=moireTau*turnsPerSecond/60
     const step=kind==='Rings'?move*R*moireLeans.Rings:move*E
     const calm=Math.min(1,.25*(kind==='Spokes'?moireTau*E/n:p)/Math.max(1e-9,step))
-    c.globalAlpha=(.05+.22*(lift.get(x.i)??0)*flash)*calm*(.85+.15*breath)
+    c.globalAlpha=(.05+.22*(lift.get(x.i)??0)*flash)*calm*(.85+.15*breath)*seen(s,x.i,b)
     if(c.globalAlpha<.004)continue
     c.strokeStyle=pal[x.i%pal.length]
     c.beginPath()

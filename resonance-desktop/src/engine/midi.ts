@@ -463,7 +463,7 @@ export class MidiLink {
   private bed(e:BedEvent){
     const ch=this.settings.bedChannel-1
     if(ch<0)return
-    for(const m of [e.bass,...e.pad])this.out.note(ch,m,72,e.time,e.duration,true)
+    for(const m of [e.bass,...e.pad])this.out.note(ch,m,Math.round(72*(e.level??1)),e.time,e.duration,true)
     this.pump()
   }
   // Send what is due, the clock's pulses, and knob values. Runs every 25 ms while connected.

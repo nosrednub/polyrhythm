@@ -1,4 +1,5 @@
-import {note,playbackBpm,audible,playsStep,type Score} from '../engine/score.ts'
+import {note,playbackBpm,playsStep,type Score} from '../engine/score.ts'
+import {seen,between} from '../engine/unfold.ts'
 import {phase,rate,cycleBeats} from '../engine/rhythm.ts'
 import {seedPoint,seedHead,seedRun,seedAngle,pale,type Lane} from './lanes.ts'
 import {detailCaps} from './detail.ts'
@@ -51,7 +52,7 @@ export function seedState(s:Score,b:number,lanes:Lane[],hits?:{i:number;beat:num
     // Seconds since this voice's newest strike, and since its run began again (the reunion).
     const sec=(x:number)=>x/rate(s,i)/spb
     const back=cycle>0?Math.exp(-sec(u+d-(l.seedShift??0))/fade):0
-    if(s.layers[i].volume>0&&audible(s,i))playing++
+    if(s.layers[i].volume>0&&seen(s,i,b))playing++
     for(let q=0;q<C;q++){
       // The first turn that drops seed q (more than one turn a seed past seedCap).
       const j=Math.ceil(q*N/C-1e-9),at=F+q
@@ -61,7 +62,7 @@ export function seedState(s:Score,b:number,lanes:Lane[],hits?:{i:number;beat:num
       if(j<=k){if(seedSounds(s,i,turn(j))){shown[at]=1;placed++;since[at]=Math.max(0,u-next)/N}}
       else if(back>.004&&seedSounds(s,i,turn(j)-N)){shown[at]=back;old[at]=1;since[at]=(u+N-next)/N}
     }
-    if(hits||k<0||!seedSounds(s,i,turn(k))||!audible(s,i))continue
+    if(hits||k<0||!seedSounds(s,i,turn(k))||!seen(s,i,b))continue
     const age=sec(u-k),force=Math.min(1,note(s,i,turn(k),b).velocity*s.layers[i].volume/65)
     if(age<4){glows.push({i,index:F+Math.floor(k*C/N+1e-9),glow:force*Math.exp(-age/1.1),age,force});ages.push({i,a:age})}
   }
@@ -71,7 +72,7 @@ export function seedState(s:Score,b:number,lanes:Lane[],hits?:{i:number;beat:num
     for(const x of hits){const was=newest.get(x.i);if(x.beat<=b+1e-9&&x.i<s.count&&(!was||was.beat<x.beat))newest.set(x.i,x)}
     for(const [i,x] of newest){
       const l=lanes[i],age=(b-x.beat)/spb
-      if(l?.seedTurns===undefined||!audible(s,i)||age>=4)continue
+      if(l?.seedTurns===undefined||!seen(s,i,b)||age>=4)continue
       const N=l.seedTurns,k=Math.min(N-1,Math.max(0,Math.floor(seedRun(l,phase(s,i,x.beat)).u+1e-9)))
       glows.push({i,index:l.seedFrom!+Math.floor(k*l.seedCount!/N+1e-9),glow:x.force*Math.exp(-age/1.1),age,force:x.force});ages.push({i,a:age})
     }
@@ -314,7 +315,7 @@ export function drawSeeds(c:CanvasRenderingContext2D,s:Score,b:number,R:number,l
   for(const [key,list] of [...paths].sort((a,b)=>a[0]-b[0])){
     const i=Math.floor(key/5),step=(key%5+.5)/5,col=pal[i%pal.length]
     c.fillStyle=lanes[i].bass?pale(col,.3):col
-    c.globalAlpha=Math.min(1,.62*step*(audible(s,i)?1:.3)*(1+.35*meet))
+    c.globalAlpha=Math.min(1,.62*step*between(seen(s,i,b),.3,1)*(1+.35*meet))
     c.beginPath()
     for(const n of list){const [x,y]=at(n),r=size(n);c.moveTo(x+r,y);c.arc(x,y,r,0,tau)}
     c.fill()

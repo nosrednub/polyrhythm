@@ -1,4 +1,5 @@
-import {playbackBpm,audible,type Score} from '../engine/score.ts'
+import {playbackBpm,type Score} from '../engine/score.ts'
+import {seen,between} from '../engine/unfold.ts'
 import {phase,turns,cycleBeats,since,freeRunning,startTurn,strikesAt} from '../engine/rhythm.ts'
 import {bassWeights,laneChain,crowd,pale,type Lane} from './lanes.ts'
 import {detailCaps} from './detail.ts'
@@ -127,7 +128,7 @@ export function drawFarey(c:CanvasRenderingContext2D,s:Score,b:number,R:number,p
     const [ex,ey]=fareyPoint(x.x,0,u,k,R),[ix,iy]=fareyPoint(x.x,1/(x.q*x.q),u,k,R),wide=Math.hypot(ix-ex,iy-ey)
     if(wide<1)continue
     drawn++
-    const col=tint(x.voices[0]),on=x.voices.some(i=>audible(s,i))?1:.3
+    const col=tint(x.voices[0]),on=between(Math.max(...x.voices.map(i=>seen(s,i,b))),.3,1)
     const n=Math.round(9+6*Math.sqrt(wide)*(k&&wide>60?2:1))
     fareyRing(c,x,1,n,u,k,R)
     // Brightest at its fraction, where the voices touch it.

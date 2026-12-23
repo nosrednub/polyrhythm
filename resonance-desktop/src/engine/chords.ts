@@ -1,6 +1,6 @@
 // Chord-progression text → voicings. Pure: no audio, no DOM, no score mutation.
 // Accepts chord names (C, F♯m7, B♭maj7/D, Dm(add9)) and roman numerals (I, ii7, ♭VII, viiø7).
-import {keys, scales} from './score.ts'
+import {keys, scales, type Score} from './score.ts'
 
 export type ParsedChord = {
   root: number      // pitch class 0–11
@@ -268,3 +268,10 @@ export const progressionExamples: {name: string; text: string}[] = [
   {name: 'Open air', text: 'Dm(add9)–B♭maj7–Fadd9–Csus4'},
   {name: 'Fifties', text: 'I–vi–IV–V7'},
 ]
+// A scene's custom chords without the one at position i.
+export function withoutChord(s:Score,i:number){
+  if(!s.voicings)return undefined
+  const result={...s.voicings}
+  delete result[i]
+  return Object.keys(result).length?result:undefined
+}

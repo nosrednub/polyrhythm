@@ -1,4 +1,5 @@
-import {pathGate,travelSign,groupAudible,conductor,orbitTiming,population,gateTurns,type Ensemble} from '../engine/ensemble.ts'
+import {pathGate,travelSign,conductor,orbitTiming,population,gateTurns,type Ensemble} from '../engine/ensemble.ts'
+import {seenGroup,unfoldLevel} from '../engine/unfold.ts'
 import {palettes,playbackBpm,note,type Score} from '../engine/score.ts'
 import {cycleBeats} from '../engine/rhythm.ts'
 
@@ -148,37 +149,40 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
   for(let i=0;i<total;i++){
     const {group,n,phase,u,period,along,at}=patternBody(p,lanes,i,b,lap)
     const v=at(u),color=pal[group%pal.length]
-    const audible=groupAudible(p,group)
-    if(!audible){
+    const on=seenGroup(s,group,b)
+    if(!on){
       if(i===selected)ring(v,radius+5,'#ffe7a9',1,1.8)
       ring(v,radius,color,.28)
       continue
     }
+    // Unfold: a strike passed or to come while the group is away does not sound.
+    const heard=(beat:number)=>unfoldLevel(s,i,beat)>0?1:0
     // The last strike point passed and the next one: with several a lap, a note
     // strikes those it passes before its first lap too, after the start.
     const m=many>1?Math.floor(u*many):0,last=gateSets[m][n],next=gateSets[(m+1)%many][n]
     const age=(u-m/many)*period*seconds,until=((m+1)/many-u)*period*seconds,lead=s.cueSeconds??2
     const struck=many>1?b-(u-m/many)*period>1e-9:phase>=0
-    if(lead&&until<lead)ring(next,6+until/lead*15,color,.8*(1-until/lead))
-    if(struck&&age<1)ring(last,5+age*32,color,1-age,1.8)
+    if(lead&&until<lead)ring(next,6+until/lead*15,color,on*.8*(1-until/lead)*heard(b+until/seconds))
+    if(struck&&age<1)ring(last,5+age*32,color,on*(1-age)*heard(b-age/seconds),1.8)
     if(s.trail){
       const length=.055*s.trail/100
       c.lineJoin='round'
-      line(trailPoints(p,lanes[n],along,u,length),color,.4,radius*.72)
+      line(trailPoints(p,lanes[n],along,u,length),color,on*.4,radius*.72)
       c.lineJoin='miter'
     }
     strand.push(v)
     if(n===p.notes-1){
       // Chains show this strand even with Links at zero.
-      if(s.links||s.chains)line(strand,color,Math.max(s.links*.007,s.chains?.3:0),1.35)
+      if(s.links||s.chains)line(strand,color,on*Math.max(s.links*.007,s.chains?.3:0),1.35)
       strand=[]
     }
-    points.push({...v,color,selected:i===selected,flash:struck?Math.max(0,1-age*2):0})
+    points.push({...v,color,on,selected:i===selected,flash:struck?Math.max(0,1-age*2)*heard(b-age/seconds):0})
   }
   for(const v of points.sort((a,b)=>a.depth-b.depth)){
     const r=radius*v.scale*(1+v.flash*.69)
     if(v.selected)ring(v,r+5,'#ffe7a9',1,1.8)
-    c.globalAlpha=1
+    if(v.on<1)ring(v,r,v.color,.28*(1-v.on))
+    c.globalAlpha=v.on
     if(s.glow){
       c.shadowColor=v.color;c.shadowBlur=r*s.glow*.052
     }

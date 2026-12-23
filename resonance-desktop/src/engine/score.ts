@@ -7,6 +7,7 @@ import {conversationDefaults,type Conversation} from './iris.ts'
 import {penChordWindow,penNote,penBeats} from './harmonograph.ts'
 import {harmonographDefaults,type Harmonograph} from './pendulum.ts'
 import {pieceChordWindow,pieceNote,pieceChordLength} from './pieces.ts'
+import {unfoldLevel,type Unfold} from './unfold.ts'
 import {pieceDefaults,pieceWork,workScore,pieceHarmony,type Piece} from './piece.ts'
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
@@ -148,6 +149,9 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Start (Rhythm): where playback starts and Restart returns to. Only the
   // transport moves: what plays at each beat is unchanged. Absent: beat 0.
   start?:typeof startChoices[number]
+  // Unfold (Rhythm, unfold.ts): the scene begins with a few parts, the others join, then leave again,
+  // over whole cycles. Absent: every part plays throughout.
+  unfold?:Unfold
   // Copies share rings (Visuals): voice groups that are copies draw on one
   // block of lanes (ringSlots in lanes.ts). Drawing only; absent draws as before.
   shareRings?:boolean
@@ -389,7 +393,7 @@ export const presets:Score[] = [
   cornerToCorner(),
   carom(),
   mediant(),
-  evensong(),
+  evensong(),daybreak(),
   groundInGMinorScene(),
   brokenChordsScene(),
   preludeInCScene()
@@ -598,6 +602,21 @@ function evensong():Score{
     if(i>1&&i<count)Object.assign(l,{turns:60,sound:i>2?'Glass Bell':'Singing Bowl',volume:i>2?47-i:46,pan:-40+16*(i-2)})
     else if(i===1)Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
   })
+  return s
+}
+// Daybreak (docs/alignment.md, Unfold), on Orrery: three soft notes that turn 5, 4 and 3 times in
+// 160 s, then the same three twice, three and four times as fast, each group higher.
+// - Unfold, Grow and settle over three cycles, eight minutes: a group joins with each of the first
+//   three chord changes, so the scene is whole on the V and comes home to I at the return. Then
+//   they leave one by one and it ends as it began, near silence. The weave grows and thins with them.
+// - The conductor is the opening's 4, a chord every 40 s: D flat major, I vi IV V, bass-led.
+// - Felt Piano, Harp, Glass Bell, Celesta; in each group the fastest plays lowest, so sweeps climb.
+function daybreak():Score{
+  const count=12,s=orreryPiece('Daybreak',{count,seconds:160,root:1,sound:'Harp',palette:'Ember',progression:[0,5,3,4],chordSpan:1/4,
+    resonance:58,stars:30,unfold:{shape:'Grow and settle',cycles:3}},
+    [bass(1),{size:2,floor:49,top:66,kind:'chord'},{size:3,floor:58,top:76,kind:'chord'},{size:3,floor:67,top:86,kind:'chord'},{size:3,floor:77,top:96,kind:'steps'}])
+  const runs=[4,5,3,10,8,6,15,12,9,20,16,12],sounds=(['Warm Bass','Felt Piano','Harp','Glass Bell','Celesta'] as const).flatMap((v,k)=>Array(k>1?3:k+1).fill(v))
+  s.layers.forEach((l,i)=>{if(i<count)Object.assign(l,{turns:runs[i],sound:sounds[i],...i?{volume:[52,46,38,30][Math.floor(i/3)],pan:Math.round(45*Math.sin(i*2.39996))}:{}})})
   return s
 }
 // Rose Window (docs/compositions/epicycles.md), on Epicycles: a chain of five arms whose tip
@@ -916,7 +935,13 @@ export function voicedPitch(octave:number,v:Voicing,n:number){
 // where rounding (or a starting angle stored to a millionth of a degree)
 // puts its beat a hair before it: within a millionth of a beat.
 export function harmonyBeat(s:Score,beat:number){return s.sweepOrder?beat+1e-6:beat}
-export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
+// Unfold's level scales the loudness of what plays. At 0 the part is away and never struck, so a
+// tap on it (Player.audition) sounds in full.
+export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s){
+  const hit=noteOf(s,i,k,beat,harmony),level=s.unfold?unfoldLevel(s,i,beat):1
+  return level&&level<1?{...hit,velocity:hit.velocity*level}:hit
+}
+function noteOf(s:Score,i:number,k:number,beat:number,harmony:Score) {
   if(s.conversation)return talkNote(s,i,k)
   if(s.harmonograph)return penNote(s,i,k)
   if(s.piece)return pieceNote(s,i,k,beat,playbackBpm(s))

@@ -313,7 +313,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PRESET-MENU · Composition menu and built-in scenes
 - where: desktop: scene rail, Composition · phone: Scene panel
-- does: Opens one of the thirty-six built-in scenes or a saved preset (★); Long Arc opens first. The newest are three Pieces (Ground in G Minor, Broken Chords in C and Prelude in C), after Evensong (Ringing: Plain Bob on six bells, sixty rows in six minutes, a chord a lead), Mediant (Farey: twelve voices on 13 to 2 turns, each fraction of the cycle sounded once), Corner to Corner (Billiards: six balls at 2:3 on 8 down to 3 circuits) and Carom (Billiards: four balls at 3:4 and 2:5 over a Drawbar Organ), Silk (Moiré: four Glass Bell rings on 11, 10, 9 and 8 turns over a Drawbar Organ, each neighbouring pair's moiré swelling and clearing once a cycle) and Rosette (Moiré with Spokes: one wave of six chord tones, Vibraphone inside and Celesta outside, on 16 down to 9 turns), Venus Rose (Orrery: Mercury, Venus and Earth at 33, 13 and 8 turns over a bass that strikes at each conjunction, the pentagram of Venus), Resonant Chain (Orrery: the seven planets of TRAPPIST-1 at 24, 15, 9, 6, 4, 3 and 2 turns), Rose Window (Epicycles, 5 arms drawing a six-fold rose once a minute) and Mandala (Epicycles, 8 golden arms drawing an eight-fold mandala over five minutes), Sunflower (Seeds with Seed spirals, 8 voices on every Fibonacci number from 3 to 89), Singing Sand (Plate, 14 voices), Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
+- does: Opens one of the thirty-seven built-in scenes or a saved preset (★); Long Arc opens first. The newest are three Pieces (Ground in G Minor, Broken Chords in C and Prelude in C), after Daybreak (Orrery with Unfold: three soft notes, then the same three twice, three and four times as fast, over eight minutes), Evensong (Ringing: Plain Bob on six bells, sixty rows in six minutes, a chord a lead), Mediant (Farey: twelve voices on 13 to 2 turns, each fraction of the cycle sounded once), Corner to Corner (Billiards: six balls at 2:3 on 8 down to 3 circuits) and Carom (Billiards: four balls at 3:4 and 2:5 over a Drawbar Organ), Silk (Moiré: four Glass Bell rings on 11, 10, 9 and 8 turns over a Drawbar Organ, each neighbouring pair's moiré swelling and clearing once a cycle) and Rosette (Moiré with Spokes: one wave of six chord tones, Vibraphone inside and Celesta outside, on 16 down to 9 turns), Venus Rose (Orrery: Mercury, Venus and Earth at 33, 13 and 8 turns over a bass that strikes at each conjunction, the pentagram of Venus), Resonant Chain (Orrery: the seven planets of TRAPPIST-1 at 24, 15, 9, 6, 4, 3 and 2 turns), Rose Window (Epicycles, 5 arms drawing a six-fold rose once a minute) and Mandala (Epicycles, 8 golden arms drawing an eight-fold mandala over five minutes), Sunflower (Seeds with Seed spirals, 8 voices on every Fibonacci number from 3 to 89), Singing Sand (Plate, 14 voices), Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
 - find: Composition
 - controls: Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
@@ -326,6 +326,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: billiards.test.mjs :: Corner to Corner and Carom: calm, bass-led, home once a cycle, and saved as they are
 - test: orrery.test.mjs :: Venus Rose and Resonant Chain: Orrery pieces on real orbital ratios that meet the calm bar and save as they are
 - test: orrery.test.mjs :: the weave closes at the full alignment: Venus and Earth draw a five-fold rose and a pentagram
+- test: unfold.test.mjs :: Daybreak: three soft notes, each group the same three turns faster, calm with and without Unfold
 - test: ringing.test.mjs :: Evensong: sixty rows, one strike at a time, no row twice, through quantize and swing, round exactly with the cycle
 - test: farey.test.mjs :: Mediant sounds each fraction once: voice n plays φ(n) times, in the order of the Farey sequence, and reads the same backwards
 - test: moire.test.mjs :: Silk and Rosette: Moiré pieces that meet the calm bar and save as they are
@@ -838,6 +839,19 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: together.test.mjs :: the Player waits at Start, Restart returns there, a new Start moves the playhead, and no stale note sounds
 - test: library.test.mjs :: Start is saved, validated and carried through backups
 - test: studio.browser.mjs :: Start Together lines the voices up, Apart spreads them before they meet, and the choice survives reload
+
+### UNFOLD · Unfold: voices join, stay and leave
+- where: desktop and phone: Rhythm → Over time (Individual voices and Repeating groups) · marks on the timeline, and what comes next in words under it
+- does: Off (the default, and any scene saved before it) plays everything throughout. Otherwise a journey of 1 to 16 whole cycles (laps) begins with a few parts, the rest join, all play, then they leave in reverse and it comes round exactly. Grow: joined by 40 %, first leaves at 60 %. Grow and settle: joined by 25 %, leaving slowly from 45 %. One by one: a voice or group at a time, 45 % and 55 %. The first length is the shortest of four minutes or more. Voices join from low to high, bass first and drums last, a voice group together (large ones in parts); repeating groups join furthest round the lap from those playing. Joins and leaves move to the nearest moment the scene has: a cycle's return, a chord change, or a fraction of the cycle where voices meet. A part's strikes rise from 30 % over its first three turns; the first parts start at half level and the bass and pad at a quarter, so it only ever plays softer than the whole scene. Turns, notes, chords and alignments do not change. Parts that are away are drawn faint, as muted ones are, and brighten just before they play. With Start, the journey begins at the next return. A Conversation, a Harmonograph, a piece and a scene of several shapes ignore it and hide the control (Find a tool says so). Saved with the scene, share links and backups.
+- find: Unfold | Unfold length
+- test: unfold.test.mjs :: Unfold only takes strikes away or softens them: the full scene between, the same notes and moments, every journey alike
+- test: unfold.test.mjs :: Unfold: parts join low to high at moments the scene has, and leave in reverse
+- test: unfold.test.mjs :: Unfold follows mutes and Start, and waits unused where it has no meaning
+- test: unfold.test.mjs :: Unfold is saved, shared and checked; a shape layer never holds one
+- test: unfold.test.mjs :: Unfold: the bass and pad rise and fall with the voices and never pass their full level
+- test: unfold.test.mjs :: Unfold on the timeline: its marks and what comes next, in words
+- test: studio.browser.mjs :: Unfold brings voices or groups in over whole cycles, marks the timeline, undoes, reloads, and hides where it has no meaning
+- test: mobile.browser.mjs :: phone: Unfold says what comes next under the timeline, in a line that fits
 
 ### START-POSITIONS · Starting positions, Freeze, Glide, Realign
 - where: desktop and phone: Rhythm → Starting positions

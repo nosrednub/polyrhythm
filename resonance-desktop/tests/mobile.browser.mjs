@@ -740,6 +740,19 @@ test('phone: Feel is first in the dock, its dials drag by touch as one undo step
 })
 // A drag is one undo step from press to lift. A key pressed mid-drag (a tablet keyboard's Shift)
 // used to end the step, so each later move took its own step and one Undo only stepped back a notch.
+test('phone: Unfold says what comes next under the timeline, in a line that fits',async t=>{
+  const {page,panel,tap}=await studio(t,'phone','Daybreak')
+  await panel('Rhythm')
+  await page.locator('label').filter({has:page.locator('[data-help="Unfold"]')}).locator('select').selectOption('One by one')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].unfold?.shape==='One by one')
+  // Closing the panel shows the timeline again.
+  await tap('Rhythm')
+  const next=page.locator('.unfoldNext').filter({hasText:/^1 voice joins in \d\d:\d\d$/})
+  await next.waitFor()
+  const line=await next.boundingBox(),play=await page.getByRole('button',{name:'Play',exact:true}).boundingBox()
+  assert.ok(line.x>=0&&line.x+line.width<=390&&line.y+line.height<=play.y+1,JSON.stringify([line,play]))
+  assert.ok(await page.locator('.timeline i.joins').count())
+})
 test('phone: a dial drag stays one undo step when a key is pressed during it',async t=>{
   const {page,tap,touch,panel,score}=await studio(t,'phone','Prism',undefined,watchTaps)
   await panel('Feel')

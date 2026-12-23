@@ -76,7 +76,8 @@
   .workspace .stats em{font-size:9px;margin:-4px 2px 3px}
   .workspace .stats em span{display:none}
   .workspace .timeline{margin:-4px 2% 0}
-  .workspace:is(.sheet-scene,.sheet-editor) section>:is(.stats,.track,.timeline){display:none}
+  .workspace .unfoldNext{margin:-8px 2% 0;font-size:10px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .workspace:is(.sheet-scene,.sheet-editor) section>:is(.stats,.track,.timeline,.unfoldNext){display:none}
 
   .workspace:not(.zen) :is(.sceneRail,aside){display:none;order:1;flex:none;height:var(--sheet);position:static;
     border:0;border-top:1px solid #39434e;border-radius:14px 14px 0 0;box-shadow:0 -12px 40px #0006}

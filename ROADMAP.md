@@ -66,7 +66,7 @@ This document retains the complete design backlog, including the original Harmon
 
 ## M5 · Arrangements, recording and publishing
 
-- [ ] Timeline with tempo, key, chord, layer entrances, instrument, visualization and macro automation. Provide editable curves, transitions, loop regions, snapshots, seek, save and replay.
+- [~] Done: layer entrances. Unfold brings voices or groups in and out over whole cycles, with marks on the timeline; Daybreak shows it. Still open: timeline with tempo, key, chord, instrument, visualization and macro automation. Provide editable curves, transitions, loop regions, snapshots, seek, save and replay.
 - [ ] Reference arrangement begins with three soft piano notes. At 0:30 add five orbits. At 1:00 increase drift. At 2:00 introduce ambient strings. At 3:00 move from D minor to F major. At 4:00 increase rhythmic complexity. At 5:00 align all nodes. At 5:01 play a resonant chord. Fade to silence by 5:30.
 - [ ] Record live audio, render offline WAV with effect tails, export multitrack MIDI files with tempo and CC, then capture synchronized video with aspect ratio, resolution and frame-rate settings suitable for publishing. Handle unsupported encoders gracefully.
 

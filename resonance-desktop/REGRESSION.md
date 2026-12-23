@@ -329,6 +329,18 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 - **README** has a new screenshot, `docs/screenshots/pendulum-garden.jpg` (`npm run screenshots -- pendulum-garden`).
 - **Portable player.** `scripts/player.mjs` bundles the new modules; the committed `Resonance-Player.html` is rebuilt by CI.
 
+## Unfold and built-in preset: Daybreak (2026-12-23)
+
+A deliberate addition: a whole-scene setting (`src/engine/unfold.ts`) and one scene that uses it. What it does is in [docs/FEATURES.md](../docs/FEATURES.md) (UNFOLD).
+
+- **New optional field** `unfold` ({shape, cycles}). Absent is Off: strikes, notes, bed envelopes and drawing take the same path as before, and no fixture or golden changed. Older versions open a scene that has it and play it whole.
+- **One place each.** `crossings()` drops the strikes of a part that is away, `note()` scales the rest, `sustain()` shapes the bass and pad, and `seen()` replaces `audible()` where views choose a brightness. Voice count, turns, the chord clock and alignments never read it.
+- **Kept but unused** in a Conversation, a Harmonograph, a piece and a scene of several shapes. A shape layer never holds one.
+- **Full alignment** still counts to every voice's return, playing or not ([docs/alignment.md](../docs/alignment.md)).
+- **Discovery, Randomize, New scene and existing presets unchanged.**
+- **Custom chords** (`Voicings.tsx`) now loads on first use, to keep the first download in its budget.
+- **Preset order.** Daybreak sits between Evensong and Ground in G Minor (`pieces.test.mjs`). It has voice groups, so that count in `musicality.test.mjs` is 18.
+
 ## New view and built-in preset: Ringing, Evensong (2026-12-23)
 
 A deliberate addition: a fifteenth Individual-voices view, its own View rhythm figure and one scene. Notes: [docs/compositions/ringing.md](../docs/compositions/ringing.md).

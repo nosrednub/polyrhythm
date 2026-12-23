@@ -1,4 +1,5 @@
-import {playbackBpm,audible,type Score} from '../engine/score.ts'
+import {playbackBpm,type Score} from '../engine/score.ts'
+import {seen,between} from '../engine/unfold.ts'
 import {phase,cycleBeats,figureReturn,since} from '../engine/rhythm.ts'
 import {bassWeights,laneChain,crowd,pale,type Lane} from './lanes.ts'
 import {detailCaps} from './detail.ts'
@@ -168,14 +169,14 @@ export function drawEpicycles(c:CanvasRenderingContext2D,s:Score,b:number,R:numb
   for(const i of chain){
     const l=lanes[i]
     if(!l)continue
-    const col=pal[i%pal.length],tint=l.bass?pale(col,.3):col,on=audible(s,i)
+    const col=pal[i%pal.length],tint=l.bass?pale(col,.3):col,on=seen(s,i,b)
     const [dx,dy]=epicycleArm(l.spin??1,l.r,phase(s,i,b)),x=l.cx+dx,y=l.cy+dy
     const hit=last.get(i),age=hit?(b-hit.beat)/spb:Infinity,lit=on&&hit?hit.force*Math.exp(-age/.55)*flash:0
     if(detailCaps.armCircles[detail]&&l.r>1.5){
-      c.strokeStyle=tint;c.lineWidth=(l.bass?1.1:.8)*k;c.globalAlpha=(on?l.bass?.1:.075:.03)+.12*lit
+      c.strokeStyle=tint;c.lineWidth=(l.bass?1.1:.8)*k;c.globalAlpha=between(on,.03,l.bass?.1:.075)+.12*lit
       c.beginPath();c.arc(l.cx,l.cy,l.r,0,tau);c.stroke()
     }
-    c.strokeStyle=tint;c.lineWidth=(l.bass?1.8:1.2)*k;c.globalAlpha=on?l.bass?.42:.5:.12
+    c.strokeStyle=tint;c.lineWidth=(l.bass?1.8:1.2)*k;c.globalAlpha=between(on,.12,l.bass?.42:.5)
     c.beginPath();c.moveTo(l.cx,l.cy);c.lineTo(x,y);c.stroke()
     if(lit>.01){
       flashing++

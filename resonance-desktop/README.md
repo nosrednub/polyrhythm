@@ -37,7 +37,7 @@ The long tabs (Rhythm, Parts, Music, Mix, Visuals) open with a **Jump to** row: 
 
 ## Scenes and arrangements
 
-The studio has thirty-six built-in scenes under **Composition** (top left; the Scene panel on phones). Every scene is one of five arrangements, chosen on the left: **Individual voices** (fifteen views), **Repeating groups** (five paths), **Conversation** (the Iris tile), **Harmonograph** (the Rosette tile) and **Pieces** (the Wheel tile).
+The studio has thirty-seven built-in scenes under **Composition** (top left; the Scene panel on phones). Every scene is one of five arrangements, chosen on the left: **Individual voices** (fifteen views), **Repeating groups** (five paths), **Conversation** (the Iris tile), **Harmonograph** (the Rosette tile) and **Pieces** (the Wheel tile).
 
 Choose a composition on the left. Click a shape to open its Visuals controls. For individual voices, the same trigger editor is available in Visuals and Rhythm. For repeating groups, use Visuals to set travel and camera, Rhythm to shape the phrase and Music to choose the chord cue. Click an arrangement heading to return to its last shape without leaving the current editor.
 
@@ -355,6 +355,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/lazy.ts and src/parts.tsx split the studio: the stage, transport, Feel, the editor tabs, Layers, the Guide and Find a tool's field come in the first download; Find a tool's index, Help tips (Help.tsx; the ? itself is Hint.tsx), Shuffle and Randomize with Discovery v1–v7, New scene, share links, MIDI, the Library, Recorder, Night mode, Sound designer, Harmony walk, the shape editor and the Conversation and Harmonograph editors load just after or on first use, and every part at idle. Import those through parts.tsx, never statically: tests/bundle.test.mjs holds the first download under its budget and checks the service worker precaches every chunk. Startup checks that need Discovery's moods or Randomize's versions use src/engine/moods.ts and src/engine/randomOptions.ts. Never write `import()` in a module the portable player bundles.
 - src/engine/score.ts defines typed scores, instruments, palettes, preset factories and deterministic pitch selection.
 - src/engine/rhythm.ts converts absolute beats into phase and half-open windows of play-point crossings.
+- src/engine/unfold.ts (Unfold) decides when each voice or group joins and leaves, and how loud and bright it is at a beat; crossings(), note(), the chord bed and the views read it.
 - src/engine/audio.ts owns the Web Audio graph, transport, lookahead scheduler and audition.
 - src/engine/storage.ts holds the IndexedDB adapter.
 - src/visualizers/orbits.ts draws directly on Canvas 2D using the audio clock. Animation does not issue React state updates per frame.
