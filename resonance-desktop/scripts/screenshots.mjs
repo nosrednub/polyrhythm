@@ -193,6 +193,18 @@ const shots={
     await ui.tab('Visuals')
     await ui.play(1.5)
   },
+  // Sunflower on Seeds late in its cycle: most of the head grown, the newest seeds glowing.
+  // 32× gets there in about seven seconds; 1× for the last moment keeps the frame steady.
+  'sunflower':async ui=>{
+    await ui.scene('Sunflower')
+    const s=await ui.score()
+    if(s.view!=='Seeds')throw Error('Sunflower should open on Seeds')
+    await ui.tab('Visuals')
+    await ui.speed('32×')
+    await ui.play(6.4)
+    await ui.speed('1×')
+    await ui.page.waitForTimeout(1500)
+  },
   // A Discovery v7 shuffle, recalled by number: an Octaves scene on Spokes, which v6 never drew.
   'shuffle-v7':async ui=>{
     await ui.recall(1576,7)

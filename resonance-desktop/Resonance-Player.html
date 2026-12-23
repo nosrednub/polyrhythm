@@ -668,7 +668,7 @@ function makeScore(name       ) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-                                                                                                    
+                                                                                                            
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
 // Speed order draws the fastest voice inside (individual voices; repeating
 // groups, whose notes share one path, draw it as Low inside).
@@ -940,7 +940,8 @@ const presets         = [
   manyVoices(),
   betweenTheWords(),
   pendulumGarden(),
-  singingSand()
+  singingSand(),
+  sunflower()
 ]
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
 // ringing plate's edge, and the sand draws the patterns of the voices just struck.
@@ -966,6 +967,36 @@ function singingSand()      {
     if(i>=count)return
     const k=i-2
     Object.assign(l,{turns:24-k,sound:k<6?'Vibraphone':'Glass Bell',volume:(k<6?46:40)-k%6,pan:Math.round(55*Math.sin(k*2.39996))})
+  })
+  return s
+}
+// Sunflower (docs/compositions/sunflower.md), on Seeds: the voices grow a sunflower head,
+// each dropping a seed a golden angle round from its last, and the head is whole at the reunion.
+// - Every Fibonacci number from 3 to 89, once: neighbours turn near the golden ratio, yet
+//   every count is whole, so all eight meet exactly once a cycle, and 228 seeds fill the head.
+// - The conductor (Warm Bass, 3 turns a 4-minute cycle) changes the chord on each strike,
+//   every 80 s; the breath (Soft Pad, 5 turns) sits inside the head with it.
+// - Harp takes chord tones on 21, 13 and 8 turns; Celesta steps above on 89, 55 and 34. In
+//   each group the fastest plays lowest, so every sweep after a reunion climbs.
+// - F major, I vi IV, bass-led: the IV falls home to I at each reunion. About one strike a
+//   second, so between meetings one seed falls at a time.
+function sunflower()      {
+  const count=8
+  const s=grouped(preset('Sunflower',{view:'Seeds',count,seconds:240,bpm:30,root:5,scale:'Major',octave:3,
+    sound:'Harp',blend:0,chaos:0,harmony:100,palette:'Ember',progression:[0,5,3],chordSpan:1/3,
+    bassSound:'Bowed bass',bassOctave:-1,bass:52,pad:42,resonance:55,air:10,
+    attack:20,release:4200,space:76,delay:16,echoTime:750,feedback:28,tone:3000,ambienceLevel:55,effectsLevel:58,
+    chorus:12,reflections:22,roomSize:110,shimmer:18,
+    trail:46,glow:46,links:0,stars:18,cueSeconds:2.5,currentDepth:26,currentPeriod:60,pitchLayout:'Low inside',
+    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+    [bass(2),arpeggio(3),{size:3,floor:72,top:96,kind:'steps'}])
+  const runs=[3,5,21,13,8,89,55,34]
+  s.layers.forEach((l,i)=>{
+    if(i===0)return Object.assign(l,{turns:3,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
+    if(i===1)return Object.assign(l,{turns:5,sound:'Soft Pad',volume:46,pan:0})
+    if(i>=count)return
+    const k=i-2,harp=k<3
+    Object.assign(l,{turns:runs[i],sound:harp?'Harp':'Celesta',volume:harp?46+2*k:30+4*(k-3),pan:Math.round(50*Math.sin(k*2.39996))})
   })
   return s
 }
@@ -2573,8 +2604,8 @@ const lookFields=['palette','trail','glow','links','stars','ellipse','currentDep
 const geometries           =['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade','Spokes']
 // Every view a saved scene, a kit or a kept rhythm may name. Randomize and Discovery draw from
 // geometries above, which stays as it is so every number recalls the same scene; Plate is chosen
-// by hand (and kept by Keep look or Keep rhythm), never drawn.
-const everyView           =[...geometries,'Plate']
+// by hand (and kept by Keep look or Keep rhythm), never drawn; so is Seeds.
+const everyView           =[...geometries,'Plate','Seeds']
 
 // A voice group's band from its register and kind (score.ts names them the same way).
 function bandOf(g            )     {
@@ -8964,6 +8995,12 @@ function drawHarmonograph(c                         ,s      ,b       ,R       ,w
                                                                                       
                                           
               
+                                                                            
+                                                                                       
+                                                                                     
+                                                                                            
+                            
+                                                                                         
  
 
 const clamp=(v       ,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -9207,6 +9244,12 @@ function laneLocal(view         ,l     ,turn       ,w       ,h       ,R       ) 
       const a=(l.spoke??0)+t
       return [l.cx+l.r*Math.cos(a),l.cy+l.r*Math.sin(a)]
     }
+    case 'Seeds':{
+      // Along the sunflower's spiral: a golden angle round and a little further out each
+      // turn, so the play point of turn k is the voice's seed k (seedPoint).
+      const N=l.seedTurns??1,{u}=seedRun(l,turn)
+      return seedPoint(l,(l.seedFrom??0)+u*(l.seedCount??N)/N)
+    }
     case 'Spokes':{
       // In and out along the spoke: the rim at the play point, the inner end half a turn later.
       const r=(l.rim??0)-(l.depth??0)*(1-Math.cos(t))/2,a=l.spoke??0
@@ -9334,6 +9377,48 @@ function plateLanes(s      ,w       ,h       ,R       )       {
     const sx=[-1,1,1,-1][k%4],sy=[1,-1,1,-1][k%4],out=gap+big+(k>>2)*big*1.2
     Object.assign(l,{mode:mode(k),r:big,ry:big,cx:sx*(H+out/Math.SQRT2),cy:sy*(H+out/Math.SQRT2),spoke:Math.atan2(-sy,-sx)})
     lanes[i]=l
+  })
+  return lanes
+}
+
+// Seeds: a sunflower head (phyllotaxis, Vogel's model). Seed n of the head sits n golden
+// angles round from the top (137.508°, a turn divided in the golden ratio) at √(n + ½)
+// spacings from the centre, so every seed takes an equal share of the head and its
+// neighbours lie along spirals that count Fibonacci numbers. The head is one spiral shared out
+// in lane order: the bass first (the heaviest innermost), then the melody (laneOrder), each
+// voice a run of as many seeds as it has turns a cycle, so low notes sit inside and high
+// notes outside, and each voice steps one golden angle round with each turn and drops a
+// seed where it plays. The head holds at most seedCap seeds; past that, each voice's run
+// shrinks in proportion (at least one seed) and a voice takes more than a turn a seed.
+// Drawing only: timing never reads a lane.
+const seedAngle=Math.PI*(3-Math.sqrt(5)),seedCap=3000,seedHead=.9
+function seedPoint(l     ,index       )                {
+  const r=(l.seedUnit??0)*Math.sqrt(Math.max(0,index)+.5),a=index*seedAngle-Math.PI/2
+  return [r*Math.cos(a),r*Math.sin(a)]
+}
+// Where a turn falls in the voice's runs: run m (its cycle), u turns into it, so that the strike
+// that ends turn k of the run (Play point) is at u = k, and the run restarts as the cycle does.
+// A voice that starts part of a turn round strikes first after the cycle begins: its u runs
+// from a little below 0 to a little below N, so the head is whole at the reunion.
+function seedRun(l     ,turn       ){
+  const N=l.seedTurns??1,o=l.seedShift??0,d=o>1e-9?1:0,m=Math.floor((turn-o)/N+1e-9)
+  return {m,u:turn-d-m*N,d}
+}
+function seedLanes(s      ,w       ,h       ,R       )       {
+  const n=s.count,weights=bassWeights(s)??Array.from({length:n},()=>0)
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
+  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[b]-weights[a]||a-b)
+  const order=[...basses,...melody],per=order.map(i=>Math.max(1,turns(s,i)))
+  const total=per.reduce((a,x)=>a+x,0),shrink=total>seedCap?seedCap/total:1
+  const runs=per.map(x=>Math.max(1,Math.min(x,Math.round(x*shrink))))
+  const unit=R*seedHead/Math.sqrt(runs.reduce((a,x)=>a+x,0)),lanes       =[]
+  let from=0
+  order.forEach((i,j)=>{
+    lanes[i]={bass:weights[i],cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,scale:0,shift:0,pool:[0,0],
+      poolRadius:R*.064*(weights[i]?1:crowd(n)),slot:weights[i]?-1:j-basses.length,
+      seedFrom:from,seedCount:runs[j],seedTurns:per[j],seedUnit:unit,
+      seedShift:s.settle?0:((s.layers[i].phase/360)%1+1)%1}
+    from+=runs[j]
   })
   return lanes
 }
@@ -9606,12 +9691,183 @@ function drawPlate(c                         ,s      ,b       ,R       ,lanes   
 
 
 
+// Seeds (an Individual-voices view): a sunflower head that fills in over the cycle. Each voice
+// is a run of one golden-angle spiral (lanes.ts seedLanes), and each turn it drops its next
+// seed where it plays, so by the reunion the head is whole. Seeds glow when struck, then
+// settle in the voice's colour. At the reunion the old head breathes out and fades while the
+// new one starts from the centre of each run. The faint sockets of the whole head show where
+// the seeds will fall, and a gold lattice joins each seed to its nearest neighbours, so the
+// spirals that count Fibonacci numbers appear as the head fills. Everything here is a pure
+// function of the scene and the beat (each voice's phase), so seeking, recording and captures
+// draw the same frame. Drawing only: timing never reads it.
+
+// How long the old head takes to fade after the reunion, in seconds: a thirtieth of the cycle,
+// 1.5 s to 8 s.
+function seedFade(s      ){return Math.min(8,Math.max(1.5,cycleBeats(s)*60/playbackBpm(s)/30))}
+// One seed's turn: whether voice i played it (a rest, a skipped probability step or a silent
+// voice drops no seed).
+function seedSounds(s      ,i       ,k       ){return s.layers[i].volume>0&&(!s.layers[i].steps||playsStep(s,i,k))}
+
+// The head at a beat. For every seed of the head: shown, 1 for a seed dropped this cycle, a
+// fading share for last cycle's seed after the reunion, 0 for an empty socket; old, 1 for
+// last cycle's; owner, its voice. Then each voice's newest seed and how brightly it glows
+// (a quick flash that settles over a couple of seconds), and together: how fully the voices
+// just met, 1 as every voice that plays strikes within a fifth of a second, fading over a
+// couple of seconds (the bloom).
+                                                             
+                                                                                                                                           
+function seedState(s      ,b       ,lanes       )          {
+  const total=lanes.reduce((a,l)=>Math.max(a,(l.seedFrom??0)+(l.seedCount??0)),0)
+  const shown=new Float32Array(total),old=new Uint8Array(total),owner=new Int16Array(total).fill(-1)
+  const spb=playbackBpm(s)/60,fade=seedFade(s),glows           =[],ages                      =[]
+  let placed=0,playing=0
+  for(let i=0;i<s.count;i++){
+    const l=lanes[i]
+    if(l?.seedTurns===undefined)continue
+    const N=l.seedTurns,C=l.seedCount ,F=l.seedFrom ,p=phase(s,i,b)
+    // This run (cycle) and the turns into it; k is the newest seed's turn (−1: none yet).
+    const {m:cycle,u,d}=seedRun(l,p),k=Math.min(N-1,Math.floor(u+1e-9)),turn=(j       )=>cycle*N+d+j
+    // Seconds since this voice's newest strike, and since its run began again (the reunion).
+    const sec=(x       )=>x/rate(s,i)/spb
+    const back=cycle>0?Math.exp(-sec(u+d-(l.seedShift??0))/fade):0
+    if(s.layers[i].volume>0&&audible(s,i))playing++
+    for(let q=0;q<C;q++){
+      // The first turn that drops seed q (more than one turn a seed past seedCap).
+      const j=Math.ceil(q*N/C-1e-9),at=F+q
+      owner[at]=i
+      if(j<=k){if(seedSounds(s,i,turn(j))){shown[at]=1;placed++}}
+      else if(back>.004&&seedSounds(s,i,turn(j)-N)){shown[at]=back;old[at]=1}
+    }
+    if(k<0||!seedSounds(s,i,turn(k))||!audible(s,i))continue
+    const age=sec(u-k),force=Math.min(1,note(s,i,turn(k),b).velocity*s.layers[i].volume/65)
+    if(age<4){glows.push({i,index:F+Math.floor(k*C/N+1e-9),glow:force*Math.exp(-age/1.1)});ages.push({i,a:age})}
+  }
+  // The fullest meeting of the last few seconds: the most voices within a fifth of a second.
+  ages.sort((x,y)=>x.a-y.a||x.i-y.i)
+  let together=0
+  const whole=Math.max(2,playing)
+  for(let j=0,from=0;j<ages.length;j++){
+    while(ages[j].a-ages[from].a>.2)from++
+    const f=(j-from+1)/whole
+    if(f>.5)together=Math.max(together,(f-.5)/.5*Math.exp(-ages[from].a/2))
+  }
+  return {total,shown,old,owner,glows,together,placed}
+}
+
+// The lattice: each seed joined to its two nearest neighbours among the seeds a Fibonacci
+// number before it, the spirals (parastichies) a sunflower is read by. Kept per head size.
+const seedFibonacci=[1,2,3,5,8,13,21,34,55,89,144,233,377,610,987,1597,2584]
+const seedLatticeCache=new Map                   ()
+function seedLattice(total       ){
+  const kept=seedLatticeCache.get(total)
+  if(kept)return kept
+  const unit={seedUnit:1}        ,out         =[]
+  for(let n=1;n<total;n++){
+    const [x,y]=seedPoint(unit,n),near                      =[]
+    for(const f of seedFibonacci){
+      if(f>n)break
+      const [u,v]=seedPoint(unit,n-f)
+      near.push({m:n-f,d:Math.hypot(x-u,y-v)})
+    }
+    near.sort((a,b)=>a.d-b.d||a.m-b.m)
+    for(const {m} of near.slice(0,2))out.push(m,n)
+  }
+  const pairs=Int32Array.from(out)
+  seedLatticeCache.set(total,pairs)
+  return pairs
+}
+
+// What the Seeds view drew in its last frame (the ?debug readout and the browser tests).
+const seedsDrawn={seeds:0,placed:0,glowing:0,frames:0,ms:0}
+
+// Draw the head on a stage centred at the origin with radius R: a faint gold rim, the sockets
+// of the whole head, the lattice, the seeds in their voices' colours (the bass pale), the
+// newest seeds glowing, and a bloom when the voices meet.
+function drawSeeds(c                         ,s      ,b       ,R       ,lanes       ,pal         ,flash       ){
+  const t0=typeof performance!=='undefined'?performance.now():0
+  const st=seedState(s,b,lanes),{total,shown,old,owner}=st,meet=st.together
+  const unit=lanes.find(l=>l?.seedUnit)?.seedUnit??0,head=R*seedHead,tau=2*Math.PI
+  // Old seeds breathe out a little as they fade.
+  const at=(n       )                =>{
+    const [x,y]=seedPoint({seedUnit:unit}        ,n)
+    if(!old[n])return [x,y]
+    const out=1+.07*(1-shown[n])
+    return [x*out,y*out]
+  }
+  const size=(n       )=>unit*.46*(.8+.35*Math.sqrt((n+.5)/total))
+  c.save()
+  // The bloom when the voices meet, and the rim.
+  if(meet>.01){
+    const glow=c.createRadialGradient(0,0,0,0,0,head*1.35)
+    glow.addColorStop(0,'#f3d9a0');glow.addColorStop(.55,'#f3d9a033');glow.addColorStop(1,'#f3d9a000')
+    c.globalAlpha=.28*meet*flash;c.fillStyle=glow;c.beginPath();c.arc(0,0,head*1.35,0,tau);c.fill()
+  }
+  c.strokeStyle='#d7b675';c.lineWidth=1.1;c.globalAlpha=.3+.4*meet*flash
+  c.beginPath();c.arc(0,0,head+unit*.9,0,tau);c.stroke()
+  c.globalAlpha=.08;c.beginPath();c.arc(0,0,head+unit*.9+R*.014,0,tau);c.stroke()
+  // Sockets: the whole head, faint, where no seed is shown.
+  c.fillStyle='#cdbd98';c.globalAlpha=.09
+  c.beginPath()
+  for(let n=0;n<total;n++)if(!shown[n]){const [x,y]=at(n),r=size(n)*.32;c.moveTo(x+r,y);c.arc(x,y,r,0,tau)}
+  c.fill()
+  // The lattice between shown seeds, in four steps of brightness.
+  const pairs=seedLattice(total),steps           =[[],[],[],[]]
+  for(let q=0;q<pairs.length;q+=2){
+    const v=Math.min(shown[pairs[q]],shown[pairs[q+1]])
+    if(v>.05)steps[Math.min(3,Math.floor(v*4))].push(pairs[q],pairs[q+1])
+  }
+  c.strokeStyle='#e9d3a2';c.lineWidth=.7
+  steps.forEach((list,j)=>{
+    if(!list.length)return
+    c.globalAlpha=(j+.5)/4*(.07+.3*meet*flash)
+    c.beginPath()
+    for(let q=0;q<list.length;q+=2){const [x,y]=at(list[q]),[u,v]=at(list[q+1]);c.moveTo(x,y);c.lineTo(u,v)}
+    c.stroke()
+  })
+  // Seeds: one path per voice and brightness step.
+  const paths=new Map                 ()
+  for(let n=0;n<total;n++){
+    if(!shown[n]||owner[n]<0)continue
+    const key=owner[n]*5+Math.min(4,Math.floor(shown[n]*5)),list=paths.get(key)
+    if(list)list.push(n);else paths.set(key,[n])
+  }
+  for(const [key,list] of [...paths].sort((a,b)=>a[0]-b[0])){
+    const i=Math.floor(key/5),step=(key%5+.5)/5,col=pal[i%pal.length]
+    c.fillStyle=lanes[i].bass?pale(col,.3):col
+    c.globalAlpha=Math.min(1,.62*step*(audible(s,i)?1:.3)*(1+.35*meet))
+    c.beginPath()
+    for(const n of list){const [x,y]=at(n),r=size(n);c.moveTo(x+r,y);c.arc(x,y,r,0,tau)}
+    c.fill()
+  }
+  // The newest seeds glow, then settle.
+  c.globalCompositeOperation='lighter'
+  let glowing=0
+  for(const {i,index,glow} of st.glows){
+    if(glow<.01)continue
+    glowing++
+    const [x,y]=at(index),r=size(index),col=pal[i%pal.length],halo=r*(3.5+2*glow)
+    const g=c.createRadialGradient(x,y,0,x,y,halo)
+    g.addColorStop(0,col);g.addColorStop(1,col+'00')
+    c.globalAlpha=.55*glow*flash;c.fillStyle=g;c.beginPath();c.arc(x,y,halo,0,tau);c.fill()
+    c.globalAlpha=.9*glow*flash;c.fillStyle='#fff4de';c.beginPath();c.arc(x,y,r*(.55+.45*glow),0,tau);c.fill()
+  }
+  c.globalCompositeOperation='source-over'
+  c.restore()
+  Object.assign(seedsDrawn,{seeds:total,placed:st.placed,glowing,frames:seedsDrawn.frames+1,
+    ms:typeof performance!=='undefined'?performance.now()-t0:0})
+}
+
+
+
+
+
 
 
 
 
 
                                               
+
 
 
 
@@ -9885,8 +10141,11 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     // Past 30 voices: thinner, smaller, shorter trails (crowd in lanes.ts); 1 up to 30.
     const k=crowd(s.count),steps=(n       )=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
-    // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels.
-    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
+    // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels;
+    // Seeds on its runs of the sunflower's spiral.
+    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
+    // Seeds: the sunflower head, under the voices, from each voice's phase.
+    if(viewMode==='Seeds'&&lanes)drawSeeds(c,s,b,R,lanes,pal,flash)
     // Plate: the plate and its sand, under the wheels, from the strikes the audio plays.
     if(viewMode==='Plate'&&lanes){
       const cache=plateRecent(s,b,plateCaches.get(art),shown())
@@ -10054,6 +10313,15 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
           c.lineWidth=(1.6-j*16/n*.06)*(heavy?1.5:k);c.globalAlpha=.8*(1-j/n)**2*(heavy?.55:1)
           c.beginPath();c.arc(g.cx,g.cy,g.r,angle-(j+1)*span*1.6/n,angle-j*span*1.6/n+.003);c.stroke()
         }
+      }else if(viewMode==='Seeds'&&g){
+        // A voice travels its run of the spiral, a golden angle a turn, and drops a seed as it plays.
+        points[i]=drawn 
+        const n=steps(24)
+        if(!muted&&span)for(let j=1;j<=n;j++){
+          const [x,y]=laneLocal(viewMode,g,p-span*j*24/n/72,w,h,R)
+          c.globalAlpha=.5*(1-j/n)**2*(heavy?.6:1)
+          disk(x,y,heavy?3:2*k,col)
+        }
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
         else{
@@ -10096,7 +10364,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         c.moveTo(x,y-radius);c.lineTo(x+radius,y);c.lineTo(x,y+radius);c.lineTo(x-radius,y)
         c.closePath();c.stroke()
       }
-      const markers=turnPlaces(s,i,Math.floor(p+1e-9)).map(v=>v-sweepRate(s)*b)
+      // Seeds' path never repeats within a cycle: a target is the next turn's place there.
+      const turn=Math.floor(p+1e-9)
+      const markers=turnPlaces(s,i,turn).map(v=>v-sweepRate(s)*b).map(v=>viewMode==='Seeds'?turn+v-Math.floor(v)+(turn+v-Math.floor(v)<p-1e-9?1:0):v)
       c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=heavy?.4:.54
       const seen=new Set        ()
       const activeStep=playsStep(s,i,Math.floor(p+1e-9))
@@ -10150,7 +10420,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         bloom(x,y,R*.16*(heavy?1+.7*heavy:k),col,(1-u)**3*force*flash)
         c.globalAlpha=(1-u)**2*force*flash
         c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
-        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:.21)*(heavy?1.5:k)
+        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:.21)*(heavy?1.5:k)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
         else c.arc(x,y,size,0,tau)
