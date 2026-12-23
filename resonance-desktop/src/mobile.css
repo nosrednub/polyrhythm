@@ -31,7 +31,7 @@
   .shortcuts{display:none}
   .exit{min-width:44px}
   .zen .exit{opacity:.7;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right))}
-  canvas,.dial [role=slider],.rail,.handles,.pen,.dock{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  canvas,.dial [role=slider],.rail,.handles,.pen,.dock{-webkit-touch-callout:none}
   .pointTools{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){button:active{transform:none}}
