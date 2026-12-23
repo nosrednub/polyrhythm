@@ -72,6 +72,8 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
 // Each studio is a touch device: (pointer:coarse) and (hover:none) hold from load to the end of
 // the test. Page script cannot change emulation, so a failed check or audit says whether the
 // browser's emulation (with when it changed and the last taps) or the touch stylesheet went missing.
+// Two browsers running side by side once lost it in the same instant, so the likely cause is the Mac
+// itself (an input device or display connecting or waking), not the app: rerun that part.
 function watchPointer(){
   const log=window.pointerLog=[]
   for(const q of ['(pointer:coarse)','(hover:none)'])matchMedia(q).addEventListener('change',e=>log.push(q+' '+e.matches+' @'+Math.round(e.timeStamp)))
