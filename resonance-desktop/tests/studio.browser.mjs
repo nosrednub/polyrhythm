@@ -27,6 +27,10 @@ before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
   await server.listen()
   browser=await launchBrowser()
+  // What ended a crashed page: 5 is a failed check inside Chromium, 11 a bad memory access.
+  const cdp=await browser.newBrowserCDPSession()
+  await cdp.send('Target.setDiscoverTargets',{discover:true})
+  cdp.on('Target.targetCrashed',e=>console.log('page crashed: '+e.status+' '+e.errorCode))
 })
 // Every test closes its pages (each page is its own context): none may be left holding a renderer.
 after(async()=>{const open=browser?.contexts().length??0;await browser?.close();await server?.close();assert.equal(open,0,'browser contexts left open')})
