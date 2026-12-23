@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react'
-import {markerPositions,figureDefaults,figureStart,knotRatios,slopeFamilies,pointCounts,pointLayout,pointsNow,withPoints,rotatePoints,strikeRate} from '../engine/rhythm.ts'
+import {markerPositions,figureDefaults,figureStart,knotRatios,slopeFamilies,pointCounts,pointLayout,pointsNow,withPoints,rotatePoints,strikeRate,ringMethods,ringBand} from '../engine/rhythm.ts'
 import {calm} from '../engine/calm.ts'
 import type {Score} from '../engine/score.ts'
 import {gateCount,lapPointCounts} from '../engine/ensemble.ts'
@@ -91,6 +91,7 @@ export function triggerText(s:Score){
       case 'Moiré':return stageViews.moire?.notes.view??''
       case 'Billiards':return stageViews.billiards?.notes[f?.slope?'view':'off']??''
       case 'Farey':return stageViews.farey?.notes.view??''
+      case 'Ringing':return stageViews.ringing?.notes[!f?.method?'off':ringBand(s,f.method).some(Boolean)?'view':'alone']??''
       case 'Epicycles':return 'Epicycles keeps the plain gate: each arm plays once a turn as it points straight up. Its chain follows pitch, and timing never does.'
     }
   }
@@ -101,6 +102,7 @@ export function triggerText(s:Score){
   if(s.view==='Billiards'&&stageViews.billiards&&(!s.trigger||s.trigger==='Top'))return stageViews.billiards.notes.plain
   if(s.view==='Moiré'&&stageViews.moire&&(!s.trigger||s.trigger==='Top'))return stageViews.moire.notes.plain
   if(s.view==='Farey'&&stageViews.farey&&(!s.trigger||s.trigger==='Top'))return stageViews.farey.notes.plain
+  if(s.view==='Ringing'&&stageViews.ringing&&(!s.trigger||s.trigger==='Top'))return stageViews.ringing.notes.plain
   if(s.view==='Epicycles'&&(!s.trigger||s.trigger==='Top'))return 'Each voice is an arm pinned to the tip of the one inside it, the bass longest at the centre, and plays once a turn as its arm points straight up. The last arm’s tip draws a figure that closes as the voices come home together, then starts again.'
   if(s.view==='Spokes'&&(!s.trigger||s.trigger==='Top'))return 'Each voice moves in and out along its spoke and plays once a turn as it reaches the rim of its band. A faint ring marks each rim.'
   if(s.trigger==='Custom')return 'Diamonds mark the selected positions. A closing ring predicts a sounding hit. Edit individual voices in Parts.'
@@ -116,6 +118,7 @@ export function triggerText(s:Score){
       case 'Epicycles':return 'Each arm plays as it points straight up and again as it points straight down.'
       case 'Billiards':return 'Each ball plays as it meets a cushion and again as it crosses the middle of its table.'
       case 'Farey':return 'Each voice plays as it touches the rim and again at its deepest, halfway to the next touch.'
+      case 'Ringing':return 'Each voice plays as it touches the edge and again at its deepest, halfway to the next touch.'
       case 'Lissajous':return 'Each curve plays at all four crossings of its horizontal axis.'
       case 'Ripples':return 'Each pool releases a wave twice per turn.'
       default:return 'An orbit plays at the top and bottom of its path.'
@@ -136,10 +139,11 @@ export function triggerPatch(s:Score,trigger:Score['trigger']):Partial<Score>{
 // View rhythm: each view's one figure dial, in degrees of a turn, or its choices (0 is the plain gate).
 const figureDials={Pendulums:['bell','Bell angle',80],Strings:['bow','Bow angle',80],Orbits:['tilt','Gate tilt',90],
   Ripples:['wave','Wavefront',90],Cascade:['terraces','Terraces',90],Spokes:['breath','Breath',180]} as const
-const figureChoices:{[V in NonNullable<Score['view']>]?:['knot'|'slope'|'share',string,string,[number,string][]]}={
+const figureChoices:{[V in NonNullable<Score['view']>]?:['knot'|'slope'|'share'|'method',string,string,[number,string][]]}={
   Lissajous:['knot','Figure ratio','Off',knotRatios.map(n=>[n,n+':'+(n-1)])],
   Billiards:['slope','Slope','Off',Object.entries(slopeFamilies).map(([n,[lead]])=>[+n,lead.join(':')])],
-  Farey:['share','Voices per fraction','All',[[1,'1'],[2,'2'],[3,'3']]]}
+  Farey:['share','Voices per fraction','All',[[1,'1'],[2,'2'],[3,'3']]],
+  Ringing:['method','Method','Off',ringMethods]}
 export function ViewFigure({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
   const view=s.view??'Orbits'
   const choice=figureChoices[view]
@@ -148,7 +152,8 @@ export function ViewFigure({score:s,change}:{score:Score;change:(patch:Partial<S
     const set=(n:number)=>{const {[key]:_,...rest}=s.figure??{};change({figure:n?{...rest,[key]:n}:rest})}
     return <div className="pointPresets"><strong>{label} <Hint name={label}/></strong>
       <div className="choices">{[[0,none] as const,...choices].map(([n,name])=><button key={n} aria-pressed={a===n} data-help={label}
-        onClick={()=>set(n)}>{name}</button>)}</div></div>
+        onClick={()=>set(n)}>{name}</button>)}</div>
+      {view==='Ringing'&&<button data-tool="Ring together" onClick={()=>{const patch=stageViews.ringing?.together(s);if(patch)change(patch)}}>Ring together</button>}</div>
   }
   if(!(view in figureDials))return null
   const [key,label,max]=figureDials[view as keyof typeof figureDials]
@@ -168,6 +173,7 @@ const locations={
   Billiards:[['Cushion',0],['Between',25,75],['Middle',50]],
   Epicycles:[['Up',0],['Sides',25,75],['Down',50]],
   Farey:[['Rim',0],['Midway',25,75],['Deepest',50]],
+  Ringing:[['Edge',0],['Midway',25,75],['Deepest',50]],
   Lissajous:[['Crossing 1',0],['Crossing 2',25],['Crossing 3',50],['Crossing 4',75]],
   Ripples:[['Pulse 1',0],['Pulse 2',25],['Pulse 3',50],['Pulse 4',75]]
 } as const
@@ -203,6 +209,7 @@ const pointPlaces:Record<string,string>={
   Spokes:'0° is the rim of each band and 180° its inner end.',
   Plate:'0° is where each wheel touches the plate and 180° its far side.',
   Billiards:'0° is where each ball meets a cushion and 180° the middle of its table.',
+  Ringing:'0° is where each voice touches the edge and 180° its deepest.',
   Epicycles:'0° is where each arm points straight up from its joint and 180° straight down; an arm that spins back passes 270° before 90°.',
   Seeds:'0° is where each voice drops its seed; a turn carries it a golden angle round the head to the next, and 180° is halfway.',
   Ripples:'A pool has no path to show: turning moves when in each turn it pulses.'}

@@ -22,7 +22,7 @@ const phoneShots=new Set(['phone'])
 const publicUrl='https://nosrednub.com/resonance/'
 const publicShots=new Set(['share'])
 // Images over this size are re-taken at a lower JPEG quality.
-const maxBytes=600*1024,shotBytes={mediant:400*1024}
+const maxBytes=600*1024,shotBytes={mediant:400*1024,evensong:400*1024}
 // The Randomize shot's seed, chosen for a legible scene.
 const randomSeed=Number(process.env.RANDOM_SEED||123456)
 
@@ -234,6 +234,16 @@ const shots={
     await ui.play(13)
     await ui.speed('1×')
     await ui.page.waitForTimeout(1500)
+  },
+  // Evensong on Ringing about two thirds of the way round, the braid lit behind the hand.
+  'evensong':async ui=>{
+    await ui.scene('Evensong')
+    await ui.tab('Visuals')
+    await ui.speed('32×')
+    await ui.play(1)
+    await untilReturn(ui,120)
+    await ui.speed('1×')
+    await ui.page.waitForTimeout(3000)
   },
   // Silk on Moiré a little over a third of the way through its four minutes: each neighbouring pair
   // of ring gratings has opened into a fan of soft rays, the fans crossing at the voices' angles.

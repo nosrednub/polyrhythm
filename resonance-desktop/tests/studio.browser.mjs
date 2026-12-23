@@ -308,6 +308,29 @@ test('Farey: Mediant draws its circles, Voices per fraction thins the strikes, a
   await page.waitForFunction(()=>window.__resonance?.counters().farey.frames>0)
   assert.deepEqual((await score()).figure,{share:3})
 })
+// Ringing (docs/FEATURES.md, VIEWS and VIEW-RHYTHM): Evensong opens on it, and Method orders the bells.
+test('Ringing: Evensong braids its bells, Method reorders the strikes, Ring together makes a band, and it survives a reload',async t=>{
+  const {page,click,field,preset,score}=await studio(t,'Evensong'),stored=method=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.method===n,method)
+  const strikes=s=>crossings(s,0,cycleBeats(s)/10).map(x=>x.i).join(),choice=name=>page.locator('.choices [data-help="Method"]').filter({hasText:name})
+  const drawn=want=>page.waitForFunction(w=>{const r=window.__resonance?.counters().ringing;return r&&Object.entries(w).every(([k,v])=>r[k]===v)},want)
+  await page.goto(page.url().split('?')[0]+'?debug')
+  await drawn({bells:6,rows:60,closed:true})
+  await click('Rhythm')
+  assert.equal(await choice('Plain Bob').getAttribute('aria-pressed'),'true')
+  const bob=strikes(await score())
+  await choice('Plain hunt').click();await stored(1)
+  assert.notEqual(strikes(await score()),bob)
+  await choice('Off').click();await stored(undefined);await drawn({bells:0})
+  // Still Water's voices all turn at different speeds: Ring together makes them one band of four.
+  await preset('Still Water')
+  await click('Visuals');await field('View').selectOption('Ringing')
+  await click('Rhythm');await field('Note trigger').selectOption('View');await stored(1);await drawn({bells:0})
+  await click('Ring together');await drawn({bells:4,closed:true})
+  const s=await score()
+  await page.reload()
+  await drawn({bells:4,closed:true})
+  assert.deepEqual(await score(),s)
+})
 test('View rhythm dials on Orbits, Ripples, Cascade and Lissajous move the strikes and survive a reload',async t=>{
   // Long Arc has voice groups, so Terraces steps.
   const {page,click,field,score}=await studio(t,'Long Arc')
@@ -356,7 +379,7 @@ test('every individual view, five trigger choices, typed rhythms and instrument 
     assert.equal((await score()).trigger,mode)
   }
   await click('Visuals')
-  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Farey']){
+  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Farey','Ringing']){
     await field('View').selectOption(view)
     assert.equal((await score()).view,view)
   }
@@ -491,7 +514,7 @@ test('palette opens the requested editor and preserves both arrangements across 
   }
   await click('3D')
   const pattern=await score()
-  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Farey','Pendulums']){
+  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Farey','Ringing','Pendulums']){
     await click('Choose '+view)
     assert.equal((await score()).view,view)
   }
@@ -965,8 +988,8 @@ test('a scene saved in each stage view opens cold, plays while its view loads, t
   const {page,click,button,preset}=await studio(t,'Still Water')
   const base=page.url().split('?')[0]
   const counters=()=>page.evaluate(()=>window.__resonance.counters())
-  const views=['Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Farey']
-  for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],['Moiré','moire'],['Billiards','billiards'],['Farey','farey'],
+  const views=['Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Farey','Ringing']
+  for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],['Moiré','moire'],['Billiards','billiards'],['Farey','farey'],['Ringing','ringing'],
     ['Between the Words','conversation'],['Pendulum Garden','harmonograph'],['Ground in G Minor','pieces']]){
     if(views.includes(scene)){
       await preset('Still Water')

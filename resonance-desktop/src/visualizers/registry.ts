@@ -6,6 +6,7 @@ import type {seedsDrawn} from './seeds.ts'
 import type {epicyclesDrawn} from './epicycles.ts'
 import type {billiardsDrawn,billiardsNotes} from './billiards.ts'
 import type {fareyDrawn} from './farey.ts'
+import type {ringDrawn,ringNotes} from './ringing.ts'
 
 // Stage views that load on first use in the studio and are bundled statically in the portable
 // player (scripts/player.mjs, which lists this module before them). In the studio the stage
@@ -43,9 +44,10 @@ export const stageViews:{
   plate?:LaneView<typeof plateDrawn>
   billiards?:LaneView<typeof billiardsDrawn>&{lanes:(s:Score,w:number,h:number,R:number)=>Lane[];notes:typeof billiardsNotes}
   seeds?:LaneView<typeof seedsDrawn>
-  // Epicycles' arms are its lanes, and Farey's voices ride its hand: both are built at a beat.
+  // Epicycles' arms are its lanes, and Farey's and Ringing's voices ride the hand: all are built at a beat.
   epicycles?:LaneView<typeof epicyclesDrawn>&BeatLanes
   farey?:LaneView<typeof fareyDrawn>&BeatLanes&{notes:{view:string;plain:string}}
+  ringing?:LaneView<typeof ringDrawn>&BeatLanes&{notes:typeof ringNotes;together:(s:Score)=>Partial<Score>}
 }={}
 export type ViewName=keyof typeof stageViews
 // The views a scene and its shapes draw.
@@ -56,7 +58,7 @@ export function viewsOf(s:Score):ViewName[]{
     if(v.conversation)names.add('conversation')
     else if(v.harmonograph)names.add('harmonograph')
     else if(v.piece)names.add('pieces')
-    else if(!v.ensemble&&(v.view==='Plate'||v.view==='Seeds'||v.view==='Epicycles'||v.view==='Orrery'||v.view==='Billiards'||v.view==='Farey'))names.add(v.view.toLowerCase() as ViewName)
+    else if(!v.ensemble&&(v.view==='Plate'||v.view==='Seeds'||v.view==='Epicycles'||v.view==='Orrery'||v.view==='Billiards'||v.view==='Farey'||v.view==='Ringing'))names.add(v.view.toLowerCase() as ViewName)
     else if(!v.ensemble&&v.view==='Moiré')names.add('moire')
   }
   return [...names]

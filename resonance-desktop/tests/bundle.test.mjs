@@ -11,7 +11,7 @@ import {moodNames} from '../src/engine/moods.ts'
 // First load (lazy.ts, parts.tsx): the page's own script and the chunks it imports statically must
 // stay under this many bytes, minified. It was 892 KB in one chunk before the split. Raise it only
 // for a deliberate reason, after moving what can wait into parts.tsx. Every stage view beyond Orbits'
-// own (Conversation, Harmonograph, Pieces, Orrery, Moiré, Billiards, Plate, Seeds, Epicycles, Farey) loads on first use
+// own (Conversation, Harmonograph, Pieces, Orrery, Moiré, Billiards, Plate, Seeds, Epicycles, Farey, Ringing) loads on first use
 // through visualizers/registry.ts: the studio fills it then, the portable player statically. With
 // them out, the first download measured 666 KB on 2026-12-23; the budget sits about 14 KB above it.
 const budget=680_000
@@ -23,7 +23,7 @@ const later=['src/engine/discovery.ts','src/engine/musicality.ts','src/engine/sh
   'src/components/SoundDesigner.tsx','src/components/HarmonyWalk.tsx','src/components/Conversation.tsx','src/components/Harmonograph.tsx',
   'src/components/Pieces.tsx','src/engine/smf.ts','src/visualizers/pieces.ts','src/visualizers/orrery.ts','src/components/Orrery.tsx',
   'src/visualizers/billiards.ts','src/visualizers/moire.ts','src/components/Moire.tsx','src/visualizers/conversation.ts','src/visualizers/harmonograph.ts','src/visualizers/plate.ts',
-  'src/visualizers/seeds.ts','src/visualizers/epicycles.ts','src/visualizers/farey.ts']
+  'src/visualizers/seeds.ts','src/visualizers/epicycles.ts','src/visualizers/farey.ts','src/visualizers/ringing.ts']
 const root=new URL('../',import.meta.url).pathname
 let out,dir
 before(async()=>{

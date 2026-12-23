@@ -329,6 +329,15 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 - **README** has a new screenshot, `docs/screenshots/pendulum-garden.jpg` (`npm run screenshots -- pendulum-garden`).
 - **Portable player.** `scripts/player.mjs` bundles the new modules; the committed `Resonance-Player.html` is rebuilt by CI.
 
+## New view and built-in preset: Ringing, Evensong (2026-12-23)
+
+A deliberate addition: a fifteenth Individual-voices view, its own View rhythm figure and one scene. Notes: [docs/compositions/ringing.md](../docs/compositions/ringing.md).
+
+- **Timing.** Without the figure, Ringing strikes exactly as Orbits under every Note trigger (`ringing.test.mjs` checks the Plate pins). No fixture changed.
+- **New optional value** `figure.method` (Method: 1 Plain hunt, 2 Plain Bob). Absent is Off, so scenes saved before it are unchanged. Choosing View rhythm writes 1 on any view, only Ringing reads it, and older versions refuse a scene that has it.
+- **Discovery, Randomize and New scene unchanged.** Ringing is in `everyView` only.
+- **Preset order.** Evensong sits between Mediant and Ground in G Minor (`pieces.test.mjs`). It has voice groups, so that count in `musicality.test.mjs` is 17.
+
 ## New view and built-in preset: Farey, Mediant (2026-12-23)
 
 A deliberate addition: a fourteenth Individual-voices view, its own View rhythm figure and one scene. Notes: [docs/compositions/farey.md](../docs/compositions/farey.md).

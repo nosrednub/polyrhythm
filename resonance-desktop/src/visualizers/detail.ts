@@ -38,6 +38,8 @@ export const detailCaps={
   armPoints:[2400,2000,1400,900],armCircles:[true,true,true,false],
   // Farey: the most circles drawn, the simplest fractions first.
   fareyBeads:[600,420,260,140],
+  // Ringing: the points each strand is drawn from between two strikes.
+  ringPoints:[10,8,6,4],
   // Seed spirals: the most arms lit at once (the newest strikes) and meetings drawn.
   seedArms:[10,10,5,2],seedMeets:[3,3,2,1]
 }

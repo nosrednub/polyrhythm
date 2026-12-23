@@ -165,11 +165,11 @@ function knotHits(s:Score,from:number,to:number){
   const hits:Crossing[]=[]
   for(let i=0;i<s.count;i++){
     if(!audible(s,i)||!targetTurns(s,i).length)continue
-    const F=knots(s,i),lo=phase(s,i,from)-1e-9,hi=phase(s,i,to)-1e-9,a=melodic(s,i)?knotOf(s):0
+    const F=knots(s,i),lo=phase(s,i,from)-1e-9,hi=phase(s,i,to)-1e-9,a=oneOf(s,i)
     for(let n=knotIndex(F,lo);knotAt(F,n)<hi;n++){
       const k=knotSpan(F)>1?Math.floor(knotAt(F,n)+1e-9):Math.floor(n/F.length)
-      // Knot: of its a places a turn, turn k plays one.
-      if(a&&Math.abs(F[n-k*F.length]-knotPlace(a,k))>1e-9)continue
+      // Knot and Method: of its places a turn, turn k plays one.
+      if(a&&Math.abs(F[n-k*F.length]-turnPlaces(s,i,k)[0])>1e-9)continue
       if(knotAt(F,n)>=lo&&playsStep(s,i,k)&&sharesTurn(s,i,k))hits.push({i,k,beat:until(s,knot(s,i,n,F))})
     }
   }
@@ -194,13 +194,14 @@ function snapHits(s:Score,from:number,to:number){
 // The next exact shared top crossing of a proper subset of the voices.
 // For a pair completing m and n turns the meeting interval is B/gcd(m,n).
 export function nextPartial(s:Score,b:number){
-  const full=reunionBeats(s,b)
+  const line=reunionBeats(s,b),full=line&&ringing(s)?figureReturn(s,b):line
   b=since(s,b)
   if(!full||s.settle&&b<cycleBeats(s)||s.layers.some((_,i)=>i<s.count&&expressive(s,i)))return undefined
   const end=(Math.floor(b/full+1e-9)+1)*full
   let beat=end
   for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
-    const period=cycleBeats(s)/gcd(turns(s,i),turns(s,j))
+    // The bells of a band start every row together: they count each lead instead.
+    const period=cycleBeats(s)*ringLead(s,i,j)/gcd(turns(s,i),turns(s,j))
     beat=Math.min(beat,(Math.floor(b/period+1e-9)+1)*period)
   }
   if(end-beat<1e-8)return null
@@ -243,7 +244,7 @@ export function returnBeats(s:Score,beat=0){
   return cycleBeats(s)/divisor
 }
 // The Full alignment readout: the return, or under Knot and Slope the figure's return,
-// a whole number of returns (Start and bass dynamics keep returnBeats).
+// a whole number of returns (Start and bass dynamics keep returnBeats). Method's is the bells coming round.
 export function figureReturn(s:Score,beat=0){
   const full=returnBeats(s,beat)
   return full&&full*knotReturn(s)
@@ -252,13 +253,14 @@ export function figureReturn(s:Score,beat=0){
 // and the whole figure returns when each melody voice has also played whole
 // cells of a turns: after n line-ups, n the lcm of a/gcd(a, t/g). 1 when
 // every melody voice's turns are a multiple of a, and without Knot. Slope
-// the same, a the turns of a ball's circuit: out to the far corner and home.
+// the same, a the turns of a ball's circuit: out to the far corner and home; and
+// Method, a the rows its band rings before it comes round.
 function knotReturn(s:Score){
-  const a=knotOf(s)||2*(slopeSum(s)-1)
-  if(!a)return 1
+  const all=knotOf(s)||2*(slopeSum(s)-1)
+  if(!all&&!ringing(s))return 1
   let g=0,n=1
   for(let i=0;i<s.count;i++)g=gcd(g,turns(s,i))
-  for(let i=0;i<s.count;i++)if(melodic(s,i)){const m=a/gcd(a,turns(s,i)/g);n=n*m/gcd(n,m)}
+  for(let i=0;i<s.count;i++)if(melodic(s,i)){const a=all||(bellOf(s,i)?.rows??1),m=a/gcd(a,turns(s,i)/g);n=n*m/gcd(n,m)}
   return n
 }
 // A starting offset as an exact fraction of a turn (stored degrees are rounded).
@@ -280,7 +282,8 @@ export function nextMeeting(s:Score,b:number){
   let best=end/B
   const take=(u0:number,g:number)=>{const k=Math.floor((u-u0)*g+1e-9)+1;best=Math.min(best,u0+k/g)}
   for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
-    const g=gcd(t[i],t[j]),[pi,qi]=f[i],[pj,qj]=f[j]
+    const g=gcd(t[i],t[j]),[pi,qi]=f[i],[pj,qj]=f[j],lead=ringLead(s,i,j)
+    if(lead>1){take(-pi/qi/g,g/lead);continue}
     if(pi*qj===pj*qi)take(0,g)
     // Strike-line meeting: R = φ_i·t_j − φ_j·t_i must be a whole multiple of g.
     const R=(pi*qj*t[j]-pj*qi*t[i])/(qi*qj)
@@ -685,17 +688,19 @@ export function markerPositions(s:Score,i:number):number[]{
 //   p + q − 1 turns and strikes each cushion it meets, p against q, a corner once.
 //   So it strikes as often as it turns, unevenly (2:3 gives 4/3, 2/3, 2/3, 4/3 of a turn).
 // - Farey (Voices per fraction): voices keep the gate and take turns at it (sharesTurn).
+// - Ringing (Method): voices that turn together ring one row a turn, each at the place the
+//   method gives it in that row (bellPlace).
 // Plate keeps the plain gate: its modes follow pitch, and timing never does.
 // Bell and Bow sound at their defaults when absent; the once-a-turn figures
-// (tilt, wave, terraces, breath, knot, slope) keep the plain gate when absent, so a
+// (tilt, wave, terraces, breath, knot, slope, method) keep the plain gate when absent, so a
 // scene saved with View rhythm on those views before they had a figure, and
 // Random v1 numbers, sound as before. Choosing View rhythm writes
 // figureStart. Bass and Drum voices keep the plain gate (the bass conducts
 // the chords). Every voice completes whole turns, so the scene returns
-// exactly: every cycle, or for Knot and Slope when each voice has completed a
-// whole number of cells or circuits (knotReturn).
+// exactly: every cycle, or for Knot, Slope and Method when each voice has completed a
+// whole number of cells, circuits or courses (knotReturn).
 export const figureDefaults={bell:30,bow:60,tilt:0,wave:0,terraces:0,breath:0}
-export const figureStart={tilt:45,wave:45,terraces:45,breath:90,knot:3,slope:5,share:1}
+export const figureStart={tilt:45,wave:45,terraces:45,breath:90,knot:3,slope:5,share:1,method:1}
 export const knotRatios=[2,3,4,5] as const
 function melodic(s:Score,i:number){const r=s.layers[i]?.role;return r!=='Bass'&&r!=='Drum'}
 function viewMarkers(s:Score,i:number){
@@ -709,6 +714,7 @@ function viewMarkers(s:Score,i:number){
     case 'Cascade':return [terraceOf(s,i)*(f?.terraces??0)/3.6]
     case 'Spokes':return [(f?.breath??0)/3.6]
     case 'Lissajous':{const a=knotOf(s);return a?Array.from({length:a},(_,j)=>j*100/a):[0]}
+    case 'Ringing':{const n=bellOf(s,i)?.n;return n?Array.from({length:n},(_,j)=>j*100/(n+1)):[0]}
   }
   return [0]
 }
@@ -746,6 +752,61 @@ export function traversePlaces(p:number,q:number){
 }
 // The one place in turn k that a Knot voice plays, as a fraction of the turn.
 function knotPlace(a:number,k:number){return ((-k%a)+a)%a/a}
+// Whether voice i plays one of several places each turn (Knot, Method).
+function oneOf(s:Score,i:number){return !!knotOf(s)&&melodic(s,i)||!!bellOf(s,i)}
+// Ringing (Method, docs/compositions/ringing.md): change ringing. Melody voices with the same turns
+// and starting angle form a band of n bells, numbered from 0 in lane order, and each turn is a
+// row: every bell once, evenly, then one rest, so the bell in place j strikes j/(n+1) of the way through.
+// - Plain hunt: neighbours swap in pairs, from the first place and from the second by turns. Each bell
+//   walks out to the last place and back, and the bells come round after 2n rows (a lead).
+// - Plain Bob: the same, but as the first bell leads again the next stays put and the pairs behind it
+//   swap, which sends the others on from new places: n − 1 leads, 2n(n − 1) rows.
+// Two bells just change places every row, and three have no Plain Bob, so they plain hunt.
+// Free-running voices, a voice with no other at its speed, and Bass and Drum voices keep the plain gate.
+export const ringMethods=[[1,'Plain hunt'],[2,'Plain Bob']] as [number,string][]
+export interface Bell {bell:number;n:number;method:number;rows:number;lead:number}
+export function ringBell(bell:number,n:number,method:number):Bell{
+  const lead=n>2?2*n:2
+  return {bell,n,method,lead,rows:method===2&&n>3?lead*(n-1):lead}
+}
+// A bell's place, 0 to n − 1, in row k of its method (row 0 is rounds, each bell in its own place).
+export function bellPlace({bell,n,method,rows,lead}:Bell,k:number){
+  k=(k%rows+rows)%rows
+  let from=bell
+  // Plain Bob: at each lead's end every bell but the first moves one on round 1, 3, 5 … 4, 2.
+  if(method===2&&n>3&&bell){
+    const odd=n>>1,m=((bell%2?bell>>1:n-1-bell/2)+Math.floor(k/lead))%(n-1)
+    from=m<odd?2*m+1:2*(n-1-m)
+  }
+  if(n===2)return (from+k)%2
+  // A hunting bell goes round 2n stations, out and back.
+  const at=((from%2?2*n-1-from:from)+k%lead)%lead
+  return at<n?at:2*n-1-at
+}
+const bandMemo=new WeakMap<Score,{layers:Score['layers'];count:number;method:number;bells:(Bell|undefined)[]}>()
+// Voice i's bell under Method, or undefined where it keeps the plain gate.
+export function bellOf(s:Score,i:number):Bell|undefined{
+  const method=s.trigger==='View'&&s.view==='Ringing'?s.figure?.method:undefined
+  return method?ringBand(s,method)[i]:undefined
+}
+// Every voice's bell if the scene rang a method.
+export function ringBand(s:Score,method:number){
+  const memo=bandMemo.get(s)
+  if(memo&&memo.layers===s.layers&&memo.count===s.count&&memo.method===method)return memo.bells
+  const bands=new Map<string,number[]>(),bells:(Bell|undefined)[]=[]
+  for(let i=0;i<s.count;i++)if(melodic(s,i)&&!freeRunning(s.layers[i])){
+    const key=turns(s,i)+':'+startTurn(s,i);bands.set(key,[...bands.get(key)??[],i])
+  }
+  for(const band of bands.values())if(band.length>1)band.forEach((i,j)=>{bells[i]=ringBell(j,band.length,method)})
+  bandMemo.set(s,{layers:s.layers,count:s.count,method,bells})
+  return bells
+}
+function ringing(s:Score){return s.view==='Ringing'&&Array.from({length:s.count},(_,i)=>i).some(i=>bellOf(s,i))}
+// Rows from one lead to the next for two bells of one band, else 1.
+function ringLead(s:Score,i:number,j:number){
+  const a=bellOf(s,i)
+  return a&&bellOf(s,j)&&turns(s,i)===turns(s,j)&&startTurn(s,i)===startTurn(s,j)?a.lead:1
+}
 // Farey (Voices per fraction): a voice with t turns a cycle strikes at fractions k/t of it. In lowest
 // terms p/q, the voices whose turns q divides all meet there, and only the `share` slowest of them play
 // it: at 1 each fraction sounds once and, with voices on 1 to N turns, voice n plays φ(n) times a
@@ -781,12 +842,14 @@ function figured(s:Score){
     case 'Spokes':return !!f?.breath
     case 'Lissajous':return !!knotOf(s)
     case 'Billiards':return slopeSum(s)>1
+    case 'Ringing':return ringing(s)
   }
   return false
 }
 // Strike points a turn under each figure: where the voice may strike in turn k.
 export function turnPlaces(s:Score,i:number,k:number){
-  const a=knotOf(s),ball=ballPlaces(s,i)
+  const a=knotOf(s),ball=ballPlaces(s,i),bell=bellOf(s,i)
+  if(bell)return [bellPlace(bell,k)/(bell.n+1)]
   if(ball){const t=(k%ball.length+ball.length)%ball.length;return ball.filter(v=>Math.floor(v+1e-9)===t).map(v=>Math.max(0,v-t))}
   return a&&melodic(s,i)?[knotPlace(a,k)]:targetTurns(s,i)
 }
@@ -978,10 +1041,10 @@ function markerHits(s:Score,from:number,to:number){
 // voice i strikes, as sorted fractions of a turn, each place once: its
 // trigger's points and, on a retraced path, their second passes. Angular
 // coincidence has no fixed place, so it uses the play point; moving points
-// (Point motion) use where they start. Steps, rests and muting never move
+// (Point motion) use where they start, and a bell its row's start. Steps, rests and muting never move
 // them, so the harmony keeps its place whatever sounds.
 export function turnPoints(s:Score,i:number){
-  const marks=targetTurns(s,i),fold=foldAt(s)
+  const marks=bellOf(s,i)?[0]:targetTurns(s,i),fold=foldAt(s)
   const all=(marks.length?marks:[0]).flatMap(m=>folds(s)?[m,fold-m]:[m]).map(m=>{const r=m-Math.floor(m);return r>1-1e-9?0:r}).sort((a,b)=>a-b)
   return all.filter((m,j)=>!j||m-all[j-1]>1e-9)
 }

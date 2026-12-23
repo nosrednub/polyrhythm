@@ -69,7 +69,7 @@ export function makeScore(name:string) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'|'Seeds'|'Epicycles'|'Orrery'|'Moiré'|'Billiards'|'Farey'
+export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'|'Seeds'|'Epicycles'|'Orrery'|'Moiré'|'Billiards'|'Farey'|'Ringing'
 // Orrery (Visuals): which planets the woven lines join, and how long the lines stay. Absent:
 // Neighbours and Whole cycle. Drawing only.
 export const orreryWeaves=['Neighbours','All pairs','With the outermost','Off'] as const
@@ -185,8 +185,9 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // (Spokes) in degrees of a turn for the slowest voice or last group; knot
   // (Lissajous) the figure ratio's a, 2 to 5 (a:a−1); slope (Billiards) the
   // family of slopes p:q, stored as p + q (slopeFamilies); share (Farey) how many of
-  // the voices that meet at a fraction of the cycle play it, 1 to 3. Other triggers ignore it.
-  figure?:{bell?:number;bow?:number;tilt?:number;wave?:number;terraces?:number;breath?:number;knot?:number;slope?:number;share?:number}
+  // the voices that meet at a fraction of the cycle play it, 1 to 3; method (Ringing) one of
+  // ringMethods, 1 Plain hunt or 2 Plain Bob. Other triggers ignore it.
+  figure?:{bell?:number;bow?:number;tilt?:number;wave?:number;terraces?:number;breath?:number;knot?:number;slope?:number;share?:number;method?:number}
   // Scale follows chord (Music, individual voices): each custom chord brings its own scale (chordMode), so melody voices and a voice ladder's tensions follow chords that leave the key (Harmony walk). Absent: the scene's scale, as before.
   scaleFollowsChord?:boolean
   // Orrery (Visuals, on the Orrery view): the weave's pairs and fade (orreryWeaves, orreryFades). Absent: the defaults.
@@ -386,6 +387,7 @@ export const presets:Score[] = [
   cornerToCorner(),
   carom(),
   mediant(),
+  evensong(),
   groundInGMinorScene(),
   brokenChordsScene(),
   preludeInCScene()
@@ -578,6 +580,21 @@ function mediant():Score{
     if(i>=count)return
     const harp=i<8
     Object.assign(l,i>1?{turns:15-i,sound:harp?'Harp':'Glass Bell',volume:harp?44+i:50-i,pan:Math.round(45*Math.sin(i*2.39996))}:{turns:i?1:4,...i?{sound:'Soft Pad',volume:46,pan:0}:{}})
+  })
+  return s
+}
+// Evensong (docs/compositions/ringing.md), on Ringing: Plain Bob on six bells, 60 rows in six minutes,
+// and no row comes twice before the bells come round.
+// - A row takes 6 s, a bell every 6/7 s and one rest. Six neighbouring steps, 64 to 76 or so, low to high in rounds.
+//   The first bell, a Singing Bowl, plain hunts out and back; the five Glass Bells also dodge.
+// - Each time the first bell leads again, every 12 rows, a Warm Bass changes the chord: F major, I vi ii IV V, 72 s
+//   each. A Soft Pad rings as the bells come round.
+function evensong():Score{
+  const count=8,s=orreryPiece('Evensong',{view:'Ringing',trigger:'View',figure:{method:2},count,seconds:360,root:5,sound:'Glass Bell',palette:'Ember',
+    progression:[0,5,1,3,4],resonance:58,stars:18,trail:30,glow:42},[bass(2),{size:6,floor:60,top:84,kind:'steps'}])
+  s.layers.forEach((l,i)=>{
+    if(i>1&&i<count)Object.assign(l,{turns:60,sound:i>2?'Glass Bell':'Singing Bowl',volume:i>2?47-i:46,pan:-40+16*(i-2)})
+    else if(i===1)Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
   })
   return s
 }

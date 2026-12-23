@@ -46,7 +46,7 @@ export interface Lane {
   // Billiards (billiards.ts billiardsLanes): the ball's slope p:q (rhythm.ts slopeOf) on a square table
   // standing on a corner, half a diagonal r.
   ball?:[number,number]
-  // Farey (farey.ts fareyLanes, built at a beat): where the voice is at a phase.
+  // Farey and Ringing (fareyLanes, ringLanes, built at a beat): where the voice is at a phase.
   at?:(turn:number)=>[number,number]
 }
 
@@ -294,7 +294,7 @@ export function laneLocal(view:Geometry,l:Lane,turn:number,w:number,h:number,R:n
     }
     case 'Lissajous':return [R*l.scale*Math.sin(3*t+l.shift*Math.PI)*Math.min(1.45,w/h),R*l.scale*Math.sin(2*t)]
     case 'Ripples':return l.pool
-    case 'Farey':return l.at!(turn)
+    case 'Farey':case 'Ringing':return l.at!(turn)
     // Round the arm's joint, straight up at whole turns (backwards when it spins back).
     case 'Epicycles':return [l.cx+(l.spin??1)*l.r*Math.sin(t),l.cy-l.r*Math.cos(t)]
     case 'Billiards':{

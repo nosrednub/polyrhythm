@@ -49,4 +49,5 @@ Object.assign(viewLoads,{
   pieces:once(()=>import('./visualizers/pieces.ts')),orrery:once(()=>import('./visualizers/orrery.ts')),
   plate:once(()=>import('./visualizers/plate.ts')),seeds:once(()=>import('./visualizers/seeds.ts')),
   epicycles:once(()=>import('./visualizers/epicycles.ts')),moire:once(()=>import('./visualizers/moire.ts')),
-  billiards:once(()=>import('./visualizers/billiards.ts')),farey:once(()=>import('./visualizers/farey.ts'))})
+  billiards:once(()=>import('./visualizers/billiards.ts')),farey:once(()=>import('./visualizers/farey.ts')),
+  ringing:once(()=>import('./visualizers/ringing.ts'))})
