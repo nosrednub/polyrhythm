@@ -4703,6 +4703,7 @@ test('Every sound in this scene: a row per group, part, pen and shape; one menu 
   await click('Music')
   const overview=page.locator('.soundsOverview')
   const names=()=>overview.locator('select').evaluateAll(s=>s.map(x=>x.getAttribute('aria-label')))
+  await overview.locator('select').first().waitFor()
   assert.deepEqual((await names()).filter(n=>n.startsWith('Same sound')),['Same sound for Bass','Same sound for Low','Same sound for Arpeggio','Same sound for High'])
   // One menu sets every voice in the Arpeggio group (Same sound for the whole group); the others keep theirs.
   const before=await score()
@@ -4777,6 +4778,7 @@ test('Every sound in this scene follows the picked shape, changes and solos only
   // All but one shape's content, and all but Main's voices.
   const besideHalo=s=>({...s,stack:s.stack.map(a=>a.id===1?0:a)}),besideMain=({layers,...s})=>s
   await click('Music')
+  await page.locator('.soundShape[open]',{hasText:'Main'}).waitFor()
   assert.deepEqual(await open(),['Main'])
   // Halo picked: its groups are listed, with its own Instrument.
   await page.locator('[data-layer="1"] .layerName').click()

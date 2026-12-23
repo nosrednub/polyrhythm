@@ -687,6 +687,8 @@ test('phone: Night opens from the tools, reveals its controls on the first tap, 
   await tap('More tools')
   await tap('Night mode')
   const sheet=page.getByRole('dialog',{name:'Night mode'})
+  // The panel itself, not the placeholder it loads behind.
+  await sheet.getByRole('button',{name:'Wind down',exact:true}).waitFor()
   const box=await sheet.boundingBox(),size=page.viewportSize()
   assert.ok(box.x>=0&&box.x+box.width<=size.width&&box.y+box.height<=size.height+1,'the sheet fits the phone')
   await audit(page,'phone Night sheet')
