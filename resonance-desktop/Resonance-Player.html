@@ -861,7 +861,7 @@ function makeScore(name       ) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-                                                                                                                                                             
+                                                                                                                                                                       
 // Orrery (Visuals): which planets the woven lines join, and how long the lines stay. Absent:
 // Neighbours and Whole cycle. Drawing only.
 const orreryWeaves=['Neighbours','All pairs','With the outermost','Off']         
@@ -979,8 +979,9 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                             
                                                                             
                                                                                      
-                                                                                               
-                                                                                                                                       
+                                                                                             
+                                                                        
+                                                                                                                                                      
                                                                                                                                                                                                                                               
                             
                                                                                                                         
@@ -1180,6 +1181,7 @@ const presets         = [
   cornerToCorner(),
   carom(),
   mediant(),
+  evensong(),
   groundInGMinorScene(),
   brokenChordsScene(),
   preludeInCScene()
@@ -1372,6 +1374,21 @@ function mediant()      {
     if(i>=count)return
     const harp=i<8
     Object.assign(l,i>1?{turns:15-i,sound:harp?'Harp':'Glass Bell',volume:harp?44+i:50-i,pan:Math.round(45*Math.sin(i*2.39996))}:{turns:i?1:4,...i?{sound:'Soft Pad',volume:46,pan:0}:{}})
+  })
+  return s
+}
+// Evensong (docs/compositions/ringing.md), on Ringing: Plain Bob on six bells, 60 rows in six minutes,
+// and no row comes twice before the bells come round.
+// - A row takes 6 s, a bell every 6/7 s and one rest. Six neighbouring steps, 64 to 76 or so, low to high in rounds.
+//   The first bell, a Singing Bowl, plain hunts out and back; the five Glass Bells also dodge.
+// - Each time the first bell leads again, every 12 rows, a Warm Bass changes the chord: F major, I vi ii IV V, 72 s
+//   each. A Soft Pad rings as the bells come round.
+function evensong()      {
+  const count=8,s=orreryPiece('Evensong',{view:'Ringing',trigger:'View',figure:{method:2},count,seconds:360,root:5,sound:'Glass Bell',palette:'Ember',
+    progression:[0,5,1,3,4],resonance:58,stars:18,trail:30,glow:42},[bass(2),{size:6,floor:60,top:84,kind:'steps'}])
+  s.layers.forEach((l,i)=>{
+    if(i>1&&i<count)Object.assign(l,{turns:60,sound:i>2?'Glass Bell':'Singing Bowl',volume:i>2?47-i:46,pan:-40+16*(i-2)})
+    else if(i===1)Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
   })
   return s
 }
@@ -3290,8 +3307,8 @@ const lookFields=['palette','trail','glow','links','stars','ellipse','currentDep
 const geometries           =['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade','Spokes']
 // Every view a saved scene, a kit or a kept rhythm may name. Randomize and Discovery draw from
 // geometries above, which stays as it is so every number recalls the same scene; Plate is chosen
-// by hand (and kept by Keep look or Keep rhythm), never drawn; so are Seeds, Epicycles, Orrery, Moiré, Billiards and Farey.
-const everyView           =[...geometries,'Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Farey']
+// by hand (and kept by Keep look or Keep rhythm), never drawn; so are Seeds, Epicycles, Orrery, Moiré, Billiards, Farey and Ringing.
+const everyView           =[...geometries,'Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Farey','Ringing']
 
 // A voice group's band from its register and kind (score.ts names them the same way).
 function bandOf(g            )     {
@@ -5733,11 +5750,11 @@ function knotHits(s      ,from       ,to       ){
   const hits           =[]
   for(let i=0;i<s.count;i++){
     if(!audible(s,i)||!targetTurns(s,i).length)continue
-    const F=knots(s,i),lo=phase(s,i,from)-1e-9,hi=phase(s,i,to)-1e-9,a=melodic(s,i)?knotOf(s):0
+    const F=knots(s,i),lo=phase(s,i,from)-1e-9,hi=phase(s,i,to)-1e-9,a=oneOf(s,i)
     for(let n=knotIndex(F,lo);knotAt(F,n)<hi;n++){
       const k=knotSpan(F)>1?Math.floor(knotAt(F,n)+1e-9):Math.floor(n/F.length)
-      // Knot: of its a places a turn, turn k plays one.
-      if(a&&Math.abs(F[n-k*F.length]-knotPlace(a,k))>1e-9)continue
+      // Knot and Method: of its places a turn, turn k plays one.
+      if(a&&Math.abs(F[n-k*F.length]-turnPlaces(s,i,k)[0])>1e-9)continue
       if(knotAt(F,n)>=lo&&playsStep(s,i,k)&&sharesTurn(s,i,k))hits.push({i,k,beat:until(s,knot(s,i,n,F))})
     }
   }
@@ -5762,13 +5779,14 @@ function snapHits(s      ,from       ,to       ){
 // The next exact shared top crossing of a proper subset of the voices.
 // For a pair completing m and n turns the meeting interval is B/gcd(m,n).
 function nextPartial(s      ,b       ){
-  const full=reunionBeats(s,b)
+  const line=reunionBeats(s,b),full=line&&ringing(s)?figureReturn(s,b):line
   b=since(s,b)
   if(!full||s.settle&&b<cycleBeats(s)||s.layers.some((_,i)=>i<s.count&&expressive(s,i)))return undefined
   const end=(Math.floor(b/full+1e-9)+1)*full
   let beat=end
   for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
-    const period=cycleBeats(s)/gcd(turns(s,i),turns(s,j))
+    // The bells of a band start every row together: they count each lead instead.
+    const period=cycleBeats(s)*ringLead(s,i,j)/gcd(turns(s,i),turns(s,j))
     beat=Math.min(beat,(Math.floor(b/period+1e-9)+1)*period)
   }
   if(end-beat<1e-8)return null
@@ -5811,7 +5829,7 @@ function returnBeats(s      ,beat=0){
   return cycleBeats(s)/divisor
 }
 // The Full alignment readout: the return, or under Knot and Slope the figure's return,
-// a whole number of returns (Start and bass dynamics keep returnBeats).
+// a whole number of returns (Start and bass dynamics keep returnBeats). Method's is the bells coming round.
 function figureReturn(s      ,beat=0){
   const full=returnBeats(s,beat)
   return full&&full*knotReturn(s)
@@ -5820,13 +5838,14 @@ function figureReturn(s      ,beat=0){
 // and the whole figure returns when each melody voice has also played whole
 // cells of a turns: after n line-ups, n the lcm of a/gcd(a, t/g). 1 when
 // every melody voice's turns are a multiple of a, and without Knot. Slope
-// the same, a the turns of a ball's circuit: out to the far corner and home.
+// the same, a the turns of a ball's circuit: out to the far corner and home; and
+// Method, a the rows its band rings before it comes round.
 function knotReturn(s      ){
-  const a=knotOf(s)||2*(slopeSum(s)-1)
-  if(!a)return 1
+  const all=knotOf(s)||2*(slopeSum(s)-1)
+  if(!all&&!ringing(s))return 1
   let g=0,n=1
   for(let i=0;i<s.count;i++)g=gcd(g,turns(s,i))
-  for(let i=0;i<s.count;i++)if(melodic(s,i)){const m=a/gcd(a,turns(s,i)/g);n=n*m/gcd(n,m)}
+  for(let i=0;i<s.count;i++)if(melodic(s,i)){const a=all||(bellOf(s,i)?.rows??1),m=a/gcd(a,turns(s,i)/g);n=n*m/gcd(n,m)}
   return n
 }
 // A starting offset as an exact fraction of a turn (stored degrees are rounded).
@@ -5848,7 +5867,8 @@ function nextMeeting(s      ,b       ){
   let best=end/B
   const take=(u0       ,g       )=>{const k=Math.floor((u-u0)*g+1e-9)+1;best=Math.min(best,u0+k/g)}
   for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
-    const g=gcd(t[i],t[j]),[pi,qi]=f[i],[pj,qj]=f[j]
+    const g=gcd(t[i],t[j]),[pi,qi]=f[i],[pj,qj]=f[j],lead=ringLead(s,i,j)
+    if(lead>1){take(-pi/qi/g,g/lead);continue}
     if(pi*qj===pj*qi)take(0,g)
     // Strike-line meeting: R = φ_i·t_j − φ_j·t_i must be a whole multiple of g.
     const R=(pi*qj*t[j]-pj*qi*t[i])/(qi*qj)
@@ -6253,17 +6273,19 @@ function markerPositions(s      ,i       )         {
 //   p + q − 1 turns and strikes each cushion it meets, p against q, a corner once.
 //   So it strikes as often as it turns, unevenly (2:3 gives 4/3, 2/3, 2/3, 4/3 of a turn).
 // - Farey (Voices per fraction): voices keep the gate and take turns at it (sharesTurn).
+// - Ringing (Method): voices that turn together ring one row a turn, each at the place the
+//   method gives it in that row (bellPlace).
 // Plate keeps the plain gate: its modes follow pitch, and timing never does.
 // Bell and Bow sound at their defaults when absent; the once-a-turn figures
-// (tilt, wave, terraces, breath, knot, slope) keep the plain gate when absent, so a
+// (tilt, wave, terraces, breath, knot, slope, method) keep the plain gate when absent, so a
 // scene saved with View rhythm on those views before they had a figure, and
 // Random v1 numbers, sound as before. Choosing View rhythm writes
 // figureStart. Bass and Drum voices keep the plain gate (the bass conducts
 // the chords). Every voice completes whole turns, so the scene returns
-// exactly: every cycle, or for Knot and Slope when each voice has completed a
-// whole number of cells or circuits (knotReturn).
+// exactly: every cycle, or for Knot, Slope and Method when each voice has completed a
+// whole number of cells, circuits or courses (knotReturn).
 const figureDefaults={bell:30,bow:60,tilt:0,wave:0,terraces:0,breath:0}
-const figureStart={tilt:45,wave:45,terraces:45,breath:90,knot:3,slope:5,share:1}
+const figureStart={tilt:45,wave:45,terraces:45,breath:90,knot:3,slope:5,share:1,method:1}
 const knotRatios=[2,3,4,5]         
 function melodic(s      ,i       ){const r=s.layers[i]?.role;return r!=='Bass'&&r!=='Drum'}
 function viewMarkers(s      ,i       ){
@@ -6277,6 +6299,7 @@ function viewMarkers(s      ,i       ){
     case 'Cascade':return [terraceOf(s,i)*(f?.terraces??0)/3.6]
     case 'Spokes':return [(f?.breath??0)/3.6]
     case 'Lissajous':{const a=knotOf(s);return a?Array.from({length:a},(_,j)=>j*100/a):[0]}
+    case 'Ringing':{const n=bellOf(s,i)?.n;return n?Array.from({length:n},(_,j)=>j*100/(n+1)):[0]}
   }
   return [0]
 }
@@ -6314,6 +6337,61 @@ function traversePlaces(p       ,q       ){
 }
 // The one place in turn k that a Knot voice plays, as a fraction of the turn.
 function knotPlace(a       ,k       ){return ((-k%a)+a)%a/a}
+// Whether voice i plays one of several places each turn (Knot, Method).
+function oneOf(s      ,i       ){return !!knotOf(s)&&melodic(s,i)||!!bellOf(s,i)}
+// Ringing (Method, docs/compositions/ringing.md): change ringing. Melody voices with the same turns
+// and starting angle form a band of n bells, numbered from 0 in lane order, and each turn is a
+// row: every bell once, evenly, then one rest, so the bell in place j strikes j/(n+1) of the way through.
+// - Plain hunt: neighbours swap in pairs, from the first place and from the second by turns. Each bell
+//   walks out to the last place and back, and the bells come round after 2n rows (a lead).
+// - Plain Bob: the same, but as the first bell leads again the next stays put and the pairs behind it
+//   swap, which sends the others on from new places: n − 1 leads, 2n(n − 1) rows.
+// Two bells just change places every row, and three have no Plain Bob, so they plain hunt.
+// Free-running voices, a voice with no other at its speed, and Bass and Drum voices keep the plain gate.
+const ringMethods=[[1,'Plain hunt'],[2,'Plain Bob']]                     
+                                                                                  
+function ringBell(bell       ,n       ,method       )     {
+  const lead=n>2?2*n:2
+  return {bell,n,method,lead,rows:method===2&&n>3?lead*(n-1):lead}
+}
+// A bell's place, 0 to n − 1, in row k of its method (row 0 is rounds, each bell in its own place).
+function bellPlace({bell,n,method,rows,lead}     ,k       ){
+  k=(k%rows+rows)%rows
+  let from=bell
+  // Plain Bob: at each lead's end every bell but the first moves one on round 1, 3, 5 … 4, 2.
+  if(method===2&&n>3&&bell){
+    const odd=n>>1,m=((bell%2?bell>>1:n-1-bell/2)+Math.floor(k/lead))%(n-1)
+    from=m<odd?2*m+1:2*(n-1-m)
+  }
+  if(n===2)return (from+k)%2
+  // A hunting bell goes round 2n stations, out and back.
+  const at=((from%2?2*n-1-from:from)+k%lead)%lead
+  return at<n?at:2*n-1-at
+}
+const bandMemo=new WeakMap                                                                                    ()
+// Voice i's bell under Method, or undefined where it keeps the plain gate.
+function bellOf(s      ,i       )               {
+  const method=s.trigger==='View'&&s.view==='Ringing'?s.figure?.method:undefined
+  return method?ringBand(s,method)[i]:undefined
+}
+// Every voice's bell if the scene rang a method.
+function ringBand(s      ,method       ){
+  const memo=bandMemo.get(s)
+  if(memo&&memo.layers===s.layers&&memo.count===s.count&&memo.method===method)return memo.bells
+  const bands=new Map                 (),bells                   =[]
+  for(let i=0;i<s.count;i++)if(melodic(s,i)&&!freeRunning(s.layers[i])){
+    const key=turns(s,i)+':'+startTurn(s,i);bands.set(key,[...bands.get(key)??[],i])
+  }
+  for(const band of bands.values())if(band.length>1)band.forEach((i,j)=>{bells[i]=ringBell(j,band.length,method)})
+  bandMemo.set(s,{layers:s.layers,count:s.count,method,bells})
+  return bells
+}
+function ringing(s      ){return s.view==='Ringing'&&Array.from({length:s.count},(_,i)=>i).some(i=>bellOf(s,i))}
+// Rows from one lead to the next for two bells of one band, else 1.
+function ringLead(s      ,i       ,j       ){
+  const a=bellOf(s,i)
+  return a&&bellOf(s,j)&&turns(s,i)===turns(s,j)&&startTurn(s,i)===startTurn(s,j)?a.lead:1
+}
 // Farey (Voices per fraction): a voice with t turns a cycle strikes at fractions k/t of it. In lowest
 // terms p/q, the voices whose turns q divides all meet there, and only the `share` slowest of them play
 // it: at 1 each fraction sounds once and, with voices on 1 to N turns, voice n plays φ(n) times a
@@ -6349,12 +6427,14 @@ function figured(s      ){
     case 'Spokes':return !!f?.breath
     case 'Lissajous':return !!knotOf(s)
     case 'Billiards':return slopeSum(s)>1
+    case 'Ringing':return ringing(s)
   }
   return false
 }
 // Strike points a turn under each figure: where the voice may strike in turn k.
 function turnPlaces(s      ,i       ,k       ){
-  const a=knotOf(s),ball=ballPlaces(s,i)
+  const a=knotOf(s),ball=ballPlaces(s,i),bell=bellOf(s,i)
+  if(bell)return [bellPlace(bell,k)/(bell.n+1)]
   if(ball){const t=(k%ball.length+ball.length)%ball.length;return ball.filter(v=>Math.floor(v+1e-9)===t).map(v=>Math.max(0,v-t))}
   return a&&melodic(s,i)?[knotPlace(a,k)]:targetTurns(s,i)
 }
@@ -6546,10 +6626,10 @@ function markerHits(s      ,from       ,to       ){
 // voice i strikes, as sorted fractions of a turn, each place once: its
 // trigger's points and, on a retraced path, their second passes. Angular
 // coincidence has no fixed place, so it uses the play point; moving points
-// (Point motion) use where they start. Steps, rests and muting never move
+// (Point motion) use where they start, and a bell its row's start. Steps, rests and muting never move
 // them, so the harmony keeps its place whatever sounds.
 function turnPoints(s      ,i       ){
-  const marks=targetTurns(s,i),fold=foldAt(s)
+  const marks=bellOf(s,i)?[0]:targetTurns(s,i),fold=foldAt(s)
   const all=(marks.length?marks:[0]).flatMap(m=>folds(s)?[m,fold-m]:[m]).map(m=>{const r=m-Math.floor(m);return r>1-1e-9?0:r}).sort((a,b)=>a-b)
   return all.filter((m,j)=>!j||m-all[j-1]>1e-9)
 }
@@ -9591,6 +9671,8 @@ const detailCaps={
   armPoints:[2400,2000,1400,900],armCircles:[true,true,true,false],
   // Farey: the most circles drawn, the simplest fractions first.
   fareyBeads:[600,420,260,140],
+  // Ringing: the points each strand is drawn from between two strikes.
+  ringPoints:[10,8,6,4],
   // Seed spirals: the most arms lit at once (the newest strikes) and meetings drawn.
   seedArms:[10,10,5,2],seedMeets:[3,3,2,1]
 }
@@ -9674,6 +9756,7 @@ class DetailGovernor {
                                                   
                                                                  
                                           
+                                                     
 
 // Stage views that load on first use in the studio and are bundled statically in the portable
 // player (scripts/player.mjs, which lists this module before them). In the studio the stage
@@ -9711,9 +9794,10 @@ const stageViews
                                     
                                                                                                                              
                                     
-                                                                                               
+                                                                                                            
                                                       
                                                                                  
+                                                                                                           
  ={}
                                             
 // The views a scene and its shapes draw.
@@ -9724,7 +9808,7 @@ function viewsOf(s      )           {
     if(v.conversation)names.add('conversation')
     else if(v.harmonograph)names.add('harmonograph')
     else if(v.piece)names.add('pieces')
-    else if(!v.ensemble&&(v.view==='Plate'||v.view==='Seeds'||v.view==='Epicycles'||v.view==='Orrery'||v.view==='Billiards'||v.view==='Farey'))names.add(v.view.toLowerCase()            )
+    else if(!v.ensemble&&(v.view==='Plate'||v.view==='Seeds'||v.view==='Epicycles'||v.view==='Orrery'||v.view==='Billiards'||v.view==='Farey'||v.view==='Ringing'))names.add(v.view.toLowerCase()            )
     else if(!v.ensemble&&v.view==='Moiré')names.add('moire')
   }
   return [...names]
@@ -10776,7 +10860,7 @@ stageViews.pieces=drawPieces
                                                                                                         
                                              
                        
-                                                                                 
+                                                                                               
                                     
  
 
@@ -11024,7 +11108,7 @@ function laneLocal(view         ,l     ,turn       ,w       ,h       ,R       ) 
     }
     case 'Lissajous':return [R*l.scale*Math.sin(3*t+l.shift*Math.PI)*Math.min(1.45,w/h),R*l.scale*Math.sin(2*t)]
     case 'Ripples':return l.pool
-    case 'Farey':return l.at (turn)
+    case 'Farey':case 'Ringing':return l.at (turn)
     // Round the arm's joint, straight up at whole turns (backwards when it spins back).
     case 'Epicycles':return [l.cx+(l.spin??1)*l.r*Math.sin(t),l.cy-l.r*Math.cos(t)]
     case 'Billiards':{
@@ -12907,6 +12991,207 @@ stageViews.farey={lanes:fareyLanes,drawn:fareyDrawn,notes:fareyNotes,draw:(c,s,b
 
 
 
+// Ringing (an Individual-voices view): change ringing as a braid that closes on itself
+// (docs/compositions/ringing.md). The hand goes round once from one full alignment to the next, and
+// every voice rides it, so round the ring is time and across it is place.
+// - Under View rhythm's Method the voices that turn together are a band of bells, and each turn is a
+//   row. A bell's strand runs through its strikes: in row k, at place bellPlace(k), first place
+//   innermost. Neighbours that swap cross, the one on its way out passing over.
+// - Any other voice (Method off, no partner at its speed, a bass voice) weaves alone: it swings in
+//   from the edge of its band and touches it as it plays, low notes deepest.
+// - Where the way round is too long to draw at once (ringLap), the ring shows the stretch round the
+//   hand and rolls on, fading at the seam opposite.
+// Everything is a pure function of the scene and the beat. Drawing only: timing never reads it.
+
+const ringTau=2*Math.PI
+// The band's edges, and how far out the bass swings, as shares of the stage.
+const ringEdges={inner:.36,outer:.94,bass:.3}
+const ringNotes={
+  view:'Voices that turn at the same speed are a band of bells. Each turn is one row: every bell once, in the order the method gives, then a rest. Between rows neighbours swap, and the bells come round to their first order at the full alignment. The ring is the whole way there, or the part round the hand when it is long. Bass voices keep every turn at the play point.',
+  off:'Off: every voice plays once a turn at the play point. Choose a method to ring the voices one after another in a new order each row.',
+  alone:'No two voices here turn at the same speed, so each keeps the play point and weaves alone. Ring together makes one band of them.',
+  plain:'The hand goes round once from one full alignment to the next. Each voice swings in from the edge and touches it as it plays, so the strands weave and meet again at the top. When the way is long the ring shows the part round the hand. Choose View rhythm to ring changes.'}
+
+// The beats the ring shows: the whole way to the full alignment when no voice turns more than 144
+// times in it and all together no more than 1800, so strands stay apart; else as much as that allows.
+function ringLap(s      ,b       ){
+  // Several times round where one takes under 8 s, so the hand never whirls.
+  const whole=figureReturn(s,b)??cycleBeats(s),all=whole*Math.ceil(8*playbackBpm(s)/60/whole)
+  let most=0,sum=0
+  for(let i=0;i<s.count;i++){const n=rate(s,i)*all;most=Math.max(most,n);sum+=n}
+  return all*Math.min(1,144/most,1800/sum)
+}
+// How far out a voice is at a turn, as a share of the stage.
+                                                    
+function ringStrands(s      )         {
+  const chain=laneChain(s),weights=bassWeights(s),out         =[]
+  const low=chain.filter(i=>weights?.[i]),tune=chain.filter(i=>!weights?.[i])
+  low.forEach((i,j)=>{out[i]={from:0,to:ringEdges.bass,deep:.9-.5*j/low.length}})
+  // Bands side by side, each as wide as its bells are many, and the voices alone together in one.
+  const bands=new Map                 ()
+  for(const i of tune){const key=bellOf(s,i)?turns(s,i)+':'+s.layers[i].phase:'';bands.set(key,[...bands.get(key)??[],i])}
+  let at=0
+  for(const [key,band] of bands){
+    const wide=ringEdges.outer-ringEdges.inner,from=ringEdges.inner+wide*at/tune.length
+    at+=band.length
+    const to=ringEdges.inner+wide*at/tune.length
+    band.forEach((i,j)=>{out[i]={from,to,deep:key?0:1-.75*(j+.5)/band.length}})
+  }
+  return out
+}
+// The stretch of a bell's strand a turn falls on: from place a at turn u to place z at turn v, its two
+// strikes in rows running, and its place anywhere between. A bell that goes on the same way runs straight through its
+// strike; one that turns or stays rounds it.
+function ringStretch(s      ,i       ,turn       ){
+  const bell=bellOf(s,i) ,n=bell.n+1
+  let k=Math.floor(turn+1e-9),a=bellPlace(bell,k)
+  if(turn<k+a/n-1e-9)a=bellPlace(bell,--k)
+  const z=bellPlace(bell,k+1),u=k+a/n,v=k+1+z/n,long=v-u,slope=(d       )=>d/(1+d/n)
+  const go=slope(z-a),before=slope(a-bellPlace(bell,k-1)),after=slope(bellPlace(bell,k+2)-z)
+  const m=before*go>0?(before+go)/2*long:0,q=after*go>0?(after+go)/2*long:0,c2=3*(z-a)-2*m-q,c3=m+q-2*(z-a)
+  return {a,z,u,v,at:(t       )=>{const f=(t-u)/long;return a+f*(m+f*(c2+f*c3))}}
+}
+// How far out it is there.
+const ringOut=({from,to}       ,place       ,n       )=>from+(to-from)*(place+.5)/n
+function ringRadius(s      ,i       ,strand       ,turn       ){
+  const bell=bellOf(s,i)
+  return bell?ringOut(strand,ringStretch(s,i,turn).at(turn),bell.n):strand.to-(strand.to-strand.from)*strand.deep*Math.abs(Math.sin(Math.PI*turn))
+}
+function ringLanes(s      ,_w       ,_h       ,R       ,b       )       {
+  const strands=ringStrands(s),weights=bassWeights(s),lap=ringLap(s,b),local=since(s,b),lanes       =[]
+  let slot=0
+  laneChain(s).forEach(i=>{
+    const now=phase(s,i,b),speed=rate(s,i),bass=weights?.[i]??0
+    lanes[i]={bass,cx:0,cy:0,r:R,ry:R,length:0,swing:0,x:0,floor:0,scale:0,shift:0,pool:[0,0],
+      poolRadius:R*.064*(bass?1:crowd(s.count)),slot:bass?-1:slot++,
+      // The hand carries every voice, so a turn's place round the ring is counted from where it is now.
+      at:turn=>{
+        const a=ringTau*(local+(turn-now)/speed)/lap,r=R*ringRadius(s,i,strands[i],turn)
+        return [r*Math.sin(a),-r*Math.cos(a)]
+      }}
+  })
+  return lanes
+}
+
+// What the view drew in its last frame (the ?debug readout and the tests).
+const ringDrawn={bells:0,rows:0,closed:false,points:0,frames:0,ms:0}
+function drawRinging(c                         ,s      ,b       ,R       ,pal         ,flash       ,hits           ,detail=0){
+  const t0=typeof performance!=='undefined'?performance.now():0,spb=playbackBpm(s)/60
+  const strands=ringStrands(s),local=since(s,b),lap=ringLap(s,b),whole=figureReturn(s,b)??cycleBeats(s),closed=lap>whole-1e-9
+  const hand=local/lap-Math.floor(local/lap+1e-12),weights=bassWeights(s),thin=crowd(s.count),bells=new Set        ()
+  const tint=(i       )=>weights?.[i]?pale(pal[i%pal.length],.3):pal[i%pal.length]
+  let points=0
+  // How bright the ring is at a time, in laps from the hand: what has rung stays lit. A closed ring
+  // runs from the last coming round to the next and last time's light fades; a rolling one dims to its seam.
+  const old=local>=lap?Math.exp(-hand*lap/spb/5):0
+  const light=(d       )=>closed?d<=0?.8:.24+.56*old:d<=0?.8*Math.min(1,(d+.5)*5):.24*Math.min(1,(.5-d)*5)
+  const spans                  =[]
+  if(closed)spans.push([-hand,0],[0,1-hand])
+  // Finer by the seam, where the light changes.
+  else [-.5,-.46,-.42,-.38,-.34,-.3,0,.3,.34,.38,.42,.46].forEach((x,j,l)=>spans.push([x,l[j+1]??.5]))
+  const order=laneChain(s),place=(i       ,turn       ,now       ,speed       ,out=ringRadius(s,i,strands[i],turn))                =>{
+    const a=ringTau*(local+(turn-now)/speed)/lap
+    return [R*out*Math.sin(a),-R*out*Math.cos(a)]
+  }
+  c.save();c.lineJoin='round';c.lineCap='round'
+  // The edges, and the line the bells come round on.
+  c.strokeStyle='#d7b675';c.lineWidth=1
+  for(const r of [ringEdges.inner,ringEdges.outer]){c.globalAlpha=.16;c.beginPath();c.arc(0,0,R*r,0,ringTau);c.stroke()}
+  // A bell's strand in two layers: under where it stays or comes in, over where it goes out.
+  const wide=(i       )=>{const x=bellOf(s,i);return x?Math.min(2.6,R*(strands[i].to-strands[i].from)/x.n*.11)*(x.bell?1:1.5):1.3*thin}
+  for(const over of [false,true])for(const i of order){
+    const bell=bellOf(s,i)
+    if(!bell&&over)continue
+    const now=phase(s,i,b),speed=rate(s,i),on=audible(s,i)?1:.25,col=tint(i),w=wide(i)
+    if(bell)bells.add(i)
+    for(const [from,to] of spans){
+      const p0=now+from*lap*speed,p1=now+to*lap*speed
+      if(p1<=p0)continue
+      c.beginPath()
+      if(bell){
+        for(let t=p0;t<p1-1e-9;){
+          const m=ringStretch(s,i,t),end=Math.min(p1,m.v)
+          if(m.z>m.a===over){
+            const n=Math.ceil(Math.max(m.z===m.a?2:detailCaps.ringPoints[detail]*thin,120/(lap*speed)))
+            for(let j=0;j<=n;j++){const x=t+(end-t)*j/n,q=place(i,x,now,speed,ringOut(strands[i],m.at(x),bell.n));j?c.lineTo(...q):c.moveTo(...q)}
+            points+=n+1
+          }
+          t=Math.max(end,t+1e-6)
+        }
+      }else{
+        // More points a turn where a turn is a long way round, always one on each strike.
+        const n=Math.ceil(Math.max(1.6*detailCaps.ringPoints[detail]*thin,Math.min(120,200/(lap*speed))))
+        for(let j=Math.floor(p0*n),t=p0;t<p1;t=++j/n){c.lineTo(...place(i,Math.max(p0,t),now,speed));points++}
+        c.lineTo(...place(i,p1,now,speed))
+      }
+      const a=light((from+to)/2)*on
+      if(over){c.strokeStyle='#0d1826';c.lineWidth=w*2.6;c.globalAlpha=.35+.5*a;c.stroke()}
+      c.strokeStyle=col;c.lineWidth=w;c.globalAlpha=a*(bell?1:weights?.[i]?.5:.62*thin);c.stroke()
+    }
+  }
+  // Each strike to come and gone is a bead on its strand, unless the bells are too many to tell apart.
+  for(const i of order){
+    const bell=bellOf(s,i)
+    if(!bell||wide(i)<.7)continue
+    const now=phase(s,i,b),speed=rate(s,i),col=tint(i),r=wide(i)*1.25
+    for(const [from,to] of spans){
+      c.beginPath()
+      for(let k=Math.floor(now+from*lap*speed);k<=now+to*lap*speed;k++){
+        const turn=k+bellPlace(bell,k)/(bell.n+1)
+        if(turn<now+from*lap*speed||turn>=now+to*lap*speed)continue
+        const [x,y]=place(i,turn,now,speed)
+        c.moveTo(x+r,y);c.arc(x,y,r,0,ringTau)
+      }
+      c.fillStyle=col;c.globalAlpha=Math.min(1,light((from+to)/2)*1.25)*(audible(s,i)?1:.25);c.fill()
+    }
+    // The stretch each bell is on: where it goes next, and whom it passes.
+    const m=ringStretch(s,i,now)
+    c.beginPath()
+    for(let j=0;j<=12;j++){const x=m.u+(m.v-m.u)*j/12;c.lineTo(...place(i,x,now,speed,ringOut(strands[i],m.at(x),bell.n)))}
+    c.strokeStyle=pale(col,.6);c.lineWidth=wide(i)*1.3;c.globalAlpha=audible(s,i)?.85:.2;c.stroke()
+  }
+  // Each strike leaves its light on the strand.
+  for(const h of hits){
+    const age=(b-h.beat)/spb
+    if(age<0||age>6||h.i>=s.count||s.layers[h.i].role==='Drum')continue
+    const now=phase(s,h.i,b),[x,y]=place(h.i,phase(s,h.i,h.beat),now,rate(s,h.i)),r=R*(weights?.[h.i]?.09:.05*thin)
+    const g=c.createRadialGradient(x,y,0,x,y,r)
+    g.addColorStop(0,'#fff4de');g.addColorStop(.25,tint(h.i));g.addColorStop(1,tint(h.i)+'00')
+    c.fillStyle=g;c.globalAlpha=(.4+.5*h.force)*flash*Math.exp(-age/1.8);c.beginPath();c.arc(x,y,r,0,ringTau);c.fill()
+  }
+  // The top, where the bells come round, and the hand.
+  if(closed){c.strokeStyle='#f3d9a0';c.globalAlpha=.4;c.lineWidth=1.2;c.beginPath();c.moveTo(0,-R*ringEdges.inner);c.lineTo(0,-R*(ringEdges.outer+.03));c.stroke()}
+  const hx=Math.sin(ringTau*hand),hy=-Math.cos(ringTau*hand),line=c.createLinearGradient(0,0,R*hx,R*hy)
+  line.addColorStop(0,'#f3d9a000');line.addColorStop(1,'#f3d9a0')
+  c.strokeStyle=line;c.lineWidth=1;c.globalAlpha=.45;c.beginPath();c.moveTo(0,0);c.lineTo(R*ringEdges.outer*hx,R*ringEdges.outer*hy);c.stroke()
+  c.restore()
+  const first=[...bells][0]
+  Object.assign(ringDrawn,{bells:bells.size,rows:first===undefined?0:Math.round(rate(s,first)*lap),closed,points,frames:ringDrawn.frames+1,ms:typeof performance!=='undefined'?performance.now()-t0:0})
+}
+// Ring together: every melody voice at one speed from one start, so they are one band (by Plain hunt if Method is off). As many rows a
+// cycle as the course has (dropped to a divisor of it where strikes would come closer than .8 s).
+function ringTogether(s      )               {
+  const tune=(i       )=>i<s.count&&s.layers[i].role!=='Bass'&&s.layers[i].role!=='Drum'
+  const n=s.layers.filter((_,i)=>tune(i)).length,{rows}=ringBell(0,n,s.figure?.method??1)
+  const most=cycleBeats(s)*60/playbackBpm(s)/(.8*(n+1))
+  let t=rows
+  while(t>1&&(t>most||rows%t))t--
+  return {figure:{...s.figure,method:s.figure?.method??1},layers:s.layers.map((l,i)=>tune(i)?{...l,turns:t,phase:0,multiplier:1,drift:0}:l)}
+}
+// Registered for the stage (registry.ts), which keeps each shape's window of strikes between frames.
+stageViews.ringing={lanes:ringLanes,drawn:ringDrawn,notes:ringNotes,together:ringTogether,draw:(c,s,b,R,_lanes,pal,flash,detail,kept,source)=>{
+  const cache=plateRecent(s,b,kept                        ,source)
+  drawRinging(c,s,b,R,pal,flash,cache.hits,detail)
+  return cache
+}}
+
+
+
+
+
+
+
+
 
 
                                               
@@ -13183,14 +13468,14 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       drawEnsemble(c,s,b,R,art===0)
       return
     }
-    // Plate, Seeds, Epicycles, Orrery, Moiré, Billiards and Farey load the first time a scene or shape shows them (registry.ts).
+    // Plate, Seeds, Epicycles, Orrery, Moiré, Billiards, Farey and Ringing load the first time a scene or shape shows them (registry.ts).
     // Until then Plate's wheels and Seeds' runs turn without their sand and seeds, Orrery's planets
-    // ride plain orbits, and Epicycles, Moiré, Billiards and Farey scenes draw as Orbits. The portable player bundles them all.
+    // ride plain orbits, and Epicycles, Moiré, Billiards, Farey and Ringing scenes draw as Orbits. The portable player bundles them all.
     const plate=s.view==='Plate'?stageView('plate'):undefined,seeds=s.view==='Seeds'?stageView('seeds'):undefined
-    const arms=s.view==='Epicycles'?stageView('epicycles'):s.view==='Farey'?stageView('farey'):undefined,orrery=s.view==='Orrery'?stageView('orrery'):undefined
+    const arms=s.view==='Epicycles'?stageView('epicycles'):s.view==='Farey'?stageView('farey'):s.view==='Ringing'?stageView('ringing'):undefined,orrery=s.view==='Orrery'?stageView('orrery'):undefined
     const moire=s.view==='Moiré'?stageView('moire'):undefined,tables=s.view==='Billiards'?stageView('billiards'):undefined
     // Moiré rides Orbits' rings and markers over its gratings.
-    const viewMode=(s.view==='Epicycles'||s.view==='Farey')&&!arms||s.view==='Billiards'&&!tables||s.view==='Moiré'?'Orbits':s.view??'Orbits'
+    const viewMode=(s.view==='Epicycles'||s.view==='Farey'||s.view==='Ringing')&&!arms||s.view==='Billiards'&&!tables||s.view==='Moiré'?'Orbits':s.view??'Orbits'
     const lead=s.cueSeconds??2
     const horizon=b+lead*bpm/60
     let cache=forecasts.get(art)
@@ -13233,10 +13518,10 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     const k=crowd(s.count),steps=(n       )=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
     // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels;
-    // Seeds on its runs of the sunflower's spiral; Epicycles on its chain of arms and Farey on its hand at this beat; Orrery on its Kepler orbits.
+    // Seeds on its runs of the sunflower's spiral; Epicycles on its chain of arms and Farey and Ringing on their hands at this beat; Orrery on its Kepler orbits.
     const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R)
       :arms?arms.lanes(s,w,h,R,b):tables?tables.lanes(s,w,h,R):viewMode==='Orrery'?orrery?.lanes(s,w,h,R)??voiceLanes(s,'Orbits',w,h,R):voiceLanes(s,viewMode,w,h,R)
-    // Epicycles: the pen's figure and the arms, and Farey: its lace of circles, under the bodies, flashing with the strikes the audio plays.
+    // Epicycles: the pen's figure and the arms, Farey: its lace of circles, and Ringing: its braid, under the bodies, flashing with the strikes the audio plays.
     if(arms&&lanes)armCaches.set(art,arms.draw(c,s,b,R,lanes,pal,flash,detail,armCaches.get(art),shown()))
     // Seeds: the sunflower head, under the voices, from each voice's phase.
     // The glow follows the strikes the audio plays (the same window of strikes Plate keeps).
@@ -13410,9 +13695,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
           c.lineWidth=(1.6-j*16/n*.06)*(heavy?1.5:k);c.globalAlpha=.8*(1-j/n)**2*(heavy?.55:1)
           c.beginPath();c.arc(g.cx,g.cy,g.r,angle-(j+1)*span*1.6/n,angle-j*span*1.6/n+.003);c.stroke()
         }
-      }else if((viewMode==='Seeds'||viewMode==='Farey')&&g){
+      }else if((viewMode==='Seeds'||viewMode==='Farey'||viewMode==='Ringing')&&g){
         // A voice travels its run of the spiral, a golden angle a turn, and drops a seed as it plays;
-        // on Farey it swings in from the rim and touches it at each fraction it could play.
+        // on Farey it swings in from the rim and touches it at each fraction it could play, and on Ringing it follows its strand.
         points[i]=drawn 
         const n=steps(24)
         if(!muted&&span)for(let j=1;j<=n;j++){
@@ -13468,9 +13753,10 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       // Seeds' path never repeats within a cycle: a target is the next turn's place there. A ball's
       // takes several turns: this turn's places.
       const turn=Math.floor(p+1e-9)
-      // So does Farey's: its next place is a fraction further round the rim.
-      const onward=viewMode==='Seeds'||viewMode==='Farey'
+      // So do Farey's and Ringing's: the next place is further round.
+      const onward=viewMode==='Seeds'||viewMode==='Farey'||viewMode==='Ringing'
       const markers=turnPlaces(s,i,turn).map(v=>v-sweepRate(s)*b).map(v=>viewMode==='Billiards'?turn+v:onward?turn+v-Math.floor(v)+(turn+v-Math.floor(v)<p-1e-9?1:0):v)
+        .map(m=>viewMode==='Ringing'&&m>=turn+1?turn+1+turnPlaces(s,i,turn+1)[0]:m)
       c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=heavy?.4:.54
       const seen=new Set        ()
       const activeStep=playsStep(s,i,Math.floor(p+1e-9))&&sharesTurn(s,i,turn+1)
@@ -13524,7 +13810,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         bloom(x,y,R*.16*(heavy?1+.7*heavy:k),col,(1-u)**3*force*flash)
         c.globalAlpha=(1-u)**2*force*flash
         c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
-        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:viewMode==='Epicycles'||viewMode==='Billiards'||viewMode==='Farey'?.1:.21)*(heavy?1.5:k)
+        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:viewMode==='Epicycles'||viewMode==='Billiards'||viewMode==='Farey'||viewMode==='Ringing'?.1:.21)*(heavy?1.5:k)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
         else c.arc(x,y,size,0,tau)

@@ -134,7 +134,7 @@ export function drawRinging(c:CanvasRenderingContext2D,s:Score,b:number,R:number
         }
       }else{
         // More points a turn where a turn is a long way round, always one on each strike.
-        const n=Math.ceil(Math.max(2.4*detailCaps.ringPoints[detail]*thin,Math.min(120,300/(lap*speed))))
+        const n=Math.ceil(Math.max(1.6*detailCaps.ringPoints[detail]*thin,Math.min(120,200/(lap*speed))))
         for(let j=Math.floor(p0*n),t=p0;t<p1;t=++j/n){c.lineTo(...place(i,Math.max(p0,t),now,speed));points++}
         c.lineTo(...place(i,p1,now,speed))
       }
