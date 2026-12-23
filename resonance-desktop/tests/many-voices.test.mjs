@@ -127,7 +127,7 @@ test('a clean ladder grows copies of its melodic waves, so each new voice has a 
 
 // However the count rises (one voice at a time by arrow keys, a slow drag or Add, or in jumps),
 // the scene that results is the same.
-test('growing one voice at a time, in uneven jumps or by Add gives the same scene as one jump',()=>{
+test('growing one voice at a time or in uneven jumps gives the same scene as one jump; Add the same timing',()=>{
   const kept=recallDiscovery(4,55,4)
   const short=discoveryV4(77,55,{rhythm:{view:'Pendulums',bpm:24,seconds:600,turns:[3,7,9,11,13,17,19]}})
   const scenes=[presets[0],longArc,tidalLoom,presets.find(p=>p.name==='Ember Dance'),short,
@@ -143,10 +143,17 @@ test('growing one voice at a time, in uneven jumps or by Add gives the same scen
       const r=editLayers(added,added.count-1,'Add')
       added={...added,layers:r.layers,count:r.count,...(r.ladderGroups?{ladderGroups:r.ladderGroups}:{})}
     }
-    for(const [how,s] of [['one at a time',step],['uneven jumps',uneven],['Add',added]]){
+    for(const [how,s] of [['one at a time',step],['uneven jumps',uneven]]){
       assert.equal(json({...s,count:88}),json(jump),base.name+' '+how)
     }
+    // Add times every voice as the jump does; it picks its own new notes
+    // (scale degree, and on a clean ladder voice groups that hold them).
+    const timing=s=>json(s.layers.map(({degree,...l})=>l))
+    assert.equal(timing(added),timing(jump),base.name+' Add')
+    assert.equal(json({...added,layers:undefined,ladderGroups:undefined}),json({...jump,layers:undefined,ladderGroups:undefined}),base.name+' Add')
+    if(jump.ladderGroups)assert.equal(added.ladderGroups.reduce((a,g)=>a+g.size,0),88,base.name+' Add groups')
     validateScore(structuredClone(jump))
+    validateScore(structuredClone(added))
     assertGroups(jump,base.name+' grown')
   }
 })

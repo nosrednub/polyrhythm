@@ -350,10 +350,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     </>}
     {!grouped&&!special&&tab==='Parts'&&<>
       <strong {...section('Voice')}>Edit a voice</strong>
-      <div className="voices">{s.layers.slice(0,s.count).map((v,j)=>
-        <button key={j} title={v.name||"Voice "+(j+1)} style={{color:palettes[s.palette][j%palettes[s.palette].length],opacity:v.muted?.5:1}}
-          aria-pressed={i===j} onClick={()=>select(j)}>{j+1}{v.solo?' •':''}
-          {v.name&&<span>{v.name}</span>}</button>)}</div>
+      {/* The actions sit above the voice grid, so adding voices never moves them. */}
       <div className="layerActions">
         {edit('Add',s.count>=cap)}{edit('Duplicate',s.count>=cap)}{edit('Remove',s.count===2)}
         <button disabled={s.count>=cap} onClick={()=>{
@@ -363,6 +360,10 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
         {edit('Inward',i===0)}{edit('Outward',i===s.count-1)}
         <button disabled={!s.layers.some(v=>v.solo)} onClick={()=>change({layers:s.layers.map(v=>({...v,solo:false}))})}>Clear solos</button>
       </div>
+      <div className="voices">{s.layers.slice(0,s.count).map((v,j)=>
+        <button key={j} title={v.name||"Voice "+(j+1)} style={{color:palettes[s.palette][j%palettes[s.palette].length],opacity:v.muted?.5:1}}
+          aria-pressed={i===j} onClick={()=>select(j)}>{j+1}{v.solo?' •':''}
+          {v.name&&<span>{v.name}</span>}</button>)}</div>
       <div className="row"><strong>Voice {i+1} · {l.role==='Drum'?Math.round(44*2**(l.degree/12))+' Hz':keys[midi%12]+(Math.floor(midi/12)-1)}</strong>
         <button aria-pressed={!!l.solo} onClick={()=>layer({solo:!l.solo,muted:false})}>Solo</button>
         <button onClick={()=>layer({muted:!l.muted,solo:false})}>{l.muted?'Unmute':'Mute'}</button></div>
