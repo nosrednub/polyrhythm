@@ -5,6 +5,8 @@
 import {layerGroups} from './stack.ts'
 import {talkPart} from './voice.ts'
 import {penPart} from './harmonograph.ts'
+import {piecePart} from './pieces.ts'
+import {pieceParts,type PiecePart} from './piece.ts'
 import {talkParts,talkTicks,type ConversationPart} from './iris.ts'
 import {penParts,type PenPart} from './pendulum.ts'
 import type {Layer,Score} from './score.ts'
@@ -16,6 +18,7 @@ export function instrumentUse(s:Score):InheritUse{
   let parts:{sound:string;drum?:boolean}[],noun='parts'
   if(s.conversation)parts=layerGroups(s).map(g=>({sound:talkPart(s,g.index).sound,drum:g.index===talkTicks}))
   else if(s.harmonograph)parts=layerGroups(s).map(g=>({sound:penPart(s,g.index).sound}))
+  else if(s.piece)parts=layerGroups(s).map(g=>({sound:piecePart(s,g.index).sound}))
   else if(s.ensemble){const p=s.ensemble;noun='groups';parts=Array.from({length:p.groups},(_,g)=>({sound:p.groupLayers?.[g]?.sound??'Inherit'}))}
   else{noun='voices';parts=s.layers.slice(0,s.count).map(l=>({sound:l.sound,drum:l.role==='Drum'}))}
   return {plays:parts.filter(p=>p.sound==='Inherit'&&!p.drum).length,of:parts.length,noun}
@@ -35,6 +38,11 @@ export function useAsInstrument(s:Score,sound:Score['sound'],all:boolean):Partia
     const c=s.conversation,parts:Record<number,ConversationPart>={...c.parts}
     talkParts.forEach((_,i)=>{if(i!==talkTicks)parts[i]={...parts[i],sound:'Inherit'}})
     return {sound,conversation:{...c,parts}}
+  }
+  if(s.piece){
+    const c=s.piece,parts:Record<number,PiecePart>={...c.parts}
+    pieceParts.forEach((_,i)=>{parts[i]={...parts[i],sound:'Inherit'}})
+    return {sound,piece:{...c,parts}}
   }
   if(s.harmonograph){
     const c=s.harmonograph,parts:Record<number,PenPart>={...c.parts}

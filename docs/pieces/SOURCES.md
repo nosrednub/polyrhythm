@@ -33,7 +33,8 @@ Each converted score was checked for:
 
 - its pitch range on a piano;
 - its first tempo (slow, 36–80 BPM);
-- its bar count against the edition (`tests/pieces.test.mjs`): Bach 35 bars, Chopin No. 6 26, No. 15 89, No. 20 13, Träumerei 24 and a pickup, the Pathétique Adagio 73.
+- its key, from the file's key signature (Bach's file has none and is set to C major).
+- its bar count (`tests/pieces.test.mjs`), which matches the count commonly given for each piece, though not compared with a printed score: Bach 35 bars, Chopin No. 6 26, No. 15 89, No. 20 13, Träumerei 24 and a pickup, the Pathétique Adagio 73.
 
 The built-in *Prelude in C* (bars 1–19, recalled before the download) matches this edition note for note.
 

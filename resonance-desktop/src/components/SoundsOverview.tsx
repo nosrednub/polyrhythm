@@ -8,6 +8,7 @@ import {artLayers} from '../engine/art.ts'
 import {layerGroups} from '../engine/stack.ts'
 import {talkPartDefaults} from '../engine/iris.ts'
 import {penPartDefaults} from '../engine/pendulum.ts'
+import {piecePartDefaults} from '../engine/piece.ts'
 import {bassPatches,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {Hint} from './Hint.tsx'
@@ -25,7 +26,15 @@ export function SoundsOverview({score:s,change}:{score:Score;change:(patch:Parti
   const shapes=stack.filter(a=>a.id&&a.content)
   const whole=<Hint name="Same sound for the whole group"/>
   let rows:React.ReactNode
-  if(s.harmonograph){
+  if(s.piece){
+    const c=s.piece
+    rows=layerGroups(s).map(g=>{
+      const own=c.parts?.[g.index]??{},sound=own.sound??piecePartDefaults[g.index].sound
+      return <label key={g.index} className="soundRow"><span>{g.name}</span>
+        <InstrumentSelect label={'Sound of '+g.name} value={sound} first="Inherit" disabled={locked}
+          set={v=>change({piece:{...c,parts:{...c.parts,[g.index]:{...own,sound:v as typeof own.sound}}}})}/></label>
+    })
+  }else if(s.harmonograph){
     const c=s.harmonograph
     rows=layerGroups(s).map(g=>{
       const own=c.parts?.[g.index]??{},sound=own.sound??penPartDefaults[g.index].sound

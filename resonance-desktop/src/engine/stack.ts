@@ -2,6 +2,8 @@ import {artLayers,type ArtLayer} from './art.ts'
 import {type LadderGroup,type Score} from './score.ts'
 import {talkParts} from './iris.ts'
 import {penParts,penBassPart,maxPens} from './pendulum.ts'
+import {pieceParts,pieceVoiceLane} from './piece.ts'
+import {pieceVoices} from './pieces.ts'
 
 // Layers panel (LayersPanel.tsx): the shape layers of a scene as a list, front first,
 // and the voice or pattern groups inside each. Every action returns a new stack or a
@@ -21,6 +23,10 @@ export type LayerGroup={index:number;name:string;solo:boolean;muted:boolean;firs
 // the parts of a Conversation (canons beyond its count are left out), or the pens of a
 // Harmonograph with its bass pen and bed (pens beyond its count, and a bass pen turned off, left out).
 export function layerGroups(c:Score):LayerGroup[]{
+  // A piece: its bass, inner voices and melody, and the variation voices that sing.
+  const piece=c.piece
+  if(piece)return pieceParts.map((name,j)=>({index:j,name,solo:piece.soloPart===j,muted:!!piece.parts?.[j]?.muted,first:j,size:1}))
+    .filter(g=>g.index<pieceVoiceLane||g.index-pieceVoiceLane<pieceVoices(c))
   const pen=c.harmonograph
   if(pen)return penParts.map((name,j)=>({index:j,name,solo:pen.soloPart===j,muted:!!pen.parts?.[j]?.muted,first:j,size:1}))
     .filter(g=>g.index<penBassPart?g.index<Math.min(maxPens,pen.pens):g.index>penBassPart||pen.bass)
@@ -57,6 +63,11 @@ export function groupStart(c:Score,group:number){
 // Solo or mute a whole group. Voices: every voice in it, as Solo and Mute in Parts do one
 // voice (a solo unmutes, a mute clears the solo). Patterns: Solo and Mute in Group part.
 export function soloGroup(c:Score,group:number):Partial<Score>{
+  const piece=c.piece
+  if(piece){
+    if(piece.soloPart===group)return {piece:{...piece,soloPart:undefined}}
+    return {piece:{...piece,soloPart:group,parts:{...piece.parts,[group]:{...piece.parts?.[group],muted:false}}}}
+  }
   const pen=c.harmonograph
   // Harmonograph parts: Solo and Mute in Parts (PenParts).
   if(pen){
@@ -81,6 +92,11 @@ export function soloGroup(c:Score,group:number):Partial<Score>{
   return {layers:c.layers.map((v,j)=>j>=g.first&&j<g.first+g.size?{...v,solo:on,...on?{muted:false}:{}}:v)}
 }
 export function muteGroup(c:Score,group:number):Partial<Score>{
+  const piece=c.piece
+  if(piece){
+    const own=piece.parts?.[group]??{}
+    return {piece:{...piece,soloPart:piece.soloPart===group?undefined:piece.soloPart,parts:{...piece.parts,[group]:{...own,muted:!own.muted}}}}
+  }
   const pen=c.harmonograph
   if(pen){
     const own=pen.parts?.[group]??{}

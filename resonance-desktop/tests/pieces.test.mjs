@@ -217,7 +217,7 @@ test('Pieces: the cache is bounded, and keys stay apart',()=>{
 const {libraryScores}=await import('../src/pieces/index.ts')
 const {readdirSync}=await import('node:fs')
 const libraryScore=id=>JSON.parse(readFileSync(new URL('../src/pieces/'+id+'.json',import.meta.url),'utf8'))
-test('Public-domain scores: every one is listed with its source, validates as a piece, and has a sane range, tempo and length',()=>{
+test('Public-domain scores: every one is listed with its source, validates as a piece, and has a sane range, tempo and length',async()=>{
   const files=readdirSync(new URL('../src/pieces/',import.meta.url)).filter(f=>f.endsWith('.json')).map(f=>f.slice(0,-5)).sort()
   assert.deepEqual(libraryScores.map(x=>x.id).sort(),files,'each JSON file is listed once in src/pieces/index.ts')
   for(const x of libraryScores){
@@ -227,7 +227,11 @@ test('Public-domain scores: every one is listed with its source, validates as a 
     assert.equal(f.fidelity,'as written')
     // Attribution travels with the notes (CC BY): composer, the Mutopia Project, the typesetter and the licence.
     assert.ok(f.after.includes('Mutopia Project')&&f.after.includes(x.maintainer)&&f.after.includes(x.licence==='CC BY 3.0'?'CC BY 3.0':'public domain'),x.id)
-    const s=validateScore(structuredClone({...ground,progression:undefined,voicings:undefined,piece:{...ground.piece,work:'file',file:f,fileName:x.title,path:'Play'}}))
+    // As the Piece menu applies it: chords read a bar at a time, the key from the file, the pad at rest.
+    const {inferChords}=await import('../src/engine/smf.ts'),{pieceHarmony}=await import('../src/engine/piece.ts')
+    const file={...f,chords:inferChords(f)}
+    const s=validateScore(structuredClone({...ground,...pieceHarmony(file),root:f.key.root,scale:f.key.scale,pad:0,bass:0,piece:{...ground.piece,work:'file',file,fileName:x.title,path:'Play'}}))
+    assert.equal(s.progression.length,file.chords.length)
     const midis=f.notes.map(n=>n[2])
     assert.ok(Math.min(...midis)>=21&&Math.max(...midis)<=108,x.id+' on a piano')
     assert.ok(f.tempo[0][1]>=30&&f.tempo[0][1]<=100,x.id+' slow: '+f.tempo[0][1])
@@ -236,6 +240,11 @@ test('Public-domain scores: every one is listed with its source, validates as a 
     assert.ok(f.notes.filter(n=>n[4]===0).length&&f.notes.filter(n=>n[4]===2).length,x.id)
     assert.ok(crossings(s,0,4).length>0,x.id)
   }
+})
+test('Public-domain scores: their keys, from each file\'s key signature',()=>{
+  const keys=Object.fromEntries(libraryScores.map(x=>{const k=libraryScore(x.id).key;return [x.id,k.root+' '+k.scale]}))
+  assert.deepEqual(keys,{'gymnopedie-1':'11 Minor','gymnopedie-2':'9 Minor','gymnopedie-3':'9 Minor','bach-prelude-c':'0 Major','chopin-prelude-4':'4 Minor','chopin-prelude-6':'11 Minor',
+    'chopin-prelude-15':'1 Major','chopin-prelude-20':'0 Minor','traumerei':'5 Major','consolation-3':'1 Major','pathetique-adagio':'8 Major','january':'9 Major'})
 })
 test('Public-domain scores: bar counts of the editions (Bach 35, Chopin No. 20 13 and No. 15 89, Träumerei 24 and a pickup)',()=>{
   const bars=id=>{const f=libraryScore(id);return f.length/(f.meter[0]*4/f.meter[1])}
@@ -265,4 +274,16 @@ test('Chords read from a score, a bar at a time, let variation voices sing over 
   const voices=pieceScene(s,1).voice.flat()
   assert.ok(voices.length>0)
   for(const e of voices){const c=chordAt(s,e.beat+1e-9);assert.ok(new Set([...c.pad.map(m=>m%12),c.bass%12]).has(e.midi%12))}
+})
+test('Pieces in Layers and the sound panels: a row per part, each with its own sound',async()=>{
+  const {layerGroups,describeLayer,soloGroup,muteGroup}=await import('../src/engine/stack.ts')
+  const {instrumentUseText,useAsInstrument}=await import('../src/engine/inherit.ts')
+  assert.equal(describeLayer(ground),'Pieces · 3 variation voices')
+  assert.deepEqual(layerGroups(ground).map(g=>g.name),['Bass','Inner','Melody','Voice 1','Voice 2','Voice 3'])
+  assert.equal(soloGroup(ground,4).piece.soloPart,4)
+  assert.equal(muteGroup(ground,0).piece.parts[0].muted,true)
+  assert.equal(instrumentUseText(ground),'No part plays this; each has its own sound. Change them in Every sound in this scene.')
+  const all=useAsInstrument(ground,'Harp',true)
+  assert.ok(pieceParts.every((_,i)=>all.piece.parts[i].sound==='Inherit'))
+  assert.equal(instrumentUseText({...ground,...all}),'Plays in all 6 parts.')
 })

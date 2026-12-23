@@ -128,7 +128,7 @@ These were recalled before any download. After the user approved downloads, all 
 - **Note length.** A written length becomes the strike's gate. The Mixer and MIDI out hold a note for about attack + release × gate ÷ 2, so MIDI out sends notes of their written length (`pieceGate`, tested).
 - **Chords.** They become the scene's progression and custom chords, one slot a chord. The soft pad and the variation voices follow them, and Music → Chords can edit them; the written notes stay as written.
 - **Built-in works.** A scene stores a built-in work by id (`work`). The Ground in G Minor preset is pinned by a fixture (`tests/fixtures/ground-in-g-minor.json`), and the musicality test holds every piece preset to the calm bar. A change to a work's notes is deliberate: a new id, or a recorded change in REGRESSION.md.
-- **Imported files.** They are embedded in the scene (`file`, `fileName`) and validated with key whitelists and caps: 20000 notes, 20000 beats, 512 tempo changes. A shared link carries the file.
+- **Imported files.** They are embedded in the scene (`file`, `fileName`) and validated with key whitelists and caps: 20000 notes, 20000 beats, 512 tempo changes. A shared link carries the file when it fits: short scores such as the Gymnopédies do, and longer ones (the Pathétique Adagio, Chopin's No. 15) go by backup file, as any large scene does.
 
 ### MIDI files
 
@@ -205,7 +205,7 @@ None of this replaces MIDI out. Pianoteq, Logic or Bitwig stay the way to use th
 ## Left for later
 
 - **Pieces in New scene.** The New scene wizard has no Pieces tile yet. Its six steps are shaped for voices, patterns, Conversation and Harmonograph, and adding an arrangement there is a larger change.
-- **Pieces in Layers.** The Layers panel names a piece's layer ("Pieces · 3 variation voices") but does not list its parts as child rows. Solo and mute work in Parts.
+- **Pieces in Layers.** The Layers panel names a piece's layer ("Pieces · 3 variation voices") and lists its parts (Bass, Inner, Melody and the voices that sing) as child rows with solo and mute. The Instrument usage line, Every sound in this scene and Use as instrument read and write each part's own sound.
 - **Existing views.** Pieces does not drive Plate, Seeds or Orbits yet. Each piece's notes could ring Plate's figures or drop Seeds.
 - **More works:**
   - Chopin's E minor prelude: left-hand chords that move one note at a time. A voice-leading lattice view would suit it.

@@ -28,6 +28,8 @@ export interface PieceScore {
   after:string;fidelity:'after'|'as written'|'your file'
   meter:[number,number];tempo:[number,number][];length:number
   notes:PieceNote[];chords?:PieceChord[]
+  // The key of its first key signature, when the file names one.
+  key?:{root:number;scale:'Major'|'Minor'}
 }
 export const pieceScoreVersion=1
 // Caps for an imported file kept in a scene (links are untrusted): notes, beats and tempo changes.

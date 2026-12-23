@@ -254,10 +254,11 @@ export function validateScore(s:Score):Score{
 export function validPieceScore(f:PieceScore){
   const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&valid(v,min,max)
   const text=(v:unknown,n:number)=>typeof v==='string'&&v.length<=n
-  check(f&&typeof f==='object'&&!Array.isArray(f)&&Object.keys(f).every(k=>['v','title','after','fidelity','meter','tempo','length','notes','chords'].includes(k)))
+  check(f&&typeof f==='object'&&!Array.isArray(f)&&Object.keys(f).every(k=>['v','title','after','fidelity','meter','tempo','length','notes','chords','key'].includes(k)))
   check(f.v===1&&text(f.title,200)&&text(f.after,300)&&['after','as written','your file'].includes(f.fidelity))
   check(Array.isArray(f.meter)&&f.meter.length===2&&whole(f.meter[0],1,32)&&[1,2,4,8,16,32].includes(f.meter[1]))
   check(valid(f.length,1,pieceBeatCap))
+  check(f.key===undefined||f.key&&typeof f.key==='object'&&Object.keys(f.key).every(k=>k==='root'||k==='scale')&&whole(f.key.root,0,11)&&(f.key.scale==='Major'||f.key.scale==='Minor'))
   check(Array.isArray(f.tempo)&&f.tempo.length>=1&&f.tempo.length<=pieceTempoCap&&f.tempo.every(t=>Array.isArray(t)&&t.length===2&&valid(t[0],0,pieceBeatCap)&&valid(t[1],10,400)))
   check(Array.isArray(f.notes)&&f.notes.length<=pieceNoteCap&&f.notes.every(n=>Array.isArray(n)&&n.length===5&&valid(n[0],0,f.length)&&valid(n[1],0,pieceBeatCap)&&whole(n[2],0,127)&&whole(n[3],1,127)&&whole(n[4],0,2)))
   check(f.chords===undefined||Array.isArray(f.chords)&&f.chords.length<=4096&&f.chords.every(c=>c&&typeof c==='object'&&Object.keys(c).every(k=>['b','root','tones','label','bass'].includes(k))&&

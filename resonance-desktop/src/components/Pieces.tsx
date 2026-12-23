@@ -32,7 +32,8 @@ export function chooseWork(s:Score,id:string):Partial<Score>{
   if(!w)return {}
   const p=s.piece!,path=w.path==='Play'?(p.path==='Perform'?p.path:'Play'):p.path==='Play'?undefined:p.path
   const {progression,voicings}=pieceHarmony(workScore(id))
-  return {piece:{...p,work:id,path},root:w.key,scale:w.scale,bpm:w.bpm,progression,voicings}
+  // The works' own soft pad, and no sustained bass (their bass plays the bass).
+  return {piece:{...p,work:id,path},root:w.key,scale:w.scale,bpm:w.bpm,progression,voicings,pad:14,bass:0}
 }
 export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?:(text:string)=>void}){
   const p=s.piece!,work=p.work==='file'?undefined:pieceWork(p.work),file=useRef<HTMLInputElement>(null)
@@ -45,7 +46,8 @@ export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?
     const score=read.chords?.length?read:{...read,chords:inferChords(read)}
     validPieceScore(score)
     const bpm=Math.max(12,Math.min(160,Math.round(score.tempo[0][1])))
-    change({piece:{...p,work:'file',file:score,fileName:name.slice(0,200),path:p.path==='Perform'?'Perform':'Play'},bpm,...pieceHarmony(score),pad:0,bass:0})
+    change({piece:{...p,work:'file',file:score,fileName:name.slice(0,200),path:p.path==='Perform'?'Perform':'Play'},bpm,...pieceHarmony(score),pad:0,bass:0,
+      ...score.key?{root:score.key.root,scale:score.key.scale}:{}})
     setProblem('')
   }
   async function open(f:File){

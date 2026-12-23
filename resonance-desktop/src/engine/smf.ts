@@ -24,7 +24,7 @@ export function readSmf(bytes:Uint8Array,title='Your file'):PieceScore{
   if(format>1)fail('Type 2 MIDI files are not supported. Save it as type 0 or 1.')
   if(division&0x8000)fail('This file counts time in SMPTE frames. Save it with beats (ticks per quarter note).')
   const tpq=division||480
-  const notes:Raw[]=[],tempo:[number,number][]=[],meters:[number,number,number][]=[]
+  const notes:Raw[]=[],tempo:[number,number][]=[],meters:[number,number,number][]=[],keys:[number,number,number][]=[]
   for(let t=0;t<tracks&&at<bytes.length;t++){
     if(tag()!=='MTrk')fail('A track of the file is damaged.')
     const size=u32(),end=at+size
@@ -45,6 +45,8 @@ export function readSmf(bytes:Uint8Array,title='Your file'):PieceScore{
         at+=length
         if(type===0x51&&length===3)tempo.push([tick,60000000/((data[0]<<16)|(data[1]<<8)|data[2])])
         if(type===0x58&&length>=2)meters.push([tick,data[0],2**data[1]])
+        // Key signature: sharps (negative: flats) and major (0) or minor (1).
+        if(type===0x59&&length===2)keys.push([tick,data[0]>127?data[0]-256:data[0],data[1]])
         if(type===0x2F)break
         continue
       }
@@ -94,7 +96,9 @@ export function readSmf(bytes:Uint8Array,title='Your file'):PieceScore{
     else if(!last||last[1]!==bpm)steady.push([b,bpm])
   }
   if(!steady.length||steady[0][0]>0)steady.unshift([0,120])
-  return {v:1,title:title.slice(0,200),after:'your file',fidelity:'your file',meter,tempo:steady.slice(0,pieceTempoCap),length,notes:list}
+  const firstKey=keys.sort((a,b)=>a[0]-b[0])[0],sharps=firstKey&&Math.max(-7,Math.min(7,firstKey[1]))
+  const key=firstKey?{root:(((sharps*7)%12+12)%12+(firstKey[2]?9:0))%12,scale:firstKey[2]?'Minor' as const:'Major' as const}:undefined
+  return {v:1,title:title.slice(0,200),after:'your file',fidelity:'your file',meter,tempo:steady.slice(0,pieceTempoCap),length,notes:list,...key?{key}:{}}
 }
 // A small type 1 file from notes (tests and round trips): [tick, length, key, velocity, track].
 export function writeSmf(notes:[number,number,number,number,number][],{tpq=480,bpm=60,meter=[4,4] as [number,number]}={}){

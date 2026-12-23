@@ -276,10 +276,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live
 
 ### PIECES-PARTS · Piece parts
-- where: desktop: Parts (Pieces) · phone: Parts panel
-- does: Each part (Bass, Inner, Melody, Voice 1–4) has its own instrument, level and pan, and can be soloed, muted or reset; Part instrument, Solo, Mute, Clear solos, Volume and Stereo pan act on the chosen part.
+- where: desktop: Parts (Pieces), and the parts as rows under the layer in Layers · phone: Parts panel and Scene panel
+- does: Each part (Bass, Inner, Melody, Voice 1–4) has its own instrument, level and pan, and can be soloed, muted or reset; Part instrument, Solo, Mute, Clear solos, Volume and Stereo pan act on the chosen part. In Layers the layer is one row ("Pieces · 3 variation voices") and its parts (the voices that sing) are child rows with S and M; Every sound in this scene lists a row per part, and Use as instrument sets every part to Inherit.
 - find: Piece part | Reset piece part
 - test: pieces.test.mjs :: Pieces: parts mute, solo and change sound without moving any note; voices past Variation voices and Play's voices are silent
+- test: pieces.test.mjs :: Pieces in Layers and the sound panels: a row per part, each with its own sound
 - test: studio.browser.mjs :: Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live
 
 ### PIECES-VIEW · Score wheel, Ground clock and Timeline

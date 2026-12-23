@@ -4411,9 +4411,11 @@ test('Pieces: its controls change the music and the drawing, a MIDI file opens, 
   // A public-domain score plays as written: it loads when chosen and is kept in the scene.
   await field('Piece').selectOption('score:gymnopedie-1')
   await stored(`${read}.piece.work==='file'&&${read}.piece.fileName==='Gymnopédie No. 1'&&${read}.piece.path==='Play'&&${read}.bpm===60`)
+  // Its key from the file's key signature (two sharps, marked minor), its chords read a bar at a time.
+  assert.deepEqual(await page.evaluate(`[${read}.root,${read}.scale,${read}.progression.length]`),[11,'Minor',46])
   await page.getByText('from the Mutopia Project edition typeset by Evin Robertson (public domain)',{exact:false}).waitFor()
   await field('Piece').selectOption('broken-chords-c')
-  await stored(`${read}.piece.work==='broken-chords-c'&&${read}.piece.path===undefined`)
+  await stored(`${read}.piece.work==='broken-chords-c'&&${read}.piece.path===undefined&&${read}.pad===14`)
   await field('Piece path').selectOption('Perform')
   await stored(`${read}.piece.path==='Perform'`)
   // A MIDI file from this device: it plays as written and brings no chords.
