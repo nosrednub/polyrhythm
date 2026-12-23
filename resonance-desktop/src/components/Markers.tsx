@@ -1,6 +1,6 @@
 import {useMemo,useState} from 'react'
 import {markerPositions,figureDefaults,figureStart,knotRatios,slopeFamilies,pointCounts,pointLayout,pointsNow,withPoints,rotatePoints,strikeRate} from '../engine/rhythm.ts'
-import {calm} from '../engine/musicality.ts'
+import {calm} from '../engine/calm.ts'
 import type {Score} from '../engine/score.ts'
 import {gateCount,lapPointCounts} from '../engine/ensemble.ts'
 import {Hint} from './Hint.tsx'

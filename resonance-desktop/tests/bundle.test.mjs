@@ -13,10 +13,10 @@ import {moodNames} from '../src/engine/moods.ts'
 // for a deliberate reason, after moving what can wait into parts.tsx. Every stage view beyond Orbits'
 // own (Conversation, Harmonograph, Pieces, Orrery, Moiré, Billiards, Plate, Seeds, Epicycles, Farey) loads on first use
 // through visualizers/registry.ts: the studio fills it then, the portable player statically. With
-// them out, the first download measured 665 KB on 2026-12-23; the budget sits about 15 KB above it.
+// them out, the first download measured 666 KB on 2026-12-23; the budget sits about 14 KB above it.
 const budget=680_000
 // Modules that load on first use. None may be pulled into the first download by a static import.
-const later=['src/engine/discovery.ts','src/engine/shuffle.ts','src/engine/randomize.ts','src/engine/create.ts','src/engine/share.ts',
+const later=['src/engine/discovery.ts','src/engine/musicality.ts','src/engine/shuffle.ts','src/engine/randomize.ts','src/engine/create.ts','src/engine/share.ts',
   'src/engine/sceneLink.ts','src/engine/deflate.ts','src/engine/midi.ts','src/engine/nightScene.ts','src/engine/capture.ts',
   'src/components/Library.tsx','src/components/OpenDiscovery.tsx','src/components/ShufflePanel.tsx','src/components/Recorder.tsx',
   'src/components/Night.tsx','src/components/Maker.tsx','src/components/Midi.tsx','src/components/ArtEditor.tsx',

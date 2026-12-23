@@ -4,31 +4,22 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 
 ## State
 
-- `main` is live at https://nosrednub.com/resonance/.
-  - GitHub CI (build, browser-tests, deploy) was fully green on e15b61e. Check the latest run with `gh run list`.
-- Thirty-two built-in scenes and twelve Individual-voices views.
+- `main` is live at https://nosrednub.com/resonance/. Check the latest run with `gh run list`.
+- Thirty-five built-in scenes and fourteen Individual-voices views.
 - Five arrangements: Individual voices, Repeating groups, Conversation, Harmonograph and Pieces.
-- First download: about 665 KB against a 680 KB budget (`tests/bundle.test.mjs`).
+- First download: about 666 KB against a 680 KB budget (`tests/bundle.test.mjs`).
   - Every view beyond Orbits' own loads on first use through `src/visualizers/registry.ts` (loaders in `src/parts.tsx`); the portable player bundles them statically.
-  - Any new view or panel must load on first use.
+  - Any new view or panel must load on first use. Don't raise the budget: look for one small import that pulls in a whole module, as the calm limits did.
 
-## First jobs for the next session
+## What landed on 2026-12-23
 
-1. **Fix the timeline drag on GitHub CI.** Since the timeline landed, the browser-tests job fails one test on CI only. The deploy job is unaffected.
-   - The test is "the timeline scrubs, steps between alignments and replays… the scene is unchanged" (`resonance-desktop/tests/studio.browser.mjs`, near "the transport holds where the pointer is").
-   - On run 51319869423 it read `beat 15.9, wanted 6.4 ± 0.045, playing true`. That run already waited 5 s for the transport to arrive.
-   - The press at 60% of the rail landed (15.9 ≈ 0.6 × 25.6), but the drag moves to 25% never applied while the pointer was held.
-   - Suspect pointer capture or pointermove handling in `src/components/Timeline.tsx` / `Player.scrub` under CI's Linux Chrome. That runner uses Chrome, not the headless shell, and passes locally even with `CPU_THROTTLE=6 WIDE_FONT=1`.
-   - Fix the app, not just the test: a real user dragging on Linux Chrome may hit it too.
-   - Confirm with `gh run list` / `gh run view <id> --log-failed`.
-2. **Verify and merge the view-loading branch** `worktree-agent-a2ab410cbe058e45d` (worktree `.claude/worktrees/agent-a2ab410cbe058e45d`, 4 commits, Moiré already merged in).
-   - It loads every stage view beyond Orbits on first use and lowers the first-download budget to 680 KB.
-   - Its agent ended before reporting, so run the full check on it first:
-     1. `npm ci`;
-     2. `npm run check` with `BROWSER_PATH` set;
-     3. the cold-open browser tests with `CPU_THROTTLE=4 LAZY_DELAY=700`.
-   - Then merge into main, rebuild the player, push, and remove the worktree and branch.
-3. Wait for a CI run to finish before the next push. Each push cancels the run in progress.
+- **Timeline drag:** fixed. A first drag left a text selection, and Linux Chrome turned the next press into a native drag.
+- **Per-layer Visuals:** a shape can keep its own palette, trail, bloom and other look settings (`shareScene`, `shapeKeys` in `src/engine/art.ts`), and Sound designer offers "Use as instrument" for the picked shape.
+- **Billiards** (`src/visualizers/billiards.ts`, [docs/compositions/billiards.md](compositions/billiards.md)): View rhythm Slope (`figure.slope`); scenes Corner to Corner and Carom.
+- **Farey** (`src/visualizers/farey.ts`, [docs/compositions/farey.md](compositions/farey.md)): a circle for each strike fraction of the cycle; View rhythm Voices per fraction (`figure.share`); scene Mediant.
+- **Pieces:** a Wheel tile in New scene (`src/engine/pieceScene.ts`), and the Plate and Seeds piece views. Orrery was left out on purpose.
+- **Pad instrument** (`padSound`, `src/engine/beds.ts`): four rendered chord pads and two basses. No built-in scene uses them: the user listens first, then decides which scenes adopt one.
+- **Tests:** the browser suites run in six parts side by side; `scripts/browser.mjs` always starts the headless shell on a Mac; the phone suite switches touch emulation back on when the machine drops it.
 
 ## What landed on 2026-12-22/23
 
@@ -66,7 +57,6 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 
 ## Open asks for the user (don't decide alone)
 
-- **Headless shell:** download a newer Playwright headless shell, which would end the "Target crashed" flake on Pause and MIDI-in.
 - **DAW and Pianoteq:** check MIDI out to Pianoteq, Logic or Bitwig through the macOS IAC Driver (Mix → MIDI).
 - **Real iPhone checks:** touch dials, the phone Guide, Night mode, New scene and the timeline.
 - **Director decisions to confirm, each recorded in REGRESSION.md:**
@@ -76,7 +66,9 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
   - the ⋯ header below 1360 px;
   - Density in Conversation and Harmonograph.
 - **Interface structure:** "Essentials / More" for each tab ([docs/plans/interface-review.md](plans/interface-review.md) step 9) is still undecided.
-- **Shuffle and New scene:** Discovery v8 would bring Plate, Seeds, Epicycles, Orrery, Moiré and Pieces into Shuffle and New scene. Older numbers must stay recallable.
+- **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant or the piece families. They are only measured.
+- **Repository size:** `Resonance-Player.html` is generated and committed on every change; untracking it would stop most of the growth. Whether the legacy `resonance/` folder can go is also the user's call.
+- **Shuffle and New scene:** Discovery v8 would bring Plate, Seeds, Epicycles, Orrery, Moiré, Billiards, Farey and Pieces into Shuffle. Older numbers must stay recallable.
 - **Pieces:**
   - the first switch to Pieces overwrites the scene's key, tempo and chords (Undo restores them);
   - the scores are reachable only through Rhythm → Piece;
@@ -86,15 +78,11 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 ## Backlog, in the order I'd take it
 
 1. **Easier control:**
-   - per-layer Visuals with inheritance (Music and Mix are done);
-   - Sound designer "Use as instrument" while a shape is picked;
+   - Every sound in this scene still lists Main's parts while another shape is picked;
    - Essentials/More, once agreed.
 2. **Sound:**
-   - chord beds that play the rendered sounds (needs seamless loops);
-   - real-ear listening.
+   - real-ear listening, then pad instruments in the scenes that suit them.
 3. **Pieces:**
-   - a Pieces tile in New scene;
-   - pieces driving the other views (Plate, Seeds, Orrery);
    - chords read per half bar for chromatic pieces;
    - recording a performance to MIDI;
    - naming the held chord.
@@ -107,11 +95,12 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
    - more views whose math makes their own rhythm;
    - more composed pieces ([docs/compositions/](compositions/));
    - an arrangement timeline (ROADMAP M5).
-6. **Accessibility and contrast pass,** plus phone polish. The countdown tips are hover-only, so phones don't get them.
+6. **Phone frame cost** of Farey with many voices.
+7. **Accessibility and contrast pass,** plus phone polish. The countdown tips are hover-only, so phones don't get them.
 
 ## How the work runs
 
-- **Subagents work in git worktrees and are merged one at a time:** merge, `npm run check` (with `BROWSER_PATH` set to the headless shell), `npm run player`, push.
+- **Subagents work in git worktrees and are merged one at a time:** merge, `npm run check`, `npm run player`, push.
   - Never put two writers on the same files.
   - When main has moved a lot, have the agent merge main into its own branch.
   - Agents must log to their own folders: the shared scratchpad has mixed up logs before.
@@ -123,5 +112,6 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
   - tests.
 - **Musical rules:** follow [docs/musicality.md](musicality.md).
 - **New behaviour ships as an option.**
+- **Let a CI run finish before the next push,** and confirm it is green.
 - **Push only tested work.** The user approved pushes to GitHub Pages under that condition.
 - **Known local flake:** "Target crashed" on Pause or MIDI-in (Chromium audio CHECK in headless shell 153). Rerun the test alone.

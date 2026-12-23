@@ -4,6 +4,7 @@
 // coincidences, low-register space, sparse hits between alignments, pitch
 // ordered with position, and slow harmony. Thresholds and their reasons are in
 // docs/musicality.md. Nothing here changes a score or the sound.
+import {calm} from './calm.ts'
 import {note,chordAt,chordWindow,chordLength,playbackBpm,scales,expandScore,lowIntervalLimits,laneGroup,ladderLane,harmonyBeat,chordMode,type Score} from './score.ts'
 import {shapeGroup} from './shape.ts'
 import {crossings,cycleBeats} from './rhythm.ts'
@@ -203,7 +204,7 @@ export function roughness(midis:number[]){
 // turns to mud), as taught in arranging texts, in MIDI of the lower note.
 // Index = interval in semitones; octaves and wider have no limit. Defined in
 // score.ts so the clean voice ladder (Discovery v4) uses the same table.
-export {lowIntervalLimits}
+export {calm,lowIntervalLimits}
 export function muddy(lo:number,hi:number){
   const gap=hi-lo
   return gap>0&&gap<12&&lo<lowIntervalLimits[gap]
@@ -308,15 +309,6 @@ export interface Report {
   checks:Check[]; score:number; flags:string[]
 }
 export interface Check {id:string;label:string;value:number;limit:number;kind:'max'|'min';weight:number;span:number;pass:boolean;penalty:number}
-
-// The calm bar. Each limit is explained in docs/musicality.md.
-export const calm={
-  duplicateVoices:0, sharedPitchVoices:.02, pitchesPerVoice:1.5, order:.8,
-  semitoneClusters:.02, minorNinthClusters:.05, mudClusters:.05, bedRubClusters:.1,
-  roughnessP95:.6, outsideHarmony:.05,
-  perSecondMean:3, betweenP95:5, betweenSparse:.8, silence:.25,
-  chordMin:40
-}
 
 export function analyze(score:Score,w:Window={}):Report{
   const s=expandScore(score),layered=stacked(s),voices=layered?stackVoices(s):voiceCount(s)
