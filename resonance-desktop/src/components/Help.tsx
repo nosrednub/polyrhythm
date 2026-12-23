@@ -346,6 +346,7 @@ const tips:Record<string,string>={
   'Orbit flattening':'Compress the circular paths vertically into ellipses.',
   Trail:'Length of the fading path behind a voice or the lifetime of a ripple. On Epicycles it sets how long the figure stays bright as it is drawn.',
   'Arm spin':'Epicycles: Forward turns every arm the same way; Alternate turns every other arm backwards, which folds the figure into stars and petals. Only the drawing changes.',
+  'Whole figure':'Epicycles: shows the whole figure faintly from the first beat, so it fills the stage while the pen traces it brightly. A scene whose voices never all come home has no whole figure to show. Only the drawing changes.',
   'Arm lengths':'Epicycles: how the chain shares its reach. Harmonic makes the arms 1, 1/2, 1/3 and so on of the first; Golden makes each 1/φ (about 0.62) of the one inside it, so the inner arms lead and the figure is bolder. Only the drawing changes.',
   Bloom:'Intensity of the soft light around each voice.',
   Links:'Brightness of lines between nearby voices. On Plate the sand joins the voices, so Links draws nothing.',

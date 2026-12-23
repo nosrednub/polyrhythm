@@ -64,9 +64,9 @@ test('every Full alignment the stage counts to is a true meeting: each voice bac
     // Realign and Freeze: back where the retime left them; Glide: all in one line at the cycle's end.
     for(let i=0;i<s.count;i++)assert.ok(same(phase(s,i,z),action==='glide'?0:phase(s,i,B*.37)),action+': voice '+(i+1)+' back where the retime left it')
   }
-  // Start Apart: playback starts 8 s before Low Tide meets, and the count reads 8 s.
+  // Start Apart: playback starts a tenth of the cycle, 6.4 s, before Low Tide's ten voices meet, and the count reads it.
   const tide={...named('Low Tide'),start:'Apart'},b=startBeat(tide)
-  assert.ok(Math.abs((zero(tide,b)-b)*60/playbackBpm(tide)-8)<1e-9)
+  assert.ok(Math.abs((zero(tide,b)-b)*60/playbackBpm(tide)-6.4)<1e-9)
   // A common factor brings the return sooner than the cycle: 16, 18 … 26 turns return twice a cycle.
   const twice={...garden,layers:garden.layers.map((l,i)=>({...l,turns:16+2*i}))}
   assert.equal(cycleBeats(twice)/alignClock(twice,0).period,2)

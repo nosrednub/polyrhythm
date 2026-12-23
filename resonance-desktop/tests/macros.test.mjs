@@ -127,7 +127,7 @@ test('Density adds voices or groups as it rises and keeps every bass voice',()=>
 
 test('Density hides the highest voices first and never moves or doubles a pitch',()=>{
   for(const s of corpus.filter(s=>s.ladder)){
-    const beats=s.progression.map((_,c)=>(c+.5)*chordLength(s))
+    const beats=(s.progression??[0]).map((_,c)=>(c+.5)*chordLength(s))
     for(const v of [0,30,60,100]){
       const r=merged(s,{density:v},s)
       for(const b of beats){
@@ -390,8 +390,8 @@ test('Density in a Conversation or a Harmonograph moves Canons or Pens, and neve
   const status=(s,base)=>feelStatus(s,base).density
   assert.deepEqual(status(talkScene,talkScene),{available:true,readout:'The voice and 3 of 3 canons'})
   assert.equal(status(merged(talkScene,{density:40},talkScene),talkScene).readout,'The voice and 1 of 3 canons')
-  assert.deepEqual(status(penScene,penScene),{available:true,readout:'3 of 3 pens'})
-  assert.equal(status(merged(penScene,{density:50},penScene),penScene).readout,'2 of 3 pens')
+  assert.deepEqual(status(penScene,penScene),{available:true,readout:'4 of 4 pens'})
+  assert.equal(status(merged(penScene,{density:50},penScene),penScene).readout,'3 of 4 pens')
   // A solo hides the change; a scene with one pen, or no canons, has nothing to thin.
   assert.equal(status({...penScene,harmonograph:{...penScene.harmonograph,soloPart:0}}).available,false)
   assert.equal(status({...penScene,harmonograph:{...penScene.harmonograph,pens:1}}).available,false)

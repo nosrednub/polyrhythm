@@ -179,6 +179,8 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // (Alternate), and Arm lengths shares the reach by the golden ratio (Golden) instead of 1/n.
   // Drawing only; absent: every arm forward, lengths 1/n.
   armSpin?:'Alternate'; armLengths?:'Golden'
+  // Whole figure: all of the figure shows faintly from the first beat. Absent: only what is drawn so far.
+  figureAhead?:boolean
   // Seed spirals (Visuals, Seeds): each strike lights the spiral arm through its seed, the
   // bass sends a wave out from the centre and settled seeds dim (seeds.ts seedLight).
   // Drawing only; absent draws as before.
@@ -265,7 +267,7 @@ function waves(s:Score,...list:Wave[]):Score{
   }
   return Object.assign(s,{ladder:s.count})
 }
-// Chords last one cycle (48 s) instead of half. Eight voices on 2 to 9 turns, about a strike a second, over Low Tide's open voicing.
+// Chords last one cycle (48 s) instead of half. Eight voices on 2 to 9 turns, about a strike a second, over an open voicing, D3 to A5.
 export const openingScene=rising(voiced({...slowScene('Still Water',48,[2,3,4,5,6,7,8,9]),chordSpan:1},[0,2,4,5,6,8,9,10]))
 // Set the voice count. Lowering it hides the higher voices and keeps their
 // layers; raising it within the stored layers shows them again, unchanged.
@@ -678,7 +680,7 @@ function fountain():Score{
 // - Harp chord tones on 11 and 7 turns, Glass Bell above on 17 and 13, Celesta on 29, 25, 23 and 19;
 //   in each group the fastest plays lowest, so every sweep after a reunion climbs. About 2.4 strikes a second.
 function roseWindow():Score{
-  const s=grouped(preset('Rose Window',{view:'Epicycles',armSpin:'Alternate',count:1,seconds:60,bpm:30,root:9,scale:'Major',octave:3,
+  const s=grouped(preset('Rose Window',{view:'Epicycles',armSpin:'Alternate',figureAhead:true,count:1,seconds:60,bpm:30,root:9,scale:'Major',octave:3,
     sound:'Harp',blend:0,chaos:0,harmony:100,palette:'Aurora',progression:[0,5,3,4],chordSpan:1,
     bassSound:'Pipe organ',bassOctave:-1,bass:50,pad:44,resonance:55,air:10,
     attack:20,release:4200,space:78,delay:16,echoTime:750,feedback:28,tone:3000,ambienceLevel:55,effectsLevel:58,
@@ -699,7 +701,7 @@ function roseWindow():Score{
 // - Vibraphone chord tones on 25, 23 and 17 turns, Singing Bowl above on 39, 33 and 31, Celesta on 57,
 //   55, 49 and 47; in each group the fastest plays lowest. About 1.3 strikes a second.
 function mandala():Score{
-  const s=grouped(preset('Mandala',{view:'Epicycles',armSpin:'Alternate',armLengths:'Golden',count:2,seconds:300,bpm:30,root:7,scale:'Major',octave:3,
+  const s=grouped(preset('Mandala',{view:'Epicycles',armSpin:'Alternate',armLengths:'Golden',figureAhead:true,count:2,seconds:300,bpm:30,root:7,scale:'Major',octave:3,
     sound:'Vibraphone',blend:0,chaos:0,harmony:100,palette:'Nebula',progression:[0,5,2,3,0,1,4],chordSpan:1/7,
     bassSound:'Bowed bass',bassOctave:-1,bass:52,pad:46,resonance:58,air:10,
     attack:24,release:4600,space:80,delay:15,echoTime:800,feedback:28,tone:2900,ambienceLevel:56,effectsLevel:58,

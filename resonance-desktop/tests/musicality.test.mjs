@@ -177,10 +177,6 @@ test('every preset meets the baseline',()=>{
 // reason. Every other preset meets the whole bar (see the deliberate preset
 // changes in REGRESSION.md for the values before).
 const presetKnown={
-  // Deliberately lively: seven Marimba voices at 104 BPM, about four strikes a
-  // second and a little under a quarter of the time silent. Its pitch checks
-  // pass: no shared notes, no semitone or minor-ninth rubs.
-  'Ember Dance':{perSecondMean:4.17,silence:.243},
   // Pieces keep the harmonic rhythm of the work they are after, a chord a bar
   // (docs/plans/pieces.md): far quicker than the calm bar's 40 s, slowed only as
   // far as the music allows. Every other check passes.
@@ -354,8 +350,8 @@ test('checker: sweep order reads a rising, a falling and an interleaved line',()
 })
 test('presets with voice groups: every first sweep climbs, each group one band, timing untouched',t=>{
   // Sunflower (2026-12-22) made it 7: two bass voices, a chord group and a steps group;
-  // Rose Window and Mandala (2026-12-23) made it 9, Venus Rose and Resonant Chain 11, Silk and Rosette 13, Corner to Corner and Carom 15, Mediant 16, Evensong 17, Daybreak 18.
-  assert.equal(grouped.length,18)
+  // Rose Window and Mandala (2026-12-23) made it 9, Venus Rose and Resonant Chain 11, Silk and Rosette 13, Corner to Corner and Carom 15, Mediant 16, Evensong 17, Daybreak 18, Northern Lights and Low Tide (a ladder of ten each) 20.
+  assert.equal(grouped.length,20)
   for(const s of grouped){
     const o=sweepOrder(s)
     assert.ok(o.first>=.9&&o.firstWorst>=.9,s.name+' '+JSON.stringify(o))
@@ -388,7 +384,7 @@ test('every preset: the first sweep climbs in each group, drawn as rising bands;
 // same notes as before, reordered, so the fastest voice plays the lowest.
 test('presets without a voice ladder: Rising reorders the same notes by speed',()=>{
   const plain=presets.filter(p=>p.sweepOrder&&!p.ladder&&!p.ensemble)
-  assert.ok(plain.length>=12,String(plain.length))
+  assert.ok(plain.length>=10,String(plain.length))
   for(const s of plain){
     const voices=Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass'&&s.layers[i].role!=='Drum')
     for(const beat of [0,chordLength(s)*1.5]){

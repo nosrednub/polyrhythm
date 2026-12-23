@@ -112,7 +112,7 @@ test('Unfold follows mutes and Start, and waits unused where it has no meaning',
 
 test('Unfold is saved, shared and checked; a shape layer never holds one',()=>{
   const s=validateScore(structuredClone(daybreak))
-  assert.deepEqual(s.unfold,{shape:'Grow and settle',cycles:2})
+  assert.deepEqual(s.unfold,{shape:'Grow and settle',cycles:2,begins:'Half'})
   assert.deepEqual(unpackScene(packScene(s),s.volume).unfold,s.unfold)
   assert.equal(validateScore(structuredClone(named('Long Arc'))).unfold,undefined)
   for(const unfold of [{},{shape:'Grow'},{shape:'Bloom',cycles:2},{shape:'Grow',cycles:5},{shape:'Grow',cycles:'2'},'Grow',null])
@@ -149,23 +149,27 @@ test('Unfold: the bass and pad rise and fall with the voices and never pass thei
 test('Unfold on the timeline: its marks and what comes next, in words',()=>{
   const p=unfoldPlan(daybreak),f=60/playbackBpm(daybreak),cycle=returnBeats(daybreak,0)
   assert.deepEqual(unfoldMarks(daybreak,0,p.length-1).map(m=>[Math.round(m.beat*f),m.joins,m.parts]),
-    [[20,true,2],[40,true,4],[60,true,4],[80,true,4],[144,false,4],[187,false,4],[232,false,4],[280,false,2]])
+    [[40,true,4],[80,true,4],[144,false,4],[232,false,4]])
   assert.deepEqual(unfoldMarks(daybreak,p.length,p.length+cycle-1).filter(m=>m.joins).map(m=>m.beat-p.length),p.enter.slice(1))
-  assert.equal(unfoldNext(daybreak,0),'2 voices join in 00:20')
+  assert.equal(unfoldNext(daybreak,0),'4 voices join in 00:40')
   assert.equal(unfoldNext(daybreak,130/f),'4 voices leave in 00:14')
-  assert.equal(unfoldNext(daybreak,p.leave[1]),'Begins again in 00:40')
+  assert.equal(unfoldNext(daybreak,p.leave[1]),'Begins again in 01:28')
   assert.equal(unfoldNext(plain(daybreak),0),'')
 })
 
-test('Daybreak: two soft notes and the bass, then a group every twenty seconds in one proportion, calm with and without Unfold',()=>{
+test('Daybreak: bass, piano and harp first, then a group with each new chord in one proportion, calm with and without Unfold',()=>{
   const p=unfoldPlan(daybreak),t=i=>turns(daybreak,i)
-  assert.deepEqual(p.units,[[0,1,2],[3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16]])
+  assert.deepEqual(p.units,[[0,1,2,3,4,5,6,7,8],[9,10,11,12],[13,14,15,16]])
   assert.deepEqual([1,5,9,13].map(i=>[i,i+1,i+2,i+3].map(t)),[8,4,3,2].map(n=>[5*n,4*n,3*n,2*n]))
   for(const s of [daybreak,plain(daybreak)]){
     const a=analyze(s)
     assert.equal(a.score,100)
   }
   assert.equal(analyze(daybreak).seconds,320)
+  // Eight pitches of the melody in the first twenty seconds, and more once the others join.
+  const b=20*playbackBpm(daybreak)/60,heard=from=>crossings(daybreak,from,from+b).filter(h=>h.i)
+  assert.ok(new Set(heard(0).map(h=>note(daybreak,h.i,h.k,h.beat).midi)).size>=8)
+  assert.ok(heard(4*b).length>1.3*heard(0).length)
   const end=crossings(daybreak,p.leave[1]+1,p.length-1e-6)
-  assert.ok(end.length&&end.every(h=>h.i<3&&note(daybreak,h.i,h.k,h.beat).velocity<.99*note(plain(daybreak),h.i,h.k,h.beat).velocity))
+  assert.ok(end.length&&end.every(h=>h.i<9&&note(daybreak,h.i,h.k,h.beat).velocity<.99*note(plain(daybreak),h.i,h.k,h.beat).velocity))
 })

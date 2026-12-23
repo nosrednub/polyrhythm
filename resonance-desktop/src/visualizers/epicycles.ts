@@ -16,12 +16,16 @@ import {stageViews} from './registry.ts'
 // Every voice turns a whole number of times a cycle, so the pen's path closes exactly at the
 // return the Full alignment readout counts to, the drawing completing as the voices come home.
 // Then the finished figure lights up, breathes out and fades while the next one starts.
+// Whole figure (figureAhead) shows all of the coming figure faintly from the first beat, for the
+// pen to trace; a path that never closes has no whole to show.
 // Everything here is a pure function of the scene and the beat: seeking, recording and
 // captures draw the same frame. Drawing only.
 
 // The arms' lengths sum to this share of the stage's radius.
 export const epicycleReach=.92
 const epicycleGold='#ebc57e'
+// How brightly Whole figure shows the part still to come.
+export const epicycleAhead=.32
 const epicyclePhi=(1+Math.sqrt(5))/2
 // Arm j's length as a share of the reach: Harmonic 1/(j+1) or Golden 1/φ^j, summing to 1.
 export function epicycleLengths(s:Score,n:number){
@@ -89,7 +93,7 @@ export function epicycleShade(s:Score,age:number){
 // Paths kept between frames: each period's pen path, sampled once (a few blocks at most).
 export interface EpicycleCache {source:unknown;key:string;blocks:Map<number,Float32Array>}
 // What the Epicycles view drew in its last frame (the ?debug readout and the browser tests).
-export const epicyclesDrawn={arms:0,points:0,period:0,closed:false,flashing:0,frames:0,ms:0}
+export const epicyclesDrawn={arms:0,points:0,period:0,closed:false,ahead:false,flashing:0,frames:0,ms:0}
 
 // Draw the figure and the arms on a stage centred at the origin with radius R: the finished
 // figure fading after the return, the figure so far (older parts dimmer), the pen, each arm's
@@ -135,6 +139,15 @@ export function drawEpicycles(c:CanvasRenderingContext2D,s:Score,b:number,R:numb
       c.lineWidth=1.25*k;c.globalAlpha=.8*left;c.stroke();points+=n+1
       c.globalCompositeOperation='source-over'
     }
+  }
+  // Whole figure: all of this period's path, faint, under the part already drawn.
+  const ahead=!!s.figureAhead&&closed
+  if(ahead){
+    const path=block(m)
+    c.globalCompositeOperation='lighter';c.strokeStyle=epicycleGold;c.lineWidth=k;c.globalAlpha=epicycleAhead
+    c.beginPath()
+    for(let q=0;q<=n;q++)c.lineTo(path[2*q]*reach,path[2*q+1]*reach)
+    c.stroke()
   }
   // The figure so far, older parts dimmer, in sixteen steps of brightness. A figure that never
   // closes keeps the last period of its path, rolling on.
@@ -189,7 +202,7 @@ export function drawEpicycles(c:CanvasRenderingContext2D,s:Score,b:number,R:numb
     }
   }
   c.restore()
-  Object.assign(epicyclesDrawn,{arms:chain.length,points,period,closed,flashing,frames:epicyclesDrawn.frames+1,
+  Object.assign(epicyclesDrawn,{arms:chain.length,points,period,closed,ahead,flashing,frames:epicyclesDrawn.frames+1,
     ms:typeof performance!=='undefined'?performance.now()-t0:0})
   return kept
 }

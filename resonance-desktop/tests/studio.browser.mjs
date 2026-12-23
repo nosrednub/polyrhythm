@@ -994,6 +994,13 @@ test('Epicycles: choose it, play, the pen draws the figure and the arms flash, A
   await click('Visuals')
   assert.equal(await field('Arm spin').inputValue(),'Alternate')
   assert.equal(await field('Arm lengths').inputValue(),'Golden')
+  // Whole figure shows the coming figure from the start, and leaves the scene when off.
+  await click('Whole figure')
+  await page.waitForFunction(()=>window.__resonance.counters().epicycles.ahead)
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figureAhead===true)
+  await click('Whole figure')
+  await page.waitForFunction(()=>!window.__resonance.counters().epicycles.ahead)
+  await page.waitForFunction(()=>!('figureAhead' in JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]))
   // Back on Forward and Harmonic the options leave the scene.
   await field('Arm spin').selectOption('Forward')
   await field('Arm lengths').selectOption('Harmonic')

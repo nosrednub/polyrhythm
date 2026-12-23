@@ -14,6 +14,7 @@ import {laneLocal} from '../src/visualizers/lanes.ts'
 import {billiardsLanes,billiardsOuter,billiardsDrawn,drawBilliards} from '../src/visualizers/billiards.ts'
 import {plateHits} from '../src/visualizers/plate.ts'
 import {onsets,fingerprint} from '../scripts/view-rhythms-golden.mjs'
+import {earlierScene} from './presets-0.10.mjs'
 import {plateKeys} from '../scripts/view-plate-golden.mjs'
 
 const golden=JSON.parse(readFileSync(new URL('./fixtures/view-plate.json',import.meta.url),'utf8'))
@@ -22,7 +23,7 @@ const [w,h]=[1200,800],R=h*.436,r6=x=>+x.toFixed(6)
 const plain=s=>({...s,layers:s.layers.map(({steps:_,...l})=>l)})
 const sloped=(s,slope)=>({...plain(s),view:'Billiards',trigger:'View',figure:{slope}})
 const melody=(s,i)=>s.layers[i].role!=='Bass'&&s.layers[i].role!=='Drum'
-const scenes=[corner,carom,presets.find(p=>p.name==='Low Tide'),recallDiscovery(69739,55,5)]
+const scenes=[corner,carom,earlierScene('Low Tide'),recallDiscovery(69739,55,5)]
 // How far a strike is drawn from the nearest cushion of its table, as a share of the table.
 function gap(s,lanes,x){
   const l=lanes[x.i],[a,b]=laneLocal('Billiards',l,phase(s,x.i,x.beat),w,h,R)

@@ -13,6 +13,7 @@ import {randomV1} from '../src/engine/randomize.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {analyze} from '../src/engine/musicality.ts'
 import {viewScenes,onsets,fingerprint} from '../scripts/view-rhythms-golden.mjs'
+import {earlierScene} from './presets-0.10.mjs'
 import {turnFigureKeys,turnFigures} from '../scripts/view-turn-figures-golden.mjs'
 
 const golden=JSON.parse(readFileSync(new URL('./fixtures/view-turn-figures.json',import.meta.url),'utf8'))
@@ -76,8 +77,8 @@ test('Terraces land each voice group together, group by group; one group is one 
     const plain=unstepped(x)
     assert.equal(cycle(plain).length,cycle({...plain,trigger:'Top'}).length,s.name)
   }
-  // Low Tide has no voice groups: one terrace, the plain gate.
-  const tide=preset('Low Tide')
+  // Low Tide had no voice groups before it opened fuller: one terrace, the plain gate.
+  const tide=earlierScene('Low Tide')
   assert.ok(!tide.ladderGroups)
   assert.deepEqual(onsets(own(tide,'Cascade',{terraces:60})),onsets({...tide,view:'Cascade',trigger:'Top'}))
 })

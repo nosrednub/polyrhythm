@@ -77,13 +77,14 @@ test('stories say only what their scene holds: numbers, notes, and no claims',()
 test('what the stories claim beyond numbers holds in the score',()=>{
   // At halfway, the even counts strike and the odd ones are opposite.
   const even=name=>{const s=preset(name);return s.layers.slice(0,s.count).filter((_,i)=>turns(s,i)%2===0).length}
-  assert.deepEqual(['Celestial Clockwork','Ember Dance','Japanese Garden','Still Water','Sunflower'].map(even),[4,4,5,4,3])
+  assert.deepEqual(['Celestial Clockwork','Ember Dance','Japanese Garden','Still Water','Sunflower'].map(even),[6,5,5,4,3])
   // Five, seven and eleven: no strike is shared before the end.
   const lone=preset('Five · Seven · Eleven'),end=alignClock(lone,0).period,hits=crossings(lone,.01,end-.01).map(c=>c.beat)
   assert.ok(hits.every((b,i)=>!i||b-hits[i-1]>.01))
-  // Long Arc's voices enter six seconds apart.
-  const arc=preset('Long Arc'),first=crossings(arc,0,40*arc.bpm/60).map(c=>Math.round(c.beat*60/arc.bpm))
-  assert.deepEqual(first,[3,9,15,21,27,33,39])
+  // Long Arc's voices enter one after another, each gap longer than the last, until all thirty are in.
+  const arc=preset('Long Arc'),in30=Array.from({length:30},(_,i)=>crossings(arc,0,120*arc.bpm/60).find(c=>c.i===i).beat*60/arc.bpm)
+  const gaps=in30.slice(1).map((t,i)=>t-in30[i])
+  assert.ok(gaps.every((g,i)=>g>1&&(!i||g>gaps[i-1])),gaps.join())
   // Evensong: a hundred and twelve rows of eight bells, no two alike.
   const bells=preset('Evensong'),T=alignClock(bells,0).period,strikes=crossings(bells,0,T-.001)
   for(const [from,to,n] of [[2,10,112]]){
@@ -129,7 +130,7 @@ test('an edited built-in keeps its story and says it is yours; other scenes are 
   const s=preset('Low Tide'),mine=storyOf({...s,bpm:30})
   assert.equal(storyOf({...s,volume:12}).kind,'built-in','the volume is the listener’s')
   assert.equal(mine.kind,'changed')
-  assert.match(mine.line,/^Your version\. Eight voices turn 4 to 11 times a cycle on Pendulums, and all come together every 64 seconds\.$/)
+  assert.match(mine.line,/^Your version\. Ten voices turn 2 to 11 times a cycle on Pendulums, and all come together every 64 seconds\.$/)
   assert.equal(mine.why[0],stories['Low Tide'].reason)
   const own=storyOf({...s,name:'Evening'})
   assert.equal(own.kind,'made')
