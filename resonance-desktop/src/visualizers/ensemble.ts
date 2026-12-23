@@ -124,7 +124,7 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
     c.globalAlpha=alpha;c.strokeStyle=col;c.lineWidth=width;c.stroke()
   }
   // One set of diamonds per strike point (Points per lap); the first is the strike point itself.
-  const places=gatePhases(p),many=places.length,gateSets=places.map(u=>lanes.map(l=>l(u))),gates=gateSets[0]
+  const places=gatePhases(p),many=places.length,gateSets=places.map(u=>lanes.map(l=>l(u)))
   // Straight bends each lane near the strike point, so draw polygon edges with more points.
   const fine=p.strikeLine==='Straight'&&!!p.twist
   const segments=p.anchors?.length&&!fine?p.anchors.length:(p.path==='Star'||p.path==='Polygon')&&!fine&&!p.anchors?p.sides*2:Math.max(96,p.sides*12,(p.anchors?.length??0)*12)

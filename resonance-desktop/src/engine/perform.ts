@@ -15,6 +15,3 @@ export function liveOff(midi:number,now:number){
   for(const n of liveNotes)if(n.midi===midi&&n.off===undefined)n.off=now
 }
 export function liveAllOff(now:number){for(const n of liveNotes)if(n.off===undefined)n.off=now}
-export function liveHeld(){return liveNotes.filter(n=>n.off===undefined)}
-// The last time anything was played, or -Infinity.
-export function liveLast(){return liveNotes.length?liveNotes[liveNotes.length-1].on:-Infinity}

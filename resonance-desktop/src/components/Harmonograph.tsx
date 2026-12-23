@@ -1,10 +1,9 @@
-import {useEffect,useState} from 'react'
 import {keys,type Score} from '../engine/score.ts'
-import {drawingPeriods,lineFades,maxPens,penDetunes,penParts,penPartDefaults,penRatios,penSymmetries,ratioSets,strikeModes,type Harmonograph,type PenPart} from '../engine/pendulum.ts'
+import {drawingPeriods,lineFades,maxPens,penDetunes,penParts,penPartDefaults,penRatios,penSymmetries,ratioSets,strikeModes,type Harmonograph} from '../engine/pendulum.ts'
 import {Hint} from './Hint.tsx'
-import {Dial} from './Dial.tsx'
-import {InstrumentSelect} from './InstrumentOptions.tsx'
+import {slider} from './Slider.tsx'
 import {section} from './Jump.tsx'
+import {PartMixer,type PartFocus} from './PartMixer.tsx'
 
 // The Harmonograph arrangement's own controls (pendulum.ts, harmonograph.ts): the
 // pendulums in Rhythm, the bass pen and register in Music, the parts in Parts and
@@ -14,10 +13,6 @@ export const penRegisters:[string,number,number][]=[['Low · E3 to A5',52,81],['
 const name=(m:number)=>keys[m%12]+(Math.floor(m/12)-1)
 const turnsName=(d:number)=>d?(d===.5?'½ turn':d%1?Math.floor(d)+'½ turns':d+(d===1?' turn':' turns'))+' a drawing':'None: the figure holds still'
 function edit(s:Score,change:Change,patch:Partial<Harmonograph>){change({harmonograph:{...s.harmonograph!,...patch}})}
-function slider(label:string,value:number,min:number,max:number,set:(v:number)=>void,unit='',step=1){
-  return <label className="slider">{label}<Hint name={label}/><span className="accentText">{value}{unit}</span>
-    <input type="range" min={min} max={max} step={step} value={value} onChange={e=>set(+e.target.value)}/></label>
-}
 export function PenRhythm({score:s,change}:{score:Score;change:Change}){
   const c=s.harmonograph!,set=ratioSets.find(r=>r.name===c.ratios)??ratioSets[0],turns=c.strike==='Turns'
   return <>
@@ -76,43 +71,10 @@ export function PenVisuals({score:s,change}:{score:Score;change:Change}){
     <p>Line fade sets how long a line stays (Short, Long, or the Whole drawing, as on paper). Symmetry draws rotated copies of the lines round the centre, a kaleidoscope; only the drawing changes.</p>
   </>
 }
-export function PenParts({score:s,change,focus,named}:{score:Score;change:Change;focus?:{group:number;n:number};named?:(part:string)=>void}){
-  // A pen picked in Layers (scene rail) opens here.
-  const [selected,select]=useState(focus?.group??0)
-  useEffect(()=>{if(focus)select(focus.group)},[focus?.n])
-  const c=s.harmonograph!,i=Math.min(selected,penParts.length-1)
-  // Editing (App) names the open pen.
-  useEffect(()=>named?.(penParts[i]),[i])
-  const own=c.parts?.[i]??{},part={...penPartDefaults[i],...own},solo=c.soloPart===i
-  const unused=i<4&&i>=c.pens||i===4&&!c.bass
-  function set(values:PenPart,soloPart=c.soloPart){
-    edit(s,change,{soloPart,parts:{...c.parts,[i]:{...own,...values}}})
-  }
-  return <div className="groupLayers">
-    <strong {...section('Pens')}>Pens</strong>
-    <label>Harmonograph part<Hint name="Harmonograph part"/>
-      <select aria-label="Harmonograph part" value={i} onChange={e=>select(+e.target.value)}>
-        {penParts.map((p,j)=><option key={p} value={j}>{p}{c.soloPart===j?' · solo':c.parts?.[j]?.muted?' · muted':j<4&&j>=c.pens||j===4&&!c.bass?' · off':''}</option>)}
-      </select>
-    </label>
-    <div className="pair">
-      <button aria-pressed={solo} onClick={()=>solo?edit(s,change,{soloPart:undefined}):set({muted:false},i)}>Solo</button>
-      <button aria-pressed={!!part.muted} onClick={()=>set({muted:!part.muted},solo?undefined:c.soloPart)}>{part.muted?'Unmute':'Mute'}</button>
-      <button disabled={c.soloPart===undefined} onClick={()=>edit(s,change,{soloPart:undefined})}>Clear solos</button>
-    </div>
-    <label>Part instrument<Hint name="Part instrument"/>
-      <InstrumentSelect label="Part instrument" value={part.sound??'Inherit'} first="Inherit" set={v=>set({sound:v as PenPart['sound']})}/>
-    </label>
-    <div className="dials">
-      <Dial label="Volume" min={0} max={100} unit="%" value={part.volume} set={volume=>set({volume})}/>
-      <Dial label="Stereo pan" min={-100} max={100} value={part.pan} set={pan=>set({pan})}/>
-    </div>
-    <button onClick={()=>{
-      const parts:Record<number,PenPart>={...c.parts}
-      delete parts[i]
-      edit(s,change,{parts:Object.keys(parts).length?parts:undefined,soloPart:solo?undefined:c.soloPart})
-    }}>Reset pen</button>
-    <p>{i<4?'Pen '+(i+1)+': its x crossings ring the lower note, its y crossings the higher one.':i===4?'Bass pen: the chord’s bass at each turn of a slow pendulum.':'Bed: the chord, softly, at each swing.'}
-      {unused?i===4?' Turn on Bass pen in Music to hear it.':' Raise Pens in Rhythm to hear it.':''}</p>
-  </div>
+export function PenParts({score:s,change,focus,named}:{score:Score;change:Change;focus?:PartFocus;named?:(part:string)=>void}){
+  const c=s.harmonograph!,off=(i:number)=>i<4&&i>=c.pens||i===4&&!c.bass
+  return <PartMixer title="Pens" label="Harmonograph part" names={penParts} parts={c.parts} solo={c.soloPart} defaults={penPartDefaults}
+    off={off} reset="Reset pen" edit={patch=>edit(s,change,patch)} focus={focus} named={named}
+    note={i=><>{i<4?'Pen '+(i+1)+': its x crossings ring the lower note, its y crossings the higher one.':i===4?'Bass pen: the chord’s bass at each turn of a slow pendulum.':'Bed: the chord, softly, at each swing.'}
+      {off(i)?i===4?' Turn on Bass pen in Music to hear it.':' Raise Pens in Rhythm to hear it.':''}</>}/>
 }

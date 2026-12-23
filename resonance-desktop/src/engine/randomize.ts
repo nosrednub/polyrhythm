@@ -14,9 +14,9 @@
 // rounded, so a seed builds the same scene on every device and browser.
 import {artOrigin,type ArtLayer} from './art.ts'
 import {clocks,motions,orbitTiming,orders,paths,strikeLines,textures,type Ensemble,type GroupLayer} from './ensemble.ts'
-import {applyLook,bandSound,everyView,geometries,groupBand,validLook,validSound,type Band,type LookKit,type SoundKit} from './kits.ts'
+import {applyLook,bandSound,geometries,groupBand,type Band,type SoundKit} from './kits.ts'
 import {rotatePoints,withPoints} from './rhythm.ts'
-import {latestRandom,randomOptionKeys,validRandomRhythm,type RandomOptions,type RandomRhythm,type RandomVersion} from './randomOptions.ts'
+import {latestRandom,type RandomOptions,type RandomRhythm,type RandomVersion} from './randomOptions.ts'
 import {bassDynamicsModes,bassPatches,defaultLayer,instruments,makeScore,maxVoices,melodyShapes,palettes,pitchLayouts,scales,startChoices,type Geometry,type Instrument,type Layer,type Score} from './score.ts'
 // Versions, seeds and option checks live in randomOptions.ts (needed at startup without the generator).
 export {latestRandom,newRandomSeed,randomOptionKeys,randomSeeds,randomVersions,validRandomOptions,validRandomRhythm,type RandomOptions,type RandomRhythm,type RandomVersion} from './randomOptions.ts'

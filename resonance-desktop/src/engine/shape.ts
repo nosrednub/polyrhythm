@@ -135,7 +135,8 @@ function chordScalePcs(harmony:Score,beat:number,pentatonic=false){
   const steps=chordMode(c)
   return (pentatonic?pentatonicOf(steps):steps).map(x=>m12(c.root+x))
 }
-function chordShapePools(s:Score,harmony:Score,beat:number,grouped:boolean){
+// The chord at a beat: its tones, its root, the key's scale and the tonic triad, as pitch classes.
+function chordTones(harmony:Score,beat:number){
   const chord=chordAt(harmony,beat),hs=scales[harmony.scale]
   const step=(n:number)=>hs[n%hs.length]+12*Math.floor(n/hs.length)
   const root=chord.custom?.root??harmony.root+step(chord.degree)
@@ -143,6 +144,10 @@ function chordShapePools(s:Score,harmony:Score,beat:number,grouped:boolean){
   // three tones an octave, so voices move only a little between chords.
   const pcs=chord.custom?chord.pad.map(m12):[0,2,4].map(n=>m12(harmony.root+step(chord.degree+n)))
   const scalePcs=hs.map(x=>m12(harmony.root+x)),tonicPcs=[0,2,4].map(n=>m12(harmony.root+step(n)))
+  return {pcs,root,scalePcs,tonicPcs}
+}
+function chordShapePools(harmony:Score,beat:number,grouped:boolean){
+  const {pcs,root,scalePcs,tonicPcs}=chordTones(harmony,beat)
   // The chord's tensions come from its own scale when the scale follows the chord.
   const own=chordScalePcs(harmony,beat)
   const clearIn=(from:number[],pc:number[])=>from.filter(x=>!pc.some(c=>m12(x-c)===1||m12(c-x)===1))
@@ -168,8 +173,8 @@ export function shapeGroupSize(s:Score,harmony:Score=s){
   const key=JSON.stringify([shape,m,s.scale,s.root,harmony.scale,harmony.root,harmony.progression,harmony.voicings,!!harmony.scaleFollowsChord])
   let size=sizes.get(key)
   if(size===undefined){
-    const fit=Math.max(1,shape==='Chord arpeggio'?Math.min(chordShapePools(s,harmony,0,true).tonic!.length,
-      ...chordBeats(harmony).map(b=>chordShapePools(s,harmony,b,true).pool!.length)):
+    const fit=Math.max(1,shape==='Chord arpeggio'?Math.min(chordShapePools(harmony,0,true).tonic!.length,
+      ...chordBeats(harmony).map(b=>chordShapePools(harmony,b,true).pool!.length)):
       Math.min(...chordBeats(harmony).map(b=>inRegister(notesOf(new Set(chordScalePcs(harmony,b,shape==='Pentatonic')??
         (shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))))).length)))
     size=Math.ceil(m/Math.ceil(m/fit))
@@ -188,11 +193,11 @@ function groupedPitch(s:Score,rank:number,beat:number,harmony:Score,size:number)
   const shape=s.melodyShape,floor=12*(s.octave+1)+s.root,index=rank%size
   let choice:Choice
   if(shape==='Chord arpeggio'){
-    const {pcs,root,tonicPcs,tonic,pool}=chordShapePools(s,harmony,beat,true)
+    const {pcs,root,tonicPcs,tonic,pool}=chordShapePools(harmony,beat,true)
     const key=['grouped',shape,pcs.slice().sort((a,b)=>a-b),m12(root),tonicPcs,harmony.root,harmony.scale,floor,size].join('|')
     choice=remember(key,()=>{
       // A chord short of notes in register keeps its full pool.
-      const notes=pool!.length>=size?pool!:arpeggioPool(pcs,root,chordShapePools(s,harmony,beat,false).clear(pcs))
+      const notes=pool!.length>=size?pool!:arpeggioPool(pcs,root,chordShapePools(harmony,beat,false).clear(pcs))
       const a0=windowAt(tonic!,size,floor)
       return {pool:notes,picks:notes.length<size||tonic!.length<size?[]:nearestRun(notes,tonic!.slice(a0,a0+size))}
     })
@@ -224,13 +229,7 @@ export function shapedPitch(s:Score,i:number,beat:number,harmony:Score=s):number
   const scale=scales[s.scale]
   let choice:Choice
   if(shape==='Chord arpeggio'){
-    const chord=chordAt(harmony,beat),hs=scales[harmony.scale]
-    const step=(n:number)=>hs[n%hs.length]+12*Math.floor(n/hs.length)
-    const root=chord.custom?.root??harmony.root+step(chord.degree)
-    // Triads (a custom chord keeps all its tones): every chord then has about
-    // three tones an octave, so voices move only a little between chords.
-    const pcs=chord.custom?chord.pad.map(m12):[0,2,4].map(n=>m12(harmony.root+step(chord.degree+n)))
-    const scalePcs=hs.map(x=>m12(harmony.root+x)),tonicPcs=[0,2,4].map(n=>m12(harmony.root+step(n)))
+    const {pcs,root,scalePcs,tonicPcs}=chordTones(harmony,beat)
     // Past fourteen voices a triad would span the whole keyboard, so every
     // chord adds the scale notes that sit clear of it (no semitone rubs).
     const rich=m>14

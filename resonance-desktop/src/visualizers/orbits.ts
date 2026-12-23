@@ -126,7 +126,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     fit()
     if(!w||!h)return
     c.globalAlpha=1;c.globalCompositeOperation='source-over'
-    const s=shown(),bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
+    const s=shown(),bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436
     // A Conversation counts down to its release, and counts the notes said.
     const talk=s.conversation?talkNow(s,b):undefined
     // A Harmonograph counts down to its next swing, and counts the drawings.

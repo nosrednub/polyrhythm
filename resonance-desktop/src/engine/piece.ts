@@ -31,12 +31,10 @@ export interface PieceScore {
   // The key of its first key signature, when the file names one.
   key?:{root:number;scale:'Major'|'Minor'}
 }
-export const pieceScoreVersion=1
 // Caps for an imported file kept in a scene (links are untrusted): notes, beats and tempo changes.
 export const pieceNoteCap=20000,pieceBeatCap=20000,pieceTempoCap=512
 
 // ---------------------------------------------------------------- the scene's settings
-export const piecePaths=['Variations','Play','Perform'] as const
 export const pieceViews=['Score wheel','Ground clock','Timeline'] as const
 // Variation rhythms: strikes every two bars for voices 1 to 4, the lowest voice fastest.
 // Whole numbers, so every voice meets the others again at each ground's downbeat.

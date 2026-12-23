@@ -652,12 +652,10 @@ function penDrawing(c             ,n       )           {
                                                                  
                                           
  
-const pieceScoreVersion=1
 // Caps for an imported file kept in a scene (links are untrusted): notes, beats and tempo changes.
 const pieceNoteCap=20000,pieceBeatCap=20000,pieceTempoCap=512
 
 // ---------------------------------------------------------------- the scene's settings
-const piecePaths=['Variations','Play','Perform']         
 const pieceViews=['Score wheel','Ground clock','Timeline']         
 // Variation rhythms: strikes every two bars for voices 1 to 4, the lowest voice fastest.
 // Whole numbers, so every voice meets the others again at each ground's downbeat.
@@ -1993,6 +1991,25 @@ function preludeInCScene()      {
   return pieceSetting('Prelude in C','prelude-c',{voices:0,path:'Play',seed:1},{palette:'Dusk'})
 }
 
+// Strikes in [from, to) of an arrangement that runs in passes of T beats (a conversation, a drawing, a
+// turn of a piece): every audible lane, from the passes the window touches, in time order. A strike may
+// ring on into the next pass, so the pass before counts too. `events` gives a pass's strikes, sorted by beat.
+function passHits(T       ,from       ,to       ,events                                                       ,audible                   ){
+  const hits                                  =[]
+  if(!(to>from)||!(T>0))return hits
+  for(let n=Math.max(0,Math.floor(from/T)-1);n*T<to;n++){
+    const list=events(n)
+    let lo=0,hi=list.length
+    while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].beat<from-1e-9)lo=mid+1;else hi=mid}
+    for(let x=lo;x<list.length&&list[x].beat<to-1e-9;x++){
+      const {i,k,beat}=list[x]
+      if(audible[i])hits.push({i,k,beat})
+    }
+  }
+  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
+}
+
+
 
 
 
@@ -2238,21 +2255,8 @@ function buildConversation(s      ,n       )                 {
   return {n,seed,clock,voice,canons,events}
 }
 // Strikes in [from, to): every audible part, from the conversations the window touches.
-function talkHits(s      ,from       ,to       ){
-  const clock=talkClockOf(s),hits                                  =[]
-  if(!(to>from))return hits
-  const audible=Array.from({length:9},(_,i)=>talkAudible(s,i))
-  for(let n=Math.max(0,Math.floor(from/clock.T)-1);n*clock.T<to;n++){
-    const list=talkConversation(s,n).events
-    let lo=0,hi=list.length
-    while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].beat<from-1e-9)lo=mid+1;else hi=mid}
-    for(let x=lo;x<list.length&&list[x].beat<to-1e-9;x++){
-      const e=list[x]
-      if(audible[e.i])hits.push({i:e.i,k:e.k,beat:e.beat})
-    }
-  }
-  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
-}
+const talkHits=(s      ,from       ,to       )=>
+  passHits(talkClockOf(s).T,from,to,n=>talkConversation(s,n).events,Array.from({length:9},(_,i)=>talkAudible(s,i)))
 // The note of strike (i, k). Read from its conversation, decoded from k, so a
 // strike sounds the same wherever playback started. A probe that names no
 // strike (a skipped canon, a layout check) gets the nearest sensible pitch.
@@ -2273,6 +2277,7 @@ function talkNow(s      ,b       ){
   while(said<talk.voice.length&&talk.voice[said].beat<=b+1e-9)said++
   return {...where,clock,talk,said}
 }
+
 
 
 
@@ -2402,21 +2407,8 @@ function buildPenScene(s      ,n       )         {
   return {n,drawing,start,D,lanes,strikes}
 }
 // Strikes in [from, to): every audible lane, from the drawings the window touches.
-function penHits(s      ,from       ,to       ){
-  const D=penBeats(s),hits                                  =[]
-  if(!(to>from))return hits
-  const audible=Array.from({length:penLanes},(_,i)=>penAudible(s,i))
-  for(let n=Math.max(0,Math.floor(from/D)-1);n*D<to;n++){
-    const list=penScene(s,n).strikes
-    let lo=0,hi=list.length
-    while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].beat<from-1e-9)lo=mid+1;else hi=mid}
-    for(let x=lo;x<list.length&&list[x].beat<to-1e-9;x++){
-      const e=list[x]
-      if(audible[e.i])hits.push({i:e.i,k:e.k,beat:e.beat})
-    }
-  }
-  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
-}
+const penHits=(s      ,from       ,to       )=>
+  passHits(penBeats(s),from,to,n=>penScene(s,n).strikes,Array.from({length:penLanes},(_,i)=>penAudible(s,i)))
 // The note of strike (i, k), decoded from its drawing. A probe that names no
 // strike (a layout check) gets the lane's note in that drawing.
 function penNote(s      ,i       ,k       ){
@@ -2433,6 +2425,7 @@ function penNow(s      ,b       ){
   while(struck<scene.strikes.length&&scene.strikes[struck].beat<=b+1e-9)struck++
   return {n,start,D,scene,struck,t:(b-start)*60/s.bpm}
 }
+
 
 
 
@@ -2506,7 +2499,6 @@ function pieceChordLength(s      ){
 function piecePart(s      ,part       )                    {
   return {...piecePartDefaults[part]??piecePartDefaults[0],...pieceOf(s).parts?.[part]}
 }
-const piecePartOf=(lane       )=>lane
 // Variations sound in Variations and under Perform (with its ground); Play plays the score alone.
 function pieceVoices(s      ){
   const p=pieceOf(s)
@@ -2607,21 +2599,8 @@ function buildPieceScene(s      ,n       )           {
   return {n,start,L,strikes,voice,active,lift,double}
 }
 // Strikes in [from, to): every audible lane, from the passes the window touches.
-function pieceHits(s      ,from       ,to       ){
-  const L=pieceBeats(s),hits                                  =[]
-  if(!(to>from)||!(L>0))return hits
-  const audible=Array.from({length:pieceLanes},(_,i)=>pieceAudible(s,i))
-  for(let n=Math.max(0,Math.floor(from/L)-1);n*L<to;n++){
-    const list=pieceScene(s,n).strikes
-    let lo=0,hi=list.length
-    while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].beat<from-1e-9)lo=mid+1;else hi=mid}
-    for(let x=lo;x<list.length&&list[x].beat<to-1e-9;x++){
-      const e=list[x]
-      if(audible[e.i])hits.push({i:e.i,k:e.k,beat:e.beat})
-    }
-  }
-  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
-}
+const pieceHits=(s      ,from       ,to       )=>
+  passHits(pieceBeats(s),from,to,n=>pieceScene(s,n).strikes,Array.from({length:pieceLanes},(_,i)=>pieceAudible(s,i)))
 // Gate from a note's length: the Mixer holds a note for about attack + release·gate/2
 // (MIDI out sends exactly that length), so a written length becomes its gate.
 function pieceGate(s      ,beats       ,bpm       ){
@@ -2793,7 +2772,8 @@ function chordScalePcs(harmony      ,beat       ,pentatonic=false){
   const steps=chordMode(c)
   return (pentatonic?pentatonicOf(steps):steps).map(x=>m12(c.root+x))
 }
-function chordShapePools(s      ,harmony      ,beat       ,grouped        ){
+// The chord at a beat: its tones, its root, the key's scale and the tonic triad, as pitch classes.
+function chordTones(harmony      ,beat       ){
   const chord=chordAt(harmony,beat),hs=scales[harmony.scale]
   const step=(n       )=>hs[n%hs.length]+12*Math.floor(n/hs.length)
   const root=chord.custom?.root??harmony.root+step(chord.degree)
@@ -2801,6 +2781,10 @@ function chordShapePools(s      ,harmony      ,beat       ,grouped        ){
   // three tones an octave, so voices move only a little between chords.
   const pcs=chord.custom?chord.pad.map(m12):[0,2,4].map(n=>m12(harmony.root+step(chord.degree+n)))
   const scalePcs=hs.map(x=>m12(harmony.root+x)),tonicPcs=[0,2,4].map(n=>m12(harmony.root+step(n)))
+  return {pcs,root,scalePcs,tonicPcs}
+}
+function chordShapePools(harmony      ,beat       ,grouped        ){
+  const {pcs,root,scalePcs,tonicPcs}=chordTones(harmony,beat)
   // The chord's tensions come from its own scale when the scale follows the chord.
   const own=chordScalePcs(harmony,beat)
   const clearIn=(from         ,pc         )=>from.filter(x=>!pc.some(c=>m12(x-c)===1||m12(c-x)===1))
@@ -2826,8 +2810,8 @@ function shapeGroupSize(s      ,harmony      =s){
   const key=JSON.stringify([shape,m,s.scale,s.root,harmony.scale,harmony.root,harmony.progression,harmony.voicings,!!harmony.scaleFollowsChord])
   let size=sizes.get(key)
   if(size===undefined){
-    const fit=Math.max(1,shape==='Chord arpeggio'?Math.min(chordShapePools(s,harmony,0,true).tonic .length,
-      ...chordBeats(harmony).map(b=>chordShapePools(s,harmony,b,true).pool .length)):
+    const fit=Math.max(1,shape==='Chord arpeggio'?Math.min(chordShapePools(harmony,0,true).tonic .length,
+      ...chordBeats(harmony).map(b=>chordShapePools(harmony,b,true).pool .length)):
       Math.min(...chordBeats(harmony).map(b=>inRegister(notesOf(new Set(chordScalePcs(harmony,b,shape==='Pentatonic')??
         (shape==='Pentatonic'?pentatonicOf(scales[s.scale]):scales[s.scale]).map(x=>m12(s.root+x))))).length)))
     size=Math.ceil(m/Math.ceil(m/fit))
@@ -2846,11 +2830,11 @@ function groupedPitch(s      ,rank       ,beat       ,harmony      ,size       )
   const shape=s.melodyShape,floor=12*(s.octave+1)+s.root,index=rank%size
   let choice       
   if(shape==='Chord arpeggio'){
-    const {pcs,root,tonicPcs,tonic,pool}=chordShapePools(s,harmony,beat,true)
+    const {pcs,root,tonicPcs,tonic,pool}=chordShapePools(harmony,beat,true)
     const key=['grouped',shape,pcs.slice().sort((a,b)=>a-b),m12(root),tonicPcs,harmony.root,harmony.scale,floor,size].join('|')
     choice=remember(key,()=>{
       // A chord short of notes in register keeps its full pool.
-      const notes=pool .length>=size?pool :arpeggioPool(pcs,root,chordShapePools(s,harmony,beat,false).clear(pcs))
+      const notes=pool .length>=size?pool :arpeggioPool(pcs,root,chordShapePools(harmony,beat,false).clear(pcs))
       const a0=windowAt(tonic ,size,floor)
       return {pool:notes,picks:notes.length<size||tonic .length<size?[]:nearestRun(notes,tonic .slice(a0,a0+size))}
     })
@@ -2882,13 +2866,7 @@ function shapedPitch(s      ,i       ,beat       ,harmony      =s)              
   const scale=scales[s.scale]
   let choice       
   if(shape==='Chord arpeggio'){
-    const chord=chordAt(harmony,beat),hs=scales[harmony.scale]
-    const step=(n       )=>hs[n%hs.length]+12*Math.floor(n/hs.length)
-    const root=chord.custom?.root??harmony.root+step(chord.degree)
-    // Triads (a custom chord keeps all its tones): every chord then has about
-    // three tones an octave, so voices move only a little between chords.
-    const pcs=chord.custom?chord.pad.map(m12):[0,2,4].map(n=>m12(harmony.root+step(chord.degree+n)))
-    const scalePcs=hs.map(x=>m12(harmony.root+x)),tonicPcs=[0,2,4].map(n=>m12(harmony.root+step(n)))
+    const {pcs,root,scalePcs,tonicPcs}=chordTones(harmony,beat)
     // Past fourteen voices a triad would span the whole keyboard, so every
     // chord adds the scale notes that sit clear of it (no semitone rubs).
     const rich=m>14
@@ -3704,6 +3682,20 @@ function refine(v        ,base       )        {
 }
 
                                                                                                                                                                              
+// The slow, roomy bed every discovery since v3 starts from. Its draws are part of each number's
+// sequence: never add, drop or reorder one.
+function calmBed(r                             ,style          ,chromatic         ){
+  const [lo,hi]=chromatic?[40,50]:style.resonance
+  return {octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed'         ,
+    bassSound:r.pick(style.bass),bassOctave:-1,
+    resonance:r.int(lo,hi),air:r.int(...style.air),
+    bass:r.int(52,72),pad:r.int(30,48),
+    attack:r.int(20,120),release:r.int(5200,9000),
+    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
+    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
+    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
+    currentDepth:r.int(28,58),currentPeriod:r.int(30,64)}
+}
 const styles                       ={
   Dawn:{views:['Pendulums','Strings','Orbits'],palettes:['Dusk','Aurora'],sounds:['Felt','Glass','Marimba'],overlays:['Glass','Pad'],bass:['Bowed bass'],resonance:[45,62],air:[0,6]},
   Night:{views:['Orbits','Cascade','Pendulums','Ripples'],palettes:['Nebula','Glacier'],sounds:['Felt','Pad','Glass'],overlays:['Pad','Glass'],bass:['Sub bass','Bowed bass'],resonance:[55,75],air:[4,14]},
@@ -3946,18 +3938,9 @@ function discoveryV3(seed       ,volume       ,request                  )      {
   const drawnGrouped=r.next()<.25
   const grouped=options.rhythm?false:options.arrangement?options.arrangement==='Patterns':drawnGrouped
   const bands=r.pick(ensembles[entry.mood])
-  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
   const s      ={...makeScore('Discovery '+seed+' · '+entry.name),
     discoveryVersion:3,seed,volume,root,scale,sound:bands.middle,view,palette:r.pick(v3Palettes[entry.mood]),
-    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
-    bassSound:r.pick(style.bass),bassOctave:-1,
-    resonance:r.int(lo,hi),air:r.int(...style.air),
-    bass:r.int(52,72),pad:r.int(30,48),
-    attack:r.int(20,120),release:r.int(5200,9000),
-    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
-    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
-    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
-    currentDepth:r.int(28,58),currentPeriod:r.int(30,64)}
+    ...calmBed(r,style,entry.chromatic)}
   if(options.rhythm)s.bpm=options.rhythm.bpm
   if(steered)s.discoveryOptions=options
   const chords=settleHarmony(s,entry,root)
@@ -4117,18 +4100,9 @@ function composeV4(seed       ,volume       ,request                  )      {
   const drawnGrouped=r.next()<.2
   const grouped=options.rhythm?false:options.arrangement?options.arrangement==='Patterns':drawnGrouped
   const bands=r.pick(v4Ensembles[entry.mood])
-  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
   const s      ={...makeScore('Discovery '+seed+' · '+entry.name),
     discoveryVersion:4,seed,volume,root,scale,sound:bands.arp,view,palette:r.pick(v3Palettes[entry.mood]),
-    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
-    bassSound:r.pick(style.bass),bassOctave:-1,
-    resonance:r.int(lo,hi),air:r.int(...style.air),
-    bass:r.int(52,72),pad:r.int(30,48),
-    attack:r.int(20,120),release:r.int(5200,9000),
-    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
-    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
-    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
-    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    ...calmBed(r,style,entry.chromatic),
     // Written out so the scene says how it sounds and draws: one ladder
     // rung per voice, low notes on the inner orbits and short pendulums.
     melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true}
@@ -4209,7 +4183,6 @@ function composeV4(seed       ,volume       ,request                  )      {
   const groups=shapes.map((g,k)=>({...g,size:sizes[k]})).filter(g=>g.size>0)
   const count=sizes.reduce((a,b)=>a+b,0)
   const lane=(k       )=>sizes.slice(0,k).reduce((a,b)=>a+b,0)
-  const basses=sizes[0]
   const swings=view==='Pendulums'||view==='Strings'?2:1
   // Sweep events: every wave lines up d times a cycle (2d on swinging views),
   // all at once. Each wave stays in order for about (event spacing) ÷
@@ -4540,18 +4513,9 @@ function composeV5(seed       ,volume       ,request                  )      {
   const drawnGrouped=r.next()<.2
   const grouped=options.rhythm?false:options.arrangement?options.arrangement==='Patterns':drawnGrouped
   const bands=r.pick(v4Ensembles[entry.mood])
-  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
   const s      ={...makeScore('Discovery '+seed+' · '+entry.name),
     discoveryVersion:5,seed,volume,root,scale,sound:bands.arp,view,palette:r.pick(v3Palettes[entry.mood]),
-    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
-    bassSound:r.pick(style.bass),bassOctave:-1,
-    resonance:r.int(lo,hi),air:r.int(...style.air),
-    bass:r.int(52,72),pad:r.int(30,48),
-    attack:r.int(20,120),release:r.int(5200,9000),
-    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
-    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
-    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
-    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    ...calmBed(r,style,entry.chromatic),
     melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true,sweepOrder:'Rising'}
   if(options.rhythm)s.bpm=options.rhythm.bpm
   if(steered)s.discoveryOptions=options
@@ -4822,18 +4786,9 @@ function composeV6(seed       ,volume       ,request                  )      {
     mirror:r.next(),figure:r.next(),angle:r.next(),share:r.next(),chains:r.next(),camera:r.next(),pose:r.next(),unit:r.next(),place:r.next(),
     wanted:r.int(0,1e6),slowness:r.pick([2,3,4]),chordTarget:r.int(60,120)}
   const bands=r.pick(v6Ensembles[mood])
-  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
   const s      ={...makeScore('Discovery '+seed+' · '+entry.name),
     discoveryVersion:6,seed,volume,root,scale:entry.mode,sound:bands.arp,view:'Orbits',palette:r.pick(v6Palettes[mood]),
-    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
-    bassSound:r.pick(style.bass),bassOctave:-1,
-    resonance:r.int(lo,hi),air:r.int(...style.air),
-    bass:r.int(52,72),pad:r.int(30,48),
-    attack:r.int(20,120),release:r.int(5200,9000),
-    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
-    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
-    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
-    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    ...calmBed(r,style,entry.chromatic),
     melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true,sweepOrder:'Rising'}
   if(steered)s.discoveryOptions=options
   const chords=settleHarmony(s,entry,root)
@@ -5136,17 +5091,8 @@ function steeredV6(seed       ,volume       ,o        )                {
   if(o.mirror!==undefined)x.mirror=o.mirror?0:1
   if(o.slowness)x.slowness=o.slowness
   const bands=r.pick(v6Ensembles[mood])
-  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
   const s      ={...makeScore(entry.name),seed,volume,root,scale:entry.mode,sound:bands.arp,view:'Orbits',palette:r.pick(v6Palettes[mood]),
-    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
-    bassSound:r.pick(style.bass),bassOctave:-1,
-    resonance:r.int(lo,hi),air:r.int(...style.air),
-    bass:r.int(52,72),pad:r.int(30,48),
-    attack:r.int(20,120),release:r.int(5200,9000),
-    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
-    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
-    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
-    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    ...calmBed(r,style,entry.chromatic),
     melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true,sweepOrder:'Rising'}
   let chords          
   // A harmony of the caller's own (a Harmony walk), read from the scene's key and mode.
@@ -5272,18 +5218,10 @@ function composeV7(seed       ,volume       ,request                  )      {
     rings:r.next(),ringCount:r.next(),agree:r.next(),context:r.next(),canons:r.next(),spiral:r.next(),phrase:r.next(),register:r.next(),temperature:r.int(20,70),talkSeed:r.int(1,99999),
     pens:r.next(),ratios:r.next(),detune:r.next(),period:r.next(),strike:r.next(),bassPen:r.next(),symmetry:r.next(),fade:r.next(),penSeed:r.int(1,99999)}
   const bands=r.pick(v6Ensembles[mood])
-  const [lo,hi]=entry.chromatic?[40,50]:style.resonance,space=v7Space[mood]
+  const space=v7Space[mood]
   const s      ={...makeScore('Discovery '+seed+' · '+entry.name),
     discoveryVersion:7,seed,volume,root,scale:entry.mode,sound:bands.arp,view:'Orbits',palette:r.pick(v6Palettes[mood]),
-    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
-    bassSound:r.pick(style.bass),bassOctave:-1,
-    resonance:r.int(lo,hi),air:r.int(...style.air),
-    bass:r.int(52,72),pad:r.int(30,48),
-    attack:r.int(20,120),release:r.int(5200,9000),
-    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
-    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
-    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
-    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    ...calmBed(r,style,entry.chromatic),
     chorus:r.int(...space.chorus),chorusRate:r.int(...space.rate)/100,reflections:r.int(...space.reflections),roomSize:r.int(...space.room),shimmer:r.int(...space.shimmer),
     melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true,sweepOrder:'Rising'}
   if(steered)s.discoveryOptions=options
@@ -9179,7 +9117,7 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
     c.globalAlpha=alpha;c.strokeStyle=col;c.lineWidth=width;c.stroke()
   }
   // One set of diamonds per strike point (Points per lap); the first is the strike point itself.
-  const places=gatePhases(p),many=places.length,gateSets=places.map(u=>lanes.map(l=>l(u))),gates=gateSets[0]
+  const places=gatePhases(p),many=places.length,gateSets=places.map(u=>lanes.map(l=>l(u)))
   // Straight bends each lane near the strike point, so draw polygon edges with more points.
   const fine=p.strikeLine==='Straight'&&!!p.twist
   const segments=p.anchors?.length&&!fine?p.anchors.length:(p.path==='Star'||p.path==='Polygon')&&!fine&&!p.anchors?p.sides*2:Math.max(96,p.sides*12,(p.anchors?.length??0)*12)
@@ -10064,9 +10002,6 @@ function liveOff(midi       ,now       ){
   for(const n of liveNotes)if(n.midi===midi&&n.off===undefined)n.off=now
 }
 function liveAllOff(now       ){for(const n of liveNotes)if(n.off===undefined)n.off=now}
-function liveHeld(){return liveNotes.filter(n=>n.off===undefined)}
-// The last time anything was played, or -Infinity.
-function liveLast(){return liveNotes.length?liveNotes[liveNotes.length-1].on:-Infinity}
 
 
 
@@ -12312,7 +12247,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     fit()
     if(!w||!h)return
     c.globalAlpha=1;c.globalCompositeOperation='source-over'
-    const s=shown(),bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436,pal=palettes[s.palette]
+    const s=shown(),bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436
     // A Conversation counts down to its release, and counts the notes said.
     const talk=s.conversation?talkNow(s,b):undefined
     // A Harmonograph counts down to its next swing, and counts the drawings.

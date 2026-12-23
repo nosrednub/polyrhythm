@@ -165,6 +165,20 @@ function refine(v:Voicing,base:number):Voicing{
 }
 
 type MoodStyle={views:Geometry[];palettes:string[];sounds:Instrument[];overlays:Instrument[];bass:(keyof typeof bassPatches)[];resonance:[number,number];air:[number,number]}
+// The slow, roomy bed every discovery since v3 starts from. Its draws are part of each number's
+// sequence: never add, drop or reorder one.
+function calmBed(r:ReturnType<typeof generator>,style:MoodStyle,chromatic?:boolean){
+  const [lo,hi]=chromatic?[40,50]:style.resonance
+  return {octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed' as const,
+    bassSound:r.pick(style.bass),bassOctave:-1,
+    resonance:r.int(lo,hi),air:r.int(...style.air),
+    bass:r.int(52,72),pad:r.int(30,48),
+    attack:r.int(20,120),release:r.int(5200,9000),
+    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
+    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
+    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
+    currentDepth:r.int(28,58),currentPeriod:r.int(30,64)}
+}
 const styles:Record<Mood,MoodStyle>={
   Dawn:{views:['Pendulums','Strings','Orbits'],palettes:['Dusk','Aurora'],sounds:['Felt','Glass','Marimba'],overlays:['Glass','Pad'],bass:['Bowed bass'],resonance:[45,62],air:[0,6]},
   Night:{views:['Orbits','Cascade','Pendulums','Ripples'],palettes:['Nebula','Glacier'],sounds:['Felt','Pad','Glass'],overlays:['Pad','Glass'],bass:['Sub bass','Bowed bass'],resonance:[55,75],air:[4,14]},
@@ -407,18 +421,9 @@ export function discoveryV3(seed:number,volume:number,request?:DiscoveryRequest)
   const drawnGrouped=r.next()<.25
   const grouped=options.rhythm?false:options.arrangement?options.arrangement==='Patterns':drawnGrouped
   const bands=r.pick(ensembles[entry.mood])
-  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
   const s:Score={...makeScore('Discovery '+seed+' · '+entry.name),
     discoveryVersion:3,seed,volume,root,scale,sound:bands.middle,view,palette:r.pick(v3Palettes[entry.mood]),
-    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
-    bassSound:r.pick(style.bass),bassOctave:-1,
-    resonance:r.int(lo,hi),air:r.int(...style.air),
-    bass:r.int(52,72),pad:r.int(30,48),
-    attack:r.int(20,120),release:r.int(5200,9000),
-    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
-    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
-    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
-    currentDepth:r.int(28,58),currentPeriod:r.int(30,64)}
+    ...calmBed(r,style,entry.chromatic)}
   if(options.rhythm)s.bpm=options.rhythm.bpm
   if(steered)s.discoveryOptions=options
   const chords=settleHarmony(s,entry,root)
@@ -578,18 +583,9 @@ function composeV4(seed:number,volume:number,request?:DiscoveryRequest):Score{
   const drawnGrouped=r.next()<.2
   const grouped=options.rhythm?false:options.arrangement?options.arrangement==='Patterns':drawnGrouped
   const bands=r.pick(v4Ensembles[entry.mood])
-  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
   const s:Score={...makeScore('Discovery '+seed+' · '+entry.name),
     discoveryVersion:4,seed,volume,root,scale,sound:bands.arp,view,palette:r.pick(v3Palettes[entry.mood]),
-    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
-    bassSound:r.pick(style.bass),bassOctave:-1,
-    resonance:r.int(lo,hi),air:r.int(...style.air),
-    bass:r.int(52,72),pad:r.int(30,48),
-    attack:r.int(20,120),release:r.int(5200,9000),
-    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
-    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
-    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
-    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    ...calmBed(r,style,entry.chromatic),
     // Written out so the scene says how it sounds and draws: one ladder
     // rung per voice, low notes on the inner orbits and short pendulums.
     melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true}
@@ -670,7 +666,6 @@ function composeV4(seed:number,volume:number,request?:DiscoveryRequest):Score{
   const groups=shapes.map((g,k)=>({...g,size:sizes[k]})).filter(g=>g.size>0)
   const count=sizes.reduce((a,b)=>a+b,0)
   const lane=(k:number)=>sizes.slice(0,k).reduce((a,b)=>a+b,0)
-  const basses=sizes[0]
   const swings=view==='Pendulums'||view==='Strings'?2:1
   // Sweep events: every wave lines up d times a cycle (2d on swinging views),
   // all at once. Each wave stays in order for about (event spacing) ÷
@@ -1001,18 +996,9 @@ function composeV5(seed:number,volume:number,request?:DiscoveryRequest):Score{
   const drawnGrouped=r.next()<.2
   const grouped=options.rhythm?false:options.arrangement?options.arrangement==='Patterns':drawnGrouped
   const bands=r.pick(v4Ensembles[entry.mood])
-  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
   const s:Score={...makeScore('Discovery '+seed+' · '+entry.name),
     discoveryVersion:5,seed,volume,root,scale,sound:bands.arp,view,palette:r.pick(v3Palettes[entry.mood]),
-    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
-    bassSound:r.pick(style.bass),bassOctave:-1,
-    resonance:r.int(lo,hi),air:r.int(...style.air),
-    bass:r.int(52,72),pad:r.int(30,48),
-    attack:r.int(20,120),release:r.int(5200,9000),
-    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
-    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
-    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
-    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    ...calmBed(r,style,entry.chromatic),
     melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true,sweepOrder:'Rising'}
   if(options.rhythm)s.bpm=options.rhythm.bpm
   if(steered)s.discoveryOptions=options
@@ -1283,18 +1269,9 @@ function composeV6(seed:number,volume:number,request?:DiscoveryRequest):Score{
     mirror:r.next(),figure:r.next(),angle:r.next(),share:r.next(),chains:r.next(),camera:r.next(),pose:r.next(),unit:r.next(),place:r.next(),
     wanted:r.int(0,1e6),slowness:r.pick([2,3,4]),chordTarget:r.int(60,120)}
   const bands=r.pick(v6Ensembles[mood])
-  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
   const s:Score={...makeScore('Discovery '+seed+' · '+entry.name),
     discoveryVersion:6,seed,volume,root,scale:entry.mode,sound:bands.arp,view:'Orbits',palette:r.pick(v6Palettes[mood]),
-    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
-    bassSound:r.pick(style.bass),bassOctave:-1,
-    resonance:r.int(lo,hi),air:r.int(...style.air),
-    bass:r.int(52,72),pad:r.int(30,48),
-    attack:r.int(20,120),release:r.int(5200,9000),
-    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
-    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
-    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
-    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    ...calmBed(r,style,entry.chromatic),
     melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true,sweepOrder:'Rising'}
   if(steered)s.discoveryOptions=options
   const chords=settleHarmony(s,entry,root)
@@ -1597,17 +1574,8 @@ export function steeredV6(seed:number,volume:number,o:V6Steer):Score|undefined{
   if(o.mirror!==undefined)x.mirror=o.mirror?0:1
   if(o.slowness)x.slowness=o.slowness
   const bands=r.pick(v6Ensembles[mood])
-  const [lo,hi]=entry.chromatic?[40,50]:style.resonance
   const s:Score={...makeScore(entry.name),seed,volume,root,scale:entry.mode,sound:bands.arp,view:'Orbits',palette:r.pick(v6Palettes[mood]),
-    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
-    bassSound:r.pick(style.bass),bassOctave:-1,
-    resonance:r.int(lo,hi),air:r.int(...style.air),
-    bass:r.int(52,72),pad:r.int(30,48),
-    attack:r.int(20,120),release:r.int(5200,9000),
-    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
-    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
-    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
-    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    ...calmBed(r,style,entry.chromatic),
     melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true,sweepOrder:'Rising'}
   let chords:Voicing[]
   // A harmony of the caller's own (a Harmony walk), read from the scene's key and mode.
@@ -1733,18 +1701,10 @@ function composeV7(seed:number,volume:number,request?:DiscoveryRequest):Score{
     rings:r.next(),ringCount:r.next(),agree:r.next(),context:r.next(),canons:r.next(),spiral:r.next(),phrase:r.next(),register:r.next(),temperature:r.int(20,70),talkSeed:r.int(1,99999),
     pens:r.next(),ratios:r.next(),detune:r.next(),period:r.next(),strike:r.next(),bassPen:r.next(),symmetry:r.next(),fade:r.next(),penSeed:r.int(1,99999)}
   const bands=r.pick(v6Ensembles[mood])
-  const [lo,hi]=entry.chromatic?[40,50]:style.resonance,space=v7Space[mood]
+  const space=v7Space[mood]
   const s:Score={...makeScore('Discovery '+seed+' · '+entry.name),
     discoveryVersion:7,seed,volume,root,scale:entry.mode,sound:bands.arp,view:'Orbits',palette:r.pick(v6Palettes[mood]),
-    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
-    bassSound:r.pick(style.bass),bassOctave:-1,
-    resonance:r.int(lo,hi),air:r.int(...style.air),
-    bass:r.int(52,72),pad:r.int(30,48),
-    attack:r.int(20,120),release:r.int(5200,9000),
-    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
-    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
-    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
-    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    ...calmBed(r,style,entry.chromatic),
     chorus:r.int(...space.chorus),chorusRate:r.int(...space.rate)/100,reflections:r.int(...space.reflections),roomSize:r.int(...space.room),shimmer:r.int(...space.shimmer),
     melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true,sweepOrder:'Rising'}
   if(steered)s.discoveryOptions=options

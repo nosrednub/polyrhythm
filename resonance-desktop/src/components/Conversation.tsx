@@ -1,11 +1,10 @@
-import {useEffect,useState} from 'react'
 import {timeLabel,keys,type Score} from '../engine/score.ts'
 import {contextLengths,conversationDefaults,goldenAngle,maxRings,minRings,maxRingTurns,ringFamilies,ringFamily,ringFamilyOf,spiralChoices,talkParts,talkPartDefaults,talkTicks,threadModes,type Conversation,type ConversationPart} from '../engine/iris.ts'
 import {talkClockOf,talkPart} from '../engine/voice.ts'
 import {Hint} from './Hint.tsx'
-import {Dial} from './Dial.tsx'
-import {InstrumentSelect} from './InstrumentOptions.tsx'
+import {slider} from './Slider.tsx'
 import {section} from './Jump.tsx'
+import {PartMixer,type PartFocus} from './PartMixer.tsx'
 
 // The Conversation arrangement's own controls (iris.ts, voice.ts): the rings in
 // Rhythm, the voice in Music, the parts in Parts and the view in Visuals.
@@ -13,10 +12,6 @@ type Change=(patch:Partial<Score>)=>void
 const phraseChoices=[40,48,60,72,90,120]
 export const voiceRegisters:[string,number,number][]=[['Low · C3 to G5',48,79],['Middle · G3 to C6',55,84],['High · C4 to G6',60,91]]
 const name=(m:number)=>keys[m%12]+(Math.floor(m/12)-1)
-function slider(label:string,value:number,min:number,max:number,set:(v:number)=>void,unit=''){
-  return <label className="slider">{label}<Hint name={label}/><span className="accentText">{value}{unit}</span>
-    <input type="range" min={min} max={max} value={value} onChange={e=>set(+e.target.value)}/></label>
-}
 function edit(s:Score,change:Change,patch:Partial<Conversation>){change({conversation:{...s.conversation!,...patch}})}
 // Rings for a new count: the family's own run, or the user's turns cut or extended by one more each.
 function ringsFor(c:Conversation,n:number){
@@ -97,48 +92,14 @@ export function TalkVisuals({score:s,change}:{score:Score;change:Change}){
     <p>A faint map of harmony behind the iris: fifths across, thirds on the slants, every major or minor chord a triangle. The current chord's triangle glows and the field drifts to keep it behind the iris; the gold line is the path walked.</p>
   </>
 }
-export function TalkParts({score:s,change,focus,named}:{score:Score;change:Change;focus?:{group:number;n:number};named?:(part:string)=>void}){
-  // A part picked in Layers (scene rail) opens here.
-  const [selected,select]=useState(focus?.group??0)
-  useEffect(()=>{if(focus)select(focus.group)},[focus?.n])
-  const c=s.conversation!,i=Math.min(selected,talkParts.length-1)
-  // Editing (App) names the open part.
-  useEffect(()=>named?.(talkParts[i]),[i])
-  const own=c.parts?.[i]??{},part={...talkPartDefaults[i],...own},solo=c.soloPart===i
-  const unused=i>=1&&i<=4&&i>c.canons
-  function set(values:ConversationPart,soloPart=c.soloPart){
-    edit(s,change,{soloPart,parts:{...c.parts,[i]:{...own,...values}}})
-  }
-  return <div className="groupLayers">
-    <strong {...section('Conversation parts')}>Conversation parts</strong>
-    <label>Conversation part<Hint name="Conversation part"/>
-      <select aria-label="Conversation part" value={i} onChange={e=>select(+e.target.value)}>
-        {talkParts.map((p,j)=><option key={p} value={j}>{p}{c.soloPart===j?' · solo':c.parts?.[j]?.muted?' · muted':j>=1&&j<=4&&j>c.canons?' · off':''}</option>)}
-      </select>
-    </label>
-    <div className="pair">
-      <button aria-pressed={solo} onClick={()=>solo?edit(s,change,{soloPart:undefined}):set({muted:false},i)}>Solo</button>
-      <button aria-pressed={!!part.muted} onClick={()=>set({muted:!part.muted},solo?undefined:c.soloPart)}>{part.muted?'Unmute':'Mute'}</button>
-      <button disabled={c.soloPart===undefined} onClick={()=>edit(s,change,{soloPart:undefined})}>Clear solos</button>
-    </div>
-    <label>Part instrument<Hint name="Part instrument"/>
-      <InstrumentSelect label="Part instrument" value={part.sound??'Inherit'} first="Inherit" inherit={s.sound} set={v=>set({sound:v as ConversationPart['sound']})}/>
-    </label>
-    <div className="dials">
-      <Dial label="Volume" min={0} max={100} unit="%" value={part.volume} set={volume=>set({volume})}/>
-      <Dial label="Stereo pan" min={-100} max={100} value={part.pan} set={pan=>set({pan})}/>
-    </div>
-    <button onClick={()=>{
-      // Back to how a new conversation has it: Ticks off.
-      const parts:Record<number,ConversationPart>={...c.parts},fresh=conversationDefaults.parts?.[i]
-      if(fresh)parts[i]={...fresh};else delete parts[i]
-      edit(s,change,{parts:Object.keys(parts).length?parts:undefined,soloPart:solo?undefined:c.soloPart})
-    }}>Reset part</button>
-    <p>{[
+export function TalkParts({score:s,change,focus,named}:{score:Score;change:Change;focus?:PartFocus;named?:(part:string)=>void}){
+  const c=s.conversation!,off=(i:number)=>i>=1&&i<=4&&i>c.canons
+  return <PartMixer title="Conversation parts" label="Conversation part" names={talkParts} parts={c.parts} solo={c.soloPart} defaults={talkPartDefaults}
+    fresh={conversationDefaults.parts} off={off} inherit={s.sound} reset="Reset part" edit={patch=>edit(s,change,patch)} focus={focus} named={named}
+    note={i=><>{[
       'The voice: one note wherever enough rings agree.',
       'Canon 1: the voice an octave up, 5 beats later.','Canon 2: a fifth up, 3 beats later.','Canon 3: an octave down, 8 beats later.','Canon 4: a tenth up, 13 beats later.',
       'Ticks: a soft tap when a ring crosses the line on its own. Off by default; turn them on in Rhythm. Inherit plays a soft woody tock; choose an instrument to hear it as a note.',
       'Root: the chord’s bass note at the start of every phrase, leading each change.','Bed: an open chord at the start of every phrase.','Bowl: a singing bowl at each release and rebirth.'][i]}
-      {unused?' Raise Canons in Music to hear it.':''}</p>
-  </div>
+      {off(i)?' Raise Canons in Music to hear it.':''}</>}/>
 }

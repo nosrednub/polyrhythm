@@ -2,6 +2,7 @@ import {type Score,type Layer} from './score.ts'
 import {chordPool} from './voice.ts'
 import {talkHash} from './iris.ts'
 import {workScore,pieceRhythms,piecePartDefaults,pieceVoiceLane,pieceLanes,maxPieceVoices,type Piece,type PiecePart,type PieceScore} from './piece.ts'
+import {passHits} from './strikes.ts'
 
 // What a Pieces scene plays (piece.ts): one pass of its score again and again, the
 // variation voices over it, and the chord clock, all from the beat alone, so a seek
@@ -70,7 +71,6 @@ export function pieceChordLength(s:Score){
 export function piecePart(s:Score,part:number):Required<PiecePart>{
   return {...piecePartDefaults[part]??piecePartDefaults[0],...pieceOf(s).parts?.[part]}
 }
-export const piecePartOf=(lane:number)=>lane
 // Variations sound in Variations and under Perform (with its ground); Play plays the score alone.
 export function pieceVoices(s:Score){
   const p=pieceOf(s)
@@ -171,21 +171,8 @@ function buildPieceScene(s:Score,n:number):PieceScene{
   return {n,start,L,strikes,voice,active,lift,double}
 }
 // Strikes in [from, to): every audible lane, from the passes the window touches.
-export function pieceHits(s:Score,from:number,to:number){
-  const L=pieceBeats(s),hits:{i:number;k:number;beat:number}[]=[]
-  if(!(to>from)||!(L>0))return hits
-  const audible=Array.from({length:pieceLanes},(_,i)=>pieceAudible(s,i))
-  for(let n=Math.max(0,Math.floor(from/L)-1);n*L<to;n++){
-    const list=pieceScene(s,n).strikes
-    let lo=0,hi=list.length
-    while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].beat<from-1e-9)lo=mid+1;else hi=mid}
-    for(let x=lo;x<list.length&&list[x].beat<to-1e-9;x++){
-      const e=list[x]
-      if(audible[e.i])hits.push({i:e.i,k:e.k,beat:e.beat})
-    }
-  }
-  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
-}
+export const pieceHits=(s:Score,from:number,to:number)=>
+  passHits(pieceBeats(s),from,to,n=>pieceScene(s,n).strikes,Array.from({length:pieceLanes},(_,i)=>pieceAudible(s,i)))
 // Gate from a note's length: the Mixer holds a note for about attack + release·gate/2
 // (MIDI out sends exactly that length), so a written length becomes its gate.
 export function pieceGate(s:Score,beats:number,bpm:number){

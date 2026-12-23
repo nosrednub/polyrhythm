@@ -1,6 +1,7 @@
 import {type Score,type Layer} from './score.ts'
 import {chordPool} from './voice.ts'
 import {penDrawing,penRoots,swingSlope,swingAt,penStride,penBassLane,penBedLane,penLanes,penPartOf,penPartDefaults,penFloor,maxPens,type PenDrawing,type PenPart,type PenSwing} from './pendulum.ts'
+import {passHits} from './strikes.ts'
 
 // What a Harmonograph scene plays (pendulum.ts): each drawing's strikes, their
 // notes and the chord clock, all computed per drawing from the beat alone, so
@@ -126,21 +127,8 @@ function buildPenScene(s:Score,n:number):PenScene{
   return {n,drawing,start,D,lanes,strikes}
 }
 // Strikes in [from, to): every audible lane, from the drawings the window touches.
-export function penHits(s:Score,from:number,to:number){
-  const D=penBeats(s),hits:{i:number;k:number;beat:number}[]=[]
-  if(!(to>from))return hits
-  const audible=Array.from({length:penLanes},(_,i)=>penAudible(s,i))
-  for(let n=Math.max(0,Math.floor(from/D)-1);n*D<to;n++){
-    const list=penScene(s,n).strikes
-    let lo=0,hi=list.length
-    while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].beat<from-1e-9)lo=mid+1;else hi=mid}
-    for(let x=lo;x<list.length&&list[x].beat<to-1e-9;x++){
-      const e=list[x]
-      if(audible[e.i])hits.push({i:e.i,k:e.k,beat:e.beat})
-    }
-  }
-  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
-}
+export const penHits=(s:Score,from:number,to:number)=>
+  passHits(penBeats(s),from,to,n=>penScene(s,n).strikes,Array.from({length:penLanes},(_,i)=>penAudible(s,i)))
 // The note of strike (i, k), decoded from its drawing. A probe that names no
 // strike (a layout check) gets the lane's note in that drawing.
 export function penNote(s:Score,i:number,k:number){

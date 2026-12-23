@@ -1,14 +1,14 @@
-import {useEffect,useRef,useState} from 'react'
+import {useRef,useState} from 'react'
 import {keys,timeLabel,playbackBpm,type Score} from '../engine/score.ts'
-import {pieceWorks,pieceWork,pieceHarmony,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceViews,maxPieceVoices,workScore,type Piece,type PiecePart,type PieceScore} from '../engine/piece.ts'
+import {pieceWorks,pieceWork,pieceHarmony,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceViews,maxPieceVoices,workScore,type Piece,type PieceScore} from '../engine/piece.ts'
 import {pieceBeats,pieceVoices} from '../engine/pieces.ts'
 import {readSmf,inferChords,SmfError} from '../engine/smf.ts'
 import {validPieceScore} from '../engine/library.ts'
 import {libraryScores} from '../pieces/index.ts'
 import {Hint} from './Hint.tsx'
-import {Dial} from './Dial.tsx'
-import {InstrumentSelect} from './InstrumentOptions.tsx'
+import {slider} from './Slider.tsx'
 import {section} from './Jump.tsx'
+import {PartMixer,type PartFocus} from './PartMixer.tsx'
 
 // The Pieces arrangement's own controls (piece.ts, pieces.ts, docs/plans/pieces.md): the
 // piece, its path and the variations in Rhythm, its sound and your playing in Music, the
@@ -16,10 +16,6 @@ import {section} from './Jump.tsx'
 type Change=(patch:Partial<Score>)=>void
 const noteName=(m:number)=>keys[m%12]+(Math.floor(m/12)-1)
 function edit(s:Score,change:Change,patch:Partial<Piece>){change({piece:{...s.piece!,...patch}})}
-function slider(label:string,value:number,min:number,max:number,set:(v:number)=>void,unit='',step=1){
-  return <label className="slider">{label}<Hint name={label}/><span className="accentText">{value}{unit}</span>
-    <input type="range" min={min} max={max} step={step} value={value} onChange={e=>set(+e.target.value)}/></label>
-}
 const pathText:Record<string,string>={
   Variations:'The ground repeats, and the variation voices sing over it: none in the first statement, then one by one and back, a breath.',
   Play:'The piece plays as written, then again. Variation voices rest.',
@@ -134,42 +130,10 @@ export function PieceVisuals({score:s,change}:{score:Score;change:Change}){
     <p>How many past turns stay on the Score wheel.</p>
   </>
 }
-export function PieceParts({score:s,change,focus,named}:{score:Score;change:Change;focus?:{group:number;n:number};named?:(part:string)=>void}){
-  const [selected,select]=useState(focus?.group??0)
-  useEffect(()=>{if(focus)select(focus.group)},[focus?.n])
-  const p=s.piece!,i=Math.min(selected,pieceParts.length-1),voices=pieceVoices(s)
-  // The Editing line names the part open here.
-  useEffect(()=>named?.(pieceParts[i]),[i])
-  const own=p.parts?.[i]??{},part={...piecePartDefaults[i],...own},solo=p.soloPart===i
-  const unused=i>=3&&i-3>=voices
-  function set(values:PiecePart,soloPart=p.soloPart){
-    edit(s,change,{soloPart,parts:{...p.parts,[i]:{...own,...values}}})
-  }
-  return <div className="groupLayers">
-    <strong {...section('Piece parts')}>Piece parts</strong>
-    <label>Piece part<Hint name="Piece part"/>
-      <select aria-label="Piece part" value={i} onChange={e=>select(+e.target.value)}>
-        {pieceParts.map((n,j)=><option key={n} value={j}>{n}{p.soloPart===j?' · solo':p.parts?.[j]?.muted?' · muted':j>=3&&j-3>=voices?' · off':''}</option>)}
-      </select>
-    </label>
-    <div className="pair">
-      <button aria-pressed={solo} onClick={()=>solo?edit(s,change,{soloPart:undefined}):set({muted:false},i)}>Solo</button>
-      <button aria-pressed={!!part.muted} onClick={()=>set({muted:!part.muted},solo?undefined:p.soloPart)}>{part.muted?'Unmute':'Mute'}</button>
-      <button disabled={p.soloPart===undefined} onClick={()=>edit(s,change,{soloPart:undefined})}>Clear solos</button>
-    </div>
-    <label>Part instrument<Hint name="Part instrument"/>
-      <InstrumentSelect label="Part instrument" value={part.sound??'Inherit'} first="Inherit" set={v=>set({sound:v as PiecePart['sound']})}/>
-    </label>
-    <div className="dials">
-      <Dial label="Volume" min={0} max={100} unit="%" value={part.volume} set={volume=>set({volume})}/>
-      <Dial label="Stereo pan" min={-100} max={100} value={part.pan} set={pan=>set({pan})}/>
-    </div>
-    <button onClick={()=>{
-      const parts:Record<number,PiecePart>={...p.parts}
-      delete parts[i]
-      edit(s,change,{parts:Object.keys(parts).length?parts:undefined,soloPart:solo?undefined:p.soloPart})
-    }}>Reset piece part</button>
-    <p>{i===0?'Bass: the lowest written notes, leading every chord.':i===1?'Inner: the notes between the bass and the melody (the left hand’s chords).':i===2?'Melody: the highest written notes (the right hand).':'Voice '+(i-2)+': a variation voice over the ground.'}
-      {unused?' Raise Variation voices in Rhythm to hear it.':''}</p>
-  </div>
+export function PieceParts({score:s,change,focus,named}:{score:Score;change:Change;focus?:PartFocus;named?:(part:string)=>void}){
+  const p=s.piece!,voices=pieceVoices(s),off=(i:number)=>i>=3&&i-3>=voices
+  return <PartMixer title="Piece parts" label="Piece part" names={pieceParts} parts={p.parts} solo={p.soloPart} defaults={piecePartDefaults}
+    off={off} reset="Reset piece part" edit={patch=>edit(s,change,patch)} focus={focus} named={named}
+    note={i=><>{i===0?'Bass: the lowest written notes, leading every chord.':i===1?'Inner: the notes between the bass and the melody (the left hand’s chords).':i===2?'Melody: the highest written notes (the right hand).':'Voice '+(i-2)+': a variation voice over the ground.'}
+      {off(i)?' Raise Variation voices in Rhythm to hear it.':''}</>}/>
 }

@@ -1,5 +1,6 @@
 import {chordAt,chordMode,scales,ladderTones,roughLimits,lowIntervalLimits,type Score,type Layer} from './score.ts'
 import {phraseDefault,talkClock,talkAt,talkHash,talkSeed,canonVoices,talkPartDefaults,talkVoice,talkTicks,talkRoot,talkBed,talkBowl,type TalkClock,type ConversationPart} from './iris.ts'
+import {passHits} from './strikes.ts'
 
 // The voice of a Conversation scene (iris.ts): which note each agreement
 // sings, the canons that echo it, and every other strike of the scene (ticks,
@@ -243,21 +244,8 @@ function buildConversation(s:Score,n:number):TalkConversation{
   return {n,seed,clock,voice,canons,events}
 }
 // Strikes in [from, to): every audible part, from the conversations the window touches.
-export function talkHits(s:Score,from:number,to:number){
-  const clock=talkClockOf(s),hits:{i:number;k:number;beat:number}[]=[]
-  if(!(to>from))return hits
-  const audible=Array.from({length:9},(_,i)=>talkAudible(s,i))
-  for(let n=Math.max(0,Math.floor(from/clock.T)-1);n*clock.T<to;n++){
-    const list=talkConversation(s,n).events
-    let lo=0,hi=list.length
-    while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].beat<from-1e-9)lo=mid+1;else hi=mid}
-    for(let x=lo;x<list.length&&list[x].beat<to-1e-9;x++){
-      const e=list[x]
-      if(audible[e.i])hits.push({i:e.i,k:e.k,beat:e.beat})
-    }
-  }
-  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
-}
+export const talkHits=(s:Score,from:number,to:number)=>
+  passHits(talkClockOf(s).T,from,to,n=>talkConversation(s,n).events,Array.from({length:9},(_,i)=>talkAudible(s,i)))
 // The note of strike (i, k). Read from its conversation, decoded from k, so a
 // strike sounds the same wherever playback started. A probe that names no
 // strike (a skipped canon, a layout check) gets the nearest sensible pitch.

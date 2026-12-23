@@ -11,6 +11,7 @@ import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,
 
 const prefix='resonance.library.v1.'
 const valid=(v:unknown,min=0,max=100)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
+const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&valid(v,min,max)
 function check(ok:unknown):asserts ok{
   if(!ok)throw Error('Invalid Resonance backup. No scenes imported.')
 }
@@ -26,6 +27,17 @@ function ranges(data:object,limits:Record<string,number[]>){
       const [min,max]=limits[key]
       check(valid(value,min,max))
     }
+  }
+}
+// The sound, mute, pan and volume of an arrangement's parts, keyed by part index below n.
+function partMixes(parts:unknown,n:number){
+  check(parts&&typeof parts==='object'&&!Array.isArray(parts))
+  for(const [key,l] of Object.entries(parts)){
+    check(String(Number(key))===key&&whole(Number(key),0,n-1)&&l&&typeof l==='object')
+    check(Object.keys(l).every(k=>['sound','muted','pan','volume'].includes(k)))
+    check(l.sound===undefined||l.sound==='Inherit'||validInstrument(l.sound))
+    check(l.muted===undefined||typeof l.muted==='boolean')
+    ranges(l,{volume:[0,100],pan:[-100,100]})
   }
 }
 // An optional object of named choices: absent, or each key known and each value one of its choices.
@@ -145,16 +157,7 @@ export function validateScore(s:Score):Score{
     check(p.gates===undefined||whole(p.gates,24,1))
     check(p.gateRotate===undefined||valid(p.gateRotate,0,359.999999))
     if(p.unlocked!==undefined)check(p.unlocked&&valid(p.unlocked.drift,0,2500)&&valid(p.unlocked.noteDrift,0,2500))
-    if(p.groupLayers!==undefined){
-      check(p.groupLayers&&typeof p.groupLayers==='object'&&!Array.isArray(p.groupLayers))
-      for(const [key,l] of Object.entries(p.groupLayers)){
-        check(String(Number(key))===key&&whole(Number(key),pointBudget-1,0)&&l&&typeof l==='object')
-        check(Object.keys(l).every(k=>['sound','muted','pan','volume'].includes(k)))
-        check(l.sound===undefined||l.sound==='Inherit'||validInstrument(l.sound))
-        check(l.muted===undefined||typeof l.muted==='boolean')
-        ranges(l,{volume:[0,100],pan:[-100,100]})
-      }
-    }
+    if(p.groupLayers!==undefined)partMixes(p.groupLayers,pointBudget)
     check(p.spacing===undefined||valid(p.spacing,10,100))
     check(p.strikePitch===undefined||['Outgoing','Incoming'].includes(p.strikePitch))
     check(p.noteDrift===undefined||valid(p.noteDrift,0,2500))
@@ -167,7 +170,6 @@ export function validateScore(s:Score):Score{
   // Pieces (piece.ts), playing or kept while another arrangement plays; an imported file within its caps.
   for(const c of [s.piece,s.savedPiece]){
     if(c===undefined)continue
-    const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&valid(v,min,max)
     check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['work','path','voices','rhythm','low','high','seed','accompany','hands','view','rings','file','fileName','parts','soloPart'].includes(k)))
     check((c.work==='file'||pieceWorks.some(w=>w.id===c.work))&&(c.path===undefined||(c.path==='Play'||c.path==='Perform')))
     check(whole(c.voices,0,maxPieceVoices)&&pieceRhythms.some(r=>r.name===c.rhythm)&&whole(c.low,40,96)&&whole(c.high,c.low+7,96)&&whole(c.seed,0,1e9))
@@ -176,21 +178,11 @@ export function validateScore(s:Score):Score{
     check(c.fileName===undefined||typeof c.fileName==='string'&&c.fileName.length<=200)
     if(c.file!==undefined)validPieceScore(c.file)
     check(c.soloPart===undefined||whole(c.soloPart,0,pieceParts.length-1))
-    if(c.parts!==undefined){
-      check(c.parts&&typeof c.parts==='object'&&!Array.isArray(c.parts))
-      for(const [key,l] of Object.entries(c.parts)){
-        check(String(Number(key))===key&&whole(Number(key),0,pieceParts.length-1)&&l&&typeof l==='object')
-        check(Object.keys(l).every(k=>['sound','muted','pan','volume'].includes(k)))
-        check(l.sound===undefined||l.sound==='Inherit'||validInstrument(l.sound))
-        check(l.muted===undefined||typeof l.muted==='boolean')
-        ranges(l,{volume:[0,100],pan:[-100,100]})
-      }
-    }
+    if(c.parts!==undefined)partMixes(c.parts,pieceParts.length)
   }
   // Harmonograph (pendulum.ts), playing or kept while another arrangement plays.
   for(const c of [s.harmonograph,s.savedHarmonograph]){
     if(c===undefined)continue
-    const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&valid(v,min,max)
     check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['pens','ratios','detune','period','strike','bass','low','high','seed','rig','fade','width','symmetry','parts','soloPart'].includes(k)))
     check(whole(c.pens,1,maxPens)&&ratioSets.some(r=>r.name===c.ratios)&&valid(c.detune,0,6)&&Number.isInteger(c.detune*2)&&valid(c.period,40,600))
     check((c.strike===undefined||strikeModes.includes(c.strike))&&typeof c.bass==='boolean')
@@ -198,21 +190,11 @@ export function validateScore(s:Score):Score{
     check((c.rig===undefined||typeof c.rig==='boolean')&&(c.fade===undefined||lineFades.includes(c.fade)))
     check((c.width===undefined||valid(c.width,.5,4))&&(c.symmetry===undefined||(penSymmetries as readonly number[]).includes(c.symmetry)))
     check(c.soloPart===undefined||whole(c.soloPart,0,penParts.length-1))
-    if(c.parts!==undefined){
-      check(c.parts&&typeof c.parts==='object'&&!Array.isArray(c.parts))
-      for(const [key,l] of Object.entries(c.parts)){
-        check(String(Number(key))===key&&whole(Number(key),0,penParts.length-1)&&l&&typeof l==='object')
-        check(Object.keys(l).every(k=>['sound','muted','pan','volume'].includes(k)))
-        check(l.sound===undefined||l.sound==='Inherit'||validInstrument(l.sound))
-        check(l.muted===undefined||typeof l.muted==='boolean')
-        ranges(l,{volume:[0,100],pan:[-100,100]})
-      }
-    }
+    if(c.parts!==undefined)partMixes(c.parts,penParts.length)
   }
   // Conversation (iris.ts), playing or kept while another arrangement plays.
   for(const c of [s.conversation,s.savedConversation]){
     if(c===undefined)continue
-    const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&valid(v,min,max)
     check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['rings','agree','context','temperature','canons','low','high','seed','phrase','window','spiral','threads','lattice','parts','soloPart'].includes(k)))
     check(Array.isArray(c.rings)&&c.rings.length>=minRings&&c.rings.length<=maxRings&&c.rings.every(t=>whole(t,1,maxRingTurns))&&new Set(c.rings).size===c.rings.length)
     check(whole(c.agree,2,c.rings.length)&&(contextLengths as readonly number[]).includes(c.context)&&valid(c.temperature)&&whole(c.canons,0,4))
@@ -223,16 +205,7 @@ export function validateScore(s:Score):Score{
     check(c.threads===undefined||threadModes.includes(c.threads))
     check(c.lattice===undefined||typeof c.lattice==='boolean')
     check(c.soloPart===undefined||whole(c.soloPart,0,talkParts.length-1))
-    if(c.parts!==undefined){
-      check(c.parts&&typeof c.parts==='object'&&!Array.isArray(c.parts))
-      for(const [key,l] of Object.entries(c.parts)){
-        check(String(Number(key))===key&&whole(Number(key),0,talkParts.length-1)&&l&&typeof l==='object')
-        check(Object.keys(l).every(k=>['sound','muted','pan','volume'].includes(k)))
-        check(l.sound===undefined||l.sound==='Inherit'||validInstrument(l.sound))
-        check(l.muted===undefined||typeof l.muted==='boolean')
-        ranges(l,{volume:[0,100],pan:[-100,100]})
-      }
-    }
+    if(c.parts!==undefined)partMixes(c.parts,talkParts.length)
   }
   ranges(s,{bassOffset:[-12,12],air:[0,100],seconds:[8,3600],slowdown:[1/maxPlaybackSpeed,256],currentPeriod:[12,180],currentDepth:[0,100],chordSpan:[1/64,1],
     bass:[0,100],pad:[0,100],bassOctave:[-1,1],bassVoiceOctave:[-2,1],feedback:[0,82],echoTime:[50,1600],tone:[300,10000],
@@ -264,7 +237,6 @@ export function validateScore(s:Score):Score{
 }
 // A piece's note score (piece.ts), version 1: its fields, and every number within the caps.
 export function validPieceScore(f:PieceScore){
-  const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&valid(v,min,max)
   const text=(v:unknown,n:number)=>typeof v==='string'&&v.length<=n
   check(f&&typeof f==='object'&&!Array.isArray(f)&&Object.keys(f).every(k=>['v','title','after','fidelity','meter','tempo','length','notes','chords','key'].includes(k)))
   check(f.v===1&&text(f.title,200)&&text(f.after,300)&&['after','as written','your file'].includes(f.fidelity))
