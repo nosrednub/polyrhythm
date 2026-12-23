@@ -5139,6 +5139,7 @@ test('Pieces: a recorded performance becomes the piece in one Undo step, exports
   await click('Rhythm')
   const before=await score()
   for(const name of ['Keep as piece','Export MIDI file'])assert.ok(await button(name).isDisabled(),name)
+  await findNote(page,'Keep as piece','Record what you play first.')
   // An empty take changes nothing.
   await click('Record what I play');await click('Stop recording')
   await page.locator('aside').getByText('nothing was recorded',{exact:false}).waitFor()

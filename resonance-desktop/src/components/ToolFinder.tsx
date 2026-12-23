@@ -41,7 +41,7 @@ export const entries=[
   ...tools('Parts','Harmonograph part|Reset pen','Harmonograph'),
   ...tools('Visuals','Show rig|Line fade|Line width|Symmetry','Harmonograph'),
   // Pieces (Pieces.tsx): the piece, its path and variations, its sound, its parts and its drawing.
-  ...tools('Rhythm','Piece|Piece path|Record what I play|Take|Keep as piece|Export MIDI file|Open MIDI file|Piece tempo|Variation voices|Variation rhythm|New variations','Pieces'),
+  ...tools('Rhythm','Piece|Piece path|Open MIDI file|Record what I play|Take|Keep as piece|Export MIDI file|Piece tempo|Variation voices|Variation rhythm|New variations','Pieces'),
   ...tools('Music','Variation register|Accompaniment|Your playing','Pieces'),
   ...tools('Parts','Piece part|Reset piece part','Pieces'),
   ...tools('Visuals','Piece view|Name held chords|Rings shown','Pieces'),
@@ -347,7 +347,7 @@ export const unavailable:Record<string,string[]>={
   'Use as instrument':['Choose one of your sounds first.','Choose one of your sounds first.'],
   'Export sound':['Choose one of your sounds first.','Choose one of your sounds first.'],
   // Pieces: these act on a take.
-  'Take':['Record what you play first.'],'Keep as piece':['Record what you play first.'],'Export MIDI file':['Record what you play first.'],
+  'Keep as piece':['Record what you play first.','Record what you play first.'],'Export MIDI file':['Record what you play first.','Record what you play first.'],
   'Reset dials':['Turn a dial first.','Turn a dial first.'],
   'Send back':['Add another shape layer first.','Select a shape in front of the back one.'],
   'Bring forward':['Add another shape layer first.','Select a shape behind the front one.'],

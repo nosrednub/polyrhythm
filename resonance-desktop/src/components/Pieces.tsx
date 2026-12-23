@@ -94,12 +94,12 @@ function TakeRecorder({score:s,change}:{score:Score;change:Change}){
       :startTake(Math.max(12,Math.min(160,Math.round(playbackBpm(s)))),pieceSource(s.piece!).meter,now())}>{taking?'Stop recording':'Record what I play'}</button><Hint name="Record what I play"/></div>
     {(taking||takeSaid())&&<p>{taking?about(taking.notes.length,now()-taking.start)+(taking.notes.length?'':'. Play a key on your MIDI keyboard (connect it in Mix → MIDI).')
       :takeSaid()}</p>}
-    <label>Take<Hint name="Take"/><select disabled={!takes.length} value={t?takes.indexOf(t):''} onChange={e=>pick(+e.target.value)}>
+    <label>Take<Hint name="Take"/><select value={t?takes.indexOf(t):''} onChange={e=>pick(+e.target.value)}>
       {!takes.length&&<option value="">No takes yet</option>}
       {takes.map((x,j)=><option key={j} value={j}>{x.name} · {about(x.notes.length,x.end-x.notes[0].on)}</option>)}
     </select></label>
-    <div className="row"><button disabled={!t} onClick={()=>{change(takePatch(s.piece!,t));takeKept(t,t.name+' is now the piece. Press Play to hear it.')}}>Keep as piece</button><Hint name="Keep as piece"/></div>
-    <div className="row"><button disabled={!t} onClick={()=>{
+    <div className="row"><button data-tool="Keep as piece" disabled={!t} onClick={()=>{change(takePatch(s.piece!,t));takeKept(t,t.name+' is now the piece. Press Play to hear it.')}}>Keep as piece</button><Hint name="Keep as piece"/></div>
+    <div className="row"><button data-tool="Export MIDI file" disabled={!t} onClick={()=>{
       download(new Blob([takeFile(t)],{type:'audio/midi'}),'Resonance-'+t.name.replace(/ /g,'-')+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.mid')
       takeKept(t,'Exported '+t.name)
     }}>Export MIDI file</button><Hint name="Export MIDI file"/></div>
@@ -142,7 +142,7 @@ export function PieceVisuals({score:s,change}:{score:Score;change:Change}){
       {pieceViews.map(v=><option key={v}>{v}</option>)}
     </select></label>
     <p>{viewText[view]} {view==='Seeds'?'Keys you play open as white petals round the rim.':'Keys you play are drawn in white.'}</p>
-    <div className="row"><button aria-pressed={pieceNames(p)} onClick={()=>edit(s,change,{chordNames:pieceNames(p)===(p.path==='Perform')?!pieceNames(p):undefined})}>Name held chords</button><Hint name="Name held chords"/></div>
+    <div className="row"><button aria-pressed={pieceNames(p)} onClick={()=>edit(s,change,{chordNames:!pieceNames(p)})}>Name held chords</button><Hint name="Name held chords"/></div>
     <p>Shows the chord you are holding, such as Dm7/F, quietly on the stage. Notes that make no known chord show nothing. On in Perform unless you switch it off.</p>
     {slider('Rings shown',p.rings??6,1,12,rings=>edit(s,change,{rings:rings===6?undefined:rings}))}
     <p>How many past turns stay on the Score wheel.</p>
