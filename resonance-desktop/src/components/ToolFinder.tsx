@@ -264,6 +264,9 @@ export const prerequisites:Record<string,[string,string]>={
   'Reset sound to scene':['Editing','Pick a shape in Layers first. Music then shows its own settings.'],
   'Reset melody to scene':['Editing','Pick a shape in Layers first. Music then shows its own settings.'],
   'Whole scene':['Editing','Shown while a shape picked in Layers is being edited.'],
+  // A pattern shape picked in Layers has no melody of its own: Whole scene edits the scene's.
+  'Melodic motion':['Whole scene','This shape is a pattern, so it has no melodic motion. Whole scene edits the scene’s.'],
+  'Melody shape':['Whole scene','This shape is a pattern, so it has no melody shape. Whole scene edits the scene’s.'],
   'Shape level':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
   'Shape pan':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
   'Effects send':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],

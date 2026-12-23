@@ -31,6 +31,8 @@ export type ShapeView={title:string;content:Score;art:ArtLayer;state:(key:ShapeO
   set:(patch:Partial<Score>)=>void;setArt:(patch:Partial<ArtLayer>)=>void;reset:(keys:ShapeOwnKey[],art?:('pan'|'send'|'transpose')[])=>void}
 // Shape octave (Music): the shape's transpose in whole octaves.
 const octaveShifts=[-24,-12,0,12,24]
+// Reset melody to scene: these, and Harmony (set in Rhythm, where its dot shows).
+const melodyKeys:ShapeOwnKey[]=['mode','melodyShape','attack','release','blend','harmony']
 export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,focus,shape,named}:{stacked?:boolean;focus?:{group:number;n:number};tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;jump?:(to:typeof startChoices[number])=>void;change:(patch:Partial<Score>)=>void
   shape?:ShapeView;named?:(part:string|undefined)=>void}){
   // A voice group picked in Layers (scene rail) selects its first voice.
@@ -265,7 +267,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
           <Dial label="Effects send" value={sh.art.send??100} min={0} max={200} unit="%" own={sh.art.send!==undefined?'own':undefined}
             set={send=>sh.setArt({send:send===100?undefined:send})}/>
         </div>
-        <p>Shape level is this shape’s fader (Level % in its properties). Shape pan moves all its voices left or right. Effects send is how much of it reaches the reverb, echo, chorus and reflections below: 100% as the rest of the scene, 0% dry, 200% twice as wet.</p>
+        <p>Shape level is this shape’s fader (Level % in its properties). Shape pan moves all its voices left or right. Effects send is how much of it reaches the reverb and echo below: 100% as the rest of the scene, 0% dry (no chorus or reflections either), 200% twice the reverb and echo. Shimmer stays the scene’s.</p>
         <div className="row"><button className="resetOwn" disabled={sh.art.pan===undefined&&sh.art.send===undefined} onClick={()=>sh.reset([],['pan','send'])}>Reset mix to scene</button></div>
         <hr/>
       </>}
@@ -389,7 +391,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
         <p>{shapeText[own('melodyShape')??'As composed']}{(own('melodyShape')??'As composed')!=='As composed'&&' Voice 1 is lowest, and each voice gets its own note while the range allows. Melodic motion moves all voices together, keeping their order. Chaos, Harmony, Scale degree index and pattern Pitch shift do not change pitch while a shape is on. Bass and Drum voices keep their own pitches.'}</p>
       </>}
       <div className="dials">{ownDial('attack','Attack',8,3,900,' ms')}{ownDial('release','Release',2300,150,12000,' ms')}{own('overlay')&&ownDial('blend','Blend',30)}</div>
-      {sh&&<div className="row"><button className="resetOwn" disabled={!owned(['mode','melodyShape','attack','release','blend'])} onClick={()=>sh.reset(['mode','melodyShape','attack','release','blend'])}>Reset melody to scene</button></div>}
+      {sh&&<div className="row"><button className="resetOwn" disabled={!owned(melodyKeys)} onClick={()=>sh.reset(melodyKeys)}>Reset melody to scene</button></div>}
       <hr/><strong {...section('Echo')}>Space & echo{whole}</strong>
       <div className="dials">{dial('space','Reverb',46)}{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}
       {dial('echoTime','Echo time',375,50,1600,' ms',5)}{dial('tone','Wet filter',5500,300,10000,' Hz',50)}</div>

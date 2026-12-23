@@ -126,7 +126,8 @@ export default function App(){
   }
   function change(patch:Partial<Score>){
     if(layer.lock){inform(lockedText(layer));return}
-    if(!layer.content){setScore({...score,...patch});return}
+    // The main layer is the scene: its instrument (Shape instrument) reaches the shapes that follow it, as Music's does.
+    if(!layer.content){setScore('sound' in patch?shareMusic(score,patch):{...score,...patch});return}
     const shared:Partial<Score>={}
     // Start belongs to the transport, so the whole scene keeps it.
     for(const key of ['stars','currentPeriod','currentDepth','start'] as const)

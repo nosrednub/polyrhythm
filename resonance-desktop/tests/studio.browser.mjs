@@ -3143,6 +3143,13 @@ test('Shape sound and mix: Halo keeps its own Music and Mix settings, marked and
   assert.equal(await page.locator('nav[aria-label="Editing tools"] [aria-pressed=true]').innerText(),'Music')
   assert.equal(await page.locator('.dial .ownMark,label .ownMark').count(),0)
   assert.equal(await button('Reset melody to scene').isDisabled(),true)
+  // Halo is a pattern: Find a tool says so for the melody controls and offers Whole scene.
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  for(const name of ['Melodic motion','Melody shape']){
+    await search.fill(name);await search.press('Enter')
+    await page.getByRole('note').filter({hasText:name+' · This shape is a pattern'}).waitFor()
+    await page.locator('.wholeScene:focus').waitFor()
+  }
   // Halo's own Attack, instrument and octave: the scene keeps its own.
   await page.getByRole('slider',{name:'Attack',exact:true}).press('ArrowUp')
   await stored(`${halo}.own?.includes('attack')&&${halo}.content.attack>${read}.attack`)
@@ -3226,6 +3233,25 @@ test('Shape sound and mix: Halo keeps its own Music and Mix settings, marked and
     await stored(check)
   }
   assert.deepEqual(await score(),edited)
+})
+test('Shape sound and mix: Harmony set in Rhythm on a voices shape is its own, marked there, and Reset melody to scene follows the scene again',async t=>{
+  const {page,click,button,score}=await studio(t,'Long Arc')
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
+  await click('Edit shapes')
+  await click('Duplicate shape')
+  await stored(`${read}.stack?.length===2`)
+  await click('Rhythm')
+  await page.locator('.editScope').filter({hasText:'Shape 2'}).waitFor()
+  await page.getByRole('slider',{name:'Harmony',exact:true}).press('ArrowDown')
+  await stored(`${read}.stack[1].own?.join()==='harmony'&&${read}.stack[1].content.harmony<${read}.harmony`)
+  await page.locator('.dial').filter({has:page.locator('[data-help="Harmony"]')}).locator('.ownMark.own').waitFor()
+  await click('Music')
+  await click('Reset melody to scene')
+  await stored(`!('own' in ${read}.stack[1])&&${read}.stack[1].content.harmony===${read}.harmony`)
+  assert.equal(await button('Reset melody to scene').isDisabled(),true)
+  const s=await score()
+  assert.equal(s.stack[1].content.harmony,s.harmony)
 })
 test('Layers: voice and pattern groups open as rows that select, solo and mute a group, and a one-layer scene shows Add shape',async t=>{
   const {page,click,button,score,preset}=await studio(t)
