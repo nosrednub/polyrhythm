@@ -23,6 +23,10 @@ export const Library=part(once(()=>import('./components/Library.tsx')),m=>m.Libr
 // Share, in the header.
 export const loadSharing=once(()=>import('./components/OpenDiscovery.tsx'))
 export const SharePanel=part(loadSharing,m=>m.SharePanel,()=>null)
+// The scene's story: the line beside its name, and the panel.
+const story=once(()=>import('./components/Story.tsx'))
+export const StoryLine=part(story,m=>m.StoryLine,()=>null)
+export const StoryPanel=part(story,m=>m.StoryPanel,p=><Pending className="story" label="About this scene" dialog="About this scene" close={()=>p.close(true)}/>)
 // Placeholders of panels that open on top close on Escape (and a press outside) as the panels do.
 export const ShufflePanel=part(once(()=>import('./components/ShufflePanel.tsx')),m=>m.ShufflePanel,p=><Pending className="panel shufflePanel" label="Shuffle options" close={p.close} outside/>)
 export const Recorder=part(once(()=>import('./components/Recorder.tsx')),m=>m.Recorder,()=><div className="recorder" data-loading=""><button data-tool="Record" disabled>● Record</button></div>)

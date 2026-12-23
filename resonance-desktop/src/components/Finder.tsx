@@ -1,15 +1,15 @@
 // Find a tool (header search, /): the field, its ranked results and what a result opens. The index
 // it searches is ToolFinder.tsx.
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import type {Score} from '../engine/score.ts'
 import {artLayers} from '../engine/art.ts'
 import {settled,useModule} from '../lazy.ts'
 import {loadFinder} from '../parts.tsx'
 import type {Entry} from './ToolFinder.tsx'
 
-export function ToolFinder({score,master,editTab,inform,showScene,showTools,showStage}:{score:Score;master:Score;editTab:(tab:string)=>void
+export function ToolFinder({score,master,editTab,inform,showScene,showTools,showStage,wanted}:{score:Score;master:Score;editTab:(tab:string)=>void
   inform:(message:string,place?:'scene'|'tools'|'header')=>void;showScene?:()=>void
-  showTools?:(panel:boolean,tucked:boolean)=>void;showStage?:(name:string)=>void}){
+  showTools?:(panel:boolean,tucked:boolean)=>void;showStage?:(name:string)=>void;wanted?:{name:string}}){
   // The index (ToolFinder.tsx) arrives just after the studio draws; a query typed sooner waits for it.
   const data=useModule(loadFinder,true)
   const [query,set]=useState('')
@@ -172,6 +172,14 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
       block.animate([{backgroundColor:'#d9c09a44'},{backgroundColor:'transparent'}],{duration:1350})
     })
   }
+  // A control asked for by name (a story's settings) opens as its result would, in the scene's own family.
+  // A layout effect, so the panel it opens has drawn before reach looks for the control.
+  useLayoutEffect(()=>{
+    const named=wanted&&data?data.entries.filter(e=>e.name===wanted.name):[],entry=named.find(e=>!e.family||e.family===currentFamily(e))??named[0]
+    if(!entry)return
+    (document.activeElement as HTMLElement|null)?.blur()
+    open(entry)
+  },[wanted,data])
   return <div className="finder" aria-busy={busy||undefined}>
     <input type="search" ref={input} aria-label="Find a tool" placeholder="Find a tool" value={query}
       // A tap on a result can blur the field before its click lands, so the list closes a moment later.

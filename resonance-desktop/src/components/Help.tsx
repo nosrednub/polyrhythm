@@ -219,6 +219,7 @@ const tips:Record<string,string>={
   'Chord progression':'Toggle the moving harmony, sustained bass and pad. Edit the chord menus below to change the sequence.',
   Back:'Return to the previous guide step.',Continue:'Show the next guide step and open its controls.',
   Skip:'Close the tour. Guide can restart it at any time.',Finish:'Close the guide and remember completion in this browser.',
+  'About this scene':'Why this scene exists, what to listen and watch for, a few changes to try, and the settings that make it what it is. Press a setting to open its control. Press a change again to put it back.',
   'Composition':'Load a complete sound and visual scene. Save edits first if you want to keep them.',
   'Note trigger':'Play point sounds once per turn. Follow geometry changes timing with the view. Custom points lets you place and move triggers; Points per turn and Rotate points set them for you. View rhythm gives each view a rhythm of its own, from its shape, at the same number of notes as Play point (Plate keeps the play point).',
   'Bell angle':'View rhythm on Pendulums: where the bell sits, in degrees of a turn from the centre. 0° is even; wider angles give a stronger long-short lilt. The bass keeps the centre.',

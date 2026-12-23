@@ -530,6 +530,19 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: Shuffle options, Back, Forward and Add as layer work by touch from the tools, and fit the screen
 - test: studio.browser.mjs :: Find a tool reaches Shuffle options, scene Back and Add as layer
 
+### STORY · About this scene
+- where: the book button beside the scene's name; on desktop its one or two sentences are shown beside it, when the name leaves room
+- does: Says why the scene exists, what to listen for and watch for, and two or three changes to try: each is one step of Undo, and a second press puts it back. The settings that make the scene what it is are worked out from its values, each with a button to its control. An edited built-in keeps its story, says it is your version and offers Back to the original. Discoveries, random and your own scenes are described from their settings. On desktop the panel sits left of the stage; on phones it is a panel like Scene. The transport, header and editor stay in use; Escape, × or a press on the stage closes it. The stories are in src/engine/stories.ts.
+- find: About this scene
+- controls: Back to the original | Close story
+- test: stories.test.mjs :: every built-in scene has a story, and no story is left over
+- test: stories.test.mjs :: stories say only what their scene holds: numbers, notes, and no claims
+- test: stories.test.mjs :: what the stories claim beyond numbers holds in the score
+- test: stories.test.mjs :: every setting and suggestion in a story opens a real control, and each suggestion can be tried and put back
+- test: stories.test.mjs :: an edited built-in keeps its story and says it is yours; other scenes are described from their settings
+- test: studio.browser.mjs :: About this scene tells its story beside the stage: try a change and put it back, open a setting, and keep playing
+- test: mobile.browser.mjs :: phone: About this scene opens as a panel by touch, and a setting opens its control
+
 ### SHARE-LINK · Share, and the address bar
 - where: header, beside Forward (desktop) or ⋯ (phone); the address bar
 - does: Copies (or, on phones, shares) a link that opens the scene in any browser: ?p=low-tide for a built-in, ?d=69739&v=6 for a discovery (with o= for a steered one; without v it opens the v5 scene), ?r=123456&rv=1 for a random scene, and any other scene whole in #sv=1&s=…. The address bar always holds the same link, rewritten in place, so copying it shares the scene and a reload keeps it. A link opens over the last scene, which stays on Back, at the listener's own Master volume. Past 7,000 characters the note says some apps cut long links and points to Export backup. Links leave out the volume and the names of files opened from the device. Damaged, cut-short and newer links are refused with a reason.

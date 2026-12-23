@@ -4,6 +4,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [About this scene](docs/FEATURES.md#story--about-this-scene): why each scene exists, in a line beside its name and a panel behind the book button, with what to listen and watch for, changes to try and put back, and the settings that make it work.
 - [Share](docs/FEATURES.md#share-link--share-and-the-address-bar) is in the header on every screen, and the address bar always holds the open scene: copy it to share what you see.
 - [Unfold](docs/FEATURES.md#unfold--unfold-voices-join-stay-and-leave): in Rhythm, let a scene begin with a few low voices, grow as the others join on its own chord changes and meetings, then thin out and come round. The timeline marks each moment and says what comes next.
 - [Daybreak](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in scene that uses it. Three soft notes grow into twelve voices and fade back over eight minutes.

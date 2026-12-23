@@ -59,7 +59,7 @@ export const entries=[
   // Fullscreen are also behind ⋯ from 981 to 1359 px wide).
   ...tools('Shuffle','Undo|Redo|Share|Guide|Night mode|Zen|Fullscreen|Record|Clean output'),
   // Above and below the stage: the transport and the playback speed.
-  ...tools('Stage','Play|Restart|Previous composition|Next composition|Mute all|Speed'),
+  ...tools('Stage','Play|Restart|Previous composition|Next composition|Mute all|Speed|About this scene'),
   // The timeline between the countdowns and the transport (Timeline.tsx).
   ...tools('Stage','Timeline|Previous alignment|Next alignment|Replay|Alignment glow'),
   // The Composition menu, at the top of the scene rail (the Scene panel on phones).
@@ -100,6 +100,7 @@ export const aliases:Record<string,string>={
   'Next composition':'next preset following scene composition built in transport',
   'Mute all':'mute unmute silence quiet sound off output everything transport',
   Speed:'playback speed faster slower double half tempo time stretch slow motion menu',
+  'About this scene':'story description describe explain why reason meaning purpose learn what is this what to listen for watch for try this settings used book info information about composition',
   Composition:'preset presets built in scenes scene list menu choose scene open scene compositions examples',
   // Renamed 2026-12-22 (Layers tab → Parts): the old names still find them.
   'Part instrument':'layer instrument sound for this voice group part pen alone inherit bass organ drone sustain held sub strings','Group part':'group layer pick group which group edit group',

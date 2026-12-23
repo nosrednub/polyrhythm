@@ -3013,6 +3013,47 @@ test('a bad link says why and keeps the last scene; Open discovery takes a numbe
   await search.press('Enter')
   await page.locator('header .shareScene:focus').waitFor()
 })
+test('About this scene tells its story beside the stage: try a change and put it back, open a setting, and keep playing',async t=>{
+  const {page,click,button,score}=await studio(t,'The Great Convergence')
+  const last=want=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].count===n,want)
+  const book=button('About this scene'),panel=page.getByRole('dialog',{name:'About this scene'}),line=page.locator('.storyLine p')
+  await line.filter({hasText:/^One long wait and one arrival/}).waitFor()
+  const before=await score()
+  await click('Play')
+  await book.click()
+  await panel.getByText('Listen for').waitFor()
+  assert.ok(await page.evaluate(()=>document.activeElement.matches('.story')),'focus moves in')
+  // Clear of the name, the transport and most of the stage.
+  const [box,stage,play]=await Promise.all([panel.boundingBox(),page.locator('.artboard').boundingBox(),button('Pause').boundingBox()])
+  assert.ok(box.y>=stage.y&&box.y+box.height<=stage.y+stage.height&&box.x+box.width<stage.x+stage.width/4&&play.y>box.y+box.height)
+  // A change, put back by a second press or by Undo; the music and the panel stay.
+  const few=panel.getByRole('button',{name:/^Keep only four voices/})
+  await few.click();await last(4)
+  assert.equal(await few.getAttribute('aria-pressed'),'true')
+  await line.filter({hasText:/^Your version\./}).waitFor()
+  await few.click();await last(12)
+  assert.deepEqual(await score(),before)
+  await few.click();await last(4)
+  await click('Undo');await last(12)
+  await few.click();await last(4)
+  await panel.getByRole('button',{name:'Back to the original'}).click();await last(12)
+  assert.deepEqual(await score(),before)
+  assert.ok(await button('Pause').isVisible(),'still playing')
+  // A setting opens its control, and the story stays to read.
+  await panel.getByRole('button',{name:/^Open Turns pattern/}).click()
+  await page.waitForFunction(()=>document.activeElement?.closest('aside'))
+  assert.ok(await panel.isVisible())
+  // The next scene brings its own story.
+  await click('Next')
+  await panel.getByText('The Great Convergence').waitFor({state:'detached'})
+  // Escape gives focus back to the book; a press on the stage closes it too.
+  await page.keyboard.press('Escape')
+  await panel.waitFor({state:'detached'})
+  assert.ok(await book.evaluate(el=>el===document.activeElement))
+  await book.click();await panel.waitFor()
+  await page.locator('.artboard canvas').click({position:{x:600,y:300}})
+  await panel.waitFor({state:'detached'})
+})
 // The notes gate reopens after a scene change even when the next scene's first strike is far
 // off. Chrome stops processing a node once its inputs end and skipped the gate's reopen, so
 // every note after Many Voices, One Breath to Sixfold was silent while the bed played on.

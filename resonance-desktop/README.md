@@ -254,6 +254,10 @@ Current bounds are 88 voices per layer (48 on phones), 12 musical layers, 16 vis
 
 ## Sharing and saving
 
+### About this scene
+
+The book beside a scene's name opens its story: why it exists, what to listen and watch for, changes to try, and the settings that make it work. Press a change to hear it and again to put it back; press a setting to open its control. Scenes from Shuffle, Randomize and New scene are described from their settings.
+
 ### Share links
 
 The address bar always holds the open scene. Copy it at any time to share what you see, and reload or bookmark it to come back.
@@ -367,6 +371,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/components/Night.tsx, src/engine/night.ts and src/engine/nightScene.ts own Night mode: the sheet, the gentle profile, the timer and the descent.
 - src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v7.
 - src/components/Maker.tsx and src/engine/create.ts own New scene: makeScene builds a scene from the six steps' choices with Discovery v6's builders (steeredV6 in discovery.ts), or a Conversation (Iris), a Harmonograph (Rosette) or a piece (Wheel; engine/pieceScene.ts, shared with the Pieces editor), retrying a few seeds for calm choices.
+- src/engine/stories.ts holds each built-in scene's story, one entry each: its header says how to write one, and tests/stories.test.mjs checks its facts against the scene. src/engine/story.ts works out the settings and describes other scenes; src/components/Story.tsx draws both.
 - src/engine/share.ts and src/components/OpenDiscovery.tsx own share links, Share and Open discovery #.
 - src/engine/randomize.ts owns Randomize (generator v1, seeded and pinned by tests/fixtures/random-v1.json); src/engine/shuffle.ts builds its request from the Keep toggles (randomRequest, buildRandom).
 - src/engine/instruments.ts renders the instruments and src/engine/beds.ts the looped chord beds; src/engine/musicality.ts is the checker and src/engine/calm.ts its limits.

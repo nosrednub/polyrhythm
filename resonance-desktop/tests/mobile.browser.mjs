@@ -918,6 +918,26 @@ test('phone: Add stays put above the voice grid, and each tap at one spot adds a
   await audit(page,'phone Parts after Add')
 })
 
+test('phone: About this scene opens as a panel by touch, and a setting opens its control',async t=>{
+  const {page,tap,score}=await studio(t,'phone','Midnight Rain')
+  const before=await score(),panel=page.getByRole('dialog',{name:'About this scene'})
+  await tap('About this scene')
+  await panel.getByText(/^Steady rain at night/).waitFor()
+  assert.ok(await page.locator('.storyLine').isHidden())
+  const [box,stage,size]=[await panel.boundingBox(),await page.locator('.artboard').boundingBox(),page.viewportSize()]
+  assert.ok(box.x>=0&&box.x+box.width<=size.width&&box.y+box.height<=size.height&&stage.height>120&&stage.y+stage.height<=box.y,'the stage shows above the panel')
+  await audit(page,'phone story')
+  const light=panel.getByRole('button',{name:/^Rain in daylight/})
+  await light.tap()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].scale==='Pentatonic')
+  await light.tap()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].scale==='Minor pentatonic')
+  assert.deepEqual(await score(),before)
+  // The control's own panel takes the story's place.
+  await panel.getByRole('button',{name:/^Open Orbital voices/}).tap()
+  await page.waitForFunction(()=>document.activeElement?.closest('aside'))
+  await panel.waitFor({state:'detached'})
+})
 test('phone: a shared link opens its scene over the last one, and Share uses the share sheet',async t=>{
   const share=()=>{
     Object.defineProperty(navigator,'share',{value:async data=>{window.shared=data},configurable:true})

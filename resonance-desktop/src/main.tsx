@@ -9,6 +9,7 @@ import './layers.css'
 import './maker.css'
 import './sounds.css'
 import './midi.css'
+import './story.css'
 import {preload} from './lazy.ts'
 createRoot(document.getElementById('root')!).render(<App/>)
 // Offline support for the installed web app. The dev server and tests never register it.

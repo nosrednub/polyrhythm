@@ -42,7 +42,7 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Guide,Handles,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
+import {ArtEditor,Guide,Handles,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,loadCreate,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -64,6 +64,11 @@ export default function App(){
   useEffect(()=>rememberTab(tab),[tab])
   // Phones and narrow tablets show one panel at a time above a tab dock. Desktop ignores these.
   const [sheet,openSheet]=useState<''|'scene'|'editor'>(()=>step>=0?'editor':'')
+  // The scene's story (Story.tsx). On a phone it is one more panel, so opening another closes it.
+  const [story,setStory]=useState(false),storyButton=useRef<HTMLButtonElement>(null)
+  useEffect(()=>{if(sheet&&!sidePanels())setStory(false)},[sheet])
+  // A control by its Find a tool name, opened as a search result is (Finder.tsx).
+  const [wanted,want]=useState<{name:string}>()
   const [tall,expand]=useState(false),[tools,showTools]=useState(false)
   // Between 981 and 1359 px the extra header tools are a popover under ⋯: a press outside the header closes it.
   const head=useRef<HTMLElement>(null)
@@ -693,6 +698,11 @@ export default function App(){
   }
   // A mouse that moves with no button held has lifted somewhere the page did not see.
   function lift(e:React.PointerEvent){if(history.current.gesture?.id===e.pointerId&&(e.type!=='pointermove'||e.pointerType==='mouse'&&!e.buttons))history.current.gesture=null}
+  function tellStory(on:boolean){
+    if(on){inform('');showTools(false);if(!sidePanels())openSheet('')}
+    setStory(on)
+  }
+  function endStory(back=false){setStory(false);if(back)storyButton.current?.focus({preventScroll:true})}
   const closeOptions=useCallback(()=>showOptions(false),[])
   // Sound designer: the user's sounds for every instrument menu, and Design a sound… from any of them.
   const library=useSyncExternalStore(watchSounds,savedSounds)
@@ -714,12 +724,12 @@ export default function App(){
       const s=player.score
       if(s.userSounds?.[id])setScore({...s,userSounds:{...s.userSounds,[id]:sound}})
     }}
-  return <SoundsContext.Provider value={sounds}><main onPointerDownCapture={press} onPointerMoveCapture={lift} onPointerUpCapture={lift} onPointerCancelCapture={lift} className={(zen?'workspace zen':'workspace')+(sheet?' sheet-'+sheet+(tall?' sheet-full':''):'')+(tools?' tools-open':'')+(night==='on'?' nightMode':'')+(hidden.scene?' rail-hidden':'')+(hidden.editor?' editor-hidden':'')}>
+  return <SoundsContext.Provider value={sounds}><main onPointerDownCapture={press} onPointerMoveCapture={lift} onPointerUpCapture={lift} onPointerCancelCapture={lift} className={(zen?'workspace zen':'workspace')+(sheet||story?' sheet-'+(sheet||'story')+(tall?' sheet-full':''):'')+(tools?' tools-open':'')+(night==='on'?' nightMode':'')+(hidden.scene?' rail-hidden':'')+(hidden.editor?' editor-hidden':'')}>
     <Tooltips/>
     <header ref={head}><strong><b>◎</b> Resonance</strong>
       <button data-tool="Undo" aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
       <button data-tool="Redo" aria-label="Redo" title="Redo" disabled={!history.current.future.length} onClick={()=>travel(false)}>↷</button>
-      <ToolFinder score={active} master={score} editTab={editTab} inform={inform} showScene={()=>{openSheet('scene');showPanel('scene')}}
+      <ToolFinder score={active} master={score} editTab={editTab} inform={inform} showScene={()=>{setStory(false);openSheet('scene');showPanel('scene')}} wanted={wanted}
         showTools={(panel,tucked)=>{showTools(tucked);if(panel)showOptions(true)}} showStage={name=>{expand(false);if(timelineTools.includes(name)&&!document.querySelector('[data-tool="'+name+'"]')?.getClientRects().length)openSheet('')}}/>
       {/* Phones keep every header tool behind ⋯; between 981 and 1359 px only the extra tools are (CSS order keeps the wide row's order). */}
       <div className="headerTools">
@@ -774,7 +784,10 @@ export default function App(){
         <div><small>{score.stack&&score.stack.length>1?score.stack.length+' shapes':score.conversation?'Conversation':score.harmonograph?'Harmonograph':score.piece?'Pieces':score.ensemble?.anchors?'Custom':score.ensemble?.path??score.view??'Orbits'}　<span ref={chord}/></small><div className="titleLine"><h1>{score.discoveryVersion&&/^Discovery \d+ · ./.test(score.name)?<>
           <span className="titleNumber">{score.name.slice(0,score.name.indexOf(' · ')+3)}</span>{score.name.slice(score.name.indexOf(' · ')+3)}</>:score.name}</h1>{!!score.discoveryVersion&&<span className="versionTag"
           title={'Discovery '+score.seed+', version '+score.discoveryVersion+'. To open it elsewhere, type the number with v'+score.discoveryVersion+' or use Share.'}>
-          <span className="narrowOnly">#{score.seed} · </span>v{score.discoveryVersion}</span>}</div></div>
+          <span className="narrowOnly">#{score.seed} · </span>v{score.discoveryVersion}</span>}
+          <button className="storyButton" data-tool="About this scene" aria-label="About this scene" aria-expanded={story} ref={storyButton} onClick={()=>tellStory(!story)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.7v13.6c3.5-.2 6.5.3 8.5 1.8 2-1.5 5-2 8.5-1.8V4.7C17 4.5 14 5 12 6.5v13.6"/></svg></button>
+          <div className="storyLine"><StoryLine score={score} open={()=>tellStory(true)}/></div></div></div>
         <div className="pace">
           <small>Speed <Hint name="Speed"/>　Cycle {timeLabel(cycleBeats(score)*60/playbackBpm(score))}</small>
           <div>
@@ -835,6 +848,8 @@ export default function App(){
       </footer>
       <div role="status">{status}</div>
     </section>
+    {story&&!zen&&<StoryPanel score={score} base={baseline.current} commit={(s,message)=>{setScore(s);say(message)}} show={name=>want({name})}
+      close={endStory} bar={<SheetBar title={score.name} tall={tall} expand={expand} close={()=>endStory(true)}/>}/>}
     <aside aria-label="Editor" className={making?'making':undefined}>
       <SheetBar title={making?'New scene':design?(drawing?'Draw a new shape':'Shape · '+layer.title):tab} tall={tall} expand={expand} close={()=>openSheet('')}/>
       {making?<Maker making={making} score={score} set={makeChoice} go={makeStep} skip={skipStep}
