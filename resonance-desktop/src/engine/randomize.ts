@@ -528,11 +528,13 @@ function voicesV2(s:Score,seed:number,most:number,rhythm?:RandomRhythm,view?:Geo
   v8Release(s,[conductor,...turns],per)
   return s
 }
+// Views for a few voices: not the costly ones, nor Ripples, which leaves the stage nearly bare until a drop falls.
+const randomV2Lines=randomV2Views.filter(v=>!heavyViews.includes(v)&&v!=='Ripples')
 // A line of voices on a view of its own, on the notes of the row above the scene's own.
 function lineV2(s:Score,seed:number,row:number[],room:number,title:string,small:boolean){
   const d=randomStream(seed,parts.stack),high=v8Reach(row).slice(0,Math.min(room,d.int(6,12)))
   if(high.length<6)return
-  const view=d.pick(randomV2Views.filter(v=>v!==s.view&&!heavyViews.includes(v))),sw=v6Swings(view),size=small?.5:d.int(50,75)/100
+  const view=d.pick(randomV2Lines.filter(v=>v!==s.view)),sw=v6Swings(view),size=small?.5:d.int(75,100)/100
   const turns=v8Run(high.length,(.4+.4*d.u())*s.seconds!/sw/high.length),own=d.pick(randomV2Instruments)
   const layer=v8Line(s,title,high,view,turns,{bass:own,low:own,arp:own,mid:own,high:own},{sx:size,sy:size})
   layer.level=d.int(60,85)
@@ -544,7 +546,7 @@ function linesV2(s:Score,seed:number,most:number):Score|undefined{
   s.chaos=0
   const row=v8Row(s,chordsV2(s),true),low=row.filter(k=>k<=11).slice(0,d.int(6,9))
   if(low.length<5||v8Reach(row.slice(low.length)).length<7)return
-  s.view=d.pick(randomV2Views.filter(v=>!heavyViews.includes(v)))
+  s.view=d.pick(randomV2Lines)
   const sw=v6Swings(s.view)
   s.bpm=60;s.seconds=d.log(300,1500)
   const conductor=v8Conduct(s,sw,d.int(60,120)),turns=v8Run(low.length,(.6+.6*d.u())*s.seconds/sw/low.length,d.chance(.3)?2:1)

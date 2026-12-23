@@ -1577,7 +1577,7 @@ test('Shuffle builds a v8 discovery that survives reload, and Recall rebuilds v8
   const notes=s=>s.conversation?s.conversation.rings.length:s.harmonograph?2*s.harmonograph.pens:
     s.ensemble?s.ensemble.notes*s.ensemble.groups*s.ensemble.copies:s.layers.slice(0,s.count).filter(l=>!l.muted).length
   const voices=[shuffled,...(shuffled.stack??[]).filter(a=>a.content).map(a=>a.content)].reduce((n,s)=>n+notes(s),0)
-  assert.ok(voices>=(shuffled.conversation?6:shuffled.harmonograph?4:12)&&voices<=50,String(voices))
+  assert.ok(voices>=12&&voices<=50,String(voices))
   const [,number,title]=shuffled.name.match(/^Discovery (\d+) · (.+)$/)
   assert.ok(title.length>0)
   assert.ok(shuffled.progression.length>=4&&Object.keys(shuffled.voicings).length===shuffled.progression.length)
@@ -2705,7 +2705,8 @@ test('More like this keeps the mood, arrangement, key and size of the open scene
   assert.equal(!!next.ensemble,!!first.ensemble)
   // Asked for within 3; a progression that holds fewer voices can give a few fewer.
   // (A Conversation or a Harmonograph gives another of its kind: its own test below.)
-  if(!first.ensemble&&!first.conversation&&!first.harmonograph)assert.ok(next.count<=first.count+3&&next.count>=Math.max(8,first.count-8),first.count+' → '+next.count)
+  const size=s=>s.count+(s.stack??[]).reduce((n,a)=>n+(a.content?.ensemble?a.content.ensemble.notes:a.content?.count??0),0)
+  if(!first.ensemble&&!first.conversation&&!first.harmonograph)assert.ok(size(next)<=size(first)+3&&size(next)>=Math.max(8,size(first)-8),size(first)+' → '+size(next))
   assert.deepEqual(await recall(next),next)
 })
 test('More like this from Between the Words gives another Conversation that recalls from its link',async t=>{

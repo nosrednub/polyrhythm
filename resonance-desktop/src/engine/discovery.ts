@@ -2099,7 +2099,7 @@ function pairV8(family:V8Pair,s:Score,chords:Voicing[],bands:V4Bands,x:V8Draws):
     if(!laps)return
     s.stack=[{...artOrigin,sx:.6,sy:.6},v8Orbit(s,'Halo',high.slice(0,laps/4+1),{lap:cycle/laps,laps,path:v6Weighted(x.path,v8Paths),sides:[3,5,6,8][Math.floor(x.second*4)],sound:bands.high},{sx:1,sy:1})]
   }else{
-    const [here,there]=family==='Response'&&x.mirror<.5?[{y:-.22,sx:.84,sy:.84},{y:.22,sx:.84,sy:.84}] as const:x.mirror<.5?v8Beside:[{},{sx:.5,sy:.5}] as const
+    const [here,there]=family==='Response'&&x.mirror<.5?[{y:-.22,sx:.84,sy:.84},{y:.22,sx:.84,sy:.84}] as const:x.mirror<.5?v8Beside:[{},{sx:.7,sy:.7}] as const
     s.stack=[{...artOrigin,...here},v8Line(s,family,high,other,family==='Canon'?upper.map(t=>lead[1]*t):upper,bands,there,family==='Response'?180:0)]
     if(third.length)s.stack=[{...artOrigin},{...s.stack[1],x:0,sx:.68,sy:.68},{...v8Line(s,'Second answer',third,view,upper,bands,{sx:.4,sy:.4}),id:2}]
   }
