@@ -374,11 +374,6 @@ const tips:Record<string,string>={
   'Close recorder':'Hide this panel without stopping a recording.'
 }
 
-export function Hint({name}:{name:string}){
-  return <span className="hint" tabIndex={0} data-help={name} aria-label={'Help for '+name}
-    onClick={e=>{e.preventDefault();e.stopPropagation();e.currentTarget.focus()}}>?</span>
-}
-
 // New scene (Maker.tsx): its steps and buttons, which share names with editor controls.
 const makerSteps:Record<string,string>={
   Motion:'Choose how the scene moves: a view for Individual voices, a path for Repeating groups, Iris for a Conversation or Rosette for a Harmonograph. Any lets it be drawn.',

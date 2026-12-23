@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react'
 import {type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {type GroupLayer,type Ensemble} from '../engine/ensemble.ts'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {Dial} from './Dial.tsx'
 
 export function GroupLayers({pattern:p,inherit,change,focus}:{pattern:Ensemble;inherit?:string;change:(patch:Partial<Score>)=>void;focus?:{group:number;n:number}}){

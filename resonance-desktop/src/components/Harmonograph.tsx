@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react'
 import {keys,type Score} from '../engine/score.ts'
 import {drawingPeriods,lineFades,maxPens,penDetunes,penParts,penPartDefaults,penRatios,penSymmetries,ratioSets,strikeModes,type Harmonograph,type PenPart} from '../engine/pendulum.ts'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {Dial} from './Dial.tsx'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {section} from './Jump.tsx'

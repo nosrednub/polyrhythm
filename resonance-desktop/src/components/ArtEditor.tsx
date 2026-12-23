@@ -4,7 +4,7 @@ import {artTransform,artLayers,duplicateArt,maxArtLayers,type ArtLayer} from '..
 import {type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {outline} from '../visualizers/ensemble.ts'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {ShapesPlace} from './Guide.tsx'
 
 export function bounded(n:number,a:number,b:number){return Math.min(b,Math.max(a,n))}

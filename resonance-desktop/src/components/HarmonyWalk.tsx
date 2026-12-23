@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {chordLeader,timeLabel,type Score} from '../engine/score.ts'
 import {applyWalk,walkChordSeconds,walkSpanSeconds,walk,walkMoves,homeTriad,triadName,walkKinds,walkColours,freeWalkLengths,type WalkKind,type WalkColour} from '../engine/walk.ts'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 
 const kindText:Record<WalkKind,string>={
   Hexatonic:'Hexatonic · P L, 6 chords','Octatonic':'Octatonic · R P, 8 chords',

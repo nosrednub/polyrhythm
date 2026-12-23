@@ -1,4 +1,4 @@
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 
 // Mark a section heading as a Jump to target. Labels never equal a Find a tool entry or a tab name.
 export const section=(label:string)=>({'data-section':label})
