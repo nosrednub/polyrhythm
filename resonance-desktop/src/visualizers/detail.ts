@@ -35,6 +35,18 @@ export const detailCaps={
   seedLines:[true,true,false,false],seedSockets:[true,true,true,false]
 }
 export const detailSetting={mode:readDetail()}
+// Alignment glow (the timeline under the stage): a soft ring on the stage as every voice
+// meets. A choice of this device, off unless chosen, so every scene looks as before.
+const alignGlowKey='resonance.alignGlow'
+export const alignGlow={on:readAlignGlow()}
+function readAlignGlow(){
+  if(typeof document==='undefined')return false
+  try{return localStorage.getItem(alignGlowKey)==='1'}catch{return false}
+}
+export function writeAlignGlow(on:boolean){
+  alignGlow.on=on
+  try{if(on)localStorage.setItem(alignGlowKey,'1');else localStorage.removeItem(alignGlowKey)}catch{/* storage is optional */}
+}
 export function readDetail():DetailMode{
   // Outside a page (the engine tests) there is no device to remember.
   if(typeof document==='undefined')return 'Auto'

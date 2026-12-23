@@ -8,12 +8,12 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {build,createServer,preview} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
-import {fresh,phase,nextStart,startPlan,crossings,cycleBeats,figureStart} from '../src/engine/rhythm.ts'
+import {fresh,phase,nextStart,startPlan,crossings,cycleBeats,figureStart,alignClock,alignMarks} from '../src/engine/rhythm.ts'
 import {voiceLanes,laneLocal} from '../src/visualizers/lanes.ts'
 import {ensembleLanes,patternBody} from '../src/visualizers/ensemble.ts'
 import {latestVersion,urlFor} from '../src/engine/share.ts'
 import {validateScore} from '../src/engine/library.ts'
-import {presets} from '../src/engine/score.ts'
+import {presets,timeLabel,playbackBpm} from '../src/engine/score.ts'
 import {readSound,soundRef} from '../src/engine/sounds.ts'
 import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
@@ -516,6 +516,71 @@ test('Pitch layout and Melody shape are chosen in Visuals and Music, explained, 
   // Repeating groups keep their own note order; Melody shape is for individual voices.
   await click('Music')
   assert.equal(await field('Melody shape').count(),0)
+})
+// The timeline (Timeline.tsx, docs/alignment.md): a lap from one full alignment to the next, its ticks the readout's moments.
+test('the timeline scrubs, steps between alignments and replays, by pointer and keys, and the scene is unchanged',async t=>{
+  const {page,click,button,score}=await studio(t,'Low Tide')
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
+  const s=await score(),before=JSON.stringify(s),bpm=playbackBpm(s),period=alignClock(s,0).period
+  const marks=alignMarks(s,0,period).map(m=>m.beat)
+  const beat=()=>page.evaluate(()=>window.__resonance.counters().beat)
+  const at=(b,e=1e-6)=>page.waitForFunction(([b,e])=>Math.abs(window.__resonance?.counters().beat-b)<e,[b,e],{timeout:5000})
+  const status=()=>page.locator('[role=status]').first().innerText()
+  // The countdowns say what they count: how often Low Tide meets, when its chords come round with it, who meets next.
+  await page.locator('.stats em',{hasText:'every 01:04 · with chords 08:32'}).waitFor()
+  await page.locator('.stats em',{hasText:'voices 2 & 7'}).waitFor()
+  // A tick for each moment: the full alignments at both ends (gold) and the partial ones between.
+  await page.waitForFunction(n=>document.querySelectorAll('.timeline .scrub i').length===n,marks.length)
+  assert.equal(await page.locator('.timeline .scrub i.full').count(),2)
+  // Next alignment and → step forward through the ticks, Previous alignment and ← back.
+  await click('Next alignment');await at(marks[1])
+  assert.match(await status(),/^Voices 2 & 7 meet · 00:13 into the scene$/)
+  await page.keyboard.press('ArrowRight');await at(marks[2])
+  await page.keyboard.press('ArrowLeft');await at(marks[1])
+  await click('Previous alignment');await at(0)
+  // Shift+← and Replay go back ten seconds, never before the start.
+  for(let j=0;j<5;j++)await click('Next alignment')
+  await at(marks[5])
+  await page.keyboard.press('Shift+ArrowLeft');await at(marks[5]-10*bpm/60)
+  await click('Replay');await at(Math.max(0,marks[5]-20*bpm/60))
+  // Drag the timeline: three quarters of the lap counts sixteen seconds to the full alignment.
+  const rail=await page.locator('.timeline .scrub').boundingBox(),y=rail.y+rail.height/2
+  await page.mouse.move(rail.x+rail.width*.5,y);await page.mouse.down()
+  await page.mouse.move(rail.x+rail.width*.75,y,{steps:6});await page.mouse.up()
+  await at(.75*period,1e-4)
+  const left=timeLabel((period-await beat())*60/bpm)
+  assert.ok(['00:16','00:17'].includes(left))
+  await page.waitForFunction(left=>[...document.querySelectorAll('.stats div')].some(d=>d.querySelector('small')?.textContent==='Full alignment'&&d.querySelector('span')?.textContent===left),left)
+  // Playing, a drag holds the music and plays on from where it is let go.
+  await click('Play');await button('Pause').waitFor()
+  await page.mouse.move(rail.x+rail.width*.6,y);await page.mouse.down()
+  await page.mouse.move(rail.x+rail.width*.25,y,{steps:6})
+  const dragging=await page.evaluate(()=>window.__resonance.counters())
+  assert.ok(Math.abs(dragging.beat-.25*period)<1e-4&&dragging.playing,'the transport holds where the pointer is')
+  await page.mouse.up()
+  await page.waitForFunction(b=>window.__resonance.counters().beat>b,.25*period,{timeout:5000})
+  assert.ok(await beat()<.25*period+3*bpm/60)
+  await click('Pause')
+  // Alignment glow is this device's choice, kept through a reload; the scene never changed.
+  await click('Alignment glow')
+  assert.equal(await button('Alignment glow').getAttribute('aria-pressed'),'true')
+  assert.equal(await page.evaluate(()=>localStorage.getItem('resonance.alignGlow')),'1')
+  await page.reload()
+  assert.equal(await button('Alignment glow').getAttribute('aria-pressed'),'true')
+  assert.equal(JSON.stringify(await score()),before)
+  // The keys leave a dial alone: ← on a focused dial turns it, not the timeline (and turns Pace).
+  const held=await beat()
+  await click('Feel');await page.locator('.dial [role=slider]').first().focus();await page.keyboard.press('ArrowLeft')
+  assert.equal(await beat(),held)
+  // Find a tool knows the plain words.
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  for(const [words,first] of [['scrub','Timeline'],['go back','Previous alignment'],['seek','Timeline'],['replay','Replay'],['alignment','Alignment glow']]){
+    await search.fill(words)
+    await page.locator('.results button').first().waitFor()
+    const names=await page.locator('.results button').evaluateAll(b=>b.map(x=>x.firstChild?.textContent?.trim()))
+    assert.ok(names.includes(first),words+' → '+names.join(', '))
+  }
+  await search.fill('')
 })
 test('Start Together lines the voices up, Apart spreads them before they meet, and the choice survives reload',async t=>{
   const {page,click,field,score,preset}=await studio(t,'Low Tide')

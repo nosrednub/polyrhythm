@@ -9,7 +9,7 @@ import {join} from 'node:path'
 import {chromium} from 'playwright-core'
 import {createServer,build,preview} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
-import {fresh} from '../src/engine/rhythm.ts'
+import {fresh,alignClock,alignMarks,stepAlignment} from '../src/engine/rhythm.ts'
 import {latestVersion} from '../src/engine/share.ts'
 import {sweepFinder,documentedDisabled,findNote} from './feature-registry.mjs'
 import {stress} from './stress.mjs'
@@ -242,6 +242,44 @@ test('a dial drags by touch without scrolling its panel, and the panel still scr
   await touch('touchEnd')
   await page.waitForTimeout(300)
   assert.notEqual(await inspector.evaluate(el=>el.scrollTop),before,'a swipe on text scrolls the panel')
+})
+// The timeline (Timeline.tsx) by touch: a drag along it travels through the lap and moves nothing else.
+test('phone: the timeline scrubs by touch without moving the panel, and its buttons are 44 px',async t=>{
+  const {page,button,tap,score,touch,panel}=await studio(t,'phone','Low Tide')
+  await page.goto(page.url().split('?')[0]+'?debug')
+  const s=await score(),before=JSON.stringify(s),period=alignClock(s,0).period
+  const beat=()=>page.evaluate(()=>window.__resonance.counters().beat)
+  const at=(b,e=1e-6)=>page.waitForFunction(([b,e])=>Math.abs(window.__resonance?.counters().beat-b)<e,[b,e],{timeout:5000})
+  // Every control is a 44 px target, on screen with the stage and the countdowns.
+  const rail=page.locator('.timeline .scrub')
+  for(const target of [button('Previous alignment'),button('Replay'),button('Next alignment'),button('Alignment glow'),rail]){
+    const box=await target.boundingBox()
+    assert.ok(box&&box.width>=44&&box.height>=44&&box.y+box.height<=page.viewportSize().height,JSON.stringify(box))
+  }
+  await page.locator('.stats em',{hasText:'every 01:04'}).waitFor()
+  // A finger drags from the middle of the lap to three quarters: the playhead follows, the page and panels stay.
+  const box=await rail.boundingBox(),y=box.y+box.height/2
+  const still=()=>page.evaluate(()=>[scrollX,scrollY,document.querySelector('main').className])
+  const was=await still()
+  await touch('touchStart',box.x+box.width*.5,y)
+  for(let i=1;i<=8;i++)await touch('touchMove',box.x+box.width*(.5+.25*i/8),y)
+  await touch('touchEnd')
+  await at(.75*period,.01*period)
+  assert.deepEqual(await still(),was,'the drag moved only the playhead')
+  // Chrome takes a tap right after a touch drag as a fling stop: a human pause first.
+  await page.waitForTimeout(500)
+  // Previous and Next alignment step between the ticks.
+  const b=await beat(),back=stepAlignment(s,b,-1).beat
+  await tap('Previous alignment');await at(back)
+  await tap('Next alignment');await at(stepAlignment(s,back,1).beat)
+  // A panel covers the timeline on a phone; Find a tool closes it to reach Replay.
+  await panel('Rhythm')
+  assert.equal(await button('Replay').isVisible(),false)
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill('Replay');await page.locator('.results button').first().waitFor();await search.press('Enter')
+  await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Replay')
+  assert.ok(await button('Replay').isVisible())
+  assert.equal(JSON.stringify(await score()),before)
 })
 test('double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press',async t=>{
   const {page,tap,poke,button,panel,touch}=await studio(t)

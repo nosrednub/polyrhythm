@@ -7,7 +7,7 @@ const onlyVoices='Individual voices {shapes}'
 const steps:Step[]=[
   {tab:'Feel',title:'Start with sound',text:'Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene, or tap a Mood such as Night; Undo steps back.{panels}',
     group:'Press Play and choose a shape {shapes}. {drag}: Density rests whole groups and Drift spreads the phrases apart; Undo steps back.{panels}'},
-  {tab:'Feel',title:'Set the pace',text:'Faster and Slower, above the stage, double or halve the pace, and the Speed menu has the steps between. Pace in Feel is the same setting.'},
+  {tab:'Feel',title:'Set the pace',text:'Faster and Slower, above the stage, double or halve the pace; Pace in Feel is the same setting. The timeline under the stage goes back to any meeting: drag it, or press ⏮ and ⏭.'},
   {tab:'Feel',title:'Shuffle or make a scene',text:'Shuffle{tools} builds a calm new scene, steered by {shuffle}, and Randomize draws every setting at random. New scene walks you through six choices, from motion to colour, and Back returns to the scene you left.'},
   {tab:'Parts',title:'Hear one part',text:'Parts edits one part at a time: choose a numbered voice and press Solo, or open Step pattern to shape its turns. Clear solos brings the whole scene back.',
     group:'Choose a group and press Solo, then change its Part instrument. Clear solos brings the pattern back.',

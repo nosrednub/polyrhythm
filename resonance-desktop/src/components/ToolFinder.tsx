@@ -52,6 +52,8 @@ export const entries=[
   ...tools('Shuffle','Undo|Redo|Guide|Night mode|Zen|Fullscreen|Record|Clean output'),
   // Above and below the stage: the transport and the playback speed.
   ...tools('Stage','Play|Restart|Previous composition|Next composition|Mute all|Speed'),
+  // The timeline between the countdowns and the transport (Timeline.tsx).
+  ...tools('Stage','Timeline|Previous alignment|Next alignment|Replay|Alignment glow'),
   // The Composition menu, at the top of the scene rail (the Scene panel on phones).
   ...tools('Scene','Composition'),
   // New scene, beside Shuffle: a guided path of six steps (Maker.tsx).
@@ -78,6 +80,11 @@ export const aliases:Record<string,string>={
   'Clean output':'obs stream streaming projector second window clean window output capture broadcast',
   Play:'pause start stop playback begin resume listen transport space',Restart:'start over beginning rewind playhead top again from the start',
   'Previous composition':'previous preset prior scene composition built in transport',
+  Timeline:'scrub seek drag playhead position lap progress bar time travel go back rewind fast forward reverse jump moment cycle',
+  'Previous alignment':'rewind go back back to last alignment previous meeting jump back earlier moment left arrow seek reverse see again',
+  'Next alignment':'skip ahead next meeting jump forward fast forward seek right arrow upcoming alignment',
+  Replay:'replay again rewind ten seconds go back 10 seconds back a little shift left instant replay see again',
+  'Alignment glow':'alignment cue ring mark flash full alignment show meetings highlight glow when voices meet',
   'Next composition':'next preset following scene composition built in transport',
   'Mute all':'mute unmute silence quiet sound off output everything transport',
   Speed:'playback speed faster slower double half tempo time stretch slow motion menu',
