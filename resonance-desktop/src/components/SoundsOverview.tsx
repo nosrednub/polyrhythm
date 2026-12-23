@@ -4,14 +4,16 @@
 // sound for the whole group), with each voice inside. Repeating groups: a menu per group.
 // Conversation: a menu per part. Harmonograph: a menu per pen, the bass pen and the bed. Then the sustained bass (its own organ-style patches) and shape layers: each shape's Shape instrument. Each row writes
 // exactly what the menu it mirrors writes (Group part, Conversation part, Harmonograph part, Edit shapes).
-import {artLayers,editShape} from '../engine/art.ts'
+import {artLayers,editShape,shapeSetting} from '../engine/art.ts'
 import {layerGroups} from '../engine/stack.ts'
 import {talkPartDefaults} from '../engine/iris.ts'
 import {penPartDefaults} from '../engine/pendulum.ts'
 import {piecePartDefaults} from '../engine/piece.ts'
 import {bassPatches,type Layer,type Score} from '../engine/score.ts'
-import {InstrumentSelect} from './InstrumentOptions.tsx'
+import {useContext} from 'react'
+import {InstrumentSelect,SoundsContext,nameOf} from './InstrumentOptions.tsx'
 import {Hint} from './Hint.tsx'
+import {OwnMark} from './Dial.tsx'
 
 type Group={name:string;members:number[]}
 // Voice groups of a clean ladder; otherwise the voices by role.
@@ -21,7 +23,8 @@ function voiceGroups(s:Score):Group[]{
   const roles=s.layers.slice(0,s.count).map(l=>l.role??'Melody')
   return (['Melody','Bass','Drum'] as const).map(role=>({name:role+' voices',members:[...roles.keys()].filter(i=>roles[i]===role)})).filter(g=>g.members.length)
 }
-export function SoundsOverview({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
+export function SoundsOverview({score:s,change,shape}:{score:Score;change:(patch:Partial<Score>)=>void;shape?:boolean}){
+  const hub=useContext(SoundsContext)
   const stack=artLayers(s),main=stack.find(a=>!a.id),locked=!!main?.lock
   const shapes=stack.filter(a=>a.id&&a.content)
   const whole=<Hint name="Same sound for the whole group"/>
@@ -85,9 +88,9 @@ export function SoundsOverview({score:s,change}:{score:Score;change:(patch:Parti
     {!!s.progression&&s.ensemble?.texture!=='Notes only'&&<label className="soundRow"><span>Sustained bass</span>
       <select aria-label="Sustained bass" value={s.bassSound??'Pure sine'} onChange={e=>change({bassSound:e.target.value as Score['bassSound']})}>
         {Object.keys(bassPatches).map(v=><option key={v}>{v}</option>)}</select></label>}
-    {shapes.map(a=><label key={a.id} className="soundRow"><span>{a.title}{a.lock?' · locked':''}</span>
+    {shapes.map(a=><label key={a.id} className="soundRow"><span>{a.title}{a.lock?' · locked':''}<OwnMark state={shapeSetting(s,a,'sound')}/></span>
       <InstrumentSelect label={'Sound of '+a.title} value={a.content!.sound} disabled={!!a.lock}
         set={v=>change({stack:editShape(s,a.id,{sound:v as Score['sound']}).stack})}/></label>)}
-    <p>{locked?'The main layer is locked: unlock it in Layers to change these. ':''}Inherit plays the Instrument above. ▶ plays each sound as you move through the list.</p>
+    <p>{locked?'The main layer is locked: unlock it in Layers to change these. ':''}{shape?'Inherit plays the scene’s Instrument ('+nameOf(s.sound,hub)+'), not this shape’s.':'Inherit plays the Instrument above.'} ▶ plays each sound as you move through the list.</p>
   </div>
 }

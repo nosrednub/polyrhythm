@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {artOrigin,duplicateArt,artClock,shareMusic,soloShapes} from '../src/engine/art.ts'
+import {artOrigin,duplicateArt,artClock,shareScene,soloShapes} from '../src/engine/art.ts'
 import {presets,tidalLoom} from '../src/engine/score.ts'
 import {Player} from '../src/engine/audio.ts'
 
@@ -15,17 +15,17 @@ test('Music edits reach every shape, while instrument and untouched saved shapes
   const old=stacked({...tidalLoom,overlay:'Glass',attack:8,release:2300},c=>({...c,attack:300,sound:'Marimba',chaos:40}))
   // A saved scene is unchanged until a shared Music control is moved.
   assert.equal(artClock(old,old.stack[1]).score.attack,300)
-  const s=shareMusic(old,{attack:40,release:5000,blend:70,mode:'Bounce',harmony:20,overlay:undefined})
+  const s=shareScene(old,{attack:40,release:5000,blend:70,mode:'Bounce',harmony:20,overlay:undefined})
   const shape=artClock(s,s.stack[1]).score
   assert.deepEqual([shape.attack,shape.release,shape.blend,shape.mode,shape.harmony,shape.overlay],[40,5000,70,'Bounce',20,undefined])
   assert.ok('overlay' in s.stack[1].content)
   assert.equal(s.attack,40)
   assert.deepEqual([shape.sound,shape.chaos],['Marimba',40])
-  const sound=shareMusic(s,{sound:'Pad',space:10})
+  const sound=shareScene(s,{sound:'Pad',space:10})
   assert.equal(sound.sound,'Pad')
   assert.equal(sound.stack[1].content.sound,'Marimba')
   assert.equal(sound.stack[1].content.space,s.stack[1].content.space)
-  assert.equal(shareMusic(tidalLoom,{attack:40}).stack,undefined)
+  assert.equal(shareScene(tidalLoom,{attack:40}).stack,undefined)
 })
 
 async function mixer(t,score){

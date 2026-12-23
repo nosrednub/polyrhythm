@@ -10,6 +10,7 @@ import {download} from '../engine/capture.ts'
 import {Dial} from './Dial.tsx'
 import {Hint} from './Hint.tsx'
 import {SoundsContext} from './InstrumentOptions.tsx'
+import type {ShapeView} from './Controls.tsx'
 import {instrumentUse,instrumentUseText,useAsInstrument} from '../engine/inherit.ts'
 
 // A new draft from a base: a rendered instrument or an original patch (the same oscillators, rendered).
@@ -19,8 +20,9 @@ const nameOf=(text:string)=>Array.from(text.trim()).slice(0,soundNameLimit).join
 const keyMap='zsxdcvgbhnjmq2w3er5t6y7ui'
 const black=[1,3,6,8,10]
 const kept={open:false,picked:'',draft:fresh('Glass Bell')}
-export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
-  const hub=useContext(SoundsContext)
+// shape: the shape picked in Layers, whose instrument Use as instrument sets.
+export function SoundDesigner({score:s,change,shape}:{score:Score;change:(patch:Partial<Score>)=>void;shape?:ShapeView}){
+  const hub=useContext(SoundsContext),target=shape?.content??s
   const box=useRef<HTMLDetailsElement>(null),file=useRef<HTMLInputElement>(null),strip=useRef<HTMLDivElement>(null)
   // The panel picks up where it was left when Music opens again.
   const [open,setOpen]=useState(kept.open)
@@ -33,13 +35,13 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
   const lastDown=useRef('')
   // Use as instrument asks which parts play it: all of them, or only those set to Inherit.
   const [using,setUsing]=useState(false)
-  useEffect(()=>setUsing(false),[picked])
+  useEffect(()=>setUsing(false),[picked,shape?.art.id])
   const stored=hub.library.find(v=>v.id===picked)
   const changed=!stored||JSON.stringify(cleanSound({...draft,name:stored.sound.name}))!==JSON.stringify(stored.sound)
   // Design a sound… in any instrument menu: open here, starting from that menu's sound.
   useEffect(()=>{
     if(!hub.request.n)return
-    const from=hub.request.from==='Inherit'||hub.request.from==='Off'||hub.request.from==='Scene'||!hub.request.from?s.sound:hub.request.from
+    const from=hub.request.from==='Inherit'||hub.request.from==='Off'||hub.request.from==='Scene'||!hub.request.from?target.sound:hub.request.from
     setOpen(true)
     if(isSoundRef(from)){
       const id=from.slice(5),own=hub.library.find(v=>v.id===id)
@@ -113,10 +115,11 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
   }
   function use(all:boolean){
     if(!stored)return
-    const patch=useAsInstrument(s,soundRef(picked),all)
-    change(patch)
+    const patch=useAsInstrument(target,soundRef(picked),all)
+    if(shape)shape.set(patch,['sound'])
+    else change(patch)
     setUsing(false)
-    say('Instrument: '+stored.sound.name+'. '+instrumentUseText({...s,...patch}))
+    if(!shape?.art.lock)say((shape?shape.title+' · ':'')+'Instrument: '+stored.sound.name+'. '+instrumentUseText({...target,...patch},shape&&'Parts'))
   }
   function exportSound(){
     if(!stored)return
@@ -149,7 +152,7 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
     const i=keyMap.indexOf(e.key.toLowerCase())
     if(i>=0){e.stopPropagation();press(d=>d.filter(v=>v!==i))}
   }
-  const exciter=draft.params.exciter??'',inheriting=instrumentUse(s).plays
+  const exciter=draft.params.exciter??'',inheriting=instrumentUse(target).plays
   return <details className="soundDesigner" ref={box} open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>Sound designer</summary>
     <p>Start from a rendered instrument or an original sound, shape it with the dials and play it below. Saved sounds join every instrument menu.</p>
@@ -197,7 +200,7 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
       <button disabled={!stored} onClick={duplicate}>Duplicate sound</button>
       <button disabled={!stored} onClick={rename}>Rename sound</button>
       <button disabled={!stored} onClick={remove}>Delete sound</button>
-      <button disabled={!stored} aria-expanded={using} onClick={()=>setUsing(!using)}>Use as instrument</button>
+      <button className="useIn" data-tool="Use as instrument" disabled={!stored} aria-expanded={using} onClick={()=>setUsing(!using)}>Use as instrument{shape?' · '+shape.title:s.stack?.some(a=>a.id)?' · whole scene':''}</button>
       <button disabled={!stored} onClick={exportSound}>Export sound</button>
       <button onClick={()=>file.current?.click()}>Import sound</button>
       <input hidden ref={file} type="file" accept=".json,application/json" onChange={e=>{
@@ -207,7 +210,7 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
     </div>
     {!stored&&<p className="soundWhy">Update, Duplicate, Rename, Delete, Use as instrument and Export act on a saved sound: Save as new sound, or choose one in Your sounds.</p>}
     {using&&stored&&<div className="row useChoice" role="group" aria-label="Use as instrument in">
-      <span>Play {stored.sound.name} in</span>
+      <span>Play {stored.sound.name} in{shape&&' '+shape.title+':'}</span>
       <button className="accent" onClick={()=>use(true)}>All parts</button>
       <button disabled={!inheriting} onClick={()=>use(false)}>Only parts set to Inherit</button>
       {!inheriting&&<small>No part is set to Inherit.</small>}

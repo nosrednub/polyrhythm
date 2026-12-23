@@ -23,10 +23,10 @@ export function instrumentUse(s:Score):InheritUse{
   else{noun='voices';parts=s.layers.slice(0,s.count).map(l=>({sound:l.sound,drum:l.role==='Drum'}))}
   return {plays:parts.filter(p=>p.sound==='Inherit'&&!p.drum).length,of:parts.length,noun}
 }
-// The line under Instrument.
-export function instrumentUseText(s:Score){
+// The line under Instrument. where: the place that lists the parts' own sounds.
+export function instrumentUseText(s:Score,where='Every sound in this scene'){
   const {plays,of,noun}=instrumentUse(s),one=noun.slice(0,-1)
-  if(!plays)return 'No part plays this; each has its own sound. Change them in Every sound in this scene.'
+  if(!plays)return 'No part plays this; each has its own sound. Change them in '+where+'.'
   return 'Plays in '+(of===1?'the only '+one:plays===of?'all '+of+' '+noun:plays+' of '+of+' '+noun)+'.'
 }
 // Use as instrument (Sound designer): the sound becomes Instrument. With all, every part is set to

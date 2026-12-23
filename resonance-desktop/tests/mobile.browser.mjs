@@ -994,7 +994,7 @@ test('phone: the Layers list in the Scene panel picks a layer and fits touch tar
   await audit(tablet,'tablet landscape Layers')
 })
 // A shape's own sound and mix on a phone (SHAPE-OWN, EDIT-SCOPE): the Editing line stays at the top of the sheet.
-test('phone: a picked shape shows its own Music and Mix in the sheet, the Editing line names it above the scroll, and Whole scene goes back',async t=>{
+test('phone: a picked shape shows its own Music, Mix and Visuals in the sheet, the Editing line names it above the scroll, and Whole scene goes back',async t=>{
   const {page,tap,panel,button}=await studio(t)
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
   const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
@@ -1020,6 +1020,15 @@ test('phone: a picked shape shows its own Music and Mix in the sheet, the Editin
   await scope.filter({hasText:'Halo'}).waitFor()
   await page.getByRole('slider',{name:'Shape pan',exact:true}).waitFor()
   await audit(page,'phone shape Mix')
+  await panel('Visuals')
+  await scope.filter({hasText:'Halo'}).waitFor()
+  const trail=page.getByRole('slider',{name:'Trail',exact:true})
+  await trail.focus();await page.keyboard.press('End')
+  await stored(`${read}.stack[1].own?.includes('trail')&&${read}.trail<100`)
+  await audit(page,'phone shape Visuals')
+  await tap('Reset look to scene')
+  await stored(`${read}.stack[1].content.trail===${read}.trail`)
+  await panel('Mix')
   await tap('Whole scene')
   await page.waitForFunction(()=>!document.querySelector('.editScope').textContent.includes('Halo'))
   assert.equal(await page.getByRole('slider',{name:'Shape pan',exact:true}).count(),0)
