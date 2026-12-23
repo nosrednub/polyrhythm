@@ -289,8 +289,17 @@ export function nextMeeting(s:Score,b:number){
 // counts to the first strike after the line-up of any voice in it, and Full
 // alignment to the first strike after the return (returnLead). Rests are not
 // read: the count is to where a strike falls. gate keeps the line-up.
+// The stage reads it every frame: the last answer holds until its strike passes.
+const heardMemo=new WeakMap<Score,{b:number;m:ReturnType<typeof findHeard>}>()
 export function heardMeeting(s:Score,b:number){
   if(!figured(s))return nextMeeting(s,b)
+  const memo=heardMemo.get(s)
+  if(memo?.m&&memo.b<=b&&memo.m.beat>b+1e-9)return memo.m
+  const m=findHeard(s,b)
+  heardMemo.set(s,{b,m})
+  return m
+}
+function findHeard(s:Score,b:number){
   // A line-up up to one turn of the slowest voice ago may still be rolling.
   let from=b,slow=Infinity
   for(let i=0;i<s.count;i++)slow=Math.min(slow,rate(s,i))

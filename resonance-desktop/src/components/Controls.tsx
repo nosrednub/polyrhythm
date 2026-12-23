@@ -4,7 +4,7 @@ import {HarmonyWalk} from './HarmonyWalk.tsx'
 import {GroupLayers} from './GroupLayers.tsx'
 import {Builder,spanChoice} from './Builder.tsx'
 import {homeCamera} from '../engine/ensemble.ts'
-import {Markers,GeometryTargets,ViewFigure,PointPresets,LapPoints,triggerText} from './Markers.tsx'
+import {Markers,GeometryTargets,ViewFigure,PointPresets,LapPoints,triggerText,triggerPatch} from './Markers.tsx'
 import {Hint} from './Help.tsx'
 import {customSeconds} from '../engine/library.ts'
 import {RhythmEditor} from './RhythmEditor.tsx'
@@ -66,7 +66,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   const cycles=[16,32,64,128,256,480,512,600,1024]
   const strikePoints=<>
       <PointPresets score={s} change={change}/>
-      <label>Note trigger<Hint name="Note trigger"/><select value={s.trigger??'Top'} onChange={e=>change({trigger:e.target.value as Score['trigger']})}>
+      <label>Note trigger<Hint name="Note trigger"/><select value={s.trigger??'Top'} onChange={e=>change(triggerPatch(s,e.target.value as Score['trigger']))}>
         <option value="Top">Play point</option><option value="Geometry">Follow geometry</option><option value="Custom">Custom points</option>
         <option value="Angle">Angular coincidence</option>
         <option value="Intersection">Path intersections</option><option value="View">View rhythm</option>

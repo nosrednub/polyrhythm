@@ -6,7 +6,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {crossings,cycleBeats,phase,turns,rate,speedRank,figureStart,knotOf,heardMeeting,returnBeats,returnLead,reunionBeats} from '../src/engine/rhythm.ts'
+import {crossings,cycleBeats,phase,turns,speedRank,figureStart,knotOf,heardMeeting,returnBeats,returnLead,turnPlaces,targetTurns} from '../src/engine/rhythm.ts'
 import {presets,laneGroup} from '../src/engine/score.ts'
 import {recallDiscovery,discoveryV6,discoveryV7} from '../src/engine/discovery.ts'
 import {randomV1} from '../src/engine/randomize.ts'
@@ -219,6 +219,19 @@ test('readouts count to the first strike after a line-up under View rhythm',()=>
   }
   // Play point and Pendulums with a bass on the gate need no lead.
   assert.equal(returnLead({...preset('Long Arc'),trigger:'Top'}),0)
+})
+
+test('diamonds and Spokes rings are drawn where the figures strike',()=>{
+  // The stage draws a voice's diamonds at turnPlaces for its current turn (Spokes'
+  // rings at targetTurns): every strike falls on one of them, on its turn.
+  for(const s of [unstepped(recallDiscovery(69739,55,5)),unstepped(preset('Long Arc'))])for(const [view,key] of turnFigures){
+    const x=own(s,view,{[key]:figureStart[key]})
+    for(const h of cycle(x)){
+      const k=Math.floor(phase(x,h.i,h.beat)+1e-9),at=within(x,h)
+      assert.ok(turnPlaces(x,h.i,k).some(m=>r6(m%1)===at),view+' voice '+h.i+' struck at '+at+' of turn '+k)
+      if(key!=='knot')assert.ok(targetTurns(x,h.i).some(m=>r6(m%1)===at),view+' ring '+h.i)
+    }
+  }
 })
 
 test('the new figure fields are checked on import',()=>{

@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react'
-import {markerPositions,figureDefaults,pointCounts,pointLayout,pointsNow,withPoints,rotatePoints,strikeRate} from '../engine/rhythm.ts'
+import {markerPositions,figureDefaults,figureStart,knotRatios,pointCounts,pointLayout,pointsNow,withPoints,rotatePoints,strikeRate} from '../engine/rhythm.ts'
 import {calm} from '../engine/musicality.ts'
 import type {Score} from '../engine/score.ts'
 import {gateCount,lapPointCounts} from '../engine/ensemble.ts'
@@ -69,12 +69,23 @@ export function Markers({score:s,voice,update}:{score:Score;voice?:number;update
 
 export function triggerText(s:Score){
   if((s.view==='Pendulums'||s.view==='Strings')&&(!s.trigger||s.trigger==='Top'))return 'Both trips across the center play a note. Choose Follow geometry to add or remove edges.'
-  if(s.trigger==='View')switch(s.view){
-    case 'Pendulums':return 'Each pendulum rings a bell beside the centre on both swings: a long-short lilt, still two notes a turn. Bass voices keep the centre.'
-    case 'Strings':return 'A slanted bow plays each string on both passes. The fastest string of each group plays evenly; slower strings lilt more. Changing a voice’s turns, or the voice count, can move the others in its group. Bass voices keep the centre.'
-    case 'Spokes':return 'Spokes keeps the plain gate: each voice plays once a turn at the rim of its band. Choose Pendulums or Strings to hear a figure of their own.'
-    case 'Plate':return 'Plate keeps the plain gate: each wheel plays once a turn as it touches the plate. Choose Pendulums or Strings to hear a figure of their own.'
-    default:return 'This view has no rhythm of its own yet, so it plays at the play point. Choose Pendulums or Strings to hear theirs.'
+  if(s.trigger==='View'){
+    const f=s.figure,moves=' Changing a voice’s turns, or the voice count, can move the others in its group.',bass=' Bass voices keep the plain gate.'
+    switch(s.view??'Orbits'){
+      case 'Pendulums':return 'Each pendulum rings a bell beside the centre on both swings: a long-short lilt, still two notes a turn. Bass voices keep the centre.'
+      case 'Strings':return 'A slanted bow plays each string on both passes. The fastest string of each group plays evenly; slower strings lilt more.'+moves+' Bass voices keep the centre.'
+      case 'Orbits':return f?.tilt?'Gate tilt: a slanted gate line. The fastest voice of each group plays at the top and slower voices later in their turn, so a line-up becomes an even roll, still one note a turn.'+moves+bass
+        :'Gate tilt is 0°, a straight gate: every voice plays at the top, as Play point. Turn the dial to slant it.'
+      case 'Ripples':return f?.wave?'Wavefront: a wave from the centre reaches each voice later the slower it is, so a line-up becomes a roll that quickens outward, still one note a turn.'+moves+bass
+        :'Wavefront is 0°: every pool plays together at the play point. Turn the dial to send a wave out.'
+      case 'Cascade':return f?.terraces?'Terraces: each voice group lands on its own terrace, one after another, so a line-up becomes one chord a group, group by group, still one note a turn. With one voice group every voice shares one terrace.'+bass
+        :'Terraces are 0°: every drop plays at the top, as Play point. Turn the dial to step the terraces.'
+      case 'Spokes':return f?.breath?'Breath: one ring crosses every band at the same depth, and each voice plays as it passes it on the way in, once a turn. A line-up becomes a roll, fastest first; 180° puts the ring at the hub end.'+bass
+        :'Breath is 0°: each voice plays at the rim of its band, as Play point. Turn the dial to move the ring inward.'
+      case 'Lissajous':return f?.knot?'Knot: each voice walks a cell of '+f.knot+' turns, one long gap and '+(f.knot-1)+' short ('+knotGaps(f.knot)+' of a turn), still one note a turn. The scene returns once every voice has finished its cells, up to '+f.knot+' cycles.'+bass
+        :'Figure ratio is off: every voice plays where its figure starts, as Play point. Choose a ratio to tie a knot.'
+      case 'Plate':return 'Plate keeps the plain gate: each wheel plays once a turn as it touches the plate. Its patterns follow pitch, and timing never does.'
+    }
   }
   if(s.view==='Plate'&&(!s.trigger||s.trigger==='Top'))return 'Each voice is a small wheel at the plate’s edge and plays once a turn as it touches the plate. The plate rings in that voice’s mode and the sand gathers on its lines: low notes draw simple figures, high notes intricate ones.'
   if(s.view==='Spokes'&&(!s.trigger||s.trigger==='Top'))return 'Each voice moves in and out along its spoke and plays once a turn as it reaches the rim of its band. A faint ring marks each rim.'
@@ -97,12 +108,29 @@ export function triggerText(s:Score){
   return 'One strike per turn. Watch for a ring closing around a diamond. A pass without a ring is silent.'
 }
 
-// View rhythm: the swinging views' one figure dial, in degrees of a turn.
+// Knot gaps in turns: one long, the rest short (3: 5/3, 2/3, 2/3).
+function knotGaps(a:number){return [a+a-1+'/'+a,...Array(a-1).fill(a-1+'/'+a)].join(', ')}
+// Choosing View rhythm seeds the once-a-turn figures (absent, they keep the
+// plain gate, so scenes saved before them sound as before).
+export function triggerPatch(s:Score,trigger:Score['trigger']):Partial<Score>{
+  return trigger==='View'?{trigger,figure:{...figureStart,...s.figure}}:{trigger}
+}
+// View rhythm: each view's one figure dial, in degrees of a turn, or Lissajous' Figure ratio.
+const figureDials={Pendulums:['bell','Bell angle',80],Strings:['bow','Bow angle',80],Orbits:['tilt','Gate tilt',90],
+  Ripples:['wave','Wavefront',90],Cascade:['terraces','Terraces',90],Spokes:['breath','Breath',180]} as const
 export function ViewFigure({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
-  const [key,label]=s.view==='Pendulums'?['bell','Bell angle'] as const:s.view==='Strings'?['bow','Bow angle'] as const:[]
-  if(!key)return null
+  const view=s.view??'Orbits'
+  if(view==='Lissajous'){
+    const a=s.figure?.knot??0
+    const set=(n:number)=>{const {knot:_,...rest}=s.figure??{};change({figure:n?{...rest,knot:n}:rest})}
+    return <div className="pointPresets"><strong>Figure ratio <Hint name="Figure ratio"/></strong>
+      <div className="choices">{[0,...knotRatios].map(n=><button key={n} aria-pressed={a===n} data-help="Figure ratio"
+        onClick={()=>set(n)}>{n?n+':'+(n-1):'Off'}</button>)}</div></div>
+  }
+  if(!(view in figureDials))return null
+  const [key,label,max]=figureDials[view as keyof typeof figureDials]
   return <div className="dials">
-    <Dial label={label} min={0} max={80} unit="°" value={s.figure?.[key]??figureDefaults[key]} set={v=>change({figure:{...s.figure,[key]:v}})}/>
+    <Dial label={label} min={0} max={max} unit="°" value={s.figure?.[key]??figureDefaults[key]} set={v=>change({figure:{...s.figure,[key]:v}})}/>
   </div>
 }
 
