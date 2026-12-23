@@ -247,7 +247,7 @@ Open the local address Vite prints. Other commands, run from `resonance-desktop`
 | --- | --- |
 | `npm run check` | Rebuilds the player, builds the site and runs every test; run it before handing off |
 | `npm run test:engine` | Timing, audio, Night, Shuffle, musicality and storage tests on virtual clocks |
-| `npm run test:studio` | The desktop and phone browser suites in muted Chrome (set `BROWSER_PATH` to use Playwright's headless shell) |
+| `npm run test:studio` | The desktop and phone browser suites in a muted browser (Playwright's headless shell on macOS, Chrome elsewhere) |
 | `npm run build` | Type-checks and builds the production site into `dist/`, with an offline service worker |
 | `npm run player` | Regenerates the portable `Resonance-Player.html` |
 | `npm run screenshots` | Re-captures the images in `docs/screenshots/` (`-- zen night-mode` for only those) |

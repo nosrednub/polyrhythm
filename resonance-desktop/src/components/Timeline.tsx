@@ -116,6 +116,8 @@ export function Timeline({player,score,bar,say,blocked}:{player:Player;score:Sco
         e.stopPropagation()
         place(e)
       }}
+      // A selection made elsewhere (Select all) may cover the rail: never let the browser drag it instead.
+      onDragStart={e=>e.preventDefault()}
       onPointerMove={e=>{if(drag.current?.id===e.pointerId)place(e)}}
       onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo}>
       <div className="rail"><div ref={bar}/></div>

@@ -21,12 +21,12 @@ Resonance is a generative polyrhythm studio (React + TypeScript + Vite PWA) in `
 ## Before delivery
 
 - Work in `resonance-desktop/`. Run `npm ci` once, then `npm run check` before handing off. That runs the player bundle, the build, the engine suite and both browser suites.
-- On the user's Mac, run every browser test or script with Playwright's headless shell, never Google Chrome.app: even headless, Chrome.app takes keyboard focus when it starts. Export `BROWSER_PATH` to the shell's binary (under `~/Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell`). The test harness uses it when set. CI leaves it unset and uses Chrome.
+- On the user's Mac, run every browser test or script with Playwright's headless shell, never Google Chrome.app: even headless, Chrome.app takes keyboard focus when it starts. `scripts/browser.mjs` finds the shell on its own, so start every browser through its `launchBrowser`; `BROWSER_PATH` overrides it. CI uses Chrome.
 - Never stop processes broadly (`pkill -f chrome-headless-shell`, `pkill node`): other sessions and test runs share the machine. Stop only the processes you started, by PID.
 - For a quicker loop:
   - `npx tsc --noEmit -p .`
   - `npm run test:engine`
-  - `npm run test:studio` (desktop, then phone, serially, in installed Chrome).
+  - `npm run test:studio` (desktop, then phone, serially).
 - GitHub CI (`.github/workflows/pages.yml`) runs on every push to `main`:
   - It runs the engine tests, builds, rebuilds the portable player and deploys to https://nosrednub.com/resonance/.
   - The browser suites run in a separate job that is reported on its own; the deploy does not wait for it yet.

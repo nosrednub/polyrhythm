@@ -2,7 +2,7 @@
 // local origin. The audio clock tests remain in *.test.mjs.
 import {test,before,after} from 'node:test'
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright-core'
+import {launchBrowser} from '../scripts/browser.mjs'
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -25,7 +25,7 @@ let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
   await server.listen()
-  browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio']})
+  browser=await launchBrowser()
 })
 // Every test closes its pages (each page is its own context): none may be left holding a renderer.
 after(async()=>{const open=browser?.contexts().length??0;await browser?.close();await server?.close();assert.equal(open,0,'browser contexts left open')})

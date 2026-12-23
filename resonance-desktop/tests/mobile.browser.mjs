@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync,existsSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {chromium} from 'playwright-core'
+import {launchBrowser} from '../scripts/browser.mjs'
 import {createServer,build,preview} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {fresh,alignClock,alignMarks,stepAlignment} from '../src/engine/rhythm.ts'
@@ -17,7 +17,7 @@ let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
   await server.listen()
-  browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio']})
+  browser=await launchBrowser()
 })
 // Every test closes its contexts: none may be left holding a renderer.
 after(async()=>{const open=browser?.contexts().length??0;await browser?.close();await server?.close();assert.equal(open,0,'browser contexts left open')})

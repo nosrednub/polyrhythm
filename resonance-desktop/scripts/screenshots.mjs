@@ -9,7 +9,7 @@
 // time, so frames differ slightly between runs, but scenes and settings match.
 import {mkdir,stat} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
-import {chromium} from 'playwright-core'
+import {launchBrowser} from './browser.mjs'
 import {createServer} from 'vite'
 
 const root=fileURLToPath(new URL('..',import.meta.url))
@@ -335,8 +335,7 @@ for(const name of only)if(!shots[name])throw Error('Unknown shot '+name+'. Choos
 const server=await createServer({root,configFile:fileURLToPath(new URL('../vite.config.ts',import.meta.url)),
   server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
 await server.listen()
-const browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},
-  args:['--mute-audio','--autoplay-policy=no-user-gesture-required']})
+const browser=await launchBrowser(['--autoplay-policy=no-user-gesture-required'])
 await mkdir(out,{recursive:true})
 try{
   for(const [name,shoot] of Object.entries(shots)){

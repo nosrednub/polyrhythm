@@ -1,5 +1,5 @@
 // Offline measurements of the real Mixer with rendered instruments (scripts/mixer.html), in
-// installed Chrome via Playwright (set BROWSER_PATH to run a Chromium build, such as the headless shell):
+// the suites' browser (scripts/browser.mjs):
 //   node scripts/mixer.mjs [--levels [--envelope A,R]] [--body] [--alignment] [--voices] [--dense] [--budget] [--night] [--bass] [--legacy] [--quality]   (default: all)
 // bass: Warm Bass and the sustained bass family, dry level of one strike low in the bass, and the
 //   trim that puts each new sound 3 dB under Warm Bass over 0-1.5 s.
@@ -15,7 +15,7 @@
 // night: the same alignment with each Night preset (peak, onset spread, spectral centroid) and a
 //   null test that leaving Night restores the original signal (within the render's repeat noise).
 // dense: all 88 keys at once. budget: how many strikes one polyphony budget holds, and their cost.
-import {chromium} from 'playwright-core'
+import {launchBrowser} from './browser.mjs'
 import {createServer} from 'vite'
 import {join} from 'node:path'
 
@@ -24,7 +24,7 @@ const all=!args.some(a=>a.startsWith('--'))
 const want=name=>all||args.includes('--'+name)
 const server=await createServer({root:join(import.meta.dirname,'..'),server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
 await server.listen()
-const browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio','--autoplay-policy=no-user-gesture-required']})
+const browser=await launchBrowser(['--autoplay-policy=no-user-gesture-required'])
 try{
   const page=await browser.newPage()
   page.on('pageerror',e=>console.error('page error:',e.message))

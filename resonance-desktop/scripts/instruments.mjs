@@ -76,11 +76,11 @@ if(!flag('--no-audition')){
 }
 
 if(!flag('--no-bench')){
-  const {chromium}=await import('playwright-core')
+  const {launchBrowser}=await import('./browser.mjs')
   const {createServer}=await import('vite')
   const server=await createServer({root:join(import.meta.dirname,'..'),server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
   await server.listen()
-  const browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio','--autoplay-policy=no-user-gesture-required']})
+  const browser=await launchBrowser(['--autoplay-policy=no-user-gesture-required'])
   try{
     const page=await browser.newPage()
     page.on('pageerror',e=>console.error('page error:',e.message))

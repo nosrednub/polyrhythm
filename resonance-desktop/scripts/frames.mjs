@@ -7,7 +7,7 @@
 // desktop: 1440 x 900 at device pixel ratio 2. phone: 390 x 844 at DPR 3 (the renderer caps its
 // backing store at DPR 2) with the CPU slowed 4x through the DevTools protocol, roughly a
 // mid-range phone against this machine.
-import {chromium} from 'playwright-core'
+import {launchBrowser} from './browser.mjs'
 import {createServer} from 'vite'
 import {join} from 'node:path'
 
@@ -17,7 +17,7 @@ const want=name=>all||args.includes('--'+name)
 const only=args.find(a=>a.startsWith('--view='))?.slice(7)
 const server=await createServer({root:join(import.meta.dirname,'..'),server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
 await server.listen()
-const browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio']})
+const browser=await launchBrowser()
 const views=['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré'].filter(v=>!only||v===only)
 try{
   for(const [name,device,throttle] of [['desktop',{viewport:{width:1440,height:900},deviceScaleFactor:2},1],['phone',{viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true},4]]){
