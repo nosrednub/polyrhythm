@@ -2,13 +2,22 @@
 
 What changed in the studio (`resonance-desktop/`). Each line links its block in [docs/FEATURES.md](docs/FEATURES.md), which also lists the tests that protect it. Older releases are in [resonance-desktop/ROADMAP.md](resonance-desktop/ROADMAP.md#release-history).
 
-## Unreleased (2026-12-22)
+## Unreleased (2026-12-23)
 
 - [Pieces](docs/FEATURES.md#pieces--pieces-scenes-variations-over-a-ground-a-piece-as-written-or-played-live): a fifth arrangement for slow piano music. Voices improvise variations over a repeating ground, a piece plays as written, or a MIDI keyboard drives the stage. Three built-in scenes: Ground in G Minor (after Handel's Passacaglia), Broken Chords in C and Prelude in C (after Bach's Prelude in C). Design notes: [docs/plans/pieces.md](docs/plans/pieces.md).
 - [Score wheel, Ground clock and Timeline](docs/FEATURES.md#pieces-view--score-wheel-ground-clock-and-timeline): a spiral piano roll whose grounds stack like tree rings, the bass as a hand on the circle of fifths, and a scrolling piano roll.
 - [Public-domain scores](docs/FEATURES.md#pieces-rhythm--piece-piece-path-open-midi-file-piece-tempo-and-the-variations): twelve serene piano pieces as written (Satie, Bach, Chopin, Schumann, Liszt, Beethoven, Tchaikovsky), from the Mutopia Project ([sources](docs/pieces/SOURCES.md)).
 - [Open MIDI file](docs/FEATURES.md#pieces-rhythm--piece-piece-path-open-midi-file-piece-tempo-and-the-variations): play a standard MIDI file from your device, read locally.
 - [Your playing](docs/FEATURES.md#pieces-sound--variation-register-accompaniment-and-your-playing): keep your keyboard silent here so Pianoteq or a DAW plays it while the stage draws every key.
+- [A shape's own sound and mix](docs/FEATURES.md#shape-own--a-shapes-own-sound-and-mix): pick a shape in Layers and Music and Mix show its settings, each the scene's until you change it (gold dot), with Shape octave, Shape pan, Effects send and Reset to scene.
+- [Editing line](docs/FEATURES.md#edit-scope--editing-line-and-whole-scene): the top of the editor names the scene, shape and part being edited, with Whole scene to go back.
+- [Sustained bass](docs/FEATURES.md#rendered-instruments--rendered-instruments-and-the-sound-budget): Drawbar Organ, Low Strings and Breath Sub hold a bass voice's note level under the scene, low and clear of the melody; New scene offers them as bass families, and Bass instrument gains Drawbar organ and Low strings beds to match.
+- [Original sounds in the Sound designer](docs/FEATURES.md#sound-designer--sound-designer): start a sound from Glass, Sine, Saw or any original patch itself, at its own level.
+- [Listening checks](docs/FEATURES.md#rendered-instruments--rendered-instruments-and-the-sound-budget): every sound is measured for clicks, clipping in dense chords and loudness across the range.
+- [Time travel](docs/FEATURES.md#time-travel--timeline-previous-and-next-alignment-replay-alignment-glow): drag the timeline under the stage through the lap, jump to the previous or next alignment (← and →), Replay ten seconds (Shift+←), and turn on a soft glow as every voice meets. [What Full alignment means](docs/alignment.md).
+- [Countdowns](docs/FEATURES.md#timing-core--exact-alignments-and-countdowns) say what they count: how often the full alignment comes round, when rhythm and chords come round together, and who meets next. In a scene of several shapes, Full alignment now waits for every shape, not the main one alone.
+- [Epicycles](docs/FEATURES.md#epicycles--epicycles-view-arm-spin-and-arm-lengths): a new view where the voices are a chain of turning arms and the last arm's tip draws a figure that closes as they come home together; Arm spin and Arm lengths shape it.
+- [Rose Window and Mandala](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): built-in Epicycles scenes, a six-fold rose once a minute and an eight-fold mandala over five minutes.
 - [Seeds](docs/FEATURES.md#views--individual-views): a new view where the voices grow a sunflower head, a seed a strike on one golden-angle spiral.
 - [Sunflower](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in Seeds scene of eight voices on Fibonacci turns.
 - [Plate](docs/FEATURES.md#views--individual-views): a new view where sand gathers on the lines of a ringing plate.

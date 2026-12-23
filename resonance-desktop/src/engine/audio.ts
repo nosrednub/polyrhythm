@@ -6,36 +6,37 @@ import {talkLayer,talkPart,talkReleaseAt} from './voice.ts'
 import {penLayer,penPart} from './harmonograph.ts'
 import {pieceLayer,piecePart} from './pieces.ts'
 import {penPartOf} from './pendulum.ts'
-import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,designedModels,type RenderedInstrument,type SoundModel} from './instruments.ts'
+import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,legacyPartials,legacyWaves,modelOf,type RenderedInstrument,type SoundBase,type SoundModel} from './instruments.ts'
 import {isSoundRef,missingSoundBase,sceneSound,soundKey,soundModel,type SoundSpec} from './sounds.ts'
 import {NightGuard,nightCurve,nightOrder,nightOver,nightPitch,type NightSession,type NightSound,type NightTimer} from './night.ts'
 
-const partials:Record<string,number[][]>={
-  Glass:[[1,1,1],[2.01,.22,.5],[3.98,.095,.25]],
-  Felt:[[1,1,1],[2,.28,.47],[3,.11,.19],[4,.04,.12]],
-  Marimba:[[1,1,.5],[4,.18,.12],[7.8,.04,.06]],
-  Pad:[[1,.8,1],[1.004,.5,.95],[2,.16,.9]]
-}
-const wave:Record<string,OscillatorType>={Triangle:'triangle',Square:'square',Saw:'sawtooth'}
 // Rendered instruments (instruments.ts) play one buffer source per strike instead of oscillators.
-// The legacy names above keep their oscillator patches, so old scenes sound exactly the same.
+// The legacy names (legacyPartials, legacyWaves) keep their oscillator patches, so old scenes sound exactly the same.
 const rendered=new Set<string>(renderedInstruments)
 export function isRendered(name:string|undefined):name is RenderedInstrument{return !!name&&rendered.has(name)}
-// The legacy patch that stands in when a rendered note is not ready (and for drums).
-export const fallbackPatch:Record<RenderedInstrument,string>={'Felt Piano':'Felt','Glass Bell':'Glass',Celesta:'Glass',
-  'Wood Marimba':'Marimba',Vibraphone:'Marimba',Kalimba:'Marimba','Soft Pad':'Pad','Singing Bowl':'Pad',Harp:'Felt','Warm Bass':'Sine'}
+// The legacy patch that stands in when a rendered note is not ready (and for drums). A user
+// sound made from an original patch falls back to that patch itself.
+export const fallbackPatch:Record<SoundBase,string>={'Felt Piano':'Felt','Glass Bell':'Glass',Celesta:'Glass',
+  'Wood Marimba':'Marimba',Vibraphone:'Marimba',Kalimba:'Marimba','Soft Pad':'Pad','Singing Bowl':'Pad',Harp:'Felt','Warm Bass':'Sine',
+  'Drawbar Organ':'Pad','Low Strings':'Pad','Breath Sub':'Sine',Glass:'Glass',Felt:'Felt',Marimba:'Marimba',Pad:'Pad',Sine:'Sine',Triangle:'Triangle',Square:'Square',Saw:'Saw'}
 const legacyOf=(name:string)=>isRendered(name)?fallbackPatch[name]:name
 // Loudness trims: the strike gain of a rendered note (peak 0.9) relative to a legacy partial of
 // amplitude 1. Measured with `node scripts/mixer.mjs --levels`: an equal-velocity dry strike
 // matches the mean RMS of legacy Felt and Glass, averaged over 0-400 ms and 0-1.5 s, MIDI 48-84
 // and the three velocity layers (so long-ringing bells and pads are not louder over time).
-export const trims:Record<RenderedInstrument,number>={'Felt Piano':2.51,'Glass Bell':.93,Celesta:.93,'Wood Marimba':1.68,
-  Vibraphone:1.02,Harp:1.51,Kalimba:1.25,'Singing Bowl':.9,'Soft Pad':1.02,'Warm Bass':.98}
-// A user sound (sounds.ts) plays at its base's trim times its own level, and its Tail scales the
-// damper the scene's Release sets. Built-in sounds: their trim, and Release as it is.
-export function soundTrim(m:SoundModel){const d=designedModels.get(m);return d?.base?trims[d.base]*(d.gain??1):trims[m as RenderedInstrument]}
-export function soundTail(m:SoundModel){return designedModels.get(m)?.tail??1}
-const soundBase=(m:SoundModel)=>m.split('~')[0] as RenderedInstrument
+// The sustained bass family is trimmed to sit about 3 dB under Warm Bass over its first 1.5 s at
+// MIDI 33-57, so it holds under a scene without covering it (`--bass`). The original patches as
+// designer bases play at their oscillators' own level: the pre-normalisation peak over 0.9 (`--legacy`).
+export const trims:Record<SoundBase,number>={'Felt Piano':2.51,'Glass Bell':.93,Celesta:.93,'Wood Marimba':1.68,
+  Vibraphone:1.02,Harp:1.51,Kalimba:1.25,'Singing Bowl':.9,'Soft Pad':1.02,'Warm Bass':.98,
+  'Drawbar Organ':.4,'Low Strings':.5,'Breath Sub':.44,
+  Glass:1.22,Felt:1.23,Marimba:1.3,Pad:1.56,Sine:1.14,Triangle:.52,Square:.57,Saw:.54}
+// A user sound (sounds.ts) plays at its base's trim times its own level. The damper the scene's
+// Release sets is scaled by the model's tail: 2 for the sustained bass family, a user sound's Tail
+// times its base's. Other built-in sounds: their trim, and Release as it is.
+export function soundTrim(m:SoundModel){const d=modelOf(m);return d.base?trims[d.base]*(d.gain??1):trims[m as RenderedInstrument]}
+export function soundTail(m:SoundModel){return modelOf(m).tail??1}
+const soundBase=(m:SoundModel)=>m.split('~')[0] as SoundBase
 // The rendered model a sound plays, if any: a built-in rendered instrument, or a user sound's
 // design from the scene's copies (the main layer's, then a shape's own).
 function playable(name:string|undefined,s:Score,master:Score):SoundModel|undefined{
@@ -197,6 +198,11 @@ export class Mixer {
   chorusFx?:{send:GainNode;lfos:OscillatorNode[];rate:number}
   reflectFx?:{send:GainNode;gate:GainNode;taps:DelayNode[];size:number}
   shimmerFx?:{send:GainNode;gate:GainNode}
+  // Effects send per shape (ArtLayer.send, Mix with a shape picked). A shape's notes split into the
+  // notes bus (heard dry and through the effects, as every note is), a dry bus that skips the
+  // effects and a wet bus that feeds only the echo and reverb. Built the first time a shape sends
+  // other than 100 %: until then the graph is exactly the original one.
+  sendFx?:{dry:GainNode;dryGate:GainNode;wet:GainNode;wetGate:GainNode;shapes:Map<number,{input:GainNode;main:GainNode;dry:GainNode;wet:GainNode;send:number}>}
   // The scene's Shimmer (0-1), from mix(): shape layers keep their own scores, so strikes read it here.
   shimmer=0
   // MIDI out (StrikeTap), and notes played by hand on a MIDI keyboard (hand()).
@@ -298,7 +304,9 @@ export class Mixer {
   }
   mix(s:Score,muted:boolean){
     const t=this.ctx.currentTime
-    this.notes.gain.setTargetAtTime((s.notesLevel??clearMix.notesLevel)/100,t,.012)
+    this.notesLevel=(s.notesLevel??clearMix.notesLevel)/100
+    this.notes.gain.setTargetAtTime(this.notesLevel,t,.012)
+    if(this.sendFx)for(const g of [this.sendFx.dry,this.sendFx.wet])g.gain.setTargetAtTime(this.notesLevel,t,.012)
     this.ambience.gain.setTargetAtTime((s.ambienceLevel??clearMix.ambienceLevel)/100,t,.025)
     this.effects.gain.setTargetAtTime((s.effectsLevel??clearMix.effectsLevel)/100,t,.025)
     if(s.duckDepth===0||s.notesLevel===0)this.resetDuck(t)
@@ -502,6 +510,15 @@ export class Mixer {
       // Gentle beating in the upper harmonics leaves the lowest pitch centered.
       tone(fundamental*2+.37,.046,-.28,this.bass)
       tone(fundamental*3-.24,.036,.28,this.bass)
+    }else if(patch==='Drawbar organ'){
+      // A faint slow chorus on the 4' and 2', as the struck Drawbar Organ has.
+      tone(fundamental*2+.31,.018,-.2,this.bass)
+      tone(fundamental*4-.23,.008,.2,this.bass)
+    }else if(patch==='Low strings'){
+      // A second desk of players a little off on the upper harmonics, spread wider.
+      tone(fundamental*2+.29,.04,-.32,this.bass)
+      tone(fundamental*3-.21,.03,.32,this.bass)
+      tone(fundamental*4+.17,.018,-.16,this.bass)
     }
     const padLevel=Math.min(1,Math.sqrt(4/chord.pad.length))
     chord.pad.forEach((m,j)=>{
@@ -664,6 +681,39 @@ export class Mixer {
     const hold=Math.min(.45,.08+attack/1000)
     gain.setTargetAtTime(1,t+hold,(s.duckRecovery??clearMix.duckRecovery)/3000)
   }
+  // Where a strike of this shape enters the mix: the notes bus, or its effects send (sendFx).
+  shapeRoute(art?:ArtLayer):AudioNode{
+    const send=art?.send
+    if(send===undefined||send===100||!art)return this.notes
+    const a=this.ctx,t=a.currentTime
+    let fx=this.sendFx
+    if(!fx){
+      const dry=a.createGain(),dryGate=a.createGain(),wet=a.createGain(),wetGate=a.createGain()
+      dry.gain.value=wet.gain.value=this.notesLevel
+      dry.connect(dryGate).connect(this.master)
+      wet.connect(wetGate).connect(this.filter)
+      fx=this.sendFx={dry,dryGate,wet,wetGate,shapes:new Map()}
+    }
+    const f=Math.max(0,Math.min(200,send))/100
+    let route=fx.shapes.get(art.id)
+    if(!route){
+      const input=a.createGain(),main=a.createGain(),dry=a.createGain(),wet=a.createGain()
+      main.gain.value=Math.min(1,f);dry.gain.value=Math.max(0,1-f);wet.gain.value=Math.max(0,f-1)
+      input.connect(main).connect(this.notes)
+      input.connect(dry).connect(fx.dry)
+      input.connect(wet).connect(fx.wet)
+      route={input,main,dry,wet,send}
+      fx.shapes.set(art.id,route)
+    }else if(route.send!==send){
+      route.main.gain.setTargetAtTime(Math.min(1,f),t,.02)
+      route.dry.gain.setTargetAtTime(Math.max(0,1-f),t,.02)
+      route.wet.gain.setTargetAtTime(Math.max(0,f-1),t,.02)
+      route.send=send
+    }
+    return route.input
+  }
+  // The notes level of the scene (mix()), which the effects sends follow.
+  notesLevel=0
   trigger(s:Score,i:number,k:number,t:number,b=0,harmony=s,art?:ArtLayer){
     const night=this.night
     const plan=strikePlan(s,i,k,b,harmony,art,night?.ceiling)
@@ -687,10 +737,11 @@ export class Mixer {
     }
     this.duckForNote(s,t,attackMs)
     const pan=a.createStereoPanner()
-    pan.pan.value=l.pan/100
-    pan.connect(this.notes)
+    // A shape's pan moves every voice in it (ArtLayer.pan); absent, each voice's own pan.
+    pan.pan.value=art?.pan?Math.max(-1,Math.min(1,(l.pan+art.pan)/100)):l.pan/100
+    pan.connect(this.shapeRoute(art))
     const patch=(instrument:string,level:number):Part[]=>
-      (partials[instrument]??[[1,wave[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
+      (legacyPartials[instrument]??[[1,legacyWaves[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
         ({ratio,amp:amp*level,length,instrument}))
     // Resonance body: a sub octave and a detuned unison. Lower notes carry more weight, the
     // way larger bodies ring deeper.
@@ -728,7 +779,7 @@ export class Mixer {
     const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.conversation||s.harmonograph||s.piece?8:s.count)
     const oscillator=({ratio,amp,length,instrument}:Part)=>{
       const o=a.createOscillator(),g=a.createGain()
-      o.type=wave[instrument]??'sine'
+      o.type=legacyWaves[instrument]??'sine'
       o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
       if(drum){
         const pitch=44*2**(l.degree/12)
@@ -812,9 +863,9 @@ export class Mixer {
     else{
       const legacy=model?fallbackPatch[soundBase(model)]:legacyOf(sound)
       const peak=when+.006,end=peak+gate+.9
-      const voices=(partials[legacy]??[[1,wave[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
+      const voices=(legacyPartials[legacy]??[[1,legacyWaves[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
         const o=a.createOscillator(),g=a.createGain(),stop=peak+Math.max(.3,(gate+.9)*length)
-        o.type=wave[legacy]??'sine'
+        o.type=legacyWaves[legacy]??'sine'
         o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
         g.gain.setValueAtTime(.00001,when)
         g.gain.linearRampToValueAtTime(level*amp,peak)
@@ -877,7 +928,8 @@ export class Mixer {
     // the zero after it, which throws. Start the fade that far ahead; it still ends at `end`.
     const quantum=128/this.ctx.sampleRate
     const lead=Math.min(.012,quantum+Math.max(quantum,(this.ctx as {baseLatency?:number}).baseLatency||0))
-    for(const gate of [this.transport,this.transportBed,...this.shimmerFx?[this.shimmerFx.gate]:[]]){
+    const sends=this.sendFx?[this.sendFx.dryGate,this.sendFx.wetGate]:[]
+    for(const gate of [this.transport,this.transportBed,...this.shimmerFx?[this.shimmerFx.gate]:[],...sends]){
       const p=gate.gain
       try{
         // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
@@ -888,7 +940,7 @@ export class Mixer {
         p.setValueAtTime(0,end+.001)
         // Notes reopen at once for the next scene's first strike; the ambience (air, the
         // bed's slow fade-in) reopens over 30 ms so continuous noise doesn't puff back.
-        if(gate===this.transport)p.linearRampToValueAtTime(1,end+.005)
+        if(gate===this.transport||sends.includes(gate))p.linearRampToValueAtTime(1,end+.005)
         else p.setValueCurveAtTime(riseCurve,end+.002,.03)
       }catch{
         // A clock lag beyond the lead: drop what was scheduled and fall and reopen
@@ -1071,9 +1123,9 @@ export class Mixer {
     }else{
       left--
       const legacy=model?fallbackPatch[soundBase(model)]:legacyOf(sound)
-      const voices=(partials[legacy]??[[1,wave[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
+      const voices=(legacyPartials[legacy]??[[1,legacyWaves[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
         const o=a.createOscillator(),g=a.createGain(),peak=t+s.attack/1000,end=peak+Math.max(.06,s.release/1000*length)
-        o.type=wave[legacy]??'sine'
+        o.type=legacyWaves[legacy]??'sine'
         o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
         g.gain.setValueAtTime(.00001,t)
         g.gain.linearRampToValueAtTime(level*amp,peak)
@@ -1235,6 +1287,18 @@ const warmSeconds=30,warmLead=10,warmLimit=4000
 const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
   'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','piece','userSounds'] as const
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
+// The strikes of every playing shape in the six seconds before beat b (Player.travel): what
+// recent holds after playing up to b. Never before 0, where playback starts.
+function strikesBefore(s:Score,b:number){
+  const out:(Crossing&{art?:number})[]=[],from=Math.max(0,b-6*playbackBpm(s)/60),solos=soloShapes(s)
+  if(from>=b)return out
+  for(const art of artLayers(s)){
+    if(art.mute||!art.level||solos&&!solos.has(art.id))continue
+    const {score,ratio}=artClock(s,art)
+    for(const hit of crossings(score,from*ratio,b*ratio)){const beat=hit.beat/ratio;out.push(art.id?{...hit,beat,art:art.id}:{...hit,beat})}
+  }
+  return out.sort((x,y)=>x.beat-y.beat)
+}
 export class Player {
   // The scene as the user has it (what App saves), and what actually plays: the same object,
   // unless Night is on, when it is Night's gentler version of the scene. Never saved.
@@ -1267,7 +1331,7 @@ export class Player {
   // The transport waits at the scene's Start (rhythm.ts startBeat; 0 unless Start is set).
   constructor(s:Score){this.scene=this.played=s;this.cursor=this.anchor=startBeat(s);this.elapsedAnchor=this.anchor*60/playbackBpm(s)}
   runningSeconds(){
-    return this.playing&&this.mixer?Math.max(0,this.mixer.ctx.currentTime-this.origin):0
+    return this.playing&&this.mixer&&!this.scrubbing?Math.max(0,this.mixer.ctx.currentTime-this.origin):0
   }
   elapsed(){return this.elapsedAnchor+this.runningSeconds()}
   beat(){return this.anchor+this.runningSeconds()*playbackBpm(this.played)/60}
@@ -1300,14 +1364,17 @@ export class Player {
   }
   pause(){
     this.revision++
+    // A pause mid-drag keeps the place held (read before the hold ends).
     this.elapsedAnchor=this.elapsed()
     this.anchor=this.beat()
+    this.scrubbing=false
     this.playing=false
     clearInterval(this.timer)
     this.mixer?.stop()
   }
   // With no beat, the scene's Start: Restart, a new scene and a new Start choice go there.
   seek(b=startBeat(this.played),elapsed=b*60/playbackBpm(this.played)){
+    this.scrubbing=false
     this.elapsedAnchor=elapsed
     this.mixer?.stop()
     this.lastChord=-1
@@ -1319,6 +1386,26 @@ export class Player {
     if(this.playing)this.warm(b,b+warmSeconds*playbackBpm(this.played)/60,.3*playbackBpm(this.played)/60,true)
     this.tick()
   }
+  // The timeline (time travel). travel jumps to beat b as seek does, and gives the stage the
+  // strikes of the six seconds before b, as playing through them would have left them, so
+  // impacts and shaking strings look the same after a jump back. Strikes before 0 never sounded.
+  // scrub holds the transport at b while a finger or pointer drags: sounding notes fade once,
+  // nothing is scheduled while it holds, and the stage follows at once. release plays on from
+  // the last place held, with no burst of the strikes passed over.
+  scrubbing=false
+  travel(b:number){
+    this.seek(b)
+    this.recent=[...strikesBefore(this.played,b),...this.recent]
+  }
+  scrub(b:number){
+    if(!this.playing){this.travel(b);return}
+    if(!this.scrubbing){this.scrubbing=true;this.mixer?.stop();this.lastChord=-1}
+    this.elapsedAnchor=b*60/playbackBpm(this.played)
+    this.cursor=this.anchor=b
+    this.origin=this.mixer?.ctx.currentTime??0
+    this.recent=strikesBefore(this.played,b)
+  }
+  release(){if(this.scrubbing)this.travel(this.anchor)}
   update(s:Score,restart=false){
     this.scene=s
     this.perform(this.night?this.night.derive(s,this.clock()):s,restart)
@@ -1416,7 +1503,7 @@ export class Player {
     return seen.size
   }
   tick(){
-    if(!this.playing||!this.mixer)return
+    if(!this.playing||!this.mixer||this.scrubbing)return
     const night=this.night
     if(night){
       // Night's timer, checked on the audio clock; and its next stage (Wind down's descent).

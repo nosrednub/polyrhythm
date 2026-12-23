@@ -16,7 +16,7 @@ export const bands=['bass','low','arp','mid','high'] as const
 export type Band=typeof bands[number]
 export const soundFields=['sound','overlay','blend','bassSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
   'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery','chorus','chorusRate','reflections','roomSize','shimmer'] as const
-export const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains'] as const
+export const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains','armSpin','armLengths'] as const
 type SoundField=typeof soundFields[number]
 type LookField=typeof lookFields[number]
 export interface SoundKit {bands:Partial<Record<Band,Instrument>>;mix:Partial<Pick<Score,SoundField>>}
@@ -24,8 +24,8 @@ export interface LookKit {view:Geometry;fields:Partial<Pick<Score,LookField>>}
 export const geometries:Geometry[]=['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade','Spokes']
 // Every view a saved scene, a kit or a kept rhythm may name. Randomize and Discovery draw from
 // geometries above, which stays as it is so every number recalls the same scene; Plate is chosen
-// by hand (and kept by Keep look or Keep rhythm), never drawn; so is Seeds.
-export const everyView:Geometry[]=[...geometries,'Plate','Seeds']
+// by hand (and kept by Keep look or Keep rhythm), never drawn; so are Seeds and Epicycles.
+export const everyView:Geometry[]=[...geometries,'Plate','Seeds','Epicycles']
 
 // A voice group's band from its register and kind (score.ts names them the same way).
 export function bandOf(g:LadderGroup):Band{
@@ -143,6 +143,8 @@ export function validLook(k:unknown){
     if(f==='palette')return typeof v==='string'&&Object.hasOwn(palettes,v)
     if(f==='pitchLayout')return pitchLayouts.includes(v as typeof pitchLayouts[number])
     if(f==='shareRings'||f==='chains')return typeof v==='boolean'
+    if(f==='armSpin')return v==='Alternate'
+    if(f==='armLengths')return v==='Golden'
     const r=lookRanges[f as LookField]
     return !!r&&kitWithin(v,...r)
   })

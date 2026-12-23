@@ -1,13 +1,15 @@
 import {ToolFinder} from './components/Finder.tsx'
-import {artLayers,shareMusic,type ArtLayer} from './engine/art.ts'
+import {artLayers,shareMusic,editShape,resetShape,shapeSetting,type ArtLayer} from './engine/art.ts'
 import {ShapePalette} from './components/ShapePalette.tsx'
 import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
 import {Hint} from './components/Hint.tsx'
 import {Guide,guideTab,guideNamesScene,remember,readGuide} from './components/Guide.tsx'
 import {cycleBeats,retime,fresh,armsReturn,nextStart} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
+import {Timeline,timelineTools} from './components/Timeline.tsx'
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react'
-import {Controls} from './components/Controls.tsx'
+import {Controls,type ShapeView} from './components/Controls.tsx'
+import {EditScope} from './components/EditScope.tsx'
 import {Feel,editorTabs,savedTab,rememberTab} from './components/Feel.tsx'
 import {Player,AudioStartError} from './engine/audio.ts'
 import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,chordWindow,voicingName,type Score} from './engine/score.ts'
@@ -28,7 +30,7 @@ import type {Making} from './components/Maker.tsx'
 import type {MakeChoices} from './engine/create.ts'
 import {scales,type Instrument} from './engine/score.ts'
 import {soundVersion} from './engine/sounds.ts'
-import type {RenderedInstrument} from './engine/instruments.ts'
+import {bassInstruments,type SoundBase} from './engine/instruments.ts'
 import {SoundsContext,type SoundHub} from './components/InstrumentOptions.tsx'
 import {Audition,auditionNotes,auditionSound} from './engine/audition.ts'
 import {embedSounds} from './engine/sounds.ts'
@@ -126,14 +128,27 @@ export default function App(){
   }
   function change(patch:Partial<Score>){
     if(layer.lock){inform(lockedText(layer));return}
-    if(!layer.content){setScore({...score,...patch});return}
-    const local={...layer.content,...patch}
+    // The main layer is the scene: its instrument (Shape instrument) reaches the shapes that follow it, as Music's does.
+    if(!layer.content){setScore('sound' in patch?shareMusic(score,patch):{...score,...patch});return}
     const shared:Partial<Score>={}
     // Start belongs to the transport, so the whole scene keeps it.
     for(const key of ['stars','currentPeriod','currentDepth','start'] as const)
       if(key in patch)(shared as Record<string,unknown>)[key]=patch[key]
-    setScore({...score,...shared,stack:artLayers(score).map(v=>v.id===layer.id?{...v,content:local}:v)})
+    // A Music setting changed here (Harmony in Rhythm, Shape instrument) becomes the shape's own.
+    setScore({...editShape(score,layer.id,patch),...shared})
   }
+  // The picked shape's own sound and mix (Music and Mix, and its marks elsewhere); the main layer is the scene.
+  const shape:ShapeView|undefined=layer.content&&{title:layer.title,content:layer.content,art:layer,state:key=>shapeSetting(score,layer,key),
+    set:patch=>{if(layer.lock)inform(lockedText(layer));else setScore(editShape(score,layer.id,patch))},
+    setArt:patch=>update(artLayers(score).map(v=>{
+      if(v.id!==layer.id)return v
+      const next={...v,...patch}
+      for(const k of ['pan','send'] as const)if(next[k]===undefined)delete next[k]
+      return next
+    })),
+    reset:(keys,art)=>{if(layer.lock)inform(lockedText(layer));else{setScore(resetShape(score,layer.id,keys,art));say(layer.title+' follows the scene again · Undo restores its own')}}}
+  // Editing (above every tab): the scene, the picked shape and the part open in Parts.
+  const [part,namePart]=useState<string>()
   const artProps={score,layer,select,update,change,pointTool,setPointTool}
   const globalTab=tab==='Music'||tab==='Mix'||tab==='Feel'
   const editorScore=globalTab?score:layer.content?{...active,stars:score.stars,currentDepth:score.currentDepth,
@@ -170,7 +185,7 @@ export default function App(){
   const drawingNow=useRef(drawing);drawingNow.current=drawing
   const [status,say]=useState('Tap Play to begin')
   const chord=useRef<HTMLSpanElement>(null)
-  const partial=useRef<HTMLSpanElement>(null)
+  const partial=useRef<HTMLSpanElement>(null),every=useRef<HTMLElement>(null),meet=useRef<HTMLElement>(null)
   const sky=useRef<HTMLCanvasElement>(null),timer=useRef<HTMLSpanElement>(null),bar=useRef<HTMLDivElement>(null)
   const all:Score[]=[...presets,...saved]
   const speed=score.slowdown??1
@@ -180,7 +195,7 @@ export default function App(){
     say('Speed '+speedLabel(slowdown)+' · cycle '+timeLabel(cycleBeats(score)*60/playbackBpm({...score,slowdown})))
   }
   useEffect(()=>{
-    const cleanup=mountOrbits(sky.current!,player,timer.current!,bar.current!,false,partial.current!,chord.current!)
+    const cleanup=mountOrbits(sky.current!,player,timer.current!,bar.current!,false,partial.current!,chord.current!,{every:every.current!,meet:meet.current!})
     const lifecycle=watchLifecycle(player,message=>{note('lifecycle '+message);play(false);say(message)})
     const debug=mountDebug(player,sky.current!)
     bank().then(setSaved).catch(()=>say('Preset storage unavailable'))
@@ -404,7 +419,7 @@ export default function App(){
   function listen(sound:Instrument,low:boolean){
     const {root,scale}=player.score,steps=scales[scale]??scales.Major,base=12*(low?3:5)+root
     const notes=[0,2,4,7].map(d=>base+steps[d%steps.length]+12*Math.floor(d/steps.length))
-    player.preview({version:soundVersion,name:sound,base:sound as RenderedInstrument,params:{}},notes,.7,.3)
+    player.preview({version:soundVersion,name:sound,base:sound as SoundBase,params:{}},notes,.7,.3)
       .then(()=>say('Listening · '+sound),()=>say('Audio unavailable. Check browser permissions.'))
   }
   function steer(next:ShuffleSettings){setShuffling(next);loadShuffle.now()?.writeShuffleSettings(next)}
@@ -539,7 +554,8 @@ export default function App(){
     inform('')
     focusGroup(group===undefined?undefined:{group,n:(groupFocus?.n??0)+1})
     if(group!==undefined)editTab('Parts',sidePanels())
-    else if(!design&&globalTab)editTab('Rhythm',sidePanels())
+    // Music and Mix show the picked shape's own settings; Feel is the whole scene's.
+    else if(!design&&tab==='Feel')editTab('Rhythm',sidePanels())
     else showPanel('editor')
     say('Editing '+next.title+(next.lock?' · locked':''))
   }
@@ -684,7 +700,7 @@ export default function App(){
     listen(value,inherit){
       const heard=auditionSound(value,inherit??player.score.sound,findSound,player.score.userSounds)
       if(!heard){audition.stop();return Promise.resolve(0)}
-      const bass=heard.sound==='Warm Bass'||heard.spec?.base==='Warm Bass'
+      const bass=bassInstruments.includes(heard.spec?.base??heard.sound)
       return audition.play(heard.sound,auditionNotes(player.played,player.beat(),bass),heard.spec)
     },
     hush:()=>audition.stop(),
@@ -698,7 +714,7 @@ export default function App(){
       <button data-tool="Undo" aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
       <button data-tool="Redo" aria-label="Redo" title="Redo" disabled={!history.current.future.length} onClick={()=>travel(false)}>↷</button>
       <ToolFinder score={active} master={score} editTab={editTab} inform={inform} showScene={()=>{openSheet('scene');showPanel('scene')}}
-        showTools={(panel,tucked)=>{showTools(tucked);if(panel)showOptions(true)}} showStage={()=>expand(false)}/>
+        showTools={(panel,tucked)=>{showTools(tucked);if(panel)showOptions(true)}} showStage={name=>{expand(false);if(timelineTools.includes(name)&&!document.querySelector('[data-tool="'+name+'"]')?.getClientRects().length)openSheet('')}}/>
       {/* Phones keep every header tool behind ⋯; between 981 and 1359 px only the extra tools are (CSS order keeps the wide row's order). */}
       <div className="headerTools">
       <button data-tool="Guide" onClick={()=>go(0)}>Guide</button>
@@ -792,11 +808,14 @@ export default function App(){
       </div>
       <div className="stats">
         <div>{Number(playbackBpm(score).toFixed(4))}<small>Playback BPM</small></div>
-        <div><span ref={timer}/><small>{score.piece?(score.piece.path==='Play'?'Starts again':'Next ground'):score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small></div>
-        <div><span ref={partial}/><small>{score.piece?(score.piece.path==='Play'?'Time through':'Variation'):score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small></div>
+        {/* Countdowns, and under them how often the full alignment comes round and who meets next (orbits.ts). */}
+        <div data-help={score.conversation||score.harmonograph||score.ensemble||score.piece?undefined:armsReturn(score)?'Arms return':'Full alignment'}><span ref={timer}/>
+          <small>{score.piece?(score.piece.path==='Play'?'Starts again':'Next ground'):score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small><em ref={every}/></div>
+        <div data-help={score.conversation||score.harmonograph||score.ensemble||score.piece?undefined:'Partial alignment'}><span ref={partial}/>
+          <small>{score.piece?(score.piece.path==='Play'?'Time through':'Variation'):score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small><em ref={meet}/></div>
         <div>{keys[score.root]} {score.scale}<small>Tonality</small></div>
       </div>
-      <div className="track"><div ref={bar}/></div>
+      <Timeline player={player} score={score} bar={bar} say={say} blocked={()=>nightOn.current}/>
       <footer>
         <button data-tool="Restart" aria-label="Restart" onClick={restart}>↺</button>
         <button data-tool="Previous composition" aria-label="Previous" onClick={()=>load(slot<0?all.length-1:slot-1)}>‹</button>
@@ -813,19 +832,19 @@ export default function App(){
       <nav aria-label="Editing tools">{editorTabs.map(t=>
         <button key={t} aria-pressed={!design&&tab===t} onClick={()=>editTab(t)}>{t}</button>)}</nav>
       <div className="editorBody">
+      {!design&&<EditScope scene={score.name} shape={!score.stack?undefined:tab==='Feel'||!layer.content&&globalTab?undefined:layer.title} locked={!!layer.lock}
+        whole={tab!=='Feel'&&!!layer.content?()=>{select(0);focusGroup(undefined);inform('');say('Editing the whole scene')}:undefined}
+        scope={tab==='Feel'||globalTab&&!layer.content?'whole scene':undefined} part={tab==='Parts'?part:undefined} open={()=>edit(true)}/>}
       {tip.text&&!tip.place&&<div className="finderTip" role="note">{tip.text}</div>}
       <div className="inspector" ref={inspector}>
       {design&&guideTab(step)==='Design'&&<Guide kind={active.piece?'piece':active.conversation?'talk':active.harmonograph?'pens':active.ensemble?'groups':'voices'} step={step} go={go}/>}
       {design&&drawing?<><strong>Draw a new shape</strong>
         <p>Click the stage to place a gold strike point. Add at least two more points, then click the first point or Close path.</p>
         <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} back={toLayers}/>:<>
-      {/* Which layer Rhythm, Parts and Visuals edit: picked in Layers (scene rail, or the Scene panel on phones). */}
-      {!!score.stack&&<button className="layerContext" onClick={()=>edit(true)}>
-        {globalTab?'Composition · shared settings':'Editing · '+layer.title+(layer.lock?' · locked':'')}　↗</button>}
-      {layer.lock&&!globalTab&&<p className="lockedLayer">{layer.title} is locked, so these settings stay as they are. Unlock it in Layers to edit it. Music, Mix and Feel still reach every layer.</p>}
+      {layer.lock&&tab!=='Feel'&&(!globalTab||!!layer.content)&&<p className="lockedLayer">{layer.title} is locked, so its settings stay as they are. Unlock it in Layers to edit it. Feel and the whole scene’s Music and Mix still reach it.</p>}
       <Guide kind={editorScore.piece?'piece':editorScore.conversation?'talk':editorScore.harmonograph?'pens':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>}
-      <Controls key={layer.id} focus={groupFocus} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{
+      <Controls key={layer.id} focus={groupFocus} shape={shape} named={namePart} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.
         if(layer.lock){inform(lockedText(layer));return}
         const beat=player.beat()*active.bpm/score.bpm*layer.rate,grid=active.grid
@@ -841,7 +860,7 @@ export default function App(){
       }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>
       {tab==='Mix'&&(midi?<Midi link={midi} score={score} connect={()=>void connectMidi(midi)} write={mode=>writeMidiChords(midi,mode)} say={say}/>:<><hr/><Loading label="MIDI"/></>)}
       </>}
-      <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 Shift+D · Randomize　 [ ] · Panels　 Esc · Exit</p>
+      <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>← → · Alignments　 Shift+← · Replay<br/>Z · Zen　 F · Fullscreen　 Shift+D · Randomize　 [ ] · Panels　 Esc · Exit</p>
       </div>
       </div></>}
       <label className="master">Master volume<Hint name="Master volume"/><output>{score.volume}%</output>

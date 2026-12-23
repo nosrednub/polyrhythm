@@ -205,6 +205,18 @@ const shots={
     await ui.speed('1×')
     await ui.page.waitForTimeout(1500)
   },
+  // Mandala on Epicycles a few seconds before the reunion: nearly all of the eight-fold figure
+  // drawn, older parts dimmer, the arms closing on the top. 32× gets there in about nine seconds.
+  'mandala':async ui=>{
+    await ui.scene('Mandala')
+    const s=await ui.score()
+    if(s.view!=='Epicycles')throw Error('Mandala should open on Epicycles')
+    await ui.tab('Visuals')
+    await ui.speed('32×')
+    await ui.play(8.9)
+    await ui.speed('1×')
+    await ui.page.waitForTimeout(1200)
+  },
   // A Discovery v7 shuffle, recalled by number: an Octaves scene on Spokes, which v6 never drew.
   'shuffle-v7':async ui=>{
     await ui.recall(1576,7)

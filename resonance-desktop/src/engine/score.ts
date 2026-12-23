@@ -10,9 +10,11 @@ import {pieceChordWindow,pieceNote,pieceChordLength} from './pieces.ts'
 import {pieceDefaults,pieceWork,workScore,pieceHarmony,type Piece} from './piece.ts'
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
-// instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one.
+// instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one,
+// and Randomize v1 from the first eighteen (randomize.ts). The last three are the sustained bass family.
 export const instruments = ['Glass', 'Felt', 'Marimba', 'Pad', 'Sine', 'Triangle', 'Square', 'Saw',
-  'Felt Piano', 'Glass Bell', 'Celesta', 'Wood Marimba', 'Vibraphone', 'Harp', 'Kalimba', 'Singing Bowl', 'Soft Pad', 'Warm Bass'] as const
+  'Felt Piano', 'Glass Bell', 'Celesta', 'Wood Marimba', 'Vibraphone', 'Harp', 'Kalimba', 'Singing Bowl', 'Soft Pad', 'Warm Bass',
+  'Drawbar Organ', 'Low Strings', 'Breath Sub'] as const
 // A built-in sound, or one of the user's sounds by id (sounds.ts), whose spec the scene keeps in userSounds.
 export type BuiltInInstrument = typeof instruments[number]
 export type Instrument = BuiltInInstrument | `user:${string}`
@@ -67,7 +69,7 @@ export function makeScore(name:string) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'|'Seeds'
+export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'|'Seeds'|'Epicycles'
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
 // Speed order draws the fastest voice inside (individual voices; repeating
 // groups, whose notes share one path, draw it as Low inside).
@@ -85,11 +87,16 @@ export const bassDynamicsModes=['Cycle arc','Meetings'] as const
 // or on a Chord root voice, a note below A0 (MIDI 21, 27.5 Hz) folds up an
 // octave instead of stopping at C1, so nothing goes subsonic.
 export const bassFloor=21
+// The sustained bass (chord bed): harmonic levels from the fundamental up. Append only: Randomize
+// v1 draws from the first four. Drawbar organ and Low strings match the struck sustained bass
+// sounds of the same names (audio.ts sustain() adds their slow beating).
 export const bassPatches={
   'Pure sine':[.24,.08],
   'Sub bass':[.34,.105,.035],
   'Bowed bass':[.25,.136,.072,.041,.023,.012],
-  'Pipe organ':[.26,.14,.024,.08,0,.014,0,.022]
+  'Pipe organ':[.26,.14,.024,.08,0,.014,0,.022],
+  'Drawbar organ':[.24,.1,.045,.04,.012,0,0,.009],
+  'Low strings':[.22,.12,.07,.046,.03,.019,.012,.008]
 }
 export const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
@@ -133,6 +140,10 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Chains (Visuals): a thin line through each voice group, or a pattern
   // group's strand. Drawing only; absent draws as before.
   chains?:boolean
+  // Epicycles (Visuals, epicycles.ts): Arm spin turns every other arm of the chain backwards
+  // (Alternate), and Arm lengths shares the reach by the golden ratio (Golden) instead of 1/n.
+  // Drawing only; absent: every arm forward, lengths 1/n.
+  armSpin?:'Alternate'; armLengths?:'Golden'
   // Clean voice ladder (Discovery v4): rungs clear of the pad and bass, with
   // no minor ninths, mud or rough low intervals between them (see ladderTones).
   cleanLadder?:boolean
@@ -344,6 +355,8 @@ export const presets:Score[] = [
   pendulumGarden(),
   singingSand(),
   sunflower(),
+  roseWindow(),
+  mandala(),
   groundInGMinorScene(),
   brokenChordsScene(),
   preludeInCScene()
@@ -402,6 +415,62 @@ function sunflower():Score{
     if(i>=count)return
     const k=i-2,harp=k<3
     Object.assign(l,{turns:runs[i],sound:harp?'Harp':'Celesta',volume:harp?46+2*k:30+4*(k-3),pan:Math.round(50*Math.sin(k*2.39996))})
+  })
+  return s
+}
+// Rose Window (docs/compositions/epicycles.md), on Epicycles: a chain of five arms whose tip
+// draws a six-fold rose, closing once a minute as the voices come home together.
+// - Arm spin Alternate gives the arms signed rates 1, −11, 7, −17, 13 turns a cycle, every one
+//   one more than a multiple of 6, so the figure has six-fold symmetry.
+// - The conductor (Warm Bass, 1 turn) is the longest arm and changes the chord at each reunion:
+//   A major, I vi IV V, one chord a minute.
+// - Harp chord tones on 11 and 7 turns, Glass Bell steps above on 17 and 13; in each group the
+//   fastest plays lowest, so every sweep after a reunion climbs. About 0.8 strikes a second.
+function roseWindow():Score{
+  const count=5
+  const s=grouped(preset('Rose Window',{view:'Epicycles',armSpin:'Alternate',count,seconds:60,bpm:30,root:9,scale:'Major',octave:3,
+    sound:'Harp',blend:0,chaos:0,harmony:100,palette:'Aurora',progression:[0,5,3,4],chordSpan:1,
+    bassSound:'Pipe organ',bassOctave:-1,bass:50,pad:44,resonance:55,air:10,
+    attack:20,release:4200,space:78,delay:16,echoTime:750,feedback:28,tone:3000,ambienceLevel:55,effectsLevel:58,
+    chorus:12,reflections:26,roomSize:120,shimmer:24,
+    trail:55,glow:40,links:0,stars:16,cueSeconds:1.5,currentDepth:24,currentPeriod:60,pitchLayout:'Low inside',
+    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+    [bass(1),arpeggio(2),{size:2,floor:69,top:96,kind:'steps'}])
+  const runs=[1,11,7,17,13]
+  s.layers.forEach((l,i)=>{
+    if(i===0)return Object.assign(l,{turns:1,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
+    if(i>=count)return
+    const k=i-1,harp=k<2
+    Object.assign(l,{turns:runs[i],sound:harp?'Harp':'Glass Bell',volume:harp?48-2*k:38-2*(k-2),pan:Math.round(45*Math.sin(k*2.39996))})
+  })
+  return s
+}
+// Mandala (docs/compositions/epicycles.md), on Epicycles: eight golden arms draw an eight-fold
+// mandala over a five-minute cycle, finished as the voices come home together.
+// - Arm spin Alternate and Arm lengths Golden: signed rates 1, −7, 25, −23, 17, −39, 33, −31,
+//   every one one more than a multiple of 8, so the figure has eight-fold symmetry.
+// - The breath (Soft Pad, 1 turn) is the longest arm and sounds once a cycle, at the reunion;
+//   the conductor (Warm Bass, 7 turns) changes the chord every 43 s: G major, I vi iii IV I ii V,
+//   so the V falls home to I at each reunion.
+// - Vibraphone chord tones on 25, 23 and 17 turns, Singing Bowl steps above on 39, 33 and 31;
+//   in each group the fastest plays lowest. About 0.6 strikes a second.
+function mandala():Score{
+  const count=8
+  const s=grouped(preset('Mandala',{view:'Epicycles',armSpin:'Alternate',armLengths:'Golden',count,seconds:300,bpm:30,root:7,scale:'Major',octave:3,
+    sound:'Vibraphone',blend:0,chaos:0,harmony:100,palette:'Nebula',progression:[0,5,2,3,0,1,4],chordSpan:1/7,
+    bassSound:'Bowed bass',bassOctave:-1,bass:52,pad:46,resonance:58,air:10,
+    attack:24,release:4600,space:80,delay:15,echoTime:800,feedback:28,tone:2900,ambienceLevel:56,effectsLevel:58,
+    chorus:12,reflections:24,roomSize:125,shimmer:26,
+    trail:60,glow:40,links:0,stars:14,cueSeconds:1.5,currentDepth:22,currentPeriod:72,pitchLayout:'Low inside',
+    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+    [bass(2),arpeggio(3),{size:3,floor:72,top:96,kind:'steps'}])
+  const runs=[1,7,25,23,17,39,33,31]
+  s.layers.forEach((l,i)=>{
+    if(i===0)return Object.assign(l,{turns:1,sound:'Soft Pad',volume:50,pan:0})
+    if(i===1)return Object.assign(l,{turns:7,sound:'Warm Bass',volume:60,pan:0,changesChord:true})
+    if(i>=count)return
+    const k=i-2,vibes=k<3
+    Object.assign(l,{turns:runs[i],sound:vibes?'Vibraphone':'Singing Bowl',volume:vibes?46-k:34-2*(k-3),pan:Math.round(50*Math.sin(k*2.39996))})
   })
   return s
 }

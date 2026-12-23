@@ -19,12 +19,12 @@ These work the same on a phone: the tabs are in the dock at the bottom, the scen
 1. **Feel.** Choose Still Water and press Play. Turn the six dials in Feel, then tap the **Tide** mood. Each drag or tap is one undo step.
 2. **Shuffle.** Press **Shuffle** for a calm new scene (Discovery v7). Press **▾** beside it to choose a mood, then **More like this**. **←** goes back.
 3. **New scene.** Press **New scene** and make a scene in six steps, from how it moves to colour and light. **Finish** keeps it; **Cancel** returns.
-4. **A singing plate.** Choose **Singing Sand**. Sand runs to the lines of each pattern struck, and the plate blooms when all fourteen voices meet. Then choose **Sunflower** and watch the voices grow a sunflower head, a seed a strike.
+4. **A singing plate.** Choose **Singing Sand**. Sand runs to the lines of each pattern struck, and the plate blooms when all fourteen voices meet. Then choose **Sunflower** and watch the voices grow a sunflower head, a seed a strike, and **Mandala**, where a chain of arms draws an eight-fold figure that closes as the voices meet.
 5. **A conversation.** Choose **Between the Words**. In Rhythm raise **Agreement** for fewer, stronger notes.
 6. **A harmonograph.** Choose **Pendulum Garden** and follow one pen's line. In Visuals try **Symmetry**.
 7. **Listen before choosing.** In Music press **▶** beside Instrument and move through the list to hear each sound. **Every sound in this scene**, below it, re-voices every part.
 8. **Make a sound.** Open **Sound designer** in Music, turn **Brightness** and **Ring time**, play the keyboard and save it. It joins every instrument menu.
-9. **Layers.** Recall Discovery 14184 (v6) in Library. Its two shape layers are listed under **Layers** on the left, each with an eye, a speaker, Solo and a lock.
+9. **Layers.** Recall Discovery 14184 (v6) in Library. Its two shape layers are listed under **Layers** on the left, each with an eye, a speaker, Solo and a lock. Pick Halo, open **Mix** and turn **Effects send** down: only Halo gets drier.
 10. **Share.** Edit any scene and press **Share**: the link opens it, edits included, in any browser.
 
 The **Guide** in the header walks through these in seventeen short steps; each step opens the controls it names, with its own words for Repeating groups, a Conversation, a Harmonograph and phones.
@@ -37,7 +37,7 @@ The long tabs (Rhythm, Parts, Music, Mix, Visuals) open with a **Jump to** row: 
 
 ## Scenes and arrangements
 
-The studio has twenty-six built-in scenes under **Composition** (top left; the Scene panel on phones). Every scene is one of five arrangements, chosen on the left: **Individual voices** (nine views), **Repeating groups** (five paths), **Conversation** (the Iris tile), **Harmonograph** (the Rosette tile) and **Pieces** (the Wheel tile).
+The studio has twenty-eight built-in scenes under **Composition** (top left; the Scene panel on phones). Every scene is one of five arrangements, chosen on the left: **Individual voices** (ten views), **Repeating groups** (five paths), **Conversation** (the Iris tile), **Harmonograph** (the Rosette tile) and **Pieces** (the Wheel tile).
 
 Choose a composition on the left. Click a shape to open its Visuals controls. For individual voices, the same trigger editor is available in Visuals and Rhythm. For repeating groups, use Visuals to set travel and camera, Rhythm to shape the phrase and Music to choose the chord cue. Click an arrangement heading to return to its last shape without leaving the current editor.
 
@@ -57,6 +57,7 @@ Choose **Individual voices** for independent rhythms and triggers or **Repeating
 - **A singing plate.** Choose **Singing Sand** and press Play. Each wheel plays as it touches the plate, and the sand runs to the lines of the pattern it rings: low notes draw simple figures, high notes intricate ones. Every four minutes all fourteen meet and the plate blooms. Try **Plate** in View with any scene.
 - **A sunflower.** Choose **Sunflower** and press Play. Its eight voices turn on every Fibonacci number from 3 to 89. Each strike drops a seed a golden angle (137.5°) round from the last, low notes near the centre, high notes near the rim, so a sunflower head fills in over four minutes. When all eight meet the head is whole and blooms, then breathes out and starts again. Try **Seeds** in View with any scene.
 - **A piece.** Choose **Ground in G Minor** and press Play. The first statement is the ground alone, after Handel's Passacaglia; then voices enter one by one, a chord tone each, and all meet again at each ground's downbeat. On the **Score wheel** each ground is a ring inside the last. In Rhythm, **Piece path** chooses Variations, **Play as written** or **Perform** from a MIDI keyboard, and **Open MIDI file** plays a file from your device. In Music, **Your playing: Silent** leaves your keyboard's sound to Pianoteq. Design notes and the Pianoteq setup: [docs/plans/pieces.md](../docs/plans/pieces.md).
+- **Epicycles.** Choose **Rose Window** or **Mandala** and press Play. Each voice is an arm pinned to the tip of the one inside it, the bass longest at the centre, and plays as its arm points straight up. The last arm's tip draws a figure, and because every voice turns a whole number of times a cycle the figure closes exactly as the voices come home together. Arm spin and Arm lengths (Visuals, under View) fold it into stars and petals or make it bolder.
 - **A breath.** Choose Many Voices, One Breath: 48 voices on Spokes, six arms of one pendulum wave round the centre. In Visuals turn on **Chains** to thread each group on one line, or set Pitch layout to **Speed order**.
 
 ## Shuffle, Randomize and New scene
@@ -120,10 +121,10 @@ Six dials, each 0–100, over the main layer and the whole mix. **Pace** sets th
 
 ### Instruments
 
-- **Rendered instruments**: Felt Piano, Glass Bell, Celesta, Wood Marimba, Vibraphone, Harp, Kalimba, Singing Bowl, Soft Pad and Warm Bass are synthesized once per note offline in the browser and played as one buffer per strike. The legacy sounds keep their exact oscillator patches. The polyphony budget is estimated from the device and adapts to lateness, retiring the quietest sounding note first. Details: [docs/instruments.md](docs/instruments.md).
+- **Rendered instruments**: Felt Piano, Glass Bell, Celesta, Wood Marimba, Vibraphone, Harp, Kalimba, Singing Bowl, Soft Pad and Warm Bass, and the sustained bass family Drawbar Organ, Low Strings and Breath Sub (they hold a Bass voice's note level, below about 1 kHz), are synthesized once per note offline in the browser and played as one buffer per strike. The Sound designer can also start from the original oscillator patches, rendered from the same oscillators. The legacy sounds keep their exact oscillator patches. The polyphony budget is estimated from the device and adapts to lateness, retiring the quietest sounding note first. Details: [docs/instruments.md](docs/instruments.md).
 - **Listen before choosing**: ▶ beside every instrument menu opens its sounds as a list grouped by family; moving to a sound plays the chord playing now. Enter chooses, Escape keeps the sound you had.
 - **Instrument** (Music) is what every part set to Inherit plays; the line under it says how many parts play it. **Every sound in this scene**, below it, lists every part with its sound and ▶, so you can re-voice the whole scene in one place.
-- **Sound designer** (Music, or Design a sound… in any instrument menu): start from a rendered instrument, shape it with the dials, play it on the keyboard and save it. Saved sounds join every instrument menu, travel in backups and share links, and export as files.
+- **Sound designer** (Music, or Design a sound… in any instrument menu): start from a rendered instrument or an original sound (Base sound lists both; an original sound is rendered from the same oscillators), shape it with the dials, play it on the keyboard and save it. Saved sounds join every instrument menu, travel in backups and share links, and export as files.
 - **Melody shape** (Music, individual voices): **Scale steps**, **Chord arpeggio** or **Pentatonic** give the melody voices one ordered set of notes from voice 1 upward. **As composed** keeps each voice's own pitch.
 
 ### Chords and progressions
@@ -162,7 +163,11 @@ Points per turn, at the top of Strike points in Rhythm and Visuals, sets every v
 
 Repeating groups have Points per lap under Strike points in Rhythm and Visuals: One point, Two points · both sides, Three points or Four points evenly spaced in each note's lap, and Every corner on a polygon, star or drawn path of 5 to 24 corners. Every note strikes at each point it passes, so on the Pendulum path Two points · both sides strikes at both ends of the swing. Rotate points moves the points along the path. Each point is drawn as its own gold line of diamonds, and the readout gives the strikes a second. In a scene of several shapes, pick the layer to edit in Layers on the left, for example the pendulum pattern in front of the orbits in discovery 14184.
 
-Full and partial timers track shared top crossings independently of note triggers. Hover over the partial time to see the voice numbers. None means no partial meeting remains before the next full alignment. With starting offsets (a v5 discovery's rotated or mirrored bands, or after Freeze) the full timer reads Arms return: it counts down to when every voice is back at its starting angle, and the partial timer counts to the next pair striking together or back on a shared arm. A dash means the forecast is unavailable during drift, the first glide cycle or expressive timing.
+Full alignment counts down to the next moment every voice is back at its starting point together; the line under it says how often that comes round, and on desktop when rhythm and chords come round together ("every 00:48 · with chords 03:12": the chords keep their own loop). In a scene of several shapes it waits until every shape is back at its start. [docs/alignment.md](../docs/alignment.md) explains what the moment looks and sounds like in each view. Full and partial timers track shared top crossings independently of note triggers. The line under the partial time names the voices that meet next; hover over it to see them all. None means no partial meeting remains before the next full alignment. With starting offsets (a v5 discovery's rotated or mirrored bands, or after Freeze) the full timer reads Arms return: it counts down to when every voice is back at its starting angle, and the partial timer counts to the next pair striking together or back on a shared arm. A dash means the forecast is unavailable during drift, the first glide cycle or expressive timing.
+
+### Time travel
+
+The timeline under the countdowns is the current lap, from the last full alignment to the next, with a gold tick at each full alignment and a light tick at each partial one. Drag or tap it to move through the lap: the stage follows at once and the notes wait until you let go, then play on from there. ⏮ Previous alignment and ⏭ Next alignment (or ← and →) jump between the ticks, ↶10 Replay (or Shift+←) goes back ten seconds, and ◎ Alignment glow draws a soft gold ring on the stage as every voice meets. Jumps never change the scene, and every view, trails and Plate's sand included, shows exactly what playing to that moment shows. On a phone in portrait the timeline sits under the countdowns while no panel is open; in landscape it stays under the stage beside an open panel.
 
 ### Strike points and Start
 
@@ -203,7 +208,7 @@ Each repeating layer has a path and motif. Groups × copies × notes supports up
 
 ## Visuals
 
-Visuals switches between the nine views during playback. Seeds grows a sunflower head, each strike a seed on one golden-angle spiral. Plate rings a square plate in each struck voice's pattern and draws its sand on the pattern's still lines. A pendulum sounds on its rightward center crossing. The ripple view places voices at fixed locations and draws waves on strikes. Nebula, Circuits and Liquid expand the palettes.
+Visuals switches between the ten views during playback. Epicycles chains the voices into turning arms whose tip draws a closed figure. Seeds grows a sunflower head, each strike a seed on one golden-angle spiral. Plate rings a square plate in each struck voice's pattern and draws its sand on the pattern's still lines. A pendulum sounds on its rightward center crossing. The ripple view places voices at fixed locations and draws waves on strikes. Nebula, Circuits and Liquid expand the palettes.
 
 - **Pitch layout** (Visuals, both arrangements): **Low inside → high outside** (default) puts low notes on inner orbits, short pendulums, left strings, small figures, centre pools and inner group lanes; **High inside → low outside** flips it; **Voice order** keeps the voice numbers; **Speed order · fastest inside** (Individual voices) draws the fastest voice on the inner lane and each lane out a little slower, one wave like a row of pendulums, and says when that mixes the pitches. Only the drawing changes, never the timing.
 - **Copies share rings** (Visuals, Individual voices; off by default): voice groups that are copies of each other (the same speeds, such as the rotated arms of a Shuffle v5 scene) draw on one set of rings, rods or strings, so their arms sit at equal distances and turn as true rotations. Ripples keeps a pool for each voice. Drawing only.
@@ -222,6 +227,10 @@ Visuals switches between the nine views during playback. Seeds grows a sunflower
 
 **Parts** (called Layers before 2026-12-22) edits one part of the selected layer: a voice, a group, a Conversation part or a pen. **Layers**, in the left rail, lists the shape layers themselves.
 
+The **Editing** line at the top of the editor always says what the tab edits: the scene, the shape picked in Layers (in a scene of several shapes) and the voice, group or part open in Parts. Click the shape's name for its properties; **Whole scene** picks the main layer again.
+
+With a shape picked, **Music** and **Mix** edit that shape. Its Instrument, Second voice, **Shape octave**, Melodic motion, Melody shape, Attack, Release and Blend each follow the scene until you change them there; a gold dot marks a setting the shape keeps, and **Reset sound to scene** or **Reset melody to scene** follows the scene again. Key, scale, chords, bass and echo stay the whole scene's, so every shape stays in tune. Mix opens with the shape's own **Shape level**, **Shape pan** and **Effects send** (100% as the rest of the scene, 0% dry, 200% twice as wet) and **Reset mix to scene**. With the main layer picked, Music edits reach every shape except what a shape keeps.
+
 In Parts, select a numbered voice and edit its name, role, instrument and timing. Add, Duplicate, Remove and Add bass voice sit in one row above the voice grid, so they stay put as voices are added. Add puts a new voice after the others on a note no voice plays yet (the next one up where the chords allow, within E2–C7), at the next speed of the scene's run. Inward and Outward reorder slots, which also changes automatic speeds. Duplicate copies the selected voice and its pattern into the next slot. Use Solo on several voices to hear them together. Bass plays an octave lower. Drum uses a short pitch sweep with tuning controlled by the degree slider.
 
 Open Step pattern to choose 1–16 steps. One revolution advances one step. A dash marks a rest and a dot marks an accent. Probability is repeatable for the same seed, voice index and turn. Pitch uses scale degrees for melodic voices and gate scales release duration. Reducing length discards later steps.
@@ -233,7 +242,7 @@ Open Step pattern to choose 1–16 steps. One revolution advances one step. A da
 3. For a new outline choose **Add shape → Draw path** in Layers. Click three or more positions and close the path with the first point or Close path. The first point becomes the strike gate. Escape cancels. Drawn shapes are repeating groups. Rhythm adjusts their notes and drift. Parts edits the selected shape’s groups or individual voices. Pick another shape in Layers; the editor follows it.
 4. For several drawings sharing one rhythm, set **Shapes** to 6, **Width %** and **Height %** to 24, **Scale %** to 100 and layout to Ring. Try Offset with Step X and Step Y for rows, or reduce Scale and increase Turn for nested figures.
 5. In **Music → Custom chords**, choose a position, any chromatic root and the semitone intervals you want. Set the suffix to maj9 and enter **0 4 7 11 14**. Apply chord updates the voicing. The suffix is only a label. The shared bass follows the chosen root with separate octave and tuning controls. Choosing a scale degree for that position clears its override.
-6. For individual voices choose **Parts → Role → Bass**. Bass interval starts at −12 semitones. Try −7 or 0. The melodic engine retains its MIDI range of 24 through 108 before shape transposition.
+6. For individual voices choose **Parts → Role → Bass**. Bass interval starts at −12 semitones. Try −7 or 0. For a held bass, set its Part instrument to Drawbar Organ, Low Strings or Breath Sub. The melodic engine retains its MIDI range of 24 through 108 before shape transposition.
 7. Use the undo and redo arrows or Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z. History keeps 50 edits in the current session. Loading a scene or resetting clears history. Use Save as preset for a named copy and Library → Export backup to keep it outside the browser.
 
 Current bounds are 88 voices per layer (48 on phones), 12 musical layers, 16 visual instances per layer and 128 vertices per closed path. Dense combinations can be expensive. Shape order controls front-to-back compositing. 3D projection applies inside repeating groups. Edit their vertices in 2D. Individual voice templates keep their original motion equations and accept frame transforms. The portable player has playback controls only.
@@ -295,7 +304,7 @@ On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhy
 
 ## Keyboard shortcuts
 
-Space plays or pauses when the canvas or page has focus. R restarts, M mutes, Z toggles Zen, F toggles fullscreen, Shift+D randomizes, [ and ] hide or show the scene rail and the editor, / focuses Find a tool, and Escape exits. When a button has focus, Space activates it.
+Space plays or pauses when the canvas or page has focus. R restarts, ← and → jump to the previous and next alignment on the timeline, Shift+← replays the last ten seconds, M mutes, Z toggles Zen, F toggles fullscreen, Shift+D randomizes, [ and ] hide or show the scene rail and the editor, / focuses Find a tool, and Escape exits. When a button has focus, Space activates it.
 
 Undo and Redo are Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z (the last 50 edits).
 
@@ -344,7 +353,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/engine/audio.ts owns the Web Audio graph, transport, lookahead scheduler and audition.
 - src/engine/storage.ts holds the IndexedDB adapter.
 - src/visualizers/orbits.ts draws directly on Canvas 2D using the audio clock. Animation does not issue React state updates per frame.
-- src/visualizers/lanes.ts places each voice's lane per view (spokeLanes, plateLanes, seedLanes); src/visualizers/plate.ts draws the Plate view: its modes, the sand field (a pure function of the scene and the beat) and the nodal lines; src/visualizers/seeds.ts draws the Seeds view: the head, its lattice and the glow, from each voice's phase; src/visualizers/detail.ts holds the Detail caps.
+- src/visualizers/lanes.ts places each voice's lane per view (spokeLanes, plateLanes, seedLanes); src/visualizers/plate.ts draws the Plate view: its modes, the sand field (a pure function of the scene and the beat) and the nodal lines; src/visualizers/seeds.ts draws the Seeds view: the head, its lattice and the glow, from each voice's phase; src/visualizers/epicycles.ts draws the Epicycles view: the chain of arms at a beat and the pen's figure; src/visualizers/detail.ts holds the Detail caps.
 - scripts/player.html and scripts/player.mjs produce the dependency-free player. Keep engine imports on single lines and module-level names unique for this small packaging script.
 - src/components/Feel.tsx and src/engine/macros.ts own the Feel dials and moods.
 - src/panels.ts keeps which desktop side panels are hidden (`resonance.panels.v1`); App.tsx applies it as the rail-hidden and editor-hidden classes.

@@ -9,7 +9,7 @@ import type {Entry} from './ToolFinder.tsx'
 
 export function ToolFinder({score,master,editTab,inform,showScene,showTools,showStage}:{score:Score;master:Score;editTab:(tab:string)=>void
   inform:(message:string,place?:'scene'|'tools'|'header')=>void;showScene?:()=>void
-  showTools?:(panel:boolean,tucked:boolean)=>void;showStage?:()=>void}){
+  showTools?:(panel:boolean,tucked:boolean)=>void;showStage?:(name:string)=>void}){
   // The index (ToolFinder.tsx) arrives just after the studio draws; a query typed sooner waits for it.
   const data=useModule(loadFinder,true)
   const [query,set]=useState('')
@@ -83,7 +83,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
     }
     // The transport and Speed, around the stage: a phone's enlarged panel shrinks so they show.
     if(entry.tab==='Stage'){
-      showStage?.()
+      showStage?.(entry.name)
       input.current?.blur()
       const locate=()=>document.querySelector<HTMLElement>('[data-tool="'+entry.name+'"]')
       void reach(()=>document,locate).then(go=>{

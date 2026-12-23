@@ -20,9 +20,9 @@ const round=x=>Math.round(x*1e6)/1e6
 const seconds=s=>pieceBeats(s)*secondsPerBeat(s)
 const withPiece=(s,over={})=>({...s,piece:{...s.piece,...over}})
 
-test('Pieces: three presets after public-domain works, appended after Sunflower, that validate and recall',()=>{
-  const names=presets.map(p=>p.name),at=names.indexOf('Sunflower')
-  assert.deepEqual(names.slice(at,at+4),['Sunflower','Ground in G Minor','Broken Chords in C','Prelude in C'])
+test('Pieces: three presets after public-domain works, appended after Mandala, that validate and recall',()=>{
+  const names=presets.map(p=>p.name),at=names.indexOf('Mandala')
+  assert.deepEqual(names.slice(at,at+4),['Mandala','Ground in G Minor','Broken Chords in C','Prelude in C'])
   for(const s of [ground,broken,prelude]){
     assert.deepEqual(validateScore(structuredClone(s)).piece,s.piece)
     // Every work is labelled 'after' until checked against an edition.
@@ -286,4 +286,17 @@ test('Pieces in Layers and the sound panels: a row per part, each with its own s
   const all=useAsInstrument(ground,'Harp',true)
   assert.ok(pieceParts.every((_,i)=>all.piece.parts[i].sound==='Inherit'))
   assert.equal(instrumentUseText({...ground,...all}),'Plays in all 6 parts.')
+})
+test('Pieces on the timeline: a ground\'s downbeat is the full alignment, and Previous and Next step chord by chord',async()=>{
+  const {stepAlignment,alignClock,chordLoop}=await import('../src/engine/rhythm.ts')
+  assert.equal(alignClock(ground,10).period,32)
+  assert.equal(chordLoop(ground),0,'the piece comes round with its ground; chords do not add a longer return')
+  const steps=[];let b=0
+  for(let j=0;j<9;j++){const m=stepAlignment(ground,b,1);steps.push(m.beat+(m.full?' full':''));b=m.beat}
+  assert.deepEqual(steps,['4','8','12','16','20','24','28','32 full','36'])
+  assert.equal(stepAlignment(ground,40,-1).beat,36)
+  // Played as written: a bar a step, and the piece's start again the full alignment.
+  assert.equal(alignClock(prelude,5).period,76)
+  assert.equal(stepAlignment(prelude,74,1).beat,76)
+  assert.ok(stepAlignment(prelude,74,1).full)
 })

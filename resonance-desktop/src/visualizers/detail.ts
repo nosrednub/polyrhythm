@@ -32,9 +32,24 @@ export const detailCaps={
   grains:[6000,4000,2500,1200],plateGrid:[96,80,64,48],plateGlows:[4,3,2,1],
   // Seeds: whether the gold lattice between seeds and the faint sockets of the head are drawn
   // (the seeds themselves always are).
-  seedLines:[true,true,false,false],seedSockets:[true,true,true,false]
+  seedLines:[true,true,false,false],seedSockets:[true,true,true,false],
+  // Epicycles: the points the pen's path is sampled at each period, and whether each arm's
+  // faint circle is drawn (the arms and the figure always are).
+  armPoints:[2400,2000,1400,900],armCircles:[true,true,true,false]
 }
 export const detailSetting={mode:readDetail()}
+// Alignment glow (the timeline under the stage): a soft ring on the stage as every voice
+// meets. A choice of this device, off unless chosen, so every scene looks as before.
+const alignGlowKey='resonance.alignGlow'
+export const alignGlow={on:readAlignGlow()}
+function readAlignGlow(){
+  if(typeof document==='undefined')return false
+  try{return localStorage.getItem(alignGlowKey)==='1'}catch{return false}
+}
+export function writeAlignGlow(on:boolean){
+  alignGlow.on=on
+  try{if(on)localStorage.setItem(alignGlowKey,'1');else localStorage.removeItem(alignGlowKey)}catch{/* storage is optional */}
+}
 export function readDetail():DetailMode{
   // Outside a page (the engine tests) there is no device to remember.
   if(typeof document==='undefined')return 'Auto'

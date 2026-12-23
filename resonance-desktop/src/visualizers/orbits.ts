@@ -8,14 +8,17 @@ import {penNow} from '../engine/harmonograph.ts'
 import {pieceNow} from '../engine/pieces.ts'
 import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
-import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,returnLead,phase,figureReturn,cycleBeats,since,turnPlaces} from '../engine/rhythm.ts'
+import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,phase,turnPlaces,alignClock,pieceReturn} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
 import {voiceLanes,spokeLanes,plateLanes,seedLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
-import {DetailGovernor,detailCaps} from './detail.ts'
+import {DetailGovernor,detailCaps,alignGlow} from './detail.ts'
 import {drawPlate,plateRecent,type PlateCache} from './plate.ts'
 import {drawSeeds} from './seeds.ts'
+import {drawEpicycles,epicycleLanes,type EpicycleCache} from './epicycles.ts'
 
-export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement){
+// every and meet (the studio's readouts): how often the full alignment comes round, and who meets next.
+export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement,
+  lines?:{every?:HTMLElement;meet?:HTMLElement}){
   const view=canvas.ownerDocument?.defaultView
   const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
   const c=canvas.getContext('2d')!,tau=2*Math.PI
@@ -103,6 +106,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   let auditionPoints:number[][]=[]
   // Plate: each layer's window of strikes, kept between frames (plate.ts plateRecent).
   const plateCaches=new Map<number,PlateCache>(),seedCaches=new Map<number,PlateCache>()
+  // Epicycles: each layer's window of strikes and its pen's paths.
+  const armCaches=new Map<number,{hits:PlateCache;paths?:EpicycleCache}>()
   // Night (not captures): a lower frame rate, softer strike flashes, an optional black
   // background, and no drawing at all once its timer has faded the picture to black.
   let flash=1,drawn=-Infinity
@@ -134,11 +139,21 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const pen=s.harmonograph?penNow(s,b):undefined
     // A piece counts down to its next ground (or its start again), and counts the passes.
     const ground=s.piece?pieceNow(s,b):undefined
-    const sync=ground?ground.L:talk?talk.clock.T:pen?pen.D:s.ensemble?cycleBeats(s):figureReturn(s,b), period=sync??cycleBeats(s)
-    // View rhythm: the count runs to the first strike after the return.
-    const local=talk||pen||ground?b:since(s,b)-(sync&&!s.ensemble?returnLead(s):0),lap=local%period+(local<0?period:0)
-    const label=sync?timeLabel((period-lap)*60/bpm):'Free'
+    // The alignment clock (rhythm.ts alignClock): under View rhythm the count runs to the first
+    // strike after the return; with several shapes, to when every shape is back at its start.
+    const clock=alignClock(s,b),{period,lap}=clock
+    const label=clock.exact?timeLabel((period-lap)*60/bpm):'Free'
     if(label!==last){timer.textContent=last=label}
+    if(lines?.every){
+      const piece=clock.exact&&!talk&&!pen&&!ground&&!s.ensemble?pieceReturn(s,period):period
+      const every=clock.exact?'every '+timeLabel(period*60/bpm)+(clock.all?'':' · main shape'):'no exact return'
+      const chords=piece&&piece!==period?timeLabel(piece*60/bpm):''
+      const key=every+chords
+      if(lines.every.dataset.key!==key){
+        lines.every.dataset.key=key
+        lines.every.replaceChildren(every,...chords?[Object.assign(lines.every.ownerDocument.createElement('span'),{textContent:' · with chords '+chords})]:[])
+      }
+    }
     if(partial&&talk){
       const value=talk.said+' / '+talk.clock.S*talk.clock.N
       if(partial.textContent!==value)partial.textContent=value
@@ -161,7 +176,10 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       const hint=next?'Voices '+next.voices.join(', ')+('gate' in next?': they line up at the gate and the count runs to the first of their strikes':''):next===null?'No partial meeting before full alignment':'Available with regular, aligned timing'
       if(partial.textContent!==value)partial.textContent=value
       if(partial.title!==hint)partial.title=hint
-    }
+      // Who meets: two or three voices by number, more as a count (the tip lists them all).
+      const v=next?.voices??[],who=!next?'':v.length>3?v.length+' voices meet':v.length>1?'voices '+v.slice(0,-1).join(', ')+' & '+v.at(-1):'voice '+v.join('')
+      if(lines?.meet&&lines.meet.textContent!==who){lines.meet.textContent=who;lines.meet.title=next?hint:''}
+    }else if(lines?.meet&&lines.meet.textContent)lines.meet.textContent=''
     progress.style.transform='scaleX('+lap/period+')'
     c.fillStyle=night?.picture.black?'#000':'#090e15'
     c.fillRect(0,0,w,h)
@@ -214,6 +232,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     if(forecasts.size>stack.length)for(const key of forecasts.keys())if(!stack.some(a=>a.id===key))forecasts.delete(key)
     if(plateCaches.size>stack.length)for(const key of plateCaches.keys())if(!stack.some(a=>a.id===key))plateCaches.delete(key)
     if(seedCaches.size>stack.length)for(const key of seedCaches.keys())if(!stack.some(a=>a.id===key))seedCaches.delete(key)
+    if(armCaches.size>stack.length)for(const key of armCaches.keys())if(!stack.some(a=>a.id===key))armCaches.delete(key)
     for(const art of stack){
       if(art.hidden)continue
       const layer=artClock(s,art)
@@ -232,6 +251,18 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       }
     }
     c.restore()
+    // Alignment glow (detail.ts alignGlow, off unless chosen): as every voice meets, a soft gold
+    // ring widens from the centre of the stage and fades over three seconds. It reads the
+    // alignment clock alone, so a seek or a capture draws the same frame.
+    if(alignGlow.on&&clock.exact){
+      const age=lap*60/bpm
+      if(age<3.2){
+        const u=age/3.2
+        bloom(w/2,h/2,R*(.5-.2*u),'#f2cf8a',.1*(1-u)**2*flash)
+        c.strokeStyle='#f2cf8a';c.lineWidth=1.4;c.globalAlpha=.42*(1-u)**2*flash
+        c.beginPath();c.arc(w/2,h/2,R*(.08+1.05*Math.sqrt(u)),0,tau);c.stroke();c.globalAlpha=1
+      }
+    }
   }
   function foreground(s:Player['score'],b:number,R:number,art:number,ratio:number){
     const bpm=playbackBpm(s),pal=palettes[s.palette]
@@ -297,8 +328,14 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const k=crowd(s.count),steps=(n:number)=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
     // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels;
-    // Seeds on its runs of the sunflower's spiral.
-    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
+    // Seeds on its runs of the sunflower's spiral; Epicycles on its chain of arms at this beat.
+    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R)
+      :viewMode==='Epicycles'?epicycleLanes(s,w,h,R,b):voiceLanes(s,viewMode,w,h,R)
+    // Epicycles: the pen's figure and the arms, under the bodies, flashing with the strikes the audio plays.
+    if(viewMode==='Epicycles'&&lanes){
+      const kept=armCaches.get(art),hits=plateRecent(s,b,kept?.hits,shown())
+      armCaches.set(art,{hits,paths:drawEpicycles(c,s,b,R,lanes,pal,flash,hits.hits,detail,kept?.paths,shown())})
+    }
     // Seeds: the sunflower head, under the voices, from each voice's phase.
     // The glow follows the strikes the audio plays (the same window of strikes Plate keeps).
     if(viewMode==='Seeds'&&lanes){
@@ -482,6 +519,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
           c.globalAlpha=.5*(1-j/n)**2*(heavy?.6:1)
           disk(x,y,heavy?3:2*k,col)
         }
+      }else if(viewMode==='Epicycles'&&g){
+        // An arm of the chain (drawEpicycles drew it, its circle and the figure): the body rides its tip.
+        points[i]=drawn!
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
         else{
@@ -580,7 +620,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         bloom(x,y,R*.16*(heavy?1+.7*heavy:k),col,(1-u)**3*force*flash)
         c.globalAlpha=(1-u)**2*force*flash
         c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
-        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:.21)*(heavy?1.5:k)
+        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:viewMode==='Epicycles'?.1:.21)*(heavy?1.5:k)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
         else c.arc(x,y,size,0,tau)

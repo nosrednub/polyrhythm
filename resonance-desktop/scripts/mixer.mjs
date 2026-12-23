@@ -1,6 +1,11 @@
 // Offline measurements of the real Mixer with rendered instruments (scripts/mixer.html), in
-// installed Chrome via Playwright:
-//   node scripts/mixer.mjs [--levels [--envelope A,R]] [--body] [--alignment] [--voices] [--dense] [--budget] [--night]   (default: all)
+// installed Chrome via Playwright (set BROWSER_PATH to run a Chromium build, such as the headless shell):
+//   node scripts/mixer.mjs [--levels [--envelope A,R]] [--body] [--alignment] [--voices] [--dense] [--budget] [--night] [--bass] [--legacy] [--quality]   (default: all)
+// bass: Warm Bass and the sustained bass family, dry level of one strike low in the bass, and the
+//   trim that puts each new sound 3 dB under Warm Bass over 0-1.5 s.
+// legacy: each original patch against a neutral user sound made from it (its designer base).
+// quality: clicks at the onset, damper, hard stop and retire (dB above the steady sound), the peak of a
+//   dense full-velocity chord over the bed, and the level spread across the range, for every sound.
 // voices: Long Arc grown to 30, 60 and 88 voices at once (withVoices), full chain and dry, with the
 //   polyphony load of the alignment; and a steered Shuffle at 88 voices (its own instruments).
 // levels: dry RMS (0-400 ms and 0-1.5 s) of one strike per instrument, pitch and velocity layer,
@@ -19,7 +24,7 @@ const all=!args.some(a=>a.startsWith('--'))
 const want=name=>all||args.includes('--'+name)
 const server=await createServer({root:join(import.meta.dirname,'..'),server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
 await server.listen()
-const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',args:['--mute-audio','--autoplay-policy=no-user-gesture-required']})
+const browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio','--autoplay-policy=no-user-gesture-required']})
 try{
   const page=await browser.newPage()
   page.on('pageerror',e=>console.error('page error:',e.message))
@@ -80,6 +85,29 @@ try{
     for(const sound of ['Felt Piano','Felt','Glass Bell'])console.table(await page.evaluate(s=>window.night(s),sound))
     console.log('# Night null test: never entered (twice, for the noise floor of the render itself) vs entered-and-left (chain at unity) vs chain removed, max |difference|')
     console.table(await page.evaluate(()=>window.nightNull()))
+  }
+  if(want('bass')){
+    const {rows,trims}=await page.evaluate(()=>window.bassLevels())
+    const db=x=>20*Math.log10(x),by={}
+    const ref=new Map(rows.filter(r=>r.sound==='Warm Bass').map(r=>[r.midi+'|'+r.velocity,r]))
+    for(const r of rows){
+      const w=ref.get(r.midi+'|'+r.velocity),e=by[r.sound]??={sound:r.sound,d1500:[],d3000:[],peak:0}
+      e.d1500.push(db(r.rms1500/w.rms1500));e.d3000.push(db(r.rms3000/w.rms3000));e.peak=Math.max(e.peak,r.peak)
+    }
+    const avg=a=>a.reduce((s,x)=>s+x,0)/a.length
+    console.log('# dry strike level against Warm Bass (dB; MIDI 33, 45, 57; velocities 85, 100, 125; default envelope); target -3 dB over 0-1.5 s')
+    console.table(Object.values(by).map(e=>({sound:e.sound,trim:trims[e.sound],db1500:+avg(e.d1500).toFixed(1),min1500:+Math.min(...e.d1500).toFixed(1),max1500:+Math.max(...e.d1500).toFixed(1),
+      db3000:+avg(e.d3000).toFixed(1),suggestedTrim:e.sound==='Warm Bass'?'':+(trims[e.sound]*10**((-3-avg(e.d1500))/20)).toFixed(3),peak:+e.peak.toFixed(4)})))
+  }
+  if(want('legacy')){
+    const rows=await page.evaluate(()=>window.legacyMatch())
+    const db=x=>+(20*Math.log10(x)).toFixed(1)
+    console.log('# each original patch (oscillators) against a neutral user sound made from it, one dry strike, default envelope: base minus oscillators')
+    console.table(rows.map(r=>({sound:r.sound,midi:r.midi,db400:db(r.base400/r.osc400),db1500:db(r.base1500/r.osc1500),oscHz:Math.round(r.oscCentroid),baseHz:Math.round(r.baseCentroid),fallbacks:r.fallbacks})))
+  }
+  if(want('quality')){
+    console.log('# clicks (dB of the largest 2nd difference at the event over the steady sound before it, or after an onset), dense chord peak (full chain; the ceiling\'s knee is 0.9), level spread across the range (dB)')
+    console.table(await page.evaluate(()=>window.quality()))
   }
 }finally{
   await browser.close()

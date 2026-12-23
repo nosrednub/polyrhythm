@@ -3,17 +3,19 @@
 // partials it returns, so a sound is as deterministic as its base and costs the same per strike.
 // Neutral parameters render the base exactly. A scene refers to a sound as 'user:<id>' and
 // keeps a copy of its spec in userSounds, so it plays the same in any browser.
-import {designedModels,models,renderedInstruments,type DesignedName,type Model,type Partial as Overtone,type RenderedInstrument,type Voicing as Spectrum} from './instruments.ts'
+import {designedModels,legacySounds,modelOf,renderedInstruments,type DesignedName,type Model,type Partial as Overtone,type RenderedInstrument,type SoundBase,type Voicing as Spectrum} from './instruments.ts'
 import type {Score} from './score.ts'
 
 export const soundVersion=1
+// Every base a sound can start from: the rendered instruments, then the original patches.
+export const soundBases:readonly SoundBase[]=[...renderedInstruments,...legacySounds]
 export const soundExciters=['Strike','Pluck','Bow'] as const
 export type SoundExciter=typeof soundExciters[number]
 export interface SoundParams {
   brightness?:number;stretch?:number;partials?:number;decay?:number;decayTilt?:number;attack?:number
   exciter?:SoundExciter;hardness?:number;body?:number;detune?:number;release?:number;velocity?:number;level?:number
 }
-export interface SoundSpec {version:number;name:string;base:RenderedInstrument;params:SoundParams}
+export interface SoundSpec {version:number;name:string;base:SoundBase;params:SoundParams}
 export type SoundRef=`user:${string}`
 type NumericParam=Exclude<keyof SoundParams,'exciter'>
 // The dials, in panel order. Absent or at its default, a parameter leaves the base unchanged.
@@ -53,19 +55,19 @@ export function readSound(x:unknown,newer:'keep'|'reject'='keep'):SoundSpec{
   check(v.format===undefined||v.format==='resonance-sound')
   check(Number.isInteger(v.version)&&(v.version as number)>=1&&(v.version as number)<=1000)
   check(typeof v.name==='string'&&v.name.trim().length>0&&Array.from(v.name).length<=soundNameLimit)
-  check((renderedInstruments as readonly unknown[]).includes(v.base))
+  check(soundBases.includes(v.base as SoundBase))
   check(soundPlain(v.params))
   const p=v.params as Record<string,unknown>
   if((v.version as number)>soundVersion){
     if(newer==='reject')throw Error('This sound needs a newer version of Resonance.')
-    return {version:v.version as number,name:v.name as string,base:v.base as RenderedInstrument,params:{}}
+    return {version:v.version as number,name:v.name as string,base:v.base as SoundBase,params:{}}
   }
   for(const [k,value] of Object.entries(p)){
     if(k==='exciter'){check((soundExciters as readonly unknown[]).includes(value));continue}
     const d=soundDialOf[k as NumericParam]
     check(d&&typeof value==='number'&&Number.isFinite(value)&&value>=d.min&&value<=d.max)
   }
-  return cleanSound({version:soundVersion,name:v.name as string,base:v.base as RenderedInstrument,params:p as SoundParams})
+  return cleanSound({version:soundVersion,name:v.name as string,base:v.base as SoundBase,params:p as SoundParams})
 }
 // Canonical form: defaults left out, values on their dial steps, keys in panel order.
 export function cleanSound(spec:SoundSpec):SoundSpec{
@@ -87,9 +89,10 @@ export function soundKey(spec:SoundSpec):DesignedName{
   for(const c of text)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0
   return `${clean.base}~${h.toString(16).padStart(8,'0')}`
 }
-// What a spec plays: its designed model, registered on first use; a newer spec plays its base.
+// What a spec plays: its designed model, registered on first use; a newer spec plays its base
+// (an original patch as its neutral design, since the legacy names keep their oscillators).
 export function soundModel(spec:SoundSpec):DesignedName|RenderedInstrument{
-  if(spec.version>soundVersion)return spec.base
+  if(spec.version>soundVersion)return (renderedInstruments as readonly string[]).includes(spec.base)?spec.base as RenderedInstrument:soundModel({...spec,version:soundVersion,params:{}})
   const name=soundKey(spec)
   if(!designedModels.has(name))designedModels.set(name,designModel(cleanSound(spec),name))
   return name
@@ -105,11 +108,11 @@ export function sceneSound(ref:SoundRef,...maps:(Record<string,SoundSpec>|undefi
 // ---------- Rendering: reshape the base's partials ----------
 
 function designModel(spec:SoundSpec,name:DesignedName):Model{
-  const base=models[spec.base]
+  const base=modelOf(spec.base)
   const q=(key:NumericParam)=>soundParam(spec,key)
   const decay=q('decay')/100,touch=q('velocity')/100,attack=q('attack')/1000,exciter=spec.params.exciter
   const moving=q('detune')>0||q('body')>0||attack>0||exciter==='Bow'
-  return {...base,name,seed:base.name,base:spec.base,gain:10**(q('level')/20),tail:q('release')/100,
+  return {...base,name,seed:base.name,base:spec.base,gain:10**(q('level')/20),tail:(base.tail??1)*q('release')/100,
     summary:spec.name+' (designed from '+spec.base+')',
     maxSeconds:Math.min(16,base.maxSeconds*Math.max(1,decay*(exciter==='Bow'?1.4:1))),
     attack:Math.max(base.attack,attack,exciter==='Bow'?.1:0),

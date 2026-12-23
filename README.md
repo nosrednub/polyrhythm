@@ -30,7 +30,7 @@ Lost? Press **/** and type what you want, such as "slower", "bass" or "camera". 
 
 ## Scenes and arrangements
 
-The studio has twenty-six built-in scenes (Composition, top left; Scene on phones). A few to start with:
+The studio has twenty-eight built-in scenes (Composition, top left; Scene on phones). A few to start with:
 
 - **Long Arc**: thirty voices on Lissajous curves that separate and meet again over one hour.
 - **Still Water**: four orbits making 2, 3, 4 and 5 turns in 48 seconds, over a low root and a soft pad.
@@ -41,13 +41,14 @@ The studio has twenty-six built-in scenes (Composition, top left; Scene on phone
 - **Pendulum Garden**: a Harmonograph. Damped pendulums draw with three pens; each drawing is one chord.
 - **Singing Sand**: fourteen voices on Plate. Sand gathers on the lines of the patterns just struck and blooms into one figure when the voices meet ([notes](docs/compositions/singing-sand.md)).
 - **Sunflower**: eight voices on Seeds, on every Fibonacci number from 3 to 89. Each strike drops a seed a golden angle round from the last, and the sunflower head is whole when the voices meet ([notes](docs/compositions/sunflower.md)).
+- **Rose Window** and **Mandala**: chains of turning arms on Epicycles. The last arm's tip draws a six-fold rose once a minute, or an eight-fold mandala over five, and the figure closes exactly as the voices come home together ([notes](docs/compositions/epicycles.md)).
 - **Ground in G Minor**, **Broken Chords in C** and **Prelude in C**: Pieces. Slow piano music after Handel's Passacaglia and Bach's Prelude in C, with voices improvising variations over the ground, or the prelude played as written ([notes](docs/plans/pieces.md)).
 - **Sixfold**: repeating groups, a phrase copied around a path with gentle drift.
 - **Five · Seven · Eleven** and **Three against Two**: classic polyrhythms you can hear clearly.
 
 Every scene is one of five arrangements, chosen on the left. Each keeps its own edits, so you can switch back at any time.
 
-- **Individual voices**: every voice has its own speed. Nine views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes, Plate and Seeds.
+- **Individual voices**: every voice has its own speed. Ten views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes, Plate, Seeds and Epicycles.
 - **Repeating groups**: a short phrase copied around a path (Circle, Polygon, Star, Petals or Pendulum), in 2D or 3D.
 - **Conversation** (the Iris tile): rings turn round a vertical line, and a voice sings only where enough of them cross it together.
 - **Harmonograph** (the Rosette tile): pens on damped pendulums draw slowly turning figures and ring where they cross the centre lines.
@@ -58,6 +59,9 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 
 ![Sunflower on the Seeds view](docs/screenshots/sunflower.jpg)
 *Sunflower on Seeds, 26 seconds before the reunion. Each strike has dropped a seed a golden angle round from the last, low notes near the centre and high notes near the rim. When all eight voices meet, the head is whole.*
+
+![Mandala on the Epicycles view](docs/screenshots/mandala.jpg)
+*Mandala on Epicycles, 4 seconds before the reunion. Eight arms turn on the joints of the arms inside them, and the last arm's tip has drawn nearly all of an eight-fold figure. As the voices come home together, the figure closes and lights up whole.*
 
 ![Between the Words: a Conversation of rings round a vertical line](docs/screenshots/between-the-words.jpg)
 *Between the Words, a Conversation: twelve rings turn round the iris, and the voice sings only where enough of them cross the line together. Each note is a seed on the spiral, over a faint lattice of chords. Rhythm shows Rings, Agreement and how long a conversation lasts.*
@@ -105,9 +109,10 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 
 - **Feel**, the first tab, has six dials that change the whole scene at once: Pace, Density, Depth, Space, Warmth and Drift. Mood chips (Dawn, Night, Tide, Glass, Ember, Cathedral, Sleep) set several together.
 - **Instruments** are synthesized in the browser: Felt Piano, Glass Bell, Celesta, Wood Marimba, Vibraphone, Harp, Kalimba, Singing Bowl, Soft Pad and Warm Bass, plus the original synth sounds.
+- **Sustained bass**: Drawbar Organ, Low Strings and Breath Sub hold a Bass voice's note nearly level under the scene, low and clear of the melody. New scene offers them as bass families.
 - **▶** beside every instrument menu lets you hear each sound before choosing: move through the list and it plays the chord playing now.
 - **Every sound in this scene** (Music) lists every part with its sound, so you can re-voice the whole scene in one place. The line under Instrument says how many parts play it.
-- **Sound designer** (Music) shapes a rendered instrument into a sound of your own. Saved sounds join every instrument menu and travel in backups and share links.
+- **Sound designer** (Music) shapes a rendered instrument, or one of the original sounds itself, into a sound of your own. Saved sounds join every instrument menu and travel in backups and share links.
 - **Chords**: turn on Chord progression and the notes, bass and pad follow it. **Write progression** takes chord names (Am, B♭maj7, C/E) or numerals (I–IV–V–I). **Harmony walk** travels from chord to chord one smooth step at a time.
 - **Mix**: Clear notes, Original or Dry notes; **Resonance** adds body and a bloom when notes align (Deep resonance is one click); **Space & depth** adds Chorus, Reflections and Shimmer.
 
@@ -156,9 +161,11 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 - **Parts** (called Layers until 2026-12-22) edits one part at a time: a voice, a group, a Conversation part or a pen. Each has its own instrument, volume, pan, Solo and Mute; a voice also has a role, timing and a step pattern.
 - **Layers**, in the left rail, lists the scene's shape layers, front first. With two or more, each row has an eye (show or hide), a speaker (mute), Solo and a lock; the arrow opens its groups. **Add shape**, **Duplicate shape**, **Send back** and **Bring forward** are there too.
 - **Edit shapes** (the pencil in the Layers header) shows the picked layer's frame on the stage, to move, resize and rotate, and its properties on the right. Pick another row and the editor follows it.
+- **A shape's own sound and mix.** With a shape picked, **Music** and **Mix** show its settings: its instrument, octave, envelope, level, pan and effects send. Each follows the scene until you change it there; a gold dot marks what the shape keeps, and **Reset to scene** follows the scene again. Key and chords stay shared, so every shape stays in tune.
+- **Editing**, at the top of the editor, names the scene, shape and part being edited. **Whole scene** goes back to the scene.
 
 ![The Layers panel with Discovery 14184's two layers](docs/screenshots/layers-panel.jpg)
-*Layers lists Discovery 14184's two shape layers, front first, each with an eye, a speaker, Solo and a lock. The Halo pattern is selected with its groups open, and Parts says "Editing · Halo".*
+*Layers lists Discovery 14184's two shape layers, front first, each with an eye, a speaker, Solo and a lock. The Halo pattern is selected with its groups open, and the Editing line above Parts names it.*
 
 ## Sharing and saving
 
@@ -205,6 +212,8 @@ On a phone the stage sits on top, one panel opens at a time from the dock, and *
 | --- | --- |
 | Space | Play or pause |
 | R | Restart |
+| ← and → | Previous and next alignment (the timeline's ticks) |
+| Shift+← | Replay: back 10 seconds |
 | M | Mute |
 | Z | Zen |
 | F | Fullscreen |

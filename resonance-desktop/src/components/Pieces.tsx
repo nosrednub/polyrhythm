@@ -134,10 +134,12 @@ export function PieceVisuals({score:s,change}:{score:Score;change:Change}){
     <p>How many past turns stay on the Score wheel.</p>
   </>
 }
-export function PieceParts({score:s,change,focus}:{score:Score;change:Change;focus?:{group:number;n:number}}){
+export function PieceParts({score:s,change,focus,named}:{score:Score;change:Change;focus?:{group:number;n:number};named?:(part:string)=>void}){
   const [selected,select]=useState(focus?.group??0)
   useEffect(()=>{if(focus)select(focus.group)},[focus?.n])
   const p=s.piece!,i=Math.min(selected,pieceParts.length-1),voices=pieceVoices(s)
+  // The Editing line names the part open here.
+  useEffect(()=>named?.(pieceParts[i]),[i])
   const own=p.parts?.[i]??{},part={...piecePartDefaults[i],...own},solo=p.soloPart===i
   const unused=i>=3&&i-3>=voices
   function set(values:PiecePart,soloPart=p.soloPart){

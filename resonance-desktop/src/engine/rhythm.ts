@@ -1,8 +1,9 @@
 import {ensembleHits} from './ensemble.ts'
-import {talkHits,phraseBeatsOf} from './voice.ts'
+import {talkHits,phraseBeatsOf,talkClockOf} from './voice.ts'
 import {penHits,penBeats} from './harmonograph.ts'
-import {pieceHits,pieceBeats} from './pieces.ts'
-import {playbackBpm,randomAt,audible,playsStep,laneGroup,ladderLane,type Score,type startChoices} from './score.ts'
+import {pieceHits,pieceBeats,pieceChordWindow} from './pieces.ts'
+import {playbackBpm,randomAt,audible,playsStep,laneGroup,ladderLane,chordLength,type Score,type startChoices} from './score.ts'
+import {artLayers,artClock} from './art.ts'
 
 export function cycleBeats(s:Score){
   // A Conversation's cycle is its phrase.
@@ -292,6 +293,124 @@ export function nextMeeting(s:Score,b:number){
     if(mates)voices.push(i+1)
   }
   return {beat:until(s,beat),voices}
+}
+
+// The stage's alignment clock (docs/alignment.md): the Full alignment countdown, the
+// timeline under the stage and Previous and Next alignment all read it. period: beats from
+// one return to the next; lap: beats since the last one; exact: false when there is no
+// exact return (Free: the lap is then the cycle); all: every shape of the scene returns
+// together at the lap's start (false when the shapes never meet, so only the main one does).
+// - Voices: every voice back at its starting angle (figureReturn), counted to the first
+//   strike after it under View rhythm (returnLead), on the layer's own clock (since).
+// - Several shapes: every shape's voices at once (alignStack), on the transport.
+// - A Conversation counts its conversations, a Harmonograph its drawings and repeating
+//   groups their base lap, as their readouts always have.
+export interface AlignClock {period:number;lap:number;exact:boolean;all:boolean}
+function alignLap(local:number,period:number,exact:boolean,all:boolean):AlignClock{
+  return {period,lap:local%period+(local<0?period:0),exact,all}
+}
+export function alignClock(s:Score,b:number):AlignClock{
+  if(s.conversation)return alignLap(b,talkClockOf(s).T,true,true)
+  if(s.harmonograph)return alignLap(b,penBeats(s),true,true)
+  // A piece: its next ground (or its start again, played as written).
+  if(s.piece)return alignLap(b,pieceBeats(s),true,true)
+  const stack=(s.stack?.length??0)>1?alignStack(s):undefined
+  if(stack)return alignLap(b-stack.offset,stack.period,true,true)
+  if(s.ensemble)return alignLap(since(s,b),cycleBeats(s),true,stack===undefined)
+  const sync=figureReturn(s,b)
+  return sync?alignLap(since(s,b)-returnLead(s),sync,true,stack===undefined):alignLap(since(s,b),cycleBeats(s),false,stack===undefined)
+}
+// Several shapes: where every shape is back at its start at once, on the transport. Each
+// shape returns on its own lattice o + n·p (its epoch and lead, its return, over its rate),
+// so try the main shape's next 64 returns for the first that suits every shape, then the next
+// one after it. null when they never meet in 64 returns (or a shape has no exact return:
+// free timing, a Glide's first cycle, a Conversation or a Harmonograph): the main shape
+// alone then counts. Hidden and muted shapes are left out.
+const alignStackMemo=new WeakMap<Score,{offset:number;period:number}|null>()
+function alignStack(s:Score){
+  const memo=alignStackMemo.get(s)
+  if(memo!==undefined)return memo
+  const grid:{o:number;p:number}[]=[]
+  let found:{offset:number;period:number}|null=null
+  for(const art of artLayers(s)){
+    if(art.hidden&&art.mute)continue
+    const {score,ratio}=artClock(s,art)
+    if(score.conversation||score.harmonograph||score.piece||score.settle){grid.length=0;break}
+    const C=cycleBeats(score),p=score.ensemble?C:figureReturn(score,0)
+    if(!p){grid.length=0;break}
+    grid.push({o:((score.epoch??0)*C+(score.ensemble?0:returnLead(score)))/ratio,p:p/ratio})
+  }
+  if(grid.length){
+    const [main]=grid,fits=(t:number)=>grid.every(({o,p})=>{const r=(t-o)/p;return Math.abs(r-Math.round(r))<1e-7*Math.max(1,Math.abs(r))})
+    let first=-1
+    for(let n=0;n<=128&&(first<0||n<=first+64);n++){
+      const t=main.o+n*main.p
+      if(!fits(t))continue
+      if(first<0){first=n;continue}
+      found={offset:main.o+first*main.p,period:(n-first)*main.p}
+      break
+    }
+  }
+  alignStackMemo.set(s,found)
+  return found
+}
+// The chord progression's own loop, in beats: chords × chord length (0 without one, or
+// when the chords hold or follow other clocks). The whole piece, rhythm and chords, comes
+// round at the first whole number of returns that is also whole loops of the chords.
+export function chordLoop(s:Score){
+  const n=s.progression?.length??0
+  if(n<2||s.conversation||s.harmonograph||s.ensemble||s.piece)return 0
+  const L=n*chordLength(s)
+  return Number.isFinite(L)&&L>0?L:0
+}
+export function pieceReturn(s:Score,period:number){
+  const L=chordLoop(s)
+  if(!L)return period
+  for(let m=1;m<=64;m++){const r=m*period/L;if(Math.abs(r-Math.round(r))<1e-7*Math.max(1,r))return m*period}
+  return null
+}
+// The moments the timeline marks in [from, to] on the transport: full alignments (the lap's
+// start, every period) and, for individual voices, the partial alignments the readout counts
+// (heardMeeting), at most `cap` of them, in order. Each scene and range is worked out once.
+export interface AlignMark {beat:number;full:boolean;voices?:number[]}
+const alignMarkMemo=new WeakMap<Score,{key:string;marks:AlignMark[]}>()
+export function alignMarks(s:Score,from:number,to:number,cap=48):AlignMark[]{
+  const key=from+'|'+to+'|'+cap,memo=alignMarkMemo.get(s)
+  if(memo?.key===key)return memo.marks
+  const clock=alignClock(s,from),start=from-clock.lap,marks:AlignMark[]=[]
+  // Each return's own period: a Glide's first cycle is longer than the ones after it.
+  for(let k=start,n=0;k<=to+1e-9&&n<4096;k+=alignClock(s,k+1e-9).period,n++)if(k>=from-1e-9)marks.push({beat:k,full:true})
+  // A piece: each chord (a bar of its ground, or of a piece played as written) is a step.
+  if(s.piece)for(let w=pieceChordWindow(s,Math.max(0,from)),n=0;w.start<=to+1e-9&&n<cap&&w.end>w.start;w=pieceChordWindow(s,w.end)){
+    if(w.start>=from-1e-9&&!marks.some(x=>Math.abs(x.beat-w.start)<1e-6)){marks.push({beat:w.start,full:false});n++}
+  }
+  else if(clock.exact&&!s.conversation&&!s.harmonograph&&!s.ensemble){
+    let b=from-1e-9,partials=0
+    for(let guard=0;guard<4*cap&&partials<cap;guard++){
+      const m=heardMeeting(s,b)
+      if(m===undefined)break
+      // None before the main shape's next line-up (its return, or under Knot a line-up at the
+      // gate): look on from it. With several shapes or a Knot that comes before the full
+      // alignment, and is no tick: the Partial countdown reads None up to it as well.
+      if(m===null){const line=returnBeats(s,b)??alignClock(s,b).period,next=until(s,(Math.floor(since(s,b)/line+1e-9)+1)*line);if(next>to+1e-9)break;b=next;continue}
+      if(m.beat>to+1e-9)break
+      if(!marks.some(x=>x.full&&Math.abs(x.beat-m.beat)<1e-6)){marks.push({beat:m.beat,full:false,voices:m.voices});partials++}
+      b=Math.max(m.beat,b+1e-9)
+    }
+  }
+  marks.sort((x,y)=>x.beat-y.beat)
+  alignMarkMemo.set(s,{key,marks})
+  return marks
+}
+// Previous and Next alignment: the next mark after b, or the last one more than `grace`
+// beats before it (a press just after a moment goes to the one before). Marks of the lap
+// around b and the laps either side, so a step always lands; null only before the start.
+export function stepAlignment(s:Score,b:number,dir:-1|1,grace=0){
+  const c=alignClock(s,b),start=b-c.lap
+  const marks=alignMarks(s,Math.max(0,start-c.period),start+2*c.period)
+  if(dir>0)return marks.find(m=>m.beat>b+1e-6)??null
+  for(let j=marks.length-1;j>=0;j--)if(marks[j].beat<b-grace-1e-6&&marks[j].beat>=0)return marks[j]
+  return b>1e-6?{beat:0,full:false}:null
 }
 
 // Readouts under View rhythm: voices that line up at the gate sound as a roll
