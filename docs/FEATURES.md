@@ -95,7 +95,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### WORKSPACE-LAYOUT · Studio layout and editor tabs
 - where: desktop: scene rail (left), stage (centre), editor (right) with tabs Feel, Rhythm, Parts, Music, Mix, Visuals · phone: stage on top, one panel at a time above the dock
-- does: The same six editor tabs in every scene; transport and save actions stay visible at common window sizes. The header is one line on desktop: Find a tool never narrows below 175 px, and below 1360 px the extra header tools move behind ⋯ (PHONE-TOOLS).
+- does: On desktop the scene rail and the editor are soft, rounded cards beside the stage. The same six editor tabs in every scene; transport and save actions stay visible at common window sizes. The header is one line on desktop: Find a tool never narrows below 175 px, and below 1360 px the extra header tools move behind ⋯ (PHONE-TOOLS).
 - controls: Feel | Rhythm | Parts | Music | Visuals | Orbits
 - test: studio.browser.mjs :: navigation remains available when moving between compositions
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
@@ -440,9 +440,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### ZEN · Zen
 - where: desktop: header Zen, Z, double-click the stage · phone: ⋯ → Zen, double-tap the stage
-- does: Hides the panels and leaves only the stage; Exit Zen or Escape returns.
+- does: Hides the panels and leaves only the stage. A faint gold glow rests at each side (at the bottom on a phone). A mouse move or one still tap brings up a small pill for a few seconds: the scene's name, Play and Exit Zen; the keyboard reaches it too. With a mouse, a glow opens its side: Zen ends with that panel open and the other as it was. A drag that starts on a glow or the pill moves the camera as usual. Exit Zen, Z or Escape returns to the panels as they were. Never in Clean output, a recording or Night.
 - find: Zen
-- controls: Exit Zen
+- controls: Exit Zen | Open Scene panel | Open Editor panel
+- test: studio.browser.mjs :: Zen: the pill rests and wakes, a drag from an edge turns the camera, and an edge opens its side
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: mobile.browser.mjs :: double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press
 
@@ -1625,7 +1626,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: a picked shape shows its own Music, Mix and Visuals in the sheet, the Editing line names it above the scroll, and Whole scene goes back
 
 ### EDIT-SCOPE · Editing line and Whole scene
-- where: desktop: the top of the editor panel, above every tab · phone: the top of the editor sheet, under its bar; it stays in sight while the tab scrolls
+- where: desktop: the top of the editor panel, above every tab · phone: in the sheet's top bar, after the tab's name; it stays in sight while the tab scrolls. With a shape picked it leaves out the scene's name, which is above the stage
 - does: Says what the open tab edits: the scene's name, then the shape picked in Layers (in a scene of several shapes; "· locked" when locked), or "whole scene" (Feel, and Music and Mix with the main layer), then the voice, voice group, group, Conversation part or pen open in Parts. The shape's name opens its properties (Edit shapes). Whole scene, shown while a shape is picked, picks the main layer again. Long names end in … and show whole on hover; the scene's name gives way first. Replaces the "Editing · Halo ↗" button of 2026-12-22, which showed only in scenes with shapes.
 - find: Editing | Whole scene
 - test: studio.browser.mjs :: Shape sound and mix: Halo keeps its own Music and Mix settings, marked and named, through reload, Undo, a backup and a share link, and Reset follows the scene again
@@ -1685,8 +1686,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PHONE-DOCK · Phone dock and panels
 - where: phone and narrow tablet
-- does: The stage on top, one panel at a time above a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals) with Enlarge, Shrink and Close; 44 px targets.
+- does: The stage on top, one panel at a time above a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals) with Enlarge, Shrink and Close; 44 px targets. The panel's top bar moves under a finger: swipe up to enlarge, down to go back to its usual height, down again to close. The dock, the small handle and × do the same by tap.
 - controls: Scene | Enlarge panel | Shrink panel | Close panel
+- test: mobile.browser.mjs :: phone: a swipe on a panel's top bar enlarges it, brings it back and closes it, and the Editing line sits in the bar
 - test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
 - test: mobile.browser.mjs :: a touch tablet in landscape keeps the desktop layout with touch-sized controls
 

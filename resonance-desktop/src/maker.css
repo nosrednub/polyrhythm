@@ -1,6 +1,6 @@
 /* New scene (Maker.tsx): six steps in the editor panel (a bottom sheet on phones); the stage stays in view. */
 .workspace:not(.zen) aside.making{grid-template-rows:auto minmax(0,1fr) auto}
-.makerTop{padding:12px 16px 10px;background:#131b25;border-bottom:1px solid var(--line)}
+.makerTop{padding:12px 16px 10px;border-bottom:1px solid var(--line)}
 .makeHead{display:flex;align-items:center;gap:10px}
 .makeHead strong{flex:1;font-size:15px;font-weight:550;color:#f2d6ac}
 .calmBadge{font-size:11px;letter-spacing:.8px;text-transform:uppercase;padding:2px 10px;border-radius:10px;border:1px solid;cursor:default}

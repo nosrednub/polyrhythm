@@ -66,7 +66,6 @@ hr{margin:20px 0;border:0;border-top:1px solid var(--line)}
 main.zen{position:fixed;inset:0;display:block;max-width:none}
 .zen section{height:100dvh;min-height:0;display:block}
 .zen header,.zen aside,.zen section>:not(canvas){display:none}
-.exit{position:fixed;top:16px;right:16px;opacity:.55}
 @media(max-width:780px){
  main{display:block}header{height:60px;padding:0 15px;gap:6px}header strong{font-size:18px}
  button{padding:9px 10px}section{position:static;min-height:0;height:auto;grid-template-rows:auto min(97vw,58dvh) auto auto auto auto}
@@ -92,8 +91,29 @@ input[type=text]{display:block;padding:10px 12px;width:100%;margin-bottom:10px;b
 details{border:1px solid var(--line);padding:12px;border-radius:12px;margin:16px 0;background:#ffffff02}
 summary{color:var(--mint);cursor:pointer;font-size:13px}
 .zen{background:#070d18}
-.zen .exit{opacity:0;transition:opacity .25s}
-.zen .exit:hover,.zen .exit:focus-visible{opacity:1}
+/* Zen's way back (ZenBar.tsx). Only its buttons take a press, and the pill's only while it shows. */
+.zenBar{position:fixed;inset:0;z-index:3;pointer-events:none;touch-action:none}
+.zenBar>i,.zenEdge::before{content:'';position:absolute;border-radius:9px;background:#e8c894;box-shadow:0 0 14px 2px #e8c89466;opacity:.35;transition:opacity .4s}
+.zenBar>i{display:none}
+.zenBar button.zenEdge{position:absolute;left:0;top:calc(50% - 60px);width:16px;min-width:0;height:120px;padding:0;border:0;border-radius:0 9px 9px 0;background:none;pointer-events:auto;touch-action:none}
+.zenBar button.zenEdge.right{left:auto;right:0;border-radius:9px 0 0 9px}
+.zenEdge::before{left:3px;top:20px;width:3px;height:80px}
+.zenEdge.right::before{left:auto;right:3px}
+.zenEdge:is(:hover,:focus-visible)::before{opacity:1}
+.zenPill{position:absolute;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px);
+  padding:6px 6px 6px 18px;border:1px solid #d9c09a40;border-radius:99px;background:#10161ee0;white-space:nowrap;font-size:13px;opacity:0;transition:opacity .4s}
+.zenPill span{overflow:hidden;text-overflow:ellipsis;color:#f2d6ac}
+.zenPill button{flex:none;height:38px;min-width:0;min-height:38px;padding:0 16px;border-radius:99px;font-size:13px;box-shadow:none;touch-action:none}
+.zenBar:is(.awake,:has(:focus-visible)) .zenPill{opacity:1}
+.zenBar:is(.awake,:has(:focus-visible)) .zenPill button{pointer-events:auto}
+@media(hover:hover){.zenBar:has(.zenPill button:hover) .zenPill{opacity:1}.zenBar .zenPill button:hover{pointer-events:auto}}
+/* A finger at the edge is the system's: there the glow is only a sign, and the pill is the way back. */
+@media(max-width:980px),(pointer:coarse){.zenBar button.zenEdge{pointer-events:none}}
+@media(max-width:980px){
+  .zenBar button.zenEdge{display:none}
+  .zenBar>i{display:block;left:calc(50% - 46px);bottom:calc(9px + env(safe-area-inset-bottom));width:92px;height:3px}
+}
+@media(prefers-reduced-motion:reduce){.zenBar *,.zenBar ::before{transition:none!important}}
 .shortcuts{margin-top:22px;text-align:center}
 header{position:relative;z-index:4}
 .speedGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}

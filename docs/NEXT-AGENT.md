@@ -5,7 +5,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 ## State
 
 - `main` is live at https://nosrednub.com/resonance/. Check the latest run with `gh run list`.
-- Thirty-seven built-in scenes and fifteen Individual-voices views.
+- Forty built-in scenes and fifteen Individual-voices views.
 - Five arrangements: Individual voices, Repeating groups, Conversation, Harmonograph and Pieces.
 - First download: right at its 680 KB budget (`tests/bundle.test.mjs`).
   - Every view beyond Orbits' own loads on first use through `src/visualizers/registry.ts` (loaders in `src/parts.tsx`); the portable player bundles them statically.
@@ -13,9 +13,16 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 
 ## What landed on 2026-12-23
 
+From the user's big review (they use the app through the day as a calming measure): louder, more movement, more notes, a purpose for every background, a story for every scene, simpler panels.
+
+- **Motion, Hold still and Backdrop** (`src/visualizers/lens.ts`, `backdrop.ts`, `body.ts`): `Lens` stands in for the canvas context, so a view needs nothing special to move, but every canvas member it uses must exist on `Lens` (`tests/motion.test.mjs`). New moving notes use `drawBody`. The Lake moves its own eye (`lakeEye`) and paints its own sky. Echo costs the most to draw (8–16 ms in software on a desktop): keep it to a few scenes. Which scene has what is one table by list order under `presets` in `score.ts`: a new scene in the middle of the list needs its entry there.
+- **Stories and Share** (`src/engine/stories.ts`, `story.ts`, `src/components/Story.tsx`, `src/address.ts`): every built-in scene needs a story, and `tests/stories.test.mjs` checks its numbers. The address bar holds the open scene. Its mark in `history.state` names the address it was made for, since a reload can cross a rewrite.
+- **Chorus groups** (`ensemble.parting`, [docs/compositions/chorus.md](compositions/chorus.md)): copies that part and reunite; Square, Rectangle and Cross paths; Three Choirs, Cloister and Fountain. `cycleBeats()` is the reunion, `lapBeats()` one lap.
+- **Chord swell and Tuning** (`src/engine/swell.ts`): `swellGlow` also lights the stage. Tuning is a taste, not a remedy: [docs/sound-and-wellbeing.md](sound-and-wellbeing.md) has the evidence, and nothing in the app claims a benefit.
+- **Pieces:** Grand Piano (synthesised), Pedal, Phrasing and the Lake view.
 - **Timeline drag:** fixed. A first drag left a text selection, and Linux Chrome turned the next press into a native drag.
 - **Transpose** (`transpose`, `heard` in `src/engine/score.ts`): lowers or raises every pitch as it sounds, so chords, saved notes and the calm bar are untouched. Asked for because high notes could be piercing.
-- **Volume:** opening a scene keeps the Master volume (it used to take the scene's own, often 46 %), and `Mixer.makeup` adds 6 dB outside Night mode. Limits and measurements are in REGRESSION.md.
+- **Volume:** opening a scene keeps the Master volume, and the output chain was rebuilt: `outLevel` in `src/engine/audio.ts`, about 14 dB louder at volume 55, never above −9 LUFS (loudest 3 s) or .85 peak at 100. Measure any scene with `node scripts/mixer.mjs --scenes "Name,#123"`.
 - **▶ on a pad** renders its notes ahead of the queue (`InstrumentBank.soon`): idle slices alone took seconds a note on a busy, slow page.
 - **Per-layer Visuals:** a shape can keep its own palette, trail, bloom and other look settings (`shareScene`, `shapeKeys` in `src/engine/art.ts`), and Sound designer offers "Use as instrument" for the picked shape.
 - **Billiards** (`src/visualizers/billiards.ts`, [docs/compositions/billiards.md](compositions/billiards.md)): View rhythm Slope (`figure.slope`); scenes Corner to Corner and Carom.
@@ -77,8 +84,8 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
   - Ringing: rounds climb from low to high, Partial alignment counts leads, Ring together changes speeds, and Plain Bob on many voices can take hours to come round;
   - Unfold: its names and three shapes, start levels (half, 30 %, bed 25 %), groups joining farthest round the lap first, hidden for stacked shapes and phrased arrangements, Partial alignment counting voices that are away;
   - takes and held-chord names use the keys as pressed, whatever Transpose says.
-- **Interface structure:** "Essentials / More" for each tab ([docs/plans/interface-review.md](plans/interface-review.md) step 9) is still undecided.
-- **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant, Evensong, Daybreak or the piece families. They are only measured.
+- **Panels:** the user asked for no duplicates, organic, fun and easy to hide. Steps 1, 11, 12 and 13 of [docs/plans/panels.md](plans/panels.md) are built: Zen's pill and gold edges (`ZenBar.tsx`, loads on first use), soft cards, the phone sheet's swipe. The other steps remove, fold or rename controls and wait for their yes (part 6 of the plan).
+- **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant, Evensong, Daybreak, the Grand Piano, the chord swells or the chorus scenes. They are only measured.
 - **Repository size:** `Resonance-Player.html` is generated and committed on every change; untracking it would stop most of the growth. Whether the legacy `resonance/` folder can go is also the user's call.
 - **Shuffle and New scene:** Discovery v8 would bring Plate, Seeds, Epicycles, Orrery, Moiré, Billiards, Farey, Ringing and Pieces into Shuffle. Older numbers must stay recallable.
 - **Pieces:**

@@ -8,12 +8,18 @@ import type {Score} from './engine/score.ts'
 
 // history.state.scene marks an address this page wrote: 'here' holds the open scene, 'behind' an edit
 // it has not caught up with yet. After a reload, 'behind' means the last scene stored is the newer one.
+// at is the address the mark was made for: a reload that crosses a rewrite can pair the new mark with
+// the old address, and that counts as 'behind' too.
 type Mark='here'|'behind'
-const marked=()=>(history.state as {scene?:Mark}|null)?.scene
+const address=()=>location.pathname+location.search+location.hash
+function marked():Mark|undefined{
+  const state=history.state as {scene?:Mark;at?:string}|null
+  return state?.scene==='here'&&state.at!==address()?'behind':state?.scene
+}
 function put(scene:Mark,url?:string){
-  if(marked()===scene&&(url===undefined||url===location.pathname+location.search+location.hash))return
+  if(marked()===scene&&(url===undefined||url===address()))return
   // Safari refuses more than 100 changes in 30 seconds; the next change writes it.
-  try{history.replaceState({...history.state,scene},'',url)}catch{/* keep the address as it is */}
+  try{history.replaceState({...history.state,scene,at:url??address()},'',url)}catch{/* keep the address as it is */}
 }
 // open(link) opens a scene over the last one, which stays on Back; false if it cannot be built.
 export function useAddress(score:Score,open:(link:Link)=>boolean,say:(message:string|((old:string)=>string))=>void){
