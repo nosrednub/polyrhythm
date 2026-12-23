@@ -2606,7 +2606,8 @@ test('Shuffle options steer every shuffle, persist through reload, and a steered
   await click('Shuffle')
   const steered=await score()
   assert.deepEqual(steered.discoveryOptions,{mood:'Night',arrangement:'Voices',notes:[12,16],key:before.root})
-  assert.ok(!steered.ensemble&&steered.count>=12&&steered.count<=16,String(steered.count))
+  const voices=steered.count+(steered.stack??[]).reduce((n,a)=>n+(a.content?.count??0),0)
+  assert.ok(!steered.ensemble&&voices>=12&&voices<=16,String(voices))
   assert.equal(steered.root,before.root)
   assert.match(await page.locator('section [role=status]').innerText(),/Night/)
   assert.deepEqual(await recall(steered),steered)
@@ -3516,7 +3517,7 @@ test('Randomize draws a scene from every tab, keeps the volume, survives reload,
   await other.waitForFunction(n=>localStorage.getItem('resonance.library.v1.last')?.includes('Random #'+n),next.seed)
   // The other browser keeps its own Master volume, which shape layers' contents carry too.
   const opened=await last(other),atVolume=v=>s=>({...s,volume:v,...s.stack?{stack:s.stack.map(l=>l.content?{...l,content:{...l.content,volume:v}}:l)}:{}})
-  assert.deepEqual(atVolume(next.volume)(opened),next)
+  assert.deepEqual(atVolume(next.volume)(opened),atVolume(next.volume)(next))
   await other.waitForURL(url)
   // Open discovery # takes "Random <number>".
   await page.locator('.library summary').first().click()

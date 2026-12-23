@@ -867,8 +867,10 @@ test('phone: Shuffle options, Back, Forward and Add as layer work by touch from 
   await page.waitForFunction(name=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name!==name,shuffled.name)
   const like=await score()
   assert.deepEqual([like.discoveryOptions.mood,like.root,!!like.ensemble],['Night',shuffled.root,!!shuffled.ensemble])
+  // One more shape than the scene had: some shuffles come with two or three.
   await chip('Add as layer').tap()
-  assert.equal((await score()).stack.length,2)
+  const shapes=(like.stack?.length??1)+1
+  assert.equal((await score()).stack.length,shapes)
   await tap('Close shuffle options')
   await tap('Play')
   await page.waitForFunction(()=>document.querySelector('section [role=status]').textContent==='Playing')
@@ -880,7 +882,7 @@ test('phone: Shuffle options, Back, Forward and Add as layer work by touch from 
   assert.deepEqual(await score(),before)
   await tap('Forward to next scene')
   await tap('Forward to next scene')
-  assert.equal((await score()).stack.length,2,'Forward returns the scene with its layer')
+  assert.equal((await score()).stack.length,shapes,'Forward returns the scene with its layer')
   await page.reload()
   await tap('More tools')
   await tap('Shuffle options')
