@@ -21,7 +21,7 @@ In Sunflower each voice is a run of that one spiral. Every time a voice plays, i
 - **Fibonacci turns.** Every Fibonacci number from 3 to 89, once: 3, 5, 8, 13, 21, 34, 55 and 89 turns in a 4-minute cycle, 228 strikes and 228 seeds. Neighbours turn at nearly the golden ratio, yet every count is whole, so all eight meet exactly once a cycle and never before. Consecutive Fibonacci numbers share no factor, so between reunions only the pairs 3 and 21, 5 and 55, and 8 and 34 ever meet.
 - **The bass.** The conductor (Warm Bass, 3 turns) changes the chord on each strike, every 80 s. The breath (Soft Pad, 5 turns) sits with it at the centre of the head.
 - **The melody.** Harp takes chord tones on 21, 13 and 8 turns. Celesta takes steps above them on 89, 55 and 34. In each group the fastest voice plays lowest, so every sweep after a reunion climbs, and the bands rise from the centre to the rim.
-- **Harmony.** F major, I vi IV, bass-led, 80 s a chord. The IV falls home to I at every reunion. Voiced from the centre out: F1 F2 F3 C4 E4 C5 D5 G5 (Fmaj9), then D, then B♭add9.
+- **Harmony.** F major, I vi IV, bass-led, 80 s a chord. The IV falls home to I at every reunion. Voiced from the centre out: F1 F2 F3 C4 E4 C5 D5 G5 (Fmaj9), then D2 A2 A3 D4 F4 C5 D5 F5 (Dm7), then B♭1 B♭2 F3 D4 F4 C5 D5 F5 (B♭add9). The Harp moves with the chords; the Celesta's lowest two hold C5 and D5 throughout, a pedal that shimmers over each change, and its top voice steps from G5 to F5.
 - **Pace.** About one strike a second, 78% of quarter-seconds silent.
 
 ## Calm bar

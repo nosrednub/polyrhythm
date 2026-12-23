@@ -100,7 +100,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   const forecasts=new Map<number,{list:Crossing[];until:number;previous:number;source:Player['score']}>()
   let auditionPoints:number[][]=[]
   // Plate: each layer's window of strikes, kept between frames (plate.ts plateRecent).
-  const plateCaches=new Map<number,PlateCache>()
+  const plateCaches=new Map<number,PlateCache>(),seedCaches=new Map<number,PlateCache>()
   // Night (not captures): a lower frame rate, softer strike flashes, an optional black
   // background, and no drawing at all once its timer has faded the picture to black.
   let flash=1,drawn=-Infinity
@@ -205,6 +205,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     // Forecasts of shape layers no longer in the scene go, with the scene they hold.
     if(forecasts.size>stack.length)for(const key of forecasts.keys())if(!stack.some(a=>a.id===key))forecasts.delete(key)
     if(plateCaches.size>stack.length)for(const key of plateCaches.keys())if(!stack.some(a=>a.id===key))plateCaches.delete(key)
+    if(seedCaches.size>stack.length)for(const key of seedCaches.keys())if(!stack.some(a=>a.id===key))seedCaches.delete(key)
     for(const art of stack){
       if(art.hidden)continue
       const layer=artClock(s,art)
@@ -286,7 +287,12 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     // Seeds on its runs of the sunflower's spiral.
     const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
     // Seeds: the sunflower head, under the voices, from each voice's phase.
-    if(viewMode==='Seeds'&&lanes)drawSeeds(c,s,b,R,lanes,pal,flash)
+    // The glow follows the strikes the audio plays (the same window of strikes Plate keeps).
+    if(viewMode==='Seeds'&&lanes){
+      const cache=plateRecent(s,b,seedCaches.get(art),shown())
+      seedCaches.set(art,cache)
+      drawSeeds(c,s,b,R,lanes,pal,flash,cache.hits,detail)
+    }
     // Plate: the plate and its sand, under the wheels, from the strikes the audio plays.
     if(viewMode==='Plate'&&lanes){
       const cache=plateRecent(s,b,plateCaches.get(art),shown())

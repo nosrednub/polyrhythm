@@ -340,6 +340,7 @@ A deliberate addition. Seeds is a ninth Individual-voices view (`view: 'Seeds'`)
   - "all eight individual views…" (studio.browser.mjs) is now "all nine…" and also picks Seeds; the shape-palette loop chooses Seeds too.
   - `many-voices-one-breath.test.mjs` checks that the last four presets are Between the Words, Pendulum Garden, Singing Sand and Sunflower, and `plate.test.mjs` that Singing Sand is second to last.
   - The count of presets with voice groups in `musicality.test.mjs` is 7 (Sunflower has two bass voices, a chord group and a steps group). Each still must climb on its first sweep.
+- **A seed a turn.** Under Play point each strike drops a seed. Under other Note triggers (Custom points, Angle meetings, moving gates) a seed still marks each turn begun, and the glow and the bloom follow the strikes the audio plays (`plateRecent`'s window, as on Plate). Strike-driven seeding under those triggers is left for later.
 - **Drawing limits.** A head holds at most 3000 seeds (`seedCap` in lanes.ts). Past that each voice's run shrinks in proportion and a seed takes more than a turn. The layout depends on the scene only, never on Detail.
 - **Calm bar** 100 for Sunflower (`seeds.test.mjs` and the preset loop in `musicality.test.mjs`).
 

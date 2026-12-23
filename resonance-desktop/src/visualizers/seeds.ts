@@ -1,6 +1,7 @@
 import {note,playbackBpm,audible,playsStep,type Score} from '../engine/score.ts'
 import {phase,rate,cycleBeats} from '../engine/rhythm.ts'
 import {seedPoint,seedHead,seedRun,pale,type Lane} from './lanes.ts'
+import {detailCaps} from './detail.ts'
 
 // Seeds (an Individual-voices view): a sunflower head that fills in over the cycle. Each voice
 // is a run of one golden-angle spiral (lanes.ts seedLanes), and each turn it drops its next
@@ -19,15 +20,18 @@ export function seedFade(s:Score){return Math.min(8,Math.max(1.5,cycleBeats(s)*6
 // voice drops no seed).
 function seedSounds(s:Score,i:number,k:number){return s.layers[i].volume>0&&(!s.layers[i].steps||playsStep(s,i,k))}
 
-// The head at a beat. For every seed of the head: shown, 1 for a seed dropped this cycle, a
-// fading share for last cycle's seed after the reunion, 0 for an empty socket; old, 1 for
-// last cycle's; owner, its voice. Then each voice's newest seed and how brightly it glows
-// (a quick flash that settles over a couple of seconds), and together: how fully the voices
-// just met, 1 as every voice that plays strikes within a fifth of a second, fading over a
-// couple of seconds (the bloom).
+// The head at a beat. A voice drops a seed a turn: under Play point at each strike, and under
+// other Note triggers as each turn it played in begins. For every seed of the head: shown, 1
+// for a seed dropped this cycle, a fading share for last cycle's seed after the reunion, 0 for
+// an empty socket; old, 1 for last cycle's; owner, its voice. Then the seed of each voice's
+// newest strike and how brightly it glows (a quick flash that settles over a couple of
+// seconds), and together: how fully the voices just met, 1 as every voice that plays strikes
+// within a fifth of a second, fading over a couple of seconds (the bloom). With hits (the
+// strikes the audio plays, plate.ts plateHits) the glow and the bloom follow the strikes under
+// every trigger; without them, each turn's play point.
 export interface SeedGlow {i:number;index:number;glow:number}
 export interface SeedState {total:number;shown:Float32Array;old:Uint8Array;owner:Int16Array;glows:SeedGlow[];together:number;placed:number}
-export function seedState(s:Score,b:number,lanes:Lane[]):SeedState{
+export function seedState(s:Score,b:number,lanes:Lane[],hits?:{i:number;beat:number;force:number}[]):SeedState{
   const total=lanes.reduce((a,l)=>Math.max(a,(l.seedFrom??0)+(l.seedCount??0)),0)
   const shown=new Float32Array(total),old=new Uint8Array(total),owner=new Int16Array(total).fill(-1)
   const spb=playbackBpm(s)/60,fade=seedFade(s),glows:SeedGlow[]=[],ages:{i:number;a:number}[]=[]
@@ -49,9 +53,21 @@ export function seedState(s:Score,b:number,lanes:Lane[]):SeedState{
       if(j<=k){if(seedSounds(s,i,turn(j))){shown[at]=1;placed++}}
       else if(back>.004&&seedSounds(s,i,turn(j)-N)){shown[at]=back;old[at]=1}
     }
-    if(k<0||!seedSounds(s,i,turn(k))||!audible(s,i))continue
+    if(hits||k<0||!seedSounds(s,i,turn(k))||!audible(s,i))continue
     const age=sec(u-k),force=Math.min(1,note(s,i,turn(k),b).velocity*s.layers[i].volume/65)
     if(age<4){glows.push({i,index:F+Math.floor(k*C/N+1e-9),glow:force*Math.exp(-age/1.1)});ages.push({i,a:age})}
+  }
+  // From the strikes: each voice's newest one lights the seed of the turn it fell in.
+  if(hits){
+    const newest=new Map<number,{beat:number;force:number}>()
+    for(const x of hits){const was=newest.get(x.i);if(x.beat<=b+1e-9&&x.i<s.count&&(!was||was.beat<x.beat))newest.set(x.i,x)}
+    for(const [i,x] of newest){
+      const l=lanes[i],age=(b-x.beat)/spb
+      if(l?.seedTurns===undefined||!audible(s,i)||age>=4)continue
+      const N=l.seedTurns,k=Math.min(N-1,Math.max(0,Math.floor(seedRun(l,phase(s,i,x.beat)).u+1e-9)))
+      glows.push({i,index:l.seedFrom!+Math.floor(k*l.seedCount!/N+1e-9),glow:x.force*Math.exp(-age/1.1)});ages.push({i,a:age})
+    }
+    glows.sort((x,y)=>x.i-y.i)
   }
   // The fullest meeting of the last few seconds: the most voices within a fifth of a second.
   ages.sort((x,y)=>x.a-y.a||x.i-y.i)
@@ -94,9 +110,9 @@ export const seedsDrawn={seeds:0,placed:0,glowing:0,frames:0,ms:0}
 // Draw the head on a stage centred at the origin with radius R: a faint gold rim, the sockets
 // of the whole head, the lattice, the seeds in their voices' colours (the bass pale), the
 // newest seeds glowing, and a bloom when the voices meet.
-export function drawSeeds(c:CanvasRenderingContext2D,s:Score,b:number,R:number,lanes:Lane[],pal:string[],flash:number){
+export function drawSeeds(c:CanvasRenderingContext2D,s:Score,b:number,R:number,lanes:Lane[],pal:string[],flash:number,hits?:{i:number;beat:number;force:number}[],detail=0){
   const t0=typeof performance!=='undefined'?performance.now():0
-  const st=seedState(s,b,lanes),{total,shown,old,owner}=st,meet=st.together
+  const st=seedState(s,b,lanes,hits),{total,shown,old,owner}=st,meet=st.together
   const unit=lanes.find(l=>l?.seedUnit)?.seedUnit??0,head=R*seedHead,tau=2*Math.PI
   // Old seeds breathe out a little as they fade.
   const at=(n:number):[number,number]=>{
@@ -119,10 +135,10 @@ export function drawSeeds(c:CanvasRenderingContext2D,s:Score,b:number,R:number,l
   // Sockets: the whole head, faint, where no seed is shown.
   c.fillStyle='#cdbd98';c.globalAlpha=.09
   c.beginPath()
-  for(let n=0;n<total;n++)if(!shown[n]){const [x,y]=at(n),r=size(n)*.32;c.moveTo(x+r,y);c.arc(x,y,r,0,tau)}
+  if(detailCaps.seedSockets[detail])for(let n=0;n<total;n++)if(!shown[n]){const [x,y]=at(n),r=size(n)*.32;c.moveTo(x+r,y);c.arc(x,y,r,0,tau)}
   c.fill()
   // The lattice between shown seeds, in four steps of brightness.
-  const pairs=seedLattice(total),steps:number[][]=[[],[],[],[]]
+  const pairs=detailCaps.seedLines[detail]?seedLattice(total):new Int32Array(0),steps:number[][]=[[],[],[],[]]
   for(let q=0;q<pairs.length;q+=2){
     const v=Math.min(shown[pairs[q]],shown[pairs[q+1]])
     if(v>.05)steps[Math.min(3,Math.floor(v*4))].push(pairs[q],pairs[q+1])

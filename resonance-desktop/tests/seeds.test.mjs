@@ -16,7 +16,10 @@ import {validRandomRhythm} from '../src/engine/randomize.ts'
 import {makeViews} from '../src/engine/create.ts'
 import {seedLanes,seedRun,seedPoint,seedAngle,seedCap,seedHead,lanePoint,laneOrder,basePitch,voiceGroup} from '../src/visualizers/lanes.ts'
 import {seedState,seedLattice,seedFade,drawSeeds} from '../src/visualizers/seeds.ts'
+import {plateHits} from '../src/visualizers/plate.ts'
+import {withPoints} from '../src/engine/rhythm.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
+import {detailCaps} from '../src/visualizers/detail.ts'
 import {onsets,fingerprint} from '../scripts/view-rhythms-golden.mjs'
 import {plateKeys} from '../scripts/view-plate-golden.mjs'
 
@@ -139,6 +142,27 @@ test('the head breathes at the reunion: the old head fades out as the new one st
   assert.deepEqual([3,1,0,2].map(j=>key(beats[j])),[3,1,0,2].map(j=>direct[j]))
 })
 
+test('a seed a turn under every Note trigger, and the glow follows the strikes the audio plays',()=>{
+  for(const base of [presets[0],sunflower,presets.find(p=>p.name==='Crossing Light')]){
+    for(const patch of [{trigger:'Top'},withPoints(base,2),{trigger:'Custom',markers:[25]},{trigger:'Angle'}]){
+      const s=seeds({...base,...patch}),lanes=seedLanes(s,w,h,R),c=cycleBeats(s),spb=playbackBpm(s)/60,where=s.name+' '+JSON.stringify(patch)
+      const hits=plateHits(s,0,2*c)
+      // A seed a turn: the seeds shown are the turns begun this cycle, whatever the trigger.
+      const b=c*.37,st=seedState(s,b,lanes,hits),plain=seedState({...s,trigger:'Top',markers:undefined},b,lanes)
+      assert.deepEqual([...st.shown],[...plain.shown],where)
+      // Just after each strike its voice's seed glows brightly; the glow never lights a voice
+      // with no strike in the last four seconds.
+      for(const x of hits.filter(x=>x.beat>c*.2).slice(0,12)){
+        const at=seedState(s,x.beat+.05*spb,lanes,hits),g=at.glows.find(g=>g.i===x.i)
+        assert.ok(g&&g.glow>.9*x.force*Math.exp(-.05/1.1)-1e-9,where+' voice '+x.i)
+        const l=lanes[x.i],k=Math.floor(seedRun(l,phase(s,x.i,x.beat)).u+1e-9)
+        assert.equal(g.index,l.seedFrom+Math.floor(Math.max(0,Math.min(l.seedTurns-1,k))*l.seedCount/l.seedTurns+1e-9),where)
+        for(const q of at.glows)assert.ok(hits.some(y=>y.i===q.i&&y.beat<=x.beat+.05*spb+1e-9&&y.beat>x.beat+.05*spb-4*spb),where)
+      }
+    }
+  }
+})
+
 test('Sunflower: a Seeds preset on every Fibonacci number from 3 to 89 that meets the calm bar and saves as it is',()=>{
   const s=sunflower
   assert.ok(s,'the preset exists')
@@ -188,12 +212,19 @@ function frame(s,b){
 }
 
 test('Seeds draws every seed and socket, holds at most 3000 seeds, and every frame is finite at 88 voices',()=>{
+  assert.deepEqual([detailCaps.seedLines,detailCaps.seedSockets],[[true,true,false,false],[true,true,true,false]])
   // Each socket and seed is one arc; each glowing seed adds a halo and a core.
   const s=seeds(sunflower),lanes=seedLanes(s,w,h,R),b=cycleBeats(s)*.43,st=seedState(s,b,lanes)
   const {ctx,calls}=recorder()
   drawSeeds(ctx,s,b,R,lanes,['#ffffff','#ff0000'],1)
   const lit=st.glows.filter(g=>g.glow>=.01).length
   assert.equal(calls.filter(c=>c.key==='arc').length,228+2+2*lit+(st.together>.01?1:0))
+  // Detail Light draws the seeds, never the sockets or the lattice.
+  const light=recorder(),shownSeeds=[...st.shown].filter(v=>v>0).length
+  drawSeeds(light.ctx,s,b,R,lanes,['#ffffff','#ff0000'],1,undefined,3)
+  assert.equal(light.calls.filter(c=>c.key==='arc').length,shownSeeds+2+2*lit+(st.together>.01?1:0))
+  assert.equal(light.calls.filter(c=>c.key==='lineTo').length,0)
+  assert.ok(calls.filter(c=>c.key==='lineTo').length>0)
   // The lattice joins each seed to its two nearest neighbours a Fibonacci number back.
   const pairs=seedLattice(228)
   assert.equal(pairs.length,2*(2*227-1))
