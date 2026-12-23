@@ -3,8 +3,8 @@
 //        npm run screenshots -- zen night-mode    (only the named shots)
 // Desktop shots are 1440 × 900 at 2x; the phone shot is 390 × 844 at 2x with touch.
 // A shot over 600 KB is re-taken at a lower JPEG quality.
-// Starts a private Vite server and muted installed Chrome, the same way
-// tests/studio.browser.mjs does. Each shot gets a fresh browser context, so
+// Starts a private Vite server and muted installed Chrome (or the Chromium binary at
+// BROWSER_PATH, such as Playwright's headless shell), the same way tests/studio.browser.mjs does. Each shot gets a fresh browser context, so
 // saved scenes and the guide state never leak between shots. Motion is real
 // time, so frames differ slightly between runs, but scenes and settings match.
 import {mkdir,stat} from 'node:fs/promises'
@@ -187,6 +187,68 @@ const shots={
     await ui.speed('2×')
     await ui.play(10)
   },
+  // Singing Sand on Plate just after the opening meeting: the sand on the lines of the patterns all fourteen voices struck.
+  'singing-sand':async ui=>{
+    await ui.scene('Singing Sand')
+    await ui.tab('Visuals')
+    await ui.play(1.5)
+  },
+  // A Discovery v7 shuffle, recalled by number: Spokes, which v6 never drew.
+  'shuffle-v7':async ui=>{
+    await ui.recall(1576,7)
+    const s=await ui.score()
+    if(!/^Discovery 1576 /.test(s.name)||s.discoveryVersion!==7||s.view!=='Spokes')throw Error('Discovery 1576 v7 on Spokes was not recalled: '+s.name)
+    await ui.speed('2×')
+    await ui.play(12)
+  },
+  // New scene: the first of its six steps in the editor panel, after choosing Pendulums.
+  'new-scene':async ui=>{
+    await ui.scene('Low Tide')
+    await ui.play(4)
+    await ui.click('New scene')
+    const maker=ui.page.locator('aside .maker')
+    await maker.first().waitFor()
+    await maker.getByRole('button',{name:'Motion Pendulums',exact:true}).click()
+    await ui.page.locator('section h1',{hasText:/Pendulums$/}).waitFor()
+    await ui.settled()
+    await ui.page.waitForTimeout(4000)
+  },
+  // The Sound designer in Music, open over Low Tide, with Brightness and Ring time turned.
+  'sound-designer':async ui=>{
+    await ui.scene('Low Tide')
+    await ui.tab('Music')
+    const box=ui.page.locator('.soundDesigner')
+    await box.waitFor()
+    await box.locator('summary').click()
+    await ui.page.locator('.soundDesigner[open]').waitFor()
+    await ui.settled()
+    for(const [name,presses] of [['Brightness',4],['Ring time',3]]){
+      const dial=ui.page.getByRole('slider',{name,exact:true})
+      await dial.focus()
+      for(let i=0;i<presses;i++)await dial.press('ArrowUp')
+    }
+    await box.evaluate(el=>el.scrollIntoView({block:'start'}))
+    await ui.play(6)
+  },
+  // Every sound in this scene (Music): a row per voice group of Many Voices, One Breath, the Bass group's voices folded out.
+  'sounds-overview':async ui=>{
+    await ui.scene('Many Voices, One Breath')
+    await ui.tab('Music')
+    const overview=ui.page.locator('.soundsOverview')
+    await overview.waitFor()
+    await overview.locator('.soundVoices summary').first().click()
+    await overview.evaluate(el=>el.scrollIntoView({block:'start'}))
+    await ui.speed('2×')
+    await ui.play(8)
+  },
+  // ▶ beside Instrument in Music: the sounds by family; moving through the list plays each one.
+  'listen':async ui=>{
+    await ui.scene('Still Water')
+    await ui.tab('Music')
+    await ui.play(6)
+    await ui.page.getByRole('button',{name:'Listen and choose · Instrument',exact:true}).click()
+    await ui.page.getByRole('listbox').first().waitFor()
+  },
   // Randomize: a random scene opened from its link, so the shot is the same every run.
   'randomize':async ui=>{
     await ui.page.goto(ui.local+'?r='+randomSeed+'&rv=1')
@@ -246,6 +308,8 @@ try{
       speed:label=>page.getByRole('combobox',{name:'Speed',exact:true}).selectOption({label}),
       score:()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]),
       local,
+      // Panels that load on first use show a placeholder until they arrive.
+      settled:()=>page.waitForFunction(()=>!document.querySelector('[data-loading]')),
       // Library → Discovery number → Version → Recall discovery.
       async recall(number,version){
         const library=page.locator('.library summary')

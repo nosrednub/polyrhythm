@@ -1,62 +1,61 @@
 # Resonance · Harmonic Orbits
 
-**Live site:** https://nosrednub.com/resonance/ (portable player: https://nosrednub.com/resonance/player.html). See the [repository README](../README.md) for an overview with screenshots.
+The detailed user guide and source map for the studio. The [repository README](../README.md) is the short tour with screenshots; [CHANGELOG.md](../CHANGELOG.md) lists what is new; [docs/FEATURES.md](../docs/FEATURES.md) lists every control and the tests that protect it.
 
-Version 0.10.0 includes shape layers, custom paths, editable chord voicings, the pattern builder, interactive 3D, two-way transport speed, bass-linked background motion, reproducible discoveries and backup files. Since then (not yet versioned): the Feel tab, Night mode, Shuffle with Discovery v7 and Shuffle options, Randomize, rendered instruments, up to 88 voices, Pitch layout and Melody shape, the progression writer and Harmony walk, Resonance and Space & depth, strike points per turn and per lap, Start Together or Apart, the Spokes view and View rhythm, Bass voices, the Conversation arrangement, the Layers panel, hideable side panels, an installable mobile web app and the musicality checker. [ROADMAP.md](ROADMAP.md) owns the full product scope. [HANDOFF.md](HANDOFF.md) records verification and next actions.
+**Live site:** https://nosrednub.com/resonance/ (portable player: https://nosrednub.com/resonance/player.html).
 
-## Play immediately
+Version 0.10.0 added shape layers, custom paths, editable chord voicings, the pattern builder, interactive 3D, two-way transport speed, bass-linked background motion, reproducible discoveries and backup files. Everything since is unreleased and listed in [CHANGELOG.md](../CHANGELOG.md). [ROADMAP.md](ROADMAP.md) owns the full product scope; [HANDOFF.md](HANDOFF.md) records verification and next actions.
 
-Open Resonance-Player.html in a current browser and click Play. The file works offline and contains a subset of the studio controls. Use Japanese Garden for a short cycle or The Great Convergence for a five-minute cycle. Click a planet to audition its starting pitch. The top of each orbit is the play point. Use ↺ to restart.
+## Try these first
 
-## Run the full studio
+These work the same on a phone: the tabs are in the dock at the bottom, the scene list is under **Scene**, and Shuffle, New scene, Night mode and the other header tools are under **⋯**.
 
-Install Node.js 24 with npm. In a terminal inside resonance-desktop run
-
-```sh
-npm ci
-npm run dev
-```
-
-Open the local address Vite prints. `.claude/launch.json` at the repository root starts the same server on port 5175, which keeps the legacy 0.3.0 app on port 5173 undisturbed. Each origin has its own browser preset bank. Use the same origin and browser to reopen saved presets. Each Save as preset creates a new IndexedDB record. Clearing site data removes these records. Save a favorite before switching presets or using Shuffle. The portable player has no preset bank.
-
-## Start here
-
-These steps use the newest tools. They work the same on a phone: the tabs are in the dock at the bottom, the scene list is under **Scene**, and Shuffle, ←, →, Night mode and the rest are under **⋯**.
-
-1. **Feel.** Feel is the first tab. Choose Still Water and press Play. Turn **Pace**, **Density**, **Depth**, **Space**, **Warmth** and **Drift**; the line under each dial says what it set (for example "2× speed · cycle 00:24" or "3 of 4 voices"). Tap the **Tide** mood: Depth, Space and Warmth move together and the panel says "Feels like Tide". **Sleep** only moves toward calm. Each drag or tap is one undo step. A dial that can do nothing says what it needs (Density with a soloed voice offers Clear solos).
-2. **Shuffle options.** Press the **▾** next to Shuffle. Choose a **Mood** (Any, Dawn, Night, Tide, Glass, Ember or Cathedral), an **Arrangement** (Voices · own speeds or Patterns · repeated phrase) and a **Notes** range, and press **Shuffle now**. **Keep key**, **Keep sound**, **Keep look** and **Keep rhythm** carry parts of the open scene into the next one. **More like this** keeps the mood, arrangement, key and size with a new number. **Add as layer** stacks a lighter shuffle on this scene as a shape layer, in the same key and chords; Undo removes it. **←** and **→** step through the last 30 scenes you opened, edits included. The options are kept in this browser and stored on each new scene, so Library recalls its number with them.
-3. **Randomize.** Press **Randomize** beside Shuffle (or **Shift+D**). Every setting in every tab is drawn at random, and the status says *Random: not checked for calm*. Master volume stays where it was. Press it again, Shuffle, or adjust what you hear; **←** returns to the scene before. The Keep toggles in Shuffle options apply. Share sends `?r=<number>&rv=1`, which rebuilds the same scene anywhere.
-4. **New scene.** Press **New scene** beside Shuffle. Six steps take the editor panel while the stage keeps playing: how it moves (a view, Plate included, a path, Iris or Rosette; from a Plate scene it starts on Plate), voices and symmetry (groups as arms, a mirrored pair or octave copies), how they meet (Calm, Lively or Long journey, Start, strike points), harmony (key, mood, a progression or a Harmony walk, a bass that changes the chords), sounds (▶ plays each family) and colour and light. Each choice changes the scene at once and is one Undo step; **Skip** leaves a step to chance; the badge says Calm or Lively. **Finish** keeps it as a normal scene with every tab editable; **Cancel** returns to the scene you had.
-5. **Recall a number.** In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Ember Road*, 29 pendulums. Version is v7; choose v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v5 1234 is *Lamplighter*, v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** beside Favorite for a link (`?d=1234&v=7`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
-6. **Night mode.** Press **Night mode** in the top bar. Choose **Screen saver**, **Wind down** or **Sleep sounds**, a timer and the picture (Warm colours, Black background, Clock; Sound for Screen saver), then Start. Tap the screen to show Brightness, Volume and Exit Night; the controls fade after five seconds.
-7. **88 voices.** Choose Long Arc, then Orbits on the left. In Rhythm set **Orbital voices** to 88 and press Play. Low notes are on the inner orbits and the bass on its own outer lane. Phones offer up to 48.
-8. **Strike points and Start.** In Long Arc, open Rhythm → Strike points and choose **Two points · both sides**: each figure now strikes on the left too. Under Cycle & tempo set **Start** to Apart and press Restart to watch the voices come together.
-9. **A bass that conducts.** In Low Tide, open Parts and press **Add bass voice**, then turn on **Changes chord**: the chord moves on each of its strikes. Try **Bass dynamics** → Cycle arc, and **Bass voice octave** → Deeper (−2) in Music.
-10. **A conversation.** Choose **Between the Words** and press Play. The header counts the notes said. In Rhythm raise **Agreement** for fewer, stronger notes; in Music raise **Temperature** for a more adventurous voice, or **Canons** for echoes.
-11. **A harmonograph.** Choose **Pendulum Garden** and press Play. Follow one pen's line: it rings its low note where it crosses the vertical line and its high note at the horizontal one. In Visuals try Line fade **Whole drawing** or **Symmetry**.
-12. **A singing plate.** Choose **Singing Sand** and press Play. Each wheel plays as it touches the plate, and the sand runs to the lines of the pattern it rings: low notes draw simple figures, high notes intricate ones. Every four minutes all fourteen meet and the plate blooms. Try **Plate** in View with any scene.
+1. **Feel.** Choose Still Water and press Play. Turn the six dials in Feel, then tap the **Tide** mood. Each drag or tap is one undo step.
+2. **Shuffle.** Press **Shuffle** for a calm new scene (Discovery v7). Press **▾** beside it to choose a mood, then **More like this**. **←** goes back.
+3. **New scene.** Press **New scene** and make a scene in six steps, from how it moves to colour and light. **Finish** keeps it; **Cancel** returns.
+4. **A singing plate.** Choose **Singing Sand**. Sand runs to the lines of each pattern struck, and the plate blooms when all fourteen voices meet.
+5. **A conversation.** Choose **Between the Words**. In Rhythm raise **Agreement** for fewer, stronger notes.
+6. **A harmonograph.** Choose **Pendulum Garden** and follow one pen's line. In Visuals try **Symmetry**.
+7. **Listen before choosing.** In Music press **▶** beside Instrument and move through the list to hear each sound. **Every sound in this scene**, below it, re-voices every part.
+8. **Make a sound.** Open **Sound designer** in Music, turn **Brightness** and **Ring time**, play the keyboard and save it. It joins every instrument menu.
+9. **Layers.** Recall Discovery 14184 (v6) in Library. Its two shape layers are listed under **Layers** on the left, each with an eye, a speaker, Solo and a lock.
+10. **Share.** Edit any scene and press **Share**: the link opens it, edits included, in any browser.
 
 The **Guide** in the header walks through these in seventeen short steps; each step opens the controls it names, with its own words for Repeating groups, a Conversation, a Harmonograph and phones.
 
-### Feel
+## Find a tool and the Guide
 
-Six dials, each 0–100, over the main layer and the whole mix. **Pace** sets the speed (every voice keeps its exact meetings). **Density** sets how many parts play: the highest, fastest voices or groups rest first and the bass stays; with voices it is the same setting as Orbital voices. **Depth** sets the body underneath (Resonance bloom, bass and pad; near the top the bass drops an octave). **Space** sets reverb and echoes. **Warmth** gives softer note starts, longer tails and darker echoes, and reaches every shape layer. **Drift** loosens notes slightly in time (voices) or spreads phrases apart (patterns); pitches never change. Mood chips set Depth, Space and Warmth in one tap. The Shuffle moods choose a progression for the next shuffle instead. Details: [docs/feel-controls.md](docs/feel-controls.md).
+Press **/** or click **Find a tool**. Try **fine drift**, **octagon**, **camera** or **bass**. Use the arrow keys and Enter to jump to a result. If the option requires another arrangement or setting, or its button is unavailable, a note says what to do first: in the editor, or under the header on a phone. Search leaves the music unchanged. It also finds **Save as preset**, **Favorite** and **Export backup**.
 
-### Night mode
+The long tabs (Rhythm, Parts, Music, Mix, Visuals) open with a **Jump to** row: what the tab edits (Whole scene, or the voices or groups of this shape) and a link to each section. On a phone it is one line that scrolls sideways. How entries map to controls, and how to add one, is in [docs/FEATURES.md](../docs/FEATURES.md#find-a-tool).
 
-Night plays a gentler version of the open scene and never edits it; Exit Night brings it back exactly.
+## Scenes and arrangements
 
-| Preset | What happens | Timer | Fade |
-| --- | --- | --- | --- |
-| Screen saver | The scene keeps playing, slower and dimmer, drifting slowly against burn-in. Sound is optional. | All night (quiet) by default, or 15–90 min | 5 min |
-| Wind down | Parts drop out one at a time, the pace falls in two steps, the light and the tone darken, and it ends on a soft bed of sound. | 30 min by default, 15–90 min | 10 min |
-| Sleep sounds | Very sparse and quiet, with a near-black screen. | 45 min by default, 15–90 min or All night (quiet) | 20 min |
+The studio has twenty-two built-in scenes under **Composition** (top left; the Scene panel on phones). Every scene is one of four arrangements, chosen on the left: **Individual voices** (eight views), **Repeating groups** (five paths), **Conversation** (the Iris tile) and **Harmonograph** (the Rosette tile).
 
-While Night is on, every note starts softly, very high notes drop an octave, a low-pass filter darkens the sound, Resonance's bloom is off, notes that would land together are strummed over up to 0.2 s and softened instead of accented, and only a few note starts are allowed each second. Picture and sound fade together on the audio clock; at the end playback stops, the screen goes dark and the screen is free to sleep (All night instead settles at a quiet level and keeps playing). Brightness runs from 5% to 30%. The screen stays on while Night plays (where the browser allows it; the sheet says if it can't). Set the volume as quiet as you can still hear it and keep the phone away from the pillow. On iPhone and iPad, sound stops when the screen locks: keep the screen on and plug in. Night makes no health or sleep claims.
+Choose a composition on the left. Click a shape to open its Visuals controls. For individual voices, the same trigger editor is available in Visuals and Rhythm. For repeating groups, use Visuals to set travel and camera, Rhythm to shape the phrase and Music to choose the chord cue. Click an arrangement heading to return to its last shape without leaving the current editor.
 
-### Randomize · random v1
+Choose **Individual voices** for independent rhythms and triggers or **Repeating groups** for copies of a phrase. Switch back at any time within the same scene: each arrangement keeps its own edits, and they share instruments, progression, mix, speed and palette. A Conversation and a Harmonograph have their own controls in the same tabs.
 
-Randomize draws from every setting instead of a curated structure, with no calm bar. Each tab's choices are drawn evenly over what its controls offer: the arrangement half and half, then each view (Individual voices) or path (Repeating groups) evenly. Sizes and times are drawn evenly by ratio (as many from 8 to 80 as from 80 to 800): voice count 2 up to the device cap, cycle 8 s to an hour, lap 8–600 s, attack and release. Turns are whole numbers in one of four shapes (a run, any numbers, harmonics, one speed) sized by a density of 0.3–24 strikes a second; a draw busier than about 40 strikes a second stretches its cycle, then thins its turns. Angular coincidence and Path intersections are drawn with at most 32 voices. A long cycle keeps at most about 8,000 turns, so the Rhythm tab stays quick; a draw under 0.3 strikes a second plays on a shorter cycle, and a pattern's first note comes within 12 s, so every scene sounds in its first minute. Added shapes are held to 10 strikes a second each as they play. Levels stay in bands: Struck notes 90–180%, Ambience and Effects 20–80%, voices and groups 40–100%, shapes 40–90%. Mute, solo, hidden and Master volume are never drawn. A quarter of scenes add one or two shapes, which share the voice cap. Each part of a scene draws from its own seeded stream, so keeping one part (Keep rhythm, say) leaves the others as the plain number draws them. The version (`rv`) and the stored options (`randomOptions`: the phone's voice cap and any kept key, sound, look or rhythm) rebuild the scene; a change to the generator must be a new version.
+| Tab | Individual voices | Repeating groups |
+| --- | --- | --- |
+| Feel | Six dials and moods over the whole scene | Same dials; Density rests whole groups |
+| Rhythm | Turns, triggers, duration, swing | Groups, copies, notes, spacing, drift |
+| Parts | Instruments, solo, steps, timing | Instruments, solo, mute, volume and pan per group |
+| Music | Melody, chords, bass and effects | Chords, change cues, bass and effects |
+| Mix | Levels, air, ducking, effects, and Space & depth (Chorus, Reflections, Shimmer) | Same controls |
+| Visuals | Eight views and their trigger targets | Five paths, travel and 3D camera |
+
+- **A conversation.** Choose **Between the Words** and press Play. The header counts the notes said. In Rhythm raise **Agreement** for fewer, stronger notes; in Music raise **Temperature** for a more adventurous voice, or **Canons** for echoes.
+- **A harmonograph.** Choose **Pendulum Garden** and press Play. Follow one pen's line: it rings its low note where it crosses the vertical line and its high note at the horizontal one. In Visuals try Line fade **Whole drawing** or **Symmetry**.
+- **A singing plate.** Choose **Singing Sand** and press Play. Each wheel plays as it touches the plate, and the sand runs to the lines of the pattern it rings: low notes draw simple figures, high notes intricate ones. Every four minutes all fourteen meet and the plate blooms. Try **Plate** in View with any scene.
+- **A breath.** Choose Many Voices, One Breath: 48 voices on Spokes, six arms of one pendulum wave round the centre. In Visuals turn on **Chains** to thread each group on one line, or set Pitch layout to **Speed order**.
+
+## Shuffle, Randomize and New scene
+
+### Shuffle options
+
+Press the **▾** next to Shuffle. Choose a **Mood** (Any, Dawn, Night, Tide, Glass, Ember or Cathedral), an **Arrangement** (Voices · own speeds or Patterns · repeated phrase) and a **Notes** range, and press **Shuffle now**. **Keep key**, **Keep sound**, **Keep look** and **Keep rhythm** carry parts of the open scene into the next one. **More like this** keeps the mood, arrangement, key and size with a new number. **Add as layer** stacks a lighter shuffle on this scene as a shape layer, in the same key and chords; Undo removes it. **←** and **→** step through the last 30 scenes you opened, edits included. The options are kept in this browser and stored on each new scene, so Library recalls its number with them.
 
 ### Shuffle · Discovery v7
 
@@ -85,43 +84,125 @@ Each v6 shuffle drew one of eight structures, then a view or path for it (every 
 
 Every scene starts as one line or as evenly spaced arms and returns there exactly. Low notes sit inside and high notes outside, and the deep bass changes the chord on its strikes. Some scenes use View rhythm, Copies share rings or Chains. A Notes range outside 12–40, and Keep rhythm, build the v5 way. Library → Version keeps v5 and older numbers recalling exactly.
 
-### Discovery v5 (shuffles before v6)
+### Discovery v5 and v4 (recall only)
 
 Each shuffle has 20 to 30 voices by default (the Notes range in Shuffle options goes up to 88) and is built from one pendulum wave: a run of consecutive speeds, played by two or more bands of voices that are copies of it, rotated to start as evenly spaced, symmetric arms (Night, Tide, Cathedral; mirrored about the strike line on swinging views) or twice as fast, a rhythmic octave (Dawn, Glass, Ember). Bands run from low register inside to high outside, and after the voices line up each band sweeps upward from inside to outside. The slowest, deepest bass conducts: the chord changes on each of its strikes, and the bass sounds the new chord. Every built-in preset's first sweep rises the same way. The cycle is long, so the figure drifts in and out of sync slowly; larger scenes get slower voices rather than busier ones. Notes stay on v4's clean ladder. Library → Version keeps v4, v3, v2 and v1 numbers recalling exactly as before.
 
 Discovery v4 (recall only): each shuffle has 20–30 voices in layered groups over one clean note ladder: a bass, a slow low band, an arpeggio wave on chord tones and stepwise waves in the middle and high registers, each group in one rendered instrument chosen for the mood. The ladder keeps every note clear of the pad and bass (no semitone or minor-ninth rubs), the melody stays between E2 and C7 (bass from E1), and turn counts are spaced so pendulum-wave sweeps run audibly voice by voice. Notes can repeat across groups but never within one. Library → Version keeps v3, v2 and v1 numbers recalling exactly as before.
 
-### Share a discovery
+### Randomize · random v1
 
-Share (beside Favorite in the left rail; Scene panel on phones) makes a link: `?d=<number>&v=<version>` for a discovery, plus `&o=<options>` (base64url JSON of the stored Shuffle options) for a steered one, or `?p=<name>` for a built-in composition. Phones use the share sheet; computers copy the link and show *Link copied*; the Share panel always shows the link. Opening a link rebuilds the scene with `recallDiscovery` at the listener's volume, after checking every value with the score validator, puts the previous scene on Back and removes the parameters from the address (`history.replaceState`), so a reload does not open it again. A bad or newer-version link says why and keeps the last scene. It works offline: the service worker serves the page for any query string. Any other scene (edited, a New scene, a user preset, one playing user sounds) shares whole: `#sv=1&s=<payload>`, the scene as canonical JSON without the master volume, compressed with raw DEFLATE (src/engine/deflate.ts, synchronous so Share still runs inside the tap) and written as base64url (src/engine/sceneLink.ts). The fragment never reaches the server and avoids server address limits; the query (`?sv=1&s=`) is read too. Opening one inflates it (at most 2 MB), checks it with the score validator and opens it like any link; a damaged, cut-short or newer (`sv` above 1) link says why. A tab already showing the app reads it on hashchange. Over 7,000 characters Share points to Export backup instead. tests/fixtures/scene-link-v1.json pins sv=1 links that must keep opening the same scenes. **Open discovery #** (top of Library and in Shuffle options) takes a number with its version, defaulting to the newest, or a pasted link. Code: src/engine/share.ts and src/components/OpenDiscovery.tsx.
+Press **Randomize** beside Shuffle (or **Shift+D**). Every setting in every tab is drawn at random, and the status says *Random: not checked for calm*. Master volume stays where it was. Press it again, Shuffle, or adjust what you hear; **←** returns to the scene before. The Keep toggles in Shuffle options apply. Share sends `?r=<number>&rv=1`, which rebuilds the same scene anywhere.
 
-### Voices, pitch layout and instruments
+Randomize draws from every setting instead of a curated structure, with no calm bar. Each tab's choices are drawn evenly over what its controls offer: the arrangement half and half, then each view (Individual voices) or path (Repeating groups) evenly. Sizes and times are drawn evenly by ratio (as many from 8 to 80 as from 80 to 800): voice count 2 up to the device cap, cycle 8 s to an hour, lap 8–600 s, attack and release. Turns are whole numbers in one of four shapes (a run, any numbers, harmonics, one speed) sized by a density of 0.3–24 strikes a second; a draw busier than about 40 strikes a second stretches its cycle, then thins its turns. Angular coincidence and Path intersections are drawn with at most 32 voices. A long cycle keeps at most about 8,000 turns, so the Rhythm tab stays quick; a draw under 0.3 strikes a second plays on a shorter cycle, and a pattern's first note comes within 12 s, so every scene sounds in its first minute. Added shapes are held to 10 strikes a second each as they play. Levels stay in bands: Struck notes 90–180%, Ambience and Effects 20–80%, voices and groups 40–100%, shapes 40–90%. Mute, solo, hidden and Master volume are never drawn. A quarter of scenes add one or two shapes, which share the voice cap. Each part of a scene draws from its own seeded stream, so keeping one part (Keep rhythm, say) leaves the others as the plain number draws them. The version (`rv`) and the stored options (`randomOptions`: the phone's voice cap and any kept key, sound, look or rhythm) rebuild the scene; a change to the generator must be a new version.
+
+### New scene
+
+Press **New scene** beside Shuffle. Six steps take the editor panel while the stage keeps playing: how it moves (a view, Plate included, a path, Iris or Rosette; from a Plate scene it starts on Plate), voices and symmetry (groups as arms, a mirrored pair or octave copies), how they meet (Calm, Lively or Long journey, Start, strike points), harmony (key, mood, a progression or a Harmony walk, a bass that changes the chords), sounds (▶ plays each family) and colour and light. Each choice changes the scene at once and is one Undo step; **Skip** leaves a step to chance; the badge says Calm or Lively. **Finish** keeps it as a normal scene with every tab editable; **Cancel** returns to the scene you had.
+
+## Sound
+
+### Feel
+
+Feel is the first tab. Choose Still Water and press Play. Turn **Pace**, **Density**, **Depth**, **Space**, **Warmth** and **Drift**; the line under each dial says what it set (for example "2× speed · cycle 00:24" or "3 of 4 voices"). Tap the **Tide** mood: Depth, Space and Warmth move together and the panel says "Feels like Tide". **Sleep** only moves toward calm. Each drag or tap is one undo step. A dial that can do nothing says what it needs (Density with a soloed voice offers Clear solos).
+
+Six dials, each 0–100, over the main layer and the whole mix. **Pace** sets the speed (every voice keeps its exact meetings). **Density** sets how many parts play: the highest, fastest voices or groups rest first and the bass stays; with voices it is the same setting as Orbital voices. **Depth** sets the body underneath (Resonance bloom, bass and pad; near the top the bass drops an octave). **Space** sets reverb and echoes. **Warmth** gives softer note starts, longer tails and darker echoes, and reaches every shape layer. **Drift** loosens notes slightly in time (voices) or spreads phrases apart (patterns); pitches never change. Mood chips set Depth, Space and Warmth in one tap. The Shuffle moods choose a progression for the next shuffle instead. Details: [docs/feel-controls.md](docs/feel-controls.md).
+
+### Instruments
+
+- **Rendered instruments**: Felt Piano, Glass Bell, Celesta, Wood Marimba, Vibraphone, Harp, Kalimba, Singing Bowl, Soft Pad and Warm Bass are synthesized once per note offline in the browser and played as one buffer per strike. The legacy sounds keep their exact oscillator patches. The polyphony budget is estimated from the device and adapts to lateness, retiring the quietest sounding note first. Details: [docs/instruments.md](docs/instruments.md).
+- **Listen before choosing**: ▶ beside every instrument menu opens its sounds as a list grouped by family; moving to a sound plays the chord playing now. Enter chooses, Escape keeps the sound you had.
+- **Instrument** (Music) is what every part set to Inherit plays; the line under it says how many parts play it. **Every sound in this scene**, below it, lists every part with its sound and ▶, so you can re-voice the whole scene in one place.
+- **Sound designer** (Music, or Design a sound… in any instrument menu): start from a rendered instrument, shape it with the dials, play it on the keyboard and save it. Saved sounds join every instrument menu, travel in backups and share links, and export as files.
+- **Melody shape** (Music, individual voices): **Scale steps**, **Chord arpeggio** or **Pentatonic** give the melody voices one ordered set of notes from voice 1 upward. **As composed** keeps each voice's own pitch.
+
+### Chords and progressions
+
+Open Still Water. In Music open Write progression, choose Examples → Open air and press Apply progression. Then try I–IV–V–I with Voice leading on Smooth and on As written. In Custom chords, Invert up and Invert down move one chord. Then open Harmony walk, choose Hexatonic and press Apply walk: the chords travel one edge at a time (P, L or R) and return home.
+
+A progression written in numerals is stored as fixed chords. Changing Key afterwards does not transpose it. Write it again in the new key.
+
+### Mix, Resonance and Space & depth
+
+Open Long Arc. In Mix press Deep resonance, then Play. When the notes align, listen for the low bloom and the strings ringing underneath. Move Resonance between 0% and 75% to compare. 0% is the original sound.
+
+**Space & depth** (Mix): Chorus widens the notes with slow detuned copies (Chorus rate sets how fast they drift). Reflections adds the first echoes of a room, 7 to 67 ms after each note at Room size 100%; Room size (50–150%) spaces them. Shimmer adds a soft halo an octave and a twelfth above each note, in the reverb only, so it needs Reverb above 0 (Night halves it). All three are off by default and return through Effects.
+
+## Rhythm
+
+**88 voices.** Choose Long Arc, then Orbits on the left. In Rhythm set **Orbital voices** to 88 and press Play. Low notes are on the inner orbits and the bass on its own outer lane. Phones offer up to 48.
 
 - **Orbital voices** (Rhythm) goes from 2 to 88 on computers and to 48 on phones. Raising it past the voices a scene stores adds new ones that continue its top voice; lowering it hides voices without erasing them. Past 30 voices a Melody shape or voice ladder plays in groups: every voice has its own note within its group, and groups may share notes. Past 30 voices the stage draws thinner rings and shorter trails, and the voice balance falls so an 88-voice alignment is no louder than 30.
+
+### Note triggers and alignment
+
+In Rhythm, choose Note trigger. Play point sounds at the top of an orbit or on each center pass of a pendulum or string. View rhythm gives Pendulums and Strings a rhythm of their own: a bell beside the centre makes a long-short lilt (Bell angle), and a slanted bow makes a lilt that grows from the fastest to the slowest string of each group (Bow angle). Both still play two notes a turn, and bass voices keep the centre. The other views play once a turn, as Play point does: Gate tilt slants the gate on Orbits, so a line-up becomes an even roll, fastest first; Wavefront on Ripples makes a roll that quickens outward; Terraces on Cascade land each voice group as one chord, group by group; Breath on Spokes plays every voice at one ring on its way in; and Figure ratio on Lissajous ties a knot, a cell of one long gap and short ones (3:2 gives 2/3, 2/3 and 5/3 of a turn). Plate keeps the play point. Under View rhythm, Partial and Full alignment count to the first note after the voices line up. Spokes moves each voice in and out along its own spoke and plays once a turn at the rim of its band (Follow geometry adds the hub end). Angular coincidence plays the voices that pass one another at the same angle. A group crossing triggers each voice once. Voices locked together do not repeatedly trigger. In Five · Seven · Eleven, select Angular coincidence and restart. After the opening, voices one and three meet at 20 seconds, then two and three at 30 seconds.
+
+Path intersections switches the orbital display to overlapping circles. Each voice plays as it crosses either marked intersection with the next numbered path, wrapping from the last to the first. This is a geometric crossing, so the other planet can be elsewhere. Pendulums and Ripples keep the same underlying event times. In both alternate modes, one step still spans an entire turn. Muting silences a voice and preserves its path.
+
+Points per turn, at the top of Strike points in Rhythm and Visuals, sets every voice to One point, Two points · both sides, Three points or Four points evenly round each turn, and Rotate points turns them along every path (0° is the play point). In Long Arc, Two points · both sides adds a point on the left of each figure, so the slow voices play twice as often; One point turned to 180° moves the point to the left. The readout gives the strikes a second, and Edit points… opens the Custom points editor on the same points. These are Custom points, so bass voices follow them too; One point at 0° is Play point.
+
+Repeating groups have Points per lap under Strike points in Rhythm and Visuals: One point, Two points · both sides, Three points or Four points evenly spaced in each note's lap, and Every corner on a polygon, star or drawn path of 5 to 24 corners. Every note strikes at each point it passes, so on the Pendulum path Two points · both sides strikes at both ends of the swing. Rotate points moves the points along the path. Each point is drawn as its own gold line of diamonds, and the readout gives the strikes a second. In a scene of several shapes, pick the layer to edit in Layers on the left, for example the pendulum pattern in front of the orbits in discovery 14184.
+
+Full and partial timers track shared top crossings independently of note triggers. Hover over the partial time to see the voice numbers. None means no partial meeting remains before the next full alignment. With starting offsets (a v5 discovery's rotated or mirrored bands, or after Freeze) the full timer reads Arms return: it counts down to when every voice is back at its starting angle, and the partial timer counts to the next pair striking together or back on a shared arm. A dash means the forecast is unavailable during drift, the first glide cycle or expressive timing.
+
+### Strike points and Start
+
+In Long Arc, open Rhythm → Strike points and choose **Two points · both sides**: each figure now strikes on the left too. Under Cycle & tempo set **Start** to Apart and press Restart to watch the voices come together.
+
+**Start** (Rhythm → Cycle & tempo, Individual voices) sets where playback starts and Restart returns. **Together** starts where the voices gather closest, to watch them separate: all in one line where they meet (offsets of your own, such as Spread evenly, can meet later in the cycle), or for rotated copies that never all meet, each copy in its own line (as Arms return counts). **Apart** starts where they are spread most evenly, the last such moment before they meet (a pendulum wave of n voices: 1/n of the return before it, 8 s in Low Tide), to watch them come together. **Jump to together** and **Jump to apart** move the playhead to the next such moment. Only the starting point moves, never the music.
+
+### A bass that conducts
+
+In Low Tide, open Parts and press **Add bass voice**, then turn on **Changes chord**: the chord moves on each of its strikes. Try **Bass dynamics** → Cycle arc, and **Bass voice octave** → Deeper (−2) in Music.
+
+### Cycle timing
+
+Choose Five · Seven · Eleven or Three against Two from Composition. In Rhythm, open the rhythm editor and enter your own counts or select Randomize, then Apply rhythm. This sets the voice count, clears solo and resets drift and offsets. Cycle length sets the pace for custom counts.
+
+In Orbit speeds, set the target base RPM and inspect the actual RPM of each voice. Select a voice to edit it. Starting positions can also spread the voices evenly.
+
+In Rhythm, pick a beat count or choose Custom duration, enter 8–3600 whole seconds and press Apply. Timed cycles keep the selected duration when tempo changes. Automatic voices start at the nearest whole turn count to one turn per four beats. Each successive voice adds a turn. The Great Convergence uses 600 beats at 120 BPM for 60–71 turns over five minutes (150–161 before the presets were re-voiced).
+
+In Parts, edit Turns per cycle and press Enter or leave the field. Each voice is capped at 180 RPM. A shorter cycle can temporarily limit a saved override. Use automatic speed resets one voice. Restore automatic speeds resets all voices.
+
+The countdown tracks the next shared crossing at the top. For example, 10 and 15 turns in 30 seconds meet every six seconds. Offsets and free-running speeds show Free. In Parts → Free timing, use a ratio or fine drift to change the nominal speed. Fine drift ranges from −2% to +2%. In Rhythm, Freeze removes the free speed changes and restarts the cycle at the current angles. Glide does the same and reduces those offsets to zero over the first cycle. Realign immediately restarts at zero. These actions restart step sequences too.
+
+Quantization moves strikes to a fraction of the beat. Swing then delays alternate turns by a fraction of their duration. Per-layer Shift and seeded Humanize apply last. Each shift is limited to 45% of a turn to keep strikes in order. Shared downbeats stay fixed in exact timing. Interpolation between strikes keeps visible hits and scheduled notes on the same clock. Changing timing during playback preserves the fraction of the cycle elapsed and can reposition individual planets.
+
+The scheduler polls every 25 ms and queues 120 ms ahead on the audio clock. A delayed poll skips stale events. The renderer computes positions independently at the current audio beat. Harmony selects stacked thirds for more layers. Chaos varies velocity and pitch with occasional chromatic notes. The saved seed makes pitch choices repeatable. Wander currently selects a bounded nearby degree on each step.
+
+### Build a pattern (Repeating groups)
+
+1. Choose **Sixfold** under Composition, press Restart, then Play. One lap takes 48 seconds at 1× (set Speed to **4×** for 12 seconds), and the chord changes once a lap, from D minor to B flat. The gold ring marks the note that moves the chord.
+2. Under **Music**, set **Advance by** to **Hold**. The ring disappears and the chord stays fixed. Try **Timer** with 7 seconds at 1×, or **Cycle** with half a lap. For a musical cue choose **Strike**. Group 2, Copy 1, Note 4 moves the ring to a different note. Press Enter after editing a number. Strike pitch chooses which chord supplies that note.
+3. Compare **Resonate**, **Sustain** and **Notes only** under Chord sound. For just the moving notes and a soft background, choose Notes only and turn **Mix → Air** up to 30%. Air is filtered stereo noise. Ambience controls its level along with bass and pad.
+4. In **Rhythm**, set **Copies** to 2 and **Spacing** to 50%. Each group now plays two phrases with a pause between them. Note drift fans out each phrase. Group drift shifts whole groups. Lock speeds sets both to zero. Restore drift sets them to 7% and 5% respectively, including on older saved patterns. These are percentages of the base lap speed. Sixfold returns to its starting spacing after 100 laps at these settings. Set **Note order** to Custom and enter **1 3 5 8 7 5 3 2**. Edit the progression in Music with Add chord and Remove last.
+5. In **Visuals**, try **Petals**, **Sides** 5, **Travel** Alternate and **3D**. Drag the stage to orbit, or use **Camera tilt** and **Camera turn** under Camera & depth. Reset camera restores angle and zoom. Switch to 2D to see the paths head on.
+6. Use **Save as preset** for a reusable copy and **Library → Export backup** to keep it outside the browser. Switch between **Individual voices** and **Repeating groups** to compare arrangements. Save before switching compositions or shuffling.
+
+Each repeating layer has a path and motif. Groups × copies × notes supports up to 2,048 points. Dense combinations reduce effective playback speed to keep nominal throughput within 96 strikes per second and show a notice in Rhythm. The mixer's polyphony budget adapts to the device and retires the quietest sounding note first. Progressions hold up to 1,024 entries. A custom chord holds up to 24 tones. Camera movement uses perspective projection and depth sorting on the canvas. It is available in Visuals for repeating groups.
+
+## Visuals
+
+Visuals switches between the eight views during playback. Plate rings a square plate in each struck voice's pattern and draws its sand on the pattern's still lines. A pendulum sounds on its rightward center crossing. The ripple view places voices at fixed locations and draws waves on strikes. Nebula, Circuits and Liquid expand the palettes.
+
 - **Pitch layout** (Visuals, both arrangements): **Low inside → high outside** (default) puts low notes on inner orbits, short pendulums, left strings, small figures, centre pools and inner group lanes; **High inside → low outside** flips it; **Voice order** keeps the voice numbers; **Speed order · fastest inside** (Individual voices) draws the fastest voice on the inner lane and each lane out a little slower, one wave like a row of pendulums, and says when that mixes the pitches. Only the drawing changes, never the timing.
 - **Copies share rings** (Visuals, Individual voices; off by default): voice groups that are copies of each other (the same speeds, such as the rotated arms of a Shuffle v5 scene) draw on one set of rings, rods or strings, so their arms sit at equal distances and turn as true rotations. Ripples keeps a pool for each voice. Drawing only.
 - **Chains** (Visuals → Color & light, both arrangements; off by default): threads each voice group on one thin line in its colour, low notes to high, so a pendulum wave reads as spirals and necklaces. Bass voices stay out. In Repeating groups it shows each group's strand, the line Links draws, even with Links at zero. Drawing only.
-- **Melody shape** (Music, individual voices): **Scale steps**, **Chord arpeggio** or **Pentatonic** give the melody voices one ordered set of notes from voice 1 upward. **As composed** keeps each voice's own pitch.
-- **Rendered instruments**: Felt Piano, Glass Bell, Celesta, Wood Marimba, Vibraphone, Harp, Kalimba, Singing Bowl, Soft Pad and Warm Bass are synthesized once per note offline in the browser and played as one buffer per strike. The legacy sounds keep their exact oscillator patches. The polyphony budget is estimated from the device and adapts to lateness, retiring the quietest sounding note first. Details: [docs/instruments.md](docs/instruments.md).
+- **Detail** (Visuals → Color & light): Auto (the default) draws less when the picture falls behind and more again when it can; Full draws everything; Light draws fewer currents, stars and grains of sand and uses fewer pixels on phones. It is kept on this device, not in the scene.
 
-### MIDI keyboard and DAW
+**See strikes coming.** Choose Polygon under Repeating groups. New patterns start with Strike line set to Straight in Visuals, so the diamonds line up on one vertical line and each note's arrival is easy to predict. Patterns saved earlier keep the curve until you switch them.
 
-Mix → MIDI (Jump to MIDI). **Connect MIDI** asks the browser for MIDI (Chrome, Edge or Firefox on a computer; Safari has no Web MIDI). Then:
+## Layers and Parts
 
-- **Play by hand**: keys play the scene's instrument, or any other in **Keyboard sound**, over the scene, with velocity and the sustain pedal.
-- **Record chords**: hold a chord and let go; it joins the list. **Add to progression** or **Replace progression** writes the list into Music as custom chords, voiced as played. **Play chords into scene** makes each held chord the chord playing now.
-- **Knobs and faders**: Learn maps a knob to a Feel dial, Reverb, Shimmer, Chorus or Master volume, per keyboard, in this browser.
-- **Notes out**: choose a **MIDI output** (on a Mac, the IAC Driver: Audio MIDI Setup → Window → Show MIDI Studio → IAC Driver → Device is online; on Windows, loopMIDI) and a **Note routing** (MIDI only or Both). Logic Pro hears it on any software instrument track that is record-enabled or monitoring; in Bitwig add a Generic MIDI Keyboard on that port, or set a track's input to it. **MIDI channels** can split by role (bass on its own channel, drums on 10), group or voice. **MIDI clock** sends the playback tempo; **Panic** stops any hanging note. DAW setup in the panel has the steps.
+**Parts** (called Layers before 2026-12-22) edits one part of the selected layer: a voice, a group, a Conversation part or a pen. **Layers**, in the left rail, lists the shape layers themselves.
 
-### Phones and the installed app
+In Parts, select a numbered voice and edit its name, role, instrument and timing. Inward and Outward reorder slots, which also changes automatic speeds. Duplicate copies the selected voice and its pattern into the next slot. Use Solo on several voices to hear them together. Bass plays an octave lower. Drum uses a short pitch sweep with tuning controlled by the degree slider.
 
-On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals). Every control is at least 44 px, help opens with a long press, and two taps on the stage toggle Zen. Add to Home Screen (Safari) or Install (Chrome, Edge) for a full-screen app that works offline. If audio does not start, the status line says so; tap Play again.
+Open Step pattern to choose 1–16 steps. One revolution advances one step. A dash marks a rest and a dot marks an accent. Probability is repeatable for the same seed, voice index and turn. Pitch uses scale degrees for melodic voices and gate scales release duration. Reducing length discards later steps.
 
-## Musicality checker
-
-`node scripts/musicality.mjs all --seeds 40` reports every preset and 40 Shuffle numbers per version, worst first. `node scripts/musicality.mjs preset "Long Arc"` and `node scripts/musicality.mjs discovery 1234` report one scene. The engine tests hold every preset (except Ember Dance, which is deliberately lively) and Shuffle v3 to v7 to the calm bar (a v6 or v7 scene's shape layers heard together), and presets with voice groups and Shuffle v5 to rising sweeps; v1 and v2 misses are recorded ceilings. See [../docs/musicality.md](../docs/musicality.md).
-
-## Design a composition
+### Design a composition
 
 1. Open Sixfold. In **Layers** (left rail), **Duplicate shape** creates a new musical layer and picks it; **Add shape** adds one drawn as a shape you pick. Click **Edit shapes** in the Layers header: the picked layer's properties open on the right. Drag inside its dashed frame, stretch a corner or hold Shift as you resize to keep proportions. The round handle rotates the frame. Send back and Bring forward, under the list, change the drawing order. The main layer supplies timing and harmony. Hide shape and Mute shape, in the properties, act independently.
 2. With the copy selected, choose Star on the left. Set **Rate ×** to 0.75 and **Semitones** to −7 in Layer sound. Press Enter after a numeric edit. Try **Edit path points** in 2D. Drag vertices, insert points using small midpoint handles and Alt-click to delete. Shift-click a vertex to move the strike gate. Use Visuals → Strike vertex for the same choice. Changing a template replaces the outline.
@@ -133,39 +214,75 @@ On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhy
 
 Current bounds are 88 voices per layer (48 on phones), 12 musical layers, 16 visual instances per layer and 128 vertices per closed path. Dense combinations can be expensive. Shape order controls front-to-back compositing. 3D projection applies inside repeating groups. Edit their vertices in 2D. Individual voice templates keep their original motion equations and accept frame transforms. The portable player has playback controls only.
 
-## Finding the tools
+## Sharing and saving
 
-Choose a composition on the left. Click a shape to open its Visuals controls. For individual voices, the same trigger editor is available in Visuals and Rhythm. For repeating groups, use Visuals to set travel and camera, Rhythm to shape the phrase and Music to choose the chord cue. Click an arrangement heading to return to its last shape without leaving the current editor.
+### Recall a number
 
-Press **/** or click **Find a tool**. Try **fine drift**, **octagon**, **camera** or **bass**. Use the arrow keys and Enter to jump to a result. If the option requires another arrangement or setting, or its button is unavailable, a note says what to do first: in the editor, or under the header on a phone. Search leaves the music unchanged. It also finds **Save as preset**, **Favorite** and **Export backup**.
+In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Ember Road*, 29 pendulums. Version is v7; choose v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v5 1234 is *Lamplighter*, v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** beside Favorite for a link (`?d=1234&v=7`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
 
-The long tabs (Rhythm, Parts, Music, Mix, Visuals) open with a **Jump to** row: what the tab edits (Whole scene, or the voices or groups of this shape) and a link to each section. On a phone it is one line that scrolls sideways. How entries map to controls, and how to add one, is in [docs/FEATURES.md](../docs/FEATURES.md#find-a-tool).
+### Share a discovery
+
+Share (beside Favorite in the left rail; Scene panel on phones) makes a link: `?d=<number>&v=<version>` for a discovery, plus `&o=<options>` (base64url JSON of the stored Shuffle options) for a steered one, or `?p=<name>` for a built-in composition. Phones use the share sheet; computers copy the link and show *Link copied*; the Share panel always shows the link. Opening a link rebuilds the scene with `recallDiscovery` at the listener's volume, after checking every value with the score validator, puts the previous scene on Back and removes the parameters from the address (`history.replaceState`), so a reload does not open it again. A bad or newer-version link says why and keeps the last scene. It works offline: the service worker serves the page for any query string. Any other scene (edited, a New scene, a user preset, one playing user sounds) shares whole: `#sv=1&s=<payload>`, the scene as canonical JSON without the master volume, compressed with raw DEFLATE (src/engine/deflate.ts, synchronous so Share still runs inside the tap) and written as base64url (src/engine/sceneLink.ts). The fragment never reaches the server and avoids server address limits; the query (`?sv=1&s=`) is read too. Opening one inflates it (at most 2 MB), checks it with the score validator and opens it like any link; a damaged, cut-short or newer (`sv` above 1) link says why. A tab already showing the app reads it on hashchange. Over 7,000 characters Share points to Export backup instead. tests/fixtures/scene-link-v1.json pins sv=1 links that must keep opening the same scenes. **Open discovery #** (top of Library and in Shuffle options) takes a number with its version, defaulting to the newest, or a pasted link. Code: src/engine/share.ts and src/components/OpenDiscovery.tsx.
+
+### Presets, favorites and backups
 
 Save as preset and Reset preset are at the bottom left. Reset discards unsaved changes. The master volume control stays below the right editor. Library contains favorites, discovery recall and backup controls.
 
-Choose **Individual voices** for independent rhythms and triggers or **Repeating groups** for copies of a phrase. Switch back at any time within the same scene. Both arrangements keep their edits. They share instruments, progression, mix, speed and palette.
+Your last scene is remembered in this browser and reopens, paused, on your next visit. **Save as preset** stores a named copy in the Composition list; presets and favorites can be renamed and deleted. **Favorite** (the star) keeps a full snapshot, edits included. Library → **Export backup** downloads a file with the current scene, saved presets, favorites, recent discoveries and your sounds; **Import backup** merges it back. Everything lives in this browser for this site, so export a backup before clearing browser data.
 
-| Tab | Individual voices | Repeating groups |
-| --- | --- | --- |
-| Feel | Six dials and moods over the whole scene | Same dials; Density rests whole groups |
-| Rhythm | Turns, triggers, duration, swing | Groups, copies, notes, spacing, drift |
-| Parts | Instruments, solo, steps, timing | Instruments, solo, mute, volume and pan per group |
-| Music | Melody, chords, bass and effects | Chords, change cues, bass and effects |
-| Mix | Levels, air, ducking, effects, and Space & depth (Chorus, Reflections, Shimmer) | Same controls |
-| Visuals | Seven views and their trigger targets | Five paths, travel and 3D camera |
+## MIDI and DAWs
 
-## Build a pattern in the desktop studio
+Mix → MIDI (Jump to MIDI). **Connect MIDI** asks the browser for MIDI (Chrome, Edge or Firefox on a computer; Safari has no Web MIDI). Then:
 
-1. Choose **Sixfold** under Composition, press Restart, then Play. One lap takes 48 seconds at 1× (set Speed to **4×** for 12 seconds), and the chord changes once a lap, from D minor to B flat. The gold ring marks the note that moves the chord.
-2. Under **Music**, set **Advance by** to **Hold**. The ring disappears and the chord stays fixed. Try **Timer** with 7 seconds at 1×, or **Cycle** with half a lap. For a musical cue choose **Strike**. Group 2, Copy 1, Note 4 moves the ring to a different note. Press Enter after editing a number. Strike pitch chooses which chord supplies that note.
-3. Compare **Resonate**, **Sustain** and **Notes only** under Chord sound. For just the moving notes and a soft background, choose Notes only and turn **Mix → Air** up to 30%. Air is filtered stereo noise. Ambience controls its level along with bass and pad.
-4. In **Rhythm**, set **Copies** to 2 and **Spacing** to 50%. Each group now plays two phrases with a pause between them. Note drift fans out each phrase. Group drift shifts whole groups. Lock speeds sets both to zero. Restore drift sets them to 7% and 5% respectively, including on older saved patterns. These are percentages of the base lap speed. Sixfold returns to its starting spacing after 100 laps at these settings. Set **Note order** to Custom and enter **1 3 5 8 7 5 3 2**. Edit the progression in Music with Add chord and Remove last.
-5. In **Visuals**, try **Petals**, **Sides** 5, **Travel** Alternate and **3D**. Drag the stage to orbit, or use **Camera tilt** and **Camera turn** under Camera & depth. Reset camera restores angle and zoom. Switch to 2D to see the paths head on.
-6. Use **Save as preset** for a reusable copy and **Library → Export backup** to keep it outside the browser. Switch between **Individual voices** and **Repeating groups** to compare arrangements. Save before switching compositions or shuffling.
+- **Play by hand**: keys play the scene's instrument, or any other in **Keyboard sound**, over the scene, with velocity and the sustain pedal.
+- **Record chords**: hold a chord and let go; it joins the list. **Add to progression** or **Replace progression** writes the list into Music as custom chords, voiced as played. **Play chords into scene** makes each held chord the chord playing now.
+- **Knobs and faders**: Learn maps a knob to a Feel dial, Reverb, Shimmer, Chorus or Master volume, per keyboard, in this browser.
+- **Notes out**: choose a **MIDI output** (on a Mac, the IAC Driver: Audio MIDI Setup → Window → Show MIDI Studio → IAC Driver → Device is online; on Windows, loopMIDI) and a **Note routing** (MIDI only or Both). Logic Pro hears it on any software instrument track that is record-enabled or monitoring; in Bitwig add a Generic MIDI Keyboard on that port, or set a track's input to it. **MIDI channels** can split by role (bass on its own channel, drums on 10), group or voice. **MIDI clock** sends the playback tempo; **Panic** stops any hanging note. DAW setup in the panel has the steps.
 
-Each repeating layer has a path and motif. Groups × copies × notes supports up to 2,048 points. Dense combinations reduce effective playback speed to keep nominal throughput within 96 strikes per second and show a notice in Rhythm. The mixer's polyphony budget adapts to the device and retires the quietest sounding note first. Progressions hold up to 1,024 entries. A custom chord holds up to 24 tones. Camera movement uses perspective projection and depth sorting on the canvas. It is available in Visuals for repeating groups.
+## Night mode
 
-## Development checks
+Press **Night mode** in the top bar. Choose **Screen saver**, **Wind down** or **Sleep sounds**, a timer and the picture (Warm colours, Black background, Clock; Sound for Screen saver), then Start. Tap the screen to show Brightness, Volume and Exit Night; the controls fade after five seconds.
+
+Night plays a gentler version of the open scene and never edits it; Exit Night brings it back exactly.
+
+| Preset | What happens | Timer | Fade |
+| --- | --- | --- | --- |
+| Screen saver | The scene keeps playing, slower and dimmer, drifting slowly against burn-in. Sound is optional. | All night (quiet) by default, or 15–90 min | 5 min |
+| Wind down | Parts drop out one at a time, the pace falls in two steps, the light and the tone darken, and it ends on a soft bed of sound. | 30 min by default, 15–90 min | 10 min |
+| Sleep sounds | Very sparse and quiet, with a near-black screen. | 45 min by default, 15–90 min or All night (quiet) | 20 min |
+
+While Night is on, every note starts softly, very high notes drop an octave, a low-pass filter darkens the sound, Resonance's bloom is off, notes that would land together are strummed over up to 0.2 s and softened instead of accented, and only a few note starts are allowed each second. Picture and sound fade together on the audio clock; at the end playback stops, the screen goes dark and the screen is free to sleep (All night instead settles at a quiet level and keeps playing). Brightness runs from 5% to 30%. The screen stays on while Night plays (where the browser allows it; the sheet says if it can't). Set the volume as quiet as you can still hear it and keep the phone away from the pillow. On iPhone and iPad, sound stops when the screen locks: keep the screen on and plug in. Night makes no health or sleep claims.
+
+## Phones and the installed app
+
+On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals). Every control is at least 44 px, help opens with a long press, and two taps on the stage toggle Zen. Add to Home Screen (Safari) or Install (Chrome, Edge) for a full-screen app that works offline. If audio does not start, the status line says so; tap Play again.
+
+## Keyboard shortcuts
+
+Space plays or pauses when the canvas or page has focus. R restarts, M mutes, Z toggles Zen, F toggles fullscreen, Shift+D randomizes, [ and ] hide or show the scene rail and the editor, / focuses Find a tool, and Escape exits. When a button has focus, Space activates it.
+
+Undo and Redo are Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z (the last 50 edits).
+
+## For developers
+
+Development notes and verification records are in [HANDOFF.md](HANDOFF.md); the change policy is in [REGRESSION.md](REGRESSION.md).
+
+### Run the full studio
+
+Install Node.js 24 with npm. In a terminal inside resonance-desktop run
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local address Vite prints. `.claude/launch.json` at the repository root starts the same server on port 5175, which keeps the legacy 0.3.0 app on port 5173 undisturbed. Each origin has its own browser preset bank. Use the same origin and browser to reopen saved presets. Each Save as preset creates a new IndexedDB record. Clearing site data removes these records. Save a favorite before switching presets or using Shuffle. The portable player has no preset bank.
+
+### Portable player
+
+Open Resonance-Player.html in a current browser and click Play. The file works offline and contains a subset of the studio controls. Use Japanese Garden for a short cycle or The Great Convergence for a five-minute cycle. Click a planet to audition its starting pitch. The top of each orbit is the play point. Use ↺ to restart.
+
+### Development checks
 
 Run `npm run check` before handing off changes. It regenerates the portable player, builds the studio and runs `npm test`. The default test suite includes:
 
@@ -177,7 +294,11 @@ Run `npm run check` before handing off changes. It regenerates the portable play
 
 See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [docs/FEATURES.md](../docs/FEATURES.md) for what each feature is and which tests protect it. Use `npm run preview` to inspect the production build locally.
 
-## Source map
+### Musicality checker
+
+`node scripts/musicality.mjs all --seeds 40` reports every preset and 40 Shuffle numbers per version, worst first. `node scripts/musicality.mjs preset "Long Arc"` and `node scripts/musicality.mjs discovery 1234` report one scene. The engine tests hold every preset (except Ember Dance, which is deliberately lively) and Shuffle v3 to v7 to the calm bar (a v6 or v7 scene's shape layers heard together), and presets with voice groups and Shuffle v5 to rising sweeps; v1 and v2 misses are recorded ceilings. See [../docs/musicality.md](../docs/musicality.md).
+
+### Source map
 
 - src/main.tsx and src/App.tsx own React initialization, transport and composition selection.
 - src/App.tsx arranges the workspace. ShapePalette.tsx selects geometry and Finder.tsx (Find a tool) locates controls from the index in ToolFinder.tsx. Controls.tsx renders the active editor. Builder.tsx edits repeated groups.
@@ -202,54 +323,10 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/engine/walk.ts (pure: transform, walk, applyWalk) and src/components/HarmonyWalk.tsx own Harmony walk; `chordMode` in score.ts is Scale follows chord.
 - src/engine/iris.ts, src/visualizers/conversation.ts and src/components/Conversation.tsx own the Conversation arrangement (Between the Words).
 - src/engine/pendulum.ts, src/engine/harmonograph.ts, src/visualizers/harmonograph.ts and src/components/Harmonograph.tsx own the Harmonograph arrangement (Pendulum Garden).
-- src/components/Guide.tsx holds the Studio guide: each step's tab, its text, and its wording for Repeating groups and a Conversation.
+- src/components/Guide.tsx holds the Studio guide: each step's tab, its text, and its wording for Repeating groups, a Conversation and a Harmonograph.
 - src/engine/midi.ts (pure: note queue, clock, chord capture, knob smoothing, the MidiLink over Web MIDI) and src/components/Midi.tsx own MIDI; audio.ts reports strikes and chord beds to a StrikeTap and plays hand notes (Mixer.hand).
 - src/mobile.ts handles the phone audio session, wake lock, fullscreen and lifecycle.
 - tests contains the Node timing tests, a browser API simulation and the desktop and phone browser suites.
-
-## Desktop controls
-
-- Space plays or pauses when the canvas or page has focus. R restarts, M mutes, Z toggles Zen, F toggles fullscreen, D randomizes, [ and ] hide or show the scene rail and the editor, / focuses Find a tool, and Escape exits. When a button has focus, Space activates it.
-- Choose Five · Seven · Eleven or Three against Two from Composition. In Rhythm, open the rhythm editor and enter your own counts or select Randomize, then Apply rhythm. This sets the voice count, clears solo and resets drift and offsets. Cycle length sets the pace for custom counts.
-- In Orbit speeds, set the target base RPM and inspect the actual RPM of each voice. Select a voice to edit it. Starting positions can also spread the voices evenly.
-- **Start** (Rhythm → Cycle & tempo, Individual voices) sets where playback starts and Restart returns. **Together** starts where the voices gather closest, to watch them separate: all in one line where they meet (offsets of your own, such as Spread evenly, can meet later in the cycle), or for rotated copies that never all meet, each copy in its own line (as Arms return counts). **Apart** starts where they are spread most evenly, the last such moment before they meet (a pendulum wave of n voices: 1/n of the return before it, 8 s in Low Tide), to watch them come together. **Jump to together** and **Jump to apart** move the playhead to the next such moment. Only the starting point moves, never the music.
-- In Parts, select a numbered voice and edit its name, role, instrument and timing. Inward and Outward reorder slots, which also changes automatic speeds. Duplicate copies the selected voice and its pattern into the next slot. Use Solo on several voices to hear them together. Bass plays an octave lower. Drum uses a short pitch sweep with tuning controlled by the degree slider.
-- Open Step pattern to choose 1–16 steps. One revolution advances one step. A dash marks a rest and a dot marks an accent. Probability is repeatable for the same seed, voice index and turn. Pitch uses scale degrees for melodic voices and gate scales release duration. Reducing length discards later steps.
-- Visuals switches between the eight views during playback. Plate rings a square plate in each struck voice's pattern and draws its sand on the pattern's still lines. A pendulum sounds on its rightward center crossing. The ripple view places voices at fixed locations and draws waves on strikes. Nebula, Circuits and Liquid expand the palettes.
-
-## Note triggers and alignment
-
-In Rhythm, choose Note trigger. Play point sounds at the top of an orbit or on each center pass of a pendulum or string. View rhythm gives Pendulums and Strings a rhythm of their own: a bell beside the centre makes a long-short lilt (Bell angle), and a slanted bow makes a lilt that grows from the fastest to the slowest string of each group (Bow angle). Both still play two notes a turn, and bass voices keep the centre. The other views play once a turn, as Play point does: Gate tilt slants the gate on Orbits, so a line-up becomes an even roll, fastest first; Wavefront on Ripples makes a roll that quickens outward; Terraces on Cascade land each voice group as one chord, group by group; Breath on Spokes plays every voice at one ring on its way in; and Figure ratio on Lissajous ties a knot, a cell of one long gap and short ones (3:2 gives 2/3, 2/3 and 5/3 of a turn). Plate keeps the play point. Under View rhythm, Partial and Full alignment count to the first note after the voices line up. Spokes moves each voice in and out along its own spoke and plays once a turn at the rim of its band (Follow geometry adds the hub end). Angular coincidence plays the voices that pass one another at the same angle. A group crossing triggers each voice once. Voices locked together do not repeatedly trigger. In Five · Seven · Eleven, select Angular coincidence and restart. After the opening, voices one and three meet at 20 seconds, then two and three at 30 seconds.
-
-Path intersections switches the orbital display to overlapping circles. Each voice plays as it crosses either marked intersection with the next numbered path, wrapping from the last to the first. This is a geometric crossing, so the other planet can be elsewhere. Pendulums and Ripples keep the same underlying event times. In both alternate modes, one step still spans an entire turn. Muting silences a voice and preserves its path.
-
-Points per turn, at the top of Strike points in Rhythm and Visuals, sets every voice to One point, Two points · both sides, Three points or Four points evenly round each turn, and Rotate points turns them along every path (0° is the play point). In Long Arc, Two points · both sides adds a point on the left of each figure, so the slow voices play twice as often; One point turned to 180° moves the point to the left. The readout gives the strikes a second, and Edit points… opens the Custom points editor on the same points. These are Custom points, so bass voices follow them too; One point at 0° is Play point.
-
-Repeating groups have Points per lap under Strike points in Rhythm and Visuals: One point, Two points · both sides, Three points or Four points evenly spaced in each note's lap, and Every corner on a polygon, star or drawn path of 5 to 24 corners. Every note strikes at each point it passes, so on the Pendulum path Two points · both sides strikes at both ends of the swing. Rotate points moves the points along the path. Each point is drawn as its own gold line of diamonds, and the readout gives the strikes a second. In a scene of several shapes, pick the layer to edit in Layers on the left, for example the pendulum pattern in front of the orbits in discovery 14184.
-
-Full and partial timers track shared top crossings independently of note triggers. Hover over the partial time to see the voice numbers. None means no partial meeting remains before the next full alignment. With starting offsets (a v5 discovery's rotated or mirrored bands, or after Freeze) the full timer reads Arms return: it counts down to when every voice is back at its starting angle, and the partial timer counts to the next pair striking together or back on a shared arm. A dash means the forecast is unavailable during drift, the first glide cycle or expressive timing.
-
-## Cycle timing
-
-In Rhythm, pick a beat count or choose Custom duration, enter 8–3600 whole seconds and press Apply. Timed cycles keep the selected duration when tempo changes. Automatic voices start at the nearest whole turn count to one turn per four beats. Each successive voice adds a turn. The Great Convergence uses 600 beats at 120 BPM for 60–71 turns over five minutes (150–161 before the presets were re-voiced).
-
-In Parts, edit Turns per cycle and press Enter or leave the field. Each voice is capped at 180 RPM. A shorter cycle can temporarily limit a saved override. Use automatic speed resets one voice. Restore automatic speeds resets all voices.
-
-The countdown tracks the next shared crossing at the top. For example, 10 and 15 turns in 30 seconds meet every six seconds. Offsets and free-running speeds show Free. In Parts → Free timing, use a ratio or fine drift to change the nominal speed. Fine drift ranges from −2% to +2%. In Rhythm, Freeze removes the free speed changes and restarts the cycle at the current angles. Glide does the same and reduces those offsets to zero over the first cycle. Realign immediately restarts at zero. These actions restart step sequences too.
-
-Quantization moves strikes to a fraction of the beat. Swing then delays alternate turns by a fraction of their duration. Per-layer Shift and seeded Humanize apply last. Each shift is limited to 45% of a turn to keep strikes in order. Shared downbeats stay fixed in exact timing. Interpolation between strikes keeps visible hits and scheduled notes on the same clock. Changing timing during playback preserves the fraction of the cycle elapsed and can reposition individual planets.
-
-The scheduler polls every 25 ms and queues 120 ms ahead on the audio clock. A delayed poll skips stale events. The renderer computes positions independently at the current audio beat. Harmony selects stacked thirds for more layers. Chaos varies velocity and pitch with occasional chromatic notes. The saved seed makes pitch choices repeatable. Wander currently selects a bounded nearby degree on each step.
-
-## More to try
-
-1. **Deeper sound.** Open Long Arc. In Mix press Deep resonance, then Play. When the notes align, listen for the low bloom and the strings ringing underneath. Move Resonance between 0% and 75% to compare. 0% is the original sound.
-   - **Space & depth** (Mix): Chorus widens the notes with slow detuned copies (Chorus rate sets how fast they drift). Reflections adds the first echoes of a room, 7 to 67 ms after each note at Room size 100%; Room size (50–150%) spaces them. Shimmer adds a soft halo an octave and a twelfth above each note, in the reverb only, so it needs Reverb above 0 (Night halves it). All three are off by default and return through Effects.
-2. **Write a progression.** Open Still Water. In Music open Write progression, choose Examples → Open air and press Apply progression. Then try I–IV–V–I with Voice leading on Smooth and on As written. In Custom chords, Invert up and Invert down move one chord. Then open Harmony walk, choose Hexatonic and press Apply walk: the chords travel one edge at a time (P, L or R) and return home.
-3. **Watch a breath.** Choose Many Voices, One Breath: 48 voices on Spokes, six arms of one pendulum wave round the centre. In Visuals turn on **Chains** to thread each group on one line, or set Pitch layout to **Speed order**.
-4. **See strikes coming.** Choose Polygon under Repeating groups. New patterns start with Strike line set to Straight in Visuals, so the diamonds line up on one vertical line and each note's arrival is easy to predict. Patterns saved earlier keep the curve until you switch them.
-
-A progression written in numerals is stored as fixed chords. Changing Key afterwards does not transpose it. Write it again in the new key.
 
 ## Earlier versions
 

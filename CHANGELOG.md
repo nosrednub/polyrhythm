@@ -1,0 +1,38 @@
+# Changelog
+
+What changed in the studio (`resonance-desktop/`). Each line links its block in [docs/FEATURES.md](docs/FEATURES.md), which also lists the tests that protect it. Older releases are in [resonance-desktop/ROADMAP.md](resonance-desktop/ROADMAP.md#release-history).
+
+## Unreleased (2026-12-22)
+
+- [Plate](docs/FEATURES.md#views--individual-views): a new view where sand gathers on the lines of a ringing plate.
+- [Singing Sand](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in Plate scene of fourteen voices.
+- [Spokes](docs/FEATURES.md#views--individual-views): each voice breathes in and out along its own spoke; Many Voices, One Breath is the built-in piece.
+- [Speed order](docs/FEATURES.md#pitch-layout--pitch-layout), [Copies share rings](docs/FEATURES.md#share-rings--copies-share-rings) and [Chains](docs/FEATURES.md#chains--chains): new ways to draw the same music.
+- [Harmonograph](docs/FEATURES.md#harmonograph--harmonograph-scenes-and-pendulum-garden): pens on damped pendulums ring where they cross; Pendulum Garden is the built-in piece.
+- [Conversation](docs/FEATURES.md#conversation--conversation-scenes-and-between-the-words): rings that agree make a voice; Between the Words is the built-in piece.
+- [Discovery v7](docs/FEATURES.md#discovery-v7--discovery-v7-everything-the-app-plays-shuffle-default) is the Shuffle default: Conversations, Harmonographs, Spokes, harmony walks and more. Older numbers still recall exactly.
+- [More like this](docs/FEATURES.md#shuffle-more--more-like-this) keeps the kind: a Conversation gives another Conversation, a Harmonograph another Harmonograph.
+- [New scene](docs/FEATURES.md#new-scene--new-scene-guided-creation): build a scene in six steps, with tiles for every view and path, Plate, Iris and Rosette.
+- [Randomize](docs/FEATURES.md#randomize--randomize): a scene drawn from every setting, now on Shift+D.
+- [Sound designer](docs/FEATURES.md#sound-designer--sound-designer): make your own sound from a rendered instrument and use it in [every instrument menu](docs/FEATURES.md#user-sounds--your-sounds-in-every-instrument-menu).
+- [▶ Listen before choosing](docs/FEATURES.md#sound-audition--listen-before-choosing) beside every instrument menu.
+- [Every sound in this scene](docs/FEATURES.md#sounds-overview--every-sound-in-this-scene): re-voice every part from one list in Music.
+- [Instrument usage line](docs/FEATURES.md#instruments--instruments-and-second-voice): says how many parts play the scene's Instrument.
+- [MIDI](docs/FEATURES.md#midi-connect--connect-midi-and-daw-setup): play a keyboard over the scene, record chords, learn knobs, and send notes and clock to a DAW.
+- [Whole-scene share links](docs/FEATURES.md#share-link--share-a-discovery): any scene, edits and your sounds included, in one link (`#sv=`).
+- [Detail](docs/FEATURES.md#detail--detail-how-much-the-stage-draws): Auto, Full or Light, so the picture stays smooth on slower devices.
+- [Layers panel](docs/FEATURES.md#layers-panel--layers-shape-layers-and-their-groups): every shape layer in one list, with an eye, a separate mute, Solo and a lock.
+- [Edit shapes](docs/FEATURES.md#shape-layers--shape-layers): pick a shape in Layers; its properties open on the right.
+- [Parts tab](docs/FEATURES.md#workspace-layout--studio-layout-and-editor-tabs): the Layers tab is now Parts, with Part instrument and [Group part](docs/FEATURES.md#group-layers--group-parts-and-auto-spread). Old names still work in Find a tool.
+- [View rhythm](docs/FEATURES.md#view-rhythm--view-rhythm-bell-bow-gate-tilt-wavefront-terraces-breath-knot): a rhythm from each view's shape (Bell, Bow, Gate tilt, Wavefront, Terraces, Breath, Knot).
+- [Points per turn](docs/FEATURES.md#point-presets--points-per-turn-and-rotate-points) and [Points per lap](docs/FEATURES.md#lap-points--points-per-lap-and-rotate-points-repeating-groups): more strike points in one choice.
+- [Start Together or Apart](docs/FEATURES.md#start--start-together-or-apart): watch the voices separate or come together.
+- [Bass voices](docs/FEATURES.md#bass-voices--bass-voices-add-chord-root-changes-chord-dynamics-and-octave): a slow bass that can change the chord.
+- [Harmony walk](docs/FEATURES.md#harmony-walk--harmony-walk) and [Scale follows chord](docs/FEATURES.md#scale-follows-chord--scale-follows-chord).
+- [Space & depth](docs/FEATURES.md#space-depth--chorus-reflections-and-shimmer): Chorus, Reflections and Shimmer.
+- [Feel in a Conversation and a Harmonograph](docs/FEATURES.md#feel-dials--feel-dials): Density sets canons or pens.
+- [Hide the side panels](docs/FEATURES.md#side-panels--hide-the-side-panels) for a wider stage, with [ and ].
+- [Jump to](docs/FEATURES.md#tab-map--jump-to-row-and-tab-scope): a row of links at the top of each long tab.
+- [Header ⋯ under 1360 px](docs/FEATURES.md#phone-tools---tools): the header stays on one line.
+- [Studio guide](docs/FEATURES.md#guide--studio-guide): seventeen steps; on a phone it folds to one line.
+- [Faster first load](docs/FEATURES.md#fast-start--fast-first-load): rarely used panels load on first use.

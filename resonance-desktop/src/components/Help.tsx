@@ -170,7 +170,7 @@ const tips:Record<string,string>={
   'Solo layer':'Hear only the layers with a solo. Solos of voices or groups inside a layer count too. The chords, bass and pad carry on.',
   'Lock layer':'Keep this layer as it is: Rhythm, Parts, Visuals, Edit shapes and the stage leave it alone and say so. The eye, the speaker, Solo, a group’s S and M, the order and the name still work, and Music, Mix and Feel still reach every layer.',
   'Layer order':'Drag a thumbnail up or down to draw that layer in front of or behind the others, or focus it and press the up and down arrow keys. Each move is one Undo step.',
-  'Layer groups':'Show the voice groups, pattern groups or Conversation parts inside a layer. Select one to open it in Parts, or solo or mute it here.',
+  'Layer groups':'Show the voice groups, pattern groups, Conversation parts or Harmonograph pens inside a layer. Select one to open it in Parts, or solo or mute it here.',
   'Add shape':'Add a shape layer: Draw path, a Shuffled shape in this scene’s key, or a shape to start from. A picked shape copies the selected layer’s rhythm and sound, sits just in front of it and opens for editing. Undo removes it.',
   'Back to Layers':'Go to Layers, where you pick, add, order and delete shape layers. Editing stays on.',
   'Shuffled shape':'Add a shuffled shape in this scene’s key and chords, quieter and smaller, as Add as layer in Shuffle options does. Undo removes it.',
