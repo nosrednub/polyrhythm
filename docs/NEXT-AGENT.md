@@ -41,7 +41,7 @@ Known local flake: "Target crashed" on Pause. It is a Chromium AudioOutputDevice
   - the ⋯ header below 1360 px;
   - Density in Conversation and Harmonograph.
 - "Essentials / More" structure for each tab ([docs/plans/interface-review.md](plans/interface-review.md) step 9): still undecided.
-- Plate, Seeds and Orrery in Shuffle need Discovery v8. Seeds and Orrery are not New scene tiles yet either (`makeViews` steers Discovery v6); adding it is the user's call. Discovery numbers must stay recallable, so v8 is a new version and v1–v7 fixtures stay identical.
+- Plate, Seeds, Orrery and Moiré in Shuffle need Discovery v8. Seeds, Orrery and Moiré are not New scene tiles yet either (`makeViews` steers Discovery v6); adding it is the user's call. Discovery numbers must stay recallable, so v8 is a new version and v1–v7 fixtures stay identical.
 
 ## Backlog, in the order I'd take it
 

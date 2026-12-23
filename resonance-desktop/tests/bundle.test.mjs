@@ -13,15 +13,19 @@ import {moodNames} from '../src/engine/moods.ts'
 // for a deliberate reason, after moving what can wait into parts.tsx. Raised to 700 KB on 2026-12-23:
 // the Seeds and Epicycles views (and Pieces next) must ship in the first download while the
 // portable player cannot load modules later. Next step: a view registry that the studio fills
-// on first use and the player fills statically, then lower this again.
-const budget=700_000
+// on first use and the player fills statically, then lower this again. Raised to 702 KB on
+// 2026-12-23 for Moiré: its view and controls load on first use, but its two presets (in score.ts,
+// which the preset menu needs at once) and its hooks in the stage, View menu, shape palette, Rhythm
+// notes and validation add 1.7 KB. Moving the older views into the registry lowers it again.
+const budget=702_000
 // Modules that load on first use. None may be pulled into the first download by a static import.
 const later=['src/engine/discovery.ts','src/engine/shuffle.ts','src/engine/randomize.ts','src/engine/create.ts','src/engine/share.ts',
   'src/engine/sceneLink.ts','src/engine/deflate.ts','src/engine/midi.ts','src/engine/nightScene.ts','src/engine/capture.ts',
   'src/components/Library.tsx','src/components/OpenDiscovery.tsx','src/components/ShufflePanel.tsx','src/components/Recorder.tsx',
   'src/components/Night.tsx','src/components/Maker.tsx','src/components/Midi.tsx','src/components/ArtEditor.tsx',
   'src/components/SoundDesigner.tsx','src/components/HarmonyWalk.tsx','src/components/Conversation.tsx','src/components/Harmonograph.tsx',
-  'src/components/Pieces.tsx','src/engine/smf.ts','src/visualizers/pieces.ts','src/visualizers/orrery.ts','src/components/Orrery.tsx']
+  'src/components/Pieces.tsx','src/engine/smf.ts','src/visualizers/pieces.ts','src/visualizers/orrery.ts','src/components/Orrery.tsx',
+  'src/visualizers/moire.ts','src/components/Moire.tsx']
 const root=new URL('../',import.meta.url).pathname
 let out,dir
 before(async()=>{

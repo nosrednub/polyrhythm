@@ -13,4 +13,10 @@ export interface OrreryView {
   notes:{view:string;plain:string;angle:string}
   drawn:{lines:number;pairs:number;conjunctions:number;frames:number;ms:number}
 }
-export const stageViews:{pieces?:StageView;orrery?:OrreryView}={}
+// Moiré (moire.ts): its gratings and their interference under the Orbits rings and markers, and what it drew last frame.
+export interface MoireView {
+  draw:(c:CanvasRenderingContext2D,s:Score,b:number,R:number,pal:string[],flash:number,detail:number,art:number,source:unknown)=>void
+  notes:{view:string;plain:string}
+  drawn:{gratings:number;lines:number;cells:number;frames:number;ms:number}
+}
+export const stageViews:{pieces?:StageView;orrery?:OrreryView;moire?:MoireView}={}

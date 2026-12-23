@@ -4,6 +4,8 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Moiré](docs/FEATURES.md#views--individual-views): a new view where each voice turns a fine grating and their interference draws large, slow fans, swirls and waves that change as often as the voices' turns differ and clear as they meet; [Grating and Line density](docs/FEATURES.md#moire-grating--grating-and-line-density-moiré) choose Rings, Spokes or Lines and how fine.
+- [Silk and Rosette](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): built-in Moiré scenes, four Glass Bell voices one turn apart over a Drawbar Organ, and a wave of six on Spokes.
 - [Pieces](docs/FEATURES.md#pieces--pieces-scenes-variations-over-a-ground-a-piece-as-written-or-played-live): a fifth arrangement for slow piano music. Voices improvise variations over a repeating ground, a piece plays as written, or a MIDI keyboard drives the stage. Three built-in scenes: Ground in G Minor (after Handel's Passacaglia), Broken Chords in C and Prelude in C (after Bach's Prelude in C). Design notes: [docs/plans/pieces.md](docs/plans/pieces.md).
 - [Score wheel, Ground clock and Timeline](docs/FEATURES.md#pieces-view--score-wheel-ground-clock-and-timeline): a spiral piano roll whose grounds stack like tree rings, the bass as a hand on the circle of fifths, and a scrolling piano roll.
 - [Public-domain scores](docs/FEATURES.md#pieces-rhythm--piece-piece-path-open-midi-file-piece-tempo-and-the-variations): twelve serene piano pieces as written (Satie, Bach, Chopin, Schumann, Liszt, Beethoven, Tchaikovsky), from the Mutopia Project ([sources](docs/pieces/SOURCES.md)).
