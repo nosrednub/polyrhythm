@@ -180,12 +180,16 @@ export async function sweepFinder(page,{place,disabled={},where,only,beforeEach}
     const fail=text=>problems.push(where+' · '+name+' ('+tab+(family?', '+family:'')+'): '+text)
     if(beforeEach)await beforeEach(entry)
     await search.fill(name)
+    // The index loads just after the studio draws: wait for results (or the note that none match), not Loading….
+    await page.locator('.results button,.results p:not(:text-is("Loading…"))').first().waitFor()
     const results=page.locator('.results button')
     if(!await results.count()){fail('Find a tool shows no result for its own name.');continue}
     const first=(await results.first().evaluate(b=>b.firstChild?.textContent??'')).trim()
     if(first!==name){fail('the first result is "'+first+'". Its own name must rank first.');continue}
     await search.press('Enter')
     await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')!=='Find a tool')
+    // Find a tool is busy while a panel it opened is still loading (a slow network or machine): wait for it.
+    await page.waitForFunction(()=>!document.querySelector('.finder[aria-busy=true]'),null,{timeout:15000})
     // ToolFinder moves focus and sets its note in the next frame; React then renders the note.
     const seen=await page.evaluate(name=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
       const visible=el=>!!el&&el.getClientRects().length>0&&!el.closest('[hidden]')&&getComputedStyle(el).visibility!=='hidden'

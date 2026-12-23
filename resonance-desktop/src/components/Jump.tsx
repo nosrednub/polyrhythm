@@ -1,12 +1,16 @@
 import {Hint} from './Hint.tsx'
+import {settled} from '../lazy.ts'
 
 // Mark a section heading as a Jump to target. Labels never equal a Find a tool entry or a tab name.
 export const section=(label:string)=>({'data-section':label})
 
 // The editor scrolls in its own panel on phones and in the page column on desktop: move the
 // nearest scrolling box so the section's heading sits at its top.
-function reveal(label:string){
-  const target=document.querySelector<HTMLElement>('aside [data-section="'+label+'"]')
+async function reveal(label:string){
+  const find=()=>document.querySelector<HTMLElement>('aside [data-section="'+label+'"]')
+  // A section in a part still loading (MIDI) is shown once it has drawn.
+  if(!find())await settled(()=>document.querySelector('aside'),()=>!!find())
+  const target=find()
   if(!target)return
   let box=target.parentElement
   while(box&&!(box.scrollHeight>box.clientHeight+1&&/auto|scroll/.test(getComputedStyle(box).overflowY)))box=box.parentElement
@@ -19,7 +23,7 @@ function reveal(label:string){
 export function Jump({scope,sections}:{scope:string;sections:string[]}){
   return <div className="jump" role="group" aria-label="Jump to">
     <small>{scope}</small>
-    {sections.map(label=><button key={label} aria-label={'Jump to '+label} onClick={()=>reveal(label)}>{label}</button>)}
+    {sections.map(label=><button key={label} aria-label={'Jump to '+label} onClick={()=>void reveal(label)}>{label}</button>)}
     <Hint name="Jump to"/>
   </div>
 }

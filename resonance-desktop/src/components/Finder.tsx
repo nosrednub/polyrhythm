@@ -15,6 +15,10 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
   const [query,set]=useState('')
   const [index,select]=useState(0)
   const input=useRef<HTMLInputElement>(null),closing=useRef(0)
+  // The search being opened: busy while its panel loads; a newer search, or focus moved meanwhile, wins.
+  const latest=useRef(0),[busy,wait]=useState(false)
+  // Enter pressed before the index arrived: the first result opens once it is here, if the field still has focus.
+  const queued=useRef(false)
   function currentFamily(entry:Entry){
     const source=entry.tab==='Music'?master:score
     return source.conversation?'Conversation':source.harmonograph?'Harmonograph':source.ensemble?'Repeating groups':'Individual voices'
@@ -37,7 +41,22 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
   }
   const matches=q&&data?data.entries.filter(e=>q.split(/\s+/).every(word=>
     [e.name,data.aliases[e.name],e.tab,data.tabWords[e.tab]].join(' ').toLowerCase().includes(word))).sort((a,b)=>rank(a)-rank(b)):[]
-  // Each branch looks for its control once the panels it opened have drawn, those that load on first use included.
+  useEffect(()=>{
+    if(!data||!queued.current)return
+    queued.current=false
+    if(matches[0]&&document.activeElement===input.current)open(matches[0])
+  },[data])
+  // Each branch looks for its control once the panels it opened have drawn, those that load on first use included:
+  // as soon as its control is there (a placeholder's does not count), or once scope holds no placeholder.
+  async function reach(scope:()=>Element|Document|null|undefined,locate:()=>Element|null|undefined){
+    const mine=++latest.current
+    wait(true)
+    await settled(scope,()=>{const el=locate();return latest.current!==mine||!!el&&!el.closest('[data-loading]')})
+    if(latest.current!==mine)return false
+    wait(false)
+    const a=document.activeElement
+    return !a||a===document.body
+  }
   function open(entry:Entry){
     // A result is shown only once the index is here.
     const {header,prerequisites,unavailable}=data!
@@ -49,9 +68,11 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
     if(entry.tab==='Panels'){
       // The tab at the stage corner on desktop; on phones the dock opens the panels instead.
       input.current?.blur()
-      void settled().then(()=>{
+      const locate=()=>Array.from(document.querySelectorAll<HTMLElement>('[data-tool="'+entry.name+'"]')).find(el=>el.getClientRects().length>0)
+      void reach(()=>document,locate).then(go=>{
+        if(!go)return
         inform('')
-        const target=Array.from(document.querySelectorAll<HTMLElement>('[data-tool="'+entry.name+'"]')).find(el=>el.getClientRects().length>0)
+        const target=locate()
         const control=target?.matches('button')?target:target?.querySelector<HTMLElement>('button[aria-pressed=true]:not([data-tool])')??target?.querySelector<HTMLElement>('button:not([data-tool])')
         if(!control)return
         control.focus({preventScroll:true})
@@ -64,9 +85,11 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
     if(entry.tab==='Stage'){
       showStage?.()
       input.current?.blur()
-      void settled().then(()=>{
+      const locate=()=>document.querySelector<HTMLElement>('[data-tool="'+entry.name+'"]')
+      void reach(()=>document,locate).then(go=>{
+        if(!go)return
         inform('')
-        const target=document.querySelector<HTMLElement>('[data-tool="'+entry.name+'"]')
+        const target=locate()
         if(!target)return
         target.focus({preventScroll:true})
         target.scrollIntoView({block:'nearest'})
@@ -81,8 +104,10 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
       const tucked=more&&!!document.querySelector(panel?'.shuffleCaret':'[data-tool="'+entry.name+'"]')?.closest(phone?'.headerTools':'.headerExtra')
       showTools?.(panel,tucked)
       input.current?.blur()
-      void settled().then(()=>{
-        const target=document.querySelector<HTMLElement>('[data-tool="'+entry.name+'"]')
+      const locate=()=>document.querySelector<HTMLElement>('[data-tool="'+entry.name+'"]')
+      void reach(()=>document,locate).then(go=>{
+        if(!go)return
+        const target=locate()
         inform(target?.matches(':disabled')?entry.name+' · '+(unavailable[entry.name]?.[0]??(entry.name==='Forward'?'Available after going Back.':entry.name==='Back'?'Available after opening another scene.':'Not available in this scene.')):'',
           phone?tucked?'tools':'header':undefined)
         if(!target)return
@@ -105,10 +130,12 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
     // On phones the scene rail is a panel of its own; open it for library and arrangement choices.
     if(library||other)showScene?.()
     input.current?.blur()
-    void settled().then(()=>{
-      const panel=document.querySelector(tab==='Scene'?'.sceneRail':library?'.library':'aside')!
-      const find=(key:string)=>panel.querySelector<HTMLElement>('[data-help="'+key+'"],[data-tool="'+key+'"]')??
-        Array.from(panel.querySelectorAll<HTMLElement>('button,summary')).find(v=>v.textContent?.trim()===key)
+    const where=()=>document.querySelector(tab==='Scene'?'.sceneRail':library?'.library':'aside')
+    const look=(panel:Element|null,key:string)=>panel?.querySelector<HTMLElement>('[data-help="'+key+'"],[data-tool="'+key+'"]')??
+      Array.from(panel?.querySelectorAll<HTMLElement>('button,summary')??[]).find(v=>v.textContent?.trim()===key)
+    void reach(where,()=>look(where(),entry.name)).then(go=>{
+      if(!go)return
+      const panel=where()!,find=(key:string)=>look(panel,key)
       let target=find(entry.name)
       // A disabled control in the rail is skipped, unless it says what to do first (Delete shape, Send back…).
       if(library&&target?.matches(':disabled')&&!unavailable[entry.name])target=undefined
@@ -143,13 +170,14 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
       block.animate([{backgroundColor:'#d9c09a44'},{backgroundColor:'transparent'}],{duration:1350})
     })
   }
-  return <div className="finder">
+  return <div className="finder" aria-busy={busy||undefined}>
     <input type="search" ref={input} aria-label="Find a tool" placeholder="Find a tool" value={query}
       // A tap on a result can blur the field before its click lands, so the list closes a moment later.
       onBlur={()=>{closing.current=window.setTimeout(()=>set(''),150)}} onFocus={()=>clearTimeout(closing.current)}
-      onChange={e=>{clearTimeout(closing.current);set(e.target.value);select(0);e.currentTarget.parentElement?.querySelector('.results')?.scrollTo({top:0})}}
+      onChange={e=>{clearTimeout(closing.current);queued.current=false;set(e.target.value);select(0);e.currentTarget.parentElement?.querySelector('.results')?.scrollTo({top:0})}}
       onKeyDown={e=>{
         if(e.key==='Escape'){e.currentTarget.blur();return}
+        if(e.key==='Enter'&&q&&!data){queued.current=true;return}
         if(!q||!matches.length)return
         if(e.key==='Enter'&&q)open(matches[index]??matches[0])
         if(e.key==='ArrowDown'||e.key==='ArrowUp'){

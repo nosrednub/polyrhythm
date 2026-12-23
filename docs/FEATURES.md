@@ -67,9 +67,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### FIND-A-TOOL · Find a tool search
 - where: desktop: header search field · phone: header search field, on-screen keyboard
-- does: Searches every control by name or plain words and opens, focuses and flashes it, or says what to choose first; never edits the scene. Reaches the saving tools too: Save as preset, Reset preset, Favorite, Export backup and Import backup.
+- does: Searches every control by name or plain words and opens, focuses and flashes it, or says what to choose first; never edits the scene. Reaches the saving tools too: Save as preset, Reset preset, Favorite, Export backup and Import backup. Enter pressed before its index has loaded opens the first result once it arrives.
 - test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
 - test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite
+- test: studio.browser.mjs :: Enter in Find a tool and a hovered ? work before their parts arrive
 - test: studio.browser.mjs :: Find a tool says what to do first for disabled shape, solo and voice order buttons
 - test: mobile.browser.mjs :: phone: Find a tool notes are on screen from the Scene panel, the ⋯ tools and the editor
 - test: studio.browser.mjs :: finder opens advanced controls and explains inactive options without changing a scene
@@ -102,6 +103,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - does: Says what the tab edits (Whole scene, or Individual voices / Repeating groups, "This shape" with several shape layers) and scrolls the tab to each of its sections; the Bass & pad link shows only while that section does (chords on, not Notes only).
 - find: Jump to
 - test: studio.browser.mjs :: Jump to scrolls each section of the long tabs into view and says what each tab edits
+- test: studio.browser.mjs :: Jump to a section still loading scrolls to it once it has drawn
 - test: mobile.browser.mjs :: phone: Jump to is one line that scrolls sideways, and each link brings its section into view
 
 ### ARRANGEMENT · Individual voices, Repeating groups, Conversation and Harmonograph
@@ -261,11 +263,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### HELP-TIPS · Help tips
 - where: desktop: hover a control, focus it with the keyboard, or click its ? · phone: tap a ? or long-press a button
-- does: Explains each control in a tooltip; Escape hides it. A mouse click shows no tip for the control it focuses, and no hover tip until the pointer moves, so tips never cover the controls under a click.
+- does: Explains each control in a tooltip; Escape hides it. A mouse click shows no tip for the control it focuses, and no hover tip until the pointer moves, so tips never cover the controls under a click. A ? hovered or pressed before the tips have loaded explains itself once they arrive.
 - test: studio.browser.mjs :: a click shows no tip over the controls under it; the ?, keyboard focus and hover still explain
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: mobile.browser.mjs :: double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press
 - test: features.test.mjs :: every Find a tool entry has a Help tip
+- test: studio.browser.mjs :: Enter in Find a tool and a hovered ? work before their parts arrive
 
 ### GUIDE · Studio guide
 - where: desktop: header Guide · phone: ⋯ → Guide; the card is one sticky line at the top of the panel (step, title, Skip, Back, Continue) so the controls it names stay in view, and a tap on the title unfolds the text, which scrolls with the panel
@@ -1365,12 +1368,15 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### FAST-START · Fast first load
 - where: every device; most noticeable on a phone on a slow network
-- does: The stage, transport, Feel, the editor tabs, Layers and the Guide come in the first download; Find a tool's index, Help tips, Shuffle and Randomize with every Discovery version, New scene, share links, MIDI, the Library, Recorder, Night mode, Sound designer, Harmony walk, the shape editor and the Conversation and Harmonograph editors load just after, or on first use, with a quiet placeholder meanwhile (`src/lazy.ts`, `src/parts.tsx`).
+- does: The stage, transport, Feel, the editor tabs, Layers and the Guide come in the first download; Find a tool's index, Help tips, Shuffle and Randomize with every Discovery version, New scene, share links, MIDI, the Library, Recorder, Night mode, Sound designer, Harmony walk, the shape editor and the Conversation and Harmonograph editors load just after, or on first use, with a quiet placeholder meanwhile (`src/lazy.ts`, `src/parts.tsx`). A placeholder closes as its panel does (Escape, and a press outside for Shuffle options), Escape cancels New scene while its engine or panel loads, a double press opens Shuffle options or Night mode once and New scene makes one scene, and Find a tool waits for a slow panel, then focuses its control; a newer search wins.
 - test: bundle.test.mjs :: the first download stays under its budget
 - test: bundle.test.mjs :: panels and engines that load on first use stay out of the first download
 - test: bundle.test.mjs :: the moods the startup code knows are Discovery’s own
 - test: studio.browser.mjs :: panels that load on first use open and render: Sound designer, Harmony walk, MIDI, New scene, Night, Recorder, Library, Shuffle options
 - test: studio.browser.mjs :: a first click waits for its part: Shuffle says Loading… once, and Find a tool focuses inside a panel still loading
+- test: studio.browser.mjs :: Find a tool waits for a panel still loading, then focuses its control, unless a newer search came first
+- test: studio.browser.mjs :: Escape closes Shuffle options, Night mode and New scene while their parts are still loading
+- test: studio.browser.mjs :: a double press while a panel loads opens it once, and New scene makes one scene
 
 ### PLAYER · Portable player
 - where: https://nosrednub.com/resonance/player.html and `Resonance-Player.html`

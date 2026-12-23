@@ -2,7 +2,7 @@
 // and MIDI load on first use, so a phone draws the stage and can Play before they arrive. Each part
 // is fetched once, then kept; preload() fetches them all at idle, so a click rarely waits. The service
 // worker precaches every chunk, so the app still works offline.
-import {Component,Suspense,createElement,lazy,useEffect,useState,type ComponentType,type ReactNode} from 'react'
+import {Component,Suspense,createElement,lazy,useEffect,useRef,useState,type ComponentType,type ReactNode} from 'react'
 
 const pending=new Set<Promise<unknown>>()
 const loaders:(()=>Promise<unknown>)[]=[]
@@ -30,17 +30,37 @@ export function preload(){
   return Promise.all([next(),next(),next()]).then(()=>{})
 }
 const frame=()=>new Promise<void>(done=>requestAnimationFrame(()=>done()))
-// Resolves once the panels this render asked for are drawn (no placeholder marked data-loading is left):
-// Find a tool waits on it before it focuses. Loads in flight elsewhere (idle preload) are not waited on.
-export async function settled(){
-  for(let i=0;i<200;i++){
+// Resolves once nothing in scope is a placeholder (data-loading) or found() is true: Find a tool waits on it
+// before it focuses. It keeps waiting while any part is on its way, however slow, and up to 5 s more for the
+// panel to draw once none is: it never stops on another part's load, so a slow chunk is waited for, not missed.
+export async function settled(scope:()=>Element|Document|null|undefined=()=>document,found:()=>boolean=()=>false){
+  let quiet=performance.now()
+  for(;;){
     await frame()
-    if(!document.querySelector('[data-loading]'))return
-    if(pending.size)await Promise.race([...pending].map(p=>p.then(()=>{},()=>{})))
+    const box=scope()
+    if(found()||!box||!(box instanceof Element&&box.matches('[data-loading]'))&&!box.querySelector('[data-loading]'))return
+    if(pending.size)quiet=performance.now()
+    else if(performance.now()-quiet>5000)return
   }
 }
 export function Loading({label='Loading',inline=false}:{label?:string;inline?:boolean}){
   return createElement(inline?'span':'div',{className:'lazyLoading'+(inline?' inline':''),'data-loading':'','aria-busy':true},label+'…')
+}
+// A placeholder for a panel that is still loading. It closes as the panel will: on Escape, and on a press
+// outside its box (the panel's parent) when outside is set. data-dismiss tells the studio's Escape that it was on top.
+export function Pending({className,label,close,outside=false,dialog}:{className:string;label:string;close:()=>void;outside?:boolean;dialog?:string}){
+  const box=useRef<HTMLDivElement>(null),latest=useRef(close)
+  latest.current=close
+  useEffect(()=>{
+    function away(e:PointerEvent|KeyboardEvent){
+      const parent=box.current?.parentElement
+      if(e instanceof KeyboardEvent?e.key==='Escape':outside&&parent&&!parent.contains(e.target as Node)&&!(e.target as Element).closest?.('.finder,.results'))latest.current()
+    }
+    document.addEventListener('pointerdown',away)
+    document.addEventListener('keydown',away)
+    return ()=>{document.removeEventListener('pointerdown',away);document.removeEventListener('keydown',away)}
+  },[outside])
+  return createElement('div',{ref:box,className,'data-dismiss':'',...dialog?{role:'dialog','aria-label':dialog}:{}},createElement(Loading,{label}))
 }
 // A part that failed to arrive (offline before it was cached, or a deploy replaced it) says so, with a retry.
 class Failed extends Component<{retry:()=>void;children:ReactNode},{failed:boolean}>{
