@@ -4040,7 +4040,7 @@ test('a first click waits for its part: Shuffle says Loading… once, and Find a
   await finder.fill('Your sounds')
   await page.locator('.finder .results button').filter({hasText:/^Your sounds/}).first().waitFor()
   await finder.press('Enter')
-  await page.locator('aside [data-loading]').waitFor()
+  await page.locator('aside [data-loading]').filter({hasText:'Sound designer'}).waitFor()
   assert.equal(await page.locator('.finderTip').count(),0,'no note while the panel loads')
   gates['/src/components/SoundDesigner.tsx']()
   await page.waitForFunction(()=>!!document.activeElement?.closest('label')?.querySelector('[data-help="Your sounds"]'))
