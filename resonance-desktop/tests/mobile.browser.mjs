@@ -148,7 +148,7 @@ async function reachable(page,names,where){
   assert.deepEqual(missing,[],where)
 }
 
-const instruments=['Transpose','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
+const instruments=['Transpose','Tuning','Chord swell','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
 const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
 const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
 const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
@@ -173,7 +173,7 @@ test(device+': every editor and the desktop control inventory are reachable by t
   await tools('Parts',['Voice name','Part instrument','Role','Volume','Stereo pan','Scale degree index','Start phase','Turns per cycle','Speed ratio','Fine drift','Shift','Humanize','Pattern length','Pitch shift','Probability','Velocity','Gate'])
   await preset('Sixfold')
   await tools('Feel',feel)
-  await tools('Rhythm',['Groups','Copies','Notes','Lap seconds','Note order','Note drift','Group drift','Spacing'])
+  await tools('Rhythm',['Groups','Copies','Notes','Lap seconds','Note order','Copies part','Note drift','Group drift','Spacing'])
   await tools('Parts',['Group part','Part instrument','Volume','Stereo pan'])
   await tools('Music',[...instruments,'Advance by','Chord sound','Group','Copy','Note','Strike pitch'])
   await tools('Visuals',[...visual,'Path','Travel','Sides','Twist'])
@@ -687,6 +687,8 @@ test('phone: Night opens from the tools, reveals its controls on the first tap, 
   await tap('More tools')
   await tap('Night mode')
   const sheet=page.getByRole('dialog',{name:'Night mode'})
+  // The panel itself, not the placeholder it loads behind.
+  await sheet.getByRole('button',{name:'Wind down',exact:true}).waitFor()
   const box=await sheet.boundingBox(),size=page.viewportSize()
   assert.ok(box.x>=0&&box.x+box.width<=size.width&&box.y+box.height<=size.height+1,'the sheet fits the phone')
   await audit(page,'phone Night sheet')

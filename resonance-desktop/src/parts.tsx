@@ -1,5 +1,5 @@
 // The parts of the studio that load on first use (lazy.ts). The stage, transport, Feel, the editor
-// tabs, Layers, Find a tool and the Guide stay in the first download; tests/bundle.test.mjs checks
+// tabs, Layers and Find a tool stay in the first download; tests/bundle.test.mjs checks
 // that the modules below do not.
 import {once,part,Loading,Pending} from './lazy.ts'
 import {viewLoads} from './visualizers/registry.ts'
@@ -16,6 +16,7 @@ export const loadFinder=once(()=>import('./components/ToolFinder.tsx'))
 // Tips for every control (the table of tips is large): they start loading as the studio first draws.
 export const Tooltips=part(once(()=>import('./components/Help.tsx')),m=>m.Tooltips,()=>null)
 // Panels.
+export const Guide=part(once(()=>import('./components/Guide.tsx')),m=>m.Guide,()=><Loading label="Guide"/>)
 export const Library=part(once(()=>import('./components/Library.tsx')),m=>m.Library,()=><div className="library" data-loading="">
   <div className="libraryActions"><button disabled>Share</button><button className="star" aria-label="Favorite" disabled>☆ Favorite</button></div>
   <Loading label="Library"/></div>)
@@ -31,6 +32,8 @@ export const Handles=part(art,m=>m.Handles,()=>null)
 export const Pen=part(art,m=>m.Pen,()=>null)
 export const SoundDesigner=part(once(()=>import('./components/SoundDesigner.tsx')),m=>m.SoundDesigner,()=><Loading label="Sound designer"/>)
 export const HarmonyWalk=part(once(()=>import('./components/HarmonyWalk.tsx')),m=>m.HarmonyWalk,()=><Loading label="Harmony walk"/>)
+// Repeating groups: the pattern's Rhythm, chord cues, paths and camera.
+export const Builder=part(once(()=>import('./components/Builder.tsx')),m=>m.Builder)
 // Conversation and Harmonograph scenes' own editors.
 const talk=once(()=>import('./components/Conversation.tsx'))
 export const TalkRhythm=part(talk,m=>m.TalkRhythm),TalkMusic=part(talk,m=>m.TalkMusic),TalkVisuals=part(talk,m=>m.TalkVisuals),TalkParts=part(talk,m=>m.TalkParts)
@@ -47,6 +50,9 @@ export const MoireOptions=part(once(()=>import('./components/Moire.tsx')),m=>m.M
 export const SoundsOverview=part(once(()=>import('./components/SoundsOverview.tsx')),m=>m.SoundsOverview)
 // Custom chords, under Chord progression.
 export const Voicings=part(once(()=>import('./components/Voicings.tsx')),m=>m.Voicings)
+// Custom points and Follow geometry's targets, by Note trigger.
+const points=once(()=>import('./components/Points.tsx'))
+export const Markers=part(points,m=>m.Markers),GeometryTargets=part(points,m=>m.GeometryTargets)
 // Unfold and its length (Rhythm, Over time).
 export const UnfoldOptions=part(once(()=>import('./components/Unfold.tsx')),m=>m.UnfoldOptions)
 // Motion, its Hold still button on the stage, and Backdrop (Visuals, Movement & background).

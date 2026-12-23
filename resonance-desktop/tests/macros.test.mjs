@@ -7,7 +7,7 @@ import {presets,discovery,note,chordAt,chordLength,playbackBpm,baseVoices} from 
 import {discoveryV2,discoveryV3,moods,progressionBank} from '../src/engine/discovery.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {cycleBeats,rate,reunionBeats,strikeBeat} from '../src/engine/rhythm.ts'
-import {population,groupAudible} from '../src/engine/ensemble.ts'
+import {population,groupAudible,driftLimit} from '../src/engine/ensemble.ts'
 import {readFeel,applyFeel,feelStatus,feelDials,feelMoods,feelMoodNames,feelInfo,nearestMood,feelTolerance,moodDirections} from '../src/engine/macros.ts'
 
 function freeze(o){
@@ -247,7 +247,9 @@ test('Drift loosens timing or spreads phrases, gently and without touching pitch
     nonDecreasing(runs.map(p=>p.drift),s.name+' group drift')
     nonDecreasing(runs.map(p=>p.noteDrift??0),s.name+' note drift')
     assert.equal(runs[0].drift,0);assert.equal(runs[0].noteDrift??0,0)
-    assert.ok(runs[20].drift<=1000&&runs[20].noteDrift<=1200)
+    // Copies that part may drift by whole laps; the dial keeps the same share of that wider range.
+    const wide=driftLimit(s.ensemble)/2500
+    assert.ok(runs[20].drift<=1000*wide&&runs[20].noteDrift<=Math.max(1200*wide,s.ensemble.noteDrift??0))
   }
 })
 

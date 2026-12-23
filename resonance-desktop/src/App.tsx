@@ -3,7 +3,7 @@ import {artLayers,shareScene,editShape,resetShape,shapeSetting,shapeApart,type A
 import {ShapePalette} from './components/ShapePalette.tsx'
 import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
 import {Hint,openHint} from './components/Hint.tsx'
-import {Guide,guideTab,guideNamesScene,remember,readGuide} from './components/Guide.tsx'
+import {guideTab,guideNamesScene,remember,readGuide} from './guide.ts'
 import {cycleBeats,retime,fresh,armsReturn,nextStart} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
 import {Timeline,timelineTools} from './components/Timeline.tsx'
@@ -38,10 +38,10 @@ import {embedSounds} from './engine/sounds.ts'
 import {findSound,savedSounds,watchSounds} from './engine/soundLibrary.ts'
 import type {KnobTarget,MidiAccess,MidiLink} from './engine/midi.ts'
 import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
-import {liveOn,liveOff,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
+import {liveOn,liveOff,liveUp,livePedal,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Handles,HoldStill,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
+import {ArtEditor,Guide,Handles,HoldStill,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -509,6 +509,7 @@ export default function App(){
       hands.current.set(n,m.hand(player.played,heard.sound,n,velocity,heard.spec))
     },
     noteOff:(n,t)=>{liveOff(n,t/1000);hands.current.get(n)?.release(player.mixer?.ctx.currentTime??0);hands.current.delete(n)},
+    pedal:(down,t)=>livePedal(down,t/1000),keyUp:(n,t)=>liveUp(n,t/1000),
     allOff:()=>{liveAllOff(performance.now()/1000);for(const h of hands.current.values())h.release(player.mixer?.ctx.currentTime??0);hands.current.clear()},
     live:v=>{
       const s=player.score
@@ -829,7 +830,7 @@ export default function App(){
         <div>{Number(playbackBpm(score).toFixed(4))}<small>Playback BPM</small></div>
         {/* Countdowns, and under them how often the full alignment comes round and who meets next (orbits.ts). */}
         <div data-help={returns} onClick={openHint}><span ref={timer}/>{returns&&<Hint name={returns}/>}
-          <small>{score.piece?(score.piece.path==='Play'?'Starts again':'Next ground'):score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small><em ref={every}/></div>
+          <small>{score.piece?(score.piece.path==='Play'?'Starts again':'Next ground'):score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?score.ensemble.parting?'Copies reunite':'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small><em ref={every}/></div>
         <div data-help={returns&&'Partial alignment'} onClick={openHint}><span ref={partial}/>{returns&&<Hint name="Partial alignment"/>}
           <small>{score.piece?(score.piece.path==='Play'?'Time through':'Variation'):score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small><em ref={meet}/></div>
         <div>{keys[score.root]} {score.scale}<small>Tonality{score.transpose?' · '+transposeName(score.transpose).toLowerCase():''}</small></div>
@@ -861,7 +862,7 @@ export default function App(){
         <p>Click the stage to place a gold strike point. Add at least two more points, then click the first point or Close path.</p>
         <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} back={toLayers}/>:<>
       {layer.lock&&tab!=='Feel'&&(!globalTab||!!layer.content)&&<p className="lockedLayer">{layer.title} is locked, so its settings stay as they are. Unlock it in Layers to edit it. {layer.content?'Feel and scene-wide edits still reach what it does not keep as its own.':'Feel, Music and Mix still reach it.'}</p>}
-      <Guide kind={editorScore.piece?'piece':editorScore.conversation?'talk':editorScore.harmonograph?'pens':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>
+      {step>=0&&<Guide kind={editorScore.piece?'piece':editorScore.conversation?'talk':editorScore.harmonograph?'pens':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>}
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareScene(from,patch))}/>}
       <Controls key={layer.id} focus={groupFocus} shape={shape} named={namePart} tab={tab} setTab={editTab} score={editorScore} stacked={score.stack&&score.stack.length>1?layer.title:undefined} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.

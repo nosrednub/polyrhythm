@@ -8,6 +8,7 @@ import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,playsStep} from '../engine/score.ts'
 import {crossings,sharesTurn,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,phase,turnPlaces,alignClock,pieceReturn} from '../engine/rhythm.ts'
 import {seen,between} from '../engine/unfold.ts'
+import {swellGlow} from '../engine/swell.ts'
 import type {Player} from '../engine/audio.ts'
 import {voiceLanes,spokeLanes,plateLanes,seedLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
 import {drawBody} from './body.ts'
@@ -183,7 +184,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     progress.style.transform='scaleX('+lap/period+')'
     c.fillStyle=night?.picture.black?'#000':'#090e15'
     c.fillRect(0,0,w,h)
-    const back=s.backdrop?stageView('backdrop'):undefined,still=holdStill.on
+    // The Lake paints its own sky and moves its own eye (lake.ts).
+    const lake=s.piece?.view==='Lake'
+    const back=s.backdrop&&!lake?stageView('backdrop'):undefined,still=holdStill.on
     if(s.progression?.length){
       const current=chordAt(s,b),hold=!Number.isFinite(current.end)
       const next=hold?current:chordAt(s,current.end)
@@ -226,6 +229,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       disk(x*w,y*h,a*.85+.18,'#c7dcff55')
     }
     bloom(w/2,h/2,R*1.25,'#244c77',.23)
+    // A chord swell opens as light from the middle of the stage, and fades with its sound.
+    const swell=swellGlow(s,b)
+    if(swell.level)bloom(w/2,h/2,R*(.7+1.2*swell.open),'#c39a5c',.34*swell.level*flash)
     // Echo copies the figure, so the figure is drawn on a sheet of its own first.
     if(back&&s.backdrop==='Echo')sheet??=canvas.ownerDocument?.createElement('canvas')
     const echo=back&&s.backdrop==='Echo'&&sheet
@@ -237,7 +243,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     }
     const plain=c
     c.save();c.translate(w/2,h/2)
-    const moves=s.motion||turning?stageView('lens'):undefined
+    const moves=!lake&&(s.motion||turning)?stageView('lens'):undefined
     const lens=moves&&(turning??=moves.follow())(c,s,w,h,clock,b,detail<2,fixed?0:stamp??0)
     if(lens)c=lens as unknown as CanvasRenderingContext2D
     auditionPoints=[]

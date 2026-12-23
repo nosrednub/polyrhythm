@@ -1,30 +1,32 @@
 // Pieces (docs/plans/pieces.md): slow piano music with variations over a ground,
 // a piece played as written, or played live. The built-in presets are Ground in
 // G Minor (after Handel), Broken Chords in C and Prelude in C (after Bach).
+import {holdStill} from '../src/visualizers/detail.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {presets,chordAt,chordWindow,chordLength,note,playbackBpm} from '../src/engine/score.ts'
 import {crossings,cycleBeats} from '../src/engine/rhythm.ts'
-import {pieceWorks,workScore,pieceDefaults,pieceRhythms,pieceVoiceLane,pieceParts,pieceNoteCap} from '../src/engine/piece.ts'
-import {pieceBeats,pieceScene,pieceHits,pieceVariation,pieceVoiceCount,pieceClock,pieceBaked,pieceStride,pieceVoices,pieceGate} from '../src/engine/pieces.ts'
+import {pieceWork,pieceWorks,workScore,pieceDefaults,pieceRhythms,pieceVoiceLane,pieceParts,pieceNoteCap} from '../src/engine/piece.ts'
+import {piecePart,pieceSource,piecePedal,pedalAt,pieceBeats,pieceScene,pieceHits,pieceVariation,pieceVoiceCount,pieceClock,pieceBaked,pieceStride,pieceVoices,pieceGate} from '../src/engine/pieces.ts'
 import {analyze,secondsPerBeat} from '../src/engine/musicality.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {readSmf,writeSmf,SmfError} from '../src/engine/smf.ts'
 import {applyFeel,feelStatus} from '../src/engine/macros.ts'
 
-const ground=presets.find(p=>p.name==='Ground in G Minor')
-const broken=presets.find(p=>p.name==='Broken Chords in C')
-const prelude=presets.find(p=>p.name==='Prelude in C')
 const round=x=>Math.round(x*1e6)/1e6
 const seconds=s=>pieceBeats(s)*secondsPerBeat(s)
 const withPiece=(s,over={})=>({...s,piece:{...s.piece,...over}})
+// The presets are played in phrases with the pedal; the structure is checked on steady copies of them, as a scene
+// saved before either plays. played: as they ship.
+const played=['Ground in G Minor','Broken Chords in C','Prelude in C'].map(name=>presets.find(p=>p.name===name))
+const [ground,broken,prelude]=played.map(s=>withPiece(s,{phrasing:undefined,pedal:undefined}))
 
 test('Pieces: three presets after public-domain works, appended after Mandala, that validate and recall',()=>{
   const names=presets.map(p=>p.name),at=names.indexOf('Mandala')
-  // Venus Rose and Resonant Chain (Orrery), then Silk and Rosette (Moiré) and the Billiards pair and Mediant (Farey) and Evensong (Ringing) and Daybreak (Orrery), sit between Mandala and the pieces.
-  assert.deepEqual(names.slice(at,at+13),['Mandala','Venus Rose','Resonant Chain','Silk','Rosette','Corner to Corner','Carom','Mediant','Evensong','Daybreak','Ground in G Minor','Broken Chords in C','Prelude in C'])
-  for(const s of [ground,broken,prelude]){
+  // Venus Rose and Resonant Chain (Orrery), then Silk and Rosette (Moiré) and the Billiards pair and Mediant (Farey) and Evensong (Ringing) and Daybreak (Orrery) and the three that part (Repeating groups), sit between Mandala and the pieces.
+  assert.deepEqual(names.slice(at,at+16),['Mandala','Venus Rose','Resonant Chain','Silk','Rosette','Corner to Corner','Carom','Mediant','Evensong','Daybreak','Three Choirs','Cloister','Fountain','Ground in G Minor','Broken Chords in C','Prelude in C'])
+  for(const s of [ground,broken,prelude,...played]){
     assert.deepEqual(validateScore(structuredClone(s)).piece,s.piece)
     // Every work is labelled 'after' until checked against an edition.
     assert.equal(workScore(s.piece.work).fidelity,'after')
@@ -92,7 +94,7 @@ test('Pieces: bass-led, with the ground\'s bass on every chord\'s downbeat, the 
 })
 
 test('Pieces: what plays is computed from the beat alone, so any window partition hears the same strikes',()=>{
-  for(const s of [ground,broken,prelude]){
+  for(const s of [ground,broken,prelude,...played]){
     const span=3*pieceBeats(s),all=crossings(s,0,span),windows=[]
     for(let j=0;j<311;j++)windows.push(...crossings(s,j*span/311,(j+1)*span/311))
     assert.deepEqual(windows,all)
@@ -103,7 +105,7 @@ test('Pieces: what plays is computed from the beat alone, so any window partitio
 })
 
 test('Pieces: the presets meet the calm bar over seven minutes but for the works\' own chord a bar',()=>{
-  for(const s of [ground,broken,prelude]){
+  for(const s of [ground,broken,prelude,...played]){
     const r=analyze(s,{seconds:420,maxSeconds:420})
     assert.deepEqual(r.checks.filter(c=>!c.pass).map(c=>c.id),['chordMin'],s.name+': '+r.flags.join('; '))
     assert.ok(r.pacing.chordMin>=5,s.name+' chords last at least five seconds')
@@ -161,6 +163,43 @@ test('Pieces: Ground in G Minor is pinned: its first three passes never change',
   const path=new URL('./fixtures/ground-in-g-minor.json',import.meta.url)
   const pinned=crossings(ground,0,3*pieceBeats(ground)).map(h=>[h.i,h.k,round(h.beat),note(ground,h.i,h.k,h.beat).midi])
   assert.deepEqual(pinned,JSON.parse(readFileSync(path,'utf8')))
+  // Phrasing moves and shades the notes; which notes, in which order, never changes.
+  const phrased=crossings(played[0],0,3*pieceBeats(ground)).map(h=>[h.i,h.k,note(played[0],h.i,h.k,h.beat).midi])
+  assert.deepEqual(phrased.sort((a,b)=>a[1]-b[1]),pinned.map(([i,k,,m])=>[i,k,m]).sort((a,b)=>a[1]-b[1]))
+})
+
+test('Phrasing: phrases swell and ease at their ends, and every phrase still starts on its beat',()=>{
+  for(const [j,s] of [ground,broken,prelude].entries()){
+    const a=pieceBaked(pieceSource(s.piece)),b=pieceBaked(pieceSource(played[j].piece)),starts=pieceWork(s.piece.work).phrases??[0,4]
+    assert.equal(b.L,a.L)
+    for(const bar of starts)assert.equal(round(b.bars[bar]),bar*4,s.name+' bar '+bar)
+    // The last bar of a phrase is the longest, by at most two fifths; the others give way by a few parts in a hundred.
+    const long=b.bars.map((x,n)=>(b.bars[n+1]??b.L)-x)
+    for(const bar of starts.slice(1))assert.ok(long[bar-1]>4.1&&long[bar-1]<=5.6)
+    assert.ok(Math.min(...long)>3.8)
+    // Loudest a little past the middle, quieter at both ends.
+    const mean=(from,to)=>{const l=b.notes.filter(e=>e.b>=from&&e.b<to&&e.part!==0).map(e=>e.v);return l.reduce((x,y)=>x+y,0)/l.length}
+    assert.ok(mean(8,12)>1.12*mean(0,2),s.name)
+  }
+})
+
+test('Pedal: held through each harmony and lifted just after the next, it joins what was struck and blurs nothing',()=>{
+  for(const s of played){
+    const L=pieceBeats(s),{notes,chords}=pieceBaked(pieceSource(s.piece)),{down,rings}=piecePedal(s.piece)
+    assert.equal(down.length,chords.length)
+    notes.forEach((e,j)=>{
+      const next=chords.find(c=>c.b>e.b+1e-6)?.b??L,again=notes.find(o=>o.b>e.b&&o.m===e.m)?.b??Infinity
+      // To the next change and a moment past it, unless the same key is struck again first.
+      if(e.b+e.d>=down.find(([,to])=>to>e.b+.1)[0])assert.ok(rings[j]>=Math.min(next,again)-e.b-1e-6&&rings[j]<=next-e.b+.06,s.name+' note '+j)
+    })
+    // Off leaves every note its written length, and no strings answering.
+    const dry=withPiece(s,{pedal:'Off'}),h=crossings(s,0,4)[1]
+    assert.ok(note(s,h.i,h.k,h.beat).gate>note(dry,h.i,h.k,h.beat).gate)
+    assert.deepEqual([note(s,h.i,h.k,h.beat).open,note(dry,h.i,h.k,h.beat).open],[true,undefined])
+  }
+  assert.equal(piecePedal(ground.piece),undefined,'a scene saved before the pedal has none')
+  const [t]=played
+  assert.deepEqual([pedalAt(t,.5).down,pedalAt(t,4.1).down,pedalAt(t,4.3).down],[true,false,true])
 })
 
 test('Pieces: a tempo map is baked into steady beats at the first tempo',()=>{
@@ -197,7 +236,9 @@ test('MIDI file import: the sustain pedal holds released notes until it lifts',(
   const body=[0,0x90,60,80, 0,0xB0,64,127, 0x81,0x70,0x80,60,0, 0x83,0x60,0xB0,64,0, 0,0xFF,0x2F,0]
   const bytes=new Uint8Array([0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,1,224,0x4D,0x54,0x72,0x6B,0,0,0,body.length,...body])
   const p=readSmf(bytes)
-  assert.deepEqual(p.notes,[[0,1.5,60,80,2]])
+  assert.deepEqual([p.notes,p.pedal],[[[0,.5,60,80,2]],[[0,1.5]]],'the finger and the foot, each as played')
+  const file={...ground.piece,work:'file',file:p,path:'Play'}
+  assert.deepEqual([piecePedal(file).rings,piecePedal({...file,pedal:'Off'})],[[1.5],undefined])
 })
 
 test('Feel in a piece: Density sets Variation voices, Drift is off',()=>{
@@ -304,8 +345,10 @@ test('Pieces on the timeline: a ground\'s downbeat is the full alignment, and Pr
 
 // The Pieces views on the Individual-voices drawers (visualizers/pieces.ts, plate.ts, seeds.ts), drawn on a stand-in canvas.
 const {pieceSeedState,pieceHeadPasses,drawPieces,heldNameAt}=await import('../src/visualizers/pieces.ts')
+const {scorePatch}=await import('../src/engine/pieceScene.ts')
+const {lakeEye,lakePoint}=await import('../src/visualizers/lake.ts')
 const {plateDrawn}=await import('../src/visualizers/plate.ts')
-const {liveOn,liveOff,liveAllOff,liveNotes,liveCap,takes,startTake,stopTake,takeNow,takeSaid,takeAtRisk,takeMinutes,takeNoteCap}=await import('../src/engine/perform.ts')
+const {liveUp,livePedal,liveOn,liveOff,liveAllOff,liveNotes,liveCap,takes,startTake,stopTake,takeNow,takeSaid,takeAtRisk,takeMinutes,takeNoteCap}=await import('../src/engine/perform.ts')
 const canvas=(seen={})=>new Proxy(seen,{get:(o,k)=>k in o?o[k]:k.startsWith('create')?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{o[k]=v;if(k==='fillStyle')(o.fills??=new Set).add(v);return true}})
 test('Pieces on Seeds: a head is whole passes, a seed a note in time order, whole as it comes round, and the same after a seek',()=>{
   // One breath of three voices is four grounds; a long score is a head in one pass.
@@ -356,6 +399,47 @@ test('Pieces on Plate: each sounding note and each key held rings a mode, higher
     assert.deepEqual(pieceHits(s,0,64),pieceHits(ground,0,64))
   }
 })
+test('Lake: the same picture after a seek, nothing undefined, less to draw in Light, and every place on the water stays put',()=>{
+  const draw=(s,b,detail=0)=>{
+    const log=[],stops={addColorStop:(...a)=>log.push(['stop',...a])}
+    const c=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>{log.push([k,...a]);return k.startsWith('create')?stops:undefined},set:(o,k,v)=>{o[k]=v;log.push([k,typeof v==='object'?'':v]);return true}})
+    drawPieces(c,s,b,300,1200,800,detail)
+    return log
+  }
+  for(const s of played)for(const b of [0,17.3,3*pieceBeats(s)+5.1]){
+    const full=draw(s,b)
+    assert.deepEqual(draw(structuredClone(s),b),full)
+    assert.ok(full.every(l=>l.every(v=>v!==undefined&&!Number.isNaN(v)&&!/NaN|undefined/.test(v))),s.name+' at '+b)
+    assert.ok(draw(s,b,3).length<full.length)
+  }
+  // Wherever the eye drifts, the plane the notes land on does not move, and what is behind it does.
+  const near=[lakeEye(played[2],10,1200,800),lakeEye(played[2],30,1200,800)]
+  assert.notEqual(near[0].x,near[1].x)
+  assert.deepEqual(...near.map(e=>lakePoint(e,120,90,0).map(round)))
+  assert.notDeepEqual(...near.map(e=>lakePoint(e,120,90,400).map(round)))
+  assert.equal(Math.abs(lakeEye({...played[2],currentDepth:0,motion:undefined},30,1200,800).x),0,'with no Motion and Bass currents at 0 it rests')
+  assert.ok(lakeEye({...played[2],motion:{kind:'Sway',amount:80,speed:40}},10,1200,800).x>1.5*lakeEye({...played[2],motion:undefined},10,1200,800).x,'Motion carries it farther')
+  holdStill.on=true
+  assert.equal(Math.abs(lakeEye(played[2],30,1200,800).x),0,'Hold still rests it')
+  holdStill.on=false
+})
+test('Pedal in a score that has none: it changes with the bass and wherever two notes would blur',()=>{
+  for(const {id} of libraryScores){
+    const {piece}=scorePatch(ground.piece,libraryScore(id),id),{notes,L}=pieceBaked(pieceSource(piece)),{rings,down}=piecePedal(piece)
+    // How much of the piece has two notes below C5 a semitone apart sounding together.
+    const rub=length=>{let n=0;for(let b=.1;b<L;b+=.5){const on=[...new Set(notes.flatMap((e,j)=>e.m<72&&e.b<=b&&b<e.b+length(e,j)?[e.m]:[]))].sort((x,y)=>x-y);n+=on.some((m,q)=>q&&m-on[q-1]===1)}return n/(L*2)}
+    assert.ok(rub((e,j)=>rings[j])<=rub(e=>e.d)+.05,id+' '+rub((e,j)=>rings[j]))
+    assert.ok(down.length>=L/16&&down.every(([a,b],j)=>b-a>.5&&(!j||a>=down[j-1][1])),id)
+  }
+})
+test('A piece saved before the Grand Piano, the pedal, phrasing and the Lake keeps its own sound and look',()=>{
+  const {view,pedal,phrasing,parts,...piece}=ground.piece,s=validateScore(JSON.parse(JSON.stringify({...ground,piece})))
+  assert.deepEqual([view,parts[0].sound,piecePart(s,0).sound,piecePart(s,3).sound],['Lake','Grand Piano','Felt Piano','Glass Bell'])
+  const h=crossings(s,0,4)[1],n=note(s,h.i,h.k,h.beat)
+  assert.deepEqual([n.damp,n.open,s.piece.view,pedalAt(s,2)],[undefined,undefined,undefined,undefined])
+  assert.deepEqual(validateScore(structuredClone(played[0])).piece,played[0].piece)
+  assert.throws(()=>validateScore(structuredClone(withPiece(s,{pedal:'Half'}))))
+})
 
 // Recording and chord names in Perform (perform.ts), on explicit times: no keyboard and no clock.
 const {takeFile}=await import('../src/engine/smf.ts')
@@ -390,6 +474,19 @@ test('Recording what is played: a take keeps every note past the stage\'s cap, a
   assert.equal(pieceHits(s,0,file.length).length,605,'it sounds, though the ground was resting')
   // The export opens as the same piece.
   assert.deepEqual(readSmf(takeFile(t)).notes,file.notes)
+  clear()
+})
+test('Recording what is played: the pedal is kept as the foot played it, and holds the notes again',()=>{
+  clear()
+  startTake(60,[4,4],0)
+  // C, let go under the pedal; E struck after the lift; the pedal down again and never lifted.
+  liveOn(60,.5,1);livePedal(true,1.2);liveUp(60,1.5);liveOff(60,3);livePedal(false,3);liveOn(64,.5,4);liveOff(64,4.5);livePedal(true,5)
+  stopTake(6);livePedal(false,7)
+  const file=readSmf(takeFile(takes[0]))
+  assert.deepEqual(file.notes.map(n=>n.slice(0,3)),[[0,.5,60],[3,.5,64]])
+  assert.deepEqual(file.pedal.map(p=>p.map(round)),[[.2,2]],'counted from the first key')
+  const s=validateScore(JSON.parse(JSON.stringify({...ground,...takePatch({...ground.piece},takes[0])})))
+  assert.deepEqual(pieceScene(s,0).strikes.map(e=>round(e.ring)),[2,.5])
   clear()
 })
 test('Recording what is played: a take in time with the piece starts in its bar, an empty one is not kept, and a full one says so',t=>{

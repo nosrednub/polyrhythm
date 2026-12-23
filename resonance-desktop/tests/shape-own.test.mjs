@@ -105,7 +105,7 @@ test('own, pan and send are checked, survive backups, links and duplicates, and 
 function strikes(s,seconds=12){
   const player=new Player(s),ctx={currentTime:0},out=[]
   player.playing=true
-  player.mixer={ctx,sustain(){},trigger:(score,i,k,t,b,master,art)=>out.push({id:art.id,score,art})}
+  player.mixer={ctx,sustain(){},swell(){},trigger:(score,i,k,t,b,master,art)=>out.push({id:art.id,score,art})}
   for(let n=0;n<seconds*20;n++){ctx.currentTime=n/20;player.tick()}
   return out
 }

@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState,type PointerEvent as ReactPointer} from 'react'
 import {artClock,artLayers,duplicateArt,maxArtLayers,type ArtLayer} from '../engine/art.ts'
 import {palettes,type Score} from '../engine/score.ts'
-import {cycleBeats,phase} from '../engine/rhythm.ts'
+import {cycleBeats,lapBeats,phase} from '../engine/rhythm.ts'
 import {ensembleRate} from '../engine/ensemble.ts'
 import {outline} from '../visualizers/ensemble.ts'
 import {penNow,penPoint} from '../engine/harmonograph.ts'
@@ -205,7 +205,7 @@ function Thumb({master,art,beat}:{master:Score;art:ArtLayer;beat:number}){
   }
   if(p){
     const d=Array.from({length:65},(_,j)=>outline(p,j/64)).map(([x,y],j)=>(j?'L':'M')+x.toFixed(3)+' '+y.toFixed(3)).join('')+'Z'
-    const lap=cycleBeats(s)
+    const lap=lapBeats(s)
     return <svg viewBox="-1.25 -1.25 2.5 2.5" aria-hidden="true"><path d={d} className="track" style={{stroke:color(0)}}/>
       {Array.from({length:Math.min(p.groups,12)},(_,g)=>{
         const [x,y]=outline(p,b/lap*ensembleRate(p,g*p.notes*p.copies)+g/p.groups)

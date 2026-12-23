@@ -118,7 +118,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### ARRANGEMENT · Individual voices, Repeating groups, Conversation, Harmonograph and Pieces
 - where: desktop: scene rail shape palette · phone: Scene panel
-- does: Switches a scene between independent voices (eight views), repeated phrase groups (five paths), a Conversation (the Iris tile), a Harmonograph (the Rosette tile) and Pieces (the Wheel tile); each arrangement keeps its own edits. Only the main layer can be a Conversation, a Harmonograph or a piece; a shape duplicated from one plays its voices. The first time a scene becomes a piece it takes the piece's key, tempo and chords (Undo restores the scene's own).
+- does: Switches a scene between independent voices (eight views), repeated phrase groups (eight paths), a Conversation (the Iris tile), a Harmonograph (the Rosette tile) and Pieces (the Wheel tile); each arrangement keeps its own edits. Only the main layer can be a Conversation, a Harmonograph or a piece; a shape duplicated from one plays its voices. The first time a scene becomes a piece it takes the piece's key, tempo and chords (Undo restores the scene's own).
 - controls: Individual voices | Repeating groups | Conversation | Harmonograph | Pieces | Choose Wheel
 - test: studio.browser.mjs :: palette opens the requested editor and preserves both arrangements across all shapes
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
@@ -251,6 +251,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: pieces.test.mjs :: Pieces: the presets meet the calm bar over seven minutes but for the works' own chord a bar
 - test: pieces.test.mjs :: Pieces: Ground in G Minor is the descending-fifths ground, a chord a bar; Prelude in C bars 1–19 in the 1-2-3-4-5-3-4-5 figure
 - test: pieces.test.mjs :: Pieces: Ground in G Minor is pinned: its first three passes never change
+- test: pieces.test.mjs :: Phrasing: phrases swell and ease at their ends, and every phrase still starts on its beat
+- test: pieces.test.mjs :: Pedal: held through each harmony and lifted just after the next, it joins what was struck and blurs nothing
+- test: pieces.test.mjs :: Pedal in a score that has none: it changes with the bass and wherever two notes would blur
+- test: pieces.test.mjs :: A piece saved before the Grand Piano, the pedal, phrasing and the Lake keeps its own sound and look
 - test: pieces.test.mjs :: Pieces: a written length becomes the gate, so MIDI out holds each note for its length
 - test: pieces.test.mjs :: Pieces: a tempo map is baked into steady beats at the first tempo
 - test: pieces.test.mjs :: Feel in a piece: Density sets Variation voices, Drift is off
@@ -259,7 +263,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 ### PIECES-ARRANGEMENT · Pieces in the editor
 - where: desktop: scene rail, Pieces (Wheel) · phone: Scene panel · editor tabs Rhythm, Music, Parts and Visuals show the piece's own controls
 - does: Makes the scene a piece, keeping its voices, pattern, conversation or harmonograph for later; the header counts down to the next ground (Starts again when played as written) and counts the variations; on the timeline each ground's downbeat is the full alignment, and Previous and Next alignment step chord by chord (a bar of the ground, or of the piece). A piece listens to a connected MIDI keyboard as soon as it opens.
-- test: studio.browser.mjs :: Pieces: choose it, play, see the Score wheel draw, and it survives a reload
+- test: studio.browser.mjs :: Pieces: choose it, play, see the Lake draw, and it survives a reload
 - test: pieces.test.mjs :: Pieces on the timeline: a ground's downbeat is the full alignment, and Previous and Next step chord by chord
 - test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite · Ground in G Minor
 - test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite · Ground in G Minor
@@ -280,15 +284,16 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PIECES-RECORD · Record what I play, Take, Keep as piece and Export MIDI file
 - where: desktop: Rhythm (Your recording) · phone: Rhythm panel
-- does: Records the MIDI keyboard on any Piece path, whichever editor is open, until Stop recording, 20 minutes or 20000 notes (it says when it stops there), or the scene is no longer a piece. Timing is kept exactly: beats are counted at the tempo heard, from the first key, or in the piece's bars while it plays; the pedal's holds are written as note lengths. Every take stays under Take until the page closes, and closing asks first while one is neither kept nor exported. Keep as piece makes the take the scene's piece in one Undo step, at Speed 1× and Transpose As written, just as Open MIDI file would open its export; Export MIDI file saves it. A take with no notes changes nothing.
+- does: Records the MIDI keyboard on any Piece path, whichever editor is open, until Stop recording, 20 minutes or 20000 notes (it says when it stops there), or the scene is no longer a piece. Timing is kept exactly: beats are counted at the tempo heard, from the first key, or in the piece's bars while it plays; the pedal is kept as played, beside how long each key was held. Every take stays under Take until the page closes, and closing asks first while one is neither kept nor exported. Keep as piece makes the take the scene's piece in one Undo step, at Speed 1× and Transpose As written, just as Open MIDI file would open its export; Export MIDI file saves it. A take with no notes changes nothing.
 - find: Record what I play | Take | Keep as piece | Export MIDI file
 - test: pieces.test.mjs :: Recording what is played: a take keeps every note past the stage's cap, and kept or exported it plays as it was played
+- test: pieces.test.mjs :: Recording what is played: the pedal is kept as the foot played it, and holds the notes again
 - test: pieces.test.mjs :: Recording what is played: a take in time with the piece starts in its bar, an empty one is not kept, and a full one says so
 - test: studio.browser.mjs :: Pieces: a recorded performance becomes the piece in one Undo step, exports as a MIDI file, and held chords are named
-### PIECES-SOUND · Variation register, Accompaniment and Your playing
+### PIECES-SOUND · Variation register, Pedal, Phrasing, Accompaniment and Your playing
 - where: desktop: Music (Piece sound) · phone: Music panel
-- does: Variation register sets the range the variation voices sing in. In Perform, Accompaniment lets the ground and its voices play under your keys, or rest. Your playing: keys from a MIDI keyboard sound here, or stay silent so Pianoteq or a DAW listening to the same keyboard plays them (the stage still draws them).
-- find: Variation register | Accompaniment | Your playing
+- does: Variation register sets the range the variation voices sing in. Pedal is Off, Follow the harmony (down through each chord, up a moment after the next one is struck, down again) or, for a file or take that has one, As played; in a score that says nothing it changes at each new bass and at each note a step from one still ringing below E5; the strings it holds ring to the lift and the open strings around them answer softly (Grand Piano), Ped. on the stage shows it, and MIDI out sends the lengths it gives. Phrasing swells each phrase, leans on its sevenths and eases its last bar by up to a quarter (the piece's last by two fifths), every phrase still starting on its beat; the notes never change. A scene saved before either has neither. In Perform, Accompaniment lets the ground and its voices play under your keys, or rest. Your playing: keys from a MIDI keyboard sound here, or stay silent so Pianoteq or a DAW listening to the same keyboard plays them (the stage still draws them).
+- find: Variation register | Pedal | Phrasing | Accompaniment | Your playing
 - disabled: Accompaniment => Shown disabled unless Piece path is Perform; the line under it says so.
 - test: pieces.test.mjs :: Pieces: parts mute, solo and change sound without moving any note; voices past Variation voices and Play's voices are silent
 - test: studio.browser.mjs :: Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live
@@ -301,20 +306,21 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: pieces.test.mjs :: Pieces in Layers and the sound panels: a row per part, each with its own sound
 - test: studio.browser.mjs :: Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live
 
-### PIECES-VIEW · Score wheel, Ground clock, Timeline, Plate and Seeds
+### PIECES-VIEW · Lake, Score wheel, Ground clock, Timeline, Plate and Seeds
 - where: desktop: stage, and Visuals (Piece drawing) · phone: stage and Visuals panel
-- does: Score wheel: a spiral piano roll, one turn a ground (or a bar of a piece played as written), pitch as the radius (Pitch layout can put high notes inside); notes are arcs that light as they sound and sink inward, so the repetitions stack like tree rings; the rest of the turn waits faintly ahead of a gold hand, and a gold ring opens at each ground's downbeat. Ground clock: the circle of fifths with the bass as a gold hand stepping chord to chord along the ground's path, and each variation voice a ring whose dot goes round once a ground. Timeline: a piano roll past a gold playhead. Plate: each sounding note rings one mode of the Individual-voices plate, low notes the simple ones, for as long as it is held (at least 2.5 s), so a chord makes one figure; it blooms at each ground's downbeat. Seeds: each note drops the next seed of a golden spiral in its part's colour; a head holds whole passes (one breath of the variations, at least 89 notes and at most 3000 seeds), then fades as the next begins. Keys played live are drawn in white on every view, on Seeds as petals round the rim. Name held chords (on in Perform unless switched off) writes the chord sounding under your hands and pedal, such as Dm7/F (Transpose moves the scene, not your keys, so never the name); notes that spell no known chord show nothing. Rings shown sets how many past turns stay.
+- does: Lake (the built-in pieces, and a scene that becomes a piece): a night lake in depth. Each note is a light coming down its own path to its own place on the water, low notes left, brightening all the way, and lands on its beat as the brightest thing on the stage. It leaves a ripple, a pool of light for as long as the pedal holds it, and a rise in the hills across the lake: a bar is a ridge, and each new bar pushes the last ones back into the mist. The sky takes the colour of the harmony (a step round the circle of fifths is a step from blue to violet or green), and a moon crosses once a pass. Bass currents at 0 stops its slow drift. Moved, resized or over other shapes, it is a round window. Score wheel: a spiral piano roll, one turn a ground (or a bar of a piece played as written), pitch as the radius (Pitch layout can put high notes inside); notes are arcs that light as they sound and sink inward, so the repetitions stack like tree rings; the rest of the turn waits faintly ahead of a gold hand, and a gold ring opens at each ground's downbeat. Ground clock: the circle of fifths with the bass as a gold hand stepping chord to chord along the ground's path, and each variation voice a ring whose dot goes round once a ground. Timeline: a piano roll past a gold playhead. Plate: each sounding note rings one mode of the Individual-voices plate, low notes the simple ones, for as long as it is held (at least 2.5 s), so a chord makes one figure; it blooms at each ground's downbeat. Seeds: each note drops the next seed of a golden spiral in its part's colour; a head holds whole passes (one breath of the variations, at least 89 notes and at most 3000 seeds), then fades as the next begins. Keys played live are drawn in white on every view, on Seeds as petals round the rim. Name held chords (on in Perform unless switched off) writes the chord sounding under your hands and pedal, such as Dm7/F (Transpose moves the scene, not your keys, so never the name); notes that spell no known chord show nothing. Rings shown sets how many past turns stay.
 - find: Piece view | Name held chords | Rings shown
+- test: pieces.test.mjs :: Lake: the same picture after a seek, nothing undefined, less to draw in Light, and every place on the water stays put
 - test: pieces.test.mjs :: Held chords are named exactly or not at all, once the keys settle, and never flicker
 - test: studio.browser.mjs :: Pieces: a recorded performance becomes the piece in one Undo step, exports as a MIDI file, and held chords are named
 - test: pieces.test.mjs :: Pieces on Seeds: a head is whole passes, a seed a note in time order, whole as it comes round, and the same after a seek
 - test: pieces.test.mjs :: Pieces on Plate: each sounding note and each key held rings a mode, higher notes more intricate, and drawing changes no sound
-- test: studio.browser.mjs :: Pieces: choose it, play, see the Score wheel draw, and it survives a reload
+- test: studio.browser.mjs :: Pieces: choose it, play, see the Lake draw, and it survives a reload
 - test: studio.browser.mjs :: Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live
 
 ### PRESET-MENU · Composition menu and built-in scenes
 - where: desktop: scene rail, Composition · phone: Scene panel
-- does: Opens one of the thirty-seven built-in scenes or a saved preset (★); Long Arc opens first. The newest are three Pieces (Ground in G Minor, Broken Chords in C and Prelude in C), after Daybreak (Orrery with Unfold: three soft notes, then the same three twice, three and four times as fast, over eight minutes), Evensong (Ringing: Plain Bob on six bells, sixty rows in six minutes, a chord a lead), Mediant (Farey: twelve voices on 13 to 2 turns, each fraction of the cycle sounded once), Corner to Corner (Billiards: six balls at 2:3 on 8 down to 3 circuits) and Carom (Billiards: four balls at 3:4 and 2:5 over a Drawbar Organ), Silk (Moiré: four Glass Bell rings on 11, 10, 9 and 8 turns over a Drawbar Organ, each neighbouring pair's moiré swelling and clearing once a cycle) and Rosette (Moiré with Spokes: one wave of six chord tones, Vibraphone inside and Celesta outside, on 16 down to 9 turns), Venus Rose (Orrery: Mercury, Venus and Earth at 33, 13 and 8 turns over a bass that strikes at each conjunction, the pentagram of Venus), Resonant Chain (Orrery: the seven planets of TRAPPIST-1 at 24, 15, 9, 6, 4, 3 and 2 turns), Rose Window (Epicycles, 5 arms drawing a six-fold rose once a minute) and Mandala (Epicycles, 8 golden arms drawing an eight-fold mandala over five minutes), Sunflower (Seeds with Seed spirals, 8 voices on every Fibonacci number from 3 to 89), Singing Sand (Plate, 14 voices), Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
+- does: Opens one of the forty built-in scenes or a saved preset (★); Long Arc opens first. The newest are three Pieces (Ground in G Minor, Broken Chords in C and Prelude in C), after Three Choirs, Cloister and Fountain (Repeating groups with Copies part: 60, 60 and 64 notes; a circle that opens, a square court, and high notes in the middle falling outward), Daybreak (Orrery with Unfold: three soft notes, then the same three twice, three and four times as fast, over eight minutes), Evensong (Ringing: Plain Bob on six bells, sixty rows in six minutes, a chord a lead), Mediant (Farey: twelve voices on 13 to 2 turns, each fraction of the cycle sounded once), Corner to Corner (Billiards: six balls at 2:3 on 8 down to 3 circuits) and Carom (Billiards: four balls at 3:4 and 2:5 over a Drawbar Organ), Silk (Moiré: four Glass Bell rings on 11, 10, 9 and 8 turns over a Drawbar Organ, each neighbouring pair's moiré swelling and clearing once a cycle) and Rosette (Moiré with Spokes: one wave of six chord tones, Vibraphone inside and Celesta outside, on 16 down to 9 turns), Venus Rose (Orrery: Mercury, Venus and Earth at 33, 13 and 8 turns over a bass that strikes at each conjunction, the pentagram of Venus), Resonant Chain (Orrery: the seven planets of TRAPPIST-1 at 24, 15, 9, 6, 4, 3 and 2 turns), Rose Window (Epicycles, 5 arms drawing a six-fold rose once a minute) and Mandala (Epicycles, 8 golden arms drawing an eight-fold mandala over five minutes), Sunflower (Seeds with Seed spirals, 8 voices on every Fibonacci number from 3 to 89), Singing Sand (Plate, 14 voices), Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
 - find: Composition
 - controls: Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
@@ -328,6 +334,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: orrery.test.mjs :: Venus Rose and Resonant Chain: Orrery pieces on real orbital ratios that meet the calm bar and save as they are
 - test: orrery.test.mjs :: the weave closes at the full alignment: Venus and Earth draw a five-fold rose and a pentagram
 - test: unfold.test.mjs :: Daybreak: three soft notes, each group the same three turns faster, calm with and without Unfold
+- test: parting.test.mjs :: Three Choirs, Cloister and Fountain: sixty notes, one pitch each, calm, and back as one
 - test: ringing.test.mjs :: Evensong: sixty rows, one strike at a time, no row twice, through quantize and swing, round exactly with the cycle
 - test: farey.test.mjs :: Mediant sounds each fraction once: voice n plays φ(n) times, in the order of the Farey sequence, and reads the same backwards
 - test: moire.test.mjs :: Silk and Rosette: Moiré pieces that meet the calm bar and save as they are
@@ -909,6 +916,16 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: ensemble.test.mjs :: the default pattern returns to its starting spacing after 100 laps
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
 
+### COPIES-PART · Copies part and reunite
+- where: desktop and phone: Rhythm (Repeating groups)
+- does: Every copy starts on top of its note, so the phrase sounds as one chorus; the copies slowly part and meet again exactly. Off by default (copies follow each other round the lap). Evenly parts every note alike; Low notes first and High notes first let one end part sooner. Laps apart sets how many laps the second and third copies gain and lose, Laps to reunion how long they take; the countdown and timeline then count to the reunion. Note drift and Group drift count in whole laps meanwhile. How it works: [compositions/chorus.md](compositions/chorus.md).
+- find: Copies part | Laps apart | Laps to reunion
+- test: parting.test.mjs :: Copies part: copies start as one, part by whole laps and are one again exactly
+- test: parting.test.mjs :: Copies part: absent, a pattern keeps its strikes; saved, bounded and refused when out of range
+- test: parting.test.mjs :: Copies part: copies struck together share the level of one richer note
+- test: studio.browser.mjs :: Copies part: turn it on, set the reunion, save it, and turn it off again
+- test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
+
 ### STRIKE-VERTEX · Strike vertex on a custom path
 - where: desktop and phone: Visuals (Repeating groups, custom outline)
 - does: Chooses which point of a drawn outline plays and moves the chord cue.
@@ -998,8 +1015,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### RENDERED-INSTRUMENTS · Rendered instruments and the sound budget
 - where: desktop and phone: every instrument menu (the Keys & plucked, Mallets & bells and Pads & bass groups)
-- does: Felt Piano, Glass Bell and the other rendered sounds are synthesized per note once and played cheaply; the polyphony budget adapts to the device. Pads & bass includes the sustained bass family for Bass voices: Drawbar Organ (soft flute drawbars), Low Strings (bowed, a section's slow beating) and Breath Sub (a sine sub with breath, swelling in). They hold a note nearly level (a damper twice as late as a struck note's), keep their sound below about 1 kHz and sit about 3 dB under Warm Bass, so they carry the harmony without covering the melody. Every sound starts and stops without a click, a dense full-velocity chord over the chord bed stays under the output ceiling's knee, and loudness changes smoothly across the range (`node scripts/mixer.mjs --quality` prints the measurements).
+- does: Grand Piano (a concert grand: stretched strings, two or three to a note, dampers by register, wide by pitch), Felt Piano, Glass Bell and the other rendered sounds are synthesized per note once and played cheaply; the polyphony budget adapts to the device. Pads & bass includes the sustained bass family for Bass voices: Drawbar Organ (soft flute drawbars), Low Strings (bowed, a section's slow beating) and Breath Sub (a sine sub with breath, swelling in). They hold a note nearly level (a damper twice as late as a struck note's), keep their sound below about 1 kHz and sit about 3 dB under Warm Bass, so they carry the harmony without covering the melody. Every sound starts and stops without a click, a dense full-velocity chord over the chord bed stays under the output ceiling's knee, and loudness changes smoothly across the range (`node scripts/mixer.mjs --quality` prints the measurements).
 - test: instruments.test.mjs :: rendering is deterministic
+- test: instruments.test.mjs :: Grand Piano: strings stretch, brighten with the touch, fall in two stages, and only the highest have no damper
 - test: sound-quality.test.mjs :: no sound clicks at its start: the first millisecond is no sharper than the attack after it
 - test: sound-quality.test.mjs :: loudness is steady across the range: no jumps between neighbouring registers
 - test: sound-quality.test.mjs :: the sustained bass family holds, stays low and clear of the melody, and sits under Warm Bass
@@ -1075,6 +1093,13 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: transpose.test.mjs :: Transpose moves every struck note and keeps the low end clear
 - test: studio.browser.mjs :: Transpose lowers the whole scene, and opening a scene keeps the Master volume
 
+### TUNING · Tuning
+- where: desktop and phone: Music (Key & scale), beside Transpose
+- does: The A above middle C (`tuning`): 440 Hz (absent), 432 or 444, which puts the C above middle C at 528 Hz. Everything that sounds moves together, as loud as before; only the playing speed of rendered notes changes. MIDI out keeps its note numbers. No claims: see [sound-and-wellbeing.md](sound-and-wellbeing.md).
+- find: Tuning
+- test: swell.test.mjs :: Chord swell, Swell fade and Tuning are checked when a scene opens
+- test: studio.browser.mjs :: Chord swell measured offline: it lands on the change, rises, fades to nothing and stays under the ceiling; Tuning keeps every level
+
 ### PROGRESSION · Chord progression
 - where: desktop and phone: Music
 - does: Turns the chord sequence on or off (the edited sequence is kept), and adds or removes chords.
@@ -1139,6 +1164,16 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: memory.test.mjs :: a chord bed starts on oscillators, its loops take over during the chord, and later chords start on loops
 - test: studio.browser.mjs :: Sound quality: rendered chord beds match the oscillators' level, with no click at the loop point, a chord change, a stop or the takeover
 - test: studio.browser.mjs :: Pad instrument: a rendered pad is chosen in Music, heard with ▶, kept through reload and returned to Pure tones
+
+### CHORD-SWELL · Chord swell
+- where: desktop and phone: Music → Bass & pad, above Bass root and Chord pad
+- does: Off (absent), Soft or Deep (`chordSwell`). At each change to another chord the new chord rises for up to 1.6 s, a deep note on its bass lands on the change, a few chord tones shimmer above, and all of it has faded after Swell fade (`swellFade`: 4, 8 or 14 s; at most 80 % of the chord). Between changes the steady bass and pad sink by about 4 or 8 dB. The deep note follows Bass root and the chord follows Chord pad, both with Ambience; chords under 12 s swell less. Night plays Soft, slower and quieter. A Conversation keeps its silence and swells from the change. MIDI out sends the chord bed's bass note at each change, as it does without a swell. Keep sound carries it. `swellGlow` in `src/engine/swell.ts` gives the picture its strength.
+- find: Chord swell | Swell fade
+- test: swell.test.mjs :: a swell comes with every chord that changes, fades within it, and never where nothing changes
+- test: swell.test.mjs :: each change is scheduled once, ahead of its rise; an edit or a seek in the rise starts it again, one that keeps the chord does not
+- test: swell.test.mjs :: Chord swell, Swell fade and Tuning are checked when a scene opens
+- test: studio.browser.mjs :: Chord swell measured offline: it lands on the change, rises, fades to nothing and stays under the ceiling; Tuning keeps every level
+- test: studio.browser.mjs :: Chord swell, Swell fade and Tuning are chosen in Music, undone and kept through reload
 
 ### ECHO · Echo time and wet filter
 - where: desktop and phone: Music
@@ -1279,7 +1314,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PITCH-LAYOUT · Pitch layout
 - where: desktop and phone: Visuals
-- does: Low inside → high outside (default), High inside, Voice order, or Speed order; only the drawing moves. Voice groups on a clean ladder draw as one band of lanes each, bands in register order, pitch rising within a band; Lissajous strike points run outward with the lanes. Speed order (individual voices) ignores bands: the fastest voice takes the inner lane (the shortest rod) and no lane turns faster than the one inside it, so the melody draws one pendulum wave; equal speeds sit side by side (with Copies share rings, one ring per speed, an extra one only where two start at the same angle); a note under the control says when speed order mixes the pitches (Discovery's upper bands turn faster than its lower band); Repeating groups draw it as Low inside.
+- does: Low inside → high outside (default), High inside (high notes in the middle; with a Descending phrase it falls outward), Voice order, or Speed order; only the drawing moves. Voice groups on a clean ladder draw as one band of lanes each, bands in register order, pitch rising within a band; Lissajous strike points run outward with the lanes. Speed order (individual voices) ignores bands: the fastest voice takes the inner lane (the shortest rod) and no lane turns faster than the one inside it, so the melody draws one pendulum wave; equal speeds sit side by side (with Copies share rings, one ring per speed, an extra one only where two start at the same angle); a note under the control says when speed order mixes the pitches (Discovery's upper bands turn faster than its lower band); Repeating groups draw it as Low inside.
 - find: Pitch layout
 - test: layout.test.mjs :: crossing times are bit-identical under every Pitch layout and Melody shape
 - test: layout.test.mjs :: Low inside: inner orbits and short pendulums play low, in every preset and 100 v3 scenes
@@ -1466,9 +1501,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PATHS · Group paths and travel
 - where: desktop and phone: Visuals (Repeating groups)
-- does: Circle, Polygon, Star, Petals or Pendulum paths with sides, twist and travel (Forward, Reverse, Alternate, Ease).
+- does: Circle, Polygon, Star, Petals, Pendulum, Square, Rectangle or Cross paths (the last three with straight sides and soft corners, walked at one pace) with sides, twist and travel (Forward, Reverse, Alternate, Ease).
 - find: Path | Travel | Sides | Twist
 - test: ensemble.test.mjs :: path and camera edits leave music and sound tails intact
+- test: parting.test.mjs :: Square, Rectangle and Cross: straight sides, soft corners, one steady pace
 - test: view-rhythms.test.mjs :: Repeating groups strike the same under every view, trigger and path
 - test: visual-layout.test.mjs :: pattern trails bend with their path, through the corners of polygons and stars
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
@@ -1654,7 +1690,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### FAST-START · Fast first load
 - where: every device; most noticeable on a phone on a slow network
-- does: The stage, transport, Feel, the editor tabs, Layers and the Guide come in the first download; Find a tool's index, Help tips, Shuffle and Randomize with every Discovery version, New scene, share links, MIDI, the Library, Recorder, Night mode, Sound designer, Harmony walk, the shape editor and the Conversation and Harmonograph editors load just after, or on first use, with a quiet placeholder meanwhile (`src/lazy.ts`, `src/parts.tsx`). The stage views beyond Orbits' own (Conversation, Harmonograph, Pieces, Orrery, Moiré, Plate, Seeds, Epicycles, Farey, Ringing) load the same way (`src/visualizers/registry.ts`): a scene, share link or saved scene that opens in one plays at once, the stage draws its background (or plain orbits, or the wheels and runs) for the moment the view is on its way, then switches to it; a video recording waits for it. A placeholder closes as its panel does (Escape, and a press outside for Shuffle options), Escape cancels New scene while its engine or panel loads, a double press opens Shuffle options or Night mode once and New scene makes one scene, and Find a tool waits for a slow panel, then focuses its control; a newer search wins.
+- does: The stage, transport, Feel, the editor tabs, Layers and Find a tool's field come in the first download; the Guide, Find a tool's index, Help tips, Shuffle and Randomize with every Discovery version, New scene, share links, MIDI, the Library, Recorder, Night mode, Sound designer, Harmony walk, the shape editor and the Conversation and Harmonograph editors load just after, or on first use, with a quiet placeholder meanwhile (`src/lazy.ts`, `src/parts.tsx`). The stage views beyond Orbits' own (Conversation, Harmonograph, Pieces, Orrery, Moiré, Plate, Seeds, Epicycles, Farey, Ringing) load the same way (`src/visualizers/registry.ts`): a scene, share link or saved scene that opens in one plays at once, the stage draws its background (or plain orbits, or the wheels and runs) for the moment the view is on its way, then switches to it; a video recording waits for it. A placeholder closes as its panel does (Escape, and a press outside for Shuffle options), Escape cancels New scene while its engine or panel loads, a double press opens Shuffle options or Night mode once and New scene makes one scene, and Find a tool waits for a slow panel, then focuses its control; a newer search wins.
 - test: bundle.test.mjs :: the first download stays under its budget
 - test: bundle.test.mjs :: panels and engines that load on first use stay out of the first download
 - test: bundle.test.mjs :: the moods the startup code knows are Discovery’s own

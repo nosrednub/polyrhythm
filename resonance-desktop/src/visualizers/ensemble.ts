@@ -1,11 +1,41 @@
 import {pathGate,travelSign,conductor,orbitTiming,population,gateTurns,type Ensemble} from '../engine/ensemble.ts'
 import {seenGroup,unfoldLevel} from '../engine/unfold.ts'
 import {palettes,playbackBpm,note,type Score} from '../engine/score.ts'
-import {cycleBeats} from '../engine/rhythm.ts'
+import {lapBeats} from '../engine/rhythm.ts'
 import {drawBody} from './body.ts'
 import type {Lens} from './lens.ts'
 
 const turnAngle=Math.PI*2
+// Paths with straight sides and softly rounded corners, walked at constant speed clockwise from
+// the middle of the top side. Every corner is square, turning in or out.
+type XY=[number,number]
+function rounded(corners:XY[],radius:number){
+  const parts:{length:number;at:(t:number)=>XY}[]=[]
+  let from:XY=[0,corners[0][1]]
+  const line=(a:XY,b:XY)=>parts.push({length:Math.hypot(b[0]-a[0],b[1]-a[1]),at:t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]})
+  corners.forEach(([x,y],j)=>{
+    const [nx,ny]=corners[(j+1)%corners.length],px=Math.sign(x-from[0]),py=Math.sign(y-from[1]),qx=Math.sign(nx-x),qy=Math.sign(ny-y)
+    line(from,[x-px*radius,y-py*radius])
+    parts.push({length:radius*Math.PI/2,at:t=>{
+      const c=1-Math.cos(t*Math.PI/2),d=1-Math.sin(t*Math.PI/2)
+      return [x+radius*(qx*c-px*d),y+radius*(qy*c-py*d)]
+    }})
+    from=[x+qx*radius,y+qy*radius]
+  })
+  line(from,[0,corners[0][1]])
+  const whole=parts.reduce((a,v)=>a+v.length,0)
+  return (u:number)=>{
+    let d=(u-Math.floor(u))*whole,k=0
+    while(k<parts.length-1&&d>parts[k].length)d-=parts[k++].length
+    return parts[k].at(Math.min(1,d/parts[k].length))
+  }
+}
+const arm=.42
+const sided:Partial<Record<Ensemble['path'],(u:number)=>XY>>={
+  Square:rounded([[.88,-.88],[.88,.88],[-.88,.88],[-.88,-.88]],.2),
+  Rectangle:rounded([[1.16,-.72],[1.16,.72],[-1.16,.72],[-1.16,-.72]],.2),
+  Cross:rounded([[arm,-1],[arm,-arm],[1,-arm],[1,arm],[arm,arm],[arm,1],[-arm,1],[-arm,arm],[-1,arm],[-1,-arm],[-arm,-arm],[-arm,-1]],.14)
+}
 export function outline(p:Ensemble,u:number){
   if(p.anchors){
     const vertices=p.anchors,step=(u-Math.floor(u))*vertices.length
@@ -13,6 +43,8 @@ export function outline(p:Ensemble,u:number){
     const a=vertices[j%vertices.length],b=vertices[(j+1)%vertices.length]
     return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]
   }
+  const own=sided[p.path]
+  if(own)return own(u)
   const a=u*turnAngle
   if(p.path==='Pendulum'){
     // The gate is at one turning point. The return trip ends there too.
@@ -111,9 +143,9 @@ export function trailPoints<T>(p:Ensemble,lane:(u:number)=>T,along:(t:number)=>n
 
 export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:number,conducting=true){
   const p=s.ensemble!,camera=s.camera,pal=palettes[s.palette],total=population(p)
-  const size=R*(camera?camera.zoom*.0084:1),lap=cycleBeats(s),seconds=60/playbackBpm(s)
+  const size=R*(camera?camera.zoom*.0084:1),lap=lapBeats(s),seconds=60/playbackBpm(s)
   const selected=conducting&&p.clock==='Strike'&&s.progression?.length?conductor(p):-1
-  const radius=Math.max(1.9,Math.min(7,R*.023,50/Math.sqrt(total)))
+  const radius=Math.max(1.9,p.parting?Math.min(7.5,R*.019,56/Math.sqrt(total)):Math.min(7,R*.023,50/Math.sqrt(total)))
   const slots=noteSlots(s),inward=slots.map((_,n)=>n).sort((a,b)=>slots[a]-slots[b])
   // Under Motion a 3D pattern keeps its own depth as the lens turns it (lens.ts).
   const lens=camera&&'point' in c?c as unknown as Lens:undefined
@@ -132,7 +164,7 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
   const places=gatePhases(p),many=places.length,gateSets=places.map(u=>lanes.map(l=>l(u)))
   // Straight bends each lane near the strike point, so draw polygon edges with more points.
   const fine=p.strikeLine==='Straight'&&!!p.twist
-  const segments=p.anchors?.length&&!fine?p.anchors.length:(p.path==='Star'||p.path==='Polygon')&&!fine&&!p.anchors?p.sides*2:Math.max(96,p.sides*12,(p.anchors?.length??0)*12)
+  const segments=p.anchors?.length&&!fine?p.anchors.length:(p.path==='Star'||p.path==='Polygon')&&!fine&&!p.anchors?p.sides*2:Math.max(sided[p.path]?240:96,p.sides*12,(p.anchors?.length??0)*12)
   const stride=Math.ceil(p.notes/96)
   for(let n=0;n<p.notes;n++){
     if(slots[n]%stride&&slots[n]!==p.notes-1&&n!==selected%p.notes)continue
@@ -149,10 +181,11 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
     }
   }
   const points=[]
-  let strand:Point[]=[]
+  let strand:Point[]=[],before=0
   for(let i=0;i<total;i++){
     const {group,n,phase,u,period,along,at}=patternBody(p,lanes,i,b,lap)
-    const v=at(u),color=pal[group%pal.length]
+    // Parting: a colour a copy, and copy 1 drawn last, so notes stacked together show its colour.
+    const copy=p.parting?Math.floor(i/p.notes)%p.copies:0,v=at(u),color=pal[(p.parting?group*p.copies+copy:group)%pal.length]
     const on=seenGroup(s,group,b)
     if(!on){
       if(i===selected)ring(v,radius+5,'#ffe7a9',1,1.8)
@@ -174,15 +207,21 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
       line(trailPoints(p,lanes[n],along,u,length),color,on*.34,radius*.6)
       c.lineJoin='miter'
     }
-    strand.push(v)
-    if(n===p.notes-1){
+    // Parting: neighbours on a strand are joined while they stay near, so strands dissolve and
+    // form again instead of crossing the stage.
+    if(p.parting){
+      const gap=Math.abs(phase-before-Math.round(phase-before)),near=1-gap/.22
+      if(n&&near>0&&(s.links||s.chains))line([strand[0],v],color,on*Math.max(s.links*.007,s.chains?.4:0)*Math.min(1,near*2),1.35)
+      strand=[v];before=phase
+    }else strand.push(v)
+    if(n===p.notes-1&&!p.parting){
       // Chains show this strand even with Links at zero.
       if(s.links||s.chains)line(strand,color,on*Math.max(s.links*.007,s.chains?.3:0),1.35)
       strand=[]
     }
-    points.push({...v,color,on,selected:i===selected,flash:struck?Math.max(0,1-age*2)*heard(b-age/seconds):0})
+    points.push({...v,color,on,copy,selected:i===selected,flash:struck?Math.max(0,1-age*2)*heard(b-age/seconds):0})
   }
-  for(const v of points.sort((a,b)=>a.depth-b.depth)){
+  for(const v of points.sort((a,b)=>a.depth-b.depth||b.copy-a.copy)){
     const r=radius*v.scale
     if(v.selected)ring(v,r+5,'#ffe7a9',1,1.8)
     if(v.on<1)ring(v,r,v.color,.28*(1-v.on))

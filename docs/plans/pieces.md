@@ -131,6 +131,8 @@ These were recalled before any download. After the user approved downloads, all 
 - **Tempo.** The scheduler runs at one BPM, so the tempo map is baked into steady beats at the first tempo (`pieceBaked`). The scene's tempo then scales the whole piece.
 - **Note length.** A written length becomes the strike's gate. The Mixer and MIDI out hold a note for about attack + release × gate ÷ 2, so MIDI out sends notes of their written length (`pieceGate`, tested).
 - **Chords.** They become the scene's progression and custom chords, one slot a chord. The soft pad and the variation voices follow them, and Music → Chords can edit them; the written notes stay as written.
+- **Phrasing.** `phrased` in `pieces.ts`: a work's `phrases` (bar numbers, or every four bars) set where each swell begins. Velocities follow an arch, and `phraseClock` eases the last bar while the others give way, so each phrase and the pass keep their beats.
+- **Pedal.** `pedal` in the score is a list of [down, up] beats (a file's or a take's). `piecePedal` gives the spans in use, from the file or the harmony, and how long each note rings.
 - **Built-in works.** A scene stores a built-in work by id (`work`). The Ground in G Minor preset is pinned by a fixture (`tests/fixtures/ground-in-g-minor.json`), and the musicality test holds every piece preset to the calm bar. A change to a work's notes is deliberate: a new id, or a recorded change in REGRESSION.md.
 - **Imported files.** They are embedded in the scene (`file`, `fileName`) and validated with key whitelists and caps: 20000 notes, 20000 beats, 512 tempo changes. A shared link carries the file when it fits: short scores such as the Gymnopédies do, and longer ones (the Pathétique Adagio, Chopin's No. 15) go by backup file, as any large scene does.
 
@@ -139,15 +141,19 @@ These were recalled before any download. After the user approved downloads, all 
 `smf.ts` reads type 0 and 1 standard MIDI files locally. Nothing is uploaded or fetched.
 
 - **Kept.** Notes, velocities, the tempo map (120 BPM before the first tempo event) and the first time signature.
-- **Sustain pedal.** It extends released notes until it lifts.
+- **Sustain pedal.** Notes keep the length the fingers held them, and the pedal's spans are kept beside them (**Pedal: As played**). A file opened before this has longer notes and no spans, and plays as it did.
 - **Parts.** With two or more note tracks, the lowest-sounding track is the left hand: below F3 it is the bass, the rest inner voices. The other tracks are the melody. A single track splits at C3 and C4.
 - **Not read.** SMPTE time and type 2 files. Each gives a plain message.
 
 ## The views
 
-All five draw from (score, beat) alone. Keys played live are drawn in white on each.
+All six draw from (score, beat) alone. Keys played live are drawn in white on each.
 
-- **Score wheel** (default): a spiral piano roll.
+- **Lake** (the built-in pieces): `visualizers/lake.ts`. [FEATURES.md](../FEATURES.md) says what it draws.
+  - What is coming is bright, saturated and above; what sounds is white and on the water; what is past is a dim hill. The three never share a colour, a place or a shape.
+  - `lakePoint` is the one projection and `lakeEye` the one camera. The plane the notes land on is the screen, so the places never move.
+  - A second look, a loom of threads with the past as cloth, was drawn and compared. Its past looked like leftovers beside the notes, so it was left out.
+- **Score wheel** (a piece saved with no view): a spiral piano roll.
   - One turn is one ground, or one bar of a piece played as written.
   - Pitch is the radius, low inside (Pitch layout can flip it).
   - Notes are arcs that brighten as they sound, then sink slowly inward (0.8 a turn). The repetitions stack inside one another like tree rings, and Rings shown sets how many stay.

@@ -113,7 +113,6 @@ function designModel(spec:SoundSpec,name:DesignedName):Model{
   const decay=q('decay')/100,touch=q('velocity')/100,attack=q('attack')/1000,exciter=spec.params.exciter
   const moving=q('detune')>0||q('body')>0||attack>0||exciter==='Bow'
   return {...base,name,seed:base.name,base:spec.base,gain:10**(q('level')/20),tail:(base.tail??1)*q('release')/100,
-    summary:spec.name+' (designed from '+spec.base+')',
     maxSeconds:Math.min(16,base.maxSeconds*Math.max(1,decay*(exciter==='Bow'?1.4:1))),
     attack:Math.max(base.attack,attack,exciter==='Bow'?.1:0),
     ripple:base.ripple+(moving?4:0),

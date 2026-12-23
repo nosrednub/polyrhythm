@@ -30,7 +30,7 @@ export function Timeline({player,score,bar,say,blocked}:{player:Player;score:Sco
     const s=player.played,exact=alignClock(s,m.beat).exact
     const v=m.voices??[]
     if(!m.full)return v.length>3?v.length+' voices meet':v.length>1?'Voices '+v.slice(0,-1).join(', ')+' & '+v.at(-1)+' meet':v.length?'Voice '+v[0]:'Start'
-    return s.conversation?'Conversation starts':s.harmonograph?'Drawing starts':s.ensemble?'Lap starts':exact?'Full alignment':'Cycle starts'
+    return s.conversation?'Conversation starts':s.harmonograph?'Drawing starts':s.ensemble?s.ensemble.parting?'Copies reunite':'Lap starts':exact?'Full alignment':'Cycle starts'
   }
   function step(dir:-1|1){
     const b=player.beat(),m=stepAlignment(player.played,b,dir,player.playing&&dir<0?graceSeconds*bpm()/60:0)

@@ -17,7 +17,7 @@ export function HoldStill({stage}:{stage?:boolean}){
   return <button className={stage?'holdStill':undefined} aria-pressed={on} title={stage?'Less movement, same music':undefined} onClick={()=>writeStill(!on)}>Hold still</button>
 }
 export function MotionOptions({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
-  const m=s.motion,round=m?motionRound(s,alignClock(s,0))*60/playbackBpm(s):0
+  const m=s.motion,lake=s.piece?.view==='Lake',round=m?motionRound(s,alignClock(s,0))*60/playbackBpm(s):0
   return <>
     <label>Motion<Hint name="Motion"/><select value={m?.kind??'Still'} onChange={e=>{
       const kind=e.target.value as Kind|'Still'
@@ -30,11 +30,11 @@ export function MotionOptions({score:s,change}:{score:Score;change:(patch:Partia
       <Dial label="Motion speed" min={0} max={100} value={m.speed} set={speed=>change({motion:{...m,speed}})}/>
     </div>
     <div className="row"><HoldStill/><Hint name="Hold still"/></div></>}
-    <p>{m?'The whole figure '+motionText[m.kind]+'. '+(round?'It comes round every '+timeLabel(round)+', in step with the scene.':'At speed 0 it rests where it leans.')
+    <p>{lake?'On the Lake, your place on the shore drifts from side to side, farther with more Lean.':m?'The whole figure '+motionText[m.kind]+'. '+(round?'It comes round every '+timeLabel(round)+', in step with the scene.':'At speed 0 it rests where it leans.')
       :'Let the whole figure sway, turn or tumble in space, in any view. The music stays the same.'}</p>
     <label>Backdrop<Hint name="Backdrop"/><select value={s.backdrop??'Currents'} onChange={e=>change({backdrop:e.target.value==='Currents'?undefined:e.target.value as Score['backdrop']})}>
       <option>Currents</option>{backdropKinds.map(v=><option key={v}>{v}</option>)}
     </select></label>
-    <p>{s.backdrop?backdropText[s.backdrop]+' Bass currents rest meanwhile.':'Currents drift with the bass. The others are drawn from the chords, the figure or the voices.'}</p>
+    <p>{lake?'The Lake paints its own sky. A backdrop shows in the other views.':s.backdrop?backdropText[s.backdrop]+' Bass currents rest meanwhile.':'Currents drift with the bass. The others are drawn from the chords, the figure or the voices.'}</p>
   </>
 }

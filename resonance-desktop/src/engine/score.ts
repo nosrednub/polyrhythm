@@ -12,10 +12,10 @@ import {pieceDefaults,pieceWork,workScore,pieceHarmony,type Piece} from './piece
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
 // instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one,
-// and Randomize v1 from the first eighteen (randomize.ts). The last three are the sustained bass family.
+// and Randomize v1 from the first eighteen (randomize.ts). Drawbar Organ to Breath Sub are the sustained bass family.
 export const instruments = ['Glass', 'Felt', 'Marimba', 'Pad', 'Sine', 'Triangle', 'Square', 'Saw',
   'Felt Piano', 'Glass Bell', 'Celesta', 'Wood Marimba', 'Vibraphone', 'Harp', 'Kalimba', 'Singing Bowl', 'Soft Pad', 'Warm Bass',
-  'Drawbar Organ', 'Low Strings', 'Breath Sub'] as const
+  'Drawbar Organ', 'Low Strings', 'Breath Sub', 'Grand Piano'] as const
 // A built-in sound, or one of the user's sounds by id (sounds.ts), whose spec the scene keeps in userSounds.
 export type BuiltInInstrument = typeof instruments[number]
 export type Instrument = BuiltInInstrument | `user:${string}`
@@ -117,6 +117,10 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   stack?:ArtLayer[];voicings?:Record<number,Voicing>;bassOffset?:number
   // Transpose: semitones added to everything that sounds (heard, heardBed), after every other pitch setting.
   transpose?:number
+  // Tuning: the A above middle C in Hz (tunings); absent 440. Note numbers never change.
+  tuning?:number
+  // Chord swell (swell.ts): absent is off; swellFade in seconds, absent 8.
+  chordSwell?:typeof import('./swell.ts').swells[number]; swellFade?:number
   ensemble?:Ensemble; savedEnsemble?:Ensemble; camera?:typeof homeCamera; air?:number
   // Conversation (iris.ts, voice.ts): a third arrangement with its own strikes,
   // notes and chord clock. savedConversation keeps it while another arrangement plays.
@@ -400,11 +404,21 @@ export const presets:Score[] = [
   cornerToCorner(),
   carom(),
   mediant(),
-  evensong(),daybreak(),
+  evensong(),daybreak(),threeChoirs(),cloister(),fountain(),
   groundInGMinorScene(),
   brokenChordsScene(),
   preludeInCScene()
 ]
+// Scenes whose chord changes are marked by a swell, and how long it fades (s): chosen by measured level (REGRESSION.md, Chord swell in built-in scenes).
+for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom','Deep',14],['Evensong','Deep',14],['Singing Sand','Deep',8],['Long Arc','Deep',14],['Sixfold','Soft',8],
+  ['Quiet Symmetry','Soft',14],['Silk','Soft',14],['Three Choirs','Soft',14],['Cloister','Soft',14],['Fountain','Soft',14]] as const)Object.assign(presets.find(p=>p.name===name)!,{chordSwell,swellFade})
+// How each built-in scene moves (S Sway, T Turn, U Tumble) and what is behind it (C Chord light, E Echo, T Tide), in the
+// list's order; reasons in REGRESSION.md, Motion and backdrops in built-in scenes.
+'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- U- T- UC TC TC TC SC ST S- S- S-'.split(' ').forEach((v,i)=>{
+  const p=presets[i],kind=motionKinds['STU'.indexOf(v[0])],backdrop=backdropKinds['CET'.indexOf(v[1])]
+  if(kind)p.motion={kind,amount:kind==='Sway'?50:60,speed:40}
+  if(backdrop)p.backdrop=backdrop
+})
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
 // ringing plate's edge, and the sand draws the patterns of the voices just struck.
 // - Two bass voices: the conductor (6 turns a 4-minute cycle) changes the chord on each
@@ -625,6 +639,48 @@ function daybreak():Score{
   const runs=[4,5,3,10,8,6,15,12,9,20,16,12],sounds=(['Warm Bass','Felt Piano','Harp','Glass Bell','Celesta'] as const).flatMap((v,k)=>Array(k>1?3:k+1).fill(v))
   s.layers.forEach((l,i)=>{if(i<count)Object.assign(l,{turns:runs[i],sound:sounds[i],...i?{volume:[52,46,38,30][Math.floor(i/3)],pan:Math.round(45*Math.sin(i*2.39996))}:{}})})
   return s
+}
+// Copies that part and meet again (Parting, ensemble.ts; docs/compositions/chorus.md): twenty notes, three
+// or four copies of each on one path. Every chord is five notes with no semitone, laid out from E, so a
+// change moves each lane by a step or two over a moving bass. The low end is open: degrees 1, 4
+// and 6, then every one.
+function openClimb(){return [1,4,6,...Array.from({length:17},(_,n)=>n+8)]}
+function chorusPiece(name:string,root:number,chords:[degree:number,root:number,label:string,pcs:number[]][],pattern:Partial<Ensemble>,own:Partial<Score>):Score{
+  return preset(name,{bpm:60,root,scale:'Major',octave:2,chaos:0,harmony:100,progression:chords.map(c=>c[0]),
+    voicings:Object.fromEntries(chords.map(([,r,label,pcs],n)=>[n,{root:r,label,tones:pcs.map(p=>4+(p+8)%12-r).sort((a,b)=>a-b)}])),chordSpan:1,
+    bassSound:'Bowed bass',bass:52,pad:34,resonance:0,air:8,attack:14,release:5200,space:80,delay:14,echoTime:750,feedback:26,tone:3200,
+    ambienceLevel:55,effectsLevel:58,chorus:16,reflections:24,roomSize:125,shimmer:16,
+    trail:46,glow:46,links:0,chains:true,stars:18,cueSeconds:1.5,currentDepth:22,currentPeriod:72,pitchLayout:'Low inside',...own,
+    ensemble:{...ensembleDefaults,groups:1,group:1,notes:20,slot:20,copies:3,order:'Custom',motif:openClimb(),clock:'Cycle',texture:'Sustain',drift:0,noteDrift:0,twist:0,...pattern}})
+}
+// Three Choirs: sixty voices open as one great rolled chord, E2 to B6, and slowly become three choirs.
+// - The lowest note turns 31 times in ten minutes, each next one a turn less, so the chord opens into
+//   a long climbing wave. Copies gain and lose 3 turns on the lowest notes and 1 on the highest.
+// - A chord a lap, 50 s: D6/9, Bm11, Gmaj13, C6/9, B flat maj13, A9sus, twice, home as the choirs reunite.
+function threeChoirs():Score{
+  const d=[2,4,6,9,11],g=[7,9,11,2,4],c=[0,2,4,7,9],f=[5,7,9,0,2]
+  return chorusPiece('Three Choirs',2,[[0,2,'6/9',d],[5,11,'m11',d],[3,7,'maj13',d],[6,0,'6/9',c],[5,10,'maj13',f],[4,9,'9sus',g]],
+    {path:'Circle',lap:50,spacing:15,noteDrift:15833,parting:{lead:'Low notes first',by:3,laps:12}},{sound:'Harp',palette:'Ember'})
+}
+// Cloister: twenty notes walk evenly round a square court, a step every 2.4 s, three abreast on each path.
+// - All keep one pace, so the climb never breaks. The second and third copies gain and lose 1 lap in
+//   12: each walker becomes a run of three along its own square, a third of it apart, and closes up.
+// - A chord a lap, 48 s: F6/9, Dm11, B flat maj13, Gm11, C9sus, C6/9, twice.
+function cloister():Score{
+  const f=[5,7,9,0,2],b=[10,0,2,5,7],c=[0,2,4,7,9]
+  return chorusPiece('Cloister',5,[[0,5,'6/9',f],[5,2,'m11',f],[3,10,'maj13',f],[1,7,'m11',b],[4,0,'9sus',b],[4,0,'6/9',c]],
+    {path:'Square',lap:48,parting:{lead:'Evenly',by:1,laps:12}},{sound:'Felt Piano',palette:'Dusk'})
+}
+// Fountain: the highest notes in the middle, falling outward. Every 30 s sixteen notes run down from
+// the centre in 15 s, then rest.
+// - Four copies fall as one, then gain 0, 1 and 2 laps and lose 1 in 16: one fall becomes four, a
+//   quarter of the circle apart after two minutes, and gathers again after eight.
+// - A chord every two falls, 60 s: D flat 6/9, A maj13, G flat 6/9, A flat 9sus, twice.
+function fountain():Score{
+  const d=[1,3,5,8,10],e=[4,6,8,11,1],g=[6,8,10,1,3]
+  return chorusPiece('Fountain',1,[[0,1,'6/9',d],[5,9,'maj13',e],[3,6,'6/9',g],[4,8,'9sus',g]],
+    {path:'Circle',depth:40,copies:4,notes:16,slot:16,lap:30,spacing:50,motif:openClimb().slice(0,16).reverse(),clock:'Timer',interval:60,parting:{lead:'Evenly',by:1,laps:16}},
+    {sound:'Celesta',palette:'Glacier',pitchLayout:'High inside',camera:{yaw:0,pitch:36,zoom:118}})
 }
 // Rose Window (docs/compositions/epicycles.md), on Epicycles: a chain of five arms whose tip
 // draws a six-fold rose, closing once a minute as the voices come home together.
@@ -878,6 +934,7 @@ function strikeWindow(s:Score,i:number,b:number){
 // taken under C2 (A0 in a piece, whose left hand is written) comes back by octaves, never above where it was. The sustained
 // bass and pad, and Bass voices, take the new key at the nearest octave, so the low end stays clear.
 export const transposes=[12,7,5,4,0,-4,-5,-7,-12,-16,-19,-24] as const
+export const tunings=[440,432,444] as const
 export function transposeName(n:number){
   const names:Record<number,string>={0:'As written',4:'a 3rd',5:'a 4th',7:'a 5th',12:'an octave',16:'an octave and a 3rd',19:'an octave and a 5th',24:'two octaves'}
   return n?(n>0?'Up ':'Down ')+(names[Math.abs(n)]??Math.abs(n)+' semitones'):names[0]
@@ -948,7 +1005,7 @@ export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s){
   const hit=noteOf(s,i,k,beat,harmony),level=s.unfold?unfoldLevel(s,i,beat):1
   return level&&level<1?{...hit,velocity:hit.velocity*level}:hit
 }
-function noteOf(s:Score,i:number,k:number,beat:number,harmony:Score) {
+function noteOf(s:Score,i:number,k:number,beat:number,harmony:Score):{midi:number;velocity:number;gate:number;rogue:boolean;damp?:number;open?:boolean} {
   if(s.conversation)return talkNote(s,i,k)
   if(s.harmonograph)return penNote(s,i,k)
   if(s.piece)return pieceNote(s,i,k,beat,playbackBpm(s))
@@ -1307,7 +1364,7 @@ function pieceSetting(name:string,work:string,piece:Partial<Piece>,changes:Parti
 }
 // Ground in G Minor: after Handel's Passacaglia, its descending-fifths ground slowed
 // to a chord a bar (42 s a statement). The first statement is the ground alone; then
-// three voices (Glass Bell, Celesta, Harp) enter one by one, 4, 3 and 2 notes every
+// three voices enter one by one, 4, 3 and 2 notes every
 // two bars, a chord tone each per chord, and thin out again: a breath of variations.
 function groundInGMinorScene():Score{
   return pieceSetting('Ground in G Minor','ground-g-minor',{voices:3,rhythm:'Gentle',low:62,high:86,seed:1},{palette:'Ember'})
@@ -1318,7 +1375,7 @@ function brokenChordsScene():Score{
   return pieceSetting('Broken Chords in C','broken-chords-c',{voices:2,rhythm:'Long notes',low:74,high:93,seed:3},{palette:'Glacier'})
 }
 // Prelude in C: bars 1–19 of the same figure as recalled, played as written at 44 BPM
-// on the Score wheel, then again. To be checked against an edition (pieces.md).
+// on the Lake, then again. To be checked against an edition (pieces.md).
 function preludeInCScene():Score{
   return pieceSetting('Prelude in C','prelude-c',{voices:0,path:'Play',seed:1},{palette:'Dusk'})
 }

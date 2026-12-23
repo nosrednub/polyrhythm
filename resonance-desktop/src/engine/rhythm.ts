@@ -1,4 +1,4 @@
-import {ensembleHits} from './ensemble.ts'
+import {ensembleHits,cycleLaps} from './ensemble.ts'
 import {talkHits,phraseBeatsOf,talkClockOf} from './voice.ts'
 import {penHits,penBeats} from './harmonograph.ts'
 import {pieceHits,pieceBeats,pieceChordWindow} from './pieces.ts'
@@ -6,16 +6,18 @@ import {playbackBpm,randomAt,audible,playsStep,laneGroup,ladderLane,chordLength,
 import {artLayers,artClock} from './art.ts'
 import {unfoldLevel} from './unfold.ts'
 
-export function cycleBeats(s:Score){
+export function cycleBeats(s:Score):number{
   // A Conversation's cycle is its phrase.
   if(s.conversation)return phraseBeatsOf(s)
   // A Harmonograph's cycle is its drawing.
   if(s.harmonograph)return penBeats(s)
   // A piece's cycle is one pass of its score.
   if(s.piece)return pieceBeats(s)
-  if(s.ensemble)return s.ensemble.lap*s.bpm/60
+  if(s.ensemble)return lapBeats(s)*cycleLaps(s.ensemble)
   return s.seconds ? s.seconds*s.bpm/60 : s.cycle
 }
+// Repeating groups: one base lap. Everything else: the cycle.
+export function lapBeats(s:Score):number{return s.ensemble?s.ensemble.lap*s.bpm/60:cycleBeats(s)}
 export function maxTurns(s:Score){
   // Limit custom voices to three strikes per second.
   return Math.floor(180*cycleBeats(s)/s.bpm + 1e-9)
@@ -146,7 +148,7 @@ function everyCrossing(s:Score,from:number,to:number):Crossing[]{
   if(s.conversation)return talkHits(s,from,to)
   if(s.harmonograph)return penHits(s,from,to)
   if(s.piece)return pieceHits(s,from,to)
-  if(s.ensemble)return ensembleHits(s.ensemble,cycleBeats(s),from,to)
+  if(s.ensemble)return ensembleHits(s.ensemble,lapBeats(s),from,to)
   if(s.grid&&s.trigger==='Angle')return snapHits(s,from,to)
   if(placed(s))return knotHits(s,from,to)
   return exactHits(s,from,to)
@@ -318,7 +320,7 @@ export function nextMeeting(s:Score,b:number){
 //   strike after it under View rhythm (returnLead), on the layer's own clock (since).
 // - Several shapes: every shape's voices at once (alignStack), on the transport.
 // - A Conversation counts its conversations, a Harmonograph its drawings and repeating
-//   groups their base lap, as their readouts always have.
+//   groups their base lap (under Parting, the reunion), as their readouts always have.
 export interface AlignClock {period:number;lap:number;exact:boolean;all:boolean}
 function alignLap(local:number,period:number,exact:boolean,all:boolean):AlignClock{
   return {period,lap:local%period+(local<0?period:0),exact,all}

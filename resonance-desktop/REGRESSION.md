@@ -329,6 +329,10 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 - **README** has a new screenshot, `docs/screenshots/pendulum-garden.jpg` (`npm run screenshots -- pendulum-garden`).
 - **Portable player.** `scripts/player.mjs` bundles the new modules; the committed `Resonance-Player.html` is rebuilt by CI.
 
+## Chord swell in built-in scenes (2026-12-23)
+
+At the user's request, eleven scenes mark their chord changes with Chord swell: Deep in Corner to Corner, Carom, Evensong, Singing Sand and Long Arc; Soft in Sixfold, Quiet Symmetry, Silk, Three Choirs, Cloister and Fountain. The list is under `presets` in `score.ts`. Between changes their steady bass and pad sink, so the ambience no longer hangs at one level. Daybreak goes without: its sunk bed would make the quiet opening fainter. Saved copies of these scenes are unchanged.
+
 ## Loudness (2026-12-23)
 
 The user reported three times that Resonance was far too quiet. Measured with `node scripts/mixer.mjs --scenes all` (BS.1770, gated), scenes averaged about -34 LUFS at their stored volume and Daybreak -46; other music is around -14. No earlier change had lowered it. Every scene now sounds different in level on purpose:
@@ -338,6 +342,17 @@ The user reported three times that Resonance was far too quiet. Measured with `n
 - **Unfold** starts from fuller levels (first parts .9, bed .7, a joining part .5; were .5, .25 and .3), so the opening is heard. It still only quietens.
 - **Night** follows the same chain on a lower, straight slider, so it rises with the rest and stays gentler than day at every setting.
 - Scores, notes, strike velocities, MIDI out, fixtures and goldens are unchanged.
+
+## Copies part, three paths and three built-in presets (2026-12-23)
+
+A deliberate addition for Repeating groups. What it does is in [docs/FEATURES.md](../docs/FEATURES.md) (COPIES-PART, PATHS); the math is in [docs/compositions/chorus.md](../docs/compositions/chorus.md).
+
+- **New optional field** `ensemble.parting` ({lead, by, laps}). Absent is Off: strikes, notes, levels, pan and drawing take the same path as before, and no fixture or golden changed. Note drift and Group drift may be larger while it is on; turning it off brings them back within 25 %.
+- **`cycleBeats()`** is the reunion while copies part. The chord clock and drawing read `lapBeats()`, one lap.
+- **Paths** Square, Rectangle and Cross are appended. Randomize v1 still draws from the first five, so its numbers recall the same scenes.
+- **Calm bar.** Copies struck with their note count as one event, only under this field ([docs/musicality.md](../docs/musicality.md)). Every recorded score is unchanged.
+- **Preset order.** Three Choirs, Cloister and Fountain sit between Daybreak and Ground in G Minor (`pieces.test.mjs`). Fountain falls on purpose, so it is the one entry in `sweepExceptions`.
+- **Older versions** refuse a scene that uses a new path, or a drift over 25 %. They open any other scene with `parting` and play it as an ordinary pattern.
 
 ## Unfold and built-in preset: Daybreak (2026-12-23)
 
@@ -612,5 +627,36 @@ The user reported that the live studio had become quieter, and asked for a way t
 
 - **Changed: how a note is drawn, in every scene.** Orbits and the views on its markers, Repeating groups, Harmonograph pens and the Ground clock share one body (`visualizers/body.ts`): a halo from Bloom, a dark edge, the colour, a pale heart. A strike swells and lights it for about a second. Melody bodies are 0.76 of their marker (was 0.64); Repeating groups' bodies are up to 7 px (was 6). A pen's tip is .0125 of the figure's radius (.008), at least 2.6 px (1.6), and a Ground clock dot grows with the stage from 3.2 px and lights as its note sounds. A resting bass body is a little brighter: fill .16 (was .10), outline .62 (.50), heart .70 (.45); its strike is as bright as before.
 - **Changed: the lines behind are dimmer.** Orbit rings .27 (was .32) and .20 for the bass (.22), strike diamonds .42 (.54), cue rings from .20 (.34) and thinner, Repeating groups' trails .34 (.40) and narrower. Strike times, places, colours and sizes of figures are unchanged.
-- **New, optional: `motion` and `backdrop`.** Absent, a scene has no motion and the bass currents, as before; Hold still and Edit shapes draw the flat figure, call for call. Saved looks carry both. No built-in scene, Discovery version or generator sets them.
+- **New, optional: `motion` and `backdrop`.** Absent, a scene has no motion and the bass currents, as before; Hold still and Edit shapes draw the flat figure, call for call. Saved looks carry both. No Discovery version or generator sets them.
 - **With a Backdrop chosen,** the bass currents and harmony waves rest and the pools of chord colour are softer; Bass currents keeps its value for the way back.
+- **On the Lake**, Motion widens the drift of the place you watch from instead of tilting the picture, Hold still rests it, and the Lake keeps its own sky in place of a Backdrop.
+- **Changed: a chord swell shows.** Where Chord swell is on, warm light opens from the middle of the stage with each swell and fades with its sound.
+
+## Motion and backdrops in built-in scenes (2026-12-23)
+
+Asked by the user: scenes are too static, and backgrounds need a purpose. Notes, rhythm and sound are unchanged; saved copies keep the look they were saved with, and Motion: Still with Backdrop: Currents brings the old picture back.
+
+- **Turn + Tide:** Celestial Clockwork, The Great Convergence, Resonant Chain.
+- **Sway + Tide:** Midnight Rain, Still Water, Tidal Loom, Low Tide, Fountain.
+- **Sway + Chord light:** Northern Lights, Quiet Symmetry, First Rain, Crossing Light, Long Arc, Between the Words, Cloister.
+- **Turn + Chord light:** Sixfold, Singing Sand, Sunflower, Mandala, Evensong, Daybreak, Three Choirs.
+- **Tumble + Chord light:** Many Voices One Breath, Mediant.
+- **Turn + Echo:** Five · Seven · Eleven, Venus Rose. **Tumble + Echo:** Deep Space, Rose Window. Only these four, as Echo costs the most to draw.
+- **Motion only:** Japanese Garden, Silk and the three pieces (Sway); Prism, Pendulum Garden, Rosette and Carom (Turn); Ember Dance and Corner to Corner (Tumble).
+- **Neither:** Three against Two, kept plain for teaching.
+
+## Pieces: Grand Piano, a pedal, phrasing and the Lake (2026-12-23)
+
+Asked by the user: the pieces should sound like a piano, with the pedal at the right moments, and be far more worth watching than a turning record.
+
+- **Changed presets, on purpose:** Ground in G Minor, Broken Chords in C and Prelude in C now play Grand Piano in every part (they had Felt Piano, Glass Bell, Celesta and Harp), with **Pedal: Follow the harmony**, **Phrasing** on and the **Lake** view. A scene that becomes a piece for the first time, and New scene's piece, start the same way. The notes, their order, the key, the tempo and the chords are the same; the fixture `ground-in-g-minor.json` still holds the steady playing, and a test holds the phrased notes to it. A bar can now be up to 4 % shorter, so the shortest chord in `musicality.test.mjs` is 5, 5.8 and 5.3 s (5.2, 6 and 5.5).
+- **Saved scenes keep their sound and look.** `piece.pedal` and `piece.phrasing` are new and optional; absent means no pedal and strict time. An absent view is still the Score wheel, and absent part sounds are still the old ones.
+- **Changed: MIDI files opened and takes kept from now on** store the finger lengths and the pedal's spans (`file.pedal`) instead of lengthened notes. They ring as long as before with Pedal: As played, and Off lets you hear the fingers alone. An exported take now carries the pedal as controller 64. Files with no pedal get Follow the harmony. Files already in a scene play as they did.
+- **Kept:** the Score wheel, Ground clock, Timeline, Plate and Seeds, all still in Piece view, and Felt Piano.
+- **Changed: Play on a phone** waits up to 0.7 s for the first notes to render, so a scene of rendered sounds no longer opens on stand-ins.
+
+## Chord swell and Tuning (2026-12-23)
+
+- **New optional fields** `chordSwell`, `swellFade` and `tuning`. Absent, every node, envelope, pitch and level is as before; no fixture or golden changed. Older versions ignore them and play the scene without.
+- **With Chord swell on, the steady bass and pad sink between changes** (to 60 % at Soft, 40 % at Deep). They held one level for the whole chord, which is what lingered: with the strikes stopped, scenes with chords stayed within 1 dB of their playing level.
+- **Custom points and Follow geometry's targets load on first use** (`Points.tsx`), to keep the first download in its budget.

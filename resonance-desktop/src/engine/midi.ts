@@ -281,6 +281,8 @@ export type MidiState='off'|'asking'|'on'|'denied'|'unsupported'
 export interface MidiHooks {
   // t: when the key moved, in performance.now() time.
   noteOn(midi:number,velocity:number,t:number):void;noteOff(midi:number,t:number):void;allOff():void
+  // The sustain pedal, and a key let go while it holds the note on.
+  pedal?(down:boolean,t:number):void;keyUp?(midi:number,t:number):void
   live(v:Voicing):void;knob(target:KnobTarget,value:number):void;change():void
 }
 // The audio clock and transport the link follows: the open Mixer's context and the Player.
@@ -391,7 +393,7 @@ export class MidiLink {
       this.hooks?.noteOn(a,b/127,t)
     }else if(kind===0x80||kind===0x90){
       if(!this.down.delete(a))return
-      if(this.pedal)this.sustained.add(a)
+      if(this.pedal){this.sustained.add(a);this.hooks?.keyUp?.(a,t)}
       else this.hooks?.noteOff(a,t)
       const chord=this.capture.up(a,t)
       if(chord&&this.recording){
@@ -400,6 +402,7 @@ export class MidiLink {
       }
     }else if(kind===0xB0){
       if(a===64){
+        if(this.pedal!==b>=64)this.hooks?.pedal?.(b>=64,t)
         this.pedal=b>=64
         if(!this.pedal){for(const n of this.sustained)this.hooks?.noteOff(n,t);this.sustained.clear()}
       }else if(a===120||a===123)this.release()

@@ -5,9 +5,8 @@ import {type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {outline} from '../visualizers/ensemble.ts'
 import {holdStill} from '../visualizers/detail.ts'
-import {Hint} from './Hint.tsx'
+import {Hint,ShapesPlace} from './Hint.tsx'
 import {OwnMark} from './Dial.tsx'
-import {ShapesPlace} from './Guide.tsx'
 
 // The figure faces the front while its flat handles, or a path being drawn, are on the stage (Motion, lens.ts).
 function useFront(){useEffect(()=>{holdStill.editing=true;return ()=>{holdStill.editing=false}},[])}
@@ -50,7 +49,7 @@ export function ArtEditor(props:EditProps&{back:()=>void}){
   }
   function convert(){
     if(!p)return
-    const n=p.path==='Polygon'?p.sides:p.path==='Star'?p.sides*2:p.path==='Petals'?p.sides*4:16
+    const n=p.path==='Polygon'?p.sides:p.path==='Star'?p.sides*2:p.path==='Petals'?p.sides*4:['Square','Rectangle','Cross'].includes(p.path)?32:16
     anchors(Array.from({length:n},(_,i)=>outline(p,i/n) as [number,number]))
   }
   return <div className="artEditor">
