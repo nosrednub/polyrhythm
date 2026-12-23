@@ -973,6 +973,7 @@ test('Recording and Night opened before a scene\'s view arrives: the video waits
   if(await start.isDisabled()){t.diagnostic('WebM recording unavailable in this browser: Night only');await button('Close recorder').click()}
   else{
     await recorder.getByRole('combobox',{name:/^Output/}).selectOption('720')
+    await recorder.getByRole('combobox',{name:/^Save WebM/}).selectOption('download')
     await start.click()
     await recorder.getByText('Preparing capture…').waitFor()
     assert.ok(!(await counters()).views.includes('plate'),'Plate is still on its way')
@@ -999,7 +1000,6 @@ test('Recording and Night opened before a scene\'s view arrives: the video waits
   assert.ok(!(await counters()).views.includes('plate'),'Plate is still on its way')
   release()
   await page.waitForFunction(()=>window.__resonance.counters().plate.frames>0,undefined,{timeout:10000})
-  await button('Exit Night').click()
   await page.unroute(match,hold)
 })
 // Moiré (docs/FEATURES.md, VIEWS and MOIRE-GRATING): each voice turns a grating, and their interference glows.
