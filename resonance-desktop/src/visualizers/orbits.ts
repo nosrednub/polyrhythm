@@ -6,7 +6,7 @@ import {talkNow} from '../engine/voice.ts'
 import {penNow} from '../engine/harmonograph.ts'
 import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
-import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextMeeting,phase,returnBeats,cycleBeats,since} from '../engine/rhythm.ts'
+import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,returnLead,phase,returnBeats,cycleBeats,since,turnPlaces} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
 import {voiceLanes,spokeLanes,plateLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
 import {DetailGovernor,detailCaps} from './detail.ts'
@@ -130,7 +130,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     // A Harmonograph counts down to its next swing, and counts the drawings.
     const pen=s.harmonograph?penNow(s,b):undefined
     const sync=talk?talk.clock.T:pen?pen.D:s.ensemble?cycleBeats(s):returnBeats(s,b), period=sync??cycleBeats(s)
-    const local=talk||pen?b:since(s,b),lap=local%period+(local<0?period:0)
+    // View rhythm: the count runs to the first strike after the return.
+    const local=talk||pen?b:since(s,b)-(sync&&!s.ensemble?returnLead(s):0),lap=local%period+(local<0?period:0)
     const label=sync?timeLabel((period-lap)*60/bpm):'Free'
     if(label!==last){timer.textContent=last=label}
     if(partial&&talk){
@@ -146,9 +147,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       if(partial.textContent!==value)partial.textContent=value
       partial.title='Groups × copies × notes'
     }else if(partial){
-      const next=nextMeeting(s,b)
+      const next=heardMeeting(s,b)
       const value=next?timeLabel((next.beat-b)*60/bpm):next===null?'None':'—'
-      const hint=next?'Voices '+next.voices.join(', '):next===null?'No partial meeting before full alignment':'Available with regular, aligned timing'
+      const hint=next?'Voices '+next.voices.join(', ')+('gate' in next?': they line up at the gate and the count runs to the first of their strikes':''):next===null?'No partial meeting before full alignment':'Available with regular, aligned timing'
       if(partial.textContent!==value)partial.textContent=value
       if(partial.title!==hint)partial.title=hint
     }
@@ -491,7 +492,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         c.moveTo(x,y-radius);c.lineTo(x+radius,y);c.lineTo(x,y+radius);c.lineTo(x-radius,y)
         c.closePath();c.stroke()
       }
-      const markers=targetTurns(s,i).map(v=>v-sweepRate(s)*b)
+      const markers=turnPlaces(s,i,Math.floor(p+1e-9)).map(v=>v-sweepRate(s)*b)
       c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=heavy?.4:.54
       const seen=new Set<number>()
       const activeStep=playsStep(s,i,Math.floor(p+1e-9))

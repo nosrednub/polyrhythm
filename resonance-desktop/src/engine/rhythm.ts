@@ -75,7 +75,7 @@ const topKnot=[0]
 function knots(s:Score,i:number){
   if(!placed(s))return topKnot
   const fold=foldAt(s)
-  const all=targetTurns(s,i).flatMap(m=>retraces(s)?[m,fold-m]:[m]).map(m=>m-Math.floor(m)).sort((a,b)=>a-b)
+  const all=targetTurns(s,i).flatMap(m=>folds(s)?[m,fold-m]:[m]).map(m=>m-Math.floor(m)).sort((a,b)=>a-b)
   const unique=all.filter((m,j)=>!j||m-all[j-1]>1e-9)
   return unique.length?unique:topKnot
 }
@@ -138,7 +138,7 @@ export function crossings(s:Score,from:number,to:number):Crossing[]{
 }
 function exactHits(s:Score,from:number,to:number){
   if(s.trigger==="Angle")return angularHits(s,from,to)
-  if(retraces(s)||s.trigger==='Geometry'||s.trigger==='Custom')return markerHits(s,from,to)
+  if(retraces(s)||s.trigger==='Geometry'||s.trigger==='Custom'||figured(s))return markerHits(s,from,to)
   if(s.trigger==="Intersection")return pathHits(s,from,to)
   const hits:Crossing[]=[]
   for(let i=0;i<s.count;i++){
@@ -156,9 +156,11 @@ function knotHits(s:Score,from:number,to:number){
   const hits:Crossing[]=[]
   for(let i=0;i<s.count;i++){
     if(!audible(s,i)||!targetTurns(s,i).length)continue
-    const F=knots(s,i),lo=phase(s,i,from)-1e-9,hi=phase(s,i,to)-1e-9
+    const F=knots(s,i),lo=phase(s,i,from)-1e-9,hi=phase(s,i,to)-1e-9,a=melodic(s,i)?knotOf(s):0
     for(let n=knotIndex(F,lo);knotAt(F,n)<hi;n++){
       const k=Math.floor(n/F.length)
+      // Knot: of its a places a turn, turn k plays one.
+      if(a&&Math.abs(F[n-k*F.length]-knotPlace(a,k))>1e-9)continue
       if(knotAt(F,n)>=lo&&playsStep(s,i,k))hits.push({i,k,beat:until(s,knot(s,i,n,F))})
     }
   }
@@ -226,10 +228,22 @@ export function armsReturn(s:Score){
 }
 export function returnBeats(s:Score,beat=0){
   const full=reunionBeats(s,beat)
-  if(full||!armsReturn(s))return full
+  if(full||!armsReturn(s))return full&&full*knotReturn(s)
   let divisor=0
   for(let i=0;i<s.count;i++)divisor=gcd(divisor,turns(s,i))
-  return cycleBeats(s)/divisor
+  return cycleBeats(s)/divisor*knotReturn(s)
+}
+// Knot: the voices line up at the gate every B/g (g the gcd of all turns),
+// and the whole figure returns when each melody voice has also played whole
+// cells of a turns: after n line-ups, n the lcm of a/gcd(a, t/g). 1 when
+// every melody voice's turns are a multiple of a, and without Knot.
+function knotReturn(s:Score){
+  const a=knotOf(s)
+  if(!a)return 1
+  let g=0,n=1
+  for(let i=0;i<s.count;i++)g=gcd(g,turns(s,i))
+  for(let i=0;i<s.count;i++)if(melodic(s,i)){const m=a/gcd(a,turns(s,i)/g);n=n*m/gcd(n,m)}
+  return n
 }
 // A starting offset as an exact fraction of a turn (stored degrees are rounded).
 function turnFraction(degrees:number):[number,number]{
@@ -268,6 +282,59 @@ export function nextMeeting(s:Score,b:number){
     if(mates)voices.push(i+1)
   }
   return {beat:until(s,beat),voices}
+}
+
+// Readouts under View rhythm: voices that line up at the gate sound as a roll
+// (a chord a terrace, a bell's lilt, a knot's cell), so Partial alignment
+// counts to the first strike after the line-up of any voice in it, and Full
+// alignment to the first strike after the return (returnLead). Rests are not
+// read: the count is to where a strike falls. gate keeps the line-up.
+export function heardMeeting(s:Score,b:number){
+  if(!figured(s))return nextMeeting(s,b)
+  // A line-up up to one turn of the slowest voice ago may still be rolling.
+  let from=b,slow=Infinity
+  for(let i=0;i<s.count;i++)slow=Math.min(slow,rate(s,i))
+  if(slow>0)from=Math.max(until(s,0),b-1/slow)
+  for(let n=0;n<256;n++){
+    const m=nextMeeting(s,from)
+    if(m===undefined)return m
+    if(m===null){
+      // None before the next full line-up: look on past it if that has gone by.
+      const line=(returnBeats(s,from)??0)/knotReturn(s),local=since(s,from)
+      const end=line?until(s,(Math.floor(local/line+1e-9)+1)*line):Infinity
+      if(end<=b){from=end;continue}
+      return null
+    }
+    const heard=Math.min(...m.voices.map(v=>strikeAfter(s,v-1,m.beat)))
+    if(heard>b+1e-9)return {...m,beat:heard,gate:m.beat}
+    from=m.beat
+  }
+  return undefined
+}
+// The first place voice i strikes at or after beat b, by its trigger's points
+// (Knot: its turn's one place; retraced paths: both passes).
+export function strikeAfter(s:Score,i:number,b:number){
+  const p=phase(s,i,b),k=Math.floor(p+1e-9)
+  for(let turn=k;turn<=k+1;turn++){
+    const F=turnPlaces(s,i,turn).flatMap(m=>folds(s)?[m,foldAt(s)-m]:[m]).map(m=>m-Math.floor(m)).sort((x,y)=>x-y)
+    for(const f of F)if(turn+f>=p-1e-9)return turnBeat(s,i,turn+f)
+  }
+  return b
+}
+// How long after a full return (every voice on the gate) the first strike
+// sounds under View rhythm: 0 when a Bass voice or a group's fastest voice
+// strikes on the gate. 0 for every other trigger and for an arms return.
+const leadMemo=new WeakMap<Score,number>()
+export function returnLead(s:Score){
+  if(!figured(s)||armsReturn(s))return 0
+  const memo=leadMemo.get(s)
+  if(memo!==undefined)return memo
+  const at=until(s,s.settle?cycleBeats(s):0)
+  let lead=Infinity
+  for(let i=0;i<s.count;i++)if(audible(s,i))lead=Math.min(lead,strikeAfter(s,i,at)-at)
+  lead=Number.isFinite(lead)?Math.max(0,lead):0
+  leadMemo.set(s,lead)
+  return lead
 }
 
 // Start (Rhythm): Together and Apart, as beats on the transport. Only where
@@ -435,21 +502,79 @@ export function markerPositions(s:Score,i:number):number[]{
   return [0]
 }
 
-// View rhythm (docs/plans/views-and-rhythms.md): each view's own figure, as
-// one marker a turn that the swing meets on both passes, so density stays at
-// two strikes a turn. Pendulums ring a bell beside the centre: at 30° of a
-// turn the gaps are 1/3 and 2/3 of a turn. Strings are bowed on a slant: the
-// fastest voice of each group is struck at the centre, its slowest at the bow
-// angle, so the lilt grows from string to string. Bass and Drum voices keep
-// the plain gate (the bass conducts the chords), as do views without a figure
-// yet. Every voice still completes whole turns, so the scene returns exactly.
-export const figureDefaults={bell:30,bow:60}
+// View rhythm (docs/plans/views-and-rhythms.md): each view's own figure,
+// drawn from its geometry, at the density of Play point. Pendulums ring a
+// bell beside the centre on both swings: at 30° of a turn the gaps are 1/3
+// and 2/3 of a turn. Strings are bowed on a slant: the fastest voice of each
+// group is struck at the centre, its slowest at the bow angle, so the lilt
+// grows from string to string. Once a turn:
+// - Orbits (Gate tilt): a slanted gate line, the fastest voice of each group
+//   on the top and its slowest the tilt later, so a line-up becomes an even
+//   roll, fastest first.
+// - Ripples (Wavefront): a wave from the centre reaching each voice at the
+//   square root of its speed rank, a roll that quickens outward.
+// - Cascade (Terraces): each voice group lands on its own terrace, the first
+//   group at the top and the last the terrace step later: one chord a group,
+//   group by group. One group is one terrace (the plain gate).
+// - Spokes (Breath): one ring at the same depth across every band; each voice
+//   plays once a turn as it passes the ring on its way in, so a line-up
+//   becomes a roll, the fastest first, that broadens toward the slowest. 180°
+//   puts the ring at the hub end.
+// - Lissajous (Knot, Figure ratio a:a−1): turn k plays the figure's crossing
+//   at (−k mod a)/a, so each voice walks a cell of a turns: one long gap and
+//   a−1 short ones (3:2 gives 5/3, 2/3, 2/3 of a turn).
+// Plate keeps the plain gate: its modes follow pitch, and timing never does.
+// Bell and Bow sound at their defaults when absent; the once-a-turn figures
+// (tilt, wave, terraces, breath, knot) keep the plain gate when absent, so a
+// scene saved with View rhythm on those views before they had a figure, and
+// Random v1 numbers, sound as before. Choosing View rhythm writes
+// figureStart. Bass and Drum voices keep the plain gate (the bass conducts
+// the chords). Every voice completes whole turns, so the scene returns
+// exactly: every cycle, or for Knot when each voice has completed a whole
+// number of cells (knotReturn).
+export const figureDefaults={bell:30,bow:60,tilt:0,wave:0,terraces:0,breath:0}
+export const figureStart={tilt:45,wave:45,terraces:45,breath:90,knot:3}
+export const knotRatios=[2,3,4,5] as const
+function melodic(s:Score,i:number){const r=s.layers[i]?.role;return r!=='Bass'&&r!=='Drum'}
 function viewMarkers(s:Score,i:number){
-  const role=s.layers[i].role
-  if(role==='Bass'||role==='Drum')return [0]
-  if(s.view==='Pendulums')return [(s.figure?.bell??figureDefaults.bell)/3.6]
-  if(s.view==='Strings')return [speedRank(s,i)*(s.figure?.bow??figureDefaults.bow)/3.6]
+  if(!melodic(s,i))return [0]
+  const f=s.figure
+  switch(s.view??'Orbits'){
+    case 'Pendulums':return [(f?.bell??figureDefaults.bell)/3.6]
+    case 'Strings':return [speedRank(s,i)*(f?.bow??figureDefaults.bow)/3.6]
+    case 'Orbits':return [speedRank(s,i)*(f?.tilt??0)/3.6]
+    case 'Ripples':return [Math.sqrt(speedRank(s,i))*(f?.wave??0)/3.6]
+    case 'Cascade':return [terraceOf(s,i)*(f?.terraces??0)/3.6]
+    case 'Spokes':return [(f?.breath??0)/3.6]
+    case 'Lissajous':{const a=knotOf(s);return a?Array.from({length:a},(_,j)=>j*100/a):[0]}
+  }
   return [0]
+}
+// Knot: the figure ratio's a (2 to 5) under View rhythm on Lissajous, else 0.
+export function knotOf(s:Score){
+  const a=s.trigger==='View'&&(s.view??'Orbits')==='Lissajous'?s.figure?.knot:undefined
+  return a&&a>=2?Math.round(a):0
+}
+// The one place in turn k that a Knot voice plays, as a fraction of the turn.
+function knotPlace(a:number,k:number){return ((-k%a)+a)%a/a}
+// Whether View rhythm moves any strike off the plain gate.
+function figured(s:Score){
+  if(s.trigger!=='View')return false
+  const f=s.figure
+  switch(s.view??'Orbits'){
+    case 'Pendulums':case 'Strings':return true
+    case 'Orbits':return !!f?.tilt
+    case 'Ripples':return !!f?.wave
+    case 'Cascade':return !!f?.terraces
+    case 'Spokes':return !!f?.breath
+    case 'Lissajous':return !!knotOf(s)
+  }
+  return false
+}
+// Strike points a turn under each figure: where the voice may strike in turn k.
+export function turnPlaces(s:Score,i:number,k:number){
+  const a=knotOf(s)
+  return a&&melodic(s,i)?[knotPlace(a,k)]:targetTurns(s,i)
 }
 // The melody voices that share voice i's group: its ladder group (hidden
 // lanes included, as in ladderRank, so a lower count or Density never moves
@@ -479,6 +604,34 @@ export function speedRank(s:Score,i:number){
   let fast=-Infinity,slow=Infinity
   for(const j of groupVoices(s,i)){const t=turns(s,j);fast=Math.max(fast,t);slow=Math.min(slow,t)}
   return memo.ranks[i]=fast>slow?Math.min(1,Math.max(0,(fast-turns(s,i))/(fast-slow))):0
+}
+// Terraces: voice i's melody group as a fraction, 0 for the first group to 1
+// for the last. Ladder groups count hidden lanes (as groupVoices does), so a
+// lower count never moves a strike; groups of Bass or Drum lanes only take no
+// terrace. Without a ladder the copies of the voice ladder are the groups.
+const terraceMemo=new WeakMap<Score,{layers:Score['layers'];count:number;at:number[]}>()
+function terraceOf(s:Score,i:number){
+  let memo=terraceMemo.get(s)
+  if(!memo||memo.layers!==s.layers||memo.count!==s.count)terraceMemo.set(s,memo={layers:s.layers,count:s.count,at:[]})
+  if(memo.at[i]!==undefined)return memo.at[i]
+  const groups=s.cleanLadder?s.ladderGroups:undefined
+  let mine=0,last=0
+  if(groups?.length){
+    let from=0,n=0
+    const lane=laneGroup(groups,i).group
+    for(let g=0;g<groups.length;g++){
+      const end=Math.min(s.layers.length,g===groups.length-1?Math.max(s.count,from+groups[g].size):from+groups[g].size)
+      let tune=false
+      for(let j=from;j<end;j++)if(melodic(s,j))tune=true
+      if(tune){if(g===lane)mine=n;n++}
+      from+=groups[g].size
+    }
+    last=n-1
+  }else{
+    mine=ladderLane(s,i).group
+    for(let j=0;j<s.count;j++)if(melodic(s,j))last=Math.max(last,ladderLane(s,j).group)
+  }
+  return memo.at[i]=last>0?Math.min(1,mine/last):0
 }
 
 // Points per turn and Rotate points (Strike points): n points evenly spaced
@@ -558,6 +711,10 @@ export function retraces(s:Score){
 // cos 2πp) pass m and 1 − m, so the play point (0) is one strike a turn at
 // the drop's top and the spoke's rim.
 function foldAt(s:Score){return s.view==='Cascade'||s.view==='Spokes'?1:.5}
+// Whether a strike point is met on both passes. View rhythm's Terraces and
+// Breath are once a turn: a drop strikes its terrace falling, a spoke its
+// point on the way in, so they keep Play point's density.
+function folds(s:Score){return retraces(s)&&!(s.trigger==='View'&&(s.view==='Cascade'||s.view==='Spokes'))}
 export function targetTurns(s:Score,i:number){
   if(s.trigger==='Angle')return []
   if(s.trigger==='Intersection')return pathMarkers(s,i)
@@ -568,7 +725,7 @@ function markerHits(s:Score,from:number,to:number){
   const sweep=sweepRate(s)
   for(let i=0;i<s.count;i++){
     if(!audible(s,i))continue
-    const markers=targetTurns(s,i)
+    const markers=targetTurns(s,i),a=melodic(s,i)?knotOf(s):0,fold=folds(s)
     let left=from
     while(left<to){
       const p=phase(s,i,left)
@@ -591,9 +748,9 @@ function markerHits(s:Score,from:number,to:number){
             if(!times.some(other=>Math.abs(other-t)<1e-8))times.push(t)
           }
         }
-        for(const mark of markers){
+        for(const mark of a?[knotPlace(a,k)]:markers){
           solve(mark,sweep)
-          if(retraces(s))solve(foldAt(s)-mark,-sweep)
+          if(fold)solve(foldAt(s)-mark,-sweep)
         }
         for(const beat of times)hits.push({i,k,beat})
       }
@@ -611,7 +768,7 @@ function markerHits(s:Score,from:number,to:number){
 // them, so the harmony keeps its place whatever sounds.
 export function turnPoints(s:Score,i:number){
   const marks=targetTurns(s,i),fold=foldAt(s)
-  const all=(marks.length?marks:[0]).flatMap(m=>retraces(s)?[m,fold-m]:[m]).map(m=>{const r=m-Math.floor(m);return r>1-1e-9?0:r}).sort((a,b)=>a-b)
+  const all=(marks.length?marks:[0]).flatMap(m=>folds(s)?[m,fold-m]:[m]).map(m=>{const r=m-Math.floor(m);return r>1-1e-9?0:r}).sort((a,b)=>a-b)
   return all.filter((m,j)=>!j||m-all[j-1]>1e-9)
 }
 // The transport beat at which voice i reaches phase p (whole turns plus a

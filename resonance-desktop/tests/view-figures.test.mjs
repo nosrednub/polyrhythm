@@ -136,7 +136,7 @@ test('the figure field is optional and checked on import, and other triggers ign
   const s=recallDiscovery(69739,55,5)
   assert.equal(validateScore({...s,trigger:'View',figure:{bell:45,bow:10}}).trigger,'View')
   assert.equal(validateScore({...s,trigger:'View'}).figure,undefined)
-  for(const figure of [{bell:90},{bow:-1},{tilt:10},[30],{bell:'30'}])
+  for(const figure of [{bell:90},{bow:-1},{tilt:100},{ratio:3},[30],{bell:'30'}])
     assert.throws(()=>validateScore({...s,trigger:'View',figure}),JSON.stringify(figure))
   for(const trigger of ['Top','Geometry','Custom'])
     assert.deepEqual(onsets({...s,trigger,figure:{bell:70,bow:70}}),onsets({...s,trigger}),trigger)
