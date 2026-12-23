@@ -10,7 +10,7 @@ In Singing Sand each voice is a small wheel at the plate's edge. When it touches
 
 ## The math
 
-- **Patterns.** A free square plate's modes are approximately u(x,y) = cos(nπx)·cos(mπy) + cos(mπx)·cos(nπy) on the unit square, with m < n and m + n even. Every one of these figures, and every sum of them, is mirrored across both diagonals. The plate's frequency rises with m² + n², so the voices take them in that order: the bass (0,2) and (1,3), then the melody from (0,4) up to (3,9).
+- **Patterns.** A free square plate's modes are approximately u(x,y) = cos(nπx)·cos(mπy) + cos(mπx)·cos(nπy) on the unit square, with m < n and m + n even. Every one of these figures, and every sum of them, is mirrored across both diagonals. The plate's frequency rises with m² + n², so the voices take them in that order: the bass (0,2) and (1,3), then the melody from (0,4) up to (5,7).
 - **The figure.** The plate holds the sum of the patterns struck lately, each with a quick rise and a tail set by the note's release. Each grain of sand moves from its home toward the nearest still line of that sum (one Newton step, no longer than half the line spacing), as far as the plate's energy carries it. Nothing is remembered between frames: the picture is a function of the beat, so seeking and recording draw the same sand.
 - **Timing.** Plate keeps Orbits' timing exactly: each wheel plays once a turn as it touches the plate.
 
