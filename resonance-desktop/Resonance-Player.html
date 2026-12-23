@@ -4807,6 +4807,11 @@ function surprise(volume       )      {
                                                                                                
                                                                                                 
                              
+                                                                                          
+                                                                                               
+                                                                                              
+                                                                                              
+                                             
  
 const artOrigin         ={id:0,title:'Main',x:0,y:0,sx:1,sy:1,angle:0,
   repeats:1,shrink:85,spin:0,dx:0,dy:0,rate:1,level:100,transpose:0,hidden:false,mute:false}
@@ -4840,11 +4845,58 @@ function artClock(master      ,layer         ){
     notesLevel:master.notesLevel,resonance:master.resonance}
   return {score,ratio:score.bpm*effectiveSpeed(score)/(master.bpm*effectiveSpeed(master))}
 }
-// Music settings the shapes follow. A Music edit copies them into every shape, so old scenes keep their sound until edited. Instrument stays per shape; Harmony set in Rhythm stays per shape.
+// Music settings the shapes follow. A Music edit copies them into every shape that does not keep its own
+// (ArtLayer.own), so old scenes keep their sound until edited. Harmony set in Rhythm is the shape's own.
 const sharedMusic=['overlay','blend','attack','release','mode','harmony','melodyShape']         
+// ...and the instrument, which a shape kept whenever it differed from the scene's (before 2026-12-23 always).
+const shapeMusicKeys=['sound',...sharedMusic]         
+                                                     
+// What a shape keeps for itself: its own list, or (none yet) its instrument when it differs from the scene's.
+function shapeOwnKeys(master      ,a         )              {
+  if(!a.content)return []
+  return a.own??(a.content.sound!==master.sound?['sound']:[])
+}
+// A shape's own list after a change: absent when empty, so an untouched scene stays byte for byte as it was.
+function withOwn(a         ,own              )         {
+  const {own:_own,...rest}=a
+  return own.length?{...rest,own:shapeMusicKeys.filter(k=>own.includes(k))}:rest
+}
 function shareMusic(s      ,patch               )      {
-  const keys=sharedMusic.filter(k=>k in patch),next={...s,...patch}
-  return keys.length&&s.stack?{...next,stack:s.stack.map(a=>a.content?{...a,content:{...a.content,...Object.fromEntries(keys.map(k=>[k,patch[k]]))}}:a)}:next
+  const keys=shapeMusicKeys.filter(k=>k in patch),next={...s,...patch}
+  if(!keys.length||!s.stack)return next
+  // A shape keeps what it owns; the first shared edit writes that list down, so the scene
+  // reaching the same value later never makes a kept setting follow it again.
+  return {...next,stack:s.stack.map(a=>{
+    if(!a.content)return a
+    const own=shapeOwnKeys(s,a),take=keys.filter(k=>!own.includes(k))
+    const content=take.length?{...a.content,...Object.fromEntries(take.map(k=>[k,patch[k]]))}:a.content
+    const kept=a.own||!own.length?a:withOwn(a,own)
+    return content===a.content?kept:{...kept,content}
+  })}
+}
+// An edit to one shape: the Music settings it changes become its own.
+function editShape(s      ,id       ,patch               )      {
+  return {...s,stack:artLayers(s).map(a=>{
+    if(a.id!==id||!a.content)return a
+    const changed=shapeMusicKeys.filter(k=>k in patch&&patch[k]!==a.content [k]),own=shapeOwnKeys(s,a)
+    const next={...a,content:{...a.content,...patch}}
+    return changed.length?withOwn(next,[...own,...changed]):next
+  })}
+}
+// Reset to scene: the shape follows the scene's Music settings again, and its pan and effects send.
+function resetShape(s      ,id       ,keys                       ,art                                      =[])      {
+  return {...s,stack:artLayers(s).map(a=>{
+    if(a.id!==id||!a.content)return a
+    const next         ={...a,content:{...a.content,...Object.fromEntries(keys.map(k=>[k,s[k]]))}}
+    for(const k of art)if(k==='transpose')next.transpose=0;else delete next[k]
+    return withOwn(next,shapeOwnKeys(s,a).filter(k=>!keys.includes(k)))
+  })}
+}
+// How a shape's Music setting relates to the scene's: its own, the scene's, or (an older scene,
+// not yet edited) a different value the next scene-wide edit will replace.
+function shapeSetting(master      ,a         ,key            )                        {
+  if(!a.content)return 'scene'
+  return shapeOwnKeys(master,a).includes(key)?'own':(a.content[key]??null)===(master[key]??null)?'scene':'differs'
 }
 // Individual-voice solos silence the bass and pad. Any solo, shape, voice or group, silences shapes without one.
 function voiceSolo(s      ){return !s.ensemble&&s.layers.some((v,i)=>v.solo&&i<s.count)}
@@ -6764,6 +6816,11 @@ class Mixer {
   chorusFx                                                   
   reflectFx                                                            
   shimmerFx                               
+  // Effects send per shape (ArtLayer.send, Mix with a shape picked). A shape's notes split into the
+  // notes bus (heard dry and through the effects, as every note is), a dry bus that skips the
+  // effects and a wet bus that feeds only the echo and reverb. Built the first time a shape sends
+  // other than 100 %: until then the graph is exactly the original one.
+  sendFx                                                                                                                                                       
   // The scene's Shimmer (0-1), from mix(): shape layers keep their own scores, so strikes read it here.
   shimmer=0
   // MIDI out (StrikeTap), and notes played by hand on a MIDI keyboard (hand()).
@@ -6865,7 +6922,9 @@ class Mixer {
   }
   mix(s      ,muted        ){
     const t=this.ctx.currentTime
-    this.notes.gain.setTargetAtTime((s.notesLevel??clearMix.notesLevel)/100,t,.012)
+    this.notesLevel=(s.notesLevel??clearMix.notesLevel)/100
+    this.notes.gain.setTargetAtTime(this.notesLevel,t,.012)
+    if(this.sendFx)for(const g of [this.sendFx.dry,this.sendFx.wet])g.gain.setTargetAtTime(this.notesLevel,t,.012)
     this.ambience.gain.setTargetAtTime((s.ambienceLevel??clearMix.ambienceLevel)/100,t,.025)
     this.effects.gain.setTargetAtTime((s.effectsLevel??clearMix.effectsLevel)/100,t,.025)
     if(s.duckDepth===0||s.notesLevel===0)this.resetDuck(t)
@@ -7231,6 +7290,39 @@ class Mixer {
     const hold=Math.min(.45,.08+attack/1000)
     gain.setTargetAtTime(1,t+hold,(s.duckRecovery??clearMix.duckRecovery)/3000)
   }
+  // Where a strike of this shape enters the mix: the notes bus, or its effects send (sendFx).
+  shapeRoute(art          )          {
+    const send=art?.send
+    if(send===undefined||send===100||!art)return this.notes
+    const a=this.ctx,t=a.currentTime
+    let fx=this.sendFx
+    if(!fx){
+      const dry=a.createGain(),dryGate=a.createGain(),wet=a.createGain(),wetGate=a.createGain()
+      dry.gain.value=wet.gain.value=this.notesLevel
+      dry.connect(dryGate).connect(this.master)
+      wet.connect(wetGate).connect(this.filter)
+      fx=this.sendFx={dry,dryGate,wet,wetGate,shapes:new Map()}
+    }
+    const f=Math.max(0,Math.min(200,send))/100
+    let route=fx.shapes.get(art.id)
+    if(!route){
+      const input=a.createGain(),main=a.createGain(),dry=a.createGain(),wet=a.createGain()
+      main.gain.value=Math.min(1,f);dry.gain.value=Math.max(0,1-f);wet.gain.value=Math.max(0,f-1)
+      input.connect(main).connect(this.notes)
+      input.connect(dry).connect(fx.dry)
+      input.connect(wet).connect(fx.wet)
+      route={input,main,dry,wet,send}
+      fx.shapes.set(art.id,route)
+    }else if(route.send!==send){
+      route.main.gain.setTargetAtTime(Math.min(1,f),t,.02)
+      route.dry.gain.setTargetAtTime(Math.max(0,1-f),t,.02)
+      route.wet.gain.setTargetAtTime(Math.max(0,f-1),t,.02)
+      route.send=send
+    }
+    return route.input
+  }
+  // The notes level of the scene (mix()), which the effects sends follow.
+  notesLevel=0
   trigger(s      ,i       ,k       ,t       ,b=0,harmony=s,art          ){
     const night=this.night
     const plan=strikePlan(s,i,k,b,harmony,art,night?.ceiling)
@@ -7254,8 +7346,9 @@ class Mixer {
     }
     this.duckForNote(s,t,attackMs)
     const pan=a.createStereoPanner()
-    pan.pan.value=l.pan/100
-    pan.connect(this.notes)
+    // A shape's pan moves every voice in it (ArtLayer.pan); absent, each voice's own pan.
+    pan.pan.value=art?.pan?Math.max(-1,Math.min(1,(l.pan+art.pan)/100)):l.pan/100
+    pan.connect(this.shapeRoute(art))
     const patch=(instrument       ,level       )       =>
       (partials[instrument]??[[1,wave[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
         ({ratio,amp:amp*level,length,instrument}))
@@ -7444,7 +7537,8 @@ class Mixer {
     // the zero after it, which throws. Start the fade that far ahead; it still ends at `end`.
     const quantum=128/this.ctx.sampleRate
     const lead=Math.min(.012,quantum+Math.max(quantum,(this.ctx                         ).baseLatency||0))
-    for(const gate of [this.transport,this.transportBed,...this.shimmerFx?[this.shimmerFx.gate]:[]]){
+    const sends=this.sendFx?[this.sendFx.dryGate,this.sendFx.wetGate]:[]
+    for(const gate of [this.transport,this.transportBed,...this.shimmerFx?[this.shimmerFx.gate]:[],...sends]){
       const p=gate.gain
       try{
         // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
@@ -7455,7 +7549,7 @@ class Mixer {
         p.setValueAtTime(0,end+.001)
         // Notes reopen at once for the next scene's first strike; the ambience (air, the
         // bed's slow fade-in) reopens over 30 ms so continuous noise doesn't puff back.
-        if(gate===this.transport)p.linearRampToValueAtTime(1,end+.005)
+        if(gate===this.transport||sends.includes(gate))p.linearRampToValueAtTime(1,end+.005)
         else p.setValueCurveAtTime(riseCurve,end+.002,.03)
       }catch{
         // A clock lag beyond the lead: drop what was scheduled and fall and reopen

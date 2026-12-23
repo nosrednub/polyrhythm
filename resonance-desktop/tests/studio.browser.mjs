@@ -1810,6 +1810,10 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   await click('Edit shapes')
   await click('Duplicate shape')
   await check('Visuals','This shape · Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
+  // The copy is picked: Music and Mix name it and Mix opens with its own mix; Whole scene goes back.
+  await check('Music','Shape 2',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
+  await check('Mix','Shape 2',['Shape mix','Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
+  await click('Whole scene')
   await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
   await menu('Chord sound').selectOption('Notes only')
   assert.equal(await row.getByRole('button',{name:'Jump to Bass & pad',exact:true}).count(),0)
@@ -4117,6 +4121,8 @@ test('Every sound in this scene: a row per group, part, pen and shape; one menu 
   await page.getByRole('combobox',{name:'Sound of '+shape.title,exact:true}).selectOption('Glass Bell')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].stack.find(a=>a.id).content.sound==='Glass Bell')
   assert.equal((await score()).sound,before.sound,'the main Instrument is unchanged')
+  // Chosen here, the shape's instrument is its own: the scene's Instrument no longer reaches it.
+  assert.deepEqual((await score()).stack.find(a=>a.id).own,['sound'])
   // In Layers the copy is selected: its voices' Inherit plays the shape's own sound.
   await click('Parts')
   await page.getByRole('button',{name:'Listen and choose · Part instrument',exact:true}).click()

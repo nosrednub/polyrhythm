@@ -1312,6 +1312,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: shape-own.test.mjs :: an overridden shape sounds overridden: its own instrument and envelope reach its strikes, the scene’s reach the rest
 - test: shape-own.test.mjs :: a shape’s pan moves its voices and its effects send splits its notes between dry and wet
 - test: studio.browser.mjs :: Shape sound and mix: Halo keeps its own Music and Mix settings, marked and named, through reload, Undo, a backup and a share link, and Reset follows the scene again
+- test: studio.browser.mjs :: Every sound in this scene: a row per group, part, pen and shape; one menu re-voices a whole voice group
 - test: mobile.browser.mjs :: phone: a picked shape shows its own Music and Mix in the sheet, the Editing line names it above the scroll, and Whole scene goes back
 
 ### EDIT-SCOPE · Editing line and Whole scene
