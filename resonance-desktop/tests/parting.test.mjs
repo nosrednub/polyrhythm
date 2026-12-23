@@ -6,6 +6,7 @@ import {crossings,cycleBeats,lapBeats} from '../src/engine/rhythm.ts'
 import {copiesTogether,ensembleRate,orbitTiming,population} from '../src/engine/ensemble.ts'
 import {analyze,events} from '../src/engine/musicality.ts'
 import {validateScore} from '../src/engine/library.ts'
+import {packScene,unpackScene} from '../src/engine/sceneLink.ts'
 import {outline} from '../src/visualizers/ensemble.ts'
 
 const three=['Three Choirs','Cloister','Fountain'].map(n=>presets.find(p=>p.name===n))
@@ -39,7 +40,8 @@ test('Copies part: absent, a pattern keeps its strikes; saved, bounded and refus
   assert.equal(validateScore(structuredClone(old)).ensemble.parting,undefined)
   assert.equal(cycleBeats(old),lapBeats(old))
   assert.equal(copiesTogether(old.ensemble,0,24,0,.1),1)
-  for(const s of three)assert.deepEqual(validateScore(structuredClone(s)).ensemble,s.ensemble)
+  // Backups and share links keep it.
+  for(const s of three)for(const back of [validateScore(structuredClone(s)),unpackScene(packScene(s),s.volume)])assert.deepEqual(back.ensemble,s.ensemble)
   const bad=change=>assert.throws(()=>validateScore({...structuredClone(three[0]),ensemble:{...three[0].ensemble,...change}}))
   bad({parting:{lead:'Sideways',by:1,laps:12}});bad({parting:{lead:'Evenly',by:0,laps:12}});bad({parting:{lead:'Evenly',by:1,laps:1000}})
   // Fast drifts belong to parting alone.

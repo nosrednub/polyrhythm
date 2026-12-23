@@ -348,7 +348,7 @@ A deliberate addition for Repeating groups. What it does is in [docs/FEATURES.md
 - **Paths** Square, Rectangle and Cross are appended. Randomize v1 still draws from the first five, so its numbers recall the same scenes.
 - **Calm bar.** Copies struck with their note count as one event, only under this field ([docs/musicality.md](../docs/musicality.md)). Every recorded score is unchanged.
 - **Preset order.** Three Choirs, Cloister and Fountain sit between Daybreak and Ground in G Minor (`pieces.test.mjs`). Fountain falls on purpose, so it is the one entry in `sweepExceptions`.
-- **Older versions** refuse a scene that uses a new path, and play one with `parting` as an ordinary pattern.
+- **Older versions** refuse a scene that uses a new path, or a drift over 25 %. They open any other scene with `parting` and play it as an ordinary pattern.
 
 ## Unfold and built-in preset: Daybreak (2026-12-23)
 
