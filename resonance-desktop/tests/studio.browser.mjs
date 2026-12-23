@@ -1001,16 +1001,18 @@ test('Freeze on a shape layer keeps the transport running for the whole scene',a
   await click('Restart')
   assert.equal((await score()).stack[1].content.epoch,undefined)
 })
-test('Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6, v5, v4, v3, v2 and v1 numbers',async t=>{
+test('Shuffle builds a v7 discovery that survives reload, and Recall rebuilds v7, v6, v5, v4, v3, v2 and v1 numbers',async t=>{
   const {page,click,menu,field,score}=await studio(t)
   const library=async()=>{if(!await page.locator('.library details').evaluate(d=>d.open))await page.locator('.library summary').click()}
   await click('Shuffle')
   const shuffled=await score()
-  assert.equal(shuffled.discoveryVersion,6)
-  // Notes sounding in every shape layer (a v6 scene may stack a second one).
-  const notes=s=>s.ensemble?s.ensemble.notes*s.ensemble.groups*s.ensemble.copies:s.layers.slice(0,s.count).filter(l=>!l.muted).length
+  assert.equal(shuffled.discoveryVersion,7)
+  // Notes sounding in every shape layer (a v6 or v7 scene may stack a second
+  // one); a Conversation's rings, a Harmonograph's pen bells (two a pen).
+  const notes=s=>s.conversation?s.conversation.rings.length:s.harmonograph?2*s.harmonograph.pens:
+    s.ensemble?s.ensemble.notes*s.ensemble.groups*s.ensemble.copies:s.layers.slice(0,s.count).filter(l=>!l.muted).length
   const voices=[shuffled,...(shuffled.stack??[]).filter(a=>a.content).map(a=>a.content)].reduce((n,s)=>n+notes(s),0)
-  assert.ok(voices>=12&&voices<=30,String(voices))
+  assert.ok(voices>=(shuffled.conversation?6:shuffled.harmonograph?2:12)&&voices<=32,String(voices))
   const [,number,title]=shuffled.name.match(/^Discovery (\d+) · (.+)$/)
   assert.ok(title.length>0)
   assert.ok(shuffled.progression.length>=4&&Object.keys(shuffled.voicings).length===shuffled.progression.length)
@@ -1022,7 +1024,7 @@ test('Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6
   await library()
   await field('Recent discoveries').locator('option').filter({hasText:shuffled.name}).waitFor({state:'attached'})
   await page.locator('.library input[type=number]').fill(number)
-  assert.equal(await menu('Discovery version').inputValue(),'6')
+  assert.equal(await menu('Discovery version').inputValue(),'7')
   await click('Recall discovery')
   assert.deepEqual(await score(),shuffled)
   await library()
@@ -1064,12 +1066,36 @@ test('Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6
   await library()
   await menu('Discovery version').selectOption('6')
   await click('Recall discovery')
+  const sixth=await score()
+  assert.match(sixth.name,/^Discovery 15316 · /)
+  assert.equal(sixth.discoveryVersion,6)
+  await library()
+  await menu('Discovery version').selectOption('7')
+  await click('Recall discovery')
   const newest=await score()
   assert.match(newest.name,/^Discovery 15316 · /)
-  assert.equal(newest.discoveryVersion,6)
+  assert.equal(newest.discoveryVersion,7)
   await click('Play')
   await page.waitForTimeout(400)
   await click('Pause')
+})
+// Discovery v7 brings Conversation and Harmonograph scenes into Shuffle: their links open them exactly, show the kind and play.
+test('v7 links open a Conversation and a Harmonograph that show their kind, play and match their number',async t=>{
+  const {page,click,score}=await studio(t)
+  const home=server.resolvedUrls.local[0],before=await score()
+  for(const [n,kind] of [[1379,'Conversation'],[1773,'Harmonograph']]){
+    await page.goto(home+'?d='+n+'&v=7')
+    await page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery '+n+' '),n)
+    const opened=await score()
+    assert.deepEqual(opened,JSON.parse(JSON.stringify(fresh(recallDiscovery(n,before.volume,7)))))
+    assert.ok(kind==='Conversation'?opened.conversation:opened.harmonograph,kind)
+    await page.locator('.heading small').filter({hasText:kind}).first().waitFor()
+    await page.locator('.heading .versionTag').filter({hasText:'v7'}).waitFor()
+    await click('Play')
+    await page.waitForFunction(()=>document.querySelector('section [role=status]').textContent==='Playing')
+    await page.waitForTimeout(400)
+    await click('Pause')
+  }
 })
 test('finder opens the library at the discovery version',async t=>{
   const {page}=await studio(t)
@@ -1180,6 +1206,24 @@ test('Harmony walk: Hexatonic in Low Tide walks the chord readout through six ch
   const fitted=await score()
   assert.equal(fitted.progression.length,24)
   assert.equal(fitted.chordSpan,1/24)
+})
+// Review 2026-12-22 #7: Walk timing belongs to Individual voices; elsewhere the line states the real chord length.
+test('Harmony walk timing: hidden in a Conversation and a Harmonograph, whose line states one chord a phrase or a drawing',async t=>{
+  const {page,click,preset}=await studio(t,'Between the Words')
+  for(const [scene,line] of [['Between the Words',/One chord a phrase: each lasts 00:40, the whole walk \d\d:\d\d\. The last chord of each conversation holds through its release\./],
+    ['Pendulum Garden',/One chord a drawing: each lasts 01:36, the whole walk 09:36\./]]){
+    await preset(scene)
+    await click('Music')
+    const walkBox=page.locator('details').filter({has:page.locator('summary',{hasText:'Harmony walk'})})
+    if(!await walkBox.evaluate(d=>d.open))await walkBox.locator('summary').click()
+    assert.equal(await page.getByLabel('Walk timing',{exact:true}).count(),0,scene)
+    assert.match(await walkBox.innerText(),line,scene)
+  }
+  // Individual voices keep Walk timing, and the whole walk follows Change chord.
+  await preset('Low Tide')
+  await click('Music')
+  await page.getByLabel('Walk timing',{exact:true}).waitFor()
+  assert.match(await page.locator('aside').innerText(),/Chords follow Change chord: each lasts \d\d:\d\d, the whole walk \d\d:\d\d\./)
 })
 test('rendered instruments stay below the output ceiling\'s knee for 88 keys and a 30-voice alignment, and a full budget sounds every strike',async t=>{
   const page=await browser.newPage()
@@ -1806,6 +1850,44 @@ test('Feel tips name its own dials, and Density offers to clear a solo it needs 
   assert.match(tip,/Body underneath the notes/)
   assert.doesNotMatch(tip,/folds in space/)
 })
+// Review 2026-12-22 #2: in a Conversation Density sets Canons and in a Harmonograph Pens, with a readout
+// that counts them; Drift is off with a note. Neither touches the hidden Individual-voices settings.
+test('Feel in a Conversation and a Harmonograph: Density sets Canons or Pens, Drift is off with a note',async t=>{
+  const {page,click,preset,score}=await studio(t,'Between the Words')
+  const feelDial=name=>page.locator('.feelDial').filter({has:page.getByRole('slider',{name,exact:true})})
+  for(const [scene,field,key,full,less,note] of [
+    ['Between the Words','conversation','canons','The voice and 3 of 3 canons','The voice and 2 of 3 canons','Drift has no meaning for rings that must agree.'],
+    ['Pendulum Garden','harmonograph','pens','3 of 3 pens','2 of 3 pens','Drift has no meaning for pendulums.']]){
+    await preset(scene)
+    await click('Feel')
+    const before=await score()
+    assert.equal(await feelDial('Density').locator('output').innerText(),full,scene)
+    // One key press is one real step and one Undo step.
+    await feelDial('Density').getByRole('slider').focus()
+    await page.keyboard.press('ArrowDown')
+    await page.waitForFunction(([f,k,n])=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0][f][k]===n,[field,key,before[field][key]-1])
+    assert.equal(await feelDial('Density').locator('output').innerText(),less,scene)
+    const after=await score()
+    assert.deepEqual(after.layers,before.layers,scene+': hidden voices untouched');assert.equal(after.count,before.count)
+    // Drift is off, says why, and Find a tool says it too.
+    assert.equal(await feelDial('Drift').getByRole('slider').getAttribute('aria-disabled'),'true')
+    assert.equal(await feelDial('Drift').locator('.needs').innerText(),note)
+    await findNote(page,'Drift',note.replace('Drift has','It has'))
+    await page.getByRole('button',{name:'Undo',exact:true}).click()
+    await page.waitForFunction(([f,k,n])=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0][f][k]===n,[field,key,before[field][key]])
+  }
+  // Opened as Individual voices, then made a Conversation: Density goes down and back up, out of all four canons.
+  await preset('Still Water')
+  await click('Conversation')
+  await click('Feel')
+  const density=feelDial('Density')
+  assert.equal(await density.locator('output').innerText(),'The voice and 2 of 4 canons')
+  await density.getByRole('slider').focus()
+  await page.keyboard.press('ArrowDown')
+  await density.locator('output',{hasText:'The voice and 1 of 4 canons'}).waitFor()
+  await page.keyboard.press('ArrowUp')
+  await density.locator('output',{hasText:'The voice and 2 of 4 canons'}).waitFor()
+})
 test('Night: when the timer runs out the picture goes black, sound stops, the screen is released and the scene is untouched',async t=>{
   const {page,click}=await studio(t,'Long Arc')
   const before=await stored(page)
@@ -1957,7 +2039,8 @@ test('More like this keeps the mood, arrangement, key and size of the open scene
   assert.equal(next.root,first.root)
   assert.equal(!!next.ensemble,!!first.ensemble)
   // Asked for within 3; a progression that holds fewer voices can give a few fewer.
-  if(!first.ensemble)assert.ok(next.count<=first.count+3&&next.count>=Math.max(8,first.count-8),first.count+' → '+next.count)
+  // (A Conversation or a Harmonograph asks for voices about its size: rings, or two a pen.)
+  if(!first.ensemble&&!first.conversation&&!first.harmonograph)assert.ok(next.count<=first.count+3&&next.count>=Math.max(8,first.count-8),first.count+' → '+next.count)
   assert.deepEqual(await recall(next),next)
 })
 test('Add as layer stacks a quieter shuffled shape on the scene, plays, and Undo removes it',async t=>{
@@ -2520,6 +2603,27 @@ test('Randomize draws a scene from every tab, keeps the volume, survives reload,
   assert.deepEqual(await score(),drawn)
 })
 // New scene (NEW-SCENE): a guided path of six steps in the editor panel.
+test('New scene: Rosette builds a Harmonograph, Pens sets its pens, the pace its drawing, and voice-only choices say why',async t=>{
+  const {page,button,score}=await studio(t,'Sixfold',()=>{Math.random=()=>.4242})
+  const key='resonance.library.v1.last',raw=()=>page.evaluate(k=>localStorage.getItem(k),key)
+  const maker=page.locator('aside .maker'),own=name=>maker.getByRole('button',{name,exact:true})
+  async function choose(act){const before=await raw();await act();await page.waitForFunction(([k,b])=>localStorage.getItem(k)!==b,[key,before]);return score()}
+  await choose(()=>button('New scene').click())
+  await maker.first().waitFor()
+  let s=await choose(()=>maker.getByRole('button',{name:'Motion Rosette',exact:true}).click())
+  assert.ok(s.harmonograph&&!s.conversation&&!s.ensemble)
+  assert.match(await page.locator('section h1').innerText(),/Rosette$/)
+  await own('Next step').click()
+  const pens=maker.getByRole('slider',{name:'Pens',exact:true}),P=+await pens.inputValue()===2?3:2
+  s=await choose(()=>pens.fill(String(P)))
+  assert.equal(s.harmonograph.pens,P)
+  assert.match(await maker.locator('.makeSummary').innerText(),new RegExp(P+' pens'))
+  await own('Next step').click()
+  assert.equal(await own('Apart').isDisabled(),true,'Start is for Individual voices')
+  s=await choose(()=>own('Long journey').click())
+  assert.equal(s.harmonograph.period,150)
+  assert.equal(s.harmonograph.pens,P,'a later choice keeps the pens')
+})
 test('New scene: six steps change the stage, Finish keeps the scene through reload, Undo steps back a choice and Cancel restores the scene before',async t=>{
   // One seed for New scene every run (it draws its seed from Math.random), so each choice differs from what was drawn.
   const {page,button,score}=await studio(t,'Sixfold',()=>{Math.random=()=>.4242})
@@ -2793,7 +2897,7 @@ test('Layers: voice and pattern groups open as rows that select, solo and mute a
   await stored(`${read}.ensemble.soloGroup===1`)
   await button('Mute Group 3 in Main').click()
   await stored(`${read}.ensemble.groupLayers[2].muted===true`)
-  // Selecting a group opens it in Layers.
+  // Selecting a group opens it in Parts.
   await button('Select Group 4 in Main').click()
   assert.equal(await button('Parts').getAttribute('aria-pressed'),'true')
   await page.waitForFunction(()=>document.querySelector('[aria-label="Group part"]')?.value==='3')
@@ -2819,7 +2923,7 @@ test('Layers: voice and pattern groups open as rows that select, solo and mute a
   await stored(`${read}.stack.length===2&&!${read}.stack.some(a=>a.id===${copy.id})`)
   await page.locator('[data-layer="0"] .layerName').click()
   assert.equal(await button('Delete shape').isDisabled(),true)
-  // A Conversation's parts are its groups: Ticks opens in Layers.
+  // A Conversation's parts are its groups: Ticks opens in Parts.
   await preset('Between the Words')
   // The main layer's rows stay open from Sixfold.
   assert.equal(await page.locator('.layersGroups').getAttribute('aria-expanded'),'true')
@@ -3284,6 +3388,7 @@ test('Sound designer: a saved sound joins the instrument menus, plays in Low Tid
   assert.deepEqual(scene.userSounds,{[id]:sound})
   await click('Music')
   await click('Use as instrument')
+  await click('Only parts set to Inherit')
   await page.waitForFunction(ref=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].sound===ref,ref)
   await click('Play')
   await page.waitForFunction(()=>document.querySelector('.play')?.textContent==='Pause')
@@ -3319,6 +3424,7 @@ test('Sound designer: a sound exports to a file and imports back; a backup carri
   await turn(page,'Stretch',10)
   await saveSound(page,click,'Bright tine')
   await click('Use as instrument')
+  await click('Only parts set to Inherit')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].sound.startsWith('user:'))
   const {sound:ref,userSounds}=await score(),id=ref.slice(5)
   // Export: a .resonance-sound.json file holding the spec.
@@ -3361,6 +3467,46 @@ test('Sound designer: a sound exports to a file and imports back; a backup carri
   await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)??'[]').length===1,userSoundsKey)
   await page.waitForFunction(ref=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))?.[0]?.sound===ref,ref)
   assert.deepEqual((await score()).userSounds,userSounds)
+})
+// Review 2026-12-22 #3: Instrument is what Inherit plays. The line under it counts the parts that play it,
+// and Use as instrument asks All parts or Only parts set to Inherit, so it always does something audible.
+test('Instrument says how many parts play it, and Use as instrument asks All parts or Only parts set to Inherit',async t=>{
+  const {page,click,preset,score}=await studio(t,'Low Tide')
+  await click('Music')
+  const use=page.locator('aside .instrumentUse')
+  assert.equal(await use.innerText(),'Plays in 4 of 8 voices.')
+  await designer(page,click)
+  await saveSound(page,click,'Hall bell')
+  const [{id}]=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),userSoundsKey),ref='user:'+id
+  const before=await score()
+  // Only parts set to Inherit: Instrument alone changes.
+  await click('Use as instrument')
+  const choice=page.getByRole('group',{name:'Use as instrument in'})
+  assert.deepEqual(await choice.getByRole('button').allInnerTexts(),['All parts','Only parts set to Inherit'])
+  await click('Only parts set to Inherit')
+  await page.waitForFunction(ref=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].sound===ref,ref)
+  assert.deepEqual((await score()).layers,before.layers)
+  assert.equal(await use.innerText(),'Plays in 4 of 8 voices.')
+  // All parts: every voice inherits it, in one Undo step.
+  await click('Use as instrument')
+  await click('All parts')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].layers.every(l=>l.role==='Drum'||l.sound==='Inherit'))
+  assert.equal(await use.innerText(),'Plays in all 8 voices.')
+  await page.getByRole('button',{name:'Undo',exact:true}).click()
+  await page.waitForFunction(ref=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return s.sound===ref&&s.layers.some(l=>l.sound!=='Inherit')},ref)
+  // A Harmonograph's parts each have their own sound: only All parts can be heard.
+  await preset('Pendulum Garden')
+  await click('Music')
+  assert.equal(await use.innerText(),'No part plays this; each has its own sound. Change them in Every sound in this scene.')
+  await designer(page,click)
+  await page.locator('label').filter({has:page.locator('[data-help="Your sounds"]')}).locator('select').selectOption(id)
+  await click('Use as instrument')
+  assert.equal(await page.getByRole('button',{name:'Only parts set to Inherit',exact:true}).isDisabled(),true)
+  await choice.getByText('No part is set to Inherit.').waitFor()
+  await click('All parts')
+  await page.waitForFunction(ref=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return s.sound===ref&&[0,1,2,3,4,5].every(i=>s.harmonograph.parts?.[i]?.sound==='Inherit')},ref)
+  assert.equal(await use.innerText(),'Plays in all 5 parts.')
+  assert.deepEqual((await score()).userSounds?.[id]?.name,'Hall bell')
 })
 // MIDI (docs/FEATURES.md, MIDI-*): a fake Web MIDI with one keyboard and one IAC-like output
 // that records every message with the time it was sent.
@@ -3459,6 +3605,46 @@ test('MIDI in: a learned knob moves Pace, a held chord records into Music\'s pro
   await page.waitForFunction(`${read}.voicings[0]?.root===0&&${read}.voicings[0].tones.join()==='0,4,7'`)
   await page.evaluate(()=>{for(const n of [60,64,67])__midi.play([0x80,n,0],performance.now())})
   await click('Play chords into scene')
+})
+// Review 2026-12-22 #6: Keyboard sound is an instrument menu with your sounds and ▶, names a user sound
+// by name, and a key played on the (fake) keyboard plays that sound's own design.
+test('MIDI keyboard: Keyboard sound lists your sounds by name, and a key plays a user sound',async t=>{
+  const page=await browser.newPage({viewport:{width:1440,height:940}})
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  page.setDefaultTimeout(2500)
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  await page.addInitScript(fakeMidi)
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
+  const click=name=>page.getByRole('button',{name,exact:true}).click()
+  await click('Skip')
+  await page.getByRole('combobox',{name:'Preset',exact:true}).selectOption({label:'Low Tide'})
+  await designer(page,click)
+  await saveSound(page,click,'Key bell')
+  const [{id}]=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),userSoundsKey),ref='user:'+id
+  // A key on the designer's keyboard starts the audio, as any first sound does.
+  await page.locator('.keyStrip button').first().click()
+  await played(page,1)
+  await click('Use as instrument')
+  await click('Only parts set to Inherit')
+  const field=await connectMidi(page,click)
+  const menu=field('Keyboard sound')
+  // The scene's Instrument is named, never shown as its id; your sounds have their own group.
+  assert.equal(await menu.locator('option').first().innerText(),'Scene instrument · Key bell')
+  assert.equal(await menu.locator('optgroup[label="Your sounds"] option').innerText(),'Key bell')
+  await page.getByRole('button',{name:'Listen and choose · Keyboard sound',exact:true}).waitFor()
+  // Scene instrument plays the user sound; so does choosing it outright.
+  const hand=()=>page.evaluate(()=>window.__resonance.counters().hand)
+  await page.evaluate(()=>{__midi.play([0x90,60,100],performance.now());__midi.play([0x80,60,0],performance.now())})
+  await page.waitForFunction(()=>window.__resonance.counters().hand.includes('~'))
+  await menu.selectOption('Harp')
+  await page.evaluate(()=>__midi.play([0x90,62,100],performance.now()))
+  await page.waitForFunction(()=>window.__resonance.counters().hand==='Harp')
+  await menu.selectOption(ref)
+  await page.evaluate(()=>__midi.play([0x90,64,100],performance.now()))
+  await page.waitForFunction(()=>window.__resonance.counters().hand.includes('~'))
+  assert.ok((await hand()).startsWith('Glass Bell~'),'the design of Key bell, on its base')
+  assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('resonance.midi.v1'))).sound,ref)
 })
 // Listen to sounds (SOUND-AUDITION): ▶ beside an instrument menu lists its sounds and plays each
 // one you move to; heard counts the notes the player scheduled. SOUNDS-OVERVIEW: Every sound in this scene.
@@ -3559,7 +3745,7 @@ test('Listen to sounds: your sounds are listed and play their own design',async 
   await page.locator('.soundDesigner[open]').waitFor()
   assert.deepEqual(await score(),scene)
 })
-test('Every sound in this scene: a row per group and shape; one menu re-voices a whole voice group',async t=>{
+test('Every sound in this scene: a row per group, part, pen and shape; one menu re-voices a whole voice group',async t=>{
   const {page,click,preset,score}=await studio(t,'Tidal Loom')
   await click('Music')
   const overview=page.locator('.soundsOverview')
@@ -3611,4 +3797,17 @@ test('Every sound in this scene: a row per group and shape; one menu re-voices a
   assert.ok((await names()).includes('Sound of Bowl'))
   await page.getByRole('combobox',{name:'Sound of Voice',exact:true}).selectOption('Celesta')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].conversation.parts?.[0]?.sound==='Celesta')
+  // Harmonograph: a row per pen, the bass pen and the bed, each showing and changing that part's real sound.
+  await preset('Pendulum Garden')
+  await click('Music')
+  assert.deepEqual((await names()).filter(n=>n.startsWith('Sound of')),['Sound of Pen 1','Sound of Pen 2','Sound of Pen 3','Sound of Bass pen','Sound of Bed'])
+  assert.equal(await page.getByRole('combobox',{name:'Sound of Pen 1',exact:true}).inputValue(),'Vibraphone')
+  assert.equal(await page.getByRole('combobox',{name:'Sound of Bed',exact:true}).inputValue(),'Soft Pad')
+  assert.equal(await overview.locator('[data-help="Same sound for the whole group"]').count(),0)
+  await page.getByRole('combobox',{name:'Sound of Pen 1',exact:true}).selectOption('Harp')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].harmonograph.parts?.[0]?.sound==='Harp')
+  // The pen's own menu agrees.
+  await click('Parts')
+  await page.getByRole('combobox',{name:'Harmonograph part',exact:true}).selectOption('0')
+  assert.equal(await page.getByRole('combobox',{name:'Part instrument',exact:true}).inputValue(),'Harp')
 })

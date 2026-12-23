@@ -88,7 +88,7 @@ function context(t){
 const sizes=m=>({strikes:m.strikes.size,voices:m.voices.size,sources:m.sources.size,starts:m.starts.size,bed:m.bed.size})
 
 test('the Mixer\'s voice maps return to empty once the notes end, through long plays of dense scenes',async t=>{
-  const scenes=[['Between the Words',between,1100],['Long Arc',longArc,900],['14184',recallDiscovery(14184,6),600]]
+  const scenes=[['Between the Words',between,1100],['Long Arc',longArc,900],['14184',recallDiscovery(14184,6,6),600]]
   for(const [name,scene,seconds] of scenes){
     const {clock,run}=context(t)
     const p=new Player(structuredClone(scene))

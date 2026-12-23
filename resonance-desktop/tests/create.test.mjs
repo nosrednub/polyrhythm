@@ -1,5 +1,5 @@
 // New scene (src/engine/create.ts, Maker.tsx): six steps of choices build one
-// scene from Discovery v6's builders. Valid and deterministic for every
+// scene from Discovery v6's builders, or a Conversation (Iris) or a Harmonograph (Rosette). Valid and deterministic for every
 // combination, calm when the choices are calm, and every choice shows in the
 // scene. Discovery numbers are untouched (discovery-v6.test.mjs pins them).
 import test from 'node:test'
@@ -8,18 +8,21 @@ import {makeScene,makeViews,makePaths,makeSymmetries,makePaces,makeSpaces,makeSt
   walkKinds,walkColours,moods,ringFamilies,progressionsFor,arrangementOf,voiceRange,unavailableChoice,calmVerdict} from '../src/engine/create.ts'
 import {analyze} from '../src/engine/musicality.ts'
 import {validateScore} from '../src/engine/library.ts'
-import {chordLength,playbackBpm,palettes,laneGroup,chordLeader} from '../src/engine/score.ts'
+import {chordLength,playbackBpm,palettes,laneGroup,chordLeader,presets} from '../src/engine/score.ts'
+import {harmonographDefaults} from '../src/engine/pendulum.ts'
+import {secondsPerBeat} from '../src/engine/musicality.ts'
 import {bandOf,groupBand} from '../src/engine/kits.ts'
 import {linkFor} from '../src/engine/share.ts'
 import {turnPoints} from '../src/engine/rhythm.ts'
 import {v6Arms} from '../src/engine/discovery.ts'
 
-const shapes=[...makeViews,...makePaths,'Iris']
+const shapes=[...makeViews,...makePaths,'Iris','Rosette']
 // The calm bar over the whole cycle and progression (up to an hour), as for v6;
-// patterns over one lap, a Conversation over ten minutes.
+// patterns over one lap, a Conversation over ten minutes, a Harmonograph over six drawings.
 const whole=s=>{
   if(s.ensemble)return {}
   if(s.conversation)return {seconds:600}
+  if(s.harmonograph){const t=6*chordLength(s)*secondsPerBeat(s);return {seconds:t,maxSeconds:t}}
   const span=Math.min(3600,Math.max(s.seconds,s.progression.length*chordLength(s)*60/playbackBpm(s)))
   return {seconds:span,maxSeconds:span}
 }
@@ -52,18 +55,18 @@ test('New scene: a sampled grid of choices builds valid, deterministic scenes wi
     assert.deepEqual(dropped,[],where)
     // Each arrangement as chosen.
     const a=arrangementOf(c.shape)
-    if(a)assert.equal(scene.conversation?'Conversation':scene.ensemble?'Patterns':'Voices',a,where)
+    if(a)assert.equal(scene.conversation?'Conversation':scene.harmonograph?'Harmonograph':scene.ensemble?'Patterns':'Voices',a,where)
     if(a==='Voices')assert.equal(scene.view,c.shape,where)
     if(a==='Patterns')assert.equal(scene.ensemble.path,c.shape,where)
   }
 })
 
-test('New scene: calm choices meet the whole calm bar over the whole cycle, for every motion, walk and Conversation',t=>{
+test('New scene: calm choices meet the whole calm bar over the whole cycle, for every motion, walk, Conversation and Harmonograph',t=>{
   // Calm: Calm pace (or left open), one strike point, a walk other than Every chord once, at most three canons.
   const r=stream(29),cases=[]
   for(const shape of shapes)for(const extra of [{},{groups:1},{groups:4,symmetry:'Arms'},{groups:2,symmetry:'Mirrored'},{groups:3,symmetry:'Octaves'},
     {voices:36},{start:'Apart',bassLeads:true},{pace:'Long journey'}])cases.push({shape,pace:'Calm',...extra})
-  for(const walk of walkKinds.filter(w=>w!=='Every chord once'))for(const colour of walkColours)for(const shape of ['Pendulums','Star','Iris'])
+  for(const walk of walkKinds.filter(w=>w!=='Every chord once'))for(const colour of walkColours)for(const shape of ['Pendulums','Star','Iris','Rosette'])
     cases.push({shape,walk,colour,pace:'Calm'})
   for(let i=0;i<60;i++){
     const c=sample(r,{pace:r()<.5?'Calm':undefined,points:undefined})
@@ -173,4 +176,38 @@ test('New scene: a later choice never moves an earlier one; a skipped step is dr
   assert.equal(structure(t),structure(s))
   // Left open, two seeds draw two scenes.
   assert.notEqual(JSON.stringify(makeScene(1,55,{}).scene),JSON.stringify(makeScene(2,55,{}).scene))
+})
+
+test('New scene: Rosette builds a Harmonograph with calm defaults: the pens asked, a drawing a chord, the pace sets its length',()=>{
+  const garden=presets.find(p=>p.name==='Pendulum Garden')
+  assert.equal(arrangementOf('Rosette'),'Harmonograph')
+  assert.deepEqual(voiceRange('Harmonograph'),[1,4])
+  for(const [pace,period] of [['Calm',96],[undefined,96],['Lively',72],['Long journey',150]]){
+    const {scene,calm,dropped}=makeScene(321,55,{shape:'Rosette',pace})
+    const c=scene.harmonograph,where=String(pace)
+    assert.deepEqual(dropped,[],where)
+    assert.ok(!scene.conversation&&!scene.ensemble,where)
+    // Pendulum Garden's figure: three pens on fifths and fourths, each turning once a drawing, the bass pen on.
+    assert.deepEqual({...c,seed:0,period:0},{...harmonographDefaults,seed:0,period:0},where)
+    assert.equal(c.period,period,where)
+    assert.equal(scene.seconds,period,where)
+    assert.equal(chordLength(scene)*secondsPerBeat(scene),period*(scene.slowdown??1),where)
+    if(pace!=='Lively')assert.ok(calm,where)
+    assert.match(scene.name,/ · Rosette$/)
+    assert.equal(scene.chorus,garden.chorus,'Space & depth as Pendulum Garden')
+  }
+  // Pens 1–4 as asked, clamped; a key, a mood and a walk; sounds by family.
+  for(const voices of [1,2,4,9])assert.equal(makeScene(5,55,{shape:'Rosette',voices}).scene.harmonograph.pens,Math.min(4,voices))
+  const keyed=makeScene(5,55,{shape:'Rosette',key:4,mood:'Night'}).scene
+  assert.equal(keyed.root,4)
+  assert.ok(progressionsFor('Night').includes(keyed.name.split(' · ')[0]))
+  const walked=makeScene(5,55,{shape:'Rosette',walk:'Octatonic',colour:'Triads'}).scene
+  assert.equal(walked.progression.length,8)
+  assert.equal(walked.scaleFollowsChord,true)
+  const sounded=makeScene(5,55,{shape:'Rosette',melody:'Bells',bass:'Organ',pad:'Singing bowl'}).scene.harmonograph.parts
+  assert.deepEqual([0,1,2,3,4,5].map(k=>sounded[k]?.sound),['Celesta','Glass Bell','Glass Bell','Singing Bowl','Soft Pad','Singing Bowl'])
+  // What a Harmonograph does not use says why.
+  assert.match(unavailableChoice({shape:'Rosette'},'points'),/pen strikes where it crosses/)
+  for(const what of ['symmetry','start','bassLeads','shareRings','camera','rings'])assert.ok(unavailableChoice({shape:'Rosette'},what),what)
+  assert.equal(calmVerdict(makeScene(5,55,{shape:'Rosette'}).scene).calm,true)
 })

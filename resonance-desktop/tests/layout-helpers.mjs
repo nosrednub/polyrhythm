@@ -22,6 +22,8 @@ export function reach(view,lane,R){
     case 'Pendulums':return lane.length
     case 'Strings':case 'Cascade':return lane.x
     case 'Lissajous':return lane.scale
+    // Spokes: the rim of the voice's band, where it strikes.
+    case 'Spokes':return lane.rim
     default:return Math.hypot(...lane.pool)
   }
 }

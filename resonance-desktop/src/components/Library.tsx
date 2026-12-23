@@ -1,13 +1,15 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {speedLabel,type Score} from '../engine/score.ts'
-import {recallDiscovery,type DiscoveryVersion} from '../engine/discovery.ts'
+import {discoveryVersions,recallDiscovery,type DiscoveryVersion} from '../engine/discovery.ts'
 import {nameLimit,readBackup,readScenes,sceneName,setAside,uniqueScenes,unreadableScenes,writeScenes} from '../engine/library.ts'
 import {download} from '../engine/capture.ts'
 import {mergeSounds,savedSounds} from '../engine/soundLibrary.ts'
 import {newSoundId} from '../engine/sounds.ts'
 import {Hint} from './Help.tsx'
 import {OpenDiscovery,SharePanel,startShare} from './OpenDiscovery.tsx'
-import type {Link,ShareInfo} from '../engine/share.ts'
+import {latestVersion,versionLabel,type Link,type ShareInfo} from '../engine/share.ts'
+// What a listed scene is: a Conversation, a Harmonograph, a pattern's path or a view.
+const kindName=(v:Score)=>v.conversation?'Conversation':v.harmonograph?'Harmonograph':v.ensemble?.path??v.view??'Orbits'
 
 export function Library({score,saved,open,openLink,recent,updateRecent,say,restore,editPreset,retitle}:{
   score:Score;saved:Score[];open:(scene:Score,track?:boolean)=>void;openLink:(link:Link)=>void;recent:Score[];updateRecent:(list:Score[])=>void
@@ -36,11 +38,11 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
   const picked=pick?list.findIndex(v=>JSON.stringify(v)===pick.slice(1)):-1
   const chosen=list[picked]
   const [seed,enter]=useState('')
-  const [version,choose]=useState<DiscoveryVersion>(6)
+  const [version,choose]=useState<DiscoveryVersion>(latestVersion)
   // A steered shuffle stores its options: its number with them rebuilds it exactly.
   const [steered,steer]=useState(false)
   const own=score.discoveryOptions
-  // A v5 or v6 kept rhythm's starting angles and groups mean nothing to v3 or v4.
+  // A v5, v6 or v7 kept rhythm's starting angles and groups mean nothing to v3 or v4.
   const plain=own?.rhythm&&version<5?{...own,rhythm:{view:own.rhythm.view,bpm:own.rhythm.bpm,seconds:own.rhythm.seconds,turns:own.rhythm.turns}}:own
   const stored=own&&(version===3&&!own.sound&&!own.look||version>=4)?plain:undefined
   const file=useRef<HTMLInputElement>(null)
@@ -108,21 +110,16 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
       <OpenDiscovery openLink={link=>{library.current!.open=false;openLink(link)}} say={say}/>
       <label>Favorites<Hint name="Favorites"/><select value="" onChange={e=>open(favorites[+e.target.value])}>
         <option disabled value="">Choose a saved favorite</option>
-        {favorites.map((v,i)=><option key={i} value={i}>{v.name} · {v.ensemble?.path??v.view??'Orbits'} · {speedLabel(v.slowdown)} · #{favorites.length-i}</option>)}
+        {favorites.map((v,i)=><option key={i} value={i}>{v.name} · {kindName(v)} · {speedLabel(v.slowdown)} · #{favorites.length-i}</option>)}
       </select></label>
       <label>Recent discoveries<Hint name="Recent discoveries"/><select value="" onChange={e=>open(recent[+e.target.value])}>
         <option disabled value="">Last 20 shuffles</option>
-        {recent.map((v,i)=><option key={i} value={i}>{v.name} · {v.ensemble?.path??v.view??'Orbits'}</option>)}
+        {recent.map((v,i)=><option key={i} value={i}>{v.name} · {kindName(v)}</option>)}
       </select></label>
       <form onSubmit={e=>{e.preventDefault();open(recallDiscovery(Number(seed),score.volume,version,steered&&stored?stored:undefined))}}>
         <label>Discovery number<Hint name="Discovery number"/><input required type="number" min={0} max={99999} value={seed} onChange={e=>enter(e.target.value)}/></label>
         <label>Version<Hint name="Discovery version"/><select aria-label="Discovery version" value={version} onChange={e=>choose(Number(e.target.value) as DiscoveryVersion)}>
-          <option value={6}>v6 · current shuffles</option>
-          <option value={5}>v5 · shuffles before v6</option>
-          <option value={4}>v4 · shuffles before v5</option>
-          <option value={3}>v3 · shuffles before v4</option>
-          <option value={2}>v2 · earlier shuffles</option>
-          <option value={1}>v1 · numbers from v0.8–v0.10</option>
+          {discoveryVersions.map(v=><option key={v} value={v}>{versionLabel(v)}</option>)}
         </select></label>
         {stored&&<label>Options<Hint name="Recall options"/><select aria-label="Recall options" value={steered?'scene':'plain'} onChange={e=>steer(e.target.value==='scene')}>
           <option value="plain">Plain number</option>
@@ -130,7 +127,7 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
         </select></label>}
         <button>Recall discovery</button>
       </form>
-      <p>Shuffle uses v6. Choose v5, v4, v3, v2 or v1 to recall a number from an older version. Favorite the current version to keep edits. This browser remembers your last scene.</p>
+      <p>Shuffle uses v7. Choose v6, v5, v4, v3, v2 or v1 to recall a number from an older version. Favorite the current version to keep edits. This browser remembers your last scene.</p>
       <div className="row">
         <button onClick={backup}>Export backup</button>
         <button onClick={()=>file.current?.click()}>Import backup</button>

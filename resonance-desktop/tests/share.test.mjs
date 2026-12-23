@@ -116,7 +116,7 @@ test('a shuffle that keeps a v5 structure (starting angles and groups) shares an
     const {scene}=buildShuffle(seed+1,55,shuffleRequest({...shuffleDefaults,keepRhythm:true},current))
     if(!scene.discoveryOptions?.rhythm?.groups)continue
     shared++
-    assert.equal(scene.discoveryVersion,6)
+    assert.equal(scene.discoveryVersion,latestVersion)
     const {link,exact}=linkFor(scene)
     assert.ok(exact,'seed '+seed)
     const url=urlFor(link,page)

@@ -18,7 +18,7 @@ The checker is pure and never changes a score.
 ```
 cd resonance-desktop
 node scripts/musicality.mjs preset "Long Arc"            # full report for one preset
-node scripts/musicality.mjs discovery 24680 --version 6  # one Shuffle number (v1–v6; v6 is the default)
+node scripts/musicality.mjs discovery 24680 --version 7  # one Shuffle number (v1–v7; v7 is the default)
 node scripts/musicality.mjs all --seeds 40               # every preset plus 40 seeds per version, worst first
 ```
 
@@ -255,7 +255,7 @@ Measured over 200 seeds: the whole calm bar over the whole cycle with no misses 
 
 ## Structure (Discovery v6)
 
-Shuffle uses v6. Over 400 v5 seeds, 41 % were Pendulums, 20 % Orbits, 17 % Strings and 21 % a pattern; Lissajous, Cascade and Ripples never appeared, and nothing stacked a second shape layer. Many shuffles therefore looked and sounded alike. v6 first draws one of eight families, then a view or path for it from v6's own table (`v6Views`, `v6Paths`), so no view or path passes a fifth of shuffles. Every family keeps v5's rules: low register inside, the fastest voice of a band on its lowest note (`sweepOrder` Rising), a clean ladder, the slowest bass conducting the chords, the strike rate near 1.8 a second, and whole turns a cycle, so the scene returns exactly to its start.
+Shuffle used v6 until v7 (below). Over 400 v5 seeds, 41 % were Pendulums, 20 % Orbits, 17 % Strings and 21 % a pattern; Lissajous, Cascade and Ripples never appeared, and nothing stacked a second shape layer. Many shuffles therefore looked and sounded alike. v6 first draws one of eight families, then a view or path for it from v6's own table (`v6Views`, `v6Paths`), so no view or path passes a fifth of shuffles. Every family keeps v5's rules: low register inside, the fastest voice of a band on its lowest note (`sweepOrder` Rising), a clean ladder, the slowest bass conducting the chords, the strike rate near 1.8 a second, and whole turns a cycle, so the scene returns exactly to its start.
 
 - **Rotations.** G = 2–6 bands play one run N…N+k−1 as copies set out as arms. On Orbits, Ripples and Lissajous they are evenly round the centre (g/G of a turn). On Cascade, whose height reads |2u−1|, they are terraces down from the top (g/2G). On Pendulums and Strings (position sin 2πu) they form a fan: evenly spaced angles about the strike line (`v6Arms`, out to 0.8 of the swing). Each arm on one side starts half a turn from its twin on the other, because sin 2π(u+½) = −sin 2πu. The twins stay mirror images all cycle and strike together. Two bands may instead start half a turn apart from the centre: they start on one line and stay mirror images. v5 spaced its swinging bands evenly in time, which gave uneven angles, and its mirrored arms were mirrored only at the start.
 - **Octaves.** Bands play the run at 1, 2, 3 or 4 times its speed (`v6Octaves`: 1:2, 1:3, 1:2:4, 1:2:3, 1:1:2, 1:2:3:4, 1:1:2:2). A band of speed m lines up m times a cycle: a rhythmic harmonic series. Every band is placed evenly round the centre. In v5 two same-speed bands at 0 and ½ left one band alone on the other side.
@@ -295,6 +295,34 @@ Measured over 500 seeds (`tests/discovery-v6.test.mjs`):
   - First-minute neighbour voices average 0.87. Nested's wide-spaced inner wave brings its worst case to 0.54; every other family stays at 0.75 or more.
 
 `tests/fixtures/discovery-v6.json` pins nineteen v6 numbers, covering every family.
+
+## Structure (Discovery v7)
+
+Shuffle uses v7. v6 drew every scene from eight structures over six views and five paths; the app can now also play a Conversation and a Harmonograph, the Spokes view, harmony walks, a bass that changes the chord, Space & depth, Start and strike points. v7 keeps v6's builders and tables and draws those too, from its own seeded stream (`composeV7`), so no view, path or kind passes 15 % of shuffles.
+
+- **v6's families,** unchanged in design: the same eight structures, legible start and whole-number returns. Spokes joins every voices family's view table (`v7Views`). On Spokes, copies are arms evenly round the centre by their spokes and start at g/G of a turn, as on Orbits; each voice strikes at the rim of its band, low notes near the centre.
+- **Conversation** (about 10 %). Rings of one family (Counting, From five, Rich; Fibonacci at seven), 6–14 of them, whole turns a phrase, inside out. Primes are not drawn: coprime rings almost never agree inside the window, so a phrase would hold one or two notes. The Agreement is the one whose phrase holds nearest a drawn 10–22 notes (at least six). The Context length makes a conversation of three to twelve minutes. Temperature 20–70, Canons 0–3 (at most two where the voice says more than 18 notes a phrase), Ticks off, a phrase of 40, 48 or 60 s (one chord, so chords last 40 s or more), the spiral golden, else 120° or 144°. The phrase opens with every ring on the line: a full agreement.
+- **Harmonograph** (about 10 %). One to four pens (four rarely: four pens strike about 2.2 times a second, three about 1.7), a ratio set, Figure turn (`detune`), a drawing period of 60–180 s (one chord), crossings or turns, the bass pen on four times in five, Symmetry 1, 2, 3 or 6 and a line fade.
+- **Guards for the new kinds.** Both strike the chord's root and bed at each phrase or drawing, so a chord's own spacing is heard as a coincidence. Where some chord would put the bed muddy or rough over the root (`lowIntervalLimits`, `roughLimits`), the bed rests; the pad still holds the chord. A Conversation's bowl rings the root between C3 and B4 on the first and last chord of each conversation. The Context length is chosen, among those giving three to twelve minutes, so that every chord the bowl rings on has a clean root there; where no length does (voice.ts would fall back to C4), the bowl rests. It rests in about a third of Conversations (16 of 49 in the test seeds), the bed in about one scene of the new kinds in forty.
+- **Harmony walks** (about 17 %). Hexatonic (PL) or Octatonic (RP) from the key's home chord, as triads, sevenths or ninths. The walk replaces the progression before the structure is built, so the clean ladder, the conductor (a whole number of walks a cycle) and a Halo's phrase are fitted to the walk's chords, and Scale follows chord (on every walk) lets melody voices, canons and pens follow each chord's own scale. The title keeps the bank progression's name for its mood (the walk starts from that progression's key and mode) and adds the walk. Never on patterns: a pattern's phrase is one line of chord steps, and over chords that leave the key it rubbed.
+- **A bass that changes the chord** (about 45 % of voices scenes): the conducting bass is marked Changes chord, so the chords follow it if its speed is edited, and every bass voice takes Cycle arc or Meetings dynamics. The chord timing is unchanged.
+- **Two points · both sides** (about 30 % of Pendulums and Strings scenes of one layer without View rhythm): strikes move to the two ends of the swing, the same two strikes a turn. The bass changes the chord there, so the chord still changes on its strikes, a quarter turn after the scene lines up.
+- **Start Together** (about 40 % of single-layer rotations). Copies at even angles never all meet; they gather closest at the return, so Together starts as composed and Restart comes back to it. On octaves Together fell a moment before the return, arms not yet formed, so they are left as composed.
+- **Space & depth** on every scene, drawn by mood (`v7Space`): Cathedral a large room (130–150 %) with shimmer, Ember close reflections in a small room, Tide and Night a slow chorus, Glass a bright shimmer.
+- **Steering.** Mood and key steer as in v6 and may still give the new kinds. An arrangement, a notes range, a kit (Keep sound, Keep look) or Keep rhythm asks for voices or patterns. Keep sound reads a Conversation's parts or a Harmonograph's pens as register bands; Keep rhythm from a Conversation lends its rings, from a Harmonograph nothing. Keep rhythm and ranges outside 12–40 are built as v5 builds them, stored as v7.
+
+The calm bar reads each scene over its whole run: a whole conversation, six drawings, the whole cycle and progression (up to an hour, shape layers together), a pattern's lap.
+
+Measured over 500 seeds (`tests/discovery-v7.test.mjs`):
+- Every scene meets the whole calm bar. Voices and patterns keep v6's 2 % pad-rub ceiling; a Conversation or Harmonograph, which strikes the chord's own bass under the pad, keeps the calm bar's own limit.
+- Kinds: Orbits 12 %, Harmonograph 11 %, Pendulums 11 %, Spokes 11 %, Conversation 10 %, Strings 10 %, Ripples 8 %, Cascade 7 %, Star 5 %, Petals 4 %, Polygon 4 %, Pendulum path 3 %, Lissajous 2 %, Circle 2 %.
+- Families: Patterns 18 %, Rotations 15 %, Harmonograph 11 %, Nested 10 %, Octaves 10 %, Conversation 10 %, Canon 7 %, Drone 7 %, Halo 6 %, Response 6 %.
+- 477 distinct combinations of family, kind, structure, size, instruments and options; walks on 18 %.
+- Strikes a second, mean by family: Patterns 0.53, Conversation 0.63, Halo 1.23, Harmonograph 1.42, Nested 1.54, Canon 1.62, Drone 1.67, Octaves 1.75, Rotations 1.77, Response 2.10.
+- Sweeps as v6. A walk revoices the ladder at each chord, and two points strike a quarter turn from the line, so first-minute neighbour voices may fall to 0.7 there (walks worst 0.73; two points mean 0.84, worst 0.71). A Halo whose pattern keeps at least three phrases can sound past 30 notes, as v6's does (one v7 test seed at 31; up to 35 over 3,000 v6 seeds).
+- Over 3,000 other seeds 7 scenes (0.2 %) miss a check: four Canons on Strings and two patterns, as in v6 (which misses 0.8 % of the same seeds), and one Conversation whose pedal chord rubs its root on 2.1 % of strikes (over the 2 % ceiling, inside the calm bar). Four pens strike about 2.2 times a second against 1.7 for three, so four are drawn rarely.
+
+`tests/fixtures/discovery-v7.json` pins twenty v7 numbers, covering every family, a walk on voices, on a Conversation and on a Harmonograph, two points, Start Together, Spokes, the bass dynamics, a spiral, a resting bowl and steered requests.
 
 ## Bass voices
 

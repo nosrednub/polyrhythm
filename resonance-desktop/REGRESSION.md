@@ -215,6 +215,24 @@ A deliberate change to this preset after the user's feedback: the arms should be
   - discovery and discovery-v4 test an invalid version with 7 instead of 6.
   - visual-layout's helpers moved to tests/layout-helpers.mjs, shared with discovery-v6.
 
+## Discovery v7: Shuffle default changes to v7 (2026-12-22)
+
+- **Shuffle default changes from v6 to v7.** A new generator, not a change to v6. v1–v6 numbers, fixtures and recall are unchanged (`tests/fixtures/discovery-v1.json` to `-v6.json` byte-identical). Saved scenes, favorites and backups keep their own data.
+- **What v7 draws.** Everything v6 does, plus Conversation and Harmonograph scenes (about a tenth of shuffles each), Spokes in every voices family, Hexatonic or Octatonic harmony walks (about a sixth, never on patterns), a bass that changes the chord with Cycle arc or Meetings dynamics, Space & depth by mood on every scene, Start Together on rotations and Two points · both sides on Pendulums and Strings (docs/musicality.md, "Structure (Discovery v7)"). No view, path or kind passes 15 %.
+- **Steering.** Mood and key may still draw the new kinds. An arrangement, a notes range, a kit (Keep sound or look) or Keep rhythm asks for voices or patterns, so those never draw them. Keep sound reads a Conversation's parts and a Harmonograph's pens as bands (kits.ts `soundOf`); before, it read the hidden voice layers.
+- **Library and links.** Version defaults to v7 and is built from the shared version list (labels as Open discovery's, "v6 · shuffles before v7"). Favorites and Recent discoveries name a Conversation or Harmonograph. A link without v (`?d=12345`) keeps opening the v5 scene.
+- **Share exactness.** A stacked shape layer keeps a copy of the volume it was shuffled at; Share now ignores it when it checks that a link rebuilds the scene exactly, so a v6 or v7 stacked scene at another volume still links as exact. Nothing that plays changes.
+- **Validation** accepts `discoveryVersion` 7, with options, a kept structure and kits. Older builds refuse a v7 scene in a backup, as they refuse any newer version.
+- **Portable player** bundles `engine/walk` (v7 draws harmony walks).
+- **More like this** reads a Conversation's size as its rings and a Harmonograph's as two notes a pen (shuffle.ts `sizeOf`).
+- **New scene** gains a Rosette tile (a Harmonograph with Pendulum Garden's calm figure). Every other step and choice is as before.
+- **Tests that moved.**
+  - The Shuffle tests in shuffle.test, share.test, depth.test and studio.browser now expect v7 and some were renamed in docs/FEATURES.md; `plain Shuffle passes no options` and the steered calm-bar test build v7.
+  - discovery, v4, v5 and v6 tests expect `surprise` to give v7; v6 no longer claims the default; discovery and discovery-v4 test an invalid version with 8.
+  - lap-points and memory recalled 14184 with the default version; they now ask for v6 explicitly (the Halo scene they test).
+  - depth.test: a plain v7 shuffle draws its own Space & depth by mood, so the check is now that it is not the kept one.
+  - layout-helpers' `reach` reads a Spokes lane's rim.
+
 ## New scene kind and built-in preset: Conversation, Between the Words (2026-12-22)
 
 A deliberate addition. Conversation is a third arrangement beside Individual voices and Repeating groups (`score.conversation`, optional: a scene without it sounds and looks exactly as before). Between the Words is appended after Many Voices, One Breath, so every existing preset keeps its place and data. Notes: [docs/compositions/between-the-words.md](../docs/compositions/between-the-words.md).
@@ -304,6 +322,22 @@ Requested by the user as part of the backlog: Share sends any scene, not only un
 - **Settings and saved scenes.** Nothing stored changes. The link leaves out the master volume (the listener keeps their own) and a retimed cycle's start (`epoch`, which opening drops anyway).
 - **Compatibility.** sv=1 links are pinned in `tests/fixtures/scene-link-v1.json`; a change to the format is a new `sv`, and a newer one is refused with "reload to update".
 - **Tests changed on purpose.** "an edited discovery links to the scene it came from and says so" (share.test), the edited random scene in randomize.test, the Keep sound check in sounds.test and the edited discovery in "Share copies a link…" (studio.browser) now expect the whole-scene link; "built-in compositions share by name; other scenes have no link" now expects a whole-scene link for a renamed scene. New: scene-link.test.mjs and "an edited Low Tide shares whole…" (studio.browser).
+
+## Feel, Instrument, sounds and walk timing in every arrangement (2026-12-22)
+
+Review 2026-12-22, issues 1, 2, 3, 6 and 7, with the decisions the director took for the user. Each fixes a control that showed but did nothing, or said something untrue, in a Conversation or a Harmonograph.
+
+- **Every sound in this scene, Harmonograph.** A row per pen, the bass pen and the bed now shows the part's real sound and writes `harmonograph.parts`, as Harmonograph part's Layer instrument does. Before, the rows showed the hidden voices (all Inherit) and a change was never heard. Nothing stored changes for scenes that were not edited there.
+- **Feel Density** sets Canons in a Conversation and Pens in a Harmonograph, up to the scene as opened (one opened in another arrangement uses the one it kept aside, else all four), with a readout that counts them ("The voice and 2 of 3 canons", "2 of 3 pens"). Before, it changed the hidden Individual-voices `count` (or muted hidden voices), which a later switch to Individual voices played with no clue why. A soloed part disables it with Clear solos, as for voices and groups.
+- **Feel Drift** is disabled in a Conversation and a Harmonograph, with a note and a Find a tool note. Before, it wrote `humanize` into the hidden voices. Its reading there is Exact (0). MIDI knobs mapped to Drift do nothing there, as for any disabled dial.
+- **Night.** Sleep and Night use Feel, so in these arrangements they now rest canons or pens (audible) instead of changing hidden voices (silent). Wind down counts canons (with the voice) or pens as its parts, so it rests one at a time, as it does voices. Leaving Night still returns the scene exactly.
+- **Instrument** keeps its meaning, what Inherit plays (decision 2). A line under it says how many parts play it, counted by the Mixer's own rule (an inheriting Drum and Ticks never do).
+- **Use as instrument** asks All parts or Only parts set to Inherit. All parts writes Instrument and sets every part to Inherit in one Undo step (Drum voices and Ticks keep theirs; Repeating groups drop the group's own sound field). Only parts set to Inherit is the old behaviour and is disabled when no part inherits. The two Sound designer browser tests that pressed Use as instrument now also press Only parts set to Inherit, keeping their intent.
+- **Guide step 9** no longer says Instrument "changes the melody".
+- **Harmony walk.** Walk timing shows only in Individual voices; it did nothing in a Conversation or a Harmonograph (`chordLength` ignores `chordSpan` there). The timing line states the real chord length and the whole walk's, measured window by window (a Conversation holds the last chord of each conversation through its release; Repeating groups say what Advance by gives, or that Hold keeps the first chord). The Individual-voices sentences are unchanged.
+- **MIDI Keyboard sound** is an instrument menu with your sounds, ▶ and Design a sound…, and names a user sound instead of its `user:` id. A key now plays a user sound's own design (rendered first, at its own level); before, a user sound, or a scene Instrument that was one, played a plain sine. The stored setting (`resonance.midi.v1`) is unchanged. The diagnostics readout's counters gain `hand`, the model of the last key played.
+- **Find a tool** has a disabled-control note for Drift; a disabled dial (`aria-disabled`) now counts as disabled in ToolFinder and the sweep. New aliases: "change", "switch", "pick" and "inherit" for Instrument, "canons" and "pens" for Density, "all parts" for Use as instrument, "pens" for Every sound in this scene.
+- **No preset, fixture or discovery number changed.**
 
 ## Interface hardening: Parts tab, layer eye and mute, header and Find a tool (2026-12-22)
 

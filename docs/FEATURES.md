@@ -7,7 +7,7 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 ## What's new (2026-12-22)
 
 - Interface: [Jump to row](#tab-map--jump-to-row-and-tab-scope), [Camera tilt and Camera turn](#camera--2d-and-3d-camera), [Find a tool notes and plain words](#find-a-tool--find-a-tool-search), [hide the side panels](#side-panels--hide-the-side-panels), [the Studio guide](#guide--studio-guide).
-- Shuffle and Randomize: [Discovery v6](#discovery-v6--discovery-v6-many-structures-over-every-view-shuffle-default), [Randomize](#randomize--randomize), [New scene](#new-scene--new-scene-guided-creation), a guided path of six steps.
+- Shuffle and Randomize: [Discovery v7](#discovery-v7--discovery-v7-everything-the-app-plays-shuffle-default) (Conversation and Harmonograph scenes, Spokes, harmony walks, bass leads, Space & depth by mood), [Discovery v6](#discovery-v6--discovery-v6-many-structures-over-every-view), [Randomize](#randomize--randomize), [New scene](#new-scene--new-scene-guided-creation), a guided path of six steps.
 - Layers: [the Layers panel](#layers-panel--layers-shape-layers-and-their-groups) (eye, solo, lock, order, groups).
 - Rhythm: [Points per turn](#point-presets--points-per-turn-and-rotate-points), [Points per lap](#lap-points--points-per-lap-and-rotate-points-repeating-groups), [Start Together or Apart](#start--start-together-or-apart), [View rhythm](#view-rhythm--view-rhythm-bell-bow).
 - Visuals: [Spokes](#views--individual-views), [Speed order](#pitch-layout--pitch-layout), [Copies share rings](#share-rings--copies-share-rings), [Chains](#chains--chains).
@@ -52,7 +52,7 @@ How an entry reaches its control (`src/components/ToolFinder.tsx`):
 - **Prerequisites.** When a control is not shown yet (Freeze before anything drifts, Zoom in 2D), `prerequisites` maps the entry to the control that unlocks it and a note, e.g. `Zoom: ['3D','Switch to 3D.']`; the finder focuses that control and shows "Zoom · Switch to 3D." in the editor. An entry with no prerequisite whose control is missing falls back to Chord sound or Chord progression; the browser sweep treats that as a lost control.
 - **Header tools.** Back, Forward, Shuffle options, Randomize scene, New scene, Undo, Redo, Guide, Night mode, Zen, Fullscreen, Record and Clean output are in `header`. When the tool is out of sight (behind ⋯ on phones; New scene to Fullscreen behind ⋯ from 981 to 1359 px) the finder opens the ⋯ tools first, and for the panel's own controls it also opens Shuffle options. A disabled header tool shows its `unavailable` note (Undo: "Make an edit first.", Redo: "Available after Undo."), or "Available after going Back.", "Available after opening another scene." or "Not available in this scene."
 - **Transport.** `Stage` entries (Play, Restart, Previous composition, Next composition, Mute all, Speed) focus their `data-tool` control around the stage; on a phone an enlarged panel shrinks first so the stage shows.
-- **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape (in Layers, where a disabled rail control with such a note is not skipped) say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."
+- **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape (in Layers, where a disabled rail control with such a note is not skipped) say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."; Feel's Drift dial (shown disabled, `aria-disabled`, in a Conversation or a Harmonograph) says "It has no meaning for rings that must agree." or "It has no meaning for pendulums."
 - **Where the note shows.** In the editor, above the open tab. On a phone, notes for Library and Scene entries, header tools and the other arrangement show under the header instead, because the Scene panel or the ⋯ tools hide the editor; closing that panel clears the note. A note for a header tool already in sight (Undo, Redo) stays under the header until the next edit or search.
 - **Hidden side panels.** On desktop the scene rail and the editor can be hidden (Scene panel, Editor panel). Opening an editor tab shows the editor, Library, Scene and other-arrangement entries show the scene rail, and any note shown in the editor shows the editor, so an entry always lands on a visible control. The Scene panel and Editor panel entries focus the tab at the stage corner; on phones they focus the dock (Scene, or the open tab).
 - **Special routing.** Bass root and Chord pad open Music (Chord progression) when there is no progression or the pattern plays Notes only; Ducking and Recovery open Music without a progression.
@@ -340,9 +340,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### FEEL-DIALS · Feel dials
 - where: desktop and phone: Feel
-- does: Pace, Density, Depth, Space, Warmth and Drift change the whole scene at once without touching turn counts or pitches; one drag is one undo step.
+- does: Pace, Density, Depth, Space, Warmth and Drift change the whole scene at once without touching turn counts or pitches; one drag is one undo step. In a Conversation Density sets Canons ("The voice and 2 of 3 canons") and in a Harmonograph Pens ("2 of 3 pens"), up to the scene as opened; Drift is off there with a note ("Drift has no meaning for rings that must agree." or "…for pendulums."). Feel never edits the hidden Individual-voices count or voices in these arrangements.
 - find: Pace | Density | Feel depth | Space | Warmth | Drift
 - test: macros.test.mjs :: each dial writes only its own fields and never turn counts, pitches or instruments
+- test: macros.test.mjs :: Density in a Conversation or a Harmonograph moves Canons or Pens, and never the hidden voices
+- test: macros.test.mjs :: Drift is unavailable in a Conversation or a Harmonograph and writes nothing
+- test: studio.browser.mjs :: Feel in a Conversation and a Harmonograph: Density sets Canons or Pens, Drift is off with a note
 - test: studio.browser.mjs :: each Feel dial changes only its own settings in voices and patterns, and Undo restores it
 - test: studio.browser.mjs :: Feel works on a stacked scene: Warmth reaches every shape and the rest stays on the main layer
 - test: studio.browser.mjs :: Feel tips name its own dials, and Density offers to clear a solo it needs gone
@@ -358,10 +361,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHUFFLE · Shuffle
 - where: desktop: header Shuffle · phone: ⋯ → Shuffle
-- does: Builds a new scene from a random Discovery v6 number; the scene left is kept on Back.
+- does: Builds a new scene from a random Discovery v7 number; the scene left is kept on Back.
 - controls: Shuffle
-- test: studio.browser.mjs :: Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6, v5, v4, v3, v2 and v1 numbers
-- test: shuffle.test.mjs :: plain Shuffle passes no options: the defaults build the same plain v6 number
+- test: studio.browser.mjs :: Shuffle builds a v7 discovery that survives reload, and Recall rebuilds v7, v6, v5, v4, v3, v2 and v1 numbers
+- test: shuffle.test.mjs :: plain Shuffle passes no options: the defaults build the same plain v7 number
 
 ### RANDOMIZE · Randomize
 - where: desktop: header Randomize, beside Shuffle (Shift+D) · phone: ⋯ → Randomize
@@ -386,15 +389,17 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### NEW-SCENE · New scene (guided creation)
 - where: desktop: header New scene, beside Shuffle (behind ⋯ from 981 to 1359 px); the steps take the editor panel and the stage stays in view · phone: ⋯ → New scene, a bottom sheet above the dock with the stage above it
-- does: Builds a scene in six steps, each changing the stage at once: how it moves (a view, a path or Iris), voices and symmetry (voices or notes or rings, groups 1–6, arms, a mirrored pair or octave copies, a ring family), how they meet (Calm, Lively or Long journey, Start, points per turn or lap), harmony (key, mood, a progression or a Harmony walk, a bass that changes the chords), sounds (melody, bass and pad families with ▶ quick listen, Space & depth presets Dry, Room, Hall, Shimmer) and colour and light (palette, Chains, Copies share rings, 2D or 3D, a name). Built with Discovery v6's builders (engine/create.ts, steeredV6), so voices keep distinct, rising notes on whole-number turns; what is left open (Skip) is drawn, and calm choices are drawn calm. A Calm or Lively badge shows the calm bar. Each choice is one undo step; Cancel goes Back to the scene before; Finish (or any editor tab) keeps it as a normal scene, editable in every tab, with Favorite and Save as preset. It has no discovery number, so Share offers Export backup. Escape, outside a text field, cancels as Cancel does: the scene before it comes back, and Forward returns to the one being made.
+- does: Builds a scene in six steps, each changing the stage at once: how it moves (a view, a path, Iris for a Conversation or Rosette for a Harmonograph, Pendulum Garden's figure with the pens asked and a drawing a chord, 96 s, 72 s Lively or 150 s on a Long journey), voices and symmetry (voices or notes or rings or pens 1–4, groups 1–6, arms, a mirrored pair or octave copies, a ring family), how they meet (Calm, Lively or Long journey, Start, points per turn or lap), harmony (key, mood, a progression or a Harmony walk, a bass that changes the chords), sounds (melody, bass and pad families with ▶ quick listen, Space & depth presets Dry, Room, Hall, Shimmer) and colour and light (palette, Chains, Copies share rings, 2D or 3D, a name). Built with Discovery v6's builders (engine/create.ts, steeredV6), so voices keep distinct, rising notes on whole-number turns; what is left open (Skip) is drawn, and calm choices are drawn calm. A Calm or Lively badge shows the calm bar. Each choice is one undo step; Cancel goes Back to the scene before; Finish (or any editor tab) keeps it as a normal scene, editable in every tab, with Favorite and Save as preset. It has no discovery number, so Share offers Export backup. Escape, outside a text field, cancels as Cancel does: the scene before it comes back, and Forward returns to the one being made.
 - find: New scene
 - controls: Calm badge
 - test: create.test.mjs :: New scene: a sampled grid of choices builds valid, deterministic scenes with no discovery number
-- test: create.test.mjs :: New scene: calm choices meet the whole calm bar over the whole cycle, for every motion, walk and Conversation
+- test: create.test.mjs :: New scene: calm choices meet the whole calm bar over the whole cycle, for every motion, walk, Conversation and Harmonograph
+- test: create.test.mjs :: New scene: Rosette builds a Harmonograph with calm defaults: the pens asked, a drawing a chord, the pace sets its length
 - test: create.test.mjs :: New scene: each choice shapes the scene: groups, symmetry, pace, start, points, harmony, bass, sounds, space and look
 - test: create.test.mjs :: New scene: a later choice never moves an earlier one; a skipped step is drawn from the seed
 - test: discovery-v6.test.mjs :: v6 numbers are pinned: a v6 number recalls the same scene forever
 - test: studio.browser.mjs :: New scene: six steps change the stage, Finish keeps the scene through reload, Undo steps back a choice and Cancel restores the scene before
+- test: studio.browser.mjs :: New scene: Rosette builds a Harmonograph, Pens sets its pens, the pace its drawing, and voice-only choices say why
 - test: mobile.browser.mjs :: phone: New scene in the ⋯ tools steps through by touch in a bottom sheet that keeps the stage in view and fits touch targets
 - test: studio.browser.mjs :: New scene: Escape cancels as Cancel does and Forward returns to it, but Escape in Find a tool or a text field does not
 
@@ -481,11 +486,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - where: desktop: Library (scene rail) · phone: Scene panel → Library
 - does: Rebuilds any discovery from its number and Version (v6 default, v5, v4, v3, v2, v1), optionally with the open scene's stored shuffle options.
 - find: Discovery number | Discovery version | Recall discovery | Recall options
-- test: studio.browser.mjs :: Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6, v5, v4, v3, v2 and v1 numbers
+- test: studio.browser.mjs :: Shuffle builds a v7 discovery that survives reload, and Recall rebuilds v7, v6, v5, v4, v3, v2 and v1 numbers
 - test: studio.browser.mjs :: finder opens the library at the discovery version
 - test: discovery-v4.test.mjs :: v4 numbers are pinned: a v4 number recalls the same scene forever
 
-### DISCOVERY-VERSIONS · Discovery generators v1 to v6
+### DISCOVERY-VERSIONS · Discovery generators v1 to v7
 - where: engine (Shuffle and Recall)
 - does: Each version's numbers recall identically forever; a new generator is a new version.
 - test: discovery.test.mjs :: Discovery v1 numbers recall bit-for-bit identical scenes
@@ -495,7 +500,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: discovery-v5.test.mjs :: v5 numbers are pinned: a v5 number recalls the same scene forever
 - test: discovery-v5.test.mjs :: v5 is deterministic, Recall keeps it (Shuffle moved to v6), v4 still recalls as v4
 - test: discovery-v6.test.mjs :: v6 numbers are pinned: a v6 number recalls the same scene forever
-- test: discovery-v6.test.mjs :: v6 is deterministic, Shuffle and Recall use it, v5 and older still recall as before
+- test: discovery-v6.test.mjs :: v6 is deterministic, Recall keeps it, v5 and older still recall as before
+- test: discovery-v7.test.mjs :: v7 numbers are pinned: a v7 number recalls the same scene forever
+- test: discovery-v7.test.mjs :: v7 is deterministic and the Shuffle default; v6 and older still recall as before
 
 ### DISCOVERY-V5 · Discovery v5: one structure, conducting bass, rising sweeps
 - where: engine (Library and Open discovery recall v5; Shuffle used it before v6, and v6 builds Keep rhythm and notes ranges outside 12–40 the v5 way)
@@ -513,8 +520,22 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: visual-layout.test.mjs :: voice bands start as straight arms, evenly round the centre on Orbits and mirrored on Pendulums and Strings
 - test: visual-layout.test.mjs :: patterns start evenly spaced along their path, each phrase rising outward on the strike line
 
-### DISCOVERY-V6 · Discovery v6: many structures over every view (Shuffle default)
-- where: engine (Shuffle default; Library and Open discovery recall v6)
+### DISCOVERY-V7 · Discovery v7: everything the app plays (Shuffle default)
+- where: engine (Shuffle default; Library and Open discovery recall v7; links ?d=<n>&v=7)
+- does: Keeps all of v6 and adds Conversation scenes (6–14 rings of one family, an Agreement chosen for 10–22 notes a phrase, a 3–12 minute conversation, Temperature 20–70, 0–3 canons, Ticks off, a golden, 120° or 144° spiral) and Harmonograph scenes (1–4 pens, a ratio set, Figure turn, Strike at, the bass pen, Symmetry and Line fade), each about a tenth of shuffles; the Spokes view in every voices family; Hexatonic or Octatonic harmony walks on about a sixth of scenes, built into the structure with Scale follows chord (never on patterns); a bass that changes the chord with Cycle arc or Meetings dynamics; Space & depth (Chorus, Reflections, Room size, Shimmer) drawn by mood; Start Together on rotations; Two points · both sides on Pendulums and Strings, the chord following the bass to the ends of the swing. No view, path or kind passes 15 % of shuffles. A Conversation's Context length is chosen so its bowl rings clean roots, and the bowl rests where none can (about a third of Conversations); its (or a Harmonograph's) bed rests where it would sound rough over the bass. An arrangement, a notes range, a kit or Keep rhythm asks for voices or patterns, so it never draws the new kinds; Keep sound, look and rhythm read a Conversation or Harmonograph as a source.
+- test: discovery-v7.test.mjs :: Shuffle spreads over every kind, view, path and family; no one dominates (500 seeds)
+- test: discovery-v7.test.mjs :: every scene is valid, in range and on whole numbers, so it returns exactly
+- test: discovery-v7.test.mjs :: each family keeps its design: v6 structures, a conversation of whole rings, a harmonograph of musical ratios
+- test: discovery-v7.test.mjs :: the bass conducts: every chord change is a strike of the slowest bass, at the ends of the swing with two points
+- test: discovery-v7.test.mjs :: every scene starts legible: one line, evenly spaced arms or a mirrored fan, each band rising outward; rings agree, pens rise
+- test: discovery-v7.test.mjs :: Shuffle v7, 500 seeds: the whole calm bar over each scene's run, no pad rubs
+- test: discovery-v7.test.mjs :: every first sweep climbs and neighbours follow; every note within E2–C7 (bass from E1), every kind
+- test: discovery-v7.test.mjs :: options steer v7 and rebuild it; a request for an arrangement, a range or a kit never draws a Conversation or a Harmonograph
+- test: discovery-v7.test.mjs :: links: ?d=n&v=7 opens the v7 scene, links made now carry v7, and a link without a version still opens v5
+- test: studio.browser.mjs :: v7 links open a Conversation and a Harmonograph that show their kind, play and match their number
+
+### DISCOVERY-V6 · Discovery v6: many structures over every view
+- where: engine (Library and Open discovery recall v6; Shuffle used it before v7, and v7 keeps all of it)
 - does: Draws one of eight whole-number structures (Rotations, Octaves, Drone, Nested, Canon, Response, Patterns, Halo) and a view or path for it from v6's own tables, so no view or path passes a fifth of shuffles: every view but Spokes, all five paths, stacked shape layers on about a fifth of scenes, View rhythm (Bell, Bow), Copies share rings, Chains and a 3D camera on patterns. Every scene starts as one line, evenly spaced arms or a mirrored fan (its twins mirrored all cycle), low notes inside, its first sweeps climbing, and returns there exactly; the slowest bass changes the chord on its strikes. Notes ranges outside 12–40 and Keep rhythm are built the v5 way and stored as v6.
 - test: discovery-v6.test.mjs :: Shuffle spreads over every view, path and family (500 seeds)
 - test: discovery-v6.test.mjs :: every scene is valid, in range and on whole numbers, so it returns exactly
@@ -812,8 +833,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### INSTRUMENTS · Instruments and second voice
 - where: desktop and phone: Music
-- does: The melody instrument (rendered or original synth sounds, grouped by family in every instrument menu), a blended second voice, Attack and Release.
+- does: Instrument is what every part set to Inherit plays (rendered or original synth sounds, grouped by family in every instrument menu); the line under it says how many parts play it ("Plays in 4 of 8 voices", or "No part plays this; each has its own sound. Change them in Every sound in this scene."). Also a blended second voice, Attack and Release.
 - find: Instrument | Second voice | Blend | Attack | Release
+- test: inherit.test.mjs :: the line under Instrument counts the parts that really play it
 - test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: voices.test.mjs :: legacy instruments build exactly the oscillator graph they always did
 - test: voices.test.mjs :: second voice and Resonance body mix buffers and oscillators by what each sound is
@@ -841,9 +863,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SOUNDS-OVERVIEW · Every sound in this scene
 - where: desktop: Music, under Instrument and Second voice · phone: the Music sheet
-- does: Lists every part of the scene with its sound and the same menu and ▶: in Individual voices a row per voice group (Same sound for the whole group sets every voice in it; its voices fold out below, and All inherit clears them), in Repeating groups a row per group, in Conversation a row per part, then Sustained bass (the Bass instrument patches, when the chord bed plays) and a row per shape layer (its Shape instrument). Each row writes what the menu it mirrors writes, so saved scenes are unchanged; a locked layer's rows are disabled.
+- does: Lists every part of the scene with its sound and the same menu and ▶: in Individual voices a row per voice group (Same sound for the whole group sets every voice in it; its voices fold out below, and All inherit clears them), in Repeating groups a row per group, in Conversation a row per part, in Harmonograph a row per pen, the bass pen and the bed (`harmonograph.parts`, each showing its real sound), then Sustained bass (the Bass instrument patches, when the chord bed plays) and a row per shape layer (its Shape instrument). Each row writes what the menu it mirrors writes, so saved scenes are unchanged; a locked layer's rows are disabled.
 - find: Sounds overview | Same sound for the whole group
-- test: studio.browser.mjs :: Every sound in this scene: a row per group and shape; one menu re-voices a whole voice group
+- test: studio.browser.mjs :: Every sound in this scene: a row per group, part, pen and shape; one menu re-voices a whole voice group
 
 ### SOUND-DESIGNER · Sound designer
 - where: desktop: Music, under Instrument and Second voice (until a sound is saved or chosen, a line under the actions says why Update, Duplicate, Rename, Delete, Use as instrument and Export are off) · phone: the Music sheet · both: Design a sound… at the end of every instrument menu opens it, starting from that menu's sound
@@ -858,8 +880,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### USER-SOUNDS · Your sounds in every instrument menu
 - where: desktop and phone: Music → Sound designer (Your sounds and the buttons under the keyboard); every instrument menu (the Your sounds group)
-- does: Saves, updates, duplicates, renames and deletes your sounds in this browser (up to 64). Each one is in every instrument menu: Instrument, Second voice, Part instrument (voices, groups and Conversation parts) and Shape instrument. A scene keeps a copy of every sound it plays, so it plays the same after the sound is deleted, after Update (other scenes keep their copy) and in another browser; the menu then marks it "this scene only". Keep sound and share links carry a user sound as its base instrument. The sustained Bass instrument keeps its own organ-style patches.
+- does: Saves, updates, duplicates, renames and deletes your sounds in this browser (up to 64). Each one is in every instrument menu: Instrument, Second voice, Part instrument (voices, groups and Conversation parts) and Shape instrument. A scene keeps a copy of every sound it plays, so it plays the same after the sound is deleted, after Update (other scenes keep their copy) and in another browser; the menu then marks it "this scene only". Keep sound and share links carry a user sound as its base instrument. The sustained Bass instrument keeps its own organ-style patches. Use as instrument makes the picked sound Instrument and asks where it plays: All parts (every part set to Inherit, one Undo step; Drum voices and Ticks keep their own) or Only parts set to Inherit (disabled, with "No part is set to Inherit.", when none is).
 - find: Your sounds | Save as new sound | Update sound | Duplicate sound | Rename sound | Delete sound | Use as instrument
+- test: inherit.test.mjs :: Use as instrument: All parts makes every part play it, in every arrangement, as one patch
+- test: inherit.test.mjs :: Use as instrument: Only parts set to Inherit changes Instrument alone
+- test: studio.browser.mjs :: Instrument says how many parts play it, and Use as instrument asks All parts or Only parts set to Inherit
 - test: sounds.test.mjs :: user sound specs: good ones are read and made canonical, bad ones and junk are refused
 - test: sounds.test.mjs :: bank keys carry the sound's hash: renaming keeps it, any parameter change makes a new one, and drop frees a draft
 - test: sounds.test.mjs :: a scene keeps copies of the sounds it plays through save, validation, backup and Keep sound
@@ -898,7 +923,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### HARMONY-WALK · Harmony walk
 - where: desktop and phone: Music → Harmony walk (under Write progression, with Chord progression on)
-- does: Writes a neo-Riemannian walk from the key's home chord into the progression and custom chords (the data Write progression writes): Hexatonic (PLPLPL, 6 chords), Octatonic (RPRPRPRP, 8), Every chord once (LR…, all 24 major and minor triads) or a seeded closed Free walk (6–24 chords, never undoing a step); Add colour Triads, Sevenths (maj7/m7) or Ninths (maj9/m9) over smooth triad voice leading; Walk timing keeps Change chord or fits the walk into one cycle (warns under 40 s chords; Individual voices); the bass plays each root; on Individual voices it turns on Scale follows chord.
+- does: Writes a neo-Riemannian walk from the key's home chord into the progression and custom chords (the data Write progression writes): Hexatonic (PLPLPL, 6 chords), Octatonic (RPRPRPRP, 8), Every chord once (LR…, all 24 major and minor triads) or a seeded closed Free walk (6–24 chords, never undoing a step); Add colour Triads, Sevenths (maj7/m7) or Ninths (maj9/m9) over smooth triad voice leading; Walk timing keeps Change chord or fits the walk into one cycle (warns under 40 s chords; Individual voices only); the timing line states each chord's length and the whole walk's, measured as playback moves the chords (Conversation: one chord a phrase, the last of each conversation held through its release; Harmonograph: one a drawing; Repeating groups: Advance by); the bass plays each root; on Individual voices it turns on Scale follows chord.
 - find: Harmony walk | Walk | Add colour | Walk length | New walk | Apply walk | Walk timing
 - test: walk.test.mjs :: P, L and R undo themselves, keep two common tones and move one note by a step
 - test: walk.test.mjs :: Hexatonic, Octatonic and Every chord once close their cycles; LR visits all 24 triads
@@ -910,6 +935,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: walk.test.mjs :: Every chord once, Free walk and colours on Long Arc and Low Tide stay within their recorded calm-bar results
 - test: walk.test.mjs :: Hexatonic and Octatonic pass the calm bar on Long Arc and Low Tide
 - test: studio.browser.mjs :: Harmony walk: Hexatonic in Low Tide walks the chord readout through six chords
+- test: walk.test.mjs :: the whole walk is timed window by window: a phrase, a drawing, the clock or Advance by
+- test: studio.browser.mjs :: Harmony walk timing: hidden in a Conversation and a Harmonograph, whose line states one chord a phrase or a drawing
 
 ### SCALE-FOLLOWS-CHORD · Scale follows chord
 - where: desktop and phone: Music → Chord progression, under Custom chords (Individual voices)
@@ -1011,10 +1038,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### MIDI-IN · Play a MIDI keyboard over the scene
 - where: desktop and phone: Mix, MIDI (once connected)
-- does: MIDI input picks one keyboard or all inputs. Keys play Keyboard sound (the scene's instrument or any other) through the Mixer's notes bus at the key's velocity, with the sustain pedal. A key struck again, All notes off from the keyboard, a disconnected input and a hard stop all end held notes, so nothing hangs.
+- does: MIDI input picks one keyboard or all inputs. Keys play Keyboard sound (Scene instrument, named, or any other, your sounds included, with ▶ to listen) through the Mixer's notes bus at the key's velocity, with the sustain pedal; a user sound plays its own design, rendered first. A key struck again, All notes off from the keyboard, a disconnected input and a hard stop all end held notes, so nothing hangs.
 - find: MIDI input | Keyboard sound
 - test: midi.test.mjs :: Learn maps a knob to Pace for this keyboard, kept in this browser; the pedal holds notes and a disconnect lets go
 - test: midi.test.mjs :: hand notes play at the key's velocity until released, and a hard stop ends any still held
+- test: sounds.test.mjs :: a note played by hand on a MIDI keyboard plays a user sound's design, rendered first
+- test: studio.browser.mjs :: MIDI keyboard: Keyboard sound lists your sounds by name, and a key plays a user sound
 
 ### MIDI-CHORDS · Record chords and play chords into the scene
 - where: desktop and phone: Mix, MIDI (once connected); the chords land in Music, Chord progression
@@ -1239,10 +1268,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### NIGHT-SOUND · Night's gentle sound
 - where: engine, while Night plays
-- does: Soft attacks, no very high notes, darker tone, strummed coincidences and a cap on starts; Wind down rests voices one at a time.
+- does: Soft attacks, no very high notes, darker tone, strummed coincidences and a cap on starts; Wind down rests voices one at a time (canons in a Conversation, pens in a Harmonograph).
 - test: night.test.mjs :: the gentle profile softens attacks, lowers very high notes, and turns Resonance bloom off
 - test: night.test.mjs :: the guard strums notes that land together over 20-200 ms, ducks their sum and caps starts per second
 - test: night.test.mjs :: Wind down drops one voice at a time, slows, then fades the notes to the pad or Air
+- test: night.test.mjs :: Wind down in a Conversation or a Harmonograph rests canons or pens one at a time
 
 ### NIGHT-WAKE · Screen kept on and iPhone note
 - where: desktop and phone: Night sheet

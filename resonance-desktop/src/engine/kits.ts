@@ -7,6 +7,8 @@
 // timing (pendulums strike twice a lap), so discoveryV4 takes it as an input.
 import {bassPatches,instruments,laneGroup,palettes,pitchLayouts,type BuiltInInstrument,type Geometry,type Instrument,type LadderGroup,type Score} from './score.ts'
 import {isSoundRef,missingSoundBase,sceneSound} from './sounds.ts'
+import {talkPartDefaults,talkVoice,talkRoot} from './iris.ts'
+import {penPartDefaults,penBassPart} from './pendulum.ts'
 
 // Register bands, low to high, as in a v4 scene (v4Groups in discovery.ts).
 export const bands=['bass','low','arp','mid','high'] as const
@@ -41,7 +43,16 @@ const kitOwn=(s:Score,x:Instrument|'Inherit'|undefined)=>kitBuiltIn(s,!x||x==='I
 export function soundOf(s:Score):SoundKit{
   const found:Partial<Record<Band,Instrument>>={}
   const put=(band:Band,x:Instrument)=>{if(!found[band])found[band]=x}
-  if(s.ensemble){
+  if(s.conversation){
+    // A Conversation's parts: the root is the bass, the voice the arpeggio,
+    // the canons above it (an octave up, a fifth up) and below (an octave down).
+    const part=(i:number)=>kitOwn(s,s.conversation!.parts?.[i]?.sound??talkPartDefaults[i].sound)
+    put('bass',part(talkRoot));put('arp',part(talkVoice));put('high',part(1));put('mid',part(2));put('low',part(3))
+  }else if(s.harmonograph){
+    // A Harmonograph's pens, low to high, and its bass pen.
+    const part=(i:number)=>kitOwn(s,s.harmonograph!.parts?.[i]?.sound??penPartDefaults[i].sound)
+    put('bass',part(penBassPart));put('arp',part(0));put('high',part(1));put('mid',part(2));put('low',part(3))
+  }else if(s.ensemble){
     const n=s.ensemble.groups
     for(let g=0;g<n;g++)put(groupBand(g,n),kitOwn(s,s.ensemble.groupLayers?.[g]?.sound))
   }else if(s.ladderGroups?.length){

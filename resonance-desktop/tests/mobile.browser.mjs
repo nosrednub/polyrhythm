@@ -778,7 +778,7 @@ test('phone: Orbital voices offers up to 48 voices and says why',async t=>{
   assert.equal(s.count,48);assert.equal(s.layers.length,48)
   assert.match(await page.locator('body').innerText(),/Up to 48 voices on this device/)
   await audit(page,'phone 48 voices')
-  // 48 voice buttons in Layers stay touch-sized and nothing scrolls sideways; Add is off at the cap.
+  // 48 voice buttons in Parts stay touch-sized and nothing scrolls sideways; Add is off at the cap.
   await panel('Parts')
   assert.equal(await page.locator('.voices button').count(),48)
   assert.equal(await page.getByRole('button',{name:'Add',exact:true}).isDisabled(),true)

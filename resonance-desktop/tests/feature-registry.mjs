@@ -211,7 +211,7 @@ export async function sweepFinder(page,{place,disabled={},where,only,beforeEach}
         .map(el=>el.matches('[data-help]')&&!el.matches('button,summary,input,select')?el.closest('label,.dial,.row')?.querySelector('input,select,button,[role=slider]')??el:el)
       done({focused:a!==document.body&&a!==null,keys:keys(a),visible:visible(a),
         disabled:!!a?.matches(':disabled,[aria-disabled=true]'),note:note?.textContent??'',noteVisible:readable(note),notes:notes.length,
-        ownDisabled:own.some(el=>visible(el)&&el.matches(':disabled')),phone:matchMedia('(max-width:980px)').matches})
+        ownDisabled:own.some(el=>visible(el)&&el.matches(':disabled,[aria-disabled=true]')),phone:matchMedia('(max-width:980px)').matches})
     },0)))),name)
     const prefix=name+' · '
     if(seen.note){

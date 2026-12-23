@@ -8,6 +8,10 @@ import {parseProgression} from './chords.ts'
 import {applyProgression} from './progression.ts'
 import {applyLook,applySound,type LookKit,type SoundKit} from './kits.ts'
 import {artOrigin} from './art.ts'
+import {applyWalk,type WalkKind,type WalkColour} from './walk.ts'
+import {irisPhrase,ringFamily,type Conversation,type ConversationPart} from './iris.ts'
+import {chordPool} from './voice.ts'
+import {type Harmonograph,type PenPart} from './pendulum.ts'
 
 export const moods=['Dawn','Night','Tide','Glass','Ember','Cathedral'] as const
 export type Mood=typeof moods[number]
@@ -957,9 +961,11 @@ export function v5Bands(relation:V5Relation,G:number,swings:number){
 // angles and its group sizes.
 export function structureOf(s:Score):DiscoveryRhythm|undefined{
   const r=rhythmOf(s)
-  if(!r||s.discoveryVersion!==5&&s.discoveryVersion!==6||!s.ladderGroups?.length||s.discoveryVersion===6&&s.stack)return r
+  // A v7 voices scene lends its structure as a v6 one does.
+  const v=s.discoveryVersion,later=v===6||v===7
+  if(!r||v!==5&&!later||!s.ladderGroups?.length||later&&s.stack)return r
   // A v6 structure is v5's when its bands are one size on v5's registers.
-  if(s.discoveryVersion===6&&(s.ladderGroups.slice(1).some(g=>g.size!==s.ladderGroups![1].size||g.above)))return r
+  if(later&&(s.ladderGroups.slice(1).some(g=>g.size!==s.ladderGroups![1].size||g.above)))return r
   return {...r,phases:s.layers.slice(0,s.count).map(l=>l.phase),groups:s.ladderGroups.map(g=>g.size)}
 }
 export function discoveryV5(seed:number,volume:number,request?:DiscoveryRequest):Score{
@@ -1226,6 +1232,9 @@ function v6Run(b:V6Band,N:number){return Array.from({length:b.size},(_,x)=>b.spe
 // The family a v6 scene was built as, read from its structure.
 export function v6Family(s:Score):V6Family|undefined{
   if(s.discoveryVersion!==6)return
+  return structureFamily(s)
+}
+function structureFamily(s:Score):V6Family|undefined{
   if(s.ensemble)return 'Patterns'
   const layer=s.stack?.find(a=>a.content)?.content
   if(layer){
@@ -1319,7 +1328,8 @@ function patternsV6(s:Score,r:ReturnType<typeof generator>,chords:Voicing[],band
   return pattern
 }
 // force (New scene only, steeredV6): the band count Rotations and Octaves must use. Absent: as drawn.
-function voicesV6(family:V6Voices,s:Score,chords:Voicing[],bands:V4Bands,{wanted,notes,look,x,force}:{wanted:number;notes:[number,number];look?:Geometry;x:V6Draws;force?:{groups?:number}}):Score|undefined{
+// tables (v7): the views each family draws from. Absent: v6's.
+function voicesV6(family:V6Voices,s:Score,chords:Voicing[],bands:V4Bands,{wanted,notes,look,x,force,tables=v6Views}:{wanted:number;notes:[number,number];look?:Geometry;x:V6Draws;force?:{groups?:number};tables?:Record<V6Voices,[Geometry,number][]>}):Score|undefined{
   const scalePcs=scales[s.scale].map(n=>(s.root+n)%12)
   const sounding=chords.map((_,c)=>{
     const chord=chordAt({...s,chordSpan:1/8,seconds:240},(c+.5)*30*s.bpm/60)
@@ -1335,10 +1345,10 @@ function voicesV6(family:V6Voices,s:Score,chords:Voicing[],bands:V4Bands,{wanted
   const room=(reg:LadderGroup,before:LadderGroup[]=[])=>{let n=0;while(n<v5Wave[1]&&fills([bass,...before,{...reg,size:n+1}]))n++;return n}
   const caps=v5Registers.map(reg=>room(reg))
   const reg=(g:number,G:number)=>v5Registers[v5Register(g,G)]
-  const views=v6Views[family]
+  const views=tables[family]
   const view=look??v6Weighted(x.view,views)
   // Another view for a stacked layer: rotary for a response, else any but the main one.
-  const others=(family==='Response'?views:v6Views.Canon).filter(([v])=>v!==view)
+  const others=(family==='Response'?views:tables.Canon).filter(([v])=>v!==view)
   const second=v6Weighted(x.second,others.length?others:views)
   const sw=v6Swings(view),sw2=v6Swings(second)
   const inRange=(n:number)=>n>=notes[0]&&n<=notes[1]
@@ -1623,11 +1633,247 @@ export function steeredV6(seed:number,volume:number,o:V6Steer):Score|undefined{
     if(out)return out
   }
 }
-export const discoveryVersions=[6,5,4,3,2,1] as const
+// Discovery v7: everything the app can play. v6 drew every scene from eight
+// structures on six views and five paths; v7 keeps those builders and adds:
+// - Conversation scenes (iris.ts): rings of whole turns a phrase, a voice that
+//   sings only where rings agree, the agreement chosen for a calm density.
+// - Harmonograph scenes (pendulum.ts): damped pens on musical ratios, one chord a drawing.
+// - Spokes as a view for every voices family.
+// - Harmony walks (walk.ts): Hexatonic or Octatonic, on about one scene in six,
+//   built into the structure (the clean ladder and the conductor fit the walk).
+// - A bass that changes the chord, with Cycle arc or Meetings dynamics.
+// - Space & depth (chorus, reflections, room size, shimmer) by mood.
+// - Start Together on rotations, sometimes.
+// - Two points · both sides on Pendulums and Strings (the chord follows the
+//   bass to the ends of its swing). Not on the Pendulum path: two points a
+//   lap there bring rough coincidences into some phrases.
+// Mood, key and kits steer as in v6. A request for an arrangement, a notes
+// range, a kit or a kept rhythm asks for voices or patterns, so it never
+// draws a Conversation or a Harmonograph.
+// Never reorder or edit the tables and draws below: they are part of what a
+// v7 number means.
+export const v7Families=[...v6Families,'Conversation','Harmonograph'] as const
+export type V7Family=typeof v7Families[number]
+const v7FamilyWeights:[V7Family,number][]=[['Rotations',12],['Octaves',11],['Drone',9],['Nested',9],['Canon',8],['Response',7],['Patterns',20],['Halo',9],
+  ['Conversation',11],['Harmonograph',11]]
+// v6's views with Spokes in every voices family (Response's layer stays rotary).
+export const v7Views:Record<V6Voices,[Geometry,number][]>={
+  Rotations:[['Orbits',3],['Pendulums',3],['Strings',3],['Cascade',2],['Ripples',2],['Spokes',3]],
+  Octaves:[['Orbits',3],['Pendulums',3],['Strings',2],['Cascade',2],['Ripples',2],['Spokes',2]],
+  Drone:[['Pendulums',3],['Strings',2],['Orbits',2],['Ripples',2],['Cascade',1],['Lissajous',2],['Spokes',2]],
+  Nested:[['Orbits',3],['Pendulums',3],['Strings',2],['Cascade',2],['Lissajous',2],['Ripples',1],['Spokes',2]],
+  Canon:[['Orbits',2],['Pendulums',2],['Strings',2],['Cascade',1],['Ripples',1],['Spokes',2]],
+  Response:[['Orbits',2],['Cascade',2],['Ripples',2],['Spokes',2]],
+  Halo:[['Pendulums',3],['Orbits',2],['Strings',2],['Ripples',2],['Cascade',1],['Spokes',2]],
+}
+// Space & depth by mood: chorus, chorus rate (hundredths of a hertz), reflections, room size and shimmer.
+type V7Space={chorus:[number,number];rate:[number,number];reflections:[number,number];room:[number,number];shimmer:[number,number]}
+const v7Space:Record<Mood,V7Space>={
+  Dawn:{chorus:[6,14],rate:[20,35],reflections:[24,40],room:[85,110],shimmer:[0,12]},
+  Night:{chorus:[12,22],rate:[10,20],reflections:[14,26],room:[110,135],shimmer:[8,22]},
+  Tide:{chorus:[14,26],rate:[8,18],reflections:[16,30],room:[100,125],shimmer:[4,16]},
+  Glass:{chorus:[4,12],rate:[25,45],reflections:[20,34],room:[95,120],shimmer:[14,30]},
+  Ember:{chorus:[8,16],rate:[18,30],reflections:[30,46],room:[70,95],shimmer:[0,8]},
+  Cathedral:{chorus:[6,14],rate:[10,18],reflections:[10,22],room:[130,150],shimmer:[18,36]},
+}
+// Conversation rings: a ring family and how many rings (6–14, as the family holds).
+// Primes (and Fibonacci under seven rings) almost never agree: a phrase of one or two notes.
+export const v7Rings:[Parameters<typeof ringFamily>[0],number,number,number][]=[['Counting',6,14,4],['From five',6,14,3],['Rich',6,13,3],['Fibonacci',7,7,1]]
+// Voice notes a phrase an agreement aims for, the phrases a conversation may last, canons by weight.
+export const v7TalkNotes:[number,number]=[10,22],v7TalkSeconds:[number,number]=[180,720]
+const v7Phrases=[40,48,60],v7Canons:[number,number][]=[[0,2],[1,3],[2,4],[3,2]]
+// v7's own copies of the editors' choices (iris.ts contextLengths; pendulum.ts penDetunes,
+// drawingPeriods, lineFades), so a choice added there never moves a v7 number.
+export const v7Contexts=[55,89,144,233],v7Detunes=[0,.5,1,1.5,2,3],v7Periods=[60,72,90,96,120,150,180],v7Fades=['Short','Long','Whole drawing'] as const
+// Harmonograph: pens, ratio sets, strike modes and symmetry by weight.
+const v7Pens:[number,number][]=[[1,1],[2,3],[3,4],[4,1]]
+const v7Ratios:[string,number][]=[['Fifths and fourths',3],['Perfect',3],['Thirds',2],['Every ratio',1],['Octaves',1],['Fifths',2]]
+const v7Symmetry:[number,number][]=[[1,4],[2,2],[3,2],[6,1]]
+// Shares of drawn options: a harmony walk, a bass that changes the chord, Start Together, two points.
+export const v7Shares={walk:.22,lead:.45,start:.4,points:.3}
+const v7Kinds:[WalkKind,WalkKind]=['Hexatonic','Octatonic'],v7Colours:WalkColour[]=['Triads','Sevenths','Ninths']
+// The family a v7 scene was built as, read from its structure.
+export function v7Family(s:Score):V7Family|undefined{
+  if(s.discoveryVersion!==7)return
+  if(s.conversation)return 'Conversation'
+  if(s.harmonograph)return 'Harmonograph'
+  return structureFamily(s)
+}
+export function discoveryV7(seed:number,volume:number,request?:DiscoveryRequest):Score{
+  const s=composeV7(seed,volume,request),o=s.discoveryOptions
+  if(!o?.sound&&!o?.look)return s
+  const looked=o.look?applyLook(s,o.look):s
+  return o.sound?applySound(looked,o.sound):looked
+}
+function composeV7(seed:number,volume:number,request?:DiscoveryRequest):Score{
+  if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
+  const {keepRhythmFrom,...rest}=request??{}
+  const kept=keepRhythmFrom?structureOf(keepRhythmFrom):rest.rhythm
+  const asked=rest.notes
+  // Keep rhythm and ranges outside v6's sizes: as v6 (and v5) build them.
+  if(kept||asked&&(asked[1]<v6Size[0]||asked[0]>v6Size[1])){
+    const v5=composeV5(seed,volume,request)
+    return {...v5,discoveryVersion:7}
+  }
+  const options:DiscoveryOptions={...rest}
+  const steered=Object.keys(options).length>0
+  const r=generator(seed,0x7c41b2d5)
+  const entry=r.pick(options.mood?progressionBank.filter(p=>p.mood===options.mood):progressionBank),mood=entry.mood,style=styles[mood]
+  const drawnRoot=r.int(0,11),root=options.key??drawnRoot
+  // Draws for the structure (v6's), then v7's own, all taken in this order whether or not they are used.
+  const x={family:r.next(),view:r.next(),path:r.next(),second:r.next(),bands:r.next(),speeds:r.next(),step:r.next(),drone:r.next(),
+    mirror:r.next(),figure:r.next(),angle:r.next(),share:r.next(),chains:r.next(),camera:r.next(),pose:r.next(),unit:r.next(),place:r.next(),
+    wanted:r.int(0,1e6),slowness:r.pick([2,3,4]),chordTarget:r.int(60,120)}
+  const y={walk:r.next(),walkKind:r.next(),colour:r.next(),lead:r.next(),dynamics:r.next(),start:r.next(),points:r.next(),
+    rings:r.next(),ringCount:r.next(),agree:r.next(),context:r.next(),canons:r.next(),spiral:r.next(),phrase:r.next(),register:r.next(),temperature:r.int(20,70),talkSeed:r.int(1,99999),
+    pens:r.next(),ratios:r.next(),detune:r.next(),period:r.next(),strike:r.next(),bassPen:r.next(),symmetry:r.next(),fade:r.next(),penSeed:r.int(1,99999)}
+  const bands=r.pick(v6Ensembles[mood])
+  const [lo,hi]=entry.chromatic?[40,50]:style.resonance,space=v7Space[mood]
+  const s:Score={...makeScore('Discovery '+seed+' · '+entry.name),
+    discoveryVersion:7,seed,volume,root,scale:entry.mode,sound:bands.arp,view:'Orbits',palette:r.pick(v6Palettes[mood]),
+    octave:3,bpm:r.pick([20,24,30,36]),slowdown:1,chaos:0,harmony:100,mode:'Fixed',
+    bassSound:r.pick(style.bass),bassOctave:-1,
+    resonance:r.int(lo,hi),air:r.int(...style.air),
+    bass:r.int(52,72),pad:r.int(30,48),
+    attack:r.int(20,120),release:r.int(5200,9000),
+    space:r.int(62,84),delay:r.int(12,26),echoTime:r.int(5,9)*100,feedback:r.int(26,42),tone:r.int(22,40)*100,
+    ambienceLevel:r.int(48,68),effectsLevel:r.int(55,72),
+    stars:r.int(8,24),links:r.int(20,45),glow:r.int(36,56),trail:r.int(40,70),ellipse:0,
+    currentDepth:r.int(28,58),currentPeriod:r.int(30,64),
+    chorus:r.int(...space.chorus),chorusRate:r.int(...space.rate)/100,reflections:r.int(...space.reflections),roomSize:r.int(...space.room),shimmer:r.int(...space.shimmer),
+    melodyShape:'As composed',pitchLayout:'Low inside',cleanLadder:true,sweepOrder:'Rising'}
+  if(steered)s.discoveryOptions=options
+  // Harmony: a progression from the bank, or a walk from the key's home chord.
+  const notes=asked??v6Notes
+  const span:[number,number]=[Math.max(notes[0],v6Size[0]),Math.min(notes[1],v6Size[1])]
+  const wanted=span[0]+x.wanted%(span[1]-span[0]+1)
+  const look=options.look?.view
+  // Kits, a notes range, an arrangement: voices or patterns only.
+  const plain=!asked&&!options.sound&&!options.look&&!options.arrangement
+  const allowed=v7FamilyWeights.filter(([f])=>(f==='Conversation'||f==='Harmonograph')?plain:
+    (options.arrangement==='Patterns'?f==='Patterns':options.arrangement==='Voices'?f!=='Patterns'&&f!=='Halo':true)&&
+    (!asked&&!options.sound&&!options.look||!v6Stacked.includes(f as V6Family))&&(!look||f==='Patterns'||v7Views[f as V6Voices].some(([v])=>v===look)))
+  const family=v6Weighted(x.family,allowed)
+  // A walk's chords leave the key: a pattern's phrase, one line of chord steps, would rub; voices and the new kinds follow each chord's own scale.
+  const walked=y.walk<v7Shares.walk&&family!=='Patterns'
+  let chords:Voicing[]
+  if(walked){
+    const kind=v7Kinds[y.walkKind<.5?0:1],w=applyWalk(s,kind,v7Colours[Math.floor(y.colour*v7Colours.length)],undefined,seed)
+    s.progression=w.progression;s.voicings=w.voicings;chords=Object.values(w.voicings!)
+    s.name+=' · '+kind+' walk'
+    // Melody voices, canons and pens follow each chord's own scale.
+    s.scaleFollowsChord=true
+  }else chords=settleHarmony(s,entry,root)
+  if(family==='Conversation')return conversationV7(s,bands,y)
+  if(family==='Harmonograph')return harmonographV7(s,bands,y)
+  const order=[family,...(['Rotations','Octaves','Drone','Nested'] as const).filter(f=>f!==family&&allowed.some(([a])=>a===f))]
+  let out:Score|undefined
+  for(const f of order){
+    out=f==='Patterns'?patternsV6(s,r,chords,bands,options,x):voicesV6(f as V6Voices,s,chords,bands,{wanted,notes,look,x,tables:v7Views})
+    if(out)break
+  }
+  if(!out){
+    const v5=composeV5(seed,volume,request)
+    return {...v5,discoveryVersion:7}
+  }
+  return dressV7(out,y)
+}
+type V7Draws={walk:number;walkKind:number;colour:number;lead:number;dynamics:number;start:number;points:number
+  rings:number;ringCount:number;agree:number;context:number;canons:number;spiral:number;phrase:number;register:number;temperature:number;talkSeed:number
+  pens:number;ratios:number;detune:number;period:number;strike:number;bassPen:number;symmetry:number;fade:number;penSeed:number}
+// v7's options on a voices or patterns scene.
+function dressV7(s:Score,y:V7Draws):Score{
+  if(s.ensemble)return s
+  const swinging=s.view==='Pendulums'||s.view==='Strings',stacked=!!s.stack
+  // Two points · both sides: the strikes move to the ends of the swing; the
+  // bass changes the chord, so the chords follow it there.
+  const points=swinging&&!stacked&&s.trigger!=='View'&&y.points<v7Shares.points
+  const bassN=s.ladderGroups![0].size
+  if(points||y.lead<v7Shares.lead){
+    const dynamics=y.dynamics<.5?'Cycle arc' as const:'Meetings' as const
+    s.layers=s.layers.map((l,i)=>i>=bassN?l:{...l,...(i===0?{changesChord:true}:{}),bassDynamics:dynamics})
+  }
+  if(points){s.trigger='Custom';s.markers=[25,75]}
+  // Start Together on rotations: copies at even angles gather closest at the
+  // return, so playback starts as composed and Restart comes back to it. (On
+  // octaves Together falls a moment before the return, arms not yet formed.)
+  if(!stacked&&structureFamily(s)==='Rotations'&&y.start<v7Shares.start)s.start='Together'
+  return s
+}
+const v7Pick=<T>(x:number,list:readonly (readonly [T,number])[])=>v6Weighted(x,list)
+// What each chord gives a Conversation or a Harmonograph at its phrase or
+// drawing start (voice.ts, harmonograph.ts build them the same way), read on
+// a score whose phrase or drawing q plays chord q: a root for the bowl
+// between C3 and B4, and a bass (C2–B2) clear of mud and roughness under the bed.
+function v7Chords(s:Score,beats:number){
+  const read:Score=s.conversation?{...s,conversation:{...s.conversation,context:1e6}}:s
+  return (s.progression??[0]).map((_,q)=>{
+    const {chord,pool,tones,root}=chordPool(read,q*beats+1e-6)
+    let low=chord.bass
+    while(low<36)low+=12
+    while(low>=48)low-=12
+    const bed=pool.filter(p=>p>low&&p>=48&&p<72&&tones.has(p%12)).slice(0,3)
+    // The bowl's note as voice.ts picks it, with its fallback (C4): a chord tone that rubs nothing.
+    const ring=pool.filter(p=>p>=48&&p<72&&p%12===root).sort((a,x)=>Math.abs(a-60)-Math.abs(x-60))[0]??60
+    return {bowl:tones.has(ring%12)&&![chord.bass,...chord.pad].some(b=>Math.abs(ring-b)===1||Math.abs(ring-b)===13),bass:!bed.some(p=>p-low<12&&low<Math.max(lowIntervalLimits[p-low],roughLimits[p-low]))}
+  })
+}
+// Conversation: rings of a family, the agreement nearest a calm count of notes a phrase.
+function conversationV7(s:Score,bands:V4Bands,y:V7Draws):Score{
+  const [kind,fewest,most]=v7Pick(y.rings,v7Rings.map(([f,a,b,w])=>[[f,a,b] as const,w] as const))
+  const rings=ringFamily(kind,fewest+Math.floor(y.ringCount*(most-fewest+1)))
+  const target=v7TalkNotes[0]+y.agree*(v7TalkNotes[1]-v7TalkNotes[0])
+  const counts=Array.from({length:Math.min(5,rings.length)-1},(_,j)=>({agree:j+2,notes:irisPhrase(rings,j+2).notes.length})).filter(c=>c.notes>=6)
+  const agree=(counts.length?counts.reduce((a,b)=>Math.abs(b.notes-target)<Math.abs(a.notes-target)?b:a):{agree:2,notes:irisPhrase(rings,2).notes.length})
+  const phrase=v7Phrases[Math.floor(y.phrase*v7Phrases.length)]
+  // Fewer canons where the voice says a lot.
+  const canons=Math.min(v7Pick(y.canons,v7Canons),agree.notes>18?2:3)
+  const low=53+2*Math.floor(y.register*3)
+  // Ticks off, as in every new conversation.
+  const parts:Record<number,ConversationPart>={5:{muted:true},0:{sound:bands.arp},1:{sound:bands.high},2:{sound:bands.mid},
+    3:{sound:bands.low==='Soft Pad'?'Harp':bands.low},6:{sound:bands.bass==='Soft Pad'?'Warm Bass':bands.bass}}
+  const c:Conversation={rings,agree:agree.agree,context:v7Contexts[0],temperature:y.temperature,canons,low,high:low+29,seed:y.talkSeed,phrase,parts}
+  if(y.spiral>=.7)c.spiral=y.spiral<.85?120:144
+  const {cleanLadder:_c,sweepOrder:_o,melodyShape:_m,pitchLayout:_p,...rest}=s
+  const out:Score={...rest,bpm:60,seconds:phrase,chordSpan:1,sound:bands.arp,conversation:c}
+  // The bowl rings the root between C3 and B4 on the first and last chord of
+  // each conversation (chords n·S and n·S + S − 1, S phrases a conversation).
+  // A Context length of three to twelve minutes, one whose bowl chords all
+  // have a clean root where one does; else the bowl rests (voice.ts would
+  // ring a stray C4). A bed that would sound rough over the root rests too
+  // (the pad still holds the chord).
+  const clear=v7Chords(out,phrase),P=clear.length
+  const bowlClean=(context:number)=>{const S=Math.ceil(context/agree.notes);return Array.from({length:P},(_,n)=>[(n*S)%P,(n*S+S-1)%P]).flat().every(q=>clear[q].bowl)}
+  const lengths=v7Contexts.filter(x=>{const t=Math.ceil(x/agree.notes)*phrase;return t>=v7TalkSeconds[0]&&t<=v7TalkSeconds[1]})
+  const fits=lengths.filter(bowlClean),from=fits.length?fits:lengths.length?lengths:[v7Contexts[0]]
+  c.context=from[Math.floor(y.context*from.length)]
+  if(!bowlClean(c.context))parts[8]={muted:true}
+  if(!clear.every(q=>q.bass))parts[7]={muted:true}
+  return out
+}
+// Harmonograph: pens on a ratio set, one chord a drawing.
+function harmonographV7(s:Score,bands:V4Bands,y:V7Draws):Score{
+  const pens=v7Pick(y.pens,v7Pens),low=52+Math.floor(y.register*6)
+  const parts:Record<number,PenPart>={0:{sound:bands.arp},1:{sound:bands.high},2:{sound:bands.mid},3:{sound:bands.low==='Soft Pad'?'Singing Bowl':bands.low},
+    4:{sound:bands.bass==='Soft Pad'?'Warm Bass':bands.bass}}
+  const c:Harmonograph={pens,ratios:v7Pick(y.ratios,v7Ratios),detune:v7Detunes[Math.floor(y.detune*v7Detunes.length)],
+    period:v7Periods[Math.floor(y.period*v7Periods.length)],bass:y.bassPen<.8,low,high:low+31,seed:y.penSeed,parts}
+  if(y.strike<.3)c.strike='Turns'
+  const symmetry=v7Pick(y.symmetry,v7Symmetry)
+  if(symmetry>1)c.symmetry=symmetry
+  const fade=v7Fades[Math.floor(y.fade*v7Fades.length)]
+  if(fade!=='Long')c.fade=fade
+  const {cleanLadder:_c,sweepOrder:_o,melodyShape:_m,pitchLayout:_p,...rest}=s
+  const out:Score={...rest,bpm:60,seconds:c.period,chordSpan:1,sound:bands.arp,harmonograph:c}
+  // A bed that would sound rough over the bass pen of some chord rests (the pad still holds the chord).
+  if(c.bass&&!v7Chords(out,c.period).every(q=>q.bass))c.parts={...parts,5:{muted:true}}
+  return out
+}
+export const discoveryVersions=[7,6,5,4,3,2,1] as const
 export type DiscoveryVersion=typeof discoveryVersions[number]
-export function recallDiscovery(seed:number,volume:number,version:DiscoveryVersion=6,options?:DiscoveryOptions):Score{
-  return version===1?discovery(seed,volume):version===2?discoveryV2(seed,volume):version===3?discoveryV3(seed,volume,options):version===4?discoveryV4(seed,volume,options):version===5?discoveryV5(seed,volume,options):discoveryV6(seed,volume,options)
+export function recallDiscovery(seed:number,volume:number,version:DiscoveryVersion=7,options?:DiscoveryOptions):Score{
+  return version===1?discovery(seed,volume):version===2?discoveryV2(seed,volume):version===3?discoveryV3(seed,volume,options):version===4?discoveryV4(seed,volume,options):version===5?discoveryV5(seed,volume,options):version===6?discoveryV6(seed,volume,options):discoveryV7(seed,volume,options)
 }
 export function surprise(volume:number):Score{
-  return discoveryV6(Math.floor(Math.random()*100000),volume)
+  return discoveryV7(Math.floor(Math.random()*100000),volume)
 }

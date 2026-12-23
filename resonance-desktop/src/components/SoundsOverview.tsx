@@ -2,11 +2,12 @@
 // list, each with the same menu and ▶ list as everywhere else, so the whole scene can be
 // re-voiced in one place. Individual voices: a menu per voice group sets every voice in it (Same
 // sound for the whole group), with each voice inside. Repeating groups: a menu per group.
-// Conversation: a menu per part. Then the sustained bass (its own organ-style patches) and shape layers: each shape's Shape instrument. Each row writes
-// exactly what the menu it mirrors writes (Layers, Group layer, Conversation part, Edit shapes).
+// Conversation: a menu per part. Harmonograph: a menu per pen, the bass pen and the bed. Then the sustained bass (its own organ-style patches) and shape layers: each shape's Shape instrument. Each row writes
+// exactly what the menu it mirrors writes (Group part, Conversation part, Harmonograph part, Edit shapes).
 import {artLayers} from '../engine/art.ts'
 import {layerGroups} from '../engine/stack.ts'
 import {talkPartDefaults} from '../engine/iris.ts'
+import {penPartDefaults} from '../engine/pendulum.ts'
 import {bassPatches,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {Hint} from './Help.tsx'
@@ -24,7 +25,15 @@ export function SoundsOverview({score:s,change}:{score:Score;change:(patch:Parti
   const shapes=stack.filter(a=>a.id&&a.content)
   const whole=<Hint name="Same sound for the whole group"/>
   let rows:React.ReactNode
-  if(s.conversation){
+  if(s.harmonograph){
+    const c=s.harmonograph
+    rows=layerGroups(s).map(g=>{
+      const own=c.parts?.[g.index]??{},sound=own.sound??penPartDefaults[g.index].sound
+      return <label key={g.index} className="soundRow"><span>{g.name}</span>
+        <InstrumentSelect label={'Sound of '+g.name} value={sound} first="Inherit" disabled={locked}
+          set={v=>change({harmonograph:{...c,parts:{...c.parts,[g.index]:{...own,sound:v as typeof own.sound}}}})}/></label>
+    })
+  }else if(s.conversation){
     const c=s.conversation
     rows=layerGroups(s).map(g=>{
       const own=c.parts?.[g.index]??{},sound=own.sound??talkPartDefaults[g.index].sound

@@ -14,6 +14,7 @@ import {editLayers,addBass,type Edit} from '../engine/layers.ts'
 import {cycleBeats,maxTurns,turns,rate,freeRunning,startPlan,armsReturn} from '../engine/rhythm.ts'
 import {useEffect,useState} from 'react'
 import {groupStart} from '../engine/stack.ts'
+import {instrumentUseText} from '../engine/inherit.ts'
 import {chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {SoundDesigner} from './SoundDesigner.tsx'
@@ -274,6 +275,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       {s.stack?.some(v=>v.id)&&<p>Every shape follows these Music settings, except Instrument, which sets the main layer. Each shape has its own Shape instrument in Edit shapes.</p>}
       <div className="pair"><label>Instrument<Hint name="Instrument"/><InstrumentSelect label="Instrument" value={s.sound} set={v=>change({sound:v as Score['sound']})}/></label>
         <label>Second voice<Hint name="Second voice"/><InstrumentSelect label="Second voice" value={s.overlay??'Off'} first="Off" set={v=>change({overlay:v==='Off'?undefined:v as Score['overlay']})}/></label></div>
+      <p className="instrumentUse">{instrumentUseText(s)}</p>
       <SoundsOverview score={s} change={change}/>
       <SoundDesigner score={s} change={change}/>
       <hr/><strong {...section('Key & scale')}>Key & scale</strong>

@@ -28,7 +28,7 @@ test('v5 is deterministic, Recall keeps it (Shuffle moved to v6), v4 still recal
   assert.deepEqual(discoveryV5(41207,40),a)
   assert.deepEqual(recallDiscovery(41207,40,5),a)
   assert.equal(a.discoveryVersion,5)
-  assert.equal(surprise(33).discoveryVersion,6)
+  assert.equal(surprise(33).discoveryVersion,7)
   assert.equal(recallDiscovery(41207,40,4).discoveryVersion,4)
   for(const bad of [-1,12.5,100000,NaN])assert.throws(()=>discoveryV5(bad,50))
 })

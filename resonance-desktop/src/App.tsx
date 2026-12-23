@@ -429,7 +429,9 @@ export default function App(){
       const m=player.mixer
       if(!m)return
       hands.current.get(n)?.release(m.ctx.currentTime)
-      hands.current.set(n,m.hand(player.played,midi.settings.sound||player.played.sound,n,velocity))
+      // Keyboard sound, or the scene's Instrument: a user sound plays its own design (the scene's copy, then the library's).
+      const heard=auditionSound(midi.settings.sound||'Inherit',player.played.sound,findSound,player.played.userSounds)??{sound:player.played.sound}
+      hands.current.set(n,m.hand(player.played,heard.sound,n,velocity,heard.spec))
     },
     noteOff:n=>{hands.current.get(n)?.release(player.mixer?.ctx.currentTime??0);hands.current.delete(n)},
     allOff:()=>{for(const h of hands.current.values())h.release(player.mixer?.ctx.currentTime??0);hands.current.clear()},

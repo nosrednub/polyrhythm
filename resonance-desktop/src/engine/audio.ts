@@ -1045,23 +1045,29 @@ export class Mixer {
   }
   // Fade everything, including reverb and resonator tails, before closing the context.
   // A note played by hand on a MIDI keyboard (midi.ts): the instrument at a strike's level,
-  // through the notes like a strike, until release(at). A hard stop ends it.
-  hand(s:Score,sound:string,midi:number,velocity:number){
+  // through the notes like a strike, until release(at). A hard stop ends it. A user sound comes
+  // with its spec and is rendered first when not cached, as sample() does. handModel names the
+  // last one played (the diagnostics readout).
+  handModel=''
+  hand(s:Score,sound:string,midi:number,velocity:number,spec?:SoundSpec){
     const a=this.ctx,t=a.currentTime,pan=a.createStereoPanner(),level=.0016*80*velocity
     midi=Math.max(12,Math.min(120,Math.round(midi)))
     pan.connect(this.notes)
     let left=0,done=false
     const handle={release:(_at:number)=>{},stop:(_at:number)=>{}}
     const ended=()=>{if(--left<=0){done=true;this.hands.delete(handle);pan.disconnect()}}
-    const model=isRendered(sound)?sound:undefined
+    const model:SoundModel|undefined=spec?soundModel(spec):isRendered(sound)?sound:undefined
+    const key=this.bank.anchor(midi),layer=layerFor(velocity)
+    if(model&&!this.bank.get(model,key,layer))this.bank.render(model,key,layer)
+    this.handModel=model??sound
     left++
-    const h=model&&playNote(a,this.bank,{instrument:model,midi,velocity,gain:level*trims[model],when:t,attackSeconds:s.attack/1000,onended:ended},pan)
+    const h=model&&playNote(a,this.bank,{instrument:model,midi,velocity,gain:level*soundTrim(model),when:t,attackSeconds:s.attack/1000,onended:ended},pan)
     if(h){
       handle.release=at=>{if(!done)h.release(at,.12)}
       handle.stop=at=>{if(!done)h.stop(at);done=true}
     }else{
       left--
-      const legacy=model?fallbackPatch[model]:legacyOf(sound)
+      const legacy=model?fallbackPatch[soundBase(model)]:legacyOf(sound)
       const voices=(partials[legacy]??[[1,wave[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
         const o=a.createOscillator(),g=a.createGain(),peak=t+s.attack/1000,end=peak+Math.max(.06,s.release/1000*length)
         o.type=wave[legacy]??'sine'
