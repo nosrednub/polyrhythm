@@ -1,7 +1,10 @@
 import {palettes,keys,chordAt,playbackBpm,type Score} from '../engine/score.ts'
-import {pieceNow,pieceScene,pieceAudible,pieceBaked,pieceSource,type PieceStrike} from '../engine/pieces.ts'
+import {pieceNow,pieceScene,pieceAudible,pieceLayer,pieceVoices,piecePart,pieceBaked,pieceSource,type PieceStrike} from '../engine/pieces.ts'
 import {pieceLanes,pieceVoiceLane} from '../engine/piece.ts'
 import {liveNotes} from '../engine/perform.ts'
+import {plateModes,plateTail,drawPlate,type PlateHit} from './plate.ts'
+import {drawSeeds,type SeedState} from './seeds.ts'
+import {seedHead,type Lane} from './lanes.ts'
 import {stageViews} from './registry.ts'
 
 // The Pieces views (docs/plans/pieces.md), each drawn from (score, beat) alone, so a
@@ -17,6 +20,10 @@ import {stageViews} from './registry.ts'
 //   a ring with its strikes marked, its dot going round once a ground, so all of them
 //   meet at the top at each downbeat.
 // - Timeline: a piano roll scrolling right to left past a playhead.
+// - Plate and Seeds: the Individual-voices drawers (plate.ts, seeds.ts), given the piece's notes
+//   as their strikes (piecePlate, pieceSeeds).
+// Orrery is left out: its figures need planets at steady whole-number turns. A piece played as
+// written has none, and in every Variation rhythm neighbouring counts (4:3, 3:2, 6:4) weave a single petal.
 const wheelTau=Math.PI*2
 // Part colours: the bass gold, the inner voices and melody from the palette, the variation voices after them.
 function pieceColours(s:Score){
@@ -75,6 +82,8 @@ export function drawPieces(c:CanvasRenderingContext2D,s:Score,b:number,R:number,
   c.save()
   if(view==='Ground clock')groundClock(c,s,b,R)
   else if(view==='Timeline')pieceTimeline(c,s,b,R,w,h)
+  else if(view==='Plate')piecePlate(c,s,b,R,detail)
+  else if(view==='Seeds')pieceSeeds(c,s,b,R,detail)
   else scoreWheel(c,s,b,R,detail)
   c.restore()
   c.globalAlpha=1
@@ -247,6 +256,86 @@ function pieceTimeline(c:CanvasRenderingContext2D,s:Score,b:number,R:number,w:nu
   // The playhead.
   c.globalAlpha=.6;c.strokeStyle='#f2cf8a';c.lineWidth=1.2
   c.beginPath();c.moveTo(play,top-6);c.lineTo(play,bottom+6);c.stroke()
+}
+// How far a note's ring has run, in seconds, a beats after its strike: slowly while it is held, then
+// at the view's own pace, so a held chord keeps its figure.
+const pieceRing=(since:number,d:number,spb:number)=>(since-.65*Math.min(since,d))*spb
+// How hard a note strikes, as Plate and Seeds read a voice's strike (its velocity and its part's level).
+const pieceForce=(s:Score,e:PieceStrike)=>Math.min(1,e.velocity*piecePart(s,e.i).volume/65)
+// The bloom of a ground's downbeat, where the variation voices meet; a piece as written has none.
+const pieceMeet=(s:Score,b:number,spb:number)=>s.piece!.path==='Play'?0:Math.exp(-pieceNow(s,b).t*spb/2)
+
+// Plate: each pitch the piece spans rings its own mode of the plate, low notes the simple ones, as long
+// as the note sounds and at least pedal beats (2.5 s), so a broken chord builds one figure instead of
+// flickering through its notes. A row a MIDI note, in the colour of the part (or white, the key) that struck it last.
+function piecePlate(c:CanvasRenderingContext2D,s:Score,b:number,R:number,detail:number){
+  const bpm=playbackBpm(s),spb=60/bpm,[lo,hi]=pieceSpan(s),cols=pieceColours(s),pedal=2.5*bpm/60,tail=5*plateTail(s)*bpm/60+pedal
+  const lanes=Array.from({length:128},()=>({}) as Lane),pal:string[]=Array(128).fill(liveColour),hits:PlateHit[]=[]
+  const ring=(midi:number,beat:number,d:number,force:number,col:string)=>{
+    if(beat>b)return
+    lanes[midi].mode=Math.max(0,Math.min(plateModes.length-1,Math.floor((midi-lo)/(hi-lo+1)*plateModes.length)))
+    pal[midi]=col
+    hits.push({i:midi,beat:b-pieceRing(b-beat,Math.max(d,pedal),spb)*bpm/60,force})
+  }
+  for(const e of pieceStrikes(s,b-tail,b+1e-9))ring(e.midi,e.beat,e.d,pieceForce(s,e),cols[e.i])
+  for(const e of liveStrikes(b,bpm,b-tail))ring(e.midi,e.beat,e.d,e.velocity,liveColour)
+  drawPlate(c,{...s,count:128},b,R,lanes,pal,hits,detail,(s.glow??72)/72,pieceMeet(s,b,spb))
+}
+
+// Seeds: every note drops the next seed of one golden spiral, so the head grows outward as the piece
+// goes and is whole as it comes round. A head holds whole passes: one breath of the variations (their
+// voices enter and thin out again), and at least seedLeast notes, so a short ground still fills it.
+const seedLeast=89
+export function pieceHeadPasses(s:Score){
+  return Math.max(1,2*pieceVoices(s)-2,Math.ceil(seedLeast/Math.max(1,pieceBaked(pieceSource(s.piece!)).notes.length)))
+}
+const pieceHeads=new WeakMap<Score,Map<number,PieceStrike[]>>()
+function pieceHead(s:Score,h:number,G:number){
+  let kept=pieceHeads.get(s)
+  if(!kept)pieceHeads.set(s,kept=new Map())
+  let list=kept.get(h)
+  if(!list){
+    if(kept.size>3)kept.clear()
+    list=[]
+    // A muted part keeps its seeds, dimmed; a ground at rest under Perform has none.
+    if(h>=0&&s.piece!.accompany!==false)for(let n=h*G;n<(h+1)*G;n++)list.push(...pieceScene(s,n).strikes)
+    kept.set(h,list)
+  }
+  return list
+}
+// The head at a beat, as seeds.ts seedState gives it for voices: the seeds dropped so far, last head's
+// fading over four seconds as a new one starts, and the newest glowing. from is the size it grows from.
+export function pieceSeedState(s:Score,b:number):SeedState&{from:number}{
+  const G=pieceHeadPasses(s),L=pieceBaked(pieceSource(s.piece!)).L,spb=60/playbackBpm(s),h=Math.max(0,Math.floor(b/(G*L)+1e-12))
+  const now=pieceHead(s,h,G),was=pieceHead(s,h-1,G),age=(b-h*G*L)*spb,back=age<4?(1-age/4)**2:0
+  const total=Math.max(now.length,back?was.length:0),st:SeedState&{from:number}={total,shown:new Float32Array(total),old:new Uint8Array(total),
+    owner:new Int16Array(total).fill(-1),since:new Float32Array(total),glows:[],together:pieceMeet(s,b,spb),placed:0,from:back?was.length:now.length}
+  for(let n=0;n<total;n++){
+    const e=now[n],o=was[n]
+    if(e&&e.beat<=b+1e-9){
+      st.shown[n]=1;st.owner[n]=e.i;st.placed++
+      const a=pieceRing(b-e.beat,e.d,spb),force=pieceForce(s,e)
+      if(a<4&&pieceAudible(s,e.i))st.glows.push({i:e.i,index:n,glow:force*Math.exp(-a/1.1),age:a,force})
+    }else if(back&&o){st.shown[n]=back;st.owner[n]=o.i;st.old[n]=1}
+  }
+  return st
+}
+function pieceSeeds(c:CanvasRenderingContext2D,s:Score,b:number,R:number,detail:number){
+  const st=pieceSeedState(s,b),bpm=playbackBpm(s),cols=pieceColours(s),grown=1-st.shown.reduce((a,v,n)=>st.old[n]?Math.max(a,v):a,0)
+  // A new head of another size grows into its own spacing as the old one fades.
+  const size=Math.max(seedLeast,st.from+(st.total-st.from)*grown),lane={seedUnit:R*seedHead/Math.sqrt(size),bass:0} as Lane
+  drawSeeds(c,{...s,count:pieceLanes,layers:cols.map((_,i)=>pieceLayer(s,i)),seedSpirals:undefined},b,R,cols.map((_,i)=>i?lane:{...lane,bass:1}),cols,(s.glow??72)/72,undefined,detail,st)
+  // Keys played live open as white petals round the rim, low notes from the top clockwise, and fold as they are let go.
+  c.globalCompositeOperation='lighter'
+  for(const e of liveStrikes(b,bpm,b-bpm/60*1.5)){
+    const gone=(b-e.beat-e.d)*60/bpm,open=Math.min(1,(b-e.beat)*60/bpm/.25)*(e.held?1:Math.max(0,1-gone/1.5))
+    if(open<=0)continue
+    c.save();c.rotate((e.midi-20.5)/88*wheelTau)
+    glowAt(c,0,-R*.95,R*.13,liveColour,.3*open)
+    c.globalAlpha=(.35+.5*e.velocity)*open;c.fillStyle=liveColour
+    c.beginPath();c.ellipse(0,-R*(.95+.09*open),R*.022,R*.1*open,0,0,wheelTau);c.fill()
+    c.restore()
+  }
 }
 // Registered for the stage (registry.ts): the studio loads this module when a piece opens.
 stageViews.pieces=drawPieces

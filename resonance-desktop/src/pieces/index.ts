@@ -1,6 +1,7 @@
+import type {PieceScore} from '../engine/piece.ts'
 // Public-domain piano scores (docs/pieces/SOURCES.md): Mutopia Project MIDI files converted to
 // Resonance note scores (piece.ts, version 1) by smf.ts, one JSON file each beside this one.
-// The Pieces editor loads a score only when it is chosen (import.meta.glob), and the scene
+// The Pieces editor and New scene load a score only when it is chosen, and the scene
 // keeps its notes, as it does a MIDI file the user opens. Never in the first download.
 export interface LibraryScore {id:string;title:string;composer:string;licence:'Public Domain'|'CC BY 3.0';source:string;maintainer:string;mood:string}
 export const libraryScores:LibraryScore[]=[
@@ -17,3 +18,9 @@ export const libraryScores:LibraryScore[]=[
   {id:'pathetique-adagio',title:'Pathétique Sonata: Adagio cantabile',composer:'Beethoven',licence:'Public Domain',source:'https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=295',maintainer:'Chris Sawer',mood:'a singing line over a murmuring middle voice'},
   {id:'january',title:'The Seasons: January',composer:'Tchaikovsky',licence:'Public Domain',source:'https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1171',maintainer:'Till Rettig',mood:'“By the hearth”'}
 ]
+// The score a Piece menu value names ('score:' and its id), and its notes, each file its own chunk.
+export const libraryEntry=(value:string)=>libraryScores.find(x=>'score:'+x.id===value)
+export async function loadLibraryScore(id:string){
+  return (await import.meta.glob<{default:PieceScore}>('./*.json')['./'+id+'.json']()).default
+}
+export const libraryFailed='This score could not be loaded. Check the connection and try again.'

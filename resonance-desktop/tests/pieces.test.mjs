@@ -301,3 +301,54 @@ test('Pieces on the timeline: a ground\'s downbeat is the full alignment, and Pr
   assert.equal(stepAlignment(prelude,74,1).beat,76)
   assert.ok(stepAlignment(prelude,74,1).full)
 })
+
+// The Pieces views on the Individual-voices drawers (visualizers/pieces.ts, plate.ts, seeds.ts), drawn on a stand-in canvas.
+const {pieceSeedState,pieceHeadPasses,drawPieces}=await import('../src/visualizers/pieces.ts')
+const {plateDrawn}=await import('../src/visualizers/plate.ts')
+const {liveOn,liveNotes}=await import('../src/engine/perform.ts')
+const canvas=(seen={})=>new Proxy(seen,{get:(o,k)=>k in o?o[k]:k.startsWith('create')?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{o[k]=v;if(k==='fillStyle')(o.fills??=new Set).add(v);return true}})
+test('Pieces on Seeds: a head is whole passes, a seed a note in time order, whole as it comes round, and the same after a seek',()=>{
+  // One breath of three voices is four grounds; a long score is a head in one pass.
+  assert.deepEqual([pieceHeadPasses(ground),pieceHeadPasses(prelude)],[4,1])
+  for(const s of [ground,prelude,withPiece(ground,{work:'slow-waltz-d',voices:0})]){
+    const span=pieceHeadPasses(s)*pieceBeats(s),notes=pieceHits(s,0,span).length
+    assert.ok(notes>=89,'a head is never sparse: '+notes)
+    const half=pieceSeedState(s,span/2-.01),whole=pieceSeedState(s,span-.01)
+    assert.equal(half.placed,pieceHits(s,0,span/2-.01).length)
+    assert.deepEqual([whole.placed,whole.total],[notes,notes])
+    // The spiral grows outward in time: every seed up to the newest, none past it.
+    assert.ok(half.shown.every((v,n)=>v===(n<half.placed?1:0)))
+    // The new head starts while the old one fades, then stands alone.
+    const next=pieceSeedState(s,span+.01)
+    assert.ok(next.placed<10&&next.old.some(Boolean))
+    assert.ok(!pieceSeedState(s,span+pieceBeats(s)/2).old.some(Boolean))
+    assert.deepEqual(pieceSeedState(structuredClone(s),span/2-.01),half,'a seek builds the same head')
+  }
+  // A rested ground drops no seeds; a muted part keeps its seeds and stops glowing.
+  assert.equal(pieceSeedState(withPiece(ground,{path:'Perform',accompany:false}),20).total,0)
+  const muted=pieceSeedState(withPiece(ground,{parts:{0:{muted:true}}}),20)
+  assert.equal(muted.placed,pieceSeedState(ground,20).placed)
+  assert.ok(!muted.glows.some(g=>g.i===0))
+})
+test('Pieces on Plate: each sounding note and each key held rings a mode, higher notes more intricate, and drawing changes no sound',()=>{
+  const plate=(s,b)=>{const seen={};drawPieces(canvas(seen),withPiece(s,{view:'Plate'}),b,300,900,900);return {active:plateDrawn.active,energy:plateDrawn.energy,fills:seen.fills}}
+  const rest=withPiece(ground,{path:'Perform',accompany:false})
+  assert.equal(plate(rest,20).active,0,'a ground at rest leaves the sand still')
+  assert.ok(plate(ground,20).active>=3)
+  // A held bass note still rings long after the plate's own tail (1.6 s).
+  const held={...ground,piece:{...ground.piece,work:'file',path:'Play',file:{v:1,title:'',after:'',fidelity:'your file',meter:[4,4],tempo:[[0,60]],length:16,notes:[[0,12,43,80,0],[12,1,80,80,2]]}}}
+  assert.ok(plate(held,6).energy>.05)
+  liveNotes.length=0;liveOn(64,.8,performance.now()/1000-1)
+  try{
+    const live=plate(rest,20)
+    assert.equal(live.active,1)
+    assert.deepEqual(pieceHits(rest,0,64),[])
+    // And as a petal on Seeds.
+    const seen={};drawPieces(canvas(seen),withPiece(rest,{view:'Seeds'}),20,300,900,900)
+    assert.ok(seen.fills.has('#fff1d2'))
+  }finally{liveNotes.length=0}
+  for(const view of ['Plate','Seeds']){
+    const s=validateScore(structuredClone(withPiece(ground,{view})))
+    assert.deepEqual(pieceHits(s,0,64),pieceHits(ground,0,64))
+  }
+})
