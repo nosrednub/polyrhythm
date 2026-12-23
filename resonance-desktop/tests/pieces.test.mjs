@@ -344,6 +344,7 @@ test('Pieces on the timeline: a ground\'s downbeat is the full alignment, and Pr
 
 // The Pieces views on the Individual-voices drawers (visualizers/pieces.ts, plate.ts, seeds.ts), drawn on a stand-in canvas.
 const {pieceSeedState,pieceHeadPasses,drawPieces,heldNameAt}=await import('../src/visualizers/pieces.ts')
+const {scorePatch}=await import('../src/engine/pieceScene.ts')
 const {lakeEye,lakePoint}=await import('../src/visualizers/lake.ts')
 const {plateDrawn}=await import('../src/visualizers/plate.ts')
 const {liveUp,livePedal,liveOn,liveOff,liveAllOff,liveNotes,liveCap,takes,startTake,stopTake,takeNow,takeSaid,takeAtRisk,takeMinutes,takeNoteCap}=await import('../src/engine/perform.ts')
@@ -416,6 +417,15 @@ test('Lake: the same picture after a seek, nothing undefined, less to draw in Li
   assert.deepEqual(...near.map(e=>lakePoint(e,120,90,0).map(round)))
   assert.notDeepEqual(...near.map(e=>lakePoint(e,120,90,400).map(round)))
   assert.equal(lakeEye({...played[2],currentDepth:0},30,1200,800).x,0,'Bass currents at 0 holds it still')
+})
+test('Pedal in a score that has none: it changes with the bass and wherever two notes would blur',()=>{
+  for(const {id} of libraryScores){
+    const {piece}=scorePatch(ground.piece,libraryScore(id),id),{notes,L}=pieceBaked(pieceSource(piece)),{rings,down}=piecePedal(piece)
+    // How much of the piece has two notes below C5 a semitone apart sounding together.
+    const rub=length=>{let n=0;for(let b=.1;b<L;b+=.5){const on=[...new Set(notes.flatMap((e,j)=>e.m<72&&e.b<=b&&b<e.b+length(e,j)?[e.m]:[]))].sort((x,y)=>x-y);n+=on.some((m,q)=>q&&m-on[q-1]===1)}return n/(L*2)}
+    assert.ok(rub((e,j)=>rings[j])<=rub(e=>e.d)+.05,id+' '+rub((e,j)=>rings[j]))
+    assert.ok(down.length>=L/16&&down.every(([a,b],j)=>b-a>.5&&(!j||a>=down[j-1][1])),id)
+  }
 })
 test('A piece saved before the Grand Piano, the pedal, phrasing and the Lake keeps its own sound and look',()=>{
   const {view,pedal,phrasing,parts,...piece}=ground.piece,s=validateScore(JSON.parse(JSON.stringify({...ground,piece})))

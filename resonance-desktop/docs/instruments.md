@@ -272,7 +272,7 @@ Drawbar Organ, Low Strings and Breath Sub are for Bass voices: they hold the cho
 | What | Published | Grand Piano |
 | --- | --- | --- |
 | Prompt decay near E♭4 | about 8 dB a second [1] | 9.3 (C4 7.7) |
-| Aftersound | under a quarter to a third of that rate [1] | C4 1.5, E♭4 3.4 dB a second |
+| Aftersound | under a quarter of that rate [1] | C4 1.5 dB a second (a fifth); E♭4 3.4 (over a third, so quicker than published) |
 | Time to fall 20 dB, small upright | C3 3.8 s, C4 1.7, D4 3.3, A4 2.3, uneven from note to note [2] | C3 3.3, C4 1.95, E♭4 2.0, C5 1.5 |
 | Stiffness B | 1e-5 to 1e-2 across the keyboard, least in the tenor | C2 1.7e-4, C3 1.5e-4, C4 3.3e-4, C5 9.4e-4, C7 8.6e-3 |
 | Strings a note | one in the lowest octave, then two, then three | one below G1, two below C♯3, three above |

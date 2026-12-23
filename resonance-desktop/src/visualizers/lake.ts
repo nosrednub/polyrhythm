@@ -80,7 +80,7 @@ export function drawLake(c:CanvasRenderingContext2D,s:Score,b:number,w:number,h:
   lakeGlow(c,mx,my,mr*6,mr*6,'#cfd8f2',.2*rise)
   c.globalCompositeOperation='source-over'
   c.globalAlpha=.8*rise;c.fillStyle='#e6e8f0';c.beginPath();c.arc(mx,my,mr,0,lakeTau);c.fill()
-  // The hills: a lakeRidge a bar, the newest nearest, rising note by note as it is played.
+  // The hills: a ridge a bar, the newest nearest, rising note by note as it is played.
   const bars=baked.bars,points=lakePoints[detail],local=b-now.start
   let bar=0;while(bar+1<bars.length&&bars[bar+1]<=local+1e-9)bar++
   const part=(local-bars[bar])/((bars[bar+1]??now.L)-bars[bar]),total=now.n*bars.length+bar,keep=lakeRidges[detail]
@@ -198,7 +198,7 @@ export function drawLake(c:CanvasRenderingContext2D,s:Score,b:number,w:number,h:
   }
   c.globalCompositeOperation='source-over';c.globalAlpha=1
 }
-// A bar's lakeRidge, 0 to about 1 across the stage: a rise over each of its notes, higher for longer and higher ones.
+// A bar's ridge, 0 to about 1 across the stage: a rise over each of its notes, higher for longer and higher ones.
 // Kept once its last note has risen; the newest two grow with their strikes.
 const lakeRidgeMemo=new WeakMap<PieceScene,Map<string,Float32Array>>()
 function lakeRidge(s:Score,n:number,j:number,points:number,lo:number,hi:number,b:number|undefined,spb:number){

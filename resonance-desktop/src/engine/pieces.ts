@@ -92,6 +92,20 @@ export function piecePedalKind(p:Piece){
   return kind==='Played'&&!own?'Harmony':kind
 }
 const pedalLift=.05,pedalPress=.22
+// Where a pianist would change it in a score that says nothing: when a new bass comes, or a note a step from one
+// still ringing below E5, where a blur is heard. (A file's own chords are read a bar at a time, too coarse for this.)
+function pedalMarks(notes:PieceBaked['notes']){
+  const marks:number[]=[]
+  let ringing:number[]=[]
+  for(let j=0;j<notes.length;){
+    const b=notes[j].b,now:number[]=[]
+    for(;j<notes.length&&notes[j].b<b+.04;j++)now.push(notes[j].m)
+    const low=Math.min(...ringing)
+    if(!ringing.length||now.some(m=>m<Math.min(low,60)||ringing.some(o=>o!==m&&Math.abs(o-m)<3&&Math.min(o,m)<76))){marks.push(b);ringing=[]}
+    ringing.push(...now)
+  }
+  return marks
+}
 export function piecePedal(p:Piece):PiecePedal|undefined{
   const kind=piecePedalKind(p)
   if(kind==='Off')return
@@ -100,8 +114,9 @@ export function piecePedal(p:Piece):PiecePedal|undefined{
   if(!kinds)pedalMemo.set(baked,kinds=new Map())
   let hit=kinds.get(kind)
   if(!hit){
-    const marks=[...baked.bars,...baked.chords.map(c=>c.b)].sort((x,y)=>x-y).filter((b,j,all)=>!j||b-all[j-1]>.75)
-    const down:[number,number][]=kind==='Played'?score.pedal!.map(([a,b])=>[at(a),at(b)]):marks.map((m,j)=>[m+pedalPress,(marks[j+1]??L)+pedalLift])
+    const marks=p.work==='file'?pedalMarks(notes):[...baked.bars,...baked.chords.map(c=>c.b)].sort((x,y)=>x-y).filter((b,j,all)=>!j||b-all[j-1]>.75)
+    // Changes that come quickly leave it up until the last of them.
+    const down:[number,number][]=kind==='Played'?score.pedal!.map(([a,b])=>[at(a),at(b)]):marks.map((m,j):[number,number]=>[m+pedalPress,(marks[j+1]??L)+pedalLift]).filter(([a,b])=>b-a>.5)
     // The next strike of the same key takes its string over.
     const next=new Map<number,number>(),rings:number[]=Array(notes.length)
     for(let j=notes.length-1;j>=0;j--){
