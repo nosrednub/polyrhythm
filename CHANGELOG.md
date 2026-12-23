@@ -37,5 +37,5 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 - [Hide the side panels](docs/FEATURES.md#side-panels--hide-the-side-panels) for a wider stage, with [ and ].
 - [Jump to](docs/FEATURES.md#tab-map--jump-to-row-and-tab-scope): a row of links at the top of each long tab.
 - [Header ⋯ under 1360 px](docs/FEATURES.md#phone-tools---tools): the header stays on one line.
-- [Studio guide](docs/FEATURES.md#guide--studio-guide): seventeen steps; on a phone it folds to one line.
+- [Studio guide](docs/FEATURES.md#guide--studio-guide): seventeen steps; on a phone it folds to one line, and a long title shortens with … so Continue stays on screen with larger text.
 - [Faster first load](docs/FEATURES.md#fast-start--fast-first-load): rarely used panels load on first use.

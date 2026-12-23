@@ -1041,13 +1041,14 @@ test('phone: the guide is one line at the top of the panel, Continue is never co
     const measure=()=>page.evaluate(()=>{
       const g=document.querySelector('.guide'),next=[...g.querySelectorAll('button')].find(b=>/^(Continue|Finish)$/.test(b.textContent.trim()))
       const r=next.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
-      return {height:g.offsetHeight,covered:!next.contains(hit),inView:r.top>=0&&r.bottom<=innerHeight,text:getComputedStyle(g.querySelector('p')).display}
+      return {height:g.offsetHeight,covered:!next.contains(hit),inView:r.top>=0&&r.bottom<=innerHeight,text:getComputedStyle(g.querySelector('p')).display,
+        by:hit&&!next.contains(hit)?hit.outerHTML.slice(0,160):hit?'':'nothing, at x '+Math.round(r.left)+'–'+Math.round(r.right)+' of '+innerWidth+' ('+[...g.querySelectorAll(':scope>*,:scope>*>*')].filter(e=>e.offsetWidth).map(e=>(e.className||e.tagName)+' '+e.offsetWidth).join(', ')+')'}
     })
     let m=await measure()
     for(const end=Date.now()+5000;(m.covered||!m.inView)&&Date.now()<end;m=await measure())await page.waitForTimeout(50)
     const at='step '+(i+1)+': '
     assert.ok(m.height<=60,at+'the folded guide is '+m.height+' px tall')
-    assert.equal(m.covered,false,at+'Continue is covered')
+    assert.equal(m.covered,false,at+'Continue is covered by '+m.by)
     assert.equal(m.inView,true,at+'Continue is off screen')
     assert.equal(m.text,'none',at+'the text is folded')
     // Step 4 names the voices and Solo: the voices show under the guide.
