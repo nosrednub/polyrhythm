@@ -192,7 +192,7 @@ Music sets the key, scale (thirteen choices), the main instrument, a second blen
 
 **Harmony walk** (under Write progression) writes a progression that travels from chord to chord by one smooth step at a time, keeping two notes and moving one: **Hexatonic** (6 chords), **Octatonic** (8), **Every chord once** (all 24 major and minor chords) or a seeded **Free walk**, with optional sevenths or ninths. **Scale follows chord** lets the melody take each chord's own scale, so it follows chords outside the key.
 
-**Bass voices** (Individual voices): **Add bass voice** in Layers adds a slow bass that strikes each chord's bass note. Turn on **Changes chord** and the chords move on its strikes, so the bass conducts. **Bass dynamics** can swell over the cycle (Cycle arc) or peak when the melody lines up (Meetings). **Bass voice octave** in Music takes the struck bass down to Deeper (−2), never below A0.
+**Bass voices** (Individual voices): **Add bass voice** in Parts adds a slow bass that strikes each chord's bass note. Turn on **Changes chord** and the chords move on its strikes, so the bass conducts. **Bass dynamics** can swell over the cycle (Cycle arc) or peak when the melody lines up (Meetings). **Bass voice octave** in Music takes the struck bass down to Deeper (−2), never below A0.
 
 ### Resonance and the mix
 
@@ -204,9 +204,9 @@ The Mix tab balances struck notes, ambience (bass, chord pad and Air, a soft fil
 
 ### Shapes and layers
 
-For individual voices, the **Layers** tab edits one voice at a time: name, role (melody, bass or drum), instrument, volume, pan, solo, speed and timing, plus a **Step pattern** of up to 16 steps. For repeating groups, Layers sets the instrument, volume, pan, solo and mute of each group.
+For individual voices, the **Parts** tab (called Layers before 2026-12-22) edits one voice at a time: name, role (melody, bass or drum), instrument, volume, pan, solo, speed and timing, plus a **Step pattern** of up to 16 steps. For repeating groups, Layers sets the instrument, volume, pan, solo and mute of each group.
 
-The stage is a layered drawing. **Layers**, in the left rail (the Scene panel on phones), is the one list of its shape layers: pick a row, **Add shape** (a shape tile, **Draw path** or a shuffled shape), **Duplicate shape**, **Delete shape**, **Send back** and **Bring forward**. **Edit shapes** in the Layers header shows the picked layer's frame on the stage, to move, resize and rotate, and its properties on the right: name, hide and mute, size, **Edit path points** (drag, insert and delete vertices), repeats as offset copies or a ring, and its own sound. Up to twelve layers are supported.
+The stage is a layered drawing. **Layers**, in the left rail (the Scene panel on phones), is the one list of its shape layers. Each row has an eye (show or hide the drawing), a speaker (mute its sound), Solo and a lock. Pick a row, **Add shape** (a shape tile, **Draw path** or a shuffled shape), **Duplicate shape**, **Delete shape**, **Send back** and **Bring forward**. **Edit shapes** in the Layers header shows the picked layer's frame on the stage, to move, resize and rotate, and its properties on the right: name, hide and mute, size, **Edit path points** (drag, insert and delete vertices), repeats as offset copies or a ring, and its own sound. Up to twelve layers are supported.
 
 ### Library, favorites and backups
 
