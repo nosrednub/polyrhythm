@@ -68,6 +68,9 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 ![Venus Rose on the Orrery view](docs/screenshots/venus-rose.jpg)
 *Venus Rose on Orrery, half a minute before the reunion. Faint lines join Earth to Venus and Mercury as they move. The five points where Venus and Earth lined up with the Sun are joined in turn, the pentagram of Venus, and the figure closes when all the planets meet.*
 
+![Silk on the Moiré view](docs/screenshots/silk.jpg)
+*Silk on Moiré, 48 seconds into its four-minute cycle. Each of the four voices turns a fine ring grating, centred a little toward it; where neighbouring gratings overlap, their interference glows as fans of soft rays. The fans open as the voices drift apart and close again as they meet.*
+
 ![Between the Words: a Conversation of rings round a vertical line](docs/screenshots/between-the-words.jpg)
 *Between the Words, a Conversation: twelve rings turn round the iris, and the voice sings only where enough of them cross the line together. Each note is a seed on the spiral, over a faint lattice of chords. Rhythm shows Rings, Agreement and how long a conversation lasts.*
 
