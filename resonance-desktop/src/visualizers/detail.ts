@@ -35,7 +35,9 @@ export const detailCaps={
   seedLines:[true,true,false,false],seedSockets:[true,true,true,false],
   // Epicycles: the points the pen's path is sampled at each period, and whether each arm's
   // faint circle is drawn (the arms and the figure always are).
-  armPoints:[2400,2000,1400,900],armCircles:[true,true,true,false]
+  armPoints:[2400,2000,1400,900],armCircles:[true,true,true,false],
+  // Seed spirals: the most arms lit at once (the newest strikes) and meetings drawn.
+  seedArms:[10,10,5,2],seedMeets:[3,3,2,1]
 }
 export const detailSetting={mode:readDetail()}
 // Alignment glow (the timeline under the stage): a soft ring on the stage as every voice

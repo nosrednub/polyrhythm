@@ -23,9 +23,9 @@ function fakePlayer(score,speed){
 }
 const scenes={'Long Arc':longArc,'Celestial Clockwork':presets[0]}
 // Time every frame callback of the renderer: rAF is wrapped so the drawing itself is measured.
-window.measure=async function({scene='Long Arc',view,voices,frames=180,speed=8,trigger}){
+window.measure=async function({scene='Long Arc',view,voices,frames=180,speed=8,trigger,spirals}){
   const base=scenes[scene]
-  const s={...base,...withVoices(base,voices),...(view?{view}:{}),...(trigger?{trigger}:{})}
+  const s={...base,...withVoices(base,voices),...(view?{view}:{}),...(trigger?{trigger}:{}),...(spirals?{seedSpirals:true}:{})}
   const canvas=document.getElementById('stage')
   const fresh=canvas.cloneNode();canvas.replaceWith(fresh)
   const player=fakePlayer(s,speed)

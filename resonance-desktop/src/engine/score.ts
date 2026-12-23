@@ -139,6 +139,10 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // (Alternate), and Arm lengths shares the reach by the golden ratio (Golden) instead of 1/n.
   // Drawing only; absent: every arm forward, lengths 1/n.
   armSpin?:'Alternate'; armLengths?:'Golden'
+  // Seed spirals (Visuals, Seeds): each strike lights the spiral arm through its seed, the
+  // bass sends a wave out from the centre and settled seeds dim (seeds.ts seedLight).
+  // Drawing only; absent draws as before.
+  seedSpirals?:boolean
   // Clean voice ladder (Discovery v4): rungs clear of the pad and bass, with
   // no minor ninths, mud or rough low intervals between them (see ladderTones).
   cleanLadder?:boolean
@@ -397,7 +401,7 @@ function sunflower():Score{
     bassSound:'Bowed bass',bassOctave:-1,bass:52,pad:42,resonance:55,air:10,
     attack:20,release:4200,space:76,delay:16,echoTime:750,feedback:28,tone:3000,ambienceLevel:55,effectsLevel:58,
     chorus:12,reflections:22,roomSize:110,shimmer:18,
-    trail:46,glow:46,links:0,stars:18,cueSeconds:2.5,currentDepth:26,currentPeriod:60,pitchLayout:'Low inside',
+    trail:46,glow:46,links:0,stars:18,cueSeconds:2.5,currentDepth:26,currentPeriod:60,pitchLayout:'Low inside',seedSpirals:true,
     layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
     [bass(2),arpeggio(3),{size:3,floor:72,top:96,kind:'steps'}])
   const runs=[3,5,21,13,8,89,55,34]

@@ -49,6 +49,7 @@ export function validateScore(s:Score):Score{
   check(s.chains===undefined||typeof s.chains==='boolean')
   check(s.armSpin===undefined||s.armSpin==='Alternate')
   check(s.armLengths===undefined||s.armLengths==='Golden')
+  check(s.seedSpirals===undefined||typeof s.seedSpirals==='boolean')
   check(s.melodyShape===undefined||melodyShapes.includes(s.melodyShape))
   check(s.discoveryVersion===undefined||[1,2,3,4,5,6,7].includes(s.discoveryVersion))
   check(s.cleanLadder===undefined||typeof s.cleanLadder==='boolean')

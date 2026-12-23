@@ -8,6 +8,8 @@ A sunflower packs its seeds by one rule. Each new seed grows a golden angle (abo
 
 In Sunflower each voice is a run of that one spiral. Every time a voice plays, it steps a golden angle round and drops its next seed. Low notes fill the centre and high notes the rim. Between meetings one seed falls at a time, glows and settles. When all eight voices meet, the head is whole and it blooms, and the gold lattice between neighbours shows its spirals. Then the old head breathes out and fades while the new one starts from the centre.
 
+Sunflower turns on **Seed spirals**, so the head stays alive once it looks full. Every melody note sends light along the spiral through its new seed, out to the rim and in to the centre. Neighbouring voices' spirals lean opposite ways, as a sunflower's 13 and 21 do, so over a minute you see both families pulse. When two voices play on the same beat, the light runs between them to the seed where their spirals cross, which flares. Each bass note sends a slow ring out from the centre. Settled seeds dim once the next seed in their band falls, so in every band the newest seeds read clearest, a front that travels from the band's inner edge to its outer edge over the four minutes. At the reunion the whole head lights at once.
+
 ## The math
 
 - **Seeds.** Vogel's model: seed n sits at angle n × 137.508° from the top and √(n + ½) spacings from the centre, so every seed takes an equal share of the head.
@@ -15,6 +17,9 @@ In Sunflower each voice is a run of that one spiral. Every time a voice plays, i
 - **Lattice.** Each seed is joined to its two nearest neighbours among the seeds a Fibonacci number before it. These are the spirals (parastichies) a sunflower is read by.
 - **The breath.** The head is a function of the beat. Seeds shown are the strikes so far this cycle. Just after the reunion the last cycle's head fades over a thirtieth of the cycle and drifts outward as it goes.
 - **Timing.** Seeds keeps Orbits' timing exactly: each voice plays once a turn at its play point.
+- **Spiral arms.** The Fibonacci steps split into two families by which way a golden-angle step of that size leans: 1, 3, 8, 21, 55 one way, 2, 5, 13, 34, 89 the other. An arm steps from seed to seed by the nearest of its family, so it follows the spiral the eye reads at each radius, 3, 5 and 8 near the centre, 13 and 21 at the rim. Voices take the two families in turn from the centre out. The light leaves the struck seed at about half the head's radius a second and fades over up to a second, sooner on fast voices.
+- **Meetings.** Between reunions only 3 and 21, 5 and 55, and 8 and 34 meet; 3 and 5 are bass, so the melody pair that meets is 8 and 34, halfway through the cycle. Their spirals lean opposite ways and cross at a seed: the light runs from each struck seed to that crossing. Near misses, such as the voices that almost meet at the golden sections of the cycle (0.382 and 0.618 of the way), only glow.
+- **The growth front.** Each run fills from its inner edge to its outer edge, a seed a turn. A seed stays brightest until the next seed of its run falls, then settles over a fourteenth of the cycle to 40%, so the bright seeds mark how far each run has grown, even on the bass's slow runs.
 
 ## The score
 
@@ -34,5 +39,6 @@ In Sunflower each voice is a run of that one spiral. Every time a voice plays, i
 | --- | --- |
 | The view: runs of the spiral | `seedLanes()`, `seedPoint()` and `seedRun()` in `resonance-desktop/src/visualizers/lanes.ts` |
 | The head, the lattice, the glow, the breath | `resonance-desktop/src/visualizers/seeds.ts` |
+| Seed spirals: arms, meetings, the bass's ring, the growth front | `seedArms()`, `seedArm()` and `seedLight()` in `resonance-desktop/src/visualizers/seeds.ts` |
 | The piece | `sunflower()` in `resonance-desktop/src/engine/score.ts` |
 | Tests | `resonance-desktop/tests/seeds.test.mjs` |
