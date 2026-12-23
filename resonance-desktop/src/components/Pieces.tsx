@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {keys,timeLabel,playbackBpm,type Score} from '../engine/score.ts'
 import {pieceWork,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceViews,maxPieceVoices,pieceNames,type Piece,type PieceScore} from '../engine/piece.ts'
-import {pieceBeats,pieceSource,pieceVoices} from '../engine/pieces.ts'
+import {pieceBeats,pieceSource,pieceVoices,piecePedalKind} from '../engine/pieces.ts'
 import {workPatch,scorePatch,takePatch} from '../engine/pieceScene.ts'
 import {takes,takeNow,takeSaid,startTake,stopTake,takeKept,watchTakes} from '../engine/perform.ts'
 import {download} from '../engine/capture.ts'
@@ -108,7 +108,7 @@ function TakeRecorder({score:s,change}:{score:Score;change:Change}){
   </>
 }
 export function PieceMusic({score:s,change}:{score:Score;change:Change}){
-  const p=s.piece!,register=pieceRegisters.find(([,lo,hi])=>lo===p.low&&hi===p.high)
+  const p=s.piece!,register=pieceRegisters.find(([,lo,hi])=>lo===p.low&&hi===p.high),pedal=piecePedalKind(p),own=p.work==='file'&&!!p.file?.pedal?.length
   return <>
     <hr/><strong {...section('Piece sound')}>Piece sound</strong>
     <label>Variation register<Hint name="Variation register"/><select value={register?register[0]:'own'} onChange={e=>{
@@ -119,6 +119,14 @@ export function PieceMusic({score:s,change}:{score:Score;change:Change}){
       {pieceRegisters.map(([n])=><option key={n}>{n}</option>)}
     </select></label>
     <p>The variation voices take chord tones spread over this range, voice 1 lowest.</p>
+    <label>Pedal<Hint name="Pedal"/><select value={pedal} onChange={e=>edit(s,change,{pedal:e.target.value as Piece['pedal']})}>
+      <option value="Off">Off</option>
+      <option value="Harmony">Follow the harmony</option>
+      {own&&<option value="Played">As played</option>}
+    </select></label>
+    <p>{pedal==='Off'?'Each note stops at its written length.':pedal==='Played'?'The pedal is down where the file has it down.':'The pedal holds each chord’s notes ringing and lifts just after the next chord comes, as a pianist’s foot does.'}</p>
+    <div className="row"><button aria-pressed={!!p.phrasing} onClick={()=>edit(s,change,{phrasing:p.phrasing?undefined:'Breathing'})}>Phrasing</button><Hint name="Phrasing"/></div>
+    <p>{p.phrasing?'Each phrase swells, falls away and eases a little at its end.':'The notes keep strict time and the loudness they were given.'}</p>
     <div className="row"><button disabled={p.path!=='Perform'} aria-pressed={p.accompany!==false} onClick={()=>edit(s,change,{accompany:p.accompany===false?undefined:false})}>Accompaniment</button><Hint name="Accompaniment"/></div>
     <p>{p.path!=='Perform'?'In Perform (Piece path, in Rhythm), the ground can play under your keys or rest.':p.accompany===false?'The ground rests: press Play and only your keys sound.':'The ground (and its variation voices) plays under your keys while the transport plays.'}</p>
     <label>Your playing<Hint name="Your playing"/><select value={p.hands??'Here'} onChange={e=>edit(s,change,{hands:e.target.value==='Silent'?'Silent':undefined})}>
@@ -129,7 +137,8 @@ export function PieceMusic({score:s,change}:{score:Score;change:Change}){
   </>
 }
 const viewText:Record<typeof pieceViews[number],string>={
-  Lake:'Lights come down out of the night to their places on the water and land on their beats. The hills across the lake are the bars played so far.','Score wheel':'A turn is one ground (or one bar of a piece played as written). Pitch is the radius, low inside; each note lights as it sounds and sinks slowly inward, so the repetitions stack like tree rings.',
+  Lake:'Lights come down out of the night to their places on the water and land on their beats. The hills across the lake are the bars played so far, and the sky takes the colour of the harmony.',
+  'Score wheel':'A turn is one ground (or one bar of a piece played as written). Pitch is the radius, low inside; each note lights as it sounds and sinks slowly inward, so the repetitions stack like tree rings.',
   'Ground clock':'The twelve keys round a circle of fifths. The gold hand is the bass, stepping chord to chord; each variation voice is a ring whose dot goes round once a ground, so all meet at the top.',
   Timeline:'A piano roll moving past a gold playhead: low notes at the bottom, each ground’s downbeat a gold line.',
   Plate:'Every note rings a pattern of a square plate, low notes the simple ones, and sand gathers on its still lines. Notes that sound together make one figure.',
