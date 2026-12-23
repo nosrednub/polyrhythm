@@ -28,6 +28,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 - [Points per turn](docs/FEATURES.md#point-presets--points-per-turn-and-rotate-points) and [Points per lap](docs/FEATURES.md#lap-points--points-per-lap-and-rotate-points-repeating-groups): more strike points in one choice.
 - [Start Together or Apart](docs/FEATURES.md#start--start-together-or-apart): watch the voices separate or come together.
 - [Bass voices](docs/FEATURES.md#bass-voices--bass-voices-add-chord-root-changes-chord-dynamics-and-octave): a slow bass that can change the chord.
+- [Add](docs/FEATURES.md#voice-edit--add-duplicate-remove-and-reorder-voices) gives each new voice a note no other voice plays, climbing where the chords allow, instead of repeating one; Add, Duplicate, Remove and Add bass voice now sit above the voice grid in Parts, so they stay put while you add voices.
 - [Harmony walk](docs/FEATURES.md#harmony-walk--harmony-walk) and [Scale follows chord](docs/FEATURES.md#scale-follows-chord--scale-follows-chord).
 - [Space & depth](docs/FEATURES.md#space-depth--chorus-reflections-and-shimmer): Chorus, Reflections and Shimmer.
 - [Feel in a Conversation and a Harmonograph](docs/FEATURES.md#feel-dials--feel-dials): Density sets canons or pens.

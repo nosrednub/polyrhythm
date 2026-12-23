@@ -628,7 +628,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - find: Orbital voices
 - test: studio.browser.mjs :: Orbital voices reaches 88 on a computer: raising it grows the scene, lowering keeps the new voices
 - test: mobile.browser.mjs :: phone: Orbital voices offers up to 48 voices and says why
-- test: many-voices.test.mjs :: growing one voice at a time, in uneven jumps or by Add gives the same scene as one jump
+- test: many-voices.test.mjs :: growing one voice at a time or in uneven jumps gives the same scene as one jump; Add the same timing
 
 ### RHYTHM-EDITOR · Turns pattern
 - where: desktop and phone: Rhythm → Rhythm section
@@ -837,9 +837,15 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 
 ### VOICE-EDIT · Add, duplicate, remove and reorder voices
-- where: desktop and phone: Parts (Individual voices)
-- does: Adds, duplicates or removes a voice and moves it inward or outward.
+- where: desktop and phone: Parts (Individual voices): Add, Duplicate, Remove and Add bass voice in one row above the voice grid, so adding voices never moves them; Inward, Outward and Clear solos below it
+- does: Adds, duplicates or removes a voice and moves it inward or outward. Add puts a new melody voice after the others on a note none of them plays, within E2–C7 under every chord: the next one up from the highest where the chords allow, else the nearest unused note. It takes the next speed of the scene's run, so the voices still meet, and every other voice keeps its note. On a clean voice ladder the new notes form voice groups that never share a note; without a voice ladder or sweep order, past the twelve scale degrees, Add sets the new voice's pattern Pitch shift. With no unused note left, Add takes the note the fewest voices share (never the last one's), or on a voice ladder continues as raising Orbital voices does. Under a Melody shape the shape places the new note. Duplicate stays an exact copy of the selected voice.
 - find: Add | Duplicate | Remove | Inward | Outward
+- test: add-voice.test.mjs :: Add gives each new voice a note no melody voice plays, the next one up, and keeps every other note
+- test: add-voice.test.mjs :: Add continues the speed run, so the voices still meet on whole turns
+- test: add-voice.test.mjs :: Singing Sand: six Adds climb from its top note in steps, each on its own note
+- test: add-voice.test.mjs :: Add after Remove or Add bass voice still finds a new note; Duplicate stays an exact copy
+- test: studio.browser.mjs :: Add stays put above the voice grid: repeated clicks at one spot each add a voice on a new note
+- test: mobile.browser.mjs :: phone: Add stays put above the voice grid, and each tap at one spot adds a voice
 - test: many-voices.test.mjs :: Add and Duplicate reach 88 voices; the turns pattern can set them all
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 

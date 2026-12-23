@@ -2251,6 +2251,38 @@ test('Orbital voices reaches 88 on a computer: raising it grows the scene, lower
   await click('Pause')
 })
 
+// Add sits above the voice grid, so clicking it again and again at one spot
+// lands every time: the button never moves as the grid grows. Each new voice
+// takes a note no melody voice plays (layers.ts addVoice; add-voice.test.mjs).
+test('Add stays put above the voice grid: repeated clicks at one spot each add a voice on a new note',async t=>{
+  const {page,click,score}=await studio(t,'Singing Sand')
+  await click('Parts')
+  const add=page.getByRole('button',{name:'Add',exact:true})
+  await add.scrollIntoViewIfNeeded()
+  const box=await add.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
+  // Where it is laid out (a pressed button shrinks a little: :active).
+  const spot=()=>add.evaluate(el=>{const r=el.parentElement.getBoundingClientRect();return [r.x,r.y,el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight]})
+  const at=await spot(),base=(await score()).count
+  const stored=n=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].count===n,n)
+  for(let k=1;k<=8;k++){
+    await page.mouse.click(x,y)
+    await stored(base+k)
+    assert.deepEqual(await spot(),at,'Add moved after click '+k)
+  }
+  // A quick burst at the same spot: every click lands.
+  for(let k=0;k<6;k++)await page.mouse.click(x,y)
+  await stored(base+14)
+  assert.deepEqual(await spot(),at)
+  assert.equal(await page.locator('.voices button').count(),base+14)
+  // The grid comes after the actions.
+  const grid=await page.locator('.voices').boundingBox()
+  assert.ok(grid.y>=box.y+box.height,'voice grid below the actions')
+  // The first new voices climb above the scene's highest note, each on its own.
+  const s=await score()
+  assert.equal(s.ladderGroups.reduce((a,g)=>a+g.size,0),base+14)
+  assert.ok(s.ladderGroups.some(g=>g.kind==='steps'&&g.above&&g.top===96),'a voice group above the others holds the new voices')
+})
+
 // Share links. A desktop shares by copying (navigator.share is removed, as on
 // most desktop browsers); the clipboard is stubbed so the copied text is read.
 const copyOnly=()=>{

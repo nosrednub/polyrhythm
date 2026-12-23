@@ -787,6 +787,27 @@ test('phone: Orbital voices offers up to 48 voices and says why',async t=>{
   await audit(page,'phone 48 voices Layers')
 })
 
+// Add sits above the voice grid in the Parts sheet: tapping one spot again
+// and again adds a voice each time, and the button never moves.
+test('phone: Add stays put above the voice grid, and each tap at one spot adds a voice',async t=>{
+  const {page,panel,poke,score}=await studio(t,'phone','Singing Sand')
+  await panel('Parts')
+  const add=page.getByRole('button',{name:'Add',exact:true})
+  await add.scrollIntoViewIfNeeded()
+  const box=await add.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
+  // Where it is laid out (a pressed button shrinks a little: :active).
+  const spot=()=>add.evaluate(el=>{const r=el.parentElement.getBoundingClientRect();return [r.x,r.y,el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight]})
+  const at=await spot(),base=(await score()).count
+  const stored=n=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].count===n,n)
+  for(let k=1;k<=8;k++){
+    await poke(x,y)
+    await stored(base+k)
+    assert.deepEqual(await spot(),at,'Add moved after tap '+k)
+  }
+  assert.equal(await page.locator('.voices button').count(),base+8)
+  await audit(page,'phone Parts after Add')
+})
+
 test('phone: a shared link opens its scene over the last one, and Share uses the share sheet',async t=>{
   const share=()=>{
     Object.defineProperty(navigator,'share',{value:async data=>{window.shared=data},configurable:true})

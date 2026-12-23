@@ -134,7 +134,7 @@ export const aliases:Record<string,string>={
   'Starting positions':'alignment offsets phases',
   'Start':'together apart begin beginning playhead line up lined up converge converging separate separating come together spread out watch meet first',
   'Jump to together':'skip seek playhead line up lined up meet reunion convergence now','Jump to apart':'skip seek playhead spread out scattered separated now','Fine drift':'free timing offset','Shift':'microtiming',
-  'Add':'voice layer','Remove':'voice layer','Role':'bass drum drums percussion melody','Travel':'reverse alternate ease',
+  'Add':'voice layer new voice more voices next note','Remove':'voice layer','Role':'bass drum drums percussion melody','Travel':'reverse alternate ease',
   'Turns pattern':'custom rhythm ratios randomize','Pattern length':'step pattern rests accent',
   'Note trigger':'strike points geometry angular coincidence intersections play point view rhythm',
   'Bell angle':'view rhythm pendulum bell lilt long short swing figure','Bow angle':'view rhythm strings bow slant lilt figure',
