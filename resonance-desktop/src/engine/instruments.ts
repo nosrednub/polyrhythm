@@ -9,8 +9,8 @@
 
 import {isBed,renderBed,type BedSound} from './beds.ts'
 
-// Append only (score.ts instruments, saved scenes). The last three are the sustained bass family.
-export const renderedInstruments=['Felt Piano','Glass Bell','Celesta','Wood Marimba','Vibraphone','Harp','Kalimba','Singing Bowl','Soft Pad','Warm Bass','Drawbar Organ','Low Strings','Breath Sub'] as const
+// Append only (score.ts instruments, saved scenes). Drawbar Organ to Breath Sub are the sustained bass family.
+export const renderedInstruments=['Felt Piano','Glass Bell','Celesta','Wood Marimba','Vibraphone','Harp','Kalimba','Singing Bowl','Soft Pad','Warm Bass','Drawbar Organ','Low Strings','Breath Sub','Grand Piano'] as const
 export type RenderedInstrument=typeof renderedInstruments[number]
 // Sounds for bass voices: the Sound designer and the instrument previews play them an octave lower.
 export const bassInstruments:readonly string[]=['Warm Bass','Drawbar Organ','Low Strings','Breath Sub']
@@ -27,8 +27,9 @@ export const legacyPartials:Record<string,number[][]>={
 export const legacyWaves:Record<string,OscillatorType>={Triangle:'triangle',Square:'square',Saw:'sawtooth'}
 // What a user sound can start from: a rendered instrument or an original patch.
 export type SoundBase=RenderedInstrument|LegacySound
-// 'Body' is internal: the Resonance body partials (sub octave and a detuned unison) as one buffer.
-export type ModelName=RenderedInstrument|'Body'
+// Internal: 'Body' is the Resonance body partials (sub octave and a detuned unison) as one buffer, and
+// 'Open Strings' the strings that answer a Grand Piano note while the sustain pedal holds the dampers up.
+export type ModelName=RenderedInstrument|'Body'|'Open Strings'
 // A user sound (sounds.ts): a base with designed parameters, named base~hash of its canonical
 // parameters, registered in designedModels when first used.
 export type DesignedName=`${SoundBase}~${string}`
@@ -52,6 +53,8 @@ export interface Model {
   base?:SoundBase
   gain?:number
   tail?:number
+  // A real damper: the time constant (s) a note falls with once let go, whatever the Release. Infinity: no damper.
+  damp?:(midi:number)=>number
   summary:string
   // Longest render in seconds; the tail fades to exact zero before it.
   maxSeconds:number
@@ -73,6 +76,9 @@ const clampTo=(x:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,x))
 const noteHz=(midi:number)=>440*2**((midi-69)/12)
 // Register scaling of decay times: halves every `per` semitones above `ref`.
 const register=(midi:number,ref:number,per:number)=>2**(-(midi-ref)/per)
+
+// Dampers stop a mid string in about a third of a second (60 dB), a heavy bass string in about a second; the top octave and a half has none.
+const pianoDamp=(midi:number)=>midi>=90?Infinity:.045+.1*clampTo((64-midi)/40,0,1)
 
 export const models:Record<ModelName,Model>={
   'Felt Piano':{name:'Felt Piano',maxSeconds:10,fadeIn:.0015,attack:.01,ripple:1.5,
@@ -237,6 +243,40 @@ export const models:Record<ModelName,Model>={
       const T=clampTo(60*register(midi,33,36),15,60)
       const partials:Partial[]=[{freq:f0,amp:1,t60:T},{freq:f0*2,amp:.3*(.35+.65*bright),t60:T*.8,phase:rand()*6.283},{freq:f0*3,amp:.08*bright*bright,t60:T*.6,phase:rand()*6.283}]
       return {partials,noise:[{level:.012+.016*bright,decay:.22,low:120,high:(500+900*bright)*clampTo(f0/110,.7,2)}],swell:.45}
+    }},
+  // The numbers beside their published targets: scripts/piano.mjs, docs/instruments.md.
+  'Grand Piano':{name:'Grand Piano',maxSeconds:10,fadeIn:.0015,attack:.012,ripple:3,damp:pianoDamp,
+    summary:'Concert grand: stiff-string partials (B by register), one to three strings a note a fraction of a cent apart, fast prompt sound and slow aftersound, losses rising with frequency, a felt hammer that hardens with velocity, strike-point comb, soundboard response, key and felt knock.',
+    voice(f0,midi,bright,rand){
+      const B=Math.exp(-.0847*midi-5.82)+Math.exp(.0926*midi-13.64),T=clampTo(8*register(midi,60,21),1.4,15),partials:Partial[]=[]
+      const strings=midi<31?1:midi<49?2:3,strike=1/(8+8*clampTo((midi-60)/40,0,1)),felt=(190+760*bright**1.4)*(f0/262)**.42
+      for(let k=1;k<=56;k++){
+        const f=f0*k*Math.sqrt((1+B*k*k)/(1+B))
+        // Nothing louder than -60 dB is up there below C6, so those notes keep a quarter of the samples.
+        if(f>(midi<84?5500:9500))break
+        const oct=Math.log2(f),board=(1+.22*Math.sin(5.3*oct+1.1)+.16*Math.sin(11.7*oct))/(1+(70/f)**2)
+        const a=(Math.abs(Math.sin(Math.PI*k*strike))+.05)*board*(.85+.3*rand())/(1+(f/felt)**2)/(1+(f/4500)**2)
+        const kHz=f/1000,t60=1/((1+.03*(k-1))/T+.045*kHz+.03*kHz*kHz),phase=k>1?1.6*rand():0
+        partials.push({freq:f,amp:a,t60,phase})
+        // The strings part company: what they move against each other barely reaches the soundboard and rings on.
+        if(k<=12)for(const side of strings>1?[-1,1]:[1])
+          partials.push({freq:f*2**(side*(.25+.35*rand())/1200),amp:a*(strings>1?.09:.14),t60:Math.min(30,4.2*t60),phase:phase+2*rand()})
+      }
+      const scale=1.6/partials.reduce((s,p)=>s+p.amp,0),high=clampTo((midi-66)/30,0,1)
+      for(const p of partials)p.amp*=scale
+      // The board's own lowest modes, knocked by every key.
+      for(const [freq,amp,t60] of [[58,.6,.3],[103,1,.26],[161,.8,.2],[247,.5,.14]])partials.push({freq,amp:amp*(.018+.02*bright)*(1+high),t60,phase:rand()*6.283})
+      return {partials,noise:[{level:.02+.035*bright,decay:.012,low:60,high:420},{level:(.006+.03*bright)*(1+high),decay:.0035,low:700,high:2200+4200*bright}]}
+    }},
+  'Open Strings':{name:'Open Strings',maxSeconds:8,fadeIn:.003,attack:.5,ripple:3,damp:pianoDamp,
+    summary:'Sympathetic strings (internal): with the pedal down, the undamped strings that share partials with a Grand Piano note rise softly after it and ring until the pedal lifts.',
+    voice(f0,midi,bright,rand){
+      const T=clampTo(9*register(midi,60,24),2.5,12),partials:Partial[]=[]
+      for(const [ratio,amp] of [[1,.5],[2,1],[3,.75],[4,.4],[5,.22],[6,.15]]){
+        const f=f0*ratio
+        if(f<3500)for(const cents of [-1.5,1.3])partials.push({freq:f*2**(cents/1200),amp:amp/(1+(f/1100)**2),t60:T/(1+f/2500),rise:.25+.1*rand(),phase:rand()*6.283})
+      }
+      return {partials}
     }},
   Body:{name:'Body',maxSeconds:8,fadeIn:.003,attack:.01,ripple:1.5,
     summary:'Resonance body (internal): the legacy sub-octave (0.75 x register weight) and detuned unison (0.3, x1.0035) partials as one buffer; pre-normalisation peak exposed as scale.',

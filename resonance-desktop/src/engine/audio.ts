@@ -20,7 +20,7 @@ export function isRendered(name:string|undefined):name is RenderedInstrument{ret
 // sound made from an original patch falls back to that patch itself.
 export const fallbackPatch:Record<SoundBase,string>={'Felt Piano':'Felt','Glass Bell':'Glass',Celesta:'Glass',
   'Wood Marimba':'Marimba',Vibraphone:'Marimba',Kalimba:'Marimba','Soft Pad':'Pad','Singing Bowl':'Pad',Harp:'Felt','Warm Bass':'Sine',
-  'Drawbar Organ':'Pad','Low Strings':'Pad','Breath Sub':'Sine',Glass:'Glass',Felt:'Felt',Marimba:'Marimba',Pad:'Pad',Sine:'Sine',Triangle:'Triangle',Square:'Square',Saw:'Saw'}
+  'Drawbar Organ':'Pad','Low Strings':'Pad','Breath Sub':'Sine','Grand Piano':'Felt',Glass:'Glass',Felt:'Felt',Marimba:'Marimba',Pad:'Pad',Sine:'Sine',Triangle:'Triangle',Square:'Square',Saw:'Saw'}
 const legacyOf=(name:string)=>isRendered(name)?fallbackPatch[name]:name
 // Loudness trims: the strike gain of a rendered note (peak 0.9) relative to a legacy partial of
 // amplitude 1. Measured with `node scripts/mixer.mjs --levels`: an equal-velocity dry strike
@@ -31,7 +31,7 @@ const legacyOf=(name:string)=>isRendered(name)?fallbackPatch[name]:name
 // designer bases play at their oscillators' own level: the pre-normalisation peak over 0.9 (`--legacy`).
 export const trims:Record<SoundBase,number>={'Felt Piano':2.51,'Glass Bell':.93,Celesta:.93,'Wood Marimba':1.68,
   Vibraphone:1.02,Harp:1.51,Kalimba:1.25,'Singing Bowl':.9,'Soft Pad':1.02,'Warm Bass':.98,
-  'Drawbar Organ':.4,'Low Strings':.5,'Breath Sub':.44,
+  'Drawbar Organ':.4,'Low Strings':.5,'Breath Sub':.44,'Grand Piano':1.65,
   Glass:1.22,Felt:1.23,Marimba:1.3,Pad:1.56,Sine:1.14,Triangle:.52,Square:.57,Saw:.54}
 // A user sound (sounds.ts) plays at its base's trim times its own level. The damper the scene's
 // Release sets is scaled by the model's tail: 2 for the sustained bass family, a user sound's Tail
