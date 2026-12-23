@@ -1621,7 +1621,7 @@ test('Discovery 76 shows its bass chord clock and counts down to its arms and ne
   assert.equal(await chord.inputValue(),String(1/12))
   assert.equal(await chord.locator('option:checked').innerText(),'Every 1/12 cycle · on each bass strike')
   assert.equal(await chord.locator('option').count(),8)
-  const readout=label=>page.locator('.stats div').filter({has:page.locator('small',{hasText:new RegExp('^'+label+'$')})}).locator('span')
+  const readout=label=>page.locator('.stats div').filter({has:page.locator('small',{hasText:new RegExp('^'+label+'$')})}).locator('span:not(.hint)')
   assert.ok(await button('Play').isVisible())
   // Stopped at the start: the arms return after the 24-minute cycle, and the
   // 96-turn voice meets the 24-turn bass after one minute.
