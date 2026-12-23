@@ -498,6 +498,11 @@ export function Tooltips(){
     document.addEventListener('click',swallow,true)
     document.addEventListener('keydown',key)
     document.addEventListener('scroll',scrolled,true)
+    // A ? pressed or under the pointer, or a control reached by keyboard, before the tips arrived (they load
+    // just after the studio draws) explains itself now.
+    const a=document.activeElement,over=[...document.querySelectorAll<HTMLElement>(':hover')].pop()
+    if(a instanceof HTMLElement&&(a.matches('[data-help]')||a.matches(':focus-visible')))show({target:a,type:'focusin'} as unknown as Event)
+    else if(over?.closest('.hint'))show({target:over,type:'mouseover'} as unknown as Event)
     return ()=>{
       clearTimeout(pending)
       document.removeEventListener('mouseout',leave)

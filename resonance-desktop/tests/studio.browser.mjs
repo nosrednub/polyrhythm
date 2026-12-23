@@ -55,11 +55,13 @@ async function studio(t,scene='Sixfold',init){
   const preset=label=>menu('Preset').selectOption({label})
   const field=name=>page.locator('label').filter({has:page.locator('[data-help="'+name+'"]')}).locator('select')
   const score=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0])
+  // Shuffle, and the scene it opened: its engine may still be on its way (Loading… first).
+  const shuffle=async()=>{const name=(await score()).name;await click('Shuffle');await page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name!==n,name)}
   await click('Skip')
   await preset(scene)
   // Feel opens first for someone new; these tests start from the detailed editors.
   await click('Rhythm')
-  return {page,button,click,menu,preset,score,field}
+  return {page,button,click,menu,preset,score,field,shuffle}
 }
 test('disabling and restoring harmony keeps the edited sequence',async t=>{
   const {page,menu,click,score}=await studio(t)
@@ -1082,9 +1084,9 @@ test('Freeze on a shape layer keeps the transport running for the whole scene',a
   assert.equal((await score()).stack[1].content.epoch,undefined)
 })
 test('Shuffle builds a v7 discovery that survives reload, and Recall rebuilds v7, v6, v5, v4, v3, v2 and v1 numbers',async t=>{
-  const {page,click,menu,field,score}=await studio(t)
+  const {page,click,menu,field,score,shuffle}=await studio(t)
   const library=async()=>{if(!await page.locator('.library details').evaluate(d=>d.open))await page.locator('.library summary').click()}
-  await click('Shuffle')
+  await shuffle()
   const shuffled=await score()
   assert.equal(shuffled.discoveryVersion,7)
   // Notes sounding in every shape layer (a v6 or v7 scene may stack a second
@@ -1608,6 +1610,7 @@ test('Find a tool knows plain words for camera angles, colours, groups, saving a
     camera:['3D','Zoom'],glow:['Bloom'],tonic:['Key'],major:['Scale']}
   for(const [word,names] of Object.entries(words)){
     await search.fill(word)
+    await page.locator('.results button,.results p:not(:text-is("Loading…"))').first().waitFor()
     const found=(await page.locator('.results button').evaluateAll(list=>list.map(b=>b.firstChild?.textContent?.trim())))
     for(const name of names)assert.ok(found.includes(name),'"'+word+'" should offer '+name+'; found '+found.join(', '))
   }
@@ -1620,7 +1623,12 @@ test('Find a tool reaches the header, transport, Speed and Composition, and know
   const {page,score}=await studio(t,'Still Water')
   const before=await score()
   const search=page.getByRole('searchbox',{name:'Find a tool'})
-  const results=async q=>{await search.fill(q);return page.locator('.results button').evaluateAll(list=>list.map(b=>b.firstChild?.textContent?.trim()))}
+  const results=async q=>{
+    await search.fill(q)
+    // The index loads just after the studio draws.
+    await page.locator('.results button,.results p:not(:text-is("Loading…"))').first().waitFor()
+    return page.locator('.results button').evaluateAll(list=>list.map(b=>b.firstChild?.textContent?.trim()))
+  }
   // [query, names it must offer, the name that must rank first]
   for(const [q,names,top] of [['louder',['Master volume','Volume']],['quieter',['Master volume','Volume']],['drums',['Role'],'Role'],
     ['change instrument',['Instrument'],'Instrument'],['minor key',['Key','Scale']],['background colour',['Palette']],
@@ -1948,6 +1956,9 @@ test('Feel tips name its own dials, and Density offers to clear a solo it needs 
   await page.locator('.feel .needs').getByRole('button',{name:'Clear solos',exact:true}).click()
   assert.equal((await score()).ensemble.soloGroup,undefined)
   assert.equal(await density.getAttribute('aria-disabled'),null)
+  // Tips load just after the studio draws: a ? explains itself once they are here.
+  await page.locator('aside .hint').first().hover()
+  await page.getByRole('tooltip').waitFor()
   await page.mouse.move(700,400)
   await page.locator('aside').getByRole('slider',{name:'Depth',exact:true}).focus()
   const tip=await page.getByRole('tooltip').innerText()
@@ -2101,14 +2112,14 @@ test('Notes 50–60 in Shuffle options gives 50 to 60 voices or pattern notes, u
   assert.equal(await panel.locator('.notesRange output').innerText(),'50–60','the range persists')
 })
 test('Back and Forward return scenes as they were left, with their undo steps, and survive a reload',async t=>{
-  const {page,click,button,score}=await studio(t)
+  const {page,click,button,score,shuffle}=await studio(t)
   const back=button('Back to previous scene'),forward=button('Forward to next scene')
   const original=await score()
   const volume=page.getByRole('slider',{name:'Master volume',exact:true})
   await volume.fill('31')
   const edited=await score()
   assert.equal(edited.volume,31)
-  await click('Shuffle')
+  await shuffle()
   await volume.fill('22')
   const shuffled=await score()
   assert.equal(await forward.isDisabled(),true)
@@ -2130,9 +2141,9 @@ test('Back and Forward return scenes as they were left, with their undo steps, a
   assert.deepEqual(await score(),original)
 })
 test('More like this keeps the mood, arrangement, key and size of the open scene',async t=>{
-  const {page,click,score}=await studio(t)
+  const {page,click,score,shuffle}=await studio(t)
   const {chip,recall}=shufflePanel(page)
-  await click('Shuffle')
+  await shuffle()
   const first=await score()
   await click('Shuffle options')
   await chip('More like this').click()
@@ -2166,9 +2177,9 @@ test('More like this from Between the Words gives another Conversation that reca
   assert.equal(exact,true,'its link rebuilds it exactly')
 })
 test('Add as layer stacks a quieter shuffled shape on the scene, plays, and Undo removes it',async t=>{
-  const {page,click,button,score}=await studio(t)
+  const {page,click,button,score,shuffle}=await studio(t)
   const {chip}=shufflePanel(page)
-  await click('Shuffle')
+  await shuffle()
   const main=await score()
   // A v6 shuffle may already hold a second shape layer of its own.
   const own=main.stack?.length??1
@@ -2272,9 +2283,9 @@ test('a discovery link opens that exact scene, cleans the address and keeps the 
   assert.deepEqual(await score(),before)
 })
 test('Share copies a link that opens the same discovery in another browser; edits and presets are handled',async t=>{
-  const {page,click,score,preset}=await studio(t,'Sixfold',copyOnly)
+  const {page,click,score,preset,shuffle}=await studio(t,'Sixfold',copyOnly)
   const home=server.resolvedUrls.local[0]
-  await click('Shuffle')
+  await shuffle()
   const shuffled=await score()
   const number=shuffled.name.match(/^Discovery (\d+)/)[1]
   await click('Share')
@@ -2702,7 +2713,7 @@ test('Randomize draws a scene from every tab, keeps the volume, survives reload,
   assert.equal(next.volume,37)
   assert.equal(await button('Undo').isDisabled(),true)
   // Recent discoveries keep it, and Share sends a link that opens it in another browser.
-  assert.ok(await page.locator('.library select option',{hasText:'Random #'+next.seed}).count())
+  await page.locator('.library select option',{hasText:'Random #'+next.seed}).first().waitFor({state:'attached'})
   await click('Share')
   await page.waitForFunction(()=>window.copied)
   const url=await page.evaluate(()=>window.copied)
@@ -4093,6 +4104,20 @@ test('Find a tool waits for a panel still loading, then focuses its control, unl
   await idle()
   assert.equal(await pace.count(),1,'focus stays on Pace')
   assert.equal(await page.locator('.finderTip').count(),0,'no note for the older search')
+})
+// Find a tool's index and the tips load just after the studio draws. Enter pressed before the index is here
+// opens the first result once it arrives; a ? hovered before the tips are here explains itself once they are.
+test('Enter in Find a tool and a hovered ? work before their parts arrive',async t=>{
+  const {page,release}=await heldStudio(t,['/src/components/ToolFinder.tsx','/src/components/Help.tsx'])
+  const finder=page.getByRole('searchbox',{name:'Find a tool'})
+  await finder.fill('Pace')
+  await page.locator('.finder .results p').filter({hasText:/^Loading…$/}).waitFor()
+  await finder.press('Enter')
+  release['/src/components/ToolFinder.tsx']()
+  await page.locator('[role=slider][aria-label="Pace"]:focus').waitFor()
+  await page.locator('aside .hint').first().hover()
+  release['/src/components/Help.tsx']()
+  await page.getByRole('tooltip').waitFor()
 })
 // Jump to a section whose part is still loading (MIDI, in Mix): it scrolls there once the part has drawn.
 test('Jump to a section still loading scrolls to it once it has drawn',async t=>{

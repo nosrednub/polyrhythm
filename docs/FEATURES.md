@@ -67,9 +67,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### FIND-A-TOOL · Find a tool search
 - where: desktop: header search field · phone: header search field, on-screen keyboard
-- does: Searches every control by name or plain words and opens, focuses and flashes it, or says what to choose first; never edits the scene. Reaches the saving tools too: Save as preset, Reset preset, Favorite, Export backup and Import backup.
+- does: Searches every control by name or plain words and opens, focuses and flashes it, or says what to choose first; never edits the scene. Reaches the saving tools too: Save as preset, Reset preset, Favorite, Export backup and Import backup. Enter pressed before its index has loaded opens the first result once it arrives.
 - test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
 - test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite
+- test: studio.browser.mjs :: Enter in Find a tool and a hovered ? work before their parts arrive
 - test: studio.browser.mjs :: Find a tool says what to do first for disabled shape, solo and voice order buttons
 - test: mobile.browser.mjs :: phone: Find a tool notes are on screen from the Scene panel, the ⋯ tools and the editor
 - test: studio.browser.mjs :: finder opens advanced controls and explains inactive options without changing a scene
@@ -262,11 +263,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### HELP-TIPS · Help tips
 - where: desktop: hover a control, focus it with the keyboard, or click its ? · phone: tap a ? or long-press a button
-- does: Explains each control in a tooltip; Escape hides it. A mouse click shows no tip for the control it focuses, and no hover tip until the pointer moves, so tips never cover the controls under a click.
+- does: Explains each control in a tooltip; Escape hides it. A mouse click shows no tip for the control it focuses, and no hover tip until the pointer moves, so tips never cover the controls under a click. A ? hovered or pressed, or a control reached by keyboard, before the tips have loaded explains itself once they arrive.
 - test: studio.browser.mjs :: a click shows no tip over the controls under it; the ?, keyboard focus and hover still explain
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: mobile.browser.mjs :: double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press
 - test: features.test.mjs :: every Find a tool entry has a Help tip
+- test: studio.browser.mjs :: Enter in Find a tool and a hovered ? work before their parts arrive
 
 ### GUIDE · Studio guide
 - where: desktop: header Guide · phone: ⋯ → Guide; the card is one sticky line at the top of the panel (step, title, Skip, Back, Continue) so the controls it names stay in view, and a tap on the title unfolds the text, which scrolls with the panel

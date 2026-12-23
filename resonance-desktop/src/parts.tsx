@@ -16,7 +16,7 @@ export const loadFinder=once(()=>import('./components/ToolFinder.tsx'))
 export const Tooltips=part(once(()=>import('./components/Help.tsx')),m=>m.Tooltips,()=>null)
 // Panels.
 export const Library=part(once(()=>import('./components/Library.tsx')),m=>m.Library,()=><div className="library" data-loading="">
-  <div className="libraryActions"><button disabled>Share</button><button className="star" disabled>☆ Favorite</button></div>
+  <div className="libraryActions"><button disabled>Share</button><button className="star" aria-label="Favorite" disabled>☆ Favorite</button></div>
   <Loading label="Library"/></div>)
 // Placeholders of panels that open on top close on Escape (and a press outside) as the panels do.
 export const ShufflePanel=part(once(()=>import('./components/ShufflePanel.tsx')),m=>m.ShufflePanel,p=><Pending className="panel shufflePanel" label="Shuffle options" close={p.close} outside/>)

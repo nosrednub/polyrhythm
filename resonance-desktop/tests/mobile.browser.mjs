@@ -698,6 +698,8 @@ test('iPhone: the Night mode sheet says that sound stops when the screen locks',
   await tap('More tools')
   await tap('Night mode')
   const sheet=page.getByRole('dialog',{name:'Night mode'})
+  // Night mode loads on first use: its sheet holds a placeholder until then.
+  await sheet.getByRole('button',{name:'Screen saver',exact:true}).waitFor()
   assert.match(await sheet.innerText(),/sound stops when the screen locks\. Keep the screen on \(Night dims it\) and plug in/)
   await audit(page,'iPhone Night sheet')
 })

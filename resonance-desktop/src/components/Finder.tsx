@@ -17,6 +17,8 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
   const input=useRef<HTMLInputElement>(null),closing=useRef(0)
   // The search being opened: busy while its panel loads; a newer search, or focus moved meanwhile, wins.
   const latest=useRef(0),[busy,wait]=useState(false)
+  // Enter pressed before the index arrived: the first result opens once it is here, if the field still has focus.
+  const queued=useRef(false)
   function currentFamily(entry:Entry){
     const source=entry.tab==='Music'?master:score
     return source.conversation?'Conversation':source.harmonograph?'Harmonograph':source.ensemble?'Repeating groups':'Individual voices'
@@ -39,6 +41,11 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
   }
   const matches=q&&data?data.entries.filter(e=>q.split(/\s+/).every(word=>
     [e.name,data.aliases[e.name],e.tab,data.tabWords[e.tab]].join(' ').toLowerCase().includes(word))).sort((a,b)=>rank(a)-rank(b)):[]
+  useEffect(()=>{
+    if(!data||!queued.current)return
+    queued.current=false
+    if(matches[0]&&document.activeElement===input.current)open(matches[0])
+  },[data])
   // Each branch looks for its control once the panels it opened have drawn, those that load on first use included:
   // as soon as its control is there (a placeholder's does not count), or once scope holds no placeholder.
   async function reach(scope:()=>Element|Document|null|undefined,locate:()=>Element|null|undefined){
@@ -167,9 +174,10 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
     <input type="search" ref={input} aria-label="Find a tool" placeholder="Find a tool" value={query}
       // A tap on a result can blur the field before its click lands, so the list closes a moment later.
       onBlur={()=>{closing.current=window.setTimeout(()=>set(''),150)}} onFocus={()=>clearTimeout(closing.current)}
-      onChange={e=>{clearTimeout(closing.current);set(e.target.value);select(0);e.currentTarget.parentElement?.querySelector('.results')?.scrollTo({top:0})}}
+      onChange={e=>{clearTimeout(closing.current);queued.current=false;set(e.target.value);select(0);e.currentTarget.parentElement?.querySelector('.results')?.scrollTo({top:0})}}
       onKeyDown={e=>{
         if(e.key==='Escape'){e.currentTarget.blur();return}
+        if(e.key==='Enter'&&q&&!data){queued.current=true;return}
         if(!q||!matches.length)return
         if(e.key==='Enter'&&q)open(matches[index]??matches[0])
         if(e.key==='ArrowDown'||e.key==='ArrowUp'){
