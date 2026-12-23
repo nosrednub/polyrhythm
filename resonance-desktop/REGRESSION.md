@@ -352,7 +352,7 @@ A deliberate addition, from the user's note that once the head is full there is 
 - **Saved scenes.** Absent or off draws exactly as before (`seeds.test.mjs` compares every drawing call). Backups validate the field; Keep look carries it. Older versions ignore it.
 - **Discovery, Randomize and New scene unchanged.** None of them set it, so every number recalls the same.
 - **Tests adjusted, each keeping its purpose:** the Seeds arc-count test draws Sunflower with Seed spirals off, as the plain look it pins; the Seeds browser test (studio.browser.mjs) is renamed "Seeds: choose it, play, the strikes drop seeds on the head, Seed spirals lights them, and it survives a reload" and also switches Seed spirals on and checks it lights an arm and survives a reload.
-- **Detail** caps the arms lit at once (10, 10, 5, 2) and the meetings drawn (3, 3, 2, 1). `scripts/frames.mjs` measures Seeds with Seed spirals on too.
+- **Detail** caps the arms lit at once (10, 10, 5, 2) and the meetings drawn (3, 3, 2, 1), fewer in proportion past 30 voices. `scripts/frames.mjs` measures Seeds with Seed spirals on too.
 
 ## New view and built-in preset: Plate, Singing Sand (2026-12-22)
 

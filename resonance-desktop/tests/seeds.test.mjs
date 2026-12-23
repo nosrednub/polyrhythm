@@ -295,12 +295,13 @@ test('Seed spirals off or absent draws exactly as before; on, Detail caps the ar
     assert.equal(draw({...base,seedSpirals:false}),draw(base),String(f))
     assert.notEqual(draw({...base,seedSpirals:true}),draw(base),String(f))
   }
-  // Detail: at most 10, 10, 5 and 2 arms at once, and 3, 3, 2 and 1 meetings.
+  // Detail: at most 10, 10, 5 and 2 arms at once, and 3, 3, 2 and 1 meetings, up to 30 voices.
   for(const scene of [longArc,presets[0]]){
     const big=seeds({...scene,...withVoices(scene,88),seedSpirals:true}),lanes=seedLanes(big,w,h,R),c=cycleBeats(big)
     for(let d=0;d<4;d++)for(const f of [.21,.5,.77]){
       const st=seedState(big,c*f,lanes),light=seedLight(big,lanes,st,d)
-      assert.ok(light.arms.length<=detailCaps.seedArms[d]&&light.meets.length<=detailCaps.seedMeets[d])
+      // At 88 voices, a third as many: past 30 voices fewer in proportion.
+      assert.ok(light.arms.length<=Math.max(1,Math.round(detailCaps.seedArms[d]*30/88))&&light.meets.length<=Math.round(detailCaps.seedMeets[d]*30/88))
     }
     const calls=frame(big,c*.21)
     assert.ok(calls.every(c=>c.args.every(a=>typeof a!=='number'||Number.isFinite(a))),big.name+': finite drawing')

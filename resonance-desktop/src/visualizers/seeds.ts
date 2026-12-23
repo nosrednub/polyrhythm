@@ -177,7 +177,8 @@ export function seedLight(s:Score,lanes:Lane[],st:SeedState,detail=0):SeedLight{
     for(let n=0;n<total;n++)if(shown[n]){const x=(rho(n)-r)/.06;if(x*x<9)lift[n]+=.7*light*Math.exp(-x*x)}
   }
   // The melody: light along each struck seed's arm, from the strike outwards both ways.
-  const arms:SeedArm[]=[],cap=detailCaps.seedArms[detail]
+  // Past 30 voices, fewer arms and meetings in proportion, so a crowded head stays calm.
+  const crowd=Math.min(1,30/s.count),arms:SeedArm[]=[],cap=Math.max(1,Math.round(detailCaps.seedArms[detail]*crowd))
   const struck=st.glows.filter(g=>lean.has(g.i)).sort((a,b)=>a.age-b.age||a.i-b.i)
   for(const g of struck.slice(0,cap)){
     const seeds=seedArm(total,g.index,lean.get(g.i)!),light=new Float32Array(seeds.length)
@@ -197,7 +198,7 @@ export function seedLight(s:Score,lanes:Lane[],st:SeedState,detail=0):SeedLight{
     const pairs:[SeedGlow,SeedGlow][]=[]
     for(let a=0;a<struck.length;a++)for(let c=a+1;c<struck.length;c++)
       if(struck[a].age<3&&Math.abs(struck[a].age-struck[c].age)<.02)pairs.push(lanes[struck[a].i].seedFrom!<lanes[struck[c].i].seedFrom!?[struck[a],struck[c]]:[struck[c],struck[a]])
-    for(const [x,y] of pairs.slice(0,detailCaps.seedMeets[detail])){
+    for(const [x,y] of pairs.slice(0,Math.round(detailCaps.seedMeets[detail]*crowd))){
       const one=lean.get(x.i)!,A=seedArm(total,x.index,one),B=seedArm(total,y.index,1-one)
       const a0=A.indexOf(x.index),b0=B.indexOf(y.index),inA=new Map(A.map((m,k)=>[m,k]))
       let best=Infinity,ka=a0,kb=b0
