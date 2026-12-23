@@ -54,8 +54,10 @@ export function blendPose(a:Pose,b:Pose,u:number):Pose{
 export function lensFit(s:Score,pose:Pose,w:number,h:number):number{
   const R=Math.min(w,h)*.436,own=!s.ensemble&&!s.conversation&&!s.harmonograph
   const wide=own&&(s.piece?s.piece.view==='Timeline':['Strings','Cascade','Lissajous','Ripples'].includes(s.view??''))?Math.max(R,w*.45):R
-  const co=Math.abs(Math.cos(pose.spin)),si=Math.abs(Math.sin(pose.spin)),lean=Math.cos(pose.pitch)
-  return Math.min(1,w*.49/(wide*co+R*si*.6),h*.49/((wide*si+R*co*.6)*lean))
+  const co=Math.abs(Math.cos(pose.spin)),si=Math.abs(Math.sin(pose.spin)),x=wide*co+R*si*.6,y=wide*si*.85+R*co*.6
+  // How much larger the side turned toward the eye is drawn.
+  const near=1/(1-Math.min(.5,(x*Math.abs(Math.sin(pose.yaw))+y*Math.abs(Math.sin(pose.pitch))*.5)/(3.4*R)))
+  return Math.min(1,w*.49/(x*Math.cos(pose.yaw)*near),h*.49/(y*Math.cos(pose.pitch)*near))
 }
 type Matrix=[number,number,number,number,number,number]
 // A path is runs of projected points (x, y, depth, scale), whole circles and small squares, which stay flat to the eye.

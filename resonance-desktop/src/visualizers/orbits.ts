@@ -202,22 +202,21 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       const next=hold?current:chordAt(s,current.end)
       const label=current.name+(hold?' · held':'   →   '+next.name+'   ·   '+timeLabel((current.end-b)*60/bpm))
       if(chordLabel&&chordLabel.textContent!==label)chordLabel.textContent=label
-      if(!back){
       // Overlapping pools of light follow the same chord boundaries as the bass.
       const t=current.position*tau/s.progression.length
       const prev=chordAt(s,Math.max(0,current.start-1e-6))
       const since=Math.max(0,b-current.start)*60/bpm
       const mix=Math.min(1,since/2.8)
       const root=current.index===0?current.bass:prev.bass+(current.bass-prev.bass)*mix
-      currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,root,since,R)
+      if(!back)currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,root,since,R)
       for(const [root,alpha] of [[prev.bass,1-mix],[current.bass,mix]]){
         const angle=tau*(root%12)/12
         const col=['#456888','#616193','#387b86','#587977','#686998','#976c58','#84765e','#557987','#666291','#557f8a','#936e50','#805e69'][root%12]
-        bloom(w*(.5+.34*Math.sin(angle+t)),h*(.5+.32*Math.cos(angle-t)),R*2.6,col,.44*alpha)
+        bloom(w*(.5+.34*Math.sin(angle+t)),h*(.5+.32*Math.cos(angle-t)),R*2.6,col,(back?.3:.44)*alpha)
       }
       c.save()
       c.lineWidth=.65
-      const waves=detailCaps.waves[detail]
+      const waves=back?0:detailCaps.waves[detail]
       for(let j=0;j<waves;j++){
         const z=j/waves
         c.strokeStyle='#b0cddf'
@@ -231,7 +230,6 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         c.stroke()
       }
       c.restore()
-      }
     }else{
       if(chordLabel)chordLabel.textContent=''
       if(!back)currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,s.root,Infinity,R)

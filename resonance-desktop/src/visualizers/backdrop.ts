@@ -22,37 +22,43 @@ export function chordLight(s:Score,b:number){
   return Array.from({length:12},(_,pc)=>on.has(pc)&&off.has(pc)?1:on.has(pc)?now.index?u:1:off.has(pc)?1-u:0)
 }
 function chordCurtains(c:CanvasRenderingContext2D,s:Score,b:number,w:number,h:number,seconds:number,detail:number){
-  const strips=detail>1?14:26,wide=w*.15
+  const folds=detail>1?4:7
   c.globalCompositeOperation='screen'
   chordLight(s,b).forEach((lit,pc)=>{
     if(lit<.01)return
     // Up the scale from the key note, left to right.
-    const place=(((pc-s.root)%12+12)%12+.5)/12,x=w*(.04+.92*place),hue=noteLight(pc)
-    const g=c.createLinearGradient(0,-1,0,1)
-    g.addColorStop(0,hue+' / 0)');g.addColorStop(.38,hue+' / .35)');g.addColorStop(.8,hue+' / 1)');g.addColorStop(1,hue+' / 0)')
+    const x=w*(.03+.94*(((pc-s.root)%12+12)%12+.5)/12),hue=noteLight(pc),g=c.createRadialGradient(0,.45,0,0,0,1)
+    g.addColorStop(0,hue+' / 1)');g.addColorStop(.45,hue+' / .36)');g.addColorStop(1,hue+' / 0)')
     c.fillStyle=g
-    for(let j=0;j<strips;j++){
-      const f=j/(strips-1)*2-1,wave=Math.sin(seconds*.045+pc*1.7+f*2.6)+.6*Math.sin(seconds*.031-f*4.1+pc)
-      const fold=.55+.45*Math.sin(f*7+seconds*.06+pc*2.1)
+    for(let j=0;j<folds;j++){
+      // Soft folds side by side, each leaning and breathing slowly.
+      const f=j/(folds-1)*2-1,wave=Math.sin(seconds*.05+pc*1.7+f*2.6)+.6*Math.sin(seconds*.033-f*4.1+pc)
       c.save()
-      c.translate(x+f*wide+wave*w*.012,h*(.47+.05*wave))
-      c.scale(1,h*(.4+.08*Math.sin(f*3.1+pc+seconds*.04)))
-      c.globalAlpha=lit*.17*(1-f*f)**1.4*fold
-      c.fillRect(-wide/strips*1.7,-1,wide/strips*3.4,2)
+      c.translate(x+f*w*.075+wave*w*.014,h*(.44+.05*Math.sin(f*3+pc*2+seconds*.027)))
+      c.rotate(.05*Math.sin(seconds*.04+pc+f*2))
+      c.scale(w*(.022+.012*Math.sin(f*7+seconds*.06+pc*2.1)),h*(.46+.09*Math.sin(f*4.1+pc+seconds*.04)))
+      c.globalAlpha=lit*.3*(1-.7*f*f)*(.7+.3*Math.sin(f*5+seconds*.08+pc))
+      c.beginPath();c.arc(0,0,1,0,backTau);c.fill()
       c.restore()
     }
   })
 }
 // How far the echoes have gone: 0 at a reunion, 1 half way to the next.
 export function echoSpread(clock:AlignClock){return clock.exact?Math.sin(Math.PI*clock.lap/clock.period):.8}
+let soft:HTMLCanvasElement|undefined
 function figureEchoes(c:CanvasRenderingContext2D,w:number,h:number,clock:AlignClock,detail:number,figure:HTMLCanvasElement){
-  const out=echoSpread(clock),copies=detail>1?2:3
+  const out=echoSpread(clock),copies=detail>1?2:3,clear=Math.min(1,out*2.5)
+  // Copied small and laid down large, so an echo is soft where a note is sharp.
+  soft??=document.createElement('canvas')
+  const W=Math.max(1,Math.round(w*.4)),H=Math.max(1,Math.round(h*.4)),q=soft.getContext('2d')!
+  if(soft.width!==W||soft.height!==H){soft.width=W;soft.height=H}
+  q.clearRect(0,0,W,H);q.drawImage(figure,0,0,W,H)
   c.globalCompositeOperation='screen'
   for(let j=copies;j;j--){
-    const k=1+.42*j*out
-    c.save();c.translate(w/2,h/2);c.rotate(.2*j*out);c.scale(k,k)
-    c.globalAlpha=.3*.58**(j-1)
-    c.drawImage(figure,-w/2,-h/2,w,h);c.restore()
+    const k=1+.5*j*out
+    c.save();c.translate(w/2,h/2);c.rotate(.24*j*out);c.scale(k,k)
+    c.globalAlpha=.3*.62**(j-1)*clear*clear
+    c.drawImage(soft,-w/2,-h/2,w,h);c.restore()
   }
 }
 // Where each voice's water stands, in turns: its place in its round beside the slowest voice's, so voices
@@ -65,22 +71,20 @@ export function tideTurns(s:Score,b:number,clock:AlignClock):number[]{
   return pick.map(i=>freeRunning(s.layers[i])?0:phase(s,i,b)-phase(s,i,from)-phase(s,base,b)+phase(s,base,from))
 }
 function tideLines(c:CanvasRenderingContext2D,s:Score,b:number,R:number,w:number,h:number,clock:AlignClock,seconds:number,detail:number){
-  const pal=palettes[s.palette],high=clock.exact?Math.cos(Math.PI*clock.lap/clock.period)**2:.3,y0=h*(.9-.26*high),steps=detail>1?40:80
-  const root=chordAt(s,b).bass%12,hue=noteLight(root)
-  const y=(turn:number,f:number)=>y0+R*.055*Math.sin(backTau*(f*1.5+turn-seconds*.012))+R*.018*Math.sin(backTau*(f*3.2-turn*2+seconds*.017))
-  const water=c.createLinearGradient(0,y0-R*.08,0,h)
-  water.addColorStop(0,hue+' / .24)');water.addColorStop(1,hue+' / .03)')
-  const shifts=tideTurns(s,b,clock)
-  c.fillStyle=water;c.globalAlpha=.55+.45*high
-  c.beginPath();c.moveTo(0,h)
-  for(let j=0;j<=steps;j++)c.lineTo(w*j/steps,y(0,j/steps))
-  c.lineTo(w,h);c.fill()
-  c.globalCompositeOperation='screen';c.lineWidth=1.2
+  const pal=palettes[s.palette],high=clock.exact?Math.cos(Math.PI*clock.lap/clock.period)**2:.3,y0=h*(.88-.2*high),steps=detail>1?36:72
+  const shifts=tideTurns(s,b,clock),deep=Math.max(1,Math.ceil(shifts.length/(detail>1?3:6)))
+  const y=(turn:number,f:number)=>y0+R*.06*Math.sin(backTau*(f*1.3+turn-seconds*.012))+R*.02*Math.sin(backTau*(f*2.9-turn*2+seconds*.017))
+  c.globalCompositeOperation='screen'
   shifts.forEach((turn,i)=>{
-    c.strokeStyle=pal[i%pal.length];c.globalAlpha=.1+.1*high
+    const col=pal[i%pal.length]
     c.beginPath()
     for(let j=0;j<=steps;j++)c.lineTo(w*j/steps,y(turn,j/steps))
-    c.stroke()
+    c.strokeStyle=col;c.lineWidth=1.1;c.globalAlpha=.13+.12*high;c.stroke()
+    if(i%deep)return
+    // Water under a few of the lines, brightest at its surface.
+    const water=c.createLinearGradient(0,y0-R*.08,0,y0+R*.62)
+    water.addColorStop(0,col+'ff');water.addColorStop(.3,col+'66');water.addColorStop(1,col+'00')
+    c.lineTo(w,h);c.lineTo(0,h);c.fillStyle=water;c.globalAlpha=.035+.03*high;c.fill()
   })
 }
 // Registered for the stage (registry.ts): the studio loads this module when a scene first has a backdrop.

@@ -113,7 +113,7 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
   const p=s.ensemble!,camera=s.camera,pal=palettes[s.palette],total=population(p)
   const size=R*(camera?camera.zoom*.0084:1),lap=cycleBeats(s),seconds=60/playbackBpm(s)
   const selected=conducting&&p.clock==='Strike'&&s.progression?.length?conductor(p):-1
-  const radius=Math.max(1.7,Math.min(6,R*.021,46/Math.sqrt(total)))
+  const radius=Math.max(1.9,Math.min(7,R*.023,50/Math.sqrt(total)))
   const slots=noteSlots(s),inward=slots.map((_,n)=>n).sort((a,b)=>slots[a]-slots[b])
   // Under Motion a 3D pattern keeps its own depth as the lens turns it (lens.ts).
   const lens=camera&&'point' in c?c as unknown as Lens:undefined
