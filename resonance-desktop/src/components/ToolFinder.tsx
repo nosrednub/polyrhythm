@@ -107,7 +107,7 @@ const aliases:Record<string,string>={
   'Solo layer':'solo shape hear only this layer listen alone isolate','Lock layer':'lock protect freeze edits read only padlock keep safe',
   'Layer order':'reorder drag move front back foreground background stack order z order bring forward send back up down',
   'Layer groups':'groups voice groups pattern groups expand collapse children bands bass arpeggio solo group mute group',
-  'New scene':'create wizard guided guide me step by step start fresh make build compose blank begin new simulation design my own choose everything walk through rosette harmonograph iris conversation',
+  'New scene':'create wizard guided guide me step by step start fresh make build compose blank begin new simulation design my own choose everything walk through rosette harmonograph iris conversation plate cymatics sand',
   'Randomize scene':'random randomise randomize everything surprise dice roll wild chaos any settings all tabs new scene unchecked',
   'Pace':'slower faster slow down speed up tempo calmer quicker',
   'Density':'fewer notes more notes less busy sparse sparser thinner thin out full fuller simpler calmer voices parts canons pens',
@@ -212,7 +212,7 @@ const aliases:Record<string,string>={
   'Arrangement':'shuffle voices patterns groups repeating individual','Notes range':'shuffle how many notes voices fewer more size density count',
   'Keep key':'shuffle same key tonic home note root','Keep sound':'shuffle same instruments mix sound resonance',
   'Keep look':'shuffle same view palette colours colors visuals light','Keep rhythm':'shuffle same speeds turns cycle timing tempo',
-  'More like this':'similar shuffle variation same mood another one','Add as layer':'add layer stack shuffle combine layered sounds shape layer second scene','Discovery version':'v1 v2 v3 v4 v5 v6 v7 generator older shuffle number recall structure family conversation harmonograph walk','Recall discovery':'shuffle seed number','Recall options':'shuffle options steered rebuild recall mood kept','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
+  'More like this':'similar shuffle variation same mood another one same kind conversation harmonograph rings pens','Add as layer':'add layer stack shuffle combine layered sounds shape layer second scene','Discovery version':'v1 v2 v3 v4 v5 v6 v7 generator older shuffle number recall structure family conversation harmonograph walk','Recall discovery':'shuffle seed number','Recall options':'shuffle options steered rebuild recall mood kept','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
 }
 const prerequisites:Record<string,[string,string]>={
   'Walk length':['Walk','Choose Free walk.'],'New walk':['Walk','Choose Free walk.'],

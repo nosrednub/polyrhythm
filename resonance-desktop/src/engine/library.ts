@@ -4,7 +4,7 @@ import {everyView,validLook,validSound} from './kits.ts'
 import {isSoundRef,readSound,validSoundCopies,validSoundId,type SoundSpec} from './sounds.ts'
 import {randomVersions,validRandomOptions} from './randomize.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
-import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns} from './iris.ts'
+import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns,ringFamilies} from './iris.ts'
 import {penParts,maxPens,ratioSets,strikeModes,lineFades,penSymmetries} from './pendulum.ts'
 import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
 
@@ -60,11 +60,18 @@ export function validateScore(s:Score):Score{
   check(s.ladder===undefined||Number.isInteger(s.ladder)&&valid(s.ladder,2,maxVoices))
   const o=s.discoveryOptions,int=(n:unknown,min:number,max:number)=>Number.isInteger(n)&&valid(n,min,max)
   if(o!==undefined){
-    check(o&&typeof o==='object'&&(s.discoveryVersion===3||s.discoveryVersion===4||s.discoveryVersion===5||s.discoveryVersion===6||s.discoveryVersion===7)&&Object.keys(o).every(k=>['mood','arrangement','notes','key','rhythm','sound','look'].includes(k)))
+    check(o&&typeof o==='object'&&(s.discoveryVersion===3||s.discoveryVersion===4||s.discoveryVersion===5||s.discoveryVersion===6||s.discoveryVersion===7)&&Object.keys(o).every(k=>['mood','arrangement','notes','key','rhythm','sound','look','conversation','harmonograph'].includes(k)))
     check(o.mood===undefined||moods.includes(o.mood))
     check(o.arrangement===undefined||['Voices','Patterns'].includes(o.arrangement))
     check(o.notes===undefined||Array.isArray(o.notes)&&o.notes.length===2&&int(o.notes[0],2,maxVoices)&&int(o.notes[1],o.notes[0],maxVoices))
     check(o.key===undefined||int(o.key,0,11))
+    // More like this from a Conversation or a Harmonograph (v7 only): bands of whole numbers, low to high.
+    const band=(b:unknown,min:number,max:number)=>b===undefined||Array.isArray(b)&&b.length===2&&int(b[0],min,max)&&int(b[1],b[0],max)
+    const like=(v:unknown,fields:string[])=>!!v&&typeof v==='object'&&!Array.isArray(v)&&s.discoveryVersion===7&&Object.keys(v).every(k=>fields.includes(k))
+    const talk=o.conversation,pens=o.harmonograph
+    check(talk===undefined||like(talk,['family','rings','agree','canons'])&&pens===undefined&&(talk.family===undefined||ringFamilies.includes(talk.family))&&
+      band(talk.rings,minRings,maxRings)&&band(talk.agree,2,maxRings)&&band(talk.canons,0,4))
+    check(pens===undefined||like(pens,['pens','ratios'])&&band(pens.pens,1,maxPens)&&(pens.ratios===undefined||ratioSets.some(r=>r.name===pens.ratios)))
     const r=o.rhythm
     // A v5, v6 or v7 rhythm may also carry its starting angles and group sizes (structureOf).
     const structured=(s.discoveryVersion===5||s.discoveryVersion===6||s.discoveryVersion===7)&&r&&typeof r==='object'&&('phases' in r||'groups' in r)

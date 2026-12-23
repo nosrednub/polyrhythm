@@ -62,7 +62,7 @@ export function ShufflePanel({settings,change,score,layers,shuffle,more,addLayer
       <button className="accent" data-tool="Shuffle now" onClick={shuffle}>Shuffle now</button>
       <button data-tool="More like this" onClick={more}>More like this</button>
     </div>
-    <p>More like this keeps this scene’s mood, arrangement, key and size, with a new number.</p>
+    <p>More like this keeps this scene’s mood, arrangement, key and size, with a new number. A Conversation or Harmonograph stays one.</p>
     <div className="row shuffleActions">
       <button data-tool="Add as layer" disabled={layers>=maxArtLayers} onClick={addLayer}>Add as layer</button>
       <button disabled={!customised(settings)} onClick={()=>change({...shuffleDefaults,notes:[...shuffleDefaults.notes]})}>Reset options</button>

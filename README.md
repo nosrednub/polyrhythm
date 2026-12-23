@@ -142,7 +142,7 @@ The **▾** next to Shuffle opens **Shuffle options**:
 
 - **Mood** (or Any), **Arrangement** (Voices with their own speeds, Patterns of a repeated phrase, or Any) and a **Notes** range.
 - **Keep** key, sound, look or rhythm from the open scene.
-- **More like this**: same mood, arrangement, key and size with a new number.
+- **More like this**: same mood, arrangement, key and size with a new number. A Conversation or a Harmonograph gives another of its kind.
 - **Add as layer**: shuffles a lighter scene and stacks it on this one as a shape layer, in the same key and chords.
 
 The options are kept in your browser, and each new scene stores them, so its number still rebuilds it. **←** and **→** beside Shuffle go back and forward through the scenes you opened, edits included (the last 30). Library → Recent discoveries keeps your last twenty. To get a scene back, type its number into Library → Discovery number and press Recall discovery. **Version** is v7 by default; choose v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly as it was. A number and its version open the same scene in any browser, so sharing the number shares the discovery.
