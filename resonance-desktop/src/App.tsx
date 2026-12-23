@@ -701,7 +701,8 @@ export default function App(){
       <button className="sceneStep" data-tool="Back" aria-label="Back to previous scene" disabled={!canGo(trail.current,-1)} onClick={()=>revisit(-1)}><span aria-hidden="true">←</span><span className="stepWord"> Back</span></button>
       <button data-tool="Shuffle" onClick={shuffle}>Shuffle</button>
       <div className="shuffleOptions">
-        <button className="shuffleCaret" data-tool="Shuffle options" aria-label="Shuffle options" aria-expanded={options} onClick={()=>showOptions(!options)}>
+        {/* A double click opens Shuffle options and Night mode once: its second press never closes them (perhaps still loading). */}
+        <button className="shuffleCaret" data-tool="Shuffle options" aria-label="Shuffle options" aria-expanded={options} onClick={e=>{if(e.detail<2)showOptions(!options)}}>
           <span aria-hidden="true">▾</span><span className="stepWord"> Options</span></button>
         {options&&(shuffleKit?<ShufflePanel settings={settings(shuffleKit)} change={steer} score={score} layers={artLayers(score).length}
           shuffle={shuffle} more={moreLikeThis} addLayer={addLayer} openLink={link=>{openLink(link);showOptions(false)}} say={say} close={closeOptions}/>:
@@ -713,7 +714,7 @@ export default function App(){
       <button className="randomize" data-tool="Randomize scene" aria-label="Randomize scene" onClick={randomize}>Randomize</button>
       <Projector player={player} say={say}/>
       <Recorder player={player} started={()=>{play(true);say('Playing')}}/>
-      <button data-tool="Night mode" onClick={()=>{showTools(false);setNight(night==='sheet'?'':'sheet')}} aria-expanded={night==='sheet'} title="Screen saver, wind down and sleep sounds">Night mode</button>
+      <button data-tool="Night mode" onClick={e=>{if(e.detail>1)return;showTools(false);setNight(night==='sheet'?'':'sheet')}} aria-expanded={night==='sheet'} title="Screen saver, wind down and sleep sounds">Night mode</button>
       <button data-tool="Zen" onClick={()=>focus(true)} title="Zen (Z)">Zen</button>
       <button data-tool="Fullscreen" aria-label="Fullscreen" onClick={fullscreen} title="Fullscreen (F)">⛶</button></div></div>
       <button className="moreTools" aria-label="More tools" aria-expanded={tools} onClick={()=>showTools(!tools)}>⋯</button>

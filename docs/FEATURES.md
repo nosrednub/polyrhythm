@@ -263,7 +263,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### HELP-TIPS · Help tips
 - where: desktop: hover a control, focus it with the keyboard, or click its ? · phone: tap a ? or long-press a button
-- does: Explains each control in a tooltip; Escape hides it. A mouse click shows no tip for the control it focuses, and no hover tip until the pointer moves, so tips never cover the controls under a click. A ? hovered or pressed, or a control reached by keyboard, before the tips have loaded explains itself once they arrive.
+- does: Explains each control in a tooltip; Escape hides it. A mouse click shows no tip for the control it focuses, and no hover tip until the pointer moves, so tips never cover the controls under a click. A ? hovered or pressed before the tips have loaded explains itself once they arrive.
 - test: studio.browser.mjs :: a click shows no tip over the controls under it; the ?, keyboard focus and hover still explain
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: mobile.browser.mjs :: double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press
@@ -1368,7 +1368,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### FAST-START · Fast first load
 - where: every device; most noticeable on a phone on a slow network
-- does: The stage, transport, Feel, the editor tabs, Layers and the Guide come in the first download; Find a tool's index, Help tips, Shuffle and Randomize with every Discovery version, New scene, share links, MIDI, the Library, Recorder, Night mode, Sound designer, Harmony walk, the shape editor and the Conversation and Harmonograph editors load just after, or on first use, with a quiet placeholder meanwhile (`src/lazy.ts`, `src/parts.tsx`). A placeholder closes as its panel does (Escape, and a press outside for Shuffle options), Escape cancels New scene while its engine loads, and Find a tool waits for a slow panel, then focuses its control; a newer search wins.
+- does: The stage, transport, Feel, the editor tabs, Layers and the Guide come in the first download; Find a tool's index, Help tips, Shuffle and Randomize with every Discovery version, New scene, share links, MIDI, the Library, Recorder, Night mode, Sound designer, Harmony walk, the shape editor and the Conversation and Harmonograph editors load just after, or on first use, with a quiet placeholder meanwhile (`src/lazy.ts`, `src/parts.tsx`). A placeholder closes as its panel does (Escape, and a press outside for Shuffle options), Escape cancels New scene while its engine or panel loads, a double press opens Shuffle options or Night mode once and New scene makes one scene, and Find a tool waits for a slow panel, then focuses its control; a newer search wins.
 - test: bundle.test.mjs :: the first download stays under its budget
 - test: bundle.test.mjs :: panels and engines that load on first use stay out of the first download
 - test: bundle.test.mjs :: the moods the startup code knows are Discovery’s own
@@ -1376,6 +1376,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: a first click waits for its part: Shuffle says Loading… once, and Find a tool focuses inside a panel still loading
 - test: studio.browser.mjs :: Find a tool waits for a panel still loading, then focuses its control, unless a newer search came first
 - test: studio.browser.mjs :: Escape closes Shuffle options, Night mode and New scene while their parts are still loading
+- test: studio.browser.mjs :: a double press while a panel loads opens it once, and New scene makes one scene
 
 ### PLAYER · Portable player
 - where: https://nosrednub.com/resonance/player.html and `Resonance-Player.html`
