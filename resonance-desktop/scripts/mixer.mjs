@@ -1,11 +1,13 @@
 // Offline measurements of the real Mixer with rendered instruments (scripts/mixer.html), in
 // the suites' browser (scripts/browser.mjs):
-//   node scripts/mixer.mjs [--levels [--envelope A,R]] [--body] [--alignment] [--voices] [--dense] [--budget] [--night] [--bass] [--legacy] [--quality]   (default: all)
+//   node scripts/mixer.mjs [--levels [--envelope A,R]] [--body] [--alignment] [--voices] [--dense] [--budget] [--night] [--bass] [--legacy] [--quality] [--beds]   (default: all)
 // bass: Warm Bass and the sustained bass family, dry level of one strike low in the bass, and the
 //   trim that puts each new sound 3 dB under Warm Bass over 0-1.5 s.
 // legacy: each original patch against a neutral user sound made from it (its designer base).
 // quality: clicks at the onset, damper, hard stop and retire (dB above the steady sound), the peak of a
 //   dense full-velocity chord over the bed, and the level spread across the range, for every sound.
+// beds: each rendered chord bed against the oscillators it replaces: level, clicks (loop point, chord
+//   change, hard stop, takeover), a held chord crossfading with itself, movement, dense peak, cost.
 // voices: Long Arc grown to 30, 60 and 88 voices at once (withVoices), full chain and dry, with the
 //   polyphony load of the alignment; and a steered Shuffle at 88 voices (its own instruments).
 // levels: dry RMS (0-400 ms and 0-1.5 s) of one strike per instrument, pitch and velocity layer,
@@ -108,6 +110,13 @@ try{
   if(want('quality')){
     console.log('# clicks (dB of the largest 2nd difference at the event over the steady sound before it, or after an onset), dense chord peak (full chain; the ceiling\'s knee is 0.9), level spread across the range (dB)')
     console.table(await page.evaluate(()=>window.quality()))
+  }
+  if(want('beds')){
+    const {rows,dense}=await page.evaluate(()=>window.beds())
+    console.log('# rendered chord beds against the oscillators: levels in dB, clicks as in quality, again = residue when a chord crossfades with itself (dB under the peak), centroids in Hz, ms per loop')
+    console.table(rows)
+    console.log('# twelve Felt Piano notes at full velocity over both beds at 100, full chain')
+    console.table(dense)
   }
 }finally{
   await browser.close()

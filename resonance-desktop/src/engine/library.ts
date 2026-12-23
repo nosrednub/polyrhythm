@@ -1,3 +1,4 @@
+import {isBed} from './beds.ts'
 import {maxArtLayers,shapeMusicKeys} from './art.ts'
 import {moodNames as moods} from './moods.ts'
 import {everyView,validLook,validSound} from './kits.ts'
@@ -57,6 +58,7 @@ export function validateScore(s:Score):Score{
   check(Object.hasOwn(scales,s.scale)&&Object.hasOwn(palettes,s.palette)&&validInstrument(s.sound))
   check(s.overlay===undefined||validInstrument(s.overlay))
   check(s.bassSound===undefined||Object.hasOwn(bassPatches,s.bassSound))
+  check(s.padSound===undefined||isBed(s.padSound))
   check(s.pitchLayout===undefined||pitchLayouts.includes(s.pitchLayout))
   check(s.shareRings===undefined||typeof s.shareRings==='boolean')
   check(s.scaleFollowsChord===undefined||typeof s.scaleFollowsChord==='boolean')

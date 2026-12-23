@@ -433,7 +433,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
     })
     assert.deepEqual(expected.filter(name=>!actual.includes(name)),[],tab+' missing controls')
   }
-  const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
+  const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
   const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
   const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
   const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
@@ -1686,6 +1686,25 @@ test('Sound quality: the sustained bass family and the original patches as bases
   // A neutral user sound from an original patch matches its oscillators within 1.5 dB.
   for(const r of await page.evaluate(()=>window.legacyMatch([60])))
     for(const k of ['400','1500'])assert.ok(Math.abs(20*Math.log10(r['base'+k]/r['osc'+k]))<1.5&&r.fallbacks===0,JSON.stringify(r))
+})
+test('Sound quality: rendered chord beds match the oscillators\' level, with no click at the loop point, a chord change, a stop or the takeover',async t=>{
+  const page=await browser.newPage()
+  t.after(()=>page.close())
+  await page.goto(new URL('scripts/mixer.html',server.resolvedUrls.local[0]).href)
+  await page.waitForFunction(()=>window.ready)
+  const {rows,dense}=await page.evaluate(()=>window.beds(['Soft choir','String section (bass)']))
+  assert.equal(rows.length,2)
+  for(const r of rows){
+    const at=JSON.stringify(r)
+    assert.ok(Math.abs(r.levelA)<1&&r.level<1.5,at)
+    // Clicks as above; a step reads +20 dB or more (measured -25 to +2.6 dB).
+    for(const k of ['loop','change','stop','join'])assert.ok(r[k]<=6,k+' '+at)
+    // The same chord again crossfades with itself; loops that take over late reach the same level.
+    assert.ok(r.again<-80&&Math.abs(r.joined)<.5,at)
+    // The loops did play, and the cold start did begin on oscillators.
+    assert.deepEqual([r.loops,r.coldStats],[1,'1/1'],at)
+  }
+  for(const r of dense)assert.ok(r.peak>.02&&r.peak<.9,JSON.stringify(r))
 })
 // Everything the studio keeps between visits: local storage and the saved presets.
 export async function stored(page){
@@ -4355,6 +4374,28 @@ test('MIDI keyboard: Keyboard sound lists your sounds by name, and a key plays a
 // one you move to; heard counts the notes the player scheduled. SOUNDS-OVERVIEW: Every sound in this scene.
 const heard=(page,above)=>page.waitForFunction(n=>Number(document.querySelector('.soundList [role=listbox]')?.dataset.heard)>n,above,{timeout:8000})
 const heardNow=async page=>Number(await page.locator('.soundList [role=listbox]').getAttribute('data-heard'))
+test('Pad instrument: a rendered pad is chosen in Music, heard with ▶, kept through reload and returned to Pure tones',async t=>{
+  const {page,click,field,score}=await studio(t,'Low Tide')
+  const saved=v=>page.waitForFunction(v=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].padSound===v,v)
+  await click('Music')
+  assert.equal(await field('Pad instrument').inputValue(),'Pure tones')
+  await page.getByRole('button',{name:'Listen and choose · Pad instrument',exact:true}).click()
+  const list=page.getByRole('listbox',{name:'Pad instrument',exact:true})
+  await list.waitFor()
+  await heard(page,0)
+  const n=await heardNow(page)
+  await page.keyboard.type('soft')
+  await heard(page,n)
+  await page.keyboard.press('Enter')
+  await saved('Soft choir')
+  await page.reload()
+  await click('Music')
+  assert.equal(await field('Pad instrument').inputValue(),'Soft choir')
+  // Every sound in this scene shows the same choice.
+  await page.getByRole('combobox',{name:'Sustained pad',exact:true}).selectOption('Pure tones')
+  await saved(undefined)
+  assert.ok(!('padSound' in await score()))
+})
 test('Listen to sounds: moving through the list plays each sound, Enter chooses it and Escape keeps the old one',async t=>{
   const {page,click,field,score}=await studio(t,'Low Tide')
   await click('Music')

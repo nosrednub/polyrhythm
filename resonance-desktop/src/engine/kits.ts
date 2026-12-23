@@ -6,6 +6,7 @@
 // clean ladder and the strike budget are built on. The view does change the
 // timing (pendulums strike twice a lap), so discoveryV4 takes it as an input.
 import {bassPatches,instruments,laneGroup,palettes,pitchLayouts,type BuiltInInstrument,type Geometry,type Instrument,type LadderGroup,type Score} from './score.ts'
+import {isBed} from './beds.ts'
 import {isSoundRef,missingSoundBase,sceneSound} from './sounds.ts'
 import {talkPartDefaults,talkVoice,talkRoot} from './iris.ts'
 import {penPartDefaults,penBassPart} from './pendulum.ts'
@@ -14,7 +15,7 @@ import {piecePartDefaults} from './piece.ts'
 // Register bands, low to high, as in a v4 scene (v4Groups in discovery.ts).
 export const bands=['bass','low','arp','mid','high'] as const
 export type Band=typeof bands[number]
-export const soundFields=['sound','overlay','blend','bassSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
+export const soundFields=['sound','overlay','blend','bassSound','padSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
   'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery','chorus','chorusRate','reflections','roomSize','shimmer'] as const
 export const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains','armSpin','armLengths','seedSpirals'] as const
 type SoundField=typeof soundFields[number]
@@ -132,6 +133,7 @@ export function validSound(k:unknown){
   if(!Object.entries(k.bands).every(([b,x])=>bands.includes(b as Band)&&kitInstrument(x)))return false
   return Object.entries(k.mix).every(([f,v])=>{
     if(f==='sound'||f==='overlay')return kitInstrument(v)
+    if(f==='padSound')return typeof v==='string'&&isBed(v)
     if(f==='bassSound')return typeof v==='string'&&Object.hasOwn(bassPatches,v)
     const r=soundRanges[f as SoundField]
     return !!r&&kitWithin(v,...r)

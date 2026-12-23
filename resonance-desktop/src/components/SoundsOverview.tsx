@@ -10,7 +10,7 @@ import {talkPartDefaults} from '../engine/iris.ts'
 import {penPartDefaults} from '../engine/pendulum.ts'
 import {piecePartDefaults} from '../engine/piece.ts'
 import {bassPatches,type Layer,type Score} from '../engine/score.ts'
-import {InstrumentSelect} from './InstrumentOptions.tsx'
+import {InstrumentSelect,PadSelect} from './InstrumentOptions.tsx'
 import {Hint} from './Hint.tsx'
 
 type Group={name:string;members:number[]}
@@ -82,9 +82,10 @@ export function SoundsOverview({score:s,change}:{score:Score;change:(patch:Parti
     <div className="row"><strong>Every sound in this scene</strong><Hint name="Sounds overview"/></div>
     {shapes.length>0&&<small className="soundOwner">{main?.title??'Main layer'}{locked?' · locked':''}</small>}
     {rows}
-    {!!s.progression&&s.ensemble?.texture!=='Notes only'&&<label className="soundRow"><span>Sustained bass</span>
+    {!!s.progression&&s.ensemble?.texture!=='Notes only'&&<><label className="soundRow"><span>Sustained bass</span>
       <select aria-label="Sustained bass" value={s.bassSound??'Pure sine'} onChange={e=>change({bassSound:e.target.value as Score['bassSound']})}>
-        {Object.keys(bassPatches).map(v=><option key={v}>{v}</option>)}</select></label>}
+        {Object.keys(bassPatches).map(v=><option key={v}>{v}</option>)}</select></label>
+      <label className="soundRow"><span>Sustained pad</span><PadSelect label="Sustained pad" value={s.padSound} set={padSound=>change({padSound})}/></label></>}
     {shapes.map(a=><label key={a.id} className="soundRow"><span>{a.title}{a.lock?' · locked':''}</span>
       <InstrumentSelect label={'Sound of '+a.title} value={a.content!.sound} disabled={!!a.lock}
         set={v=>change({stack:editShape(s,a.id,{sound:v as Score['sound']}).stack})}/></label>)}

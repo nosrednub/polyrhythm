@@ -23,7 +23,7 @@ Everything added or changed on 2026-12-22, by area. [CHANGELOG.md](../CHANGELOG.
 - Music: [Harmony walk](#harmony-walk--harmony-walk), [Scale follows chord](#scale-follows-chord--scale-follows-chord), [the Instrument usage line](#instruments--instruments-and-second-voice).
 - Sounds: [listen before choosing (▶)](#sound-audition--listen-before-choosing), [Every sound in this scene](#sounds-overview--every-sound-in-this-scene), [the Sound designer](#sound-designer--sound-designer), [your sounds in every instrument menu](#user-sounds--your-sounds-in-every-instrument-menu), [sound files](#sound-files--export-and-import-sounds).
 - Mix: [Space & depth](#space-depth--chorus-reflections-and-shimmer) (Chorus, Reflections, Shimmer).
-- Sound engine (2026-12-23): [the sustained bass family](#rendered-instruments--rendered-instruments-and-the-sound-budget) (Drawbar Organ, Low Strings, Breath Sub, also as New scene bass families; Drawbar organ and Low strings also as Bass instrument beds), [the original sounds as Sound designer bases](#sound-designer--sound-designer), and listening checks for clicks, clipping and loudness across the range.
+- Sound engine (2026-12-23): [the sustained bass family](#rendered-instruments--rendered-instruments-and-the-sound-budget) (Drawbar Organ, Low Strings, Breath Sub, also as New scene bass families; Drawbar organ and Low strings also as Bass instrument beds), [rendered chord beds](#pad--pad-instrument) (Pad instrument), [the original sounds as Sound designer bases](#sound-designer--sound-designer), and listening checks for clicks, clipping and loudness across the range.
 - MIDI (Mix): [Connect MIDI and DAW setup](#midi-connect--connect-midi-and-daw-setup), [play a keyboard](#midi-in--play-a-midi-keyboard-over-the-scene), [record chords](#midi-chords--record-chords-and-play-chords-into-the-scene), [knobs](#midi-knobs--knobs-and-faders), [notes out to a DAW](#midi-out--notes-out-to-a-daw).
 
 ## How to keep this file
@@ -979,7 +979,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SOUNDS-OVERVIEW · Every sound in this scene
 - where: desktop: Music, under Instrument and Second voice · phone: the Music sheet
-- does: Lists every part of the scene with its sound and the same menu and ▶: in Individual voices a row per voice group (Same sound for the whole group sets every voice in it; its voices fold out below, and All inherit clears them), in Repeating groups a row per group, in Conversation a row per part, in Harmonograph a row per pen, the bass pen and the bed (`harmonograph.parts`, each showing its real sound), then Sustained bass (the Bass instrument patches, when the chord bed plays) and a row per shape layer (its Shape instrument). Each row writes what the menu it mirrors writes, so saved scenes are unchanged; a locked layer's rows are disabled.
+- does: Lists every part of the scene with its sound and the same menu and ▶: in Individual voices a row per voice group (Same sound for the whole group sets every voice in it; its voices fold out below, and All inherit clears them), in Repeating groups a row per group, in Conversation a row per part, in Harmonograph a row per pen, the bass pen and the bed (`harmonograph.parts`, each showing its real sound), then Sustained bass and Sustained pad (the Bass instrument and Pad instrument, when the chord bed plays) and a row per shape layer (its Shape instrument). Each row writes what the menu it mirrors writes, so saved scenes are unchanged; a locked layer's rows are disabled.
 - find: Sounds overview | Same sound for the whole group
 - test: studio.browser.mjs :: Every sound in this scene: a row per group, part, pen and shape; one menu re-voices a whole voice group
 
@@ -1072,11 +1072,20 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### BASS · Bass instrument, octave and tuning
 - where: desktop and phone: Music
-- does: The sustained bass under the chords: instrument (Pure sine, Sub bass, Bowed bass, Pipe organ, and Drawbar organ and Low strings, which match the sustained bass voices of those names), octave and a semitone offset. Deep (−1) already reaches G0 to F♯1, so the range stays −1 to +1; Bass voice octave (BASS-VOICES) lowers the struck Bass voices.
+- does: The sustained bass under the chords: instrument (Pure sine, Sub bass, Bowed bass, Pipe organ, Drawbar organ and Low strings, which match the sustained bass voices of those names, and String section and Reed organ, rendered loops that match the Pad instrument), octave and a semitone offset. Deep (−1) already reaches G0 to F♯1, so the range stays −1 to +1; Bass voice octave (BASS-VOICES) lowers the struck Bass voices.
 - find: Bass instrument | Bass octave | Bass tuning
 - test: simulation.test.mjs :: bass sounds one octave below the melody
 - test: sound-quality.test.mjs :: the sustained bass family holds, stays low and clear of the melody, and sits under Warm Bass
 - test: studio.browser.mjs :: every individual view, five trigger choices, typed rhythms and instrument menus are reachable
+
+### PAD · Pad instrument
+- where: desktop and phone: Music → Bass & pad, under Bass instrument; Every sound in this scene (Sustained pad)
+- does: The sound of the held chord (`padSound`): Pure tones (absent, the original oscillators), String section, Soft choir, Reed organ or Glass harmonica. Each is a seamless rendered loop of about 11 s, as loud as the pure tones (A-weighted), prepared in idle time; a chord whose loops are not ready starts on the pure tones and crossfades within the chord. A note held into the next chord carries on in phase. ▶ plays each choice. Keep sound carries it.
+- find: Pad instrument
+- test: sound-quality.test.mjs :: the chord beds loop without a seam, in tune, and move slowly at the level they report
+- test: memory.test.mjs :: a chord bed starts on oscillators, its loops take over during the chord, and later chords start on loops
+- test: studio.browser.mjs :: Sound quality: rendered chord beds match the oscillators' level, with no click at the loop point, a chord change, a stop or the takeover
+- test: studio.browser.mjs :: Pad instrument: a rendered pad is chosen in Music, heard with ▶, kept through reload and returned to Pure tones
 
 ### ECHO · Echo time and wet filter
 - where: desktop and phone: Music

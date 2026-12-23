@@ -103,7 +103,10 @@ export const bassPatches={
   'Bowed bass':[.25,.136,.072,.041,.023,.012],
   'Pipe organ':[.26,.14,.024,.08,0,.014,0,.022],
   'Drawbar organ':[.24,.1,.045,.04,.012,0,0,.009],
-  'Low strings':[.22,.12,.07,.046,.03,.019,.012,.008]
+  'Low strings':[.22,.12,.07,.046,.03,.019,.012,.008],
+  // Rendered loops (beds.ts), as loud as these harmonics, which stand in until they are ready.
+  'String section':[.22,.12,.07,.046,.03,.019,.012,.008],
+  'Reed organ':[.24,.1,.045,.04,.012,0,0,.009]
 }
 export const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
@@ -131,6 +134,8 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Sound designer (sounds.ts): copies of the user sounds this scene (or a shape) plays, by id.
   // Absent when it plays none, so older scenes are unchanged.
   userSounds?:Record<string,import('./sounds.ts').SoundSpec>
+  // Pad instrument (Music, beds.ts): a rendered loop for the chord pad. Absent: the pure tones.
+  padSound?:import('./beds.ts').BedSound
   bassSound?:keyof typeof bassPatches; bassOctave?:number; bassVoiceOctave?:number
   markers?:number[]; sweep?:number; cueSeconds?:number
   resonance?:number

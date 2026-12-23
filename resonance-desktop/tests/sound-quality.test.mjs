@@ -9,6 +9,7 @@ import {renderNote,renderedInstruments,legacySounds,legacyModels,legacyPartials,
 import {trims,fallbackPatch,soundTail,soundTrim} from '../src/engine/audio.ts'
 import {readSound,soundModel,soundBases} from '../src/engine/sounds.ts'
 import {instruments} from '../src/engine/score.ts'
+import {bedSounds,renderBed,aWeight} from '../src/engine/beds.ts'
 import {soundFamilies} from '../src/engine/audition.ts'
 import {bassFamilies} from '../src/engine/create.ts'
 
@@ -154,4 +155,28 @@ test('the original patches as designer bases: the same oscillators, rendered, at
   // A user sound from Sine with a darker Brightness and a Swell keeps rendering cleanly.
   const shaped=renderNote(soundModel(readSound({version:1,name:'Soft sine',base:'Sine',params:{attack:300,detune:40}})),45,1,sr)
   assert.ok(shaped.channels[0].length>0&&shaped.channels[0].at(-1)===0&&Math.abs(shaped.channels[0][0])<1e-3)
+})
+
+test('the chord beds loop without a seam, in tune, and move slowly at the level they report',()=>{
+  const run=(name,midi)=>{let x=7;const job=renderBed(name,440*2**((midi-69)/12),sr,()=>(x=(Math.imul(x,1664525)+1013904223)>>>0)/2**32);for(;;){const step=job.next();if(step.done)return step.value}}
+  for(const name of bedSounds)for(const midi of [31,48,67]){
+    const at=name+' '+midi,r=run(name,midi),[left,right]=r.channels,n=left.length,hz=440*2**((midi-69)/12)
+    assert.deepEqual(run(name,midi).channels[0],left,at+' is deterministic')
+    assert.ok(n/r.sampleRate>=6&&n/r.sampleRate<=12,at)
+    // A whole number of periods of the fundamental, exactly in tune at the reported rate.
+    const periods=hz/r.tune*n/r.sampleRate
+    assert.ok(Math.abs(periods-Math.round(periods))<1e-6&&Math.abs(1200*Math.log2(r.tune))<1,at)
+    // The seam: the step across the loop point is no sharper than any inside; a loop cut short is.
+    const sharp=(x,i)=>Math.abs(x.at(i)-2*x.at(i-1)+x.at(i-2)),seam=x=>Math.max(sharp(x,0),sharp(x,1))
+    let inside=0
+    for(let i=2;i<n;i++)inside=Math.max(inside,sharp(left,i))
+    assert.ok(seam(left)<=inside,at)
+    assert.ok(seam(left.subarray(0,Math.round(n*.7)))>inside,at+': the check sees a seam')
+    // The level over the loop swings gently, by quarter seconds.
+    const w=r.sampleRate/4,levels=[]
+    for(let i=0;i+w<=n;i+=w){let sum=0;for(let j=i;j<i+w;j++)sum+=left[j]**2+right[j]**2;levels.push(10*Math.log10(sum/w))}
+    const swing=Math.max(...levels)-Math.min(...levels)
+    assert.ok(swing>.5&&swing<10,at+' swings '+swing.toFixed(1)+' dB')
+  }
+  assert.ok(Math.abs(aWeight(1000)-1)<.001&&Math.abs(db(aWeight(100))+19.1)<.2)
 })

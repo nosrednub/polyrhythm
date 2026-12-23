@@ -1,6 +1,7 @@
 import {createContext,useContext,useEffect,useId,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {soundFamilies} from '../engine/audition.ts'
+import {bedSounds,type BedSound} from '../engine/beds.ts'
 import {isSoundRef,missingSoundBase,type SoundSpec} from '../engine/sounds.ts'
 import type {StoredSound} from '../engine/soundLibrary.ts'
 
@@ -42,8 +43,6 @@ type Choice={value:string;name:string;note?:string;quiet?:boolean;as?:string}
 export function InstrumentSelect({value,set,first,firstLabel,firstPlays,label,inherit,disabled}:{value:string;set:(v:string)=>void;first?:string
   firstLabel?:string;firstPlays?:boolean;label?:string;inherit?:string;disabled?:boolean}){
   const hub=useContext(SoundsContext)
-  const [open,setOpen]=useState(false)
-  const button=useRef<HTMLButtonElement>(null)
   const yours=hub.library.map(({id,sound})=>({id,name:sound.name}))
   const kept=Object.entries(hub.scene??{}).filter(([id])=>!hub.library.some(v=>v.id===id)).map(([id,sound])=>({id,name:sound.name+' (this scene only)'}))
   const missing=isSoundRef(value)&&![...yours,...kept].some(v=>'user:'+v.id===value)
@@ -60,7 +59,7 @@ export function InstrumentSelect({value,set,first,firstLabel,firstPlays,label,in
       ...missing?[{value,name:'Missing sound',note:'plays '+missingSoundBase}]:[]]}]:[],
     {name:'',choices:[{value:designChoice,name:designChoice,note:'opens the Sound designer',quiet:true}]}
   ]
-  return <span className="instrumentPick">
+  return <Listen label={label??'Instrument'} value={value} groups={groups} inherit={inherits} disabled={disabled} pick={pick}>
     <select aria-label={label} value={value} disabled={disabled} onChange={e=>pick(e.target.value)}>
       <InstrumentOptions first={first} firstLabel={firstLabel}/>
       {(yours.length>0||kept.length>0||missing)&&<optgroup label="Your sounds">
@@ -69,10 +68,29 @@ export function InstrumentSelect({value,set,first,firstLabel,firstPlays,label,in
       </optgroup>}
       <option value={designChoice}>{designChoice}</option>
     </select>
+  </Listen>
+}
+// Pad instrument (Music): the chord pad's pure tones, or a rendered loop (beds.ts). Pure tones is the absent value.
+const padChoices:Choice[]=[{value:'Pure tones',name:'Pure tones',note:'soft, plain',as:'Sine'},
+  ...bedSounds.map((v,i)=>({value:v,name:v,note:['bowed, warm','breathy, a slow vowel','soft harmonium','clear, rubbed glass'][i]}))]
+export function PadSelect({value,set,label='Pad instrument'}:{value?:BedSound;set:(v?:BedSound)=>void;label?:string}){
+  const now=value??'Pure tones',pick=(v:string)=>set(bedSounds.find(x=>x===v))
+  return <Listen label={label} value={now} groups={[{name:'',choices:padChoices}]} pick={pick}>
+    <select aria-label={label} value={now} onChange={e=>pick(e.target.value)}>{padChoices.map(c=><option key={c.value}>{c.value}</option>)}</select>
+  </Listen>
+}
+// A sound menu with ▶ beside it: the list that plays each choice.
+function Listen({label,value,groups,inherit,disabled,pick,children}:{label:string;value:string;groups:{name:string;choices:Choice[]}[]
+  inherit?:string;disabled?:boolean;pick:(v:string)=>void;children:React.ReactNode}){
+  const hub=useContext(SoundsContext)
+  const [open,setOpen]=useState(false)
+  const button=useRef<HTMLButtonElement>(null)
+  return <span className="instrumentPick">
+    {children}
     <button type="button" ref={button} className="listen" data-tool="Listen to sounds" disabled={disabled} aria-haspopup="listbox" aria-expanded={open}
-      aria-label={'Listen and choose · '+(label??'instrument')} title="Listen and choose"
+      aria-label={'Listen and choose · '+label} title="Listen and choose"
       onClick={()=>setOpen(!open)}>▶</button>
-    {open&&createPortal(<SoundList anchor={button} label={label??'Instrument'} value={value} groups={groups} inherit={inherits}
+    {open&&createPortal(<SoundList anchor={button} label={label} value={value} groups={groups} inherit={inherit}
       choose={v=>{setOpen(false);pick(v);button.current?.focus({preventScroll:true})}}
       close={focus=>{setOpen(false);hub.hush?.();if(focus)button.current?.focus({preventScroll:true})}}/>,document.body)}
   </span>

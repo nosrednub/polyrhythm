@@ -18,7 +18,7 @@ import {groupStart} from '../engine/stack.ts'
 import type {ArtLayer,ShapeOwnKey} from '../engine/art.ts'
 import {instrumentUseText} from '../engine/inherit.ts'
 import {chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
-import {InstrumentSelect} from './InstrumentOptions.tsx'
+import {InstrumentSelect,PadSelect} from './InstrumentOptions.tsx'
 import {SoundsOverview} from './SoundsOverview.tsx'
 import {Jump,section} from './Jump.tsx'
 import {ShapesPlace} from './Guide.tsx'
@@ -385,6 +385,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
         </div>
         {slider('Bass tuning',s.bassOffset??0,-12,12,bassOffset=>change({bassOffset}),' st')}
         <p>Deep (−1) already reaches G0 to F♯1, the floor of hearing, so the sustained bass goes no lower. Bass voice octave moves the struck Bass voices.</p>
+        <label>Pad instrument<Hint name="Pad instrument"/><PadSelect value={s.padSound} set={padSound=>change({padSound})}/></label>
         <div className="dials">{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}{!s.ensemble&&!special&&dial('harmony','Harmony',85)}</div></>}
       <hr/><strong {...section('Melody')}>Melody & envelope{sh&&' · '+sh.title}</strong>
       {(sh?!sh.content.ensemble:!s.ensemble&&!special||s.stack?.some(v=>v.content&&!v.content.ensemble))&&<label>Melodic motion<OwnMark state={sh?.state('mode')}/><Hint name="Melodic motion"/>

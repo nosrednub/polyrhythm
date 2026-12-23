@@ -30,6 +30,7 @@ import type {Making} from './components/Maker.tsx'
 import type {MakeChoices} from './engine/create.ts'
 import {scales,type Instrument} from './engine/score.ts'
 import {soundVersion} from './engine/sounds.ts'
+import {isBed} from './engine/beds.ts'
 import {bassInstruments,type SoundBase} from './engine/instruments.ts'
 import {SoundsContext,type SoundHub} from './components/InstrumentOptions.tsx'
 import {Audition,auditionNotes,auditionSound} from './engine/audition.ts'
@@ -695,7 +696,7 @@ export default function App(){
   // Sound designer: the user's sounds for every instrument menu, and Design a sound… from any of them.
   const library=useSyncExternalStore(watchSounds,savedSounds)
   const [designing,requestDesign]=useState<SoundHub['request']>({n:0})
-  const [audition]=useState(()=>new Audition((sound,notes,spec)=>player.sample(sound,notes,spec)))
+  const [audition]=useState(()=>new Audition((sound,notes,spec)=>player.sample(sound,notes,spec,isBed(sound)?{gate:2.5}:undefined)))
   const sounds:SoundHub={library,scene:score.userSounds,request:designing,
     design(from){editTab('Music');requestDesign(r=>({n:r.n+1,from}))},
     preview:(spec,notes,velocity,spread)=>player.preview(spec,notes,velocity,spread),

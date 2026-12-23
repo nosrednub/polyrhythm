@@ -212,3 +212,32 @@ test('Auto detail steps down while frames run long, probes back up with backoff 
   for(let i=0;i<200;i++)auto.feed(1000)
   assert.equal(auto.level,0)
 })
+
+test('a chord bed starts on oscillators, its loops take over during the chord, and later chords start on loops',async t=>{
+  const {clock,run,sources}=context(t)
+  const p=new Player({...longArc,padSound:'Soft choir',bassSound:'Reed organ'})
+  await p.unlock()
+  const m=p.mixer,bed=()=>[...m.bed].filter(v=>v.stopped===undefined||v.stopped>clock.now+3),step=s=>{for(const end=clock.now+s;clock.now<end;){clock.now+=.025;p.tick();run()}}
+  p.playing=true
+  p.seek(0)
+  assert.deepEqual([m.bedStats.loops,m.bedStats.fallbacks],[0,2],'the pad and the bass wait on oscillators')
+  assert.ok(m.bed.size&&[...m.bed].every(v=>v.kind==='osc'))
+  await m.bank.drain()
+  step(.05)
+  assert.equal(m.bedStats.loops,2)
+  assert.ok(bed().length&&bed().every(v=>v.kind==='buffer'&&v.loop&&v.buffer.duration>=6&&v.buffer.duration<=12),'loops carry the chord on; the oscillators are fading')
+  // A live edit keeps the chord as it sounds; a new pad sound replaces it; a hard stop ends everything.
+  const held=bed()
+  p.update({...p.score,glow:10,swing:20})
+  assert.deepEqual(bed(),held)
+  p.update({...p.score,padSound:undefined})
+  assert.ok(bed().some(v=>v.kind==='osc'))
+  p.update({...p.score,padSound:'Soft choir'})
+  const chord=m.bedStats.loops,waits=m.bedStats.fallbacks
+  for(let i=0;i<400&&m.bedStats.loops<chord+2;i++){step(1);await m.bank.drain()}
+  assert.deepEqual([m.bedStats.loops,m.bedStats.fallbacks],[chord+2,waits],'the next chord was prepared ahead')
+  p.pause()
+  assert.deepEqual([m.bed.size,m.bedWaits.length],[0,0])
+  clock.now+=60;run()
+  assert.equal(sources.filter(v=>v.kind==='buffer').length,0,'no loop plays on')
+})

@@ -7,6 +7,7 @@ import {penLayer,penPart} from './harmonograph.ts'
 import {pieceLayer,piecePart} from './pieces.ts'
 import {penPartOf} from './pendulum.ts'
 import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,legacyPartials,legacyWaves,modelOf,type RenderedInstrument,type SoundBase,type SoundModel} from './instruments.ts'
+import {isBed,tonesLoudness,type BedSound} from './beds.ts'
 import {isSoundRef,missingSoundBase,sceneSound,soundKey,soundModel,type SoundSpec} from './sounds.ts'
 import {NightGuard,nightCurve,nightOrder,nightOver,nightPitch,type NightSession,type NightSound,type NightTimer} from './night.ts'
 
@@ -34,7 +35,8 @@ export const trims:Record<SoundBase,number>={'Felt Piano':2.51,'Glass Bell':.93,
 // A user sound (sounds.ts) plays at its base's trim times its own level. The damper the scene's
 // Release sets is scaled by the model's tail: 2 for the sustained bass family, a user sound's Tail
 // times its base's. Other built-in sounds: their trim, and Release as it is.
-export function soundTrim(m:SoundModel){const d=modelOf(m);return d.base?trims[d.base]*(d.gain??1):trims[m as RenderedInstrument]}
+// A chord bed's loop, heard in a menu, sits level with the other choices.
+export function soundTrim(m:SoundModel){if(isBed(m))return trims['Soft Pad'];const d=modelOf(m);return d.base?trims[d.base]*(d.gain??1):trims[m as RenderedInstrument]}
 export function soundTail(m:SoundModel){return modelOf(m).tail??1}
 const soundBase=(m:SoundModel)=>m.split('~')[0] as SoundBase
 // The rendered model a sound plays, if any: a built-in rendered instrument, or a user sound's
@@ -111,6 +113,21 @@ export function strikeNotes(plan:ReturnType<typeof strikePlan>){
 export function voiceBalance(n:number){
   return n<=30?Math.sqrt(7/n):Math.sqrt(7/30)*30/n
 }
+// The slow beating of a sustained bass patch's oscillators: [harmonic, Hz off, level, pan]. Drawbar
+// organ has the faint chorus of the struck Drawbar Organ; Low strings a second desk, spread wider.
+const bassBeats:Partial<Record<keyof typeof bassPatches,[number,number,number,number][]>>={
+  'Bowed bass':[[2,.37,.046,-.28],[3,-.24,.036,.28]],
+  'Drawbar organ':[[2,.31,.018,-.2],[4,-.23,.008,.2]],
+  'Low strings':[[2,.29,.04,-.32],[3,-.21,.03,.32],[4,.17,.018,-.16]]
+}
+// Loops have one velocity layer; seconds a loop takes to replace the oscillators standing in for it.
+const bedLayer=1,bedJoin=1
+const bedHz=(midi:number)=>440*2**((midi-69)/12)
+// The loops (beds.ts) the chord bed at beat b plays: every pad note, and the bass when it has one.
+export function bedLoops(s:Score,b:number):{model:BedSound;midi:number}[]{
+  const chord=chordAt(s,b)
+  return [...isBed(s.padSound)?chord.pad.map(midi=>({model:s.padSound!,midi})):[],...isBed(s.bassSound)?[{model:s.bassSound,midi:chord.bass}]:[]]
+}
 export class Mixer {
   ctx=new AudioContext()
   // Set while this context is slower to start than Player.startWait; another Play replaces it.
@@ -172,6 +189,10 @@ export class Mixer {
   // so a live edit can keep what is already sounding instead of cutting it.
   starts=new Map<AudioScheduledSourceNode,number>()
   bed=new Set<AudioScheduledSourceNode>()
+  // Parts of the bed playing oscillators until their loops are rendered (sustain, joinLoops), and
+  // how many parts have started as loops and as stand-ins.
+  bedWaits:{ready():boolean;join(now:number):void}[]=[]
+  bedStats={loops:0,fallbacks:0}
   output=this.ctx.createDynamicsCompressor()
   // A static safety ceiling after the limiter: identity below 0.9, a soft shoulder
   // above, so a large coincidence can never exceed full scale.
@@ -482,50 +503,78 @@ export class Mixer {
       if(!this.tap.bed)return
     }
     const fade=ring?Math.min(.06,duration/3):Math.min(late?.35:2.8,chordLength(s)*30/playbackBpm(s))
-    const a=this.ctx
-    function hz(midi:number){return 440*2**((midi-69)/12)}
-    const tone=(freq:number,gain:number,pan:number,target:GainNode)=>{
-      const osc=a.createOscillator(),env=a.createGain(),stereo=a.createStereoPanner()
-      osc.frequency.value=freq
-      stereo.pan.value=pan
-      env.gain.setValueAtTime(0,t)
-      env.gain.linearRampToValueAtTime(gain,t+Math.min(fade,duration))
-      if(ring)env.gain.exponentialRampToValueAtTime(.00001,t+duration)
-      else if(Number.isFinite(duration))env.gain.linearRampToValueAtTime(gain,t+duration)
-      if(Number.isFinite(duration))env.gain.linearRampToValueAtTime(0,t+duration+fade)
-      osc.connect(env).connect(stereo).connect(target)
-      this.voices.set(osc,env)
-      this.starts.set(osc,t)
-      this.bed.add(osc)
-      osc.onended=()=>{this.voices.delete(osc);this.starts.delete(osc);this.bed.delete(osc);osc.disconnect();env.disconnect();stereo.disconnect()}
-      osc.start(t)
-      if(Number.isFinite(duration))osc.stop(t+duration+fade+.02)
+    const a=this.ctx,whole={from:t,length:duration,rise:fade}
+    // One source of the bed under its envelope, straight to the bus or through a panner.
+    const play=(source:OscillatorNode|AudioBufferSourceNode,gain:number,target:GainNode,pan:number|undefined,{from,length,rise}=whole)=>{
+      const env=a.createGain(),stereo=pan===undefined?undefined:a.createStereoPanner(),end=from+length
+      env.gain.setValueAtTime(0,from)
+      env.gain.linearRampToValueAtTime(gain,from+Math.min(rise,length))
+      if(ring)env.gain.exponentialRampToValueAtTime(.00001,end)
+      else if(Number.isFinite(length))env.gain.linearRampToValueAtTime(gain,end)
+      if(Number.isFinite(length))env.gain.linearRampToValueAtTime(0,end+fade)
+      source.connect(env)
+      if(stereo){stereo.pan.value=pan!;env.connect(stereo).connect(target)}
+      else env.connect(target)
+      this.voices.set(source,env)
+      this.starts.set(source,from)
+      this.bed.add(source)
+      source.onended=()=>{this.voices.delete(source);this.starts.delete(source);this.bed.delete(source);source.disconnect();env.disconnect();stereo?.disconnect()}
+      // A loop's place follows the audio clock: a note held into the next chord crossfades with
+      // itself in phase, at a steady level.
+      const loop=source as AudioBufferSourceNode
+      if(loop.buffer)loop.start(from,from*loop.playbackRate.value%loop.buffer.duration)
+      else source.start(from)
+      if(Number.isFinite(length))source.stop(end+fade+.02)
+      return source
     }
-    const fundamental=hz(chord.bass)
-    const patch=s.bassSound??'Pure sine'
-    bassPatches[patch].forEach((level,i)=>{
-      if(level)tone(fundamental*(i+1),level,0,this.bass)
-    })
-    if(patch==='Bowed bass'){
-      // Gentle beating in the upper harmonics leaves the lowest pitch centered.
-      tone(fundamental*2+.37,.046,-.28,this.bass)
-      tone(fundamental*3-.24,.036,.28,this.bass)
-    }else if(patch==='Drawbar organ'){
-      // A faint slow chorus on the 4' and 2', as the struck Drawbar Organ has.
-      tone(fundamental*2+.31,.018,-.2,this.bass)
-      tone(fundamental*4-.23,.008,.2,this.bass)
-    }else if(patch==='Low strings'){
-      // A second desk of players a little off on the upper harmonics, spread wider.
-      tone(fundamental*2+.29,.04,-.32,this.bass)
-      tone(fundamental*3-.21,.03,.32,this.bass)
-      tone(fundamental*4+.17,.018,-.16,this.bass)
+    // One part of the bed: its rendered loops when it has a bed sound and all are cached, else its
+    // oscillators, given as [frequency, level, pan]. Loops not ready are asked for, and take over
+    // during the chord (joinLoops). A loop is as loud (A-weighted) as `steady`, the oscillators of
+    // one note, would be.
+    const part=(sound:string|undefined,midis:number[],target:GainNode,steady:(f:number)=>[number,number][],tones:[number,number,number][])=>{
+      const oscillators=()=>tones.map(([freq,gain,pan])=>{
+        const osc=a.createOscillator()
+        osc.frequency.value=freq
+        return play(osc,gain,target,pan)
+      })
+      if(!isBed(sound)){oscillators();return}
+      const bank=this.bank,anchors=midis.map(m=>bank.anchor(m)),ready=()=>anchors.every(m=>bank.cache.has(bank.key(sound,m,bedLayer)))
+      const loops=(span=whole)=>{
+        this.bedStats.loops++
+        midis.forEach((midi,j)=>{
+          const {buffer,note}=bank.get(sound,anchors[j],bedLayer)!,source=a.createBufferSource()
+          source.buffer=buffer
+          source.loop=true
+          source.playbackRate.value=2**((midi-anchors[j])/12)*note.tune!
+          play(source,tonesLoudness(steady(bedHz(midi)))/note.rms,target,undefined,span)
+        })
+      }
+      if(ready()){loops();return}
+      this.bedStats.fallbacks++
+      for(const m of anchors)bank.request(sound,m,bedLayer)
+      const standIns=oscillators()
+      if(!ring)this.bedWaits.push({ready,join:now=>{
+        const from=Math.max(now,t),length=t+duration-from
+        if(length<2*bedJoin)return
+        for(const v of standIns){const g=this.voices.get(v);if(g)release(v,g,now,bedJoin/3,t)}
+        loops({from,length,rise:bedJoin})
+      }})
     }
-    const padLevel=Math.min(1,Math.sqrt(4/chord.pad.length))
-    chord.pad.forEach((m,j)=>{
-      const f=hz(m)
-      tone(f,.053*padLevel,j%2?.52:-.52,this.pad)
-      tone(f+.11+j*.037,.039*padLevel,j%2?-.6:.6,this.pad)
-    })
+    // A part of the last chord still waiting keeps its oscillators to the end.
+    this.bedWaits=[]
+    const f0=bedHz(chord.bass),patch=s.bassSound??'Pure sine'
+    const harmonics=(f:number)=>bassPatches[patch].flatMap((level,i):[number,number][]=>level?[[f*(i+1),level]]:[])
+    // Gentle beating in the upper harmonics leaves the lowest pitch centered.
+    part(patch,[chord.bass],this.bass,harmonics,[...harmonics(f0).map(([f,level]):[number,number,number]=>[f,level,0]),
+      ...(bassBeats[patch]??[]).map(([k,off,level,pan]):[number,number,number]=>[f0*k+off,level,pan])])
+    const padLevel=Math.min(1,Math.sqrt(4/chord.pad.length)),pair=[.053*padLevel,.039*padLevel]
+    part(s.padSound,chord.pad,this.pad,f=>[[f,pair[0]],[f,pair[1]]],chord.pad.flatMap((m,j):[number,number,number][]=>
+      [[bedHz(m),pair[0],j%2?.52:-.52],[bedHz(m)+.11+j*.037,pair[1],j%2?-.6:.6]]))
+  }
+  // Loops that have finished rendering take over from their stand-ins, once per scheduler tick.
+  joinLoops(now=this.ctx.currentTime){
+    if(!this.bedWaits.length)return
+    this.bedWaits=this.bedWaits.filter(w=>{if(!w.ready())return true;w.join(now);return false})
   }
   resonate(s:Score,t:number){
     const r=Math.max(0,Math.min(100,s.resonance??0))/100,a=this.ctx,limiter=this.output
@@ -850,15 +899,17 @@ export class Mixer {
   // quick fade, and a hard stop ends it like a hand note.
   sample(s:Score,sound:string,midi:number,velocity:number,when:number,gate:number,spec?:SoundSpec){
     const a=this.ctx,bank=this.bank,level=.0016*60*velocity
-    const model:SoundModel|undefined=spec?soundModel(spec):isRendered(sound)?sound:undefined
+    const model:SoundModel|undefined=spec?soundModel(spec):isRendered(sound)||isBed(sound)?sound:undefined
     const pan=a.createStereoPanner()
     pan.connect(this.notes)
     let cut=(_at:number)=>{}
     const handle={stop:(at:number)=>cut(at)}
     const ended=()=>{this.hands.delete(handle);pan.disconnect()}
+    // A bed's loop has one layer.
+    if(isBed(sound))velocity=bodyVelocity
     const key=bank.anchor(midi),layer=layerFor(velocity)
     if(model&&!bank.get(model,key,layer))bank.render(model,key,layer)
-    const h=model&&playNote(a,bank,{instrument:model,midi,velocity,gain:level*soundTrim(model),when,gateSeconds:gate,releaseSeconds:.3,onended:ended},pan)
+    const h=model&&playNote(a,bank,{instrument:model,midi,velocity,gain:level*soundTrim(model),when,gateSeconds:gate,releaseSeconds:.3,attackSeconds:isBed(model)?.25:0,onended:ended},pan)
     if(h)cut=at=>h.release(Math.max(at,a.currentTime),.03)
     else{
       const legacy=model?fallbackPatch[soundBase(model)]:legacyOf(sound)
@@ -963,6 +1014,7 @@ export class Mixer {
     this.starts.clear()
     this.sources.clear()
     this.bed.clear()
+    this.bedWaits=[]
     this.health.lastPulse=-Infinity
   }
   // A live edit: notes already sounding ring out naturally, notes scheduled for later are
@@ -970,6 +1022,7 @@ export class Mixer {
   retime(keepBed:boolean){
     const now=this.ctx.currentTime
     this.tap?.cancel(now,keepBed)
+    if(!keepBed)this.bedWaits=[]
     // Strikes cancelled below no longer count against Night's onset cap.
     this.guard.onsets=this.guard.onsets.filter(x=>x<=now)
     this.guard.group={t:-Infinity,k:0}
@@ -986,6 +1039,7 @@ export class Mixer {
     const gap=now-h.lastPulse
     h.lastPulse=now
     this.flushShaper()
+    this.joinLoops(now)
     const hidden=typeof document!=='undefined'&&document.visibilityState==='hidden'
     // A background tab throttles timers to about once a second: that is not strain.
     let strain=!hidden&&gap<.8&&(late>0||gap>.09)
@@ -1273,7 +1327,7 @@ export async function startContext(ctx:Startable,wait=2500,slow?:()=>void){
 // Whether any voice of the scene (or of its shapes) can play a rendered instrument.
 export function usesRendered(s:Score):boolean{
   const renders=(name:string|undefined)=>isRendered(name)||isSoundRef(name)
-  if(renders(s.sound)||renders(s.overlay))return true
+  if(renders(s.sound)||renders(s.overlay)||isBed(s.padSound)||isBed(s.bassSound))return true
   if(s.ensemble?Object.values(s.ensemble.groupLayers??{}).some(g=>renders(g?.sound)):s.layers.some((l,i)=>i<s.count&&renders(l.sound)))return true
   if(s.conversation&&Array.from({length:9},(_,i)=>talkPart(s,i).sound).some(renders))return true
   if(s.harmonograph&&Array.from({length:6},(_,i)=>penPart(s,i).sound).some(renders))return true
@@ -1284,7 +1338,7 @@ export function usesRendered(s:Score):boolean{
 // 10 s before it runs out, sampling at most this many strikes per window.
 const warmSeconds=30,warmLead=10,warmLimit=4000
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
-const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
+const warmKeys=['sound','padSound','bassSound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
   'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','piece','userSounds'] as const
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 // The strikes of every playing shape in the six seconds before beat b (Player.travel): what
@@ -1448,7 +1502,7 @@ export class Player {
       ;(this.warmTimer as {unref?:()=>void}).unref?.()
     }
     if(restart||old.start!==s.start)this.seek()
-    else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.piece!==s.piece||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
+    else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.piece!==s.piece||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.padSound!==s.padSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
       (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
@@ -1462,7 +1516,7 @@ export class Player {
     const was=chordWindow(old,b),now=chordWindow(s,b)
     const keep=!!s.progression?.length&&!!old.progression?.length&&s.ensemble?.texture!=='Notes only'&&
       was.index===now.index&&was.start===now.start&&was.end===now.end&&playbackBpm(old)===playbackBpm(s)&&
-      ['progression','voicings','root','scale','octave','bassSound','bassOctave','bassOffset'].every(k=>old[k as keyof Score]===s[k as keyof Score])&&
+      ['progression','voicings','root','scale','octave','bassSound','padSound','bassOctave','bassOffset'].every(k=>old[k as keyof Score]===s[k as keyof Score])&&
       old.ensemble?.texture===s.ensemble?.texture&&this.lastChord===was.index
     this.mixer.retime(keep)
     this.elapsedAnchor=elapsed
@@ -1485,6 +1539,11 @@ export class Player {
     if(fresh)bank.pending.clear()
     const solos=soloShapes(s),seen=new Set<string>()
     let hits=0,spent=0
+    // The chord bed's loops first: a chord they miss starts on its oscillators.
+    if(s.progression?.length&&s.ensemble?.texture!=='Notes only')for(let at=from;at<to;at=chordWindow(s,at).end)for(const {model,midi} of bedLoops(s,at)){
+      seen.add(bank.key(model,bank.anchor(midi),bedLayer))
+      bank.request(model,bank.anchor(midi),bedLayer)
+    }
     for(const art of artLayers(s)){
       if(art.mute||!art.level||solos&&!solos.has(art.id))continue
       const {score,ratio}=artClock(s,art)
@@ -1578,6 +1637,8 @@ export class Player {
     await this.unlock()
     const m=this.mixer
     if(!m)return []
+    // A bed's loops take longer to render: in idle slices, before the first note.
+    if(isBed(sound)){for(const midi of notes)m.bank.request(sound,m.bank.anchor(midi),bedLayer);await m.bank.drain()}
     const t=m.ctx.currentTime+.02
     const held=notes.map((midi,i)=>m.sample(this.played,sound,midi,velocity,t+i*spread,gate+(notes.length-1-i)*spread,spec))
     this.samples+=held.length
