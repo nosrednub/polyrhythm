@@ -4,10 +4,11 @@ import {soundFamilies} from '../engine/audition.ts'
 import {isSoundRef,missingSoundBase,type SoundSpec} from '../engine/sounds.ts'
 import type {StoredSound} from '../engine/soundLibrary.ts'
 
-// Options for every instrument menu, by family. `first` adds a leading choice such as Inherit or Off.
-export function InstrumentOptions({first}:{first?:string}){
+// Options for every instrument menu, by family. `first` adds a leading choice such as Inherit or Off,
+// shown as `firstLabel` when given.
+export function InstrumentOptions({first,firstLabel}:{first?:string;firstLabel?:string}){
   return <>
-    {first&&<option value={first}>{first}</option>}
+    {first&&<option value={first}>{firstLabel??first}</option>}
     {soundFamilies.map(f=><optgroup key={f.name} label={f.name}>{f.sounds.map(([v])=><option key={v} value={v}>{v}</option>)}</optgroup>)}
   </>
 }
@@ -30,12 +31,16 @@ export interface SoundHub {
 }
 export const SoundsContext=createContext<SoundHub>({library:[],design(){},request:{n:0},preview:async()=>0,updated(){}})
 export const designChoice='Design a sound…'
-type Choice={value:string;name:string;note?:string;quiet?:boolean}
+// `as` is the value a row previews when it differs from its own (the MIDI keyboard's Scene instrument).
+type Choice={value:string;name:string;note?:string;quiet?:boolean;as?:string}
 // An instrument menu with the user's sounds and a last choice, Design a sound…, which opens the
 // Sound designer instead of changing the instrument. Beside it, ▶ opens the same choices as a
 // list that plays each sound as you move through it (the current chord, rolled), so you can
 // hear a sound before choosing it. `inherit` is the sound Inherit plays (the scene's Instrument).
-export function InstrumentSelect({value,set,first,label,inherit,disabled}:{value:string;set:(v:string)=>void;first?:string;label?:string;inherit?:string;disabled?:boolean}){
+// `firstLabel` names the first choice; with `firstPlays` it plays what Inherit plays, as the MIDI
+// keyboard's Scene instrument does.
+export function InstrumentSelect({value,set,first,firstLabel,firstPlays,label,inherit,disabled}:{value:string;set:(v:string)=>void;first?:string
+  firstLabel?:string;firstPlays?:boolean;label?:string;inherit?:string;disabled?:boolean}){
   const hub=useContext(SoundsContext)
   const [open,setOpen]=useState(false)
   const button=useRef<HTMLButtonElement>(null)
@@ -48,7 +53,8 @@ export function InstrumentSelect({value,set,first,label,inherit,disabled}:{value
   }
   const inherits=inherit??hub.main
   const groups:{name:string;choices:Choice[]}[]=[
-    ...first?[{name:'',choices:[{value:first,name:first,note:first==='Inherit'?inherits&&'plays '+(nameOf(inherits,hub)):first==='Off'?'no second sound':undefined,quiet:first!=='Inherit'}]}]:[],
+    ...first?[{name:'',choices:[{value:first,name:firstLabel??first,note:first==='Inherit'?inherits&&'plays '+(nameOf(inherits,hub)):first==='Off'?'no second sound':undefined,
+      quiet:first!=='Inherit'&&!firstPlays,as:firstPlays?'Inherit':undefined}]}]:[],
     ...soundFamilies.map(f=>({name:f.name,choices:f.sounds.map(([v,note])=>({value:v,name:v,note}))})),
     ...yours.length||kept.length||missing?[{name:'Your sounds',choices:[...[...yours,...kept].map(v=>({value:'user:'+v.id,name:v.name})),
       ...missing?[{value,name:'Missing sound',note:'plays '+missingSoundBase}]:[]]}]:[],
@@ -56,7 +62,7 @@ export function InstrumentSelect({value,set,first,label,inherit,disabled}:{value
   ]
   return <span className="instrumentPick">
     <select aria-label={label} value={value} disabled={disabled} onChange={e=>pick(e.target.value)}>
-      <InstrumentOptions first={first}/>
+      <InstrumentOptions first={first} firstLabel={firstLabel}/>
       {(yours.length>0||kept.length>0||missing)&&<optgroup label="Your sounds">
         {[...yours,...kept].map(v=><option key={v.id} value={'user:'+v.id}>{v.name}</option>)}
         {missing&&<option value={value}>Missing sound (plays {missingSoundBase})</option>}
@@ -71,7 +77,8 @@ export function InstrumentSelect({value,set,first,label,inherit,disabled}:{value
       close={focus=>{setOpen(false);hub.hush?.();if(focus)button.current?.focus({preventScroll:true})}}/>,document.body)}
   </span>
 }
-function nameOf(v:string,hub:SoundHub){
+// A sound's name for menus: a user sound by its name, never its id.
+export function nameOf(v:string,hub:SoundHub){
   if(!isSoundRef(v))return v
   const id=v.slice(5)
   return hub.library.find(s=>s.id===id)?.sound.name??hub.scene?.[id]?.name??'a missing sound'
@@ -99,7 +106,7 @@ function SoundList({anchor,label,value,groups,inherit,choose,close}:{anchor:Reac
     clearTimeout(timer.current)
     const c=all[i]
     if(!c||c.quiet){hub.hush?.();return}
-    const n=await hub.listen?.(c.value,inherit)
+    const n=await hub.listen?.(c.as??c.value,inherit)
     if(n)setHeard(h=>h+n)
   }
   // Moving with keys or the mouse waits a moment, so a quick run through the list plays only where it stops.

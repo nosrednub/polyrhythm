@@ -31,8 +31,11 @@ export function nightDefaults(preset:NightPreset,scene:Score):NightOptions{
     warm:preset!=='Screen saver',black:preset==='Sleep sounds',sound:true,clock:preset!=='Screen saver'}
 }
 
-// Voices (or groups) still sounding.
+// Voices (or groups) still sounding. Conversation: the voice and its canons. Harmonograph: the pens.
+// These are what Density moves (macros.ts), so Wind down rests one at a time.
 export function soundingParts(s:Score){
+  if(s.conversation)return 1+s.conversation.canons
+  if(s.harmonograph)return s.harmonograph.pens
   const p=s.ensemble
   if(p)return Array.from({length:p.groups},(_,g)=>p.groupLayers?.[g]).filter(g=>!g?.muted&&g?.volume!==0).length
   return s.layers.slice(0,s.count).filter(l=>!l.muted&&l.volume>0).length

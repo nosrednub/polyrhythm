@@ -29,12 +29,14 @@ const corpus=[
 const voiceScenes=corpus.filter(s=>!s.ensemble),patternScenes=corpus.filter(s=>s.ensemble)
 const sweep=Array.from({length:21},(_,i)=>i*5)
 const merged=(s,change,base)=>({...s,...applyFeel(s,change,base)})
-const sounding=s=>s.ensemble?population(s.ensemble)/s.ensemble.groups*Array.from({length:s.ensemble.groups},(_,g)=>g).filter(g=>groupAudible(s.ensemble,g)).length:
+const sounding=s=>s.conversation?1+s.conversation.canons:s.harmonograph?s.harmonograph.pens:s.ensemble?population(s.ensemble)/s.ensemble.groups*Array.from({length:s.ensemble.groups},(_,g)=>g).filter(g=>groupAudible(s.ensemble,g)).length:
   s.layers.slice(0,s.count).filter(l=>!l.muted&&l.volume>0).length
 // Fields each dial may write. Nothing else may appear in a patch.
-const owned={pace:['slowdown'],density:['count','ensemble','layers'],depth:['resonance','bass','pad','bassOctave'],
+const owned={pace:['slowdown'],density:['count','ensemble','layers','conversation','harmonograph'],depth:['resonance','bass','pad','bassOctave'],
   space:['space','delay','feedback','effectsLevel'],warmth:['tone','attack','release'],drift:['layers','ensemble']}
 const ensembleOwned={density:['groupLayers'],drift:['drift','noteDrift']}
+// Density in a Conversation moves only Canons, in a Harmonograph only Pens.
+const partOwned={conversation:'canons',harmonograph:'pens'}
 function nonDecreasing(list,label){
   for(let i=1;i<list.length;i++)assert.ok(list[i]>=list[i-1]-1e-9,label+': '+list.join(', '))
 }
@@ -67,6 +69,11 @@ test('each dial writes only its own fields and never turn counts, pitches or ins
         const {muted,...rest}=l,{muted:_,...before}=s.ensemble.groupLayers?.[g]??{}
         assert.deepEqual(rest,before,s.name+' group '+g)
       }
+    }
+    for(const [field,own] of Object.entries(partOwned))if(patch[field]){
+      assert.equal(k,'density',s.name+' '+k+' wrote '+field)
+      const {[own]:_a,...rest}=patch[field],{[own]:_b,...before}=s[field]
+      assert.deepEqual(rest,before,s.name+' '+field)
     }
     if(patch.layers){
       // Density only mutes voices; Drift only loosens their timing.
@@ -356,4 +363,47 @@ test('one-way mood dials still follow an explicit change',()=>{
   assert.equal(v1.slowdown,4)
   assert.equal(applyFeel(v1,{mood:'Sleep'},v1).slowdown,undefined)
   assert.ok(feelTolerance>0&&feelTolerance<1)
+})
+
+// Review 2026-12-22 #2: Feel in a Conversation and a Harmonograph. Density moves Canons or Pens,
+// with a readout that counts them; Drift is unavailable; neither touches the hidden
+// Individual-voices settings (count, layers) a later switch to Individual voices would play.
+const talkScene=corpus.find(s=>s.name==='Between the Words'),penScene=corpus.find(s=>s.name==='Pendulum Garden')
+test('Density in a Conversation or a Harmonograph moves Canons or Pens, and never the hidden voices',()=>{
+  for(const [s,field,key,floor] of [[talkScene,'conversation','canons',0],[penScene,'harmonograph','pens',1]]){
+    const top=s[field][key],runs=sweep.map(v=>merged(s,{density:v},s))
+    nonDecreasing(runs.map(r=>r[field][key]),s.name+' '+key)
+    assert.equal(runs[0][field][key],floor,s.name+' sparse')
+    assert.equal(runs[20][field][key],top,s.name+' full is the scene as opened')
+    for(const r of runs){
+      assert.equal(r.count,s.count,s.name+' count');assert.equal(r.layers,s.layers,s.name+' layers');assert.equal(r.ensemble,s.ensemble,s.name+' ensemble')
+      const {[key]:_a,...rest}=r[field],{[key]:_b,...before}=s[field]
+      assert.deepEqual(rest,before,s.name+' only '+key)
+    }
+    // Sleep calms through the same field and nothing else of the arrangement.
+    const sleep=merged(s,{mood:'Sleep'},s)
+    assert.ok(sleep[field][key]<top,s.name+' Sleep rests '+key)
+    assert.equal(sleep.count,s.count);assert.equal(sleep.layers,s.layers)
+  }
+  const status=(s,base)=>feelStatus(s,base).density
+  assert.deepEqual(status(talkScene,talkScene),{available:true,readout:'The voice and 3 of 3 canons'})
+  assert.equal(status(merged(talkScene,{density:40},talkScene),talkScene).readout,'The voice and 1 of 3 canons')
+  assert.deepEqual(status(penScene,penScene),{available:true,readout:'3 of 3 pens'})
+  assert.equal(status(merged(penScene,{density:50},penScene),penScene).readout,'2 of 3 pens')
+  // A solo hides the change; a scene with one pen, or no canons, has nothing to thin.
+  assert.equal(status({...penScene,harmonograph:{...penScene.harmonograph,soloPart:0}}).available,false)
+  assert.equal(status({...penScene,harmonograph:{...penScene.harmonograph,pens:1}}).available,false)
+  assert.equal(status({...talkScene,conversation:{...talkScene.conversation,canons:0}}).available,false)
+})
+test('Drift is unavailable in a Conversation or a Harmonograph and writes nothing',()=>{
+  for(const s of [talkScene,penScene]){
+    const st=feelStatus(s,s).drift
+    assert.deepEqual(st,{available:false,readout:'Exact timing'},s.name)
+    assert.equal(readFeel(s,s).drift,0,s.name+' reads Exact')
+    for(const v of [0,60,100])assert.deepEqual(applyFeel(s,{drift:v},s),{},s.name)
+    // Even with hidden voices that once had humanize, Drift neither reads nor writes them.
+    const loose={...s,layers:s.layers.map(l=>({...l,humanize:30}))}
+    assert.equal(readFeel(loose).drift,0)
+    assert.deepEqual(applyFeel(loose,{drift:0}),{})
+  }
 })

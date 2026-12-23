@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {chordLeader,timeLabel,type Score} from '../engine/score.ts'
-import {applyWalk,walkChordSeconds,walk,walkMoves,homeTriad,triadName,walkKinds,walkColours,freeWalkLengths,type WalkKind,type WalkColour} from '../engine/walk.ts'
+import {applyWalk,walkChordSeconds,walkSpanSeconds,walk,walkMoves,homeTriad,triadName,walkKinds,walkColours,freeWalkLengths,type WalkKind,type WalkColour} from '../engine/walk.ts'
 import {Hint} from './Help.tsx'
 
 const kindText:Record<WalkKind,string>={
@@ -15,14 +15,21 @@ export function HarmonyWalk({score:s,change}:{score:Score;change:(patch:Partial<
   const [length,setLength]=useState(8),[seed,setSeed]=useState(s.seed),[fit,setFit]=useState(false)
   const free=kind==='Free walk',steps=free?length:undefined
   const home=homeTriad(s),chords=walk(kind,home,steps,seed),moves=walkMoves(kind,home,steps,seed)
-  const lead=chordLeader(s),clock=!s.ensemble
-  // Chord length on the clock, or fitted: the whole walk in one cycle.
+  // Walk timing belongs to Individual voices: a Conversation moves the chord once a phrase and a
+  // Harmonograph once a drawing, and Repeating groups follow Advance by.
+  const lead=chordLeader(s),clock=!s.ensemble&&!s.conversation&&!s.harmonograph
+  // Chord length on the clock, or fitted: the whole walk in one cycle. The whole walk is
+  // measured window by window, as playback moves the chords.
   const fitted=fit&&clock,seconds=walkChordSeconds(s,chords.length,fitted)
-  const timing=s.ensemble?'Chords follow Advance by, below.':
-    (fitted?'All '+chords.length+' chords fit one cycle: each lasts '+timeLabel(seconds)+'.'+(lead>=0?' Fitting turns Changes chord off, so the clock leads again.':'')
+  const whole=fitted?seconds*chords.length:walkSpanSeconds(s,chords.length),held=!Number.isFinite(whole)
+  const each='each lasts '+timeLabel(seconds)+', the whole walk '+timeLabel(whole)+'.'
+  const timing=(s.conversation?'One chord a phrase: '+each+' The last chord of each conversation holds through its release.':
+    s.harmonograph?'One chord a drawing: '+each:
+    s.ensemble?'Chords follow Advance by, below: '+(held?'Hold keeps the first chord.':each):
+    fitted?'All '+chords.length+' chords fit one cycle: each lasts '+timeLabel(seconds)+'.'+(lead>=0?' Fitting turns Changes chord off, so the clock leads again.':'')
       :lead>=0?'Chords change on each strike of '+(s.layers[lead].name||'voice '+(lead+1))+', every '+timeLabel(seconds)+'.'
-      :'Chords follow Change chord: each lasts '+timeLabel(seconds)+', the whole walk '+timeLabel(seconds*chords.length)+'.')+
-    (seconds<40?' That is shorter than the 40 s the calm bar likes.':'')
+      :'Chords follow Change chord: '+each)+
+    (seconds<40&&!held?' That is shorter than the 40 s the calm bar likes.':'')
   return <details>
     <summary>Harmony walk</summary>
     <form className="voicing" onSubmit={e=>{
@@ -49,7 +56,7 @@ export function HarmonyWalk({score:s,change}:{score:Score;change:(patch:Partial<
       <p>Each step flips the chord across one edge: P (C ↔ Cm), L (C ↔ Em) or R (C ↔ Am). Two notes stay and one moves by a step, and the bass plays each root. The walk starts on {triadName(home)}, the home chord of the key, and returns to it.</p>
       <p className="chordPreview">{chords.map((c,i)=>triadName(c)+' '+moves[i]+'→ ').join('')+triadName(home)}</p>
       <p>{timing}</p>
-      {clock&&<p>Melody voices follow each chord: Apply walk turns on Scale follows chord.</p>}
+      {!s.ensemble&&<p>Melody voices follow each chord: Apply walk turns on Scale follows chord.</p>}
       <button className="accent">Apply walk</button>
     </form>
   </details>

@@ -330,6 +330,22 @@ test('Wind down drops one voice at a time, slows, then fades the notes to the pa
   }
 })
 
+// Review 2026-12-22 #2: in a Conversation Wind down rests canons, in a Harmonograph pens, through
+// Feel's Density; the hidden Individual-voices count and layers stay as they were.
+test('Wind down in a Conversation or a Harmonograph rests canons or pens one at a time',()=>{
+  for(const [name,field,key] of [['Between the Words','conversation','canons'],['Pendulum Garden','harmonograph','pens']]){
+    const scene=presets.find(s=>s.name===name)
+    const stages=windDownStages(gentleScene(scene,nightDefaults('Wind down',scene),scene),scene)
+    const drops=stages.length-1-windDownEnding
+    assert.ok(drops>=1,name)
+    for(let k=1;k<=drops;k++){
+      assert.equal(soundingParts(stages[k]),soundingParts(stages[k-1])-1,name+' step '+k)
+      assert.equal(stages[k][field][key],stages[k-1][field][key]-1,name+' '+key+' step '+k)
+    }
+    for(const s of stages){assert.equal(s.count,scene.count,name);assert.equal(s.layers,scene.layers,name)}
+  }
+})
+
 test('the Night scenes are slower, sparser and gentler, and Sleep sounds keeps a volume ceiling',()=>{
   for(const scene of [plain(),tidalLoom,discoveryV3(40,55),presets.find(s=>s.ensemble)]){
     const day=readFeel(scene)

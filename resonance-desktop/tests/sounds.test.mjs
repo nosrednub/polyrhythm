@@ -269,6 +269,28 @@ function fakeAudio(t){
   return created
 }
 
+// Review 2026-12-22 #6: a MIDI keyboard plays a user sound's own design (Keyboard sound, or a
+// scene Instrument that is one), rendered first like the menus' previews, at its own level.
+test('a note played by hand on a MIDI keyboard plays a user sound\'s design, rendered first',async t=>{
+  const created=fakeAudio(t)
+  const p=new Player(makeScore('Hand'))
+  await p.unlock()
+  const m=p.mixer
+  m.bank.syncRender=false
+  const mine=readSound(spec('Kalimba',{brightness:20,level:-3}))
+  const h=m.hand(p.played,soundRef('hand0001'),60,.8,mine)
+  const source=created.filter(n=>n.kind==='buffer').at(-1)
+  assert.ok(source?.buffer,'the note is rendered before it plays')
+  assert.equal(m.handModel,soundModel(mine))
+  assert.ok([...m.bank.cache.values()].some(e=>e.model===soundModel(mine)))
+  assert.ok(Number.isFinite(soundTrim(soundModel(mine)))&&soundTrim(soundModel(mine))!==trims.Kalimba,'its own level')
+  h.release(m.ctx.currentTime+.2)
+  // A built-in sound still plays as before.
+  m.hand(p.played,'Harp',62,.8)
+  assert.equal(m.handModel,'Harp')
+  p.dispose()
+})
+
 test('the Sound designer previews a draft on the notes bus, rendered first even on a phone, and drops the draft it replaces',async t=>{
   const created=fakeAudio(t)
   const p=new Player({...makeScore('Preview'),release:2000})
