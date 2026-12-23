@@ -51,7 +51,7 @@ How an entry reaches its control (`src/components/ToolFinder.tsx`):
 - **Families.** An entry with a family (`Individual voices`, `Repeating groups`, `Conversation` or `Harmonograph`) belongs to one arrangement. In another arrangement the finder focuses that family's arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Layers."). In a scene of several shapes where another layer already has that arrangement, it opens the scene rail (the Scene panel on phones), focuses that layer's row in Layers and says "Choose ‹layer› in Layers, then open ‹tab›." Results from the other family rank lower and are labelled with the family.
 - **Prerequisites.** When a control is not shown yet (Freeze before anything drifts, Zoom in 2D), `prerequisites` maps the entry to the control that unlocks it and a note, e.g. `Zoom: ['3D','Switch to 3D.']`; the finder focuses that control and shows "Zoom · Switch to 3D." in the editor. An entry with no prerequisite whose control is missing falls back to Chord sound or Chord progression; the browser sweep treats that as a lost control.
 - **Header tools.** Back, Forward and Shuffle options are in `header`; on phones the finder opens the ⋯ tools for them, and for the panel's own controls it also opens Shuffle options. A disabled header tool shows "Available after going Back.", "Available after opening another scene." or "Not available in this scene."
-- **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape (in Layers, where a disabled rail control with such a note is not skipped) say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."
+- **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape (in Layers, where a disabled rail control with such a note is not skipped) say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."; Feel's Drift dial (shown disabled, `aria-disabled`, in a Conversation or a Harmonograph) says "It has no meaning for rings that must agree." or "It has no meaning for pendulums."
 - **Where the note shows.** In the editor, above the open tab. On a phone, notes for Library and Scene entries, header tools and the other arrangement show under the header instead, because the Scene panel or the ⋯ tools hide the editor; closing that panel clears the note.
 - **Hidden side panels.** On desktop the scene rail and the editor can be hidden (Scene panel, Editor panel). Opening an editor tab shows the editor, Library, Scene and other-arrangement entries show the scene rail, and any note shown in the editor shows the editor, so an entry always lands on a visible control. The Scene panel and Editor panel entries focus the tab at the stage corner; on phones they focus the dock (Scene, or the open tab).
 - **Special routing.** Bass root and Chord pad open Music (Chord progression) when there is no progression or the pattern plays Notes only; Ducking and Recovery open Music without a progression.
@@ -325,9 +325,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### FEEL-DIALS · Feel dials
 - where: desktop and phone: Feel
-- does: Pace, Density, Depth, Space, Warmth and Drift change the whole scene at once without touching turn counts or pitches; one drag is one undo step.
+- does: Pace, Density, Depth, Space, Warmth and Drift change the whole scene at once without touching turn counts or pitches; one drag is one undo step. In a Conversation Density sets Canons ("The voice and 2 of 3 canons") and in a Harmonograph Pens ("2 of 3 pens"), up to the scene as opened; Drift is off there with a note ("Drift has no meaning for rings that must agree." or "…for pendulums."). Feel never edits the hidden Individual-voices count or voices in these arrangements.
 - find: Pace | Density | Feel depth | Space | Warmth | Drift
 - test: macros.test.mjs :: each dial writes only its own fields and never turn counts, pitches or instruments
+- test: macros.test.mjs :: Density in a Conversation or a Harmonograph moves Canons or Pens, and never the hidden voices
+- test: macros.test.mjs :: Drift is unavailable in a Conversation or a Harmonograph and writes nothing
+- test: studio.browser.mjs :: Feel in a Conversation and a Harmonograph: Density sets Canons or Pens, Drift is off with a note
 - test: studio.browser.mjs :: each Feel dial changes only its own settings in voices and patterns, and Undo restores it
 - test: studio.browser.mjs :: Feel works on a stacked scene: Warmth reaches every shape and the rest stays on the main layer
 - test: studio.browser.mjs :: Feel tips name its own dials, and Density offers to clear a solo it needs gone
@@ -814,8 +817,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### INSTRUMENTS · Instruments and second voice
 - where: desktop and phone: Music
-- does: The melody instrument (rendered or original synth sounds, grouped by family in every instrument menu), a blended second voice, Attack and Release.
+- does: Instrument is what every part set to Inherit plays (rendered or original synth sounds, grouped by family in every instrument menu); the line under it says how many parts play it ("Plays in 4 of 8 voices", or "No part plays this; each has its own sound. Change them in Every sound in this scene."). Also a blended second voice, Attack and Release.
 - find: Instrument | Second voice | Blend | Attack | Release
+- test: inherit.test.mjs :: the line under Instrument counts the parts that really play it
 - test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: voices.test.mjs :: legacy instruments build exactly the oscillator graph they always did
 - test: voices.test.mjs :: second voice and Resonance body mix buffers and oscillators by what each sound is
@@ -843,9 +847,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SOUNDS-OVERVIEW · Every sound in this scene
 - where: desktop: Music, under Instrument and Second voice · phone: the Music sheet
-- does: Lists every part of the scene with its sound and the same menu and ▶: in Individual voices a row per voice group (Same sound for the whole group sets every voice in it; its voices fold out below, and All inherit clears them), in Repeating groups a row per group, in Conversation a row per part, then Sustained bass (the Bass instrument patches, when the chord bed plays) and a row per shape layer (its Shape instrument). Each row writes what the menu it mirrors writes, so saved scenes are unchanged; a locked layer's rows are disabled.
+- does: Lists every part of the scene with its sound and the same menu and ▶: in Individual voices a row per voice group (Same sound for the whole group sets every voice in it; its voices fold out below, and All inherit clears them), in Repeating groups a row per group, in Conversation a row per part, in Harmonograph a row per pen, the bass pen and the bed (`harmonograph.parts`, each showing its real sound), then Sustained bass (the Bass instrument patches, when the chord bed plays) and a row per shape layer (its Shape instrument). Each row writes what the menu it mirrors writes, so saved scenes are unchanged; a locked layer's rows are disabled.
 - find: Sounds overview | Same sound for the whole group
-- test: studio.browser.mjs :: Every sound in this scene: a row per group and shape; one menu re-voices a whole voice group
+- test: studio.browser.mjs :: Every sound in this scene: a row per group, part, pen and shape; one menu re-voices a whole voice group
 
 ### SOUND-DESIGNER · Sound designer
 - where: desktop: Music, under Instrument and Second voice · phone: the Music sheet · both: Design a sound… at the end of every instrument menu opens it, starting from that menu's sound
@@ -860,8 +864,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### USER-SOUNDS · Your sounds in every instrument menu
 - where: desktop and phone: Music → Sound designer (Your sounds and the buttons under the keyboard); every instrument menu (the Your sounds group)
-- does: Saves, updates, duplicates, renames and deletes your sounds in this browser (up to 64). Each one is in every instrument menu: Instrument, Second voice, Layer instrument (voices, groups and Conversation parts) and Shape instrument. A scene keeps a copy of every sound it plays, so it plays the same after the sound is deleted, after Update (other scenes keep their copy) and in another browser; the menu then marks it "this scene only". Keep sound and share links carry a user sound as its base instrument. The sustained Bass instrument keeps its own organ-style patches.
+- does: Saves, updates, duplicates, renames and deletes your sounds in this browser (up to 64). Each one is in every instrument menu: Instrument, Second voice, Layer instrument (voices, groups and Conversation parts) and Shape instrument. A scene keeps a copy of every sound it plays, so it plays the same after the sound is deleted, after Update (other scenes keep their copy) and in another browser; the menu then marks it "this scene only". Keep sound and share links carry a user sound as its base instrument. The sustained Bass instrument keeps its own organ-style patches. Use as instrument makes the picked sound Instrument and asks where it plays: All parts (every part set to Inherit, one Undo step; Drum voices and Ticks keep their own) or Only parts set to Inherit (disabled, with "No part is set to Inherit.", when none is).
 - find: Your sounds | Save as new sound | Update sound | Duplicate sound | Rename sound | Delete sound | Use as instrument
+- test: inherit.test.mjs :: Use as instrument: All parts makes every part play it, in every arrangement, as one patch
+- test: inherit.test.mjs :: Use as instrument: Only parts set to Inherit changes Instrument alone
+- test: studio.browser.mjs :: Instrument says how many parts play it, and Use as instrument asks All parts or Only parts set to Inherit
 - test: sounds.test.mjs :: user sound specs: good ones are read and made canonical, bad ones and junk are refused
 - test: sounds.test.mjs :: bank keys carry the sound's hash: renaming keeps it, any parameter change makes a new one, and drop frees a draft
 - test: sounds.test.mjs :: a scene keeps copies of the sounds it plays through save, validation, backup and Keep sound
@@ -900,7 +907,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### HARMONY-WALK · Harmony walk
 - where: desktop and phone: Music → Harmony walk (under Write progression, with Chord progression on)
-- does: Writes a neo-Riemannian walk from the key's home chord into the progression and custom chords (the data Write progression writes): Hexatonic (PLPLPL, 6 chords), Octatonic (RPRPRPRP, 8), Every chord once (LR…, all 24 major and minor triads) or a seeded closed Free walk (6–24 chords, never undoing a step); Add colour Triads, Sevenths (maj7/m7) or Ninths (maj9/m9) over smooth triad voice leading; Walk timing keeps Change chord or fits the walk into one cycle (warns under 40 s chords; Individual voices); the bass plays each root; on Individual voices it turns on Scale follows chord.
+- does: Writes a neo-Riemannian walk from the key's home chord into the progression and custom chords (the data Write progression writes): Hexatonic (PLPLPL, 6 chords), Octatonic (RPRPRPRP, 8), Every chord once (LR…, all 24 major and minor triads) or a seeded closed Free walk (6–24 chords, never undoing a step); Add colour Triads, Sevenths (maj7/m7) or Ninths (maj9/m9) over smooth triad voice leading; Walk timing keeps Change chord or fits the walk into one cycle (warns under 40 s chords; Individual voices only); the timing line states each chord's length and the whole walk's, measured as playback moves the chords (Conversation: one chord a phrase, the last of each conversation held through its release; Harmonograph: one a drawing; Repeating groups: Advance by); the bass plays each root; on Individual voices it turns on Scale follows chord.
 - find: Harmony walk | Walk | Add colour | Walk length | New walk | Apply walk | Walk timing
 - test: walk.test.mjs :: P, L and R undo themselves, keep two common tones and move one note by a step
 - test: walk.test.mjs :: Hexatonic, Octatonic and Every chord once close their cycles; LR visits all 24 triads
@@ -912,6 +919,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: walk.test.mjs :: Every chord once, Free walk and colours on Long Arc and Low Tide stay within their recorded calm-bar results
 - test: walk.test.mjs :: Hexatonic and Octatonic pass the calm bar on Long Arc and Low Tide
 - test: studio.browser.mjs :: Harmony walk: Hexatonic in Low Tide walks the chord readout through six chords
+- test: walk.test.mjs :: the whole walk is timed window by window: a phrase, a drawing, the clock or Advance by
+- test: studio.browser.mjs :: Harmony walk timing: hidden in a Conversation and a Harmonograph, whose line states one chord a phrase or a drawing
 
 ### SCALE-FOLLOWS-CHORD · Scale follows chord
 - where: desktop and phone: Music → Chord progression, under Custom chords (Individual voices)
@@ -1013,10 +1022,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### MIDI-IN · Play a MIDI keyboard over the scene
 - where: desktop and phone: Mix, MIDI (once connected)
-- does: MIDI input picks one keyboard or all inputs. Keys play Keyboard sound (the scene's instrument or any other) through the Mixer's notes bus at the key's velocity, with the sustain pedal. A key struck again, All notes off from the keyboard, a disconnected input and a hard stop all end held notes, so nothing hangs.
+- does: MIDI input picks one keyboard or all inputs. Keys play Keyboard sound (Scene instrument, named, or any other, your sounds included, with ▶ to listen) through the Mixer's notes bus at the key's velocity, with the sustain pedal; a user sound plays its own design, rendered first. A key struck again, All notes off from the keyboard, a disconnected input and a hard stop all end held notes, so nothing hangs.
 - find: MIDI input | Keyboard sound
 - test: midi.test.mjs :: Learn maps a knob to Pace for this keyboard, kept in this browser; the pedal holds notes and a disconnect lets go
 - test: midi.test.mjs :: hand notes play at the key's velocity until released, and a hard stop ends any still held
+- test: sounds.test.mjs :: a note played by hand on a MIDI keyboard plays a user sound's design, rendered first
+- test: studio.browser.mjs :: MIDI keyboard: Keyboard sound lists your sounds by name, and a key plays a user sound
 
 ### MIDI-CHORDS · Record chords and play chords into the scene
 - where: desktop and phone: Mix, MIDI (once connected); the chords land in Music, Chord progression
@@ -1240,10 +1251,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### NIGHT-SOUND · Night's gentle sound
 - where: engine, while Night plays
-- does: Soft attacks, no very high notes, darker tone, strummed coincidences and a cap on starts; Wind down rests voices one at a time.
+- does: Soft attacks, no very high notes, darker tone, strummed coincidences and a cap on starts; Wind down rests voices one at a time (canons in a Conversation, pens in a Harmonograph).
 - test: night.test.mjs :: the gentle profile softens attacks, lowers very high notes, and turns Resonance bloom off
 - test: night.test.mjs :: the guard strums notes that land together over 20-200 ms, ducks their sum and caps starts per second
 - test: night.test.mjs :: Wind down drops one voice at a time, slows, then fades the notes to the pad or Air
+- test: night.test.mjs :: Wind down in a Conversation or a Harmonograph rests canons or pens one at a time
 
 ### NIGHT-WAKE · Screen kept on and iPhone note
 - where: desktop and phone: Night sheet

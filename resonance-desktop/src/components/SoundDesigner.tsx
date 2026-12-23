@@ -10,6 +10,7 @@ import {download} from '../engine/capture.ts'
 import {Dial} from './Dial.tsx'
 import {Hint} from './Help.tsx'
 import {SoundsContext} from './InstrumentOptions.tsx'
+import {instrumentUse,instrumentUseText,useAsInstrument} from '../engine/inherit.ts'
 
 // The original oscillator sounds start from the rendered instrument closest to them.
 const nearest:Record<string,RenderedInstrument>={Glass:'Glass Bell',Felt:'Felt Piano',Marimba:'Wood Marimba',Pad:'Soft Pad',Sine:'Warm Bass'}
@@ -31,12 +32,15 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
   const [played,count]=useState(0)
   const [down,press]=useState<number[]>([])
   const lastDown=useRef('')
+  // Use as instrument asks which parts play it: all of them, or only those set to Inherit.
+  const [using,setUsing]=useState(false)
+  useEffect(()=>setUsing(false),[picked])
   const stored=hub.library.find(v=>v.id===picked)
   const changed=!stored||JSON.stringify(cleanSound({...draft,name:stored.sound.name}))!==JSON.stringify(stored.sound)
   // Design a sound… in any instrument menu: open here, starting from that menu's sound.
   useEffect(()=>{
     if(!hub.request.n)return
-    const from=hub.request.from==='Inherit'||hub.request.from==='Off'||!hub.request.from?s.sound:hub.request.from
+    const from=hub.request.from==='Inherit'||hub.request.from==='Off'||hub.request.from==='Scene'||!hub.request.from?s.sound:hub.request.from
     setOpen(true)
     if(isSoundRef(from)){
       const id=from.slice(5),own=hub.library.find(v=>v.id===id)
@@ -108,10 +112,12 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
     save(savedSounds().filter(v=>v.id!==picked),'Deleted '+stored.sound.name+'. Scenes that use it keep their copy.')
     pick('')
   }
-  function use(){
+  function use(all:boolean){
     if(!stored)return
-    change({sound:soundRef(picked)})
-    say('Instrument: '+stored.sound.name+'.')
+    const patch=useAsInstrument(s,soundRef(picked),all)
+    change(patch)
+    setUsing(false)
+    say('Instrument: '+stored.sound.name+'. '+instrumentUseText({...s,...patch}))
   }
   function exportSound(){
     if(!stored)return
@@ -144,7 +150,7 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
     const i=keyMap.indexOf(e.key.toLowerCase())
     if(i>=0){e.stopPropagation();press(d=>d.filter(v=>v!==i))}
   }
-  const exciter=draft.params.exciter??''
+  const exciter=draft.params.exciter??'',inheriting=instrumentUse(s).plays
   return <details className="soundDesigner" ref={box} open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>Sound designer</summary>
     <p>Start from a rendered instrument, shape it with the dials and play it below. Saved sounds join every instrument menu.</p>
@@ -191,7 +197,7 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
       <button disabled={!stored} onClick={duplicate}>Duplicate sound</button>
       <button disabled={!stored} onClick={rename}>Rename sound</button>
       <button disabled={!stored} onClick={remove}>Delete sound</button>
-      <button disabled={!stored} onClick={use}>Use as instrument</button>
+      <button disabled={!stored} aria-expanded={using} onClick={()=>setUsing(!using)}>Use as instrument</button>
       <button disabled={!stored} onClick={exportSound}>Export sound</button>
       <button onClick={()=>file.current?.click()}>Import sound</button>
       <input hidden ref={file} type="file" accept=".json,application/json" onChange={e=>{
@@ -199,6 +205,12 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
         if(f)void importSound(f)
       }}/>
     </div>
+    {using&&stored&&<div className="row useChoice" role="group" aria-label="Use as instrument in">
+      <span>Play {stored.sound.name} in</span>
+      <button className="accent" onClick={()=>use(true)}>All parts</button>
+      <button disabled={!inheriting} onClick={()=>use(false)}>Only parts set to Inherit</button>
+      {!inheriting&&<small>No part is set to Inherit.</small>}
+    </div>}
     <p className="soundStatus" aria-live="polite">{status||(stored?(changed?stored.sound.name+' · changed: Update sound keeps it.':'Editing '+stored.sound.name+'.'):'Unsaved: Save as new sound keeps it.')}</p>
   </details>
 }

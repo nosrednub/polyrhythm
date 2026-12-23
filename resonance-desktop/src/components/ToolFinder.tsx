@@ -65,7 +65,7 @@ const aliases:Record<string,string>={
   'Sound designer':'sound design synth synthesizer patch timbre make a sound instrument editor design my own custom new instrument tone bells pads',
   'Your sounds':'my sounds saved sounds user sounds patches custom instruments',
   'Listen to sounds':'listen preview audition hear try sample play sound before choosing instruments compare',
-  'Sounds overview':'sounds list instruments every part all sounds re-voice revoice orchestrate orchestration which instrument voices groups parts shapes',
+  'Sounds overview':'sounds list instruments every part all sounds re-voice revoice orchestrate orchestration which instrument voices groups parts shapes pens bass pen bed',
   'Same sound for the whole group':'all voices one instrument group sound re-voice revoice set every voice same instrument','Base sound':'start from model instrument family',
   'Brightness':'dark darker mellow tilt spectrum glassy','Overtones':'partials harmonics pure simpler count',
   'Stretch':'inharmonic inharmonicity metallic stiffness bell partials spread','Ring time':'decay sustain ring out long short length',
@@ -76,7 +76,7 @@ const aliases:Record<string,string>={
   'Keyboard':'piano keys audition play hear try listen test computer keys','Play chord':'audition hear chord test listen',
   'Save as new sound':'save patch keep my sound','Update sound':'save changes overwrite patch','Export sound':'download file share patch json',
   'Import sound':'upload load open file patch json','Delete sound':'remove trash patch','Rename sound':'name title patch',
-  'Duplicate sound':'copy clone variation patch','Use as instrument':'apply choose set main instrument',
+  'Duplicate sound':'copy clone variation patch','Use as instrument':'apply choose set main instrument all parts every part whole scene inherit',
   'Layers panel':'layer list photoshop stack shapes pick choose select which layer edit layer foreground background front back',
   'Layer visibility':'eye hide layer show layer hidden visible mute layer silence shape layer off',
   'Solo layer':'solo shape hear only this layer listen alone isolate','Lock layer':'lock protect freeze edits read only padlock keep safe',
@@ -85,7 +85,7 @@ const aliases:Record<string,string>={
   'New scene':'create wizard guided guide me step by step start fresh make build compose blank begin new simulation design my own choose everything walk through rosette harmonograph iris conversation',
   'Randomize scene':'random randomise randomize everything surprise dice roll wild chaos any settings all tabs new scene unchecked',
   'Pace':'slower faster slow down speed up tempo calmer quicker',
-  'Density':'fewer notes more notes less busy sparse sparser thinner thin out full fuller simpler calmer voices parts',
+  'Density':'fewer notes more notes less busy sparse sparser thinner thin out full fuller simpler calmer voices parts canons pens',
   'Feel depth':'deep deeper body bass low lower heavier weight resonance pad',
   'Space':'reverb echo room hall vast spacious wet bigger',
   'Warmth':'warm warmer brighter brightness darker clear soft softer mellow gentle tone',
@@ -149,7 +149,7 @@ const aliases:Record<string,string>={
   'Groups':'add group more groups fewer groups remove group','Zoom':'camera 3D closer farther magnify','3D depth':'depth camera perspective folds distance','Camera tilt':'tilt angle perspective pitch up down above overhead view from above camera 3D',
   'Camera turn':'turn rotate spin yaw angle around orbit camera 3D',
   'Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Key':'tonic home note root transpose',
-  'Scale':'mode major minor dorian','Instrument':'sound timbre piano tone voice','Star field':'stars sky','Detail':'quality performance slow lag laggy stutter smooth battery fast lighter simpler less busy cluttered too much clutter seeds threads frame rate fps','Bloom':'glow light','Trail':'tails streaks fade',
+  'Scale':'mode major minor dorian','Instrument':'sound timbre piano tone voice inherit change switch pick','Star field':'stars sky','Detail':'quality performance slow lag laggy stutter smooth battery fast lighter simpler less busy cluttered too much clutter seeds threads frame rate fps','Bloom':'glow light','Trail':'tails streaks fade',
   'Discovery number':'shuffle seed recall',
   'Rings':'iris circles how many rings beads attention heads',
   'Ring turns':'iris turns speeds ratios counting primes fibonacci rich polyrhythm',
@@ -249,6 +249,8 @@ const unavailable:Record<string,string[]>={
   'Bring forward':['Add another shape layer first.','Select a shape behind the front one.'],
   'Delete shape':['Add another shape layer first.','The main shape stays. Select another shape.'],
   'Clear solos':['Solo a voice first.','Solo a group first.'],
+  // Feel's Drift dial, disabled where timing must stay exact: [Conversation; Harmonograph].
+  Drift:['It has no meaning for rings that must agree.','It has no meaning for pendulums.'],
   Inward:['Add another voice first.','Select a voice after the first.'],Outward:['Add another voice first.','Select a voice before the last.']
 }
 export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{score:Score;master:Score;editTab:(tab:string)=>void
@@ -339,9 +341,9 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
         // The arrangement button of the entry's own family (there are four).
         target=[...document.querySelectorAll<HTMLElement>('.family')].find(b=>b.textContent?.trim()===entry.family)??document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
         message=(entry.tab==='Music'&&master!==score?'Select the main layer in Layers. ':'')+'Choose '+entry.family+(phone?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
-      }else if(target?.matches(':disabled')&&unavailable[entry.name]){
+      }else if(target&&(target.matches(':disabled')||!!target.closest('.dial')?.querySelector('[role=slider][aria-disabled=true]'))&&unavailable[entry.name]){
         const [first,later]=unavailable[entry.name],n=entry.name
-        message=(n==='Clear solos'?!score.ensemble:n==='Inward'||n==='Outward'?score.layers.length<2:artLayers(master).length<2)?first:later
+        message=(n==='Drift'?!!master.conversation:n==='Clear solos'?!score.ensemble:n==='Inward'||n==='Outward'?score.layers.length<2:artLayers(master).length<2)?first:later
       }else if(!target){
         const [key,tip]=prerequisites[entry.name]??['Chord sound','Choose Sustain or Resonate.']
         target=find(key)

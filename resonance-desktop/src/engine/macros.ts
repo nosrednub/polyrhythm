@@ -19,6 +19,8 @@ import {maxPlaybackSpeed,playbackBpm,speedLabel,timeLabel,clearMix,type Layer,ty
 import {cycleBeats,rate} from './rhythm.ts'
 import type {Ensemble} from './ensemble.ts'
 import {moods as discoveryMoods} from './discovery.ts'
+import {canonVoices} from './iris.ts'
+import {maxPens} from './pendulum.ts'
 
 export const feelDials=['pace','density','depth','space','warmth','drift'] as const
 export type FeelDial=typeof feelDials[number]
@@ -30,11 +32,11 @@ export type FeelChange=Partial<Feel>&{mood?:FeelMood}
 // Plain words for the UI. Captions say what moves, not how.
 export const feelInfo:Record<FeelDial,{label:string;low:string;high:string;caption:string}>={
   pace:{label:'Pace',low:'Slower',high:'Faster',caption:'How fast everything moves. Every voice keeps its exact meetings.'},
-  density:{label:'Density',low:'Sparse',high:'Full',caption:'How many parts play. The highest, fastest parts rest first; the bass stays.'},
+  density:{label:'Density',low:'Sparse',high:'Full',caption:'How many parts play. The highest, fastest parts rest first; the bass stays. Conversation: canons. Harmonograph: pens.'},
   depth:{label:'Depth',low:'Light',high:'Deep',caption:'Body underneath: Resonance bloom, bass and pad. Deepest settings drop the bass an octave.'},
   space:{label:'Space',low:'Close',high:'Vast',caption:'Room size and echoes.'},
   warmth:{label:'Warmth',low:'Clear',high:'Warm',caption:'Softer note starts, longer tails and darker echoes.'},
-  drift:{label:'Drift',low:'Exact',high:'Loose',caption:'Voices: notes loosen slightly in time. Patterns: phrases spread apart. Gentle only; pitches never change.'},
+  drift:{label:'Drift',low:'Exact',high:'Loose',caption:'Voices: notes loosen slightly in time. Patterns: phrases spread apart. Gentle only; pitches never change. Not in a Conversation or a Harmonograph, where timing is exact.'},
 }
 
 // Fallbacks mirror audio.ts, so an unset field reads as what is heard.
@@ -207,8 +209,25 @@ function setGroups(p:Ensemble,target:number):Ensemble{
   const {groupLayers:_,...rest}=p
   return Object.keys(layers).length?{...rest,groupLayers:layers}:rest
 }
+// Density, Conversation: Canons, down to none (the voice always sings). Harmonograph: Pens,
+// down to one. As with voices, the ceiling is the scene as opened (base), so thinning can be
+// undone by the same dial. A scene opened in another arrangement takes the one it kept aside
+// (savedConversation, savedHarmonograph), else the whole range. Neither reads count or layers,
+// so those hidden Individual-voices settings stay as they are.
+function partRange(s:Score,base?:Score){
+  if(s.conversation){
+    const c=s.conversation,opened=base&&(base.conversation??base.savedConversation)
+    return {now:c.canons,floor:0,ceiling:Math.min(canonVoices.length,Math.max(c.canons,base?opened?.canons??canonVoices.length:0))}
+  }
+  const c=s.harmonograph!,opened=base&&(base.harmonograph??base.savedHarmonograph)
+  return {now:c.pens,floor:1,ceiling:Math.min(maxPens,Math.max(c.pens,base?opened?.pens??maxPens:0))}
+}
 const density:Dial={
   parts:(s,base)=>{
+    if(s.conversation||s.harmonograph){
+      const {now,floor,ceiling}=partRange(s,base),span=Math.max(1,ceiling-floor)
+      return [{now,w:1,unit:n=>(n-floor)/span,at:u=>clamp(Math.round(floor+u*span),floor,ceiling)}]
+    }
     if(s.ensemble){
       const p=s.ensemble,span=Math.max(1,p.groups-1)
       return [{now:audibleGroups(p).length,w:1,unit:n=>(n-1)/span,at:u=>clamp(Math.round(1+u*span),1,p.groups)}]
@@ -217,6 +236,8 @@ const density:Dial={
     return [{now,w:1,unit:n=>(n-floor)/span,at:u=>clamp(Math.round(floor+u*span),2,s.layers.length)}]
   },
   commit:(s,[n],base)=>{
+    if(s.conversation)return n===s.conversation.canons?{}:{conversation:{...s.conversation,canons:n}}
+    if(s.harmonograph)return n===s.harmonograph.pens?{}:{harmonograph:{...s.harmonograph,pens:n}}
     if(s.ensemble){
       if(n===audibleGroups(s.ensemble).length)return {}
       return {ensemble:setGroups(s.ensemble,n)}
@@ -225,12 +246,21 @@ const density:Dial={
     return n===voiceMutes(s).now?{}:{layers:setVoices(s,n)}
   },
   available:(s,base)=>{
+    // A soloed part would hide the change.
+    if(s.conversation||s.harmonograph){
+      const {floor,ceiling}=partRange(s,base)
+      return (s.conversation??s.harmonograph)!.soloPart===undefined&&ceiling>floor
+    }
     if(s.ensemble)return s.ensemble.groups>1&&s.ensemble.soloGroup===undefined
     if(s.layers.some((l,i)=>i<s.count&&l.solo))return false
     const {floor,ceiling}=slowToFast(s,base)?voiceRange(s,base):voiceMutes(s)
     return ceiling>floor
   },
   readout:(s,base)=>{
+    if(s.conversation||s.harmonograph){
+      const {now,ceiling}=partRange(s,base)
+      return s.conversation?'The voice and '+now+' of '+ceiling+(ceiling===1?' canon':' canons'):now+' of '+ceiling+(ceiling===1?' pen':' pens')
+    }
     if(s.ensemble){
       const p=s.ensemble
       return audibleGroups(p).length+' of '+p.groups+' groups playing'
@@ -303,9 +333,13 @@ const warmth:Dial={
 // written: it moves notes along the scale or voice ladder, which can put
 // two voices on one pitch. Patterns: group drift and note drift, the
 // deterministic speed spreads that fan phrases apart, up to 1000 and 1200.
+// Conversation and Harmonograph: none. Rings must agree and pendulums swing
+// exactly, so Drift is unavailable there and reads Exact.
 const humanizeCurve=lin(0,40)
+const exactOnly=(s:Score)=>!!(s.conversation||s.harmonograph)
 const drift:Dial={
   parts:s=>{
+    if(exactOnly(s))return []
     if(s.ensemble){
       const p=s.ensemble,g=lin(0,1000),n=lin(0,1200)
       return [
@@ -315,6 +349,7 @@ const drift:Dial={
     return s.layers.map(l=>({now:l.humanize??0,w:1,unit:humanizeCurve.unit,at:u=>clamp(Math.round(humanizeCurve.at(u)),0,100)}))
   },
   commit:(s,values)=>{
+    if(exactOnly(s))return {}
     if(s.ensemble){
       const p=s.ensemble,[g,n]=values
       if(g===p.drift&&n===(p.noteDrift??0))return {}
@@ -331,8 +366,9 @@ const drift:Dial={
     })
     return changed?{layers}:{}
   },
-  available:()=>true,
+  available:s=>!exactOnly(s),
   readout:s=>{
+    if(exactOnly(s))return 'Exact timing'
     if(s.ensemble){
       const p=s.ensemble
       return p.drift||p.noteDrift?'Phrase spread '+(p.noteDrift??0)/100+'% · group spread '+p.drift/100+'%':'Phrases locked together'

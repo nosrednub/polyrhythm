@@ -1,7 +1,7 @@
-import {useEffect,useState} from 'react'
+import {useContext,useEffect,useState} from 'react'
 import {Hint} from './Help.tsx'
 import {section} from './Jump.tsx'
-import {InstrumentOptions} from './InstrumentOptions.tsx'
+import {InstrumentSelect,SoundsContext,nameOf} from './InstrumentOptions.tsx'
 import {voicingName,type Score} from '../engine/score.ts'
 import {channelModes,knobTargets,routes,type ChannelMode,type MidiLink,type Route} from '../engine/midi.ts'
 
@@ -10,6 +10,7 @@ import {channelModes,knobTargets,routes,type ChannelMode,type MidiLink,type Rout
 export function Midi({link,score,connect,write,say}:{link:MidiLink;score:Score;connect:()=>void
   write:(mode:'append'|'replace')=>void;say:(message:string)=>void}){
   const [,render]=useState(0)
+  const hub=useContext(SoundsContext)
   useEffect(()=>link.watch(()=>render(n=>n+1)),[link])
   const s=link.settings,on=link.state==='on'
   const inputs=link.inputs(),outputs=link.outputs()
@@ -28,10 +29,9 @@ export function Midi({link,score,connect,write,say}:{link:MidiLink;score:Score;c
         {s.input&&!inputs.some(p=>p.name===s.input)&&<option value={s.input}>{s.input} · not found</option>}
         {inputs.map(p=><option key={p.id} value={p.name??''}>{p.name}</option>)}
       </select></label>
-      <label>Keyboard sound<Hint name="Keyboard sound"/><select value={s.sound||'Scene'} onChange={e=>link.set({sound:e.target.value==='Scene'?'':e.target.value})}>
-        <option value="Scene">Scene instrument · {score.sound}</option>
-        <InstrumentOptions/>
-      </select></label>
+      {/* Your sounds and ▶ as in every instrument menu; Scene instrument plays what Inherit plays. */}
+      <label>Keyboard sound<Hint name="Keyboard sound"/><InstrumentSelect label="Keyboard sound" value={s.sound||'Scene'} first="Scene"
+        firstLabel={'Scene instrument · '+nameOf(score.sound,hub)} firstPlays inherit={score.sound} set={v=>link.set({sound:v==='Scene'?'':v})}/></label>
       <p>Play over the scene. Velocity and the sustain pedal work. Press Play first to hear the scene too.</p>
       <div className="row">
         <button aria-pressed={link.recording} onClick={()=>{link.record(!link.recording);say(link.recording?'Recording chords: hold each chord, then let go':'Chord recording off')}}>Record chords</button>

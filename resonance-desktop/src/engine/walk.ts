@@ -4,7 +4,7 @@
 // - L (leading-tone exchange): C ↔ Em, the root moves down a semitone (back up from Em);
 // - R (relative): C ↔ Am, the fifth moves up a whole tone (back down from Am).
 // Each move undoes itself. Pure and deterministic: no audio, no DOM, no score mutation.
-import {keys,scales,randomAt,chordLeader,chordLength,playbackBpm,type Score,type Voicing} from './score.ts'
+import {keys,scales,randomAt,chordLeader,chordLength,chordWindow,playbackBpm,type Score,type Voicing} from './score.ts'
 import {voiceLead,invert,degreeOf} from './chords.ts'
 
 export interface Triad {root:number;minor:boolean}
@@ -160,4 +160,15 @@ export function walkChordSeconds(s:Score,n:number,fit=false){
   if(!fit||s.ensemble)return chordLength(s)*60/playbackBpm(s)
   return chordLength({...s,layers:clockLayers(s),chordSpan:Math.max(1/64,1/n)})*60/playbackBpm(s)
 }
-
+// Seconds the first n chords take from the start, window by window, as playback moves them: a
+// Conversation holds the last chord of each conversation through its release, and Repeating
+// groups follow Advance by. Infinity when the chord holds (Advance by Hold).
+export function walkSpanSeconds(s:Score,n:number){
+  let b=0
+  for(let i=0;i<n;i++){
+    const w=chordWindow(s,b)
+    if(!Number.isFinite(w.end))return Infinity
+    b=Math.max(w.end,b+1e-9)
+  }
+  return b*60/playbackBpm(s)
+}

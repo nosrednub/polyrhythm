@@ -1207,6 +1207,24 @@ test('Harmony walk: Hexatonic in Low Tide walks the chord readout through six ch
   assert.equal(fitted.progression.length,24)
   assert.equal(fitted.chordSpan,1/24)
 })
+// Review 2026-12-22 #7: Walk timing belongs to Individual voices; elsewhere the line states the real chord length.
+test('Harmony walk timing: hidden in a Conversation and a Harmonograph, whose line states one chord a phrase or a drawing',async t=>{
+  const {page,click,preset}=await studio(t,'Between the Words')
+  for(const [scene,line] of [['Between the Words',/One chord a phrase: each lasts 00:40, the whole walk \d\d:\d\d\. The last chord of each conversation holds through its release\./],
+    ['Pendulum Garden',/One chord a drawing: each lasts 01:36, the whole walk 09:36\./]]){
+    await preset(scene)
+    await click('Music')
+    const walkBox=page.locator('details').filter({has:page.locator('summary',{hasText:'Harmony walk'})})
+    if(!await walkBox.evaluate(d=>d.open))await walkBox.locator('summary').click()
+    assert.equal(await page.getByLabel('Walk timing',{exact:true}).count(),0,scene)
+    assert.match(await walkBox.innerText(),line,scene)
+  }
+  // Individual voices keep Walk timing, and the whole walk follows Change chord.
+  await preset('Low Tide')
+  await click('Music')
+  await page.getByLabel('Walk timing',{exact:true}).waitFor()
+  assert.match(await page.locator('aside').innerText(),/Chords follow Change chord: each lasts \d\d:\d\d, the whole walk \d\d:\d\d\./)
+})
 test('rendered instruments stay below the output ceiling\'s knee for 88 keys and a 30-voice alignment, and a full budget sounds every strike',async t=>{
   const page=await browser.newPage()
   const errors=[]
@@ -1728,6 +1746,44 @@ test('Feel tips name its own dials, and Density offers to clear a solo it needs 
   const tip=await page.getByRole('tooltip').innerText()
   assert.match(tip,/Body underneath the notes/)
   assert.doesNotMatch(tip,/folds in space/)
+})
+// Review 2026-12-22 #2: in a Conversation Density sets Canons and in a Harmonograph Pens, with a readout
+// that counts them; Drift is off with a note. Neither touches the hidden Individual-voices settings.
+test('Feel in a Conversation and a Harmonograph: Density sets Canons or Pens, Drift is off with a note',async t=>{
+  const {page,click,preset,score}=await studio(t,'Between the Words')
+  const feelDial=name=>page.locator('.feelDial').filter({has:page.getByRole('slider',{name,exact:true})})
+  for(const [scene,field,key,full,less,note] of [
+    ['Between the Words','conversation','canons','The voice and 3 of 3 canons','The voice and 2 of 3 canons','Drift has no meaning for rings that must agree.'],
+    ['Pendulum Garden','harmonograph','pens','3 of 3 pens','2 of 3 pens','Drift has no meaning for pendulums.']]){
+    await preset(scene)
+    await click('Feel')
+    const before=await score()
+    assert.equal(await feelDial('Density').locator('output').innerText(),full,scene)
+    // One key press is one real step and one Undo step.
+    await feelDial('Density').getByRole('slider').focus()
+    await page.keyboard.press('ArrowDown')
+    await page.waitForFunction(([f,k,n])=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0][f][k]===n,[field,key,before[field][key]-1])
+    assert.equal(await feelDial('Density').locator('output').innerText(),less,scene)
+    const after=await score()
+    assert.deepEqual(after.layers,before.layers,scene+': hidden voices untouched');assert.equal(after.count,before.count)
+    // Drift is off, says why, and Find a tool says it too.
+    assert.equal(await feelDial('Drift').getByRole('slider').getAttribute('aria-disabled'),'true')
+    assert.equal(await feelDial('Drift').locator('.needs').innerText(),note)
+    await findNote(page,'Drift',note.replace('Drift has','It has'))
+    await page.getByRole('button',{name:'Undo',exact:true}).click()
+    await page.waitForFunction(([f,k,n])=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0][f][k]===n,[field,key,before[field][key]])
+  }
+  // Opened as Individual voices, then made a Conversation: Density goes down and back up, out of all four canons.
+  await preset('Still Water')
+  await click('Conversation')
+  await click('Feel')
+  const density=feelDial('Density')
+  assert.equal(await density.locator('output').innerText(),'The voice and 2 of 4 canons')
+  await density.getByRole('slider').focus()
+  await page.keyboard.press('ArrowDown')
+  await density.locator('output',{hasText:'The voice and 1 of 4 canons'}).waitFor()
+  await page.keyboard.press('ArrowUp')
+  await density.locator('output',{hasText:'The voice and 2 of 4 canons'}).waitFor()
 })
 test('Night: when the timer runs out the picture goes black, sound stops, the screen is released and the scene is untouched',async t=>{
   const {page,click}=await studio(t,'Long Arc')
@@ -3214,6 +3270,7 @@ test('Sound designer: a saved sound joins the instrument menus, plays in Low Tid
   assert.deepEqual(scene.userSounds,{[id]:sound})
   await click('Music')
   await click('Use as instrument')
+  await click('Only parts set to Inherit')
   await page.waitForFunction(ref=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].sound===ref,ref)
   await click('Play')
   await page.waitForFunction(()=>document.querySelector('.play')?.textContent==='Pause')
@@ -3249,6 +3306,7 @@ test('Sound designer: a sound exports to a file and imports back; a backup carri
   await turn(page,'Stretch',10)
   await saveSound(page,click,'Bright tine')
   await click('Use as instrument')
+  await click('Only parts set to Inherit')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].sound.startsWith('user:'))
   const {sound:ref,userSounds}=await score(),id=ref.slice(5)
   // Export: a .resonance-sound.json file holding the spec.
@@ -3291,6 +3349,46 @@ test('Sound designer: a sound exports to a file and imports back; a backup carri
   await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)??'[]').length===1,userSoundsKey)
   await page.waitForFunction(ref=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))?.[0]?.sound===ref,ref)
   assert.deepEqual((await score()).userSounds,userSounds)
+})
+// Review 2026-12-22 #3: Instrument is what Inherit plays. The line under it counts the parts that play it,
+// and Use as instrument asks All parts or Only parts set to Inherit, so it always does something audible.
+test('Instrument says how many parts play it, and Use as instrument asks All parts or Only parts set to Inherit',async t=>{
+  const {page,click,preset,score}=await studio(t,'Low Tide')
+  await click('Music')
+  const use=page.locator('aside .instrumentUse')
+  assert.equal(await use.innerText(),'Plays in 4 of 8 voices.')
+  await designer(page,click)
+  await saveSound(page,click,'Hall bell')
+  const [{id}]=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),userSoundsKey),ref='user:'+id
+  const before=await score()
+  // Only parts set to Inherit: Instrument alone changes.
+  await click('Use as instrument')
+  const choice=page.getByRole('group',{name:'Use as instrument in'})
+  assert.deepEqual(await choice.getByRole('button').allInnerTexts(),['All parts','Only parts set to Inherit'])
+  await click('Only parts set to Inherit')
+  await page.waitForFunction(ref=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].sound===ref,ref)
+  assert.deepEqual((await score()).layers,before.layers)
+  assert.equal(await use.innerText(),'Plays in 4 of 8 voices.')
+  // All parts: every voice inherits it, in one Undo step.
+  await click('Use as instrument')
+  await click('All parts')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].layers.every(l=>l.role==='Drum'||l.sound==='Inherit'))
+  assert.equal(await use.innerText(),'Plays in all 8 voices.')
+  await page.getByRole('button',{name:'Undo',exact:true}).click()
+  await page.waitForFunction(ref=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return s.sound===ref&&s.layers.some(l=>l.sound!=='Inherit')},ref)
+  // A Harmonograph's parts each have their own sound: only All parts can be heard.
+  await preset('Pendulum Garden')
+  await click('Music')
+  assert.equal(await use.innerText(),'No part plays this; each has its own sound. Change them in Every sound in this scene.')
+  await designer(page,click)
+  await page.locator('label').filter({has:page.locator('[data-help="Your sounds"]')}).locator('select').selectOption(id)
+  await click('Use as instrument')
+  assert.equal(await page.getByRole('button',{name:'Only parts set to Inherit',exact:true}).isDisabled(),true)
+  await choice.getByText('No part is set to Inherit.').waitFor()
+  await click('All parts')
+  await page.waitForFunction(ref=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return s.sound===ref&&[0,1,2,3,4,5].every(i=>s.harmonograph.parts?.[i]?.sound==='Inherit')},ref)
+  assert.equal(await use.innerText(),'Plays in all 5 parts.')
+  assert.deepEqual((await score()).userSounds?.[id]?.name,'Hall bell')
 })
 // MIDI (docs/FEATURES.md, MIDI-*): a fake Web MIDI with one keyboard and one IAC-like output
 // that records every message with the time it was sent.
@@ -3389,6 +3487,46 @@ test('MIDI in: a learned knob moves Pace, a held chord records into Music\'s pro
   await page.waitForFunction(`${read}.voicings[0]?.root===0&&${read}.voicings[0].tones.join()==='0,4,7'`)
   await page.evaluate(()=>{for(const n of [60,64,67])__midi.play([0x80,n,0],performance.now())})
   await click('Play chords into scene')
+})
+// Review 2026-12-22 #6: Keyboard sound is an instrument menu with your sounds and ▶, names a user sound
+// by name, and a key played on the (fake) keyboard plays that sound's own design.
+test('MIDI keyboard: Keyboard sound lists your sounds by name, and a key plays a user sound',async t=>{
+  const page=await browser.newPage({viewport:{width:1440,height:940}})
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  page.setDefaultTimeout(2500)
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  await page.addInitScript(fakeMidi)
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
+  const click=name=>page.getByRole('button',{name,exact:true}).click()
+  await click('Skip')
+  await page.getByRole('combobox',{name:'Preset',exact:true}).selectOption({label:'Low Tide'})
+  await designer(page,click)
+  await saveSound(page,click,'Key bell')
+  const [{id}]=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),userSoundsKey),ref='user:'+id
+  // A key on the designer's keyboard starts the audio, as any first sound does.
+  await page.locator('.keyStrip button').first().click()
+  await played(page,1)
+  await click('Use as instrument')
+  await click('Only parts set to Inherit')
+  const field=await connectMidi(page,click)
+  const menu=field('Keyboard sound')
+  // The scene's Instrument is named, never shown as its id; your sounds have their own group.
+  assert.equal(await menu.locator('option').first().innerText(),'Scene instrument · Key bell')
+  assert.equal(await menu.locator('optgroup[label="Your sounds"] option').innerText(),'Key bell')
+  await page.getByRole('button',{name:'Listen and choose · Keyboard sound',exact:true}).waitFor()
+  // Scene instrument plays the user sound; so does choosing it outright.
+  const hand=()=>page.evaluate(()=>window.__resonance.counters().hand)
+  await page.evaluate(()=>{__midi.play([0x90,60,100],performance.now());__midi.play([0x80,60,0],performance.now())})
+  await page.waitForFunction(()=>window.__resonance.counters().hand.includes('~'))
+  await menu.selectOption('Harp')
+  await page.evaluate(()=>__midi.play([0x90,62,100],performance.now()))
+  await page.waitForFunction(()=>window.__resonance.counters().hand==='Harp')
+  await menu.selectOption(ref)
+  await page.evaluate(()=>__midi.play([0x90,64,100],performance.now()))
+  await page.waitForFunction(()=>window.__resonance.counters().hand.includes('~'))
+  assert.ok((await hand()).startsWith('Glass Bell~'),'the design of Key bell, on its base')
+  assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('resonance.midi.v1'))).sound,ref)
 })
 // Listen to sounds (SOUND-AUDITION): ▶ beside an instrument menu lists its sounds and plays each
 // one you move to; heard counts the notes the player scheduled. SOUNDS-OVERVIEW: Every sound in this scene.
@@ -3489,7 +3627,7 @@ test('Listen to sounds: your sounds are listed and play their own design',async 
   await page.locator('.soundDesigner[open]').waitFor()
   assert.deepEqual(await score(),scene)
 })
-test('Every sound in this scene: a row per group and shape; one menu re-voices a whole voice group',async t=>{
+test('Every sound in this scene: a row per group, part, pen and shape; one menu re-voices a whole voice group',async t=>{
   const {page,click,preset,score}=await studio(t,'Tidal Loom')
   await click('Music')
   const overview=page.locator('.soundsOverview')
@@ -3541,4 +3679,17 @@ test('Every sound in this scene: a row per group and shape; one menu re-voices a
   assert.ok((await names()).includes('Sound of Bowl'))
   await page.getByRole('combobox',{name:'Sound of Voice',exact:true}).selectOption('Celesta')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].conversation.parts?.[0]?.sound==='Celesta')
+  // Harmonograph: a row per pen, the bass pen and the bed, each showing and changing that part's real sound.
+  await preset('Pendulum Garden')
+  await click('Music')
+  assert.deepEqual((await names()).filter(n=>n.startsWith('Sound of')),['Sound of Pen 1','Sound of Pen 2','Sound of Pen 3','Sound of Bass pen','Sound of Bed'])
+  assert.equal(await page.getByRole('combobox',{name:'Sound of Pen 1',exact:true}).inputValue(),'Vibraphone')
+  assert.equal(await page.getByRole('combobox',{name:'Sound of Bed',exact:true}).inputValue(),'Soft Pad')
+  assert.equal(await overview.locator('[data-help="Same sound for the whole group"]').count(),0)
+  await page.getByRole('combobox',{name:'Sound of Pen 1',exact:true}).selectOption('Harp')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].harmonograph.parts?.[0]?.sound==='Harp')
+  // The pen's own menu agrees.
+  await click('Layers')
+  await page.getByRole('combobox',{name:'Harmonograph part',exact:true}).selectOption('0')
+  assert.equal(await page.getByRole('combobox',{name:'Layer instrument',exact:true}).inputValue(),'Harp')
 })

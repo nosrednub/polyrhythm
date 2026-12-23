@@ -3,8 +3,9 @@
 // walk writes into a scene.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {transform,walk,walkMoves,homeTriad,triadTones,triadName,applyWalk,walkVoicings,walkChordSeconds,walkKinds,walkColours,freeWalkLengths} from '../src/engine/walk.ts'
-import {presets,chordAt,chordWindow,note,chordMode,makeScore} from '../src/engine/score.ts'
+import {transform,walk,walkMoves,homeTriad,triadTones,triadName,applyWalk,walkVoicings,walkChordSeconds,walkSpanSeconds,walkKinds,walkColours,freeWalkLengths} from '../src/engine/walk.ts'
+import {presets,chordAt,chordWindow,note,chordMode,makeScore,chordLength,playbackBpm} from '../src/engine/score.ts'
+import {talkClockOf} from '../src/engine/voice.ts'
 import {analyze} from '../src/engine/musicality.ts'
 import {validateScore,parseBackup} from '../src/engine/library.ts'
 import {progressionText} from '../src/engine/progression.ts'
@@ -233,4 +234,26 @@ test('Every chord once, Free walk and colours on Long Arc and Low Tide stay with
     for(const id of Object.keys(limits))
       if(r.checks.find(x=>x.id===id).pass)console.log('diagnostic: '+key+' now passes '+id+'; remove it from the record')
   }
+})
+
+// Review 2026-12-22 #7: the walk's timing line states the real chord length in every
+// arrangement, measured window by window as playback moves the chords.
+test('the whole walk is timed window by window: a phrase, a drawing, the clock or Advance by',()=>{
+  const r=x=>Math.round(x*1e6)/1e6
+  const talk=presets.find(s=>s.name==='Between the Words'),k=talkClockOf(talk),spb=60/playbackBpm(talk)
+  // One chord a phrase; the last chord of each conversation holds through the release.
+  for(const n of [1,6,k.S,k.S+1,24])assert.equal(r(walkSpanSeconds(talk,n)),r((n*k.P+Math.floor(n/k.S)*k.R)*spb),'Conversation '+n)
+  assert.equal(r(walkChordSeconds(talk,6)),r(k.P*spb))
+  // Fit to one cycle is not offered here: the chord moves once a phrase either way.
+  assert.equal(walkChordSeconds(talk,6,true),walkChordSeconds(talk,6,false))
+  const pens=presets.find(s=>s.name==='Pendulum Garden'),drawing=pens.harmonograph.period*pens.bpm/playbackBpm(pens)
+  assert.equal(r(walkSpanSeconds(pens,6)),r(6*drawing))
+  assert.equal(r(walkChordSeconds(pens,6)),r(drawing))
+  // Individual voices on the clock: n chord lengths.
+  const tide=presets.find(s=>s.name==='Low Tide')
+  assert.equal(r(walkSpanSeconds(tide,6)),r(6*chordLength(tide)*60/playbackBpm(tide)))
+  // Repeating groups follow Advance by; Hold never moves on.
+  const groups=presets.find(s=>s.ensemble)
+  assert.ok(Number.isFinite(walkSpanSeconds(groups,6)))
+  assert.equal(walkSpanSeconds({...groups,ensemble:{...groups.ensemble,clock:'Hold'}},6),Infinity)
 })
