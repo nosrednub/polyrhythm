@@ -3,6 +3,7 @@ import {population,gateCount} from './ensemble.ts'
 import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,maxVoices,type Layer,type Score,heard,heardBed} from './score.ts'
 import {crossings,retraces,cycleBeats,startBeat,rate,type Crossing} from './rhythm.ts'
 import {unfoldBed,unfoldBends} from './unfold.ts'
+import {swellAt,swellBed,swellLead} from './swell.ts'
 import {talkLayer,talkPart,talkReleaseAt} from './voice.ts'
 import {penLayer,penPart} from './harmonograph.ts'
 import {pieceLayer,piecePart} from './pieces.ts'
@@ -244,6 +245,12 @@ export class Mixer {
   sendFx?:{dry:GainNode;dryGate:GainNode;wet:GainNode;wetGate:GainNode;shapes:Map<number,{input:GainNode;main:GainNode;dry:GainNode;wet:GainNode;send:number}>}
   // The scene's Shimmer (0-1), from mix(): shape layers keep their own scores, so strikes read it here.
   shimmer=0
+  // Tuning (Music): the A above middle C over 440, from mix(), kept by the bank so rendered notes
+  // follow it too. Frequencies and playback rates move, never which note is rendered, so levels hold.
+  hz(midi:number){return bedHz(midi)*this.bank.tune}
+  // Chord swell (swell()): its bass note, through a soft saturation, and the chord above it, at the
+  // levels of Bass root and Chord pad. Past the ducking, so the notes that land with a change leave it whole.
+  swellFx?:{drive:WaveShaperNode;low:GainNode;high:GainNode}
   // MIDI out (StrikeTap), and notes played by hand on a MIDI keyboard (hand()).
   tap?:StrikeTap
   hands=new Set<{stop(t:number):void}>()
@@ -352,6 +359,7 @@ export class Mixer {
   volume=-1
   mix(s:Score,muted:boolean){
     const t=this.ctx.currentTime
+    this.bank.tune=(s.tuning??440)/440
     this.notesLevel=(s.notesLevel??clearMix.notesLevel)/100
     this.notes.gain.setTargetAtTime(this.notesLevel,t,.012)
     if(this.sendFx)for(const g of [this.sendFx.dry,this.sendFx.wet])g.gain.setTargetAtTime(this.notesLevel,t,.012)
@@ -361,6 +369,19 @@ export class Mixer {
     const bed=s.progression?.length&&s.ensemble?.texture!=='Notes only'&&!artLayers(s).some(a=>(!a.content||!a.mute&&a.level)&&voiceSolo(a.content??s))
     this.bass.gain.setTargetAtTime(bed?(s.bass??55)/100:0,t,.08)
     this.pad.gain.setTargetAtTime(bed?(s.pad??48)/100:0,t,.08)
+    if(s.chordSwell&&!this.swellFx){
+      const a=this.ctx,drive=a.createWaveShaper(),low=a.createGain(),high=a.createGain()
+      drive.curve=Float32Array.from({length:1025},(_,i)=>Math.tanh(2.5*(i/512-1))/1.6)
+      low.gain.value=high.gain.value=0
+      drive.connect(low).connect(this.transportBed)
+      high.connect(this.transportBed)
+      this.swellFx={drive,low,high}
+    }
+    // The swell follows its two levels and Ambience, but less and less as they near 100, so it never booms.
+    if(this.swellFx)for(const [g,level] of [[this.swellFx.low,s.bass??55],[this.swellFx.high,s.pad??48]] as const){
+      const x=bed?level/100*(s.ambienceLevel??clearMix.ambienceLevel)/100:0
+      g.gain.setTargetAtTime(x/(.35+2.35*x),t,.08)
+    }
     this.feedback.gain.setTargetAtTime((s.feedback??34)/100,t,.1)
     this.echo.gain.setTargetAtTime(s.delay*.005,t,.035)
     this.retimeEcho((s.echoTime??375)/1000,t)
@@ -469,7 +490,7 @@ export class Mixer {
   halo(s:Score,l:Layer,midi:number,t:number,level:number,attackMs:number,gate:number,load:number){
     const fx=this.shimmerFx,a=this.ctx
     if(!fx||!this.shimmer||this.strained)return
-    const f=440*2**((midi-69)/12),v=.0016*l.volume*level
+    const f=this.hz(midi),v=.0016*l.volume*level
     const parts=haloPartials.filter(([ratio,amp])=>f*ratio<Math.min(9000,a.sampleRate*.44)&&v*amp>2e-5)
     if(!parts.length||load+parts.length>this.budget)return
     const pan=a.createStereoPanner(),group:AudioScheduledSourceNode[]=[]
@@ -532,9 +553,10 @@ export class Mixer {
     }
     const fade=ring?Math.min(.06,duration/3):Math.min(late?.35:2.8,chordLength(s)*30/playbackBpm(s))
     const a=this.ctx,whole={from:t,length:duration,rise:fade}
-    // Unfold: the level at a time, and the times its straight rises and falls bend during the chord.
-    const pace=playbackBpm(s)/60,at=(x:number)=>s.unfold?unfoldBed(s,b+(x-t)*pace):1
-    const bends=s.unfold?unfoldBends(s,b,b+duration*pace).map(x=>t+(x-b)/pace):[]
+    // Unfold and Chord swell: the level at a time, and the times its straight rises and falls bend during the chord.
+    const pace=playbackBpm(s)/60,sunk=s.chordSwell?swellBed(s,b).sunk:Infinity
+    const at=(x:number)=>{const beat=b+Math.min(x-t,duration-1e-3)*pace;return (s.unfold?unfoldBed(s,beat):1)*(s.chordSwell?swellBed(s,beat).level:1)}
+    const bends=[...s.unfold?unfoldBends(s,b,b+duration*pace):[],...sunk<b+duration*pace?[sunk]:[]].sort((x,y)=>x-y).map(x=>t+(x-b)/pace)
     // One source of the bed under its envelope, straight to the bus or through a panner.
     const play=(source:OscillatorNode|AudioBufferSourceNode,gain:number,target:GainNode,pan:number|undefined,{from,length,rise}=whole)=>{
       const env=a.createGain(),stereo=pan===undefined?undefined:a.createStereoPanner(),end=from+length
@@ -578,7 +600,7 @@ export class Mixer {
           const {buffer,note}=bank.get(sound,anchors[j],bedLayer)!,source=a.createBufferSource()
           source.buffer=buffer
           source.loop=true
-          source.playbackRate.value=2**((midi-anchors[j])/12)*note.tune!
+          source.playbackRate.value=2**((midi-anchors[j])/12)*note.tune!*bank.tune
           play(source,tonesLoudness(steady(bedHz(anchors[j])))/note.rms,target,undefined,span)
         })
       }
@@ -595,14 +617,55 @@ export class Mixer {
     }
     // A part of the last chord still waiting keeps its oscillators to the end.
     this.bedWaits=[]
-    const f0=bedHz(chord.bass),patch=s.bassSound??'Pure sine'
+    const f0=this.hz(chord.bass),patch=s.bassSound??'Pure sine'
     const harmonics=(f:number)=>bassPatches[patch].flatMap((level,i):[number,number][]=>level?[[f*(i+1),level]]:[])
     // Gentle beating in the upper harmonics leaves the lowest pitch centered.
     part(patch,[chord.bass],this.bass,harmonics,[...harmonics(f0).map(([f,level]):[number,number,number]=>[f,level,0]),
       ...(bassBeats[patch]??[]).map(([k,off,level,pan]):[number,number,number]=>[f0*k+off,level,pan])])
     const padLevel=Math.min(1,Math.sqrt(4/chord.pad.length)),pair=[.053*padLevel,.039*padLevel]
     part(s.padSound,chord.pad,this.pad,f=>[[f,pair[0]],[f,pair[1]]],chord.pad.flatMap((m,j):[number,number,number][]=>
-      [[bedHz(m),pair[0],j%2?.52:-.52],[bedHz(m)+.11+j*.037,pair[1],j%2?-.6:.6]]))
+      [[this.hz(m),pair[0],j%2?.52:-.52],[this.hz(m)+.11+j*.037,pair[1],j%2?-.6:.6]]))
+  }
+  // Chord swell: the change at beat b, sounding at t. The new chord rises into it where the change is
+  // known in time (notes that would rub against the old chord wait), a deep note lands on it, and a
+  // few chord tones open high above. Everything is one of the bed's voices, so a hard stop, an edit
+  // and a kept bed treat it alike, and everything has faded by the swell's end.
+  swell(s:Score,b:number,t:number){
+    const w=swellAt(s,b),fx=this.swellFx,a=this.ctx,night=this.night
+    if(!w||!fx||this.tap&&!this.tap.bed)return
+    const {chord,old,fade}=w,deep=s.chordSwell==='Deep',now=a.currentTime
+    const level=w.size*(s.unfold?unfoldBed(s,b):1)*(night?.6:1),lead=Math.min(w.lead,t-now),floor=(night?.attack??0)/1000
+    const voice=(type:OscillatorType,f:number,gain:number,to:AudioNode,from:number,top:number,end:number,side=0)=>{
+      const o=a.createOscillator(),env=a.createGain(),pan=a.createStereoPanner(),g=env.gain
+      o.type=type;o.frequency.value=f
+      g.setValueAtTime(0,from)
+      if(from<t-.1){g.linearRampToValueAtTime(.12*gain,from+.6*(t-from));g.linearRampToValueAtTime(.5*gain,t)}
+      g.linearRampToValueAtTime(gain,top)
+      g.exponentialRampToValueAtTime(.03*gain,end-.6)
+      g.linearRampToValueAtTime(0,end)
+      pan.pan.value=side
+      o.connect(env).connect(pan).connect(to)
+      this.voices.set(o,env);this.starts.set(o,from);this.bed.add(o)
+      o.onended=()=>{this.voices.delete(o);this.starts.delete(o);this.bed.delete(o);o.disconnect();env.disconnect();pan.disconnect()}
+      o.start(from);o.stop(end+.02)
+    }
+    // The deep note keeps between E1 and E flat 2. The saturation gives it the upper partials small speakers can play.
+    const deepNote=this.hz(28+((chord.bass-28)%12+12)%12),hit=(deep?.4:.25)*level,top=t+Math.max(floor,deep?.03:.06)
+    swellPartials.forEach(([ratio,amp,length])=>voice('sine',deepNote*ratio,hit*amp,fx.drive,t,top,t+fade*length))
+    // The chord: a pair of soft saws a note, through a filter that opens with the swell and closes behind it.
+    const warm=a.createBiquadFilter(),bright=night?900:deep?2200:1500,rubs=(m:number)=>[old.bass,...old.pad].some(o=>[1,11].includes(Math.abs(m-o)%12))
+    warm.type='lowpass';warm.Q.value=-3
+    warm.frequency.setValueAtTime(300,t-lead)
+    warm.frequency.exponentialRampToValueAtTime(bright,t+.8)
+    warm.frequency.exponentialRampToValueAtTime(300,t+fade)
+    warm.connect(fx.high)
+    const tones=chord.pad.slice(0,6),each=(deep?.2:.13)*level*Math.sqrt(4/tones.length)
+    for(const m of tones)for(const side of [-.5,.5])voice('sawtooth',this.hz(m+side*.08),each,warm,rubs(m)?t:t-lead,t+.8,t+fade,side)
+    // The shimmer: up to four chord tones from C6 up, one after another, none a semitone apart.
+    if(!this.strained)[...new Set(chord.pad.map(m=>84+m%12))].sort((x,y)=>x-y).filter((m,j,all)=>!j||m-all[j-1]>1).slice(0,4).forEach((m,j)=>{
+      const from=t+.15+.14*j
+      voice('sine',this.hz(nightPitch(m,night?.ceiling)),(deep?.05:.035)*level*(night?.5:1),fx.high,from,from+.5,t+Math.max(1.6+.14*j,.8*fade))
+    })
   }
   // Loops that have finished rendering take over from their stand-ins, once per scheduler tick.
   joinLoops(now=this.ctx.currentTime){
@@ -612,7 +675,7 @@ export class Mixer {
   resonate(s:Score,t:number){
     const r=Math.max(0,Math.min(100,s.resonance??0))/100,a=this.ctx,limiter=this.output
     // Idempotent: mix() runs on every edit, and only a changed amount or key does anything.
-    const tonic=((s.root+(s.transpose??0))%12+12)%12,retune=!!this.resonators&&tonic!==this.root
+    const tonic=((s.root+(s.transpose??0))%12+12)%12+12*Math.log2(this.bank.tune),retune=!!this.resonators&&tonic!==this.root
     if(r===this.resonance&&!retune)return
     const changed=r!==this.resonance
     this.resonance=r
@@ -718,7 +781,7 @@ export class Mixer {
   }
   bloom(s:Score,t:number,share:number){
     const a=this.ctx,r=this.resonance
-    const base=440*2**((38+((s.root+(s.transpose??0))%12+12)%12-69)/12)
+    const base=this.hz(38+((s.root+(s.transpose??0))%12+12)%12)
     for(const [ratio,level,pan] of [[1,1,0],[1.5,.42,-.35],[2,.5,.35],[2.003,.3,-.5]]){
       const o=a.createOscillator(),g=a.createGain(),p=a.createStereoPanner()
       o.frequency.value=base*ratio
@@ -862,9 +925,9 @@ export class Mixer {
     const oscillator=({ratio,amp,length,instrument}:Part)=>{
       const o=a.createOscillator(),g=a.createGain()
       o.type=legacyWaves[instrument]??'sine'
-      o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
+      o.frequency.value=Math.min(a.sampleRate*.44,this.hz(midi)*ratio)
       if(drum){
-        const pitch=44*2**(l.degree/12)
+        const pitch=44*2**(l.degree/12)*this.bank.tune
         o.frequency.setValueAtTime(pitch*3*ratio,t)
         o.frequency.exponentialRampToValueAtTime(pitch*ratio,t+.06)
       }
@@ -950,7 +1013,7 @@ export class Mixer {
       const voices=(legacyPartials[legacy]??[[1,legacyWaves[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
         const o=a.createOscillator(),g=a.createGain(),stop=peak+Math.max(.3,(gate+.9)*length)
         o.type=legacyWaves[legacy]??'sine'
-        o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
+        o.frequency.value=Math.min(a.sampleRate*.44,this.hz(midi)*ratio)
         g.gain.setValueAtTime(.00001,when)
         g.gain.linearRampToValueAtTime(level*amp,peak)
         g.gain.exponentialRampToValueAtTime(.00001,Math.min(end,stop))
@@ -1215,7 +1278,7 @@ export class Mixer {
       const voices=(legacyPartials[legacy]??[[1,legacyWaves[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
         const o=a.createOscillator(),g=a.createGain(),peak=t+s.attack/1000,end=peak+Math.max(.06,s.release/1000*length)
         o.type=legacyWaves[legacy]??'sine'
-        o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
+        o.frequency.value=Math.min(a.sampleRate*.44,this.hz(midi)*ratio)
         g.gain.setValueAtTime(.00001,t)
         g.gain.linearRampToValueAtTime(level*amp,peak)
         g.gain.exponentialRampToValueAtTime(.00001,end)
@@ -1269,6 +1332,8 @@ const fadeOut=.03
 const chorusLines=[[.011,.002,1,-.7],[.016,.0025,1.31,.7],[.022,.003,.77,0]] as const
 // Early reflections at room size 100%: [delay s, level], alternately left and right.
 const reflectionTaps=[[.007,.5],[.0113,.45],[.0167,.4],[.0233,.34],[.0311,.29],[.0409,.24],[.0527,.19],[.0671,.15]] as const
+// The swell's deep note: [ratio, level, share of the fade].
+const swellPartials=[[1,1,1],[2,.65,1],[3,.55,.85],[4,.35,.7],[5,.3,.6],[6,.2,.5],[8,.1,.4]] as const
 // Shimmer partials: [ratio, level] an octave and a twelfth above the strike.
 const haloPartials=[[2,.5],[3,.3]] as const
 const fadeCurve=Float32Array.from({length:1025},(_,i)=>.5+.5*Math.cos(Math.PI*i/1024))
@@ -1415,6 +1480,8 @@ export class Player {
   origin=0
   cursor=0
   lastChord=-1
+  // The last chord whose swell has been scheduled (Mixer.swell).
+  lastSwell=-1
   recent:(Crossing&{art?:number})[]=[]
   timer?:number
   private revision=0
@@ -1470,7 +1537,7 @@ export class Player {
     this.scrubbing=false
     this.elapsedAnchor=elapsed
     this.mixer?.stop()
-    this.lastChord=-1
+    this.lastChord=this.lastSwell=-1
     this.recent=[]
     this.cursor=this.anchor=b
     this.origin=(this.mixer?.ctx.currentTime??0)+.035
@@ -1541,7 +1608,7 @@ export class Player {
       ;(this.warmTimer as {unref?:()=>void}).unref?.()
     }
     if(restart||old.start!==s.start)this.seek()
-    else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.piece!==s.piece||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.padSound!==s.padSound||old.transpose!==s.transpose||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
+    else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.piece!==s.piece||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.padSound!==s.padSound||old.transpose!==s.transpose||old.tuning!==s.tuning||old.chordSwell!==s.chordSwell||old.swellFade!==s.swellFade||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
       (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.unfold!==s.unfold||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
@@ -1555,7 +1622,7 @@ export class Player {
     const was=chordWindow(old,b),now=chordWindow(s,b)
     const keep=!!s.progression?.length&&!!old.progression?.length&&s.ensemble?.texture!=='Notes only'&&
       was.index===now.index&&was.start===now.start&&was.end===now.end&&playbackBpm(old)===playbackBpm(s)&&
-      ['progression','voicings','root','scale','octave','bassSound','padSound','transpose','bassOctave','bassOffset','unfold'].every(k=>old[k as keyof Score]===s[k as keyof Score])&&
+      ['progression','voicings','root','scale','octave','bassSound','padSound','transpose','tuning','chordSwell','swellFade','bassOctave','bassOffset','unfold'].every(k=>old[k as keyof Score]===s[k as keyof Score])&&
       old.ensemble?.texture===s.ensemble?.texture&&this.lastChord===was.index
     this.mixer.retime(keep)
     this.elapsedAnchor=elapsed
@@ -1563,6 +1630,7 @@ export class Player {
     this.cursor=this.anchor=b
     this.origin=this.mixer.ctx.currentTime+.035
     this.lastChord=keep?now.index:-1
+    if(!keep)this.lastSwell=-1
     this.warm(b,b+warmSeconds*playbackBpm(s)/60,0,true)
     this.tick()
   }
@@ -1626,6 +1694,14 @@ export class Player {
           this.lastChord=chord.index
         }
         at=chord.end
+      }
+      // The swell of the change ahead, in time for its rise; or of one landing right now (a seek).
+      if(s.chordSwell){
+        const w=chordWindow(s,b),near=(x:number)=>(x-b)*60/bpm
+        for(const [beat,index] of [[w.start,w.index],[w.end,w.index+1]])if(index>this.lastSwell&&near(beat)>-.05&&near(beat)<swellLead+.12){
+          this.lastSwell=index
+          this.mixer.swell(s,beat,Math.max(a.currentTime,this.origin+(beat-this.anchor)*60/bpm))
+        }
       }
     }
     this.recent=this.recent.filter(h=>h.beat>=b-6*bpm/60)

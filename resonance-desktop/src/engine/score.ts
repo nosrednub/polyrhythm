@@ -115,6 +115,10 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   stack?:ArtLayer[];voicings?:Record<number,Voicing>;bassOffset?:number
   // Transpose: semitones added to everything that sounds (heard, heardBed), after every other pitch setting.
   transpose?:number
+  // Tuning: the A above middle C in Hz (tunings); absent 440. Note numbers never change.
+  tuning?:number
+  // Chord swell (swell.ts): absent is off; swellFade in seconds, absent 8.
+  chordSwell?:typeof import('./swell.ts').swells[number]; swellFade?:number
   ensemble?:Ensemble; savedEnsemble?:Ensemble; camera?:typeof homeCamera; air?:number
   // Conversation (iris.ts, voice.ts): a third arrangement with its own strikes,
   // notes and chord clock. savedConversation keeps it while another arrangement plays.
@@ -871,6 +875,7 @@ function strikeWindow(s:Score,i:number,b:number){
 // taken under C2 (A0 in a piece, whose left hand is written) comes back by octaves, never above where it was. The sustained
 // bass and pad, and Bass voices, take the new key at the nearest octave, so the low end stays clear.
 export const transposes=[12,7,5,4,0,-4,-5,-7,-12,-16,-19,-24] as const
+export const tunings=[440,432,444] as const
 export function transposeName(n:number){
   const names:Record<number,string>={0:'As written',4:'a 3rd',5:'a 4th',7:'a 5th',12:'an octave',16:'an octave and a 3rd',19:'an octave and a 5th',24:'two octaves'}
   return n?(n>0?'Up ':'Down ')+(names[Math.abs(n)]??Math.abs(n)+' semitones'):names[0]

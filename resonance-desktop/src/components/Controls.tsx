@@ -1,11 +1,11 @@
 import {withoutChord} from '../engine/chords.ts'
 import {Progression} from './Progression.tsx'
 // Loaded on first use (parts.tsx).
-import {HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,UnfoldOptions,Voicings,SoundsOverview} from '../parts.tsx'
+import {HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,UnfoldOptions,Markers,GeometryTargets,Voicings,SoundsOverview} from '../parts.tsx'
 import {GroupLayers} from './GroupLayers.tsx'
 import {Builder,spanChoice} from './Builder.tsx'
 import {homeCamera} from '../engine/ensemble.ts'
-import {Markers,GeometryTargets,ViewFigure,PointPresets,LapPoints,triggerText,triggerPatch} from './Markers.tsx'
+import {ViewFigure,PointPresets,LapPoints,triggerText,triggerPatch} from './Markers.tsx'
 import {Hint} from './Hint.tsx'
 import {customSeconds} from '../engine/library.ts'
 import {RhythmEditor} from './RhythmEditor.tsx'
@@ -17,7 +17,8 @@ import {useEffect,useState} from 'react'
 import {groupStart} from '../engine/stack.ts'
 import {shapeLook,type ArtLayer,type ShapeOwnKey} from '../engine/art.ts'
 import {instrumentUseText} from '../engine/inherit.ts'
-import {transposes,transposeName,chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+import {swells,swellFades} from '../engine/swell.ts'
+import {transposes,transposeName,tunings,chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentSelect,PadSelect} from './InstrumentOptions.tsx'
 import {Jump,section} from './Jump.tsx'
 import {ShapesPlace} from './Guide.tsx'
@@ -339,8 +340,10 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       <SoundsOverview score={s} change={change} picked={sh?.art.id??0}/>
       <SoundDesigner score={s} change={change} shape={sh}/>
       <hr/><strong {...section('Key & scale')}>Key & scale{whole}</strong>
-      <label>Transpose<Hint name="Transpose"/><select value={s.transpose??0} onChange={e=>change({transpose:+e.target.value||undefined})}>
+      <div className="pair"><label>Transpose<Hint name="Transpose"/><select value={s.transpose??0} onChange={e=>change({transpose:+e.target.value||undefined})}>
         {[...new Set([...transposes,s.transpose??0])].sort((a,b)=>b-a).map(n=><option key={n} value={n}>{transposeName(n)}</option>)}</select></label>
+        <label>Tuning<Hint name="Tuning"/><select value={s.tuning??440} onChange={e=>change({tuning:+e.target.value===440?undefined:+e.target.value})}>
+          {tunings.map(n=><option key={n} value={n}>{'A = '+n+({440:' · standard',432:' · lower',444:' · higher'})[n]}</option>)}</select></label></div>
       <div className="pair">{field('root','Key',keys.map((_,j)=>j),keys)}{field('octave','Base octave',[2,3,4])}</div>
       <label>Scale<Hint name="Scale"/><select value={s.scale} onChange={e=>{
         const scale=e.target.value
@@ -398,6 +401,12 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         {slider('Bass tuning',s.bassOffset??0,-12,12,bassOffset=>change({bassOffset}),' st')}
         <p>Deep (−1) already reaches G0 to F♯1, the floor of hearing, so the sustained bass goes no lower. Bass voice octave moves the struck Bass voices.</p>
         <label>Pad instrument<Hint name="Pad instrument"/><PadSelect value={s.padSound} set={padSound=>change({padSound})}/></label>
+        <div className="pair">
+          <label>Chord swell<Hint name="Chord swell"/><select value={s.chordSwell??'Off'} onChange={e=>change({chordSwell:e.target.value==='Off'?undefined:e.target.value as Score['chordSwell']})}>
+            <option>Off</option>{swells.map(v=><option key={v}>{v}</option>)}</select></label>
+          {s.chordSwell&&<label>Swell fade<Hint name="Swell fade"/><select value={s.swellFade??8} onChange={e=>change({swellFade:+e.target.value===8?undefined:+e.target.value})}>
+            {swellFades.map((n,j)=><option key={n} value={n}>{['Short','Medium','Long'][j]+' · '+n+' s'}</option>)}</select></label>}
+        </div>
         <div className="dials">{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}{!s.ensemble&&!special&&dial('harmony','Harmony',85)}</div></>}
       <hr/><strong {...section('Melody')}>Melody & envelope{sh&&' · '+sh.title}</strong>
       {(sh?!sh.content.ensemble:!s.ensemble&&!special||s.stack?.some(v=>v.content&&!v.content.ensemble))&&<label>Melodic motion<OwnMark state={sh?.state('mode')}/><Hint name="Melodic motion"/>

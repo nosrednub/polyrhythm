@@ -607,3 +607,9 @@ The user reported that the live studio had become quieter, and asked for a way t
 - **S on a row** is the existing solo of Parts and Layers, stored with the scene as before. It adds to solos in other shapes, as there. The sustained bass and pad have no solo.
 - **Fixed: a solo of a Conversation, Harmonograph or piece part rests the other shapes** (`soloShapes`), as the Help tip already said and as voice and group solos did. Heard only in a scene saved with such a solo on and more than one shape.
 - **Changed: tips** open above a control when they would run off the bottom, and no longer cover it. Long ones were cut off there.
+
+## Chord swell and Tuning (2026-12-23)
+
+- **New optional fields** `chordSwell`, `swellFade` and `tuning`. Absent, every node, envelope, pitch and level is as before; no fixture or golden changed. Older versions ignore them and play the scene without.
+- **With Chord swell on, the steady bass and pad sink between changes** (to 60 % at Soft, 40 % at Deep). They held one level for the whole chord, which is what lingered: with the strikes stopped, scenes with chords stayed within 1 dB of their playing level.
+- **Custom points and Follow geometry's targets load on first use** (`Points.tsx`), to keep the first download in its budget.
