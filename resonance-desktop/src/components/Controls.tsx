@@ -1,9 +1,8 @@
 import {withoutChord} from '../engine/chords.ts'
-import {Progression} from './Progression.tsx'
+import {Progression,spanChoice} from './Progression.tsx'
 // Loaded on first use (parts.tsx).
-import {HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,UnfoldOptions,Voicings,SoundsOverview} from '../parts.tsx'
+import {Builder,HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,UnfoldOptions,Voicings,SoundsOverview} from '../parts.tsx'
 import {GroupLayers} from './GroupLayers.tsx'
-import {Builder,spanChoice} from './Builder.tsx'
 import {homeCamera} from '../engine/ensemble.ts'
 import {Markers,GeometryTargets,ViewFigure,PointPresets,LapPoints,triggerText,triggerPatch} from './Markers.tsx'
 import {Hint} from './Hint.tsx'

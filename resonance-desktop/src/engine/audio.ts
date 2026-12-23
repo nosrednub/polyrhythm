@@ -1,7 +1,7 @@
 import {artClock,artLayers,soloShapes,voiceSolo,type ArtLayer} from './art.ts'
-import {population,gateCount} from './ensemble.ts'
+import {population,gateCount,copyLead,copiesTogether} from './ensemble.ts'
 import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,maxVoices,type Layer,type Score,heard,heardBed} from './score.ts'
-import {crossings,retraces,cycleBeats,startBeat,rate,type Crossing} from './rhythm.ts'
+import {crossings,retraces,cycleBeats,lapBeats,startBeat,rate,type Crossing} from './rhythm.ts'
 import {unfoldBed,unfoldBends} from './unfold.ts'
 import {talkLayer,talkPart,talkReleaseAt} from './voice.ts'
 import {penLayer,penPart} from './harmonograph.ts'
@@ -85,7 +85,7 @@ export function strikePlan(s:Score,i:number,k:number,b=0,harmony=s,art?:ArtLayer
   // A Conversation part plays as its own layer (voice.ts talkLayer).
   // A Harmonograph lane plays as its part's layer (harmonograph.ts penLayer).
   // A piece's lane plays as its part's layer (pieces.ts pieceLayer).
-  const l:Layer=s.conversation?talkLayer(s,i):s.harmonograph?penLayer(s,i):s.piece?pieceLayer(s,i):p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
+  const l:Layer=s.conversation?talkLayer(s,i):s.harmonograph?penLayer(s,i):s.piece?pieceLayer(s,i):p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.max(-100,Math.min(100,Math.round(55*Math.sin(i%p.notes*2.4))+(p.parting?30*copyLead(p,i):0)))}:s.layers[i]
   const voice:string=l.sound==='Inherit'?(l.role==='Drum'?'Sine':s.sound):l.sound
   const hit=note(s,i,k,b,harmony)
   const drum=l.role==='Drum',shaped=Math.min(120,Math.max(12,hit.midi+(art?.transpose??0)))
@@ -858,7 +858,7 @@ export class Mixer {
     }
     const density=s.ensemble?population(s.ensemble)*gateCount(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
     // A Conversation's level never depends on the voices it keeps for another arrangement.
-    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):s.conversation||s.harmonograph||s.piece?voiceBalance(8):voiceBalance(s.count)*slowBalance(s)
+    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)/copiesTogether(s.ensemble,i,lapBeats(s),b,.12*playbackBpm(s)/60)):s.conversation||s.harmonograph||s.piece?voiceBalance(8):voiceBalance(s.count)*slowBalance(s)
     const oscillator=({ratio,amp,length,instrument}:Part)=>{
       const o=a.createOscillator(),g=a.createGain()
       o.type=legacyWaves[instrument]??'sine'
@@ -1331,7 +1331,7 @@ function ensembleAudioChanged(a:Score['ensemble'],b:Score['ensemble']){
     const groups=new Set([...Object.keys(a.groupLayers??{}),...Object.keys(b.groupLayers??{})])
     for(const g of groups)if(voiceChanged(a.groupLayers?.[+g]??{},b.groupLayers?.[+g]??{}))return true
   }
-  const soundKeys=['anchorGate','gates','gateRotate','soloGroup','noteDrift','spacing','strikePitch','notes','groups','copies','lap','drift','order','motif','clock','interval','group','copy','slot','texture'] as const
+  const soundKeys=['anchorGate','gates','gateRotate','soloGroup','noteDrift','parting','spacing','strikePitch','notes','groups','copies','lap','drift','order','motif','clock','interval','group','copy','slot','texture'] as const
   return soundKeys.some(key=>a[key]!==b[key])||
     (!!b.anchorGate||!!b.gateRotate)&&(a.motion!==b.motion||a.anchors?.length!==b.anchors?.length)
 }
@@ -1546,7 +1546,7 @@ export class Player {
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
       (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.unfold!==s.unfold||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
       (old.layers!==s.layers&&old.layers.some((l,i)=>i<s.count&&voiceChanged(l,s.layers[i]))))
-      this.retime(s.ensemble?.clock==='Timer'&&old.ensemble?.clock==='Timer'?b:b*cycleBeats(s)/cycleBeats(old),elapsed,old)
+      this.retime(s.ensemble?.clock==='Timer'&&old.ensemble?.clock==='Timer'?b:b*lapBeats(s)/lapBeats(old),elapsed,old)
   }
   // Like seek, for edits made while playing: keeps sounding notes and an unchanged chord bed.
   private retime(b:number,elapsed:number,old:Score){

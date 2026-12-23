@@ -4,7 +4,7 @@ import {moodNames as moods} from './moods.ts'
 import {everyView,validLook,validSound} from './kits.ts'
 import {isSoundRef,readSound,validSoundCopies,validSoundId,type SoundSpec} from './sounds.ts'
 import {randomVersions,validRandomOptions} from './randomOptions.ts'
-import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
+import {clocks,motions,orders,paths,partingLeads,driftLimit,pointBudget,population,strikeLines,textures} from './ensemble.ts'
 import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns,ringFamilies} from './iris.ts'
 import {penParts,maxPens,ratioSets,strikeModes,lineFades,penSymmetries} from './pendulum.ts'
 import {pieceWorks,pieceParts,pieceViews,pieceRhythms,maxPieceVoices,pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore} from './piece.ts'
@@ -162,12 +162,13 @@ export function validateScore(s:Score):Score{
     check(p.strikeLine===undefined||strikeLines.includes(p.strikeLine))
     check(p.gates===undefined||whole(p.gates,24,1))
     check(p.gateRotate===undefined||valid(p.gateRotate,0,359.999999))
-    if(p.unlocked!==undefined)check(p.unlocked&&valid(p.unlocked.drift,0,2500)&&valid(p.unlocked.noteDrift,0,2500))
+    if(p.unlocked!==undefined)check(p.unlocked&&valid(p.unlocked.drift,0,driftLimit(p))&&valid(p.unlocked.noteDrift,0,driftLimit(p)))
     if(p.groupLayers!==undefined)partMixes(p.groupLayers,pointBudget)
-    check(p.spacing===undefined||valid(p.spacing,10,100))
+    if(p.parting!==undefined)check(p.parting&&partingLeads.includes(p.parting.lead)&&whole(p.parting.by,12)&&whole(p.parting.laps,120,2))
+    check(p.spacing===undefined||valid(p.spacing,p.parting?0:10,100))
     check(p.strikePitch===undefined||['Outgoing','Incoming'].includes(p.strikePitch))
-    check(p.noteDrift===undefined||valid(p.noteDrift,0,2500))
-    check(valid(p.drift,0,2500)&&valid(p.twist,-180,180)&&valid(p.depth))
+    check(p.noteDrift===undefined||valid(p.noteDrift,0,driftLimit(p)))
+    check(valid(p.drift,0,driftLimit(p))&&valid(p.twist,-180,180)&&valid(p.depth))
     check(Array.isArray(p.motif)&&whole(p.motif.length,pointBudget)&&p.motif.every(n=>whole(n,28)))
   }
   // One arrangement plays at a time.

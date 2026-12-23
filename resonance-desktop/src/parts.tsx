@@ -31,6 +31,8 @@ export const Handles=part(art,m=>m.Handles,()=>null)
 export const Pen=part(art,m=>m.Pen,()=>null)
 export const SoundDesigner=part(once(()=>import('./components/SoundDesigner.tsx')),m=>m.SoundDesigner,()=><Loading label="Sound designer"/>)
 export const HarmonyWalk=part(once(()=>import('./components/HarmonyWalk.tsx')),m=>m.HarmonyWalk,()=><Loading label="Harmony walk"/>)
+// Repeating groups: the pattern's Rhythm, chord cues, paths and camera.
+export const Builder=part(once(()=>import('./components/Builder.tsx')),m=>m.Builder)
 // Conversation and Harmonograph scenes' own editors.
 const talk=once(()=>import('./components/Conversation.tsx'))
 export const TalkRhythm=part(talk,m=>m.TalkRhythm),TalkMusic=part(talk,m=>m.TalkMusic),TalkVisuals=part(talk,m=>m.TalkVisuals),TalkParts=part(talk,m=>m.TalkParts)
