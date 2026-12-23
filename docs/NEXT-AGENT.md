@@ -84,7 +84,7 @@ From the user's big review (they use the app through the day as a calming measur
   - Ringing: rounds climb from low to high, Partial alignment counts leads, Ring together changes speeds, and Plain Bob on many voices can take hours to come round;
   - Unfold: its names and three shapes, start levels (half, 30 %, bed 25 %), groups joining farthest round the lap first, hidden for stacked shapes and phrased arrangements, Partial alignment counting voices that are away;
   - takes and held-chord names use the keys as pressed, whatever Transpose says.
-- **Panels:** the user asked for no duplicates, organic, fun and easy to hide. The plan with proven duplicates and mock-ups (`docs/plans/panels.md`, on its way) waits for their yes before any control is removed or folded.
+- **Panels:** the user asked for no duplicates, organic, fun and easy to hide. Steps 1, 11, 12 and 13 of [docs/plans/panels.md](plans/panels.md) are built: Zen's pill and gold edges (`ZenBar.tsx`, loads on first use), soft cards, the phone sheet's swipe. The other steps remove, fold or rename controls and wait for their yes (part 6 of the plan).
 - **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant, Evensong, Daybreak, the Grand Piano, the chord swells or the chorus scenes. They are only measured.
 - **Repository size:** `Resonance-Player.html` is generated and committed on every change; untracking it would stop most of the growth. Whether the legacy `resonance/` folder can go is also the user's call.
 - **Shuffle and New scene:** Discovery v8 would bring Plate, Seeds, Epicycles, Orrery, Moiré, Billiards, Farey, Ringing and Pieces into Shuffle. Older numbers must stay recallable.

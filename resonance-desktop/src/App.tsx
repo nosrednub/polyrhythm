@@ -907,7 +907,7 @@ export default function App(){
       close={()=>{nightOn.current=false;setNight('')}} start={async()=>{if(!player.playing)await toggle()}}
       stopped={()=>{play(false);say('Night timer ended')}}/>}
     {zen&&night!=='on'&&<ZenBar name={score.name} playing={playing} toggle={toggle} exit={()=>{if(document.fullscreenElement)void fullscreen();else focus(false)}}
-      open={side=>{focus(false);setHidden({scene:side!=='scene',editor:side!=='editor'})}}/>}
+      open={side=>{focus(false);showPanel(side)}}/>}
   </main></SoundsContext.Provider>
 }
 function watchWidth(tell:()=>void){

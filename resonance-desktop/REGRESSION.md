@@ -677,6 +677,6 @@ Asked by the user: the pieces should sound like a piano, with the pedal at the r
 The parts of [the panels plan](../docs/plans/panels.md) that remove nothing (steps 1, 11, 12 and 13). No control, setting or saved scene changes.
 
 - **Changed: Exit Zen** moves from the top right corner, where a mouse had to find it, to a pill at the bottom with the scene's name and Play. The pill rests after a few seconds. On a phone it no longer stays in view: one still tap brings it back. Z, Escape and a double tap work as before.
-- **New: a gold edge opens its side** and leaves the other hidden. That is kept like any other hidden panel.
+- **New: a gold edge opens its side**, even one hidden before Zen, and leaves the other as it was.
 - **Changed: on a phone the Editing line** is in the panel's top bar, which gives the tab one more line. The scene's name is left out while a shape is picked.
 - **Fixed:** the open Library lies over the stage's own buttons.

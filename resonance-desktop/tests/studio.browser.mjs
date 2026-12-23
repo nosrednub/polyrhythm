@@ -3427,9 +3427,13 @@ test('Zen: the pill rests and wakes, a drag from an edge turns the camera, and a
   await page.locator('.zenEdge').first().click()
   await page.locator('.sceneRail').waitFor()
   assert.equal(await page.locator('.zenBar').count(),0)
-  assert.ok(await page.locator('aside').isHidden())
-  await button('Editor panel').first().click()
-  await page.locator('aside').waitFor()
+  assert.ok(await page.locator('aside').isVisible(),'the other side is as it was')
+  // A side hidden before Zen opens from its edge.
+  await button('Scene panel').first().click()
+  await page.locator('.sceneRail').waitFor({state:'hidden'})
+  await page.keyboard.press('z')
+  await page.locator('.zenEdge').first().click()
+  await page.locator('.sceneRail').waitFor()
 })
 // Find a tool shows a hidden panel first. Both panels are hidden again before every entry.
 test('Find a tool shows a hidden side panel to open its control, in Individual voices and Repeating groups',async t=>{
