@@ -1353,6 +1353,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: bundle.test.mjs :: panels and engines that load on first use stay out of the first download
 - test: bundle.test.mjs :: the moods the startup code knows are Discovery’s own
 - test: studio.browser.mjs :: panels that load on first use open and render: Sound designer, Harmony walk, MIDI, New scene, Night, Recorder, Library, Shuffle options
+- test: studio.browser.mjs :: a first click waits for its part: Shuffle says Loading… once, and Find a tool focuses inside a panel still loading
 
 ### PLAYER · Portable player
 - where: https://nosrednub.com/resonance/player.html and `Resonance-Player.html`

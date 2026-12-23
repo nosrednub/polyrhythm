@@ -237,9 +237,10 @@ export default function App(){
   useEffect(()=>{
     function land(search:string,hash:string){
       if(search.length<2&&hash.length<2)return
+      if(!loadShare.now())say('Opening link…')
       void loadShare().then(({readLink,cleanAddress})=>{
         const read=readLink(search,hash)
-        if(!read)return
+        if(!read){say(v=>v==='Opening link…'?'Tap Play to begin':v);return}
         window.history.replaceState(window.history.state,'',cleanAddress(location.href))
         if('error' in read){say(read.error+' Showing your last scene.');return}
         if(!opener.current(read.link,true))say('This link could not be opened. Showing your last scene.')
@@ -308,9 +309,14 @@ export default function App(){
   }
   // Shuffle, Randomize, Add as layer and New scene need engines that load on first use (parts.tsx).
   // Until one arrives the action waits for it, then runs as it would have (the latest version of it).
+  // A second press while it waits does not queue a second run.
+  const waiting=useRef(new Set<string>())
   function later(load:()=>Promise<unknown>,action:keyof typeof actions.current){
+    if(waiting.current.has(action))return
+    waiting.current.add(action)
     say('Loading…')
-    void load().then(()=>actions.current[action](),()=>say('Could not load this tool. Check the connection and try again.'))
+    void load().then(()=>{waiting.current.delete(action);actions.current[action]()},
+      ()=>{waiting.current.delete(action);say('Could not load this tool. Check the connection and try again.')})
   }
   // Shuffle options as stored, once Shuffle's engine is here.
   const shuffleKit=useModule(loadShuffle,options)

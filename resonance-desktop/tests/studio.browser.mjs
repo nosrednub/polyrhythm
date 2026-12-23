@@ -3904,6 +3904,48 @@ test('panels that load on first use open and render: Sound designer, Harmony wal
   await page.locator('aside').getByRole('button',{name:'Cancel',exact:true}).click()
   await page.locator('aside .maker').first().waitFor({state:'detached'})
 })
+// The first use of a part that has not arrived yet (a slow network): its module is held back here
+// until released, with no timers. Shuffle says Loading… and runs once, after it arrives; Find a
+// tool waits for the panel to draw, shows no wrong note meanwhile, then focuses its control.
+test('a first click waits for its part: Shuffle says Loading… once, and Find a tool focuses inside a panel still loading',async t=>{
+  const page=await browser.newPage({viewport:{width:1440,height:940}})
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  page.setDefaultTimeout(2500)
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  const gates={}
+  for(const path of ['/src/engine/shuffle.ts','/src/components/SoundDesigner.tsx']){
+    let open
+    const gate=new Promise(done=>open=done)
+    gates[path]=open
+    await page.route(url=>url.pathname===path,async route=>{await gate;await route.continue()})
+  }
+  await page.goto(server.resolvedUrls.local[0])
+  await page.getByRole('button',{name:'Skip',exact:true}).click()
+  const status=page.locator('section>[role=status]')
+  const before=await page.locator('h1').innerText()
+  await page.getByRole('button',{name:'Shuffle',exact:true}).click()
+  await status.filter({hasText:/^Loading…$/}).waitFor()
+  // A second press while it waits adds nothing: one scene opens, so Back leads to the first.
+  await page.getByRole('button',{name:'Shuffle',exact:true}).click()
+  gates['/src/engine/shuffle.ts']()
+  await status.filter({hasText:/^Loaded /}).waitFor()
+  assert.notEqual(await page.locator('h1').innerText(),before)
+  await page.getByRole('button',{name:'Back to previous scene'}).click()
+  await page.locator('h1').filter({hasText:before}).waitFor()
+  assert.equal(await page.getByRole('button',{name:'Back to previous scene'}).isDisabled(),true)
+  // Find a tool → Your sounds, inside the Sound designer, whose module is still held.
+  const finder=page.getByRole('searchbox',{name:'Find a tool'})
+  await finder.fill('Your sounds')
+  await page.locator('.finder .results button').filter({hasText:/^Your sounds/}).first().waitFor()
+  await finder.press('Enter')
+  await page.locator('aside [data-loading]').waitFor()
+  assert.equal(await page.locator('.finderTip').count(),0,'no note while the panel loads')
+  gates['/src/components/SoundDesigner.tsx']()
+  await page.waitForFunction(()=>!!document.activeElement?.closest('label')?.querySelector('[data-help="Your sounds"]'))
+  assert.equal(await page.locator('.finderTip').count(),0,'no prerequisite note once it has drawn')
+  assert.equal(await page.locator('details.soundDesigner').getAttribute('open'),'')
+})
 // Offline (scripts/sw.js): the built app, once loaded, reopens with no network, and the parts that load
 // on first use come from the service worker's cache. Only a production build registers the worker.
 test('the built studio reopens offline, and its first-use panels and Shuffle still load',async t=>{

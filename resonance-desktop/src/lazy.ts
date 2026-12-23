@@ -12,10 +12,11 @@ export function once<T>(load:()=>Promise<T>):Once<T>{
   let value:T|undefined,promise:Promise<T>|undefined
   const get=()=>{
     if(!promise){
-      promise=load().then(v=>value=v,e=>{promise=undefined;throw e})
-      pending.add(promise)
-      const done=()=>{pending.delete(promise!)}
-      promise.then(done,done)
+      // A load that fails is forgotten, so the next call tries again.
+      const p=load().then(v=>value=v)
+      promise=p
+      pending.add(p)
+      p.then(()=>{pending.delete(p)},()=>{pending.delete(p);if(promise===p)promise=undefined})
     }
     return promise
   }
@@ -30,12 +31,12 @@ export function preload(){
 }
 const frame=()=>new Promise<void>(done=>requestAnimationFrame(()=>done()))
 // Resolves once the panels this render asked for are drawn (no placeholder marked data-loading is left):
-// Find a tool waits on it before it focuses.
+// Find a tool waits on it before it focuses. Loads in flight elsewhere (idle preload) are not waited on.
 export async function settled(){
   for(let i=0;i<200;i++){
     await frame()
-    if(pending.size){await Promise.allSettled([...pending]);continue}
     if(!document.querySelector('[data-loading]'))return
+    if(pending.size)await Promise.race([...pending].map(p=>p.then(()=>{},()=>{})))
   }
 }
 export function Loading({label='Loading',inline=false}:{label?:string;inline?:boolean}){
@@ -64,9 +65,15 @@ export function part<M,P extends object>(load:Once<M>,pick:(m:M)=>ComponentType<
   }
   return Part
 }
-// A module for this render, or undefined until it arrives; want starts loading it.
+// A module for this render, or undefined until it arrives; want starts loading it. A failed load
+// (offline before it was cached) is tried again every few seconds while it is still wanted.
 export function useModule<T>(load:Once<T>,want:boolean){
-  const [,arrived]=useState(0),m=load.now()
-  useEffect(()=>{if(want&&!m)void load().then(()=>arrived(n=>n+1),()=>{})},[want,m])
+  const [tries,arrived]=useState(0),m=load.now()
+  useEffect(()=>{
+    if(!want||m)return
+    let timer=0,live=true
+    load().then(()=>{if(live)arrived(n=>n+1)},()=>{if(live)timer=window.setTimeout(()=>arrived(n=>n+1),3000)})
+    return ()=>{live=false;clearTimeout(timer)}
+  },[want,m,tries])
   return m
 }
