@@ -394,6 +394,16 @@ test('Density in a Conversation or a Harmonograph moves Canons or Pens, and neve
   assert.equal(status({...penScene,harmonograph:{...penScene.harmonograph,soloPart:0}}).available,false)
   assert.equal(status({...penScene,harmonograph:{...penScene.harmonograph,pens:1}}).available,false)
   assert.equal(status({...talkScene,conversation:{...talkScene.conversation,canons:0}}).available,false)
+  // A scene opened as Individual voices and switched to a Conversation or a Harmonograph: down then
+  // up returns to where it was, never ratcheting down.
+  const voices=corpus.find(s=>s.name==='Still Water')
+  for(const [field,key,arrangement] of [['conversation','canons',{...talkScene.conversation,canons:2}],['harmonograph','pens',{...penScene.harmonograph,pens:2}]]){
+    const switched={...voices,[field]:arrangement}
+    const down=merged(switched,{density:readFeel(switched,voices).density-20},voices)
+    assert.equal(down[field][key],1,field+' down')
+    assert.equal(merged(down,{density:readFeel(switched,voices).density},voices)[field][key],2,field+' back up')
+    assert.ok(feelStatus(down,voices).density.available)
+  }
 })
 test('Drift is unavailable in a Conversation or a Harmonograph and writes nothing',()=>{
   for(const s of [talkScene,penScene]){

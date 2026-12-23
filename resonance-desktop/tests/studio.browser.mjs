@@ -1747,6 +1747,17 @@ test('Feel in a Conversation and a Harmonograph: Density sets Canons or Pens, Dr
     await page.getByRole('button',{name:'Undo',exact:true}).click()
     await page.waitForFunction(([f,k,n])=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0][f][k]===n,[field,key,before[field][key]])
   }
+  // Opened as Individual voices, then made a Conversation: Density goes down and back up, out of all four canons.
+  await preset('Still Water')
+  await click('Conversation')
+  await click('Feel')
+  const density=feelDial('Density')
+  assert.equal(await density.locator('output').innerText(),'The voice and 2 of 4 canons')
+  await density.getByRole('slider').focus()
+  await page.keyboard.press('ArrowDown')
+  await density.locator('output',{hasText:'The voice and 1 of 4 canons'}).waitFor()
+  await page.keyboard.press('ArrowUp')
+  await density.locator('output',{hasText:'The voice and 2 of 4 canons'}).waitFor()
 })
 test('Night: when the timer runs out the picture goes black, sound stops, the screen is released and the scene is untouched',async t=>{
   const {page,click}=await studio(t,'Long Arc')

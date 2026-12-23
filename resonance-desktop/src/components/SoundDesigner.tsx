@@ -40,7 +40,7 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
   // Design a sound… in any instrument menu: open here, starting from that menu's sound.
   useEffect(()=>{
     if(!hub.request.n)return
-    const from=hub.request.from==='Inherit'||hub.request.from==='Off'||!hub.request.from?s.sound:hub.request.from
+    const from=hub.request.from==='Inherit'||hub.request.from==='Off'||hub.request.from==='Scene'||!hub.request.from?s.sound:hub.request.from
     setOpen(true)
     if(isSoundRef(from)){
       const id=from.slice(5),own=hub.library.find(v=>v.id===id)

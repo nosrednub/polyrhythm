@@ -211,12 +211,16 @@ function setGroups(p:Ensemble,target:number):Ensemble{
 }
 // Density, Conversation: Canons, down to none (the voice always sings). Harmonograph: Pens,
 // down to one. As with voices, the ceiling is the scene as opened (base), so thinning can be
-// undone by the same dial. Neither reads count or layers, so those hidden Individual-voices
-// settings stay as they are.
+// undone by the same dial. A scene opened in another arrangement takes the one it kept aside
+// (savedConversation, savedHarmonograph), else the whole range. Neither reads count or layers,
+// so those hidden Individual-voices settings stay as they are.
 function partRange(s:Score,base?:Score){
-  if(s.conversation)return {now:s.conversation.canons,floor:0,ceiling:Math.min(canonVoices.length,Math.max(s.conversation.canons,base?.conversation?.canons??0))}
-  const c=s.harmonograph!
-  return {now:c.pens,floor:1,ceiling:Math.min(maxPens,Math.max(c.pens,base?.harmonograph?.pens??0))}
+  if(s.conversation){
+    const c=s.conversation,opened=base&&(base.conversation??base.savedConversation)
+    return {now:c.canons,floor:0,ceiling:Math.min(canonVoices.length,Math.max(c.canons,base?opened?.canons??canonVoices.length:0))}
+  }
+  const c=s.harmonograph!,opened=base&&(base.harmonograph??base.savedHarmonograph)
+  return {now:c.pens,floor:1,ceiling:Math.min(maxPens,Math.max(c.pens,base?opened?.pens??maxPens:0))}
 }
 const density:Dial={
   parts:(s,base)=>{
