@@ -1283,6 +1283,18 @@ const warmSeconds=30,warmLead=10,warmLimit=4000
 const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
   'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','userSounds'] as const
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
+// The strikes of every playing shape in the six seconds before beat b (Player.travel): what
+// recent holds after playing up to b. Never before 0, where playback starts.
+function strikesBefore(s:Score,b:number){
+  const out:(Crossing&{art?:number})[]=[],from=Math.max(0,b-6*playbackBpm(s)/60),solos=soloShapes(s)
+  if(from>=b)return out
+  for(const art of artLayers(s)){
+    if(art.mute||!art.level||solos&&!solos.has(art.id))continue
+    const {score,ratio}=artClock(s,art)
+    for(const hit of crossings(score,from*ratio,b*ratio)){const beat=hit.beat/ratio;out.push(art.id?{...hit,beat,art:art.id}:{...hit,beat})}
+  }
+  return out.sort((x,y)=>x.beat-y.beat)
+}
 export class Player {
   // The scene as the user has it (what App saves), and what actually plays: the same object,
   // unless Night is on, when it is Night's gentler version of the scene. Never saved.
@@ -1315,7 +1327,7 @@ export class Player {
   // The transport waits at the scene's Start (rhythm.ts startBeat; 0 unless Start is set).
   constructor(s:Score){this.scene=this.played=s;this.cursor=this.anchor=startBeat(s);this.elapsedAnchor=this.anchor*60/playbackBpm(s)}
   runningSeconds(){
-    return this.playing&&this.mixer?Math.max(0,this.mixer.ctx.currentTime-this.origin):0
+    return this.playing&&this.mixer&&!this.scrubbing?Math.max(0,this.mixer.ctx.currentTime-this.origin):0
   }
   elapsed(){return this.elapsedAnchor+this.runningSeconds()}
   beat(){return this.anchor+this.runningSeconds()*playbackBpm(this.played)/60}
@@ -1348,14 +1360,17 @@ export class Player {
   }
   pause(){
     this.revision++
+    // A pause mid-drag keeps the place held (read before the hold ends).
     this.elapsedAnchor=this.elapsed()
     this.anchor=this.beat()
+    this.scrubbing=false
     this.playing=false
     clearInterval(this.timer)
     this.mixer?.stop()
   }
   // With no beat, the scene's Start: Restart, a new scene and a new Start choice go there.
   seek(b=startBeat(this.played),elapsed=b*60/playbackBpm(this.played)){
+    this.scrubbing=false
     this.elapsedAnchor=elapsed
     this.mixer?.stop()
     this.lastChord=-1
@@ -1367,6 +1382,26 @@ export class Player {
     if(this.playing)this.warm(b,b+warmSeconds*playbackBpm(this.played)/60,.3*playbackBpm(this.played)/60,true)
     this.tick()
   }
+  // The timeline (time travel). travel jumps to beat b as seek does, and gives the stage the
+  // strikes of the six seconds before b, as playing through them would have left them, so
+  // impacts and shaking strings look the same after a jump back. Strikes before 0 never sounded.
+  // scrub holds the transport at b while a finger or pointer drags: sounding notes fade once,
+  // nothing is scheduled while it holds, and the stage follows at once. release plays on from
+  // the last place held, with no burst of the strikes passed over.
+  scrubbing=false
+  travel(b:number){
+    this.seek(b)
+    this.recent=[...strikesBefore(this.played,b),...this.recent]
+  }
+  scrub(b:number){
+    if(!this.playing){this.travel(b);return}
+    if(!this.scrubbing){this.scrubbing=true;this.mixer?.stop();this.lastChord=-1}
+    this.elapsedAnchor=b*60/playbackBpm(this.played)
+    this.cursor=this.anchor=b
+    this.origin=this.mixer?.ctx.currentTime??0
+    this.recent=strikesBefore(this.played,b)
+  }
+  release(){if(this.scrubbing)this.travel(this.anchor)}
   update(s:Score,restart=false){
     this.scene=s
     this.perform(this.night?this.night.derive(s,this.clock()):s,restart)
@@ -1464,7 +1499,7 @@ export class Player {
     return seen.size
   }
   tick(){
-    if(!this.playing||!this.mixer)return
+    if(!this.playing||!this.mixer||this.scrubbing)return
     const night=this.night
     if(night){
       // Night's timer, checked on the audio clock; and its next stage (Wind down's descent).

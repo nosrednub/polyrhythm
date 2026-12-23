@@ -73,7 +73,10 @@
   .workspace .stats small{margin:2px 0 6px;font-size:8px;letter-spacing:.5px}
   .workspace footer{padding:6px 0 4px;gap:8px}
   .workspace section>[role=status]{padding:0 12px 6px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .workspace:is(.sheet-scene,.sheet-editor) section>:is(.stats,.track){display:none}
+  .workspace .stats em{font-size:9px;margin:-4px 2px 3px}
+  .workspace .stats em span{display:none}
+  .workspace .timeline{margin:-4px 2% 0}
+  .workspace:is(.sheet-scene,.sheet-editor) section>:is(.stats,.track,.timeline){display:none}
 
   .workspace:not(.zen) :is(.sceneRail,aside){display:none;order:1;flex:none;height:var(--sheet);position:static;
     border:0;border-top:1px solid #39434e;border-radius:14px 14px 0 0;box-shadow:0 -12px 40px #0006}
@@ -135,6 +138,8 @@
   .workspace.sheet-full footer{flex-direction:column;padding:6px 8px}
   .sheetBar{border-radius:0}
   .workspace section>:is(.stats,.track){display:none}
+  /* The timeline stays under the stage, beside an open panel too. */
+  .workspace:not(.sheet-full) section>.timeline{display:flex;margin:0 2%}
   .workspace .heading.row{padding:4px 12px 0}
   .workspace .heading small{display:none}
   .workspace .heading .pace small{display:none}

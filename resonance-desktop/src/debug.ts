@@ -23,7 +23,7 @@ if(debugging){
 export function counters(player:Player){
   const m=player.mixer,s=player.played
   return {strikes:m?.strikes.size??0,voices:m?.voices.size??0,sources:m?.sources.size??0,starts:m?.starts.size??0,bed:m?.bed.size??0,
-    cursor:player.cursor,playing:player.playing,bank:m?.bank.cache.size??0,bankBytes:m?.bank.bytes??0,pending:m?.bank.pending.size??0,recent:player.recent.length,
+    cursor:player.cursor,beat:player.beat(),playing:player.playing,bank:m?.bank.cache.size??0,bankBytes:m?.bank.bytes??0,pending:m?.bank.pending.size??0,recent:player.recent.length,
     talk:s.conversation?talkCacheSize(s):talkCacheSize(),builds:talkCacheStats.builds,drawn:{...conversationDrawn},plate:{...plateDrawn},seeds:{...seedsDrawn},detail:detailSetting.mode,
     // The model of the last note played on a MIDI keyboard (a user sound's carries its hash).
     hand:m?.handModel??''}

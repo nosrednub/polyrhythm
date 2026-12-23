@@ -6,6 +6,7 @@ import {Hint} from './components/Hint.tsx'
 import {Guide,guideTab,guideNamesScene,remember,readGuide} from './components/Guide.tsx'
 import {cycleBeats,retime,fresh,armsReturn,nextStart} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
+import {Timeline,timelineTools} from './components/Timeline.tsx'
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {Controls,type ShapeView} from './components/Controls.tsx'
 import {EditScope} from './components/EditScope.tsx'
@@ -183,7 +184,7 @@ export default function App(){
   const drawingNow=useRef(drawing);drawingNow.current=drawing
   const [status,say]=useState('Tap Play to begin')
   const chord=useRef<HTMLSpanElement>(null)
-  const partial=useRef<HTMLSpanElement>(null)
+  const partial=useRef<HTMLSpanElement>(null),every=useRef<HTMLElement>(null),meet=useRef<HTMLElement>(null)
   const sky=useRef<HTMLCanvasElement>(null),timer=useRef<HTMLSpanElement>(null),bar=useRef<HTMLDivElement>(null)
   const all:Score[]=[...presets,...saved]
   const speed=score.slowdown??1
@@ -193,7 +194,7 @@ export default function App(){
     say('Speed '+speedLabel(slowdown)+' · cycle '+timeLabel(cycleBeats(score)*60/playbackBpm({...score,slowdown})))
   }
   useEffect(()=>{
-    const cleanup=mountOrbits(sky.current!,player,timer.current!,bar.current!,false,partial.current!,chord.current!)
+    const cleanup=mountOrbits(sky.current!,player,timer.current!,bar.current!,false,partial.current!,chord.current!,{every:every.current!,meet:meet.current!})
     const lifecycle=watchLifecycle(player,message=>{note('lifecycle '+message);play(false);say(message)})
     const debug=mountDebug(player,sky.current!)
     bank().then(setSaved).catch(()=>say('Preset storage unavailable'))
@@ -709,7 +710,7 @@ export default function App(){
       <button data-tool="Undo" aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
       <button data-tool="Redo" aria-label="Redo" title="Redo" disabled={!history.current.future.length} onClick={()=>travel(false)}>↷</button>
       <ToolFinder score={active} master={score} editTab={editTab} inform={inform} showScene={()=>{openSheet('scene');showPanel('scene')}}
-        showTools={(panel,tucked)=>{showTools(tucked);if(panel)showOptions(true)}} showStage={()=>expand(false)}/>
+        showTools={(panel,tucked)=>{showTools(tucked);if(panel)showOptions(true)}} showStage={name=>{expand(false);if(timelineTools.includes(name)&&!document.querySelector('[data-tool="'+name+'"]')?.getClientRects().length)openSheet('')}}/>
       {/* Phones keep every header tool behind ⋯; between 981 and 1359 px only the extra tools are (CSS order keeps the wide row's order). */}
       <div className="headerTools">
       <button data-tool="Guide" onClick={()=>go(0)}>Guide</button>
@@ -803,11 +804,14 @@ export default function App(){
       </div>
       <div className="stats">
         <div>{Number(playbackBpm(score).toFixed(4))}<small>Playback BPM</small></div>
-        <div><span ref={timer}/><small>{score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small></div>
-        <div><span ref={partial}/><small>{score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small></div>
+        {/* Countdowns, and under them how often the full alignment comes round and who meets next (orbits.ts). */}
+        <div data-help={score.conversation||score.harmonograph||score.ensemble?undefined:armsReturn(score)?'Arms return':'Full alignment'}><span ref={timer}/>
+          <small>{score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small><em ref={every}/></div>
+        <div data-help={score.conversation||score.harmonograph||score.ensemble?undefined:'Partial alignment'}><span ref={partial}/>
+          <small>{score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small><em ref={meet}/></div>
         <div>{keys[score.root]} {score.scale}<small>Tonality</small></div>
       </div>
-      <div className="track"><div ref={bar}/></div>
+      <Timeline player={player} score={score} bar={bar} say={say} blocked={()=>nightOn.current}/>
       <footer>
         <button data-tool="Restart" aria-label="Restart" onClick={restart}>↺</button>
         <button data-tool="Previous composition" aria-label="Previous" onClick={()=>load(slot<0?all.length-1:slot-1)}>‹</button>
@@ -852,7 +856,7 @@ export default function App(){
       }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>
       {tab==='Mix'&&(midi?<Midi link={midi} score={score} connect={()=>void connectMidi(midi)} write={mode=>writeMidiChords(midi,mode)} say={say}/>:<><hr/><Loading label="MIDI"/></>)}
       </>}
-      <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 Shift+D · Randomize　 [ ] · Panels　 Esc · Exit</p>
+      <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>← → · Alignments　 Shift+← · Replay<br/>Z · Zen　 F · Fullscreen　 Shift+D · Randomize　 [ ] · Panels　 Esc · Exit</p>
       </div>
       </div></>}
       <label className="master">Master volume<Hint name="Master volume"/><output>{score.volume}%</output>

@@ -205,6 +205,8 @@ On a phone the stage sits on top, one panel opens at a time from the dock, and *
 | --- | --- |
 | Space | Play or pause |
 | R | Restart |
+| ← and → | Previous and next alignment (the timeline's ticks) |
+| Shift+← | Replay: back 10 seconds |
 | M | Mute |
 | Z | Zen |
 | F | Fullscreen |

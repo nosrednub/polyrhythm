@@ -6,14 +6,16 @@ import {talkNow} from '../engine/voice.ts'
 import {penNow} from '../engine/harmonograph.ts'
 import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
-import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,returnLead,phase,figureReturn,cycleBeats,since,turnPlaces} from '../engine/rhythm.ts'
+import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,phase,turnPlaces,alignClock,pieceReturn} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
 import {voiceLanes,spokeLanes,plateLanes,seedLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
-import {DetailGovernor,detailCaps} from './detail.ts'
+import {DetailGovernor,detailCaps,alignGlow} from './detail.ts'
 import {drawPlate,plateRecent,type PlateCache} from './plate.ts'
 import {drawSeeds} from './seeds.ts'
 
-export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement){
+// every and meet (the studio's readouts): how often the full alignment comes round, and who meets next.
+export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement,
+  lines?:{every?:HTMLElement;meet?:HTMLElement}){
   const view=canvas.ownerDocument?.defaultView
   const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
   const c=canvas.getContext('2d')!,tau=2*Math.PI
@@ -130,11 +132,21 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const talk=s.conversation?talkNow(s,b):undefined
     // A Harmonograph counts down to its next swing, and counts the drawings.
     const pen=s.harmonograph?penNow(s,b):undefined
-    const sync=talk?talk.clock.T:pen?pen.D:s.ensemble?cycleBeats(s):figureReturn(s,b), period=sync??cycleBeats(s)
-    // View rhythm: the count runs to the first strike after the return.
-    const local=talk||pen?b:since(s,b)-(sync&&!s.ensemble?returnLead(s):0),lap=local%period+(local<0?period:0)
-    const label=sync?timeLabel((period-lap)*60/bpm):'Free'
+    // The alignment clock (rhythm.ts alignClock): under View rhythm the count runs to the first
+    // strike after the return; with several shapes, to when every shape is back at its start.
+    const clock=alignClock(s,b),{period,lap}=clock
+    const label=clock.exact?timeLabel((period-lap)*60/bpm):'Free'
     if(label!==last){timer.textContent=last=label}
+    if(lines?.every){
+      const piece=clock.exact&&!talk&&!pen&&!s.ensemble?pieceReturn(s,period):period
+      const every=clock.exact?'every '+timeLabel(period*60/bpm)+(clock.all?'':' · main shape'):'no exact return'
+      const chords=piece&&piece!==period?timeLabel(piece*60/bpm):''
+      const key=every+chords
+      if(lines.every.dataset.key!==key){
+        lines.every.dataset.key=key
+        lines.every.replaceChildren(every,...chords?[Object.assign(lines.every.ownerDocument.createElement('span'),{textContent:' · with chords '+chords})]:[])
+      }
+    }
     if(partial&&talk){
       const value=talk.said+' / '+talk.clock.S*talk.clock.N
       if(partial.textContent!==value)partial.textContent=value
@@ -153,7 +165,10 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       const hint=next?'Voices '+next.voices.join(', ')+('gate' in next?': they line up at the gate and the count runs to the first of their strikes':''):next===null?'No partial meeting before full alignment':'Available with regular, aligned timing'
       if(partial.textContent!==value)partial.textContent=value
       if(partial.title!==hint)partial.title=hint
-    }
+      // Who meets: two or three voices by number, more as a count (the tip lists them all).
+      const v=next?.voices??[],who=!next?'':v.length>3?v.length+' voices meet':v.length>1?'voices '+v.slice(0,-1).join(', ')+' & '+v.at(-1):'voice '+v.join('')
+      if(lines?.meet&&lines.meet.textContent!==who){lines.meet.textContent=who;lines.meet.title=next?hint:''}
+    }else if(lines?.meet&&lines.meet.textContent)lines.meet.textContent=''
     progress.style.transform='scaleX('+lap/period+')'
     c.fillStyle=night?.picture.black?'#000':'#090e15'
     c.fillRect(0,0,w,h)
@@ -224,6 +239,18 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       }
     }
     c.restore()
+    // Alignment glow (detail.ts alignGlow, off unless chosen): as every voice meets, a soft gold
+    // ring widens from the centre of the stage and fades over three seconds. It reads the
+    // alignment clock alone, so a seek or a capture draws the same frame.
+    if(alignGlow.on&&clock.exact){
+      const age=lap*60/bpm
+      if(age<3.2){
+        const u=age/3.2
+        bloom(w/2,h/2,R*(.5-.2*u),'#f2cf8a',.1*(1-u)**2*flash)
+        c.strokeStyle='#f2cf8a';c.lineWidth=1.4;c.globalAlpha=.42*(1-u)**2*flash
+        c.beginPath();c.arc(w/2,h/2,R*(.08+1.05*Math.sqrt(u)),0,tau);c.stroke();c.globalAlpha=1
+      }
+    }
   }
   function foreground(s:Player['score'],b:number,R:number,art:number,ratio:number){
     const bpm=playbackBpm(s),pal=palettes[s.palette]

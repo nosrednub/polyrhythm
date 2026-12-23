@@ -161,7 +161,11 @@ Points per turn, at the top of Strike points in Rhythm and Visuals, sets every v
 
 Repeating groups have Points per lap under Strike points in Rhythm and Visuals: One point, Two points · both sides, Three points or Four points evenly spaced in each note's lap, and Every corner on a polygon, star or drawn path of 5 to 24 corners. Every note strikes at each point it passes, so on the Pendulum path Two points · both sides strikes at both ends of the swing. Rotate points moves the points along the path. Each point is drawn as its own gold line of diamonds, and the readout gives the strikes a second. In a scene of several shapes, pick the layer to edit in Layers on the left, for example the pendulum pattern in front of the orbits in discovery 14184.
 
-Full and partial timers track shared top crossings independently of note triggers. Hover over the partial time to see the voice numbers. None means no partial meeting remains before the next full alignment. With starting offsets (a v5 discovery's rotated or mirrored bands, or after Freeze) the full timer reads Arms return: it counts down to when every voice is back at its starting angle, and the partial timer counts to the next pair striking together or back on a shared arm. A dash means the forecast is unavailable during drift, the first glide cycle or expressive timing.
+Full alignment counts down to the next moment every voice is back at its starting point together; the line under it says how often that comes round, and on desktop when rhythm and chords come round together ("every 00:48 · with chords 03:12": the chords keep their own loop). In a scene of several shapes it waits until every shape is back at its start. [docs/alignment.md](../docs/alignment.md) explains what the moment looks and sounds like in each view. Full and partial timers track shared top crossings independently of note triggers. The line under the partial time names the voices that meet next; hover over it to see them all. None means no partial meeting remains before the next full alignment. With starting offsets (a v5 discovery's rotated or mirrored bands, or after Freeze) the full timer reads Arms return: it counts down to when every voice is back at its starting angle, and the partial timer counts to the next pair striking together or back on a shared arm. A dash means the forecast is unavailable during drift, the first glide cycle or expressive timing.
+
+### Time travel
+
+The timeline under the countdowns is the current lap, from the last full alignment to the next, with a gold tick at each full alignment and a light tick at each partial one. Drag or tap it to move through the lap: the stage follows at once and the notes wait until you let go, then play on from there. ⏮ Previous alignment and ⏭ Next alignment (or ← and →) jump between the ticks, ↶10 Replay (or Shift+←) goes back ten seconds, and ◎ Alignment glow draws a soft gold ring on the stage as every voice meets. Jumps never change the scene, and every view, trails and Plate's sand included, shows exactly what playing to that moment shows. On a phone in portrait the timeline sits under the countdowns while no panel is open; in landscape it stays under the stage beside an open panel.
 
 ### Strike points and Start
 
@@ -298,7 +302,7 @@ On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhy
 
 ## Keyboard shortcuts
 
-Space plays or pauses when the canvas or page has focus. R restarts, M mutes, Z toggles Zen, F toggles fullscreen, Shift+D randomizes, [ and ] hide or show the scene rail and the editor, / focuses Find a tool, and Escape exits. When a button has focus, Space activates it.
+Space plays or pauses when the canvas or page has focus. R restarts, ← and → jump to the previous and next alignment on the timeline, Shift+← replays the last ten seconds, M mutes, Z toggles Zen, F toggles fullscreen, Shift+D randomizes, [ and ] hide or show the scene rail and the editor, / focuses Find a tool, and Escape exits. When a button has focus, Space activates it.
 
 Undo and Redo are Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z (the last 50 edits).
 
