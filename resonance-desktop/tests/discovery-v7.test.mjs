@@ -19,8 +19,8 @@ import {irisPhrase,ringFamily,contextLengths,goldenAngle} from '../src/engine/ir
 import {ratioSets,penDetunes,drawingPeriods,penSymmetries,lineFades,penBassLane,penBedLane} from '../src/engine/pendulum.ts'
 import {penScene} from '../src/engine/harmonograph.ts'
 import {talkClockOf} from '../src/engine/voice.ts'
-import {readLink,sceneOf,unversionedLink,latestVersion,urlFor,linkFor} from '../src/engine/share.ts'
-import {shuffleRequest,shuffleDefaults,lendsRhythm,buildShuffle} from '../src/engine/shuffle.ts'
+import {readLink,sceneOf,unversionedLink,urlFor,linkFor} from '../src/engine/share.ts'
+import {shuffleRequest,shuffleDefaults,lendsRhythm} from '../src/engine/shuffle.ts'
 import {voiceLanes,spokeLanes,lanePoint} from '../src/visualizers/lanes.ts'
 import {stages,round,bandsOf,measure,wrap,reach} from './layout-helpers.mjs'
 
@@ -49,14 +49,13 @@ const whole=s=>{
   return {seconds:span,maxSeconds:span}
 }
 
-test('v7 is deterministic and the Shuffle default; v6 and older still recall as before',()=>{
+test('v7 is deterministic, Recall keeps it (Shuffle moved to v8), v6 and older still recall as before',()=>{
   const a=discoveryV7(41207,40)
   discoveryV7(3,9);surprise(12);discoveryV6(41207,40)
   assert.deepEqual(discoveryV7(41207,40),a)
-  assert.deepEqual(recallDiscovery(41207,40),a)
   assert.deepEqual(recallDiscovery(41207,40,7),a)
   assert.equal(a.discoveryVersion,7)
-  assert.equal(surprise(33).discoveryVersion,7)
+  assert.equal(surprise(33).discoveryVersion,8)
   assert.equal(recallDiscovery(41207,40,6).discoveryVersion,6)
   assert.deepEqual(recallDiscovery(41207,40,6),discoveryV6(41207,40))
   for(const bad of [-1,12.5,100000,NaN])assert.throws(()=>discoveryV7(bad,50))
@@ -394,8 +393,7 @@ test('options steer v7 and rebuild it; a request for an arrangement, a range or 
     const every={...shuffleDefaults,keepKey:true,keepSound:true,keepLook:true,keepRhythm:true}
     const request=shuffleRequest(every,source)
     assert.equal(!!request.keepRhythmFrom,lendsRhythm(source))
-    const {scene,dropped}=buildShuffle(4321,55,request)
-    assert.deepEqual(dropped,[],JSON.stringify(dropped))
+    const scene=discoveryV7(4321,55,request)
     check(4321,scene)
     assert.equal(scene.root,source.root)
   }
@@ -410,8 +408,7 @@ test('options steer v7 and rebuild it; a request for an arrangement, a range or 
   assert.deepEqual(v7Families.slice(0,v6Families.length),[...v6Families])
 })
 
-test('links: ?d=n&v=7 opens the v7 scene, links made now carry v7, and a link without a version still opens v5',()=>{
-  assert.equal(latestVersion,7)
+test('links: ?d=n&v=7 opens the v7 scene, and a link without a version still opens v5',()=>{
   for(const {seed,s} of all.filter(({s})=>fresh(s)||s.view==='Spokes').slice(0,12)){
     const read=readLink('?d='+seed+'&v=7')
     assert.deepEqual(sceneOf(read.link,55),s)

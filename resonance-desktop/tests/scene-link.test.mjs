@@ -39,12 +39,12 @@ const twoSounds=()=>{
   return {...s,userSounds:{abcd1234:a,wxyz5678:b}}
 }
 // 88 voices over the main shape and two added shapes.
-const random88=()=>recallRandom(2411,55)
+const random88=()=>recallRandom(2411,55,1)
 const sceneOfRandom=s=>{const {randomVersion:_,randomOptions:__,...rest}=s;return rest}
 // Twelve shapes, each a different random draw: far past what a link should carry.
 const huge=()=>{
   const s=random88(),stack=[artOrigin]
-  for(let k=1;k<12;k++)stack.push({...artOrigin,id:k,title:'Shape '+(k+1),rate:1,level:60,content:sceneOfRandom({...recallRandom(9000+k,55),stack:undefined,name:'Shape '+(k+1)})})
+  for(let k=1;k<12;k++)stack.push({...artOrigin,id:k,title:'Shape '+(k+1),rate:1,level:60,content:sceneOfRandom({...recallRandom(9000+k,55,1),stack:undefined,name:'Shape '+(k+1)})})
   return {...s,stack}
 }
 
@@ -72,7 +72,7 @@ test('the deflate codec reads what CompressionStream writes',async()=>{
 })
 
 test('a whole scene round-trips: presets, edits, Randomize, New scene, Conversation, Harmonograph and user sounds',()=>{
-  const samples=[...presets.map(p=>structuredClone(p)),longArcEdited(),random88(),recallRandom(132,55),twoSounds(),
+  const samples=[...presets.map(p=>structuredClone(p)),longArcEdited(),random88(),recallRandom(132,55,1),twoSounds(),
     makeScene(77,48,{shape:'Orbits'}).scene,{...recallDiscovery(4242,40,6),bpm:50},{...preset('Sixfold'),epoch:3}]
   for(const s of samples){
     const {url,scene}=roundTrip(s)
@@ -96,7 +96,7 @@ test('a whole scene round-trips: presets, edits, Randomize, New scene, Conversat
 // Link lengths, whole address included, at https://example.test/resonance/.
 test('link lengths stay well under the limit for real scenes; a scene too long for a link goes by backup',t=>{
   const rows=[['Long Arc edited',longArcEdited(),3000],['Randomize 2411 (88 voices, three shapes)',random88(),5000],
-    ['Randomize 132 (largest of 2,000 draws)',recallRandom(132,55),sceneLinkLimit],['Between the Words',preset('Between the Words'),2000],
+    ['Randomize 132 (largest of 2,000 draws)',recallRandom(132,55,1),sceneLinkLimit],['Between the Words',preset('Between the Words'),2000],
     ['Pendulum Garden',preset('Pendulum Garden'),2000],['Low Tide with two user sounds',twoSounds(),2000]]
   for(const [name,s,most] of rows){
     const n=urlFor({kind:'scene',scene:s},page).length
@@ -117,7 +117,7 @@ test('link lengths stay well under the limit for real scenes; a scene too long f
 })
 
 test('unedited discoveries, random scenes and presets keep their short links',()=>{
-  const d=recallDiscovery(4242,55,6),r=recallRandom(2411,55),p=preset('Low Tide')
+  const d=recallDiscovery(4242,55,6),r=recallRandom(2411,55,1),p=preset('Low Tide')
   assert.equal(shareInfo(d,page).url,page+'?d=4242&v=6')
   assert.equal(shareInfo(r,page).url,page+'?r=2411&rv=1')
   assert.equal(shareInfo(p,page).url,page+'?p=low-tide')

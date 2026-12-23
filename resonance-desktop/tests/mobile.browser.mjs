@@ -1012,7 +1012,7 @@ test('phone: Randomize in the ⋯ tools draws a random scene by touch, keeps the
   assert.equal(drawn.volume,before.volume)
   assert.deepEqual(drawn.randomOptions,{most:48},'the phone cap is stored, so the scene rebuilds the same elsewhere')
   assert.ok(size<=48,String(size))
-  assert.match(await page.locator('section [role=status]').innerText(),/not checked for calm/)
+  assert.match(await page.locator('section [role=status]').innerText(),/drawn by chance/)
   await tap('Back to previous scene')
   assert.deepEqual(await score(),before)
 })

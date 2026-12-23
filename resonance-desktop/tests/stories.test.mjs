@@ -100,7 +100,7 @@ test('what the stories claim beyond numbers holds in the score',()=>{
   for(const name of ['Quiet Symmetry','Mandala','Venus Rose'])assert.ok(Math.abs(alignClock(preset(name),0).period/chordLoop(preset(name))-1)<1e-9,name)
 })
 test('every setting and suggestion in a story opens a real control, and each suggestion can be tried and put back',()=>{
-  const made=[1,2,3,40,500,14184].map(n=>recallDiscovery(n,50,7)).concat([69739,86].map(n=>recallDiscovery(n,50,6)),[1,12,20,2411].map(n=>recallRandom(n,50)),
+  const made=[1,2,3,40,500,14184].map(n=>recallDiscovery(n,50,7)).concat([69739,86].map(n=>recallDiscovery(n,50,6)),[1,12,20,2411].map(n=>recallRandom(n,50,1)),
     presets.map(p=>({...p,name:'Mine'})),{...preset('Still Water'),count:2,slowdown:4,transpose:-5,start:'Apart'})
   for(const s of [...presets,...made]){
     const list=settings(s),story=storyOf(s)
@@ -132,6 +132,6 @@ test('an edited built-in keeps its story and says it is yours; other scenes are 
   assert.equal(own.kind,'made')
   assert.match(own.why.join(' '),/your own[\s\S]*eight chords, one every 64 seconds: Dm B♭ F C Dm Gm B♭ Am/)
   assert.match(storyOf(recallDiscovery(2,50,7)).why[0],/^Shuffle built this scene from the number 2/)
-  assert.match(storyOf(recallRandom(12,50)).line,/no single moment when all meet/)
+  assert.match(storyOf(recallRandom(12,50,1)).line,/no single moment when all meet/)
   assert.deepEqual([48,60,64,148,240,3600,5400].map(span),['48 seconds','1 minute','64 seconds','2 minutes 28 seconds','4 minutes','an hour','1 hour 30 minutes'])
 })

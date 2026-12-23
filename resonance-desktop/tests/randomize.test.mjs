@@ -222,7 +222,7 @@ test('a random scene shares as ?r=…&rv=1, its link rebuilds it exactly, and ba
   assert.equal(url,page+'?r=123456&rv=1')
   assert.deepEqual(readLink(new URL(url).search),{link})
   assert.deepEqual(sceneOf(link,72),{...s,volume:72})
-  assert.deepEqual(readTyped('Random #123456',6),{link})
+  assert.deepEqual(readTyped('Random #123456 r1',6),{link})
   assert.deepEqual(readTyped(url,6),{link})
   assert.equal(cleanAddress(page+'?r=1&rv=1&keep=yes#top'),'/resonance/?keep=yes#top')
   const info=shareInfo(s,page)
@@ -231,17 +231,17 @@ test('a random scene shares as ?r=…&rv=1, its link rebuilds it exactly, and ba
   // Edited, the link carries the whole scene; the number still gives the first draw.
   const changed={...s,trail:(s.trail+1)%100},edited=shareInfo(changed,page)
   assert.ok(edited.whole&&edited.url.startsWith(page+'#sv=1&s='),edited.url)
-  assert.match(edited.note,/^This link carries the whole scene \([\d,]+ characters\)[\s\S]*type Random 123456 into Open discovery/)
+  assert.match(edited.note,/^This link carries the whole scene \([\d,]+ characters\)[\s\S]*type Random 123456 r1 into Open discovery/)
   const back=readLink('',new URL(edited.url).hash)
   assert.deepEqual(sceneOf(back.link,72),{...changed,volume:72})
-  for(const [search,reason] of [['?r=12&rv=2','reload to update'],['?r=1234567&rv=1','no random scene number'],['?r=12','unknown random version'],
+  for(const [search,reason] of [['?r=12&rv=3','reload to update'],['?r=1234567&rv=1','no random scene number'],['?r=12','unknown random version'],
     ['?r=12&rv=1&o=%%%','damaged'],['?r=12&rv=1&o='+btoa(JSON.stringify({most:4})),'damaged'],['?r=12&rv=1&o='+btoa(JSON.stringify({volume:100})),'damaged']])
     assert.match(readLink(search).error,new RegExp(reason),search)
 })
 
 test('stored random options are checked: damaged ones are refused by Library and never reach the generator',()=>{
   const s=randomV1(31337,55)
-  assert.throws(()=>validateScore({...s,randomVersion:2}))
+  assert.throws(()=>validateScore({...s,randomVersion:3}))
   assert.throws(()=>validateScore({...s,randomVersion:undefined,randomOptions:{most:48}}))
   assert.throws(()=>validateScore({...s,randomOptions:{most:200}}))
   assert.throws(()=>validateScore({...s,randomOptions:{volume:100}}))

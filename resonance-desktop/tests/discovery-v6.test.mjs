@@ -38,7 +38,7 @@ test('v6 is deterministic, Recall keeps it, v5 and older still recall as before'
   assert.deepEqual(discoveryV6(41207,40),a)
   assert.deepEqual(recallDiscovery(41207,40,6),a)
   assert.equal(a.discoveryVersion,6)
-  assert.equal(surprise(33).discoveryVersion,7)
+  assert.equal(surprise(33).discoveryVersion,8)
   assert.equal(recallDiscovery(41207,40,5).discoveryVersion,5)
   for(const bad of [-1,12.5,100000,NaN])assert.throws(()=>discoveryV6(bad,50))
 })

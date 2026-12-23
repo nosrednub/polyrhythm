@@ -164,7 +164,7 @@ test('Notes range reaches the device cap: 88 on a computer, 48 on a phone; reque
   assert.deepEqual(shuffleRequest({...shuffleDefaults,notes:[40,88]},big).notes,[40,48])
   const phone=buildShuffle(4242,55,shuffleRequest({...shuffleDefaults,notes:[40,88]},big))
   assert.deepEqual(phone.dropped,[])
-  assert.ok(phone.scene.count>=40&&phone.scene.count<=48,String(phone.scene.count))
+  assert.ok(size(phone.scene)>=40&&size(phone.scene)<=48,String(size(phone.scene)))
   assert.ok(likeRequest(big,shuffleDefaults).notes[1]<=48)
   // A computer's 88-voice scene recalls exactly on the phone, and keeps its voices.
   assert.equal(json(recallDiscovery(big.seed,big.volume,big.discoveryVersion,big.discoveryOptions)),json(big))
