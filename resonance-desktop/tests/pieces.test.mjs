@@ -212,3 +212,42 @@ test('Pieces: the cache is bounded, and keys stay apart',()=>{
   for(const w of pieceWorks)assert.ok(workScore(w.id).notes.length>0,w.id)
   assert.equal(pieceRhythms[0].name,pieceDefaults.rhythm)
 })
+
+// Public-domain scores (docs/pieces/SOURCES.md): Mutopia MIDI files converted by smf.ts.
+const {libraryScores}=await import('../src/pieces/index.ts')
+const {readdirSync}=await import('node:fs')
+const libraryScore=id=>JSON.parse(readFileSync(new URL('../src/pieces/'+id+'.json',import.meta.url),'utf8'))
+test('Public-domain scores: every one is listed with its source, validates as a piece, and has a sane range, tempo and length',()=>{
+  const files=readdirSync(new URL('../src/pieces/',import.meta.url)).filter(f=>f.endsWith('.json')).map(f=>f.slice(0,-5)).sort()
+  assert.deepEqual(libraryScores.map(x=>x.id).sort(),files,'each JSON file is listed once in src/pieces/index.ts')
+  for(const x of libraryScores){
+    const f=libraryScore(x.id),bar=f.meter[0]*4/f.meter[1]
+    assert.match(x.source,/^https:\/\/www\.mutopiaproject\.org\/cgibin\/piece-info\.cgi\?id=\d+$/)
+    assert.ok(['Public Domain','CC BY 3.0'].includes(x.licence),x.id+': no share-alike or non-commercial licence')
+    assert.equal(f.fidelity,'as written')
+    // Attribution travels with the notes (CC BY): composer, the Mutopia Project, the typesetter and the licence.
+    assert.ok(f.after.includes('Mutopia Project')&&f.after.includes(x.maintainer)&&f.after.includes(x.licence==='CC BY 3.0'?'CC BY 3.0':'public domain'),x.id)
+    const s=validateScore(structuredClone({...ground,progression:undefined,voicings:undefined,piece:{...ground.piece,work:'file',file:f,fileName:x.title,path:'Play'}}))
+    const midis=f.notes.map(n=>n[2])
+    assert.ok(Math.min(...midis)>=21&&Math.max(...midis)<=108,x.id+' on a piano')
+    assert.ok(f.tempo[0][1]>=30&&f.tempo[0][1]<=100,x.id+' slow: '+f.tempo[0][1])
+    assert.ok(f.length/bar>=12&&f.length/bar<=110,x.id+' bars: '+f.length/bar)
+    // Bass, inner voices and melody each play, and the piece sounds from its first beat.
+    assert.ok(f.notes.filter(n=>n[4]===0).length&&f.notes.filter(n=>n[4]===2).length,x.id)
+    assert.ok(crossings(s,0,4).length>0,x.id)
+  }
+})
+test('Public-domain scores: bar counts of the editions (Bach 35, Chopin No. 20 13 and No. 15 89, Träumerei 24 and a pickup)',()=>{
+  const bars=id=>{const f=libraryScore(id);return f.length/(f.meter[0]*4/f.meter[1])}
+  assert.deepEqual(['bach-prelude-c','chopin-prelude-20','chopin-prelude-15','chopin-prelude-6','pathetique-adagio'].map(bars),[35,13,89,26,73])
+  assert.equal(bars('traumerei'),25)
+})
+test('Prelude in C\'s bars 1–19 are note for note the public-domain edition\'s',()=>{
+  const edition=libraryScore('bach-prelude-c'),mine=workScore('prelude-c')
+  for(let bar=0;bar<19;bar++){
+    const notes=list=>[...new Set(list.filter(n=>n[0]>=4*bar&&n[0]<4*bar+4).map(n=>n[2]))].sort((a,b)=>a-b)
+    assert.deepEqual(notes(mine.notes),notes(edition.notes),'bar '+(bar+1))
+  }
+  // And the figure: 1-2-3-4-5-3-4-5 twice a bar, as in the edition's first bar.
+  assert.deepEqual(edition.notes.filter(n=>n[0]<4).sort((a,b)=>a[0]-b[0]||a[2]-b[2]).map(n=>n[2]),mine.notes.filter(n=>n[0]<4).sort((a,b)=>a[0]-b[0]||a[2]-b[2]).map(n=>n[2]))
+})

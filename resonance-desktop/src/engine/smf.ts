@@ -5,7 +5,8 @@ import {pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore,type PieceNote} 
 // beats (ticks over the file's division), the tempo map and the first time
 // signature. Parts: in a file of two or more note tracks the lowest-sounding track
 // is the left hand (its notes below F3 the bass, the rest inner voices) and the others
-// the right hand (melody); a single track splits at C3 and C4. Sustain pedal (CC 64)
+// the right hand: its highest note at each onset the melody, the rest inner voices. A
+// single track: the lowest note at an onset below E3 is the bass, the highest from C4 the melody. Sustain pedal (CC 64)
 // holds released notes until the pedal lifts, as a piano does. Not in the portable player.
 export class SmfError extends Error {}
 const fail=(why:string):never=>{throw new SmfError(why)}
@@ -67,8 +68,16 @@ export function readSmf(bytes:Uint8Array,title='Your file'):PieceScore{
   const tracksWith=[...new Set(notes.map(n=>n.track))]
   const mean=(t:number)=>{const l=notes.filter(n=>n.track===t);return l.reduce((a,n)=>a+n.midi,0)/l.length}
   const left=tracksWith.length>1?tracksWith.reduce((a,b)=>mean(b)<mean(a)?b:a):-1
-  const part=(n:Raw)=>left<0?(n.midi<48?0:n.midi<60?1:2):n.track===left?(n.midi<53?0:1):2
-  const list:PieceNote[]=notes.sort((a,b)=>a.on-b.on||a.midi-b.midi).map(n=>[beat(n.on),Math.max(.01,beat(n.off)-beat(n.on)),n.midi,Math.max(1,Math.min(127,n.velocity)),part(n)])
+  // At each onset the highest note of the right hand is the melody and the rest inner voices,
+  // so a chord under a held melody note reads as harmony.
+  notes.sort((a,b)=>a.on-b.on||a.midi-b.midi)
+  const tops=new Map<number,number>(),lows=new Map<number,number>()
+  for(const n of notes){tops.set(n.on,Math.max(tops.get(n.on)??0,n.midi));lows.set(n.on,Math.min(lows.get(n.on)??127,n.midi))}
+  const part=(n:Raw)=>{
+    if(left>=0)return n.track===left?(n.midi<53?0:1):n.midi===tops.get(n.on)?2:1
+    return n.midi<52&&n.midi===lows.get(n.on)?0:n.midi>=60&&n.midi===tops.get(n.on)?2:1
+  }
+  const list:PieceNote[]=notes.map(n=>[beat(n.on),Math.max(.01,beat(n.off)-beat(n.on)),n.midi,Math.max(1,Math.min(127,n.velocity)),part(n)])
   const firstMeter=meters.sort((a,b)=>a[0]-b[0])[0]
   const meter:[number,number]=firstMeter&&firstMeter[1]>=1&&firstMeter[1]<=32&&[1,2,4,8,16,32].includes(firstMeter[2])?[firstMeter[1],firstMeter[2]]:[4,4]
   const bar=meter[0]*4/meter[1],last=Math.max(...list.map(n=>n[0]+n[1]))

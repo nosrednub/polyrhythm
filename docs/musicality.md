@@ -166,6 +166,16 @@ A Harmonograph (`score.harmonograph`, `pendulum.ts` and `harmonograph.ts`; [Pend
 
 Pendulum Garden over six drawings (576 s): calm bar 100, 1.72 strikes a second, 66 % of quarter seconds silent, roughness p95 0.55, no semitone or bed rub, nothing outside the harmony, chords of 96 s. Strike at Turns gives the same density. With four pens on every ratio and the widest detune it is 2.27 a second, still 100; one pen is 0.64 and two pens 1.19.
 
+## Pieces
+
+A piece (`score.piece`, `piece.ts` and `pieces.ts`; [docs/plans/pieces.md](plans/pieces.md)) plays written notes over its own chords, a chord a bar, and up to four variation voices over them. The checker reads it as follows:
+
+- **The written notes have no fixed lanes.** Each pitch of the bass, the inner voices and the melody is a lane of its own, as in a Conversation. The bass lane is the bass.
+- **The variation voices are one group of rising lanes.** Each takes one chord tone per chord, voice 1 lowest, so the per-voice checks hold as they do for voices: one pitch per voice per chord, no shared notes, order from voice 1 out.
+- **Chord pacing is the work's own.** A chord a bar is far quicker than the calm bar's 40 s. The works are slowed only as far as the music allows: chords of 5.2 s (Ground in G Minor), 6 s (Broken Chords in C) and 5.5 s (Prelude in C). The baseline's 5 s holds, and the calm bar records chordMin as a known miss. Nothing else is loosened.
+
+Over seven minutes each preset passes every other check: 1.9, 2.99 and 2.93 strikes a second, no semitone clusters, nothing outside the harmony. Public-domain scores played as written are the composers' music and are not held to the calm bar.
+
 ## Discovery v4
 
 Shuffle uses v4. v1–v3 numbers recall unchanged.

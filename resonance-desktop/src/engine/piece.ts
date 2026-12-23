@@ -107,7 +107,8 @@ function groundInGMinor():PieceScore{
 // five notes, broken as 1-2-3-4-5-3-4-5 twice a bar; the lowest note is held half a
 // bar and the second just under it. Bars as recalled, lowest note first. Bars 1–8
 // are the ground of Broken Chords in C; bars 1–19 are Prelude in C (to its first
-// cadence on C). Unchecked against an edition: see docs/plans/pieces.md.
+// cadence on C). Recalled, then checked note for note against the Mutopia Project's
+// public-domain edition (tests/pieces.test.mjs); slowed, so still labelled 'after'.
 const preludeBars:[number,string,number[]][]=[
   [0,'',[60,64,67,72,76]],[2,'m7/C',[60,62,69,74,77]],[7,'7/B',[59,62,67,74,77]],[0,'',[60,64,67,72,76]],
   [9,'m/C',[60,64,69,76,81]],[2,'7/C',[60,62,66,69,74]],[7,'/B',[59,62,67,74,79]],[0,'maj7/B',[59,60,64,67,72]],
@@ -149,7 +150,7 @@ export const pieceWorks:PieceWork[]=[
     key:0,scale:'Major',bpm:40,path:'Variations',score:()=>brokenChords(8,'Broken Chords in C',40)},
   {id:'slow-waltz-d',title:'Slow Waltz in D',after:'after Satie’s Gymnopédie No. 1',note:'G major 7 and D major 7 in 3/4: bass on one, a soft chord on two.',
     key:2,scale:'Major',bpm:60,path:'Variations',score:slowWaltz},
-  {id:'prelude-c',title:'Prelude in C',after:'after Bach’s Prelude in C (BWV 846), bars 1–19',note:'Bars 1–19 as recalled, to the first cadence on C, played as written in that figure and then again.',
+  {id:'prelude-c',title:'Prelude in C',after:'after Bach’s Prelude in C (BWV 846), bars 1–19',note:'Bars 1–19, to the first cadence on C, in Bach’s figure and notes (checked against a public-domain edition), slowed to 44 BPM, then again.',
     key:0,scale:'Major',bpm:44,path:'Play',score:()=>brokenChords(19,'Prelude in C',44)}
 ]
 const workMemo=new Map<string,PieceScore>()

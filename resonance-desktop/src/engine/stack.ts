@@ -11,6 +11,7 @@ import {penParts,penBassPart,maxPens} from './pendulum.ts'
 export function describeLayer(c:Score){
   if(c.conversation)return 'Conversation · '+c.conversation.rings.length+' rings'
   if(c.harmonograph)return 'Harmonograph · '+c.harmonograph.pens+(c.harmonograph.pens===1?' pen':' pens')
+  if(c.piece)return 'Pieces · '+c.piece.voices+(c.piece.voices===1?' variation voice':' variation voices')
   const p=c.ensemble
   if(p)return (p.anchors?'Drawn path':p.path+' path')+' · '+p.notes*p.groups+' notes'
   return (c.view??'Orbits')+' · '+c.count+(c.count===1?' voice':' voices')

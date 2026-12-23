@@ -256,11 +256,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PIECES-RHYTHM · Piece, Piece path, Open MIDI file, Piece tempo and the variations
 - where: desktop: Rhythm (Pieces) · phone: Rhythm panel
-- does: Piece chooses the work (it brings its key, tempo and chords); Piece path chooses Variations, Play as written or Perform; Open MIDI file reads a standard MIDI file (type 0 or 1) on this device, nothing uploaded, and plays it as written (the lower track is the left hand; tempo changes and the sustain pedal are kept; up to 20000 notes); Piece tempo sets its BPM; Variation voices (0–4), Variation rhythm (notes every two bars per voice) and New variations (another seed: other chord tones and fast variations, the same ground) shape the variations.
+- does: Piece chooses the work (it brings its key, tempo and chords) or one of twelve public-domain scores as written (Satie's Gymnopédies 1–3, Bach's Prelude in C, Chopin's Preludes Op. 28 Nos. 4, 6, 15 and 20, Schumann's Träumerei, Liszt's Consolation No. 3, Beethoven's Pathétique Adagio, Tchaikovsky's January; from the Mutopia Project, sources in docs/pieces/SOURCES.md), loaded when chosen and kept in the scene; Piece path chooses Variations, Play as written or Perform; Open MIDI file reads a standard MIDI file (type 0 or 1) on this device, nothing uploaded, and plays it as written (the lower track is the left hand; tempo changes and the sustain pedal are kept; up to 20000 notes); Piece tempo sets its BPM; Variation voices (0–4), Variation rhythm (notes every two bars per voice) and New variations (another seed: other chord tones and fast variations, the same ground) shape the variations.
 - find: Piece | Piece path | Open MIDI file | Piece tempo | Variation voices | Variation rhythm | New variations
 - test: pieces.test.mjs :: MIDI file import: a type 1 file reads as a piece, hands split by track, tempo and meter kept, pedal held
 - test: pieces.test.mjs :: MIDI file import: the sustain pedal holds released notes until it lifts
 - test: pieces.test.mjs :: Pieces: New variations (seed) changes the variations, never the ground
+- test: pieces.test.mjs :: Public-domain scores: every one is listed with its source, validates as a piece, and has a sane range, tempo and length
+- test: pieces.test.mjs :: Public-domain scores: bar counts of the editions (Bach 35, Chopin No. 20 13 and No. 15 89, Träumerei 24 and a pickup)
+- test: pieces.test.mjs :: Prelude in C's bars 1–19 are note for note the public-domain edition's
 - test: studio.browser.mjs :: Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live
 
 ### PIECES-SOUND · Variation register, Accompaniment and Your playing

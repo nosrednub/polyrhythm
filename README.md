@@ -30,7 +30,7 @@ Lost? Press **/** and type what you want, such as "slower", "bass" or "camera". 
 
 ## Scenes and arrangements
 
-The studio has twenty-two built-in scenes (Composition, top left; Scene on phones). A few to start with:
+The studio has twenty-five built-in scenes (Composition, top left; Scene on phones). A few to start with:
 
 - **Long Arc**: thirty voices on Lissajous curves that separate and meet again over one hour.
 - **Still Water**: four orbits making 2, 3, 4 and 5 turns in 48 seconds, over a low root and a soft pad.
@@ -41,15 +41,17 @@ The studio has twenty-two built-in scenes (Composition, top left; Scene on phone
 - **Pendulum Garden**: a Harmonograph. Damped pendulums draw with three pens; each drawing is one chord.
 - **Singing Sand**: fourteen voices on Plate. Sand gathers on the lines of the patterns just struck and blooms into one figure when the voices meet ([notes](docs/compositions/singing-sand.md)).
 - **Sunflower**: eight voices on Seeds, on every Fibonacci number from 3 to 89. Each strike drops a seed a golden angle round from the last, and the sunflower head is whole when the voices meet ([notes](docs/compositions/sunflower.md)).
+- **Ground in G Minor**, **Broken Chords in C** and **Prelude in C**: Pieces. Slow piano music after Handel's Passacaglia and Bach's Prelude in C, with voices improvising variations over the ground, or the prelude played as written ([notes](docs/plans/pieces.md)).
 - **Sixfold**: repeating groups, a phrase copied around a path with gentle drift.
 - **Five · Seven · Eleven** and **Three against Two**: classic polyrhythms you can hear clearly.
 
-Every scene is one of four arrangements, chosen on the left. Each keeps its own edits, so you can switch back at any time.
+Every scene is one of five arrangements, chosen on the left. Each keeps its own edits, so you can switch back at any time.
 
 - **Individual voices**: every voice has its own speed. Nine views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes, Plate and Seeds.
 - **Repeating groups**: a short phrase copied around a path (Circle, Polygon, Star, Petals or Pendulum), in 2D or 3D.
 - **Conversation** (the Iris tile): rings turn round a vertical line, and a voice sings only where enough of them cross it together.
 - **Harmonograph** (the Rosette tile): pens on damped pendulums draw slowly turning figures and ring where they cross the centre lines.
+- **Pieces** (the Wheel tile): slow piano music. Voices improvise variations over a repeating ground, a piece plays as written (twelve public-domain scores by Satie, Bach, Chopin, Schumann, Liszt, Beethoven and Tchaikovsky, or a MIDI file you open), or your MIDI keyboard drives the stage. The Score wheel draws each ground as a ring inside the last, like tree rings.
 
 ![Singing Sand on the Plate view](docs/screenshots/singing-sand.jpg)
 *Singing Sand on Plate, just after the opening meeting. Each voice is a small wheel at the edge of the plate. As it touches, the plate rings in that voice's pattern, and the sand runs to the pattern's still lines.*
@@ -175,6 +177,7 @@ Mix → MIDI → **Connect MIDI** (Chrome, Edge or Firefox on a computer; Safari
 - record chords into the progression, or play chords into the scene live;
 - map knobs and faders to the Feel dials and Mix levels;
 - send the notes and clock to a DAW such as Logic Pro or Bitwig, to play them on its instruments. **DAW setup** in the panel has the steps (on a Mac, the IAC Driver).
+- play a piece on Pianoteq: send the notes over the IAC Driver, and in a piece set **Your playing** to Silent so Pianoteq plays your keyboard while the stage draws it ([steps](docs/plans/pieces.md#pianoteq-a-daw-or-the-iac-driver-macos)).
 
 ## Night mode
 

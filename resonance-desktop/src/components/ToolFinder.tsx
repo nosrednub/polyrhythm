@@ -212,7 +212,7 @@ export const aliases:Record<string,string>={
   'Line width':'thickness thin thick lines stroke pen width harmonograph',
   'Symmetry':'kaleidoscope copies rotate mirror mandala rotated harmonograph',
   // Pieces: slow piano music after public-domain works, a MIDI file, or a keyboard played live.
-  'Piece':'pieces piano classical song work composer passacaglia handel halvorsen ground bach prelude broken chords satie gymnopedie waltz chopin beethoven public domain after',
+  'Piece':'pieces piano classical song work composer passacaglia handel halvorsen ground bach prelude broken chords satie gymnopedie gymnopédie waltz chopin beethoven pathetique schumann traumerei träumerei liszt consolation tchaikovsky seasons january mutopia score public domain after serene',
   'Piece path':'play as written variations perform live keyboard improvise mode how it plays',
   'Open MIDI file':'midi file import mid load song open file my own piece standard midi upload read',
   'Piece tempo':'tempo bpm speed slower faster piece piano',

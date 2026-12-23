@@ -173,6 +173,7 @@ export function soundRefs(s:Score,out=new Set<string>()):Set<string>{
   for(const e of [s.ensemble,s.savedEnsemble])for(const g of Object.values(e?.groupLayers??{}))add(g?.sound)
   for(const c of [s.conversation,s.savedConversation])for(const p of Object.values(c?.parts??{}))add(p?.sound)
   for(const c of [s.harmonograph,s.savedHarmonograph])for(const p of Object.values(c?.parts??{}))add(p?.sound)
+  for(const c of [s.piece,s.savedPiece])for(const p of Object.values(c?.parts??{}))add(p?.sound)
   for(const a of s.stack??[])if(a.content)soundRefs(a.content,out)
   return out
 }

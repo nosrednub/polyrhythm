@@ -37,11 +37,11 @@ The long tabs (Rhythm, Parts, Music, Mix, Visuals) open with a **Jump to** row: 
 
 ## Scenes and arrangements
 
-The studio has twenty-three built-in scenes under **Composition** (top left; the Scene panel on phones). Every scene is one of four arrangements, chosen on the left: **Individual voices** (nine views), **Repeating groups** (five paths), **Conversation** (the Iris tile) and **Harmonograph** (the Rosette tile).
+The studio has twenty-six built-in scenes under **Composition** (top left; the Scene panel on phones). Every scene is one of five arrangements, chosen on the left: **Individual voices** (nine views), **Repeating groups** (five paths), **Conversation** (the Iris tile), **Harmonograph** (the Rosette tile) and **Pieces** (the Wheel tile).
 
 Choose a composition on the left. Click a shape to open its Visuals controls. For individual voices, the same trigger editor is available in Visuals and Rhythm. For repeating groups, use Visuals to set travel and camera, Rhythm to shape the phrase and Music to choose the chord cue. Click an arrangement heading to return to its last shape without leaving the current editor.
 
-Choose **Individual voices** for independent rhythms and triggers or **Repeating groups** for copies of a phrase. Switch back at any time within the same scene: each arrangement keeps its own edits, and they share instruments, progression, mix, speed and palette. A Conversation and a Harmonograph have their own controls in the same tabs.
+Choose **Individual voices** for independent rhythms and triggers or **Repeating groups** for copies of a phrase. Switch back at any time within the same scene: each arrangement keeps its own edits, and they share instruments, progression, mix, speed and palette. A Conversation, a Harmonograph and a piece have their own controls in the same tabs.
 
 | Tab | Individual voices | Repeating groups |
 | --- | --- | --- |
@@ -56,6 +56,7 @@ Choose **Individual voices** for independent rhythms and triggers or **Repeating
 - **A harmonograph.** Choose **Pendulum Garden** and press Play. Follow one pen's line: it rings its low note where it crosses the vertical line and its high note at the horizontal one. In Visuals try Line fade **Whole drawing** or **Symmetry**.
 - **A singing plate.** Choose **Singing Sand** and press Play. Each wheel plays as it touches the plate, and the sand runs to the lines of the pattern it rings: low notes draw simple figures, high notes intricate ones. Every four minutes all fourteen meet and the plate blooms. Try **Plate** in View with any scene.
 - **A sunflower.** Choose **Sunflower** and press Play. Its eight voices turn on every Fibonacci number from 3 to 89. Each strike drops a seed a golden angle (137.5°) round from the last, low notes near the centre, high notes near the rim, so a sunflower head fills in over four minutes. When all eight meet the head is whole and blooms, then breathes out and starts again. Try **Seeds** in View with any scene.
+- **A piece.** Choose **Ground in G Minor** and press Play. The first statement is the ground alone, after Handel's Passacaglia; then voices enter one by one, a chord tone each, and all meet again at each ground's downbeat. On the **Score wheel** each ground is a ring inside the last. In Rhythm, **Piece path** chooses Variations, **Play as written** or **Perform** from a MIDI keyboard, and **Open MIDI file** plays a file from your device. In Music, **Your playing: Silent** leaves your keyboard's sound to Pianoteq. Design notes and the Pianoteq setup: [docs/plans/pieces.md](../docs/plans/pieces.md).
 - **A breath.** Choose Many Voices, One Breath: 48 voices on Spokes, six arms of one pendulum wave round the centre. In Visuals turn on **Chains** to thread each group on one line, or set Pitch layout to **Speed order**.
 
 ## Shuffle, Randomize and New scene

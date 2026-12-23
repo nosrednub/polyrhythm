@@ -18,9 +18,10 @@ export function artLayers(s:Score){return s.stack??[artOrigin]}
 export function duplicateArt(s:Score,from:ArtLayer):ArtLayer{
   // A shape layer holds voices or a pattern: a Conversation or a Harmonograph copies as its voices,
   // the conversation or harmonograph kept. Solo and lock (Layers) stay with the original.
-  const {stack,conversation,harmonograph,...content}=from.content??s,{solo:_solo,lock:_lock,...layer}=from
+  const {stack,conversation,harmonograph,piece,...content}=from.content??s,{solo:_solo,lock:_lock,...layer}=from
   if(conversation)content.savedConversation=conversation
   if(harmonograph)content.savedHarmonograph=harmonograph
+  if(piece)content.savedPiece=piece
   const id=Math.max(...artLayers(s).map(v=>v.id))+1
   return {...layer,id,title:'Shape '+(id+1),content:structuredClone(content),
     x:Math.min(1.5,layer.x+.22),y:Math.min(1.5,layer.y+.12),hidden:false,

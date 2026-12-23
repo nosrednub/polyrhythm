@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState} from 'react'
 import {keys,timeLabel,playbackBpm,type Score} from '../engine/score.ts'
-import {pieceWorks,pieceWork,pieceHarmony,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceViews,maxPieceVoices,workScore,type Piece,type PiecePart} from '../engine/piece.ts'
+import {pieceWorks,pieceWork,pieceHarmony,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceViews,maxPieceVoices,workScore,type Piece,type PiecePart,type PieceScore} from '../engine/piece.ts'
 import {pieceBeats,pieceVoices} from '../engine/pieces.ts'
 import {readSmf,SmfError} from '../engine/smf.ts'
 import {validPieceScore} from '../engine/library.ts'
+import {libraryScores} from '../pieces/index.ts'
 import {Hint} from './Hint.tsx'
 import {Dial} from './Dial.tsx'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
@@ -23,6 +24,8 @@ const pathText:Record<string,string>={
   Variations:'The ground repeats, and the variation voices sing over it: none in the first statement, then one by one and back, a breath.',
   Play:'The piece plays as written, then again. Variation voices rest.',
   Perform:'Play a MIDI keyboard (connect it in Mix → MIDI): the stage draws every key you hold, and the sustain pedal holds notes as on a piano. The ground can play under you.'}
+// Public-domain scores (docs/pieces/SOURCES.md), each its own chunk, loaded when chosen.
+const libraryFiles=import.meta.glob<{default:PieceScore}>('../pieces/*.json')
 // A work's key, tempo and chords come with it, so the chord bed and the variation voices follow its harmony.
 export function chooseWork(s:Score,id:string):Partial<Score>{
   const w=pieceWork(id)
@@ -35,24 +38,41 @@ export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?
   const p=s.piece!,work=p.work==='file'?undefined:pieceWork(p.work),file=useRef<HTMLInputElement>(null)
   const voices=pieceVoices(s),chords=p.work==='file'?!!p.file?.chords?.length:true
   const [problem,setProblem]=useState('')
+  // A score plays as written: its tempo becomes the scene's, and it brings no chords.
+  function play(score:PieceScore,name:string){
+    validPieceScore(score)
+    const bpm=Math.max(12,Math.min(160,Math.round(score.tempo[0][1])))
+    change({piece:{...p,work:'file',file:score,fileName:name.slice(0,200),path:p.path==='Perform'?'Perform':'Play'},bpm,progression:undefined,voicings:undefined})
+    setProblem('')
+  }
   async function open(f:File){
     try{
       const score=readSmf(new Uint8Array(await f.arrayBuffer()),f.name.replace(/\.midi?$/i,''))
-      validPieceScore(score)
-      const bpm=Math.max(12,Math.min(160,Math.round(score.tempo[0][1])))
-      change({piece:{...p,work:'file',file:score,fileName:f.name.slice(0,200),path:p.path==='Perform'?'Perform':'Play'},bpm,progression:undefined,voicings:undefined})
-      setProblem('')
+      play(score,f.name)
       say?.('Opened '+f.name+' · '+score.notes.length+' notes')
     }catch(e){setProblem(e instanceof SmfError?e.message:'This file could not be read as a MIDI file.')}
   }
+  async function choose(value:string){
+    if(!value.startsWith('score:')){change(chooseWork(s,value));return}
+    const entry=libraryScores.find(x=>'score:'+x.id===value),load=entry&&libraryFiles['../pieces/'+entry.id+'.json']
+    if(!entry||!load)return
+    try{play((await load()).default,entry.title)}catch{setProblem('This score could not be loaded. Check the connection and try again.')}
+  }
+  const shown=p.work==='file'?libraryScores.find(x=>x.title===p.fileName&&p.file?.fidelity==='as written'):undefined
   const seconds=pieceBeats(s)*60/playbackBpm(s)
   return <>
     <strong {...section('The piece')}>The piece</strong>
-    <label>Piece<Hint name="Piece"/><select value={p.work} onChange={e=>change(chooseWork(s,e.target.value))}>
-      {pieceWorks.map(w=><option key={w.id} value={w.id}>{w.title} · {w.after}</option>)}
-      {p.file&&<option value="file">{p.fileName??'Your file'}</option>}
+    <label>Piece<Hint name="Piece"/><select value={shown?'score:'+shown.id:p.work} onChange={e=>void choose(e.target.value)}>
+      <optgroup label="Grounds and figures">
+        {pieceWorks.map(w=><option key={w.id} value={w.id}>{w.title} · {w.after}</option>)}
+      </optgroup>
+      <optgroup label="Public-domain scores, as written">
+        {libraryScores.map(x=><option key={x.id} value={'score:'+x.id}>{x.composer}: {x.title}</option>)}
+      </optgroup>
+      {p.file&&!shown&&<option value="file">{p.fileName??'Your file'}</option>}
     </select></label>
-    <p>{work?work.note+' Recalled, not copied from an edition, so it is labelled “after”.':(p.fileName??'Your file')+': '+(p.file?.notes.length??0)+' notes, played from this device.'} One pass lasts {timeLabel(seconds)}.</p>
+    <p>{work?work.note+' Its chords are as commonly taught, so it is labelled “after”.':shown?shown.title+', '+shown.mood+'. As written, from the Mutopia Project edition typeset by '+shown.maintainer+' ('+(shown.licence==='Public Domain'?'public domain':'CC BY 3.0')+').'
+      :(p.fileName??'Your file')+': '+(p.file?.notes.length??0)+' notes, played from this device.'} One pass lasts {timeLabel(seconds)}.</p>
     <label>Piece path<Hint name="Piece path"/><select value={p.path??'Variations'} onChange={e=>edit(s,change,{path:e.target.value==='Variations'?undefined:e.target.value as Piece['path']})}>
       <option value="Variations">Variations · voices over the ground</option>
       <option value="Play">Play as written</option>
