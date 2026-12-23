@@ -32,7 +32,7 @@ function split<T>(list:T[],parts:number){return Array.from({length:parts},(_,k)=
 // How many of n parts begin: `few`, or a share of them rounded up. At least one is left to join.
 function begin(s:Score,n:number,few:number){
   const j=unfoldStarts.indexOf(s.unfold!.begins??'A few')
-  return j?Math.min(n-1,Math.max(few,Math.ceil(n/(4-j)))):few
+  return j?Math.min(Math.max(1,n-1),Math.max(few,Math.ceil(n/(4-j)))):few
 }
 // Bass and low first, high last, drums at the end; voice groups join together (large ones in parts).
 function voiceUnits(s:Score,single:boolean){
@@ -41,12 +41,17 @@ function voiceUnits(s:Score,single:boolean){
     const role=s.layers[i].role
     order.set(i,role==='Drum'?1000:note(still,i,0).midi-(role==='Bass'?1000:0))
   }
-  const all=[...order.keys()].sort((a,b)=>order.get(a)!-order.get(b)!||a-b),alone=begin(s,all.length,Math.min(3,Math.max(1,all.length-2))),rest=all.slice(alone)
+  const mean=(v:number[])=>v.reduce((a,i)=>a+order.get(i)!,0)/v.length
+  const groups=s.cleanLadder&&s.ladderGroups?.length?s.ladderGroups:undefined,band=(i:number)=>groups?laneGroup(groups,i).group:0
+  const byBand=(list:number[])=>{const m=new Map<number,number[]>();for(const i of list)m.set(band(i),[...m.get(band(i))??[],i]);return [...m.values()].sort((a,b)=>mean(a)-mean(b))}
+  let all=[...order.keys()].sort((a,b)=>order.get(a)!-order.get(b)!||a-b)
+  const few=Math.min(3,Math.max(1,all.length-2)),alone=begin(s,all.length,few)
+  // A third or half: whole voice groups first, the lowest group before the next.
+  if(alone>few)all=byBand(all).flat()
+  const rest=all.slice(alone)
   if(single)return [all.slice(0,alone),...rest.map(i=>[i])]
-  const groups=s.cleanLadder&&s.ladderGroups?.length?s.ladderGroups:undefined,bands=new Map<number,number[]>()
-  for(const i of rest){const g=groups?laneGroup(groups,i).group:0;bands.set(g,[...bands.get(g)??[],i])}
-  const part=Math.max(groups?5:3,rest.length/8),mean=(v:number[])=>v.reduce((a,i)=>a+order.get(i)!,0)/v.length
-  return [all.slice(0,alone),...[...bands.values()].sort((a,b)=>mean(a)-mean(b)).flatMap(v=>split(v,Math.max(1,Math.round(v.length/part))))]
+  const part=Math.max(groups?5:3,rest.length/8)
+  return [all.slice(0,alone),...byBand(rest).flatMap(v=>split(v,Math.max(1,Math.round(v.length/part))))]
 }
 // Every group plays the same phrase, in turn round the lap, so place orders them: each next group is
 // the furthest round from those before it (six groups: 1 4, 2 5, 3 6) and the phrases stay evenly spread.

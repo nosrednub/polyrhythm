@@ -613,10 +613,10 @@ function evensong():Score{
 // - In each group the fastest plays lowest, so sweeps climb.
 function daybreak():Score{
   const s=orreryPiece('Daybreak',{count:1,seconds:160,root:1,sound:'Harp',palette:'Ember',progression:[0,5,3,4],chordSpan:1/4,
-    resonance:58,stars:30,unfold:{shape:'Grow and settle',cycles:2}},[bass(1)])
+    resonance:58,stars:30,unfold:{shape:'Grow and settle',cycles:2,begins:'Half'}},[bass(1)])
   s.layers[0].turns=4
   const part=(n:number)=>[5*n,4*n,3*n,2*n]
-  return waves(s,[part(8),'Felt Piano',50,48,72],[part(4),'Harp',44,71,95,'chord'],[part(3),'Glass Bell',38,77,96,'chord'],[part(2),'Celesta',32,79,96,'chord'])
+  return waves(s,[part(8),'Felt Piano',74,48,72],[part(4),'Harp',66,71,95,'chord'],[part(3),'Glass Bell',58,77,96,'chord'],[part(2),'Celesta',52,79,96,'chord'])
 }
 // Copies that part and meet again (Parting, ensemble.ts; docs/compositions/chorus.md): twenty notes, three
 // or four copies of each on one path. Every chord is five notes with no semitone, laid out from E, so a

@@ -77,10 +77,12 @@ test('Begins with: a third or half of the parts play from the first beat to the 
         const level=unfoldLevel(s,part*p.size,b)
         assert.ok(u?level<=.5:near(level,.9,1e-3),where+' '+begins+' '+part+' '+level)
       })
-      if(!s.ensemble){const pitch=i=>note(plain(s),i,0).midi,melody=p.units[0].filter(i=>s.layers[i].role!=='Bass');melody.forEach((i,j)=>assert.ok(!j||pitch(i)>=pitch(melody[j-1]),where))}
+      if(!s.ensemble&&!s.ladderGroups){const pitch=i=>note(plain(s),i,0).midi,melody=p.units[0].filter(i=>s.layers[i].role!=='Bass');melody.forEach((i,j)=>assert.ok(!j||pitch(i)>=pitch(melody[j-1]),where))}
     }
   }
   assert.deepEqual(begun(named('Sixfold'),'Grow','Half').units[0],[0,3,1])
+  // Voice groups begin whole, the lowest first: Daybreak's piano and harp.
+  assert.deepEqual(begun(daybreak,'Grow and settle','Half').units,[[0,1,2,3,4,5,6,7,8],[9,10,11,12],[13,14,15,16]])
   // Two voices: one begins, one joins.
   assert.deepEqual(begun(named('Three against Two'),'Grow','Half').units.map(u=>u.length),[1,1])
   // Saved, shared and checked.
