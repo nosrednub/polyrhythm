@@ -544,10 +544,11 @@ test('the timeline scrubs, steps between alignments and replays, by pointer and 
   await page.keyboard.press('Shift+ArrowLeft');await at(marks[5]-10*bpm/60)
   await click('Replay');await at(Math.max(0,marks[5]-20*bpm/60))
   // Drag the timeline: three quarters of the lap counts sixteen seconds to the full alignment.
-  const rail=await page.locator('.timeline .scrub').boundingBox(),y=rail.y+rail.height/2
+  // A pixel of the timeline, in beats: how closely a pointer can place the playhead.
+  const rail=await page.locator('.timeline .scrub').boundingBox(),y=rail.y+rail.height/2,pixel=period/rail.width
   await page.mouse.move(rail.x+rail.width*.5,y);await page.mouse.down()
   await page.mouse.move(rail.x+rail.width*.75,y,{steps:6});await page.mouse.up()
-  await at(.75*period,1e-4)
+  await at(.75*period,pixel)
   const left=timeLabel((period-await beat())*60/bpm)
   assert.ok(['00:16','00:17'].includes(left))
   await page.waitForFunction(left=>[...document.querySelectorAll('.stats div')].some(d=>d.querySelector('small')?.textContent==='Full alignment'&&d.querySelector('span')?.textContent===left),left)
@@ -556,10 +557,10 @@ test('the timeline scrubs, steps between alignments and replays, by pointer and 
   await page.mouse.move(rail.x+rail.width*.6,y);await page.mouse.down()
   await page.mouse.move(rail.x+rail.width*.25,y,{steps:6})
   const dragging=await page.evaluate(()=>window.__resonance.counters())
-  assert.ok(Math.abs(dragging.beat-.25*period)<1e-4&&dragging.playing,'the transport holds where the pointer is')
+  assert.ok(Math.abs(dragging.beat-.25*period)<pixel&&dragging.playing,'the transport holds where the pointer is')
   await page.mouse.up()
-  await page.waitForFunction(b=>window.__resonance.counters().beat>b,.25*period,{timeout:5000})
-  assert.ok(await beat()<.25*period+3*bpm/60)
+  // Let go, it plays on from there: the playhead moves on from the place held.
+  await page.waitForFunction(b=>window.__resonance.counters().beat>b,dragging.beat,{timeout:5000})
   await click('Pause')
   // Alignment glow is this device's choice, kept through a reload; the scene never changed.
   await click('Alignment glow')

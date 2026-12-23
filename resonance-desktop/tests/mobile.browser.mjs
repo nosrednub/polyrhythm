@@ -280,6 +280,14 @@ test('phone: the timeline scrubs by touch without moving the panel, and its butt
   await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Replay')
   assert.ok(await button('Replay').isVisible())
   assert.equal(JSON.stringify(await score()),before)
+  // In landscape the timeline stays under the stage beside an open panel, so the panel stays open.
+  const wide=await studio(t,'landscape','Low Tide')
+  assert.equal(await wide.button('Scene').getAttribute('aria-pressed'),'true')
+  const field=wide.page.getByRole('searchbox',{name:'Find a tool'})
+  await field.fill('Replay');await wide.page.locator('.results button').first().waitFor();await field.press('Enter')
+  await wide.page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Replay')
+  assert.ok(await wide.button('Replay').isVisible())
+  assert.equal(await wide.button('Scene').getAttribute('aria-pressed'),'true')
 })
 test('double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press',async t=>{
   const {page,tap,poke,button,panel,touch}=await studio(t)

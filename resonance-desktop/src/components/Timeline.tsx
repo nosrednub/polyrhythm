@@ -11,7 +11,7 @@ import {alignGlow,writeAlignGlow} from '../visualizers/detail.ts'
 // glow marks each full alignment on the stage. ← and → step too, and Shift+← replays.
 // `bar` is the lap's fill, which the stage (orbits.ts) also moves every frame.
 export const replaySeconds=10
-// Its controls, which a phone hides while a panel is open (Find a tool closes the panel for them).
+// Its controls, which a phone in portrait hides while a panel is open (Find a tool closes the panel for them).
 export const timelineTools=['Previous alignment','Replay','Timeline','Next alignment','Alignment glow']
 // After a press this soon after a moment, Previous alignment goes to the one before it.
 const graceSeconds=1.5
@@ -45,7 +45,7 @@ export function Timeline({player,score,bar,say,blocked}:{player:Player;score:Sco
   const actions=useRef({step,replay});actions.current={step,replay}
   // Every frame: the thumb and the slider's value; the ticks once a lap (or when the scene changes).
   useEffect(()=>{
-    let id=0,key='',label='',shown:Score|undefined
+    let id=0,key='',label='',shown:Score|undefined,built=0
     const frame=()=>{
       id=requestAnimationFrame(frame)
       const s=player.played,b=player.beat(),d=drag.current
@@ -53,8 +53,9 @@ export function Timeline({player,score,bar,say,blocked}:{player:Player;score:Sco
       if(thumb.current)thumb.current.style.left=v*100+'%'
       if(d&&bar.current)bar.current.style.transform='scaleX('+v+')'
       const next=start.toFixed(6)+'|'+period
-      if((next!==key||s!==shown)&&!d){
-        key=next;shown=s
+      // A new lap at once; an edit (a dial drag sends many) at most three times a second.
+      if((next!==key||s!==shown&&performance.now()-built>300)&&!d){
+        key=next;shown=s;built=performance.now()
         const list=alignMarks(s,start,start+period)
         setTicks(list.map(m=>({x:(m.beat-start)/period,full:m.full,title:named(m)+' · '+timeLabel((m.beat-start)*60/playbackBpm(s))})))
       }

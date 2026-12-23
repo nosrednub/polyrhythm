@@ -379,8 +379,10 @@ export function alignMarks(s:Score,from:number,to:number,cap=48):AlignMark[]{
     for(let guard=0;guard<4*cap&&partials<cap;guard++){
       const m=heardMeeting(s,b)
       if(m===undefined)break
-      // None before the next full alignment: look on from it.
-      if(m===null){const c=alignClock(s,b+1e-9),next=b+1e-9+c.period-c.lap;if(next>to)break;b=next;continue}
+      // None before the main shape's next line-up (its return, or under Knot a line-up at the
+      // gate): look on from it. With several shapes or a Knot that comes before the full
+      // alignment, and is no tick: the Partial countdown reads None up to it as well.
+      if(m===null){const line=returnBeats(s,b)??alignClock(s,b).period,next=until(s,(Math.floor(since(s,b)/line+1e-9)+1)*line);if(next>to+1e-9)break;b=next;continue}
       if(m.beat>to+1e-9)break
       if(!marks.some(x=>x.full&&Math.abs(x.beat-m.beat)<1e-6)){marks.push({beat:m.beat,full:false,voices:m.voices});partials++}
       b=Math.max(m.beat,b+1e-9)

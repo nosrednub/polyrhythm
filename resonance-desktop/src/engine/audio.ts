@@ -1308,9 +1308,10 @@ export class Player {
   }
   pause(){
     this.revision++
-    this.scrubbing=false
+    // A pause mid-drag keeps the place held (read before the hold ends).
     this.elapsedAnchor=this.elapsed()
     this.anchor=this.beat()
+    this.scrubbing=false
     this.playing=false
     clearInterval(this.timer)
     this.mixer?.stop()

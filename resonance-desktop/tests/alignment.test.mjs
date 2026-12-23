@@ -113,14 +113,22 @@ test('the chords keep their own loop: rhythm and chords come round together at w
 })
 
 test('the timeline marks are the readout\'s own moments, and Previous and Next step through them',()=>{
-  for(const s of [named('Low Tide'),named('Celestial Clockwork'),named('Singing Sand'),recallDiscovery(76,55,5),named('Many Voices, One Breath')]){
+  // With several shapes (v6 2) or a Knot, the main shape lines up before the full alignment: the ticks go on past it.
+  for(const s of [named('Low Tide'),named('Celestial Clockwork'),named('Singing Sand'),recallDiscovery(76,55,5),named('Many Voices, One Breath'),
+    recallDiscovery(2,55,6),{...garden,view:'Lissajous',trigger:'View',figure:{knot:3}}]){
     const c=alignClock(s,1),start=1-c.lap,marks=alignMarks(s,start,start+c.period)
     // The lap's two ends are full alignments; between them, each partial is the next heard meeting after the one before.
     assert.ok(marks[0].full&&Math.abs(marks[0].beat-start)<1e-9&&marks.at(-1).full&&Math.abs(marks.at(-1).beat-start-c.period)<1e-6,s.name)
     const partials=marks.filter(m=>!m.full)
     assert.ok(partials.length<=48)
     let b=start
-    for(const m of partials){const h=heardMeeting(s,b);assert.ok(Math.abs(h.beat-m.beat)<1e-9,s.name);assert.deepEqual(h.voices,m.voices);b=m.beat}
+    for(const m of partials){
+      let h=heardMeeting(s,b)
+      // None before the main shape's line-up: the next one after it.
+      while(h===null){const line=returnBeats(s,b);b=(Math.floor(b/line+1e-9)+1)*line;h=heardMeeting(s,b)}
+      assert.ok(Math.abs(h.beat-m.beat)<1e-9,s.name);assert.deepEqual(h.voices,m.voices);b=m.beat
+    }
+    if(figureReturn(s,0)<c.period||c.period>returnBeats(s,0))assert.ok(partials.some(m=>m.beat>start+returnBeats(s,0)+1e-9),s.name+': ticks after the main shape lines up')
     // Next from each mark is the following one, Previous the one before.
     for(let j=1;j<marks.length-1;j++){
       assert.ok(Math.abs(stepAlignment(s,marks[j].beat,1).beat-marks[j+1].beat)<1e-9,s.name+' next '+j)
@@ -172,6 +180,10 @@ test('scrubbing holds the transport silent, then plays on from the place let go 
   assert.deepEqual(after.map(h=>[h.i,h.k]),window.map(h=>[h.i,h.k]),'every strike from there, once')
   assert.equal(beds.at(-1),150)
   assert.equal(p.lastChord,chordWindow(s,150).index)
+  // A pause in the middle of a drag stays at the place held.
+  p.scrub(60);ctx.currentTime+=2;p.pause()
+  assert.equal(p.beat(),60)
+  p.playing=true;p.seek(p.anchor)
   // Paused, a scrub only moves the playhead; release does nothing more.
   p.pause();const n=heard.length;p.scrub(20);p.release()
   assert.equal(p.beat(),20);assert.equal(heard.length,n)

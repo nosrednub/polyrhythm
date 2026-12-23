@@ -135,7 +135,9 @@
   .workspace.sheet-full:not(.zen) section{display:flex;align-items:center}
   .workspace.sheet-full footer{flex-direction:column;padding:6px 8px}
   .sheetBar{border-radius:0}
-  .workspace section>:is(.stats,.track,.timeline){display:none}
+  .workspace section>:is(.stats,.track){display:none}
+  /* The timeline stays under the stage, beside an open panel too. */
+  .workspace:not(.sheet-full) section>.timeline{display:flex;margin:0 2%}
   .workspace .heading.row{padding:4px 12px 0}
   .workspace .heading small{display:none}
   .workspace .heading .pace small{display:none}

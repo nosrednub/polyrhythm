@@ -165,7 +165,7 @@ Full alignment counts down to the next moment every voice is back at its startin
 
 ### Time travel
 
-The timeline under the countdowns is the current lap, from the last full alignment to the next, with a gold tick at each full alignment and a light tick at each partial one. Drag or tap it to move through the lap: the stage follows at once and the notes wait until you let go, then play on from there. ⏮ Previous alignment and ⏭ Next alignment (or ← and →) jump between the ticks, ↶10 Replay (or Shift+←) goes back ten seconds, and ◎ Alignment glow draws a soft gold ring on the stage as every voice meets. Jumps never change the scene, and every view, trails and Plate's sand included, shows exactly what playing to that moment shows. On a phone the timeline sits under the countdowns while no panel is open.
+The timeline under the countdowns is the current lap, from the last full alignment to the next, with a gold tick at each full alignment and a light tick at each partial one. Drag or tap it to move through the lap: the stage follows at once and the notes wait until you let go, then play on from there. ⏮ Previous alignment and ⏭ Next alignment (or ← and →) jump between the ticks, ↶10 Replay (or Shift+←) goes back ten seconds, and ◎ Alignment glow draws a soft gold ring on the stage as every voice meets. Jumps never change the scene, and every view, trails and Plate's sand included, shows exactly what playing to that moment shows. On a phone in portrait the timeline sits under the countdowns while no panel is open; in landscape it stays under the stage beside an open panel.
 
 ### Strike points and Start
 

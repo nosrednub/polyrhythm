@@ -695,7 +695,7 @@ export default function App(){
       <button data-tool="Undo" aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
       <button data-tool="Redo" aria-label="Redo" title="Redo" disabled={!history.current.future.length} onClick={()=>travel(false)}>↷</button>
       <ToolFinder score={active} master={score} editTab={editTab} inform={inform} showScene={()=>{openSheet('scene');showPanel('scene')}}
-        showTools={(panel,tucked)=>{showTools(tucked);if(panel)showOptions(true)}} showStage={name=>{expand(false);if(timelineTools.includes(name))openSheet('')}}/>
+        showTools={(panel,tucked)=>{showTools(tucked);if(panel)showOptions(true)}} showStage={name=>{expand(false);if(timelineTools.includes(name)&&!document.querySelector('[data-tool="'+name+'"]')?.getClientRects().length)openSheet('')}}/>
       {/* Phones keep every header tool behind ⋯; between 981 and 1359 px only the extra tools are (CSS order keeps the wide row's order). */}
       <div className="headerTools">
       <button data-tool="Guide" onClick={()=>go(0)}>Guide</button>

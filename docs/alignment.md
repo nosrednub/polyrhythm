@@ -13,7 +13,7 @@ So yes: it is the time until every voice is back at its starting point. Some thi
 - **The start is not always one line.** Voices that start at different angles (a v5 or v7 Discovery's rotated or mirrored bands, or after Freeze) come back to their own angles. The readout then says **Arms return**. Only the voices on the strike line sound at that moment, about a third of them.
 - **Some triggers do not strike at the start.** Follow geometry (First Rain, every v1 Discovery), Custom points and Path intersections play where a voice crosses a marked point. At a full alignment every voice passes through its starting point silently, between two mirrored rolls of notes. It is a moment you see rather than hear.
 - **View rhythm rolls the chord.** Under View rhythm, the voices line up at the gate and strike one after another (a bell, a bow, a tilted gate). The countdown then runs to the first of those strikes.
-- **The view decides what "the same place" looks like.**
+- **The view decides what "the same place" looks like.** (This table is read from each view's drawing code. The timing at 0:00 was measured, as below.)
 
 | View | What a full alignment looks like |
 | --- | --- |
