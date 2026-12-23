@@ -276,7 +276,7 @@ test('Seed spirals: a strike lights its spiral from the struck seed outwards, th
   const tune=crossings({...s,trigger:'Top'},c*.01,c*.99).filter(melody),shared=tune.filter((x,j)=>j&&x.beat-tune[j-1].beat<1e-6).map(x=>x.beat)
   for(const x of tune)if(at(x.beat+.05*spb).light.meets.length)assert.ok(shared.some(b=>x.beat>=b-1e-6&&x.beat<b+3*spb),String(x.beat/c))
   // Between meetings, none; at the reunion the whole head lights instead.
-  assert.equal(at(c*.45+3.5*spb).light.meets.length,0)
+  assert.equal(at(c*.41+3.5*spb).light.meets.length,0)
   assert.equal(at(c+.1*spb).light.meets.length,0)
   // Under other Note triggers the arms follow the strikes the audio plays.
   const q={...s,...withPoints(s,2)},hits=plateHits(q,0,2*c),y=hits.find(h=>h.beat>c*.4&&melody(h))

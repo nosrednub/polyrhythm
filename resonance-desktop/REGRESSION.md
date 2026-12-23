@@ -643,6 +643,36 @@ The user asked for the address to represent the scene and for a Share button. Sh
 - **On the Lake**, Motion widens the drift of the place you watch from instead of tilting the picture, Hold still rests it, and the Lake keeps its own sky in place of a Backdrop.
 - **Changed: a chord swell shows.** Where Chord swell is on, warm light opens from the middle of the stage with each swell and fades with its sound.
 
+## Richer and Simpler (2026-12-23)
+
+- **New optional fields** `levels` (what each press added, so Simpler can take it away) and `level` on a voice and a voice group. Absent, nothing changes; older versions ignore them and play every voice.
+
+## Fuller built-in scenes (2026-12-23)
+
+Asked by the user: scenes started with too few notes, and the same ones. Seventeen scenes now have more voices, pitches and instruments from the start, on whole-number turns that belong to each scene's idea. The rest are unchanged; Three against Two stays at two voices for teaching. Saved copies, backups and whole-scene links keep the notes they were saved with. Only the menu, and a link that names a scene, open the new one.
+
+What each had before, with turns a cycle (bass first) and melody sounds, to bring an old one back by hand:
+
+- **Japanese Garden:** 6 voices on 8 to 13 turns, cycle 32.
+- **Deep Space:** 5 voices on 64 to 68 turns, octave 3, basses an octave down, degrees 0 4 6 9 11.
+- **Still Water:** 4 voices on 2, 3, 4 and 5. Orbital voices at 4 is exactly the old scene.
+- **Five · Seven · Eleven:** 3 voices on 5, 7 and 11. Orbital voices at 3 is exactly the old scene.
+- **Singing Sand:** 6, 12; 24 down to 19 Vibraphone chord tones, 18 down to 13 Glass Bell steps (64 to 91).
+- **Sunflower:** 3, 5; 21, 13, 8 Harp chord tones; 89, 55, 34 Celesta steps from C5.
+- **Rose Window:** 1; 11, 7 Harp chord tones; 17, 13 Glass Bell steps from A4.
+- **Mandala:** 1, 7; 25, 23, 17 Vibraphone chord tones; 39, 33, 31 Singing Bowl steps from C5.
+- **Venus Rose:** 5, 10; 33 Celesta (50 to 64), 13 Glass Bell and 8 Singing Bowl (64 to 88), chord tones.
+- **Resonant Chain:** 5, 1; 24, 15, 9, 6 Harp and 4, 3, 2 Glass Bell, chord tones.
+- **Silk:** 4, 12; 11, 10, 9, 8 Glass Bell, chord tones. **Changed:** Grating: Lines glows only near the reunion now, as the gratings part faster, so its story suggests Spokes.
+- **Rosette:** 5, 1; 16, 15, 13 Vibraphone and 12, 10, 9 Celesta, chord tones.
+- **Corner to Corner:** 6, 12; 64, 56, 48 Vibraphone and 40, 32, 24 Glass Bell, chord tones. It moved with Tumble and no backdrop.
+- **Carom:** 4, 12; 72, 60 Harp and 48, 36 Celesta, chord tones. It moved with Turn and no backdrop.
+- **Mediant:** 4, 1; 13 down to 8 Harp, 7 down to 2 Glass Bell.
+- **Evensong:** 5, 1; the six bells on 60 only.
+- **Daybreak:** 4; 5, 3 Felt Piano; 10, 8, 6 Harp; 15, 12, 9 Glass Bell; 20, 16, 12 Celesta. Unfold over three cycles, eight minutes.
+
+**Corner to Corner and Carom** now Sway, with Chord light and with Tide: turned or tumbled, the diamond of tables lay on its side and left the top and bottom of the stage empty.
+
 ## Motion and backdrops in built-in scenes (2026-12-23)
 
 Asked by the user: scenes are too static, and backgrounds need a purpose. Notes, rhythm and sound are unchanged; saved copies keep the look they were saved with, and Motion: Still with Backdrop: Currents brings the old picture back.
@@ -653,7 +683,7 @@ Asked by the user: scenes are too static, and backgrounds need a purpose. Notes,
 - **Turn + Chord light:** Sixfold, Singing Sand, Sunflower, Mandala, Evensong, Daybreak, Three Choirs.
 - **Tumble + Chord light:** Many Voices One Breath, Mediant.
 - **Turn + Echo:** Five · Seven · Eleven, Venus Rose. **Tumble + Echo:** Deep Space, Rose Window. Only these four, as Echo costs the most to draw.
-- **Motion only:** Japanese Garden, Silk and the three pieces (Sway); Prism, Pendulum Garden, Rosette and Carom (Turn); Ember Dance and Corner to Corner (Tumble).
+- **Motion only:** Japanese Garden, Silk and the three pieces (Sway); Prism, Pendulum Garden, Rosette and Carom (Turn); Ember Dance and Corner to Corner (Tumble). Corner to Corner and Carom changed later the same day: see Fuller built-in scenes.
 - **Neither:** Three against Two, kept plain for teaching.
 
 ## Pieces: Grand Piano, a pedal, phrasing and the Lake (2026-12-23)

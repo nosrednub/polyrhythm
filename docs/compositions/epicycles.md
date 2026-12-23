@@ -47,22 +47,22 @@ This is a finite trigonometric polynomial, a Fourier series with a handful of te
 
 ## Rose Window
 
-Five arms, a six-fold rose, once a minute.
+Nine arms, a six-fold rose, once a minute.
 
-- **Rates.** With Arm spin Alternate the chain turns at 1, −11, 7, −17 and 13 turns a cycle. Each is one more than a multiple of 6, so six petals with a hexagon of tracery inside them.
+- **Rates.** With Arm spin Alternate the chain turns at 1, −11, 7, −17, 13, −29, 25, −23 and 19 turns a cycle. Each is one more than a multiple of 6, so six petals with a hexagon of tracery inside them.
 - **The bass.** The conductor (Warm Bass, 1 turn, the longest arm) sounds once a cycle as the figure completes and changes the chord each time: A major, I vi IV V, a chord a minute.
 - **The melody.**
   - Harp chord tones on 11 and 7 turns.
-  - Glass Bell steps above them on 17 and 13.
+  - Glass Bell steps above them on 17 and 13, and Celesta above those on 29, 25, 23 and 19.
   - In each group the fastest plays lowest, so every sweep after a reunion climbs.
-  - Voiced from the centre out: A1, E3 C♯4, B4 C♯5 (under I).
-- **Pace.** 49 strikes a minute, about 0.8 a second. Pipe-organ bass bed, Aurora palette, Trail 55.
+  - Voiced from the centre out: A1, C♯4 E4, F♯4 B4, E5 F♯5 A5 B5 (under I).
+- **Pace.** 145 strikes a minute, about 2.4 a second. Pipe-organ bass bed, Aurora palette, Trail 55.
 
 ## Mandala
 
-Eight golden arms, an eight-fold mandala over five minutes.
+Twelve golden arms, an eight-fold mandala over five minutes.
 
-- **Rates.** With Arm spin Alternate and Arm lengths Golden the chain turns at 1, −7, 25, −23, 17, −39, 33 and −31 turns a cycle. Each is one more than a multiple of 8.
+- **Rates.** With Arm spin Alternate and Arm lengths Golden the chain turns at 1, −7, 25, −23, 17, −39, 33, −31, 57, −55, 49 and −47 turns a cycle. Each is one more than a multiple of 8.
   - The −7 arm, the second longest, draws an eight-pointed star.
   - The outer arms hang rings of loops round it.
   - The 1-turn arm walks the figure once round the centre over the cycle.
@@ -72,9 +72,9 @@ Eight golden arms, an eight-fold mandala over five minutes.
   - The V falls home to I as the figure completes.
 - **The melody.**
   - Vibraphone chord tones on 25, 23 and 17 turns.
-  - Singing Bowl steps above C5 on 39, 33 and 31.
+  - Singing Bowl steps above them on 39, 33 and 31, and Celesta above those on 57, 55, 49 and 47.
   - In each group the fastest plays lowest.
-- **Pace.** 176 strikes in five minutes, about 0.6 a second.
+- **Pace.** 384 strikes in five minutes, about 1.3 a second.
 
 ## Calm bar
 

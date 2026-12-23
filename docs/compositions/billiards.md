@@ -27,11 +27,11 @@ One crowded table was hard to read, so the tables are nested on one corner's axi
 
 ## Corner to Corner
 
-- Six balls at 2:3 on 8, 7, 6, 5, 4 and 3 circuits of a 4-minute cycle, the fastest lowest. No two share a speed, and all are home once, at the reunion.
-- 2:3 circuits all divide by six, so every 40 seconds all six meet a cushion at once. The Warm Bass changes the chord there: E major, I vi IV I ii V.
-- Vibraphone for the inner three, Glass Bell outside, a Soft Pad breathing between chords. About 1.2 strikes a second.
+- Ten balls at 2:3 on 10 down to 1 circuits of a 4-minute cycle, the fastest lowest. No two share a speed, and all are home once, at the reunion.
+- 2:3 circuits all divide by six, so every 40 seconds all ten meet a cushion at once. The Warm Bass changes the chord there: E major, I vi IV I ii V.
+- One run up the register, Vibraphone, Harp, then Glass Bell, over a Soft Pad breathing between chords. About 1.9 strikes a second.
 
 ## Carom
 
-- Four balls at 3:4 and 2:5 on 6, 5, 4 and 3 circuits, so the two cross-rhythms play side by side.
-- A Drawbar Organ changes the chord each minute over Low Strings: G major, I iii IV V. Harp inside, Celesta outside. About one strike a second.
+- Eight balls at 3:4 and 2:5 on 9, 8, 6, 5, 4, 3, 2 and 1 circuits, so the two cross-rhythms play side by side.
+- A Drawbar Organ changes the chord each minute over Low Strings: G major, I iii IV V. Harp on the inner four, then two each of Vibraphone and Celesta. About two strikes a second.

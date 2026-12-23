@@ -443,9 +443,9 @@ for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom'
 // ringing plate's edge, and the sand draws the patterns of the voices just struck.
 // - Two bass voices: the conductor (6 turns a 4-minute cycle) changes the chord on each
 //   strike, every 40 s; the breath (12 turns) strikes twice a chord.
-// - Twelve voices on consecutive turns, 24 down to 13, the fastest lowest, so every sweep
-//   after a reunion climbs: six Vibraphone chord tones, six Glass Bell steps above them.
-// - D major, I vi IV V I vi, bass-led, 40 s a chord; about one strike a second, so between
+// - Fifteen voices on consecutive turns, 27 down to 13, the fastest lowest, so every sweep
+//   after a reunion climbs, a note a voice: Vibraphone, Harp, then Glass Bell.
+// - D major, I vi IV V I vi, bass-led, 40 s a chord; about 1.3 strikes a second, so between
 //   alignments one voice at a time leads the figure. Shimmer for the plate's ring.
 function singingSand():Score{
   const s=grouped(preset('Singing Sand',{view:'Plate',count:2,seconds:240,bpm:30,root:2,scale:'Major',octave:3,
@@ -463,12 +463,12 @@ function singingSand():Score{
 // Sunflower (docs/compositions/sunflower.md), on Seeds: the voices grow a sunflower head,
 // each dropping a seed a golden angle round from its last, and the head is whole at the reunion.
 // - Every Fibonacci number from 3 to 89, once: neighbours turn near the golden ratio, yet
-//   every count is whole, so all eight meet exactly once a cycle, and 228 seeds fill the head.
+//   every count is whole. Four Lucas numbers, 11 to 47, fill the gaps: 333 seeds, whole once a cycle.
 // - The conductor (Warm Bass, 3 turns a 4-minute cycle) changes the chord on each strike,
 //   every 80 s; the breath (Soft Pad, 5 turns) sits inside the head with it.
-// - Harp takes chord tones on 21, 13 and 8 turns; Celesta steps above on 89, 55 and 34. In
+// - Harp on 21, 13 and 8 turns, Glass Bell on 47, 29, 18 and 11, Celesta on 89, 55 and 34. In
 //   each group the fastest plays lowest, so every sweep after a reunion climbs.
-// - F major, I vi IV, bass-led: the IV falls home to I at each reunion. About one strike a
+// - F major, I vi IV, bass-led: the IV falls home to I at each reunion. About 1.4 strikes a
 //   second, so between meetings one seed falls at a time.
 function sunflower():Score{
   const s=grouped(preset('Sunflower',{view:'Seeds',count:2,seconds:240,bpm:30,root:5,scale:'Major',octave:3,
@@ -501,11 +501,11 @@ function orreryPiece(name:string,own:Partial<Score>,groups:LadderGroup[]):Score{
 // - The conductor (Warm Bass, 5 turns) strikes at each inferior conjunction (every 48 s, Venus's
 //   584-day synodic period) and changes the chord there; the breath (Soft Pad, 10 turns) adds the
 //   superior conjunctions between them, when Venus passes behind the Sun.
-// - Mercury (33 turns, an 88-day year), Venus (13) and Earth (8), the fastest lowest, as Kepler puts
-//   the fastest innermost: Celesta, Glass Bell and Singing Bowl, chord tones over the bass. Mercury,
-//   the pulse, is a group of its own (D3 to E4), so after each reunion Venus and Earth climb.
+// - Venus (13) and Earth (8) are Singing Bowls at the top; Mercury (33 turns, an 88-day year) is a Celesta
+//   in a run of ten below them, 63 down to 18 by fives. Each count is a multiple of five from Earth's, so
+//   every line to Earth has five-fold petals too. The fastest plays lowest and innermost.
 // - D major, I IV vi ii V: the V falls home to I at each reunion, 48 s a chord.
-// - Weave With the outermost: lines from Earth to Venus (the rose) and to Mercury (a fine lace).
+// - Weave With the outermost: lines from Earth to Venus (the rose) and to each of the ten (a lace of roses).
 function venusRose():Score{
   const s=orreryPiece('Venus Rose',{count:2,root:2,sound:'Glass Bell',palette:'Dusk',progression:[0,3,5,1,4],resonance:58,
     stars:34,orrery:{weave:'With the outermost'}},[bass(2)])
@@ -514,21 +514,21 @@ function venusRose():Score{
 }
 // Resonant Chain (docs/compositions/orrery.md), on Orrery: the seven planets of TRAPPIST-1, whose
 // neighbours' periods lie close to 8:5, 5:3, 3:2, 3:2, 4:3 and 3:2. Here those ratios are exact:
-// 24, 15, 9, 6, 4, 3 and 2 turns a 4-minute cycle, so the chain meets once a cycle.
+// 24, 15, 9, 6, 4, 3 and 2 turns a 4-minute cycle, so the chain meets once a cycle. Three voices
+// further in, 96, 60 and 36 turns, begin the same ratios again (8:5, 5:3, 3:2).
 // - The star (Warm Bass, 5 turns) changes the chord every 48 s; its breath (Soft Pad) rings once a
 //   cycle, at the reunion.
-// - The planets take chord tones, rising from b to h: Harp for b, c, d and e (24 to 6 turns), Glass
-//   Bell for f, g and h (4, 3, 2). The fastest plays lowest, so the orbits sit where Kepler puts
-//   them, low notes inside.
+// - One run up the register, a note a voice: Vibraphone, Harp, then Glass Bell for f, g and h.
+//   The fastest plays lowest, low notes inside.
 // - E flat major, I vi ii IV V, bass-led, 48 s a chord.
 function resonantChain():Score{
   const s=orreryPiece('Resonant Chain',{count:2,root:3,sound:'Harp',palette:'Ember',progression:[0,5,1,3,4],resonance:56,stars:26},[bass(2)])
   Object.assign(s.layers[1],{turns:1,sound:'Soft Pad',volume:46,pan:0})
   return waves(s,[[96,60,36,24,15,9,6,4,3,2],['Vibraphone','Harp','Glass Bell'],46])
 }
-// Silk (docs/compositions/moire.md), on Moiré: four Glass Bell voices on 11, 10, 9 and 8 turns of a
-// 4-minute cycle, each turning a ring grating. Neighbours differ by one turn, so each pair's moiré
-// opens into a fan of rays and clears once a cycle: huge, slow petals.
+// Silk (docs/compositions/moire.md), on Moiré: thirteen voices on 20 down to 8 turns of a 4-minute cycle,
+// Harp, Vibraphone and Glass Bell. Six of them, spread through the register, turn ring gratings, two or
+// three turns apart, so each pair's moiré opens and clears two or three times a cycle: huge, slow petals.
 // - A Drawbar Organ conducts on 4 turns, a chord a minute; Low Strings breathe on 12, three times a chord,
 //   over a Low strings bed.
 // - B flat major, I vi IV V, bass-led; the fastest plays lowest, so every sweep climbs.
@@ -539,9 +539,9 @@ function silk():Score{
   Object.assign(s.layers[1],{turns:12,sound:'Low Strings',volume:44,pan:0})
   return waves(s,[Array.from({length:13},(_,k)=>20-k),['Harp','Vibraphone','Glass Bell'],48])
 }
-// Rosette (docs/compositions/moire.md), on Moiré with Spokes: one wave of six on 16, 15, 13, 12, 10 and 9
-// turns, the fastest lowest, on six chord tones: Vibraphone for the inner three, Celesta outside. Neighbours differ
-// by one or two turns, so their arcs open once or twice a cycle, and the whole figure once.
+// Rosette (docs/compositions/moire.md), on Moiré with Spokes: one wave of twelve from 26 down to 9 turns
+// a 4-minute cycle, the fastest lowest: Harp, Vibraphone, Celesta. The six gratings are three or five
+// turns apart, so their arcs open three or five times a cycle, and the whole figure once.
 // - A Warm Bass conducts on 5 turns, a chord every 48 s; a Soft Pad rings once a cycle, at the reunion.
 // - A flat major, I vi ii IV V, bass-led.
 function rosette():Score{
@@ -550,19 +550,19 @@ function rosette():Score{
   Object.assign(s.layers[1],{turns:1,sound:'Soft Pad',volume:46,pan:0})
   return waves(s,[[26,25,23,22,20,19,16,15,13,12,10,9],['Harp','Vibraphone','Celesta'],48,52])
 }
-// Corner to Corner (docs/compositions/billiards.md), on Billiards: six balls at 2:3, every other one
-// mirrored, each a circuit fewer than the one inside it: 8 down to 3 circuits of 8 turns in 4 minutes.
-// - The lap has two against three in it six times over, at six speeds; all are home once, at the reunion.
+// Corner to Corner (docs/compositions/billiards.md), on Billiards: ten balls at 2:3, every other one
+// mirrored, each a circuit fewer than the one inside it: 10 down to 1 circuits of 8 turns in 4 minutes.
+// - The lap has two against three in it ten times over, at ten speeds; all are home once, at the reunion.
 // - A Warm Bass conducts on 6 turns, a chord every 40 s; a Soft Pad breathes on 12.
-// - E major, I vi IV I ii V, bass-led: Vibraphone chord tones inside, Glass Bell steps outside.
+// - E major, I vi IV I ii V, bass-led: one run up the register, Vibraphone, Harp, then Glass Bell.
 function cornerToCorner():Score{
   return billiardsPiece('Corner to Corner',{root:4,sound:'Vibraphone',palette:'Aurora',progression:[0,5,3,0,1,4],chordSpan:1/6,resonance:58,stars:18,figure:{slope:5}},
     [6,12],['Warm Bass','Soft Pad'],[[80,72,64,56,48,40,32,24,16,8],['Vibraphone','Harp','Glass Bell'],46])
 }
-// Carom (docs/compositions/billiards.md), on Billiards: four balls at 3:4 and 2:5, on 6, 5, 4 and 3
-// circuits of 12 turns: slower, wider, the two cross-rhythms side by side.
+// Carom (docs/compositions/billiards.md), on Billiards: eight balls at 3:4 and 2:5, on 9, 8, 6, 5, 4, 3, 2
+// and 1 circuits of 12 turns: slower, wider, the two cross-rhythms side by side.
 // - A Drawbar Organ conducts on 4 turns, a chord a minute; Low Strings breathe on 12.
-// - G major, I iii IV V, bass-led: Harp inside, Celesta outside.
+// - G major, I iii IV V, bass-led: Harp inside, Vibraphone and Celesta outside.
 function carom():Score{
   return billiardsPiece('Carom',{root:7,sound:'Harp',palette:'Ember',progression:[0,2,3,4],chordSpan:1/4,bassSound:'Low strings',resonance:54,stars:26,figure:{slope:7}},
     [4,12],['Drawbar Organ','Low Strings'],[[108,96,72,60],'Harp',44,52,69],[[48,36,24,12],['Vibraphone','Celesta'],40,70,96,'chord'])
@@ -573,12 +573,13 @@ function billiardsPiece(name:string,own:Partial<Score>,low:[number,number],lows:
   low.forEach((turns,i)=>Object.assign(s.layers[i],{turns,sound:lows[i],volume:i?42:60,pan:0}))
   return waves(s,...list)
 }
-// Mediant (docs/compositions/farey.md), on Farey: twelve voices on 13 to 2 turns of a 160 s
+// Mediant (docs/compositions/farey.md), on Farey: twenty-two voices on 23 to 2 turns of a 160 s
 // cycle share out its fractions, one voice each, so voice n plays φ(n) times a cycle and the strikes
-// run through the Farey sequence F13. Each strike's circle touches the last one's, and the cycle
+// run through the Farey sequence F23. Each strike's circle touches the last one's, and the cycle
 // reads the same backwards from halfway.
-// - The fastest plays lowest, so each cycle opens 1/13, 1/12, 1/11: a rising line that broadens, and
-//   the last bars bring it back down. Harp on 13 to 8 turns, Glass Bell on 7 to 2.
+// - Three groups, each with the fastest lowest, so each cycle opens with three rising lines that broaden:
+//   Celesta on 23 to 19 turns, Vibraphone on 18 to 14, then Harp and Glass Bell on 13 to 2. The last bars
+//   bring them back down.
 // - The conductor on 4 turns changes the chord on the quarters, 40 s each: E major, I iii IV V, the
 //   iii being the mediant. A Soft Pad rings at the reunion.
 function mediant():Score{
@@ -589,9 +590,10 @@ function mediant():Score{
   return waves(s,[Array.from({length:12},(_,k)=>13-k),['Harp','Glass Bell'],46],[[18,17,16,15,14],'Vibraphone',38,67],[[23,22,21,20,19],'Celesta',30,76,96,'chord'])
 }
 // Evensong (docs/compositions/ringing.md), on Ringing: Plain Bob on six bells, 60 rows in six minutes,
-// and no row comes twice before the bells come round.
-// - A row takes 6 s, a bell every 6/7 s and one rest. Six neighbouring steps, 64 to 76 or so, low to high in rounds.
+// on five, 40 rows, and on four, 24: each band rings its whole course, and they come round together.
+// - A row takes 6 s, a bell every 6/7 s and one rest. Six neighbouring steps, C4 to D5, low to high in rounds.
 //   The first bell, a Singing Bowl, plain hunts out and back; the five Glass Bells also dodge.
+//   Five Harp notes and four of Celesta ring round them, a row every 9 and 15 s.
 // - Each time the first bell leads again, every 12 rows, a Warm Bass changes the chord: F major, I vi ii IV V, 72 s
 //   each. A Soft Pad rings as the bells come round.
 function evensong():Score{
@@ -603,13 +605,13 @@ function evensong():Score{
   s.layers[2].sound='Singing Bowl'
   return s
 }
-// Daybreak (docs/alignment.md, Unfold), on Orrery: three soft notes that turn 5, 4 and 3 times in
-// 160 s, then the same three twice, three and four times as fast, each group higher.
-// - Unfold, Grow and settle over three cycles, eight minutes: a group joins with each of the first
-//   three chord changes, so the scene is whole on the V and comes home to I at the return. Then
-//   they leave one by one and it ends as it began, near silence. The weave grows and thins with them.
-// - The conductor is the opening's 4, a chord every 40 s: D flat major, I vi IV V, bass-led.
-// - Felt Piano, Harp, Glass Bell, Celesta; in each group the fastest plays lowest, so sweeps climb.
+// Daybreak (docs/alignment.md, Unfold), on Orrery: four groups of four voices, all at 5:4:3:2 and
+// 8, 4, 3 and 2 times over: Felt Piano, Harp, Glass Bell, Celesta.
+// - Unfold, Grow and settle over two cycles, 5 min 20 s: the bass and two piano voices begin, and a part
+//   joins every 20 s, at 40 and 80 s with a new chord. Then they leave one by one and it ends as it
+//   began. The weave grows and thins with them.
+// - The conductor turns 4 times, a chord every 40 s: D flat major, I vi IV V, bass-led.
+// - In each group the fastest plays lowest, so sweeps climb.
 function daybreak():Score{
   const s=orreryPiece('Daybreak',{count:1,seconds:160,root:1,sound:'Harp',palette:'Ember',progression:[0,5,3,4],chordSpan:1/4,
     resonance:58,stars:30,unfold:{shape:'Grow and settle',cycles:2}},[bass(1)])
@@ -659,14 +661,14 @@ function fountain():Score{
     {path:'Circle',depth:40,copies:4,notes:16,slot:16,lap:30,spacing:50,motif:openClimb().slice(0,16).reverse(),clock:'Timer',interval:60,parting:{lead:'Evenly',by:1,laps:16}},
     {sound:'Celesta',palette:'Glacier',pitchLayout:'High inside',camera:{yaw:0,pitch:36,zoom:118}})
 }
-// Rose Window (docs/compositions/epicycles.md), on Epicycles: a chain of five arms whose tip
+// Rose Window (docs/compositions/epicycles.md), on Epicycles: a chain of nine arms whose tip
 // draws a six-fold rose, closing once a minute as the voices come home together.
-// - Arm spin Alternate gives the arms signed rates 1, −11, 7, −17, 13 turns a cycle, every one
-//   one more than a multiple of 6, so the figure has six-fold symmetry.
+// - Arm spin Alternate gives the arms signed rates 1, −11, 7, −17, 13, −29, 25, −23 and 19 turns a cycle, every
+//   one one more than a multiple of 6, so the figure has six-fold symmetry.
 // - The conductor (Warm Bass, 1 turn) is the longest arm and changes the chord at each reunion:
 //   A major, I vi IV V, one chord a minute.
-// - Harp chord tones on 11 and 7 turns, Glass Bell steps above on 17 and 13; in each group the
-//   fastest plays lowest, so every sweep after a reunion climbs. About 0.8 strikes a second.
+// - Harp chord tones on 11 and 7 turns, Glass Bell above on 17 and 13, Celesta on 29, 25, 23 and 19;
+//   in each group the fastest plays lowest, so every sweep after a reunion climbs. About 2.4 strikes a second.
 function roseWindow():Score{
   const s=grouped(preset('Rose Window',{view:'Epicycles',armSpin:'Alternate',count:1,seconds:60,bpm:30,root:9,scale:'Major',octave:3,
     sound:'Harp',blend:0,chaos:0,harmony:100,palette:'Aurora',progression:[0,5,3,4],chordSpan:1,
@@ -679,15 +681,15 @@ function roseWindow():Score{
   Object.assign(s.layers[0],{turns:1,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
   return waves(s,[[11,7],'Harp',48,55,64,'chord'],[[17,13],'Glass Bell',40,65,74],[[29,25,23,19],'Celesta',34,74])
 }
-// Mandala (docs/compositions/epicycles.md), on Epicycles: eight golden arms draw an eight-fold
+// Mandala (docs/compositions/epicycles.md), on Epicycles: twelve golden arms draw an eight-fold
 // mandala over a five-minute cycle, finished as the voices come home together.
-// - Arm spin Alternate and Arm lengths Golden: signed rates 1, −7, 25, −23, 17, −39, 33, −31,
-//   every one one more than a multiple of 8, so the figure has eight-fold symmetry.
+// - Arm spin Alternate and Arm lengths Golden: signed rates 1, −7, 25, −23, 17, −39, 33, −31, 57,
+//   −55, 49 and −47, every one one more than a multiple of 8, so the figure has eight-fold symmetry.
 // - The breath (Soft Pad, 1 turn) is the longest arm and sounds once a cycle, at the reunion;
 //   the conductor (Warm Bass, 7 turns) changes the chord every 43 s: G major, I vi iii IV I ii V,
 //   so the V falls home to I at each reunion.
-// - Vibraphone chord tones on 25, 23 and 17 turns, Singing Bowl steps above on 39, 33 and 31;
-//   in each group the fastest plays lowest. About 0.6 strikes a second.
+// - Vibraphone chord tones on 25, 23 and 17 turns, Singing Bowl above on 39, 33 and 31, Celesta on 57,
+//   55, 49 and 47; in each group the fastest plays lowest. About 1.3 strikes a second.
 function mandala():Score{
   const s=grouped(preset('Mandala',{view:'Epicycles',armSpin:'Alternate',armLengths:'Golden',count:2,seconds:300,bpm:30,root:7,scale:'Major',octave:3,
     sound:'Vibraphone',blend:0,chaos:0,harmony:100,palette:'Nebula',progression:[0,5,2,3,0,1,4],chordSpan:1/7,

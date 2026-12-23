@@ -32,8 +32,9 @@ Choose **View rhythm** in Note trigger, then **Method**: Off, Plain hunt or Plai
 ## Evensong
 
 - **Six bells**, Plain Bob, 60 rows in six minutes: a bell every 6/7 of a second, a row every 6 seconds.
+- **Two more bands**, so the scene is full from the first row: five Harp notes ring Plain Bob on five, 40 rows, and four of Celesta on four, 24 rows, all 24 orders there are. All three bands come round together.
 - **Rounds climb.** Ringers ring down from the lightest bell. Here the lowest rings first, as every scene here rises after it meets.
-- **Sound.** The first bell is a Singing Bowl, so you can follow it hunting out and back through five Glass Bells. They sit on six neighbouring chord and scale notes between C4 and F5.
+- **Sound.** The first bell is a Singing Bowl, so you can follow it hunting out and back through five Glass Bells. They sit on six neighbouring chord and scale notes, C4 to D5 under the first chord.
 - **Harmony.** F major, I vi ii IV V, a chord a lead: a Warm Bass strikes each time the first bell leads again, every 72 seconds. The V falls home as the bells come round, with a Soft Pad.
 - **Calm bar** 100.
 

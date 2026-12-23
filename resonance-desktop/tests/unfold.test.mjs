@@ -118,7 +118,7 @@ test('Unfold on the timeline: its marks and what comes next, in words',()=>{
   const p=unfoldPlan(daybreak),f=60/playbackBpm(daybreak),cycle=returnBeats(daybreak,0)
   assert.deepEqual(unfoldMarks(daybreak,0,p.length-1).map(m=>[Math.round(m.beat*f),m.joins,m.parts]),
     [[20,true,2],[40,true,4],[60,true,4],[80,true,4],[144,false,4],[187,false,4],[232,false,4],[280,false,2]])
-  assert.deepEqual(unfoldMarks(daybreak,p.length,p.length+cycle-1).map(m=>m.beat-p.length),p.enter.slice(1))
+  assert.deepEqual(unfoldMarks(daybreak,p.length,p.length+cycle-1).filter(m=>m.joins).map(m=>m.beat-p.length),p.enter.slice(1))
   assert.equal(unfoldNext(daybreak,0),'2 voices join in 00:20')
   assert.equal(unfoldNext(daybreak,130/f),'4 voices leave in 00:14')
   assert.equal(unfoldNext(daybreak,p.leave[1]),'Begins again in 00:40')

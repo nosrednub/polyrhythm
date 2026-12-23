@@ -29,9 +29,9 @@ Choose **View rhythm** in Note trigger, then **Voices per fraction**. Where seve
 
 The mediant of p/q and r/s is (p + r)/(q + s): the fraction whose circle sits between theirs. It is also the name of the third chord of a key.
 
-- **Twelve voices** on 13 to 2 turns of a 160-second cycle, one voice a fraction. The strikes run through the Farey sequence F₁₃, 58 of them, so each strike's circle touches the last one's.
-- **The line.** The fastest voice plays lowest, on neighbouring notes of the scale. Each cycle opens 1/13, 1/12, 1/11: a rising line that slows as it climbs. The cycle reads the same backwards, so the line comes back down into the reunion.
-- **Sound.** Harp on 13 to 8 turns, Glass Bell on 7 to 2.
+- **Twenty-two voices** on 23 to 2 turns of a 160-second cycle, one voice a fraction. The strikes run through the Farey sequence F₂₃, 172 of them, so each strike's circle touches the last one's.
+- **The line.** Three groups, each with its fastest voice lowest. Each cycle opens 1/23, 1/22, 1/21: three rising lines in turn, high, middle, then low to high, slowing as they climb. The cycle reads the same backwards, so the line comes back down into the reunion.
+- **Sound.** Celesta on 23 to 19 turns, Vibraphone on 18 to 14, Harp on 13 to 8, Glass Bell on 7 to 2.
 - **Harmony.** E major, I iii IV V, 40 s a chord. A Warm Bass on 4 turns changes the chord at each quarter, and a Soft Pad rings at the reunion.
 - **Calm bar** 100.
 
