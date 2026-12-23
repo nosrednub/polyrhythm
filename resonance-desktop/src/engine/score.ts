@@ -100,7 +100,7 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Harmonograph (pendulum.ts, harmonograph.ts): a fourth arrangement, damped
   // pendulums drawing with pens. savedHarmonograph keeps it while another plays.
   harmonograph?:Harmonograph; savedHarmonograph?:Harmonograph
-  discoveryVersion?:1|2|3|4|5|6; ladder?:number; discoveryOptions?:import('./discovery.ts').DiscoveryOptions; slowdown?:number; currentDepth?:number; currentPeriod?:number
+  discoveryVersion?:1|2|3|4|5|6|7; ladder?:number; discoveryOptions?:import('./discovery.ts').DiscoveryOptions; slowdown?:number; currentDepth?:number; currentPeriod?:number
   // Randomize (randomize.ts): the generator version and the options it was
   // drawn with (device voice cap, kept key, sound, look or rhythm). Absent on
   // every other scene.

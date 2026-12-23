@@ -199,7 +199,8 @@ test('Keep sound carries space and depth into a shuffle whose link and backup re
   const back=parseBackup(JSON.stringify(backup))
   assert.deepEqual(back.current,scene)
   assert.deepEqual(back.favorites[0],scene)
-  // A shuffle without Keep sound has none of them.
+  // A shuffle without Keep sound takes its own, drawn by mood (Discovery v7), not these.
   const plain=buildShuffle(777,60,shuffleRequest(shuffleDefaults,current)).scene
-  for(const k of Object.keys(depth))assert.ok(!(k in plain),k)
+  assert.deepEqual(plain,recallDiscovery(777,60,latestVersion))
+  assert.notDeepEqual(Object.fromEntries(Object.keys(depth).map(k=>[k,plain[k]])),depth)
 })
