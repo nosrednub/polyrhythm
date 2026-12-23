@@ -933,6 +933,11 @@ test('phone: About this scene opens as a panel by touch, and a setting opens its
   await light.tap()
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].scale==='Minor pentatonic')
   assert.deepEqual(await score(),before)
+  // The story hides the timeline, so Find a tool closes it to show one.
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill('Next alignment');await search.press('Enter')
+  await page.locator('[data-tool="Next alignment"]:focus').waitFor()
+  await tap('About this scene')
   // The control's own panel takes the story's place.
   await panel.getByRole('button',{name:/^Open Orbital voices/}).tap()
   await page.waitForFunction(()=>document.activeElement?.closest('aside'))

@@ -3,7 +3,7 @@
 import {artLayers} from './art.ts'
 import {phraseDefault} from './iris.ts'
 import {pieceWork} from './piece.ts'
-import {alignClock,chordLoop,slopeFamilies,ringMethods,turns} from './rhythm.ts'
+import {alignClock,chordLoop,crossings,slopeFamilies,ringMethods,turns} from './rhythm.ts'
 import {chordAt,chordLeader,chordLength,keys,makeScore,playbackBpm,presets,speedLabel,withVoices,type Score} from './score.ts'
 import {canonicalJson} from './sceneLink.ts'
 import {opens} from './share.ts'
@@ -175,9 +175,11 @@ function halfway(s:Score){
   if(s.harmonograph)return 'Each pen rings a low bell and a high one, loud as it swings out and softer as it settles.'
   if(s.piece)return 'Learn the bass first. It is the part that comes back.'
   if(s.ensemble)return 'Follow the phrase through one group, then listen for the others repeating it.'
-  const t=voicesOf(s),even=t.filter(n=>n%2===0).length
-  return meeting(s)&&s.count>2&&even>1&&even<s.count&&!s.layers.some((l,i)=>i<s.count&&l.phase)&&(!s.trigger||s.trigger==='Top')&&!s.epoch?
-    'After all the voices meet they spread into runs. Halfway to the next meeting, '+(words[even]??even)+' of them strike together.':'Pick the lowest voice and count it, then let the others in one at a time.'
+  // Counted from the strikes themselves: some views strike twice a turn, and steps, phases and Start move them.
+  const period=meeting(s)&&alignClock(s,0).period,mid=period*1.5,quiet=s.layers.some((l,i)=>i<s.count&&(l.muted||l.solo))
+  const met=period&&!quiet&&!s.unfold?new Set(crossings(s,mid-.001,mid+.001).map(h=>h.i)).size:0
+  return met>1&&met<s.count?
+    'After all the voices meet they spread into runs. Halfway to the next meeting, '+(words[met]??met)+' of them strike together.':'Pick the lowest voice and count it, then let the others in one at a time.'
 }
 function suggestions(s:Score):Try[]{
   const slow=(s.slowdown??1)>=2

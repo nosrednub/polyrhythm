@@ -3046,6 +3046,16 @@ test('About this scene tells its story beside the stage: try a change and put it
   // The next scene brings its own story.
   await click('Next')
   await panel.getByText('The Great Convergence').waitFor({state:'detached'})
+  // Escape in Find a tool is the field's own.
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.focus();await search.press('Escape')
+  await page.waitForFunction(()=>document.activeElement===document.body)
+  assert.ok(await panel.isVisible())
+  // A control in the scene rail, which the panel covers, takes its place.
+  await search.fill('Layers panel');await search.press('Enter')
+  await page.waitForFunction(()=>document.activeElement?.closest('.sceneRail'))
+  await panel.waitFor({state:'detached'})
+  await book.click();await panel.waitFor()
   // Escape gives focus back to the book; a press on the stage closes it too.
   await page.keyboard.press('Escape')
   await panel.waitFor({state:'detached'})

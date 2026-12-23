@@ -91,7 +91,7 @@ test('what the stories claim beyond numbers holds in the score',()=>{
   for(const name of ['Quiet Symmetry','Mandala','Venus Rose'])assert.ok(Math.abs(alignClock(preset(name),0).period/chordLoop(preset(name))-1)<1e-9,name)
 })
 test('every setting and suggestion in a story opens a real control, and each suggestion can be tried and put back',()=>{
-  const made=[1,2,3,40,500,14184].map(n=>recallDiscovery(n,50,7)).concat([1,12,20,2411].map(n=>recallRandom(n,50)),
+  const made=[1,2,3,40,500,14184].map(n=>recallDiscovery(n,50,7)).concat([69739,86].map(n=>recallDiscovery(n,50,6)),[1,12,20,2411].map(n=>recallRandom(n,50)),
     presets.map(p=>({...p,name:'Mine'})),{...preset('Still Water'),count:2,slowdown:4,transpose:-5,start:'Apart'})
   for(const s of [...presets,...made]){
     const list=settings(s),story=storyOf(s)

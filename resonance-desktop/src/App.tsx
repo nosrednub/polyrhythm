@@ -67,6 +67,7 @@ export default function App(){
   // The scene's story (Story.tsx). On a phone it is one more panel, so opening another closes it.
   const [story,setStory]=useState(false),storyButton=useRef<HTMLButtonElement>(null)
   useEffect(()=>{if(sheet&&!sidePanels())setStory(false)},[sheet])
+  const wide=useSyncExternalStore(watchWidth,sidePanels)
   // A control by its Find a tool name, opened as a search result is (Finder.tsx).
   const [wanted,want]=useState<{name:string}>()
   const [tall,expand]=useState(false),[tools,showTools]=useState(false)
@@ -730,7 +731,7 @@ export default function App(){
       <button data-tool="Undo" aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
       <button data-tool="Redo" aria-label="Redo" title="Redo" disabled={!history.current.future.length} onClick={()=>travel(false)}>↷</button>
       <ToolFinder score={active} master={score} editTab={editTab} inform={inform} showScene={()=>{setStory(false);openSheet('scene');showPanel('scene')}} wanted={wanted}
-        showTools={(panel,tucked)=>{showTools(tucked);if(panel)showOptions(true)}} showStage={name=>{expand(false);if(timelineTools.includes(name)&&!document.querySelector('[data-tool="'+name+'"]')?.getClientRects().length)openSheet('')}}/>
+        showTools={(panel,tucked)=>{showTools(tucked);if(panel)showOptions(true)}} showStage={name=>{expand(false);if(timelineTools.includes(name)&&!document.querySelector('[data-tool="'+name+'"]')?.getClientRects().length){openSheet('');setStory(false)}}}/>
       {/* Phones keep every header tool behind ⋯; between 981 and 1359 px only the extra tools are (CSS order keeps the wide row's order). */}
       <div className="headerTools">
       <button data-tool="Guide" onClick={()=>go(0)}>Guide</button>
@@ -787,7 +788,7 @@ export default function App(){
           <span className="narrowOnly">#{score.seed} · </span>v{score.discoveryVersion}</span>}
           <button className="storyButton" data-tool="About this scene" aria-label="About this scene" aria-expanded={story} ref={storyButton} onClick={()=>tellStory(!story)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.7v13.6c3.5-.2 6.5.3 8.5 1.8 2-1.5 5-2 8.5-1.8V4.7C17 4.5 14 5 12 6.5v13.6"/></svg></button>
-          <div className="storyLine"><StoryLine score={score} open={()=>tellStory(true)}/></div></div></div>
+          <div className="storyLine">{wide&&<StoryLine score={score} open={()=>tellStory(true)}/>}</div></div></div>
         <div className="pace">
           <small>Speed <Hint name="Speed"/>　Cycle {timeLabel(cycleBeats(score)*60/playbackBpm(score))}</small>
           <div>
@@ -903,6 +904,11 @@ export default function App(){
       stopped={()=>{play(false);say('Night timer ended')}}/>}
     {zen&&night!=='on'&&<button className="exit" onClick={()=>{if(document.fullscreenElement)void fullscreen();else focus(false)}}>Exit Zen</button>}
   </main></SoundsContext.Provider>
+}
+function watchWidth(tell:()=>void){
+  const m=matchMedia('(min-width:981px)')
+  m.addEventListener('change',tell)
+  return ()=>m.removeEventListener('change',tell)
 }
 // iOS reports 'interrupted' while a call, another app or another tab holds audio.
 // The status is one line on phones, so keep these short.

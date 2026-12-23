@@ -21,7 +21,11 @@ export function StoryPanel({score,base,bar,commit,show,close}:{score:Score;base:
     panel.current?.focus({preventScroll:true})
     // The transport, the header and the editor stay in use while you read; a press on the stage or the scene rail closes it.
     function away(e:PointerEvent|KeyboardEvent){
-      if(e instanceof KeyboardEvent){if(e.key==='Escape')latest.current(true)}
+      if(e instanceof KeyboardEvent){
+        // Escape in a text field, or with a tip or another panel open, is theirs.
+        const typing=(e.target as Element).matches?.('input:not([type=range],[type=checkbox]),textarea')
+        if(e.key==='Escape'&&!typing&&!document.querySelector('[role=tooltip],.panel'))latest.current(true)
+      }
       else if(!(e.target as Element).closest?.('.story,.heading,header,footer,aside,.timeline'))latest.current()
     }
     document.addEventListener('pointerdown',away)
