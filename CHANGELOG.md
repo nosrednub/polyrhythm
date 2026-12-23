@@ -4,6 +4,9 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Transpose](docs/FEATURES.md#transpose--transpose-the-whole-scene): lower (or raise) everything you hear by a 3rd, 4th, 5th or octave.
+- [Master volume](docs/FEATURES.md#master-volume--master-volume) stays where you set it when you open another scene, and everything plays clearly louder (+6 dB) outside Night mode.
+- [Listen before choosing](docs/FEATURES.md#sound-audition--listen-before-choosing): ▶ on a pad plays it at once on a slow phone, instead of after everything else has rendered.
 - [Billiards](docs/FEATURES.md#views--individual-views): a new view where each voice is a ball on its own table, with a View rhythm of its own (Slope) that plays one pair of cushions against the other; two built-in scenes, Corner to Corner and Carom.
 - [Farey](docs/FEATURES.md#views--individual-views): a new view where the rim is one cycle and every fraction a voice strikes at has its own circle, larger the more voices can meet there. [Voices per fraction](docs/FEATURES.md#view-rhythm--view-rhythm-bell-bow-gate-tilt-wavefront-terraces-breath-knot-slope-voices-per-fraction-method) shares the fractions out, so voices take turns instead of doubling.
 - [Mediant](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in Farey scene, twelve voices sounding each fraction once ([notes](docs/compositions/farey.md)).

@@ -563,3 +563,11 @@ Asked by the coordinator: the first download was 699.9 KB against a 700 KB budge
 - **Portable player unchanged in behaviour.** It still bundles every view statically; `scripts/player.mjs` now lists `visualizers/registry` before the views.
 - **New tests** (studio.browser.mjs): "a scene saved in each stage view opens cold, plays while its view loads, then switches to it" holds each view's module back, checks the scene plays meanwhile, then that the view registers and draws; "Recording and Night opened before a scene's view arrives" checks that a video does not start until the view is here and that Night draws it once it arrives.
 - **`scripts/frames.html`** (the frame-cost page) imports every view itself, since it mounts the stage without `parts.tsx`.
+
+## Louder output, a Master volume that stays, and Transpose (2026-12-23)
+
+The user reported that the live studio had become quieter, and asked for a way to lower the whole simulation.
+
+- **Changed: opening a scene keeps the Master volume.** Built-in and saved scenes carried their own (46 or 55 %), so choosing one lowered a louder setting. Shuffle, Randomize and links already kept it. Back and Forward still return a scene as you left it, its volume included. Reset preset still returns to the volume at which the scene was opened.
+- **Changed: +6 dB after the limiter** (`Mixer.makeup`), for every scene. The built-in scenes measured about -39 to -34 dB RMS with peaks near 0.1. Balance, limiter and older scores are otherwise unchanged. Night plays at the old level.
+- **New: `transpose`** (whole semitones, -24 to 24), absent unless set; absent sounds exactly as before. Older versions ignore it and play the written pitch.

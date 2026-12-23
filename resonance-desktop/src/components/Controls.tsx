@@ -17,7 +17,7 @@ import {useEffect,useState} from 'react'
 import {groupStart} from '../engine/stack.ts'
 import {shapeLook,type ArtLayer,type ShapeOwnKey} from '../engine/art.ts'
 import {instrumentUseText} from '../engine/inherit.ts'
-import {chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+import {transposes,transposeName,chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentSelect,PadSelect} from './InstrumentOptions.tsx'
 import {SoundsOverview} from './SoundsOverview.tsx'
 import {Jump,section} from './Jump.tsx'
@@ -337,6 +337,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       <SoundsOverview score={s} change={change} shape={!!sh}/>
       <SoundDesigner score={s} change={change} shape={sh}/>
       <hr/><strong {...section('Key & scale')}>Key & scale{whole}</strong>
+      <label>Transpose<Hint name="Transpose"/><select value={s.transpose??0} onChange={e=>change({transpose:+e.target.value||undefined})}>
+        {[...new Set([...transposes,s.transpose??0])].sort((a,b)=>b-a).map(n=><option key={n} value={n}>{transposeName(n)}</option>)}</select></label>
       <div className="pair">{field('root','Key',keys.map((_,j)=>j),keys)}{field('octave','Base octave',[2,3,4])}</div>
       <label>Scale<Hint name="Scale"/><select value={s.scale} onChange={e=>{
         const scale=e.target.value

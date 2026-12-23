@@ -1041,6 +1041,13 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: clicks.test.mjs :: a key change silences the sympathetic strings, retunes them while silent, then restores them
 - test: layout.test.mjs :: shaped pitches stay in the scale, the pentatonic subset or the chord
 
+### TRANSPOSE · Transpose the whole scene
+- where: desktop and phone: Music (Key & scale)
+- does: Moves everything that sounds up or down together, from an octave up to two octaves down, by 3rds, 4ths and 5ths: every shape, arrangement and piece, and MIDI out. The sustained bass, pad and Bass voices take the new key at the nearest octave. Key and chord names keep the written key; Tonality shows the shift.
+- find: Transpose
+- test: transpose.test.mjs :: Transpose moves every struck note and keeps the low end clear
+- test: studio.browser.mjs :: Transpose lowers the whole scene, and opening a scene keeps the Master volume
+
 ### PROGRESSION · Chord progression
 - where: desktop and phone: Music
 - does: Turns the chord sequence on or off (the edited sequence is kept), and adds or removes chords.
@@ -1233,8 +1240,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### MASTER-VOLUME · Master volume
 - where: desktop: below the editor · phone: bottom of the editor panel
-- does: Overall output level, saved with the scene.
+- does: Overall output level. It stays where you set it when another scene opens.
 - find: Master volume
+- test: studio.browser.mjs :: Transpose lowers the whole scene, and opening a scene keeps the Master volume
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
 - test: engine.test.mjs :: shuffle preserves volume and isolates layers
 

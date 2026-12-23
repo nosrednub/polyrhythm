@@ -211,11 +211,11 @@ export function validateScore(s:Score):Score{
     check(c.soloPart===undefined||whole(c.soloPart,0,talkParts.length-1))
     if(c.parts!==undefined)partMixes(c.parts,talkParts.length)
   }
-  ranges(s,{bassOffset:[-12,12],air:[0,100],seconds:[8,3600],slowdown:[1/maxPlaybackSpeed,256],currentPeriod:[12,180],currentDepth:[0,100],chordSpan:[1/64,1],
+  ranges(s,{bassOffset:[-12,12],transpose:[-24,24],air:[0,100],seconds:[8,3600],slowdown:[1/maxPlaybackSpeed,256],currentPeriod:[12,180],currentDepth:[0,100],chordSpan:[1/64,1],
     bass:[0,100],pad:[0,100],bassOctave:[-1,1],bassVoiceOctave:[-2,1],feedback:[0,82],echoTime:[50,1600],tone:[300,10000],
     notesLevel:[0,200],ambienceLevel:[0,100],effectsLevel:[0,100],duckDepth:[0,15],duckRecovery:[100,2500],
     stars:[0,100],resonance:[0,100],chorus:[0,100],chorusRate:[.05,1],reflections:[0,100],roomSize:[50,150],shimmer:[0,100],sweep:[0,6],cueSeconds:[0,6],swing:[0,33],grid:[0,1],baseRPM:[1,60],blend:[0,100]})
-  check(s.bassVoiceOctave===undefined||Number.isInteger(s.bassVoiceOctave))
+  check([s.bassVoiceOctave,s.transpose].every(n=>n===undefined||Number.isInteger(n)))
   for(const seq of [s.progression,s.savedProgression])
     check(seq===undefined||Array.isArray(seq)&&seq.length<=1024&&seq.every(d=>Number.isInteger(d)&&valid(d,0,11)))
   markers(s.markers)
