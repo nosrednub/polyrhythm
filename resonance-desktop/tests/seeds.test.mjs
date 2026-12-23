@@ -163,24 +163,24 @@ test('a seed a turn under every Note trigger, and the glow follows the strikes t
   }
 })
 
-test('Sunflower: a Seeds preset on every Fibonacci number from 3 to 89 that meets the calm bar and saves as it is',()=>{
+test('Sunflower: a Seeds preset on every Fibonacci number from 3 to 89 and their Lucas cousins that meets the calm bar and saves as it is',()=>{
   const s=sunflower
   assert.ok(s,'the preset exists')
   // Appended after the older presets: just after Singing Sand (newer pieces follow it).
   assert.equal(presets.indexOf(s),presets.findIndex(p=>p.name==='Singing Sand')+1,'appended after the older presets')
   assert.equal(s.view,'Seeds')
-  assert.equal(s.count,8)
+  assert.equal(s.count,12)
   assert.equal(cycleBeats(s)*60/playbackBpm(s),240,'a 4-minute cycle')
-  // The conductor and the breath, then Harp chord tones and Celesta steps, the fastest lowest in each.
-  assert.deepEqual(s.layers.slice(0,8).map(l=>l.turns),[3,5,21,13,8,89,55,34])
+  // The conductor and the breath, then Harp, Glass Bell and Celesta, the fastest lowest in each.
+  assert.deepEqual(s.layers.slice(0,12).map(l=>l.turns),[3,5,21,13,8,47,29,18,11,89,55,34])
   assert.ok(s.layers[0].role==='Bass'&&s.layers[0].changesChord&&s.layers[1].role==='Bass')
-  assert.deepEqual(s.layers.slice(2,8).map(l=>l.sound),['Harp','Harp','Harp','Celesta','Celesta','Celesta'])
-  // Consecutive Fibonacci numbers: whole turns, each pair near the golden ratio.
-  const fib=[3,5,8,13,21,34,55,89]
-  assert.deepEqual(s.layers.slice(0,8).map(l=>l.turns).sort((a,b)=>a-b),fib)
-  // The head: 228 seeds, every voice's notes rising from the centre to the rim, under every chord.
+  assert.deepEqual(s.layers.slice(2,12).map(l=>l.sound),['Harp','Harp','Harp',...Array(4).fill('Glass Bell'),'Celesta','Celesta','Celesta'])
+  // Fibonacci numbers, and Lucas numbers between them: each run adds its last two, so neighbours are near the golden ratio.
+  const sums=run=>run.every((n,k)=>k<2||n===run[k-1]+run[k-2]),has=n=>s.layers.slice(0,12).some(l=>l.turns===n)
+  for(const run of [[3,5,8,13,21,34,55,89],[11,18,29,47]])assert.ok(sums(run)&&run.every(has))
+  // The head: 333 seeds, every voice's notes rising from the centre to the rim, under every chord.
   const lanes=seedLanes(s,w,h,R),out=[...lanes.keys()].sort((a,b)=>lanes[a].seedFrom-lanes[b].seedFrom)
-  assert.equal(lanes.reduce((a,l)=>a+l.seedCount,0),228)
+  assert.equal(lanes.reduce((a,l)=>a+l.seedCount,0),333)
   for(const f of [.01,.35,.7]){
     const midi=out.map(i=>note(s,i,1,cycleBeats(s)*f).midi)
     midi.forEach((m,k)=>assert.ok(!k||m>midi[k-1],f+' '+midi))
@@ -261,21 +261,22 @@ test('Seed spirals: a strike lights its spiral from the struck seed outwards, th
   const ring=t=>at(b.beat+t*spb).light.waves.find(w=>w.i===b.i)
   assert.ok(ring(.5).r<ring(2).r&&ring(.5).light>ring(2).light,'out from the centre')
   assert.equal(ring(4),undefined)
-  // Halfway through, the 8- and 34-turn voices strike together: the light runs from one struck
-  // seed to the other through the seed where their spirals cross.
+  // Halfway through, the 8-, 18- and 34-turn voices strike together: the light runs from one struck
+  // seed to another through the seed where their spirals cross.
   const half=crossings({...s,trigger:'Top'},c*.5-1e-6,c*.5+1e-6).filter(melody).map(x=>s.layers[x.i].turns).sort((a,b)=>a-b)
-  assert.deepEqual(half,[8,34])
+  assert.deepEqual(half,[8,18,34])
   const then=at(c*.5+.3*spb),[meet]=then.light.meets
   assert.ok(meet&&meet.light>.3,'a meeting')
   const struckSeeds=then.st.glows.filter(g=>!lanes[g.i].bass&&g.age<1).map(g=>g.index).sort((a,b)=>a-b)
-  assert.deepEqual([meet.path[0],meet.path.at(-1)].sort((a,b)=>a-b),struckSeeds)
+  assert.equal(struckSeeds.length,3)
+  for(const m of then.light.meets)assert.ok([m.path[0],m.path.at(-1)].every(n=>struckSeeds.includes(n)))
   assert.ok(meet.path.includes(meet.at))
   // Only strikes on the same beat meet: over a whole cycle, the light runs between two voices
-  // only after the 8- and 34-turn voices meet halfway, never on a near miss.
-  for(const x of crossings({...s,trigger:'Top'},c*.01,c*.99))
-    if(at(x.beat+.05*spb).light.meets.length)assert.ok(x.beat>=c*.5-1e-6&&x.beat<c*.5+3*spb,String(x.beat/c))
+  // only after two struck together in the last three seconds, never on a near miss.
+  const tune=crossings({...s,trigger:'Top'},c*.01,c*.99).filter(melody),shared=tune.filter((x,j)=>j&&x.beat-tune[j-1].beat<1e-6).map(x=>x.beat)
+  for(const x of tune)if(at(x.beat+.05*spb).light.meets.length)assert.ok(shared.some(b=>x.beat>=b-1e-6&&x.beat<b+3*spb),String(x.beat/c))
   // Between meetings, none; at the reunion the whole head lights instead.
-  assert.equal(at(c*.4+3.5*spb).light.meets.length,0)
+  assert.equal(at(c*.45+3.5*spb).light.meets.length,0)
   assert.equal(at(c+.1*spb).light.meets.length,0)
   // Under other Note triggers the arms follow the strikes the audio plays.
   const q={...s,...withPoints(s,2)},hits=plateHits(q,0,2*c),y=hits.find(h=>h.beat>c*.4&&melody(h))
@@ -347,7 +348,7 @@ test('Seeds draws every seed and socket, holds at most 3000 seeds, and every fra
   const {ctx,calls}=recorder()
   drawSeeds(ctx,s,b,R,lanes,['#ffffff','#ff0000'],1)
   const lit=st.glows.filter(g=>g.glow>=.01).length
-  assert.equal(calls.filter(c=>c.key==='arc').length,228+2+2*lit+(st.together>.01?1:0))
+  assert.equal(calls.filter(c=>c.key==='arc').length,333+2+2*lit+(st.together>.01?1:0))
   // Detail Light draws the seeds, never the sockets or the lattice.
   const light=recorder(),shownSeeds=[...st.shown].filter(v=>v>0).length
   drawSeeds(light.ctx,s,b,R,lanes,['#ffffff','#ff0000'],1,undefined,3)

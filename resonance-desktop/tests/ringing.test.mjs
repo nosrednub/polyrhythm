@@ -22,7 +22,7 @@ const evensong=presets.find(p=>p.name==='Evensong')
 const ringing=(s,method)=>({...s,view:'Ringing',trigger:method?'View':'Top',figure:method?{method}:undefined})
 const melodic=(s,i)=>!['Bass','Drum'].includes(s.layers[i].role)
 // Voices in the order they strike, a row a string of voice numbers.
-const rowsOf=(s,from,to)=>{const rows=new Map();for(const x of crossings(s,from,to))if(melodic(s,x.i))rows.set(x.k,[...rows.get(x.k)??[],x.i]);return [...rows.values()]}
+const rowsOf=(s,from,to,below=Infinity)=>{const rows=new Map();for(const x of crossings(s,from,to))if(melodic(s,x.i)&&x.i<below)rows.set(x.k,[...rows.get(x.k)??[],x.i]);return [...rows.values()]}
 const scenes=[evensong,longArc,recallDiscovery(76,55,5),presets.find(p=>p.name==='The Great Convergence')]
 
 test('every row is a permutation, no row repeats before the bells come round, and no bell moves more than a place a row',()=>{
@@ -58,21 +58,22 @@ test('Ringing strikes exactly as Orbits under every Note trigger, with Method of
   assert.deepEqual(on.filter(x=>!melodic(evensong,x.i)),off.filter(x=>!melodic(evensong,x.i)))
 })
 
-test('Evensong: sixty rows, one strike at a time, no row twice, through quantize and swing, round exactly with the cycle',()=>{
+test('Evensong: sixty rows of its six bells, one strike at a time, no row twice, through quantize and swing, round exactly with the cycle',()=>{
   const C=cycleBeats(evensong)
   for(const patch of [{},{grid:.25},{swing:30},{grid:.25,swing:30}]){
-    const s={...evensong,...patch},rows=rowsOf(s,0,C-1e-6),order=rows.map(r=>r.join())
+    const s={...evensong,...patch},rows=rowsOf(s,0,C-1e-6,8),order=rows.map(r=>r.join())
     assert.equal(rows.length,60);assert.equal(new Set(order).size,60)
     rows.forEach((row,k)=>assert.deepEqual(row,[2,3,4,5,6,7].sort((a,b)=>bellPlace(bellOf(s,a),k)-bellPlace(bellOf(s,b),k)),JSON.stringify(patch)+' row '+k))
-    assert.equal(rowsOf(s,C,2*C-1e-6).map(r=>r.join()).join(' '),order.join(' '))
+    assert.equal(rowsOf(s,C,2*C-1e-6,8).map(r=>r.join()).join(' '),order.join(' '))
   }
-  const beats=crossings(evensong,0,C).filter(x=>melodic(evensong,x.i)).map(x=>x.beat)
+  const beats=crossings(evensong,0,C).filter(x=>melodic(evensong,x.i)&&x.i<8).map(x=>x.beat)
   assert.ok(beats.every((b,j)=>!j||b-beats[j-1]>C/420-1e-6))
   // Coming round is the full alignment; the ticks before it are where the first bell leads and the chord changes.
   assert.equal(figureReturn(evensong),C);assert.equal(returnLead(evensong),0)
   assert.ok(Math.abs(alignClock(evensong,C-1).lap-(C-1))<1e-9)
-  assert.deepEqual(alignMarks(evensong,0,C).map(m=>[+(m.beat/C*5).toFixed(6),m.full]),[[0,true],[1,false],[2,false],[3,false],[4,false],[5,true]])
-  assert.ok(Math.abs(heardMeeting(evensong,1).beat-C/5)<1e-9)
+  const six={...evensong,count:8}
+  assert.deepEqual(alignMarks(six,0,C).map(m=>[+(m.beat/C*5).toFixed(6),m.full]),[[0,true],[1,false],[2,false],[3,false],[4,false],[5,true]])
+  assert.ok(Math.abs(heardMeeting(six,1).beat-C/5)<1e-9)
   assert.equal(analyze(evensong).score,100)
   // Rounds climb, within the melody's range.
   for(let j=0;j<5;j++){
@@ -97,7 +98,7 @@ test('Ring together makes any scene one band, coming round when Full alignment s
 test('each bell is drawn at its place in the row as it strikes, the ring closes at the coming round, and other voices touch their edge',()=>{
   const C=cycleBeats(evensong),wide=ringEdges.outer-ringEdges.inner
   assert.equal(ringLap(evensong,0),C)
-  for(const s of [evensong,ringing(longArc),ringing(scenes[2])]){
+  for(const s of [{...evensong,count:8},ringing(longArc),ringing(scenes[2])]){
     const from=cycleBeats(s),lap=ringLap(s,from)
     for(const x of crossings(s,from,from+cycleBeats(s)*.2).slice(0,80)){
       if(!melodic(s,x.i))continue

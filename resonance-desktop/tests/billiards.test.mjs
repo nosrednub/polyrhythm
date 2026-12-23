@@ -89,7 +89,7 @@ test('Slope returns exactly when every ball is home, and the readouts count to s
 })
 
 test('Corner to Corner and Carom: calm, bass-led, home once a cycle, and saved as they are',()=>{
-  for(const [s,runs] of [[corner,[6,12,64,56,48,40,32,24]],[carom,[4,12,72,60,48,36]]]){
+  for(const [s,runs] of [[corner,[6,12,80,72,64,56,48,40,32,24,16,8]],[carom,[4,12,108,96,72,60,48,36,24,12]]]){
     const C=cycleBeats(s),r=analyze(s)
     assert.deepEqual(s.layers.slice(0,s.count).map(l=>l.turns),runs)
     assert.equal(figureReturn(s),C)
@@ -103,7 +103,7 @@ test('Corner to Corner and Carom: calm, bass-led, home once a cycle, and saved a
     // Every ball, the bass too, is in the top corner at the reunion.
     for(const [i,l] of billiardsLanes(s,w,h,R).entries())assert.ok(Math.abs(laneLocal('Billiards',l,phase(s,i,C),w,h,R)[1]+l.r)<1e-6*R)
   }
-  // Corner to Corner: all six balls meet a cushion together with every chord.
+  // Corner to Corner: all ten balls meet a cushion together with every chord.
   for(let k=0;k<6;k++)assert.equal(crossings(corner,k*20-1e-6,k*20+1e-6).length,corner.count)
 })
 

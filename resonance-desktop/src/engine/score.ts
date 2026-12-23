@@ -434,7 +434,7 @@ for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom'
   ['Quiet Symmetry','Soft',14],['Silk','Soft',14],['Three Choirs','Soft',14],['Cloister','Soft',14],['Fountain','Soft',14]] as const)Object.assign(presets.find(p=>p.name===name)!,{chordSwell,swellFade})
 // How each built-in scene moves (S Sway, T Turn, U Tumble) and what is behind it (C Chord light, E Echo, T Tide), in the
 // list's order; reasons in REGRESSION.md, Motion and backdrops in built-in scenes.
-'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- U- T- UC TC TC TC SC ST S- S- S-'.split(' ').forEach((v,i)=>{
+'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TC TC SC ST S- S- S-'.split(' ').forEach((v,i)=>{
   const p=presets[i],kind=motionKinds['STU'.indexOf(v[0])],backdrop=backdropKinds['CET'.indexOf(v[1])]
   if(kind)p.motion={kind,amount:kind==='Sway'?50:60,speed:40}
   if(backdrop)p.backdrop=backdrop
@@ -548,7 +548,7 @@ function rosette():Score{
   const s=orreryPiece('Rosette',{view:'Moiré',count:2,root:8,sound:'Vibraphone',palette:'Nebula',progression:[0,5,1,3,4],
     resonance:56,stars:24,moire:{grating:'Spokes'}},[bass(2)])
   Object.assign(s.layers[1],{turns:1,sound:'Soft Pad',volume:46,pan:0})
-  return waves(s,[[26,25,23,22,20,19,16,15,13,12,10,9],['Harp','Vibraphone','Celesta'],48])
+  return waves(s,[[26,25,23,22,20,19,16,15,13,12,10,9],['Harp','Vibraphone','Celesta'],48,52])
 }
 // Corner to Corner (docs/compositions/billiards.md), on Billiards: six balls at 2:3, every other one
 // mirrored, each a circuit fewer than the one inside it: 8 down to 3 circuits of 8 turns in 4 minutes.
@@ -611,10 +611,11 @@ function evensong():Score{
 // - The conductor is the opening's 4, a chord every 40 s: D flat major, I vi IV V, bass-led.
 // - Felt Piano, Harp, Glass Bell, Celesta; in each group the fastest plays lowest, so sweeps climb.
 function daybreak():Score{
-  const s=orreryPiece('Daybreak',{count:3,seconds:160,root:1,sound:'Harp',palette:'Ember',progression:[0,5,3,4],chordSpan:1/4,
-    resonance:58,stars:30,unfold:{shape:'Grow and settle',cycles:2}},[bass(1),{size:2,floor:49,top:66,kind:'chord'}])
-  s.layers.forEach((l,i)=>{if(i<3)Object.assign(l,i?{turns:i>1?24:40,sound:'Felt Piano',volume:50,pan:i>1?25:-25}:{turns:4})})
-  return waves(s,[[20,16,12,8],'Harp',44,55,96,'chord'],[[15,12,9,6],'Glass Bell',38,69,96,'chord'],[[10,8,6,4],'Celesta',32,72,96,'chord'])
+  const s=orreryPiece('Daybreak',{count:1,seconds:160,root:1,sound:'Harp',palette:'Ember',progression:[0,5,3,4],chordSpan:1/4,
+    resonance:58,stars:30,unfold:{shape:'Grow and settle',cycles:2}},[bass(1)])
+  s.layers[0].turns=4
+  const part=(n:number)=>[5*n,4*n,3*n,2*n]
+  return waves(s,[part(8),'Felt Piano',50,48,72],[part(4),'Harp',44,71,95,'chord'],[part(3),'Glass Bell',38,77,96,'chord'],[part(2),'Celesta',32,79,96,'chord'])
 }
 // Copies that part and meet again (Parting, ensemble.ts; docs/compositions/chorus.md): twenty notes, three
 // or four copies of each on one path. Every chord is five notes with no semitone, laid out from E, so a
@@ -676,7 +677,7 @@ function roseWindow():Score{
     layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
     [bass(1)])
   Object.assign(s.layers[0],{turns:1,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
-  return waves(s,[[11,7],'Harp',48,55,64,'chord'],[[17,13],'Glass Bell',40,65,74],[[29,25,23,19],'Celesta',34,75])
+  return waves(s,[[11,7],'Harp',48,55,64,'chord'],[[17,13],'Glass Bell',40,65,74],[[29,25,23,19],'Celesta',34,74])
 }
 // Mandala (docs/compositions/epicycles.md), on Epicycles: eight golden arms draw an eight-fold
 // mandala over a five-minute cycle, finished as the voices come home together.

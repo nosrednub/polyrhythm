@@ -65,7 +65,7 @@ test('Mediant sounds each fraction once: voice n plays φ(n) times, in the order
   // Voice 2 also has the reunion: no voice turns once.
   for(let i=2;i<mediant.count;i++){const n=turns(mediant,i);assert.equal(tune.filter(x=>x.i===i).length,phi(n)+(n===2?1:0),'voice on '+n)}
   const beads=fareyBeads(mediant).slice().sort((a,b)=>a.x-b.x)
-  assert.equal(beads.length,Array.from({length:13},(_,n)=>phi(n+1)).reduce((a,x)=>a+x,0))
+  assert.equal(beads.length,Array.from({length:23},(_,n)=>phi(n+1)).reduce((a,x)=>a+x,0))
   tune.forEach((x,j)=>{
     assert.ok(Math.abs(x.beat/C-beads[j].x)<1e-9)
     // Each strike's circle touches the last one's.

@@ -100,7 +100,7 @@ test('the pen draws a finite Fourier series that closes exactly at the return',(
 })
 
 test('Rose Window and Mandala: Epicycles presets whose figures have six- and eight-fold symmetry, meet the calm bar and save as they are',()=>{
-  for(const [s,fold,rates,seconds,count] of [[roseWindow,6,[1,-11,7,-17,13],60,5],[mandala,8,[1,-7,25,-23,17,-39,33,-31],300,8]]){
+  for(const [s,fold,rates,seconds,count] of [[roseWindow,6,[1,-11,7,-17,13,-29,25,-23,19],60,9],[mandala,8,[1,-7,25,-23,17,-39,33,-31,57,-55,49,-47],300,12]]){
     assert.ok(s,'the preset exists')
     assert.equal(s.view,'Epicycles')
     assert.equal(s.count,count)
@@ -158,7 +158,7 @@ function frame(s,b){
 }
 
 test('the drawing: the figure so far, the finished figure fading after the return, arms that flash as they strike',()=>{
-  const s=mandala,lanes=b=>epicycleLanes(s,w,h,R,b),c=cycleBeats(s),spb=playbackBpm(s)/60,pal=['#ffffff','#ff0000']
+  const s={...mandala,count:8},lanes=b=>epicycleLanes(s,w,h,R,b),c=cycleBeats(s),spb=playbackBpm(s)/60,pal=['#ffffff','#ff0000']
   const draw=(b,detail=0,hits=plateHits(s,Math.max(0,b-8*spb),b))=>{const r=recorder();drawEpicycles(r.ctx,s,b,R,lanes(b),pal,1,hits,detail);return {...r,drawn:{...epicyclesDrawn}}}
   // The figure grows with the cycle: points drawn follow the share of the period gone.
   const n=detailCaps.armPoints[0],early=draw(c*.2).drawn.points,late=draw(c*.8).drawn.points

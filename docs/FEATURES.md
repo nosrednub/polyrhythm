@@ -329,14 +329,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: navigation remains available when moving between compositions
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: a Spokes preset of 48 voices that fits a phone and saves as it is
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: the breath conducts, a chord every ninth breath
-- test: plate.test.mjs :: Singing Sand: a Plate preset of fourteen voices on consecutive turns that meets the calm bar and saves as it is
-- test: seeds.test.mjs :: Sunflower: a Seeds preset on every Fibonacci number from 3 to 89 that meets the calm bar and saves as it is
+- test: plate.test.mjs :: Singing Sand: a Plate preset of seventeen voices on consecutive turns that meets the calm bar and saves as it is
+- test: seeds.test.mjs :: Sunflower: a Seeds preset on every Fibonacci number from 3 to 89 and their Lucas cousins that meets the calm bar and saves as it is
 - test: billiards.test.mjs :: Corner to Corner and Carom: calm, bass-led, home once a cycle, and saved as they are
 - test: orrery.test.mjs :: Venus Rose and Resonant Chain: Orrery pieces on real orbital ratios that meet the calm bar and save as they are
 - test: orrery.test.mjs :: the weave closes at the full alignment: Venus and Earth draw a five-fold rose and a pentagram
-- test: unfold.test.mjs :: Daybreak: three soft notes, each group the same three turns faster, calm with and without Unfold
+- test: unfold.test.mjs :: Daybreak: two soft notes and the bass, then a group every twenty seconds in one proportion, calm with and without Unfold
 - test: parting.test.mjs :: Three Choirs, Cloister and Fountain: sixty notes, one pitch each, calm, and back as one
-- test: ringing.test.mjs :: Evensong: sixty rows, one strike at a time, no row twice, through quantize and swing, round exactly with the cycle
+- test: ringing.test.mjs :: Evensong: sixty rows of its six bells, one strike at a time, no row twice, through quantize and swing, round exactly with the cycle
 - test: farey.test.mjs :: Mediant sounds each fraction once: voice n plays φ(n) times, in the order of the Farey sequence, and reads the same backwards
 - test: moire.test.mjs :: Silk and Rosette: Moiré pieces that meet the calm bar and save as they are
 - test: epicycles.test.mjs :: Rose Window and Mandala: Epicycles presets whose figures have six- and eight-fold symmetry, meet the calm bar and save as they are
@@ -1016,7 +1016,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - find: Add | Duplicate | Remove | Inward | Outward
 - test: add-voice.test.mjs :: Add gives each new voice a note no melody voice plays, the next one up, and keeps every other note
 - test: add-voice.test.mjs :: Add continues the speed run, so the voices still meet on whole turns
-- test: add-voice.test.mjs :: Singing Sand: six Adds climb from its top note in steps, each on its own note
+- test: add-voice.test.mjs :: Resonant Chain: five Adds climb from its top note in steps, each on its own note
 - test: add-voice.test.mjs :: Add after Remove or Add bass voice still finds a new note; Duplicate stays an exact copy
 - test: studio.browser.mjs :: Add stays put above the voice grid: repeated clicks at one spot each add a voice on a new note
 - test: mobile.browser.mjs :: phone: Add stays put above the voice grid, and each tap at one spot adds a voice

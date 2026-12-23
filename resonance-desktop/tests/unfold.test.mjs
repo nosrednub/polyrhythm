@@ -80,7 +80,7 @@ test('Unfold follows mutes and Start, and waits unused where it has no meaning',
 
 test('Unfold is saved, shared and checked; a shape layer never holds one',()=>{
   const s=validateScore(structuredClone(daybreak))
-  assert.deepEqual(s.unfold,{shape:'Grow and settle',cycles:3})
+  assert.deepEqual(s.unfold,{shape:'Grow and settle',cycles:2})
   assert.deepEqual(unpackScene(packScene(s),s.volume).unfold,s.unfold)
   assert.equal(validateScore(structuredClone(named('Long Arc'))).unfold,undefined)
   for(const unfold of [{},{shape:'Grow'},{shape:'Bloom',cycles:2},{shape:'Grow',cycles:5},{shape:'Grow',cycles:'2'},'Grow',null])
@@ -117,23 +117,23 @@ test('Unfold: the bass and pad rise and fall with the voices and never pass thei
 test('Unfold on the timeline: its marks and what comes next, in words',()=>{
   const p=unfoldPlan(daybreak),f=60/playbackBpm(daybreak),cycle=returnBeats(daybreak,0)
   assert.deepEqual(unfoldMarks(daybreak,0,p.length-1).map(m=>[Math.round(m.beat*f),m.joins,m.parts]),
-    [[40,true,3],[80,true,3],[120,true,3],[213,false,3],[304,false,3],[400,false,3]])
+    [[20,true,2],[40,true,4],[60,true,4],[80,true,4],[144,false,4],[187,false,4],[232,false,4],[280,false,2]])
   assert.deepEqual(unfoldMarks(daybreak,p.length,p.length+cycle-1).map(m=>m.beat-p.length),p.enter.slice(1))
-  assert.equal(unfoldNext(daybreak,0),'3 voices join in 00:40')
-  assert.equal(unfoldNext(daybreak,200/f),'3 voices leave in 00:14')
-  assert.equal(unfoldNext(daybreak,p.leave[1]),'Begins again in 01:20')
+  assert.equal(unfoldNext(daybreak,0),'2 voices join in 00:20')
+  assert.equal(unfoldNext(daybreak,130/f),'4 voices leave in 00:14')
+  assert.equal(unfoldNext(daybreak,p.leave[1]),'Begins again in 00:40')
   assert.equal(unfoldNext(plain(daybreak),0),'')
 })
 
-test('Daybreak: three soft notes, each group the same three turns faster, calm with and without Unfold',()=>{
+test('Daybreak: two soft notes and the bass, then a group every twenty seconds in one proportion, calm with and without Unfold',()=>{
   const p=unfoldPlan(daybreak),t=i=>turns(daybreak,i)
-  assert.deepEqual(p.units,[[0,1,2],[3,4,5],[6,7,8],[9,10,11]])
-  assert.deepEqual(p.units.map(u=>u.map(t).toSorted((a,b)=>b-a)),[1,2,3,4].map(n=>[5*n,4*n,3*n]))
+  assert.deepEqual(p.units,[[0,1,2],[3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16]])
+  assert.deepEqual([1,5,9,13].map(i=>[i,i+1,i+2,i+3].map(t)),[8,4,3,2].map(n=>[5*n,4*n,3*n,2*n]))
   for(const s of [daybreak,plain(daybreak)]){
     const a=analyze(s)
     assert.equal(a.score,100)
   }
-  assert.equal(analyze(daybreak).seconds,480)
+  assert.equal(analyze(daybreak).seconds,320)
   const end=crossings(daybreak,p.leave[1]+1,p.length-1e-6)
   assert.ok(end.length&&end.every(h=>h.i<3&&note(daybreak,h.i,h.k,h.beat).velocity<.99*note(plain(daybreak),h.i,h.k,h.beat).velocity))
 })
