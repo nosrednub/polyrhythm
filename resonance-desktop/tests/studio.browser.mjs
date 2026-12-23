@@ -1581,7 +1581,7 @@ test('Shuffle builds a v7 discovery that survives reload, and Recall rebuilds v7
   const [,number,title]=shuffled.name.match(/^Discovery (\d+) · (.+)$/)
   assert.ok(title.length>0)
   assert.ok(shuffled.progression.length>=4&&Object.keys(shuffled.voicings).length===shuffled.progression.length)
-  assert.match(await page.locator('h1').innerText(),new RegExp('Discovery '+number))
+  assert.match(await page.locator('.titleLine').innerText(),new RegExp('(Discovery |#)'+number),'the number is in the title, or in the tag beside it')
   // A score that failed validation would be silently dropped from storage.
   await page.reload()
   await click('Skip').catch(()=>{})
@@ -2916,9 +2916,18 @@ test('the address follows the open scene without adding history, a reload keeps 
   await page.evaluate(()=>{const put=history.replaceState.bind(history);history.replaceState=(state,...rest)=>{if(state.scene!=='here')put(state,...rest)}})
   await click('Slower')
   await page.waitForFunction(()=>history.state?.scene==='behind')
-  const edited=await score()
+  let edited=await score()
   await page.reload()
   await page.waitForURL(url=>url.hash.startsWith('#sv=1&s='))
+  assert.deepEqual(await score(),edited)
+  // Reloaded just as the address was being rewritten: the new mark lands beside the old address, and the edit still stays.
+  await page.evaluate(()=>{const put=history.replaceState.bind(history),old=location.href;history.replaceState=(state,title)=>put(state,title,old)})
+  await click('Faster');await click('Faster')
+  await page.waitForFunction(()=>history.state?.scene==='here')
+  edited=await score()
+  await page.evaluate(()=>{window.before=true})
+  await page.reload()
+  await page.waitForFunction(()=>!window.before&&history.state?.scene==='here')
   assert.deepEqual(await score(),edited)
   // Someone else's link, opened here: the edited scene is one Back away, and the Master volume stays.
   await page.getByRole('slider',{name:'Master volume',exact:true}).fill('37')
