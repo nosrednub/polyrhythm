@@ -356,7 +356,7 @@ export const randomSize=(s:Score)=>s.ensemble?s.ensemble.notes*s.ensemble.groups
 function keepSound(s:Score,kit:SoundKit){
   const out=s as unknown as Record<string,unknown>
   for(const [k,v] of Object.entries(kit.mix))out[k]=v
-  for(const k of ['overlay','blend','bassSound','resonance','air','chorus','chorusRate','reflections','roomSize','shimmer'])if(!(k in kit.mix))delete out[k]
+  for(const k of ['overlay','blend','bassSound','padSound','resonance','air','chorus','chorusRate','reflections','roomSize','shimmer'])if(!(k in kit.mix))delete out[k]
   if(s.ensemble){
     const n=s.ensemble.groups,layers={...s.ensemble.groupLayers}
     for(let g=0;g<n;g++){const x=bandSound(kit,groupBand(g,n));if(x)layers[g]={...layers[g],sound:x}}

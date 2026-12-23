@@ -2,18 +2,19 @@
 <!-- Offline measurements of the real Mixer (src/engine/audio.ts) with rendered instruments:
      loudness trims, a 30-voice alignment, a dense 88-strike chord, the polyphony budget, the
      sustained bass family's level, the original patches as designer bases, and click, peak and
-     loudness checks for every sound (quality).
+     loudness checks for every sound (quality), and the rendered chord beds (beds).
      Not part of the app build. Run `node scripts/mixer.mjs` (installed Chrome via Playwright). -->
 <html lang="en">
 <head><meta charset="utf-8"><title>Resonance mixer measurements</title></head>
 <body>
 <pre id="out">Run node scripts/mixer.mjs</pre>
 <script type="module">
-import {Mixer,trims,strikePlan,strikeNotes,devicePolyphony,detectDevice,soundTail} from '/src/engine/audio.ts'
+import {Mixer,trims,strikePlan,strikeNotes,devicePolyphony,detectDevice,soundTail,bedLoops} from '/src/engine/audio.ts'
 import {recallDiscovery} from '/src/engine/discovery.ts'
 import {makeScore,longArc,note,instruments,withVoices} from '/src/engine/score.ts'
 import {artOrigin} from '/src/engine/art.ts'
 import {renderedInstruments,legacySounds,bassInstruments,layerFor} from '/src/engine/instruments.ts'
+import {bedSounds} from '/src/engine/beds.ts'
 import {soundModel} from '/src/engine/sounds.ts'
 import {nightSounds,nightOrder} from '/src/engine/night.ts'
 import {nightDefaults,nightSession} from '/src/engine/nightScene.ts'
@@ -364,6 +365,77 @@ window.quality=async function(sounds=[...renderedInstruments],bases=[...legacySo
       densePeak:+dense.toFixed(3),spread:+(Math.max(...levels)-Math.min(...levels)).toFixed(1),levels:levels.map(v=>+v.toFixed(1)).join(' ')})
   }
   return rows
+}
+// ---------- Rendered chord beds (beds.ts) ----------
+
+// A-weighted RMS over [from, to), both sides together: the analogue curve as six one-pole filters.
+function aLoud(buf,from,to){
+  let sum=0
+  const a=Math.round(from*rate),b=Math.min(buf.length,Math.round(to*rate))
+  for(let c=0;c<2;c++){
+    let x=Float64Array.from(buf.getChannelData(c))
+    for(const f of [20.6,20.6,107.7,737.9]){
+      const k=1/(1+2*Math.PI*f/rate);let y=0,last=0
+      x=x.map(v=>{y=k*(y+v-last);last=v;return y})
+    }
+    for(let i=0;i<2;i++){const k=1-Math.exp(-2*Math.PI*12194/rate);let y=0;x=x.map(v=>y+=k*(v-y))}
+    for(let i=a;i<b;i++)sum+=x[i]*x[i]
+  }
+  return 1.2589*Math.sqrt(sum/(b-a))
+}
+// A scene with the bed alone, and its bed played by `act` through the bed's own gate (dry) or the full chain.
+const bedScene=x=>({...makeScore('Bed'),progression:[0,3],chordSpan:1,bass:85,pad:85,bassOctave:-1,...x})
+async function bedRun(s,seconds,act,{dry=true,cold=false}={}){
+  const m=offlineMixer(seconds)
+  if(dry){m.transportBed.disconnect();m.transportBed.connect(m.ctx.destination)}
+  m.mix(s,false)
+  if(!cold)for(const {model,midi} of [...bedLoops(s,0),...bedLoops(s,s.cycle)])m.bank.render(model,m.bank.anchor(midi),1)
+  act(m)
+  return {buf:await m.ctx.startRendering(),m}
+}
+// Each pad and bass loop alone, against today's oscillators (Pure tones; Low strings or Drawbar organ):
+// level over 21 s, clicks at the loop point, a chord change, a hard stop and the takeover from the
+// oscillators, how steadily a chord held into the same chord sounds, movement, and render cost.
+window.beds=async function(only){
+  const rows=[],db=(a,b)=>+(20*Math.log10(a/b)).toFixed(1),x=b=>b.getChannelData(0),end=23
+  const parts=[...bedSounds.map(v=>({padSound:v,bass:0})),{bassSound:'String section',pad:0},{bassSound:'Reed organ',pad:0}]
+  for(const part of parts){
+    const name=Object.values(part)[0]+(part.pad===0?' (bass)':'')
+    if(only&&!only.includes(name))continue
+    const s=bedScene(part),before=bedScene({...part,padSound:undefined,bassSound:{'String section':'Low strings','Reed organ':'Drawbar organ'}[part.bassSound]})
+    const hold=m=>m.sustain(s,0,0,Infinity)
+    const {buf,m}=await bedRun(s,end,hold),old=(await bedRun(before,end,m=>m.sustain(before,0,0,Infinity))).buf
+    // Every loop starts over where the audio clock is a multiple of its own length.
+    const wraps=[...m.bed].filter(v=>v.buffer).flatMap(v=>{const l=v.buffer.duration/v.playbackRate.value;return [l,2*l].filter(t=>t<end-.1)})
+    const loop=Math.max(...wraps.map(t=>clickDb(x(buf),[t-.004,t+.004],[t-1,t-.1])))
+    // The same chord again at 8 s: its notes crossfade with themselves.
+    const again=(await bedRun(s,end,m=>{m.sustain(s,0,0,8);m.sustain(s,0,8,Infinity)})).buf
+    let off=0
+    for(let i=0;i<buf.length;i++)off=Math.max(off,Math.abs(x(buf)[i]-x(again)[i]))
+    const change=(await bedRun(s,13,m=>{m.sustain(s,0,0,8);m.sustain(s,s.cycle,8,Infinity)})).buf
+    const stop=(await bedRun(s,6,m=>{hold(m);m.ctx.suspend(5).then(()=>{m.stop();m.ctx.resume()})})).buf
+    // Cold: oscillators start the chord, the loops are rendered meanwhile and take over at 6 s.
+    const cold=await bedRun(s,end,m=>{hold(m);m.ctx.suspend(6).then(async()=>{await m.bank.drain();m.joinLoops();m.ctx.resume()})},{cold:true})
+    // The quietest 200 ms of the changeover, against the level before it.
+    const dip=Math.min(...Array.from({length:8},(_,i)=>db(aLoud(cold.buf,6+i*.2,6.2+i*.2),aLoud(cold.buf,3,6))))
+    const hz=[];for(let t=4;t<20;t+=.5)hz.push(centroid(buf,t,t+.5).hz)
+    const mean=hz.reduce((a,b)=>a+b)/hz.length
+    rows.push({part:name,
+      levelA:db(aLoud(buf,3,end),aLoud(old,3,end)),level:db(stats(buf,3,end).rms,stats(old,3,end).rms),peak:db(stats(buf).peak,stats(old).peak),
+      loop:+loop.toFixed(1),change:+clickDb(x(change),[7.99,12],[6,7.9]).toFixed(1),stop:+clickDb(x(stop),[4.998,5.04],[4,4.9]).toFixed(1),join:+clickDb(x(cold.buf),[5.99,6.05],[8,9]).toFixed(1),
+      again:db(off,stats(buf).peak),dip,joined:db(aLoud(cold.buf,10,end),aLoud(buf,10,end)),
+      moves:Math.round(Math.min(...hz))+'-'+Math.round(Math.max(...hz)),was:Math.round(centroid(old,4,20).hz),centroid:Math.round(mean),
+      loops:m.bedStats.loops,coldStats:cold.m.bedStats.fallbacks+'/'+cold.m.bedStats.loops,ms:+(m.bank.renderMs/m.bank.renders).toFixed(1)})
+  }
+  // A dense chord over both beds at full level, through the limiter and ceiling.
+  const dense=[]
+  for(const padSound of [undefined,...bedSounds].filter(v=>!only||only.includes(v))){
+    const s={...bedScene({padSound,...padSound?{bassSound:'String section'}:{},bass:100,pad:100}),sound:'Felt Piano',count:12},notes=[48,55,60,64,67,72,76,79,84,88,91,96]
+    s.layers=s.layers.map(l=>({...l,volume:80,steps:[{velocity:125}]}))
+    const {buf}=await bedRun(s,6,m=>{for(const n of notes)m.bank.render('Felt Piano',m.bank.anchor(n),2);m.sustain(s,0,0,Infinity);notes.forEach((n,j)=>strike(m,s,j,n,3))},{dry:false})
+    dense.push({pad:padSound??'Pure tones',peak:+stats(buf).peak.toFixed(3)})
+  }
+  return {rows,dense}
 }
 window.ready=true
 </script>

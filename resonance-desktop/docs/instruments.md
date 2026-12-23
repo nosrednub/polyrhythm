@@ -269,6 +269,29 @@ Drawbar Organ, Low Strings and Breath Sub are for Bass voices: they hold the cho
 - **Timbre.** Spectral centroids match within a few percent below 1 kHz. Above that, the reduced-rate buffer's resampling images (about −54 dB near 12 kHz) lift a magnitude-weighted centroid slightly (Sine at C5: 604 Hz against 524 Hz), and Square and Saw stop at 18 kHz where the oscillators go to Nyquist (centroid about 6–10 % lower).
 - **Limit.** The oscillators fall to silence over Release × length, so they ring longer at a long Release; a rendered base rings for 1.8 s × length whatever the Release. They match at the default Release (2.3 s). Ring time lengthens a user sound made from one.
 
+## Rendered chord beds (`src/engine/beds.ts`)
+
+Loops for the sustained pad (`padSound`) and bass (String section and Reed organ in `bassPatches`, whose harmonics set the level and stand in until the loops are ready). A scene without them plays the oscillators as before.
+
+- **Seamless.** A loop is written as a spectrum and turned into sound by one inverse FFT of 2^17 or 2^18 samples (10.9 s at 48 kHz, 11.9 s at 44.1 kHz), so every partial, drift and breath of noise completes whole periods. The fundamental sits on a whole bin; the playback rate corrects its rounding (2.6 cents at G0, under 1 from G1), so the note is in tune.
+- **Movement.** Each harmonic is played by two to five players a few cents apart, on whole bins too, so their beating closes over the loop. The lowest partials stay mostly with one centred player. A slow swell runs across the harmonics once or twice a loop.
+- **Level.** The loop's A-weighted power is known from its spectrum, so the Mixer sets each note as loud as the oscillators it replaces.
+- **Common tones.** A loop's place follows the audio clock, so a note held into the next chord crossfades with itself in phase.
+- **Cost.** 5 to 16 ms a loop on a laptop, in steps of under 3 ms spread over idle slices. 1 to 2 MB each, inside the bank's budget. The next 30 s of chords are prepared ahead; a chord that starts too soon plays its oscillators and changes over in about a second once its loops are ready (a chord with Resonate keeps them).
+
+`node scripts/mixer.mjs --beds`, 48 kHz, a four-note chord held for 23 s against today's oscillators (Low strings and Drawbar organ for the two basses). Clicks are measured as under Listening checks.
+
+| Bed | A-weighted dB | RMS dB | Loop point | Chord change | Stop | Takeover | Centroid Hz (was) | ms a loop |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| String section | −0.2 | −4 | −2.3 | 2.5 | −4.7 | −21.6 | 652 to 793 (205) | 13.8 |
+| Soft choir | −0.2 | −5.1 | 1.8 | −2.1 | −3.5 | −25.1 | 816 to 1067 (205) | 12.9 |
+| Reed organ | −0.2 | −4.2 | −0.8 | 2.6 | −4.2 | −23.5 | 690 to 793 (205) | 9.6 |
+| Glass harmonica | −0.2 | −1.3 | −2.8 | 2 | −4.7 | −14.8 | 334 to 399 (205) | 11.8 |
+| String section (bass) | −0.3 | 0.7 | −3.9 | −1 | −4.5 | −22 | 166 to 210 (89) | 11.2 |
+| Reed organ (bass) | −0.2 | 0 | −6.8 | −2 | −2.4 | −19 | 96 to 109 (71) | 4.7 |
+
+A chord held into the same chord differs from one held through by about −134 dB. RMS is lower for the pads because their upper harmonics carry more of the loudness. Twelve Felt Piano notes at full velocity over a pad and bass loop at 100 peak at 0.35 to 0.37 through the full chain (0.39 over the oscillators). The changeover from the oscillators dips by up to 3.4 dB for a moment. One note alone swells by 4 to 7 dB over the loop (at most 10), a chord by less. With Resonate the pads sound 1 to 2.5 dB softer than the oscillators over the first two seconds. These are measurements: nobody has listened to the beds yet.
+
 ## Listening checks (`node scripts/mixer.mjs --quality`)
 
 Through the real Mixer in an OfflineAudioContext at 48 kHz. A click is measured as the largest second difference (a high-pass that rises 12 dB an octave) in a short window at the event, in dB over the largest in the sound around it: the onset's first 3 ms against the next 17 ms, and the damper, a hard stop (`Mixer.stop`) and a retire (the polyphony budget's release), each against the 250 ms before it. A step or a broken ramp reads +20 dB or more. Dense peak is twelve voices at full velocity, bass-led and rising, over the chord bed, through the limiter and ceiling (the ceiling's knee is 0.9). Spread is the level of one strike over 0–1.5 s, every 6 semitones from C2 to C7 (E1 to E4 for bass sounds).

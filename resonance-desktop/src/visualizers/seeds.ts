@@ -222,10 +222,10 @@ export const seedsDrawn={seeds:0,placed:0,glowing:0,arms:0,frames:0,ms:0}
 
 // Draw the head on a stage centred at the origin with radius R: a faint gold rim, the sockets
 // of the whole head, the lattice, the seeds in their voices' colours (the bass pale), the
-// newest seeds glowing, and a bloom when the voices meet.
-export function drawSeeds(c:CanvasRenderingContext2D,s:Score,b:number,R:number,lanes:Lane[],pal:string[],flash:number,hits?:{i:number;beat:number;force:number}[],detail=0){
+// newest seeds glowing, and a bloom when the voices meet. own is a head built elsewhere (a piece's).
+export function drawSeeds(c:CanvasRenderingContext2D,s:Score,b:number,R:number,lanes:Lane[],pal:string[],flash:number,hits?:{i:number;beat:number;force:number}[],detail=0,own?:SeedState){
   const t0=typeof performance!=='undefined'?performance.now():0
-  const st=seedState(s,b,lanes,hits),{total,shown,old,owner}=st,meet=st.together
+  const st=own??seedState(s,b,lanes,hits),{total,shown,old,owner}=st,meet=st.together
   // Seed spirals: settled seeds dim, and strikes light the arms (seedLight).
   const light=s.seedSpirals?seedLight(s,lanes,st,detail):undefined
   const unit=lanes.find(l=>l?.seedUnit)?.seedUnit??0,head=R*seedHead,tau=2*Math.PI

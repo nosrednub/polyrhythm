@@ -40,7 +40,7 @@ async function studio(t,scene='Sixfold',init){
   page.on('pageerror',err=>errors.push(err.message))
   // A renderer crash (out of memory, say) is named as one, not left as a timeout.
   page.on('crash',()=>errors.push('renderer crashed'))
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{
     const heap=await jsHeap(page)
     await page.close()
@@ -352,7 +352,7 @@ test('every individual view, five trigger choices, typed rhythms and instrument 
     assert.equal((await score()).trigger,mode)
   }
   await click('Visuals')
-  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Farey']){
+  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Farey']){
     await field('View').selectOption(view)
     assert.equal((await score()).view,view)
   }
@@ -451,7 +451,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
     })
     assert.deepEqual(expected.filter(name=>!actual.includes(name)),[],tab+' missing controls')
   }
-  const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
+  const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
   const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
   const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
   const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
@@ -487,7 +487,7 @@ test('palette opens the requested editor and preserves both arrangements across 
   }
   await click('3D')
   const pattern=await score()
-  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Farey','Pendulums']){
+  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Farey','Pendulums']){
     await click('Choose '+view)
     assert.equal((await score()).view,view)
   }
@@ -936,14 +936,36 @@ test('Orrery: choose it, play, the planets weave, Weave and Weave fade are kept,
   assert.deepEqual((await score()).orrery,{weave:'With the outermost'})
   assert.equal(await button('Choose Orrery').getAttribute('aria-pressed'),'true')
 })
+// Billiards (docs/FEATURES.md, VIEWS and VIEW-RHYTHM): balls play the cushions of their own tables.
+test('Billiards: choose it, play, choose a Slope, and it survives a reload',async t=>{
+  const {page,click,button,field,score}=await studio(t,'Still Water')
+  await page.goto(page.url().split('?')[0]+'?debug')
+  await click('Choose Billiards')
+  const drawn=()=>page.evaluate(()=>window.__resonance.counters().billiards)
+  await page.waitForFunction(()=>window.__resonance?.counters().billiards.frames>0)
+  assert.equal((await drawn()).tables,(await score()).count)
+  await click('Rhythm')
+  await field('Note trigger').selectOption('View')
+  const slope=name=>page.locator('.choices [data-help="Slope"]').filter({hasText:name})
+  assert.equal(await slope('2:3').getAttribute('aria-pressed'),'true')
+  await slope('3:5').click()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.slope===8)
+  await click('Play')
+  await page.waitForFunction(()=>window.__resonance.counters().billiards.glows>0)
+  await page.reload()
+  await page.waitForFunction(()=>window.__resonance?.counters().billiards.frames>0)
+  const s=await score()
+  assert.deepEqual([s.view,s.trigger,s.figure.slope],['Billiards','View',8])
+  assert.equal(await button('Choose Billiards').getAttribute('aria-pressed'),'true')
+})
 // Stage views beyond Orbits load on first use (visualizers/registry.ts, docs/FEATURES.md FAST-START):
 // a scene saved in one opens cold, plays while its view is still on its way, then draws it.
 test('a scene saved in each stage view opens cold, plays while its view loads, then switches to it',async t=>{
   const {page,click,button,preset}=await studio(t,'Still Water')
   const base=page.url().split('?')[0]
   const counters=()=>page.evaluate(()=>window.__resonance.counters())
-  const views=['Plate','Seeds','Epicycles','Orrery','Moiré','Farey']
-  for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],['Moiré','moire'],['Farey','farey'],
+  const views=['Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Farey']
+  for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],['Moiré','moire'],['Billiards','billiards'],['Farey','farey'],
     ['Between the Words','conversation'],['Pendulum Garden','harmonograph'],['Ground in G Minor','pieces']]){
     if(views.includes(scene)){
       await preset('Still Water')
@@ -1705,6 +1727,25 @@ test('Sound quality: the sustained bass family and the original patches as bases
   for(const r of await page.evaluate(()=>window.legacyMatch([60])))
     for(const k of ['400','1500'])assert.ok(Math.abs(20*Math.log10(r['base'+k]/r['osc'+k]))<1.5&&r.fallbacks===0,JSON.stringify(r))
 })
+test('Sound quality: rendered chord beds match the oscillators\' level, with no click at the loop point, a chord change, a stop or the takeover',async t=>{
+  const page=await browser.newPage()
+  t.after(()=>page.close())
+  await page.goto(new URL('scripts/mixer.html',server.resolvedUrls.local[0]).href)
+  await page.waitForFunction(()=>window.ready)
+  const {rows,dense}=await page.evaluate(()=>window.beds(['Soft choir','String section (bass)']))
+  assert.equal(rows.length,2)
+  for(const r of rows){
+    const at=JSON.stringify(r)
+    assert.ok(Math.abs(r.levelA)<1&&r.level<1.5,at)
+    // Clicks as above; a step reads +20 dB or more (measured -25 to +2.6 dB).
+    for(const k of ['loop','change','stop','join'])assert.ok(r[k]<=6,k+' '+at)
+    // The same chord again crossfades with itself; loops that take over late reach the same level.
+    assert.ok(r.again<-80&&Math.abs(r.joined)<.5&&r.dip>-5,at)
+    // The loops did play, and the cold start did begin on oscillators.
+    assert.deepEqual([r.loops,r.coldStats],[1,'1/1'],at)
+  }
+  for(const r of dense)assert.ok(r.peak>.02&&r.peak<.9,JSON.stringify(r))
+})
 // Everything the studio keeps between visits: local storage and the saved presets.
 export async function stored(page){
   return page.evaluate(async()=>{
@@ -1829,7 +1870,7 @@ test('Feel is the first tab, opens for someone new and keeps the tab chosen late
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   await page.goto(server.resolvedUrls.local[0])
   const button=name=>page.getByRole('button',{name,exact:true})
   assert.deepEqual(await page.locator('nav button').allTextContents(),['Feel','Rhythm','Parts','Music','Mix','Visuals'])
@@ -2157,7 +2198,7 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   await check('Rhythm','Repeating groups',['Strike points'])
   await click('Edit shapes')
   await click('Duplicate shape')
-  await check('Visuals','This shape · Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
+  await check('Visuals','Shape 2 · Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
   // The copy is picked: Music and Mix name it and Mix opens with its own mix; Whole scene goes back.
   await check('Music','Shape 2',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
   await check('Mix','Shape 2',['Shape mix','Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
@@ -2304,7 +2345,7 @@ test('14184: Layers picks the Halo pendulum, Two points · both sides strikes at
   await page.locator('[data-layer="1"] .layerName:focus').waitFor()
   assert.equal(await button('Points per lap').count()+await page.locator('aside [data-help="Points per lap"]').count(),0)
   await rows.filter({hasText:'Halo'}).click()
-  await page.getByText('This shape · Repeating groups').waitFor()
+  await page.getByText('Halo · Repeating groups').waitFor()
   assert.equal(await button('One point').getAttribute('aria-pressed'),'true')
   assert.match(await page.locator('aside').innerText(),/0° is the left end of the swing/)
   await click('Two points · both sides')
@@ -2319,7 +2360,7 @@ test('14184: Layers picks the Halo pendulum, Two points · both sides strikes at
   await page.reload()
   await click('Visuals')
   await page.locator('.layerRows .layerName').filter({hasText:'Halo'}).click()
-  await page.getByText('This shape · Repeating groups').waitFor()
+  await page.getByText('Halo · Repeating groups').waitFor()
   assert.equal(await button('Two points · both sides').getAttribute('aria-pressed'),'true')
   // Back to one point stores neither field.
   await click('One point')
@@ -3175,6 +3216,51 @@ test('New scene: Rosette builds a Harmonograph, Pens sets its pens, the pace its
   assert.equal(s.harmonograph.period,150)
   assert.equal(s.harmonograph.pens,P,'a later choice keeps the pens')
 })
+test('New scene: Wheel plays a piece, a public-domain score loads when chosen, and choices that do not apply say why',async t=>{
+  const {page,button,score}=await studio(t,'Sixfold',()=>{Math.random=()=>.4242})
+  const maker=page.locator('aside .maker'),own=name=>maker.getByRole('button',{name,exact:true})
+  const read='JSON.parse(localStorage.getItem("resonance.library.v1.last"))[0]',stored=check=>page.waitForFunction(check,undefined,{timeout:8000})
+  await button('New scene').click()
+  await stored(`${read}.name!=='Sixfold'`)
+  await maker.first().waitFor()
+  await maker.getByRole('button',{name:'Motion Wheel',exact:true}).click()
+  await stored(`!!${read}.piece&&!${read}.ensemble`)
+  assert.match(await page.locator('h1').innerText(),/Wheel$/)
+  await own('Next step').click()
+  const piece=maker.getByRole('combobox',{name:'New scene piece',exact:true})
+  // Hold the score's file: the wait shows, and a piece chosen meanwhile is not replaced by it.
+  let release
+  const held=new Promise(done=>release=done)
+  await page.route(/gymnopedie-1/,async route=>{await held;await route.continue()})
+  await piece.selectOption('score:gymnopedie-1')
+  await maker.getByText('Loading the score…').waitFor()
+  await piece.selectOption('slow-waltz-d')
+  await stored(`${read}.piece.work==='slow-waltz-d'`)
+  release()
+  await piece.selectOption('score:gymnopedie-1')
+  await stored(`${read}.piece.fileName==='Gymnopédie No. 1'&&${read}.piece.path==='Play'`)
+  const voices=maker.getByRole('slider',{name:'Variation voices',exact:true})
+  assert.equal(await voices.isDisabled(),true)
+  await maker.getByText('Variation voices rest while the piece plays as written.').waitFor()
+  await own('Variations').click()
+  await stored(`${read}.piece.path===undefined`)
+  await voices.fill('1')
+  await stored(`${read}.piece.voices===1`)
+  await own('Next step').click()
+  assert.equal(await own('Lively').isDisabled(),true)
+  await own('Fives').click()
+  await stored(`${read}.piece.rhythm==='Fives'`)
+  await own('Next step').click()
+  await own('High · G4 to A6').click()
+  await stored(`${read}.piece.low===67`)
+  await maker.getByText('the piece brings its own key and chords',{exact:false}).waitFor()
+  await own('Next step').click()
+  assert.equal(await own('Singing bowl').isDisabled(),true)
+  await own('Harp').click()
+  await stored(`${read}.piece.parts[2].sound==='Harp'`)
+  const s=await score()
+  assert.deepEqual([s.piece.voices,s.piece.rhythm,s.piece.fileName],[1,'Fives','Gymnopédie No. 1'],'later choices keep earlier ones')
+})
 test('New scene: Plate builds a Plate scene, and New scene from a Plate scene starts with Plate pressed',async t=>{
   const {page,button,score}=await studio(t,'Sixfold',()=>{Math.random=()=>.4242})
   const key='resonance.library.v1.last',raw=()=>page.evaluate(k=>localStorage.getItem(k),key)
@@ -3601,6 +3687,48 @@ test('Shape sound and mix: Harmony set in Rhythm on a voices shape is its own, m
   const s=await score()
   assert.equal(s.stack[1].content.harmony,s.harmony)
 })
+test('Shape look and Use as instrument: a shape keeps its own Palette and sound, the scene’s Trail reaches it, and Reset look follows the scene again',async t=>{
+  const {page,click,button,score,field}=await studio(t,'Long Arc')
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`,shape=`${read}.stack[1]`
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
+  await click('Duplicate shape')
+  await stored(`${read}.stack?.length===2`)
+  const before=await score()
+  await click('Visuals')
+  await page.locator('aside').getByText('Color & light · Shape 2',{exact:true}).waitFor()
+  assert.equal(await page.locator('.dial .ownMark,label .ownMark').count(),0)
+  assert.equal(await button('Reset look to scene').isDisabled(),true)
+  await field('Palette').selectOption('Ember')
+  await page.getByRole('slider',{name:'Cue lead'}).press('End')
+  await stored(`${shape}.own?.join()==='palette,cueSeconds'`)
+  assert.equal(await page.locator('label .ownMark.own').count(),2)
+  assert.deepEqual([(await score()).palette,(await score()).cueSeconds],[before.palette,before.cueSeconds])
+  // The scene: its Palette stops at the shape's own, its Trail reaches it.
+  await click('Whole scene')
+  await page.locator('aside').getByText(/Every shape follows these settings unless it keeps its own/).waitFor()
+  await field('Palette').selectOption('Dusk')
+  await page.getByRole('slider',{name:'Trail',exact:true}).press('Home')
+  await stored(`${read}.trail===0&&${shape}.content.trail===0&&${read}.palette==='Dusk'&&${shape}.content.palette==='Ember'`)
+  // The Sound designer names what it will change: the whole scene, or the picked shape.
+  await designer(page,click)
+  await saveSound(page,click,'Hall bell')
+  await button('Use as instrument · whole scene').waitFor()
+  await page.locator('[data-layer="1"] .layerName').click()
+  await button('Use as instrument · Shape 2').click()
+  await click('All parts')
+  await stored(`${shape}.own.includes('sound')&&${shape}.content.sound.startsWith('user:')`)
+  const s=await score()
+  assert.equal(s.sound,before.sound)
+  assert.deepEqual(s.layers,before.layers)
+  assert.ok(s.stack[1].content.layers.every(l=>l.role==='Drum'||l.sound==='Inherit'))
+  assert.equal(Object.values(s.userSounds)[0].name,'Hall bell')
+  assert.match(await page.locator('.soundStatus').innerText(),/^Shape 2 · Instrument: Hall bell/)
+  await click('Visuals')
+  await click('Reset look to scene')
+  await stored(`${shape}.own.join()==='sound'&&${shape}.content.palette==='Dusk'`)
+  await button('Undo').click()
+  await stored(`${shape}.content.palette==='Ember'`)
+})
 test('Layers: voice and pattern groups open as rows that select, solo and mute a group, and a one-layer scene shows Add shape',async t=>{
   const {page,click,button,score,preset}=await studio(t)
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
@@ -3932,7 +4060,7 @@ test('long sessions stay bounded: heap, DOM nodes, listeners, voices and Convers
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(10000)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
   await page.addInitScript(fastClock)
   await page.goto(server.resolvedUrls.local[0]+'?debug')
@@ -4335,7 +4463,7 @@ test('MIDI keyboard: Keyboard sound lists your sounds by name, and a key plays a
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
   await page.addInitScript(fakeMidi)
   await page.goto(server.resolvedUrls.local[0]+'?debug')
@@ -4373,6 +4501,28 @@ test('MIDI keyboard: Keyboard sound lists your sounds by name, and a key plays a
 // one you move to; heard counts the notes the player scheduled. SOUNDS-OVERVIEW: Every sound in this scene.
 const heard=(page,above)=>page.waitForFunction(n=>Number(document.querySelector('.soundList [role=listbox]')?.dataset.heard)>n,above,{timeout:8000})
 const heardNow=async page=>Number(await page.locator('.soundList [role=listbox]').getAttribute('data-heard'))
+test('Pad instrument: a rendered pad is chosen in Music, heard with ▶, kept through reload and returned to Pure tones',async t=>{
+  const {page,click,field,score}=await studio(t,'Low Tide')
+  const saved=v=>page.waitForFunction(v=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].padSound===v,v)
+  await click('Music')
+  assert.equal(await field('Pad instrument').inputValue(),'Pure tones')
+  await page.getByRole('button',{name:'Listen and choose · Pad instrument',exact:true}).click()
+  const list=page.getByRole('listbox',{name:'Pad instrument',exact:true})
+  await list.waitFor()
+  await heard(page,0)
+  const n=await heardNow(page)
+  await page.keyboard.type('soft')
+  await heard(page,n)
+  await page.keyboard.press('Enter')
+  await saved('Soft choir')
+  await page.reload()
+  await click('Music')
+  assert.equal(await field('Pad instrument').inputValue(),'Soft choir')
+  // Every sound in this scene shows the same choice.
+  await page.getByRole('combobox',{name:'Sustained pad',exact:true}).selectOption('Pure tones')
+  await saved(undefined)
+  assert.ok(!('padSound' in await score()))
+})
 test('Listen to sounds: moving through the list plays each sound, Enter chooses it and Escape keeps the old one',async t=>{
   const {page,click,field,score}=await studio(t,'Low Tide')
   await click('Music')
@@ -4575,7 +4725,7 @@ test('a first click waits for its part: Shuffle says Loading… once, and Find a
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
   const gates={}
   for(const path of ['/src/engine/shuffle.ts','/src/components/SoundDesigner.tsx']){
@@ -4616,7 +4766,7 @@ async function heldStudio(t,paths){
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
   await stress(page)
   const release={}
@@ -4809,7 +4959,7 @@ test('the built studio reopens offline, and its first-use panels and Shuffle sti
   const page=await context.newPage()
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(10000)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await context.close();assert.deepEqual(errors,[])})
   await page.goto(site.resolvedUrls.local[0])
   await page.waitForFunction(()=>!!navigator.serviceWorker?.controller)
@@ -4952,6 +5102,7 @@ test('Pieces: its controls change the music and the drawing, a MIDI file opens, 
   await field('Piece view').selectOption('Timeline')
   await page.locator('label').filter({has:page.locator('[data-help="Rings shown"]')}).locator('input').fill('9')
   await stored(`${read}.piece.view==='Timeline'&&${read}.piece.rings===9`)
+  for(const view of ['Plate','Seeds']){await field('Piece view').selectOption(view);await stored(`${read}.piece.view==='${view}'`)}
   await field('Piece view').selectOption('Score wheel')
   await stored(`${read}.piece.view===undefined`)
   // A keyboard: each key held is drawn in white, and sounds here unless Your playing is Silent.

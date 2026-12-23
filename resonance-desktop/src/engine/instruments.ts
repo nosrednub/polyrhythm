@@ -7,6 +7,8 @@
 // Felt, Marimba, Pad, Sine, Triangle, Square, Saw) keep their oscillators. Their rendered copies
 // (legacyModels) are only Sound designer bases, so a user sound can start from one.
 
+import {isBed,renderBed,type BedSound} from './beds.ts'
+
 // Append only (score.ts instruments, saved scenes). The last three are the sustained bass family.
 export const renderedInstruments=['Felt Piano','Glass Bell','Celesta','Wood Marimba','Vibraphone','Harp','Kalimba','Singing Bowl','Soft Pad','Warm Bass','Drawbar Organ','Low Strings','Breath Sub'] as const
 export type RenderedInstrument=typeof renderedInstruments[number]
@@ -30,7 +32,8 @@ export type ModelName=RenderedInstrument|'Body'
 // A user sound (sounds.ts): a base with designed parameters, named base~hash of its canonical
 // parameters, registered in designedModels when first used.
 export type DesignedName=`${SoundBase}~${string}`
-export type SoundModel=ModelName|DesignedName
+// A chord bed's loop (beds.ts) is cached and played by its name too.
+export type SoundModel=ModelName|DesignedName|BedSound
 
 // One decaying sinusoid. Frequencies are in Hz, t60 in seconds (time to fall 60 dB).
 // rise > 0 gives a smooth onset (the difference of two decays, about 95% risen after `rise`
@@ -287,7 +290,10 @@ export interface RenderedNote {
   envelope:Float32Array<ArrayBuffer>
   envelopeRate:number
   // RMS of the first 300 ms after the onset, for loudness matching.
+  // A bed's loop: its A-weighted level over the whole loop.
   rms:number
+  // A bed's loop: the playback rate that puts it exactly in tune.
+  tune?:number
 }
 export const normalPeak=.9
 const envelopeRate=50
@@ -467,7 +473,15 @@ export class InstrumentBank {
     const hit=this.get(model,midi,layer)
     if(hit)return hit
     const t0=now()
-    const {channels,...note}=renderNote(model,midi,layer,this.ctx.sampleRate,{reduceRate:this.reduceRate})
+    if(isBed(model)){
+      const job=this.bedJob(model,midi)
+      for(;;){const step=job.next();if(step.done)return this.store(model,midi,layer,step.value,now()-t0)}
+    }
+    const note=renderNote(model,midi,layer,this.ctx.sampleRate,{reduceRate:this.reduceRate})
+    return this.store(model,midi,layer,note,now()-t0)
+  }
+  private bedJob(model:BedSound,midi:number){return renderBed(model,noteHz(midi),this.ctx.sampleRate,lcg(seed(model,midi)))}
+  private store(model:SoundModel,midi:number,layer:number,{channels,...note}:RenderedNote,ms:number):BankEntry{
     // The buffer keeps the note's own rate; playback resamples reduced-rate notes.
     const buffer=this.ctx.createBuffer(channels.length,channels[0].length,note.sampleRate)
     channels.forEach((c,i)=>buffer.copyToChannel(c,i))
@@ -477,7 +491,7 @@ export class InstrumentBank {
     this.pending.delete(key)
     this.bytes+=bytes
     this.renders++
-    this.renderMs+=now()-t0
+    this.renderMs+=ms
     this.evict(key)
     return e
   }
@@ -523,7 +537,7 @@ export class InstrumentBank {
   }
   request(model:SoundModel,midi:number,layer:number){
     const k=this.key(model,midi,layer)
-    if(!this.cache.has(k)&&!this.pending.has(k))this.pending.set(k,{model,midi,layer})
+    if(!this.cache.has(k)&&!this.pending.has(k)&&this.job?.key!==k)this.pending.set(k,{model,midi,layer})
     void this.drain()
   }
   // Render a scene's pitch set ahead of time in idle slices, so the UI never stalls.
@@ -532,6 +546,8 @@ export class InstrumentBank {
     return this.drain()
   }
   private idleWaiters:(()=>void)[]=[]
+  // A bed's loop being rendered: it takes 5-15 ms on a laptop and several times that on a phone, so it runs over several idle slices.
+  private job?:{key:string;model:BedSound;midi:number;layer:number;run:Generator<void,RenderedNote>;ms:number}
   drain():Promise<void>{
     const done=new Promise<void>(r=>this.idleWaiters.push(r))
     if(this.draining)return done
@@ -539,13 +555,21 @@ export class InstrumentBank {
     const step=(deadline?:{timeRemaining():number})=>{
       const until=now()+Math.max(4,Math.min(12,deadline?.timeRemaining()??8))
       do{
+        const job=this.job
+        if(job){
+          const t=now(),step=job.run.next()
+          job.ms+=now()-t
+          if(step.done){this.job=undefined;if(!this.cache.has(job.key))this.store(job.model,job.midi,job.layer,step.value,job.ms)}
+          continue
+        }
         const next=this.pending.entries().next()
         if(next.done)break
         const [k,{model,midi,layer}]=next.value
         this.pending.delete(k)
-        this.render(model,midi,layer)
+        if(isBed(model))this.job={key:k,model,midi,layer,run:this.bedJob(model,midi),ms:0}
+        else this.render(model,midi,layer)
       }while(now()<until)
-      if(this.pending.size)idle(step)
+      if(this.pending.size||this.job)idle(step)
       else{this.draining=false;for(const r of this.idleWaiters.splice(0))r()}
     }
     idle(step)

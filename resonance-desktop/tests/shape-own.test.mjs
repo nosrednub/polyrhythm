@@ -2,7 +2,7 @@
 // Music and Mix settings, each following the scene unless the shape keeps its own.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {artOrigin,duplicateArt,artClock,shareMusic,editShape,resetShape,shapeSetting,shapeOwnKeys} from '../src/engine/art.ts'
+import {artOrigin,duplicateArt,artClock,shareScene,editShape,resetShape,shapeSetting,shapeOwnKeys,shapeLook,shapeApart} from '../src/engine/art.ts'
 import {presets,tidalLoom} from '../src/engine/score.ts'
 import {validateScore,parseBackup} from '../src/engine/library.ts'
 import {packScene,unpackScene} from '../src/engine/sceneLink.ts'
@@ -21,17 +21,17 @@ test('a shape follows the scene until it keeps its own setting, and Reset follow
   assert.equal(shape(s).own,undefined)
   for(const key of ['sound','attack','release','mode'])assert.equal(shapeSetting(s,shape(s),key),'scene')
   // The scene's Instrument now reaches a shape that plays the scene's instrument.
-  const pad=shareMusic(s,{sound:'Pad',attack:120})
+  const pad=shareScene(s,{sound:'Pad',attack:120})
   assert.deepEqual([shape(pad).content.sound,shape(pad).content.attack],['Pad',120])
   assert.equal(shape(pad).own,undefined,'nothing kept, nothing written')
   // An edit to the shape makes that setting its own; the scene no longer reaches it.
   const own=editShape(pad,1,{attack:600,sound:'Marimba'})
   assert.deepEqual(shape(own).own,['sound','attack'])
   assert.equal(shapeSetting(own,shape(own),'attack'),'own')
-  const later=shareMusic(own,{attack:40,release:5000,sound:'Felt'})
+  const later=shareScene(own,{attack:40,release:5000,sound:'Felt'})
   assert.deepEqual([shape(later).content.attack,shape(later).content.sound,shape(later).content.release],[600,'Marimba',5000])
   // Reaching the shape's value from the scene never makes it follow again.
-  const same=shareMusic(later,{attack:600}),after=shareMusic(same,{attack:30})
+  const same=shareScene(later,{attack:600}),after=shareScene(same,{attack:30})
   assert.equal(shape(after).content.attack,600)
   // Reset: the scene's values, and the list goes when it is empty.
   const reset=resetShape(after,1,['attack'])
@@ -53,10 +53,37 @@ test('older scenes: a different instrument stays the shape’s own, other differ
   assert.deepEqual(shapeOwnKeys(old,shape(old)),['sound'])
   // Untouched, it sounds exactly as saved.
   assert.equal(artClock(old,shape(old)).score.attack,300)
-  const s=shareMusic(old,{attack:40,sound:'Pad'})
+  const s=shareScene(old,{attack:40,sound:'Pad'})
   assert.deepEqual([shape(s).content.attack,shape(s).content.sound,shape(s).own],[40,'Marimba',['sound']])
   // A scene edit that touches no Music setting writes nothing.
-  assert.equal(shareMusic(old,{space:10}).stack,old.stack)
+  assert.equal(shareScene(old,{space:10}).stack,old.stack)
+})
+
+test('the look follows the scene the same way, and an older shape that looks different keeps its look',()=>{
+  // A new shape follows; an edit from the main layer (App) shares the look, not Harmony.
+  const s=shareScene(stacked(longArc),{palette:'Dusk',trail:12,chains:true,harmony:3},shapeApart)
+  assert.deepEqual([shape(s).content.palette,shape(s).content.trail,shape(s).content.chains],['Dusk',12,true])
+  assert.equal(shape(s).content.harmony,longArc.harmony)
+  assert.ok(!('own' in shape(s)))
+  // An absent setting is its default.
+  assert.deepEqual(shapeOwnKeys(s,{...shape(s),content:{...shape(s).content,pitchLayout:'Low inside',cueSeconds:s.cueSeconds??2}}),[])
+  // Older scenes: a different look was always the shape's own, also where the shape already lists Music settings.
+  for(const own of [undefined,['attack']]){
+    const old=stacked(longArc,c=>({...c,palette:'Ember',trail:90,links:77}),own&&{own})
+    assert.deepEqual(validateScore(structuredClone(old)),old)
+    assert.equal(artClock(old,shape(old)).score.palette,'Ember')
+    for(const key of ['palette','trail','links'])assert.equal(shapeSetting(old,shape(old),key),'own')
+    assert.equal(shapeSetting(old,shape(old),'glow'),'scene')
+    // The scene passing through the shape's value does not make it follow; Bloom, never different, does.
+    const after=shareScene(shareScene(old,{trail:90,glow:11}),{trail:30})
+    assert.deepEqual([shape(after).content.trail,shape(after).content.palette,shape(after).content.glow],[90,'Ember',11])
+    const reset=resetShape(after,1,shapeLook)
+    assert.deepEqual(shapeLook.map(k=>shape(reset).content[k]),shapeLook.map(k=>reset[k]))
+    assert.deepEqual(shape(reset).own,own)
+  }
+  // Use as instrument keeps the sound for the shape even when the scene plays it too.
+  const kept=editShape(stacked(longArc),1,{sound:longArc.sound},['sound'])
+  assert.equal(shape(shareScene(kept,{sound:'Pad'})).content.sound,longArc.sound)
 })
 
 test('own, pan and send are checked, survive backups, links and duplicates, and are refused on the main layer',()=>{
@@ -82,7 +109,7 @@ function strikes(s,seconds=12){
   return out
 }
 test('an overridden shape sounds overridden: its own instrument and envelope reach its strikes, the scene’s reach the rest',()=>{
-  const s=shareMusic(editShape(stacked(longArc),1,{sound:'Marimba',attack:600}),{sound:'Pad',release:5000})
+  const s=shareScene(editShape(stacked(longArc),1,{sound:'Marimba',attack:600}),{sound:'Pad',release:5000})
   const heard=strikes(s)
   const main=heard.filter(h=>!h.id),own=heard.filter(h=>h.id===1)
   assert.ok(main.length&&own.length)

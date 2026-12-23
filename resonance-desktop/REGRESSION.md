@@ -331,12 +331,21 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 
 ## New view and built-in preset: Farey, Mediant (2026-12-23)
 
-A deliberate addition: a thirteenth Individual-voices view, its own View rhythm figure and one scene. Notes: [docs/compositions/farey.md](../docs/compositions/farey.md).
+A deliberate addition: a fourteenth Individual-voices view, its own View rhythm figure and one scene. Notes: [docs/compositions/farey.md](../docs/compositions/farey.md).
 
 - **Timing.** Without the figure, Farey strikes exactly as Orbits under every Note trigger (`farey.test.mjs` checks the Plate pins). No fixture changed.
 - **New optional value** `figure.share` (Voices per fraction, 1 to 3). Absent means every voice plays, so scenes saved before it are unchanged. Like the other figures, choosing View rhythm writes its start value (1) on any view, and older versions refuse a scene that has it.
 - **Discovery, Randomize and New scene unchanged.** Farey is in `everyView` only.
-- **Preset order.** Mediant sits between Rosette and Ground in G Minor (`pieces.test.mjs`). It has voice groups, so that count in `musicality.test.mjs` is 14.
+- **Preset order.** Mediant sits between Carom and Ground in G Minor (`pieces.test.mjs`). It has voice groups, so that count in `musicality.test.mjs` is 16.
+
+## New view, figure and built-in presets: Billiards, Slope, Corner to Corner, Carom (2026-12-23)
+
+A deliberate addition; nothing existing changes. Notes: [docs/compositions/billiards.md](../docs/compositions/billiards.md).
+
+- **Timing.** On Billiards every trigger strikes as on Orbits (the Plate pins hold), except View rhythm with the new optional `figure.slope`. Absent, View rhythm keeps the plain gate. Choosing View rhythm now also writes `slope: 5` (2:3), which only Billiards reads. No fixture changed.
+- **Saved scenes.** `figure.slope` is 5, 7, 8 or 9: the p + q of a family (`slopeFamilies` in rhythm.ts). Older versions reject the view and the field.
+- **Discovery, Randomize and New scene** never draw Billiards (`everyView` only).
+- **Presets.** The two scenes sit after Rosette and before the Pieces presets, which move two places down the menu. `pieces.test.mjs` and `moire.test.mjs` pin the new order, and `musicality.test.mjs` counts 15 presets with voice groups.
 
 ## New view and built-in presets: Moiré, Silk, Rosette (2026-12-23)
 
@@ -520,6 +529,8 @@ Asked as the user's top theme ("make it easier to control the layers, sounds"), 
 - **Music and Mix follow the picked shape.** Before, Music and Mix always edited the main layer, and a Music edit copied Second voice, Blend, Attack, Release, Melodic motion, Harmony and Melody shape into every shape. Now, with a shape picked in Layers, Music and Mix show that shape: Instrument, Second voice, Shape octave, Melodic motion, Melody shape, Attack, Release and Blend are the shape's (each the scene's until changed there), and Mix opens with Shape level, Shape pan and Effects send. Key, scale, chords, bass and echo stay the whole scene's, so every shape stays in tune; each such heading ends "· whole scene". Picking a layer from Music or Mix stays in that tab (it used to switch to Rhythm); from Feel it still opens Rhythm.
 - **What a scene-wide edit reaches.** With the main layer picked (Whole scene), a Music edit reaches every shape except the settings it keeps (`own` on the layer). The scene's Instrument now also reaches shapes that play the scene's instrument; a shape whose instrument differs keeps it, as before. A shape changed in Rhythm (Harmony) or Shape instrument keeps that setting from then on. An older shape that differs from the scene in another Music setting (for example Attack) still takes the next scene-wide edit, as before; until then a hollow dot marks it. The first scene-wide edit writes down what each shape keeps (`own`), so dragging the scene's dial through a shape's value never makes it follow again.
 - **New optional fields on a shape layer:** `own` (the Music settings it keeps), `pan` (−100 to 100, added to each voice's pan) and `send` (0 to 200 %: below 100 the rest goes dry, past the reverb, echo, chorus and reflections; above 100 the extra feeds only the reverb and echo; Shimmer's per-strike send is the scene's). Each is stored only while set and refused on the main layer by the validator. Without them a scene's graph and every strike are as before (shape-own.test.mjs). Reset sound to scene, Reset melody to scene and Reset mix to scene remove them again. Shape octave writes the layer's existing `transpose` (Semitones). Reset melody to scene also resets Harmony, the one shape setting set in Rhythm. Shape instrument on the main layer now goes through the same scene-wide path as Music's Instrument.
+- **The look follows too (2026-12-23).** Visuals always edited one layer, so a scene-wide look needed the same edit on every shape. Now Palette, Trail, Bloom, Links, Chains, Pitch layout, Copies share rings and Cue lead set on the main layer reach every shape that does not keep its own. A shape whose look differs from the scene's keeps it (as with the instrument), so saved scenes draw as before; a shape that matched the scene now follows its next edit, also while locked, as with Music. `own` lists these keys too, and older versions refuse a scene that has them. View, view options, path, camera and strike points stay each shape's own, because they are its form or its timing.
+- **Use as instrument** (Sound designer) with a shape picked sets that shape's instrument; it used to change the scene's.
 - **The Editing line** replaces the "Editing · Halo ↗" button (shown only in scenes with shapes; "Composition · shared settings" on Music, Mix and Feel). It shows in every scene and every tab, above the scrolling tab: the scene's name, the shape (its name still opens the properties) or "whole scene", and the voice, group or part open in Parts. Whole scene picks the main layer. The lock note now says Feel and the whole scene's Music and Mix still reach a locked shape.
 - **Tests changed on purpose:** "drift, path, camera, mix…" presses Whole scene before its Music edit (the duplicate it makes is picked, so Music would edit the copy); the Layers tests on desktop and phone read `.editScope` instead of `.layerContext`. shared.test's legacy rule (a different Attack takes the next scene edit; a different instrument stays) is unchanged.
 

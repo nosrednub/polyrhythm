@@ -8,6 +8,7 @@ import {crossings,cycleBeats,phase,turns,sharesTurn,heardMeeting,returnLead} fro
 import {presets,longArc,withVoices} from '../src/engine/score.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {validateScore} from '../src/engine/library.ts'
+import {readLink,sceneOf,shareInfo} from '../src/engine/share.ts'
 import {analyze} from '../src/engine/musicality.ts'
 import {geometries,everyView} from '../src/engine/kits.ts'
 import {makeViews} from '../src/engine/create.ts'
@@ -123,6 +124,18 @@ test('Farey draws within its Detail caps, finite at 88 voices, and lights the ci
   assert.ok(seen.every(v=>typeof v!=='number'||Number.isFinite(v)))
   drawFarey(ctx,mediant,.5,R,['#88aacc'],1,crossings(mediant,0,.5).map(x=>({...x,force:1})))
   assert.equal(fareyDrawn.lit,1)
+})
+
+test('Farey and Billiards keep their figures side by side: both validate and travel in a link, and each view reads only its own',()=>{
+  const both=s=>({...structuredClone(s),figure:{slope:7,share:2}}),carom=presets.find(p=>p.name==='Carom'),C=cycleBeats(mediant)
+  for(const s of [mediant,carom]){
+    assert.deepEqual(validateScore(both(s)).figure,{slope:7,share:2})
+    const at=new URL(shareInfo(both(s),'https://example.com/').url)
+    assert.deepEqual(sceneOf(readLink(at.search,at.hash).link,55).figure,{slope:7,share:2})
+  }
+  assert.deepEqual(onsets(both(mediant)),onsets({...mediant,figure:{share:2}}))
+  assert.deepEqual(onsets(both(carom)),onsets({...carom,figure:{slope:7}}))
+  assert.ok(crossings(both(mediant),0,C).length<crossings({...mediant,figure:undefined},0,C).length)
 })
 
 test('Farey is saved and validated, never drawn by Randomize, Discovery or New scene, and Mediant meets the calm bar',()=>{

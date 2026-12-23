@@ -78,16 +78,20 @@ function warped(s:Score,i:number){return shaped(s)||!!(s.layers[i].shift||s.laye
 const topKnot=[0]
 function knots(s:Score,i:number){
   if(!placed(s))return topKnot
+  const ball=ballPlaces(s,i)
+  if(ball)return ball
   const fold=foldAt(s)
   const all=targetTurns(s,i).flatMap(m=>folds(s)?[m,fold-m]:[m]).map(m=>m-Math.floor(m)).sort((a,b)=>a-b)
   const unique=all.filter((m,j)=>!j||m-all[j-1]>1e-9)
   return unique.length?unique:topKnot
 }
-function knotAt(F:number[],n:number){const k=Math.floor(n/F.length);return k+F[n-k*F.length]}
+// The turns a list of knots spans: one, or a ball's whole traverse (as many turns as strikes).
+function knotSpan(F:number[]){return F[F.length-1]>=1?F.length:1}
+function knotAt(F:number[],n:number){const k=Math.floor(n/F.length);return k*knotSpan(F)+F[n-k*F.length]}
 function knotIndex(F:number[],p:number){
-  const k=Math.floor(p)
+  const L=knotSpan(F),k=Math.floor(p/L)
   let j=0
-  while(j<F.length&&F[j]<=p-k)j++
+  while(j<F.length&&F[j]<=p-k*L)j++
   return k*F.length+j-1
 }
 // Map each numbered knot to a unique local time. Cap offsets below half the
@@ -163,7 +167,7 @@ function knotHits(s:Score,from:number,to:number){
     if(!audible(s,i)||!targetTurns(s,i).length)continue
     const F=knots(s,i),lo=phase(s,i,from)-1e-9,hi=phase(s,i,to)-1e-9,a=melodic(s,i)?knotOf(s):0
     for(let n=knotIndex(F,lo);knotAt(F,n)<hi;n++){
-      const k=Math.floor(n/F.length)
+      const k=knotSpan(F)>1?Math.floor(knotAt(F,n)+1e-9):Math.floor(n/F.length)
       // Knot: of its a places a turn, turn k plays one.
       if(a&&Math.abs(F[n-k*F.length]-knotPlace(a,k))>1e-9)continue
       if(knotAt(F,n)>=lo&&playsStep(s,i,k)&&sharesTurn(s,i,k))hits.push({i,k,beat:until(s,knot(s,i,n,F))})
@@ -238,7 +242,7 @@ export function returnBeats(s:Score,beat=0){
   for(let i=0;i<s.count;i++)divisor=gcd(divisor,turns(s,i))
   return cycleBeats(s)/divisor
 }
-// The Full alignment readout: the return, or under Knot the figure's return,
+// The Full alignment readout: the return, or under Knot and Slope the figure's return,
 // a whole number of returns (Start and bass dynamics keep returnBeats).
 export function figureReturn(s:Score,beat=0){
   const full=returnBeats(s,beat)
@@ -247,9 +251,10 @@ export function figureReturn(s:Score,beat=0){
 // Knot: the voices line up at the gate every B/g (g the gcd of all turns),
 // and the whole figure returns when each melody voice has also played whole
 // cells of a turns: after n line-ups, n the lcm of a/gcd(a, t/g). 1 when
-// every melody voice's turns are a multiple of a, and without Knot.
+// every melody voice's turns are a multiple of a, and without Knot. Slope
+// the same, a the turns of a ball's circuit: out to the far corner and home.
 function knotReturn(s:Score){
-  const a=knotOf(s)
+  const a=knotOf(s)||2*(slopeSum(s)-1)
   if(!a)return 1
   let g=0,n=1
   for(let i=0;i<s.count;i++)g=gcd(g,turns(s,i))
@@ -434,7 +439,8 @@ export function heardMeeting(s:Score,b:number){
 // The latest a voice can strike after passing the gate, in beats: its last
 // place in a turn over its speed (Knot: (a−1)/a of a turn).
 function rollLag(s:Score){
-  let lag=0
+  // A ball crosses the table for up to two turns between strikes.
+  let lag=slopeSum(s)>1?2/Math.min(...Array.from({length:s.count},(_,i)=>rate(s,i))):0
   for(let i=0;i<s.count;i++){
     const r=rate(s,i),a=melodic(s,i)?knotOf(s):0
     const last=a?(a-1)/a:Math.max(0,...targetTurns(s,i).flatMap(m=>folds(s)?[m,foldAt(s)-m]:[m]).map(m=>m-Math.floor(m)))
@@ -467,7 +473,7 @@ function findHeard(s:Score,b:number){
 // (Knot: its turn's one place; retraced paths: both passes).
 export function strikeAfter(s:Score,i:number,b:number){
   const p=phase(s,i,b),k=Math.floor(p+1e-9)
-  for(let turn=k;turn<=k+1;turn++){
+  for(let turn=k;turn<=k+2;turn++){
     const F=turnPlaces(s,i,turn).flatMap(m=>folds(s)?[m,foldAt(s)-m]:[m]).map(m=>m-Math.floor(m)).sort((x,y)=>x-y)
     for(const f of F)if(turn+f>=p-1e-9)return turnBeat(s,i,turn+f)
   }
@@ -675,18 +681,21 @@ export function markerPositions(s:Score,i:number):number[]{
 // - Lissajous (Knot, Figure ratio a:a−1): turn k plays the figure's crossing
 //   at (−k mod a)/a, so each voice walks a cell of a turns: one long gap and
 //   a−1 short ones (3:2 gives 5/3, 2/3, 2/3 of a turn).
+// - Billiards (Slope p:q): the voice's ball rolls corner to corner of its table in
+//   p + q − 1 turns and strikes each cushion it meets, p against q, a corner once.
+//   So it strikes as often as it turns, unevenly (2:3 gives 4/3, 2/3, 2/3, 4/3 of a turn).
 // - Farey (Voices per fraction): voices keep the gate and take turns at it (sharesTurn).
 // Plate keeps the plain gate: its modes follow pitch, and timing never does.
 // Bell and Bow sound at their defaults when absent; the once-a-turn figures
-// (tilt, wave, terraces, breath, knot) keep the plain gate when absent, so a
+// (tilt, wave, terraces, breath, knot, slope) keep the plain gate when absent, so a
 // scene saved with View rhythm on those views before they had a figure, and
 // Random v1 numbers, sound as before. Choosing View rhythm writes
 // figureStart. Bass and Drum voices keep the plain gate (the bass conducts
 // the chords). Every voice completes whole turns, so the scene returns
-// exactly: every cycle, or for Knot when each voice has completed a whole
-// number of cells (knotReturn).
+// exactly: every cycle, or for Knot and Slope when each voice has completed a
+// whole number of cells or circuits (knotReturn).
 export const figureDefaults={bell:30,bow:60,tilt:0,wave:0,terraces:0,breath:0}
-export const figureStart={tilt:45,wave:45,terraces:45,breath:90,knot:3,share:1}
+export const figureStart={tilt:45,wave:45,terraces:45,breath:90,knot:3,slope:5,share:1}
 export const knotRatios=[2,3,4,5] as const
 function melodic(s:Score,i:number){const r=s.layers[i]?.role;return r!=='Bass'&&r!=='Drum'}
 function viewMarkers(s:Score,i:number){
@@ -707,6 +716,33 @@ function viewMarkers(s:Score,i:number){
 export function knotOf(s:Score){
   const a=s.trigger==='View'&&(s.view??'Orbits')==='Lissajous'?s.figure?.knot:undefined
   return a&&a>=2?Math.round(a):0
+}
+// Billiards. A family of slopes shares one sum p + q, stored as figure.slope, so its balls all
+// cross their tables in the same number of turns. The first names the family.
+export const slopeFamilies:Record<number,[number,number][]>={5:[[2,3]],7:[[3,4],[2,5]],8:[[3,5]],9:[[4,5],[2,7]]}
+// The family playing under View rhythm on Billiards, else 1 (the plain gate).
+function slopeSum(s:Score){return s.trigger==='View'&&s.view==='Billiards'?s.figure?.slope??1:1}
+// Voice i's slope p:q, bounces off the sides against the ends. Neighbours in a group mirror each
+// other (p:q, then q:p), then take the family's next slope. On the plain gate a melody ball runs
+// at 1:q and a Bass or Drum ball at 1:1 or 1:2: such a ball meets a cushion once every turn.
+export function slopeOf(s:Score,i:number):[number,number]{
+  if(!melodic(s,i))return [1,1+s.layers.slice(0,i).filter((_,j)=>!melodic(s,j)).length%2]
+  const j=groupVoices(s,i).indexOf(i),list=slopeFamilies[slopeSum(s)]??[[1,3],[1,4],[1,5]]
+  const [p,q]=list[(j>>1)%list.length]
+  return j%2?[q,p]:[p,q]
+}
+// Where a ball strikes, in turns from its corner over one traverse of p + q − 1 turns: at every
+// p-th and every q-th of it, once where they agree. Undefined off View rhythm's Slope.
+const ballMemo=new WeakMap<Score,{layers:Score['layers'];count:number;at:(number[]|undefined)[]}>()
+function ballPlaces(s:Score,i:number){
+  if(slopeSum(s)===1||!melodic(s,i))return undefined
+  let memo=ballMemo.get(s)
+  if(!memo||memo.layers!==s.layers||memo.count!==s.count)ballMemo.set(s,memo={layers:s.layers,count:s.count,at:[]})
+  return memo.at[i]??=traversePlaces(...slopeOf(s,i))
+}
+export function traversePlaces(p:number,q:number){
+  const N=p+q-1,all=[p,q].flatMap(n=>Array.from({length:n},(_,j)=>j*N/n)).sort((a,b)=>a-b)
+  return all.filter((v,j)=>!j||v-all[j-1]>1e-9)
 }
 // The one place in turn k that a Knot voice plays, as a fraction of the turn.
 function knotPlace(a:number,k:number){return ((-k%a)+a)%a/a}
@@ -744,12 +780,14 @@ function figured(s:Score){
     case 'Cascade':return !!f?.terraces
     case 'Spokes':return !!f?.breath
     case 'Lissajous':return !!knotOf(s)
+    case 'Billiards':return slopeSum(s)>1
   }
   return false
 }
 // Strike points a turn under each figure: where the voice may strike in turn k.
 export function turnPlaces(s:Score,i:number,k:number){
-  const a=knotOf(s)
+  const a=knotOf(s),ball=ballPlaces(s,i)
+  if(ball){const t=(k%ball.length+ball.length)%ball.length;return ball.filter(v=>Math.floor(v+1e-9)===t).map(v=>Math.max(0,v-t))}
   return a&&melodic(s,i)?[knotPlace(a,k)]:targetTurns(s,i)
 }
 // The melody voices that share voice i's group: its ladder group (hidden
@@ -901,7 +939,7 @@ function markerHits(s:Score,from:number,to:number){
   const sweep=sweepRate(s)
   for(let i=0;i<s.count;i++){
     if(!audible(s,i))continue
-    const markers=targetTurns(s,i),a=melodic(s,i)?knotOf(s):0,fold=folds(s)
+    const fold=folds(s)
     let left=from
     while(left<to){
       const p=phase(s,i,left)
@@ -924,7 +962,7 @@ function markerHits(s:Score,from:number,to:number){
             if(!times.some(other=>Math.abs(other-t)<1e-8))times.push(t)
           }
         }
-        for(const mark of a?[knotPlace(a,k)]:markers){
+        for(const mark of turnPlaces(s,i,k)){
           solve(mark,sweep)
           if(fold)solve(foldAt(s)-mark,-sweep)
         }

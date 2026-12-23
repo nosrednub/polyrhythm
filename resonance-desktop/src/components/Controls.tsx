@@ -9,16 +9,16 @@ import {Markers,GeometryTargets,ViewFigure,PointPresets,LapPoints,triggerText,tr
 import {Hint} from './Hint.tsx'
 import {customSeconds} from '../engine/library.ts'
 import {RhythmEditor} from './RhythmEditor.tsx'
-import {Dial,OwnMark} from './Dial.tsx'
+import {Dial,OwnMark,type Own} from './Dial.tsx'
 import {Pattern} from './Pattern.tsx'
 import {editLayers,addBass,type Edit} from '../engine/layers.ts'
 import {cycleBeats,maxTurns,turns,rate,freeRunning,startPlan,armsReturn} from '../engine/rhythm.ts'
 import {useEffect,useState} from 'react'
 import {groupStart} from '../engine/stack.ts'
-import type {ArtLayer,ShapeOwnKey} from '../engine/art.ts'
+import {shapeLook,type ArtLayer,type ShapeOwnKey} from '../engine/art.ts'
 import {instrumentUseText} from '../engine/inherit.ts'
 import {chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
-import {InstrumentSelect} from './InstrumentOptions.tsx'
+import {InstrumentSelect,PadSelect} from './InstrumentOptions.tsx'
 import {SoundsOverview} from './SoundsOverview.tsx'
 import {Jump,section} from './Jump.tsx'
 import {ShapesPlace} from './Guide.tsx'
@@ -26,14 +26,17 @@ import {voiceCap,detectDevice} from '../engine/audio.ts'
 import {hasCopies,speedMatchesPitch} from '../visualizers/lanes.ts'
 import {detailModes,detailSetting,writeDetail,type DetailMode} from '../visualizers/detail.ts'
 
-// The shape picked in Layers (App): its own Music settings over the scene's, its mix, and Reset to scene.
-export type ShapeView={title:string;content:Score;art:ArtLayer;state:(key:ShapeOwnKey)=>'own'|'scene'|'differs'
-  set:(patch:Partial<Score>)=>void;setArt:(patch:Partial<ArtLayer>)=>void;reset:(keys:ShapeOwnKey[],art?:('pan'|'send'|'transpose')[])=>void}
+// The shape picked in Layers (App): its own settings over the scene's, its mix, and Reset to scene.
+// set's keep marks settings as the shape's own even when their value is the scene's.
+export type ShapeView={title:string;content:Score;art:ArtLayer;state:(key:ShapeOwnKey)=>Own
+  set:(patch:Partial<Score>,keep?:ShapeOwnKey[])=>void;setArt:(patch:Partial<ArtLayer>)=>void;reset:(keys:readonly ShapeOwnKey[],art?:('pan'|'send'|'transpose')[])=>void}
 // Shape octave (Music): the shape's transpose in whole octaves.
 const octaveShifts=[-24,-12,0,12,24]
 // Reset melody to scene: these, and Harmony (set in Rhythm, where its dot shows).
 const melodyKeys:ShapeOwnKey[]=['mode','melodyShape','attack','release','blend','harmony']
-export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,focus,shape,named}:{stacked?:boolean;focus?:{group:number;n:number};tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;jump?:(to:typeof startChoices[number])=>void;change:(patch:Partial<Score>)=>void
+export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,shape,named}:{
+  // The picked layer's name, in a scene of several shapes.
+  stacked?:string;focus?:{group:number;n:number};tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;jump?:(to:typeof startChoices[number])=>void;change:(patch:Partial<Score>)=>void
   shape?:ShapeView;named?:(part:string|undefined)=>void}){
   // A voice group picked in Layers (scene rail) selects its first voice.
   const [selected,select]=useState(()=>focus&&!s.ensemble&&!s.conversation&&!s.harmonograph?groupStart(s,focus.group):0)
@@ -43,12 +46,14 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   // Detail is this device's, not the scene's (detail.ts).
   const [detail,setDetail]=useState(detailSetting.mode)
   const i=Math.min(selected,s.count-1),l=s.layers[i]
-  // Music and Mix with a shape picked: its settings, each the scene's unless it keeps its own.
-  const sh=tab==='Music'||tab==='Mix'?shape:undefined
+  // Music, Mix and Visuals with a shape picked: its settings, each the scene's unless it keeps its own.
+  const sh=tab==='Music'||tab==='Mix'||tab==='Visuals'?shape:undefined
   const own=<K extends ShapeOwnKey>(key:K):Score[K]=>sh?sh.content[key]:s[key]
   const setOwn=(patch:Partial<Score>)=>sh?sh.set(patch):change(patch)
-  const owned=(keys:ShapeOwnKey[])=>!!sh&&keys.some(k=>sh.state(k)!=='scene')
+  const owned=(keys:readonly ShapeOwnKey[])=>!!sh&&keys.some(k=>sh.state(k)!=='scene')
   const whole=sh?' · whole scene':''
+  // What a scene-wide edit reaches, said where the main layer is picked in a scene of several shapes.
+  const followed=!sh&&s.stack?.some(v=>v.id)&&<p>Every shape follows these settings unless it keeps its own. Pick a shape in Layers to see and change its own.</p>
   // Editing (App) names the part open in Parts: a voice here, a group or part in its own editor.
   const [partName,namePart]=useState<string>()
   const voiceName=l&&(l.name||'Voice '+(i+1))
@@ -56,15 +61,15 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   const layer=(patch:Partial<Layer>)=>change({
     ...('drift' in patch||'multiplier' in patch||'phase' in patch?{settle:false}:{}),
     layers:s.layers.map((v,j)=>i===j?{...v,...patch}:v)})
-  function slider(label:string,value:number,min:number,max:number,set:(v:number)=>void,unit='%',step=1){
-    return <label className="slider">{label}<Hint name={label}/><span className="accentText">{value}{unit}</span>
+  function slider(label:string,value:number,min:number,max:number,set:(v:number)=>void,unit='%',step=1,own?:Own){
+    return <label className="slider">{label}<OwnMark state={own}/><Hint name={label}/><span className="accentText">{value}{unit}</span>
       <input type="range" step={step} min={min} max={max} value={value} onChange={e=>set(+e.target.value)}/></label>
   }
   function range(key:keyof Score,label:string,min=0,max=100,unit='%'){
     return slider(label,Number(s[key]),min,max,v=>change({[key]:v}),unit)
   }
   function field(key:keyof Score,label:string,values:readonly (string|number)[],names?:string[]){
-    return <label>{label}<Hint name={label}/><select value={String(s[key])} onChange={e=>change({[key]:values[e.target.selectedIndex]})}>
+    return <label>{label}{key==='palette'&&<OwnMark state={sh?.state(key)}/>}<Hint name={label}/><select value={String(s[key])} onChange={e=>change({[key]:values[e.target.selectedIndex]})}>
       {values.map((v,j)=><option key={v} value={v}>{names?.[j]??v}</option>)}</select></label>
   }
   function edit(action:Edit,disabled:boolean){
@@ -80,8 +85,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     return <Dial label={label} value={Number(s[key]??fallback)} min={min} max={max} unit={unit} step={step} disabled={disabled}
       set={v=>change({[key]:v})}/>
   }
-  // A Music dial the picked shape can keep as its own.
-  function ownDial(key:'attack'|'release'|'blend',label:string,fallback:number,min=0,max=100,unit='%',step=1){
+  // A dial the picked shape can keep as its own.
+  function ownDial(key:'attack'|'release'|'blend'|'trail'|'glow'|'links',label:string,fallback:number,min=0,max=100,unit='%',step=1){
     return <Dial label={label} value={Number(own(key)??fallback)} min={min} max={max} unit={unit} step={step} own={sh?.state(key)}
       set={v=>setOwn({[key]:v})}/>
   }
@@ -127,7 +132,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     Strings:['the strings on the left','the strings on the right'],Cascade:['the lines on the left','the lines on the right'],
     Lissajous:['the small figures','the large figures'],Ripples:['the pools near the centre','the pools further out'],
     Spokes:['the short spokes near the centre','the long spokes near the edge'],Plate:['the simplest figures','the most intricate figures'],
-    Seeds:['the seeds at the centre','the seeds at the rim'],Epicycles:['the long arms near the centre','the short arms at the tip']}
+    Seeds:['the seeds at the centre','the seeds at the rim'],Epicycles:['the long arms near the centre','the short arms at the tip'],
+    Billiards:['the small tables inside','the large tables outside']}
   const [inner,outer]=grouped?['the inner lane of each group','its outer lane']:where[s.view??'Orbits']??where.Orbits
   const layoutText=layout==='Voice order'?(grouped?'Note 1 of each phrase takes the inner lane and the last note the outer lane, whatever their pitch.':'Voices keep their numbered lanes: voice 1 is innermost, on the left or smallest.')
     :layout==='Speed order'?(grouped?'The notes of a phrase share one speed, so Speed order draws low notes inside, as Low inside does.':'Fastest voices on '+inner+', slowest on '+outer+': one wave from inside out, like a row of pendulums.')
@@ -136,7 +142,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   const speedText=grouped||special||tab!=='Visuals'?'':speedMatchesPitch(s)?layout==='Speed order'?' Here the fastest voices are also the lowest, so Speed order draws the same lanes as Low inside.':''
     :' In this scene speed and pitch order disagree: the low notes are not all the fastest, so Speed order mixes the pitches.'
   const pitchLayout=<>
-    <label>Pitch layout<Hint name="Pitch layout"/><select value={layout} onChange={e=>change({pitchLayout:e.target.value as Score['pitchLayout']})}>
+    <label>Pitch layout<OwnMark state={sh?.state('pitchLayout')}/><Hint name="Pitch layout"/><select value={layout} onChange={e=>change({pitchLayout:e.target.value as Score['pitchLayout']})}>
       {pitchLayouts.map(v=><option key={v} value={v}>{{'Low inside':'Low inside → high outside','High inside':'High inside → low outside','Voice order':'Voice order','Speed order':'Speed order · fastest inside'}[v]}</option>)}
     </select></label>
     <p>{layoutText}{speedText}{!grouped&&s.trigger==='Intersection'&&(s.view??'Orbits')==='Orbits'?' Path intersections keep voice order on Orbits, because each circle’s place sets when it plays.':''} Only the drawing moves: timing and sound stay the same.</p>
@@ -163,7 +169,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     :s.shareRings?'Voice groups that are copies share one set of rings, so their arms turn as true rotations.'
     :'Turn on to draw voice groups that are copies on one set of rings, so their arms sit at equal distances.'
   const sharedRings=<>
-    <div className="row"><button aria-pressed={!!s.shareRings} onClick={()=>change({shareRings:s.shareRings?undefined:true})}>Copies share rings</button></div>
+    <div className="row"><span><button aria-pressed={!!s.shareRings} onClick={()=>change({shareRings:s.shareRings?undefined:true})}>Copies share rings</button><OwnMark state={sh?.state('shareRings')}/></span></div>
     <p>{ringsText} Only the drawing moves.</p>
   </>
   const shapeText:Record<string,string>={
@@ -172,7 +178,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     'Chord arpeggio':'From the lowest voice up, each voice plays the next tone of the current chord. On a chord change each voice moves to a nearby tone.',
     'Pentatonic':'From the lowest voice up, each voice plays the next note of the scale’s pentatonic set, so no two neighbours are a semitone apart.'}
   // What each tab edits, and its sections in the order they appear.
-  const arrangement=(stacked?'This shape · ':'')+(talking?'Conversation':pens?'Harmonograph':piecing?'Pieces':grouped?'Repeating groups':'Individual voices')
+  const arrangement=(stacked?stacked+' · ':'')+(talking?'Conversation':pens?'Harmonograph':piecing?'Pieces':grouped?'Repeating groups':'Individual voices')
   const bass=!!s.progression&&s.ensemble?.texture!=='Notes only'
   const basses=grouped||special?0:s.layers.filter((v,j)=>j<s.count&&v.role==='Bass').length
   // Bass voice octave: whether one octave lower would change any Bass voice's first note.
@@ -290,24 +296,24 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
         {dial('effectsLevel','Effects',clearMix.effectsLevel)}
       </div>
       <p>Ambience controls bass, chord pad and Air. Effects controls the reverb, echo, chorus, reflections and shimmer returns.</p>
-      <hr/><strong {...section('Body & bloom')}>Resonance</strong>
+      <hr/><strong {...section('Body & bloom')}>Resonance{whole}</strong>
       <div className="dials">{dial('resonance','Resonance',0)}</div>
       <p>Adds low body under each note, low strings in the key that ring in sympathy, and a deep bloom when many notes land together. It also softens ducking and limiting. 0% is the original sound.</p>
-      <hr/><strong {...section('Room for notes')}>Make room for each note</strong>
+      <hr/><strong {...section('Room for notes')}>Make room for each note{whole}</strong>
       <div className="dials">
         {dial('duckDepth','Ducking',clearMix.duckDepth,0,15,' dB',1,!s.progression?.length)}
         {dial('duckRecovery','Recovery',clearMix.duckRecovery,100,2500,' ms',25,!s.progression?.length)}
       </div>
       <p>{s.progression?.length?'Each strike briefly lowers the ambience. Set Ducking to 0 dB to keep the background steady.':'Ducking works with Chord progression on. Turn it on in Music to make room for each note. Air stays steady without it.'}</p>
-      <hr/><strong {...section('Background')}>Background levels</strong>
+      <hr/><strong {...section('Background')}>Background levels{whole}</strong>
       <div className="dials">{dial('air','Air',0)}
         {!!s.progression?.length&&s.ensemble?.texture!=='Notes only'&&<>{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}</>}
       </div>
       {!s.progression?.length?<p>Enable Chord progression in Music to hear the sustained bass and pad.</p>:
         s.ensemble?.texture==='Notes only'&&<p>Choose a chord sound in Music to hear bass and pad.</p>}
-      <hr/><strong {...section('Effect levels')}>Effects levels</strong>
+      <hr/><strong {...section('Effect levels')}>Effects levels{whole}</strong>
       <div className="dials">{dial('space','Reverb',46)}{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}</div>
-      <hr/><strong {...section('Space & depth')}>Space & depth</strong>
+      <hr/><strong {...section('Space & depth')}>Space & depth{whole}</strong>
       <div className="dials">{dial('chorus','Chorus',0)}
         <Dial label="Chorus rate" value={s.chorusRate??.25} min={.05} max={1} step={.05} unit=" Hz" format={v=>v.toFixed(2)} set={v=>change({chorusRate:Math.round(v*100)/100})}/>
         {dial('reflections','Reflections',0)}{dial('roomSize','Room size',100,50,150)}{dial('shimmer','Shimmer',0)}</div>
@@ -316,7 +322,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     </>}
     {tab==='Music'&&<>
       {sh?<p className="shapeOwn">{sh.title} plays the scene’s sound unless it keeps its own: a gold dot <OwnMark state="own"/> marks an own setting, and Reset to scene follows the scene again. Key, scale, chords, bass and echo are the whole scene’s, so every shape stays in tune.</p>
-        :s.stack?.some(v=>v.id)&&<p>Every shape follows these settings unless it keeps its own. Pick a shape in Layers to see and change its own.</p>}
+        :followed}
       <strong {...section('Instruments')}>Note instruments{sh&&' · '+sh.title}</strong>
       <div className="pair"><label>Instrument<OwnMark state={sh?.state('sound')}/><Hint name="Instrument"/><InstrumentSelect label="Instrument" value={own('sound')} set={v=>setOwn({sound:v as Score['sound']})}/></label>
         <label>Second voice<OwnMark state={sh?.state('overlay')}/><Hint name="Second voice"/><InstrumentSelect label="Second voice" value={own('overlay')??'Off'} first="Off" set={v=>setOwn({overlay:v==='Off'?undefined:v as Score['overlay']})}/></label></div>
@@ -326,9 +332,9 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
         </select></label>
         <div className="row"><button className="resetOwn" disabled={!owned(['sound','overlay'])&&!sh.art.transpose} onClick={()=>sh.reset(['sound','overlay'],['transpose'])}>Reset sound to scene</button></div>
       </>}
-      <p className="instrumentUse">{instrumentUseText(sh?sh.content:s)}</p>
-      <SoundsOverview score={s} change={change}/>
-      <SoundDesigner score={s} change={change}/>
+      <p className="instrumentUse">{sh?instrumentUseText(sh.content,'Parts'):instrumentUseText(s)}</p>
+      <SoundsOverview score={s} change={change} shape={!!sh}/>
+      <SoundDesigner score={s} change={change} shape={sh}/>
       <hr/><strong {...section('Key & scale')}>Key & scale{whole}</strong>
       <div className="pair">{field('root','Key',keys.map((_,j)=>j),keys)}{field('octave','Base octave',[2,3,4])}</div>
       <label>Scale<Hint name="Scale"/><select value={s.scale} onChange={e=>{
@@ -386,6 +392,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
         </div>
         {slider('Bass tuning',s.bassOffset??0,-12,12,bassOffset=>change({bassOffset}),' st')}
         <p>Deep (−1) already reaches G0 to F♯1, the floor of hearing, so the sustained bass goes no lower. Bass voice octave moves the struck Bass voices.</p>
+        <label>Pad instrument<Hint name="Pad instrument"/><PadSelect value={s.padSound} set={padSound=>change({padSound})}/></label>
         <div className="dials">{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}{!s.ensemble&&!special&&dial('harmony','Harmony',85)}</div></>}
       <hr/><strong {...section('Melody')}>Melody & envelope{sh&&' · '+sh.title}</strong>
       {(sh?!sh.content.ensemble:!s.ensemble&&!special||s.stack?.some(v=>v.content&&!v.content.ensemble))&&<label>Melodic motion<OwnMark state={sh?.state('mode')}/><Hint name="Melodic motion"/>
@@ -494,7 +501,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       {pens&&<PenVisuals score={s} change={change}/>}
       {piecing&&<PieceVisuals score={s} change={change}/>}
       {!grouped&&!special&&<><strong {...section('Views')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
-        <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option><option>Seeds</option><option>Epicycles</option><option>Orrery</option><option>Moiré</option><option>Farey</option>
+        <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option><option>Seeds</option><option>Epicycles</option><option>Orrery</option><option>Moiré</option><option>Billiards</option><option>Farey</option>
       </select></label>
       {s.view==='Orrery'&&<OrreryOptions score={s} change={change}/>}
       {s.view==='Moiré'&&<MoireOptions score={s} change={change}/>}
@@ -534,11 +541,14 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
           :<p>{s.trigger==='Intersection'?'Path intersections keep the orbits round, so Orbit flattening is off.':'Choose Orbits to flatten the rings with Orbit flattening.'}</p>}
         <p>A full 3D camera with tilt, turn and zoom is in Repeating groups (<ShapesPlace/>).</p>
       </>}
-      <hr/><strong {...section('Color & light')}>Color & light</strong>
+      <hr/><strong {...section('Color & light')}>Color & light{sh&&' · '+sh.title}</strong>
+      {sh?<p className="shapeOwn">{sh.title} looks like the scene unless it keeps its own: a gold dot <OwnMark state="own"/> marks an own setting, and Reset look to scene gives back all of them, with Pitch layout, Copies share rings and Cue lead further down. Its view, path, camera and strike points are always its own.</p>:followed}
       {field('palette','Palette',Object.keys(palettes))}
-      <div className="dials">{dial('trail','Trail',65)}{dial('glow','Bloom',72)}{dial('links','Links',20)}</div>
-      <div className="row"><button aria-pressed={!!s.chains} onClick={()=>change({chains:s.chains?undefined:true})}>Chains</button></div>
+      <div className="dials">{ownDial('trail','Trail',65)}{ownDial('glow','Bloom',72)}{ownDial('links','Links',20)}</div>
+      <div className="row"><span><button aria-pressed={!!s.chains} onClick={()=>change({chains:s.chains?undefined:true})}>Chains</button><OwnMark state={sh?.state('chains')}/></span>
+        {sh&&<button className="resetOwn" disabled={!owned(shapeLook)} onClick={()=>sh.reset(shapeLook)}>Reset look to scene</button>}</div>
       <p>{talking?'Chains joins the last dozen notes in the order they were said. Links sets how bright the lattice path is.':piecing?'Trail and Chains are not used by a piece. Bloom lights each note as it sounds.':pens?'Chains joins the pen tips, inner to outer. Links joins two pens when they strike together. Trail keeps the strike rings longer and Bloom lights the pen tips.':grouped?'Chains shows each group’s strand, the line Links draws, even with Links at zero.':s.view==='Plate'?'Chains threads each voice group’s wheels round the plate, low notes to high. On Plate the sand joins the voices, so Links draws nothing.':'Chains threads each voice group on one thin line, low notes to high.'}</p>
+      {sh&&<><hr/><strong>Background · whole scene</strong></>}
       {slider('Star field',s.stars??100,0,100,stars=>change({stars}))}
       <div className="dials">{dial('currentDepth','Bass currents',50)}{dial('currentPeriod','Pass time',48,12,180,' s')}</div>
       <label>Detail<Hint name="Detail"/><select value={detail} onChange={e=>{const m=e.target.value as DetailMode;writeDetail(m);setDetail(m)}}>
@@ -558,7 +568,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
         {pitchLayouts.map(v=><option key={v} value={v}>{{'Low inside':'Low inside → high outside','High inside':'High inside → low outside','Voice order':'Voice order','Speed order':'Speed order · fastest inside'}[v]}</option>)}
       </select></label>:pitchLayout}
       {!grouped&&!special&&sharedRings}
-      {slider('Cue lead',s.cueSeconds??2,0,6,cueSeconds=>change({cueSeconds}),' s',.5)}
+      {slider('Cue lead',s.cueSeconds??2,0,6,cueSeconds=>change({cueSeconds}),' s',.5,sh?.state('cueSeconds'))}
       <p>{special?'':grouped?s.camera?'Drag the 3D stage to rotate it. ':'':'Click a point to audition its voice. '}Use Zen for an unobstructed view.</p>
     </>}
   </>

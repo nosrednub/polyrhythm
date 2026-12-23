@@ -18,7 +18,7 @@ const only=args.find(a=>a.startsWith('--view='))?.slice(7)
 const server=await createServer({root:join(import.meta.dirname,'..'),server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
 await server.listen()
 const browser=await launchBrowser()
-const views=['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Farey'].filter(v=>!only||v===only)
+const views=['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Farey'].filter(v=>!only||v===only)
 try{
   for(const [name,device,throttle] of [['desktop',{viewport:{width:1440,height:900},deviceScaleFactor:2},1],['phone',{viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true},4]]){
     if(!want(name))continue

@@ -30,7 +30,7 @@ Lost? Press **/** and type what you want, such as "slower", "bass" or "camera". 
 
 ## Scenes and arrangements
 
-The studio has thirty-three built-in scenes (Composition, top left; Scene on phones). A few to start with:
+The studio has thirty-five built-in scenes (Composition, top left; Scene on phones). A few to start with:
 
 - **Long Arc**: thirty voices on Lissajous curves that separate and meet again over one hour.
 - **Still Water**: four orbits making 2, 3, 4 and 5 turns in 48 seconds, over a low root and a soft pad.
@@ -45,13 +45,14 @@ The studio has thirty-three built-in scenes (Composition, top left; Scene on pho
 - **Venus Rose** and **Resonant Chain**: planets on Orrery. Venus orbits 13 times while Earth orbits 8, so the line between them weaves a five-petal rose and their conjunctions trace a pentagram; Resonant Chain plays the seven planets of TRAPPIST-1 on their chain of ratios ([notes](docs/compositions/orrery.md)).
 - **Mediant**: arithmetic on Farey. The rim is one cycle, and every strike is a fraction of it with its own circle. Twelve voices share the fractions out, one voice each ([notes](docs/compositions/farey.md)).
 - **Silk** and **Rosette**: gratings on Moiré. Each voice turns a fine grating, and where two overlap their interference draws huge, slow fans and swirls that open and close as often as the voices' turns differ, and clear when they meet ([notes](docs/compositions/moire.md)).
+- **Corner to Corner** and **Carom**: balls on Billiards. Each rolls round its own table and plays the cushions it meets, two against three or three against four, and all come home to the top corner together ([notes](docs/compositions/billiards.md)).
 - **Ground in G Minor**, **Broken Chords in C** and **Prelude in C**: Pieces. Slow piano music after Handel's Passacaglia and Bach's Prelude in C, with voices improvising variations over the ground, or the prelude played as written ([notes](docs/plans/pieces.md)).
 - **Sixfold**: repeating groups, a phrase copied around a path with gentle drift.
 - **Five · Seven · Eleven** and **Three against Two**: classic polyrhythms you can hear clearly.
 
 Every scene is one of five arrangements, chosen on the left. Each keeps its own edits, so you can switch back at any time.
 
-- **Individual voices**: every voice has its own speed. Thirteen views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes, Plate, Seeds, Epicycles, Orrery, Moiré and Farey.
+- **Individual voices**: every voice has its own speed. Fourteen views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes, Plate, Seeds, Epicycles, Orrery, Moiré, Billiards and Farey.
 - **Repeating groups**: a short phrase copied around a path (Circle, Polygon, Star, Petals or Pendulum), in 2D or 3D.
 - **Conversation** (the Iris tile): rings turn round a vertical line, and a voice sings only where enough of them cross it together.
 - **Harmonograph** (the Rosette tile): pens on damped pendulums draw slowly turning figures and ring where they cross the centre lines.
@@ -74,6 +75,9 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 
 ![Silk on the Moiré view](docs/screenshots/silk.jpg)
 *Silk on Moiré, 48 seconds into its four-minute cycle. Each of the four voices turns a fine ring grating, centred a little toward it; where neighbouring gratings overlap, their interference glows as fans of soft rays. The fans open as the voices drift apart and close again as they meet.*
+
+![Carom on the Billiards view](docs/screenshots/carom.jpg)
+*Carom on Billiards. Each ball rolls round its own table, low notes inside, and plays each cushion as it meets it. The gold lines are the whole weave of the largest table's slope. All the balls come home to the top corner together.*
 
 ![Between the Words: a Conversation of rings round a vertical line](docs/screenshots/between-the-words.jpg)
 *Between the Words, a Conversation: twelve rings turn round the iris, and the voice sings only where enough of them cross the line together. Each note is a seed on the spiral, over a faint lattice of chords. Rhythm shows Rings, Agreement and how long a conversation lasts.*
@@ -99,7 +103,7 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 - **Shuffle options** (▾ beside Shuffle) choose the mood, arrangement and number of notes, and what to keep from this scene. **More like this** gives a new number of the same kind; **Add as layer** stacks a lighter shuffle on this scene.
 - **← and →** step through the last 30 scenes you opened, edits included.
 - **Randomize** (beside Shuffle, or Shift+D) draws every setting at random. It is not checked for calm, so some scenes are rough.
-- **New scene** walks you through six steps while the stage plays: how it moves (a view, a path, Iris or Rosette), voices and symmetry, how they meet, harmony, sounds and colour and light. Each choice is one Undo step; Finish keeps it as a normal scene.
+- **New scene** walks you through six steps while the stage plays: how it moves (a view, a path, Iris, Rosette or a piece), voices and symmetry, how they meet, harmony, sounds and colour and light. Each choice is one Undo step; Finish keeps it as a normal scene.
 - A discovery number and its version open the same scene in any browser. Library → Discovery number recalls one; Version is v7 by default, and v1 to v6 still recall exactly.
 
 ![A Discovery v7 shuffle on Spokes](docs/screenshots/shuffle-v7.jpg)

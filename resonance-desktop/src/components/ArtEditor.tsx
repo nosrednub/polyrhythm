@@ -1,10 +1,11 @@
 import {ensembleDefaults} from '../engine/ensemble.ts'
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
-import {artTransform,artLayers,duplicateArt,maxArtLayers,type ArtLayer} from '../engine/art.ts'
+import {artTransform,artLayers,duplicateArt,maxArtLayers,shapeSetting,type ArtLayer} from '../engine/art.ts'
 import {type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {outline} from '../visualizers/ensemble.ts'
 import {Hint} from './Hint.tsx'
+import {OwnMark} from './Dial.tsx'
 import {ShapesPlace} from './Guide.tsx'
 
 export function bounded(n:number,a:number,b:number){return Math.min(b,Math.max(a,n))}
@@ -81,9 +82,9 @@ export function ArtEditor(props:EditProps&{back:()=>void}){
     </select></label>}
     {l.repeats>1&&(l.radial?num('radius','Radius %',0,150,100):<div className="pair">{num('dx','Step X %',-200,200,100)}{num('dy','Step Y %',-200,200,100)}</div>)}
     <hr/><strong>Layer sound</strong>
-    <label>Shape instrument<Hint name="Shape instrument"/><InstrumentSelect label="Shape instrument" value={source.sound} set={v=>change({sound:v as Score['sound']})}/></label>
+    <label>Shape instrument<OwnMark state={shapeSetting(props.score,l,'sound')}/><Hint name="Shape instrument"/><InstrumentSelect label="Shape instrument" value={source.sound} set={v=>change({sound:v as Score['sound']})}/></label>
     <div className="pair">{num('level','Level %',0,150)}{num('transpose','Semitones',-36,36)}{!!l.id&&num('rate','Rate ×',.0625,8)}</div>
-    <p>Music and Mix set the shared harmony and background. The main layer sets the clock. Individual instruments override the shape instrument.</p>
+    <p>{l.id?'Changing it keeps it as this shape’s own; a part with its own sound still plays that.':'The main layer’s instrument is the scene’s: shapes without their own follow it. The main layer also sets the clock.'}</p>
   </div>
 }
 
