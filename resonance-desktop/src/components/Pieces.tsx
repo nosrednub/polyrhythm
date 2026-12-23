@@ -1,11 +1,12 @@
 import {useRef,useState} from 'react'
 import {keys,timeLabel,playbackBpm,type Score} from '../engine/score.ts'
-import {pieceWorks,pieceWork,pieceHarmony,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceViews,maxPieceVoices,workScore,type Piece,type PieceScore} from '../engine/piece.ts'
+import {pieceWork,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceViews,maxPieceVoices,type Piece,type PieceScore} from '../engine/piece.ts'
 import {pieceBeats,pieceVoices} from '../engine/pieces.ts'
-import {readSmf,inferChords,SmfError} from '../engine/smf.ts'
-import {validPieceScore} from '../engine/library.ts'
-import {libraryScores} from '../pieces/index.ts'
+import {workPatch,scorePatch} from '../engine/pieceScene.ts'
+import {readSmf,SmfError} from '../engine/smf.ts'
+import {libraryScores,libraryEntry,loadLibraryScore,libraryFailed} from '../pieces/index.ts'
 import {Hint} from './Hint.tsx'
+import {PieceOptions} from './PieceOptions.tsx'
 import {slider} from './Slider.tsx'
 import {section} from './Jump.tsx'
 import {PartMixer,type PartFocus} from './PartMixer.tsx'
@@ -20,30 +21,12 @@ const pathText:Record<string,string>={
   Variations:'The ground repeats, and the variation voices sing over it: none in the first statement, then one by one and back, a breath.',
   Play:'The piece plays as written, then again. Variation voices rest.',
   Perform:'Play a MIDI keyboard (connect it in Mix → MIDI): the stage draws every key you hold, and the sustain pedal holds notes as on a piano. The ground can play under you.'}
-// Public-domain scores (docs/pieces/SOURCES.md), each its own chunk, loaded when chosen.
-const libraryFiles=import.meta.glob<{default:PieceScore}>('../pieces/*.json')
-// A work's key, tempo and chords come with it, so the chord bed and the variation voices follow its harmony.
-export function chooseWork(s:Score,id:string):Partial<Score>{
-  const w=pieceWork(id)
-  if(!w)return {}
-  const p=s.piece!,path=w.path==='Play'?(p.path==='Perform'?p.path:'Play'):p.path==='Play'?undefined:p.path
-  const {progression,voicings}=pieceHarmony(workScore(id))
-  // The works' own soft pad, and no sustained bass (their bass plays the bass).
-  return {piece:{...p,work:id,path},root:w.key,scale:w.scale,bpm:w.bpm,progression,voicings,pad:14,bass:0}
-}
 export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?:(text:string)=>void}){
   const p=s.piece!,work=p.work==='file'?undefined:pieceWork(p.work),file=useRef<HTMLInputElement>(null)
   const voices=pieceVoices(s),chords=p.work==='file'?!!p.file?.chords?.length:true
   const [problem,setProblem]=useState('')
-  // A score plays as written at its own tempo. Its chords, read from its notes a bar at a time,
-  // become the scene's chord clock, so variation voices (Piece path: Variations) can follow it.
-  // The score is the harmony: the sustained bass and pad rest (Mix brings them back).
   function play(read:PieceScore,name:string){
-    const score=read.chords?.length?read:{...read,chords:inferChords(read)}
-    validPieceScore(score)
-    const bpm=Math.max(12,Math.min(160,Math.round(score.tempo[0][1])))
-    change({piece:{...p,work:'file',file:score,fileName:name.slice(0,200),path:p.path==='Perform'?'Perform':'Play'},bpm,...pieceHarmony(score),pad:0,bass:0,
-      ...score.key?{root:score.key.root,scale:score.key.scale}:{}})
+    change(scorePatch(p,read,name))
     setProblem('')
   }
   async function open(f:File){
@@ -54,22 +37,16 @@ export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?
     }catch(e){setProblem(e instanceof SmfError?e.message:'This file could not be read as a MIDI file.')}
   }
   async function choose(value:string){
-    if(!value.startsWith('score:')){change(chooseWork(s,value));return}
-    const entry=libraryScores.find(x=>'score:'+x.id===value),load=entry&&libraryFiles['../pieces/'+entry.id+'.json']
-    if(!entry||!load)return
-    try{play((await load()).default,entry.title)}catch{setProblem('This score could not be loaded. Check the connection and try again.')}
+    const entry=libraryEntry(value)
+    if(!entry){change(workPatch(p,value));return}
+    try{play(await loadLibraryScore(entry.id),entry.title)}catch{setProblem(libraryFailed)}
   }
   const shown=p.work==='file'?libraryScores.find(x=>x.title===p.fileName&&p.file?.fidelity==='as written'):undefined
   const seconds=pieceBeats(s)*60/playbackBpm(s)
   return <>
     <strong {...section('The piece')}>The piece</strong>
     <label>Piece<Hint name="Piece"/><select value={shown?'score:'+shown.id:p.work} onChange={e=>void choose(e.target.value)}>
-      <optgroup label="Grounds and figures">
-        {pieceWorks.map(w=><option key={w.id} value={w.id}>{w.title} · {w.after}</option>)}
-      </optgroup>
-      <optgroup label="Public-domain scores, as written">
-        {libraryScores.map(x=><option key={x.id} value={'score:'+x.id}>{x.composer}: {x.title}</option>)}
-      </optgroup>
+      <PieceOptions/>
       {p.file&&!shown&&<option value="file">{p.fileName??'Your file'}</option>}
     </select></label>
     <p>{work?work.note+' Its chords are as commonly taught, so it is labelled “after”.':shown?shown.title+', '+shown.mood+'. As written, from the Mutopia Project edition typeset by '+shown.maintainer+' ('+(shown.licence==='Public Domain'?'public domain':'CC BY 3.0')+').'
@@ -116,6 +93,12 @@ export function PieceMusic({score:s,change}:{score:Score;change:Change}){
     <p>{p.hands==='Silent'?'Your keys make no sound here; the stage still draws them. Let Pianoteq or a DAW listen to the same keyboard for the sound, and send this scene’s notes there with MIDI output (Mix → MIDI).':'Keys played on a connected MIDI keyboard sound with the Keyboard sound in Mix → MIDI.'}</p>
   </>
 }
+const viewText:Record<typeof pieceViews[number],string>={
+  'Score wheel':'A turn is one ground (or one bar of a piece played as written). Pitch is the radius, low inside; each note lights as it sounds and sinks slowly inward, so the repetitions stack like tree rings.',
+  'Ground clock':'The twelve keys round a circle of fifths. The gold hand is the bass, stepping chord to chord; each variation voice is a ring whose dot goes round once a ground, so all meet at the top.',
+  Timeline:'A piano roll moving past a gold playhead: low notes at the bottom, each ground’s downbeat a gold line.',
+  Plate:'Every note rings a pattern of a square plate, low notes the simple ones, and sand gathers on its still lines. Notes that sound together make one figure.',
+  Seeds:'Every note drops the next seed of a golden spiral, in its part’s colour. The head is whole as a piece played as written comes round, or as the variation voices have entered and thinned out again.'}
 export function PieceVisuals({score:s,change}:{score:Score;change:Change}){
   const p=s.piece!,view=p.view??'Score wheel'
   return <>
@@ -123,9 +106,7 @@ export function PieceVisuals({score:s,change}:{score:Score;change:Change}){
     <label>Piece view<Hint name="Piece view"/><select value={view} onChange={e=>edit(s,change,{view:e.target.value==='Score wheel'?undefined:e.target.value as Piece['view']})}>
       {pieceViews.map(v=><option key={v}>{v}</option>)}
     </select></label>
-    <p>{view==='Score wheel'?'A turn is one ground (or one bar of a piece played as written). Pitch is the radius, low inside; each note lights as it sounds and sinks slowly inward, so the repetitions stack like tree rings.'
-      :view==='Ground clock'?'The twelve keys round a circle of fifths. The gold hand is the bass, stepping chord to chord; each variation voice is a ring whose dot goes round once a ground, so all meet at the top.'
-      :'A piano roll moving past a gold playhead: low notes at the bottom, each ground’s downbeat a gold line.'} Keys you play are drawn in white.</p>
+    <p>{viewText[view]} {view==='Seeds'?'Keys you play open as white petals round the rim.':'Keys you play are drawn in white.'}</p>
     {slider('Rings shown',p.rings??6,1,12,rings=>edit(s,change,{rings:rings===6?undefined:rings}))}
     <p>How many past turns stay on the Score wheel.</p>
   </>

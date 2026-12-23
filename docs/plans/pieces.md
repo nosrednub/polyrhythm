@@ -141,7 +141,7 @@ These were recalled before any download. After the user approved downloads, all 
 
 ## The views
 
-All three draw from (score, beat) alone. Keys played live are drawn in white on each.
+All five draw from (score, beat) alone. Keys played live are drawn in white on each.
 
 - **Score wheel** (default): a spiral piano roll.
   - One turn is one ground, or one bar of a piece played as written.
@@ -153,6 +153,9 @@ All three draw from (score, beat) alone. Keys played live are drawn in white on 
   - The bass is a gold hand stepping chord to chord, and the ground's path is drawn round the circle. The passacaglia's descending fifths walk round it.
   - Each variation voice is a ring with its strikes marked and a dot that goes round once a ground, so all of them meet at the top at each downbeat.
 - **Timeline**: a piano roll moving past a gold playhead, with each ground's downbeat as a gold line.
+- **Plate** and **Seeds**: the Individual-voices drawers, given the piece's notes as strikes (`piecePlate`, `pieceSeeds`). [FEATURES.md](../FEATURES.md) says how each reads a piece.
+
+**Orrery** is left out on purpose. Its figures need planets that turn steadily, a whole number of times a cycle. A piece played as written has no such turns. In Variations the voices do, but which voices sing changes at each ground, so no figure builds up, and neighbouring counts (4:3, 3:2, 6:4) weave only a single petal. The Ground clock already draws those cycles.
 
 Screenshots from the first build: Ground in G Minor on the Score wheel and on the Ground clock, Broken Chords in C, and Prelude in C. Render your own with `npm run screenshots` once a shot is added, or open the presets.
 
@@ -204,9 +207,7 @@ None of this replaces MIDI out. Pianoteq, Logic or Bitwig stay the way to use th
 
 ## Left for later
 
-- **Pieces in New scene.** The New scene wizard has no Pieces tile yet. Its six steps are shaped for voices, patterns, Conversation and Harmonograph, and adding an arrangement there is a larger change.
 - **Pieces in Layers.** The Layers panel names a piece's layer ("Pieces · 3 variation voices") and lists its parts (Bass, Inner, Melody and the voices that sing) as child rows with solo and mute. The Instrument usage line, Every sound in this scene and Use as instrument read and write each part's own sound.
-- **Existing views.** Pieces does not drive Plate, Seeds or Orbits yet. Each piece's notes could ring Plate's figures or drop Seeds.
 - **More works:**
   - Chopin's E minor prelude: left-hand chords that move one note at a time. A voice-leading lattice view would suit it.
   - The Moonlight Sonata: a triplet ground.

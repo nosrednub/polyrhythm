@@ -1,5 +1,5 @@
 import {ToolFinder} from './components/Finder.tsx'
-import {artLayers,shareMusic,editShape,resetShape,shapeSetting,type ArtLayer} from './engine/art.ts'
+import {artLayers,shareScene,editShape,resetShape,shapeSetting,shapeApart,type ArtLayer} from './engine/art.ts'
 import {ShapePalette} from './components/ShapePalette.tsx'
 import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
 import {Hint} from './components/Hint.tsx'
@@ -133,18 +133,18 @@ export default function App(){
   }
   function change(patch:Partial<Score>){
     if(layer.lock){inform(lockedText(layer));return}
-    // The main layer is the scene: its instrument (Shape instrument) reaches the shapes that follow it, as Music's does.
-    if(!layer.content){setScore('sound' in patch?shareMusic(score,patch):{...score,...patch});return}
+    // The main layer is the scene: its look (Visuals) and instrument (Shape instrument) reach the shapes that follow it.
+    if(!layer.content){setScore(shareScene(score,patch,shapeApart));return}
     const shared:Partial<Score>={}
     // Start belongs to the transport, so the whole scene keeps it.
     for(const key of ['stars','currentPeriod','currentDepth','start'] as const)
       if(key in patch)(shared as Record<string,unknown>)[key]=patch[key]
-    // A Music setting changed here (Harmony in Rhythm, Shape instrument) becomes the shape's own.
+    // A shared setting changed here (Harmony in Rhythm, Shape instrument) becomes the shape's own.
     setScore({...editShape(score,layer.id,patch),...shared})
   }
-  // The picked shape's own sound and mix (Music and Mix, and its marks elsewhere); the main layer is the scene.
+  // The picked shape's own sound, mix and look (Music, Mix, Visuals, and its marks elsewhere); the main layer is the scene.
   const shape:ShapeView|undefined=layer.content&&{title:layer.title,content:layer.content,art:layer,state:key=>shapeSetting(score,layer,key),
-    set:patch=>{if(layer.lock)inform(lockedText(layer));else setScore(editShape(score,layer.id,patch))},
+    set:(patch,keep)=>{if(layer.lock)inform(lockedText(layer));else setScore(editShape(score,layer.id,patch,keep))},
     setArt:patch=>update(artLayers(score).map(v=>{
       if(v.id!==layer.id)return v
       const next={...v,...patch}
@@ -483,14 +483,14 @@ export default function App(){
     clearTimeout(burst.timer)
     burst.timer=window.setTimeout(()=>{knobs.current=undefined;if(h.gesture?.id===-7)h.gesture=null},700)
     const field=mixField[target]
-    if(field){setScore(shareMusic(player.score,{[field]:value}));say(target+' '+value+'%');return}
+    if(field){setScore(shareScene(player.score,{[field]:value}));say(target+' '+value+'%');return}
     const dial=target.toLowerCase() as FeelDial,from=burst.from[target]??=player.score
     if(!feelStatus(from,baseline.current)[dial].available)return
     // A field this sweep moved and the dial now leaves alone goes back to where the sweep began.
     const patch:Partial<Score>=applyFeel(from,{[dial]:value},baseline.current)
     for(const k of burst.touched)if(!(k in patch))(patch as Record<string,unknown>)[k]=from[k]
     for(const k of Object.keys(patch) as (keyof Score)[])burst.touched.add(k)
-    setScore(shareMusic(player.score,patch))
+    setScore(shareScene(player.score,patch))
     say(target+' '+value)
   }
   if(midiKit&&midi)midi.hooks={
@@ -508,7 +508,7 @@ export default function App(){
     allOff:()=>{liveAllOff(performance.now()/1000);for(const h of hands.current.values())h.release(player.mixer?.ctx.currentTime??0);hands.current.clear()},
     live:v=>{
       const s=player.score
-      setScore(shareMusic(s,midiKit.liveChord(s,chordWindow(player.played,player.beat()).index,v)))
+      setScore(shareScene(s,midiKit.liveChord(s,chordWindow(player.played,player.beat()).index,v)))
       say('Chord · '+voicingName(v))
     },
     knob,
@@ -544,7 +544,7 @@ export default function App(){
   }
   function writeMidiChords(link:MidiLink,mode:'append'|'replace'){
     const n=link.captured.length
-    setScore(shareMusic(player.score,midiKit!.writeChords(player.score,link.captured,mode)))
+    setScore(shareScene(player.score,midiKit!.writeChords(player.score,link.captured,mode)))
     link.clearChords()
     say((mode==='append'?'Added ':'Replaced the progression with ')+n+(n===1?' chord':' chords')+' · Undo restores it')
   }
@@ -846,10 +846,10 @@ export default function App(){
       {design&&drawing?<><strong>Draw a new shape</strong>
         <p>Click the stage to place a gold strike point. Add at least two more points, then click the first point or Close path.</p>
         <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} back={toLayers}/>:<>
-      {layer.lock&&tab!=='Feel'&&(!globalTab||!!layer.content)&&<p className="lockedLayer">{layer.title} is locked, so its settings stay as they are. Unlock it in Layers to edit it. Feel and the whole scene’s Music and Mix still reach it.</p>}
+      {layer.lock&&tab!=='Feel'&&(!globalTab||!!layer.content)&&<p className="lockedLayer">{layer.title} is locked, so its settings stay as they are. Unlock it in Layers to edit it. {layer.content?'Feel and scene-wide edits still reach what it does not keep as its own.':'Feel, Music and Mix still reach it.'}</p>}
       <Guide kind={editorScore.piece?'piece':editorScore.conversation?'talk':editorScore.harmonograph?'pens':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>
-      {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>}
-      <Controls key={layer.id} focus={groupFocus} shape={shape} named={namePart} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{
+      {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareScene(from,patch))}/>}
+      <Controls key={layer.id} focus={groupFocus} shape={shape} named={namePart} tab={tab} setTab={editTab} score={editorScore} stacked={score.stack&&score.stack.length>1?layer.title:undefined} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.
         if(layer.lock){inform(lockedText(layer));return}
         const beat=player.beat()*active.bpm/score.bpm*layer.rate,grid=active.grid
@@ -862,7 +862,7 @@ export default function App(){
         if(b===null)return
         player.seek(b)
         say(to+' · '+timeLabel(b*60/playbackBpm(s))+' into the scene')
-      }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>
+      }} change={globalTab?patch=>setScore(shareScene(score,patch)):change}/>
       {tab==='Mix'&&(midi?<Midi link={midi} score={score} connect={()=>void connectMidi(midi)} write={mode=>writeMidiChords(midi,mode)} say={say}/>:<><hr/><Loading label="MIDI"/></>)}
       </>}
       <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>← → · Alignments　 Shift+← · Replay<br/>Z · Zen　 F · Fullscreen　 Shift+D · Randomize　 [ ] · Panels　 Esc · Exit</p>

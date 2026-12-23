@@ -187,8 +187,9 @@ const plateBuffers={n:0,pos:new Float32Array(0),owner:new Int16Array(0),light:ne
 
 // Draw the plate on a stage centred at the origin with radius R: a dark plate in a thin gold
 // frame, its sand tinted by the voices whose lines it lies on, the loudest mode's lines faint,
-// a struck voice's lines glowing in its colour for a moment, and a bloom when the voices meet.
-export function drawPlate(c:CanvasRenderingContext2D,s:Score,b:number,R:number,lanes:Lane[],pal:string[],hits:PlateHit[],detail:number,flash:number){
+// a struck voice's lines glowing in its colour for a moment, and a bloom when the voices meet
+// (together, when the caller knows it, as a piece does).
+export function drawPlate(c:CanvasRenderingContext2D,s:Score,b:number,R:number,lanes:Lane[],pal:string[],hits:PlateHit[],detail:number,flash:number,together?:number){
   const t0=typeof performance!=='undefined'?performance.now():0
   const H=R*plateSide,g=plateGrains(detailCaps.grains[detail]),st=plateState(s,b,lanes,hits)
   if(plateBuffers.n!==g.n)Object.assign(plateBuffers,{n:g.n,pos:new Float32Array(2*g.n),owner:new Int16Array(g.n),light:new Uint8Array(g.n),order:new Int32Array(g.n)})
@@ -200,7 +201,7 @@ export function drawPlate(c:CanvasRenderingContext2D,s:Score,b:number,R:number,l
   c.save()
   // The plate itself, and a bloom when the voices meet.
   c.globalAlpha=.62;c.fillStyle='#080c13';c.fillRect(-H,-H,2*H,2*H)
-  const meet=st.together
+  const meet=together??st.together
   if(meet>.01){
     const glow=c.createRadialGradient(0,0,0,0,0,H*1.45)
     glow.addColorStop(0,'#f3d9a0');glow.addColorStop(.55,'#f3d9a033');glow.addColorStop(1,'#f3d9a000')

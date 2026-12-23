@@ -15,7 +15,7 @@
 .keyStrip .down,.keyStrip button:active{background:var(--mint)!important}
 .keyStrip button:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
 .soundActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
-.soundActions .accent{grid-column:1/-1}
+.soundActions .accent,.soundActions .useIn{grid-column:1/-1}
 .soundStatus{color:var(--dim);min-height:1.4em}
 /* Use as instrument: all parts, or only those set to Inherit. */
 .useChoice{flex-wrap:wrap;gap:6px;margin-top:8px}

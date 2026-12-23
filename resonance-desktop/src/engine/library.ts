@@ -1,5 +1,5 @@
 import {isBed} from './beds.ts'
-import {maxArtLayers,shapeMusicKeys} from './art.ts'
+import {maxArtLayers,shapeKeys} from './art.ts'
 import {moodNames as moods} from './moods.ts'
 import {everyView,validLook,validSound} from './kits.ts'
 import {isSoundRef,readSound,validSoundCopies,validSoundId,type SoundSpec} from './sounds.ts'
@@ -8,6 +8,7 @@ import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures}
 import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns,ringFamilies} from './iris.ts'
 import {penParts,maxPens,ratioSets,strikeModes,lineFades,penSymmetries} from './pendulum.ts'
 import {pieceWorks,pieceParts,pieceViews,pieceRhythms,maxPieceVoices,pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore} from './piece.ts'
+import {slopeFamilies} from './rhythm.ts'
 import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,orreryWeaves,orreryFades,moireGratings,moireDensities,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
 
 const prefix='resonance.library.v1.'
@@ -43,16 +44,17 @@ function partMixes(parts:unknown,n:number){
 }
 // An optional object of named choices: absent, or each key known and each value one of its choices.
 const choices=(o:unknown,t:Record<string,readonly unknown[]>)=>o===undefined||!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([k,v])=>Object.hasOwn(t,k)&&t[k].includes(v))
-const figureRanges:Record<string,[number,number]>={bell:[0,80],bow:[0,80],tilt:[0,90],wave:[0,90],terraces:[0,90],breath:[0,180],knot:[2,5]}
+const figureRanges:Record<string,[number,number]>={bell:[0,80],bow:[0,80],tilt:[0,90],wave:[0,90],terraces:[0,90],breath:[0,180],knot:[2,5],slope:[5,9]}
 export function validateScore(s:Score):Score{
   check(s&&typeof s.name==='string'&&s.name.length<=500&&Array.isArray(s.layers)&&Number.isInteger(s.layers.length)&&valid(s.layers.length,12,maxVoices))
   check(Number.isInteger(s.count)&&valid(s.count,2,s.layers.length)&&valid(s.bpm,12,160)&&valid(s.cycle,8,4096))
   check(s.view===undefined||everyView.includes(s.view))
   check(s.trigger===undefined||['Top','Geometry','Custom','Angle','Intersection','View'].includes(s.trigger))
   // View rhythm figures (rhythm.ts viewMarkers): degrees of a turn, short of the
-  // edge or the hub; knot is the figure ratio's a, a whole number 2 to 5.
+  // edge or the hub; knot is the figure ratio's a, a whole number 2 to 5;
+  // slope one of Billiards' families.
   check(s.figure===undefined||s.figure&&typeof s.figure==='object'&&!Array.isArray(s.figure)&&
-    Object.entries(s.figure).every(([k,v])=>Object.hasOwn(figureRanges,k)&&valid(v,...figureRanges[k])&&(k!=='knot'||Number.isInteger(v))))
+    Object.entries(s.figure).every(([k,v])=>Object.hasOwn(figureRanges,k)&&valid(v,...figureRanges[k])&&(k!=='knot'||Number.isInteger(v))&&(k!=='slope'||Object.hasOwn(slopeFamilies,v))))
   check(s.epoch===undefined||valid(s.epoch,0,1e9))
   check(s.userSounds===undefined||validSoundCopies(s.userSounds))
   check(Object.hasOwn(scales,s.scale)&&Object.hasOwn(palettes,s.palette)&&validInstrument(s.sound))
@@ -123,7 +125,7 @@ export function validateScore(s:Score):Score{
       check((a.solo===undefined||typeof a.solo==='boolean')&&(a.lock===undefined||typeof a.lock==='boolean'))
       // Per-shape sound and mix (art.ts): optional, and only on a shape.
       check((a.pan===undefined||valid(a.pan,-100,100))&&(a.send===undefined||valid(a.send,0,200)))
-      check(a.own===undefined||Array.isArray(a.own)&&a.own.length>0&&a.own.every((k,j)=>shapeMusicKeys.includes(k)&&a.own!.indexOf(k)===j))
+      check(a.own===undefined||Array.isArray(a.own)&&a.own.length>0&&a.own.every((k,j)=>shapeKeys.includes(k)&&a.own!.indexOf(k)===j))
       if(!a.id)check(a.own===undefined&&a.pan===undefined&&a.send===undefined)
       if(!a.id)check(a.content===undefined&&a.rate===1)
       else{

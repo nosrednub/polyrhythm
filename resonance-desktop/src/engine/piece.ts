@@ -35,7 +35,7 @@ export interface PieceScore {
 export const pieceNoteCap=20000,pieceBeatCap=20000,pieceTempoCap=512
 
 // ---------------------------------------------------------------- the scene's settings
-export const pieceViews=['Score wheel','Ground clock','Timeline'] as const
+export const pieceViews=['Score wheel','Ground clock','Timeline','Plate','Seeds'] as const
 // Variation rhythms: strikes every two bars for voices 1 to 4, the lowest voice fastest.
 // Whole numbers, so every voice meets the others again at each ground's downbeat.
 export const pieceRhythms:{name:string;per:number[]}[]=[
