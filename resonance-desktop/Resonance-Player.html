@@ -602,8 +602,181 @@ function penDrawing(c             ,n       )           {
   return {n,seed,D,quiet,pens,bass:{a:1,w:wb,p:Math.PI/2-Math.atan(d/wb),d}}
 }
 
+                                                  
+
+// Pieces (docs/plans/pieces.md): a scene kind of its own, like Conversation and
+// Harmonograph, for slow, intentional piano music. Three paths:
+// - Variations: a repeating ground (a bass and its chords) is the fixed pulse, and
+//   up to four voices improvise calm variations over it, one chord tone each per
+//   chord, at whole-number counts per ground, so every voice meets the others
+//   again at the ground's downbeat.
+// - Play: a piece's notes as written (a built-in, or a MIDI file the user opens).
+// - Perform: the notes a MIDI keyboard plays drive the stage; the ground can play
+//   under them or stay silent.
+// This module is data only: the note-score format, the built-in works and the
+// scene settings. No imports but types, so score.ts can build presets from it at
+// load (the portable player concatenates it before score.ts).
+
+// ---------------------------------------------------------------- note score, version 1
+// One pass of a piece. Beats are the score's own (a quarter note is a beat in 4/4);
+// tempo is a map of [beat, BPM], baked into steady beats when played (pieceBaked).
+// Each note is [beat, length in beats, MIDI note, velocity 1–127, part], part 0 the
+// bass, 1 the inner voices, 2 the melody. Each chord is the harmony from its beat on:
+// a Voicing (score.ts), tones in semitones over the root as the chord bed plays them.
+                                                          
+                                                                                           
+                             
+                  
+                                                                                
+                                                                                          
+                                                        
+                                                             
+                                        
+ 
+const pieceScoreVersion=1
+// Caps for an imported file kept in a scene (links are untrusted): notes, beats and tempo changes.
+const pieceNoteCap=20000,pieceBeatCap=20000,pieceTempoCap=512
+
+// ---------------------------------------------------------------- the scene's settings
+const piecePaths=['Variations','Play','Perform']         
+const pieceViews=['Score wheel','Ground clock','Timeline']         
+// Variation rhythms: strikes every two bars for voices 1 to 4, the lowest voice fastest.
+// Whole numbers, so every voice meets the others again at each ground's downbeat.
+const pieceRhythms                             =[
+  {name:'Gentle',per:[4,3,2,1]},{name:'Three against four',per:[3,4,6,2]},
+  {name:'Fives',per:[5,4,3,2]},{name:'Long notes',per:[2,3,1,4]}]
+const pieceRegisters                         =[['Middle · D4 to D6',62,86],['High · G4 to A6',67,93],['Low · G3 to G5',55,79],['Wide · D4 to A6',62,93]]
+                                                                                                  
+// Parts, by lane: the bass, the inner voices and the melody of the piece, then the variation voices.
+const pieceParts=['Bass','Inner','Melody','Voice 1','Voice 2','Voice 3','Voice 4']         
+const pieceLanes=7,pieceVoiceLane=3,maxPieceVoices=4
+const piecePartDefaults                      =[
+  {sound:'Felt Piano',volume:64,pan:-14,muted:false},
+  {sound:'Felt Piano',volume:50,pan:6,muted:false},
+  {sound:'Felt Piano',volume:58,pan:12,muted:false},
+  {sound:'Glass Bell',volume:44,pan:-34,muted:false},
+  {sound:'Celesta',volume:42,pan:30,muted:false},
+  {sound:'Harp',volume:42,pan:-18,muted:false},
+  {sound:'Vibraphone',volume:38,pan:44,muted:false}
+]
+                        
+                                                                             
+             
+                        
+                        
+                                                                             
+                                                                
+                                                                                                                          
+                                  
+                                                                                         
+                                               
+                                                   
+                                   
+                                                  
+ 
+const pieceDefaults      ={work:'ground-g-minor',voices:3,rhythm:'Gentle',low:62,high:86,seed:1}
+
+// ---------------------------------------------------------------- built-in works
+// Chord progressions and figures are not copyrightable, and every composer here
+// died long ago. Nothing below is copied from an edition or a MIDI file: each work
+// is the harmony as commonly taught, labelled 'after', and docs/plans/pieces.md
+// lists exactly what is encoded and what needs checking against a public-domain
+// source before it can be called 'as written'.
+                                                                                                                                                             
+// A chord over its bass from the actual notes: the bed plays the upper notes (pad
+// = 48 + root + tone), the bass is the lowest note's pitch class when it is not the root.
+function chordOf(b       ,root       ,label       ,midis         )           {
+  const [low,...upper]=midis,tones=upper.map(m=>m-48-root)
+  return low%12===root%12?{b,root,tones,label}:{b,root,tones,label,bass:low%12}
+}
+// Ground in G minor, after the ground of Handel's Passacaglia (Suite in G minor,
+// HWV 432; Halvorsen's duo is built on it): the descending-fifths progression
+// G minor, C minor, F, B♭, E♭, C minor, D, slowed to a chord a bar, the dominant
+// held a second bar as D7 so each statement returns to G minor on its downbeat.
+// The left hand: the root on beats 1 and 3, the chord's third and fifth on 2 and 4.
+const groundBars                                  =[
+  [7,'m',43,[55,58,62]],[0,'m',48,[55,60,63]],[5,'',41,[57,60,65]],[10,'',46,[58,62,65]],
+  [3,'',39,[55,58,63]],[0,'m',48,[55,60,63]],[2,'',38,[57,62,66]],[2,'7',38,[57,60,66]]]
+function groundInGMinor()           {
+  const notes            =[],chords             =[]
+  groundBars.forEach(([root,label,bass,upper],bar)=>{
+    const b=4*bar
+    chords.push(chordOf(b,root,label,[bass,...upper]))
+    notes.push([b,2,bass,76,0],[b+2,2,bass,62,0])
+    for(const at of [1,3])for(const m of upper.slice(1))notes.push([b+at,1,m,at===1?54:48,1])
+  })
+  return {v:1,title:'Ground in G minor',after:'after Handel, Passacaglia in G minor (HWV 432)',fidelity:'after',meter:[4,4],tempo:[[0,46]],length:32,notes,chords}
+}
+// Broken chords, after Bach's Prelude in C major (BWV 846): each bar is one chord of
+// five notes, broken as 1-2-3-4-5-3-4-5 twice a bar; the lowest note is held half a
+// bar and the second just under it. Bars as recalled, lowest note first. Bars 1–8
+// are the ground of Broken Chords in C; bars 1–19 are Prelude in C (to its first
+// cadence on C). Recalled, then checked note for note against the Mutopia Project's
+// public-domain edition (tests/pieces.test.mjs); slowed, so still labelled 'after'.
+const preludeBars                           =[
+  [0,'',[60,64,67,72,76]],[2,'m7/C',[60,62,69,74,77]],[7,'7/B',[59,62,67,74,77]],[0,'',[60,64,67,72,76]],
+  [9,'m/C',[60,64,69,76,81]],[2,'7/C',[60,62,66,69,74]],[7,'/B',[59,62,67,74,79]],[0,'maj7/B',[59,60,64,67,72]],
+  [9,'m7',[57,60,64,67,72]],[2,'7',[50,57,62,66,72]],[7,'',[55,59,62,67,71]],[1,'dim7/G',[55,58,64,67,73]],
+  [2,'m/F',[53,57,62,69,74]],[11,'dim7/F',[53,56,62,65,71]],[0,'/E',[52,55,60,67,72]],[5,'maj7/E',[52,53,57,60,65]],
+  [2,'m7',[50,53,57,60,65]],[7,'7',[43,50,55,59,65]],[0,'',[48,52,55,60,64]]]
+function brokenChords(bars       ,title       ,bpm       )           {
+  const notes            =[],chords             =[]
+  preludeBars.slice(0,bars).forEach(([root,label,m],bar)=>{
+    const b=4*bar
+    chords.push(chordOf(b,root,label,m))
+    for(const half of [0,2]){
+      const h=b+half
+      notes.push([h,2,m[0],64,0],[h+.25,1.75,m[1],56,1])
+      ;[2,3,4,2,3,4].forEach((j,q)=>notes.push([h+.5+.25*q,.25,m[j],q%3===0?60:52,2]))
+    }
+  })
+  return {v:1,title,after:'after Bach, Prelude in C major (BWV 846)',fidelity:'after',meter:[4,4],tempo:[[0,bpm]],length:4*bars,notes,chords}
+}
+// Slow waltz in D, after Satie's Gymnopédie No. 1: a low bass on the first beat and
+// a soft chord on the second, held through the third, rocking between G major 7 and
+// D major 7. Each chord holds two bars here (Satie changes every bar), so the
+// variation voices sing a slow modal line over it.
+const waltzBars                           =[[7,'maj7',[43,59,62,66]],[7,'maj7',[43,59,62,66]],[2,'maj7',[38,57,61,66]],[2,'maj7',[38,57,61,66]]]
+function slowWaltz()           {
+  const notes            =[],chords             =[]
+  waltzBars.forEach(([root,label,[bass,...upper]],bar)=>{
+    const b=3*bar
+    if(bar%2===0)chords.push(chordOf(b,root,label,[bass,...upper]))
+    notes.push([b,3,bass,bar%2?50:62,0])
+    for(const m of upper)notes.push([b+1,2,m,bar%2?40:46,1])
+  })
+  return {v:1,title:'Slow Waltz in D',after:'after Satie, Gymnopédie No. 1',fidelity:'after',meter:[3,4],tempo:[[0,60]],length:12,notes,chords}
+}
+const pieceWorks            =[
+  {id:'ground-g-minor',title:'Ground in G minor',after:'after Handel’s Passacaglia',note:'Eight bars, a chord a bar, descending in fifths: G minor, C minor, F, B♭, E♭, C minor, D, D7.',
+    key:7,scale:'Minor',bpm:46,path:'Variations',score:groundInGMinor},
+  {id:'broken-chords-c',title:'Broken Chords in C',after:'after Bach’s Prelude in C (BWV 846)',note:'Its first eight bars as a ground, each chord broken 1-2-3-4-5-3-4-5 twice a bar.',
+    key:0,scale:'Major',bpm:40,path:'Variations',score:()=>brokenChords(8,'Broken Chords in C',40)},
+  {id:'slow-waltz-d',title:'Slow Waltz in D',after:'after Satie’s Gymnopédie No. 1',note:'G major 7 and D major 7 in 3/4: bass on one, a soft chord on two.',
+    key:2,scale:'Major',bpm:60,path:'Variations',score:slowWaltz},
+  {id:'prelude-c',title:'Prelude in C',after:'after Bach’s Prelude in C (BWV 846), bars 1–19',note:'Bars 1–19, to the first cadence on C, in Bach’s figure and notes (checked against a public-domain edition), slowed to 44 BPM, then again.',
+    key:0,scale:'Major',bpm:44,path:'Play',score:()=>brokenChords(19,'Prelude in C',44)}
+]
+const workMemo=new Map                   ()
+function pieceWork(id       ){return pieceWorks.find(w=>w.id===id)}
+function workScore(id       )           {
+  let hit=workMemo.get(id)
+  if(!hit){hit=(pieceWork(id)??pieceWorks[0]).score();workMemo.set(id,hit)}
+  return hit
+}
+// The scene's progression and chords for a score: one slot a chord, each a custom voicing.
+function pieceHarmony(score           )                                                         {
+  const list=score.chords??[]
+  if(!list.length)return {}
+  const voicings                       ={}
+  list.forEach((c,j)=>{voicings[j]=c.bass===undefined?{root:c.root,tones:[...c.tones],label:c.label}:{root:c.root,tones:[...c.tones],label:c.label,bass:c.bass}})
+  return {progression:list.map(()=>0),voicings}
+}
+
 
                                       
+
+
 
 
 
@@ -704,6 +877,9 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                               
                                                                                  
                                                              
+                                                                                   
+                                                                                                 
+                                 
                                                                                                                                                                              
                                                                            
                                                                               
@@ -942,7 +1118,10 @@ const presets         = [
   betweenTheWords(),
   pendulumGarden(),
   singingSand(),
-  sunflower()
+  sunflower(),
+  groundInGMinorScene(),
+  brokenChordsScene(),
+  preludeInCScene()
 ]
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
 // ringing plate's edge, and the sand draws the patterns of the voices just struck.
@@ -1142,7 +1321,7 @@ function playbackBpm(s      ){return s.bpm*effectiveSpeed(s)}
 // harmony scene, so shapes follow the main scene's bass. Repeating groups
 // have their own clock (Advance by).
 function chordLeader(s      ){
-  if(s.ensemble||s.conversation||s.harmonograph)return -1
+  if(s.ensemble||s.conversation||s.harmonograph||s.piece)return -1
   let lead=-1,slowest=Infinity
   for(let i=0;i<s.count;i++){
     const l=s.layers[i]
@@ -1155,6 +1334,7 @@ function chordLeader(s      ){
 function chordLength(s      ){
   if(s.conversation)return phraseBeatsOf(s)
   if(s.harmonograph)return penBeats(s)
+  if(s.piece)return pieceChordLength(s)
   const p=s.ensemble,lead=chordLeader(s)
   if(lead>=0)return 1/(rate(s,lead)*turnPoints(s,lead).length)
   if(p){
@@ -1168,6 +1348,7 @@ function chordLength(s      ){
 function chordWindow(s      ,b       ){
   if(s.conversation)return talkChordWindow(s,b)
   if(s.harmonograph)return penChordWindow(s,b)
+  if(s.piece)return pieceChordWindow(s,b)
   const lead=chordLeader(s)
   if(lead>=0)return strikeWindow(s,lead,b)
   const p=s.ensemble,length=chordLength(s)
@@ -1243,6 +1424,7 @@ function harmonyBeat(s      ,beat       ){return s.sweepOrder?beat+1e-6:beat}
 function note(s      ,i       ,k       ,beat=0,harmony      =s) {
   if(s.conversation)return talkNote(s,i,k)
   if(s.harmonograph)return penNote(s,i,k)
+  if(s.piece)return pieceNote(s,i,k,beat,playbackBpm(s))
   if(s.ensemble){
     const p=s.ensemble,scale=scales[s.scale],len=scale.length
     // Let the selected strike resolve the old chord or introduce the next one.
@@ -1583,6 +1765,35 @@ function timeLabel(sec       ) {
   const parts=[Math.floor(t/60)%60,t%60]
   if(t>=3600)parts.unshift(Math.floor(t/3600))
   return parts.map(n=>String(n).padStart(2,'0')).join(':')
+}
+// Pieces (docs/plans/pieces.md): slow piano music, each after a public-domain work.
+// The scene takes the work's key, tempo and chords (one custom chord a slot, so the
+// soft pad and the variation voices follow its harmony); its own bass plays the
+// bass, so the sustained bass is off.
+function pieceSetting(name       ,work       ,piece               ,changes               )      {
+  const w=pieceWork(work) 
+  return preset(name,{bpm:w.bpm,root:w.key,scale:w.scale,octave:3,sound:'Felt Piano',chaos:0,harmony:100,palette:'Dusk',
+    ...pieceHarmony(workScore(work)),chordSpan:1,bass:0,pad:14,bassSound:'Bowed bass',
+    attack:4,release:2600,space:62,delay:8,echoTime:700,feedback:18,tone:3600,ambienceLevel:60,effectsLevel:58,
+    reflections:20,roomSize:110,trail:60,glow:58,links:0,stars:26,cueSeconds:1.5,currentDepth:16,currentPeriod:90,
+    ...changes,piece:{...pieceDefaults,work,...piece}})
+}
+// Ground in G Minor: after Handel's Passacaglia, its descending-fifths ground slowed
+// to a chord a bar (42 s a statement). The first statement is the ground alone; then
+// three voices (Glass Bell, Celesta, Harp) enter one by one, 4, 3 and 2 notes every
+// two bars, a chord tone each per chord, and thin out again: a breath of variations.
+function groundInGMinorScene()      {
+  return pieceSetting('Ground in G Minor','ground-g-minor',{voices:3,rhythm:'Gentle',low:62,high:86,seed:1},{palette:'Ember'})
+}
+// Broken Chords in C: after Bach's Prelude in C, its first eight bars as a ground in
+// the prelude's own figure, slowed to 40 BPM, with two slow descant voices above it.
+function brokenChordsScene()      {
+  return pieceSetting('Broken Chords in C','broken-chords-c',{voices:2,rhythm:'Long notes',low:74,high:93,seed:3},{palette:'Glacier'})
+}
+// Prelude in C: bars 1–19 of the same figure as recalled, played as written at 44 BPM
+// on the Score wheel, then again. To be checked against an edition (pieces.md).
+function preludeInCScene()      {
+  return pieceSetting('Prelude in C','prelude-c',{voices:0,path:'Play',seed:1},{palette:'Dusk'})
 }
 
 
@@ -2024,6 +2235,228 @@ function penNow(s      ,b       ){
   let struck=0
   while(struck<scene.strikes.length&&scene.strikes[struck].beat<=b+1e-9)struck++
   return {n,start,D,scene,struck,t:(b-start)*60/s.bpm}
+}
+
+
+
+
+
+
+// What a Pieces scene plays (piece.ts): one pass of its score again and again, the
+// variation voices over it, and the chord clock, all from the beat alone, so a seek
+// hears exactly what playback does. One pass is the scene's cycle.
+// The score's tempo map is baked into steady beats at its first tempo (pieceBaked):
+// the scheduler runs at one BPM, and the scene's tempo then scales the whole piece.
+// Strike k: pass n·pieceStride, plus the score note's index, or 65536 + 4096·voice
+// + the voice's strike in the pass.
+const pieceStride=1<<20,pieceVoiceBase=65536,pieceVoiceStride=4096
+                                                                                                                                                            
+                                                                                                                
+                                                                                                                                                
+
+const pieceEmpty           ={v:1,title:'',after:'',fidelity:'your file',meter:[4,4],tempo:[[0,60]],length:16,notes:[]}
+function pieceOf(s      ){return s.piece }
+function pieceSource(p      )           {return p.work==='file'?p.file??pieceEmpty:workScore(p.work)}
+// Beats of the score's tempo map as steady beats at its first tempo.
+function pieceClock(score           ){
+  const map=[...score.tempo].sort((a,b)=>a[0]-b[0]),first=map[0]?.[1]??60
+  return (b       )=>{
+    let out=0,at=0,bpm=first
+    for(const [beat,next] of map){
+      if(beat>=b)break
+      out+=(beat-at)*first/bpm;at=beat;bpm=next
+    }
+    return out+(b-at)*first/bpm
+  }
+}
+const bakedMemo=new WeakMap                       ()
+function pieceBaked(score           )           {
+  let hit=bakedMemo.get(score)
+  if(hit)return hit
+  const at=pieceClock(score),L=at(score.length)
+  const notes=score.notes.map(([b,d,m,v,part])=>({b:at(b),d:at(b+d)-at(b),m,v,part})).sort((x,y)=>x.b-y.b||x.m-y.m)
+  const chords=(score.chords??[]).map((c,j)=>({b:at(c.b),j})).sort((x,y)=>x.b-y.b)
+  const bar=score.meter[0]*4/score.meter[1],bars         =[]
+  for(let b=0;b<score.length-1e-9;b+=bar)bars.push(at(b))
+  hit={L,notes,chords,bars,score}
+  bakedMemo.set(score,hit)
+  return hit
+}
+function pieceBeats(s      ){return pieceBaked(pieceSource(pieceOf(s))).L}
+// Where a beat falls: pass n and its start.
+function pieceAt(s      ,b       ){
+  const L=pieceBeats(s),n=Math.max(0,Math.floor(b/L+1e-12))
+  return {n,start:n*L,L}
+}
+// The chord clock: the score's chords (or its bars, for a file with none), pass after pass.
+function pieceChordWindow(s      ,b       ){
+  const {n,start,L}=pieceAt(s,Math.max(0,b)),baked=pieceBaked(pieceSource(pieceOf(s)))
+  const marks=baked.chords.length?baked.chords.map(c=>c.b):baked.bars.length?baked.bars:[0]
+  const local=Math.max(0,b-start)
+  let j=0
+  while(j+1<marks.length&&marks[j+1]<=local+1e-9)j++
+  const from=start+(j?marks[j]:0),to=start+(j+1<marks.length?marks[j+1]:L)
+  const index=n*marks.length+j
+  return {index,start:from,end:to,position:index+Math.max(0,b-from)/(to-from)}
+}
+// The shortest chord, for pacing.
+function pieceChordLength(s      ){
+  const baked=pieceBaked(pieceSource(pieceOf(s))),marks=baked.chords.length?baked.chords.map(c=>c.b):baked.bars
+  let min=baked.L
+  marks.forEach((m,j)=>{min=Math.min(min,(marks[j+1]??baked.L)-(j?m:0))})
+  return min
+}
+function piecePart(s      ,part       )                    {
+  return {...piecePartDefaults[part]??piecePartDefaults[0],...pieceOf(s).parts?.[part]}
+}
+const piecePartOf=(lane       )=>lane
+// Variations sound in Variations and under Perform (with its ground); Play plays the score alone.
+function pieceVoices(s      ){
+  const p=pieceOf(s)
+  if(p.path==='Play'||p.path==='Perform'&&p.accompany===false||!(pieceSource(p).chords?.length))return 0
+  return Math.max(0,Math.min(maxPieceVoices,Math.round(p.voices)))
+}
+// Whether a lane sounds: a variation voice within Variation voices, the score unless
+// Perform rests it, the part unmuted and not soloed away.
+function pieceAudible(s      ,i       ){
+  const p=pieceOf(s),part=piecePart(s,i)
+  if(i>=pieceVoiceLane&&i-pieceVoiceLane>=pieceVoices(s))return false
+  if(i<pieceVoiceLane&&p.path==='Perform'&&p.accompany===false)return false
+  return !part.muted&&part.volume>0&&(p.soloPart===undefined||p.soloPart===i)
+}
+// The lane as a voice layer for the Mixer (audio.ts strikePlan). The bass lane is a Bass part.
+function pieceLayer(s      ,i       )      {
+  const p=pieceOf(s),part=piecePart(s,i)
+  return {degree:0,volume:part.volume,pan:part.pan,phase:0,sound:part.sound,muted:part.muted||p.soloPart!==undefined&&p.soloPart!==i}
+}
+// Variation n: how many voices sing (none in the first statement, then up to all and
+// back, a breath), how far up the chord their notes sit (0–2 tones) and whether
+// they run twice as fast (a third of the later variations, by the seed).
+function pieceVariation(s      ,n       ){
+  const V=pieceVoices(s),p=pieceOf(s)
+  if(!V||n<=0)return {active:0,lift:0,double:1}
+  const span=Math.max(1,2*V-2),x=(n-1)%span,active=V===1?1:1+(x<V?x:span-x)
+  const h=talkHash(p.seed,n,0x9ece)
+  return {active,lift:h%3,double:n>=2&&(h>>>4)%3===0?2:1}
+}
+// The notes of the variation voices at beat b: one chord tone each, rising from the
+// lowest voice, spread over the register, lifted by `lift` tones. A register too
+// narrow for them widens, within E2–C7.
+function pieceRungs(s      ,b       ,active       ,lift       ){
+  const p=pieceOf(s),{pool,tones}=chordPool(s,b+1e-6),want=active+2
+  let lo=p.low,hi=p.high,range=pool.filter(m=>m>=lo&&m<=hi&&tones.has(m%12))
+  while(range.length<want&&(hi<96||lo>40)){
+    hi=Math.min(96,hi+3);lo=Math.max(40,lo-(hi>=96?3:0))
+    range=pool.filter(m=>m>=lo&&m<=hi&&tones.has(m%12))
+  }
+  if(range.length<want)range=pool.filter(m=>m>=lo&&m<=hi)
+  const len=range.length,out         =[]
+  for(let v=0;v<active;v++){
+    const at=active===1?Math.floor((len-3)/2)+lift:Math.round(v*(len-3)/(active-1))+lift
+    out.push(range[Math.max(0,Math.min(len-1,at))]??p.low+2*v)
+  }
+  return out
+}
+// Strikes a pass of voice v: its share of the rhythm every two bars, doubled in a
+// fast variation, a whole number a pass.
+function pieceVoiceCount(s      ,v       ,double=1){
+  const p=pieceOf(s),set=(pieceRhythms.find(r=>r.name===p.rhythm)??pieceRhythms[0]).per
+  const bars=Math.max(1,pieceBaked(pieceSource(p)).bars.length)
+  return Math.max(1,Math.round(set[v%set.length]*bars/2))*double
+}
+const pieceMemo=new Map                   (),pieceMemoCap=16
+const pieceScoreMemo=new WeakMap                              ()
+const pieceFileIds=new WeakMap                   ()
+let pieceFileCount=0
+function pieceKey(s      ){
+  const p=pieceOf(s),file=p.work==='file'&&p.file?(pieceFileIds.get(p.file)??(pieceFileIds.set(p.file,++pieceFileCount),pieceFileCount)):0
+  return JSON.stringify([p.work,file,p.path,p.voices,p.rhythm,p.low,p.high,p.seed,p.accompany,
+    s.root,s.scale,s.progression,s.voicings,s.bassOctave,s.bassOffset,!!s.scaleFollowsChord])
+}
+function pieceScene(s      ,n       )           {
+  let own=pieceScoreMemo.get(s)
+  const mine=own?.get(n)
+  if(mine)return mine
+  const key=pieceKey(s)+'|'+n
+  let hit=pieceMemo.get(key)
+  if(hit)pieceMemo.delete(key)
+  else hit=buildPieceScene(s,n)
+  pieceMemo.set(key,hit)
+  while(pieceMemo.size>pieceMemoCap)pieceMemo.delete(pieceMemo.keys().next().value )
+  if(!own)pieceScoreMemo.set(s,own=new Map())
+  if(own.size>=8)own.clear()
+  own.set(n,hit)
+  return hit
+}
+// A score note's loudness: MIDI velocity 1–127 as the Mixer's 0.3–1.1.
+const pieceLevel=(v       )=>.3+.8*Math.max(1,Math.min(127,v))/127
+function buildPieceScene(s      ,n       )           {
+  const baked=pieceBaked(pieceSource(pieceOf(s))),L=baked.L,start=n*L,base=n*pieceStride
+  const strikes              =baked.notes.map((e,j)=>({i:Math.max(0,Math.min(2,e.part)),k:base+j,beat:start+e.b,midi:e.m,velocity:pieceLevel(e.v),d:e.d}))
+  const {active,lift,double}=pieceVariation(s,n),voice                =[]
+  for(let v=0;v<active;v++){
+    const r=pieceVoiceCount(s,v,double),list              =[]
+    for(let q=0;q<r;q++){
+      const local=q*L/r,beat=start+local
+      const midi=pieceRungs(s,beat,active,lift)[v]
+      // Softer as the voice rises; a gentle swell through the pass; fuller where all meet.
+      const velocity=.5-.035*v+.1*Math.sin(Math.PI*q/r)+(q===0?.08:0)
+      list.push({i:pieceVoiceLane+v,k:base+pieceVoiceBase+v*pieceVoiceStride+q,beat,midi,velocity,d:Math.min(4,L/r),align:q===0})
+    }
+    voice.push(list)
+    strikes.push(...list)
+  }
+  strikes.sort((a,b)=>a.beat-b.beat||a.i-b.i||a.k-b.k)
+  return {n,start,L,strikes,voice,active,lift,double}
+}
+// Strikes in [from, to): every audible lane, from the passes the window touches.
+function pieceHits(s      ,from       ,to       ){
+  const L=pieceBeats(s),hits                                  =[]
+  if(!(to>from)||!(L>0))return hits
+  const audible=Array.from({length:pieceLanes},(_,i)=>pieceAudible(s,i))
+  for(let n=Math.max(0,Math.floor(from/L)-1);n*L<to;n++){
+    const list=pieceScene(s,n).strikes
+    let lo=0,hi=list.length
+    while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].beat<from-1e-9)lo=mid+1;else hi=mid}
+    for(let x=lo;x<list.length&&list[x].beat<to-1e-9;x++){
+      const e=list[x]
+      if(audible[e.i])hits.push({i:e.i,k:e.k,beat:e.beat})
+    }
+  }
+  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
+}
+// Gate from a note's length: the Mixer holds a note for about attack + release·gate/2
+// (MIDI out sends exactly that length), so a written length becomes its gate.
+function pieceGate(s      ,beats       ,bpm       ){
+  const seconds=beats*60/bpm
+  return Math.max(.05,Math.min(8,(seconds-s.attack/1000)/Math.max(.05,.5*s.release/1000)))
+}
+// The note of strike (i, k): a score note by its index, a variation strike from its pass.
+// A probe that names no strike (a layout check) gets the lane's note at that beat.
+function pieceNote(s      ,i       ,k       ,beat=0,bpm=s.bpm){
+  const n=Math.max(0,Math.floor(k/pieceStride)),j=k-n*pieceStride,baked=pieceBaked(pieceSource(pieceOf(s)))
+  if(j<pieceVoiceBase&&i<pieceVoiceLane){
+    const e=baked.notes[j]
+    if(e&&Math.max(0,Math.min(2,e.part))===i)return {midi:e.m,velocity:pieceLevel(e.v),gate:pieceGate(s,e.d,bpm),rogue:false}
+  }
+  if(j>=pieceVoiceBase&&i>=pieceVoiceLane){
+    const v=Math.floor((j-pieceVoiceBase)/pieceVoiceStride),q=(j-pieceVoiceBase)%pieceVoiceStride
+    const e=pieceScene(s,n).voice[v]?.[q]
+    if(e)return {midi:e.midi,velocity:e.velocity,gate:pieceGate(s,e.d,bpm),rogue:false}
+  }
+  if(i>=pieceVoiceLane){
+    const V=Math.max(1,pieceVoices(s)),v=i-pieceVoiceLane
+    return {midi:pieceRungs(s,beat,V,0)[Math.min(v,V-1)],velocity:.5,gate:1,rogue:false}
+  }
+  const local=((beat%baked.L)+baked.L)%baked.L
+  const lane=baked.notes.filter(e=>Math.max(0,Math.min(2,e.part))===i)
+  const near=lane.find(e=>e.b>=local-1e-9)??lane[0]
+  return {midi:near?.m??60,velocity:.6,gate:1,rogue:false}
+}
+// What the stage and header need at beat b: the pass, where it is, and the variation.
+function pieceNow(s      ,b       ){
+  const {n,start,L}=pieceAt(s,b),scene=pieceScene(s,n)
+  return {n,start,L,scene,t:b-start}
 }
 
 
@@ -4815,9 +5248,10 @@ function artLayers(s      ){return s.stack??[artOrigin]}
 function duplicateArt(s      ,from         )         {
   // A shape layer holds voices or a pattern: a Conversation or a Harmonograph copies as its voices,
   // the conversation or harmonograph kept. Solo and lock (Layers) stay with the original.
-  const {stack,conversation,harmonograph,...content}=from.content??s,{solo:_solo,lock:_lock,...layer}=from
+  const {stack,conversation,harmonograph,piece,...content}=from.content??s,{solo:_solo,lock:_lock,...layer}=from
   if(conversation)content.savedConversation=conversation
   if(harmonograph)content.savedHarmonograph=harmonograph
+  if(piece)content.savedPiece=piece
   const id=Math.max(...artLayers(s).map(v=>v.id))+1
   return {...layer,id,title:'Shape '+(id+1),content:structuredClone(content),
     x:Math.min(1.5,layer.x+.22),y:Math.min(1.5,layer.y+.12),hidden:false,
@@ -4858,11 +5292,14 @@ function soloShapes(master      ){
 
 
 
+
 function cycleBeats(s      ){
   // A Conversation's cycle is its phrase.
   if(s.conversation)return phraseBeatsOf(s)
   // A Harmonograph's cycle is its drawing.
   if(s.harmonograph)return penBeats(s)
+  // A piece's cycle is one pass of its score.
+  if(s.piece)return pieceBeats(s)
   if(s.ensemble)return s.ensemble.lap*s.bpm/60
   return s.seconds ? s.seconds*s.bpm/60 : s.cycle
 }
@@ -4986,6 +5423,7 @@ function phase(s      ,i       ,b       ){
 function crossings(s      ,from       ,to       )           {
   if(s.conversation)return talkHits(s,from,to)
   if(s.harmonograph)return penHits(s,from,to)
+  if(s.piece)return pieceHits(s,from,to)
   if(s.ensemble)return ensembleHits(s.ensemble,cycleBeats(s),from,to)
   if(s.grid&&s.trigger==='Angle')return snapHits(s,from,to)
   if(placed(s))return knotHits(s,from,to)
@@ -5298,7 +5736,7 @@ function nextStart(s      ,b       ,to                            ){
 }
 // Where playback starts and Restart returns to: 0 unless Start is set and available.
 function startBeat(s      ){
-  return s.start&&!s.conversation&&!s.harmonograph?nextStart(s,0,s.start)??0:0
+  return s.start&&!s.conversation&&!s.harmonograph&&!s.piece?nextStart(s,0,s.start)??0:0
 }
 
 // Interpolate within one turn using precisely the same endpoints as phase().
@@ -6406,6 +6844,7 @@ function soundRefs(s      ,out=new Set        ())            {
   for(const e of [s.ensemble,s.savedEnsemble])for(const g of Object.values(e?.groupLayers??{}))add(g?.sound)
   for(const c of [s.conversation,s.savedConversation])for(const p of Object.values(c?.parts??{}))add(p?.sound)
   for(const c of [s.harmonograph,s.savedHarmonograph])for(const p of Object.values(c?.parts??{}))add(p?.sound)
+  for(const c of [s.piece,s.savedPiece])for(const p of Object.values(c?.parts??{}))add(p?.sound)
   for(const a of s.stack??[])if(a.content)soundRefs(a.content,out)
   return out
 }
@@ -6579,6 +7018,7 @@ function nightOrder                                           (hits    ){
 
 
 
+
 const partials                          ={
   Glass:[[1,1,1],[2.01,.22,.5],[3.98,.095,.25]],
   Felt:[[1,1,1],[2,.28,.47],[3,.11,.19],[4,.04,.12]],
@@ -6635,6 +7075,7 @@ function strikeGroup(s      ,i       ){
   if(p)return Math.floor(i/(p.notes*p.copies))
   if(s.conversation)return i
   if(s.harmonograph)return penPartOf(i)
+  if(s.piece)return i
   let first=0,k=0
   for(const g of s.ladderGroups??[]){if(i<first+g.size)return k;first+=g.size;k++}
   return 0
@@ -6647,7 +7088,8 @@ function strikePlan(s      ,i       ,k       ,b=0,harmony=s,art          ,ceilin
   // An unset group pan is the automatic spread.
   // A Conversation part plays as its own layer (voice.ts talkLayer).
   // A Harmonograph lane plays as its part's layer (harmonograph.ts penLayer).
-  const l      =s.conversation?talkLayer(s,i):s.harmonograph?penLayer(s,i):p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
+  // A piece's lane plays as its part's layer (pieces.ts pieceLayer).
+  const l      =s.conversation?talkLayer(s,i):s.harmonograph?penLayer(s,i):s.piece?pieceLayer(s,i):p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
   const voice       =l.sound==='Inherit'?(l.role==='Drum'?'Sine':s.sound):l.sound
   const hit=note(s,i,k,b,harmony)
   const midi=nightPitch(Math.min(120,Math.max(12,hit.midi+(art?.transpose??0))),ceiling)
@@ -7292,7 +7734,7 @@ class Mixer {
     }
     const density=s.ensemble?population(s.ensemble)*gateCount(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
     // A Conversation's level never depends on the voices it keeps for another arrangement.
-    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.conversation||s.harmonograph?8:s.count)
+    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.conversation||s.harmonograph||s.piece?8:s.count)
     const oscillator=({ratio,amp,length,instrument}     )=>{
       const o=a.createOscillator(),g=a.createGain()
       o.type=wave[instrument]??'sine'
@@ -7792,6 +8234,7 @@ function usesRendered(s      )        {
   if(s.ensemble?Object.values(s.ensemble.groupLayers??{}).some(g=>renders(g?.sound)):s.layers.some((l,i)=>i<s.count&&renders(l.sound)))return true
   if(s.conversation&&Array.from({length:9},(_,i)=>talkPart(s,i).sound).some(renders))return true
   if(s.harmonograph&&Array.from({length:6},(_,i)=>penPart(s,i).sound).some(renders))return true
+  if(s.piece&&Array.from({length:7},(_,i)=>piecePart(s,i).sound).some(renders))return true
   return !!s.stack?.some(a=>a.content&&usesRendered(a.content))
 }
 // Pre-warm window: render the notes of the next 30 s of playback ahead of time, refreshed
@@ -7799,7 +8242,7 @@ function usesRendered(s      )        {
 const warmSeconds=30,warmLead=10,warmLimit=4000
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
 const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
-  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','userSounds']         
+  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','piece','userSounds']         
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 class Player {
   // The scene as the user has it (what App saves), and what actually plays: the same object,
@@ -7927,7 +8370,7 @@ class Player {
       ;(this.warmTimer                     ).unref?.()
     }
     if(restart||old.start!==s.start)this.seek()
-    else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
+    else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.piece!==s.piece||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
       (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
@@ -8963,6 +9406,277 @@ function drawHarmonograph(c                         ,s      ,b       ,R       ,w
   c.globalAlpha=1
 }
 
+// Perform (Pieces, docs/plans/pieces.md): the notes a MIDI keyboard plays, for the stage
+// to draw. App feeds it from the MIDI link's hand notes (midi.ts MidiLink, which already
+// holds notes under the sustain pedal and lets them go when it lifts); the Pieces views
+// read it. Times are page seconds (performance.now() / 1000). Nothing here is saved.
+                                                                             
+// Notes played lately, oldest first, at most liveCap; a note still held has no off.
+const liveCap=400
+const liveNotes           =[]
+function liveOn(midi       ,velocity       ,now       ){
+  for(const n of liveNotes)if(n.midi===midi&&n.off===undefined)n.off=now
+  liveNotes.push({midi,velocity,on:now})
+  if(liveNotes.length>liveCap)liveNotes.splice(0,liveNotes.length-liveCap)
+}
+function liveOff(midi       ,now       ){
+  for(const n of liveNotes)if(n.midi===midi&&n.off===undefined)n.off=now
+}
+function liveAllOff(now       ){for(const n of liveNotes)if(n.off===undefined)n.off=now}
+function liveHeld(){return liveNotes.filter(n=>n.off===undefined)}
+// The last time anything was played, or -Infinity.
+function liveLast(){return liveNotes.length?liveNotes[liveNotes.length-1].on:-Infinity}
+
+
+
+
+
+
+// The Pieces views (docs/plans/pieces.md), each drawn from (score, beat) alone, so a
+// seek shows what playback does, with the keys played live (Perform) on top:
+// - Score wheel: a spiral piano roll. One turn is one ground (or one bar of a piece
+//   played as written); pitch is the radius, low inside; each note is an arc that
+//   lights as it sounds, then sinks slowly inward, so the ground's repetitions stack
+//   inside one another like tree rings. A gold hand marks now; the rest of the turn
+//   waits faintly ahead.
+// - Ground clock: the twelve keys round a circle of fifths. The bass is a slow gold
+//   hand stepping from chord to chord, its path the shape of the ground (the
+//   passacaglia's descending fifths walk round the circle); each variation voice is
+//   a ring with its strikes marked, its dot going round once a ground, so all of them
+//   meet at the top at each downbeat.
+// - Timeline: a piano roll scrolling right to left past a playhead.
+const wheelTau=Math.PI*2
+// Part colours: the bass gold, the inner voices and melody from the palette, the variation voices after them.
+function pieceColours(s      ){
+  const pal=palettes[s.palette]??palettes.Dusk
+  return ['#f2cf8a',pal[1%pal.length],pal[0],pal[2%pal.length],pal[3%pal.length],pal[4%pal.length],pal[5%pal.length]]
+}
+const liveColour='#fff1d2'
+// The pitches a piece spans (its notes, its variation register), padded, for the radius and the roll.
+const pieceSpans=new WeakMap                        ()
+function pieceSpan(s      )                {
+  const p=s.piece ,baked=pieceBaked(pieceSource(p))
+  let hit=pieceSpans.get(baked)
+  if(!hit){
+    let lo=127,hi=0
+    for(const n of baked.notes){lo=Math.min(lo,n.m);hi=Math.max(hi,n.m)}
+    if(lo>hi){lo=48;hi=84}
+    hit=[lo,hi]
+    pieceSpans.set(baked,hit)
+  }
+  const voices=p.path!=='Play'&&p.voices>0
+  return [Math.min(hit[0],voices?p.low:127)-2,Math.max(hit[1],voices?p.high:0)+2]
+}
+// One turn of the Score wheel, in beats: the ground, or a bar of a piece played as written.
+function pieceTurn(s      ){
+  const p=s.piece ,baked=pieceBaked(pieceSource(p))
+  if(p.path!=='Play')return baked.L
+  return baked.bars.length>1?baked.bars[1]-baked.bars[0]:baked.L
+}
+// Strikes of the passes that touch [from, to), audible ones only.
+function pieceStrikes(s      ,from       ,to       ){
+  const L=pieceBaked(pieceSource(s.piece )).L,out              =[]
+  const heard=Array.from({length:pieceLanes},(_,i)=>pieceAudible(s,i))
+  for(let n=Math.max(0,Math.floor(from/L)-1);n*L<to;n++)
+    for(const e of pieceScene(s,n).strikes)if(heard[e.i]&&e.beat+e.d>=from&&e.beat<to)out.push(e)
+  return out
+}
+// Keys played live, as beats on this clock: they flow with real time, so they keep moving when the transport stops.
+function liveStrikes(b       ,bpm       ,from       ){
+  const now=typeof performance==='undefined'?0:performance.now()/1000,out                                                                  =[]
+  for(const n of liveNotes){
+    const start=b-(now-n.on)*bpm/60,end=n.off===undefined?b:b-(now-n.off)*bpm/60
+    if(end<from)continue
+    out.push({midi:n.midi,velocity:n.velocity,beat:start,d:Math.max(.02,end-start),held:n.off===undefined})
+  }
+  return out
+}
+function glowAt(c                         ,x       ,y       ,r       ,col       ,alpha       ){
+  if(alpha<.01||r<=0)return
+  const g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00')
+  c.globalAlpha=alpha;c.fillStyle=g
+  c.beginPath();c.arc(x,y,r,0,wheelTau);c.fill()
+}
+function drawPieces(c                         ,s      ,b       ,R       ,w       ,h       ,detail=0){
+  const view=s.piece .view??'Score wheel'
+  c.save()
+  if(view==='Ground clock')groundClock(c,s,b,R)
+  else if(view==='Timeline')pieceTimeline(c,s,b,R,w,h)
+  else scoreWheel(c,s,b,R,detail)
+  c.restore()
+  c.globalAlpha=1
+}
+
+function scoreWheel(c                         ,s      ,b       ,R       ,detail       ){
+  const p=s.piece ,T=pieceTurn(s),bpm=playbackBpm(s),spb=60/bpm,cols=pieceColours(s),[lo,hi]=pieceSpan(s)
+  const rings=p.rings??6,sink=.8,glow=(s.glow??72)/100
+  const angle=(beat       )=>-Math.PI/2+wheelTau*(((beat%T)+T)%T)/T
+  // Pitch layout: low notes inside (absent, Low inside) or outside (High inside).
+  const high=s.pitchLayout==='High inside',radius=(m       )=>{const u=Math.max(0,Math.min(1,(m-lo)/(hi-lo)));return R*(.2+.78*(high?1-u:u))}
+  // Bars (and beats in a one-bar turn) round the rim; the ground's downbeat in gold.
+  const now=pieceNow(s,b),baked=pieceBaked(pieceSource(p)),bar=baked.bars.length>1?baked.bars[1]-baked.bars[0]:T
+  const step=T<=bar+1e-9?1:bar
+  c.lineWidth=1
+  for(let x=0;x<T-1e-9;x+=step){
+    const a=angle(x),top=x<1e-9
+    c.globalAlpha=top?.5:.16;c.strokeStyle=top?'#f2cf8a':'#cdbb98'
+    c.beginPath();c.moveTo(Math.cos(a)*R*1.01,Math.sin(a)*R*1.01);c.lineTo(Math.cos(a)*R*(top?1.07:1.04),Math.sin(a)*R*(top?1.07:1.04));c.stroke()
+  }
+  // Faint pitch rings: each C, so the octaves read.
+  c.globalAlpha=.05;c.strokeStyle='#cdbb98'
+  for(let m=Math.ceil(lo/12)*12;m<=hi;m+=12){c.beginPath();c.arc(0,0,radius(m),0,wheelTau);c.stroke()}
+  const draw=(beat       ,d       ,midi       ,velocity       ,col       ,live=false)=>{
+    const age=(b-beat)/T,a=angle(beat),rho=radius(midi)
+    if(age<0){
+      // Waiting: the rest of the turn, a faint ghost of the score, clearer as the hand nears.
+      const k=1+age
+      if(k<=0)return
+      c.globalAlpha=.06+.2*k*k;c.strokeStyle=col;c.lineWidth=.8+velocity
+      c.beginPath();c.arc(0,0,rho,a,a+Math.min(wheelTau*.5,Math.max(.012,wheelTau*d/T)));c.stroke()
+      return
+    }
+    if(age>rings)return
+    const r=rho*sink**age,sounding=b<beat+d,since=(b-beat)*spb
+    const span=Math.min(wheelTau*.5,Math.max(.01,wheelTau*Math.min(d,b-beat+1e-6)/T))
+    c.globalAlpha=sounding?.95:.75*Math.exp(-1.15*age)
+    c.strokeStyle=sounding?(live?liveColour:'#fff3dc'):col
+    c.lineWidth=(1+2.4*velocity)*(sounding?1.5:1)*Math.max(.55,sink**age)
+    c.beginPath();c.arc(0,0,r,a,a+span);c.stroke()
+    if(sounding&&!live){c.globalAlpha=.5;c.strokeStyle=col;c.lineWidth*=.45;c.beginPath();c.arc(0,0,r,a,a+span);c.stroke()}
+    if(since<1.4&&glow)glowAt(c,Math.cos(a)*r,Math.sin(a)*r,R*(.025+.05*since)*(.7+velocity),live?liveColour:col,.5*glow*(1-since/1.4))
+  }
+  c.lineCap='round'
+  c.globalCompositeOperation='lighter'
+  for(const e of pieceStrikes(s,b-rings*T,b+T*.98))draw(e.beat,e.d,e.midi,e.velocity,cols[e.i]??cols[2])
+  for(const e of liveStrikes(b,bpm,b-rings*T))draw(e.beat,e.held?Math.max(e.d,1e-3):e.d,e.midi,e.velocity,liveColour,true)
+  c.globalCompositeOperation='source-over'
+  // The hand: now, from the centre to the rim.
+  const a=angle(b),downbeat=(b-now.start)*spb
+  c.globalAlpha=.5;c.strokeStyle='#f2cf8a';c.lineWidth=1.2
+  c.beginPath();c.moveTo(Math.cos(a)*R*.12,Math.sin(a)*R*.12);c.lineTo(Math.cos(a)*R*1.03,Math.sin(a)*R*1.03);c.stroke()
+  c.globalAlpha=.85;c.fillStyle='#f6deb7'
+  c.beginPath();c.arc(Math.cos(a)*R*1.03,Math.sin(a)*R*1.03,2.4,0,wheelTau);c.fill()
+  // Each ground's downbeat, where the variation voices meet: a gold ring opens from the centre.
+  if(p.path!=='Play'&&downbeat<2.4){
+    const k=downbeat/2.4
+    c.globalAlpha=.4*(1-k);c.strokeStyle='#f2cf8a';c.lineWidth=1.4
+    c.beginPath();c.arc(0,0,R*(.12+.9*k),0,wheelTau);c.stroke()
+  }
+  // The centre breathes with the bass.
+  const bass=pieceStrikes(s,b-8,b+1e-9).filter(e=>e.i===0&&e.beat<=b).pop()
+  const breath=bass?Math.exp(-(b-bass.beat)*spb*.9):0
+  glowAt(c,0,0,R*(.08+.04*breath),'#f2cf8a',(.18+.3*breath)*(detail>2?.7:1))
+}
+
+function groundClock(c                         ,s      ,b       ,R       ){
+  const p=s.piece ,bpm=playbackBpm(s),spb=60/bpm,cols=pieceColours(s),now=pieceNow(s,b),L=now.L,glow=(s.glow??72)/100
+  // The circle of fifths, C at the top.
+  const at=(pc       )=>-Math.PI/2+wheelTau*((pc*7)%12)/12,ring=R*.86
+  const point=(pc       ,r=ring)                =>[Math.cos(at(pc))*r,Math.sin(at(pc))*r]
+  c.font=Math.max(9,Math.round(R*.045))+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle'
+  for(let pc=0;pc<12;pc++){
+    const [x,y]=point(pc),[tx,ty]=point(pc,R*.97)
+    c.globalAlpha=.22;c.fillStyle='#cdbb98'
+    c.beginPath();c.arc(x,y,2,0,wheelTau);c.fill()
+    c.globalAlpha=.32;c.fillText(keys[pc],tx,ty)
+  }
+  // The ground's walk: its bass notes, chord to chord, as a path round the circle.
+  const baked=pieceBaked(pieceSource(p)),marks=baked.chords.length?baked.chords.map(x=>x.b):baked.bars
+  const basses=marks.map(m=>{const ch=chordAt(s,now.start+m+1e-6);return ch.bass%12})
+  if(basses.length>1){
+    c.globalAlpha=.14;c.strokeStyle='#f2cf8a';c.lineWidth=1
+    c.beginPath()
+    basses.forEach((pc,j)=>{const [x,y]=point(pc,ring*.98);j?c.lineTo(x,y):c.moveTo(x,y)})
+    c.closePath();c.stroke()
+  }
+  // The bass hand: it steps to each new chord's bass over about half a second.
+  const chord=chordAt(s,b),before=chordAt(s,Math.max(0,chord.start-1e-6)),since=(b-chord.start)*spb
+  const turn=(x       )=>((x%wheelTau)+wheelTau)%wheelTau
+  let from=at(before.bass%12),to=at(chord.bass%12)
+  let delta=turn(to-from);if(delta>Math.PI)delta-=wheelTau
+  const ease=Math.min(1,since/.6),k=chord.index===0&&b<chord.end?1:ease*ease*(3-2*ease)
+  const hand=from+delta*k
+  c.globalAlpha=.7;c.strokeStyle='#f2cf8a';c.lineWidth=2
+  c.beginPath();c.moveTo(0,0);c.lineTo(Math.cos(hand)*ring*.92,Math.sin(hand)*ring*.92);c.stroke()
+  const [bx,by]=point(chord.bass%12)
+  glowAt(c,bx,by,R*.07,'#f2cf8a',.5*glow*(1-.5*Math.min(1,since/3)))
+  // The variation voices: a ring each, its strikes marked, its dot round once a ground.
+  const scene=now.scene,u=(b-now.start)/L
+  scene.voice.forEach((list,v)=>{
+    const r=R*(.26+.13*v),col=cols[pieceVoiceLane+v]
+    if(!pieceAudible(s,pieceVoiceLane+v))return
+    c.globalAlpha=.12;c.strokeStyle=col;c.lineWidth=1
+    c.beginPath();c.arc(0,0,r,0,wheelTau);c.stroke()
+    for(const e of list){
+      const a=-Math.PI/2+wheelTau*(e.beat-now.start)/L,age=(b-e.beat)*spb,hit=age>=0&&age<1.2
+      c.globalAlpha=hit?.9*(1-age/1.2)+.25:.25;c.fillStyle=hit?'#fff3dc':col
+      c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r,hit?2.6:1.5,0,wheelTau);c.fill()
+      if(hit&&glow)glowAt(c,Math.cos(a)*r,Math.sin(a)*r,R*.05,col,.45*glow*(1-age/1.2))
+    }
+    const a=-Math.PI/2+wheelTau*u
+    c.globalAlpha=.9;c.fillStyle=col
+    c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r,3.2,0,wheelTau);c.fill()
+  })
+  // The written notes and the keys played live glow on the circle as they sound, higher octaves further out.
+  const lit=(midi       ,velocity       ,col       ,alpha       )=>{
+    const [x,y]=point(midi%12,ring*(1+(Math.floor(midi/12)-5)*.035))
+    glowAt(c,x,y,R*(.03+.03*velocity),col,alpha*glow)
+    c.globalAlpha=Math.min(1,alpha*1.4);c.fillStyle=col
+    c.beginPath();c.arc(x,y,2+2*velocity,0,wheelTau);c.fill()
+  }
+  for(const e of pieceStrikes(s,b-4,b+1e-9))if(e.i<pieceVoiceLane&&e.beat<=b){
+    const age=(b-e.beat)*spb,held=b<e.beat+e.d
+    if(age<2||held)lit(e.midi,e.velocity,cols[e.i],held?.8:.6*(1-age/2))
+  }
+  const live=liveStrikes(b,bpm,b-4)
+  for(const e of live)if(e.held||(b-e.beat-e.d)*spb<1)lit(e.midi,e.velocity,liveColour,e.held?.95:.5)
+  // Played live, the lowest held key is the bass: a white hand to it.
+  const held=live.filter(e=>e.held)
+  if(held.length){
+    const low=Math.min(...held.map(e=>e.midi)),[x,y]=point(low%12,ring*.9)
+    c.globalAlpha=.55;c.strokeStyle=liveColour;c.lineWidth=1.4
+    c.beginPath();c.moveTo(0,0);c.lineTo(x,y);c.stroke()
+  }
+  glowAt(c,0,0,R*.06,'#f2cf8a',.3)
+}
+
+function pieceTimeline(c                         ,s      ,b       ,R       ,w       ,h       ){
+  const bpm=playbackBpm(s),spb=60/bpm,cols=pieceColours(s),[lo,hi]=pieceSpan(s),glow=(s.glow??72)/100
+  const now=pieceNow(s,b),baked=pieceBaked(pieceSource(s.piece )),bar=baked.bars.length>1?baked.bars[1]-baked.bars[0]:4
+  // About three bars ahead and one behind, whatever the tempo.
+  const ahead=3*bar,behind=1.2*bar,left=-w*.46,right=w*.46,play=left+(right-left)*.28
+  const ppb=(right-play)/ahead,x=(beat       )=>play+(beat-b)*ppb
+  const top=-Math.min(h*.4,R*1.05),bottom=Math.min(h*.4,R*1.05),row=(bottom-top)/(hi-lo+1)
+  const y=(m       )=>bottom-(m-lo+.5)*row
+  // Bars, with each ground's downbeat in gold.
+  for(let k=Math.floor((b-behind-now.start)/bar);now.start+k*bar<b+ahead;k++){
+    const beat=now.start+k*bar,X=x(beat),ground=Math.abs(((beat%now.L)+now.L)%now.L)<1e-6
+    if(X<left)continue
+    c.globalAlpha=ground?.35:.1;c.strokeStyle=ground?'#f2cf8a':'#cdbb98';c.lineWidth=1
+    c.beginPath();c.moveTo(X,top);c.lineTo(X,bottom);c.stroke()
+  }
+  c.globalAlpha=.06;c.strokeStyle='#cdbb98'
+  for(let m=Math.ceil(lo/12)*12;m<=hi;m+=12){c.beginPath();c.moveTo(left,y(m));c.lineTo(right,y(m));c.stroke()}
+  const bar1=(beat       ,d       ,midi       ,velocity       ,col       ,live=false)=>{
+    const X0=Math.max(left,x(beat)),X1=Math.min(right,x(beat+d))
+    if(X1<=X0)return
+    const sounding=b>=beat&&b<beat+d,past=beat+d<b,Y=y(midi),H=Math.max(1.5,row*.7)
+    c.globalAlpha=sounding?.95:past?.35+.3*Math.max(0,1-(b-beat-d)/behind):.55
+    c.fillStyle=sounding?(live?liveColour:'#fff3dc'):col
+    c.beginPath();c.roundRect?.(X0,Y-H/2,X1-X0,H,H/2);c.fill()
+    const since=(b-beat)*spb
+    if(since>=0&&since<1.2&&glow)glowAt(c,x(beat),Y,R*.05*(.6+velocity),live?liveColour:col,.45*glow*(1-since/1.2))
+  }
+  c.globalCompositeOperation='lighter'
+  for(const e of pieceStrikes(s,b-behind,b+ahead))bar1(e.beat,e.d,e.midi,e.velocity,cols[e.i]??cols[2])
+  for(const e of liveStrikes(b,bpm,b-behind))bar1(e.beat,e.d,e.midi,e.velocity,liveColour,true)
+  c.globalCompositeOperation='source-over'
+  // The playhead.
+  c.globalAlpha=.6;c.strokeStyle='#f2cf8a';c.lineWidth=1.2
+  c.beginPath();c.moveTo(play,top-6);c.lineTo(play,bottom+6);c.stroke()
+}
+
 
 
 
@@ -9886,6 +10600,8 @@ function drawSeeds(c                         ,s      ,b       ,R       ,lanes   
 
 
 
+
+
                                               
 
 
@@ -10009,15 +10725,21 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     const talk=s.conversation?talkNow(s,b):undefined
     // A Harmonograph counts down to its next swing, and counts the drawings.
     const pen=s.harmonograph?penNow(s,b):undefined
-    const sync=talk?talk.clock.T:pen?pen.D:s.ensemble?cycleBeats(s):figureReturn(s,b), period=sync??cycleBeats(s)
+    // A piece counts down to its next ground (or its start again), and counts the passes.
+    const ground=s.piece?pieceNow(s,b):undefined
+    const sync=ground?ground.L:talk?talk.clock.T:pen?pen.D:s.ensemble?cycleBeats(s):figureReturn(s,b), period=sync??cycleBeats(s)
     // View rhythm: the count runs to the first strike after the return.
-    const local=talk||pen?b:since(s,b)-(sync&&!s.ensemble?returnLead(s):0),lap=local%period+(local<0?period:0)
+    const local=talk||pen||ground?b:since(s,b)-(sync&&!s.ensemble?returnLead(s):0),lap=local%period+(local<0?period:0)
     const label=sync?timeLabel((period-lap)*60/bpm):'Free'
     if(label!==last){timer.textContent=last=label}
     if(partial&&talk){
       const value=talk.said+' / '+talk.clock.S*talk.clock.N
       if(partial.textContent!==value)partial.textContent=value
       partial.title='Conversation '+(talk.n+1)+' · seed '+talk.talk.seed
+    }else if(partial&&ground){
+      const value=s.piece .path==='Play'?String(ground.n+1):ground.n?String(ground.n):'Ground'
+      if(partial.textContent!==value)partial.textContent=value
+      partial.title=s.piece .path==='Play'?'Time through '+(ground.n+1):ground.n?'Variation '+ground.n+' · '+ground.scene.active+' voices':'The ground alone'
     }else if(partial&&pen){
       const value=String(pen.n+1)
       if(partial.textContent!==value)partial.textContent=value
@@ -10113,6 +10835,11 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     }
     if(s.harmonograph){
       drawHarmonograph(c,s,b,R,w,h,detail)
+      points=[]
+      return
+    }
+    if(s.piece){
+      drawPieces(c,s,b,R,w,h,detail)
       points=[]
       return
     }
