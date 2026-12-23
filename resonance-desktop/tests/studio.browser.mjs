@@ -559,8 +559,10 @@ test('the timeline scrubs, steps between alignments and replays, by pointer and 
   await click('Play');await button('Pause').waitFor()
   await page.mouse.move(rail.x+rail.width*.6,y);await page.mouse.down()
   await page.mouse.move(rail.x+rail.width*.25,y,{steps:6})
+  // A slower machine may still be handling the last pointer move: wait for the transport to arrive.
+  await page.waitForFunction(([to,pixel])=>{const c=window.__resonance.counters();return Math.abs(c.beat-to)<pixel},[.25*period,pixel],{timeout:5000}).catch(()=>{})
   const dragging=await page.evaluate(()=>window.__resonance.counters())
-  assert.ok(Math.abs(dragging.beat-.25*period)<pixel&&dragging.playing,'the transport holds where the pointer is')
+  assert.ok(Math.abs(dragging.beat-.25*period)<pixel&&dragging.playing,'the transport holds where the pointer is: beat '+dragging.beat+', wanted '+.25*period+' ± '+pixel+', playing '+dragging.playing)
   await page.mouse.up()
   // Let go, it plays on from there: the playhead moves on from the place held.
   await page.waitForFunction(b=>window.__resonance.counters().beat>b,dragging.beat,{timeout:5000})
