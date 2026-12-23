@@ -1,95 +1,108 @@
-# Next agent: where things stand (2026-12-22)
+# Next agent: where things stand (2026-12-23)
 
 Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.md), [resonance-desktop/HANDOFF.md](../resonance-desktop/HANDOFF.md), [resonance-desktop/ROADMAP.md](../resonance-desktop/ROADMAP.md) and [docs/FEATURES.md](FEATURES.md).
 
 ## State
 
-- `main` is live at https://nosrednub.com/resonance/ (the deploy job succeeds on every push).
-- GitHub's **browser-tests** job (it reports on its own and does not gate deploy) is **red** on main. It fails on 5 tests, most of them timing races that came with code splitting (lazy panels, `src/lazy.ts`, `src/parts.tsx`):
-  - a dial drags by touch without scrolling its panel;
-  - phone: the guide is one line at the top of the panel;
-  - Night: three presets and a timer;
-  - Find a tool shows a hidden side panel to open its control (Fit to stage: "opened no control and no note");
-  - a first click waits for its part (strict mode: `aside [data-loading]` resolved to 2 elements).
-- Unmerged branch `worktree-agent-a6e8c788f7160b008` (worktree `.claude/worktrees/agent-a6e8c788f7160b008`) holds five commits that fix most of this:
-  - Find a tool and Jump to wait for lazy panels;
-  - Escape closes loading placeholders;
-  - a double press opens Shuffle options and Night once;
-  - the tests wait for lazy parts.
-  - It is **not yet verified with the full check**. See "Race-fix branch status" below.
+- `main` is live at https://nosrednub.com/resonance/.
+  - GitHub CI (build, browser-tests, deploy) was fully green on e15b61e. Check the latest run with `gh run list`.
+- Thirty built-in scenes and eleven Individual-voices views.
+- Five arrangements: Individual voices, Repeating groups, Conversation, Harmonograph and Pieces.
+- First download: about 700 KB against a 700 KB budget (`tests/bundle.test.mjs`).
+  - Views load on first use through `src/visualizers/registry.ts`; the portable player bundles them statically.
+  - Any new view or panel must load on first use.
 
-## First job: get CI green
+## What landed on 2026-12-22/23
 
-1. Review the branch: `git log main..worktree-agent-a6e8c788f7160b008`.
-2. Merge it into main, then fix whatever the five failures above still need. Reproduce slow-machine timing with `CPU_THROTTLE=4` or held-back module requests, never with sleeps.
-3. In `resonance-desktop`, run `npm run check` with `BROWSER_PATH` set to the headless shell (see CLAUDE.md).
-4. Run `npm run player`, commit `Resonance-Player.html` if it changed, and push.
-5. Confirm both jobs with `gh run list` and `gh run view <id> --json jobs`.
-6. Remove the worktree (`git worktree remove --force …`) and the branch (`git branch -D …`).
-
-Known local flake: "Target crashed" on Pause. It is a Chromium AudioOutputDevice CHECK in the old headless shell 153. Rerun the affected test alone. A newer shell (Playwright revision 1259) would fix it, but downloading one needs the user's OK.
+- **Add voice:**
+  - each Add takes a note no voice plays yet, climbing where the chords allow;
+  - the Add buttons sit above the voice grid, so they stay put.
+  - Limits are recorded in REGRESSION.md: older sweep-order scenes run out of new notes after a few Adds.
+- **Lazy-loading race fixes,** plus `tests/stress.mjs`:
+  - `CPU_THROTTLE`, `LAZY_DELAY` and `WIDE_FONT=1`;
+  - WIDE_FONT mimics CI's wider Linux fonts and caught the phone Guide overflow.
+- **Per-layer Music and Mix:**
+  - a shape's own settings, shown with a gold dot, and Reset to scene;
+  - Shape octave, pan and Effects send;
+  - the Editing line at the top of the editor.
+- **Sound:**
+  - Drawbar Organ, Low Strings and Breath Sub (a sustained bass family);
+  - original oscillator patches as Sound designer bases;
+  - click and peak listening checks.
+- **Time travel:**
+  - a draggable timeline with alignment ticks;
+  - ⏮ ⏭ between alignments, ↶10 Replay, and ← → / Shift+←;
+  - clearer countdowns ("every 0:48 · with chords 3:12");
+  - an optional Alignment glow;
+  - a stacked-scene alignment fix.
+  - [docs/alignment.md](alignment.md) explains what Full alignment means.
+- **New views and pieces:**
+  - Seeds and Sunflower, with Seed spirals;
+  - Epicycles: Rose Window and Mandala;
+  - Orrery: Venus Rose and Resonant Chain.
+- **Pieces,** the fifth arrangement:
+  - Variations on a ground; Play as written, which also opens your own MIDI files; Perform with a MIDI keyboard;
+  - Score wheel, Ground clock and Timeline views;
+  - twelve public-domain or CC-BY scores from Mutopia. Sources and licences are in [docs/pieces/SOURCES.md](pieces/SOURCES.md), and the plan in [docs/plans/pieces.md](plans/pieces.md).
 
 ## Open asks for the user (don't decide alone)
 
-- Download a newer Playwright headless shell to end the crash flake.
-- DAW check: route MIDI out to Logic or Bitwig through the macOS IAC Driver (Mix → MIDI), and confirm notes and timing.
-- Real iPhone checks: touch dials, the phone Guide, Night mode and New scene.
-- Director decisions to confirm, each recorded in REGRESSION.md:
+- **Headless shell:** download a newer Playwright headless shell, which would end the "Target crashed" flake on Pause and MIDI-in.
+- **DAW and Pianoteq:** check MIDI out to Pianoteq, Logic or Bitwig through the macOS IAC Driver (Mix → MIDI).
+- **Real iPhone checks:** touch dials, the phone Guide, Night mode, New scene and the timeline.
+- **Director decisions to confirm, each recorded in REGRESSION.md:**
   - Layers renamed Parts;
   - the eye/mute split;
   - Shift+D;
   - the ⋯ header below 1360 px;
   - Density in Conversation and Harmonograph.
-- "Essentials / More" structure for each tab ([docs/plans/interface-review.md](plans/interface-review.md) step 9): still undecided.
-- Plate, Seeds and Orrery in Shuffle need Discovery v8. Seeds and Orrery are not New scene tiles yet either (`makeViews` steers Discovery v6); adding it is the user's call. Discovery numbers must stay recallable, so v8 is a new version and v1–v7 fixtures stay identical.
+- **Interface structure:** "Essentials / More" for each tab ([docs/plans/interface-review.md](plans/interface-review.md) step 9) is still undecided.
+- **Shuffle and New scene:** Discovery v8 would bring Plate, Seeds, Epicycles, Orrery and Pieces into Shuffle and New scene. Older numbers must stay recallable.
+- **Pieces:**
+  - the first switch to Pieces overwrites the scene's key, tempo and chords (Undo restores them);
+  - the scores are reachable only through Rhythm → Piece;
+  - CC BY-SA scores (Gnossiennes, Field) were skipped on purpose.
+- **Wider sweep for Add voice:** older sweep-order scenes run out of new notes after a few Adds. Lifting that needs a new optional score field allowing a wider degree range.
 
 ## Backlog, in the order I'd take it
 
-1. **Easier control of layers and sounds** (the user's top theme):
-   - per-layer Music, Mix and Visuals that inherit from the scene unless overridden (ROADMAP M9, "Rethink Edit shapes");
-   - make it obvious in the right panel which layer, group or voice is being edited.
-2. **Sound engine** (higher priority than DAWs):
-   - done 2026-12-23: Sound designer sounds start from the legacy oscillator patches; the sustained bass family (Drawbar Organ, Low Strings, Breath Sub) for Bass voices, with Drawbar organ and Low strings beds in Bass instrument; listening checks (`node scripts/mixer.mjs --quality`, tests/sound-quality.test.mjs);
-   - open: the chord bed playing the rendered sounds themselves (its beds are oscillators) needs a seamless loop; check with a real MIDI keyboard; listen to the new bass sounds on real speakers and phones.
-3. **Interface simplification**: Essentials/More in each tab, once the user agrees ([docs/plans/clearer-controls.md](plans/clearer-controls.md) Phase 2).
-4. **DAW/VST**:
-   - MIDI out already exists;
-   - next: per-part MIDI channels, clock out, and a short setup sheet for Logic, Bitwig and Ableton;
-   - MIDI CC learn for speed, drift and macros (ROADMAP M6).
-5. **Creative**:
-   - new views whose math makes their own rhythm (see [docs/plans/views-and-rhythms.md](plans/views-and-rhythms.md));
-   - Plate in Shuffle (v8);
-   - an arrangement timeline (ROADMAP M5);
-   - more composed pieces like Between the Words ([docs/compositions/](compositions/)).
-6. **Accessibility and contrast pass**, plus phone polish.
+1. **Easier control:**
+   - per-layer Visuals with inheritance (Music and Mix are done);
+   - Sound designer "Use as instrument" while a shape is picked;
+   - Essentials/More, once agreed.
+2. **Sound:**
+   - chord beds that play the rendered sounds (needs seamless loops);
+   - real-ear listening.
+3. **Pieces:**
+   - a Pieces tile in New scene;
+   - pieces driving the other views (Plate, Seeds, Orrery);
+   - chords read per half bar for chromatic pieces;
+   - recording a performance to MIDI;
+   - naming the held chord.
+4. **DAW/VST:**
+   - per-part MIDI channels;
+   - a setup sheet for Logic, Bitwig, Ableton and Pianoteq;
+   - CC learn for speed, drift and macros;
+   - later, hosting Web Audio Modules (WAM 2.0) or WebCLAP plugins in the browser (see the Pieces plan).
+5. **Creative:**
+   - more views whose math makes their own rhythm;
+   - more composed pieces ([docs/compositions/](compositions/));
+   - an arrangement timeline (ROADMAP M5).
+6. **Accessibility and contrast pass,** plus phone polish. The countdown tips are hover-only, so phones don't get them.
 
-## How the last session worked
+## How the work runs
 
-- **Subagents in git worktrees, merged one at a time:** merge → `npm run check` → `npm run player` → push. Never two writers on the same files.
+- **Subagents work in git worktrees and are merged one at a time:** merge, `npm run check` (with `BROWSER_PATH` set to the headless shell), `npm run player`, push.
+  - Never put two writers on the same files.
+  - When main has moved a lot, have the agent merge main into its own branch.
+  - Agents must log to their own folders: the shared scratchpad has mixed up logs before.
 - **Every user-facing control updates, in the same change:**
   - FEATURES.md;
   - a Help tip;
   - a Find a tool entry and aliases;
-  - the Guide, if a step covers that area;
+  - the Guide, if a step covers it;
   - tests.
-- **Musical rules:** follow [docs/musicality.md](musicality.md). Pitch rises from inside to outside, groups are related and symmetric, chords are bass-led, and notes start together and drift apart on whole-number ratios.
-- **New behaviour ships as an option**, never as a replacement.
+- **Musical rules:** follow [docs/musicality.md](musicality.md).
+- **New behaviour ships as an option.**
 - **Push only tested work.** The user approved pushes to GitHub Pages under that condition.
-- **Status updates:** give the user a plain one every ~10 minutes during long work.
-
-## Race-fix branch status
-
-From the agent's final report. Its last full `npm run check`, after 9b42f31, passed: engine 563/563, browser 152/152.
-
-- **Fixed on the branch, each with a deterministic test** (held module requests, no sleeps):
-  - Find a tool waits for its panel, and a newer search cancels an older one;
-  - Escape closes the Shuffle options, Night and New scene placeholders;
-  - Jump to waits for a section still loading;
-  - Enter and the ? tips work before their parts arrive;
-  - a double press opens a panel once.
-- **The 5 CI failures:**
-  - Find a tool hidden side panel and Night presets: fixed.
-  - "a first click waits for its part" (strict mode): fixed by e422013. That edit is **untested**, so run the cold-path test once.
-  - Dial touch drag and phone guide one line: not addressed. They passed locally, even throttled. Recheck them on CI after the merge.
-- **Stress knobs:** `tests/stress.mjs` adds `CPU_THROTTLE` and `LAZY_DELAY` to both browser suites. `CPU_THROTTLE=4 LAZY_DELAY=700` comes close to CI. Running `LAZY_DELAY=300` in CI is worth considering.
-- **Older flake, not from this branch:** "MIDI in: a learned knob…" sometimes hits "Target crashed" (the same Chromium audio crash). Track it separately.
+- **Known local flake:** "Target crashed" on Pause or MIDI-in (Chromium audio CHECK in headless shell 153). Rerun the test alone.
