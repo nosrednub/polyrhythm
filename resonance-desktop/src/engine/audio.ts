@@ -380,7 +380,7 @@ export class Mixer {
     // The swell follows its two levels and Ambience, but less and less as they near 100, so it never booms.
     if(this.swellFx)for(const [g,level] of [[this.swellFx.low,s.bass??55],[this.swellFx.high,s.pad??48]] as const){
       const x=bed?level/100*(s.ambienceLevel??clearMix.ambienceLevel)/100:0
-      g.gain.setTargetAtTime(x/(.35+2.35*x),t,.08)
+      g.gain.setTargetAtTime(x/(.3+2.7*x),t,.08)
     }
     this.feedback.gain.setTargetAtTime((s.feedback??34)/100,t,.1)
     this.echo.gain.setTargetAtTime(s.delay*.005,t,.035)
