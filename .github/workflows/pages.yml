@@ -12,10 +12,6 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,8 +29,7 @@ jobs:
 
       - run: npm ci
 
-      # Deterministic engine tests only. The browser suite needs installed Chrome
-      # and runs locally with `npm run test:studio`.
+      # Deterministic engine tests only; the browser suites run in their own jobs below.
       - run: npm run test:engine
 
       - run: npm run build
@@ -53,6 +48,10 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    # One deploy at a time; a new push does not wait for the last one's browser tests.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -60,10 +59,20 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 
-  # Desktop and phone browser suites (Playwright with the runner's installed Chrome).
-  # Reported separately; deploys don't wait on it while its stability on CI is proven.
+  # Desktop and phone browser suites (Playwright with the runner's installed Chrome), in parts
+  # that run side by side (tests/shard.mjs). Reported separately; deploys don't wait on them.
   browser-tests:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {suite: studio, shard: 1/4}
+          - {suite: studio, shard: 2/4}
+          - {suite: studio, shard: 3/4}
+          - {suite: studio, shard: 4/4}
+          - {suite: mobile, shard: 1/2}
+          - {suite: mobile, shard: 2/2}
     defaults:
       run:
         working-directory: resonance-desktop
@@ -75,4 +84,6 @@ jobs:
           cache: npm
           cache-dependency-path: resonance-desktop/package-lock.json
       - run: npm ci
-      - run: npm run test:studio
+      - run: node --test tests/${{ matrix.suite }}.browser.mjs
+        env:
+          SHARD: ${{ matrix.shard }}

@@ -1,7 +1,8 @@
 // The studio on phones and tablets: Chrome device emulation with touch, isolated
 // storage and muted output. Drags use real touch events through the DevTools
 // protocol, so touch-action and pointer capture are exercised, not mouse events.
-import {test,before,after} from 'node:test'
+import {before,after} from 'node:test'
+import {test} from './shard.mjs'
 import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync,existsSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'

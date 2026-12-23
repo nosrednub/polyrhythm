@@ -26,7 +26,7 @@ Resonance is a generative polyrhythm studio (React + TypeScript + Vite PWA) in `
 - For a quicker loop:
   - `npx tsc --noEmit -p .`
   - `npm run test:engine`
-  - `npm run test:studio` (desktop, then phone, serially).
+  - `npm run test:studio` (desktop and phone, in six parts side by side; `SHARD=2/4 node --test tests/studio.browser.mjs` runs one part).
 - GitHub CI (`.github/workflows/pages.yml`) runs on every push to `main`:
   - It runs the engine tests, builds, rebuilds the portable player and deploys to https://nosrednub.com/resonance/.
   - The browser suites run in a separate job that is reported on its own; the deploy does not wait for it yet.

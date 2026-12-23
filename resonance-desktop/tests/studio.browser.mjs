@@ -1,6 +1,7 @@
 // Exercise the actual React studio in a temporary browser profile on a separate
 // local origin. The audio clock tests remain in *.test.mjs.
-import {test,before,after} from 'node:test'
+import {before,after} from 'node:test'
+import {test} from './shard.mjs'
 import assert from 'node:assert/strict'
 import {launchBrowser} from '../scripts/browser.mjs'
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
