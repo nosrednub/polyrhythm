@@ -68,6 +68,9 @@ These are second ways on purpose. They are quick, and none adds a row to a tab.
 | Bass currents, Pass time | They act only when Backdrop is Currents | Show them only then. Find a tool says "Choose Currents in Backdrop." |
 | Seed spirals | Shown in every view, acts in one | Show it in Seeds. Same kind of note in Find a tool. |
 | Zero phases, Realign | Both sound like "start together" | **Same start** for the setting. Realign stays for the moment. |
+| Randomize in the header, Randomize in Rhythm | One draws a whole scene, one only suggests turn counts | **Suggest turns** for the one in Rhythm. Shift+D and the header stay. |
+| Shuffle, Randomize, New scene in the header | Three ways to a new scene | Keep all three: calm, anything, and from scratch. Their tips say which. |
+| Mute below the stage, in Parts and on a shape | One silences all, one a voice, one a shape | Keep. Say **Mute all** below the stage where there is room; Find a tool uses that name already. |
 | Mood in Feel, mood in Shuffle options | One sets this scene, one picks the next | **Next mood** in Shuffle options |
 | Composition, Favorites, Saved scenes | Three lists of scenes | One list with three headings, later |
 
@@ -138,7 +141,7 @@ Two pictures were made, desktop and phone, before and after. They are not in the
 
 ## 5. Steps
 
-Each step ships alone. All of them keep `tests/features.test.mjs`, `tests/bundle.test.mjs`, the tab inventory (:490, mobile :156) and the Find a tool sweeps (:860, mobile :482, :489) green.
+Each step ships alone. All of them keep `tests/features.test.mjs`, `tests/bundle.test.mjs`, the tab inventory (:490, mobile :156) and the Find a tool sweeps (:860, mobile :482, :489) green. Steps that move a control (2, 3, 4, 8, 9 and 10) edit the inventory and the Find a tool target in the same change.
 
 **Download.** The budget is 680,000 bytes. A build of this commit measured 676,202, so 3,798 are free. Only scripts count, so style-only steps cost nothing. Amounts below are estimates, not builds.
 
@@ -153,17 +156,22 @@ Each step ships alone. All of them keep `tests/features.test.mjs`, `tests/bundle
 | 7 | Feel fits one screen: three dials a row, captions into tips, space for Simpler and Richer | `Feel`, `style.css` | mobile :722, Feel tests | FEEL-DIALS, FEEL-MOODS | Low | Smaller |
 | 8 | Tidy shapes: Layers row with one shape, Shape level for the main layer, then remove Shape instrument, Level %, Hide and Mute from shape properties | `LayersPanel`, `Controls`, `ArtEditor`, `ToolFinder`, `Help` | :1303, :4082, art tests | SHAPE-SOUND, SHAPE-HIDE-MUTE, MIX-LEVELS | Medium | Smaller |
 | 9 | One discovery form, one Add as layer | `Library`, `ShufflePanel`, `LayersPanel`, `ToolFinder` | :1569, :1665, :2724, :2751, :3005, mobile :818 | OPEN-DISCOVERY, DISCOVERY-RECALL, SHUFFLE-LAYER | Medium | Smaller |
-| 10 | Shorter scene panel | `ShapePalette`, `LayersPanel` | :490, :860, mobile :156 | WORKSPACE-LAYOUT | Medium: other views are one tap further | About level |
+| 10 | Shorter scene panel | `ShapePalette`, `LayersPanel` | :490, :860, mobile :156 | WORKSPACE-LAYOUT | **High**: over 20 test lines press a view tile by name, some from another family | About level |
 | 11 | Soft cards, stage beside them | `workspace.css`, `style.css` | :3345, :3395 | SIDE-PANELS | Low | None |
 | 12 | The Zen pill, edges that open one side | `App`, styles | mobile :345, :395, :3345 | ZEN, SIDE-PANELS | Medium: must not catch a camera drag | Larger by under 1 KB |
 | 13 | Phone sheet: joined top bar, swipe the grip | `App`, `EditScope`, `mobile.css` | mobile :230, :395 | PHONE-DOCK, EDIT-SCOPE | Medium: swipe against scroll | Larger by under 1 KB |
 | 14 | Trial: stage full width under the cards | `workspace.css`, stage size and centring | :3345, camera tests; `scripts/frames.mjs` before and after | WORKSPACE-LAYOUT | **High**: more pixels to draw all day | Unknown |
-| 15 | Names from part 2 | `Controls`, `ToolFinder`, `Help`, `Guide` | names in tests | each renamed control | Low, but touches many tests | About level |
+| 15 | Names from part 2, with the Bass pitch, Drift, More pitch and Lines groups | `Controls`, `ToolFinder`, `Help`, `Guide` | names in tests | each renamed control | Low, but touches many tests | About level |
+| 16 | Show Bass currents and Pass time only with Currents, and Seed spirals only in Seeds, each with a Find a tool note | `Controls`, `ToolFinder`, `Help` | :490, :860, Seeds tests | BACKGROUND, and the block for Seed spirals | Medium: hides controls | About level |
+| 17 | "?" on hover, focus or long press only | `Help`, styles | :458, :2367 | HELP-TIPS | Medium: a phone has no hover, so test the long press | About level |
+
+Joining the three scene lists has no step yet (question 9).
 
 Notes for the builder:
 
 - Steps 1 to 4 need no other step. Step 5 can wait if steps 2 and 4 free enough room for 6.
 - A fold must be a real `<details>` with its content always in the page. Find a tool opens only the nearest one, so a "More" never holds another fold. Today's folds stay beside it.
+- In step 10 the other families are also real `<details>` with their tiles in the page.
 - Do not control `open` from React state: it would close what Find a tool has just opened. Read the saved value once, then store on a click of the summary.
 - A setting that acts only sometimes (Bass currents, Seed spirals) needs a Find a tool note that says how to show it.
 - After a removal, Find a tool must point to the home that stays, under both names.
@@ -176,13 +184,16 @@ Notes for the builder:
 3. **Folds closed at first?** Closed, then as you left them (Recommended). Or open at first.
 4. **Panels over the stage or beside it?** Soft cards beside it now, and a trial of floating over it after the drawing cost is measured (Recommended). Or float at once.
 5. **Hide everything: Zen, or something new?** Zen with a visible way back (Recommended). It keeps one key and one idea.
-6. **Show only the current family's views?** Yes, others one tap away (Recommended). Or keep all tiles.
-7. **Join Composition, Favorites and Saved scenes?** Later, after the panels settle (Recommended).
+6. **Show only the current family's views (step 10)?** Yes, others one tap away (Recommended). Or keep all tiles.
+7. **Remove the second copies in shape properties, Library and Shuffle options (steps 8 and 9)?** Yes, after Layers and Mix can do the same for a single shape (Recommended). Or keep them.
+8. **Hide controls that do nothing in this scene, and the "?" marks until needed (steps 16 and 17)?** Yes, with a note in Find a tool (Recommended). Or leave them in view.
+9. **Join Composition, Favorites and Saved scenes?** Later, after the panels settle (Recommended). Or start with it.
 
 ## 7. Not checked
 
-- No test suite was run. No app code changed.
+- Only `tests/features.test.mjs` was run (9 of 9). No browser suite. No app code changed.
 - No real phone, tablet or landscape view. No usage data.
 - Conversation and Harmonograph panels were not measured.
+- Header menus were looked at for a voices scene only. On a phone the Night, Record, Share and Library menus were not opened.
 - The drawing cost of a full-width stage, and the true size freed by step 5.
 - Slow loading of the tabs offline.
