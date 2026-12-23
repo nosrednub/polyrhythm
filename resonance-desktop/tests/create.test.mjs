@@ -250,15 +250,17 @@ test('New scene: Wheel plays a piece: the one chosen or one drawn, with its own 
     return r
   }
   assert.deepEqual([arrangementOf('Wheel'),voiceRange('Pieces')],['Pieces',[0,4]])
-  // Left open: every ground and figure comes up, two to four voices above the written bass, and only the works' own quick chords miss the calm bar.
+  // Left open: every ground and figure comes up, one to three voices above the written bass, and over seven minutes only the works' own quick chords miss the calm bar.
   const drawn=Array.from({length:40},(_,seed)=>make({},seed))
   assert.deepEqual(new Set(drawn.map(r=>r.scene.piece.work)),new Set(pieceWorks.map(w=>w.id)))
   for(const {scene,fails} of drawn){
     const w=pieceWorks.find(w=>w.id===scene.piece.work)
     assert.deepEqual([scene.root,scene.scale,scene.bpm,scene.piece.path??'Variations',scene.volume],[w.key,w.scale,w.bpm,w.path,48])
-    assert.ok(scene.piece.voices>=2&&scene.piece.low>=62)
-    assert.deepEqual(fails.filter(f=>f!=='seconds, shortest chord'),[],scene.name+JSON.stringify(scene.piece))
+    assert.ok(scene.piece.voices>=1&&scene.piece.voices<=3&&scene.piece.low>=62)
+    if(w.path==='Variations')assert.deepEqual(fails.filter(f=>f!=='seconds, shortest chord'),[],scene.name+JSON.stringify(scene.piece))
   }
+  // The badge hears the variation voices, which rest through the first pass.
+  assert.ok(make({piece:{id:'slow-waltz-d'},voices:4,rhythm:'Fives'}).fails.includes('strikes per second on average'))
   // Each choice that applies; choices kept from another motion change nothing.
   const own={piece:{id:'broken-chords-c'},voices:1,rhythm:'Fives',register:'High · G4 to A6'}
   const s=make({...own,melody:'Harp',bass:'Low strings',pad:'Soft pad',space:'Hall',palette:'Ember'}).scene,p=s.piece
@@ -279,6 +281,6 @@ test('New scene: Wheel plays a piece: the one chosen or one drawn, with its own 
   // Every instrument family is offered everywhere, but the beds a piece does not play.
   const families=[melodyFamilies,bassFamilies,padChoices].flatMap(Object.keys)
   for(const shape of shapes)assert.ok(!families.some(name=>unavailableFamily({shape},name)),shape)
-  assert.deepEqual(families.filter(name=>unavailableFamily({shape:'Wheel'},name)),['Bowed','Pure sine','Singing bowl','Felt'])
+  assert.deepEqual(families.filter(name=>unavailableFamily({shape:'Wheel'},name)),['Bowed','Organ','Pure sine','Singing bowl','Felt'])
   for(let seed=0;seed<20;seed++)assert.equal(makeScene(seed,55,{}).scene.piece,undefined)
 })

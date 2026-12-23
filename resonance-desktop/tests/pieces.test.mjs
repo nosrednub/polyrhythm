@@ -324,6 +324,10 @@ test('Pieces on Seeds: a head is whole passes, a seed a note in time order, whol
     assert.ok(!pieceSeedState(s,span+pieceBeats(s)/2).old.some(Boolean))
     assert.deepEqual(pieceSeedState(structuredClone(s),span/2-.01),half,'a seek builds the same head')
   }
+  // A file of many notes stays within the most seeds a head draws, and still fills.
+  const file={v:1,title:'',after:'',fidelity:'your file',meter:[4,4],tempo:[[0,60]],length:4000,notes:Array.from({length:8000},(_,j)=>[j/2,.5,60+j%12,80,2])}
+  const many=pieceSeedState(withPiece(ground,{work:'file',path:'Play',file}),3999.9)
+  assert.deepEqual([many.total,many.placed],[3000,3000])
   // A rested ground drops no seeds; a muted part keeps its seeds and stops glowing.
   assert.equal(pieceSeedState(withPiece(ground,{path:'Perform',accompany:false}),20).total,0)
   const muted=pieceSeedState(withPiece(ground,{parts:{0:{muted:true}}}),20)

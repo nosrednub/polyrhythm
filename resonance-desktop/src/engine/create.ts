@@ -13,7 +13,8 @@ import {applyWalk,walkKinds,walkColours,type WalkKind,type WalkColour} from './w
 import {withPoints,turnPoints} from './rhythm.ts'
 import {ringFamily,ringFamilies,maxRings,minRings,talkVoice,talkRoot,talkBed,conversationDefaults,type ConversationPart} from './iris.ts'
 import {harmonographDefaults,maxPens,penBassPart,penBedPart,type PenPart} from './pendulum.ts'
-import {pieceWorks,pieceWork,pieceRegisters,pieceRhythms,maxPieceVoices,type PiecePart,type PieceScore} from './piece.ts'
+import {pieceWorks,pieceWork,pieceRegisters,maxPieceVoices,type PiecePart,type PieceScore} from './piece.ts'
+import {pieceBaked,pieceSource,pieceVoices} from './pieces.ts'
 import {workPatch,scorePatch} from './pieceScene.ts'
 import {validateScore} from './library.ts'
 import {analyze,secondsPerBeat} from './musicality.ts'
@@ -108,10 +109,10 @@ function pieceWhy(c:MakeChoices,what:string):string|undefined{
   if(what==='points')return 'A piece plays its written notes.'
   return 'Not used by a piece.'
 }
-// Instrument families that differ only in the bed under them would sound the same in a piece.
+// Instrument families that are mostly the bed under them have nothing to play in a piece.
 export function unavailableFamily(c:MakeChoices,name:string):string|undefined{
   if(arrangementOf(c.shape)!=='Pieces')return
-  if(name==='Bowed'||name==='Pure sine')return 'A piece plays its own bass notes, so Bowed and Pure sine sound as Warm bass.'
+  if(name==='Bowed'||name==='Organ'||name==='Pure sine')return 'A piece plays its own bass, without the sustained bass that Bowed, Organ and Pure sine need.'
   if(name==='Singing bowl'||name==='Felt')return 'The pad under a piece is the soft pad.'
 }
 
@@ -176,15 +177,18 @@ function harmonograph(seed:number,volume:number,c:MakeChoices):Score{
   return s
 }
 // A piece (Wheel): Ground in G Minor's sound and drawing, playing the piece chosen (a built-in work when it
-// is left open), its own way unless asked, with two to four variation voices drawn above the written bass.
+// is left open), its own way unless asked. Voices left open are drawn calm: two or three over a slow ground,
+// one or two in Long notes over one that already plays more than two notes a second.
 function pieceScene(seed:number,volume:number,c:MakeChoices):Score{
   const s:Score={...structuredClone(presets.find(p=>p.name==='Ground in G Minor')!),seed,volume}
   const draw=<T,>(list:T[],at:number)=>list[Math.floor(randomAt(seed,at)*list.length)]
   const id=c.piece?.id??draw(pieceWorks,1).id,work=pieceWork(id)
   const register=pieceRegisters.find(([name])=>name===c.register)??draw(pieceRegisters.filter(([name])=>!name.startsWith('Low')),4)
-  const p={...s.piece!,voices:c.voices??2+Math.floor(randomAt(seed,2)*3),rhythm:c.rhythm??draw(pieceRhythms,3).name,low:register[1],high:register[2],seed:seed%1e9}
+  const p={...s.piece!,low:register[1],high:register[2],seed:seed%1e9}
   if(!work&&!c.piece?.score)throw new Error('This score is not loaded')
   Object.assign(s,work?workPatch(p,id):scorePatch(p,c.piece!.score!,c.piece!.title??''))
+  const {notes,L}=pieceBaked(pieceSource(s.piece!)),busy=notes.length/L*s.bpm/60>2
+  s.piece={...s.piece!,voices:c.voices??(busy?1:2)+Math.floor(randomAt(seed,2)*2),rhythm:c.rhythm??(busy?'Long notes':draw(['Gentle','Long notes'],3))}
   if(c.way)s.piece={...s.piece!,path:c.way==='As written'?'Play':undefined}
   s.name=work?.title??c.piece!.title??'Piece'
   return s
@@ -195,25 +199,27 @@ export const autoName=(s:Score,c:MakeChoices)=>{
 }
 // The scene for these choices, from the first of a few seeds (seed, seed+1, …)
 // whose scene meets the calm bar over its first cycle (up to ten minutes), so
-// what was left to chance is drawn calm; Lively takes the first, and so does a
-// piece, whose written chords set its pace whatever the seed. calm is that
+// what was left to chance is drawn calm; Lively takes the first. A piece settles for a
+// scene that misses only on its written chords' pace. calm is that
 // verdict (the badge), fails the checks it misses. Choices that cannot be kept
 // are dropped and named.
 export const calmTries=4
 export function makeScene(seed:number,volume:number,c:MakeChoices):{scene:Score;seed:number;dropped:string[];calm:boolean;fails:string[]}{
   let first:ReturnType<typeof attempt>|undefined
-  for(let k=0;k<(c.pace==='Lively'||c.shape==='Wheel'?1:calmTries);k++){
+  for(let k=0;k<(c.pace==='Lively'&&c.shape!=='Wheel'?1:calmTries);k++){
     const a=attempt(seed+k,volume,c)
-    if(a.calm)return a
+    if(a.calm||a.settled)return a
     first??=a
   }
   return first!
 }
-// A Conversation over ten minutes, a Harmonograph over six drawings, others over their cycle.
+// A Conversation over ten minutes, a Harmonograph over six drawings, a piece over seven minutes (its first pass
+// is the ground alone), others over their cycle. settled: a piece that misses only its written chords' pace, or
+// plays as written, so no other seed would be calmer.
 export function calmVerdict(s:Score){
   const drawings=s.harmonograph?6*chordLength(s)*secondsPerBeat(s):0
-  const fails=analyze(s,s.conversation?{seconds:600}:s.harmonograph?{seconds:drawings,maxSeconds:drawings}:{}).checks.filter(x=>!x.pass).map(x=>x.label)
-  return {calm:!fails.length,fails}
+  const missed=analyze(s,s.conversation?{seconds:600}:s.harmonograph?{seconds:drawings,maxSeconds:drawings}:s.piece?{seconds:420,maxSeconds:420}:{}).checks.filter(x=>!x.pass)
+  return {calm:!missed.length,fails:missed.map(x=>x.label),settled:!!s.piece&&(!pieceVoices(s)||missed.every(x=>x.id==='chordMin'))}
 }
 function attempt(seed:number,volume:number,c:MakeChoices){
   const dropped:string[]=[]

@@ -4,7 +4,7 @@ import {pieceLanes,pieceVoiceLane} from '../engine/piece.ts'
 import {liveNotes} from '../engine/perform.ts'
 import {plateModes,plateTail,drawPlate,type PlateHit} from './plate.ts'
 import {drawSeeds,type SeedState} from './seeds.ts'
-import {seedHead,type Lane} from './lanes.ts'
+import {seedHead,seedCap,type Lane} from './lanes.ts'
 import {stageViews} from './registry.ts'
 
 // The Pieces views (docs/plans/pieces.md), each drawn from (score, beat) alone, so a
@@ -23,7 +23,7 @@ import {stageViews} from './registry.ts'
 // - Plate and Seeds: the Individual-voices drawers (plate.ts, seeds.ts), given the piece's notes
 //   as their strikes (piecePlate, pieceSeeds).
 // Orrery is left out: its figures need planets at steady whole-number turns. A piece played as
-// written has none, and in every Variation rhythm neighbouring counts (4:3, 3:2, 6:4) weave a single petal.
+// written has none, and the variation voices change at each ground, so no figure builds up.
 const wheelTau=Math.PI*2
 // Part colours: the bass gold, the inner voices and melody from the palette, the variation voices after them.
 function pieceColours(s:Score){
@@ -284,10 +284,12 @@ function piecePlate(c:CanvasRenderingContext2D,s:Score,b:number,R:number,detail:
 
 // Seeds: every note drops the next seed of one golden spiral, so the head grows outward as the piece
 // goes and is whole as it comes round. A head holds whole passes: one breath of the variations (their
-// voices enter and thin out again), and at least seedLeast notes, so a short ground still fills it.
+// voices enter and thin out again), at least seedLeast notes, so a short ground still fills it, and few
+// enough passes for a long score to stay within seedCap seeds; past that a seed takes several notes.
 const seedLeast=89
 export function pieceHeadPasses(s:Score){
-  return Math.max(1,2*pieceVoices(s)-2,Math.ceil(seedLeast/Math.max(1,pieceBaked(pieceSource(s.piece!)).notes.length)))
+  const notes=Math.max(1,pieceBaked(pieceSource(s.piece!)).notes.length)
+  return Math.max(1,Math.min(Math.max(2*pieceVoices(s)-2,Math.ceil(seedLeast/notes)),Math.floor(seedCap/notes)))
 }
 const pieceHeads=new WeakMap<Score,Map<number,PieceStrike[]>>()
 function pieceHead(s:Score,h:number,G:number){
@@ -308,16 +310,20 @@ function pieceHead(s:Score,h:number,G:number){
 export function pieceSeedState(s:Score,b:number):SeedState&{from:number}{
   const G=pieceHeadPasses(s),L=pieceBaked(pieceSource(s.piece!)).L,spb=60/playbackBpm(s),h=Math.max(0,Math.floor(b/(G*L)+1e-12))
   const now=pieceHead(s,h,G),was=pieceHead(s,h-1,G),age=(b-h*G*L)*spb,back=age<4?(1-age/4)**2:0
-  const total=Math.max(now.length,back?was.length:0),st:SeedState&{from:number}={total,shown:new Float32Array(total),old:new Uint8Array(total),
-    owner:new Int16Array(total).fill(-1),since:new Float32Array(total),glows:[],together:pieceMeet(s,b,spb),placed:0,from:back?was.length:now.length}
-  for(let n=0;n<total;n++){
-    const e=now[n],o=was[n]
-    if(e&&e.beat<=b+1e-9){
-      st.shown[n]=1;st.owner[n]=e.i;st.placed++
-      const a=pieceRing(b-e.beat,e.d,spb),force=pieceForce(s,e)
-      if(a<4&&pieceAudible(s,e.i))st.glows.push({i:e.i,index:n,glow:force*Math.exp(-a/1.1),age:a,force})
-    }else if(back&&o){st.shown[n]=back;st.owner[n]=o.i;st.old[n]=1}
+  const seeds=(list:PieceStrike[])=>Math.min(seedCap,list.length),from=seeds(back?was:now),total=Math.max(seeds(now),from)
+  const st:SeedState&{from:number}={total,shown:new Float32Array(total),old:new Uint8Array(total),
+    owner:new Int16Array(total).fill(-1),since:new Float32Array(total),glows:[],together:pieceMeet(s,b,spb),placed:0,from}
+  // The seed of note n, and the first note to reach it.
+  const drop=(list:PieceStrike[],n:number,value:number)=>{
+    const q=Math.floor(n*seeds(list)/list.length)
+    if(!st.shown[q]){st.shown[q]=value;st.owner[q]=list[n].i;if(value<1)st.old[q]=1;else st.placed++}
+    return q
   }
+  for(let n=0;n<now.length&&now[n].beat<=b+1e-9;n++){
+    const e=now[n],q=drop(now,n,1),a=pieceRing(b-e.beat,e.d,spb),force=pieceForce(s,e)
+    if(a<4&&pieceAudible(s,e.i))st.glows.push({i:e.i,index:q,glow:force*Math.exp(-a/1.1),age:a,force})
+  }
+  if(back<1)for(let n=0;n<was.length&&back;n++)drop(was,n,back)
   return st
 }
 function pieceSeeds(c:CanvasRenderingContext2D,s:Score,b:number,R:number,detail:number){

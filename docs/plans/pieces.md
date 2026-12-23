@@ -155,7 +155,7 @@ All five draw from (score, beat) alone. Keys played live are drawn in white on e
 - **Timeline**: a piano roll moving past a gold playhead, with each ground's downbeat as a gold line.
 - **Plate** and **Seeds**: the Individual-voices drawers, given the piece's notes as strikes (`piecePlate`, `pieceSeeds`). [FEATURES.md](../FEATURES.md) says how each reads a piece.
 
-**Orrery** is left out on purpose. Its figures need planets that turn steadily, a whole number of times a cycle. A piece played as written has no such turns. In Variations the voices do, but in every Variation rhythm neighbouring counts (4:3, 3:2, 6:4…) weave a single petal, and the voices change at each ground, so no figure builds up. The Ground clock already draws those cycles.
+**Orrery** is left out on purpose. Its figures need planets that turn steadily, a whole number of times a cycle. A piece played as written has no such turns. In Variations the voices do, but which voices sing changes at each ground, so no figure builds up, and neighbouring counts (4:3, 3:2, 6:4) weave only a single petal. The Ground clock already draws those cycles.
 
 Screenshots from the first build: Ground in G Minor on the Score wheel and on the Ground clock, Broken Chords in C, and Prelude in C. Render your own with `npm run screenshots` once a shot is added, or open the presets.
 
