@@ -20,10 +20,9 @@ test('Many Voices, One Breath: a Spokes preset of 48 voices that fits a phone an
   assert.ok(s,'the preset exists')
   // Appended after the older presets; Between the Words came after it.
   assert.equal(presets.indexOf(s),presets.findIndex(p=>p.name==='Between the Words')-1,'appended after the older presets')
-  assert.equal(presets.at(-4).name,'Between the Words')
-  assert.equal(presets.at(-3).name,'Pendulum Garden')
-  assert.equal(presets.at(-2).name,'Singing Sand')
-  assert.equal(presets.at(-1).name,'Sunflower')
+  // The pieces added since, in order (newer ones follow; each test pins its own place).
+  const at=presets.indexOf(s)
+  assert.deepEqual(presets.slice(at,at+5).map(p=>p.name),['Many Voices, One Breath','Between the Words','Pendulum Garden','Singing Sand','Sunflower'])
   assert.equal(s.view,'Spokes')
   assert.equal(s.count,48)
   assert.ok(s.count<=phoneVoices)

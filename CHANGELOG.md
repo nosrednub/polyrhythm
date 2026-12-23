@@ -4,6 +4,8 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-22)
 
+- [Epicycles](docs/FEATURES.md#epicycles--epicycles-view-arm-spin-and-arm-lengths): a new view where the voices are a chain of turning arms and the last arm's tip draws a figure that closes as they come home together; Arm spin and Arm lengths shape it.
+- [Rose Window and Mandala](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): built-in Epicycles scenes, a six-fold rose once a minute and an eight-fold mandala over five minutes.
 - [Seeds](docs/FEATURES.md#views--individual-views): a new view where the voices grow a sunflower head, a seed a strike on one golden-angle spiral.
 - [Sunflower](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in Seeds scene of eight voices on Fibonacci turns.
 - [Plate](docs/FEATURES.md#views--individual-views): a new view where sand gathers on the lines of a ringing plate.

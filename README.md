@@ -41,12 +41,13 @@ The studio has twenty-two built-in scenes (Composition, top left; Scene on phone
 - **Pendulum Garden**: a Harmonograph. Damped pendulums draw with three pens; each drawing is one chord.
 - **Singing Sand**: fourteen voices on Plate. Sand gathers on the lines of the patterns just struck and blooms into one figure when the voices meet ([notes](docs/compositions/singing-sand.md)).
 - **Sunflower**: eight voices on Seeds, on every Fibonacci number from 3 to 89. Each strike drops a seed a golden angle round from the last, and the sunflower head is whole when the voices meet ([notes](docs/compositions/sunflower.md)).
+- **Rose Window** and **Mandala**: chains of turning arms on Epicycles. The last arm's tip draws a six-fold rose once a minute, or an eight-fold mandala over five, and the figure closes exactly as the voices come home together ([notes](docs/compositions/epicycles.md)).
 - **Sixfold**: repeating groups, a phrase copied around a path with gentle drift.
 - **Five · Seven · Eleven** and **Three against Two**: classic polyrhythms you can hear clearly.
 
 Every scene is one of four arrangements, chosen on the left. Each keeps its own edits, so you can switch back at any time.
 
-- **Individual voices**: every voice has its own speed. Nine views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes, Plate and Seeds.
+- **Individual voices**: every voice has its own speed. Ten views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes, Plate, Seeds and Epicycles.
 - **Repeating groups**: a short phrase copied around a path (Circle, Polygon, Star, Petals or Pendulum), in 2D or 3D.
 - **Conversation** (the Iris tile): rings turn round a vertical line, and a voice sings only where enough of them cross it together.
 - **Harmonograph** (the Rosette tile): pens on damped pendulums draw slowly turning figures and ring where they cross the centre lines.

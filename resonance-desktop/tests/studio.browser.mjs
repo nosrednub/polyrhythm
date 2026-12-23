@@ -319,7 +319,7 @@ test('View rhythm dials on Orbits, Ripples, Cascade and Lissajous move the strik
   const off=await score()
   assert.equal(strikes(off),strikes({...off,trigger:'Top'}))
 })
-test('all nine individual views, five trigger choices, typed rhythms and instrument menus are reachable',async t=>{
+test('every individual view, five trigger choices, typed rhythms and instrument menus are reachable',async t=>{
   const {page,click,field,score}=await studio(t,'Still Water')
   await page.locator('summary').filter({hasText:'Rhythm'}).click()
   await page.getByLabel('Turns pattern',{exact:true}).fill('5 7 11')
@@ -330,7 +330,7 @@ test('all nine individual views, five trigger choices, typed rhythms and instrum
     assert.equal((await score()).trigger,mode)
   }
   await click('Visuals')
-  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds']){
+  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles']){
     await field('View').selectOption(view)
     assert.equal((await score()).view,view)
   }
@@ -465,7 +465,7 @@ test('palette opens the requested editor and preserves both arrangements across 
   }
   await click('3D')
   const pattern=await score()
-  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Pendulums']){
+  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Pendulums']){
     await click('Choose '+view)
     assert.equal((await score()).view,view)
   }
@@ -740,6 +740,52 @@ test('Seeds: choose it, play, the strikes drop seeds on the head, and it survive
   await page.waitForFunction(()=>window.__resonance?.counters().seeds.frames>0)
   assert.equal((await score()).view,'Seeds')
   assert.equal(await button('Choose Seeds').getAttribute('aria-pressed'),'true')
+})
+
+// Epicycles (docs/FEATURES.md, EPICYCLES): a chain of turning arms; the last arm's tip draws the figure.
+test('Epicycles: choose it, play, the pen draws the figure and the arms flash, Arm spin and Arm lengths are kept through reload',async t=>{
+  // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
+  const {page,click,button,field,score}=await studio(t,'Still Water',()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  await page.goto(page.url().split('?')[0]+'?debug')
+  const voices=(await score()).layers
+  await click('Choose Epicycles')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view==='Epicycles')
+  assert.deepEqual((await score()).layers,voices,'only the view changes')
+  assert.equal(await button('Choose Epicycles').getAttribute('aria-pressed'),'true')
+  const drawn=()=>page.evaluate(()=>window.__resonance.counters().epicycles)
+  await page.waitForFunction(()=>window.__resonance?.counters().epicycles.frames>0)
+  // Still Water: four voices, four arms, and a figure that closes at the return.
+  assert.deepEqual([(await drawn()).arms,(await drawn()).closed],[4,true])
+  await click('Play')
+  await button('Pause').waitFor()
+  // The pen draws more of the figure as the scene moves on, and an arm flashes as it strikes.
+  await page.evaluate(()=>{window.skew+=4})
+  await page.waitForFunction(()=>window.__resonance.counters().epicycles.points>0)
+  const before=(await drawn()).points
+  await page.evaluate(()=>{window.skew+=10})
+  await page.waitForFunction(from=>window.__resonance.counters().epicycles.points>from,before)
+  await page.waitForFunction(()=>{window.skew+=.25;return window.__resonance.counters().epicycles.flashing>0},null,{polling:100,timeout:10000})
+  await click('Pause')
+  // Arm spin and Arm lengths show under View on Epicycles and move only the drawing.
+  await click('Visuals')
+  await field('Arm spin').selectOption('Alternate')
+  await field('Arm lengths').selectOption('Golden')
+  await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return s.armSpin==='Alternate'&&s.armLengths==='Golden'})
+  assert.deepEqual((await score()).layers,voices)
+  await page.reload()
+  await page.waitForFunction(()=>window.__resonance?.counters().epicycles.frames>0)
+  const s=await score()
+  assert.deepEqual([s.view,s.armSpin,s.armLengths],['Epicycles','Alternate','Golden'])
+  await click('Visuals')
+  assert.equal(await field('Arm spin').inputValue(),'Alternate')
+  assert.equal(await field('Arm lengths').inputValue(),'Golden')
+  // Back on Forward and Harmonic the options leave the scene.
+  await field('Arm spin').selectOption('Forward')
+  await field('Arm lengths').selectOption('Harmonic')
+  await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return !('armSpin' in s)&&!('armLengths' in s)})
 })
 // Conversation (docs/FEATURES.md, CONVERSATION-ARRANGEMENT): the third arrangement keeps the others.
 test('Conversation: choose it, play, watch the notes said grow, and it survives a reload',async t=>{

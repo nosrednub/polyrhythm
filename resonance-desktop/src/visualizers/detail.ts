@@ -32,7 +32,10 @@ export const detailCaps={
   grains:[6000,4000,2500,1200],plateGrid:[96,80,64,48],plateGlows:[4,3,2,1],
   // Seeds: whether the gold lattice between seeds and the faint sockets of the head are drawn
   // (the seeds themselves always are).
-  seedLines:[true,true,false,false],seedSockets:[true,true,true,false]
+  seedLines:[true,true,false,false],seedSockets:[true,true,true,false],
+  // Epicycles: the points the pen's path is sampled at each period, and whether each arm's
+  // faint circle is drawn (the arms and the figure always are).
+  armPoints:[2400,2000,1400,900],armCircles:[true,true,true,false]
 }
 export const detailSetting={mode:readDetail()}
 export function readDetail():DetailMode{

@@ -329,6 +329,25 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 - **README** has a new screenshot, `docs/screenshots/pendulum-garden.jpg` (`npm run screenshots -- pendulum-garden`).
 - **Portable player.** `scripts/player.mjs` bundles the new modules; the committed `Resonance-Player.html` is rebuilt by CI.
 
+## New view and built-in presets: Epicycles, Rose Window, Mandala (2026-12-23)
+
+A deliberate addition. Epicycles is an Individual-voices view (`view: 'Epicycles'`): each voice is an arm pinned to the tip of the arm inside it, the bass first and longest, and the last arm's tip draws a figure that closes at the Full alignment return. Rose Window and Mandala are appended after Sunflower, so every existing preset keeps its place and data. Notes: [docs/compositions/epicycles.md](../docs/compositions/epicycles.md).
+
+- **Timing unchanged.** Epicycles strikes exactly as Orbits, Plate and Seeds under every Note trigger and with every Arm spin and Arm lengths: no engine change. `epicycles.test.mjs` checks every Plate pin in `view-plate.json` with the view set to Epicycles. No fixture changed.
+- **New score fields, optional.** `armSpin: 'Alternate'` and `armLengths: 'Golden'` (Visuals, shown under View on Epicycles). Absent draws every arm forward with lengths 1/n, and no older scene has them, so every saved scene draws as before. They are validated, saved, and carried by Keep look (`lookFields`). A kit without them leaves them absent, so Discovery and recall fixtures are unchanged.
+- **Discovery, Randomize and New scene unchanged.** Epicycles is in `everyView` only (validation, Keep look, Keep rhythm), not in `geometries` or `makeViews`, so every number and random scene recalls the same. Epicycles in Shuffle or New scene would need a new Discovery version and is the user's call.
+- **Saved scenes.** A scene saved on Epicycles loads in this version and later. Older versions reject the unknown view, as with Seeds.
+- **Tests adjusted, each keeping its purpose:**
+  - "all nine individual views…" (studio.browser.mjs) is now "every individual view…", so the count no longer needs editing. It also picks Epicycles, and so does the shape-palette loop.
+  - The preset-order checks now name their neighbours instead of counting from the end, so later pieces no longer break them:
+    - `many-voices-one-breath.test.mjs` checks the five pieces from Many Voices, One Breath to Sunflower in order;
+    - `plate.test.mjs` checks that Singing Sand follows Pendulum Garden;
+    - `seeds.test.mjs` checks that Sunflower follows Singing Sand.
+  - The count of presets with voice groups in `musicality.test.mjs` is 9. Each still must climb on its first sweep.
+- **Trail** on Epicycles also sets how long the figure stays bright as it is drawn. Its meaning elsewhere is unchanged.
+- **Detail** gains Epicycles caps: the figure's points a period (2400, 2000, 1400, 900), and the arms' faint circles go at Light.
+- **Calm bar** 100 for Rose Window and Mandala (`epicycles.test.mjs` and the preset loop in `musicality.test.mjs`).
+
 ## New view and built-in preset: Seeds, Sunflower (2026-12-23)
 
 A deliberate addition. Seeds is a ninth Individual-voices view (`view: 'Seeds'`): a sunflower head (phyllotaxis) on one golden-angle spiral, each voice a run of as many seeds as it has turns a cycle, and each strike drops a seed. Sunflower is appended after Singing Sand, so every existing preset keeps its place and data. Notes: [docs/compositions/sunflower.md](../docs/compositions/sunflower.md).
