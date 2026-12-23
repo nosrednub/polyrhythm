@@ -107,6 +107,18 @@ test('the weave closes at the full alignment: Venus and Earth draw a five-fold r
   // Conjunctions are where Angular coincidence strikes both planets together.
   const meet=crossings({...pair,trigger:'Angle'},0,C-1e-9).map(x=>x.beat).filter((b,k,a)=>a.indexOf(b)===k)
   assert.deepEqual(meet.map(round),conj.map(x=>round(x.beat)))
+  // Under Glide (Long Arc) and on any scene, conjunctions are the beats Angular coincidence strikes a pair.
+  for(const base of [longArc,chain]){
+    const s=orrery(base),C=cycleBeats(s),to=C*.3,hits=crossings({...s,trigger:'Angle'},0,to)
+    let found=0
+    for(const [i,j] of [[s.count-1,s.count-2],[s.count-3,s.count-4],[2,3],[2,s.count-1]]){
+      const list=orreryConjunctions(s,i,j,0,to).map(x=>round(x.beat))
+      found+=list.length
+      const of=k=>new Set(hits.filter(x=>x.i===k).map(x=>round(x.beat)))
+      assert.ok(list.every(b=>of(i).has(b)&&of(j).has(b)),s.name+' '+i+' '+j)
+    }
+    assert.ok(found>=3,s.name+' '+found)
+  }
   // Venus Rose's conductor strikes at each inferior conjunction, its breath at the superior ones too.
   const lanesV=orreryLanes(venus,w,h,R),tune=[...lanesV.keys()].filter(i=>!lanesV[i].bass)
   const [ve,ea]=tune.filter(i=>[13,8].includes(turns(venus,i))).sort((a,b)=>turns(venus,b)-turns(venus,a))
@@ -213,8 +225,9 @@ test('Orrery draws every line it plans, and every frame is finite at 88 voices',
 
 test('Venus Rose and Resonant Chain: Orrery pieces on real orbital ratios that meet the calm bar and save as they are',()=>{
   assert.ok(venus&&chain,'the presets exist')
-  assert.equal(presets.indexOf(chain),presets.indexOf(venus)+1)
-  assert.equal(presets[presets.indexOf(venus)-1].name,'Sunflower','appended after the older presets')
+  // Appended after the older presets (other pieces may follow them).
+  assert.ok(presets.indexOf(chain)>presets.indexOf(venus))
+  assert.ok(presets.indexOf(venus)>presets.findIndex(p=>p.name==='Sunflower'),'appended after the older presets')
   for(const s of [venus,chain]){
     assert.equal(s.view,'Orrery')
     assert.equal(cycleBeats(s)*60/playbackBpm(s),240,'a 4-minute cycle')

@@ -168,7 +168,7 @@ test('Sunflower: a Seeds preset on every Fibonacci number from 3 to 89 that meet
   assert.ok(s,'the preset exists')
   // Appended after the older presets; the Orrery pieces came after it.
   assert.equal(presets[presets.indexOf(s)-1].name,'Singing Sand','appended after the older presets')
-  assert.equal(presets[presets.indexOf(s)+1].name,'Venus Rose')
+  assert.ok(presets.findIndex(p=>p.name==='Venus Rose')>presets.indexOf(s))
   assert.equal(s.view,'Seeds')
   assert.equal(s.count,8)
   assert.equal(cycleBeats(s)*60/playbackBpm(s),240,'a 4-minute cycle')
