@@ -251,3 +251,18 @@ test('Prelude in C\'s bars 1–19 are note for note the public-domain edition\'s
   // And the figure: 1-2-3-4-5-3-4-5 twice a bar, as in the edition's first bar.
   assert.deepEqual(edition.notes.filter(n=>n[0]<4).sort((a,b)=>a[0]-b[0]||a[2]-b[2]).map(n=>n[2]),mine.notes.filter(n=>n[0]<4).sort((a,b)=>a[0]-b[0]||a[2]-b[2]).map(n=>n[2]))
 })
+test('Chords read from a score, a bar at a time, let variation voices sing over it',async()=>{
+  const {inferChords}=await import('../src/engine/smf.ts')
+  const {voicingName}=await import('../src/engine/score.ts')
+  const names=id=>inferChords(libraryScore(id)).map(c=>voicingName(c))
+  assert.deepEqual(names('bach-prelude-c').slice(0,11),['C','Dm7/C','G7/B','C','Am/C','D7/C','G/B','Cmaj7/B','Am7','D7','G'])
+  assert.deepEqual(names('gymnopedie-1').slice(0,4),['Gmaj7','Dmaj7','Gmaj7','Dmaj7'])
+  // Over Gymnopédie No. 1 the voices take its chord tones: the score plays as written in the first pass, voices from the second.
+  const f=libraryScore('gymnopedie-1'),file={...f,chords:inferChords(f)}
+  const {pieceHarmony}=await import('../src/engine/piece.ts')
+  const s=validateScore(structuredClone({...ground,bpm:60,...pieceHarmony(file),piece:{...ground.piece,work:'file',file,fileName:'Gymnopédie No. 1',voices:2}}))
+  assert.equal(pieceScene(s,0).voice.length,0)
+  const voices=pieceScene(s,1).voice.flat()
+  assert.ok(voices.length>0)
+  for(const e of voices){const c=chordAt(s,e.beat+1e-9);assert.ok(new Set([...c.pad.map(m=>m%12),c.bass%12]).has(e.midi%12))}
+})

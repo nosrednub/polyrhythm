@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {keys,timeLabel,playbackBpm,type Score} from '../engine/score.ts'
 import {pieceWorks,pieceWork,pieceHarmony,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceViews,maxPieceVoices,workScore,type Piece,type PiecePart,type PieceScore} from '../engine/piece.ts'
 import {pieceBeats,pieceVoices} from '../engine/pieces.ts'
-import {readSmf,SmfError} from '../engine/smf.ts'
+import {readSmf,inferChords,SmfError} from '../engine/smf.ts'
 import {validPieceScore} from '../engine/library.ts'
 import {libraryScores} from '../pieces/index.ts'
 import {Hint} from './Hint.tsx'
@@ -38,11 +38,14 @@ export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?
   const p=s.piece!,work=p.work==='file'?undefined:pieceWork(p.work),file=useRef<HTMLInputElement>(null)
   const voices=pieceVoices(s),chords=p.work==='file'?!!p.file?.chords?.length:true
   const [problem,setProblem]=useState('')
-  // A score plays as written: its tempo becomes the scene's, and it brings no chords.
-  function play(score:PieceScore,name:string){
+  // A score plays as written at its own tempo. Its chords, read from its notes a bar at a time,
+  // become the scene's chord clock, so variation voices (Piece path: Variations) can follow it.
+  // The score is the harmony: the sustained bass and pad rest (Mix brings them back).
+  function play(read:PieceScore,name:string){
+    const score=read.chords?.length?read:{...read,chords:inferChords(read)}
     validPieceScore(score)
     const bpm=Math.max(12,Math.min(160,Math.round(score.tempo[0][1])))
-    change({piece:{...p,work:'file',file:score,fileName:name.slice(0,200),path:p.path==='Perform'?'Perform':'Play'},bpm,progression:undefined,voicings:undefined})
+    change({piece:{...p,work:'file',file:score,fileName:name.slice(0,200),path:p.path==='Perform'?'Perform':'Play'},bpm,...pieceHarmony(score),pad:0,bass:0})
     setProblem('')
   }
   async function open(f:File){
@@ -81,7 +84,7 @@ export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?
     <p>{pathText[p.path??'Variations']}</p>
     <div className="row"><button onClick={()=>file.current?.click()}>Open MIDI file</button><Hint name="Open MIDI file"/>
       <input ref={file} type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void open(f)}}/></div>
-    <p role={problem?'alert':undefined}>{problem||'A standard MIDI file (.mid) of a piece you own or a public-domain one, read on this device; nothing is uploaded. It plays as written; the left hand is the lower track.'}</p>
+    <p role={problem?'alert':undefined}>{problem||'A standard MIDI file (.mid) of a piece you own or a public-domain one, read on this device; nothing is uploaded. It plays as written (the left hand is the lower track), and its chords, read a bar at a time, let Variations sing over it.'}</p>
     {slider('Piece tempo',s.bpm,12,160,bpm=>change({bpm}),' BPM')}
     <hr/><strong {...section('Variations')}>Variations</strong>
     {slider('Variation voices',p.voices,0,maxPieceVoices,v=>edit(s,change,{voices:v}))}
@@ -89,7 +92,7 @@ export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?
       {pieceRhythms.map(r=><option key={r.name} value={r.name}>{r.name} · {r.per.join(', ')} every two bars</option>)}
     </select></label>
     <div className="row"><button onClick={()=>edit(s,change,{seed:(p.seed+1)%1e9})}>New variations</button><Hint name="New variations"/></div>
-    <p>{!chords?'Variation voices need chords; a MIDI file brings none, so it plays alone.':p.path==='Play'?'Variation voices rest while the piece plays as written.':voices
+    <p>{!chords?'Variation voices need chords, and this score has none.':p.path==='Play'?'Variation voices rest while the piece plays as written.':voices
       ?'Each voice sings one chord tone per chord, the lowest voice fastest, a whole number of notes a ground, so they all meet again at its downbeat. New variations changes which tones and which variations run twice as fast; the ground never changes.'
       :'Raise Variation voices to let voices sing over the ground.'}</p>
   </>

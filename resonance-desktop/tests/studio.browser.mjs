@@ -4424,7 +4424,9 @@ test('Pieces: its controls change the music and the drawing, a MIDI file opens, 
   const opened=await score()
   assert.equal(opened.piece.file.notes.length,5)
   assert.equal(opened.piece.path,'Perform','Perform stays')
-  assert.equal(opened.progression,undefined)
+  // Its chords are read a bar at a time; the sustained bass and pad rest under it.
+  assert.ok(opened.progression.length>=1&&opened.piece.file.chords.length===opened.progression.length)
+  assert.deepEqual([opened.bass,opened.pad],[0,0])
   await page.locator('aside input[type=file]').setInputFiles({name:'notes.mid',mimeType:'audio/midi',buffer:Buffer.from('not a midi file at all')})
   await page.getByRole('alert').filter({hasText:'This is not a MIDI file (.mid).'}).waitFor()
   // Music.

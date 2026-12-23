@@ -1,4 +1,5 @@
-import {pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore,type PieceNote} from './piece.ts'
+import {pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore,type PieceNote,type PieceChord} from './piece.ts'
+import {chordQuality} from './chords.ts'
 
 // Standard MIDI files (type 0 and 1) as a piece's note score (piece.ts), read in the
 // browser from a file the user chooses: nothing is sent anywhere. Notes keep their
@@ -110,4 +111,46 @@ export function writeSmf(notes:[number,number,number,number,number][],{tpq=480,b
   const ids=[...new Set(notes.map(n=>n[4]))].sort((a,b)=>a-b)
   const tracks=ids.map(id=>track(notes.filter(n=>n[4]===id).flatMap(([t,d,k,v]):[number,number[]][]=>[[t,[0x90,k,v]],[t+d,[0x80,k,0]]])))
   return new Uint8Array([0x4D,0x54,0x68,0x64,0,0,0,6,0,1,0,tracks.length+1,(tpq>>8)&255,tpq&255,...track(head),...tracks.flat()])
+}
+
+// Chords read from a score's notes, one a bar (consecutive equal bars merged), so the variation
+// voices and the chord bed can follow a piece that brings none (a MIDI file, a public-domain
+// score). Each bar's pitch classes are weighted by how often and how long they sound; the four
+// strongest and the bass (the lowest note sounding at the bar's start, else its lowest) make the chord,
+// named from the chord table on the root that makes the plainest chord (a third and a fifth).
+export function inferChords(score:PieceScore):PieceChord[]{
+  const bar=score.meter[0]*4/score.meter[1],out:PieceChord[]=[]
+  for(let b=0;b<score.length-1e-9;b+=bar){
+    const end=b+bar,weight=new Array(12).fill(0)
+    let low=128,first=128
+    for(const [at,d,m,v] of score.notes){
+      const over=Math.min(end,at+d)-Math.max(b,at)
+      if(over<=0)continue
+      weight[m%12]+=(1+over)*(1+v/127)
+      low=Math.min(low,m)
+      if(at<=b+1e-6)first=Math.min(first,m)
+    }
+    if(low>127){if(out.length)continue;else{out.push({b,root:0,tones:[12,16,19],label:''});continue}}
+    const bass=(first<128?first:low)%12
+    const strong=weight.map((w,pc)=>[w,pc]).filter(([w])=>w>0).sort((x,y)=>y[0]-x[0]).slice(0,4).map(([,pc])=>pc)
+    const set=[...new Set([bass,...strong])]
+    // The root that makes the plainest chord: a third and a fifth over it count most, the bass next.
+    const named=(pcs:number[])=>{
+      let best:{root:number;label:string}|undefined,top=-1
+      for(const r of pcs){
+        const rel=pcs.map(pc=>(pc-r+12)%12),label=chordQuality(rel)
+        if(label===undefined)continue
+        const fit=(rel.includes(7)?2:0)+(rel.includes(3)||rel.includes(4)?2:0)+(r===bass?1:0)
+        if(fit>top){top=fit;best={root:r,label}}
+      }
+      return best
+    }
+    const hit=named(set)??named([bass,...strong.slice(0,3)].filter((x,i,a)=>a.indexOf(x)===i))??{root:bass,label:''}
+    const tones=set.map(pc=>12+(pc-hit.root+12)%12).sort((x,y)=>x-y)
+    const chord:PieceChord=hit.root===bass?{b,root:hit.root,tones,label:hit.label}:{b,root:hit.root,tones,label:hit.label+'/'+'C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' ')[bass],bass}
+    const last=out[out.length-1]
+    if(last&&last.root===chord.root&&last.bass===chord.bass&&last.tones.join()===chord.tones.join())continue
+    out.push(chord)
+  }
+  return out
 }

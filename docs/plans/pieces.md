@@ -62,7 +62,7 @@ The Piece menu also lists twelve scores under **Public-domain scores, as written
 - Beethoven: Pathétique Adagio cantabile;
 - Tchaikovsky: January from The Seasons.
 
-Each loads only when chosen, then lives in the scene like a MIDI file you open: it plays as written, at its own tempo, on the Score wheel a bar a turn. The Moonlight Sonata, Gnossiennes, Arietta, Field and Mendelssohn were not available on Mutopia under a licence we accept (they were missing, or CC BY-SA).
+Each loads only when chosen, then lives in the scene like a MIDI file you open: it plays as written, at its own tempo, on the Score wheel a bar a turn. Its chords are read from its notes a bar at a time, so **Piece path: Variations** lets voices sing over it: the first time through as written, then with voices entering one by one. This works best over Satie and Bach, whose chords it reads exactly (Gmaj7/Dmaj7; C, Dm7/C, G7/B…). The Moonlight Sonata, Gnossiennes, Arietta, Field and Mendelssohn were not available on Mutopia under a licence we accept (they were missing, or CC BY-SA).
 
 ### The chord tables encoded (to check against a source)
 
@@ -215,5 +215,5 @@ None of this replaces MIDI out. Pianoteq, Logic or Bitwig stay the way to use th
   - record what you play into a `PieceScore` (and export it as a MIDI file);
   - name the held chord on the stage;
   - an optional score-follow mode that advances the ground with you.
-- **Variations from a file.** A MIDI file brings no chords, so its variation voices rest. Chords could be inferred per bar from its notes.
+- **Finer chord reading.** Chords are now read from a score's notes a bar at a time (`inferChords` in smf.ts), so Variations can sing over Satie, Bach or a MIDI file. They match Bach's and Satie's harmony exactly, but a chromatic Chopin prelude changes chords inside a bar, so voices over it rub more. Reading half bars, or following the bass, would help.
 - **Discovery.** Pieces is not in Shuffle, Randomize or Discovery v7, so every discovery number still recalls exactly. A future Discovery v8 could add it.
