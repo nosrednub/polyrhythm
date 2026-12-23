@@ -315,7 +315,7 @@ test('View rhythm dials on Orbits, Ripples, Cascade and Lissajous move the strik
   const off=await score()
   assert.equal(strikes(off),strikes({...off,trigger:'Top'}))
 })
-test('all eight individual views, five trigger choices, typed rhythms and instrument menus are reachable',async t=>{
+test('all nine individual views, five trigger choices, typed rhythms and instrument menus are reachable',async t=>{
   const {page,click,field,score}=await studio(t,'Still Water')
   await page.locator('summary').filter({hasText:'Rhythm'}).click()
   await page.getByLabel('Turns pattern',{exact:true}).fill('5 7 11')
@@ -326,7 +326,7 @@ test('all eight individual views, five trigger choices, typed rhythms and instru
     assert.equal((await score()).trigger,mode)
   }
   await click('Visuals')
-  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate']){
+  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds']){
     await field('View').selectOption(view)
     assert.equal((await score()).view,view)
   }
@@ -461,7 +461,7 @@ test('palette opens the requested editor and preserves both arrangements across 
   }
   await click('3D')
   const pattern=await score()
-  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Pendulums']){
+  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Pendulums']){
     await click('Choose '+view)
     assert.equal((await score()).view,view)
   }
@@ -705,6 +705,37 @@ test('Plate: choose it, play, the strikes ring the plate and the sand moves, and
   await page.waitForFunction(()=>window.__resonance?.counters().plate.frames>0)
   assert.equal((await score()).view,'Plate')
   assert.equal(await button('Choose Plate').getAttribute('aria-pressed'),'true')
+})
+// Seeds (docs/FEATURES.md, VIEWS): a sunflower head. Each strike drops a seed on the head.
+test('Seeds: choose it, play, the strikes drop seeds on the head, and it survives a reload',async t=>{
+  // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
+  const {page,click,button,score}=await studio(t,'Still Water',()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  await page.goto(page.url().split('?')[0]+'?debug')
+  const voices=(await score()).layers
+  await click('Choose Seeds')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view==='Seeds')
+  assert.deepEqual((await score()).layers,voices,'only the view changes')
+  assert.equal(await button('Choose Seeds').getAttribute('aria-pressed'),'true')
+  const seeds=()=>page.evaluate(()=>window.__resonance.counters().seeds)
+  await page.waitForFunction(()=>window.__resonance?.counters().seeds.frames>0)
+  // Still Water: four voices on 2, 3, 4 and 5 turns, a head of 14 seeds.
+  assert.equal((await seeds()).seeds,14)
+  await click('Play')
+  await button('Pause').waitFor()
+  // Strikes play and drop seeds: more seeds show as the scene moves on.
+  await page.evaluate(()=>{window.skew+=4})
+  await page.waitForFunction(()=>{const c=window.__resonance.counters();return c.recent>0&&c.seeds.placed>0})
+  const before=(await seeds()).placed
+  await page.evaluate(()=>{window.skew+=14})
+  await page.waitForFunction(from=>window.__resonance.counters().seeds.placed>from,before)
+  await click('Pause')
+  await page.reload()
+  await page.waitForFunction(()=>window.__resonance?.counters().seeds.frames>0)
+  assert.equal((await score()).view,'Seeds')
+  assert.equal(await button('Choose Seeds').getAttribute('aria-pressed'),'true')
 })
 // Conversation (docs/FEATURES.md, CONVERSATION-ARRANGEMENT): the third arrangement keeps the others.
 test('Conversation: choose it, play, watch the notes said grow, and it survives a reload',async t=>{

@@ -2,7 +2,7 @@
 import {stripTypeScriptTypes} from 'node:module'
 import {readFileSync,writeFileSync} from 'node:fs'
 const read=f=>readFileSync(f,'utf8')
-const sources=['engine/ensemble','engine/iris','engine/pendulum','engine/score','engine/voice','engine/harmonograph','engine/shape','engine/chords','engine/progression','engine/kits','engine/walk','engine/discovery','engine/art','engine/rhythm','engine/instruments','engine/sounds','engine/night','engine/audio','visualizers/ensemble','visualizers/detail','visualizers/conversation','visualizers/harmonograph','visualizers/lanes','visualizers/plate','visualizers/orbits']
+const sources=['engine/ensemble','engine/iris','engine/pendulum','engine/score','engine/voice','engine/harmonograph','engine/shape','engine/chords','engine/progression','engine/kits','engine/walk','engine/discovery','engine/art','engine/rhythm','engine/instruments','engine/sounds','engine/night','engine/audio','visualizers/ensemble','visualizers/detail','visualizers/conversation','visualizers/harmonograph','visualizers/lanes','visualizers/plate','visualizers/seeds','visualizers/orbits']
 const code=sources.map(f=>stripTypeScriptTypes(read('src/'+f+'.ts'))
   .replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
 const html=read('scripts/player.html').replace('/*STYLE*/',()=>read('src/style.css')).replace('/*ENGINE*/',()=>code)

@@ -65,7 +65,7 @@ export function makeScore(name:string) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'
+export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'|'Seeds'
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
 // Speed order draws the fastest voice inside (individual voices; repeating
 // groups, whose notes share one path, draw it as Low inside).
@@ -337,7 +337,8 @@ export const presets:Score[] = [
   manyVoices(),
   betweenTheWords(),
   pendulumGarden(),
-  singingSand()
+  singingSand(),
+  sunflower()
 ]
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
 // ringing plate's edge, and the sand draws the patterns of the voices just struck.
@@ -363,6 +364,36 @@ function singingSand():Score{
     if(i>=count)return
     const k=i-2
     Object.assign(l,{turns:24-k,sound:k<6?'Vibraphone':'Glass Bell',volume:(k<6?46:40)-k%6,pan:Math.round(55*Math.sin(k*2.39996))})
+  })
+  return s
+}
+// Sunflower (docs/compositions/sunflower.md), on Seeds: the voices grow a sunflower head,
+// each dropping a seed a golden angle round from its last, and the head is whole at the reunion.
+// - Every Fibonacci number from 3 to 89, once: neighbours turn near the golden ratio, yet
+//   every count is whole, so all eight meet exactly once a cycle, and 228 seeds fill the head.
+// - The conductor (Warm Bass, 3 turns a 4-minute cycle) changes the chord on each strike,
+//   every 80 s; the breath (Soft Pad, 5 turns) sits inside the head with it.
+// - Harp takes chord tones on 21, 13 and 8 turns; Celesta steps above on 89, 55 and 34. In
+//   each group the fastest plays lowest, so every sweep after a reunion climbs.
+// - F major, I vi IV, bass-led: the IV falls home to I at each reunion. About one strike a
+//   second, so between meetings one seed falls at a time.
+function sunflower():Score{
+  const count=8
+  const s=grouped(preset('Sunflower',{view:'Seeds',count,seconds:240,bpm:30,root:5,scale:'Major',octave:3,
+    sound:'Harp',blend:0,chaos:0,harmony:100,palette:'Ember',progression:[0,5,3],chordSpan:1/3,
+    bassSound:'Bowed bass',bassOctave:-1,bass:52,pad:42,resonance:55,air:10,
+    attack:20,release:4200,space:76,delay:16,echoTime:750,feedback:28,tone:3000,ambienceLevel:55,effectsLevel:58,
+    chorus:12,reflections:22,roomSize:110,shimmer:18,
+    trail:46,glow:46,links:0,stars:18,cueSeconds:2.5,currentDepth:26,currentPeriod:60,pitchLayout:'Low inside',
+    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+    [bass(2),arpeggio(3),{size:3,floor:72,top:96,kind:'steps'}])
+  const runs=[3,5,21,13,8,89,55,34]
+  s.layers.forEach((l,i)=>{
+    if(i===0)return Object.assign(l,{turns:3,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
+    if(i===1)return Object.assign(l,{turns:5,sound:'Soft Pad',volume:46,pan:0})
+    if(i>=count)return
+    const k=i-2,harp=k<3
+    Object.assign(l,{turns:runs[i],sound:harp?'Harp':'Celesta',volume:harp?46+2*k:30+4*(k-3),pan:Math.round(50*Math.sin(k*2.39996))})
   })
   return s
 }
