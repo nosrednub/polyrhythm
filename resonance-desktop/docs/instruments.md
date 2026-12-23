@@ -57,6 +57,8 @@ Velocity picks a layer, and the layers differ in brightness, not loudness. The M
 | Instrument | Model |
 | --- | --- |
 | Felt Piano | Stretched string partials, f_k = k·f0·√((1+Bk²)/(1+B)), with B rising from 1e-4 to 2.6e-3 up the keyboard; the fundamental is exact. The soft-hammer spectral tilt opens with velocity, and the 1/8 strike point combs out the 8th and 16th partials. Two-stage decay: 68 % prompt at 0.22·T and 32 % aftersound at T. Unison detune shimmer on partials 1–3, sympathetic octave and twelfth that swell in over 0.2 s, and a low felt thump. |
+| Grand Piano | Stiff-string partials (up to 56, below 5.5 kHz under C6) with B by register, one to three strings a note, a fast prompt sound over a slow aftersound, a felt hammer that opens with velocity, a soundboard response and its low modes, key and felt knock. See "Grand Piano, measured". |
+| Open Strings (internal) | The undamped strings that share partials with a Grand Piano note, swelling in over about 0.3 s. Played under it while a piece's pedal is down. |
 | Glass Bell | Free modes at 1, 2, 2.76, 4.07, 5.4, 6.9 and 8.93. The 2.76 mode is a doublet split by 0.45 Hz. Mode decay goes as T/r^0.75, with T up to 12 s. Brightness raises the upper modes, and a 3 ms glass tick marks the strike. |
 | Celesta | Fundamental, an octave reinforced by the resonator, faint 3rd and 4th harmonics, and short inharmonic plate modes at 5.8 and 9.6. Hammer click. |
 | Wood Marimba | Tuned bar modes at 1 : 3.93 : 9.2, decaying at T, T/3.2 and T/7, with T from 0.45 to 3.6 s by register. Mallet click whose band opens with velocity, plus a low tube thump. |
@@ -78,6 +80,8 @@ Per-note render time, and the total to render all 88 keys × 3 layers:
 | Instrument | Average ms | Max ms | 88×3 total ms | 88×3 MB | C4 MB |
 | --- | --- | --- | --- | --- | --- |
 | Felt Piano | 2.2 | 10.1 | 575 | 78 | 0.52 |
+| Grand Piano | 10.2 | 22.6 | 2683 | 232 | 0.96 |
+| Open Strings | 1.6 | 6.9 | 428 | 77 | 0.34 |
 | Glass Bell | 1.8 | 11.4 | 484 | 175 | 0.47 |
 | Celesta | 0.9 | 2.9 | 225 | 108 | 0.28 |
 | Wood Marimba | 0.3 | 0.6 | 70 | 38 | 0.09 |
@@ -260,6 +264,26 @@ Drawbar Organ, Low Strings and Breath Sub are for Bass voices: they hold the cho
 | Breath Sub | 0.44 | −3.0 (−4.1 to −1.7) | −1.0 |
 
 - **Where.** Every instrument menu (Pads & bass), the Sound designer's bases (its keyboard plays them from C1, as for Warm Bass), and three New scene bass families over their chord beds: Drawbar organ and Low strings over the matching new Bass instrument beds (oscillator tables in `bassPatches` with the same slow beating, fundamentals 0.24 and 0.22), Breath sub over Sub bass. Their fallback patch is Pad (organ, strings) or Sine (sub).
+
+## Grand Piano, measured
+
+`node scripts/piano.mjs` measures the renders (medium touch unless said). Felt Piano is unchanged.
+
+| What | Published | Grand Piano |
+| --- | --- | --- |
+| Prompt decay near E♭4 | about 8 dB a second [1] | 9.3 (C4 7.7) |
+| Aftersound | under a quarter to a third of that rate [1] | C4 1.5, E♭4 3.4 dB a second |
+| Time to fall 20 dB, small upright | C3 3.8 s, C4 1.7, D4 3.3, A4 2.3, uneven from note to note [2] | C3 3.3, C4 1.95, E♭4 2.0, C5 1.5 |
+| Stiffness B | 1e-5 to 1e-2 across the keyboard, least in the tenor | C2 1.7e-4, C3 1.5e-4, C4 3.3e-4, C5 9.4e-4, C7 8.6e-3 |
+| Strings a note | one in the lowest octave, then two, then three | one below G1, two below C♯3, three above |
+| Velocity | a harder felt opens the high partials | C4's 10th partial 12 dB nearer the first from soft to loud |
+| Dampers | none on about the top 18 to 20 keys | none from F♯6; a time constant of 0.12 s in the bass to 0.045 s |
+
+[1] G. Weinreich, [The coupled motion of piano strings](https://www.speech.kth.se/music/5_lectures/weinreic/motion.html). [2] K. Wogram, [The strings and the soundboard](https://www.speech.kth.se/music/5_lectures/wogram/decay.html). The two lectures were read; the formula for B follows Rigaud, David and Daudet (2013) from memory, so check its coefficients before quoting them.
+
+- **Level.** Trim 1.65: a single note is close to Felt Piano's over its first half second. The pedal's Open Strings add under it (`openTrim`).
+- **Stereo.** Each note leans to its side of the keyboard, low left and high right.
+- **Phones.** A note takes about 10 ms on a laptop. Play waits up to 0.7 s for the first dozen (`startNotes`, `startHold`); on an emulated phone slowed four times the three built-in pieces then played without one stand-in.
 
 ## The original patches as Sound designer bases
 

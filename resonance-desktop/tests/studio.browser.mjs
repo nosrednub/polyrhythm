@@ -15,6 +15,7 @@ import {ensembleLanes,patternBody} from '../src/visualizers/ensemble.ts'
 import {latestVersion,urlFor} from '../src/engine/share.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {presets,timeLabel,playbackBpm} from '../src/engine/score.ts'
+import {pieceDefaults} from '../src/engine/piece.ts'
 import {readSound,soundRef} from '../src/engine/sounds.ts'
 import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
@@ -1182,7 +1183,7 @@ test('Conversation: choose it, play, watch the notes said grow, and it survives 
   const lit=()=>page.evaluate(()=>{
     const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
     let n=0
-    for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>330)n++
+    for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>600)n++
     return n
   })
   await page.waitForTimeout(300)
@@ -5130,7 +5131,7 @@ test('the built studio reopens offline, and its first-use panels and Shuffle sti
   assert.equal(await page.locator('.lazyFailed').count(),0)
 })
 // Pieces (docs/FEATURES.md, PIECES-ARRANGEMENT): the fifth arrangement keeps the others.
-test('Pieces: choose it, play, see the Score wheel draw, and it survives a reload',async t=>{
+test('Pieces: choose it, play, see the Lake draw, and it survives a reload',async t=>{
   const {page,click,button,score}=await studio(t,'Still Water')
   const stored=check=>page.waitForFunction(check,undefined,{timeout:5000})
   await page.evaluate(()=>{
@@ -5140,7 +5141,7 @@ test('Pieces: choose it, play, see the Score wheel draw, and it survives a reloa
   const voices=(await score()).layers
   await click('Pieces')
   const s=await score()
-  assert.deepEqual(s.piece,{work:'ground-g-minor',voices:3,rhythm:'Gentle',low:62,high:86,seed:1})
+  assert.deepEqual(s.piece,{...pieceDefaults})
   // The first time, the piece brings its key, tempo and chords.
   assert.deepEqual([s.root,s.scale,s.bpm,s.progression.length],[7,'Minor',46,8])
   assert.deepEqual(s.layers,voices,'its individual voices are kept')
@@ -5150,7 +5151,7 @@ test('Pieces: choose it, play, see the Score wheel draw, and it survives a reloa
   const stat=label=>page.evaluate(label=>[...document.querySelectorAll('small')].find(x=>x.textContent===label)?.previousElementSibling?.textContent??'',label)
   await page.waitForFunction(()=>[...document.querySelectorAll('small')].find(x=>x.textContent==='Variation')?.previousElementSibling?.textContent==='Ground')
   assert.match(await stat('Next ground'),/^00:4\d$/)
-  // Lit pixels of the stage: the hand and the ghost of the ground at first, then notes as they sound.
+  // Bright pixels of the stage: the moon and the notes to come at first, then the lights as they land.
   const lit=()=>{
     const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
     let n=0
@@ -5233,6 +5234,12 @@ test('Pieces: its controls change the music and the drawing, a MIDI file opens, 
   await click('Music')
   await click('Accompaniment')
   await stored(`${read}.piece.accompany===false`)
+  await field('Pedal').selectOption('Off')
+  await click('Phrasing')
+  await stored(`${read}.piece.pedal==='Off'&&${read}.piece.phrasing==='Breathing'`)
+  await click('Phrasing')
+  await field('Pedal').selectOption('Follow the harmony')
+  await stored(`${read}.piece.pedal==='Harmony'&&${read}.piece.phrasing===undefined`)
   await field('Variation register').selectOption('High · G4 to A6')
   await stored(`${read}.piece.low===67&&${read}.piece.high===93`)
   // Parts: the part menu, solo and reset.
@@ -5244,7 +5251,7 @@ test('Pieces: its controls change the music and the drawing, a MIDI file opens, 
   await stored(`${read}.piece.parts[3].sound==='Harp'`)
   await click('Clear solos')
   await click('Reset piece part')
-  await stored(`${read}.piece.parts===undefined&&${read}.piece.soloPart===undefined`)
+  await stored(`${read}.piece.parts[3].sound==='Grand Piano'&&${read}.piece.soloPart===undefined`)
   // Visuals: drawing only.
   await click('Visuals')
   await field('Piece view').selectOption('Timeline')
@@ -5277,7 +5284,7 @@ test('Pieces: its controls change the music and the drawing, a MIDI file opens, 
   await page.evaluate(()=>__midi.play([0x80,67,0],performance.now()))
   // Plain words find the controls.
   const search=page.getByRole('searchbox',{name:'Find a tool'})
-  for(const [word,name] of [['passacaglia','Piece'],['pianoteq','Your playing'],['midi file','Open MIDI file'],['tree rings','Piece view'],['as written','Piece path']]){
+  for(const [word,name] of [['passacaglia','Piece'],['pianoteq','Your playing'],['sustain pedal','Pedal'],['rubato','Phrasing'],['midi file','Open MIDI file'],['tree rings','Piece view'],['as written','Piece path']]){
     await search.fill(word)
     const found=await page.locator('.results button').evaluateAll(list=>list.map(b=>b.firstChild?.textContent?.trim()))
     assert.equal(found[0],name,'"'+word+'" finds '+found.join(', '))
@@ -5341,7 +5348,7 @@ test('every guide step speaks of a piece\'s own controls',async t=>{
     4:['Visuals','[data-help="Piece view"]','[data-help="Rings shown"]'],
     5:['Rhythm','[data-help="Variation voices"]','[data-help="Variation rhythm"]'],
     6:['Rhythm','[data-help="Piece path"]'],
-    8:['Music','[data-help="Variation register"]','[data-help="Your playing"]'],
+    8:['Music','[data-help="Pedal"]','[data-help="Variation register"]','[data-help="Your playing"]'],
     9:['Parts','[data-help="Piece part"]']}
   await click('Guide')
   for(let i=0;i<17;i++){

@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {keys,timeLabel,playbackBpm,type Score} from '../engine/score.ts'
-import {pieceWork,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceViews,maxPieceVoices,pieceNames,type Piece,type PieceScore} from '../engine/piece.ts'
+import {pieceWork,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceDefaults,pieceViews,maxPieceVoices,pieceNames,type Piece,type PieceScore} from '../engine/piece.ts'
 import {pieceBeats,pieceSource,pieceVoices,piecePedalKind} from '../engine/pieces.ts'
 import {workPatch,scorePatch,takePatch} from '../engine/pieceScene.ts'
 import {takes,takeNow,takeSaid,startTake,stopTake,takeKept,watchTakes} from '../engine/perform.ts'
@@ -160,6 +160,7 @@ export function PieceVisuals({score:s,change}:{score:Score;change:Change}){
 export function PieceParts({score:s,change,focus,named}:{score:Score;change:Change;focus?:PartFocus;named?:(part:string)=>void}){
   const p=s.piece!,voices=pieceVoices(s),off=(i:number)=>i>=3&&i-3>=voices
   return <PartMixer title="Piece parts" label="Piece part" names={pieceParts} parts={p.parts} solo={p.soloPart} defaults={piecePartDefaults}
+    fresh={Object.values(p.parts??{}).some(x=>x.sound==='Grand Piano')?pieceDefaults.parts:undefined}
     off={off} reset="Reset piece part" edit={patch=>edit(s,change,patch)} focus={focus} named={named}
     note={i=><>{i===0?'Bass: the lowest written notes, leading every chord.':i===1?'Inner: the notes between the bass and the melody (the left hand’s chords).':i===2?'Melody: the highest written notes (the right hand).':'Voice '+(i-2)+': a variation voice over the ground.'}
       {off(i)?' Raise Variation voices in Rhythm to hear it.':''}</>}/>

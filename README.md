@@ -58,7 +58,7 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 - **Repeating groups**: a short phrase copied around a path (Circle, Polygon, Star, Petals or Pendulum), in 2D or 3D.
 - **Conversation** (the Iris tile): rings turn round a vertical line, and a voice sings only where enough of them cross it together.
 - **Harmonograph** (the Rosette tile): pens on damped pendulums draw slowly turning figures and ring where they cross the centre lines.
-- **Pieces** (the Wheel tile): slow piano music. Voices improvise variations over a repeating ground, a piece plays as written (twelve public-domain scores by Satie, Bach, Chopin, Schumann, Liszt, Beethoven and Tchaikovsky, or a MIDI file you open), or your MIDI keyboard drives the stage. The Score wheel draws each ground as a ring inside the last, like tree rings.
+- **Pieces** (the Wheel tile): slow piano music. Voices improvise variations over a repeating ground, a piece plays as written (twelve public-domain scores by Satie, Bach, Chopin, Schumann, Liszt, Beethoven and Tchaikovsky, or a MIDI file you open), or your MIDI keyboard drives the stage. They play a Grand Piano with its pedal. The Lake draws each note as a light landing on night water, with the bars so far as hills; the Score wheel draws each ground as a ring inside the last.
 
 ![Singing Sand on the Plate view](docs/screenshots/singing-sand.jpg)
 *Singing Sand on Plate, just after the opening meeting. Each voice is a small wheel at the edge of the plate. As it touches, the plate rings in that voice's pattern, and the sand runs to the pattern's still lines.*

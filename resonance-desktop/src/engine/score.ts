@@ -1300,7 +1300,7 @@ function pieceSetting(name:string,work:string,piece:Partial<Piece>,changes:Parti
 }
 // Ground in G Minor: after Handel's Passacaglia, its descending-fifths ground slowed
 // to a chord a bar (42 s a statement). The first statement is the ground alone; then
-// three voices (Glass Bell, Celesta, Harp) enter one by one, 4, 3 and 2 notes every
+// three voices enter one by one, 4, 3 and 2 notes every
 // two bars, a chord tone each per chord, and thin out again: a breath of variations.
 function groundInGMinorScene():Score{
   return pieceSetting('Ground in G Minor','ground-g-minor',{voices:3,rhythm:'Gentle',low:62,high:86,seed:1},{palette:'Ember'})
@@ -1311,7 +1311,7 @@ function brokenChordsScene():Score{
   return pieceSetting('Broken Chords in C','broken-chords-c',{voices:2,rhythm:'Long notes',low:74,high:93,seed:3},{palette:'Glacier'})
 }
 // Prelude in C: bars 1–19 of the same figure as recalled, played as written at 44 BPM
-// on the Score wheel, then again. To be checked against an edition (pieces.md).
+// on the Lake, then again. To be checked against an edition (pieces.md).
 function preludeInCScene():Score{
   return pieceSetting('Prelude in C','prelude-c',{voices:0,path:'Play',seed:1},{palette:'Dusk'})
 }

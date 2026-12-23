@@ -607,3 +607,13 @@ The user reported that the live studio had become quieter, and asked for a way t
 - **S on a row** is the existing solo of Parts and Layers, stored with the scene as before. It adds to solos in other shapes, as there. The sustained bass and pad have no solo.
 - **Fixed: a solo of a Conversation, Harmonograph or piece part rests the other shapes** (`soloShapes`), as the Help tip already said and as voice and group solos did. Heard only in a scene saved with such a solo on and more than one shape.
 - **Changed: tips** open above a control when they would run off the bottom, and no longer cover it. Long ones were cut off there.
+
+## Pieces: Grand Piano, a pedal, phrasing and the Lake (2026-12-23)
+
+Asked by the user: the pieces should sound like a piano, with the pedal at the right moments, and be far more worth watching than a turning record.
+
+- **Changed presets, on purpose:** Ground in G Minor, Broken Chords in C and Prelude in C now play Grand Piano in every part (they had Felt Piano, Glass Bell, Celesta and Harp), with **Pedal: Follow the harmony**, **Phrasing** on and the **Lake** view. A scene that becomes a piece for the first time, and New scene's piece, start the same way. The notes, their order, the key, the tempo and the chords are the same; the fixture `ground-in-g-minor.json` still holds the steady playing, and a test holds the phrased notes to it. A bar can now be up to 4 % shorter, so the shortest chord in `musicality.test.mjs` is 5, 5.8 and 5.3 s (5.2, 6 and 5.5).
+- **Saved scenes keep their sound and look.** `piece.pedal` and `piece.phrasing` are new and optional; absent means no pedal and strict time. An absent view is still the Score wheel, and absent part sounds are still the old ones.
+- **Changed: MIDI files opened and takes kept from now on** store the finger lengths and the pedal's spans (`file.pedal`) instead of lengthened notes. They ring as long as before with Pedal: As played, and Off lets you hear the fingers alone. An exported take now carries the pedal as controller 64. Files with no pedal get Follow the harmony. Files already in a scene play as they did.
+- **Kept:** the Score wheel, Ground clock, Timeline, Plate and Seeds, all still in Piece view, and Felt Piano.
+- **Changed: Play on a phone** waits up to 0.7 s for the first notes to render, so a scene of rendered sounds no longer opens on stand-ins.

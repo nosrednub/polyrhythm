@@ -250,6 +250,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: pieces.test.mjs :: Pieces: the presets meet the calm bar over seven minutes but for the works' own chord a bar
 - test: pieces.test.mjs :: Pieces: Ground in G Minor is the descending-fifths ground, a chord a bar; Prelude in C bars 1–19 in the 1-2-3-4-5-3-4-5 figure
 - test: pieces.test.mjs :: Pieces: Ground in G Minor is pinned: its first three passes never change
+- test: pieces.test.mjs :: Phrasing: phrases swell and ease at their ends, and every phrase still starts on its beat
+- test: pieces.test.mjs :: Pedal: held through each harmony and lifted just after the next, it joins what was struck and blurs nothing
+- test: pieces.test.mjs :: A piece saved before the Grand Piano, the pedal, phrasing and the Lake keeps its own sound and look
 - test: pieces.test.mjs :: Pieces: a written length becomes the gate, so MIDI out holds each note for its length
 - test: pieces.test.mjs :: Pieces: a tempo map is baked into steady beats at the first tempo
 - test: pieces.test.mjs :: Feel in a piece: Density sets Variation voices, Drift is off
@@ -258,7 +261,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 ### PIECES-ARRANGEMENT · Pieces in the editor
 - where: desktop: scene rail, Pieces (Wheel) · phone: Scene panel · editor tabs Rhythm, Music, Parts and Visuals show the piece's own controls
 - does: Makes the scene a piece, keeping its voices, pattern, conversation or harmonograph for later; the header counts down to the next ground (Starts again when played as written) and counts the variations; on the timeline each ground's downbeat is the full alignment, and Previous and Next alignment step chord by chord (a bar of the ground, or of the piece). A piece listens to a connected MIDI keyboard as soon as it opens.
-- test: studio.browser.mjs :: Pieces: choose it, play, see the Score wheel draw, and it survives a reload
+- test: studio.browser.mjs :: Pieces: choose it, play, see the Lake draw, and it survives a reload
 - test: pieces.test.mjs :: Pieces on the timeline: a ground's downbeat is the full alignment, and Previous and Next step chord by chord
 - test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite · Ground in G Minor
 - test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite · Ground in G Minor
@@ -279,9 +282,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PIECES-RECORD · Record what I play, Take, Keep as piece and Export MIDI file
 - where: desktop: Rhythm (Your recording) · phone: Rhythm panel
-- does: Records the MIDI keyboard on any Piece path, whichever editor is open, until Stop recording, 20 minutes or 20000 notes (it says when it stops there), or the scene is no longer a piece. Timing is kept exactly: beats are counted at the tempo heard, from the first key, or in the piece's bars while it plays; the pedal's holds are written as note lengths. Every take stays under Take until the page closes, and closing asks first while one is neither kept nor exported. Keep as piece makes the take the scene's piece in one Undo step, at Speed 1× and Transpose As written, just as Open MIDI file would open its export; Export MIDI file saves it. A take with no notes changes nothing.
+- does: Records the MIDI keyboard on any Piece path, whichever editor is open, until Stop recording, 20 minutes or 20000 notes (it says when it stops there), or the scene is no longer a piece. Timing is kept exactly: beats are counted at the tempo heard, from the first key, or in the piece's bars while it plays; the pedal is kept as played, beside how long each key was held. Every take stays under Take until the page closes, and closing asks first while one is neither kept nor exported. Keep as piece makes the take the scene's piece in one Undo step, at Speed 1× and Transpose As written, just as Open MIDI file would open its export; Export MIDI file saves it. A take with no notes changes nothing.
 - find: Record what I play | Take | Keep as piece | Export MIDI file
 - test: pieces.test.mjs :: Recording what is played: a take keeps every note past the stage's cap, and kept or exported it plays as it was played
+- test: pieces.test.mjs :: Recording what is played: the pedal is kept as the foot played it, and holds the notes again
 - test: pieces.test.mjs :: Recording what is played: a take in time with the piece starts in its bar, an empty one is not kept, and a full one says so
 - test: studio.browser.mjs :: Pieces: a recorded performance becomes the piece in one Undo step, exports as a MIDI file, and held chords are named
 ### PIECES-SOUND · Variation register, Pedal, Phrasing, Accompaniment and Your playing
@@ -304,11 +308,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - where: desktop: stage, and Visuals (Piece drawing) · phone: stage and Visuals panel
 - does: Lake (the built-in pieces, and a scene that becomes a piece): a night lake in depth. Each note is a light coming down its own path to its own place on the water, low notes left, brightening all the way, and lands on its beat as the brightest thing on the stage. It leaves a ripple, a pool of light for as long as the pedal holds it, and a rise in the hills across the lake: a bar is a ridge, and each new bar pushes the last ones back into the mist. The sky takes the colour of the harmony (a step round the circle of fifths is a step from blue to violet or green), and a moon crosses once a pass. Bass currents at 0 stops its slow drift. Score wheel: a spiral piano roll, one turn a ground (or a bar of a piece played as written), pitch as the radius (Pitch layout can put high notes inside); notes are arcs that light as they sound and sink inward, so the repetitions stack like tree rings; the rest of the turn waits faintly ahead of a gold hand, and a gold ring opens at each ground's downbeat. Ground clock: the circle of fifths with the bass as a gold hand stepping chord to chord along the ground's path, and each variation voice a ring whose dot goes round once a ground. Timeline: a piano roll past a gold playhead. Plate: each sounding note rings one mode of the Individual-voices plate, low notes the simple ones, for as long as it is held (at least 2.5 s), so a chord makes one figure; it blooms at each ground's downbeat. Seeds: each note drops the next seed of a golden spiral in its part's colour; a head holds whole passes (one breath of the variations, at least 89 notes and at most 3000 seeds), then fades as the next begins. Keys played live are drawn in white on every view, on Seeds as petals round the rim. Name held chords (on in Perform unless switched off) writes the chord sounding under your hands and pedal, such as Dm7/F (Transpose moves the scene, not your keys, so never the name); notes that spell no known chord show nothing. Rings shown sets how many past turns stay.
 - find: Piece view | Name held chords | Rings shown
+- test: pieces.test.mjs :: Lake: the same picture after a seek, nothing undefined, less to draw in Light, and every place on the water stays put
 - test: pieces.test.mjs :: Held chords are named exactly or not at all, once the keys settle, and never flicker
 - test: studio.browser.mjs :: Pieces: a recorded performance becomes the piece in one Undo step, exports as a MIDI file, and held chords are named
 - test: pieces.test.mjs :: Pieces on Seeds: a head is whole passes, a seed a note in time order, whole as it comes round, and the same after a seek
 - test: pieces.test.mjs :: Pieces on Plate: each sounding note and each key held rings a mode, higher notes more intricate, and drawing changes no sound
-- test: studio.browser.mjs :: Pieces: choose it, play, see the Score wheel draw, and it survives a reload
+- test: studio.browser.mjs :: Pieces: choose it, play, see the Lake draw, and it survives a reload
 - test: studio.browser.mjs :: Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live
 
 ### PRESET-MENU · Composition menu and built-in scenes
@@ -997,8 +1002,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### RENDERED-INSTRUMENTS · Rendered instruments and the sound budget
 - where: desktop and phone: every instrument menu (the Keys & plucked, Mallets & bells and Pads & bass groups)
-- does: Felt Piano, Glass Bell and the other rendered sounds are synthesized per note once and played cheaply; the polyphony budget adapts to the device. Pads & bass includes the sustained bass family for Bass voices: Drawbar Organ (soft flute drawbars), Low Strings (bowed, a section's slow beating) and Breath Sub (a sine sub with breath, swelling in). They hold a note nearly level (a damper twice as late as a struck note's), keep their sound below about 1 kHz and sit about 3 dB under Warm Bass, so they carry the harmony without covering the melody. Every sound starts and stops without a click, a dense full-velocity chord over the chord bed stays under the output ceiling's knee, and loudness changes smoothly across the range (`node scripts/mixer.mjs --quality` prints the measurements).
+- does: Grand Piano (a concert grand: stretched strings, two or three to a note, dampers by register, wide by pitch), Felt Piano, Glass Bell and the other rendered sounds are synthesized per note once and played cheaply; the polyphony budget adapts to the device. Pads & bass includes the sustained bass family for Bass voices: Drawbar Organ (soft flute drawbars), Low Strings (bowed, a section's slow beating) and Breath Sub (a sine sub with breath, swelling in). They hold a note nearly level (a damper twice as late as a struck note's), keep their sound below about 1 kHz and sit about 3 dB under Warm Bass, so they carry the harmony without covering the melody. Every sound starts and stops without a click, a dense full-velocity chord over the chord bed stays under the output ceiling's knee, and loudness changes smoothly across the range (`node scripts/mixer.mjs --quality` prints the measurements).
 - test: instruments.test.mjs :: rendering is deterministic
+- test: instruments.test.mjs :: Grand Piano: strings stretch, brighten with the touch, fall in two stages, and only the highest have no damper
 - test: sound-quality.test.mjs :: no sound clicks at its start: the first millisecond is no sharper than the attack after it
 - test: sound-quality.test.mjs :: loudness is steady across the range: no jumps between neighbouring registers
 - test: sound-quality.test.mjs :: the sustained bass family holds, stays low and clear of the melody, and sits under Warm Bass

@@ -103,6 +103,20 @@ test('rendering a note fits the per-note time budget',()=>{
   }
 })
 
+test('Grand Piano: strings stretch, brighten with the touch, fall in two stages, and only the highest have no damper',()=>{
+  // Published figures and how these compare: docs/instruments.md, "Grand Piano, measured".
+  const at=(note,f,from,len)=>20*Math.log10(magnitude(note.channels[0],note.sampleRate,f,Math.round(from*note.sampleRate),Math.round(len*note.sampleRate)))
+  const c4=render('Grand Piano',60,1),f=440*2**(-9/12),fall=(from,to)=>(at(c4,f,from,.25)-at(c4,f,to,.25))/(to-from)
+  assert.ok(fall(.05,1.2)>5&&fall(.05,1.2)<12,'prompt sound '+fall(.05,1.2))
+  assert.ok(fall(3,8)<.4*fall(.05,1.2),'aftersound '+fall(3,8))
+  // The tenth partial of C4 sits above ten times the first, by about 5 cents to 40.
+  const cents=1200*Math.log2(peak(c4.channels[0],c4.sampleRate,10*f*1.012,30,Math.round(.02*c4.sampleRate),Math.round(.5*c4.sampleRate))/(10*f))
+  assert.ok(cents>5&&cents<40,'stretch '+cents)
+  const damp=models['Grand Piano'].damp
+  assert.ok(damp(36)>damp(60)&&damp(60)>damp(84),'long strings take longer to stop')
+  assert.ok(damp(60)<.2&&damp(89)<1&&damp(90)===Infinity)
+})
+
 test('low and mellow notes render at a reduced buffer rate, and the bank keeps that rate',()=>{
   const low=render('Warm Bass',33,1)
   assert.equal(low.sampleRate,12000)
@@ -174,6 +188,10 @@ test('a note someone is waiting to hear is rendered ahead of the queue, and is r
   assert.ok(bank.get('String section',62,1)&&bank.get('String section',66,1))
   assert.ok(bank.pending.size>=20,'the scene is still queued: '+bank.pending.size)
   await bank.soon('String section',[62],1)
+  // Play on a phone waits for the first few struck notes of the queue (Mixer beds aside).
+  bank.request('Harp',60,1);bank.request('Harp',64,1)
+  await bank.ahead(2)
+  assert.ok(bank.get('Harp',60,1)&&bank.get('Harp',64,1))
   await bank.drain()
   assert.equal(bank.pending.size,0)
 })

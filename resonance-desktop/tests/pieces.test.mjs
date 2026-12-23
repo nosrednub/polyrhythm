@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs'
 import {presets,chordAt,chordWindow,chordLength,note,playbackBpm} from '../src/engine/score.ts'
 import {crossings,cycleBeats} from '../src/engine/rhythm.ts'
 import {pieceWork,pieceWorks,workScore,pieceDefaults,pieceRhythms,pieceVoiceLane,pieceParts,pieceNoteCap} from '../src/engine/piece.ts'
-import {pieceSource,piecePedal,pedalAt,pieceBeats,pieceScene,pieceHits,pieceVariation,pieceVoiceCount,pieceClock,pieceBaked,pieceStride,pieceVoices,pieceGate} from '../src/engine/pieces.ts'
+import {piecePart,pieceSource,piecePedal,pedalAt,pieceBeats,pieceScene,pieceHits,pieceVariation,pieceVoiceCount,pieceClock,pieceBaked,pieceStride,pieceVoices,pieceGate} from '../src/engine/pieces.ts'
 import {analyze,secondsPerBeat} from '../src/engine/musicality.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {readSmf,writeSmf,SmfError} from '../src/engine/smf.ts'
@@ -344,8 +344,9 @@ test('Pieces on the timeline: a ground\'s downbeat is the full alignment, and Pr
 
 // The Pieces views on the Individual-voices drawers (visualizers/pieces.ts, plate.ts, seeds.ts), drawn on a stand-in canvas.
 const {pieceSeedState,pieceHeadPasses,drawPieces,heldNameAt}=await import('../src/visualizers/pieces.ts')
+const {lakeEye,lakePoint}=await import('../src/visualizers/lake.ts')
 const {plateDrawn}=await import('../src/visualizers/plate.ts')
-const {liveOn,liveOff,liveAllOff,liveNotes,liveCap,takes,startTake,stopTake,takeNow,takeSaid,takeAtRisk,takeMinutes,takeNoteCap}=await import('../src/engine/perform.ts')
+const {liveUp,livePedal,liveOn,liveOff,liveAllOff,liveNotes,liveCap,takes,startTake,stopTake,takeNow,takeSaid,takeAtRisk,takeMinutes,takeNoteCap}=await import('../src/engine/perform.ts')
 const canvas=(seen={})=>new Proxy(seen,{get:(o,k)=>k in o?o[k]:k.startsWith('create')?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{o[k]=v;if(k==='fillStyle')(o.fills??=new Set).add(v);return true}})
 test('Pieces on Seeds: a head is whole passes, a seed a note in time order, whole as it comes round, and the same after a seek',()=>{
   // One breath of three voices is four grounds; a long score is a head in one pass.
@@ -396,6 +397,34 @@ test('Pieces on Plate: each sounding note and each key held rings a mode, higher
     assert.deepEqual(pieceHits(s,0,64),pieceHits(ground,0,64))
   }
 })
+test('Lake: the same picture after a seek, nothing undefined, less to draw in Light, and every place on the water stays put',()=>{
+  const draw=(s,b,detail=0)=>{
+    const log=[],stops={addColorStop:(...a)=>log.push(['stop',...a])}
+    const c=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>{log.push([k,...a]);return k.startsWith('create')?stops:undefined},set:(o,k,v)=>{o[k]=v;log.push([k,typeof v==='object'?'':v]);return true}})
+    drawPieces(c,s,b,300,1200,800,detail)
+    return log
+  }
+  for(const s of played)for(const b of [0,17.3,3*pieceBeats(s)+5.1]){
+    const full=draw(s,b)
+    assert.deepEqual(draw(structuredClone(s),b),full)
+    assert.ok(full.every(l=>l.every(v=>v!==undefined&&!Number.isNaN(v)&&!/NaN|undefined/.test(v))),s.name+' at '+b)
+    assert.ok(draw(s,b,3).length<full.length)
+  }
+  // Wherever the eye drifts, the plane the notes land on does not move, and what is behind it does.
+  const near=[lakeEye(played[2],10,1200,800),lakeEye(played[2],30,1200,800)]
+  assert.notEqual(near[0].x,near[1].x)
+  assert.deepEqual(...near.map(e=>lakePoint(e,120,90,0).map(round)))
+  assert.notDeepEqual(...near.map(e=>lakePoint(e,120,90,400).map(round)))
+  assert.equal(lakeEye({...played[2],currentDepth:0},30,1200,800).x,0,'Bass currents at 0 holds it still')
+})
+test('A piece saved before the Grand Piano, the pedal, phrasing and the Lake keeps its own sound and look',()=>{
+  const {view,pedal,phrasing,parts,...piece}=ground.piece,s=validateScore(JSON.parse(JSON.stringify({...ground,piece})))
+  assert.deepEqual([view,parts[0].sound,piecePart(s,0).sound,piecePart(s,3).sound],['Lake','Grand Piano','Felt Piano','Glass Bell'])
+  const h=crossings(s,0,4)[1],n=note(s,h.i,h.k,h.beat)
+  assert.deepEqual([n.damp,n.open,s.piece.view,pedalAt(s,2)],[undefined,undefined,undefined,undefined])
+  assert.deepEqual(validateScore(structuredClone(played[0])).piece,played[0].piece)
+  assert.throws(()=>validateScore(structuredClone(withPiece(s,{pedal:'Half'}))))
+})
 
 // Recording and chord names in Perform (perform.ts), on explicit times: no keyboard and no clock.
 const {takeFile}=await import('../src/engine/smf.ts')
@@ -430,6 +459,19 @@ test('Recording what is played: a take keeps every note past the stage\'s cap, a
   assert.equal(pieceHits(s,0,file.length).length,605,'it sounds, though the ground was resting')
   // The export opens as the same piece.
   assert.deepEqual(readSmf(takeFile(t)).notes,file.notes)
+  clear()
+})
+test('Recording what is played: the pedal is kept as the foot played it, and holds the notes again',()=>{
+  clear()
+  startTake(60,[4,4],0)
+  // C, let go under the pedal; E struck after the lift; the pedal down again and never lifted.
+  liveOn(60,.5,1);livePedal(true,1.2);liveUp(60,1.5);liveOff(60,3);livePedal(false,3);liveOn(64,.5,4);liveOff(64,4.5);livePedal(true,5)
+  stopTake(6);livePedal(false,7)
+  const file=readSmf(takeFile(takes[0]))
+  assert.deepEqual(file.notes.map(n=>n.slice(0,3)),[[0,.5,60],[3,.5,64]])
+  assert.deepEqual(file.pedal.map(p=>p.map(round)),[[.2,2]],'counted from the first key')
+  const s=validateScore(JSON.parse(JSON.stringify({...ground,...takePatch({...ground.piece},takes[0])})))
+  assert.deepEqual(pieceScene(s,0).strikes.map(e=>round(e.ring)),[2,.5])
   clear()
 })
 test('Recording what is played: a take in time with the piece starts in its bar, an empty one is not kept, and a full one says so',t=>{
