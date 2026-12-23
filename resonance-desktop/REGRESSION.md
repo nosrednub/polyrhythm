@@ -673,6 +673,28 @@ What each had before, with turns a cycle (bass first) and melody sounds, to brin
 
 **Corner to Corner and Carom** now Sway, with Chord light and with Tide: turned or tumbled, the diamond of tables lay on its side and left the top and bottom of the stage empty.
 
+## Fuller openings, and a new first scene (2026-12-23)
+
+Asked by the user: scenes should start with more notes, and Daybreak was pretty but they heard nothing. Saved copies, backups and whole-scene links keep the notes they were saved with. Only the menu, and a link that names a scene, open the new one.
+
+- **The first scene is Three Choirs** (it was Long Arc). Only an empty studio opens it: anyone with a stored scene opens that. Long Arc stays in the menu.
+- **New optional field `unfold.begins`** (Begins with: A third or Half). Absent is A few, exactly as before.
+- **New optional field `figureAhead`** (Whole figure, Epicycles). Absent draws as before. On for Rose Window and Mandala, which looked small and off to one side until late in the cycle.
+- **Richer** can now lengthen the lap, by half at most, to make room for one more copy, note or group. It did nothing on Three Choirs before.
+
+What each scene had before, to bring an old one back by hand:
+
+- **Daybreak:** Begins with A few; volumes 50 Felt Piano, 44 Harp, 38 Glass Bell, 32 Celesta (now 74, 66, 58, 52). The turns are the same.
+- **Long Arc:** voice i first sounded at 3 + 6i seconds (now 1 + 1.2i + 0.0029i³), set by its Start phase. Only the first hour differs, while Glide sheds the offsets; turns, notes and chords are the same.
+- **Celestial Clockwork:** 8 voices, 72 BPM. Orbital voices at 8 and that tempo is exactly the old scene.
+- **Northern Lights:** 8 voices, 52 BPM, on scale degrees 0 2 3 5 6 8 9 10 with the Rising sweep, no voice ladder.
+- **Ember Dance:** 7 voices on 8 to 14 turns, cycle 32, about four strikes a second.
+- **Prism:** 6 voices, 88 BPM, an octave higher.
+- **Low Tide:** 8 voices on 4 to 11 turns, D3 A3 D4 F4 A4 D5 F5 A5, no voice ladder. The ladder also passes the calm bar under every Harmony walk and colour, where the old voicing had rubs on sevenths and ninths.
+- **Pendulum Garden:** 3 pens, register 55 to 86. The first three pens still swing the same.
+
+**Tests:** the old Long Arc, Low Tide and Pendulum Garden are kept in `tests/fixtures/earlier-scenes.json` for the timing pins written on them. Pendulum Garden's density limit is 2.4 strikes a second (was 2). Ember Dance now meets the calm bar, so its exception is gone.
+
 ## Motion and backdrops in built-in scenes (2026-12-23)
 
 Asked by the user: scenes are too static, and backgrounds need a purpose. Notes, rhythm and sound are unchanged; saved copies keep the look they were saved with, and Motion: Still with Backdrop: Currents brings the old picture back.

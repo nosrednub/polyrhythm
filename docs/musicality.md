@@ -127,7 +127,7 @@ Measured (before → after this change):
 | Preset | first sweep (worst group) | score |
 | --- | --- | --- |
 | Celestial Clockwork, Midnight Rain, The Great Convergence, Japanese Garden, Northern Lights, Deep Space, Prism, Still Water, First Rain, Low Tide | 0 → 1 | 100 → 100 |
-| Ember Dance | 0 → 1 | 99 → 99 (known: lively) |
+| Ember Dance | 0 → 1 | 99 → 99 (then lively; 100 since 2026-12-23 with ten slower voices) |
 | Five · Seven · Eleven | 0 → 1 | 100 → 100 (voicing A3 F4 A4: with the root on its fastest voice, 24 % of strikes rubbed the B flat chord's major seventh in the pad, score 98) |
 | Three against Two, Sixfold and the four presets with voice groups | 1 → 1 (unchanged) | 100 |
 
@@ -167,7 +167,7 @@ A Harmonograph (`score.harmonograph`, `pendulum.ts` and `harmonograph.ts`; [Pend
 - **Strikes are counted whatever their velocity.** A pen gets quieter as it settles, and stops striking at 90 % of the drawing, so each drawing ends with a short silence before the next swing.
 - **Alignments** are strikes of two pens within 60 ms. They bloom on the stage and sound slightly fuller; the checker reads them as coincidences like any other.
 
-Pendulum Garden over six drawings (576 s): calm bar 100, 1.72 strikes a second, 66 % of quarter seconds silent, roughness p95 0.55, no semitone or bed rub, nothing outside the harmony, chords of 96 s. Strike at Turns gives the same density. With four pens on every ratio and the widest detune it is 2.27 a second, still 100; one pen is 0.64 and two pens 1.19.
+Pendulum Garden over six drawings (576 s): calm bar 100, 2.27 strikes a second with its four pens (1.72 with the three it had), roughness p95 0.53, no semitone or bed rub, nothing outside the harmony, chords of 96 s. Strike at Turns gives the same density. With four pens on every ratio and the widest detune it is 2.27 a second, still 100; one pen is 0.64 and two pens 1.19.
 
 ## Pieces
 
@@ -347,7 +347,7 @@ Options on any Individual-voices scene (Layers and Music; `tests/bass-voices.tes
 - **Bass voice octave** (`bassVoiceOctave`, −2 to +1): Bass voices only. Set, a note below A0 (MIDI 21) folds up an octave. The sustained bass keeps −1 to +1: Deep (−1) already reaches G0–F♯1. A Chord root voice sits with the sustained bass, so with Bass octave at Deep it is already in the lowest octave and lower settings play the same notes (Music says so). −3 is not offered: no bass voice in the presets or Shuffle sits high enough for it to differ from −2.
 - Measured at −1 and −2 (opt-in): folding can put two bass voices on one note or a fifth under its root (Tidal Loom's D2/A2 pair becomes D1/A0 at −2), so the calm bar drops from 100 to 93–97 on Tidal Loom, Long Arc with a bass added, Many Voices and Deep Space (shared notes, low intervals), and to 89 on a v5 shuffle at −2. Original is unchanged.
 
-Measured: Long Arc with a chord-changing bass added keeps every check (its 64-turn bass changes chord every 56 s, as before). Low Tide's slowest possible bass strikes twice a turn on Pendulums, so its chords last 32 s and the shortest-chord check flags it, as Music says. Over the same two chords its other checks match the scene on its own clock; the second chord, B♭, rubs Low Tide's melody against the pad (23 % bed rubs) either way, which the default one-cycle window never reaches.
+Measured: Long Arc with a chord-changing bass added keeps every check (its 64-turn bass changes chord every 56 s, as before). Low Tide's slowest possible bass strikes twice a turn on Pendulums, so its chords last 32 s and the shortest-chord check flags it, as Music says. Over the same two chords its other checks match the scene on its own clock; the second chord, B♭, rubbed Low Tide's older melody against the pad (23 % bed rubs) either way, which the default one-cycle window never reaches.
 
 ## Harmony walk
 
@@ -366,9 +366,9 @@ Measured over one lap of the walk and at least one cycle (triads unless named):
 | Hexatonic, Octatonic | pass | pass |
 | Every chord once | pass | 2 shared voices, order 0 at E and E minor |
 | Free walk (scene seed) | pass | pass |
-| Sevenths / Ninths | bed rubs 11–13 % / 23–25 % | pass (Every chord once as above) |
+| Sevenths / Ninths | pass (its older open voicing: bed rubs 11–13 % / 23–25 %) | pass (Every chord once as above) |
 
-Before Scale follows chord, Low Tide's composed degrees ran off the top of a three-note voicing (two voices on C8) and Long Arc's upper groups ran short on chords far from D minor (A♭m gave one rung for two voices). Long Arc's E and E minor still leave its two-voice low group one note above its E1 bass, as a written E does. Sevenths and ninths hold a semitone between octaves (a maj7 under the root, a ninth under a minor third), which Low Tide's open melody strikes against the pad.
+Before Scale follows chord, Low Tide's composed degrees ran off the top of a three-note voicing (two voices on C8) and Long Arc's upper groups ran short on chords far from D minor (A♭m gave one rung for two voices). Long Arc's E and E minor still leave its two-voice low group one note above its E1 bass, as a written E does. Sevenths and ninths hold a semitone between octaves (a maj7 under the root, a ninth under a minor third), which Low Tide's older open voicing struck against the pad; its voice ladder, since 2026-12-23, passes.
 
 ## Tests and known issues
 

@@ -70,6 +70,21 @@ async function studio(t,scene='Sixfold',init){
   await click('Rhythm')
   return {page,button,click,menu,preset,score,field,shuffle}
 }
+test('someone new meets Three Choirs, playing from the first press; a stored scene opens itself',async t=>{
+  const page=await browser.newPage({viewport:{width:1440,height:940}}),heading=page.locator('.heading h1')
+  t.after(()=>page.close())
+  await page.goto(server.resolvedUrls.local[0])
+  await page.getByRole('button',{name:'Skip',exact:true}).click()
+  assert.equal(await heading.innerText(),'Three Choirs')
+  await page.getByRole('button',{name:'Play',exact:true}).click()
+  await page.getByRole('button',{name:'Pause',exact:true}).waitFor()
+  // Anyone who has been here keeps their own scene, Long Arc or any other.
+  await page.getByRole('combobox',{name:'Preset',exact:true}).selectOption({label:'Long Arc'})
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))?.[0].name==='Long Arc')
+  await page.goto('about:blank')
+  await page.goto(server.resolvedUrls.local[0])
+  assert.equal(await heading.innerText(),'Long Arc')
+})
 test('Transpose lowers the whole scene, and opening a scene keeps the Master volume',async t=>{
   const {page,click,field,preset,score}=await studio(t,'Still Water'),stored=f=>page.waitForFunction(f)
   await page.getByRole('slider',{name:'Master volume',exact:true}).fill('83')
@@ -597,13 +612,13 @@ test('the timeline scrubs, steps between alignments and replays, by pointer and 
   const status=()=>page.locator('[role=status]').first().innerText()
   // The countdowns say what they count: how often Low Tide meets, when its chords come round with it, who meets next.
   await page.locator('.stats em',{hasText:'every 01:04 · with chords 08:32'}).waitFor()
-  await page.locator('.stats em',{hasText:'voices 2 & 7'}).waitFor()
+  await page.locator('.stats em',{hasText:'voices 4 & 9'}).waitFor()
   // A tick for each moment: the full alignments at both ends (gold) and the partial ones between.
   await page.waitForFunction(n=>document.querySelectorAll('.timeline .scrub i').length===n,marks.length)
   assert.equal(await page.locator('.timeline .scrub i.full').count(),2)
   // Next alignment and → step forward through the ticks, Previous alignment and ← back.
   await click('Next alignment');await at(marks[1])
-  assert.match(await status(),/^Voices 2 & 7 meet · 00:13 into the scene$/)
+  assert.match(await status(),/^Voices 4 & 9 meet · 00:13 into the scene$/)
   await page.keyboard.press('ArrowRight');await at(marks[2])
   await page.keyboard.press('ArrowLeft');await at(marks[1])
   await click('Previous alignment');await at(0)
@@ -665,9 +680,8 @@ test('Unfold brings voices or groups in over whole cycles, marks the timeline, u
   // The first length is four minutes or more: four of Low Tide's 64 s cycles.
   await field('Unfold').selectOption('Grow')
   await stored({shape:'Grow',cycles:4})
-  await page.getByText('3 voices begin softly. Then 3 at 00:52 and 2 at 01:43 join. All play until 02:34, then they leave in reverse, and it comes round every 04:16.',{exact:true}).waitFor()
-  await next.filter({hasText:'3 voices join in 00:52'}).waitFor()
-  await page.locator('.timeline i.joins[title^="3 voices join"]').waitFor({state:'attached'})
+  await page.getByText('3 voices begin softly. Then 7 at 01:43 join. All play until 02:34, then they leave in reverse, and it comes round every 04:16.',{exact:true}).waitFor()
+  await next.filter({hasText:'7 voices join in 01:43'}).waitFor()
   await field('Unfold length').selectOption('8')
   await stored({shape:'Grow',cycles:8})
   await click('Undo')
@@ -675,7 +689,7 @@ test('Unfold brings voices or groups in over whole cycles, marks the timeline, u
   // Begins with: half the voices from the first note. A few leaves the scene as it was.
   await field('Begins with').selectOption('Half')
   await stored({shape:'Grow',cycles:4,begins:'Half'})
-  await page.getByText(/^4 voices begin softly\. /).waitFor()
+  await page.getByText(/^5 voices begin softly\. /).waitFor()
   await field('Begins with').selectOption('A few')
   await stored({shape:'Grow',cycles:4})
   await page.reload()
@@ -685,6 +699,7 @@ test('Unfold brings voices or groups in over whole cycles, marks the timeline, u
   await preset('Sixfold')
   await field('Unfold').selectOption('One by one')
   await next.filter({hasText:/^1 group joins in /}).waitFor()
+  await page.locator('.timeline i.joins[title^="1 group joins"]').first().waitFor({state:'attached'})
   assert.match(await field('Unfold length').locator('option:checked').textContent(),/^6 laps · 04:48$/)
   await field('Unfold').selectOption('Off')
   await stored(null)
@@ -705,11 +720,11 @@ test('Start Together lines the voices up, Apart spreads them before they meet, a
     d.querySelector('small')?.textContent==='Full alignment'&&d.querySelector('span')?.textContent===text),text,{timeout:5000})
   assert.equal(await field('Start').inputValue(),'As composed')
   assert.equal((await score()).start,undefined)
-  // Low Tide's eight voices spread evenly 8 s before they meet; choosing Apart moves the playhead there.
+  // Low Tide's ten voices spread evenly 6.4 s before they meet; choosing Apart moves the playhead there.
   await field('Start').selectOption('Apart')
   await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].start==='Apart')
-  await page.getByText('Apart is 00:08 before they meet',{exact:false}).waitFor()
-  await counts('00:08')
+  await page.getByText('Apart is 00:07 before they meet',{exact:false}).waitFor()
+  await counts('00:07')
   await field('Start').selectOption('Together')
   await counts('01:04')
   // Long Arc lines up an hour in, once Glide has shed its offsets.

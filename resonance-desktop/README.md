@@ -354,7 +354,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 
 ### Musicality checker
 
-`node scripts/musicality.mjs all --seeds 40` reports every preset and 40 Shuffle numbers per version, worst first. `node scripts/musicality.mjs preset "Long Arc"` and `node scripts/musicality.mjs discovery 1234` report one scene. The engine tests hold every preset (except Ember Dance, which is deliberately lively) and Shuffle v3 to v7 to the calm bar (a v6 or v7 scene's shape layers heard together), and presets with voice groups and Shuffle v5 to rising sweeps; v1 and v2 misses are recorded ceilings. See [../docs/musicality.md](../docs/musicality.md).
+`node scripts/musicality.mjs all --seeds 40` reports every preset and 40 Shuffle numbers per version, worst first. `node scripts/musicality.mjs preset "Long Arc"` and `node scripts/musicality.mjs discovery 1234` report one scene. The engine tests hold every preset (except the pieces, which keep their own chord rhythm) and Shuffle v3 to v7 to the calm bar (a v6 or v7 scene's shape layers heard together), and presets with voice groups and Shuffle v5 to rising sweeps; v1 and v2 misses are recorded ceilings. See [../docs/musicality.md](../docs/musicality.md).
 
 ### Source map
 
@@ -395,8 +395,8 @@ The sections below were written for each release and are kept for reference. The
 
 ## Start here · 0.8.0
 
-1. Choose Long Arc and Play. The 30 lights start at different positions and approach a shared alignment over one hour. Listen for notes at 3, 9 and 15 seconds. After 19 individual entries, other voices start returning around 1 minute 55 seconds. The first bass change comes after about 56 seconds.
-2. Above the stage, click Slower to halve motion, trigger frequency and chord progression speed. The first 6-second spacing becomes 12 seconds at 1/2×. Faster doubles the pace up to 32×. The menu covers 1/256× through 32×, including 1.25× and 1.5×. Long Arc takes 15 minutes at 4×. Changes preserve position but reschedule audio and can interrupt held notes. Sound pitch, envelope and cue lengths stay in real time. Master tempo is hidden when fixed turn counts and a timed cycle make it ineffective.
+1. Choose Long Arc and Play. The 30 lights start at different positions and approach a shared alignment over one hour. The first notes come about a second apart, then further and further apart, until all 30 are in after 1 minute 47 seconds. The first bass change comes after about 56 seconds.
+2. Above the stage, click Slower to halve motion, trigger frequency and chord progression speed. The first spacing of about a second becomes two seconds at 1/2×. Faster doubles the pace up to 32×. The menu covers 1/256× through 32×, including 1.25× and 1.5×. Long Arc takes 15 minutes at 4×. Changes preserve position but reschedule audio and can interrupt held notes. Sound pitch, envelope and cue lengths stay in real time. Master tempo is hidden when fixed turn counts and a timed cycle make it ineffective.
 3. Under Visuals, try Bass currents at 80 and Pass time at 20 seconds. The large shapes move in playback seconds, pause with transport and change color and shape with the bass root. Zero intensity hides them.
 4. Shuffle now opens at 1/4×. Click Favorite to store a full copy with edits. Shuffle again, open Library and choose the favorite. A filled star removes that specific snapshot. Recent discoveries keeps up to 20 entries.
 5. Enter a number such as 15316 in Library → Discovery number and click Recall discovery. Numbers generated starting in v0.8 reproduce the original arrangement at your current master volume. Previously the seed controlled only some choices, so an older number alone cannot recreate a pre-v0.8 shuffle.
@@ -410,9 +410,9 @@ Clear notes uses 160% struck notes, 40% sustained ambience and 55% effects. The 
 
 ## Start here · 0.7.0
 
-1. Choose Low Tide under Composition. Press Play. Eight pendulums begin together. Each sounds at the right edge, center on the way back, left edge and center on the way out. Watch the rings shrink to the diamonds before the impact. The first edge arrives after about 1.45 seconds.
+1. Choose Low Tide under Composition. Press Play. Ten pendulums begin together. Each sounds at the right edge, center on the way back, left edge and center on the way out. Watch the rings shrink to the diamonds before the impact. The first edge arrives after about 1.45 seconds.
 2. In Rhythm, switch Left edge and Right edge off. With Center alone, each pendulum plays twice per swing. Turn Center off and Right edge on for one note per swing. Turning off all targets leaves the accompaniment. The choices are stored per view.
-3. In Music, the first Instrument menu sets the melodic sound. Try Bass instrument → Pipe organ, then Bowed bass. Compare Deep (−1) and Original under Bass octave. Low Tide changes chord every eight seconds. Individual overrides live in Parts → Part instrument, and Every sound in this scene (under Instrument) lists them all. ▶ beside any instrument menu plays each sound as you move through the list.
+3. In Music, the first Instrument menu sets the melodic sound. Try Bass instrument → Pipe organ, then Bowed bass. Compare Deep (−1) and Original under Bass octave. Low Tide changes chord every 64 seconds. Individual overrides live in Parts → Part instrument, and Every sound in this scene (under Instrument) lists them all. ▶ beside any instrument menu plays each sound as you move through the list.
 4. Choose First Rain for a landing at the bottom of each drop. Choose Crossing Light for moving diamonds. In Rhythm → Custom points click the track to add a point, drag it or use arrow keys to move it, and click − Point to remove it. Point motion at zero holds targets still. Scatter randomizes just the point locations. Layers can override the shared track per voice.
 5. In Visuals change Cue lead from 0 to 3 seconds. Zero hides the countdown ring. Guide restarts the walkthrough.
 

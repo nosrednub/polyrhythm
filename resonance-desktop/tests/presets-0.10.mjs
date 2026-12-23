@@ -9,7 +9,7 @@ export const frozenPreset=name=>{
   if(!s)throw Error('No 0.10 preset named '+name)
   return s
 }
-// Built-in scenes as they were before they opened fuller (REGRESSION.md, Fuller openings), for the
+// Built-in scenes as they were before they opened fuller (REGRESSION.md, Fuller openings, and a new first scene), for the
 // timing pins and checks written on them: saved copies of these keep playing exactly so.
 const earlier=JSON.parse(readFileSync(new URL('./fixtures/earlier-scenes.json',import.meta.url),'utf8'))
 export const earlierScene=name=>{

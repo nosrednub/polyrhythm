@@ -186,6 +186,13 @@ export async function sweepFinder(page,{place,disabled={},where,only,beforeEach}
     if(!await results.count()){fail('Find a tool shows no result for its own name.');continue}
     const first=(await results.first().evaluate(b=>b.firstChild?.textContent??'')).trim()
     if(first!==name){fail('the first result is "'+first+'". Its own name must rank first.');continue}
+    if(name==='Richer'){
+      // Feel works the next level out while the scene rests, and Richer goes grey if there is none: open it and wait, then land on it.
+      await search.press('Enter')
+      await page.waitForFunction(()=>document.querySelector('.richer[aria-busy=false]'),null,{timeout:15000})
+      await search.fill(name)
+      await results.first().waitFor()
+    }
     await search.press('Enter')
     await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')!=='Find a tool')
     // Find a tool is busy while a panel it opened is still loading (a slow network or machine): wait for it.

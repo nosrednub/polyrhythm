@@ -50,7 +50,7 @@ Results:
   - Common factors are handled. For example, 16, 18 … 26 turns return twice a cycle, and the countdown shows half the cycle.
   - Glide's first hour ends with every voice in one line.
   - A layer retimed mid-play counts from its own retime.
-  - Start Apart begins the right number of seconds before the meeting (Low Tide 8 s, Long Arc about 2 minutes).
+  - Start Apart begins the right number of seconds before the meeting (Low Tide 6.4 s, Long Arc about 2 minutes).
 - **Under Method (View rhythm on Ringing):** 0:00 is the bells coming round. A band starts every row together, so its ticks mark each lead, when the first bell leads again.
 - **Under Knot (View rhythm on Lissajous):** the voices line up at the gate more often. The countdown runs on to the figure's return, when every voice has also played whole cells.
 - **Bug, fixed: scenes of several shapes.** The countdown read only the main shape. In 68 of 89 stacked v6 Discoveries another shape was still mid-cycle at 0:00. Example: v6 #2's second shape needs two of the main shape's returns, 400 beats rather than 200.

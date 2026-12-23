@@ -363,6 +363,7 @@ const lowTide:Score={...journey('Low Tide',10,64,'Pendulums'),trigger:'Geometry'
 for(const layer of lowTide.layers)layer.steps=layer.steps?.map(step=>({...step,probability:100}))
 lowTide.layers.forEach((l,i)=>{l.turns=2+i})
 laddered(steady(lowTide),50)
+// Voices enter a second or so apart, each gap longer than the last, all in by 107 s.
 // Start the faster voices on smaller curves. Solve for the initial phase
 // that reaches turn one at t, then shed the offset over the first cycle.
 export const longArc:Score={...journey('Long Arc',30,3600,'Lissajous'),
@@ -617,8 +618,8 @@ function evensong():Score{
 }
 // Daybreak (docs/alignment.md, Unfold), on Orrery: four groups of four voices, all at 5:4:3:2 and
 // 8, 4, 3 and 2 times over: Felt Piano, Harp, Glass Bell, Celesta.
-// - Unfold, Grow and settle over two cycles, 5 min 20 s: the bass and two piano voices begin, and a part
-//   joins every 20 s, at 40 and 80 s with a new chord. Then they leave one by one and it ends as it
+// - Unfold, Grow and settle over two cycles, 5 min 20 s: bass, piano and harp begin (Begins with Half),
+//   and the other two join at 40 and 80 s, each with a new chord. Then they leave and it ends as it
 //   began. The weave grows and thins with them.
 // - The conductor turns 4 times, a chord every 40 s: D flat major, I vi IV V, bass-led.
 // - In each group the fastest plays lowest, so sweeps climb.
