@@ -122,7 +122,7 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 *New scene, step 1 of 6: the tiles for every view and path, Iris and Rosette. Choosing Pendulums changed the stage at once; the badge at the top says whether the scene is Calm or Lively.*
 
 ![A random scene drawn by Randomize](docs/screenshots/randomize.jpg)
-*Randomize draws every setting at random. This is Random #123456; its link `?r=123456&rv=1` opens the same scene anywhere.*
+*A scene drawn by Randomize before version 2, Random #123456. Its link `?r=123456&rv=1` still opens the same scene anywhere.*
 
 ![A Discovery v5 shuffle: three evenly spaced arms of one wave on the Orbits view](docs/screenshots/shuffle-v5.jpg)
 *Discovery 76 · Moth Orbit, recalled as v5 on Orbits: three copies of one pendulum wave turn as matching arms, low notes inside and high outside. The two large voices at the bottom are the deep bass, which changes the chord on its strikes.*
