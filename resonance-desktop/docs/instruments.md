@@ -66,6 +66,9 @@ Velocity picks a layer, and the layers differ in brightness, not loudness. The M
 | Singing Bowl | Shell modes at 1 : 2.71 : 5.15 : 8.43, each a doublet split by 0.6–2.4 Hz at 0.32 amplitude, which gives slow beating. Very long decay (4–11.5 s). Padded striker. |
 | Soft Pad | Swells over 0.35 s. Harmonics 1–10, each a −5/0/+7 cent cluster; the side voices thin out below 220 Hz to avoid slow swells. The tilt and the low-pass cutoff (500–2200 Hz) open with velocity. Slow fade. |
 | Warm Bass | Exact harmonics: a sine fundamental with a 6 ms soft onset, and soft 2nd–5th harmonics that grow with velocity and fade faster. Finger thump. For bass-role voices. |
+| Drawbar Organ | Sustained bass family. Flute drawbars 8′, 4′, 2⅔′ (a tempered fifth, 2^(19/12), as tonewheels play it), 2′ and faint 1⅗′ and 1′, the upper ones rising with velocity, rolled off above 1.1 kHz. A 30 ms soft key, a faint 0.31 Hz chorus on the 4′ and 2′, decays of 16–80 s (nearly level while held). |
+| Low Strings | Sustained bass family. Harmonics 1–20 (below 5 kHz) as a bowed string, 1/k^(1.25−0.35·velocity), through a wooden body (a broad lift near 230 Hz) and a roll-off at 0.8–1.6 kHz that opens with velocity. A 120 ms bow onset, a second player 3 cents sharp on the upper harmonics (slow section beating), rosin noise. Decays of 10–40 s. |
+| Breath Sub | Sustained bass family. A sine fundamental, a soft 2nd and 3rd harmonic (so small speakers carry it) and a band of breath noise, the whole note swelling in over 0.45 s. Decays of 15–60 s. |
 | Body (internal) | The legacy Resonance body partials as one buffer: the sub-octave at 0.75 × the register weight (84−midi)/36 and the ×1.0035 unison at 0.3, with long decays in the legacy 2.6 : 1.4 ratio. Play it with `absolute: true`. |
 
 ## Measured cost (Node 26, Apple laptop, 48 kHz)
@@ -84,6 +87,9 @@ Per-note render time, and the total to render all 88 keys × 3 layers:
 | Singing Bowl | 2.1 | 3.8 | 550 | 174 | 0.42 |
 | Soft Pad | 7.2 | 17.6 | 1892 | 191 | 0.39 |
 | Warm Bass | 0.6 | 2.7 | 170 | 71 | 0.15 |
+| Drawbar Organ | 3.4 | 10.9 | 894 | 206 | 0.41 |
+| Low Strings | 6.7 | 16.9 | 1761 | 160 | 0.82 |
+| Breath Sub | 2.0 | 5.3 | 523 | 172 | 0.41 |
 | Body | 0.6 | 2.9 | 165 | 97 | 0.35 |
 
 Everything together is 5.2–6.5 s (times vary by about 25 % between runs) and 1.27 GB, so the full keyboard must not be pre-rendered.
@@ -238,3 +244,51 @@ Long Arc's 10.5 s Release holds the legacy Felt for about 10 s, while Felt Piano
 8. **Budget.** Keep the budget in oscillator units and count each buffer source as 1.5 (it measured 1.2–1.4 oscillators), so `devicePolyphony`, `polyphonyFloor` and `polyphonyCeiling` keep their values and meaning. A rendered strike counts 1.5 (3 with Resonance body, 4.5 with a rendered overlay) instead of 3–6, so the same budget holds 2–3× more strikes. Expect 88 simultaneous voices to cost about 3–8 % of a core on a laptop.
 9. **Pre-warm.** As early as possible (scene load, before Play), and in `Player.update` and `Player.restart` when the sound, overlay, resonance or pitch set changes, collect `{model, midi}` for every voice over one cycle (including art transposes) and call `bank.prewarm(set, [1])`, then `bank.prewarm(set, [0, 2])`. Add `Body` when resonance is above 0.
 10. **Loudness.** Buffers are peak-normalised to 0.9, so set `trim[instrument]` per instrument. Start from `trim ≈ 0.5 / rms`, using the C4 layer 1 RMS in the table above (Felt Piano 0.19, Glass Bell 0.43, and so on), then tune by ear against the legacy sounds at equal volume.
+
+## The sustained bass family (2026-12-23)
+
+Drawbar Organ, Low Strings and Breath Sub are for Bass voices: they hold the chord's bass note under the scene, where Warm Bass strikes and fades.
+
+- **Hold.** Their decays are long (16–80 s, 10–40 s and 15–60 s by register), so a held note falls only 1–3.5 dB from 0.6 to 2.5 s at MIDI 33–45 (Warm Bass: 18–25 dB). Each render is 9 s and ends in the usual fade to zero, so a note held past it still ends softly. The model's `tail` of 2 starts the Mixer's damper at `attack + Release` instead of `attack + Release/2`, with a time constant twice as long; at the default Release a note holds about 2.3 s, then fades.
+- **Clear of the melody.** Energy above 1 kHz is at least 17 dB below the total in the bass (Low Strings −17 to −30 dB, Breath Sub about −60, Drawbar Organ below −35).
+- **Level.** The trims put each about 3 dB under Warm Bass over a strike's first 1.5 s (`node scripts/mixer.mjs --bass`, MIDI 33/45/57 at velocities 85/100/125), so a held note is no louder over time than the struck bass it joins:
+
+| Instrument | Trim | dB 0–1.5 s against Warm Bass (range) | dB 0–3 s |
+| --- | --- | --- | --- |
+| Drawbar Organ | 0.40 | −2.9 (−4.2 to −1.8) | −1.2 |
+| Low Strings | 0.50 | −3.0 (−5.3 to −0.5) | −1.6 |
+| Breath Sub | 0.44 | −3.0 (−4.1 to −1.7) | −1.0 |
+
+- **Where.** Every instrument menu (Pads & bass), the Sound designer's bases (its keyboard plays them from C1, as for Warm Bass), and three New scene bass families over the closest chord bed: Drawbar organ over Pipe organ, Low strings over Bowed bass, Breath sub over Sub bass. Their fallback patch is Pad (organ, strings) or Sine (sub).
+
+## The original patches as Sound designer bases
+
+`legacyModels` renders Glass, Felt, Marimba, Pad, Sine, Triangle, Square and Saw from their oscillator tables (`legacyPartials`, `legacyWaves`, which audio.ts now imports from instruments.ts): each oscillator a partial at its ratio and amplitude from zero phase, ringing for 1.8 s × its patch length, and a wave as its band-limited harmonics (up to 128, below 18 kHz) normalised to a peak of 1, as the browser normalises its waves. No velocity layers, as the oscillators have none. They are only Sound designer bases: the legacy names themselves still play their oscillators everywhere.
+
+- **Level.** Each trim is the render's peak over 0.9, checked against the real oscillator strike (`node scripts/mixer.mjs --legacy`, MIDI 48/60/72, default envelope): within 0.5 dB over 0–400 ms and 0–1.5 s for every patch after the final trims (Glass 1.22, Felt 1.23, Marimba 1.30, Pad 1.56, Sine 1.14, Triangle 0.52, Square 0.57, Saw 0.54).
+- **Timbre.** Spectral centroids match within a few percent below 1 kHz. Above that, the reduced-rate buffer's resampling images (about −54 dB near 12 kHz) lift a magnitude-weighted centroid slightly (Sine at C5: 604 Hz against 524 Hz), and Square and Saw stop at 18 kHz where the oscillators go to Nyquist (centroid about 6–10 % lower).
+- **Limit.** The oscillators fall to silence over Release × length, so they ring longer at a long Release; a rendered base rings for 1.8 s × length whatever the Release. They match at the default Release (2.3 s). Ring time lengthens a user sound made from one.
+
+## Listening checks (`node scripts/mixer.mjs --quality`)
+
+Through the real Mixer in an OfflineAudioContext at 48 kHz. A click is measured as the largest second difference (a high-pass that rises 12 dB an octave) in a short window at the event, in dB over the largest in the sound around it: the onset's first 3 ms against the next 17 ms, and the damper, a hard stop (`Mixer.stop`) and a retire (the polyphony budget's release), each against the 250 ms before it. A step or a broken ramp reads +20 dB or more. Dense peak is twelve voices at full velocity, bass-led and rising, over the chord bed, through the limiter and ceiling (the ceiling's knee is 0.9). Spread is the level of one strike over 0–1.5 s, every 6 semitones from C2 to C7 (E1 to E4 for bass sounds).
+
+| Sound | Onset | Damper | Stop | Retire | Dense peak | Spread dB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Felt Piano | −4.6 | −7.3 | −9.5 | −9.5 | 0.38 | 10.2 |
+| Glass Bell | −12.8 | −2.7 | −6.2 | −6.3 | 0.19 | 4.0 |
+| Celesta | −7.0 | −4.1 | −4.3 | −4.3 | 0.15 | 5.9 |
+| Wood Marimba | −0.6 | −10.1 | −10.4 | −9.6 | 0.30 | 7.4 |
+| Vibraphone | −5.8 | −5.6 | −3.5 | −3.6 | 0.19 | 4.1 |
+| Harp | −12.2 | −8.3 | −8.0 | −8.0 | 0.25 | 8.3 |
+| Kalimba | −9.5 | −5.0 | −5.8 | −3.6 | 0.24 | 3.4 |
+| Singing Bowl | −11.4 | −1.2 | −4.1 | −4.5 | 0.15 | 6.3 |
+| Soft Pad | −32.2 | −4.3 | −4.0 | −4.2 | 0.16 | 3.4 |
+| Warm Bass | −4.1 | −4.6 | −5.4 | −8.1 | 0.27 | 3.6 |
+| Drawbar Organ | −21.0 | −2.6 | +0.1 | +0.1 | 0.08 | 1.2 |
+| Low Strings | −14.8 | −2.1 | −1.4 | −3.0 | 0.09 | 2.3 |
+| Breath Sub | −44.4 | −0.4 | −5.4 | −6.7 | 0.09 | 0.9 |
+| Sine (base) | −8.5 | −9.8 | −10.0 | −9.1 | 0.26 | 0.7 |
+| Saw (base) | −12.4 | −9.9 | −9.8 | −9.8 | 0.07 | 1.5 |
+
+The other original patches as bases read like Sine and Saw (Marimba ends before its damper). No sound clicks at any event (the organ's +0.1 dB at a stop is the fade simply continuing the held tone), and no dense chord comes near the knee. The struck instruments get quieter toward the top of the range, smoothly (no step between neighbouring registers over 3.7 dB, Harp's), as their decays shorten; that is their character and is left alone. `tests/sound-quality.test.mjs` holds the render-level checks (onset, spread and steps, the bass family's hold and spectrum, the legacy bases) and the browser test "Sound quality: …" the Mixer-level ones.

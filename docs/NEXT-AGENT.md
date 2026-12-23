@@ -49,9 +49,8 @@ Known local flake: "Target crashed" on Pause. It is a Chromium AudioOutputDevice
    - per-layer Music, Mix and Visuals that inherit from the scene unless overridden (ROADMAP M9, "Rethink Edit shapes");
    - make it obvious in the right panel which layer, group or voice is being edited.
 2. **Sound engine** (higher priority than DAWs):
-   - start Sound designer sounds from the legacy oscillator patches;
-   - a sustained Bass instrument with its own patches;
-   - check with a real MIDI keyboard.
+   - done 2026-12-23: Sound designer sounds start from the legacy oscillator patches; the sustained bass family (Drawbar Organ, Low Strings, Breath Sub) for Bass voices; listening checks (`node scripts/mixer.mjs --quality`, tests/sound-quality.test.mjs);
+   - open: the chord bed (Bass instrument) playing a rendered sustained sound needs a seamless loop; check with a real MIDI keyboard; listen to the new bass sounds on real speakers and phones.
 3. **Interface simplification**: Essentials/More in each tab, once the user agrees ([docs/plans/clearer-controls.md](plans/clearer-controls.md) Phase 2).
 4. **DAW/VST**:
    - MIDI out already exists;
