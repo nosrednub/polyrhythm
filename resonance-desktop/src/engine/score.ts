@@ -112,6 +112,8 @@ export const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth
 export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
 export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   stack?:ArtLayer[];voicings?:Record<number,Voicing>;bassOffset?:number
+  // Transpose: semitones added to everything that sounds (heard, heardBed), after every other pitch setting.
+  transpose?:number
   ensemble?:Ensemble; savedEnsemble?:Ensemble; camera?:typeof homeCamera; air?:number
   // Conversation (iris.ts, voice.ts): a third arrangement with its own strikes,
   // notes and chord clock. savedConversation keeps it while another arrangement plays.
@@ -827,6 +829,25 @@ function strikeWindow(s:Score,i:number,b:number){
   const zero=count(phase(s,i,0)),index=Math.max(0,count(phase(s,i,Math.max(0,b)))-zero)
   const start=index?turnBeat(s,i,point(zero+index-1)):0,end=turnBeat(s,i,point(zero+index))
   return {index,start,end,position:index+Math.max(0,b-start)/(end-start)}
+}
+// Transpose (Music): the whole scene up or down. Editors and chord names keep the written key, as a
+// transposing instrument's score does. A struck note moves by all of it, but one
+// taken under C2 (A0 in a piece, whose left hand is written) comes back by octaves, never above where it was. The sustained
+// bass and pad, and Bass voices, take the new key at the nearest octave, so the low end stays clear.
+export const transposes=[12,7,5,4,0,-4,-5,-7,-12,-16,-19,-24] as const
+export function transposeName(n:number){
+  const names:Record<number,string>={0:'As written',4:'a 3rd',5:'a 4th',7:'a 5th',12:'an octave',16:'an octave and a 3rd',19:'an octave and a 5th',24:'two octaves'}
+  return n?(n>0?'Up ':'Down ')+(names[Math.abs(n)]??Math.abs(n)+' semitones'):names[0]
+}
+function lifted(to:number,low:number,most=Infinity){while(to<low&&to+12<=most)to+=12;return to}
+const nearShift=(n:number)=>((n+7)%12+12)%12-7
+export function heard(s:Score,midi:number,bass=false){
+  const n=s.transpose??0
+  return !n?midi:bass?lifted(midi+nearShift(n),Math.min(28,midi)):Math.min(108,lifted(midi+n,s.piece?21:36,midi))
+}
+export function heardBed<T extends {bass:number;pad:number[]}>(s:Score,chord:T):T{
+  const n=nearShift(s.transpose??0)
+  return n?{...chord,bass:lifted(chord.bass+n,Math.min(28,chord.bass)),pad:chord.pad.map(m=>lifted(m+n,Math.min(41,m)))}:chord
 }
 export function chordAt(s:Score,b:number){
   const seq=s.progression?.length?s.progression:[0]

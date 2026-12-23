@@ -68,6 +68,23 @@ async function studio(t,scene='Sixfold',init){
   await click('Rhythm')
   return {page,button,click,menu,preset,score,field,shuffle}
 }
+test('Transpose lowers the whole scene, and opening a scene keeps the Master volume',async t=>{
+  const {page,click,field,preset,score}=await studio(t,'Still Water'),stored=f=>page.waitForFunction(f)
+  await page.getByRole('slider',{name:'Master volume',exact:true}).fill('83')
+  await preset('Prism')
+  await stored(()=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return s.name==='Prism'&&s.volume===83})
+  assert.equal(await page.getByRole('combobox',{name:'Preset',exact:true}).locator('option:checked').innerText(),'Prism')
+  await page.reload()
+  assert.equal(await page.getByRole('combobox',{name:'Preset',exact:true}).locator('option:checked').innerText(),'Prism')
+  const before=await score()
+  await click('Music')
+  await field('Transpose').selectOption({label:'Down a 5th'})
+  await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].transpose===-7)
+  assert.ok(await page.getByText('Tonality · down a 5th').isVisible())
+  await field('Transpose').selectOption({label:'As written'})
+  await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].transpose===undefined)
+  assert.deepEqual(await score(),before)
+})
 test('disabling and restoring harmony keeps the edited sequence',async t=>{
   const {page,menu,click,score}=await studio(t)
   await click('Music')
@@ -455,7 +472,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
     })
     assert.deepEqual(expected.filter(name=>!actual.includes(name)),[],tab+' missing controls')
   }
-  const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
+  const instruments=['Transpose','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
   const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
   const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
   const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
@@ -4489,7 +4506,7 @@ test('MIDI keyboard: Keyboard sound lists your sounds by name, and a key plays a
 })
 // Listen to sounds (SOUND-AUDITION): ▶ beside an instrument menu lists its sounds and plays each
 // one you move to; heard counts the notes the player scheduled. SOUNDS-OVERVIEW: Every sound in this scene.
-const heard=(page,above)=>page.waitForFunction(n=>Number(document.querySelector('.soundList [role=listbox]')?.dataset.heard)>n,above,{timeout:8000})
+const heard=(page,above)=>page.waitForFunction(n=>Number(document.querySelector('.soundList [role=listbox]')?.dataset.heard)>n,above)
 const heardNow=async page=>Number(await page.locator('.soundList [role=listbox]').getAttribute('data-heard'))
 test('Pad instrument: a rendered pad is chosen in Music, heard with ▶, kept through reload and returned to Pure tones',async t=>{
   const {page,click,field,score}=await studio(t,'Low Tide')

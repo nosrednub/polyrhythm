@@ -218,6 +218,16 @@ test('without synchronous rendering a miss falls back, queues the note and pre-w
   assert.ok(bank.get('Kalimba',62,1)&&bank.get('Harp',50,1)&&bank.get('Kalimba',60,2))
 })
 
+test('a note someone is waiting to hear is rendered ahead of the queue, and is ready before the rest',async()=>{
+  const bank=new InstrumentBank(fakeContext(),{syncRender:false})
+  for(let midi=36;midi<60;midi++)bank.request('Soft choir',midi,1)
+  await bank.soon('String section',[62,66],1)
+  assert.ok(bank.get('String section',62,1)&&bank.get('String section',66,1))
+  assert.ok(bank.pending.size>=20,'the scene is still queued: '+bank.pending.size)
+  await bank.soon('String section',[62],1)
+  await bank.drain()
+  assert.equal(bank.pending.size,0)
+})
 test('synchronous misses are limited per 100 ms, then fall back to queued rendering',t=>{
   // A virtual clock: each reading moves 2 ms, so a render always costs time and both misses
   // land in the same window however fast or slow the machine renders.

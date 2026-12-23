@@ -1,6 +1,6 @@
 import {artClock,artLayers,soloShapes,voiceSolo,type ArtLayer} from './art.ts'
 import {population,gateCount} from './ensemble.ts'
-import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,maxVoices,type Layer,type Score} from './score.ts'
+import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,maxVoices,type Layer,type Score,heard,heardBed} from './score.ts'
 import {crossings,retraces,cycleBeats,startBeat,type Crossing} from './rhythm.ts'
 import {talkLayer,talkPart,talkReleaseAt} from './voice.ts'
 import {penLayer,penPart} from './harmonograph.ts'
@@ -86,8 +86,8 @@ export function strikePlan(s:Score,i:number,k:number,b=0,harmony=s,art?:ArtLayer
   const l:Layer=s.conversation?talkLayer(s,i):s.harmonograph?penLayer(s,i):s.piece?pieceLayer(s,i):p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
   const voice:string=l.sound==='Inherit'?(l.role==='Drum'?'Sine':s.sound):l.sound
   const hit=note(s,i,k,b,harmony)
-  const midi=nightPitch(Math.min(120,Math.max(12,hit.midi+(art?.transpose??0))),ceiling)
-  const drum=l.role==='Drum'
+  const drum=l.role==='Drum',shaped=Math.min(120,Math.max(12,hit.midi+(art?.transpose??0)))
+  const midi=nightPitch(drum?shaped:heard(harmony,shaped,l.role==='Bass'),ceiling)
   const blend=s.overlay&&!drum?(s.blend??30)/100:0
   const body=Math.min(100,s.resonance??0)/100
   // Drums keep the oscillator pitch sweep, whatever the instrument.
@@ -126,7 +126,7 @@ const bedLayer=1,bedJoin=1
 const bedHz=(midi:number)=>440*2**((midi-69)/12)
 // The loops (beds.ts) the chord bed at beat b plays: every pad note, and the bass when it has one.
 export function bedLoops(s:Score,b:number):{model:BedSound;midi:number}[]{
-  const chord=chordAt(s,b)
+  const chord=heardBed(s,chordAt(s,b))
   return [...isBed(s.padSound)?chord.pad.map(midi=>({model:s.padSound!,midi})):[],...isBed(s.bassSound)?[{model:s.bassSound,midi:chord.bass}]:[]]
 }
 export class Mixer {
@@ -195,6 +195,8 @@ export class Mixer {
   bedWaits:{ready():boolean;join(now:number):void}[]=[]
   bedStats={loops:0,fallbacks:0}
   output=this.ctx.createDynamicsCompressor()
+  // Louder after the limiter (+6 dB), so the balance and the limiter's work stay as they were. Night plays at 1.
+  makeup=this.ctx.createGain()
   // A static safety ceiling after the limiter: identity below 0.9, a soft shoulder
   // above, so a large coincidence can never exceed full scale.
   ceiling=this.ctx.createWaveShaper()
@@ -241,8 +243,9 @@ export class Mixer {
     this.warmth.curve=null
     this.warmth.oversample='2x'
     this.ceiling.curve=ceilingCurve()
+    this.makeup.gain.value=loudness
     this.ceiling.oversample='none'
-    this.bus.connect(this.master).connect(this.shaperGate).connect(this.warmth).connect(limiter).connect(this.ceiling).connect(a.destination)
+    this.bus.connect(this.master).connect(this.shaperGate).connect(this.warmth).connect(limiter).connect(this.makeup).connect(this.ceiling).connect(a.destination)
     this.notes.connect(this.transport).connect(this.bus)
     // Chrome stops processing a node once every input has ended and skips the gain events that
     // pass meanwhile: after a hard stop the notes gate missed its reopen and stayed shut whenever
@@ -489,7 +492,7 @@ export class Mixer {
     gate.setTargetAtTime(1,t+.055,.02)
   }
   sustain(s:Score,b:number,t:number,duration:number){
-    const chord=chordAt(s,b)
+    const chord=heardBed(s,chordAt(s,b))
     const ring=s.ensemble?.texture==='Resonate'
     if(ring){
       const age=(b-chord.start)*60/playbackBpm(s)
@@ -580,7 +583,7 @@ export class Mixer {
   resonate(s:Score,t:number){
     const r=Math.max(0,Math.min(100,s.resonance??0))/100,a=this.ctx,limiter=this.output
     // Idempotent: mix() runs on every edit, and only a changed amount or key does anything.
-    const retune=!!this.resonators&&s.root!==this.root
+    const tonic=((s.root+(s.transpose??0))%12+12)%12,retune=!!this.resonators&&tonic!==this.root
     if(r===this.resonance&&!retune)return
     const changed=r!==this.resonance
     this.resonance=r
@@ -629,18 +632,18 @@ export class Mixer {
     const {send,out,lines}=this.resonators
     const loop=.965+.02*r
     send.gain.setTargetAtTime(.32*r,t,.05)
-    if(s.root!==this.root){
+    if(tonic!==this.root){
       // A new key: silence the strings (output and feedback) so their tails don't slide,
       // jump to the new tuning while silent, then let them ring again.
       const first=Number.isNaN(this.root)
-      this.root=s.root
+      this.root=tonic
       const at=first?t:t+.04
       if(!first){
         for(const param of [out.gain,...lines.map(l=>l.loop.gain)]){hold(param,t);param.setTargetAtTime(0,t,.015)}
         this.retuned=at+.005
       }
       for(const line of lines){
-        let f=440*2**((line.midi+s.root-69)/12)
+        let f=440*2**((line.midi+tonic-69)/12)
         // A feedback delay cannot be shorter than one 128-sample render quantum.
         while(1/f<129/a.sampleRate)f/=2
         line.delay.delayTime.cancelScheduledValues(t)
@@ -686,7 +689,7 @@ export class Mixer {
   }
   bloom(s:Score,t:number,share:number){
     const a=this.ctx,r=this.resonance
-    const base=440*2**((38+s.root-69)/12)
+    const base=440*2**((38+((s.root+(s.transpose??0))%12+12)%12-69)/12)
     for(const [ratio,level,pan] of [[1,1,0],[1.5,.42,-.35],[2,.5,.35],[2.003,.3,-.5]]){
       const o=a.createOscillator(),g=a.createGain(),p=a.createStereoPanner()
       o.frequency.value=base*ratio
@@ -1082,6 +1085,8 @@ export class Mixer {
   setNight(sound?:NightSound,timer?:NightTimer,over?:()=>void){
     const a=this.ctx,t=a.currentTime
     this.night=sound
+    hold(this.makeup.gain,t)
+    this.makeup.gain.setTargetAtTime(sound?1:loudness,t,.5)
     this.guard.reset()
     let n=this.nightChain
     if(n?.timer){n.timer.onended=null;try{n.timer.stop(t)}catch{/* not started */}n.timer=undefined}
@@ -1246,6 +1251,7 @@ function envelopeLevel([,peak,level,end]:[number,number,number,number],now:numbe
   if(now>=end||level<=1e-5)return 0
   return level*(1e-5/level)**((now-peak)/(end-peak))
 }
+const loudness=2
 function ceilingCurve(){
   const curve=new Float32Array(4097)
   for(let i=0;i<curve.length;i++){
@@ -1339,7 +1345,7 @@ export function usesRendered(s:Score):boolean{
 // 10 s before it runs out, sampling at most this many strikes per window.
 const warmSeconds=30,warmLead=10,warmLimit=4000
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
-const warmKeys=['sound','padSound','bassSound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
+const warmKeys=['sound','transpose','padSound','bassSound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
   'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','piece','userSounds'] as const
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 // The strikes of every playing shape in the six seconds before beat b (Player.travel): what
@@ -1503,7 +1509,7 @@ export class Player {
       ;(this.warmTimer as {unref?:()=>void}).unref?.()
     }
     if(restart||old.start!==s.start)this.seek()
-    else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.piece!==s.piece||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.padSound!==s.padSound||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
+    else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.piece!==s.piece||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.padSound!==s.padSound||old.transpose!==s.transpose||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
       (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
@@ -1517,7 +1523,7 @@ export class Player {
     const was=chordWindow(old,b),now=chordWindow(s,b)
     const keep=!!s.progression?.length&&!!old.progression?.length&&s.ensemble?.texture!=='Notes only'&&
       was.index===now.index&&was.start===now.start&&was.end===now.end&&playbackBpm(old)===playbackBpm(s)&&
-      ['progression','voicings','root','scale','octave','bassSound','padSound','bassOctave','bassOffset'].every(k=>old[k as keyof Score]===s[k as keyof Score])&&
+      ['progression','voicings','root','scale','octave','bassSound','padSound','transpose','bassOctave','bassOffset'].every(k=>old[k as keyof Score]===s[k as keyof Score])&&
       old.ensemble?.texture===s.ensemble?.texture&&this.lastChord===was.index
     this.mixer.retime(keep)
     this.elapsedAnchor=elapsed
@@ -1638,8 +1644,8 @@ export class Player {
     await this.unlock()
     const m=this.mixer
     if(!m)return []
-    // A bed's loops take longer to render: in idle slices, before the first note.
-    if(isBed(sound)){for(const midi of notes)m.bank.request(sound,m.bank.anchor(midi),bedLayer);await m.bank.drain()}
+    // A bed's loops take longer to render: in idle slices, before the first note and ahead of the scene's own.
+    if(isBed(sound))await m.bank.soon(sound,notes,bedLayer)
     const t=m.ctx.currentTime+.02
     const held=notes.map((midi,i)=>m.sample(this.played,sound,midi,velocity,t+i*spread,gate+(notes.length-1-i)*spread,spec))
     this.samples+=held.length
