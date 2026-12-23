@@ -51,7 +51,7 @@ function playable(name:string|undefined,s:Score,master:Score):SoundModel|undefin
 export const bodyTrim=.84
 // Body ignores brightness, so one velocity layer serves every strike.
 const bodyLayer=1,bodyVelocity=.7
-// The strings that answer a piano note under the pedal, about 20 dB below it (scripts/piano.mjs).
+// The strings that answer a piano note under the pedal, far below it.
 const openTrim=.13
 const under=(m:SoundModel)=>m==='Body'||m==='Open Strings'
 // Budget cost of one buffer voice in oscillator units (a source, gain and share of the panner

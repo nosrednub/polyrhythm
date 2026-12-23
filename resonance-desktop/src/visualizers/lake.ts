@@ -5,7 +5,7 @@ import {pieceNow,pieceBaked,pieceSource,pieceScene,pieceAudible,pedalAt,type Pie
 // a light, on its own straight path to its own place on the water, low notes left and high notes right, and lands
 // there on its beat: the one bright moment on the stage. What it leaves is quieter and of another kind: a
 // ripple, a pool of light that lies on the water for as long as the pedal holds it, and a rise in the hills across the
-// lake. A bar is one lakeRidge, high where its notes were; each new bar pushes the last ones back into the mist, so the
+// lake. A bar is one ridge, high where its notes were; each new bar pushes the last ones back into the mist, so the
 // hills are the piece so far. The sky and water take the colour of the harmony.
 const lakeTau=Math.PI*2
 export interface LakeNote {i:number;midi:number;velocity:number;beat:number;d:number;ring:number;live?:boolean}
@@ -84,17 +84,23 @@ export function drawLake(c:CanvasRenderingContext2D,s:Score,b:number,w:number,h:
   const bars=baked.bars,points=lakePoints[detail],local=b-now.start
   let bar=0;while(bar+1<bars.length&&bars[bar+1]<=local+1e-9)bar++
   const part=(local-bars[bar])/((bars[bar+1]??now.L)-bars[bar]),total=now.n*bars.length+bar,keep=lakeRidges[detail]
+  const back=(age:number)=>age<0?-h*.02:h*.13*Math.sqrt(age/(keep+1))*lakeEase(age)
   for(let a=Math.min(keep,total);a>=0;a--){
-    const N=total-a,pass=Math.floor(N/bars.length),j=N-pass*bars.length,age=a+part,z=F*(1.7+.34*age),dim=1-Math.pow(age/(keep+1),1.5)
-    const line=lakeRidge(s,pass,j,points,lo,hi,a>1?undefined:b,spb),own=lakeHue(s,chordAt(s,pass*now.L+bars[j]+1e-6)),kk=lakePoint(eye,0,0,z)[2]
-    const deep=age/(keep+1),lift=h*.13*Math.sqrt(deep)*lakeEase(age),tall=h*.42*kk*(.75+.25*lakeEase(age)),left=-w*.6+eye.x*(1-kk)*.8
-    c.beginPath();c.moveTo(-w/2-2,far0+h*.06)
-    for(let q=0;q<=points;q++)c.lineTo(left+(q/points)*w*1.2,far0-lift-line[q]*tall)
-    c.lineTo(w/2+2,far0+h*.06);c.closePath()
-    const g=c.createLinearGradient(0,far0-lift-tall*.8,0,far0)
-    g.addColorStop(0,lakeTint(own,34-14*deep,14+14*deep));g.addColorStop(1,lakeTint(hue+10,30,9+16*deep))
-    c.globalAlpha=Math.max(0,dim);c.fillStyle=g;c.fill()
-    c.globalAlpha=(.5-.3*deep)*Math.max(0,dim);c.strokeStyle=lakeTint(own,42,62);c.lineWidth=1;c.stroke()
+    const N=total-a,pass=Math.floor(N/bars.length),j=N-pass*bars.length,age=a+part,deep=age/(keep+1),fade=deep**1.5
+    const line=lakeRidge(s,pass,j,points,lo,hi,a>1?undefined:b,spb),own=lakeHue(s,chordAt(s,pass*now.L+bars[j]+1e-6)),kk=lakePoint(eye,0,0,F*(1.7+.34*age))[2]
+    const lift=back(age),tall=h*.42*kk*(.75+.25*lakeEase(age)),left=-w*.6+eye.x*(1-kk)*.8
+    // The farthest melt into the sky. Each is painted only down to the one before it.
+    c.globalAlpha=Math.min(1,(keep+1-age)/2)
+    c.beginPath()
+    for(let q=0;q<=points;q++)c.lineTo(left+(q/points)*w*1.2,far0-lift-line[q]*tall-.5)
+    c.strokeStyle=lakeTint(own,30-14*fade,46);c.lineWidth=1;c.stroke()
+    const foot=far0-back(age-1)+2,top=lakeTint(own,34-6*fade,14+10*fade)
+    c.lineTo(w*.6+2,foot);c.lineTo(-w*.6-2,foot);c.closePath()
+    if(a<3){
+      const g=c.createLinearGradient(0,far0-lift-tall*.8,0,far0)
+      g.addColorStop(0,top);g.addColorStop(1,lakeTint(hue+10,30,9+16*deep));c.fillStyle=g
+    }else c.fillStyle=top
+    c.fill()
   }
   const held=pedal?pedal.down?lakeEase(pedal.since*spb/1.5):1-lakeEase(pedal.since*spb/.3):0
   const water=c.createLinearGradient(0,far0,0,h/2)
@@ -167,7 +173,7 @@ export function drawLake(c:CanvasRenderingContext2D,s:Score,b:number,w:number,h:
     const body=c.createLinearGradient(x0,y0,x1,y1)
     body.addColorStop(0,col);body.addColorStop(1,col+(e.i===0?'80':'38'))
     c.strokeStyle=body;c.lineWidth=wide0
-    if(detail<3){c.globalAlpha=alpha*.1;for(const q of [2.8,1.9]){c.lineWidth=wide0*q;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()}}
+    if(detail<3){c.globalAlpha=alpha*.1;for(const q of detail?[2.2]:[2.8,1.9]){c.lineWidth=wide0*q;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()}}
     c.globalAlpha=alpha;c.lineWidth=wide0;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()
     lakeGlow(c,x0,y0,unit*(1.5+1.7*hot)*(e.i===0?1.7:1),unit*(1.5+1.7*hot)*(e.i===0?1.7:1),col,(.1+.25*near+.4*hot)*shine)
     c.fillStyle='#fffaf0';c.globalAlpha=.25+.3*near+.45*hot;c.beginPath();c.arc(x0,y0,wide0*(.36+.2*hot),0,lakeTau);c.fill()
