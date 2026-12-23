@@ -102,6 +102,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - does: Says what the tab edits (Whole scene, or Individual voices / Repeating groups, "This shape" with several shape layers) and scrolls the tab to each of its sections; the Bass & pad link shows only while that section does (chords on, not Notes only).
 - find: Jump to
 - test: studio.browser.mjs :: Jump to scrolls each section of the long tabs into view and says what each tab edits
+- test: studio.browser.mjs :: Jump to a section still loading scrolls to it once it has drawn
 - test: mobile.browser.mjs :: phone: Jump to is one line that scrolls sideways, and each link brings its section into view
 
 ### ARRANGEMENT · Individual voices, Repeating groups, Conversation and Harmonograph

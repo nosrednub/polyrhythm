@@ -1356,6 +1356,8 @@ test('Night: three presets and a timer, a dimmed picture that keeps the screen o
   await page.clock.install()
   await click('Night mode')
   const sheet=page.getByRole('dialog',{name:'Night mode'})
+  // Night mode loads on first use: its sheet holds a placeholder until then.
+  await sheet.getByRole('button',{name:'Screen saver',exact:true}).waitFor()
   for(const name of ['Screen saver','Wind down','Sleep sounds'])assert.ok(await sheet.getByRole('button',{name,exact:true}).isVisible(),name)
   // Wind down always ends; the other two can run all night, quietly.
   await sheet.getByRole('button',{name:'Wind down',exact:true}).click()
@@ -1735,6 +1737,8 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   async function check(tab,scope,labels){
     await click(tab)
     assert.equal(await row.locator('small').textContent(),scope,tab+' scope')
+    // Sections in a part that loads on first use (MIDI) once it has drawn.
+    for(const label of labels)await page.locator('aside [data-section="'+label+'"]').first().waitFor({state:'attached'})
     assert.deepEqual(await row.getByRole('button').evaluateAll(list=>list.map(b=>b.textContent)),labels,tab+' sections')
     assert.deepEqual(await page.locator('aside [data-section]').evaluateAll(list=>list.map(el=>el.dataset.section)),labels,tab+' sections in order')
     for(const label of labels){
@@ -4089,6 +4093,20 @@ test('Find a tool waits for a panel still loading, then focuses its control, unl
   await idle()
   assert.equal(await pace.count(),1,'focus stays on Pace')
   assert.equal(await page.locator('.finderTip').count(),0,'no note for the older search')
+})
+// Jump to a section whose part is still loading (MIDI, in Mix): it scrolls there once the part has drawn.
+test('Jump to a section still loading scrolls to it once it has drawn',async t=>{
+  const {page,release,button}=await heldStudio(t,['/src/components/Midi.tsx'])
+  await button('Mix').click()
+  await page.locator('aside [data-loading]').filter({hasText:'MIDI'}).waitFor()
+  await button('Jump to MIDI').click()
+  release['/src/components/Midi.tsx']()
+  await page.waitForFunction(()=>{
+    const el=document.querySelector('aside [data-section="MIDI"]'),box=el?.closest('.inspector')
+    if(!el)return false
+    const top=el.getBoundingClientRect().top-box.getBoundingClientRect().top
+    return Math.abs(top-8)<3||top>0&&top<box.clientHeight&&box.scrollTop+box.clientHeight>=box.scrollHeight-2
+  })
 })
 // Escape closes the surface on top even while it is still loading, and it stays closed when its part arrives.
 test('Escape closes Shuffle options, Night mode and New scene while their parts are still loading',async t=>{
