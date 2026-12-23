@@ -1535,7 +1535,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### FAST-START · Fast first load
 - where: every device; most noticeable on a phone on a slow network
-- does: The stage, transport, Feel, the editor tabs, Layers and the Guide come in the first download; Find a tool's index, Help tips, Shuffle and Randomize with every Discovery version, New scene, share links, MIDI, the Library, Recorder, Night mode, Sound designer, Harmony walk, the shape editor and the Conversation and Harmonograph editors load just after, or on first use, with a quiet placeholder meanwhile (`src/lazy.ts`, `src/parts.tsx`). A placeholder closes as its panel does (Escape, and a press outside for Shuffle options), Escape cancels New scene while its engine or panel loads, a double press opens Shuffle options or Night mode once and New scene makes one scene, and Find a tool waits for a slow panel, then focuses its control; a newer search wins.
+- does: The stage, transport, Feel, the editor tabs, Layers and the Guide come in the first download; Find a tool's index, Help tips, Shuffle and Randomize with every Discovery version, New scene, share links, MIDI, the Library, Recorder, Night mode, Sound designer, Harmony walk, the shape editor and the Conversation and Harmonograph editors load just after, or on first use, with a quiet placeholder meanwhile (`src/lazy.ts`, `src/parts.tsx`). The stage views beyond Orbits' own (Conversation, Harmonograph, Pieces, Orrery, Plate, Seeds, Epicycles) load the same way (`src/visualizers/registry.ts`): a scene, share link or saved scene that opens in one plays at once, the stage draws its background (or plain orbits, or the wheels and runs) for the moment the view is on its way, then switches to it; a video recording waits for it. A placeholder closes as its panel does (Escape, and a press outside for Shuffle options), Escape cancels New scene while its engine or panel loads, a double press opens Shuffle options or Night mode once and New scene makes one scene, and Find a tool waits for a slow panel, then focuses its control; a newer search wins.
 - test: bundle.test.mjs :: the first download stays under its budget
 - test: bundle.test.mjs :: panels and engines that load on first use stay out of the first download
 - test: bundle.test.mjs :: the moods the startup code knows are Discovery’s own
@@ -1544,6 +1544,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Find a tool waits for a panel still loading, then focuses its control, unless a newer search came first
 - test: studio.browser.mjs :: Escape closes Shuffle options, Night mode and New scene while their parts are still loading
 - test: studio.browser.mjs :: a double press while a panel loads opens it once, and New scene makes one scene
+- test: studio.browser.mjs :: a scene saved in each stage view opens cold, plays while its view loads, then switches to it
 
 ### PLAYER · Portable player
 - where: https://nosrednub.com/resonance/player.html and `Resonance-Player.html`

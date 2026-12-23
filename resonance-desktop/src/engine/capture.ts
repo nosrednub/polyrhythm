@@ -1,5 +1,6 @@
 import type {Player} from './audio.ts'
 import {mountOrbits} from '../visualizers/orbits.ts'
+import {viewsReady} from '../visualizers/registry.ts'
 
 type SaveWindow = Window & {
   showSaveFilePicker?:(options:{suggestedName:string})=>Promise<FileSystemFileHandle>
@@ -52,6 +53,8 @@ export async function capture(player:Player,options:CaptureOptions,
   }
   try{
     if(height){
+      // The video opens on the scene's own view, even if its module is still on its way (registry.ts).
+      await viewsReady(player.played??player.score)
       const canvas=document.createElement('canvas')
       canvas.height=height;canvas.width=height*16/9
       disposeView=mountOrbits(canvas,player,document.createElement('span'),document.createElement('div'),true)

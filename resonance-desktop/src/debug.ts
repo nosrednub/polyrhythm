@@ -2,12 +2,8 @@
 // the address, so normal visits never load the readout.
 import type {Player} from './engine/audio.ts'
 import {talkCacheSize,talkCacheStats} from './engine/voice.ts'
-import {conversationDrawn} from './visualizers/conversation.ts'
 import {detailSetting} from './visualizers/detail.ts'
-import {plateDrawn} from './visualizers/plate.ts'
-import {seedsDrawn} from './visualizers/seeds.ts'
 import {stageViews} from './visualizers/registry.ts'
-import {epicyclesDrawn} from './visualizers/epicycles.ts'
 
 export const debugging=typeof location!=='undefined'&&/[?&]debug\b/.test(location.search)
 const log:string[]=[]
@@ -21,12 +17,14 @@ if(debugging){
   addEventListener('unhandledrejection',e=>note('reject '+String((e as PromiseRejectionEvent).reason)))
 }
 // What long sessions must keep bounded: the Mixer's voice maps, the rendered-note bank, recent
-// strikes, the conversation caches and what the Conversation view drew in its last frame.
+// strikes, the conversation caches and what the Conversation view drew in its last frame. A view
+// that has not loaded yet (registry.ts) reads as {}.
 export function counters(player:Player){
+  const v=stageViews
   const m=player.mixer,s=player.played
   return {strikes:m?.strikes.size??0,voices:m?.voices.size??0,sources:m?.sources.size??0,starts:m?.starts.size??0,bed:m?.bed.size??0,
     cursor:player.cursor,beat:player.beat(),playing:player.playing,bank:m?.bank.cache.size??0,bankBytes:m?.bank.bytes??0,pending:m?.bank.pending.size??0,recent:player.recent.length,
-    talk:s.conversation?talkCacheSize(s):talkCacheSize(),builds:talkCacheStats.builds,drawn:{...conversationDrawn},plate:{...plateDrawn},seeds:{...seedsDrawn},epicycles:{...epicyclesDrawn},orrery:{...stageViews.orrery?.drawn},detail:detailSetting.mode,
+    talk:s.conversation?talkCacheSize(s):talkCacheSize(),builds:talkCacheStats.builds,drawn:{...v.conversation?.drawn},plate:{...v.plate?.drawn},seeds:{...v.seeds?.drawn},epicycles:{...v.epicycles?.drawn},orrery:{...v.orrery?.drawn},views:Object.keys(v),detail:detailSetting.mode,
     // The model of the last note played on a MIDI keyboard (a user sound's carries its hash).
     hand:m?.handModel??''}
 }
@@ -42,6 +40,7 @@ export function mountDebug(player:Player,canvas:HTMLCanvasElement){
   document.body.append(box)
   const timer=setInterval(()=>{
     const ctx=player.mixer?.ctx,vv=visualViewport,d=devicePixelRatio,m=canvas.getContext('2d')?.getTransform()
+    const talk=stageViews.conversation?.drawn,plate=stageViews.plate?.drawn,arms=stageViews.epicycles?.drawn,seeds=stageViews.seeds?.drawn
     box.textContent=[
       // The transport's beat: where Start, Restart and Jump to together or apart put the playhead.
       'beat '+player.beat().toFixed(3)+' ctx '+(ctx?ctx.state+' t='+ctx.currentTime.toFixed(2):'none')+' playing '+player.playing+' session '+
@@ -49,10 +48,10 @@ export function mountDebug(player:Player,canvas:HTMLCanvasElement){
       'canvas '+canvas.width+'x'+canvas.height+' css '+canvas.clientWidth+'x'+canvas.clientHeight+' dpr '+d+' xf '+m?.a+
         ' win '+innerWidth+'x'+innerHeight+(vv?' vv '+Math.round(vv.width)+'x'+Math.round(vv.height)+' s'+vv.scale.toFixed(2):''),
       'voices '+(player.mixer?.voices.size??0)+' strikes '+(player.mixer?.strikes.size??0)+' recent '+player.recent.length+
-        ' talk '+talkCacheSize().memo+' drawn '+conversationDrawn.seeds+'/'+conversationDrawn.reflections+'/'+conversationDrawn.threads+' detail '+detailSetting.mode+' '+conversationDrawn.detail,
-      ...plateDrawn.frames?['plate '+plateDrawn.grains+' grains '+plateDrawn.active+' modes '+plateDrawn.ms.toFixed(1)+' ms']:[],
-      ...epicyclesDrawn.frames?['epicycles '+epicyclesDrawn.arms+' arms '+epicyclesDrawn.points+' points flashing '+epicyclesDrawn.flashing+' '+epicyclesDrawn.ms.toFixed(1)+' ms']:[],
-      ...seedsDrawn.frames?['seeds '+seedsDrawn.placed+'/'+seedsDrawn.seeds+' glowing '+seedsDrawn.glowing+' '+seedsDrawn.ms.toFixed(1)+' ms']:[],
+        ' talk '+talkCacheSize().memo+(talk?' drawn '+talk.seeds+'/'+talk.reflections+'/'+talk.threads:'')+' detail '+detailSetting.mode+(talk?' '+talk.detail:''),
+      ...plate?.frames?['plate '+plate.grains+' grains '+plate.active+' modes '+plate.ms.toFixed(1)+' ms']:[],
+      ...arms?.frames?['epicycles '+arms.arms+' arms '+arms.points+' points flashing '+arms.flashing+' '+arms.ms.toFixed(1)+' ms']:[],
+      ...seeds?.frames?['seeds '+seeds.placed+'/'+seeds.seeds+' glowing '+seeds.glowing+' '+seeds.ms.toFixed(1)+' ms']:[],
       ...log].join('\n')
   },250)
   return ()=>{clearInterval(timer);box.remove();delete hook.__resonance}

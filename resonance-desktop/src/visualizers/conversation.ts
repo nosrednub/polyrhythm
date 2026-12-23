@@ -2,6 +2,7 @@ import {palettes,playbackBpm,chordAt,keys,scales,type Score} from '../engine/sco
 import {talkNow,talkClockOf,type TalkNote} from '../engine/voice.ts'
 import {goldenAngle,canonVoices} from '../engine/iris.ts'
 import {detailCaps} from './detail.ts'
+import {stageViews} from './registry.ts'
 
 // The Conversation view (docs/compositions/between-the-words.md), back to front:
 // 1. the lattice field, a faint Tonnetz whose current chord sits behind the iris;
@@ -350,3 +351,5 @@ export function drawConversation(c:CanvasRenderingContext2D,s:Score,b:number,R:n
   }
   c.globalAlpha=1
 }
+// Registered for the stage (registry.ts): the studio loads this module when a Conversation first plays.
+stageViews.conversation={draw:drawConversation,drawn:conversationDrawn}

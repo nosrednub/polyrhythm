@@ -2,7 +2,7 @@
 import {stripTypeScriptTypes} from 'node:module'
 import {readFileSync,writeFileSync} from 'node:fs'
 const read=f=>readFileSync(f,'utf8')
-const sources=['engine/ensemble','engine/iris','engine/pendulum','engine/piece','engine/score','engine/voice','engine/harmonograph','engine/pieces','engine/shape','engine/chords','engine/progression','engine/kits','engine/walk','engine/discovery','engine/art','engine/rhythm','engine/instruments','engine/sounds','engine/night','engine/audio','visualizers/ensemble','visualizers/detail','visualizers/conversation','visualizers/harmonograph','engine/perform','visualizers/registry','visualizers/pieces','visualizers/lanes','visualizers/plate','visualizers/seeds','visualizers/orrery','visualizers/epicycles','visualizers/orbits']
+const sources=['engine/ensemble','engine/iris','engine/pendulum','engine/piece','engine/score','engine/voice','engine/harmonograph','engine/pieces','engine/shape','engine/chords','engine/progression','engine/kits','engine/walk','engine/discovery','engine/art','engine/rhythm','engine/instruments','engine/sounds','engine/night','engine/audio','visualizers/ensemble','visualizers/detail','visualizers/registry','visualizers/conversation','visualizers/harmonograph','engine/perform','visualizers/pieces','visualizers/lanes','visualizers/plate','visualizers/seeds','visualizers/orrery','visualizers/epicycles','visualizers/orbits']
 const code=sources.map(f=>stripTypeScriptTypes(read('src/'+f+'.ts'))
   .replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
 const html=read('scripts/player.html').replace('/*STYLE*/',()=>read('src/style.css')).replace('/*ENGINE*/',()=>code)

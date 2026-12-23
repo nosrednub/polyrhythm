@@ -1,8 +1,6 @@
 import {artClock,artLayers,artTransform} from '../engine/art.ts'
 import {drawEnsemble} from './ensemble.ts'
-import {drawConversation} from './conversation.ts'
-import {drawHarmonograph} from './harmonograph.ts'
-import {stageViews} from './registry.ts'
+import {stageView} from './registry.ts'
 import {talkNow} from '../engine/voice.ts'
 import {penNow} from '../engine/harmonograph.ts'
 import {pieceNow} from '../engine/pieces.ts'
@@ -12,9 +10,6 @@ import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,ph
 import type {Player} from '../engine/audio.ts'
 import {voiceLanes,spokeLanes,plateLanes,seedLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
 import {DetailGovernor,detailCaps,alignGlow} from './detail.ts'
-import {drawPlate,plateRecent,type PlateCache} from './plate.ts'
-import {drawSeeds} from './seeds.ts'
-import {drawEpicycles,epicycleLanes,type EpicycleCache} from './epicycles.ts'
 
 // every and meet (the studio's readouts): how often the full alignment comes round, and who meets next.
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement,
@@ -104,10 +99,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   // Cache a short window of the same events the audio scheduler will consume.
   const forecasts=new Map<number,{list:Crossing[];until:number;previous:number;source:Player['score']}>()
   let auditionPoints:number[][]=[]
-  // Plate: each layer's window of strikes, kept between frames (plate.ts plateRecent).
-  const plateCaches=new Map<number,PlateCache>(),seedCaches=new Map<number,PlateCache>()
-  // Epicycles: each layer's window of strikes and its pen's paths.
-  const armCaches=new Map<number,{hits:PlateCache;paths?:EpicycleCache}>()
+  // Plate, Seeds and Epicycles: what each layer's view keeps between frames on this canvas (its
+  // window of strikes, plate.ts plateRecent, and Epicycles' paths).
+  const plateCaches=new Map<number,unknown>(),seedCaches=new Map<number,unknown>(),armCaches=new Map<number,unknown>()
   // Night (not captures): a lower frame rate, softer strike flashes, an optional black
   // background, and no drawing at all once its timer has faded the picture to black.
   let flash=1,drawn=-Infinity
@@ -266,19 +260,20 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   }
   function foreground(s:Player['score'],b:number,R:number,art:number,ratio:number){
     const bpm=playbackBpm(s),pal=palettes[s.palette]
+    // A Conversation's, a Harmonograph's and a piece's views load on first use (registry.ts);
+    // until then the background alone.
     if(s.conversation){
-      drawConversation(c,s,b,R,w,h,detail)
+      stageView('conversation')?.draw(c,s,b,R,w,h,detail)
       points=[]
       return
     }
     if(s.harmonograph){
-      drawHarmonograph(c,s,b,R,w,h,detail)
+      stageView('harmonograph')?.(c,s,b,R,w,h,detail)
       points=[]
       return
     }
-    // A piece's views load on first use (registry.ts); until then the background alone.
     if(s.piece){
-      stageViews.pieces?.(c,s,b,R,w,h,detail)
+      stageView('pieces')?.(c,s,b,R,w,h,detail)
       points=[]
       return
     }
@@ -286,7 +281,12 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       drawEnsemble(c,s,b,R,art===0)
       return
     }
-    const viewMode=s.view??'Orbits'
+    // Plate, Seeds, Epicycles and Orrery load the first time a scene or shape shows them (registry.ts).
+    // Until then Plate's wheels and Seeds' runs turn without their sand and seeds, Orrery's planets
+    // ride plain orbits, and an Epicycles scene draws as Orbits. The portable player bundles them all.
+    const plate=s.view==='Plate'?stageView('plate'):undefined,seeds=s.view==='Seeds'?stageView('seeds'):undefined
+    const arms=s.view==='Epicycles'?stageView('epicycles'):undefined,orrery=s.view==='Orrery'?stageView('orrery'):undefined
+    const viewMode=s.view==='Epicycles'&&!arms?'Orbits':s.view??'Orbits'
     const lead=s.cueSeconds??2
     const horizon=b+lead*bpm/60
     let cache=forecasts.get(art)
@@ -331,30 +331,16 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels;
     // Seeds on its runs of the sunflower's spiral; Epicycles on its chain of arms at this beat; Orrery on its Kepler orbits.
     const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R)
-      :viewMode==='Epicycles'?epicycleLanes(s,w,h,R,b):viewMode==='Orrery'?stageViews.orrery?.lanes(s,w,h,R)??voiceLanes(s,'Orbits',w,h,R):voiceLanes(s,viewMode,w,h,R)
+      :arms?arms.lanes(s,w,h,R,b):viewMode==='Orrery'?orrery?.lanes(s,w,h,R)??voiceLanes(s,'Orbits',w,h,R):voiceLanes(s,viewMode,w,h,R)
     // Epicycles: the pen's figure and the arms, under the bodies, flashing with the strikes the audio plays.
-    if(viewMode==='Epicycles'&&lanes){
-      const kept=armCaches.get(art),hits=plateRecent(s,b,kept?.hits,shown())
-      armCaches.set(art,{hits,paths:drawEpicycles(c,s,b,R,lanes,pal,flash,hits.hits,detail,kept?.paths,shown())})
-    }
+    if(arms&&lanes)armCaches.set(art,arms.draw(c,s,b,R,lanes,pal,flash,detail,armCaches.get(art),shown()))
     // Seeds: the sunflower head, under the voices, from each voice's phase.
     // The glow follows the strikes the audio plays (the same window of strikes Plate keeps).
-    if(viewMode==='Seeds'&&lanes){
-      const cache=plateRecent(s,b,seedCaches.get(art),shown())
-      seedCaches.set(art,cache)
-      drawSeeds(c,s,b,R,lanes,pal,flash,cache.hits,detail)
-    }
+    if(seeds&&lanes)seedCaches.set(art,seeds.draw(c,s,b,R,lanes,pal,flash,detail,seedCaches.get(art),shown()))
     // Orrery: the star, the woven lines and the conjunctions, under the orbits and planets.
-    // It loads the first time a scene or shape shows it (registry.ts); until then its planets ride
-    // plain orbits. The portable player bundles it, so there it is always registered.
-    if(viewMode==='Orrery'&&!stageViews.orrery)void import('./orrery.ts')
-    if(viewMode==='Orrery'&&lanes)stageViews.orrery?.draw(c,s,b,R,lanes,pal,flash,detail,art,shown())
+    if(orrery&&lanes)orrery.draw(c,s,b,R,lanes,pal,flash,detail,art,shown())
     // Plate: the plate and its sand, under the wheels, from the strikes the audio plays.
-    if(viewMode==='Plate'&&lanes){
-      const cache=plateRecent(s,b,plateCaches.get(art),shown())
-      plateCaches.set(art,cache)
-      drawPlate(c,s,b,R,lanes,pal,cache.hits,detail,flash)
-    }
+    if(plate&&lanes)plateCaches.set(art,plate.draw(c,s,b,R,lanes,pal,flash,detail,plateCaches.get(art),shown()))
     // Without bass lanes each voice takes the original lane of its slot.
     const slots=lanes?[]:voiceSlots(s)
     // Lanes drawn: one per voice, fewer when copies share rings.

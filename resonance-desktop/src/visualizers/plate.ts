@@ -2,6 +2,7 @@ import {note,playbackBpm,randomAt,type Score} from '../engine/score.ts'
 import {crossings} from '../engine/rhythm.ts'
 import {plateSide,pale,type Lane} from './lanes.ts'
 import {detailCaps} from './detail.ts'
+import {stageViews} from './registry.ts'
 
 // Plate (an Individual-voices view): cymatics on a square Chladni plate. Each voice rings one
 // standing-wave mode of the plate, u(x,y) = cos(nπx)·cos(mπy) ± cos(mπx)·cos(nπy) on the unit
@@ -261,3 +262,10 @@ export function drawPlate(c:CanvasRenderingContext2D,s:Score,b:number,R:number,l
   Object.assign(plateDrawn,{grains:g.n,active,detail,energy:st.energy,frames:plateDrawn.frames+1,
     ms:typeof performance!=='undefined'?performance.now()-t0:0})
 }
+// Registered for the stage (registry.ts): the studio loads this module when a scene first shows Plate.
+// kept is this shape's window of strikes the audio plays, on this canvas.
+stageViews.plate={drawn:plateDrawn,draw:(c,s,b,R,lanes,pal,flash,detail,kept,source)=>{
+  const cache=plateRecent(s,b,kept as PlateCache|undefined,source)
+  drawPlate(c,s,b,R,lanes,pal,cache.hits,detail,flash)
+  return cache
+}}

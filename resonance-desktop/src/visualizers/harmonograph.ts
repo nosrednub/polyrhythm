@@ -2,6 +2,7 @@ import {palettes,type Score} from '../engine/score.ts'
 import {penNow,penScene,penPoint,penAudible,penKey,type PenScene} from '../engine/harmonograph.ts'
 import {penBassLane,penBedLane,penLanes,swingAt} from '../engine/pendulum.ts'
 import {detailCaps} from './detail.ts'
+import {stageViews} from './registry.ts'
 
 // The Harmonograph view (docs/compositions/pendulum-garden.md), back to front:
 // 1. the centre lines, where the pens strike (Crossings), flashing as they do;
@@ -256,3 +257,5 @@ export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:n
   c.restore()
   c.globalAlpha=1
 }
+// Registered for the stage (registry.ts): the studio loads this module when a Harmonograph first plays.
+stageViews.harmonograph=drawHarmonograph

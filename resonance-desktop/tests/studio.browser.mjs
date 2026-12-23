@@ -913,6 +913,42 @@ test('Orrery: choose it, play, the planets weave, Weave and Weave fade are kept,
   assert.deepEqual((await score()).orrery,{weave:'With the outermost'})
   assert.equal(await button('Choose Orrery').getAttribute('aria-pressed'),'true')
 })
+// Stage views beyond Orbits load on first use (visualizers/registry.ts, docs/FEATURES.md FAST-START):
+// a scene saved in one opens cold, plays while its view is still on its way, then draws it.
+test('a scene saved in each stage view opens cold, plays while its view loads, then switches to it',async t=>{
+  const {page,click,button,preset}=await studio(t,'Still Water')
+  const base=page.url().split('?')[0]
+  const counters=()=>page.evaluate(()=>window.__resonance.counters())
+  for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],
+    ['Between the Words','conversation'],['Pendulum Garden','harmonograph'],['Ground in G Minor','pieces']]){
+    if(/^[A-Z][a-z]+$/.test(scene)){
+      await preset('Still Water')
+      await click('Choose '+scene)
+      await page.waitForFunction(v=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view===v,scene)
+    }else{
+      await preset(scene)
+      await page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name===n,scene)
+    }
+    // Hold the view's module back until the scene plays.
+    let release
+    const held=new Promise(done=>release=done),path='/src/visualizers/'+view+'.ts'
+    const match=url=>url.pathname===path,hold=async route=>{await held;await route.continue()}
+    await page.route(match,hold)
+    await page.goto(base+'?debug')
+    await page.waitForFunction(()=>window.__resonance?.counters())
+    assert.ok(!(await counters()).views.includes(view),scene+' waits for its view')
+    await click('Play')
+    await button('Pause').waitFor()
+    const beat=(await counters()).beat
+    await page.waitForFunction(b=>window.__resonance.counters().beat>b,beat,{timeout:5000})
+    release()
+    await page.waitForFunction(v=>window.__resonance.counters().views.includes(v),view,{timeout:10000})
+    if(view!=='harmonograph'&&view!=='pieces')
+      await page.waitForFunction(v=>{const d=window.__resonance.counters()[v==='conversation'?'drawn':v];return d.frames>0||d.total>=0},view,{timeout:5000})
+    await click('Pause')
+    await page.unroute(match,hold)
+  }
+})
 // Conversation (docs/FEATURES.md, CONVERSATION-ARRANGEMENT): the third arrangement keeps the others.
 test('Conversation: choose it, play, watch the notes said grow, and it survives a reload',async t=>{
   const {page,click,button,score}=await studio(t,'Still Water')
@@ -3811,6 +3847,8 @@ test('long sessions stay bounded: heap, DOM nodes, listeners, voices and Convers
   await preset('Between the Words')
   await button('Play').click()
   await button('Pause').waitFor()
+  // The Conversation view loads on first use (registry.ts): its counts read from then on.
+  await page.waitForFunction(()=>'total' in window.__resonance.counters().drawn)
   // One conversation (328 s), then the baseline.
   await advance(328,8)
   const first=await sample()

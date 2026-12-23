@@ -2,6 +2,8 @@ import {note,playbackBpm,audible,playsStep,type Score} from '../engine/score.ts'
 import {phase,rate,cycleBeats} from '../engine/rhythm.ts'
 import {seedPoint,seedHead,seedRun,seedAngle,pale,type Lane} from './lanes.ts'
 import {detailCaps} from './detail.ts'
+import {plateRecent,type PlateCache} from './plate.ts'
+import {stageViews} from './registry.ts'
 
 // Seeds (an Individual-voices view): a sunflower head that fills in over the cycle. Each voice
 // is a run of one golden-angle spiral (lanes.ts seedLanes), and each turn it drops its next
@@ -354,3 +356,10 @@ export function drawSeeds(c:CanvasRenderingContext2D,s:Score,b:number,R:number,l
   Object.assign(seedsDrawn,{seeds:total,placed:st.placed,glowing,arms,frames:seedsDrawn.frames+1,
     ms:typeof performance!=='undefined'?performance.now()-t0:0})
 }
+// Registered for the stage (registry.ts): the studio loads this module when a scene first shows Seeds.
+// The glow follows the strikes the audio plays: kept is the same window of strikes Plate keeps.
+stageViews.seeds={drawn:seedsDrawn,draw:(c,s,b,R,lanes,pal,flash,detail,kept,source)=>{
+  const cache=plateRecent(s,b,kept as PlateCache|undefined,source)
+  drawSeeds(c,s,b,R,lanes,pal,flash,cache.hits,detail)
+  return cache
+}}

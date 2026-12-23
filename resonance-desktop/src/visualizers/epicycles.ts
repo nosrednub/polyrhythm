@@ -2,7 +2,8 @@ import {playbackBpm,audible,type Score} from '../engine/score.ts'
 import {phase,cycleBeats,figureReturn,since} from '../engine/rhythm.ts'
 import {bassWeights,laneOrder,crowd,pale,type Lane} from './lanes.ts'
 import {detailCaps} from './detail.ts'
-import type {PlateHit} from './plate.ts'
+import {plateRecent,type PlateHit,type PlateCache} from './plate.ts'
+import {stageViews} from './registry.ts'
 
 // Epicycles (an Individual-voices view): a Fourier chain of turning arms. Each voice is one arm,
 // pinned to the tip of the arm inside it: the bass first and longest, then the melody in lane
@@ -198,3 +199,9 @@ export function drawEpicycles(c:CanvasRenderingContext2D,s:Score,b:number,R:numb
     ms:typeof performance!=='undefined'?performance.now()-t0:0})
   return kept
 }
+// Registered for the stage (registry.ts): the studio loads this module when a scene first shows Epicycles.
+// kept is this shape's window of strikes and its pen's paths, on this canvas.
+stageViews.epicycles={lanes:epicycleLanes,drawn:epicyclesDrawn,draw:(c,s,b,R,lanes,pal,flash,detail,kept,source)=>{
+  const k=kept as {hits:PlateCache;paths?:EpicycleCache}|undefined,hits=plateRecent(s,b,k?.hits,source)
+  return {hits,paths:drawEpicycles(c,s,b,R,lanes,pal,flash,hits.hits,detail,k?.paths,source)}
+}}

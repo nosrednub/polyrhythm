@@ -38,7 +38,7 @@ import {findSound,savedSounds,watchSounds} from './engine/soundLibrary.ts'
 import type {KnobTarget,MidiAccess,MidiLink} from './engine/midi.ts'
 import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveAllOff} from './engine/perform.ts'
-import {stageViews} from './visualizers/registry.ts'
+import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
 import {ArtEditor,Handles,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
@@ -106,9 +106,9 @@ export default function App(){
   const [player]=useState(()=>new Player(fresh(initial[0]??longArc)))
   const baseline=useRef(initial[1]??player.score)
   const [score,set]=useState(player.score)
-  // A piece's stage views load when a piece first opens (registry.ts), not with the studio.
-  const piecing=!!score.piece||!!score.stack?.some(a=>a.content?.piece)
-  useEffect(()=>{if(piecing&&!stageViews.pieces)void import('./visualizers/pieces.ts')},[piecing])
+  // Stage views beyond Orbits load when a scene first shows them (registry.ts), not with the studio:
+  // ask as soon as the scene is set (a share link, a saved scene, a preset), before the stage's next frame.
+  useEffect(()=>{for(const n of viewsOf(score))stageView(n)},[score])
   const [selected,select]=useState(0)
   // A group picked in Layers (scene rail): the editor's Parts tab selects it. n makes each pick new.
   const [groupFocus,focusGroup]=useState<{group:number;n:number}>()
