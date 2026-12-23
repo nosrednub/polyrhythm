@@ -1,7 +1,7 @@
 import {isBed} from './beds.ts'
 import {maxArtLayers,shapeKeys} from './art.ts'
 import {moodNames as moods} from './moods.ts'
-import {everyView,validLook,validSound} from './kits.ts'
+import {everyView,validLook,validMotion,validSound} from './kits.ts'
 import {isSoundRef,readSound,validSoundCopies,validSoundId,type SoundSpec} from './sounds.ts'
 import {randomVersions,validRandomOptions} from './randomOptions.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
@@ -9,7 +9,7 @@ import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns,ring
 import {penParts,maxPens,ratioSets,strikeModes,lineFades,penSymmetries} from './pendulum.ts'
 import {pieceWorks,pieceParts,pieceViews,pieceRhythms,maxPieceVoices,pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore} from './piece.ts'
 import {slopeFamilies} from './rhythm.ts'
-import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,orreryWeaves,orreryFades,moireGratings,moireDensities,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
+import {backdropKinds,maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,orreryWeaves,orreryFades,moireGratings,moireDensities,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
 import {unfoldLengths,unfoldShapes} from './unfold.ts'
 
 const prefix='resonance.library.v1.'
@@ -68,6 +68,8 @@ export function validateScore(s:Score):Score{
   check(s.start===undefined||startChoices.includes(s.start))
   check(choices(s.unfold,{shape:unfoldShapes,cycles:unfoldLengths})&&(s.unfold===undefined||s.unfold.shape!==undefined&&s.unfold.cycles!==undefined))
   check(s.chains===undefined||typeof s.chains==='boolean')
+  check(s.motion===undefined||validMotion(s.motion))
+  check(s.backdrop===undefined||backdropKinds.includes(s.backdrop))
   // Orrery's Weave and Weave fade, and Moiré's Grating and Density: each key known, each value one of its choices.
   check(choices(s.orrery,{weave:orreryWeaves,fade:orreryFades}))
   check(choices(s.moire,{grating:moireGratings,density:moireDensities}))

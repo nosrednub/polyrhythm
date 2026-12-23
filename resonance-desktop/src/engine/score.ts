@@ -109,6 +109,8 @@ export const bassPatches={
   'String section':[.22,.12,.07,.046,.03,.019,.012,.008],
   'Reed organ':[.24,.1,.045,.04,.012,0,0,.009]
 }
+export const motionKinds=['Sway','Turn','Tumble'] as const
+export const backdropKinds=['Chord light','Echo','Tide'] as const
 export const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
 export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
@@ -149,6 +151,11 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Start (Rhythm): where playback starts and Restart returns to. Only the
   // transport moves: what plays at each beat is unchanged. Absent: beat 0.
   start?:typeof startChoices[number]
+  // Motion (Visuals, lens.ts): the whole figure sways, turns or tumbles in space. amount: how far it leans,
+  // 0-100; speed: how fast it comes round, 0 (held where it leans) to 100. Absent: flat and still.
+  motion?:{kind:typeof motionKinds[number];amount:number;speed:number}
+  // Backdrop (Visuals, backdrop.ts): the background drawn from the scene. Absent: the bass currents and chord lights.
+  backdrop?:typeof backdropKinds[number]
   // Unfold (Rhythm, unfold.ts): the scene begins with a few parts, the others join, then leave again,
   // over whole cycles. Absent: every part plays throughout.
   unfold?:Unfold

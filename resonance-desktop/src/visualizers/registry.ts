@@ -7,6 +7,8 @@ import type {epicyclesDrawn} from './epicycles.ts'
 import type {billiardsDrawn,billiardsNotes} from './billiards.ts'
 import type {fareyDrawn} from './farey.ts'
 import type {ringDrawn,ringNotes} from './ringing.ts'
+import type {Lens,Pose} from './lens.ts'
+import type {AlignClock} from '../engine/rhythm.ts'
 
 // Stage views that load on first use in the studio and are bundled statically in the portable
 // player (scripts/player.mjs, which lists this module before them). In the studio the stage
@@ -34,8 +36,21 @@ export interface MoireView {
   notes:{view:string;plain:string}
   drawn:{gratings:number;lines:number;cells:number;frames:number;ms:number}
 }
+// Motion (lens.ts): the pose of the figure at a beat, and the context that draws it in that pose.
+export interface LensView {
+  pose:(s:Score,clock:AlignClock,b:number)=>Pose
+  blend:(a:Pose,b:Pose,u:number)=>Pose
+  isFlat:(p:Pose)=>boolean
+  flat:Pose
+  share:(s:Score,clock:AlignClock,b:number)=>number
+  make:(c:CanvasRenderingContext2D,s:Score,w:number,h:number,pose:Pose,fine:boolean)=>Lens
+}
+// Backdrop (backdrop.ts): the background drawn from the scene, in place of the currents and chord lights.
+export type BackdropView=(c:CanvasRenderingContext2D,s:Score,b:number,R:number,w:number,h:number,clock:AlignClock,seconds:number,detail:number,figure?:HTMLCanvasElement)=>void
 interface BeatLanes {lanes:(s:Score,w:number,h:number,R:number,b:number)=>Lane[]}
 export const stageViews:{
+  lens?:LensView
+  backdrop?:BackdropView
   pieces?:StageView
   conversation?:{draw:StageView;drawn:typeof conversationDrawn}
   harmonograph?:StageView
@@ -53,6 +68,8 @@ export type ViewName=keyof typeof stageViews
 // The views a scene and its shapes draw.
 export function viewsOf(s:Score):ViewName[]{
   const names=new Set<ViewName>()
+  if(s.motion)names.add('lens')
+  if(s.backdrop)names.add('backdrop')
   for(const v of [s,...(s.stack??[]).map(a=>a.content)]){
     if(!v)continue
     if(v.conversation)names.add('conversation')

@@ -1,3 +1,4 @@
+import {drawBody} from './body.ts'
 import {palettes,type Score} from '../engine/score.ts'
 import {penNow,penScene,penPoint,penAudible,penKey,type PenScene} from '../engine/harmonograph.ts'
 import {penBassLane,penBedLane,penLanes,swingAt} from '../engine/pendulum.ts'
@@ -53,7 +54,8 @@ function penSheet(side:number){
 function penStretch(c:CanvasRenderingContext2D,ink:PenInk,p:number,j0:number,j1:number){
   const xy=ink.xy[p],k=Math.floor(j0/penChunk)
   const whole=j1-j0===penChunk&&j0%penChunk===0
-  if(whole&&penHasPath){
+  // The lens (lens.ts) takes points, not Path2D.
+  if(whole&&penHasPath&&!('point' in c)){
     let path=ink.chunks[p][k]
     if(!path){
       path=new Path2D()
@@ -212,14 +214,7 @@ export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:n
     const A=size(p),[x,y]=penPoint(pen,t),X=A*x,Y=-A*y,col=colour(p)
     const struck=recent.filter(e=>e.i>>1===p&&e.i<penBassLane).map(e=>(b-e.beat)*spb)
     const hot=struck.length?Math.exp(-Math.min(...struck)*3):0,on=1-lift
-    if(glow){
-      const r=Math.max(6,R*.035)*(1+hot),g=c.createRadialGradient(X,Y,0,X,Y,r)
-      g.addColorStop(0,col);g.addColorStop(1,col+'00')
-      c.globalAlpha=(.35+.45*hot)*glow*on;c.fillStyle=g
-      c.beginPath();c.arc(X,Y,r,0,penTau);c.fill()
-    }
-    c.globalAlpha=(.85+.15*hot)*on;c.fillStyle=hot>.3?'#fff6e2':col
-    c.beginPath();c.arc(X,Y,Math.max(1.6,R*.008)*(1+.5*hot),0,penTau);c.fill()
+    drawBody(c,X,Y,Math.max(2.6,R*.0125),col,glow*.8,hot,on)
     if(place>0){
       c.globalAlpha=.6*place;c.strokeStyle=col;c.lineWidth=1
       c.beginPath();c.arc(X,Y,2+R*.08*place,0,penTau);c.stroke()

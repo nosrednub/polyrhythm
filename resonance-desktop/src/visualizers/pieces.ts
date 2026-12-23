@@ -1,3 +1,4 @@
+import {drawBody} from './body.ts'
 import {palettes,keys,chordAt,playbackBpm,type Score} from '../engine/score.ts'
 import {pieceNow,pieceScene,pieceAudible,pieceLayer,pieceVoices,piecePart,pieceBaked,pieceSource,type PieceStrike} from '../engine/pieces.ts'
 import {pieceLanes,pieceVoiceLane,pieceNames} from '../engine/piece.ts'
@@ -222,8 +223,8 @@ function groundClock(c:CanvasRenderingContext2D,s:Score,b:number,R:number){
       if(hit&&glow)glowAt(c,Math.cos(a)*r,Math.sin(a)*r,R*.05,col,.45*glow*(1-age/1.2))
     }
     const a=-Math.PI/2+wheelTau*u
-    c.globalAlpha=.9;c.fillStyle=col
-    c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r,3.2,0,wheelTau);c.fill()
+    const since=Math.min(...list.map(e=>e.beat<=b?(b-e.beat)*spb:Infinity))
+    drawBody(c,Math.cos(a)*r,Math.sin(a)*r,Math.max(3.2,R*.013),col,glow*.7,Math.exp(-since*2.4))
   })
   // The written notes and the keys played live glow on the circle as they sound, higher octaves further out.
   const lit=(midi:number,velocity:number,col:string,alpha:number)=>{

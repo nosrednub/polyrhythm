@@ -10,14 +10,18 @@ import {crossings,sharesTurn,targetTurns,sweepRate,type Crossing,pathCircle,hear
 import {seen,between} from '../engine/unfold.ts'
 import type {Player} from '../engine/audio.ts'
 import {voiceLanes,spokeLanes,plateLanes,seedLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
-import {DetailGovernor,detailCaps,alignGlow} from './detail.ts'
+import {drawBody} from './body.ts'
+import {DetailGovernor,detailCaps,alignGlow,holdStill} from './detail.ts'
+import type {Pose} from './lens.ts'
 
 // every and meet (the studio's readouts): how often the full alignment comes round, and who meets next.
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement,
   lines?:{every?:HTMLElement;meet?:HTMLElement}){
   const view=canvas.ownerDocument?.defaultView
   const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
-  const c=canvas.getContext('2d')!,tau=2*Math.PI
+  const screen=canvas.getContext('2d')!,tau=2*Math.PI
+  // Where the drawing goes: the stage, through the lens while the figure moves, or the sheet Echo copies.
+  let c=screen,sheet:HTMLCanvasElement|undefined
   let w=0,h=0,id=0,last='',points:number[][]=[]
   // Detail (detail.ts): Auto steps down while frames run long. Captures always draw in full.
   const governor=new DetailGovernor(),touch=view?.matchMedia?.('(pointer:coarse)')
@@ -100,6 +104,20 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   // Cache a short window of the same events the audio scheduler will consume.
   const forecasts=new Map<number,{list:Crossing[];until:number;previous:number;source:Player['score']}>()
   let auditionPoints:number[][]=[]
+  // Motion (lens.ts): the pose on screen, and the last one before a setting changed, so the figure eases
+  // from it over a second and a half. Captures and seeks take the pose of their beat at once.
+  let posed:Pose|undefined,from:Pose|undefined,eased=0,poseKey=''
+  function pose(s:Player['score'],clock:ReturnType<typeof alignClock>,b:number,stamp=0){
+    const lens=s.motion||posed?stageView('lens'):undefined
+    if(!lens)return
+    const m=holdStill.on||holdStill.editing?undefined:s.motion,want=m?lens.pose(s,clock,b):lens.flat
+    const key=m?[m.kind,m.amount,m.speed,clock.period,s.bpm].join():''
+    if(key!==poseKey){from=fixed||!stamp?undefined:posed??lens.flat;eased=stamp;poseKey=key}
+    if(from&&stamp-eased>=1500)from=undefined
+    posed=from?lens.blend(from,want,(stamp-eased)/1500):want
+    if(!lens.isFlat(posed))return lens.make(c,s,w,h,posed,detail<2)
+    if(!m&&!from)posed=undefined
+  }
   // Plate, Seeds, Epicycles and Billiards: what each layer's view keeps between frames on this canvas (its
   // window of strikes, plate.ts plateRecent, and Epicycles' paths).
   const plateCaches=new Map<number,unknown>(),seedCaches=new Map<number,unknown>(),armCaches=new Map<number,unknown>(),tableCaches=new Map<number,unknown>()
@@ -178,11 +196,13 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     progress.style.transform='scaleX('+lap/period+')'
     c.fillStyle=night?.picture.black?'#000':'#090e15'
     c.fillRect(0,0,w,h)
+    const back=s.backdrop?stageView('backdrop'):undefined,still=holdStill.on
     if(s.progression?.length){
       const current=chordAt(s,b),hold=!Number.isFinite(current.end)
       const next=hold?current:chordAt(s,current.end)
       const label=current.name+(hold?' · held':'   →   '+next.name+'   ·   '+timeLabel((current.end-b)*60/bpm))
       if(chordLabel&&chordLabel.textContent!==label)chordLabel.textContent=label
+      if(!back){
       // Overlapping pools of light follow the same chord boundaries as the bass.
       const t=current.position*tau/s.progression.length
       const prev=chordAt(s,Math.max(0,current.start-1e-6))
@@ -211,16 +231,29 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         c.stroke()
       }
       c.restore()
+      }
     }else{
       if(chordLabel)chordLabel.textContent=''
-      currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,s.root,Infinity,R)
+      if(!back)currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,s.root,Infinity,R)
     }
     for(let j=0;j<Math.round((s.stars??100)*3*detailCaps.stars[detail]);j++){
       const [x,y,a]=stars[j]
       disk(x*w,y*h,a*.85+.18,'#c7dcff55')
     }
+    bloom(w/2,h/2,R*1.25,'#244c77',.23)
+    // Echo copies the figure, so the figure is drawn on a sheet of its own first.
+    const echo=back&&s.backdrop==='Echo'
+    if(back&&!echo)back(c,s,b,R,w,h,clock,still?0:player.elapsed(),detail)
+    if(echo){
+      sheet??=canvas.ownerDocument.createElement('canvas')
+      if(sheet.width!==canvas.width||sheet.height!==canvas.height){sheet.width=canvas.width;sheet.height=canvas.height}
+      c=sheet.getContext('2d')!
+      c.setTransform(screen.getTransform());c.clearRect(0,0,w,h)
+    }
+    const plain=c
     c.save();c.translate(w/2,h/2)
-    bloom(0,0,R*1.25,'#244c77',.23)
+    const lens=pose(s,clock,b,stamp)
+    if(lens)c=lens as unknown as CanvasRenderingContext2D
     auditionPoints=[]
     const stack=artLayers(s)
     // Forecasts of shape layers no longer in the scene go, with the scene they hold.
@@ -241,11 +274,20 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         c.restore()
         if(!layer.score.ensemble){
           const co=Math.cos(tr.angle),si=Math.sin(tr.angle)
-          points.forEach(([x,y],i)=>auditionPoints.push([tr.x*R+x*tr.sx*co-y*tr.sy*si,tr.y*R+x*tr.sx*si+y*tr.sy*co,i,art.id]))
+          points.forEach(([x,y],i)=>{
+            const X=tr.x*R+x*tr.sx*co-y*tr.sy*si,Y=tr.y*R+x*tr.sx*si+y*tr.sy*co,p=lens?.point(X,Y)
+            auditionPoints.push([p?p[0]:X,p?p[1]:Y,i,art.id])
+          })
         }
       }
     }
+    c=plain
     c.restore()
+    if(echo&&sheet){
+      c=screen
+      back(c,s,b,R,w,h,clock,0,detail,sheet)
+      c.drawImage(sheet,0,0,w,h)
+    }
     // Alignment glow (detail.ts alignGlow, off unless chosen): as every voice meets, a soft gold
     // ring widens from the centre of the stage and fades over three seconds. It reads the
     // alignment clock alone, so a seek or a capture draws the same frame.
@@ -388,7 +430,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       const lastHit=recent[i].at(-1)
       const age=lastHit?(b-lastHit.beat)*60/bpm:Infinity
       const span=s.trail*.026
-      c.strokeStyle=col;c.lineWidth=heavy?1.5:k;c.globalAlpha=between(on,.05,heavy?.22:.32*k)
+      c.strokeStyle=col;c.lineWidth=heavy?1.5:k;c.globalAlpha=between(on,.05,heavy?.2:.27*k)
       let poolX=0,poolY=0
       const lane=rings>1?slot/(rings-1):.5
       const stringX=g?g.x:(lane-.5)*w*.82
@@ -573,7 +615,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       const onward=viewMode==='Seeds'||viewMode==='Farey'||viewMode==='Ringing'
       const markers=turnPlaces(s,i,turn).map(v=>v-sweepRate(s)*b).map(v=>viewMode==='Billiards'?turn+v:onward?turn+v-Math.floor(v)+(turn+v-Math.floor(v)<p-1e-9?1:0):v)
         .map(m=>viewMode==='Ringing'&&m>=turn+1?turn+1+turnPlaces(s,i,turn+1)[0]:m)
-      c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=on*(heavy?.4:.54)
+      c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=on*(heavy?.36:.42)
       const seen=new Set<number>()
       const activeStep=playsStep(s,i,Math.floor(p+1e-9))&&sharesTurn(s,i,turn+1)
       for(const mark of activeStep?markers:[]){
@@ -609,7 +651,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
           disk(dx,dy,heavy?1.8:1.15,col)
         }
         bloom(x,y,size*1.6,col,(.05+.2*u)*(heavy?.6:1))
-        c.strokeStyle='#fff0cd';c.globalAlpha=(.34+.66*u)*(heavy?.75:1);c.lineWidth=1+u
+        c.strokeStyle='#fff0cd';c.globalAlpha=(.2+.6*u)*(heavy?.75:1);c.lineWidth=1+.6*u
         diamond(x,y,heavy?7:5)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size*1.35,size*.44,0,0,tau)
@@ -711,19 +753,17 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         const last=recent[i].at(-1),age=last&&player.playing?(b-last.beat)*60/bpm:Infinity
         const struck=on&&age<1.6?(1-age/1.6)**2*flash:0
         if(on)bloom(x,y,size*(2.2+2.4*struck),tint,on*s.glow*(.0018+.009*struck))
-        c.globalAlpha=between(on,.05,.1+.75*struck);disk(x,y,size*.64,tint)
+        c.globalAlpha=between(on,.05,.16+.69*struck);disk(x,y,size*.64,tint)
         c.strokeStyle=tint;c.lineWidth=1.4
-        c.globalAlpha=between(on,.15,.5+.4*struck);c.beginPath();c.arc(x,y,size*.64,0,tau);c.stroke()
+        c.globalAlpha=between(on,.15,.62+.33*struck);c.beginPath();c.arc(x,y,size*.64,0,tau);c.stroke()
         c.lineWidth=1
         c.globalAlpha=between(on,.05,.16+.3*struck);c.beginPath();c.arc(x,y,size*.95,0,tau);c.stroke()
-        c.globalAlpha=between(on,.15,.45+.5*struck);disk(x,y,size*.14,'#fff4de')
+        c.globalAlpha=between(on,.15,.7+.3*struck);disk(x,y,size*.16,'#fff4de')
         c.globalAlpha=1
         return
       }
-      if(on)bloom(x,y,r*5,col,on*s.glow*.006)
-      c.globalAlpha=between(on,.25,1)
-      disk(x,y,r*.64,col)
-      disk(x,y,r*.23,'#fff4de')
+      const last=recent[i].at(-1),age=last&&on&&player.playing?(b-last.beat)*60/bpm:Infinity
+      drawBody(c,x,y,r*.76,col,s.glow/100,Math.exp(-age*2.4)*flash,on,'#fff4de')
     }
   }
   // Links on a crowded stage: the same fade with distance, at crowd(n) of the
