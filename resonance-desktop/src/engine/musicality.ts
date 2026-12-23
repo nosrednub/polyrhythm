@@ -31,6 +31,8 @@ export interface Onset {
   // ensemble group, or every voice of an individual-voices scene.
   group:number; position:number; bass:boolean
   chord:number; inChord:boolean|null; inScale:boolean
+  // The note played, for telling copies struck together from different notes (events).
+  written:number
 }
 
 export const clusterTolerance=.03
@@ -83,6 +85,8 @@ function groupOf(s:Score,i:number){
   if(s.ladderGroups?.length&&s.cleanLadder)return laneGroup(s.ladderGroups,i).group
   return s.ladder?ladderLane(s,i).group:0
 }
+// Copies that part from one note share it (Parting); any other voice is its own.
+function writtenOf(s:Score,i:number){const p=s.ensemble;return p?.parting?Math.floor(i/(p.notes*p.copies))*p.notes+i%p.notes:i}
 function positionOf(s:Score,i:number){return s.piece?i:s.ensemble?i%s.ensemble.notes:i}
 function isBass(s:Score,i:number){return s.piece?i===0:s.conversation?i===talkRoot:s.harmonograph?i===penBassLane:!s.ensemble&&s.layers[i]?.role==='Bass'}
 // A Conversation is one melodic line with its canons, not voices on fixed
@@ -114,7 +118,7 @@ export function onsets(score:Score,w:Window={}):Onset[]{
   for(const h of crossings(s,0,windowBeats(s,w))){
     if(silent(s,h.i))continue
     const midi=note(s,h.i,h.k,h.beat).midi,tones=chordTones(s,harmonyBeat(s,h.beat))
-    out.push({i:laneOf(s,h.i,midi),k:h.k,beat:h.beat,t:h.beat*spb,midi,group:groupOf(s,h.i),position:positionOf(s,h.i),
+    out.push({i:laneOf(s,h.i,midi),written:laneOf(s,writtenOf(s,h.i),midi),k:h.k,beat:h.beat,t:h.beat*spb,midi,group:groupOf(s,h.i),position:positionOf(s,h.i),
       bass:isBass(s,h.i),chord:tones?.index??0,inChord:tones?tones.pcs.has(pc(midi)):null,inScale:scaleAt(s,harmonyBeat(s,h.beat),inScale).has(pc(midi))})
   }
   return out.sort((a,b)=>a.t-b.t||a.midi-b.midi)
@@ -142,7 +146,7 @@ export function stackOnsets(score:Score,w:Window={}):Onset[]{
       if(silent(s,h.i))continue
       const beat=h.beat/ratio,midi=Math.min(120,Math.max(12,note(s,h.i,h.k,beat,master).midi+art.transpose))
       const tones=chordTones(master,harmonyBeat(master,beat))
-      out.push({i:n*layerStride+h.i,k:h.k,beat,t:beat*spb,midi,group:n*layerStride+groupOf(s,h.i),position:positionOf(s,h.i),
+      out.push({i:n*layerStride+h.i,written:n*layerStride+writtenOf(s,h.i),k:h.k,beat,t:beat*spb,midi,group:n*layerStride+groupOf(s,h.i),position:positionOf(s,h.i),
         bass:isBass(s,h.i),chord:tones?.index??0,inChord:tones?tones.pcs.has(pc(midi)):null,inScale:scaleAt(master,harmonyBeat(master,beat),inScale).has(pc(midi))})
     }
   })
@@ -161,6 +165,10 @@ export function clusters(list:Onset[],tolerance=clusterTolerance):Onset[][]{
   if(current.length)out.push(current)
   return out
 }
+
+// The strikes of a coincidence as the ear counts them: copies that strike with their note
+// (Parting) fuse into one richer note.
+export function events(c:Onset[]){return c.filter((o,j)=>!c.slice(0,j).some(v=>v.i!==o.i&&v.written===o.written&&v.midi===o.midi))}
 
 // Sensory roughness (Plomp–Levelt as parameterised by Sethares), six
 // harmonic partials falling 0.88 per partial. Normalised so a minor second
@@ -372,15 +380,16 @@ export function analyze(score:Score,w:Window={}):Report{
 
   // Rhythm and density.
   const bins=Math.max(1,Math.ceil(seconds-1e-9)),perSecond=new Array(bins).fill(0)
-  for(const o of list)perSecond[Math.min(bins-1,Math.floor(o.t))]++
+  const heardGroups=groups.map(events),strikes=heardGroups.flat()
+  for(const o of strikes)perSecond[Math.min(bins-1,Math.floor(o.t))]++
   const align=Math.max(4,Math.ceil(voices/3))
   const alignments=groups.filter(c=>new Set(c.map(o=>o.i)).size>=align)
   const reunions=groups.filter(c=>new Set(c.map(o=>o.i)).size>=voices).length
   const busy=new Set(alignments.map(c=>Math.floor(c[0].t)))
   const between=perSecond.filter((_,j)=>!busy.has(j))
   const quarter=Math.max(1,Math.ceil(seconds*4-1e-9)),filled=new Set(list.map(o=>Math.floor(o.t*4)))
-  const share=(lo:number,hi:number)=>frac(groups.filter(c=>c.length>=lo&&c.length<=hi).reduce((a,c)=>a+c.length,0),list.length)
-  const quiet=groups.filter(c=>new Set(c.map(o=>o.i)).size<align)
+  const share=(lo:number,hi:number)=>frac(heardGroups.filter(c=>c.length>=lo&&c.length<=hi).reduce((a,c)=>a+c.length,0),strikes.length)
+  const quiet=heardGroups.filter((_,j)=>new Set(groups[j].map(o=>o.i)).size<align)
 
   // Melody: the top note of successive clusters, and single strikes in lane order.
   const tops=groups.map(c=>c[c.length-1])
@@ -430,7 +439,7 @@ export function analyze(score:Score,w:Window={}):Report{
       roughnessMean:round(mean(rough)),roughnessP95:round(quantile(rough,.95)),
       outsideChord:s.progression?.length?round(frac(list.filter(o=>o.inChord===false).length,list.length)):null,
       outsideHarmony:round(frac(list.filter(o=>!o.inScale&&o.inChord!==true).length,list.length))},
-    rhythm:{perSecondMean:round(frac(list.length,seconds),2),perSecondP95:quantile(perSecond,.95),perSecondMax:Math.max(0,...perSecond),
+    rhythm:{perSecondMean:round(frac(strikes.length,seconds),2),perSecondP95:quantile(perSecond,.95),perSecondMax:Math.max(0,...perSecond),
       betweenP95:quantile(between,.95),
       clusterShares:{one:round(share(1,1)),few:round(share(2,3)),several:round(share(4,8)),many:round(share(9,Infinity))},
       betweenLargest:Math.max(0,...quiet.map(c=>c.length)),

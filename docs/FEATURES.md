@@ -117,7 +117,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### ARRANGEMENT · Individual voices, Repeating groups, Conversation, Harmonograph and Pieces
 - where: desktop: scene rail shape palette · phone: Scene panel
-- does: Switches a scene between independent voices (eight views), repeated phrase groups (five paths), a Conversation (the Iris tile), a Harmonograph (the Rosette tile) and Pieces (the Wheel tile); each arrangement keeps its own edits. Only the main layer can be a Conversation, a Harmonograph or a piece; a shape duplicated from one plays its voices. The first time a scene becomes a piece it takes the piece's key, tempo and chords (Undo restores the scene's own).
+- does: Switches a scene between independent voices (eight views), repeated phrase groups (eight paths), a Conversation (the Iris tile), a Harmonograph (the Rosette tile) and Pieces (the Wheel tile); each arrangement keeps its own edits. Only the main layer can be a Conversation, a Harmonograph or a piece; a shape duplicated from one plays its voices. The first time a scene becomes a piece it takes the piece's key, tempo and chords (Undo restores the scene's own).
 - controls: Individual voices | Repeating groups | Conversation | Harmonograph | Pieces | Choose Wheel
 - test: studio.browser.mjs :: palette opens the requested editor and preserves both arrangements across all shapes
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
@@ -313,7 +313,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PRESET-MENU · Composition menu and built-in scenes
 - where: desktop: scene rail, Composition · phone: Scene panel
-- does: Opens one of the thirty-seven built-in scenes or a saved preset (★); Long Arc opens first. The newest are three Pieces (Ground in G Minor, Broken Chords in C and Prelude in C), after Daybreak (Orrery with Unfold: three soft notes, then the same three twice, three and four times as fast, over eight minutes), Evensong (Ringing: Plain Bob on six bells, sixty rows in six minutes, a chord a lead), Mediant (Farey: twelve voices on 13 to 2 turns, each fraction of the cycle sounded once), Corner to Corner (Billiards: six balls at 2:3 on 8 down to 3 circuits) and Carom (Billiards: four balls at 3:4 and 2:5 over a Drawbar Organ), Silk (Moiré: four Glass Bell rings on 11, 10, 9 and 8 turns over a Drawbar Organ, each neighbouring pair's moiré swelling and clearing once a cycle) and Rosette (Moiré with Spokes: one wave of six chord tones, Vibraphone inside and Celesta outside, on 16 down to 9 turns), Venus Rose (Orrery: Mercury, Venus and Earth at 33, 13 and 8 turns over a bass that strikes at each conjunction, the pentagram of Venus), Resonant Chain (Orrery: the seven planets of TRAPPIST-1 at 24, 15, 9, 6, 4, 3 and 2 turns), Rose Window (Epicycles, 5 arms drawing a six-fold rose once a minute) and Mandala (Epicycles, 8 golden arms drawing an eight-fold mandala over five minutes), Sunflower (Seeds with Seed spirals, 8 voices on every Fibonacci number from 3 to 89), Singing Sand (Plate, 14 voices), Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
+- does: Opens one of the forty built-in scenes or a saved preset (★); Long Arc opens first. The newest are three Pieces (Ground in G Minor, Broken Chords in C and Prelude in C), after Three Choirs, Cloister and Fountain (Repeating groups with Copies part: 60, 60 and 64 notes; a circle that opens, a square court, and high notes in the middle falling outward), Daybreak (Orrery with Unfold: three soft notes, then the same three twice, three and four times as fast, over eight minutes), Evensong (Ringing: Plain Bob on six bells, sixty rows in six minutes, a chord a lead), Mediant (Farey: twelve voices on 13 to 2 turns, each fraction of the cycle sounded once), Corner to Corner (Billiards: six balls at 2:3 on 8 down to 3 circuits) and Carom (Billiards: four balls at 3:4 and 2:5 over a Drawbar Organ), Silk (Moiré: four Glass Bell rings on 11, 10, 9 and 8 turns over a Drawbar Organ, each neighbouring pair's moiré swelling and clearing once a cycle) and Rosette (Moiré with Spokes: one wave of six chord tones, Vibraphone inside and Celesta outside, on 16 down to 9 turns), Venus Rose (Orrery: Mercury, Venus and Earth at 33, 13 and 8 turns over a bass that strikes at each conjunction, the pentagram of Venus), Resonant Chain (Orrery: the seven planets of TRAPPIST-1 at 24, 15, 9, 6, 4, 3 and 2 turns), Rose Window (Epicycles, 5 arms drawing a six-fold rose once a minute) and Mandala (Epicycles, 8 golden arms drawing an eight-fold mandala over five minutes), Sunflower (Seeds with Seed spirals, 8 voices on every Fibonacci number from 3 to 89), Singing Sand (Plate, 14 voices), Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
 - find: Composition
 - controls: Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
@@ -327,6 +327,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: orrery.test.mjs :: Venus Rose and Resonant Chain: Orrery pieces on real orbital ratios that meet the calm bar and save as they are
 - test: orrery.test.mjs :: the weave closes at the full alignment: Venus and Earth draw a five-fold rose and a pentagram
 - test: unfold.test.mjs :: Daybreak: three soft notes, each group the same three turns faster, calm with and without Unfold
+- test: parting.test.mjs :: Three Choirs, Cloister and Fountain: sixty notes, one pitch each, calm, and back as one
 - test: ringing.test.mjs :: Evensong: sixty rows, one strike at a time, no row twice, through quantize and swing, round exactly with the cycle
 - test: farey.test.mjs :: Mediant sounds each fraction once: voice n plays φ(n) times, in the order of the Farey sequence, and reads the same backwards
 - test: moire.test.mjs :: Silk and Rosette: Moiré pieces that meet the calm bar and save as they are
@@ -908,6 +909,16 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: ensemble.test.mjs :: the default pattern returns to its starting spacing after 100 laps
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
 
+### COPIES-PART · Copies part and reunite
+- where: desktop and phone: Rhythm (Repeating groups)
+- does: Every copy starts on top of its note, so the phrase sounds as one chorus; the copies slowly part and meet again exactly. Off by default (copies follow each other round the lap). Evenly parts every note alike; Low notes first and High notes first let one end part sooner. Laps apart sets how many laps the second and third copies gain and lose, Laps to reunion how long they take; the countdown and timeline then count to the reunion. Note drift and Group drift count in whole laps meanwhile. How it works: [compositions/chorus.md](compositions/chorus.md).
+- find: Copies part | Laps apart | Laps to reunion
+- test: parting.test.mjs :: Copies part: copies start as one, part by whole laps and are one again exactly
+- test: parting.test.mjs :: Copies part: absent, a pattern keeps its strikes; saved, bounded and refused when out of range
+- test: parting.test.mjs :: Copies part: copies struck together share the level of one richer note
+- test: studio.browser.mjs :: Copies part: turn it on, set the reunion, save it, and turn it off again
+- test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
+
 ### STRIKE-VERTEX · Strike vertex on a custom path
 - where: desktop and phone: Visuals (Repeating groups, custom outline)
 - does: Chooses which point of a drawn outline plays and moves the chord cue.
@@ -1278,7 +1289,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PITCH-LAYOUT · Pitch layout
 - where: desktop and phone: Visuals
-- does: Low inside → high outside (default), High inside, Voice order, or Speed order; only the drawing moves. Voice groups on a clean ladder draw as one band of lanes each, bands in register order, pitch rising within a band; Lissajous strike points run outward with the lanes. Speed order (individual voices) ignores bands: the fastest voice takes the inner lane (the shortest rod) and no lane turns faster than the one inside it, so the melody draws one pendulum wave; equal speeds sit side by side (with Copies share rings, one ring per speed, an extra one only where two start at the same angle); a note under the control says when speed order mixes the pitches (Discovery's upper bands turn faster than its lower band); Repeating groups draw it as Low inside.
+- does: Low inside → high outside (default), High inside (high notes in the middle; with a Descending phrase it falls outward), Voice order, or Speed order; only the drawing moves. Voice groups on a clean ladder draw as one band of lanes each, bands in register order, pitch rising within a band; Lissajous strike points run outward with the lanes. Speed order (individual voices) ignores bands: the fastest voice takes the inner lane (the shortest rod) and no lane turns faster than the one inside it, so the melody draws one pendulum wave; equal speeds sit side by side (with Copies share rings, one ring per speed, an extra one only where two start at the same angle); a note under the control says when speed order mixes the pitches (Discovery's upper bands turn faster than its lower band); Repeating groups draw it as Low inside.
 - find: Pitch layout
 - test: layout.test.mjs :: crossing times are bit-identical under every Pitch layout and Melody shape
 - test: layout.test.mjs :: Low inside: inner orbits and short pendulums play low, in every preset and 100 v3 scenes
@@ -1447,9 +1458,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PATHS · Group paths and travel
 - where: desktop and phone: Visuals (Repeating groups)
-- does: Circle, Polygon, Star, Petals or Pendulum paths with sides, twist and travel (Forward, Reverse, Alternate, Ease).
+- does: Circle, Polygon, Star, Petals, Pendulum, Square, Rectangle or Cross paths (the last three with straight sides and soft corners, walked at one pace) with sides, twist and travel (Forward, Reverse, Alternate, Ease).
 - find: Path | Travel | Sides | Twist
 - test: ensemble.test.mjs :: path and camera edits leave music and sound tails intact
+- test: parting.test.mjs :: Square, Rectangle and Cross: straight sides, soft corners, one steady pace
 - test: view-rhythms.test.mjs :: Repeating groups strike the same under every view, trigger and path
 - test: visual-layout.test.mjs :: pattern trails bend with their path, through the corners of polygons and stars
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload

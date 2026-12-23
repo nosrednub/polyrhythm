@@ -393,7 +393,7 @@ export const presets:Score[] = [
   cornerToCorner(),
   carom(),
   mediant(),
-  evensong(),daybreak(),
+  evensong(),daybreak(),threeChoirs(),cloister(),fountain(),
   groundInGMinorScene(),
   brokenChordsScene(),
   preludeInCScene()
@@ -618,6 +618,48 @@ function daybreak():Score{
   const runs=[4,5,3,10,8,6,15,12,9,20,16,12],sounds=(['Warm Bass','Felt Piano','Harp','Glass Bell','Celesta'] as const).flatMap((v,k)=>Array(k>1?3:k+1).fill(v))
   s.layers.forEach((l,i)=>{if(i<count)Object.assign(l,{turns:runs[i],sound:sounds[i],...i?{volume:[52,46,38,30][Math.floor(i/3)],pan:Math.round(45*Math.sin(i*2.39996))}:{}})})
   return s
+}
+// Copies that part and meet again (Parting, ensemble.ts; docs/compositions/chorus.md): twenty notes, three
+// or four copies of each on one path. Every chord is five notes with no semitone, laid out from E, so a
+// change moves each lane by a step or two over a moving bass. The low end is open: degrees 1, 4
+// and 6, then every one.
+function openClimb(){return [1,4,6,...Array.from({length:17},(_,n)=>n+8)]}
+function chorusPiece(name:string,root:number,chords:[degree:number,root:number,label:string,pcs:number[]][],pattern:Partial<Ensemble>,own:Partial<Score>):Score{
+  return preset(name,{bpm:60,root,scale:'Major',octave:2,chaos:0,harmony:100,progression:chords.map(c=>c[0]),
+    voicings:Object.fromEntries(chords.map(([,r,label,pcs],n)=>[n,{root:r,label,tones:pcs.map(p=>4+(p+8)%12-r).sort((a,b)=>a-b)}])),chordSpan:1,
+    bassSound:'Bowed bass',bass:52,pad:34,resonance:0,air:8,attack:14,release:5200,space:80,delay:14,echoTime:750,feedback:26,tone:3200,
+    ambienceLevel:55,effectsLevel:58,chorus:16,reflections:24,roomSize:125,shimmer:16,
+    trail:46,glow:46,links:0,chains:true,stars:18,cueSeconds:1.5,currentDepth:22,currentPeriod:72,pitchLayout:'Low inside',...own,
+    ensemble:{...ensembleDefaults,groups:1,group:1,notes:20,slot:20,copies:3,order:'Custom',motif:openClimb(),clock:'Cycle',texture:'Sustain',drift:0,noteDrift:0,twist:0,...pattern}})
+}
+// Three Choirs: sixty voices open as one great rolled chord, E2 to B6, and slowly become three choirs.
+// - The lowest note turns 31 times in ten minutes, each next one a turn less, so the chord opens into
+//   a long climbing wave. Copies gain and lose 3 turns on the lowest notes and 1 on the highest.
+// - A chord a lap, 50 s: D6/9, Bm11, Gmaj13, C6/9, B flat maj13, A9sus, twice, home as the choirs reunite.
+function threeChoirs():Score{
+  const d=[2,4,6,9,11],g=[7,9,11,2,4],c=[0,2,4,7,9],f=[5,7,9,0,2]
+  return chorusPiece('Three Choirs',2,[[0,2,'6/9',d],[5,11,'m11',d],[3,7,'maj13',d],[6,0,'6/9',c],[5,10,'maj13',f],[4,9,'9sus',g]],
+    {path:'Circle',lap:50,spacing:15,noteDrift:15833,parting:{lead:'Low notes first',by:3,laps:12}},{sound:'Harp',palette:'Ember'})
+}
+// Cloister: twenty notes walk evenly round a square court, a step every 2.4 s, three abreast on each path.
+// - All keep one pace, so the climb never breaks. The second and third copies gain and lose 1 lap in
+//   12: each walker becomes a run of three along its own square, a third of it apart, and closes up.
+// - A chord a lap, 48 s: F6/9, Dm11, B flat maj13, Gm11, C9sus, C6/9, twice.
+function cloister():Score{
+  const f=[5,7,9,0,2],b=[10,0,2,5,7],c=[0,2,4,7,9]
+  return chorusPiece('Cloister',5,[[0,5,'6/9',f],[5,2,'m11',f],[3,10,'maj13',f],[1,7,'m11',b],[4,0,'9sus',b],[4,0,'6/9',c]],
+    {path:'Square',lap:48,parting:{lead:'Evenly',by:1,laps:12}},{sound:'Felt Piano',palette:'Dusk'})
+}
+// Fountain: the highest notes in the middle, falling outward. Every 30 s sixteen notes run down from
+// the centre in 15 s, then rest.
+// - Four copies fall as one, then gain 0, 1 and 2 laps and lose 1 in 16: one fall becomes four, a
+//   quarter of the circle apart after two minutes, and gathers again after eight.
+// - A chord every two falls, 60 s: D flat 6/9, A maj13, G flat 6/9, A flat 9sus, twice.
+function fountain():Score{
+  const d=[1,3,5,8,10],e=[4,6,8,11,1],g=[6,8,10,1,3]
+  return chorusPiece('Fountain',1,[[0,1,'6/9',d],[5,9,'maj13',e],[3,6,'6/9',g],[4,8,'9sus',g]],
+    {path:'Circle',depth:40,copies:4,notes:16,slot:16,lap:30,spacing:50,motif:openClimb().slice(0,16).reverse(),clock:'Timer',interval:60,parting:{lead:'Evenly',by:1,laps:16}},
+    {sound:'Celesta',palette:'Glacier',pitchLayout:'High inside',camera:{yaw:0,pitch:36,zoom:118}})
 }
 // Rose Window (docs/compositions/epicycles.md), on Epicycles: a chain of five arms whose tip
 // draws a six-fold rose, closing once a minute as the voices come home together.
