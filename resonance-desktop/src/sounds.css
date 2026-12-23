@@ -54,23 +54,37 @@
   .soundOption .hear{width:44px;opacity:.85}
   .soundList{font-size:15px}
 }
-/* Every sound in this scene (Music): one compact row per part, voices of a group folded inside. */
+/* Every sound in this scene (Music): one compact row per part with S (hear it alone), voices of a group folded inside. */
 .soundsOverview{margin:14px 0 6px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#ffffff04}
 .soundsOverview>.row{justify-content:space-between}
-.soundsOverview label.soundRow{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);align-items:center;gap:8px;margin:6px 0}
+.soundLine{display:grid;grid-template-columns:minmax(0,1fr) 24px;align-items:center;gap:6px;margin:6px 0}
+.soundLine label.soundRow{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;gap:6px;margin:0}
 .soundRow>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .soundRow .instrumentPick{margin:0}
-.soundRow select{padding:7px 9px;min-height:36px;font-size:13px}
-.soundRow .listen{min-height:36px}
-.soundOwner{display:block;color:var(--dim);margin-top:8px}
+.soundRow select{padding:7px 4px 7px 8px;min-height:36px;font-size:13px}
+.soundRow .listen{min-height:36px;width:34px;padding:0}
+.soundSolo{width:24px;min-height:36px;padding:0;display:grid;place-items:center;border-radius:7px;color:var(--dim);font-size:11px;font-weight:650}
+.soundSolo[aria-pressed=true]{color:#082820;background:var(--mint)}
+.soundOwner{display:block;color:var(--dim);margin-top:10px}
+/* Several shapes: a heading each, the picked one open and in mint. */
+.soundsOverview details.soundShape{margin:8px 0 0;padding:8px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+.soundShape>summary{display:flex;align-items:center;gap:7px;min-height:28px;cursor:pointer;font-size:13px;color:inherit}
+.soundShape>summary>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.soundShape>summary[aria-current]>span{color:var(--mint)}
+.soundShape>summary>span{flex:none;max-width:50%}
+.soundShape>summary>small{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;letter-spacing:0;text-transform:none;font-weight:400}
 .soundsOverview details.soundVoices{margin:0 0 6px 12px;padding:0 0 0 10px;border:0;border-left:1px solid var(--line);border-radius:0;background:none}
 .soundVoices>summary{color:var(--dim);font-size:12px;cursor:pointer;padding:2px 0;display:flex;align-items:center;gap:6px}
-.soundVoices button{margin:4px 0}
+.soundVoices>button{margin:4px 0}
 .soundsOverview>p{color:var(--dim);font-size:12px;margin:8px 0 0}
+.soundsOverview :is(.soundVoices,.soundShape)>summary::before{content:'▸';color:var(--mint)}
+.soundsOverview :is(.soundVoices,.soundShape)[open]>summary::before{content:'▾'}
 @media(pointer:coarse){
-  .soundsOverview label.soundRow{grid-template-columns:minmax(0,1fr)}
+  .soundLine{grid-template-columns:minmax(0,1fr) 44px;align-items:end}
+  .soundLine label.soundRow{grid-template-columns:minmax(0,1fr)}
   .soundRow select{font-size:16px}
+  .soundRow .listen{width:44px}
+  .soundSolo{width:44px;height:44px;font-size:13px}
+  .soundShape>summary{min-height:44px}
 }
-.soundVoices>summary::before{content:'▸';color:var(--mint)}
-.soundVoices[open]>summary::before{content:'▾'}
 .soundWhy{margin:8px 0 0;font-size:12px;line-height:1.45;color:var(--dim)}

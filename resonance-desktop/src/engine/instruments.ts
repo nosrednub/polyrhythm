@@ -680,8 +680,24 @@ export function playNote(ctx:PlayContext,bank:InstrumentBank,r:NoteRequest,desti
   }
   return handle
 }
+// A curve on a parameter, remembered so hold() can stop inside it.
+const playingCurves=new WeakMap<AudioParam,{values:Float32Array;start:number;length:number}>()
+export function playCurve(p:AudioParam,values:Float32Array<ArrayBuffer>,start:number,length:number){
+  p.setValueCurveAtTime(values,start,length)
+  playingCurves.set(p,{values,start,length})
+}
 // Hold a parameter at its current value; follow it only with setTargetAtTime (shared with audio.ts).
+// Chrome's cancelAndHoldAtTime inside a curve already playing can crash the page (a failed check on its
+// audio thread), so there the curve is cancelled and its level at t set instead.
 export function hold(p:AudioParam,t:number){
+  const c=playingCurves.get(p)
+  playingCurves.delete(p)
+  if(c&&t>=c.start&&t<c.start+c.length){
+    const x=(t-c.start)/c.length*(c.values.length-1),i=Math.floor(x),from=c.values[i]
+    p.cancelScheduledValues(t)
+    p.setValueAtTime(from+((c.values[i+1]??from)-from)*(x-i),t)
+    return
+  }
   const q=p as AudioParam&{cancelAndHoldAtTime?:(t:number)=>AudioParam}
   if(q.cancelAndHoldAtTime)q.cancelAndHoldAtTime(t)
   else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t)}

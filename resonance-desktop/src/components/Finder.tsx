@@ -151,7 +151,9 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
         const [first,later,third]=unavailable[entry.name],n=entry.name
         message=n==='Drift'&&master.piece&&third?third:(n==='Drift'?!!master.conversation:n==='Clear solos'?!score.ensemble:n==='Inward'||n==='Outward'?score.layers.length<2:artLayers(master).length<2)?first:later
       }else if(!target){
-        const [key,tip]=prerequisites[entry.name]??['Chord sound','Choose Sustain or Resonate.']
+        let [key,tip]=prerequisites[entry.name]??['Chord sound','Choose Sustain or Resonate.']
+        // What it needs may be out of reach here too: then say why.
+        if(!find(key)&&prerequisites[key])[key,tip]=prerequisites[key]
         target=find(key)
         message=tip
         if(!target&&tab==='Music'){

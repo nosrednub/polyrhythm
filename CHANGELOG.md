@@ -6,11 +6,14 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 - [Unfold](docs/FEATURES.md#unfold--unfold-voices-join-stay-and-leave): in Rhythm, let a scene begin with a few low voices, grow as the others join on its own chord changes and meetings, then thin out and come round. The timeline marks each moment and says what comes next.
 - [Daybreak](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in scene that uses it. Three soft notes grow into twelve voices and fade back over eight minutes.
+- [Every sound in this scene](docs/FEATURES.md#sounds-overview--every-sound-in-this-scene) follows the shape picked in Layers, lists every other shape under its own heading, and has an S on each row to hear that part alone.
+- [Countdown tips](docs/FEATURES.md#timing-core--exact-alignments-and-countdowns) open with a tap or the keyboard, and show "with chords" and every voice that meets on a phone too.
 - [Transpose](docs/FEATURES.md#transpose--transpose-the-whole-scene): lower (or raise) everything you hear by a 3rd, 4th, 5th or octave.
 - [Master volume](docs/FEATURES.md#master-volume--master-volume) stays where you set it when you open another scene, and everything plays clearly louder (+6 dB) outside Night mode.
 - [Listen before choosing](docs/FEATURES.md#sound-audition--listen-before-choosing): ▶ on a pad plays it at once on a slow phone, instead of after everything else has rendered.
 - [Record what I play](docs/FEATURES.md#pieces-record--record-what-i-play-take-keep-as-piece-and-export-midi-file): in Pieces, record your MIDI keyboard with its exact timing, keep a take as the scene's piece or export it as a MIDI file.
 - [Name held chords](docs/FEATURES.md#pieces-view--score-wheel-ground-clock-timeline-plate-and-seeds): the chord you are holding, such as Dm7/F, appears quietly on the stage.
+- Fixed: changing scenes twice in quick succession could crash the page in Chrome.
 - [Billiards](docs/FEATURES.md#views--individual-views): a new view where each voice is a ball on its own table, with a View rhythm of its own (Slope) that plays one pair of cushions against the other; two built-in scenes, Corner to Corner and Carom.
 - [Farey](docs/FEATURES.md#views--individual-views): a new view where the rim is one cycle and every fraction a voice strikes at has its own circle, larger the more voices can meet there. [Voices per fraction](docs/FEATURES.md#view-rhythm--view-rhythm-bell-bow-gate-tilt-wavefront-terraces-breath-knot-slope-voices-per-fraction-method) shares the fractions out, so voices take turns instead of doubling.
 - [Mediant](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in Farey scene, twelve voices sounding each fraction once ([notes](docs/compositions/farey.md)).

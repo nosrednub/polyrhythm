@@ -222,12 +222,14 @@ export async function sweepFinder(page,{place,disabled={},where,only,beforeEach}
       if(!seen.note.startsWith(prefix)){fail('the note reads "'+seen.note+'", not this entry.');continue}
       const text=seen.note.slice(prefix.length)
       const prerequisite=prerequisites[name]
+      // A prerequisite that is out of reach too gives its own note.
+      const chained=prerequisites[prerequisite?.[0]]
       const familyNote=family&&new RegExp('^(Select the main layer in Layers\\. )?Choose '+family+' '+place+', then open '+tab+'\\.$')
       const headerNote=tab==='Shuffle'&&['Available after going Back.','Available after opening another scene.','Not available in this scene.'].includes(text)
       // A control shown disabled says what to do first; it cannot take focus.
       const disabledNote=!!unavailable[name]?.includes(text)&&seen.ownDisabled
       // The other arrangement's note focuses the button for the entry's own family.
-      const expected=familyNote?.test(text)?[family]:prerequisite?.[1]===text?[prerequisite[0]]:headerNote||disabledNote?[]:null
+      const expected=familyNote?.test(text)?[family]:prerequisite?.[1]===text?[prerequisite[0]]:chained?.[1]===text?[chained[0]]:headerNote||disabledNote?[]:null
       if(!expected){
         fail('its control is missing here and Find a tool fell back to "'+text+'". Restore the control, or add a prerequisite for "'+name+
           '" to ToolFinder.tsx and document it in docs/FEATURES.md.')

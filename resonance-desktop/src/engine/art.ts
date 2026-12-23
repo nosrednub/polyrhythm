@@ -110,9 +110,9 @@ export function shapeSetting(master:Score,a:ArtLayer,key:ShapeOwnKey):'own'|'sce
   if(!a.content)return 'scene'
   return shapeOwnKeys(master,a).includes(key)?'own':sameSetting(master,a.content,key)?'scene':'differs'
 }
-// Individual-voice solos silence the bass and pad. Any solo, shape, voice or group, silences shapes without one.
+// Individual-voice solos silence the bass and pad. Any solo, shape, voice, group or part, silences shapes without one.
 export function voiceSolo(s:Score){return !s.ensemble&&s.layers.some((v,i)=>v.solo&&i<s.count)}
 export function soloShapes(master:Score){
-  const on=artLayers(master).filter(a=>{const c=a.content??master;return !a.mute&&a.level&&(a.solo||voiceSolo(c)||c.ensemble?.soloGroup!==undefined)})
+  const on=artLayers(master).filter(a=>{const c=a.content??master;return !a.mute&&a.level&&(a.solo||voiceSolo(c)||(c.ensemble?.soloGroup??(c.conversation??c.harmonograph??c.piece)?.soloPart)!==undefined)})
   return on.length?new Set(on.map(a=>a.id)):undefined
 }

@@ -121,7 +121,7 @@ export function SoundDesigner({score:s,change,shape}:{score:Score;change:(patch:
     if(shape)shape.set(patch,['sound'])
     else change(patch)
     setUsing(false)
-    if(!shape?.art.lock)say((shape?shape.title+' · ':'')+'Instrument: '+stored.sound.name+'. '+instrumentUseText({...target,...patch},shape&&'Parts'))
+    if(!shape?.art.lock)say((shape?shape.title+' · ':'')+'Instrument: '+stored.sound.name+'. '+instrumentUseText({...target,...patch}))
   }
   function exportSound(){
     if(!stored)return

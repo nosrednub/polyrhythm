@@ -21,6 +21,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 - **Billiards** (`src/visualizers/billiards.ts`, [docs/compositions/billiards.md](compositions/billiards.md)): View rhythm Slope (`figure.slope`); scenes Corner to Corner and Carom.
 - **Farey** (`src/visualizers/farey.ts`, [docs/compositions/farey.md](compositions/farey.md)): a circle for each strike fraction of the cycle; View rhythm Voices per fraction (`figure.share`); scene Mediant.
 - **Ringing** (`src/visualizers/ringing.ts`, [docs/compositions/ringing.md](compositions/ringing.md)): change ringing as a closed braid; View rhythm Method (`figure.method`: Plain hunt, Plain Bob) and Ring together; scene Evensong. Rounds climb from low to high (ringers descend), and Partial alignment counts leads rather than rows.
+- **Every sound in this scene** has a section per shape, the picked one open, and S on each row (the solo of Parts and Layers). The countdowns have a ? that works by tap and keyboard.
 - **Pieces:** a Wheel tile in New scene (`src/engine/pieceScene.ts`), and the Plate and Seeds piece views. Orrery was left out on purpose.
 - **Record what I play** (takes in `src/engine/perform.ts`, `takeFile` in `smf.ts`, `takePatch` in `pieceScene.ts`) and **Name held chords** (`heldName` in `chords.ts`, `piece.chordNames`). Tested with simulated MIDI only.
 - **Pad instrument** (`padSound`, `src/engine/beds.ts`): four rendered chord pads and two basses. No built-in scene uses them: the user listens first, then decides which scenes adopt one.
@@ -70,7 +71,8 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
   - the eye/mute split;
   - Shift+D;
   - the ⋯ header below 1360 px;
-  - Density in Conversation and Harmonograph.
+  - Density in Conversation and Harmonograph;
+  - a soloed Conversation, Harmonograph or piece part rests the other shapes, as voice and group solos did (`soloShapes`).
 - **Interface structure:** "Essentials / More" for each tab ([docs/plans/interface-review.md](plans/interface-review.md) step 9) is still undecided.
 - **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant, Evensong or the piece families. They are only measured.
 - **Repository size:** `Resonance-Player.html` is generated and committed on every change; untracking it would stop most of the growth. Whether the legacy `resonance/` folder can go is also the user's call.
@@ -84,7 +86,6 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 ## Backlog, in the order I'd take it
 
 1. **Easier control:**
-   - Every sound in this scene still lists Main's parts while another shape is picked;
    - Essentials/More, once agreed.
 2. **Sound:**
    - real-ear listening, then pad instruments in the scenes that suit them.
@@ -100,7 +101,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
    - more composed pieces ([docs/compositions/](compositions/));
    - an arrangement timeline (ROADMAP M5).
 6. **Phone frame cost** of Farey with many voices, and of Ringing with 60 or more.
-7. **Accessibility and contrast pass,** plus phone polish. The countdown tips are hover-only, so phones don't get them.
+7. **Accessibility and contrast pass,** plus phone polish.
 
 ## How the work runs
 
@@ -118,6 +119,4 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 - **New behaviour ships as an option.**
 - **Let a CI run finish before the next push,** and confirm it is green.
 - **Push only tested work.** The user approved pushes to GitHub Pages under that condition.
-- **Known local flake:** "Target crashed" in headless shell 153 while a sound plays (Pause, MIDI-in, and once in clusters after choosing Celesta in "Every sound in this scene").
-  - Crash reports from 2026-12-22 are in Chromium's `AudioOutputDevice` thread. The 2026-12-23 cluster (12 of 48 runs, then 0 of 134, main included) left none, so its cause is not proven.
-  - The desktop suite prints `page crashed: <status> <code>`. Read it, then rerun the test alone.
+- **The old "Target crashed" flake is fixed.** It was real: Chrome can crash a page when `cancelAndHoldAtTime` cuts a value curve that is already playing, which our gates did when scenes changed quickly. Schedule curves with `playCurve` and cut them with `hold` (`src/engine/instruments.ts`), never directly. If a crash returns, read the newest `chrome-headless-shell` report in `~/Library/Logs/DiagnosticReports`: the old one always stopped in the `AudioOutputDevice` thread.

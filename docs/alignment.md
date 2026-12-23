@@ -56,7 +56,7 @@ Results:
 - **Bug, fixed: scenes of several shapes.** The countdown read only the main shape. In 68 of 89 stacked v6 Discoveries another shape was still mid-cycle at 0:00. Example: v6 #2's second shape needs two of the main shape's returns, 400 beats rather than 200.
   - The countdown, the timeline and the lap bar now wait until every shape is back at its start at once. Hidden-and-muted shapes are left out.
   - If the shapes never meet within 64 returns (a shape at an odd rate), the main shape counts alone, and the line under the countdown says "main shape".
-- **Meaning, now said on screen:** the chord loop, chance rests, Arms return, silent alignments under geometry triggers, and how each view looks are covered by the readout lines, the Help tips (hover a countdown) and this page.
+- **Meaning, now said on screen:** the chord loop, chance rests, Arms return, silent alignments under geometry triggers, and how each view looks are covered by the readout lines, the Help tips (the ? on each countdown) and this page.
 
 ## Travelling in time
 

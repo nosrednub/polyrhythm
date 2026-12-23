@@ -106,7 +106,7 @@ export const aliases:Record<string,string>={
   'Sound designer':'sound design synth synthesizer patch timbre make a sound instrument editor design my own custom new instrument tone bells pads',
   'Your sounds':'my sounds saved sounds user sounds patches custom instruments',
   'Listen to sounds':'listen preview audition hear try sample play sound before choosing instruments compare',
-  'Sounds overview':'sounds list instruments every part all sounds re-voice revoice orchestrate orchestration which instrument voices groups parts shapes pens bass pen bed',
+  'Sounds overview':'sounds list instruments every part all sounds re-voice revoice orchestrate orchestration which instrument voices groups parts shapes each shape layer pens bass pen bed solo one part hear alone',
   'Same sound for the whole group':'all voices one instrument group sound re-voice revoice set every voice same instrument','Base sound':'start from model instrument family original oscillator classic legacy sine saw square triangle organ strings sub',
   'Brightness':'dark darker mellow tilt spectrum glassy','Overtones':'partials harmonics pure simpler count',
   'Stretch':'inharmonic inharmonicity metallic stiffness bell partials spread','Ring time':'decay sustain ring out long short length',

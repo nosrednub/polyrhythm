@@ -132,7 +132,7 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 - **Instruments** are synthesized in the browser: Felt Piano, Glass Bell, Celesta, Wood Marimba, Vibraphone, Harp, Kalimba, Singing Bowl, Soft Pad and Warm Bass, plus the original synth sounds.
 - **Sustained bass**: Drawbar Organ, Low Strings and Breath Sub hold a Bass voice's note nearly level under the scene, low and clear of the melody. New scene offers them as bass families.
 - **▶** beside every instrument menu lets you hear each sound before choosing: move through the list and it plays the chord playing now.
-- **Every sound in this scene** (Music) lists every part with its sound, so you can re-voice the whole scene in one place. The line under Instrument says how many parts play it.
+- **Every sound in this scene** (Music) lists every part with its sound, shape by shape, so you can re-voice the whole scene in one place; S plays one part alone. The line under Instrument says how many parts play it.
 - **Sound designer** (Music) shapes a rendered instrument, or one of the original sounds itself, into a sound of your own. Saved sounds join every instrument menu and travel in backups and share links.
 - **Chords**: turn on Chord progression and the notes, bass and pad follow it. **Write progression** takes chord names (Am, B♭maj7, C/E) or numerals (I–IV–V–I). **Harmony walk** travels from chord to chord one smooth step at a time.
 - **Mix**: Clear notes, Original or Dry notes; **Resonance** adds body and a bloom when notes align (Deep resonance is one click); **Space & depth** adds Chorus, Reflections and Shimmer.

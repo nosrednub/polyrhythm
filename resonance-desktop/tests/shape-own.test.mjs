@@ -2,11 +2,12 @@
 // Music and Mix settings, each following the scene unless the shape keeps its own.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {artOrigin,duplicateArt,artClock,shareScene,editShape,resetShape,shapeSetting,shapeOwnKeys,shapeLook,shapeApart} from '../src/engine/art.ts'
+import {artOrigin,duplicateArt,artClock,shareScene,editShape,resetShape,shapeSetting,shapeOwnKeys,shapeLook,shapeApart,soloShapes} from '../src/engine/art.ts'
 import {presets,tidalLoom} from '../src/engine/score.ts'
 import {validateScore,parseBackup} from '../src/engine/library.ts'
 import {packScene,unpackScene} from '../src/engine/sceneLink.ts'
 import {Player} from '../src/engine/audio.ts'
+import {layerGroups,soloGroup} from '../src/engine/stack.ts'
 
 const longArc=presets.find(s=>s.name==='Long Arc')
 function stacked(base,edit=c=>c,art={}){
@@ -178,4 +179,11 @@ test('a shape’s pan moves its voices and its effects send splits its notes bet
   assert.equal(m.sendFx.dry.gain.events.at(-1)[0],1.5)
   m.stop()
   for(const gate of [m.sendFx.dryGate,m.sendFx.wetGate,m.transport])assert.deepEqual(gate.gain.calls,[['curve'],['ramp',1]])
+})
+test('a solo in any shape rests the shapes without one, a Conversation, Harmonograph or piece part included',()=>{
+  for(const name of ['Between the Words','Pendulum Garden','Ground in G Minor','Sixfold','Tidal Loom']){
+    const s=stacked(presets.find(v=>v.name===name)??tidalLoom),g=layerGroups(s)[0].index
+    assert.equal(soloShapes(s),undefined,name)
+    assert.deepEqual([...soloShapes({...s,...soloGroup(s,g)})],[0],name)
+  }
 })
