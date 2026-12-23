@@ -4,6 +4,9 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Motion](docs/FEATURES.md#motion--motion-and-hold-still): let the whole figure sway, turn or tumble in space, in every view, in step with the scene. Hold still, on the stage, stops the figure while the music plays.
+- [Backdrop](docs/FEATURES.md#backdrop--backdrop): backgrounds drawn from the scene. Chord light, Echo and Tide.
+- Notes stand out more in every view: a clear edge, a pale heart and a bloom on each strike, over quieter lines.
 - [Unfold](docs/FEATURES.md#unfold--unfold-voices-join-stay-and-leave): in Rhythm, let a scene begin with a few low voices, grow as the others join on its own chord changes and meetings, then thin out and come round. The timeline marks each moment and says what comes next.
 - [Daybreak](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in scene that uses it. Three soft notes grow into twelve voices and fade back over eight minutes.
 - [Every sound in this scene](docs/FEATURES.md#sounds-overview--every-sound-in-this-scene) follows the shape picked in Layers, lists every other shape under its own heading, and has an S on each row to hear that part alone.

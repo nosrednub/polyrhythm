@@ -66,8 +66,11 @@ function readStill(){
   try{const v=localStorage.getItem(stillKey);if(v)return v==='1'}catch{/* storage is optional */}
   return !!globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches
 }
+// The stage's button and the panel's follow each other.
+const stillWatchers=new Set<()=>void>()
+export const watchStill=(tell:()=>void)=>{stillWatchers.add(tell);return ()=>{stillWatchers.delete(tell)}}
 export function writeStill(on:boolean){
-  holdStill.on=on
+  holdStill.on=on;stillWatchers.forEach(tell=>tell())
   try{localStorage.setItem(stillKey,on?'1':'0')}catch{/* storage is optional */}
 }
 export function readDetail():DetailMode{

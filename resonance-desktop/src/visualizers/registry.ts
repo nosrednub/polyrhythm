@@ -42,7 +42,6 @@ export interface LensView {
   blend:(a:Pose,b:Pose,u:number)=>Pose
   isFlat:(p:Pose)=>boolean
   flat:Pose
-  share:(s:Score,clock:AlignClock,b:number)=>number
   make:(c:CanvasRenderingContext2D,s:Score,w:number,h:number,pose:Pose,fine:boolean)=>Lens
 }
 // Backdrop (backdrop.ts): the background drawn from the scene, in place of the currents and chord lights.

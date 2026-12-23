@@ -49,6 +49,9 @@ export const SoundsOverview=part(once(()=>import('./components/SoundsOverview.ts
 export const Voicings=part(once(()=>import('./components/Voicings.tsx')),m=>m.Voicings)
 // Unfold and its length (Rhythm, Over time).
 export const UnfoldOptions=part(once(()=>import('./components/Unfold.tsx')),m=>m.UnfoldOptions)
+// Motion, its Hold still button on the stage, and Backdrop (Visuals, Movement & background).
+const moving=once(()=>import('./components/Motion.tsx'))
+export const MotionOptions=part(moving,m=>m.MotionOptions),HoldStill=part(moving,m=>m.HoldStill,()=>null)
 // Stage views beyond Orbits (registry.ts): the stage asks for one the first frame a scene or shape shows it.
 Object.assign(viewLoads,{
   conversation:once(()=>import('./visualizers/conversation.ts')),harmonograph:once(()=>import('./visualizers/harmonograph.ts')),
@@ -56,4 +59,4 @@ Object.assign(viewLoads,{
   plate:once(()=>import('./visualizers/plate.ts')),seeds:once(()=>import('./visualizers/seeds.ts')),
   epicycles:once(()=>import('./visualizers/epicycles.ts')),moire:once(()=>import('./visualizers/moire.ts')),
   billiards:once(()=>import('./visualizers/billiards.ts')),farey:once(()=>import('./visualizers/farey.ts')),
-  ringing:once(()=>import('./visualizers/ringing.ts'))})
+  ringing:once(()=>import('./visualizers/ringing.ts')),lens:once(()=>import('./visualizers/lens.ts')),backdrop:once(()=>import('./visualizers/backdrop.ts'))})

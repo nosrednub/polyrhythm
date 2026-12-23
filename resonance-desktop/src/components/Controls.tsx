@@ -1,7 +1,7 @@
 import {withoutChord} from '../engine/chords.ts'
 import {Progression} from './Progression.tsx'
 // Loaded on first use (parts.tsx).
-import {HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,UnfoldOptions,Voicings,SoundsOverview} from '../parts.tsx'
+import {HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,MotionOptions,UnfoldOptions,Voicings,SoundsOverview} from '../parts.tsx'
 import {GroupLayers} from './GroupLayers.tsx'
 import {Builder,spanChoice} from './Builder.tsx'
 import {homeCamera} from '../engine/ensemble.ts'
@@ -190,7 +190,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
     Mix:[sh?sh.title:'Whole scene',[...sh?['Shape mix']:[],'Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI']],
     Rhythm:[arrangement,talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:piecing?['The piece','Your recording','Variations']:grouped?['Strike points',...stacked?[]:['Over time']]:['Voices','Strike points','Cycle & tempo',...stacked?[]:['Over time'],'Variation']],
     Parts:[arrangement,talking?['Conversation parts']:pens?['Pens']:piecing?['Piece parts']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
-    Visuals:[arrangement,talking?['Conversation view','Color & light','Strike points']:pens?['Harmonograph view','Color & light','Strike points']:piecing?['Piece drawing','Color & light','Strike points']:[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
+    Visuals:[arrangement,[...talking?['Conversation view']:pens?['Harmonograph view']:piecing?['Piece drawing']:[grouped?'Path & motion':'Views','Camera & depth'],'Movement','Color & light','Strike points']]}
   return <>
     {jumps[tab]&&<Jump scope={jumps[tab][0]} sections={jumps[tab][1]}/>}
     {s.ensemble&&tab==='Parts'&&<GroupLayers pattern={s.ensemble} inherit={s.sound} change={change} focus={focus} named={namePart}/>}
@@ -546,6 +546,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
           :<p>{s.trigger==='Intersection'?'Path intersections keep the orbits round, so Orbit flattening is off.':'Choose Orbits to flatten the rings with Orbit flattening.'}</p>}
         <p>A full 3D camera with tilt, turn and zoom is in Repeating groups (<ShapesPlace/>).</p>
       </>}
+      <hr/><strong {...section('Movement')}>Movement & background{sh&&' · whole scene'}</strong><MotionOptions score={s} change={change}/>
       <hr/><strong {...section('Color & light')}>Color & light{sh&&' · '+sh.title}</strong>
       {sh?<p className="shapeOwn">{sh.title} looks like the scene unless it keeps its own: a gold dot <OwnMark state="own"/> marks an own setting, and Reset look to scene gives back all of them, with Pitch layout, Copies share rings and Cue lead further down. Its view, path, camera and strike points are always its own.</p>:followed}
       {field('palette','Palette',Object.keys(palettes))}

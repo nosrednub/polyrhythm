@@ -6,6 +6,7 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 
 ## What's new (2026-12-23)
 
+- Visuals: [Motion](#motion--motion-and-hold-still) (the whole figure sways, turns or tumbles in space, in every view), [Hold still](#motion--motion-and-hold-still) and [Backdrop](#backdrop--backdrop) (Chord light, Echo, Tide).
 - Layers and shapes: [a shape's own sound, mix and look](#shape-own--a-shapes-own-sound-mix-and-look) (Music, Mix and Visuals follow the shape picked in Layers, each setting the scene's unless the shape keeps its own) and [the Editing line](#edit-scope--editing-line-and-whole-scene) with Whole scene.
 
 ## What's new (2026-12-22)
@@ -1350,6 +1351,23 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: visual-layout.test.mjs :: Chains add one short path per voice group at 88 voices
 - test: library.test.mjs :: Chains is saved, validated, kept by Keep look and carried through backups
 - test: studio.browser.mjs :: Chains switches on in Visuals in both arrangements and is kept through reload
+
+### MOTION · Motion and Hold still
+- where: desktop and phone: Visuals → Movement & background; Hold still also on the stage while the scene has Motion
+- does: The whole figure moves in space with perspective, in every view and arrangement: Sway (gently to each side, facing you at each reunion), Turn (leans back and goes round) or Tumble (leans every way as it rolls). Nearer parts are larger and brighter, farther ones smaller and dimmer. Lean sets how far, Motion speed how fast; a round takes a whole share or a whole number of the scene's reunions, near 80 s at the start and never under about 25 s, and rests at speed 0. Strikes, targets, links and the places a click plays move together. It belongs to the whole scene, never changes the sound, eases when changed, is kept by Keep look, links and backups, and is never drawn by Randomize, Discovery or New scene. Hold still turns the figure to the front while the music plays, a device setting, on from the start where the system asks for reduced motion. The figure also faces you while Edit shapes is open. Without Motion a scene draws as before.
+- find: Motion | Lean | Motion speed | Hold still
+- test: motion.test.mjs :: every scene’s motion comes round with its reunions, slowly, and never shows the figure edge on
+- test: motion.test.mjs :: the lens has every canvas member the views use
+- test: motion.test.mjs :: a moving figure held still, or with its shapes being edited, draws exactly as without motion
+- test: motion.test.mjs :: Motion and Backdrop are saved, shared and kept in a look, and bad values are refused
+- test: studio.browser.mjs :: Motion: a click finds each voice where the turned figure draws it, Hold still stops the figure alone, and Backdrop is kept
+
+### BACKDROP · Backdrop
+- where: desktop and phone: Visuals → Movement & background
+- does: What the background draws, for the whole scene: Currents (the bass currents and harmony waves), Chord light (a soft curtain for each note of the chord, in the note's own place and colour, crossing over as the chord pad does, so notes two chords share stay lit), Echo (larger, fainter copies of the figure drift out behind it after each reunion and come home at the next) or Tide (a line of water for each voice; the water rises and the lines close into one at full alignment). Bass currents rest while another is chosen; the pools of chord colour stay, softer. Fewer folds, copies and steps at Light.
+- find: Backdrop
+- test: motion.test.mjs :: backdrops follow the scene: notes two chords share stay lit, echoes come home and the tide closes at a reunion
+- test: studio.browser.mjs :: Motion: a click finds each voice where the turned figure draws it, Hold still stops the figure alone, and Backdrop is kept
 
 ### BACKGROUND · Bass currents and Pass time
 - where: desktop and phone: Visuals

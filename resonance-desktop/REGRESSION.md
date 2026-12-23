@@ -607,3 +607,10 @@ The user reported that the live studio had become quieter, and asked for a way t
 - **S on a row** is the existing solo of Parts and Layers, stored with the scene as before. It adds to solos in other shapes, as there. The sustained bass and pad have no solo.
 - **Fixed: a solo of a Conversation, Harmonograph or piece part rests the other shapes** (`soloShapes`), as the Help tip already said and as voice and group solos did. Heard only in a scene saved with such a solo on and more than one shape.
 - **Changed: tips** open above a control when they would run off the bottom, and no longer cover it. Long ones were cut off there.
+
+## Motion, Backdrop and one note body (2026-12-23)
+
+- **Changed: how a note is drawn, in every scene.** Orbits and the views on its markers, Repeating groups, Harmonograph pens and the Ground clock share one body (`visualizers/body.ts`): a halo from Bloom, a dark edge, the colour, a pale heart. A strike swells and lights it for about a second. Melody bodies are 0.76 of their marker (was 0.64); Repeating groups' bodies are up to 7 px (was 6). A resting bass body is a little brighter: fill .16 (was .10), outline .62 (.50), heart .70 (.45); its strike is as bright as before.
+- **Changed: the lines behind are dimmer.** Orbit rings .27 (was .32) and .20 for the bass (.22), strike diamonds .42 (.54), cue rings from .20 (.34) and thinner, Repeating groups' trails .34 (.40) and narrower. Strike times, places, colours and sizes of figures are unchanged.
+- **New, optional: `motion` and `backdrop`.** Absent, a scene has no motion and the bass currents, as before; Hold still and Edit shapes draw the flat figure, call for call. Saved looks carry both. No built-in scene, Discovery version or generator sets them.
+- **With a Backdrop chosen,** the bass currents and harmony waves rest and the pools of chord colour are softer; Bass currents keeps its value for the way back.

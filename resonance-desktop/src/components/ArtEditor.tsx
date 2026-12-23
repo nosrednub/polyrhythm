@@ -4,10 +4,13 @@ import {artTransform,artLayers,duplicateArt,maxArtLayers,shapeSetting,type ArtLa
 import {type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {outline} from '../visualizers/ensemble.ts'
+import {holdStill} from '../visualizers/detail.ts'
 import {Hint} from './Hint.tsx'
 import {OwnMark} from './Dial.tsx'
 import {ShapesPlace} from './Guide.tsx'
 
+// The figure faces the front while its flat handles, or a path being drawn, are on the stage (Motion, lens.ts).
+function useFront(){useEffect(()=>{holdStill.editing=true;return ()=>{holdStill.editing=false}},[])}
 export function bounded(n:number,a:number,b:number){return Math.min(b,Math.max(a,n))}
 type EditProps={
   score:Score;layer:ArtLayer;select:(id:number)=>void
@@ -89,6 +92,7 @@ export function ArtEditor(props:EditProps&{back:()=>void}){
 }
 
 export function Handles(props:EditProps){
+  useFront()
   const {layer:l,pointTool='move'}=props,{patch,anchors,source}=useArtEdit(props)
   const frame=artTransform(l,0),gate=source.ensemble?.anchorGate??0
   const vertices=!source.camera?source.ensemble?.anchors:undefined
@@ -174,6 +178,7 @@ export function Handles(props:EditProps){
 
 // Drawing commits one new layer, so cancellation never touches the score.
 export function Pen({score,layer,select,update,close}:EditProps&{close:()=>void}){
+  useFront()
   const [points,setPoints]=useState<[number,number][]>([])
   const [hover,setHover]=useState<[number,number]>()
   const svg=useRef<SVGSVGElement>(null),reach=useRef(.045)

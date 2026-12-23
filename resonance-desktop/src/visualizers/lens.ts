@@ -300,5 +300,5 @@ for(const k of lensMembers)Object.defineProperty(Lens.prototype,k,{
   get(this:{c:CanvasRenderingContext2D}){return this.c[k]},set(this:{c:CanvasRenderingContext2D},v:never){(this.c as unknown as Record<string,unknown>)[k]=v}})
 
 // Registered for the stage (registry.ts): the studio loads this module when a scene first moves.
-stageViews.lens={pose:motionPose,blend:blendPose,isFlat,flat:flatPose,share:motionShare,
+stageViews.lens={pose:motionPose,blend:blendPose,isFlat,flat:flatPose,
   make:(c,s,w,h,pose,fine)=>new Lens(c,Math.min(w,h)*.436,pose,fine,lensFit(s,pose,w,h))}
