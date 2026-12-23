@@ -1,7 +1,7 @@
 import {Hint} from './Hint.tsx'
 import {useRef} from 'react'
 
-// A shape's setting (Music and Mix with a shape picked in Layers): a gold dot when the shape keeps
+// A shape's setting (Music, Mix and Visuals with a shape picked in Layers): a gold dot when the shape keeps
 // its own, a hollow one when an older scene's shape still differs from the scene; nothing when it follows.
 export type Own='own'|'scene'|'differs'
 export function OwnMark({state}:{state?:Own}){

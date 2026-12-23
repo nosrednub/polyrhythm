@@ -4,7 +4,7 @@ import {conversationDefaults} from '../engine/iris.ts'
 import {harmonographDefaults} from '../engine/pendulum.ts'
 import {pieceDefaults,pieceWork,workScore,pieceHarmony} from '../engine/piece.ts'
 
-const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré']
+const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Billiards']
 const tau=Math.PI*2
 function loop(f:(a:number)=>number[],segments=96){
   return Array.from({length:segments+1},(_,j)=>f(j*tau/segments).join(',')).join(' ')
@@ -35,6 +35,8 @@ export function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'|'Rosette'|'W
       case 'Orrery':return <><circle r="15"/><path d="M0-15L8.8 12.1-14.3-4.6H14.3L-8.8 12.1Z"/>{dot(0,-15)}</>
       // Two ring gratings a little apart: their moiré.
       case 'Moiré':return <>{[3,7,11,15,-3,-7,-11,-15].map(r=><circle key={r} r={Math.abs(r)} cx={r>0?-1.6:1.6} strokeWidth=".8"/>)}{dot(0,-15)}</>
+      // A table on its corner and a ball rolling at 2:3.
+      case 'Billiards':return <><path d="M0-17L17 0 0 17-17 0Z"/><path d="M0-17L5.7 11.3-8.5 8.5-11.3-5.7 17 0" strokeWidth="1"/>{dot(5.7,11.3)}</>
       case 'Epicycles':{
         const arm=(a:number)=>[[8.7,1],[4.4,-4],[2.9,6]].reduce((p,[L,n])=>[p[0]+L*Math.sin(n*a),p[1]-L*Math.cos(n*a)],[0,0])
         const joints=[0,1,2,3].map(k=>[[8.7,1],[4.4,-4],[2.9,6]].slice(0,k).reduce((p,[L,n])=>[p[0]+L*Math.sin(n*.5),p[1]-L*Math.cos(n*.5)],[0,0]))

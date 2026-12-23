@@ -12,7 +12,7 @@ export const entries=[
   // Shape properties (Edit shapes on, in the editor): the layer picked in Layers.
   ...tools('Design','Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Shape instrument|Semitones|Level %'),
   ...tools('Library','Saved scenes|Rename|Delete'),
-  ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Points per turn|Rotate points|Trigger points|Point motion|View triggers|Bell angle|Bow angle|Gate tilt|Wavefront|Terraces|Breath|Figure ratio|Master tempo|Cycle length|Duration in seconds|Start|Jump to together|Jump to apart|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos|Harmony','Individual voices'),
+  ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Points per turn|Rotate points|Trigger points|Point motion|View triggers|Bell angle|Bow angle|Gate tilt|Wavefront|Terraces|Breath|Figure ratio|Slope|Master tempo|Cycle length|Duration in seconds|Start|Jump to together|Jump to apart|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos|Harmony','Individual voices'),
   ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift|Points per lap|Rotate lap points','Repeating groups'),
   ...tools('Parts','Part instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
   ...tools('Parts','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Add|Duplicate|Remove|Inward|Outward','Individual voices'),
@@ -69,9 +69,10 @@ export const entries=[
   ...tools('Scene','Layers panel|Layer visibility|Mute layer|Solo layer|Lock layer|Layer order|Layer groups'),
   // Its header and tools: Edit shapes, Add shape (Draw path inside), and the selected layer's Duplicate, Delete and order.
   ...tools('Scene','Edit shapes|Add shape|Draw path|Duplicate shape|Delete shape|Send back|Bring forward'),
-  // A shape picked in Layers: its own sound (Music) and mix (Mix), and Whole scene above every tab.
+  // A shape picked in Layers: its own sound (Music), mix (Mix) and look (Visuals), and Whole scene above every tab.
   ...tools('Music','Editing|Shape octave|Reset sound to scene|Reset melody to scene|Whole scene'),
   ...tools('Mix','Shape level|Shape pan|Effects send|Reset mix to scene'),
+  ...tools('Visuals','Reset look to scene'),
   // Sound designer (Music, under the instruments): user sounds, their dials, keyboard and files.
   // Last, so Save as preset and Export backup rank first for 'save as' and 'export'.
   ...tools('Music','Sound designer|Your sounds|Base sound|Brightness|Overtones|Stretch|Ring time|High fade|Swell|Hardness|Body|Detune|Tail|Touch|Sound level|Exciter|Keyboard|Play chord|Reset dials|Save as new sound|Update sound|Duplicate sound|Rename sound|Delete sound|Use as instrument|Export sound|Import sound')
@@ -157,6 +158,7 @@ export const aliases:Record<string,string>={
   'Bell angle':'view rhythm pendulum bell lilt long short swing figure','Bow angle':'view rhythm strings bow slant lilt figure',
   'Gate tilt':'view rhythm orbits tilt tilted slanted gate line roll even roll figure','Wavefront':'view rhythm ripples wave front roll quickens outward square root figure',
   'Terraces':'view rhythm cascade terrace terraces floor steps chord per group landing figure','Breath':'view rhythm spokes breath ring depth roll inward hub figure',
+  Slope:'view rhythm billiards ball angle cushions bounce two against three 2:3 3:4 3:5 4:5 cross rhythm figure',
   'Figure ratio':'view rhythm lissajous knot cell ratio long short gaps 3:2 figure',
   'View triggers':'pendulum center edge targets','Trigger points':'custom moving markers diamonds',
   'Points per turn':'left right both sides other side opposite two points three four more strikes more often where notes play trigger positions strike places sooner long paths slow voices',
@@ -176,7 +178,7 @@ export const aliases:Record<string,string>={
   'Chorus':'width wide wider stereo doubling double detune detuned thicker ensemble','Chorus rate':'chorus speed modulation wobble drift',
   'Reflections':'early reflections room walls real room first echoes','Room size':'reflections small large hall walls distance',
   'Shimmer':'halo octave fifth twelfth sparkle ambient heavenly angelic overtones','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue background',
-  'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous spokes starburst radial rays arms plate chladni cymatics sand vibrating square figures nodal lines seeds sunflower phyllotaxis golden angle fibonacci spiral flower head epicycles fourier arms chain spirograph drawing pen rose mandala orrery planets solar system kepler venus earth trappist resonance conjunction moire moiré interference gratings fringes silk optical',
+  'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous spokes starburst radial rays arms plate chladni cymatics sand vibrating square figures nodal lines seeds sunflower phyllotaxis golden angle fibonacci spiral flower head epicycles fourier arms chain spirograph drawing pen rose mandala orrery planets solar system kepler venus earth trappist resonance conjunction moire moiré interference gratings fringes silk optical billiards pool snooker table ball cushion bounce carom',
   'Arm spin':'epicycles arms direction backwards reverse counter rotate alternate forward clockwise anticlockwise star petals fourier',
   'Arm lengths':'epicycles arms size length falloff harmonic golden ratio phi fourier reach',
   'Connect MIDI':'midi keyboard controller piano keys plug in device usb web midi connect daw logic bitwig ableton vst au iac',
@@ -207,6 +209,7 @@ export const aliases:Record<string,string>={
   'Shape pan':'layer pan shape stereo left right balance place per layer',
   'Effects send':'reverb send wet dry echo amount layer shape per layer space distance',
   'Reset mix to scene':'inherit follow scene pan send layer shape revert override centre center',
+  'Reset look to scene':'inherit follow scene palette colour color trail bloom links chains layer shape revert override per layer visuals',
   'Rings':'iris circles how many rings beads attention heads',
   'Ring turns':'iris turns speeds ratios counting primes fibonacci rich polyrhythm',
   'Agreement':'coincide coincidence together how many rings agree threshold sparse sparser denser voice notes k',
@@ -278,6 +281,7 @@ export const prerequisites:Record<string,[string,string]>={
   'Bell angle':['Note trigger','Choose View rhythm on the Pendulums view.'],'Bow angle':['Note trigger','Choose View rhythm on the Strings view.'],
   'Gate tilt':['Note trigger','Choose View rhythm on the Orbits view.'],'Wavefront':['Note trigger','Choose View rhythm on the Ripples view.'],
   'Terraces':['Note trigger','Choose View rhythm on the Cascade view.'],'Breath':['Note trigger','Choose View rhythm on the Spokes view.'],
+  Slope:['Note trigger','Choose View rhythm on the Billiards view.'],
   'Figure ratio':['Note trigger','Choose View rhythm on the Lissajous view.'],
   'Arm spin':['View','Choose Epicycles.'],'Arm lengths':['View','Choose Epicycles.'],
   'Master tempo':['Cycle length','For fixed turns use Speed above the stage, or choose a beat count.'],
@@ -306,6 +310,7 @@ export const prerequisites:Record<string,[string,string]>={
   'Shape pan':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
   'Effects send':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
   'Reset mix to scene':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
+  'Reset look to scene':['Editing','Pick a shape in Layers first. Visuals then shows its own look.'],
   // MIDI controls show once the browser allows MIDI.
   'MIDI input':['Connect MIDI','Press Connect MIDI first.'],
   'Keyboard sound':['Connect MIDI','Press Connect MIDI first.'],
@@ -342,6 +347,7 @@ export const unavailable:Record<string,string[]>={
   'Reset sound to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
   'Reset melody to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
   'Reset mix to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
+  'Reset look to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
   // The header: Undo and Redo before anything has been edited or undone.
   Undo:['Make an edit first.','Make an edit first.'],Redo:['Available after Undo.','Available after Undo.'],
   // Feel's Drift dial, disabled where timing must stay exact: [Conversation; Harmonograph; a piece].

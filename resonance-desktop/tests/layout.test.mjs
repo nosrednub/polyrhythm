@@ -8,7 +8,7 @@ import {presets,note,palettes,scales,chordAt,pitchLayouts,melodyShapes,baseVoice
 import {turns} from '../src/engine/rhythm.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {validateScore,parseBackup} from '../src/engine/library.ts'
-import {artOrigin,duplicateArt,artClock,shareMusic} from '../src/engine/art.ts'
+import {artOrigin,duplicateArt,artClock,shareScene} from '../src/engine/art.ts'
 import {pentatonicOf} from '../src/engine/shape.ts'
 import {frozenPreset} from './presets-0.10.mjs'
 import {pale,laneBand} from '../src/visualizers/lanes.ts'
@@ -251,7 +251,7 @@ test('both settings validate, survive a backup round trip and reach shape layers
     assert.throws(()=>validateScore({...structuredClone(presets[7]),...bad}))
   const copy=duplicateArt(presets[7],artOrigin)
   const stacked={...presets[7],stack:[artOrigin,copy]}
-  const shared=shareMusic(stacked,{melodyShape:'Pentatonic'})
+  const shared=shareScene(stacked,{melodyShape:'Pentatonic'})
   assert.equal(artClock(shared,shared.stack[1]).score.melodyShape,'Pentatonic')
 })
 test('musicality checker: shaped busy presets have no duplicate voices and pitch follows position',async()=>{

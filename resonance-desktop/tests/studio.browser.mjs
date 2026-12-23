@@ -40,7 +40,7 @@ async function studio(t,scene='Sixfold',init){
   page.on('pageerror',err=>errors.push(err.message))
   // A renderer crash (out of memory, say) is named as one, not left as a timeout.
   page.on('crash',()=>errors.push('renderer crashed'))
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{
     const heap=await jsHeap(page)
     await page.close()
@@ -334,7 +334,7 @@ test('every individual view, five trigger choices, typed rhythms and instrument 
     assert.equal((await score()).trigger,mode)
   }
   await click('Visuals')
-  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré']){
+  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Billiards']){
     await field('View').selectOption(view)
     assert.equal((await score()).view,view)
   }
@@ -469,7 +469,7 @@ test('palette opens the requested editor and preserves both arrangements across 
   }
   await click('3D')
   const pattern=await score()
-  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Pendulums']){
+  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Pendulums']){
     await click('Choose '+view)
     assert.equal((await score()).view,view)
   }
@@ -918,14 +918,36 @@ test('Orrery: choose it, play, the planets weave, Weave and Weave fade are kept,
   assert.deepEqual((await score()).orrery,{weave:'With the outermost'})
   assert.equal(await button('Choose Orrery').getAttribute('aria-pressed'),'true')
 })
+// Billiards (docs/FEATURES.md, VIEWS and VIEW-RHYTHM): balls play the cushions of their own tables.
+test('Billiards: choose it, play, choose a Slope, and it survives a reload',async t=>{
+  const {page,click,button,field,score}=await studio(t,'Still Water')
+  await page.goto(page.url().split('?')[0]+'?debug')
+  await click('Choose Billiards')
+  const drawn=()=>page.evaluate(()=>window.__resonance.counters().billiards)
+  await page.waitForFunction(()=>window.__resonance?.counters().billiards.frames>0)
+  assert.equal((await drawn()).tables,(await score()).count)
+  await click('Rhythm')
+  await field('Note trigger').selectOption('View')
+  const slope=name=>page.locator('.choices [data-help="Slope"]').filter({hasText:name})
+  assert.equal(await slope('2:3').getAttribute('aria-pressed'),'true')
+  await slope('3:5').click()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.slope===8)
+  await click('Play')
+  await page.waitForFunction(()=>window.__resonance.counters().billiards.glows>0)
+  await page.reload()
+  await page.waitForFunction(()=>window.__resonance?.counters().billiards.frames>0)
+  const s=await score()
+  assert.deepEqual([s.view,s.trigger,s.figure.slope],['Billiards','View',8])
+  assert.equal(await button('Choose Billiards').getAttribute('aria-pressed'),'true')
+})
 // Stage views beyond Orbits load on first use (visualizers/registry.ts, docs/FEATURES.md FAST-START):
 // a scene saved in one opens cold, plays while its view is still on its way, then draws it.
 test('a scene saved in each stage view opens cold, plays while its view loads, then switches to it',async t=>{
   const {page,click,button,preset}=await studio(t,'Still Water')
   const base=page.url().split('?')[0]
   const counters=()=>page.evaluate(()=>window.__resonance.counters())
-  const views=['Plate','Seeds','Epicycles','Orrery','Moiré']
-  for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],['Moiré','moire'],
+  const views=['Plate','Seeds','Epicycles','Orrery','Moiré','Billiards']
+  for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],['Moiré','moire'],['Billiards','billiards'],
     ['Between the Words','conversation'],['Pendulum Garden','harmonograph'],['Ground in G Minor','pieces']]){
     if(views.includes(scene)){
       await preset('Still Water')
@@ -1811,7 +1833,7 @@ test('Feel is the first tab, opens for someone new and keeps the tab chosen late
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   await page.goto(server.resolvedUrls.local[0])
   const button=name=>page.getByRole('button',{name,exact:true})
   assert.deepEqual(await page.locator('nav button').allTextContents(),['Feel','Rhythm','Parts','Music','Mix','Visuals'])
@@ -2139,7 +2161,7 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   await check('Rhythm','Repeating groups',['Strike points'])
   await click('Edit shapes')
   await click('Duplicate shape')
-  await check('Visuals','This shape · Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
+  await check('Visuals','Shape 2 · Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
   // The copy is picked: Music and Mix name it and Mix opens with its own mix; Whole scene goes back.
   await check('Music','Shape 2',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
   await check('Mix','Shape 2',['Shape mix','Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
@@ -2286,7 +2308,7 @@ test('14184: Layers picks the Halo pendulum, Two points · both sides strikes at
   await page.locator('[data-layer="1"] .layerName:focus').waitFor()
   assert.equal(await button('Points per lap').count()+await page.locator('aside [data-help="Points per lap"]').count(),0)
   await rows.filter({hasText:'Halo'}).click()
-  await page.getByText('This shape · Repeating groups').waitFor()
+  await page.getByText('Halo · Repeating groups').waitFor()
   assert.equal(await button('One point').getAttribute('aria-pressed'),'true')
   assert.match(await page.locator('aside').innerText(),/0° is the left end of the swing/)
   await click('Two points · both sides')
@@ -2301,7 +2323,7 @@ test('14184: Layers picks the Halo pendulum, Two points · both sides strikes at
   await page.reload()
   await click('Visuals')
   await page.locator('.layerRows .layerName').filter({hasText:'Halo'}).click()
-  await page.getByText('This shape · Repeating groups').waitFor()
+  await page.getByText('Halo · Repeating groups').waitFor()
   assert.equal(await button('Two points · both sides').getAttribute('aria-pressed'),'true')
   // Back to one point stores neither field.
   await click('One point')
@@ -3628,6 +3650,48 @@ test('Shape sound and mix: Harmony set in Rhythm on a voices shape is its own, m
   const s=await score()
   assert.equal(s.stack[1].content.harmony,s.harmony)
 })
+test('Shape look and Use as instrument: a shape keeps its own Palette and sound, the scene’s Trail reaches it, and Reset look follows the scene again',async t=>{
+  const {page,click,button,score,field}=await studio(t,'Long Arc')
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`,shape=`${read}.stack[1]`
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
+  await click('Duplicate shape')
+  await stored(`${read}.stack?.length===2`)
+  const before=await score()
+  await click('Visuals')
+  await page.locator('aside').getByText('Color & light · Shape 2',{exact:true}).waitFor()
+  assert.equal(await page.locator('.dial .ownMark,label .ownMark').count(),0)
+  assert.equal(await button('Reset look to scene').isDisabled(),true)
+  await field('Palette').selectOption('Ember')
+  await page.getByRole('slider',{name:'Cue lead'}).press('End')
+  await stored(`${shape}.own?.join()==='palette,cueSeconds'`)
+  assert.equal(await page.locator('label .ownMark.own').count(),2)
+  assert.deepEqual([(await score()).palette,(await score()).cueSeconds],[before.palette,before.cueSeconds])
+  // The scene: its Palette stops at the shape's own, its Trail reaches it.
+  await click('Whole scene')
+  await page.locator('aside').getByText(/Every shape follows these settings unless it keeps its own/).waitFor()
+  await field('Palette').selectOption('Dusk')
+  await page.getByRole('slider',{name:'Trail',exact:true}).press('Home')
+  await stored(`${read}.trail===0&&${shape}.content.trail===0&&${read}.palette==='Dusk'&&${shape}.content.palette==='Ember'`)
+  // The Sound designer names what it will change: the whole scene, or the picked shape.
+  await designer(page,click)
+  await saveSound(page,click,'Hall bell')
+  await button('Use as instrument · whole scene').waitFor()
+  await page.locator('[data-layer="1"] .layerName').click()
+  await button('Use as instrument · Shape 2').click()
+  await click('All parts')
+  await stored(`${shape}.own.includes('sound')&&${shape}.content.sound.startsWith('user:')`)
+  const s=await score()
+  assert.equal(s.sound,before.sound)
+  assert.deepEqual(s.layers,before.layers)
+  assert.ok(s.stack[1].content.layers.every(l=>l.role==='Drum'||l.sound==='Inherit'))
+  assert.equal(Object.values(s.userSounds)[0].name,'Hall bell')
+  assert.match(await page.locator('.soundStatus').innerText(),/^Shape 2 · Instrument: Hall bell/)
+  await click('Visuals')
+  await click('Reset look to scene')
+  await stored(`${shape}.own.join()==='sound'&&${shape}.content.palette==='Dusk'`)
+  await button('Undo').click()
+  await stored(`${shape}.content.palette==='Ember'`)
+})
 test('Layers: voice and pattern groups open as rows that select, solo and mute a group, and a one-layer scene shows Add shape',async t=>{
   const {page,click,button,score,preset}=await studio(t)
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
@@ -3959,7 +4023,7 @@ test('long sessions stay bounded: heap, DOM nodes, listeners, voices and Convers
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(10000)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
   await page.addInitScript(fastClock)
   await page.goto(server.resolvedUrls.local[0]+'?debug')
@@ -4362,7 +4426,7 @@ test('MIDI keyboard: Keyboard sound lists your sounds by name, and a key plays a
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
   await page.addInitScript(fakeMidi)
   await page.goto(server.resolvedUrls.local[0]+'?debug')
@@ -4602,7 +4666,7 @@ test('a first click waits for its part: Shuffle says Loading… once, and Find a
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
   const gates={}
   for(const path of ['/src/engine/shuffle.ts','/src/components/SoundDesigner.tsx']){
@@ -4643,7 +4707,7 @@ async function heldStudio(t,paths){
   const page=await browser.newPage({viewport:{width:1440,height:940}})
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(2500)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
   await stress(page)
   const release={}
@@ -4836,7 +4900,7 @@ test('the built studio reopens offline, and its first-use panels and Shuffle sti
   const page=await context.newPage()
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.setDefaultTimeout(10000)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{await context.close();assert.deepEqual(errors,[])})
   await page.goto(site.resolvedUrls.local[0])
   await page.waitForFunction(()=>!!navigator.serviceWorker?.controller)

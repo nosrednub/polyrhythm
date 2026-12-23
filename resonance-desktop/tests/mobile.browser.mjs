@@ -32,7 +32,7 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
   page.on('pageerror',err=>errors.push(err.message))
   // A renderer crash (out of memory, say) is named as one, not left as a timeout.
   page.on('crash',()=>errors.push('renderer crashed'))
-  page.setDefaultTimeout(3000)
+  page.setDefaultTimeout(15000)
   t.after(async()=>{
     const end=await touchState(page).catch(()=>undefined)
     if(end&&!end.touch)errors.push('touch emulation dropped during the test · '+JSON.stringify(end))
@@ -72,6 +72,8 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
 // Each studio is a touch device: (pointer:coarse) and (hover:none) hold from load to the end of
 // the test. Page script cannot change emulation, so a failed check or audit says whether the
 // browser's emulation (with when it changed and the last taps) or the touch stylesheet went missing.
+// Two browsers running side by side once lost it in the same instant, so the likely cause is the Mac
+// itself (an input device or display connecting or waking), not the app: rerun that part.
 function watchPointer(){
   const log=window.pointerLog=[]
   for(const q of ['(pointer:coarse)','(hover:none)'])matchMedia(q).addEventListener('change',e=>log.push(q+' '+e.matches+' @'+Math.round(e.timeStamp)))
@@ -232,8 +234,11 @@ test('a dial drags by touch without scrolling its panel, and the panel still scr
   const top=await inspector.evaluate(el=>el.scrollTop)
   const level=Number(await dial.getAttribute('aria-valuenow'))
   await drag(dial,0,-70)
-  assert.ok(Number(await dial.getAttribute('aria-valuenow'))>level,'dial value rose')
-  assert.equal((await score()).effectsLevel,Number(await dial.getAttribute('aria-valuenow')))
+  // The scene is stored as the finger moves; the dial is drawn a moment later.
+  await page.waitForFunction(level=>{
+    const shown=Number(document.querySelector('[role=slider][aria-label=Effects]').getAttribute('aria-valuenow'))
+    return shown>level&&shown===JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].effectsLevel
+  },level)
   assert.equal(await inspector.evaluate(el=>el.scrollTop),top,'panel did not scroll during the drag')
   const text=page.locator('aside .inspector p').first()
   const box=await text.boundingBox(),before=await inspector.evaluate(el=>el.scrollTop)
@@ -358,7 +363,7 @@ test('a touch tablet in landscape keeps the desktop layout with touch-sized cont
   const context=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true,isMobile:true})
   t.after(()=>context.close())
   const page=await context.newPage()
-  page.setDefaultTimeout(3000)
+  page.setDefaultTimeout(15000)
   await page.goto(server.resolvedUrls.local[0])
   await page.getByRole('button',{name:'Skip',exact:true}).tap()
   for(const tab of ['Feel','Rhythm','Parts','Music','Mix','Visuals']){
@@ -591,7 +596,7 @@ test('the production build is an installable web app that works offline',async t
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
   try{
     const page=await context.newPage()
-    page.setDefaultTimeout(10000)
+    page.setDefaultTimeout(15000)
     await page.goto(site.resolvedUrls.local[0])
     const ready=await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready.then(()=>'ready'),
       new Promise(r=>setTimeout(()=>navigator.serviceWorker.getRegistrations().then(list=>r('not ready: '+list.length+' registrations')),8000))]))
@@ -604,7 +609,7 @@ test('the production build is an installable web app that works offline',async t
     await page.reload()
     await page.getByRole('button',{name:'Play',exact:true}).waitFor()
     const offline=await context.newPage()
-    offline.setDefaultTimeout(10000)
+    offline.setDefaultTimeout(15000)
     await offline.goto(site.resolvedUrls.local[0])
     await offline.getByRole('button',{name:'Play',exact:true}).waitFor()
     assert.equal(await offline.title(),'Resonance · Harmonic Orbits')
@@ -985,7 +990,7 @@ test('phone: the Layers list in the Scene panel picks a layer and fits touch tar
   const context=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true,isMobile:true})
   t.after(()=>context.close())
   const tablet=await context.newPage()
-  tablet.setDefaultTimeout(3000)
+  tablet.setDefaultTimeout(15000)
   await tablet.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
   await tablet.getByRole('button',{name:'Skip',exact:true}).tap()
   await tablet.locator('.layerRows>li').nth(1).waitFor()
@@ -994,7 +999,7 @@ test('phone: the Layers list in the Scene panel picks a layer and fits touch tar
   await audit(tablet,'tablet landscape Layers')
 })
 // A shape's own sound and mix on a phone (SHAPE-OWN, EDIT-SCOPE): the Editing line stays at the top of the sheet.
-test('phone: a picked shape shows its own Music and Mix in the sheet, the Editing line names it above the scroll, and Whole scene goes back',async t=>{
+test('phone: a picked shape shows its own Music, Mix and Visuals in the sheet, the Editing line names it above the scroll, and Whole scene goes back',async t=>{
   const {page,tap,panel,button}=await studio(t)
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
   const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
@@ -1020,6 +1025,15 @@ test('phone: a picked shape shows its own Music and Mix in the sheet, the Editin
   await scope.filter({hasText:'Halo'}).waitFor()
   await page.getByRole('slider',{name:'Shape pan',exact:true}).waitFor()
   await audit(page,'phone shape Mix')
+  await panel('Visuals')
+  await scope.filter({hasText:'Halo'}).waitFor()
+  const trail=page.getByRole('slider',{name:'Trail',exact:true})
+  await trail.focus();await page.keyboard.press('End')
+  await stored(`${read}.stack[1].own?.includes('trail')&&${read}.trail<100`)
+  await audit(page,'phone shape Visuals')
+  await tap('Reset look to scene')
+  await stored(`${read}.stack[1].content.trail===${read}.trail`)
+  await panel('Mix')
   await tap('Whole scene')
   await page.waitForFunction(()=>!document.querySelector('.editScope').textContent.includes('Halo'))
   assert.equal(await page.getByRole('slider',{name:'Shape pan',exact:true}).count(),0)

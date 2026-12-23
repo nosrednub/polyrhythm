@@ -4,6 +4,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Billiards](docs/FEATURES.md#views--individual-views): a new view where each voice is a ball on its own table, with a View rhythm of its own (Slope) that plays one pair of cushions against the other; two built-in scenes, Corner to Corner and Carom.
 - [Moiré](docs/FEATURES.md#views--individual-views): a new view where each voice turns a fine grating and their interference draws large, slow fans, swirls and waves that change as often as the voices' turns differ and clear as they meet; [Grating and Line density](docs/FEATURES.md#moire-grating--grating-and-line-density-moiré) choose Rings, Spokes or Lines and how fine.
 - [Silk and Rosette](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): built-in Moiré scenes, four Glass Bell voices one turn apart over a Drawbar Organ, and a wave of six on Spokes.
 - [Pieces](docs/FEATURES.md#pieces--pieces-scenes-variations-over-a-ground-a-piece-as-written-or-played-live): a fifth arrangement for slow piano music. Voices improvise variations over a repeating ground, a piece plays as written, or a MIDI keyboard drives the stage. Three built-in scenes: Ground in G Minor (after Handel's Passacaglia), Broken Chords in C and Prelude in C (after Bach's Prelude in C). Design notes: [docs/plans/pieces.md](docs/plans/pieces.md).
@@ -47,7 +48,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 - [Layers panel](docs/FEATURES.md#layers-panel--layers-shape-layers-and-their-groups): every shape layer in one list, with an eye, a separate mute, Solo and a lock.
 - [Edit shapes](docs/FEATURES.md#shape-layers--shape-layers): pick a shape in Layers; its properties open on the right.
 - [Parts tab](docs/FEATURES.md#workspace-layout--studio-layout-and-editor-tabs): the Layers tab is now Parts, with Part instrument and [Group part](docs/FEATURES.md#group-layers--group-parts-and-auto-spread). Old names still work in Find a tool.
-- [View rhythm](docs/FEATURES.md#view-rhythm--view-rhythm-bell-bow-gate-tilt-wavefront-terraces-breath-knot): a rhythm from each view's shape (Bell, Bow, Gate tilt, Wavefront, Terraces, Breath, Knot).
+- [View rhythm](docs/FEATURES.md#view-rhythm--view-rhythm-bell-bow-gate-tilt-wavefront-terraces-breath-knot-slope): a rhythm from each view's shape (Bell, Bow, Gate tilt, Wavefront, Terraces, Breath, Knot).
 - [Points per turn](docs/FEATURES.md#point-presets--points-per-turn-and-rotate-points) and [Points per lap](docs/FEATURES.md#lap-points--points-per-lap-and-rotate-points-repeating-groups): more strike points in one choice.
 - [Start Together or Apart](docs/FEATURES.md#start--start-together-or-apart): watch the voices separate or come together.
 - [Bass voices](docs/FEATURES.md#bass-voices--bass-voices-add-chord-root-changes-chord-dynamics-and-octave): a slow bass that can change the chord.
