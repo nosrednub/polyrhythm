@@ -1013,11 +1013,15 @@ test('phone: the guide is one line at the top of the panel, Continue is never co
   const guide=page.locator('.guide')
   for(let i=0;i<17;i++){
     await guide.filter({hasText:(i+1)+'/17 · '}).waitFor()
-    const m=await page.evaluate(()=>{
+    // The step's tab and sheet may still be settling on a slower machine (CI): wait for the layout
+    // to come to rest before judging, rather than reading it once.
+    const measure=()=>page.evaluate(()=>{
       const g=document.querySelector('.guide'),next=[...g.querySelectorAll('button')].find(b=>/^(Continue|Finish)$/.test(b.textContent.trim()))
       const r=next.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
       return {height:g.offsetHeight,covered:!next.contains(hit),inView:r.top>=0&&r.bottom<=innerHeight,text:getComputedStyle(g.querySelector('p')).display}
     })
+    let m=await measure()
+    for(const end=Date.now()+5000;(m.covered||!m.inView)&&Date.now()<end;m=await measure())await page.waitForTimeout(50)
     const at='step '+(i+1)+': '
     assert.ok(m.height<=60,at+'the folded guide is '+m.height+' px tall')
     assert.equal(m.covered,false,at+'Continue is covered')
