@@ -176,7 +176,7 @@ export const aliases:Record<string,string>={
   'Groups':'add group more groups fewer groups remove group','Zoom':'camera 3D closer farther magnify','3D depth':'depth camera perspective folds distance','Camera tilt':'tilt angle perspective pitch up down above overhead view from above camera 3D',
   'Camera turn':'turn rotate spin yaw angle around orbit camera 3D',
   'Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Key':'tonic home note root transpose minor major',
-  'Scale':'mode major minor dorian key','Instrument':'sound timbre piano tone voice inherit change switch pick choose instruments organ drawbar drone sustain sustained held hold sub breath breathy bowed strings cello','Star field':'stars sky','Detail':'quality performance slow lag laggy stutter smooth battery fast lighter simpler less busy cluttered too much clutter seeds threads frame rate fps','Bloom':'glow light','Trail':'tails streaks fade',
+  'Bass instrument':'sustained bass bed drone organ drawbar pipe organ sustain held sub bowed strings low strings tone under chords','Scale':'mode major minor dorian key','Instrument':'sound timbre piano tone voice inherit change switch pick choose instruments organ drawbar drone sustain sustained held hold sub breath breathy bowed strings cello','Star field':'stars sky','Detail':'quality performance slow lag laggy stutter smooth battery fast lighter simpler less busy cluttered too much clutter seeds threads frame rate fps','Bloom':'glow light','Trail':'tails streaks fade',
   'Discovery number':'shuffle seed recall',
   'Rings':'iris circles how many rings beads attention heads',
   'Ring turns':'iris turns speeds ratios counting primes fibonacci rich polyrhythm',

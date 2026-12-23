@@ -56,9 +56,10 @@ const randomSpans=[1/64,1/32,1/16,.125,.25,.5,1]
 const randomModes=['Fixed','Rise','Fall','Bounce','Wander']
 const randomShifts=[-12,-7,-5,0,5,7,12]
 const randomRates=[.25,.5,1,2]
-// Version 1 draws from the instruments that existed when it was made, so a seed keeps its sounds
-// when instruments are appended (tests/fixtures/random-v1.json).
+// Version 1 draws from the instruments and bass beds that existed when it was made, so a seed keeps
+// its sounds when more are appended (tests/fixtures/random-v1.json).
 const randomV1Instruments=instruments.slice(0,18)
+const randomV1Beds=(Object.keys(bassPatches) as (keyof typeof bassPatches)[]).slice(0,4)
 const randomInstrument=(d:Draw):Instrument=>d.pick(randomV1Instruments)
 const roundTo=(n:number,step:number)=>Math.round(Math.round(n/step)*step*1e6)/1e6
 
@@ -77,7 +78,7 @@ function drawMusic(s:Score,d:Draw,grouped:boolean){
     s.progression=Array.from({length:d.int(1,8)},()=>d.int(0,steps-1))
   }
   s.chordSpan=grouped?1/d.pick([1,2,4,8,16,32,64]):d.pick(randomSpans)
-  s.bassSound=d.pick(Object.keys(bassPatches) as (keyof typeof bassPatches)[])
+  s.bassSound=d.pick(randomV1Beds)
   s.bassOctave=d.int(-1,1)
   s.bassOffset=d.pick(randomShifts)
   const voiceOctave=d.int(-2,1)

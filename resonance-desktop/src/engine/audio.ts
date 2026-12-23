@@ -500,6 +500,15 @@ export class Mixer {
       // Gentle beating in the upper harmonics leaves the lowest pitch centered.
       tone(fundamental*2+.37,.046,-.28,this.bass)
       tone(fundamental*3-.24,.036,.28,this.bass)
+    }else if(patch==='Drawbar organ'){
+      // A faint slow chorus on the 4' and 2', as the struck Drawbar Organ has.
+      tone(fundamental*2+.31,.018,-.2,this.bass)
+      tone(fundamental*4-.23,.008,.2,this.bass)
+    }else if(patch==='Low strings'){
+      // A second desk of players a little off on the upper harmonics, spread wider.
+      tone(fundamental*2+.29,.04,-.32,this.bass)
+      tone(fundamental*3-.21,.03,.32,this.bass)
+      tone(fundamental*4+.17,.018,-.16,this.bass)
     }
     const padLevel=Math.min(1,Math.sqrt(4/chord.pad.length))
     chord.pad.forEach((m,j)=>{

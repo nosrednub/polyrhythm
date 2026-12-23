@@ -87,9 +87,9 @@ Per-note render time, and the total to render all 88 keys × 3 layers:
 | Singing Bowl | 2.1 | 3.8 | 550 | 174 | 0.42 |
 | Soft Pad | 7.2 | 17.6 | 1892 | 191 | 0.39 |
 | Warm Bass | 0.6 | 2.7 | 170 | 71 | 0.15 |
-| Drawbar Organ | 3.4 | 10.9 | 894 | 206 | 0.41 |
-| Low Strings | 6.7 | 16.9 | 1761 | 160 | 0.82 |
-| Breath Sub | 2.0 | 5.3 | 523 | 172 | 0.41 |
+| Drawbar Organ | 3.3 | 9.3 | 864 | 206 | 0.41 |
+| Low Strings | 6.8 | 16.4 | 1805 | 177 | 0.82 |
+| Breath Sub | 2.0 | 5.4 | 528 | 172 | 0.41 |
 | Body | 0.6 | 2.9 | 165 | 97 | 0.35 |
 
 Everything together is 5.2–6.5 s (times vary by about 25 % between runs) and 1.27 GB, so the full keyboard must not be pre-rendered.
@@ -259,7 +259,7 @@ Drawbar Organ, Low Strings and Breath Sub are for Bass voices: they hold the cho
 | Low Strings | 0.50 | −3.0 (−5.3 to −0.5) | −1.6 |
 | Breath Sub | 0.44 | −3.0 (−4.1 to −1.7) | −1.0 |
 
-- **Where.** Every instrument menu (Pads & bass), the Sound designer's bases (its keyboard plays them from C1, as for Warm Bass), and three New scene bass families over the closest chord bed: Drawbar organ over Pipe organ, Low strings over Bowed bass, Breath sub over Sub bass. Their fallback patch is Pad (organ, strings) or Sine (sub).
+- **Where.** Every instrument menu (Pads & bass), the Sound designer's bases (its keyboard plays them from C1, as for Warm Bass), and three New scene bass families over their chord beds: Drawbar organ and Low strings over the matching new Bass instrument beds (oscillator tables in `bassPatches` with the same slow beating, fundamentals 0.24 and 0.22), Breath sub over Sub bass. Their fallback patch is Pad (organ, strings) or Sine (sub).
 
 ## The original patches as Sound designer bases
 
@@ -291,4 +291,4 @@ Through the real Mixer in an OfflineAudioContext at 48 kHz. A click is measured 
 | Sine (base) | −8.5 | −9.8 | −10.0 | −9.1 | 0.26 | 0.7 |
 | Saw (base) | −12.4 | −9.9 | −9.8 | −9.8 | 0.07 | 1.5 |
 
-The other original patches as bases read like Sine and Saw (Marimba ends before its damper). No sound clicks at any event (the organ's +0.1 dB at a stop is the fade simply continuing the held tone), and no dense chord comes near the knee. The struck instruments get quieter toward the top of the range, smoothly (no step between neighbouring registers over 3.7 dB, Harp's), as their decays shorten; that is their character and is left alone. `tests/sound-quality.test.mjs` holds the render-level checks (onset, spread and steps, the bass family's hold and spectrum, the legacy bases) and the browser test "Sound quality: …" the Mixer-level ones.
+The other original patches as bases read like Sine and Saw (Marimba ends before its damper). No sound clicks at any event (the organ's +0.1 dB at a stop is the fade simply continuing the held tone), and every stop and retire did take effect: 100–300 ms later the sound is 123–153 dB (stop) and 46–57 dB (retire) below what it was. No dense chord comes near the knee; the bass sounds play theirs over their own beds (Drawbar organ, Low strings, Sub bass). The struck instruments get quieter toward the top of the range, smoothly (no step between neighbouring registers over 3.7 dB, Harp's), as their decays shorten; that is their character and is left alone. `tests/sound-quality.test.mjs` holds the render-level checks (onset, spread and steps, the bass family's hold and spectrum, the legacy bases) and the browser test "Sound quality: …" the Mixer-level ones.

@@ -342,10 +342,15 @@ window.quality=async function(sounds=[...renderedInstruments],bases=[...legacySo
     const retired=(await strikeOnce(s,low,at+1.4,{events:[[stopAt,m=>m.retire()]]})).buf.getChannelData(0)
     const stop=clickDb(stopped,[stopAt-.002,stopAt+.04],[stopAt-.3,stopAt-.05])
     const retire=clickDb(retired,[stopAt-.002,stopAt+.04],[stopAt-.3,stopAt-.05])
+    // Proof that each one fired: the level 100-300 ms after it against the 250 ms before (dB down).
+    const rms=(x,a,b)=>{let s=0;const i0=Math.round(a*rate),i1=Math.round(b*rate);for(let i=i0;i<i1;i++)s+=x[i]*x[i];return Math.sqrt(s/(i1-i0))}
+    const drop=x=>+(20*Math.log10(rms(x,stopAt-.3,stopAt-.05)/Math.max(1e-9,rms(x,stopAt+.1,stopAt+.3)))).toFixed(1)
     // Dense chord: twelve voices at full velocity, bass-led and rising (root, fifth, octave,
     // third, ...), over the chord bed, through the limiter and ceiling.
     const chordNotes=(bass?[28,35,40,44,47,52,56,59,64,68,71,76]:[48,55,60,64,67,72,76,79,84,88,91,96])
-    const c={...s,count:12,bass:85,pad:68,progression:[0],chordSpan:1}
+    // The bass sounds over their own beds where they have one.
+    const bed={'Drawbar Organ':'Drawbar organ','Low Strings':'Low strings','Breath Sub':'Sub bass'}[sound]
+    const c={...s,count:12,bass:85,pad:68,progression:[0],chordSpan:1,...bed?{bassSound:bed}:{}}
     const m=offlineMixer(at+3)
     m.mix(c,false)
     if(model)for(const midi of chordNotes)m.bank.render(model,m.bank.anchor(midi),2)
@@ -355,7 +360,7 @@ window.quality=async function(sounds=[...renderedInstruments],bases=[...legacySo
     // Level across the range: one dry strike every 6 semitones, 0-1.5 s.
     const levels=[]
     for(let midi=bass?28:36;midi<=(bass?64:96);midi+=6)levels.push(20*Math.log10(stats((await strikeOnce(sounding(sound,designed,100),midi,at+1.6)).buf,at,at+1.5).rms))
-    rows.push({sound:designed?sound+' (base)':sound,onset:+onset.toFixed(1),damper:damper===null?null:+damper.toFixed(1),stop:+stop.toFixed(1),retire:+retire.toFixed(1),
+    rows.push({sound:designed?sound+' (base)':sound,onset:+onset.toFixed(1),damper:damper===null?null:+damper.toFixed(1),stop:+stop.toFixed(1),retire:+retire.toFixed(1),stopDrop:drop(stopped),retireDrop:drop(retired),
       densePeak:+dense.toFixed(3),spread:+(Math.max(...levels)-Math.min(...levels)).toFixed(1),levels:levels.map(v=>+v.toFixed(1)).join(' ')})
   }
   return rows

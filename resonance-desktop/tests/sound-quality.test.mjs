@@ -117,7 +117,7 @@ test('the sustained bass family holds, stays low and clear of the melody, and si
     assert.ok(above(render(name,45,2),400)>above(render(name,45,0),400),name)
   }
   // The guided New scene offers each one with the sustained bass under it.
-  assert.deepEqual(sustained.map(v=>Object.values(bassFamilies).find(f=>f.voice===v)?.bed),['Pipe organ','Bowed bass','Sub bass'])
+  assert.deepEqual(sustained.map(v=>Object.values(bassFamilies).find(f=>f.voice===v)?.bed),['Drawbar organ','Low strings','Sub bass'])
   assert.deepEqual(soundFamilies.find(f=>f.name==='Pads & bass').sounds.map(([v])=>v).slice(-3),sustained)
   assert.deepEqual(sustained.map(v=>fallbackPatch[v]),['Pad','Pad','Sine'])
 })

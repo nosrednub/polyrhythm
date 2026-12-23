@@ -157,7 +157,7 @@ const tips:Record<string,string>={
   Effects:'Level of the combined reverb and echo tails, and of Chorus, Reflections and Shimmer. Zero gives a dry mix.',
   Ducking:'Amount the sustained background drops on each note. Higher values make more room for attacks. Needs Chord progression on.',
   Recovery:'Time for the ambience to return after a strike. Longer settings smooth the change between notes. Needs Chord progression on.',
-  'Bass instrument':'Choose the tone beneath each chord. Bowed bass adds slowly beating harmonics. Pipe organ adds upper octaves. Sub bass emphasizes low frequencies.',
+  'Bass instrument':'Choose the tone beneath each chord. Bowed bass adds slowly beating harmonics. Pipe organ adds upper octaves. Sub bass emphasizes low frequencies. Drawbar organ is a soft flute organ with a faint chorus, and Low strings a bowed section; they match the Drawbar Organ and Low Strings sounds for Bass voices.',
   'Bass octave':'Deep lowers the sustained bass one octave. Use Original if your speakers do not reproduce the lowest notes. Bass voice octave moves the struck Bass voices.',
   'View triggers':'Toggle locations independently. Center sounds in both directions. Each view remembers its own selection.',
   'Follow geometry':'Use the selected view’s strike locations. Switching views will change the rhythm.',

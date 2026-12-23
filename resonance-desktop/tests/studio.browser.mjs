@@ -1369,6 +1369,8 @@ test('Sound quality: the sustained bass family and the original patches as bases
     const at=JSON.stringify(r)
     // No click at the start, the damper, a hard stop or a retire (measured -44 to 0 dB).
     for(const k of ['onset','damper','stop','retire'])if(r[k]!==null)assert.ok(r[k]<=3,k+' '+at)
+    // ... and the stop and the retire did happen: the sound is far quieter just after them.
+    assert.ok(r.stopDrop>=30&&r.retireDrop>=20,at)
     // Twelve voices at full velocity over the chord bed stay under the ceiling's knee.
     assert.ok(r.densePeak>.02&&r.densePeak<.9,at)
     assert.ok(r.spread<=(r.sound==='Felt Piano'?11:4),at)

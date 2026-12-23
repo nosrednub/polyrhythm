@@ -4,7 +4,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-22)
 
-- [Sustained bass](docs/FEATURES.md#rendered-instruments--rendered-instruments-and-the-sound-budget): Drawbar Organ, Low Strings and Breath Sub hold a bass voice's note level under the scene, low and clear of the melody; New scene offers them as bass families.
+- [Sustained bass](docs/FEATURES.md#rendered-instruments--rendered-instruments-and-the-sound-budget): Drawbar Organ, Low Strings and Breath Sub hold a bass voice's note level under the scene, low and clear of the melody; New scene offers them as bass families, and Bass instrument gains Drawbar organ and Low strings beds to match.
 - [Original sounds in the Sound designer](docs/FEATURES.md#sound-designer--sound-designer): start a sound from Glass, Sine, Saw or any original patch itself, at its own level.
 - [Listening checks](docs/FEATURES.md#rendered-instruments--rendered-instruments-and-the-sound-budget): every sound is measured for clicks, clipping in dense chords and loudness across the range.
 - [Seeds](docs/FEATURES.md#views--individual-views): a new view where the voices grow a sunflower head, a seed a strike on one golden-angle spiral.
