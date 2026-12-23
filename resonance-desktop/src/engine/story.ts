@@ -179,7 +179,7 @@ function harmony(s:Score){
 }
 function origin(s:Score){
   return s.randomVersion===2?'Randomize drew the settings of this scene by chance, from a wide range. Its rules: every voice looks for a note of its own, chords take their time, and the strikes leave room.':
-    s.discoveryVersion===8?'Shuffle built this scene from the number '+s.seed+'. Its rules give each voice a note of its own, keep the strikes calm, and let the bass lead the chords.':
+    s.discoveryVersion===8&&!s.ladder&&!s.conversation&&!s.harmonograph?'Shuffle built this scene from the number '+s.seed+'. Its rules give each voice a note of its own, keep the strikes calm, and let the bass lead the chords.':
     s.randomVersion?'Randomize drew every setting of this scene by chance. Nobody checked it, so enjoy what works and change the rest.':
     s.discoveryVersion?'Shuffle built this scene from the number '+s.seed+'. Its rules choose voices that are related, notes that rise from the inside out, and chords led by the bass.':
     'This scene is your own, so its reason is yours too. Here is what the settings say about it.'

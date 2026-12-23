@@ -1870,7 +1870,7 @@ const v8Views:[Geometry,number][]=[['Orbits',4],['Pendulums',4],['Strings',3],['
 const v8Seconds=[480,600,720,900,1200],v8Laps=[8,10,12,15,16,18,20,24]
 export const v8Paths:[Ensemble['path'],number][]=[['Square',4],['Rectangle',4],['Cross',4],['Circle',3],['Polygon',3],['Star',3],['Petals',3],['Pendulum',2]]
 const v8Motions:[NonNullable<Score['motion']>['kind']|undefined,number][]=[['Sway',7],['Turn',6],['Tumble',3],[undefined,4]]
-const v8Backdrops:[Score['backdrop'],number][]=[['Chord light',8],['Tide',7],['Echo',2],[undefined,4]]
+const v8Backdrops:[Score['backdrop'],number][]=[['Chord light',8],['Tide',7],['Echo',3],[undefined,4]]
 const v8Swells:[Score['chordSwell'],number][]=[['Soft',8],['Deep',3],[undefined,9]]
 // v6's instruments and one more a mood, with Grand Piano.
 const v8Ensembles:Record<Mood,V4Bands[]>={
@@ -1907,12 +1907,12 @@ export function* v8Heard(s:Score,n:number,octave:number):Generator<V8Chord>{
 const v8Rub=(a:number,b:number)=>{const lo=Math.min(a,b),gap=Math.abs(a-b);return gap===1||gap===13||gap>0&&gap<12&&lo<Math.max(lowIntervalLimits[gap],roughLimits[gap])}
 const v8BedRub=(n:number,bed:number[])=>bed.some(b=>Math.abs(n-b)===1||Math.abs(n-b)===13)
 // Distinct notes, the bass from E1 and the melody within E2-C7 under every chord; at most 3 % of all pairs rub
-// (a whole step below F#3 at one chord in five), and 7 % of notes the pad.
+// (a whole step below F#3 at one chord in five, never the home chord), and 7 % of notes the pad.
 export function v8Clean(chords:Iterable<V8Chord>){
   let pairs=0,rubs=0,near=0,notes=0,bed=0,count=0
   for(const c of chords){
     const n=c.notes
-    count++
+    if(count++===1&&near)return false
     if(new Set(n).size<n.length||n[0]<28||n.slice(1).some(m=>m<40||m>96))return false
     n.forEach((m,i)=>{notes++;if(v8BedRub(m,c.bed))bed++;for(let j=0;j<i;j++){pairs++;if(v8Rub(m,n[j])){rubs++;if(m-n[j]<3&&n[j]<54)near++}}})
   }
@@ -1957,8 +1957,8 @@ function voicesV8(family:'Wave'|'Arms'|'Two paces',s:Score,bands:V4Bands,x:V8Dra
   const {n,octave}=fit
   s.octave=octave;s.view=view;s.seconds=v6Weighted(x.seconds,v8Seconds.map(t=>[t,1] as const))
   const conductor=v8Conduct(s,sw,60+x.chord*45),cycle=s.seconds
-  // Strikes a second: more voices, a little busier.
-  const rate=1.5+.5*x.rate+n/50
+  // Strikes a second: more voices, a little busier; when few are asked for (an added layer, say) they strike less.
+  const rate=(1.5+.5*x.rate+n/50)*Math.min(1,notes[1]/22)
   let turns:number[],phases=Array(n).fill(0)
   if(family==='Two paces'){
     const low=Math.ceil(n/2),pace=x.pace<.5?2:1.5,mean=rate*cycle/sw/(low*pace+n-low),high=v8Run(n-low,mean)
@@ -2042,7 +2042,7 @@ function choirV8(s:Score,chords:Voicing[],bands:V4Bands,x:V8Draws,notes:[number,
   if(down)motif.reverse()
   // Walking: every note at one pace. Otherwise each note makes a turn less than the one before it between reunions.
   const laps=v8Laps[Math.floor(x.laps*v8Laps.length)],walking=x.walk<.45,lead=walking?0:Math.min(25000,Math.round((n-1)/laps*10000)),mean=1+lead/20000
-  const lap=Math.max(24,Math.min(75,Math.round(n*copies*mean/(1.3+.7*x.rate))))
+  const lap=Math.max(24,Math.min(75,Math.round(n*copies*mean/(1.3+.7*x.rate)/Math.min(1,(hi+8)/32))))
   const path=v6Weighted(x.path,v8Paths),chordLaps=Math.max(1,Math.round((50+x.chord*30)/lap))
   s.ensemble={...ensembleDefaults,notes:n,groups:1,copies,lap,drift:0,noteDrift:lead,path,sides:path==='Star'?[5,6,7,8][Math.floor(x.second*4)]:[3,5,6,8][Math.floor(x.second*4)],
     motion:'Forward',twist:0,depth:55,order:'Custom',motif,clock:'Timer',interval:lap*Math.max(chordLaps,Math.ceil(42/lap)),group:1,copy:1,slot:n,texture:'Resonate',strikeLine:'Straight',spacing:walking?100:[30,50,75,100][Math.floor(x.spacing*4)],
@@ -2065,8 +2065,8 @@ function dressV8(s:Score,x:V8Draws):Score{
   const kind=v6Weighted(x.motion,v8Motions),size=(s.ensemble?population(s.ensemble):s.count)+(s.stack?.reduce((n,a)=>n+(a.content?.count??0),0)??0)
   if(kind)s.motion={kind,amount:40+Math.floor(x.amount*21),speed:30+Math.floor(x.speed*16)}
   let backdrop=v6Weighted(x.backdrop,v8Backdrops)
-  // Echo redraws the whole figure several times: only over a light one.
-  if(backdrop==='Echo'&&(size>24||s.stack||['Farey','Moiré','Plate'].includes(s.view??'')))backdrop='Tide'
+  // Echo redraws the whole figure several times: only over one small pattern, the lightest figure.
+  if(backdrop==='Echo'&&(!s.ensemble||size>32||s.stack))backdrop='Tide'
   if(backdrop)s.backdrop=backdrop
   const swell=v6Weighted(x.swell,v8Swells)
   if(swell){s.chordSwell=swell;s.swellFade=x.fade<.5?8:14}
@@ -2125,6 +2125,7 @@ function composeV8(seed:number,volume:number,request?:DiscoveryRequest):Score{
     for(const w of walk&&(f==='Wave'||f==='Arms'||f==='Two paces')?[true,false]:[false]){
       const {s,chords}=make(w)
       const out=f==='Choir'||f==='Choir and wave'?choirV8(s,chords,bands,x,asked??v8Choir,f!=='Choir'):f==='Duet'?duetV8(s,chords,bands,x):voicesV8(f as 'Wave',s,bands,x,asked??[v8Voices[0]+1,v8Voices[1]+1],options.look?.view)
+      if(out?.ensemble&&options.look)out.view=options.look.view
       if(out)return dressV8(out,x)
     }
   }

@@ -439,7 +439,7 @@ const chordsV2=(s:Score):Voicing[]=>s.progression!.map(step=>{
 })
 function mixV2(s:Score,d:Draw){
   drawMix(s,d)
-  s.notesLevel=d.int(100,150);s.bass=d.int(35,75);s.pad=d.int(20,55)
+  s.notesLevel=d.int(130,162);s.bass=d.int(45,78);s.pad=d.int(20,55)
   s.resonance=d.int(15,75);s.feedback=d.int(0,50);s.delay=d.int(0,45)
 }
 function looksV2(s:Score,d:Draw,notes:number){
@@ -452,8 +452,8 @@ function looksV2(s:Score,d:Draw,notes:number){
   const kind=d.pick(['Sway','Turn','Tumble',undefined] as const),amount=d.int(25,75),speed=d.int(20,60)
   if(kind)s.motion={kind,amount,speed}
   const behind=d.pick(['Chord light','Chord light','Tide','Tide','Echo',undefined] as const)
-  // Echo draws the figure several times over: only a light one.
-  if(behind)s.backdrop=behind==='Echo'&&(notes>24||s.stack||heavyViews.includes(s.view??'Orbits'))?'Tide':behind
+  // Echo draws the figure several times over: only one small pattern, the lightest figure.
+  if(behind)s.backdrop=behind==='Echo'&&(!s.ensemble||notes>32||s.stack)?'Tide':behind
   const swell=d.pick(['Soft','Soft','Deep',undefined,undefined] as const),fade=d.pick([4,8,8,14] as const)
   if(swell){s.chordSwell=swell;s.swellFade=fade}
 }
@@ -553,9 +553,9 @@ function linesV2(s:Score,seed:number,most:number):Score|undefined{
   return s
 }
 function patternV2(s:Score,seed:number,most:number):Score|undefined{
-  const d=randomStream(seed,parts.pattern),row=v8Row(Object.assign(s,{chaos:0}),chordsV2(s)),copies=d.int(2,4),inner=d.chance(.35)
-  const picks=inner?row.slice(0,Math.max(6,row.length-6)):row,notes=Math.min(picks.length,Math.floor((most-(inner?12:0))/copies),d.int(6,18))
-  if(notes<4||notes*copies<12)return
+  const d=randomStream(seed,parts.pattern),row=v8Row(Object.assign(s,{chaos:0}),chordsV2(s)),copies=d.int(2,4),inner=d.chance(.35)&&row.length>=14
+  const picks=inner?row.slice(0,row.length-6):row,notes=Math.min(picks.length,Math.floor((most-(inner?12:0))/copies),d.int(8,20))
+  if(notes<8)return
   const motif=picks.slice(0,notes).map(k=>k+1),down=d.chance(.3),laps=d.int(6,30),walking=d.chance(.35)
   if(down)motif.reverse()
   const lead=walking?0:Math.min(25000,Math.round((notes-1)*d.int(1,2)/laps*10000))
@@ -563,10 +563,10 @@ function patternV2(s:Score,seed:number,most:number):Score|undefined{
   const sounding=d.pick(randomV2Instruments)
   s.ensemble={...ensembleDefaults,notes,groups:1,copies,lap,drift:0,noteDrift:lead,path,sides:d.int(3,8),motion:'Forward',twist:d.chance(.3)?d.int(-90,90):0,depth:d.int(20,90),
     order:'Custom',motif,clock:'Timer',interval:lap*Math.ceil(d.int(42,90)/lap),group:1,copy:1,slot:notes,texture:d.pick(textures.slice(0,2)),strikeLine:'Straight',spacing:d.pick([25,50,75,100]),
-    parting:{lead:walking?'Evenly':d.pick(['Evenly','Low notes first','High notes first'] as const),by:d.int(1,3),laps},groupLayers:{0:{sound:sounding,volume:d.int(55,75)}}}
+    parting:{lead:walking?'Evenly':d.pick(['Evenly','Low notes first','High notes first'] as const),by:d.int(1,3),laps},groupLayers:{0:{sound:sounding,volume:d.int(64,80)}}}
   s.bpm=60;s.seconds=lap*laps;s.view='Orbits'
   if(inner)lineV2(s,seed,row.slice(notes),most-notes*copies,'Line inside',true)
-  else if(d.chance(.5))s.camera={yaw:d.int(-180,180),pitch:d.int(-70,70),zoom:d.int(70,140)}
+  else if(d.chance(.5))s.camera={yaw:d.int(-180,180),pitch:d.int(-55,55),zoom:d.int(80,140)}
   return s
 }
 export function randomV2(seed:number,volume:number,options:RandomOptions={}):Score{

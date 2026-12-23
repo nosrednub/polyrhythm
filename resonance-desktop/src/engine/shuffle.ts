@@ -157,8 +157,11 @@ export function layerRequest(master:Score,settings:ShuffleSettings):DiscoveryReq
 // the middle and its fast ones the top, as in the main scene, and none
 // doubles the main bass. Each voice takes the layer's own instrument for the
 // main lane's register; a voice that still lands in the bass rests.
-export function seatVoices(content:Score,master:Score):Score{
-  if(content.ensemble||!cleanVoices(master))return content
+export function seatVoices(shuffled:Score,master:Score):Score{
+  if(shuffled.ensemble||!cleanVoices(master))return shuffled
+  // A v8 scene has a Melody shape and no ladder: seated, it takes the main one, its slow voices on the lower lanes.
+  const {melodyShape,...rest}=shuffled,[first,...voices]=rest.layers.slice(0,rest.count)
+  const content:Score=melodyShape?{...rest,ladder:master.ladder,cleanLadder:true,ladderGroups:master.ladderGroups,layers:[first,...voices.reverse(),...rest.layers.slice(rest.count)]}:shuffled
   const groups=master.ladderGroups!,lanes=groups.reduce((a,g)=>a+g.size,0)
   const shift=Math.max(0,Math.min(11,lanes-content.count)),kit=soundOf(content)
   const layers=content.layers.map((l,i)=>{

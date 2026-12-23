@@ -38,8 +38,8 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
   // A steered shuffle stores its options: its number with them rebuilds it exactly.
   const [steered,steer]=useState(false)
   const own=score.discoveryOptions
-  // A v5, v6 or v7 kept rhythm's starting angles and groups mean nothing to v3 or v4.
-  // A Conversation or Harmonograph asked by More like this is v7's alone.
+  // A v5 or newer kept rhythm's starting angles and groups mean nothing to v3 or v4.
+  // A Conversation or Harmonograph asked by More like this needs v7 or newer.
   const {conversation:_talk,harmonograph:_pens,...older}=own??{},kept=own&&version<7?older:own
   const plain=kept?.rhythm&&version<5?{...kept,rhythm:{view:kept.rhythm.view,bpm:kept.rhythm.bpm,seconds:kept.rhythm.seconds,turns:kept.rhythm.turns}}:kept
   const stored=kept&&Object.keys(kept).length>0&&(version===3&&!kept.sound&&!kept.look||version>=4)?plain:undefined
@@ -123,7 +123,7 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
         </select></label>}
         <button>Recall discovery</button>
       </form>
-      <p>Shuffle uses v7. Choose v6, v5, v4, v3, v2 or v1 to recall a number from an older version. Favorite the current version to keep edits. This browser remembers your last scene.</p>
+      <p>Shuffle uses v8. Choose v7, v6, v5, v4, v3, v2 or v1 to recall a number from an older version. Favorite the current version to keep edits. This browser remembers your last scene.</p>
       <div className="row">
         <button onClick={backup}>Export backup</button>
         <button onClick={()=>file.current?.click()}>Import backup</button>
