@@ -334,7 +334,7 @@ test('every individual view, five trigger choices, typed rhythms and instrument 
     assert.equal((await score()).trigger,mode)
   }
   await click('Visuals')
-  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré']){
+  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Billiards']){
     await field('View').selectOption(view)
     assert.equal((await score()).view,view)
   }
@@ -469,7 +469,7 @@ test('palette opens the requested editor and preserves both arrangements across 
   }
   await click('3D')
   const pattern=await score()
-  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Pendulums']){
+  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Pendulums']){
     await click('Choose '+view)
     assert.equal((await score()).view,view)
   }
@@ -918,14 +918,36 @@ test('Orrery: choose it, play, the planets weave, Weave and Weave fade are kept,
   assert.deepEqual((await score()).orrery,{weave:'With the outermost'})
   assert.equal(await button('Choose Orrery').getAttribute('aria-pressed'),'true')
 })
+// Billiards (docs/FEATURES.md, VIEWS and VIEW-RHYTHM): balls play the cushions of their own tables.
+test('Billiards: choose it, play, choose a Slope, and it survives a reload',async t=>{
+  const {page,click,button,field,score}=await studio(t,'Still Water')
+  await page.goto(page.url().split('?')[0]+'?debug')
+  await click('Choose Billiards')
+  const drawn=()=>page.evaluate(()=>window.__resonance.counters().billiards)
+  await page.waitForFunction(()=>window.__resonance?.counters().billiards.frames>0)
+  assert.equal((await drawn()).tables,(await score()).count)
+  await click('Rhythm')
+  await field('Note trigger').selectOption('View')
+  const slope=name=>page.locator('.choices [data-help="Slope"]').filter({hasText:name})
+  assert.equal(await slope('2:3').getAttribute('aria-pressed'),'true')
+  await slope('3:5').click()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.slope===8)
+  await click('Play')
+  await page.waitForFunction(()=>window.__resonance.counters().billiards.glows>0)
+  await page.reload()
+  await page.waitForFunction(()=>window.__resonance?.counters().billiards.frames>0)
+  const s=await score()
+  assert.deepEqual([s.view,s.trigger,s.figure.slope],['Billiards','View',8])
+  assert.equal(await button('Choose Billiards').getAttribute('aria-pressed'),'true')
+})
 // Stage views beyond Orbits load on first use (visualizers/registry.ts, docs/FEATURES.md FAST-START):
 // a scene saved in one opens cold, plays while its view is still on its way, then draws it.
 test('a scene saved in each stage view opens cold, plays while its view loads, then switches to it',async t=>{
   const {page,click,button,preset}=await studio(t,'Still Water')
   const base=page.url().split('?')[0]
   const counters=()=>page.evaluate(()=>window.__resonance.counters())
-  const views=['Plate','Seeds','Epicycles','Orrery','Moiré']
-  for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],['Moiré','moire'],
+  const views=['Plate','Seeds','Epicycles','Orrery','Moiré','Billiards']
+  for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],['Moiré','moire'],['Billiards','billiards'],
     ['Between the Words','conversation'],['Pendulum Garden','harmonograph'],['Ground in G Minor','pieces']]){
     if(views.includes(scene)){
       await preset('Still Water')

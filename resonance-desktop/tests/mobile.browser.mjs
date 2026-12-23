@@ -72,6 +72,8 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
 // Each studio is a touch device: (pointer:coarse) and (hover:none) hold from load to the end of
 // the test. Page script cannot change emulation, so a failed check or audit says whether the
 // browser's emulation (with when it changed and the last taps) or the touch stylesheet went missing.
+// Two browsers running side by side once lost it in the same instant, so the likely cause is the Mac
+// itself (an input device or display connecting or waking), not the app: rerun that part.
 function watchPointer(){
   const log=window.pointerLog=[]
   for(const q of ['(pointer:coarse)','(hover:none)'])matchMedia(q).addEventListener('change',e=>log.push(q+' '+e.matches+' @'+Math.round(e.timeStamp)))
@@ -232,8 +234,11 @@ test('a dial drags by touch without scrolling its panel, and the panel still scr
   const top=await inspector.evaluate(el=>el.scrollTop)
   const level=Number(await dial.getAttribute('aria-valuenow'))
   await drag(dial,0,-70)
-  assert.ok(Number(await dial.getAttribute('aria-valuenow'))>level,'dial value rose')
-  assert.equal((await score()).effectsLevel,Number(await dial.getAttribute('aria-valuenow')))
+  // The scene is stored as the finger moves; the dial is drawn a moment later.
+  await page.waitForFunction(level=>{
+    const shown=Number(document.querySelector('[role=slider][aria-label=Effects]').getAttribute('aria-valuenow'))
+    return shown>level&&shown===JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].effectsLevel
+  },level)
   assert.equal(await inspector.evaluate(el=>el.scrollTop),top,'panel did not scroll during the drag')
   const text=page.locator('aside .inspector p').first()
   const box=await text.boundingBox(),before=await inspector.evaluate(el=>el.scrollTop)

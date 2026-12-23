@@ -26,6 +26,13 @@ const maxBytes=600*1024
 // The Randomize shot's seed, chosen for a legible scene.
 const randomSeed=Number(process.env.RANDOM_SEED||123456)
 
+// Wait until the Full alignment readout has at most this many seconds left, so a busy machine still
+// reaches the moment.
+const untilReturn=(ui,left)=>ui.page.waitForFunction(left=>{
+  const label=[...document.querySelectorAll('small')].find(e=>e.textContent==='Full alignment')
+  const m=/^(\d+):(\d+)$/.exec(label?.previousElementSibling?.textContent??'')
+  return m&&+m[1]*60+ +m[2]<=left
+},left,{timeout:120000})
 const shots={
   // Default scene: 30 voices on Lissajous curves, a few seconds in at 4×.
   'long-arc':async ui=>{
@@ -215,12 +222,7 @@ const shots={
     await ui.tab('Visuals')
     await ui.speed('32×')
     await ui.play(5)
-    // Wait on the Full alignment readout itself, so a busy machine still reaches the moment.
-    await ui.page.waitForFunction(()=>{
-      const label=[...document.querySelectorAll('small')].find(e=>e.textContent==='Full alignment')
-      const m=/^(\d+):(\d+)$/.exec(label?.previousElementSibling?.textContent??'')
-      return m&&+m[1]*60+ +m[2]<=22
-    },null,{timeout:120000})
+    await untilReturn(ui,22)
     await ui.speed('1×')
     await ui.page.waitForTimeout(1500)
   },
@@ -234,12 +236,19 @@ const shots={
     await ui.tab('Visuals')
     await ui.speed('32×')
     await ui.play(1)
-    // Wait on the Full alignment readout itself, so a busy machine still reaches the moment.
-    await ui.page.waitForFunction(()=>{
-      const label=[...document.querySelectorAll('small')].find(e=>e.textContent==='Full alignment')
-      const m=/^(\d+):(\d+)$/.exec(label?.previousElementSibling?.textContent??'')
-      return m&&+m[1]*60+ +m[2]<=152
-    },null,{timeout:120000})
+    await untilReturn(ui,152)
+    await ui.speed('1×')
+    await ui.page.waitForTimeout(1500)
+  },
+  // Carom on Billiards partway round: four balls out on their tables, trails bent at the cushions.
+  'carom':async ui=>{
+    await ui.scene('Carom')
+    const s=await ui.score()
+    if(s.view!=='Billiards')throw Error('Carom should open on Billiards')
+    await ui.tab('Visuals')
+    await ui.speed('32×')
+    await ui.play(.5)
+    await untilReturn(ui,180)
     await ui.speed('1×')
     await ui.page.waitForTimeout(1500)
   },

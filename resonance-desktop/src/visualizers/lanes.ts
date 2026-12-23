@@ -43,6 +43,9 @@ export interface Lane {
   // Epicycles (epicycles.ts epicycleLanes, built at a beat): the arm's joint is cx, cy (the tip
   // of the arm inside it), its length r; spin 1 turns forward, −1 back; arm, its place in the chain.
   spin?:number;arm?:number
+  // Billiards (billiards.ts billiardsLanes): the ball's slope p:q (rhythm.ts slopeOf) on a square table
+  // standing on a corner, half a diagonal r.
+  ball?:[number,number]
 }
 
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -283,6 +286,13 @@ export function laneLocal(view:Geometry,l:Lane,turn:number,w:number,h:number,R:n
     case 'Ripples':return l.pool
     // Round the arm's joint, straight up at whole turns (backwards when it spins back).
     case 'Epicycles':return [l.cx+(l.spin??1)*l.r*Math.sin(t),l.cy-l.r*Math.cos(t)]
+    case 'Billiards':{
+      // Across and along the table are triangle waves, p against q: from the top corner to the far
+      // one in p + q − 1 turns, and home again.
+      const [p,q]=l.ball??[1,1],fold=(n:number)=>{const v=n*turn/(p+q-1)/2;return 1-Math.abs(1-2*(v-Math.floor(v)))}
+      const u=fold(p),v=fold(q)
+      return [(u-v)*l.r,(u+v-1)*l.r]
+    }
     case 'Plate':{
       // Round a small wheel beside the plate: it touches the plate at the play point.
       const a=(l.spoke??0)+t
