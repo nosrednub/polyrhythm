@@ -7,7 +7,7 @@ import type {epicyclesDrawn} from './epicycles.ts'
 import type {billiardsDrawn,billiardsNotes} from './billiards.ts'
 import type {fareyDrawn} from './farey.ts'
 import type {ringDrawn,ringNotes} from './ringing.ts'
-import type {Lens,Pose} from './lens.ts'
+import type {Lens} from './lens.ts'
 import type {AlignClock} from '../engine/rhythm.ts'
 
 // Stage views that load on first use in the studio and are bundled statically in the portable
@@ -36,13 +36,10 @@ export interface MoireView {
   notes:{view:string;plain:string}
   drawn:{gratings:number;lines:number;cells:number;frames:number;ms:number}
 }
-// Motion (lens.ts): the pose of the figure at a beat, and the context that draws it in that pose.
+// Motion (lens.ts): for one canvas, the context that draws the figure in its pose at a beat; undefined while it faces
+// the front. stamp is the frame's time in ms, for easing, or 0 to take the pose at once.
 export interface LensView {
-  pose:(s:Score,clock:AlignClock,b:number)=>Pose
-  blend:(a:Pose,b:Pose,u:number)=>Pose
-  isFlat:(p:Pose)=>boolean
-  flat:Pose
-  make:(c:CanvasRenderingContext2D,s:Score,w:number,h:number,pose:Pose,fine:boolean)=>Lens
+  follow:()=>(c:CanvasRenderingContext2D,s:Score,w:number,h:number,clock:AlignClock,b:number,fine:boolean,stamp:number)=>Lens|undefined
 }
 // Backdrop (backdrop.ts): the background drawn from the scene, in place of the currents and chord lights.
 export type BackdropView=(c:CanvasRenderingContext2D,s:Score,b:number,R:number,w:number,h:number,clock:AlignClock,seconds:number,detail:number,figure?:HTMLCanvasElement)=>void

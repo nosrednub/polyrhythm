@@ -1,6 +1,6 @@
 import {artClock,artLayers,artTransform} from '../engine/art.ts'
 import {drawEnsemble} from './ensemble.ts'
-import {stageView} from './registry.ts'
+import {stageView,type LensView} from './registry.ts'
 import {talkNow} from '../engine/voice.ts'
 import {penNow} from '../engine/harmonograph.ts'
 import {pieceNow} from '../engine/pieces.ts'
@@ -12,7 +12,6 @@ import type {Player} from '../engine/audio.ts'
 import {voiceLanes,spokeLanes,plateLanes,seedLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
 import {drawBody} from './body.ts'
 import {DetailGovernor,detailCaps,alignGlow,holdStill} from './detail.ts'
-import type {Pose} from './lens.ts'
 
 // every and meet (the studio's readouts): how often the full alignment comes round, and who meets next.
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement,
@@ -104,20 +103,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   // Cache a short window of the same events the audio scheduler will consume.
   const forecasts=new Map<number,{list:Crossing[];until:number;previous:number;source:Player['score']}>()
   let auditionPoints:number[][]=[]
-  // Motion (lens.ts): the pose on screen, and the last one before a setting changed, so the figure eases
-  // from it over a second and a half. Captures and seeks take the pose of their beat at once.
-  let posed:Pose|undefined,from:Pose|undefined,eased=0,poseKey=''
-  function pose(s:Player['score'],clock:ReturnType<typeof alignClock>,b:number,stamp=0){
-    const lens=s.motion||posed?stageView('lens'):undefined
-    if(!lens)return
-    const m=holdStill.on||holdStill.editing?undefined:s.motion,want=m?lens.pose(s,clock,b):lens.flat
-    const key=m?[m.kind,m.amount,m.speed,clock.period,s.bpm].join():''
-    if(key!==poseKey){from=fixed||!stamp?undefined:posed??lens.flat;eased=stamp;poseKey=key}
-    if(from&&stamp-eased>=1500)from=undefined
-    posed=from?lens.blend(from,want,(stamp-eased)/1500):want
-    if(!lens.isFlat(posed))return lens.make(c,s,w,h,posed,detail<2)
-    if(!m&&!from)posed=undefined
-  }
+  // Motion (lens.ts): turns this canvas's figure, once a scene here has moved.
+  let turning:ReturnType<LensView['follow']>|undefined
   // Plate, Seeds, Epicycles and Billiards: what each layer's view keeps between frames on this canvas (its
   // window of strikes, plate.ts plateRecent, and Epicycles' paths).
   const plateCaches=new Map<number,unknown>(),seedCaches=new Map<number,unknown>(),armCaches=new Map<number,unknown>(),tableCaches=new Map<number,unknown>()
@@ -240,17 +227,18 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     }
     bloom(w/2,h/2,R*1.25,'#244c77',.23)
     // Echo copies the figure, so the figure is drawn on a sheet of its own first.
-    const echo=back&&s.backdrop==='Echo'
-    if(back&&!echo)back(c,s,b,R,w,h,clock,still?0:player.elapsed(),detail)
-    if(echo){
-      sheet??=canvas.ownerDocument.createElement('canvas')
+    if(back&&s.backdrop==='Echo')sheet??=canvas.ownerDocument?.createElement('canvas')
+    const echo=back&&s.backdrop==='Echo'&&sheet
+    if(back&&s.backdrop!=='Echo')back(c,s,b,R,w,h,clock,still?0:player.elapsed(),detail)
+    if(echo&&sheet){
       if(sheet.width!==canvas.width||sheet.height!==canvas.height){sheet.width=canvas.width;sheet.height=canvas.height}
       c=sheet.getContext('2d')!
       c.setTransform(screen.getTransform());c.clearRect(0,0,w,h)
     }
     const plain=c
     c.save();c.translate(w/2,h/2)
-    const lens=pose(s,clock,b,stamp)
+    const moves=s.motion||turning?stageView('lens'):undefined
+    const lens=moves&&(turning??=moves.follow())(c,s,w,h,clock,b,detail<2,fixed?0:stamp??0)
     if(lens)c=lens as unknown as CanvasRenderingContext2D
     auditionPoints=[]
     const stack=artLayers(s)

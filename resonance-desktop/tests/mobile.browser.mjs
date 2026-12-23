@@ -1288,9 +1288,9 @@ test('phone: ▶ on a row plays a sound and a tap on its name chooses it, with 4
 })
 // Motion on a phone (MOTION): Hold still is on the stage at 44 px, clear of the transport, and a tap turns it on and off.
 test('phone: Hold still sits on the stage while the scene has Motion, and a tap stops and frees the figure',async t=>{
-  const {page,panel,preset,tap}=await studio(t,'phone','Low Tide')
+  const {page,panel,tap}=await studio(t,'phone','Low Tide'),motion=page.locator('label').filter({has:page.locator('[data-help="Motion"]')}).locator('select')
   await panel('Visuals')
-  await page.locator('label').filter({has:page.locator('[data-help="Motion"]')}).locator('select').selectOption('Sway')
+  await motion.selectOption('Sway')
   const hold=page.locator('.artboard .holdStill')
   await hold.waitFor()
   await audit(page,'phone Movement & background')
@@ -1299,6 +1299,7 @@ test('phone: Hold still sits on the stage while the scene has Motion, and a tap 
   await page.locator('.holdStill[aria-pressed="true"]').waitFor()
   await hold.tap()
   await page.locator('.holdStill[aria-pressed="false"]').waitFor()
-  await preset('Prism')
+  await panel('Visuals')
+  await motion.selectOption('Still')
   await hold.waitFor({state:'detached'})
 })

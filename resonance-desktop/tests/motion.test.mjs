@@ -16,13 +16,14 @@ import '../src/visualizers/farey.ts'
 import '../src/visualizers/orrery.ts'
 
 const [w,h]=[1200,800],R=Math.min(w,h)*.436
-const preset=name=>presets.find(p=>p.name===name)
+// The built-in scenes without a motion or backdrop of their own.
+const plainOf=({motion:_m,backdrop:_b,...s})=>s,scenes=presets.map(plainOf),preset=name=>scenes.find(p=>p.name===name)
 const moving=(s,kind='Turn',more)=>({...s,motion:{kind,amount:60,speed:40,...more}})
 const near=(a,b,by=1e-6)=>Object.keys(a).every(k=>Math.abs(k==='spin'?Math.sin((a[k]-b[k])/2):a[k]-b[k])<by)
 const clockAt=(s,b)=>alignClock(s,b),poseAt=(s,b)=>motionPose(s,clockAt(s,b),b)
 
 test('every scene’s motion comes round with its reunions, slowly, and never shows the figure edge on',()=>{
-  for(const p of presets)for(const kind of motionKinds){
+  for(const p of scenes)for(const kind of motionKinds){
     const s=moving(p,kind,{amount:100}),clock=clockAt(s,0),round=motionRound(s,clock)
     if(clock.exact){
       const n=round/clock.period
@@ -50,7 +51,7 @@ test('the lens has every canvas member the views use',()=>{
   const own=['clearRect','setTransform','putImageData','getImageData']
   const dir=new URL('../src/visualizers/',import.meta.url),lens=new Lens({},R,flatPose)
   const used=new Set(readdirSync(dir).filter(f=>!['lens.ts','backdrop.ts'].includes(f)).flatMap(f=>
-    [...readFileSync(new URL(f,dir),'utf8').matchAll(/\b(?:c|ctx|g)\.(\w+)/g)].map(m=>m[1]).filter(k=>api.includes(k))))
+    [...readFileSync(new URL(f,dir),'utf8').matchAll(/\b(?:c|ink)\.(\w+)/g)].map(m=>m[1]).filter(k=>api.includes(k))))
   assert.ok(used.size>20)
   assert.deepEqual([...used].filter(k=>!(k in lens)&&!own.includes(k)),[])
 })
@@ -102,6 +103,10 @@ test('backdrops follow the scene: notes two chords share stay lit, echoes come h
     }
   }
   assert.ok(shared)
+  // Each draws on the stage, and nothing where there is no canvas to copy the figure on.
+  const at=clockAt(s,0).period*.37,plain=frame(s,at)
+  for(const backdrop of ['Chord light','Tide'])assert.notDeepEqual(frame({...s,backdrop},at),plain,backdrop)
+  assert.ok(frame({...s,backdrop:'Echo'},at).length)
   for(const p of [s,preset('Many Voices, One Breath'),preset('Sixfold')]){
     const {period}=clockAt(p,0),at=b=>tideTurns(p,b,clockAt(p,b)),whole=v=>Math.abs(v-Math.round(v))<1e-4
     assert.ok(at(period-1e-6).every(whole),p.name+' closes')
@@ -113,7 +118,6 @@ test('backdrops follow the scene: notes two chords share stay lit, echoes come h
 
 test('Motion and Backdrop are saved, shared and kept in a look, and bad values are refused',()=>{
   const base=preset('Still Water')
-  assert.ok(!('motion' in base)&&!('backdrop' in base))
   for(const backdrop of backdropKinds){
     const s={...moving(base,'Sway'),backdrop}
     assert.deepEqual(validateScore(JSON.parse(JSON.stringify(s))),s)

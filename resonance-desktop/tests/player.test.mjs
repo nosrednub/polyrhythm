@@ -9,7 +9,7 @@ test('portable build initializes, animates and schedules using browser doubles',
  const elements=new Map()
  let frame,strokes=0,starts=0
  const noop=()=>{}
- const graphics=new Proxy({stroke(){strokes++},createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]??noop})
+ const graphics=new Proxy({stroke(){strokes++},createRadialGradient:()=>({addColorStop:noop}),createLinearGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]??noop})
  const element=()=>({style:{},classList:{toggle:()=>true},clientWidth:390,clientHeight:380,append:noop,replaceChildren:noop,add:noop,getContext:()=>graphics})
  const querySelector=q=>{
    if(!elements.has(q))elements.set(q,element())

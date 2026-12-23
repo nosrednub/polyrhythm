@@ -1,6 +1,7 @@
 import type {Score} from '../engine/score.ts'
 import type {AlignClock} from '../engine/rhythm.ts'
 import {playbackBpm} from '../engine/score.ts'
+import {holdStill} from './detail.ts'
 import {stageViews} from './registry.ts'
 
 // Motion (Visuals, Score.motion): the whole figure sways, turns or tumbles in space, in every view.
@@ -300,6 +301,18 @@ export class Lens {
 for(const k of lensMembers)Object.defineProperty(Lens.prototype,k,{
   get(this:{c:CanvasRenderingContext2D}){return this.c[k]},set(this:{c:CanvasRenderingContext2D},v:never){(this.c as unknown as Record<string,unknown>)[k]=v}})
 
+// The pose on screen, and the last one before a setting changed, so the figure eases from it, over a second
+// and a half or longer the farther it has to turn. Captures and seeks take the pose of their beat at once.
+function follow(){
+  let posed=flatPose,from:Pose|undefined,eased=0,ease=0,poseKey=''
+  return (c:CanvasRenderingContext2D,s:Score,w:number,h:number,clock:AlignClock,b:number,fine:boolean,stamp:number)=>{
+    const m=holdStill.on||holdStill.editing?undefined:s.motion,want=m?motionPose(s,clock,b):flatPose
+    const key=m?[m.kind,m.amount,m.speed,clock.period,s.bpm,s.slowdown].join():''
+    if(key!==poseKey){from=stamp?posed:undefined;eased=stamp;poseKey=key;ease=1500+1500*Math.abs(Math.sin((want.spin-posed.spin)/2))}
+    if(stamp-eased>=ease)from=undefined
+    posed=from?blendPose(from,want,(stamp-eased)/ease):want
+    return isFlat(posed)?undefined:new Lens(c,Math.min(w,h)*.436,posed,fine,lensFit(s,posed,w,h))
+  }
+}
 // Registered for the stage (registry.ts): the studio loads this module when a scene first moves.
-stageViews.lens={pose:motionPose,blend:blendPose,isFlat,flat:flatPose,
-  make:(c,s,w,h,pose,fine)=>new Lens(c,Math.min(w,h)*.436,pose,fine,lensFit(s,pose,w,h))}
+stageViews.lens={follow}

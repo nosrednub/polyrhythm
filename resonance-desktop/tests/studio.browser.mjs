@@ -4234,6 +4234,11 @@ test('Detail: Light draws a lighter Between the Words and stays on this device, 
 })
 test('Motion: a click finds each voice where the turned figure draws it, Hold still stops the figure alone, and Backdrop is kept',async t=>{
   const {page,click,field,score,preset}=await studio(t,'Still Water')
+  // Whatever the built-in scene comes with, start flat and on the currents.
+  await click('Visuals')
+  await field('Motion').selectOption('Still')
+  await field('Backdrop').selectOption('Currents')
+  await page.locator('.holdStill').waitFor({state:'detached'})
   // Which voice a click on the stage plays, without playing it.
   await page.evaluate(async()=>{const {Player}=await import('/src/engine/audio.ts');Player.prototype.audition=async i=>{window.heard=i}})
   const [w,h]=await page.locator('canvas').first().evaluate(c=>[c.clientWidth,c.clientHeight])
@@ -4253,8 +4258,6 @@ test('Motion: a click finds each voice where the turned figure draws it, Hold st
   const hits=await all(grid),spots=grid.filter((_,i)=>hits[i]===last)
   assert.ok(spots.length>4)
   const flat=[0,1].map(k=>spots.reduce((n,p)=>n+p[k],0)/spots.length)
-  await click('Visuals')
-  assert.equal(await field('Motion').inputValue(),'Still')
   assert.equal(await page.locator('.holdStill').count(),0)
   await field('Motion').selectOption('Turn')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].motion?.kind==='Turn')
