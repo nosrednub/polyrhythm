@@ -87,11 +87,12 @@
     border:0;border-top:1px solid #39434e;border-radius:14px 14px 0 0;box-shadow:0 -12px 40px #0006}
   .workspace.sheet-full:not(.zen) :is(.sceneRail,aside){flex:1 1 0;height:auto;min-height:0}
   .workspace.sheet-scene:not(.zen) .sceneRail{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
-  .workspace.sheet-editor:not(.zen) aside{display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+  .workspace.sheet-editor:not(.zen) aside{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);overflow:hidden}
   .workspace aside nav{display:none}
   .sheetBar{display:flex;align-items:center;gap:8px;padding:2px 6px 2px 4px;background:#131b25;border-bottom:1px solid var(--line);border-radius:14px 14px 0 0;flex:none}
   .sceneRail .sheetBar{position:sticky;top:0;z-index:3}
-  .sheetBar strong{flex:1;font-size:14px;font-weight:550;color:#f2d6ac}
+  .sheetBar{touch-action:none;-webkit-user-select:none;user-select:none}
+  .sheetBar strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:550;color:#f2d6ac}
   .sheetBar button{border:0;background:none;min-width:44px;font-size:20px;padding:4px 10px;color:var(--dim)}
   .sheetBar .grip{display:grid;place-items:center}
   .sheetBar .grip i{display:block;width:34px;height:4px;border-radius:2px;background:#ffffff38}
@@ -102,11 +103,20 @@
   .libraryBody{position:static;width:auto;max-width:none;max-height:none;margin-top:6px;box-shadow:none}
   .scenePicker .library summary{max-width:none}
   .inspector{padding:16px 14px}
-  .editScope{padding:5px 14px;gap:6px}
-  .editScope .wholeScene{min-height:36px}
+  /* The Editing line sits in the bar, after the tab's name; its ? still says Editing. */
+  .sheetBar:has(.editScope) strong{flex:none}
+  .sheetBar .editScope{flex:1;padding:0;gap:4px;border:0;background:none}
+  .sheetBar .editScope>small{font-size:0;letter-spacing:0;margin:0}
+  .sheetBar .editScope :is(.wholeScene,.crumb){font-size:12.5px}
+  .sheetBar .editScope .wholeScene{min-height:36px;padding:3px 8px;color:#f2d6ac;border:1px solid var(--line)}
+  /* With a shape picked, its name needs the room; the scene's name is above the stage. */
+  .sheetBar .crumb:first-child:has(+button){display:none}
+  .sheetBar .crumb:first-child+button::before{content:none}
+  .sheetBar .crumb{max-width:none}
+  .sheetBar button.crumb{flex:0 1 auto;min-width:44px;padding:0;color:#f2d6ac;text-align:left}
   .penBar{left:8px;right:8px;transform:none;flex-wrap:wrap;justify-content:center;white-space:normal;row-gap:4px}
 
-  .workspace:not(.zen) .dock{display:flex;order:3;flex:none;background:#131b25;border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom)}
+  .workspace:not(.zen) .dock{display:flex;position:relative;z-index:3;order:3;flex:none;background:#131b25;border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom)}
   .dock button{flex:1;min-width:0;min-height:52px;border:0;border-radius:0;background:none;padding:6px 2px;font-size:12px;font-weight:500;color:var(--dim);border-top:2px solid transparent}
   .dock button[aria-pressed=true]{color:#f2d6ac;border-top-color:var(--mint);background:#d9c09a0c}
 }

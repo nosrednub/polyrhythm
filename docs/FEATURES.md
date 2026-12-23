@@ -1614,7 +1614,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: a picked shape shows its own Music, Mix and Visuals in the sheet, the Editing line names it above the scroll, and Whole scene goes back
 
 ### EDIT-SCOPE · Editing line and Whole scene
-- where: desktop: the top of the editor panel, above every tab · phone: the top of the editor sheet, under its bar; it stays in sight while the tab scrolls
+- where: desktop: the top of the editor panel, above every tab · phone: in the sheet's top bar, after the tab's name; it stays in sight while the tab scrolls. With a shape picked it leaves out the scene's name, which is above the stage
 - does: Says what the open tab edits: the scene's name, then the shape picked in Layers (in a scene of several shapes; "· locked" when locked), or "whole scene" (Feel, and Music and Mix with the main layer), then the voice, voice group, group, Conversation part or pen open in Parts. The shape's name opens its properties (Edit shapes). Whole scene, shown while a shape is picked, picks the main layer again. Long names end in … and show whole on hover; the scene's name gives way first. Replaces the "Editing · Halo ↗" button of 2026-12-22, which showed only in scenes with shapes.
 - find: Editing | Whole scene
 - test: studio.browser.mjs :: Shape sound and mix: Halo keeps its own Music and Mix settings, marked and named, through reload, Undo, a backup and a share link, and Reset follows the scene again
@@ -1674,8 +1674,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PHONE-DOCK · Phone dock and panels
 - where: phone and narrow tablet
-- does: The stage on top, one panel at a time above a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals) with Enlarge, Shrink and Close; 44 px targets.
+- does: The stage on top, one panel at a time above a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals) with Enlarge, Shrink and Close; 44 px targets. The panel's top bar moves under a finger: swipe up to enlarge, down to go back to its usual height, down again to close. The dock, the small handle and × do the same by tap.
 - controls: Scene | Enlarge panel | Shrink panel | Close panel
+- test: mobile.browser.mjs :: phone: a swipe on a panel's top bar enlarges it, brings it back and closes it, and the Editing line sits in the bar
 - test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
 - test: mobile.browser.mjs :: a touch tablet in landscape keeps the desktop layout with touch-sized controls
 

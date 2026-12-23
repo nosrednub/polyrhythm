@@ -7,7 +7,7 @@ import {guideTab,guideNamesScene,remember,readGuide} from './guide.ts'
 import {cycleBeats,retime,fresh,armsReturn,nextStart} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
 import {Timeline,timelineTools} from './components/Timeline.tsx'
-import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react'
+import {useCallback,useEffect,useRef,useState,useSyncExternalStore,type PointerEvent as Press,type ReactNode} from 'react'
 import {Controls,type ShapeView} from './components/Controls.tsx'
 import {EditScope} from './components/EditScope.tsx'
 import {Feel,editorTabs,savedTab,rememberTab} from './components/Feel.tsx'
@@ -23,7 +23,6 @@ import {audioSession,watchLifecycle,canFullscreen} from './mobile.ts'
 import {mountDebug,note} from './debug.ts'
 import {useAddress} from './address.ts'
 import type {Link,ShareInfo} from './engine/share.ts'
-import {ZenBar} from './components/ZenBar.tsx'
 import {readPanels,writePanels,sidePanels,type Panel} from './panels.ts'
 import {newRandomSeed} from './engine/randomOptions.ts'
 import {LayersPanel} from './components/LayersPanel.tsx'
@@ -43,7 +42,7 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveUp,livePedal,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Guide,Handles,HoldStill,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,loadCreate,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
+import {ArtEditor,Guide,Handles,HoldStill,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ZenBar,loadCreate,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -727,6 +726,10 @@ export default function App(){
       const s=player.score
       if(s.userSounds?.[id])setScore({...s,userSounds:{...s.userSounds,[id]:sound}})
     }}
+  // What the open tab edits: above the tab on desktop, in the sheet's top bar on phones.
+  const scope=!design&&<EditScope scene={score.name} shape={!score.stack?undefined:tab==='Feel'||!layer.content&&globalTab?undefined:layer.title} locked={!!layer.lock}
+    whole={tab!=='Feel'&&!!layer.content?()=>{select(0);focusGroup(undefined);inform('');say('Editing the whole scene')}:undefined}
+    scope={tab==='Feel'||globalTab&&!layer.content?'whole scene':undefined} part={tab==='Parts'?part:undefined} open={()=>edit(true)}/>
   return <SoundsContext.Provider value={sounds}><main onPointerDownCapture={press} onPointerMoveCapture={lift} onPointerUpCapture={lift} onPointerCancelCapture={lift} className={(zen?'workspace zen':'workspace')+(sheet||story?' sheet-'+(sheet||'story')+(tall?' sheet-full':''):'')+(tools?' tools-open':'')+(night==='on'?' nightMode':'')+(hidden.scene?' rail-hidden':'')+(hidden.editor?' editor-hidden':'')}>
     <Tooltips/>
     <header ref={head}><strong><b>◎</b> Resonance</strong>
@@ -855,15 +858,13 @@ export default function App(){
     {story&&!zen&&<StoryPanel score={score} base={baseline.current} commit={(s,message)=>{setScore(s);say(message)}} show={name=>want({name})}
       close={endStory} bar={<SheetBar title={score.name} tall={tall} expand={expand} close={()=>endStory(true)}/>}/>}
     <aside aria-label="Editor" className={making?'making':undefined}>
-      <SheetBar title={making?'New scene':design?(drawing?'Draw a new shape':'Shape · '+layer.title):tab} tall={tall} expand={expand} close={()=>openSheet('')}/>
+      <SheetBar title={making?'New scene':design?(drawing?'Draw a new shape':'Shape · '+layer.title):tab} tall={tall} expand={expand} close={()=>openSheet('')}>{!wide&&!making&&scope}</SheetBar>
       {making?<Maker making={making} score={score} set={makeChoice} go={makeStep} skip={skipStep}
         finish={finishMaker} cancel={cancelMaker} listen={listen}/>:<>
       <nav aria-label="Editing tools">{editorTabs.map(t=>
         <button key={t} aria-pressed={!design&&tab===t} onClick={()=>editTab(t)}>{t}</button>)}</nav>
       <div className="editorBody">
-      {!design&&<EditScope scene={score.name} shape={!score.stack?undefined:tab==='Feel'||!layer.content&&globalTab?undefined:layer.title} locked={!!layer.lock}
-        whole={tab!=='Feel'&&!!layer.content?()=>{select(0);focusGroup(undefined);inform('');say('Editing the whole scene')}:undefined}
-        scope={tab==='Feel'||globalTab&&!layer.content?'whole scene':undefined} part={tab==='Parts'?part:undefined} open={()=>edit(true)}/>}
+      {wide&&scope}
       {tip.text&&!tip.place&&<div className="finderTip" role="note">{tip.text}</div>}
       <div className="inspector" ref={inspector}>
       {design&&guideTab(step)==='Design'&&<Guide kind={active.piece?'piece':active.conversation?'talk':active.harmonograph?'pens':active.ensemble?'groups':'voices'} step={step} go={go}/>}
@@ -920,10 +921,24 @@ function startProblem(reason:string){
   return reason==='interrupted'?'Another app is using audio. Tap Play to retry.':
     reason==='slow'?'Audio has not started yet. Tap Play again.':'Audio did not start. Tap Play again.'
 }
-function SheetBar({title,tall,expand,close}:{title:string;tall:boolean;expand:(v:boolean)=>void;close:()=>void}){
-  return <div className="sheetBar">
+// A finger on the bar moves the sheet with it: down a step (closed, or back to its usual height), up to enlarge.
+function SheetBar({title,tall,expand,close,children}:{title:string;tall:boolean;expand:(v:boolean)=>void;close:()=>void;children?:ReactNode}){
+  const from=useRef(NaN)
+  const slide=(e:Press,done?:boolean)=>{
+    const by=e.clientY-from.current
+    if(isNaN(by))return
+    e.currentTarget.parentElement!.style.translate=done?'':'0 '+Math.max(0,by)+'px'
+    if(!done)return
+    from.current=NaN
+    if(e.type!=='pointerup')return
+    if(by>40)tall?expand(false):close()
+    else if(by<-40)expand(true)
+  }
+  return <div className="sheetBar" onPointerDown={e=>{if(e.pointerType!=='mouse'&&e.isPrimary)from.current=e.clientY}}
+    onPointerMove={e=>slide(e)} onPointerUp={e=>slide(e,true)} onPointerCancel={e=>slide(e,true)}>
     <button className="grip" aria-label={tall?'Shrink panel':'Enlarge panel'} aria-expanded={tall} onClick={()=>expand(!tall)}><i/></button>
     <strong>{title}</strong>
+    {children}
     <button aria-label="Close panel" onClick={close}>×</button>
   </div>
 }

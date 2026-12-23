@@ -394,6 +394,33 @@ test('the 3D camera turns with a one-finger drag on the stage',async t=>{
   assert.equal(await value('Camera tilt'),Math.round(after.pitch))
   assert.equal(await value('Camera turn'),Math.round(((after.yaw%360)+540)%360-180))
 })
+test('phone: a swipe on a panel\'s top bar enlarges it, brings it back and closes it, and the Editing line sits in the bar',async t=>{
+  const {page,button,panel,drag,touch}=await studio(t)
+  await panel('Mix')
+  const bar=page.locator('aside .sheetBar')
+  await bar.locator('.editScope').filter({hasText:'whole scene'}).waitFor()
+  assert.equal(await page.locator('.editorBody .editScope').count(),0)
+  const small=(await page.locator('aside').boundingBox()).height
+  await drag(bar.locator('.grip'),0,-70)
+  await button('Shrink panel').waitFor()
+  assert.ok((await page.locator('aside').boundingBox()).height>small+80)
+  await drag(bar.locator('strong'),0,70)
+  await button('Enlarge panel').waitFor()
+  // A small slip, and a gesture the system takes, change nothing and leave the sheet in its place.
+  await drag(bar.locator('strong'),0,20)
+  const box=await bar.locator('strong').boundingBox()
+  await touch('touchStart',box.x+9,box.y+9);await touch('touchMove',box.x+9,box.y+60)
+  await page.waitForFunction(()=>document.querySelector('aside').style.translate)
+  await bar.dispatchEvent('pointercancel')
+  await touch('touchEnd')
+  assert.equal(await page.locator('aside').evaluate(el=>el.style.translate),'')
+  assert.ok(await page.locator('aside').isVisible())
+  await drag(bar.locator('.grip'),0,70)
+  await page.locator('aside').waitFor({state:'hidden'})
+  await panel('Scene')
+  await drag(page.locator('.sceneRail .sheetBar strong'),0,70)
+  await page.locator('.sceneRail').waitFor({state:'hidden'})
+})
 // The side panel tabs are a desktop tool. A hidden state stored on this device changes nothing on a phone.
 test('phone: the side panel tabs are hidden and a stored hidden panel changes nothing',async t=>{
   const {page,panel}=await studio(t,'phone','Sixfold',undefined,()=>{

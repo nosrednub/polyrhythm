@@ -1,6 +1,6 @@
 # Panels: fewer duplicates, calmer tabs, easy to hide
 
-A plan, not a decision. Nothing here is built. Measured at commit 649bbbd.
+Steps 1, 11, 12 and 13 are built (2026-12-23). The rest is a plan and waits for the user's answers in part 6. Everything below was measured before that, at commit 649bbbd.
 It builds on [interface-review.md](interface-review.md), whose steps 7 to 10 (captions, names, More folds, arrangement switch) are still open, judged from the code. Names proposed there are not repeated here.
 
 Rules it keeps: no feature is lost, every control stays reachable from Find a tool on desktop and phone, and each removal of a second copy needs the user's yes and a REGRESSION.md note first.

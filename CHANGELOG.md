@@ -4,6 +4,8 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Zen](docs/FEATURES.md#zen--zen) has a way back you can see: a faint gold edge, and a small pill with Play and Exit Zen when you move the mouse or tap. A gold edge opens its side.
+- [Softer panels](docs/FEATURES.md#workspace-layout--studio-layout-and-editor-tabs): the two side panels are rounded cards beside the stage. On a phone, [swipe a panel's top bar](docs/FEATURES.md#phone-dock--phone-dock-and-panels) up to enlarge it and down to close it.
 - [About this scene](docs/FEATURES.md#story--about-this-scene): why each scene exists, in a line beside its name and a panel behind the book button, with what to listen and watch for, changes to try and put back, and the settings that make it work.
 - [Share](docs/FEATURES.md#share-link--share-and-the-address-bar) is in the header on every screen, and the address bar always holds the open scene: copy it to share what you see.
 - [Motion](docs/FEATURES.md#motion--motion-and-hold-still): let the whole figure sway, turn or tumble in space, in every view, in step with the scene. Hold still, on the stage, stops the figure while the music plays.

@@ -228,7 +228,7 @@ Visuals switches between the fifteen views during playback. Ringing braids the v
 - **● Record** captures the studio as a WebM video (1080p or 720p, 24, 30 or 60 fps) or as audio only, with an optional automatic stop time.
 - **Clean output** opens a separate window with just the stage, for screen capture tools such as OBS.
 - **Speed** above the stage slows the whole scene down to 1/256× or speeds it up to 32×.
-- **Zen** (or press Z, double-click the stage, or double-tap it on a phone) hides the panels. Escape brings them back. F toggles fullscreen.
+- **Zen** (or press Z, double-click the stage, or double-tap it on a phone) hides the panels. Move the mouse or tap once for a small pill with Play and Exit Zen; a gold edge opens its side, and Escape brings everything back. F toggles fullscreen.
 
 ## Layers and Parts
 
@@ -311,7 +311,7 @@ While Night is on, every note starts softly, very high notes drop an octave, a l
 
 ## Phones and the installed app
 
-On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals). Every control is at least 44 px, help opens with a long press, and two taps on the stage toggle Zen. Add to Home Screen (Safari) or Install (Chrome, Edge) for a full-screen app that works offline. If audio does not start, the status line says so; tap Play again. Hover over or focus any ? for tips; on a touch screen, press and hold. On iPhone, sound stops when the screen locks. The app asks iOS to play through the ring/silent switch; that still needs confirming on real devices.
+On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals). Every control is at least 44 px, help opens with a long press, and two taps on the stage toggle Zen, and a swipe down on a panel's top bar closes it. Add to Home Screen (Safari) or Install (Chrome, Edge) for a full-screen app that works offline. If audio does not start, the status line says so; tap Play again. Hover over or focus any ? for tips; on a touch screen, press and hold. On iPhone, sound stops when the screen locks. The app asks iOS to play through the ring/silent switch; that still needs confirming on real devices.
 
 ## Keyboard shortcuts
 
