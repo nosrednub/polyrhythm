@@ -571,3 +571,9 @@ The user reported that the live studio had become quieter, and asked for a way t
 - **Changed: opening a scene keeps the Master volume.** Built-in and saved scenes carried their own (46 or 55 %), so choosing one lowered a louder setting. Shuffle, Randomize and links already kept it. Back and Forward still return a scene as you left it, its volume included. Reset preset still returns to the volume at which the scene was opened.
 - **Changed: +6 dB after the limiter** (`Mixer.makeup`), for every scene. The built-in scenes measured about -39 to -34 dB RMS with peaks near 0.1. Balance, limiter and older scores are otherwise unchanged. Night plays at the old level.
 - **New: `transpose`** (whole semitones, -24 to 24), absent unless set; absent sounds exactly as before. Older versions ignore it and play the written pitch.
+
+## Recording what you play (2026-12-23)
+
+- **Changed: MIDI files opened from now on** treat notes struck within 50 ms as one chord when bass, inner and melody are told apart, as fingers never land together. Timing is untouched. Saved scenes keep their parts; opening the same file again may split them slightly differently.
+- **New: `piece.chordNames`**, absent unless switched; absent shows held-chord names in Perform only.
+- **Keep as piece** sets Speed to 1x and Transpose to As written, so a take sounds as it was played: Transpose moves the scene, not your keys. Undo restores the scene.

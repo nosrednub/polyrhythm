@@ -5166,6 +5166,54 @@ test('Pieces: its controls change the music and the drawing, a MIDI file opens, 
     assert.equal(found[0],name,'"'+word+'" finds '+found.join(', '))
   }
 })
+// A performance (docs/FEATURES.md, PIECES-RECORD and Name held chords), played on the fake keyboard.
+test('Pieces: a recorded performance becomes the piece in one Undo step, exports as a MIDI file, and held chords are named',async t=>{
+  const {page,button,click,score,field}=await studio(t,'Ground in G Minor',()=>{
+    window.wrote=new Set()
+    const fill=CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText=function(text,...at){window.wrote.add(text);return fill.call(this,text,...at)}
+  })
+  await page.evaluate(fakeMidi)
+  const play=(...list)=>page.evaluate(list=>{for(const m of list)__midi.play(m,performance.now())},list)
+  await field('Piece path').selectOption('Perform')
+  await connectMidi(page,click)
+  await click('Rhythm')
+  const before=await score()
+  for(const name of ['Keep as piece','Export MIDI file'])assert.ok(await button(name).isDisabled(),name)
+  await findNote(page,'Keep as piece','Record what you play first.')
+  // An empty take changes nothing.
+  await click('Record what I play');await click('Stop recording')
+  await page.locator('aside').getByText('nothing was recorded',{exact:false}).waitFor()
+  assert.ok(await button('Keep as piece').isDisabled())
+  assert.deepEqual(await score(),before)
+  // It goes on while another editor is open; the chord held is named on the stage.
+  await click('Record what I play')
+  await click('Visuals')
+  assert.equal(await button('Name held chords').getAttribute('aria-pressed'),'true')
+  await play(...[53,57,60,62].map(n=>[0x90,n,90]))
+  await page.waitForFunction(()=>window.wrote.has('Dm7/F'))
+  await play(...[53,57,60,62].map(n=>[0x80,n,0]),[0x90,72,60])
+  await click('Rhythm')
+  await page.locator('aside').getByText('5 notes',{exact:false}).waitFor()
+  await click('Stop recording')
+  await click('Keep as piece')
+  const kept=await score()
+  assert.deepEqual([kept.piece.work,kept.piece.path,kept.piece.fileName],['file','Play','My playing 1'])
+  assert.deepEqual(kept.piece.file.notes.map(n=>n[2]).sort(),[53,57,60,62,72])
+  const [file]=await Promise.all([page.waitForEvent('download'),click('Export MIDI file')])
+  assert.match(file.suggestedFilename(),/^Resonance-My-playing-1-.*\.mid$/)
+  const {readSmf}=await import('../src/engine/smf.ts')
+  assert.deepEqual(readSmf(new Uint8Array(readFileSync(await file.path()))).notes,kept.piece.file.notes)
+  // One Undo brings the ground back, and the take is still there.
+  await click('Undo')
+  assert.deepEqual(await score(),before)
+  assert.ok(await button('Keep as piece').isEnabled())
+  // A kept take is still in the Piece menu after another piece is chosen.
+  await click('Keep as piece')
+  await field('Piece').selectOption('broken-chords-c')
+  await field('Piece').selectOption('file')
+  assert.deepEqual((await score()).piece.file,kept.piece.file)
+})
 // The guide in a piece names the controls it has (Guide.tsx, piece).
 test('every guide step speaks of a piece\'s own controls',async t=>{
   const {page,click}=await studio(t,'Ground in G Minor')

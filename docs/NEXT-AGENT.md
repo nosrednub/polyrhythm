@@ -21,6 +21,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 - **Billiards** (`src/visualizers/billiards.ts`, [docs/compositions/billiards.md](compositions/billiards.md)): View rhythm Slope (`figure.slope`); scenes Corner to Corner and Carom.
 - **Farey** (`src/visualizers/farey.ts`, [docs/compositions/farey.md](compositions/farey.md)): a circle for each strike fraction of the cycle; View rhythm Voices per fraction (`figure.share`); scene Mediant.
 - **Pieces:** a Wheel tile in New scene (`src/engine/pieceScene.ts`), and the Plate and Seeds piece views. Orrery was left out on purpose.
+- **Record what I play** (takes in `src/engine/perform.ts`, `takeFile` in `smf.ts`, `takePatch` in `pieceScene.ts`) and **Name held chords** (`heldName` in `chords.ts`, `piece.chordNames`). Tested with simulated MIDI only.
 - **Pad instrument** (`padSound`, `src/engine/beds.ts`): four rendered chord pads and two basses. No built-in scene uses them: the user listens first, then decides which scenes adopt one.
 - **Tests:** the browser suites run in six parts side by side; `scripts/browser.mjs` always starts the headless shell on a Mac; the phone suite switches touch emulation back on when the machine drops it.
 
@@ -61,6 +62,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 ## Open asks for the user (don't decide alone)
 
 - **DAW and Pianoteq:** check MIDI out to Pianoteq, Logic or Bitwig through the macOS IAC Driver (Mix → MIDI).
+- **A real MIDI keyboard:** does a kept take's timing match what was played, do long pedal passages keep sensible note lengths, and do held-chord names appear at the right moment (0.15 s after the keys settle)?
 - **Real iPhone checks:** touch dials, the phone Guide, Night mode, New scene and the timeline.
 - **Director decisions to confirm, each recorded in REGRESSION.md:**
   - Layers renamed Parts;
@@ -86,9 +88,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 2. **Sound:**
    - real-ear listening, then pad instruments in the scenes that suit them.
 3. **Pieces:**
-   - chords read per half bar for chromatic pieces;
-   - recording a performance to MIDI;
-   - naming the held chord.
+   - chords read per half bar for chromatic pieces.
 4. **DAW/VST:**
    - per-part MIDI channels;
    - a setup sheet for Logic, Bitwig, Ableton and Pianoteq;

@@ -4,7 +4,7 @@
 // scenes. The parts below take their clock and ports as arguments, so the tests drive them with
 // a fake MIDIAccess and a virtual clock. Not in the portable player.
 import {keys,type Score,type Voicing} from './score.ts'
-import {chordQuality,degreeOf} from './chords.ts'
+import {chordOfNotes,degreeOf} from './chords.ts'
 import type {StrikeTap,StrikeEvent,BedEvent} from './audio.ts'
 
 // ---------------------------------------------------------------- timing
@@ -166,12 +166,7 @@ export class ChordCapture {
 export function heldChord(notes:number[]):Voicing|undefined{
   const sorted=[...new Set(notes.map(n=>Math.round(n)))].sort((a,b)=>a-b)
   if(sorted.length<2)return undefined
-  const low=sorted[0],bass=low%12,classes=[...new Set(sorted.map(n=>n%12))]
-  let root=bass,label=''
-  for(const r of [bass,...classes.filter(c=>c!==bass).sort((a,b)=>(a-bass+12)%12-(b-bass+12)%12)]){
-    const q=chordQuality(classes.map(c=>c-r))
-    if(q!==undefined){root=r;label=q;break}
-  }
+  const low=sorted[0],bass=low%12,{root,label}=chordOfNotes(sorted)??{root:bass,label:''}
   const base=low-((low-root)%12+12)%12
   const tones=sorted.map(n=>n-base).filter(t=>t<=48).slice(0,24)
   return root===bass?{root,tones,label}:{root,tones,label:(label+'/'+keys[bass]).slice(0,16),bass}
@@ -284,7 +279,8 @@ export type MidiState='off'|'asking'|'on'|'denied'|'unsupported'
 // What the studio does with what arrives: App plays hand notes through the Mixer, writes
 // chords and moves dials.
 export interface MidiHooks {
-  noteOn(midi:number,velocity:number):void;noteOff(midi:number):void;allOff():void
+  // t: when the key moved, in performance.now() time.
+  noteOn(midi:number,velocity:number,t:number):void;noteOff(midi:number,t:number):void;allOff():void
   live(v:Voicing):void;knob(target:KnobTarget,value:number):void;change():void
 }
 // The audio clock and transport the link follows: the open Mixer's context and the Player.
@@ -389,14 +385,14 @@ export class MidiLink {
   receive(data:number[],t:number){
     const [status,a=0,b=0]=data,kind=status&0xF0,channel=status&0x0F
     if(kind===0x90&&b>0){
-      if(this.sustained.delete(a))this.hooks?.noteOff(a)
+      if(this.sustained.delete(a))this.hooks?.noteOff(a,t)
       this.down.add(a)
       this.capture.down(a,t)
-      this.hooks?.noteOn(a,b/127)
+      this.hooks?.noteOn(a,b/127,t)
     }else if(kind===0x80||kind===0x90){
       if(!this.down.delete(a))return
       if(this.pedal)this.sustained.add(a)
-      else this.hooks?.noteOff(a)
+      else this.hooks?.noteOff(a,t)
       const chord=this.capture.up(a,t)
       if(chord&&this.recording){
         const v=heldChord(chord)
@@ -405,7 +401,7 @@ export class MidiLink {
     }else if(kind===0xB0){
       if(a===64){
         this.pedal=b>=64
-        if(!this.pedal){for(const n of this.sustained)this.hooks?.noteOff(n);this.sustained.clear()}
+        if(!this.pedal){for(const n of this.sustained)this.hooks?.noteOff(n,t);this.sustained.clear()}
       }else if(a===120||a===123)this.release()
       else this.knob(a,channel,b,t)
     }

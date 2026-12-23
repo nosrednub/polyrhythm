@@ -80,6 +80,23 @@ export function chordQuality(classes: number[]) {
   return qualities.find(q => [...new Set(q.tones.map(t => t % 12))].sort((a, b) => a - b).join() === want)?.label
 }
 
+// The chord these MIDI notes spell exactly, the bass tried as its root first; undefined when no quality fits.
+// sevenths: a sixth chord reads as the seventh chord it inverts (Dm7/F rather than F6).
+export function chordOfNotes(notes: number[], sevenths = false) {
+  const bass = Math.min(...notes) % 12, over = (c: number) => (c - bass + 12) % 12
+  const classes = [...new Set(notes.map(n => n % 12))].sort((a, b) => over(a) - over(b))
+  const fits = classes.flatMap(root => {
+    const label = chordQuality(classes.map(c => c - root))
+    return label === undefined ? [] : [{root, label, bass}]
+  })
+  return sevenths ? fits.find(f => f.label !== '6' && f.label !== 'm6') ?? fits[0] : fits[0]
+}
+// The name of a held chord for the stage, such as Dm7/F; '' for fewer than three different notes or no exact name.
+export function heldName(notes: number[]) {
+  const c = new Set(notes.map(n => n % 12)).size > 2 ? chordOfNotes(notes, true) : undefined
+  return c ? keys[c.root] + c.label + (c.root === c.bass ? '' : '/' + keys[c.bass]) : ''
+}
+
 // 'M7', 'Maj7', 'Δ7' and 'Δ' all become 'maj7'; 'm7' stays minor. Case is folded only after
 // the capital M has been read, so the M/m distinction survives.
 function normaliseSuffix(suffix: string) {

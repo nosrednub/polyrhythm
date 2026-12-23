@@ -685,12 +685,15 @@ const piecePartDefaults                      =[
                                                                 
                                                                                                                           
                                   
+                                                               
+                     
                                                                                          
                                                
                                                    
                                    
                                                   
  
+const pieceNames=(p      )=>p.chordNames??p.path==='Perform'
 const pieceDefaults      ={work:'ground-g-minor',voices:3,rhythm:'Gentle',low:62,high:86,seed:1}
 
 // ---------------------------------------------------------------- built-in works
@@ -3080,6 +3083,23 @@ function lookupQuality(normalised        ) {
 function chordQuality(classes          ) {
   const want = [...new Set(classes.map(n => ((n % 12) + 12) % 12))].sort((a, b) => a - b).join()
   return qualities.find(q => [...new Set(q.tones.map(t => t % 12))].sort((a, b) => a - b).join() === want)?.label
+}
+
+// The chord these MIDI notes spell exactly, the bass tried as its root first; undefined when no quality fits.
+// sevenths: a sixth chord reads as the seventh chord it inverts (Dm7/F rather than F6).
+function chordOfNotes(notes          , sevenths = false) {
+  const bass = Math.min(...notes) % 12, over = (c        ) => (c - bass + 12) % 12
+  const classes = [...new Set(notes.map(n => n % 12))].sort((a, b) => over(a) - over(b))
+  const fits = classes.flatMap(root => {
+    const label = chordQuality(classes.map(c => c - root))
+    return label === undefined ? [] : [{root, label, bass}]
+  })
+  return sevenths ? fits.find(f => f.label !== '6' && f.label !== 'm6') ?? fits[0] : fits[0]
+}
+// The name of a held chord for the stage, such as Dm7/F; '' for fewer than three different notes or no exact name.
+function heldName(notes          ) {
+  const c = new Set(notes.map(n => n % 12)).size > 2 ? chordOfNotes(notes, true) : undefined
+  return c ? keys[c.root] + c.label + (c.root === c.bass ? '' : '/' + keys[c.bass]) : ''
 }
 
 // 'M7', 'Maj7', 'Δ7' and 'Δ' all become 'maj7'; 'm7' stays minor. Case is folded only after
@@ -10447,22 +10467,68 @@ function drawHarmonograph(c                         ,s      ,b       ,R       ,w
 stageViews.harmonograph=drawHarmonograph
 
 // Perform (Pieces, docs/plans/pieces.md): the notes a MIDI keyboard plays, for the stage
-// to draw. App feeds it from the MIDI link's hand notes (midi.ts MidiLink, which already
-// holds notes under the sustain pedal and lets them go when it lifts); the Pieces views
-// read it. Times are page seconds (performance.now() / 1000). Nothing here is saved.
+// to draw and to record. App feeds it from the MIDI link's hand notes (midi.ts MidiLink, which
+// already holds notes under the sustain pedal and lets them go when it lifts); the Pieces views
+// and the Pieces editor read it. Times are page seconds (performance.now() / 1000). Nothing here is saved.
                                                                              
 // Notes played lately, oldest first, at most liveCap; a note still held has no off.
 const liveCap=400
 const liveNotes           =[]
-function liveOn(midi       ,velocity       ,now       ){
-  for(const n of liveNotes)if(n.midi===midi&&n.off===undefined)n.off=now
-  liveNotes.push({midi,velocity,on:now})
+// The keys sounding now (held, or under the pedal), and when they last changed.
+const liveHeld={notes:new Map                 (),since:0}
+// beat: where the transport was, when it was playing.
+function liveOn(midi       ,velocity       ,now       ,beat        ){
+  liveOff(midi,now)
+  const n         ={midi,velocity,on:now}
+  liveHeld.notes.set(midi,n);liveHeld.since=now
+  liveNotes.push(n)
   if(liveNotes.length>liveCap)liveNotes.splice(0,liveNotes.length-liveCap)
+  if(!taking)return
+  if(!taking.notes.length)taking.beat=beat
+  taking.notes.push(n)
+  if(taking.notes.length>=takeNoteCap)stopTake(now,true)
 }
 function liveOff(midi       ,now       ){
-  for(const n of liveNotes)if(n.midi===midi&&n.off===undefined)n.off=now
+  const n=liveHeld.notes.get(midi)
+  if(!n)return
+  n.off=now;liveHeld.notes.delete(midi);liveHeld.since=now
 }
-function liveAllOff(now       ){for(const n of liveNotes)if(n.off===undefined)n.off=now}
+function liveAllOff(now       ){for(const m of [...liveHeld.notes.keys()])liveOff(m,now)}
+
+// Recording what is played: a take keeps every note on its own (liveCap never cuts it), with the
+// tempo and meter it was played at; smf.ts turns it into a MIDI file and a piece. Finished takes
+// stay here until the page closes, whichever editor is open.
+                                                                                                                                        
+const takeMinutes=20,takeNoteCap=20000
+const takes       =[]
+let taking               ,takeTimer                                        ,takeText=''
+const takeWatchers=new Set          ()
+function watchTakes(fn         ){takeWatchers.add(fn);return ()=>{takeWatchers.delete(fn)}}
+const takeNow=()=>taking
+// What happened last, for the status line and the editor.
+const takeSaid=()=>takeText
+// Notes a page close would lose.
+const takeAtRisk=()=>!!taking?.notes.length||takes.some(t=>!t.kept)
+function tellTakes(text       ){takeText=text;for(const fn of takeWatchers)fn()}
+function startTake(bpm       ,meter                ,now       ){
+  stopTake(now)
+  taking={name:'My playing '+(takes.length+1),notes:[],bpm,meter,start:now,end:now}
+  takeTimer=setTimeout(()=>stopTake(now+takeMinutes*60,true),takeMinutes*60000)
+  tellTakes('Recording what you play')
+}
+// A take kept as the piece or exported: closing the page loses nothing.
+function takeKept(t     ,text       ){t.kept=true;tellTakes(text)}
+// Keys still held end with the take. A take with no notes is not kept.
+function stopTake(now       ,full=false){
+  const t=taking
+  if(!t)return
+  clearTimeout(takeTimer);taking=undefined
+  t.end=now;t.notes=t.notes.filter(n=>n.on<=now).map(n=>({...n,off:Math.min(n.off??now,now)}))
+  if(t.notes.length)takes.push(t)
+  tellTakes(!t.notes.length?'No keys were played, so nothing was recorded.'+(full?' Recording stopped after '+takeMinutes+' minutes.':'')
+    :full?'Recording stopped: a take holds at most '+takeMinutes+' minutes or '+takeNoteCap+' notes. Everything up to there is in '+t.name+'.':'Recorded '+t.name)
+}
+
 
 
 
@@ -10543,6 +10609,30 @@ function glowAt(c                         ,x       ,y       ,r       ,col       
   c.globalAlpha=alpha;c.fillStyle=g
   c.beginPath();c.arc(x,y,r,0,wheelTau);c.fill()
 }
+// The chord held on the keyboard, named under the figure (Name held chords). Fingers land one by
+// one, so a new name waits until the keys have been still for settleTime, and names change at most
+// once in nameGap; each fades in as the last fades out.
+const settleTime=.15,nameGap=.45,nameFade=.3
+// read: the change of keys last named, so a held chord is looked up once.
+const nameShown={name:'',was:'',at:-9,read:0}
+function heldNameAt(now       ){
+  const v=nameShown
+  if(v.read!==liveHeld.since&&now-liveHeld.since>=settleTime&&now-v.at>=nameGap){
+    v.read=liveHeld.since
+    const name=heldName([...liveHeld.notes.keys()])
+    if(name!==v.name){v.was=v.name;v.name=name;v.at=now}
+  }
+  return {name:v.name,was:v.was,shown:Math.min(1,(now-v.at)/nameFade)}
+}
+// Below the figure where the stage is tall (a phone) or the view is the Timeline, else in the clear corner at its lower left.
+function nameChord(c                         ,R       ,w       ,h       ,roll        ){
+  const {name,was,shown}=heldNameAt(performance.now()/1000),size=Math.max(18,Math.round(R*.085)),below=roll||h>w,x=below?0:-R*1.1,y=below?Math.min(R*1.22,h/2-size):R*.98
+  c.font='300 '+size+'px system-ui,sans-serif';c.textAlign=below?'center':'left';c.textBaseline='middle';c.fillStyle=liveColour
+  for(const [text,alpha] of [[was,1-shown],[name,shown]]         ){
+    if(!text||alpha<=0)continue
+    c.globalAlpha=.72*alpha;c.fillText(text,x,y)
+  }
+}
 function drawPieces(c                         ,s      ,b       ,R       ,w       ,h       ,detail=0){
   const view=s.piece .view??'Score wheel'
   c.save()
@@ -10551,6 +10641,7 @@ function drawPieces(c                         ,s      ,b       ,R       ,w      
   else if(view==='Plate')piecePlate(c,s,b,R,detail)
   else if(view==='Seeds')pieceSeeds(c,s,b,R,detail)
   else scoreWheel(c,s,b,R,detail)
+  if(pieceNames(s.piece ))nameChord(c,R,w,h,view==='Timeline')
   c.restore()
   c.globalAlpha=1
 }
