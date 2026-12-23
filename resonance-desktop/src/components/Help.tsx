@@ -418,7 +418,7 @@ const tips:Record<string,string>={
   'Reset preset':'Reload the selected composition and discard unsaved edits.',
   'Save as preset':'Save a named copy in this browser on this local address.',
   Feel:'Change the whole scene with six plain dials and a row of moods. Every other tab keeps the detailed controls.',
-  Richer:'Add one level: a group of high, middle or low voices on related whole turns. In Repeating groups it adds copies, notes or groups, in a Conversation canons and rings, in a Harmonograph a pen. The line below says what comes next. What already plays keeps its notes and timing.',
+  Richer:'Add one level: a group of high, middle or low voices on related whole turns. In Repeating groups it adds copies, notes or groups, in a Conversation canons and rings, in a Harmonograph a pen. The line below says what comes next. What already plays keeps its notes and timing; a full pattern makes room with a longer lap, and says so.',
   Simpler:'Take away the last level Richer added. Your other edits stay. Pressed as often as Richer, it returns the same scene.',
   Pace:'How fast everything moves, from 1/8× to 4×. The same setting as Speed above the stage; every voice keeps its exact meetings.',
   Density:'How many parts play. The highest, fastest voices or groups rest first and the bass stays. With voices this is the same setting as Orbital voices. In a Conversation it sets Canons, in a Harmonograph Pens.',

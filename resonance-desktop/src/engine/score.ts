@@ -436,6 +436,8 @@ export const presets:Score[] = [
   brokenChordsScene(),
   preludeInCScene()
 ]
+// What someone new meets: sixty notes from the first seconds, light to draw (README.md).
+export const firstScene=presets.find(p=>p.name==='Three Choirs')!
 // Scenes whose chord changes are marked by a swell, and how long it fades (s): chosen by measured level (REGRESSION.md, Chord swell in built-in scenes).
 for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom','Deep',14],['Evensong','Deep',14],['Singing Sand','Deep',8],['Long Arc','Deep',14],['Sixfold','Soft',8],
   ['Quiet Symmetry','Soft',14],['Silk','Soft',14],['Three Choirs','Soft',14],['Cloister','Soft',14],['Fountain','Soft',14]] as const)Object.assign(presets.find(p=>p.name===name)!,{chordSwell,swellFade})

@@ -212,8 +212,11 @@ function* morePattern(s:Score,most:number):Search{
       return [{notes:n,...motif===p.motif?{}:{motif}},'four more notes to each phrase']
     },
     ()=>[{groups:p.groups+1},'one more group']]
-  for(let j=0;j<options.length&&done<maxLevels;j++){
-    const [change,what]=options[(done+j)%options.length](),step=raise(s,'ensemble',{...change,...last(change)},what),next={...s,...step.patch},q=next.ensemble!
+  // As it is first; then, where that is too many notes, on a lap longer by as much, so the pace stays.
+  for(const longer of p.clock==='Timer'?[false]:[false,true])for(let j=0;j<options.length&&done<maxLevels;j++){
+    const [change,what]=options[(done+j)%options.length](),lap=Math.round(p.lap*population({...p,...change})/population(p))
+    if(longer&&(change.parting||lap>Math.min(3600,1.5*p.lap)))continue
+    const step=raise(s,'ensemble',{...change,...last(change),...longer?{lap}:{}},what+(longer?', on a longer lap':'')),next={...s,...step.patch},q=next.ensemble!
     if(q.motif.some(d=>d>28)||population(q)>4*most||strikeRate(next)>busiest(strikeRate(s)))continue
     const beats=chordBeats(s),line=Array.from({length:q.notes},(_,i)=>notesOf(next,i,beats))
     yield

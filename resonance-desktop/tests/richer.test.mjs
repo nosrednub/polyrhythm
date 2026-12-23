@@ -67,6 +67,13 @@ test('Simpler keeps edits made since, and resting voices come back before new on
   assert.equal({...rested,...back.patch}.count,g.count)
   assert.deepEqual(plain({...rested,...back.patch,...simpler({...rested,...back.patch}).patch}),plain(rested))
 })
+test('a full pattern makes room: Three Choirs gains a fourth choir on a lap a third longer, at the same pace',()=>{
+  const s=preset('Three Choirs'),step=richer(s,48),next={...s,...step.patch}
+  assert.equal(step.what,'one more copy of every note, on a longer lap')
+  assert.deepEqual([next.ensemble.copies,next.ensemble.lap],[4,67])
+  assert.ok(Math.abs(strikeRate(next)/strikeRate(s)-1)<.05)
+  assert.deepEqual(plain({...next,...simpler(next).patch}),plain(s))
+})
 test('with nothing to add, Richer says why',()=>{
   const s=preset('Low Tide'),one=l=>({...s,layers:s.layers.map((v,i)=>i?v:{...v,...l})})
   assert.equal(richer(one({solo:true})),undefined)

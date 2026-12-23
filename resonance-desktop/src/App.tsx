@@ -12,7 +12,7 @@ import {Controls,type ShapeView} from './components/Controls.tsx'
 import {EditScope} from './components/EditScope.tsx'
 import {Feel,editorTabs,savedTab,rememberTab} from './components/Feel.tsx'
 import {Player,AudioStartError} from './engine/audio.ts'
-import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,chordWindow,voicingName,transposeName,type Score} from './engine/score.ts'
+import {speedLabel,maxPlaybackSpeed,firstScene,playbackBpm,timeLabel,keys,presets,chordWindow,voicingName,transposeName,type Score} from './engine/score.ts'
 import type {ShuffleSettings} from './engine/shuffle.ts'
 import {canGo,go as travelTrail,keptScenes,leave,restoreTrail,type Visit} from './engine/history.ts'
 import type {DiscoveryRequest} from './engine/discovery.ts'
@@ -113,7 +113,7 @@ export default function App(){
   const trail=useRef(initialTrail)
   // Shuffle options: read once Shuffle's engine has loaded (parts.tsx).
   const [shuffling,setShuffling]=useState(()=>loadShuffle.now()?.readShuffleSettings()),[options,showOptions]=useState(false)
-  const [player]=useState(()=>new Player(fresh(initial[0]??longArc)))
+  const [player]=useState(()=>new Player(fresh(initial[0]??firstScene)))
   const baseline=useRef(initial[1]??player.score)
   const [score,set]=useState(player.score)
   // Stage views beyond Orbits load when a scene first shows them (registry.ts), not with the studio:

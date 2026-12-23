@@ -463,12 +463,13 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### RICHER · Richer and Simpler
 - where: desktop and phone: the top of Feel
-- does: Richer adds one level a press, up to five, and the line below names the next ("Next: five high notes on Celesta."). Individual voices take turns between a high group, a slow bass with its octave (only where there is none) and a middle group, on whole turns related to the scene's own and shaped to its view (whole circuits in Billiards, a second band in Ringing, arms that keep the symmetry in Epicycles); voices that were resting come back first. Repeating groups gain copies that part, notes and groups; a Conversation canons, then rings; a Harmonograph pens; a piece variation voices. What already plays keeps its notes and strikes, the scene stays inside the calm bar and phones keep to 48 voices. Simpler takes the last level away and leaves other edits, so Richer then Simpler is the same scene. Levels travel with saved scenes and links. With nothing to add, the line says why.
+- does: Richer adds one level a press, up to five, and the line below names the next ("Next: five high notes on Celesta."). Individual voices take turns between a high group, a slow bass with its octave (only where there is none) and a middle group, on whole turns related to the scene's own and shaped to its view (whole circuits in Billiards, a second band in Ringing, arms that keep the symmetry in Epicycles); voices that were resting come back first. Repeating groups gain copies that part, notes and groups, and where that would be too many notes, copies or notes on a lap longer by as much, so the pace stays ("one more copy of every note, on a longer lap", as in Three Choirs); a Conversation canons, then rings; a Harmonograph pens; a piece variation voices. What already plays keeps its notes and strikes, the scene stays inside the calm bar and phones keep to 48 voices. Simpler takes the last level away and leaves other edits, so Richer then Simpler is the same scene. Levels travel with saved scenes and links. With nothing to add, the line says why.
 - find: Richer | Simpler
 - test: richer.test.mjs :: every built-in scene climbs level by level: what plays stays, the calm bar holds, and Simpler walks back down exactly
 - test: richer.test.mjs :: discoveries climb too, and phones keep their voice cap
 - test: richer.test.mjs :: Simpler keeps edits made since, and resting voices come back before new ones
 - test: richer.test.mjs :: with nothing to add, Richer says why
+- test: richer.test.mjs :: a full pattern makes room: Three Choirs gains a fourth choir on a lap a third longer, at the same pace
 - test: studio.browser.mjs :: Richer adds the level it names in one undo step, and Simpler takes it away
 - test: mobile.browser.mjs :: phone: Richer and Simpler sit at the top of Feel and answer a tap
 
