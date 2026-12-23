@@ -27,13 +27,15 @@ export function useAddress(score:Score,open:(link:Link)=>boolean,say:(message:st
     function land(search:string,hash:string){
       const done=()=>{ready.current=true;write()}
       if(search.length<2&&hash.length<2||!ready.current&&marked()==='behind')return done()
-      const visitor=!marked()
+      // Whether the link is the scene already open is asked of the scene it arrived on: one chosen
+      // while the link is still being read stays.
+      const visitor=!marked(),was=now.current.score
       if(visitor&&!loadShare.now())say('Opening link…')
       void loadShare().then(({readLink,opens})=>{
         const read=readLink(search,hash)
         const quiet=()=>say(v=>v==='Opening link…'?'Tap Play to begin':v)
         let same=false
-        try{same=!!read&&'link' in read&&opens(read.link,now.current.score)}catch{/* open says why */}
+        try{same=!!read&&'link' in read&&opens(read.link,was)}catch{/* open says why */}
         if(!read||same)quiet()
         else if('error' in read)say(read.error+' Showing your last scene.')
         else if(!now.current.open(read.link))say('This link could not be opened. Showing your last scene.')

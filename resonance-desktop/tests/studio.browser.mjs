@@ -4818,6 +4818,7 @@ test('Every sound in this scene follows the picked shape, changes and solos only
   // All but one shape's content, and all but Main's voices.
   const besideHalo=s=>({...s,stack:s.stack.map(a=>a.id===1?0:a)}),besideMain=({layers,...s})=>s
   await click('Music')
+  await shapes.first().waitFor()
   assert.deepEqual(await open(),['Main'])
   // Halo picked: its groups are listed, with its own Instrument.
   await page.locator('[data-layer="1"] .layerName').click()
