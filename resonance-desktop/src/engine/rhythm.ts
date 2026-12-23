@@ -228,10 +228,16 @@ export function armsReturn(s:Score){
 }
 export function returnBeats(s:Score,beat=0){
   const full=reunionBeats(s,beat)
-  if(full||!armsReturn(s))return full&&full*knotReturn(s)
+  if(full||!armsReturn(s))return full
   let divisor=0
   for(let i=0;i<s.count;i++)divisor=gcd(divisor,turns(s,i))
-  return cycleBeats(s)/divisor*knotReturn(s)
+  return cycleBeats(s)/divisor
+}
+// The Full alignment readout: the return, or under Knot the figure's return,
+// a whole number of returns (Start and bass dynamics keep returnBeats).
+export function figureReturn(s:Score,beat=0){
+  const full=returnBeats(s,beat)
+  return full&&full*knotReturn(s)
 }
 // Knot: the voices line up at the gate every B/g (g the gcd of all turns),
 // and the whole figure returns when each melody voice has also played whole
@@ -290,35 +296,49 @@ export function nextMeeting(s:Score,b:number){
 // alignment to the first strike after the return (returnLead). Rests are not
 // read: the count is to where a strike falls. gate keeps the line-up.
 // The stage reads it every frame: the last answer holds until its strike passes.
-const heardMemo=new WeakMap<Score,{b:number;m:ReturnType<typeof findHeard>}>()
+const heardMemo=new WeakMap<Score,{b:number;until:number;m:ReturnType<typeof findHeard>}>()
 export function heardMeeting(s:Score,b:number){
   if(!figured(s))return nextMeeting(s,b)
   const memo=heardMemo.get(s)
-  if(memo?.m&&memo.b<=b&&memo.m.beat>b+1e-9)return memo.m
+  if(memo&&memo.b<=b&&b<memo.until-1e-9)return memo.m
   const m=findHeard(s,b)
-  heardMemo.set(s,{b,m})
+  // No meeting: the answer holds until the next full line-up.
+  const line=returnBeats(s,b)
+  const end=m?m.beat:line?until(s,(Math.floor(since(s,b)/line+1e-9)+1)*line):b
+  heardMemo.set(s,{b,until:end,m})
   return m
 }
+// The latest a voice can strike after passing the gate, in beats: its last
+// place in a turn over its speed (Knot: (a−1)/a of a turn).
+function rollLag(s:Score){
+  let lag=0
+  for(let i=0;i<s.count;i++){
+    const r=rate(s,i),a=melodic(s,i)?knotOf(s):0
+    const last=a?(a-1)/a:Math.max(0,...targetTurns(s,i).flatMap(m=>folds(s)?[m,foldAt(s)-m]:[m]).map(m=>m-Math.floor(m)))
+    if(r>0)lag=Math.max(lag,last/r)
+  }
+  return lag
+}
+// The soonest strike after b among the line-ups whose roll may still sound:
+// gates from the largest roll lag ago up to the soonest strike found.
 function findHeard(s:Score,b:number){
-  // A line-up up to one turn of the slowest voice ago may still be rolling.
-  let from=b,slow=Infinity
-  for(let i=0;i<s.count;i++)slow=Math.min(slow,rate(s,i))
-  if(slow>0)from=Math.max(until(s,0),b-1/slow)
-  for(let n=0;n<256;n++){
+  let from=Math.max(until(s,0),b-rollLag(s)-1e-9),best:{beat:number;voices:number[];gate:number}|null=null
+  for(let n=0;n<512;n++){
     const m=nextMeeting(s,from)
-    if(m===undefined)return m
+    if(m===undefined)return best??m
     if(m===null){
       // None before the next full line-up: look on past it if that has gone by.
-      const line=(returnBeats(s,from)??0)/knotReturn(s),local=since(s,from)
+      const line=returnBeats(s,from)??0,local=since(s,from)
       const end=line?until(s,(Math.floor(local/line+1e-9)+1)*line):Infinity
-      if(end<=b){from=end;continue}
-      return null
+      if(end<=b&&(!best||end<best.beat)){from=end;continue}
+      return best
     }
+    if(best&&m.beat>=best.beat)return best
     const heard=Math.min(...m.voices.map(v=>strikeAfter(s,v-1,m.beat)))
-    if(heard>b+1e-9)return {...m,beat:heard,gate:m.beat}
+    if(heard>b+1e-9&&(!best||heard<best.beat))best={...m,beat:heard,gate:m.beat}
     from=m.beat
   }
-  return undefined
+  return best??undefined
 }
 // The first place voice i strikes at or after beat b, by its trigger's points
 // (Knot: its turn's one place; retraced paths: both passes).

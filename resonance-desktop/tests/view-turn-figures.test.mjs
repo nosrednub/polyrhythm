@@ -6,7 +6,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {crossings,cycleBeats,phase,turns,speedRank,figureStart,knotOf,heardMeeting,returnBeats,returnLead,turnPlaces,targetTurns} from '../src/engine/rhythm.ts'
+import {crossings,cycleBeats,phase,turns,speedRank,figureStart,knotOf,heardMeeting,returnBeats,figureReturn,returnLead,startPlan,nextStart,turnPlaces,targetTurns} from '../src/engine/rhythm.ts'
 import {presets,laneGroup} from '../src/engine/score.ts'
 import {recallDiscovery,discoveryV6,discoveryV7} from '../src/engine/discovery.ts'
 import {randomV1} from '../src/engine/randomize.ts'
@@ -133,12 +133,17 @@ test('the figures keep Play point’s density and return exactly: every cycle, o
   if(x.layers.slice(0,x.count).every((l,i)=>turns(x,i)%3===0)){
     assert.deepEqual(listed(cycle(x,2),c),listed(cycle(x),0))
     // The figure's return divides the cycle.
-    const q=cycleBeats(x)/returnBeats(x)
-    assert.ok(Math.abs(q-Math.round(q))<1e-9&&returnBeats(x)>=returnBeats({...x,trigger:'Top'}),String(q))
+    const q=cycleBeats(x)/figureReturn(x)
+    assert.ok(Math.abs(q-Math.round(q))<1e-9&&figureReturn(x)>=returnBeats(x),String(q))
   }
   // Otherwise Full alignment (or Arms return) counts to the figure's return.
-  const knot=own(s,'Lissajous',{knot:3}),n=returnBeats(knot)/returnBeats({...knot,trigger:'Top'})
+  const knot=own(s,'Lissajous',{knot:3}),n=figureReturn(knot)/returnBeats(knot)
   assert.ok(Number.isInteger(n)&&n>1&&3%n===0,'Knot return '+n+' line-ups')
+  // Start (Together, Apart) and bass dynamics keep the line-ups: Knot moves neither.
+  const plain={...knot,figure:{}},flat={...knot,layers:knot.layers.map(l=>({...l}))},flatPlain={...plain,layers:knot.layers.map(l=>({...l}))}
+  assert.equal(returnBeats(knot),returnBeats(plain))
+  assert.deepEqual(startPlan(flat),startPlan(flatPlain))
+  for(const to of ['Together','Apart'])assert.equal(nextStart(flat,cycleBeats(s)*.3,to),nextStart(flatPlain,cycleBeats(s)*.3,to))
 })
 
 test('absent or zero, the once-a-turn figures keep the plain gate',()=>{
@@ -183,7 +188,17 @@ test('the figures keep the calm bar on Long Arc, Low Tide and Discovery v6 and v
   const lows=[]
   for(const [view,key] of turnFigures){
     const scenes=[['Long Arc',preset('Long Arc')],['Low Tide',preset('Low Tide')]]
-    for(let k=1;k<=12;k++)scenes.push(['v6/'+197*k,discoveryV6(197*k,55,look(view))],['v7/'+197*k,discoveryV7(197*k,55,look(view))])
+    // Twelve scenes from each generator where the figure moves strikes (patterns ignore the trigger).
+    for(const [label,make] of [['v6',discoveryV6],['v7',discoveryV7]]){
+      let found=0
+      for(let k=1;k<=80&&found<12;k++){
+        // v6 draws no Spokes scene of its own: Spokes plays the Orbits moments, so it takes Orbits scenes.
+        const s=make(197*k,55,look(view==='Spokes'&&label==='v6'?'Orbits':view)),x=own(s,view,{[key]:figureStart[key]})
+        if(s.ensemble||s.conversation||s.harmonograph||onsets(x).join()===onsets({...x,trigger:'Top'}).join())continue
+        scenes.push([label+'/'+197*k,s]);found++
+      }
+      assert.equal(found,12,label+' '+view+': twelve scenes the figure moves')
+    }
     for(const [name,s] of scenes){
       const x=own(s,view,{[key]:figureStart[key]}),r=analyze(x)
       if(r.score===100)continue
@@ -192,7 +207,7 @@ test('the figures keep the calm bar on Long Arc, Low Tide and Discovery v6 and v
       assert.ok(r.score>=top.score,name+' on '+view+': '+r.score+' below Play point '+top.score+' ('+r.checks.filter(c=>!c.pass).map(c=>c.id).join(', ')+')')
     }
   }
-  // Measured: only v7/788 on Lissajous scores 99, as it does under Play point.
+  // Measured: every scene scores 100 at the starting values; a miss may never fall below Play point.
   assert.ok(lows.length<=2,lows.join('; '))
 })
 
@@ -214,7 +229,7 @@ test('readouts count to the first strike after a line-up under View rhythm',()=>
     // Some line-ups sound later than the gate: the count waits for them.
     if(view!=='Cascade'||x.ladderGroups)assert.ok(rolled,view+': a rolled meeting')
     // Full alignment: the return plus the lead is a strike.
-    const at=returnBeats(x)+returnLead(x)
+    const at=figureReturn(x)+returnLead(x)
     assert.ok(struck(at),view+': a strike where Full alignment ends')
   }
   // Play point and Pendulums with a bass on the gate need no lead.
