@@ -87,8 +87,10 @@ export function validateScore(s:Score):Score{
   check(s.sweeps===undefined||Number.isInteger(s.sweeps)&&valid(s.sweeps,1,8))
   check(s.ladderGroups===undefined||Array.isArray(s.ladderGroups)&&s.ladderGroups.length>=1&&s.ladderGroups.length<=maxVoices&&s.ladderGroups.every(g=>
     g&&typeof g==='object'&&Number.isInteger(g.size)&&valid(g.size,1,30)&&valid(g.floor,0,127)&&valid(g.top,g.floor,127)&&
-    ladderGroupKinds.includes(g.kind)&&(g.above===undefined||typeof g.above==='boolean')&&(g.copy===undefined||g.copy===true)&&
-    Object.keys(g).every(k=>['size','floor','top','kind','above','copy'].includes(k))))
+    ladderGroupKinds.includes(g.kind)&&(g.above===undefined||typeof g.above==='boolean')&&(g.copy===undefined||g.copy===true)&&(g.level===undefined||whole(g.level,1,99))&&
+    Object.keys(g).every(k=>['size','floor','top','kind','above','copy','level'].includes(k))))
+  check(s.levels===undefined||Array.isArray(s.levels)&&s.levels.length<=32&&s.levels.every(l=>l&&typeof l==='object'&&['voices','ensemble','conversation','harmonograph','piece'].includes(l.of)&&
+    typeof l.what==='string'&&l.what.length<=80&&(l.id===undefined||whole(l.id,1,99))&&(l.was===undefined||!!l.was&&typeof l.was==='object')))
   check(s.ladder===undefined||Number.isInteger(s.ladder)&&valid(s.ladder,2,maxVoices))
   const o=s.discoveryOptions,int=(n:unknown,min:number,max:number)=>Number.isInteger(n)&&valid(n,min,max)
   if(o!==undefined){
@@ -236,7 +238,7 @@ export function validateScore(s:Score):Score{
     check(l.changesChord===undefined||typeof l.changesChord==='boolean')
     check(l.bassNote===undefined||bassNotes.includes(l.bassNote))
     check(l.bassDynamics===undefined||bassDynamicsModes.includes(l.bassDynamics))
-    ranges(l,{bassInterval:[-36,24],turns:[1,20000],multiplier:[1/11,11],drift:[-200,200],shift:[-100,100],humanize:[0,100]})
+    ranges(l,{level:[1,99],bassInterval:[-36,24],turns:[1,20000],multiplier:[1/11,11],drift:[-200,200],shift:[-100,100],humanize:[0,100]})
     markers(l.markers)
     if(l.steps){
       check(Array.isArray(l.steps)&&l.steps.length<=16)

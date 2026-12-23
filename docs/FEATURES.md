@@ -6,6 +6,7 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 
 ## What's new (2026-12-23)
 
+- Feel: [Richer and Simpler](#richer--richer-and-simpler) (one more level of notes a press, or one less, and the line that says what comes next).
 - Visuals: [Motion](#motion--motion-and-hold-still) (the whole figure sways, turns or tumbles in space, in every view), [Hold still](#motion--motion-and-hold-still) and [Backdrop](#backdrop--backdrop) (Chord light, Echo, Tide).
 - Layers and shapes: [a shape's own sound, mix and look](#shape-own--a-shapes-own-sound-mix-and-look) (Music, Mix and Visuals follow the shape picked in Layers, each setting the scene's unless the shape keeps its own) and [the Editing line](#edit-scope--editing-line-and-whole-scene) with Whole scene.
 
@@ -458,6 +459,17 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - does: Feel opens for someone new; afterwards the last tab used is kept.
 - test: studio.browser.mjs :: Feel is the first tab, opens for someone new and keeps the tab chosen later
 - test: mobile.browser.mjs :: phone: Feel is first in the dock, its dials drag by touch as one undo step, and moods fit
+
+### RICHER · Richer and Simpler
+- where: desktop and phone: the top of Feel
+- does: Richer adds one level a press, up to five, and the line below names the next ("Next: five high notes on Celesta."). Individual voices take turns between a high group, a slow bass with its octave (only where there is none) and a middle group, on whole turns related to the scene's own and shaped to its view (whole circuits in Billiards, a second band in Ringing, arms that keep the symmetry in Epicycles); voices that were resting come back first. Repeating groups gain copies that part, notes and groups; a Conversation canons, then rings; a Harmonograph pens; a piece variation voices. What already plays keeps its notes and strikes, the scene stays inside the calm bar and phones keep to 48 voices. Simpler takes the last level away and leaves other edits, so Richer then Simpler is the same scene. Levels travel with saved scenes and links. With nothing to add, the line says why.
+- find: Richer | Simpler
+- test: richer.test.mjs :: every built-in scene climbs level by level: what plays stays, the calm bar holds, and Simpler walks back down exactly
+- test: richer.test.mjs :: discoveries climb too, and phones keep their voice cap
+- test: richer.test.mjs :: Simpler keeps edits made since, and resting voices come back before new ones
+- test: richer.test.mjs :: with nothing to add, Richer says why
+- test: studio.browser.mjs :: Richer adds the level it names in one undo step, and Simpler takes it away
+- test: mobile.browser.mjs :: phone: Richer and Simpler sit at the top of Feel and answer a tap
 
 ### FEEL-DIALS · Feel dials
 - where: desktop and phone: Feel

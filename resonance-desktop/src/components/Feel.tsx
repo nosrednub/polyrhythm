@@ -1,6 +1,7 @@
 import {useRef} from 'react'
 import {Dial} from './Dial.tsx'
 import {Hint} from './Hint.tsx'
+import {Richer} from '../parts.tsx'
 import {applyFeel,feelDials,feelInfo,feelMoodNames,feelStatus,readFeel,type FeelDial,type FeelMood} from '../engine/macros.ts'
 import type {Score} from '../engine/score.ts'
 
@@ -71,6 +72,7 @@ export function Feel({score,base,apply,say}:{score:Score;base:Score;say:(message
   }
   const end=()=>{gesture.current=null}
   return <div className="feel">
+    <Richer score={score} apply={apply} say={say}/>
     <p>Six dials change the whole scene at once. The other tabs keep every detailed control.</p>
     {score.stack?.some(v=>v.id)&&<p>Feel shapes the main layer and the shared mix. Pace moves every shape, and Warmth’s attack and tail reach every shape too.</p>}
     <div className="feelDials">{feelDials.map(dial=>{

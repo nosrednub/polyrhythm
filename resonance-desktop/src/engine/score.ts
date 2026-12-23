@@ -51,6 +51,8 @@ export interface Layer {
   changesChord?:boolean; bassNote?:typeof bassNotes[number]; bassDynamics?:typeof bassDynamicsModes[number]
   name?:string; solo?:boolean; multiplier?:number; drift?:number; steps?:Step[]
 
+  // The Richer level that added this voice (Level.id).
+  level?:number
   turns?:number; degree:number; pan:number; volume:number; phase:number; muted:boolean; sound:Instrument|'Inherit'
 }
 // The most voices a scene may hold: one per key of a piano. A scene stores
@@ -113,6 +115,9 @@ export const motionKinds=['Sway','Turn','Tumble'] as const
 export const backdropKinds=['Chord light','Echo','Tide'] as const
 export const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
+// A level added by Richer (richer.ts, Feel), for Simpler to take away: the voices and voice group marked
+// with its id, or the settings it changed and what they were (null: absent). Never heard or drawn.
+export interface Level {of:'voices'|'ensemble'|'conversation'|'harmonograph'|'piece';what:string;id?:number;was?:Record<string,unknown>}
 export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   stack?:ArtLayer[];voicings?:Record<number,Voicing>;bassOffset?:number
   // Transpose: semitones added to everything that sounds (heard, heardBed), after every other pitch setting.
@@ -163,6 +168,7 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Unfold (Rhythm, unfold.ts): the scene begins with a few parts, the others join, then leave again,
   // over whole cycles. Absent: every part plays throughout.
   unfold?:Unfold
+  levels?:Level[]
   // Copies share rings (Visuals): voice groups that are copies draw on one
   // block of lanes (ringSlots in lanes.ts). Drawing only; absent draws as before.
   shareRings?:boolean
@@ -1243,7 +1249,7 @@ export function ladderRungs(pcs:number[],bass:number,root:number,scalePcs:number
 // (consecutive chord tones from the floor up: an arpeggio). With above, a
 // group starts over the highest note of the groups before it. A group short
 // of notes gets fewer rungs; generators check that every chord fills them.
-export interface LadderGroup {size:number;floor:number;top:number;kind:'spread'|'steps'|'chord';above?:boolean;copy?:boolean}
+export interface LadderGroup {size:number;floor:number;top:number;kind:'spread'|'steps'|'chord';above?:boolean;copy?:boolean;level?:number}
 export const ladderGroupKinds=['spread','steps','chord'] as const
 const groupMemo=new Map<string,number[][]>()
 export function groupRungs(pool:number[],chordPcs:number[],groups:LadderGroup[]){

@@ -80,9 +80,11 @@ function groupOf(s:Score,i:number){
   // A piece: its variation voices are one group of rising lanes; the bass, inner voices and melody each their own.
   if(s.piece)return i>=pieceVoiceLane?pieceVoiceLane:i
   if(s.ensemble)return Math.floor(i/s.ensemble.notes)
-  const shaped=shapeGroup(s,i)
+  const shaped=s.layers[i]?.level?undefined:shapeGroup(s,i)
   if(shaped!==undefined)return shaped
   if(s.ladderGroups?.length&&s.cleanLadder)return laneGroup(s.ladderGroups,i).group
+  // A layer Richer added is a group of its own.
+  if(s.layers[i]?.level)return -s.layers[i].level!
   return s.ladder?ladderLane(s,i).group:0
 }
 // Copies that part from one note share it (Parting); any other voice is its own.

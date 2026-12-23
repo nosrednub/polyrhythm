@@ -769,6 +769,20 @@ test('phone: Feel is first in the dock, its dials drag by touch as one undo step
   await audit(page,'phone Feel')
   await transportVisible(page,'phone Feel')
 })
+test('phone: Richer and Simpler sit at the top of Feel and answer a tap',async t=>{
+  const {page,panel,score}=await studio(t,'phone','Silk')
+  await panel('Feel')
+  const richer=page.locator('[data-tool=Richer]'),simpler=page.locator('[data-tool=Simpler]'),before=await score()
+  await page.locator('.richer').getByText(/^Next: /).waitFor()
+  await richer.tap()
+  await page.waitForFunction(()=>!document.querySelector('[data-tool=Simpler]').disabled)
+  assert.equal((await score()).count,before.count+5)
+  for(const b of [richer,simpler]){const box=await b.boundingBox();assert.ok(box.height>=44&&box.x>=0&&box.x+box.width<=390,JSON.stringify(box))}
+  await simpler.tap()
+  await page.waitForFunction(()=>document.querySelector('[data-tool=Simpler]').disabled)
+  assert.deepEqual(await score(),before)
+  await audit(page,'phone Richer')
+})
 // A drag is one undo step from press to lift. A key pressed mid-drag (a tablet keyboard's Shift)
 // used to end the step, so each later move took its own step and one Undo only stepped back a notch.
 test('phone: Unfold says what comes next under the timeline, in a line that fits',async t=>{

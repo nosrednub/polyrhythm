@@ -6,8 +6,8 @@ import {ShapesPlace} from './Hint.tsx'
 type Step={title:string;text:string;group?:string;talk?:string;pens?:string;piece?:string}
 const onlyVoices='Individual voices {shapes}'
 const steps:Step[]=[
-  {title:'Start with sound',text:'Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene, or tap a Mood such as Night; Undo steps back.{panels}',
-    group:'Press Play and choose a shape {shapes}. {drag}: Density rests whole groups and Drift spreads the phrases apart; Undo steps back.{panels}'},
+  {title:'Start with sound',text:'Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene, tap a Mood such as Night, or press Richer to add a layer of notes; Undo steps back.{panels}',
+    group:'Press Play and choose a shape {shapes}. {drag}: Density rests whole groups and Drift spreads the phrases apart. Richer adds copies, notes or groups; Undo steps back.{panels}'},
   {title:'Set the pace',text:'Faster, Slower and the Speed menu above the stage set the pace, as Pace in Feel does. The timeline under the stage goes back to any meeting: drag it, or press ⏮ and ⏭.'},
   {title:'Shuffle or make a scene',text:'Shuffle{tools} builds a calm new scene, steered by {shuffle}, and Randomize draws every setting at random. New scene walks you through six choices, from motion to colour, and Back returns to the scene you left. The book beside a scene’s name tells its story: why it exists, and changes to try.'},
   {title:'Hear one part',text:'Parts edits one part at a time: choose a numbered voice and press Solo, or open Step pattern to shape its turns. Clear solos brings the whole scene back.',

@@ -8,7 +8,7 @@ function tools(tab:string,names:string,family?:Family):Entry[]{
 // Names correspond to the help anchors on controls. Inactive options lead
 // to their prerequisite without committing a change to the score.
 export const entries=[
-  ...tools('Feel','Pace|Density|Feel depth|Space|Warmth|Drift|Mood'),
+  ...tools('Feel','Richer|Simpler|Pace|Density|Feel depth|Space|Warmth|Drift|Mood'),
   // Shape properties (Edit shapes on, in the editor): the layer picked in Layers.
   ...tools('Design','Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Shape instrument|Semitones|Level %'),
   ...tools('Library','Saved scenes|Rename|Delete'),
@@ -129,6 +129,8 @@ export const aliases:Record<string,string>={
   'New scene':'create wizard guided guide me step by step start fresh make build compose blank begin new simulation design my own choose everything walk through rosette harmonograph iris conversation plate cymatics sand piece piano wheel variations score',
   'Randomize scene':'random randomise randomize everything surprise dice roll wild chaos any settings all tabs new scene unchecked',
   'Pace':'slower faster slow down speed up tempo calmer quicker',
+  'Richer':'more notes add notes complexity complex layers level add level thicker denser fuller busier more voices more groups build up',
+  'Simpler':'remove notes complexity layers level take away thinner thin out sparser less busy',
   'Density':'fewer notes more notes less busy sparse sparser thinner thin out full fuller simpler calmer voices parts canons pens',
   'Feel depth':'deep deeper body bass low lower heavier weight resonance pad',
   'Space':'reverb echo room hall vast spacious wet bigger',
@@ -380,6 +382,8 @@ export const unavailable:Record<string,string[]>={
   'Reset melody to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
   'Reset mix to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
   'Reset look to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
+  // Feel: nothing left to add, or nothing added yet.
+  Richer:['Slow the scene with Pace to make room, or press Simpler.','Slow the scene with Pace to make room, or press Simpler.'],Simpler:['Press Richer first.','Press Richer first.'],
   // The header: Undo and Redo before anything has been edited or undone.
   Undo:['Make an edit first.','Make an edit first.'],Redo:['Available after Undo.','Available after Undo.'],
   // Feel's Drift dial, disabled where timing must stay exact: [Conversation; Harmonograph; a piece].
