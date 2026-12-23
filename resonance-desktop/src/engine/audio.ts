@@ -120,7 +120,8 @@ const bassBeats:Partial<Record<keyof typeof bassPatches,[number,number,number,nu
   'Drawbar organ':[[2,.31,.018,-.2],[4,-.23,.008,.2]],
   'Low strings':[[2,.29,.04,-.32],[3,-.21,.03,.32],[4,.17,.018,-.16]]
 }
-// Loops have one velocity layer; seconds a loop takes to replace the oscillators standing in for it.
+// Loops have one velocity layer; seconds a loop takes to rise over the oscillators
+// standing in for it, which fall more slowly so the level holds.
 const bedLayer=1,bedJoin=1
 const bedHz=(midi:number)=>440*2**((midi-69)/12)
 // The loops (beds.ts) the chord bed at beat b plays: every pad note, and the bass when it has one.
@@ -530,7 +531,7 @@ export class Mixer {
     // One part of the bed: its rendered loops when it has a bed sound and all are cached, else its
     // oscillators, given as [frequency, level, pan]. Loops not ready are asked for, and take over
     // during the chord (joinLoops). A loop is as loud (A-weighted) as `steady`, the oscillators of
-    // one note, would be.
+    // one note, would be, matched at the pitch it was rendered at.
     const part=(sound:string|undefined,midis:number[],target:GainNode,steady:(f:number)=>[number,number][],tones:[number,number,number][])=>{
       const oscillators=()=>tones.map(([freq,gain,pan])=>{
         const osc=a.createOscillator()
@@ -546,7 +547,7 @@ export class Mixer {
           source.buffer=buffer
           source.loop=true
           source.playbackRate.value=2**((midi-anchors[j])/12)*note.tune!
-          play(source,tonesLoudness(steady(bedHz(midi)))/note.rms,target,undefined,span)
+          play(source,tonesLoudness(steady(bedHz(anchors[j])))/note.rms,target,undefined,span)
         })
       }
       if(ready()){loops();return}
@@ -556,7 +557,7 @@ export class Mixer {
       if(!ring)this.bedWaits.push({ready,join:now=>{
         const from=Math.max(now,t),length=t+duration-from
         if(length<2*bedJoin)return
-        for(const v of standIns){const g=this.voices.get(v);if(g)release(v,g,now,bedJoin/3,t)}
+        for(const v of standIns){const g=this.voices.get(v);if(g)release(v,g,now,bedJoin*.9,t)}
         loops({from,length,rise:bedJoin})
       }})
     }

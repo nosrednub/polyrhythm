@@ -1700,7 +1700,7 @@ test('Sound quality: rendered chord beds match the oscillators\' level, with no 
     // Clicks as above; a step reads +20 dB or more (measured -25 to +2.6 dB).
     for(const k of ['loop','change','stop','join'])assert.ok(r[k]<=6,k+' '+at)
     // The same chord again crossfades with itself; loops that take over late reach the same level.
-    assert.ok(r.again<-80&&Math.abs(r.joined)<.5,at)
+    assert.ok(r.again<-80&&Math.abs(r.joined)<.5&&r.dip>-5,at)
     // The loops did play, and the cold start did begin on oscillators.
     assert.deepEqual([r.loops,r.coldStats],[1,'1/1'],at)
   }

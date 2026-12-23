@@ -277,7 +277,7 @@ Loops for the sustained pad (`padSound`) and bass (String section and Reed organ
 - **Movement.** Each harmonic is played by two to five players a few cents apart, on whole bins too, so their beating closes over the loop. The lowest partials stay mostly with one centred player. A slow swell runs across the harmonics once or twice a loop.
 - **Level.** The loop's A-weighted power is known from its spectrum, so the Mixer sets each note as loud as the oscillators it replaces.
 - **Common tones.** A loop's place follows the audio clock, so a note held into the next chord crossfades with itself in phase.
-- **Cost.** 5 to 16 ms a loop on a laptop, in steps of under 3 ms spread over idle slices. 1 to 2 MB each, inside the bank's budget. The next 30 s of chords are prepared ahead; a chord that starts too soon plays its oscillators and changes over within a second once its loops are ready (a chord with Resonate keeps them).
+- **Cost.** 5 to 16 ms a loop on a laptop, in steps of under 3 ms spread over idle slices. 1 to 2 MB each, inside the bank's budget. The next 30 s of chords are prepared ahead; a chord that starts too soon plays its oscillators and changes over in about a second once its loops are ready (a chord with Resonate keeps them).
 
 `node scripts/mixer.mjs --beds`, 48 kHz, a four-note chord held for 23 s against today's oscillators (Low strings and Drawbar organ for the two basses). Clicks are measured as under Listening checks.
 
@@ -290,7 +290,7 @@ Loops for the sustained pad (`padSound`) and bass (String section and Reed organ
 | String section (bass) | −0.3 | 0.7 | −3.9 | −1 | −4.5 | −22 | 166 to 210 (89) | 11.2 |
 | Reed organ (bass) | −0.2 | 0 | −6.8 | −2 | −2.4 | −19 | 96 to 109 (71) | 4.7 |
 
-A chord held into the same chord differs from one held through by about −134 dB. RMS is lower for the pads because their upper harmonics carry more of the loudness. Twelve Felt Piano notes at full velocity over a pad and bass loop at 100 peak at 0.35 to 0.37 through the full chain (0.39 over the oscillators). These are measurements: nobody has listened to the beds yet.
+A chord held into the same chord differs from one held through by about −134 dB. RMS is lower for the pads because their upper harmonics carry more of the loudness. Twelve Felt Piano notes at full velocity over a pad and bass loop at 100 peak at 0.35 to 0.37 through the full chain (0.39 over the oscillators). The changeover from the oscillators dips by up to 3.4 dB for a moment. One note alone swells by 4 to 7 dB over the loop (at most 10), a chord by less. With Resonate the pads sound 1 to 2.5 dB softer than the oscillators over the first two seconds. These are measurements: nobody has listened to the beds yet.
 
 ## Listening checks (`node scripts/mixer.mjs --quality`)
 

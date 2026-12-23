@@ -416,12 +416,14 @@ window.beds=async function(only){
     const stop=(await bedRun(s,6,m=>{hold(m);m.ctx.suspend(5).then(()=>{m.stop();m.ctx.resume()})})).buf
     // Cold: oscillators start the chord, the loops are rendered meanwhile and take over at 6 s.
     const cold=await bedRun(s,end,m=>{hold(m);m.ctx.suspend(6).then(async()=>{await m.bank.drain();m.joinLoops();m.ctx.resume()})},{cold:true})
+    // The quietest 200 ms of the changeover, against the level before it.
+    const dip=Math.min(...Array.from({length:8},(_,i)=>db(aLoud(cold.buf,6+i*.2,6.2+i*.2),aLoud(cold.buf,3,6))))
     const hz=[];for(let t=4;t<20;t+=.5)hz.push(centroid(buf,t,t+.5).hz)
     const mean=hz.reduce((a,b)=>a+b)/hz.length
     rows.push({part:name,
       levelA:db(aLoud(buf,3,end),aLoud(old,3,end)),level:db(stats(buf,3,end).rms,stats(old,3,end).rms),peak:db(stats(buf).peak,stats(old).peak),
       loop:+loop.toFixed(1),change:+clickDb(x(change),[7.99,12],[6,7.9]).toFixed(1),stop:+clickDb(x(stop),[4.998,5.04],[4,4.9]).toFixed(1),join:+clickDb(x(cold.buf),[5.99,6.05],[8,9]).toFixed(1),
-      again:db(off,stats(buf).peak),joined:db(aLoud(cold.buf,10,end),aLoud(buf,10,end)),
+      again:db(off,stats(buf).peak),dip,joined:db(aLoud(cold.buf,10,end),aLoud(buf,10,end)),
       moves:Math.round(Math.min(...hz))+'-'+Math.round(Math.max(...hz)),was:Math.round(centroid(old,4,20).hz),centroid:Math.round(mean),
       loops:m.bedStats.loops,coldStats:cold.m.bedStats.fallbacks+'/'+cold.m.bedStats.loops,ms:+(m.bank.renderMs/m.bank.renders).toFixed(1)})
   }
