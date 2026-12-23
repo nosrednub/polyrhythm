@@ -5433,6 +5433,7 @@ test('Pieces: choose it, play, see the Lake draw, and it survives a reload',asyn
   })
   const voices=(await score()).layers
   await click('Pieces')
+  await stored(()=>!!JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].piece)
   const s=await score()
   assert.deepEqual(s.piece,{...pieceDefaults})
   // The first time, the piece brings its key, tempo and chords.
