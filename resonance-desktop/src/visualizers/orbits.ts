@@ -2,8 +2,10 @@ import {artClock,artLayers,artTransform} from '../engine/art.ts'
 import {drawEnsemble} from './ensemble.ts'
 import {drawConversation} from './conversation.ts'
 import {drawHarmonograph} from './harmonograph.ts'
+import {drawPieces} from './pieces.ts'
 import {talkNow} from '../engine/voice.ts'
 import {penNow} from '../engine/harmonograph.ts'
+import {pieceNow} from '../engine/pieces.ts'
 import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
 import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,returnLead,phase,figureReturn,cycleBeats,since,turnPlaces} from '../engine/rhythm.ts'
@@ -130,15 +132,21 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const talk=s.conversation?talkNow(s,b):undefined
     // A Harmonograph counts down to its next swing, and counts the drawings.
     const pen=s.harmonograph?penNow(s,b):undefined
-    const sync=talk?talk.clock.T:pen?pen.D:s.ensemble?cycleBeats(s):figureReturn(s,b), period=sync??cycleBeats(s)
+    // A piece counts down to its next ground (or its start again), and counts the passes.
+    const ground=s.piece?pieceNow(s,b):undefined
+    const sync=ground?ground.L:talk?talk.clock.T:pen?pen.D:s.ensemble?cycleBeats(s):figureReturn(s,b), period=sync??cycleBeats(s)
     // View rhythm: the count runs to the first strike after the return.
-    const local=talk||pen?b:since(s,b)-(sync&&!s.ensemble?returnLead(s):0),lap=local%period+(local<0?period:0)
+    const local=talk||pen||ground?b:since(s,b)-(sync&&!s.ensemble?returnLead(s):0),lap=local%period+(local<0?period:0)
     const label=sync?timeLabel((period-lap)*60/bpm):'Free'
     if(label!==last){timer.textContent=last=label}
     if(partial&&talk){
       const value=talk.said+' / '+talk.clock.S*talk.clock.N
       if(partial.textContent!==value)partial.textContent=value
       partial.title='Conversation '+(talk.n+1)+' · seed '+talk.talk.seed
+    }else if(partial&&ground){
+      const value=s.piece!.path==='Play'?String(ground.n+1):ground.n?String(ground.n):'Ground'
+      if(partial.textContent!==value)partial.textContent=value
+      partial.title=s.piece!.path==='Play'?'Time through '+(ground.n+1):ground.n?'Variation '+ground.n+' · '+ground.scene.active+' voices':'The ground alone'
     }else if(partial&&pen){
       const value=String(pen.n+1)
       if(partial.textContent!==value)partial.textContent=value
@@ -234,6 +242,11 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     }
     if(s.harmonograph){
       drawHarmonograph(c,s,b,R,w,h,detail)
+      points=[]
+      return
+    }
+    if(s.piece){
+      drawPieces(c,s,b,R,w,h,detail)
       points=[]
       return
     }

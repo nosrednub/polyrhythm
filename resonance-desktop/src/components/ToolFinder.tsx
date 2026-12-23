@@ -1,6 +1,6 @@
 // Find a tool's index: every entry, its plain-word aliases, prerequisites and notes. The field and
 // its results (Finder.tsx) load it as the studio first draws (parts.tsx), so the first download stays small.
-export type Family='Individual voices'|'Repeating groups'|'Conversation'|'Harmonograph'
+export type Family='Individual voices'|'Repeating groups'|'Conversation'|'Harmonograph'|'Pieces'
 export type Entry={tab:string;name:string;family?:Family}
 function tools(tab:string,names:string,family?:Family):Entry[]{
   return names.split('|').map(name=>({tab,name,family}))
@@ -38,6 +38,11 @@ export const entries=[
   ...tools('Music','Bass pen|Pen register','Harmonograph'),
   ...tools('Parts','Harmonograph part|Reset pen','Harmonograph'),
   ...tools('Visuals','Show rig|Line fade|Line width|Symmetry','Harmonograph'),
+  // Pieces (Pieces.tsx): the piece, its path and variations, its sound, its parts and its drawing.
+  ...tools('Rhythm','Piece|Piece path|Open MIDI file|Piece tempo|Variation voices|Variation rhythm|New variations','Pieces'),
+  ...tools('Music','Variation register|Accompaniment|Your playing','Pieces'),
+  ...tools('Parts','Piece part|Reset piece part','Pieces'),
+  ...tools('Visuals','Piece view|Rings shown','Pieces'),
   ...tools('Library','Open discovery|Share|Discovery number|Discovery version|Recall discovery|Recall options'),
   // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
   ...tools('Scene','Save as preset|Reset preset|Favorite|Export backup|Import backup'),
@@ -206,6 +211,21 @@ export const aliases:Record<string,string>={
   'Line fade':'trail fade lines how long paper whole drawing short long harmonograph',
   'Line width':'thickness thin thick lines stroke pen width harmonograph',
   'Symmetry':'kaleidoscope copies rotate mirror mandala rotated harmonograph',
+  // Pieces: slow piano music after public-domain works, a MIDI file, or a keyboard played live.
+  'Piece':'pieces piano classical song work composer passacaglia handel halvorsen ground bach prelude broken chords satie gymnopedie waltz chopin beethoven public domain after',
+  'Piece path':'play as written variations perform live keyboard improvise mode how it plays',
+  'Open MIDI file':'midi file import mid load song open file my own piece standard midi upload read',
+  'Piece tempo':'tempo bpm speed slower faster piece piano',
+  'Variation voices':'variations improvise improvisation voices over the ground descant counterpoint how many more fewer',
+  'Variation rhythm':'polyrhythm rhythm how often notes every two bars faster slower variations',
+  'New variations':'reroll new seed different variations again another',
+  'Variation register':'range high low octave variation voices pitch where they sing',
+  'Accompaniment':'ground plays under me backing accompany perform live keyboard',
+  'Your playing':'pianoteq vst daw silent mute my keyboard thru local off live perform sound another app plays',
+  'Piece part':'bass inner melody left hand right hand voice part pieces instrument',
+  'Reset piece part':'default part sound level pan piece',
+  'Piece view':'score wheel ground clock timeline piano roll spiral tree rings circle of fifths',
+  'Rings shown':'rings turns history how many tree rings past grounds',
   'Open discovery':'open discovery number enter type paste link shared url address id code seed recall go to another browser friend',
   'Share':'share link url address send copy friend another browser device phone discovery number version edited scene whole scene send my edits send my sounds',
   'Back':'previous scene go back history lost scene return undo shuffle before last scene','Forward':'next scene history redo shuffle',

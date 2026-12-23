@@ -52,11 +52,11 @@ How an entry reaches its control (the index in `src/components/ToolFinder.tsx`, 
 
 - **Entries** are `tools(tab, 'Name|Name|…', family?)` calls in the `entries` array. `tab` is the editor tab (Feel, Rhythm, Parts, Music, Mix, Visuals), `Design` (the shape properties Edit shapes opens in the editor), `Library` (the Library in the scene rail, the Scene panel on phones), `Scene` (anywhere in the scene rail: the Composition menu, saving, favorites, backups and the Layers list), `Shuffle` (the header tools, Undo and Redo, and the Shuffle options panel), `Stage` (the transport under the stage and the Speed menu above it) or `Panels` (the side panel tabs at the stage corners; the dock on phones). Parts was the Layers tab until 2026-12-22: `tabWords` adds plain words for a whole tab ("layers", "layers tab" find every Parts entry), and the renamed entries keep their old names as aliases.
 - **Matching a control.** In an editor tab the finder looks in the editor (`aside`) for `[data-help="Name"]` (the `?` of a `<Hint name="Name"/>` inside the control's label, dial or row), then for a button or `<summary>` whose text is exactly the name. Library entries look inside `.library` and Scene entries in the whole `.sceneRail`, also matching `data-tool`; both skip disabled matches, except an entry with an `unavailable` note (Delete shape, Send back, Bring forward in Layers). Shuffle entries look for `[data-tool="Name"]` anywhere. So an entry's name must equal its Hint name, its button text or its `data-tool`.
-- **Families.** An entry with a family (`Individual voices`, `Repeating groups`, `Conversation` or `Harmonograph`) belongs to one arrangement. In another arrangement the finder focuses that family's arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Layers."). In a scene of several shapes where another layer already has that arrangement, it opens the scene rail (the Scene panel on phones), focuses that layer's row in Layers and says "Choose ‹layer› in Layers, then open ‹tab›." Results from the other family rank lower and are labelled with the family.
+- **Families.** An entry with a family (`Individual voices`, `Repeating groups`, `Conversation`, `Harmonograph` or `Pieces`) belongs to one arrangement. In another arrangement the finder focuses that family's arrangement button and shows the note "Choose ‹family› on the left, then open ‹tab›." ("in the Scene panel" on phones; with a stacked scene Music entries also say "Select the main layer in Layers."). In a scene of several shapes where another layer already has that arrangement, it opens the scene rail (the Scene panel on phones), focuses that layer's row in Layers and says "Choose ‹layer› in Layers, then open ‹tab›." Results from the other family rank lower and are labelled with the family.
 - **Prerequisites.** When a control is not shown yet (Freeze before anything drifts, Zoom in 2D), `prerequisites` maps the entry to the control that unlocks it and a note, e.g. `Zoom: ['3D','Switch to 3D.']`; the finder focuses that control and shows "Zoom · Switch to 3D." in the editor. An entry with no prerequisite whose control is missing falls back to Chord sound or Chord progression; the browser sweep treats that as a lost control.
 - **Header tools.** Back, Forward, Shuffle options, Randomize scene, New scene, Undo, Redo, Guide, Night mode, Zen, Fullscreen, Record and Clean output are in `header`. When the tool is out of sight (behind ⋯ on phones; New scene to Fullscreen behind ⋯ from 981 to 1359 px) the finder opens the ⋯ tools first, and for the panel's own controls it also opens Shuffle options. A disabled header tool shows its `unavailable` note (Undo: "Make an edit first.", Redo: "Available after Undo."), or "Available after going Back.", "Available after opening another scene." or "Not available in this scene."
 - **Transport.** `Stage` entries (Play, Restart, Previous composition, Next composition, Mute all, Speed) focus their `data-tool` control around the stage; on a phone an enlarged panel shrinks first so the stage shows.
-- **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape (in Layers, where a disabled rail control with such a note is not skipped) say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."; Feel's Drift dial (shown disabled, `aria-disabled`, in a Conversation or a Harmonograph) says "It has no meaning for rings that must agree." or "It has no meaning for pendulums."
+- **Disabled controls.** A disabled button cannot take focus, so `unavailable` gives it a note saying what to do first: Send back, Bring forward and Delete shape (in Layers, where a disabled rail control with such a note is not skipped) say "Add another shape layer first." with one shape layer, otherwise which shape to select; Clear solos says "Solo a voice first." or "Solo a group first."; Inward and Outward say "Add another voice first." with one voice, otherwise "Select a voice after the first." or "Select a voice before the last."; Feel's Drift dial (shown disabled, `aria-disabled`, in a Conversation, a Harmonograph or a piece) says "It has no meaning for rings that must agree.", "It has no meaning for pendulums." or "It has no meaning for a written piece."
 - **Where the note shows.** In the editor, above the open tab. On a phone, notes for Library and Scene entries, header tools and the other arrangement show under the header instead, because the Scene panel or the ⋯ tools hide the editor; closing that panel clears the note. A note for a header tool already in sight (Undo, Redo) stays under the header until the next edit or search.
 - **Hidden side panels.** On desktop the scene rail and the editor can be hidden (Scene panel, Editor panel). Opening an editor tab shows the editor, Library, Scene and other-arrangement entries show the scene rail, and any note shown in the editor shows the editor, so an entry always lands on a visible control. The Scene panel and Editor panel entries focus the tab at the stage corner; on phones they focus the dock (Scene, or the open tab).
 - **Special routing.** Bass root and Chord pad open Music (Chord progression) when there is no progression or the pattern plays Notes only; Ducking and Recovery open Music without a progression.
@@ -106,10 +106,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Jump to a section still loading scrolls to it once it has drawn
 - test: mobile.browser.mjs :: phone: Jump to is one line that scrolls sideways, and each link brings its section into view
 
-### ARRANGEMENT · Individual voices, Repeating groups, Conversation and Harmonograph
+### ARRANGEMENT · Individual voices, Repeating groups, Conversation, Harmonograph and Pieces
 - where: desktop: scene rail shape palette · phone: Scene panel
-- does: Switches a scene between independent voices (eight views), repeated phrase groups (five paths), a Conversation (the Iris tile) and a Harmonograph (the Rosette tile); each arrangement keeps its own edits. Only the main layer can be a Conversation or a Harmonograph; a shape duplicated from one plays its voices.
-- controls: Individual voices | Repeating groups | Conversation | Harmonograph
+- does: Switches a scene between independent voices (eight views), repeated phrase groups (five paths), a Conversation (the Iris tile), a Harmonograph (the Rosette tile) and Pieces (the Wheel tile); each arrangement keeps its own edits. Only the main layer can be a Conversation, a Harmonograph or a piece; a shape duplicated from one plays its voices. The first time a scene becomes a piece it takes the piece's key, tempo and chords (Undo restores the scene's own).
+- controls: Individual voices | Repeating groups | Conversation | Harmonograph | Pieces | Choose Wheel
 - test: studio.browser.mjs :: palette opens the requested editor and preserves both arrangements across all shapes
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 
@@ -231,9 +231,63 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Harmonograph: choose it, play, see lines drawn and strikes, and it survives a reload
 - test: studio.browser.mjs :: Harmonograph: its controls change the drawing and the strikes, and Find a tool knows them
 
+### PIECES · Pieces scenes: variations over a ground, a piece as written, or played live
+- where: engine: a scene kind of its own (`score.piece`; piece.ts, pieces.ts), drawn by the Pieces views
+- does: Slow piano music after public-domain works (docs/plans/pieces.md). A piece is a note score (version 1: notes with beat, length, pitch, velocity and part, a tempo map baked into steady beats, and its chords); one pass is the scene's cycle and repeats. Variations: up to four voices sing over the repeating ground, one chord tone each per chord, rising from voice 1, the lowest fastest, a whole number of notes a pass, so all meet at its downbeat; none in the first statement, then one by one and back. Play: the notes as written. Perform: the keys of a MIDI keyboard drive the stage (the sustain pedal holds them), with the ground under them or not. Built-in works: Ground in G minor (after Handel's Passacaglia), Broken Chords in C and Prelude in C bars 1–19 (after Bach's BWV 846), Slow Waltz in D (after Satie's Gymnopédie No. 1), each labelled "after" until checked against an edition. Presets: Ground in G Minor, Broken Chords in C, Prelude in C. Seekable and exact; a written length sets each note's gate, so MIDI out holds it that long. In Feel, Density sets Variation voices and Drift is off.
+- test: pieces.test.mjs :: Pieces: a ground is one pass, and every variation voice strikes a whole number of times a pass, so all meet at its downbeat
+- test: pieces.test.mjs :: Pieces: variation voices take one chord tone each per chord, rising from voice 1, within their register
+- test: pieces.test.mjs :: Pieces: bass-led, with the ground's bass on every chord's downbeat, the root or the written bass
+- test: pieces.test.mjs :: Pieces: what plays is computed from the beat alone, so any window partition hears the same strikes
+- test: pieces.test.mjs :: Pieces: the presets meet the calm bar over seven minutes but for the works' own chord a bar
+- test: pieces.test.mjs :: Pieces: Ground in G Minor is the descending-fifths ground, a chord a bar; Prelude in C bars 1–19 in the 1-2-3-4-5-3-4-5 figure
+- test: pieces.test.mjs :: Pieces: Ground in G Minor is pinned: its first three passes never change
+- test: pieces.test.mjs :: Pieces: a written length becomes the gate, so MIDI out holds each note for its length
+- test: pieces.test.mjs :: Pieces: a tempo map is baked into steady beats at the first tempo
+- test: pieces.test.mjs :: Feel in a piece: Density sets Variation voices, Drift is off
+- test: pieces.test.mjs :: Pieces: the cache is bounded, and keys stay apart
+
+### PIECES-ARRANGEMENT · Pieces in the editor
+- where: desktop: scene rail, Pieces (Wheel) · phone: Scene panel · editor tabs Rhythm, Music, Parts and Visuals show the piece's own controls
+- does: Makes the scene a piece, keeping its voices, pattern, conversation or harmonograph for later; the header counts down to the next ground (Starts again when played as written) and counts the variations. A piece listens to a connected MIDI keyboard as soon as it opens.
+- test: studio.browser.mjs :: Pieces: choose it, play, see the Score wheel draw, and it survives a reload
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite in a piece
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite in a piece
+- test: studio.browser.mjs :: every guide step speaks of a piece's own controls
+
+### PIECES-RHYTHM · Piece, Piece path, Open MIDI file, Piece tempo and the variations
+- where: desktop: Rhythm (Pieces) · phone: Rhythm panel
+- does: Piece chooses the work (it brings its key, tempo and chords); Piece path chooses Variations, Play as written or Perform; Open MIDI file reads a standard MIDI file (type 0 or 1) on this device, nothing uploaded, and plays it as written (the lower track is the left hand; tempo changes and the sustain pedal are kept; up to 20000 notes); Piece tempo sets its BPM; Variation voices (0–4), Variation rhythm (notes every two bars per voice) and New variations (another seed: other chord tones and fast variations, the same ground) shape the variations.
+- find: Piece | Piece path | Open MIDI file | Piece tempo | Variation voices | Variation rhythm | New variations
+- test: pieces.test.mjs :: MIDI file import: a type 1 file reads as a piece, hands split by track, tempo and meter kept, pedal held
+- test: pieces.test.mjs :: MIDI file import: the sustain pedal holds released notes until it lifts
+- test: pieces.test.mjs :: Pieces: New variations (seed) changes the variations, never the ground
+- test: studio.browser.mjs :: Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live
+
+### PIECES-SOUND · Variation register, Accompaniment and Your playing
+- where: desktop: Music (Piece sound) · phone: Music panel
+- does: Variation register sets the range the variation voices sing in. In Perform, Accompaniment lets the ground and its voices play under your keys, or rest. Your playing: keys from a MIDI keyboard sound here, or stay silent so Pianoteq or a DAW listening to the same keyboard plays them (the stage still draws them).
+- find: Variation register | Accompaniment | Your playing
+- disabled: Accompaniment => Shown disabled unless Piece path is Perform; the line under it says so.
+- test: pieces.test.mjs :: Pieces: parts mute, solo and change sound without moving any note; voices past Variation voices and Play's voices are silent
+- test: studio.browser.mjs :: Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live
+
+### PIECES-PARTS · Piece parts
+- where: desktop: Parts (Pieces) · phone: Parts panel
+- does: Each part (Bass, Inner, Melody, Voice 1–4) has its own instrument, level and pan, and can be soloed, muted or reset; Part instrument, Solo, Mute, Clear solos, Volume and Stereo pan act on the chosen part.
+- find: Piece part | Reset piece part
+- test: pieces.test.mjs :: Pieces: parts mute, solo and change sound without moving any note; voices past Variation voices and Play's voices are silent
+- test: studio.browser.mjs :: Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live
+
+### PIECES-VIEW · Score wheel, Ground clock and Timeline
+- where: desktop: stage, and Visuals (Piece drawing) · phone: stage and Visuals panel
+- does: Score wheel: a spiral piano roll, one turn a ground (or a bar of a piece played as written), pitch as the radius (Pitch layout can put high notes inside); notes are arcs that light as they sound and sink inward, so the repetitions stack like tree rings; the rest of the turn waits faintly ahead of a gold hand, and a gold ring opens at each ground's downbeat. Ground clock: the circle of fifths with the bass as a gold hand stepping chord to chord along the ground's path, and each variation voice a ring whose dot goes round once a ground. Timeline: a piano roll past a gold playhead. Keys played live are drawn in white on every view. Rings shown sets how many past turns stay.
+- find: Piece view | Rings shown
+- test: studio.browser.mjs :: Pieces: choose it, play, see the Score wheel draw, and it survives a reload
+- test: studio.browser.mjs :: Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live
+
 ### PRESET-MENU · Composition menu and built-in scenes
 - where: desktop: scene rail, Composition · phone: Scene panel
-- does: Opens one of the twenty-three built-in scenes or a saved preset (★); Long Arc opens first. Sunflower (Seeds, 8 voices on every Fibonacci number from 3 to 89) is the newest, after Singing Sand (Plate, 14 voices), Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
+- does: Opens one of the twenty-six built-in scenes or a saved preset (★); Long Arc opens first. The newest are three Pieces (Ground in G Minor, Broken Chords in C and Prelude in C), after Sunflower (Seeds, 8 voices on every Fibonacci number from 3 to 89), Singing Sand (Plate, 14 voices), Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
 - find: Composition
 - controls: Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
@@ -243,6 +297,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: the breath conducts, a chord every ninth breath
 - test: plate.test.mjs :: Singing Sand: a Plate preset of fourteen voices on consecutive turns that meets the calm bar and saves as it is
 - test: seeds.test.mjs :: Sunflower: a Seeds preset on every Fibonacci number from 3 to 89 that meets the calm bar and saves as it is
+- test: pieces.test.mjs :: Pieces: three presets after public-domain works, appended after Sunflower, that validate and recall
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: six arms of one run start and end as one star, each strike rolling round the arms
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath scores 100 on the calm bar over its whole cycle
 

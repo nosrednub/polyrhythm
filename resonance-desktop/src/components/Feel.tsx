@@ -59,6 +59,7 @@ export function Feel({score,base,apply,say}:{score:Score;base:Score;say:(message
     if(pen?.soloPart!==undefined)return <Needs text="Needs every part playing" fix="Clear solos" act={()=>apply(score,{harmonograph:{...pen!,soloPart:undefined}})}/>
     const piece=score.piece
     if(piece?.soloPart!==undefined)return <Needs text="Needs every part playing" fix="Clear solos" act={()=>apply(score,{piece:{...piece!,soloPart:undefined}})}/>
+    if(piece?.path==='Play')return <Needs text="Needs Variations. Choose it in Piece path, in Rhythm."/>
     if(piece)return <Needs text="Needs variation voices. Raise Variation voices in Rhythm."/>
     if(talk)return <Needs text="Needs canons. Raise Canons in Music."/>
     if(pen)return <Needs text="Needs two or more pens. Raise Pens in Rhythm."/>

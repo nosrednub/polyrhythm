@@ -4331,3 +4331,183 @@ test('the built studio reopens offline, and its first-use panels and Shuffle sti
   await page.getByRole('dialog',{name:'Night mode'}).getByRole('button',{name:'Wind down',exact:true}).waitFor()
   assert.equal(await page.locator('.lazyFailed').count(),0)
 })
+// Pieces (docs/FEATURES.md, PIECES-ARRANGEMENT): the fifth arrangement keeps the others.
+test('Pieces: choose it, play, see the Score wheel draw, and it survives a reload',async t=>{
+  const {page,click,button,score}=await studio(t,'Still Water')
+  const stored=check=>page.waitForFunction(check,undefined,{timeout:5000})
+  await page.evaluate(()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  const voices=(await score()).layers
+  await click('Pieces')
+  const s=await score()
+  assert.deepEqual(s.piece,{work:'ground-g-minor',voices:3,rhythm:'Gentle',low:62,high:86,seed:1})
+  // The first time, the piece brings its key, tempo and chords.
+  assert.deepEqual([s.root,s.scale,s.bpm,s.progression.length],[7,'Minor',46,8])
+  assert.deepEqual(s.layers,voices,'its individual voices are kept')
+  assert.equal(await button('Pieces').getAttribute('aria-pressed'),'true')
+  assert.equal(await button('Choose Wheel').getAttribute('aria-pressed'),'true')
+  assert.equal(await button('Individual voices').getAttribute('aria-pressed'),'false')
+  const stat=label=>page.evaluate(label=>[...document.querySelectorAll('small')].find(x=>x.textContent===label)?.previousElementSibling?.textContent??'',label)
+  await page.waitForFunction(()=>[...document.querySelectorAll('small')].find(x=>x.textContent==='Variation')?.previousElementSibling?.textContent==='Ground')
+  assert.match(await stat('Next ground'),/^00:4\d$/)
+  // Lit pixels of the stage: the hand and the ghost of the ground at first, then notes as they sound.
+  const lit=()=>{
+    const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
+    let n=0
+    for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>330)n++
+    return n
+  }
+  const litAbove=n=>page.waitForFunction(`(${lit})()>${n}`,undefined,{timeout:5000})
+  await litAbove(0)
+  const start=await page.evaluate(lit)
+  await click('Play')
+  await button('Pause').waitFor()
+  await page.evaluate(()=>{window.skew+=30})
+  await page.waitForFunction(()=>(document.querySelector('.stats')?.textContent??'').includes('00:1'),undefined,{timeout:5000})
+  await litAbove(start+40)
+  // Past a whole ground the header counts the first variation.
+  await page.evaluate(()=>{window.skew+=15})
+  await page.waitForFunction(()=>[...document.querySelectorAll('small')].find(x=>x.textContent==='Variation')?.previousElementSibling?.textContent==='1')
+  await click('Pause')
+  await page.reload()
+  await stored(()=>!!JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].piece)
+  assert.equal(await button('Pieces').getAttribute('aria-pressed'),'true')
+  // Back to Individual voices: the voices as they were, the piece kept for later.
+  await click('Individual voices')
+  const away=await score()
+  assert.equal(away.piece,undefined)
+  assert.deepEqual(away.savedPiece,s.piece)
+  assert.deepEqual(away.layers,voices)
+  // A Harmonograph and a piece keep each other too.
+  await click('Harmonograph')
+  await click('Pieces')
+  const both=await score()
+  assert.deepEqual(both.piece,s.piece)
+  assert.ok(both.savedHarmonograph&&!both.harmonograph)
+})
+// Pieces controls (docs/FEATURES.md, PIECES-RHYTHM, -SOUND, -PARTS and -VIEW), a MIDI file and a keyboard.
+test('Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live',async t=>{
+  const {page,click,score,field}=await studio(t,'Ground in G Minor',fakeMidi)
+  // Every audio source made: a key that sounds here makes some.
+  await page.evaluate(()=>{
+    window.made=0
+    window.AudioContext=class extends AudioContext{
+      createBufferSource(){window.made++;return super.createBufferSource()}
+      createOscillator(){window.made++;return super.createOscillator()}
+    }
+  })
+  const read='JSON.parse(localStorage.getItem("resonance.library.v1.last"))[0]'
+  const stored=check=>page.waitForFunction(check,undefined,{timeout:5000})
+  // Rhythm: the variations, then another piece (its key, tempo and chords come with it).
+  await page.locator('label').filter({has:page.locator('[data-help="Variation voices"]')}).locator('input').fill('2')
+  await stored(`${read}.piece.voices===2`)
+  await field('Variation rhythm').selectOption('Fives')
+  await click('New variations')
+  await stored(`${read}.piece.rhythm==='Fives'&&${read}.piece.seed===2`)
+  await field('Piece').selectOption('broken-chords-c')
+  await stored(`${read}.piece.work==='broken-chords-c'&&${read}.root===0&&${read}.bpm===40`)
+  await field('Piece path').selectOption('Perform')
+  await stored(`${read}.piece.path==='Perform'`)
+  // A MIDI file from this device: it plays as written and brings no chords.
+  const {writeSmf}=await import('../src/engine/smf.ts')
+  const bytes=writeSmf([[0,960,48,70,1],[960,960,43,64,1],[0,240,72,90,2],[240,240,74,80,2],[480,1440,76,84,2]],{bpm:72,meter:[3,4]})
+  await page.locator('aside input[type=file]').setInputFiles({name:'Test.mid',mimeType:'audio/midi',buffer:Buffer.from(bytes)})
+  await stored(`${read}.piece.work==='file'&&${read}.piece.fileName==='Test.mid'&&${read}.bpm===72`)
+  const opened=await score()
+  assert.equal(opened.piece.file.notes.length,5)
+  assert.equal(opened.piece.path,'Perform','Perform stays')
+  assert.equal(opened.progression,undefined)
+  await page.locator('aside input[type=file]').setInputFiles({name:'notes.mid',mimeType:'audio/midi',buffer:Buffer.from('not a midi file at all')})
+  await page.getByRole('alert').filter({hasText:'This is not a MIDI file (.mid).'}).waitFor()
+  // Music.
+  await click('Music')
+  await click('Accompaniment')
+  await stored(`${read}.piece.accompany===false`)
+  await field('Variation register').selectOption('High · G4 to A6')
+  await stored(`${read}.piece.low===67&&${read}.piece.high===93`)
+  // Parts: the part menu, solo and reset.
+  await click('Parts')
+  await page.getByRole('combobox',{name:'Piece part',exact:true}).selectOption('3')
+  await click('Solo')
+  await stored(`${read}.piece.soloPart===3`)
+  await page.getByRole('combobox',{name:'Part instrument',exact:true}).selectOption('Harp')
+  await stored(`${read}.piece.parts[3].sound==='Harp'`)
+  await click('Clear solos')
+  await click('Reset piece part')
+  await stored(`${read}.piece.parts===undefined&&${read}.piece.soloPart===undefined`)
+  // Visuals: drawing only.
+  await click('Visuals')
+  await field('Piece view').selectOption('Timeline')
+  await page.locator('label').filter({has:page.locator('[data-help="Rings shown"]')}).locator('input').fill('9')
+  await stored(`${read}.piece.view==='Timeline'&&${read}.piece.rings===9`)
+  await field('Piece view').selectOption('Score wheel')
+  await stored(`${read}.piece.view===undefined`)
+  // A keyboard: each key held is drawn in white, and sounds here unless Your playing is Silent.
+  const white=()=>{
+    const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
+    let n=0
+    for(let i=0;i<d.length;i+=4)if(d[i]>235&&d[i+1]>225&&d[i+2]>190)n++
+    return n
+  }
+  await connectMidi(page,click)
+  const before=await page.evaluate(white)
+  const made=await page.evaluate(()=>window.made)
+  await page.evaluate(()=>{__midi.play([0x90,60,100],performance.now());__midi.play([0x90,64,90],performance.now())})
+  await page.waitForFunction(`(${white})()>${before+20}`,undefined,{timeout:5000})
+  await page.waitForFunction(n=>window.made>n,made)
+  await page.evaluate(()=>{__midi.play([0x80,60,0],performance.now());__midi.play([0x80,64,0],performance.now())})
+  await click('Music')
+  await field('Your playing').selectOption('Silent')
+  await stored(`${read}.piece.hands==='Silent'`)
+  const quiet=await page.evaluate(()=>window.made)
+  await page.evaluate(()=>__midi.play([0x90,67,100],performance.now()))
+  await page.waitForFunction(`(${white})()>${before+20}`,undefined,{timeout:5000})
+  assert.equal(await page.evaluate(()=>window.made),quiet,'a silent key makes no sound here')
+  await page.evaluate(()=>__midi.play([0x80,67,0],performance.now()))
+  // Plain words find the controls.
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  for(const [word,name] of [['passacaglia','Piece'],['pianoteq','Your playing'],['midi file','Open MIDI file'],['tree rings','Piece view'],['as written','Piece path']]){
+    await search.fill(word)
+    const found=await page.locator('.results button').evaluateAll(list=>list.map(b=>b.firstChild?.textContent?.trim()))
+    assert.equal(found[0],name,'"'+word+'" finds '+found.join(', '))
+  }
+})
+// Every Find a tool entry in a piece (docs/FEATURES.md, Find a tool), without changing the scene.
+test('Find a tool opens every entry or explains its prerequisite in a piece',async t=>{
+  const problems=[]
+  const {page,score}=await studio(t,'Ground in G Minor')
+  const before=await score()
+  const documented=documentedNames()
+  for(const name of await pageButtons(page))if(!documented.has(name))problems.push('desktop Ground in G Minor · button "'+name+'" is not in docs/FEATURES.md.')
+  problems.push(...await sweepFinder(page,{place:'on the left',disabled:documentedDisabled(),where:'desktop Ground in G Minor'}))
+  assert.deepEqual(await score(),before,'Find a tool changed Ground in G Minor')
+  if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
+})
+// The guide in a piece names the controls it has (Guide.tsx, piece).
+test('every guide step speaks of a piece\'s own controls',async t=>{
+  const {page,click}=await studio(t,'Ground in G Minor')
+  const find=c=>/^[A-Z0-9]/.test(c)?page.getByRole('button',{name:c,exact:true}):page.locator(c)
+  const guide=page.locator('.guide')
+  const plan={
+    3:['Parts','[data-help="Piece part"]','Solo','Mute'],
+    4:['Visuals','[data-help="Piece view"]','[data-help="Rings shown"]'],
+    5:['Rhythm','[data-help="Variation voices"]','[data-help="Variation rhythm"]'],
+    6:['Rhythm','[data-help="Piece path"]'],
+    8:['Music','[data-help="Variation register"]','[data-help="Your playing"]'],
+    9:['Parts','[data-help="Piece part"]']}
+  await click('Guide')
+  for(let i=0;i<17;i++){
+    await guide.filter({hasText:'Studio guide　'+(i+1)+' / 17'}).waitFor()
+    const [tab,...controls]=plan[i]??[]
+    if(tab){
+      await page.locator('nav[aria-label="Editing tools"] button[aria-pressed="true"]',{hasText:tab}).first().waitFor()
+      for(const c of controls)try{await find(c).first().waitFor()}catch{assert.fail('Guide step '+(i+1)+' does not show '+c)}
+    }
+    const text=await guide.innerText()
+    assert.doesNotMatch(text,/Choose a numbered voice|Points per turn|Choose a group and press Solo|Bass pen/,'step '+(i+1)+' speaks of voices, groups or pens')
+    await click(i===16?'Finish':'Continue')
+  }
+  await guide.waitFor({state:'detached'})
+})

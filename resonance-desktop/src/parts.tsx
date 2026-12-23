@@ -35,3 +35,6 @@ const talk=once(()=>import('./components/Conversation.tsx'))
 export const TalkRhythm=part(talk,m=>m.TalkRhythm),TalkMusic=part(talk,m=>m.TalkMusic),TalkVisuals=part(talk,m=>m.TalkVisuals),TalkParts=part(talk,m=>m.TalkParts)
 const pens=once(()=>import('./components/Harmonograph.tsx'))
 export const PenRhythm=part(pens,m=>m.PenRhythm),PenMusic=part(pens,m=>m.PenMusic),PenVisuals=part(pens,m=>m.PenVisuals),PenParts=part(pens,m=>m.PenParts)
+// Pieces scenes' own editor (it reads MIDI files, so it loads only when a piece opens).
+const pieces=once(()=>import('./components/Pieces.tsx'))
+export const PieceRhythm=part(pieces,m=>m.PieceRhythm),PieceMusic=part(pieces,m=>m.PieceMusic),PieceVisuals=part(pieces,m=>m.PieceVisuals),PieceParts=part(pieces,m=>m.PieceParts)
