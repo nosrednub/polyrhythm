@@ -1,11 +1,12 @@
 import {useRef,useState} from 'react'
 import {keys,timeLabel,playbackBpm,type Score} from '../engine/score.ts'
-import {pieceWorks,pieceWork,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceViews,maxPieceVoices,type Piece,type PieceScore} from '../engine/piece.ts'
+import {pieceWork,pieceRegisters,pieceRhythms,pieceParts,piecePartDefaults,pieceViews,maxPieceVoices,type Piece,type PieceScore} from '../engine/piece.ts'
 import {pieceBeats,pieceVoices} from '../engine/pieces.ts'
 import {workPatch,scorePatch} from '../engine/pieceScene.ts'
 import {readSmf,SmfError} from '../engine/smf.ts'
 import {libraryScores,libraryEntry,loadLibraryScore,libraryFailed} from '../pieces/index.ts'
 import {Hint} from './Hint.tsx'
+import {PieceOptions} from './PieceOptions.tsx'
 import {slider} from './Slider.tsx'
 import {section} from './Jump.tsx'
 import {PartMixer,type PartFocus} from './PartMixer.tsx'
@@ -20,17 +21,6 @@ const pathText:Record<string,string>={
   Variations:'The ground repeats, and the variation voices sing over it: none in the first statement, then one by one and back, a breath.',
   Play:'The piece plays as written, then again. Variation voices rest.',
   Perform:'Play a MIDI keyboard (connect it in Mix → MIDI): the stage draws every key you hold, and the sustain pedal holds notes as on a piano. The ground can play under you.'}
-// The Piece menu's own choices, here and in New scene (Maker.tsx).
-export function PieceOptions(){
-  return <>
-    <optgroup label="Grounds and figures">
-      {pieceWorks.map(w=><option key={w.id} value={w.id}>{w.title} · {w.after}</option>)}
-    </optgroup>
-    <optgroup label="Public-domain scores, as written">
-      {libraryScores.map(x=><option key={x.id} value={'score:'+x.id}>{x.composer}: {x.title}</option>)}
-    </optgroup>
-  </>
-}
 export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?:(text:string)=>void}){
   const p=s.piece!,work=p.work==='file'?undefined:pieceWork(p.work),file=useRef<HTMLInputElement>(null)
   const voices=pieceVoices(s),chords=p.work==='file'?!!p.file?.chords?.length:true

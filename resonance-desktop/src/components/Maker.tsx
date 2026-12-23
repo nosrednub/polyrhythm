@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Glyph} from './ShapePalette.tsx'
 import {Hint} from './Hint.tsx'
 import {keys,palettes,type Instrument,type Score} from '../engine/score.ts'
-import {PieceOptions} from './Pieces.tsx'
+import {PieceOptions} from './PieceOptions.tsx'
 import {libraryEntry,loadLibraryScore,libraryFailed} from '../pieces/index.ts'
 import {pieceRegisters,pieceRhythms} from '../engine/piece.ts'
 import {arrangementOf,voiceRange,unavailableChoice,unavailableFamily,progressionsFor,makeViews,makePaths,makeSymmetries,makePaces,makeSpaces,makeSteps,makeWays,

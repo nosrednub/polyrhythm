@@ -3162,6 +3162,7 @@ test('New scene: Wheel plays a piece, a public-domain score loads when chosen, a
   const maker=page.locator('aside .maker'),own=name=>maker.getByRole('button',{name,exact:true})
   const read='JSON.parse(localStorage.getItem("resonance.library.v1.last"))[0]',stored=check=>page.waitForFunction(check,undefined,{timeout:8000})
   await button('New scene').click()
+  await stored(`${read}.name!=='Sixfold'`)
   await maker.first().waitFor()
   await maker.getByRole('button',{name:'Motion Wheel',exact:true}).click()
   await stored(`!!${read}.piece&&!${read}.ensemble`)
