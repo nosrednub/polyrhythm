@@ -928,7 +928,7 @@ test('phone: the Layers list in the Scene panel picks a layer and fits touch tar
   // The Scene panel stays open; the editor then edits Halo.
   assert.equal(await button('Scene').getAttribute('aria-pressed'),'true')
   await panel('Rhythm')
-  await page.locator('.layerContext').filter({hasText:'Editing · Halo'}).waitFor()
+  await page.locator('.editScope').filter({hasText:'Halo'}).waitFor()
   // Find a tool opens the Scene panel at the selected row's tools.
   const search=page.getByRole('searchbox',{name:'Find a tool'})
   await search.fill('Lock layer');await search.press('Enter')
@@ -945,6 +945,38 @@ test('phone: the Layers list in the Scene panel picks a layer and fits touch tar
   await tablet.getByRole('button',{name:'Show groups of Main',exact:true}).tap()
   await tablet.locator('[data-layer="0"] .groupRows').waitFor()
   await audit(tablet,'tablet landscape Layers')
+})
+// A shape's own sound and mix on a phone (SHAPE-OWN, EDIT-SCOPE): the Editing line stays at the top of the sheet.
+test('phone: a picked shape shows its own Music and Mix in the sheet, the Editing line names it above the scroll, and Whole scene goes back',async t=>{
+  const {page,tap,panel,button}=await studio(t)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await stored(`${read}.name.startsWith('Discovery 14184')`)
+  await panel('Scene')
+  await page.locator('[data-layer="1"] .layerName').tap()
+  await page.locator('[data-layer="1"] .layerName[aria-pressed=true]').waitFor()
+  await panel('Music')
+  const scope=page.locator('.editScope')
+  await scope.filter({hasText:'Halo'}).waitFor()
+  await audit(page,'phone shape Music')
+  const attack=page.getByRole('slider',{name:'Attack',exact:true})
+  await attack.focus();await page.keyboard.press('ArrowUp')
+  await stored(`${read}.stack[1].own?.includes('attack')`)
+  await page.locator('.dial').filter({has:page.locator('[data-help="Attack"]')}).locator('.ownMark.own').waitFor()
+  // Scrolled to the end of the tab, the Editing line is still in sight above it.
+  await page.locator('.inspector').evaluate(el=>el.scrollTo({top:el.scrollHeight}))
+  const box=await scope.boundingBox(),sheet=await page.locator('aside').boundingBox()
+  assert.ok(box&&box.y>=sheet.y&&box.y+box.height<=sheet.y+sheet.height&&box.y<sheet.y+120,JSON.stringify([box,sheet]))
+  assert.ok(await page.locator('.wholeScene').isVisible())
+  await panel('Mix')
+  await scope.filter({hasText:'Halo'}).waitFor()
+  await page.getByRole('slider',{name:'Shape pan',exact:true}).waitFor()
+  await audit(page,'phone shape Mix')
+  await tap('Whole scene')
+  await page.waitForFunction(()=>!document.querySelector('.editScope').textContent.includes('Halo'))
+  assert.equal(await page.getByRole('slider',{name:'Shape pan',exact:true}).count(),0)
+  assert.match(await scope.innerText(),/whole scene/)
 })
 // Edit shapes on a phone (SHAPE-LAYERS): pick in the Scene panel, then one tap to the properties and one back.
 test('phone: Layers, then Edit shapes, opens the picked shape\'s properties; Back to Layers, Add shape and the handles work by touch',async t=>{

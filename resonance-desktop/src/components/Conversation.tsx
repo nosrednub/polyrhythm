@@ -97,11 +97,13 @@ export function TalkVisuals({score:s,change}:{score:Score;change:Change}){
     <p>A faint map of harmony behind the iris: fifths across, thirds on the slants, every major or minor chord a triangle. The current chord's triangle glows and the field drifts to keep it behind the iris; the gold line is the path walked.</p>
   </>
 }
-export function TalkParts({score:s,change,focus}:{score:Score;change:Change;focus?:{group:number;n:number}}){
+export function TalkParts({score:s,change,focus,named}:{score:Score;change:Change;focus?:{group:number;n:number};named?:(part:string)=>void}){
   // A part picked in Layers (scene rail) opens here.
   const [selected,select]=useState(focus?.group??0)
   useEffect(()=>{if(focus)select(focus.group)},[focus?.n])
   const c=s.conversation!,i=Math.min(selected,talkParts.length-1)
+  // Editing (App) names the open part.
+  useEffect(()=>named?.(talkParts[i]),[i])
   const own=c.parts?.[i]??{},part={...talkPartDefaults[i],...own},solo=c.soloPart===i
   const unused=i>=1&&i<=4&&i>c.canons
   function set(values:ConversationPart,soloPart=c.soloPart){

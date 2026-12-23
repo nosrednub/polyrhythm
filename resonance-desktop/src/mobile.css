@@ -94,6 +94,8 @@
   .libraryBody{position:static;width:auto;max-width:none;max-height:none;margin-top:6px;box-shadow:none}
   .scenePicker .library summary{max-width:none}
   .inspector{padding:16px 14px}
+  .editScope{padding:5px 14px;gap:6px}
+  .editScope .wholeScene{min-height:36px}
   .penBar{left:8px;right:8px;transform:none;flex-wrap:wrap;justify-content:center;white-space:normal;row-gap:4px}
 
   .workspace:not(.zen) .dock{display:flex;order:3;flex:none;background:#131b25;border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom)}

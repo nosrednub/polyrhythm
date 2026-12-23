@@ -154,9 +154,11 @@ Every scene is one of four arrangements, chosen on the left. Each keeps its own 
 - **Parts** (called Layers until 2026-12-22) edits one part at a time: a voice, a group, a Conversation part or a pen. Each has its own instrument, volume, pan, Solo and Mute; a voice also has a role, timing and a step pattern.
 - **Layers**, in the left rail, lists the scene's shape layers, front first. With two or more, each row has an eye (show or hide), a speaker (mute), Solo and a lock; the arrow opens its groups. **Add shape**, **Duplicate shape**, **Send back** and **Bring forward** are there too.
 - **Edit shapes** (the pencil in the Layers header) shows the picked layer's frame on the stage, to move, resize and rotate, and its properties on the right. Pick another row and the editor follows it.
+- **A shape's own sound and mix.** With a shape picked, **Music** and **Mix** show its settings: its instrument, octave, envelope, level, pan and effects send. Each follows the scene until you change it there; a gold dot marks what the shape keeps, and **Reset to scene** follows the scene again. Key and chords stay shared, so every shape stays in tune.
+- **Editing**, at the top of the editor, names the scene, shape and part being edited. **Whole scene** goes back to the scene.
 
 ![The Layers panel with Discovery 14184's two layers](docs/screenshots/layers-panel.jpg)
-*Layers lists Discovery 14184's two shape layers, front first, each with an eye, a speaker, Solo and a lock. The Halo pattern is selected with its groups open, and Parts says "Editing · Halo".*
+*Layers lists Discovery 14184's two shape layers, front first, each with an eye, a speaker, Solo and a lock. The Halo pattern is selected with its groups open, and the Editing line above Parts names it.*
 
 ## Sharing and saving
 

@@ -4,6 +4,8 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-22)
 
+- [A shape's own sound and mix](docs/FEATURES.md#shape-own--a-shapes-own-sound-and-mix): pick a shape in Layers and Music and Mix show its settings, each the scene's until you change it (gold dot), with Shape octave, Shape pan, Effects send and Reset to scene.
+- [Editing line](docs/FEATURES.md#edit-scope--editing-line-and-whole-scene): the top of the editor names the scene, shape and part being edited, with Whole scene to go back.
 - [Seeds](docs/FEATURES.md#views--individual-views): a new view where the voices grow a sunflower head, a seed a strike on one golden-angle spiral.
 - [Sunflower](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in Seeds scene of eight voices on Fibonacci turns.
 - [Plate](docs/FEATURES.md#views--individual-views): a new view where sand gathers on the lines of a ringing plate.

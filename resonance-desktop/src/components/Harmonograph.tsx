@@ -76,11 +76,13 @@ export function PenVisuals({score:s,change}:{score:Score;change:Change}){
     <p>Line fade sets how long a line stays (Short, Long, or the Whole drawing, as on paper). Symmetry draws rotated copies of the lines round the centre, a kaleidoscope; only the drawing changes.</p>
   </>
 }
-export function PenParts({score:s,change,focus}:{score:Score;change:Change;focus?:{group:number;n:number}}){
+export function PenParts({score:s,change,focus,named}:{score:Score;change:Change;focus?:{group:number;n:number};named?:(part:string)=>void}){
   // A pen picked in Layers (scene rail) opens here.
   const [selected,select]=useState(focus?.group??0)
   useEffect(()=>{if(focus)select(focus.group)},[focus?.n])
   const c=s.harmonograph!,i=Math.min(selected,penParts.length-1)
+  // Editing (App) names the open pen.
+  useEffect(()=>named?.(penParts[i]),[i])
   const own=c.parts?.[i]??{},part={...penPartDefaults[i],...own},solo=c.soloPart===i
   const unused=i<4&&i>=c.pens||i===4&&!c.bass
   function set(values:PenPart,soloPart=c.soloPart){

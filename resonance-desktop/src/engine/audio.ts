@@ -194,6 +194,11 @@ export class Mixer {
   chorusFx?:{send:GainNode;lfos:OscillatorNode[];rate:number}
   reflectFx?:{send:GainNode;gate:GainNode;taps:DelayNode[];size:number}
   shimmerFx?:{send:GainNode;gate:GainNode}
+  // Effects send per shape (ArtLayer.send, Mix with a shape picked). A shape's notes split into the
+  // notes bus (heard dry and through the effects, as every note is), a dry bus that skips the
+  // effects and a wet bus that feeds only the echo and reverb. Built the first time a shape sends
+  // other than 100 %: until then the graph is exactly the original one.
+  sendFx?:{dry:GainNode;dryGate:GainNode;wet:GainNode;wetGate:GainNode;shapes:Map<number,{input:GainNode;main:GainNode;dry:GainNode;wet:GainNode;send:number}>}
   // The scene's Shimmer (0-1), from mix(): shape layers keep their own scores, so strikes read it here.
   shimmer=0
   // MIDI out (StrikeTap), and notes played by hand on a MIDI keyboard (hand()).
@@ -295,7 +300,9 @@ export class Mixer {
   }
   mix(s:Score,muted:boolean){
     const t=this.ctx.currentTime
-    this.notes.gain.setTargetAtTime((s.notesLevel??clearMix.notesLevel)/100,t,.012)
+    this.notesLevel=(s.notesLevel??clearMix.notesLevel)/100
+    this.notes.gain.setTargetAtTime(this.notesLevel,t,.012)
+    if(this.sendFx)for(const g of [this.sendFx.dry,this.sendFx.wet])g.gain.setTargetAtTime(this.notesLevel,t,.012)
     this.ambience.gain.setTargetAtTime((s.ambienceLevel??clearMix.ambienceLevel)/100,t,.025)
     this.effects.gain.setTargetAtTime((s.effectsLevel??clearMix.effectsLevel)/100,t,.025)
     if(s.duckDepth===0||s.notesLevel===0)this.resetDuck(t)
@@ -661,6 +668,39 @@ export class Mixer {
     const hold=Math.min(.45,.08+attack/1000)
     gain.setTargetAtTime(1,t+hold,(s.duckRecovery??clearMix.duckRecovery)/3000)
   }
+  // Where a strike of this shape enters the mix: the notes bus, or its effects send (sendFx).
+  shapeRoute(art?:ArtLayer):AudioNode{
+    const send=art?.send
+    if(send===undefined||send===100||!art)return this.notes
+    const a=this.ctx,t=a.currentTime
+    let fx=this.sendFx
+    if(!fx){
+      const dry=a.createGain(),dryGate=a.createGain(),wet=a.createGain(),wetGate=a.createGain()
+      dry.gain.value=wet.gain.value=this.notesLevel
+      dry.connect(dryGate).connect(this.master)
+      wet.connect(wetGate).connect(this.filter)
+      fx=this.sendFx={dry,dryGate,wet,wetGate,shapes:new Map()}
+    }
+    const f=Math.max(0,Math.min(200,send))/100
+    let route=fx.shapes.get(art.id)
+    if(!route){
+      const input=a.createGain(),main=a.createGain(),dry=a.createGain(),wet=a.createGain()
+      main.gain.value=Math.min(1,f);dry.gain.value=Math.max(0,1-f);wet.gain.value=Math.max(0,f-1)
+      input.connect(main).connect(this.notes)
+      input.connect(dry).connect(fx.dry)
+      input.connect(wet).connect(fx.wet)
+      route={input,main,dry,wet,send}
+      fx.shapes.set(art.id,route)
+    }else if(route.send!==send){
+      route.main.gain.setTargetAtTime(Math.min(1,f),t,.02)
+      route.dry.gain.setTargetAtTime(Math.max(0,1-f),t,.02)
+      route.wet.gain.setTargetAtTime(Math.max(0,f-1),t,.02)
+      route.send=send
+    }
+    return route.input
+  }
+  // The notes level of the scene (mix()), which the effects sends follow.
+  notesLevel=0
   trigger(s:Score,i:number,k:number,t:number,b=0,harmony=s,art?:ArtLayer){
     const night=this.night
     const plan=strikePlan(s,i,k,b,harmony,art,night?.ceiling)
@@ -684,8 +724,9 @@ export class Mixer {
     }
     this.duckForNote(s,t,attackMs)
     const pan=a.createStereoPanner()
-    pan.pan.value=l.pan/100
-    pan.connect(this.notes)
+    // A shape's pan moves every voice in it (ArtLayer.pan); absent, each voice's own pan.
+    pan.pan.value=art?.pan?Math.max(-1,Math.min(1,(l.pan+art.pan)/100)):l.pan/100
+    pan.connect(this.shapeRoute(art))
     const patch=(instrument:string,level:number):Part[]=>
       (partials[instrument]??[[1,wave[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
         ({ratio,amp:amp*level,length,instrument}))
@@ -874,7 +915,8 @@ export class Mixer {
     // the zero after it, which throws. Start the fade that far ahead; it still ends at `end`.
     const quantum=128/this.ctx.sampleRate
     const lead=Math.min(.012,quantum+Math.max(quantum,(this.ctx as {baseLatency?:number}).baseLatency||0))
-    for(const gate of [this.transport,this.transportBed,...this.shimmerFx?[this.shimmerFx.gate]:[]]){
+    const sends=this.sendFx?[this.sendFx.dryGate,this.sendFx.wetGate]:[]
+    for(const gate of [this.transport,this.transportBed,...this.shimmerFx?[this.shimmerFx.gate]:[],...sends]){
       const p=gate.gain
       try{
         // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
@@ -885,7 +927,7 @@ export class Mixer {
         p.setValueAtTime(0,end+.001)
         // Notes reopen at once for the next scene's first strike; the ambience (air, the
         // bed's slow fade-in) reopens over 30 ms so continuous noise doesn't puff back.
-        if(gate===this.transport)p.linearRampToValueAtTime(1,end+.005)
+        if(gate===this.transport||sends.includes(gate))p.linearRampToValueAtTime(1,end+.005)
         else p.setValueCurveAtTime(riseCurve,end+.002,.03)
       }catch{
         // A clock lag beyond the lead: drop what was scheduled and fall and reopen

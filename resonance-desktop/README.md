@@ -24,7 +24,7 @@ These work the same on a phone: the tabs are in the dock at the bottom, the scen
 6. **A harmonograph.** Choose **Pendulum Garden** and follow one pen's line. In Visuals try **Symmetry**.
 7. **Listen before choosing.** In Music press **▶** beside Instrument and move through the list to hear each sound. **Every sound in this scene**, below it, re-voices every part.
 8. **Make a sound.** Open **Sound designer** in Music, turn **Brightness** and **Ring time**, play the keyboard and save it. It joins every instrument menu.
-9. **Layers.** Recall Discovery 14184 (v6) in Library. Its two shape layers are listed under **Layers** on the left, each with an eye, a speaker, Solo and a lock.
+9. **Layers.** Recall Discovery 14184 (v6) in Library. Its two shape layers are listed under **Layers** on the left, each with an eye, a speaker, Solo and a lock. Pick Halo, open **Mix** and turn **Effects send** down: only Halo gets drier.
 10. **Share.** Edit any scene and press **Share**: the link opens it, edits included, in any browser.
 
 The **Guide** in the header walks through these in seventeen short steps; each step opens the controls it names, with its own words for Repeating groups, a Conversation, a Harmonograph and phones.
@@ -220,6 +220,10 @@ Visuals switches between the nine views during playback. Seeds grows a sunflower
 ## Layers and Parts
 
 **Parts** (called Layers before 2026-12-22) edits one part of the selected layer: a voice, a group, a Conversation part or a pen. **Layers**, in the left rail, lists the shape layers themselves.
+
+The **Editing** line at the top of the editor always says what the tab edits: the scene, the shape picked in Layers (in a scene of several shapes) and the voice, group or part open in Parts. Click the shape's name for its properties; **Whole scene** picks the main layer again.
+
+With a shape picked, **Music** and **Mix** edit that shape. Its Instrument, Second voice, **Shape octave**, Melodic motion, Melody shape, Attack, Release and Blend each follow the scene until you change them there; a gold dot marks a setting the shape keeps, and **Reset sound to scene** or **Reset melody to scene** follows the scene again. Key, scale, chords, bass and echo stay the whole scene's, so every shape stays in tune. Mix opens with the shape's own **Shape level**, **Shape pan** and **Effects send** (100% as the rest of the scene, 0% dry, 200% twice as wet) and **Reset mix to scene**. With the main layer picked, Music edits reach every shape except what a shape keeps.
 
 In Parts, select a numbered voice and edit its name, role, instrument and timing. Add, Duplicate, Remove and Add bass voice sit in one row above the voice grid, so they stay put as voices are added. Add puts a new voice after the others on a note no voice plays yet (the next one up where the chords allow, within E2–C7), at the next speed of the scene's run. Inward and Outward reorder slots, which also changes automatic speeds. Duplicate copies the selected voice and its pattern into the next slot. Use Solo on several voices to hear them together. Bass plays an octave lower. Drum uses a short pitch sweep with tuning controlled by the degree slider.
 

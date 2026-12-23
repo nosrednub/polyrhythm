@@ -211,7 +211,10 @@ test('ducking shows its prerequisite, group pan shows its automatic spread and s
   await click('Edit shapes')
   await click('Duplicate shape')
   await click('Music')
-  assert.match(await page.locator('aside').innerText(),/Every shape follows these Music settings/)
+  // The copy is picked, so Music shows its own settings; Whole scene sets what every shape follows.
+  assert.match(await page.locator('aside').innerText(),/plays the scene’s sound unless it keeps its own/)
+  await click('Whole scene')
+  assert.match(await page.locator('aside').innerText(),/Every shape follows these settings unless it keeps its own/)
   await page.getByRole('slider',{name:'Attack'}).press('ArrowUp')
   await field('Second voice').selectOption('Pad')
   const s=await score()
@@ -3032,7 +3035,7 @@ test('Layers: 14184 shows two rows, picks the pendulum, hides, mutes, solos, reo
   assert.deepEqual(await rows.evaluateAll(list=>list.map(li=>li.dataset.layer)),['1','0'])
   // Picking the pendulum makes the editor edit it and name it.
   await page.locator('[data-layer="1"] .layerName').click()
-  await page.locator('.layerContext').filter({hasText:'Editing · Halo'}).waitFor()
+  await page.locator('.editScope').filter({hasText:'Halo'}).waitFor()
   assert.equal(await page.locator('[data-layer="1"] .layerName').getAttribute('aria-pressed'),'true')
   // Find a tool reaches the selected row's tools, and shows the rail if it was hidden.
   await button('Scene panel').click()
@@ -3093,7 +3096,7 @@ test('Layers: 14184 shows two rows, picks the pendulum, hides, mutes, solos, reo
   await stored(`${read}.stack[0].lock===true`)
   const locked=await score()
   await click('Rhythm')
-  assert.match(await page.locator('.layerContext').innerText(),/Editing · Halo · locked/)
+  assert.match(await page.locator('.editScope').innerText(),/Halo · locked/)
   assert.ok(await page.locator('.lockedLayer').isVisible())
   await click('Two points · both sides')
   await page.getByRole('note').filter({hasText:'Halo is locked. Unlock it in Layers to edit it.'}).waitFor()
@@ -3106,6 +3109,119 @@ test('Layers: 14184 shows two rows, picks the pendulum, hides, mutes, solos, reo
     await stored(check)
   }
   assert.deepEqual(await score(),opened)
+})
+// A shape's own sound and mix (SHAPE-OWN) and the Editing line (EDIT-SCOPE).
+// The strikes a stored scene sends to the mixer in its first seconds: each one's layer, its score and the layer.
+function shapeStrikes(scene,seconds=20){
+  const player=new Player(fresh(scene)),out=[],ctx={currentTime:0}
+  player.playing=true
+  player.mixer={ctx,sustain(){},trigger:(score,i,k,t,b,master,art)=>out.push({id:art.id,sound:score.sound,attack:score.attack,release:score.release,transpose:art.transpose,pan:art.pan,send:art.send})}
+  for(let n=0;n<seconds*10;n++){ctx.currentTime=n/10;player.tick()}
+  return out
+}
+test('Shape sound and mix: Halo keeps its own Music and Mix settings, marked and named, through reload, Undo, a backup and a share link, and Reset follows the scene again',async t=>{
+  const {page,click,button,score,field}=await studio(t)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
+  const halo=`${read}.stack.find(a=>a.id===1)`
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await stored(`${read}.name.startsWith('Discovery 14184')`)
+  const opened=await score()
+  const scope=page.locator('.editScope'),dot=name=>page.locator('.dial,label').filter({has:page.locator('[data-help="'+name+'"]')}).locator('.ownMark.own')
+  // The scene: Music edits the whole scene, and the Editing line says so.
+  await click('Music')
+  await scope.filter({hasText:'whole scene'}).waitFor()
+  assert.match(await scope.innerText(),/Discovery 14184/)
+  assert.equal(await button('Whole scene').count(),0)
+  // Picking Halo keeps Music open, now on Halo's own settings, every one following the scene.
+  await page.locator('[data-layer="1"] .layerName').click()
+  await scope.filter({hasText:'Halo'}).waitFor()
+  assert.equal(await page.locator('nav[aria-label="Editing tools"] [aria-pressed=true]').innerText(),'Music')
+  assert.equal(await page.locator('.dial .ownMark,label .ownMark').count(),0)
+  assert.equal(await button('Reset melody to scene').isDisabled(),true)
+  // Halo's own Attack, instrument and octave: the scene keeps its own.
+  await page.getByRole('slider',{name:'Attack',exact:true}).press('ArrowUp')
+  await stored(`${halo}.own?.includes('attack')&&${halo}.content.attack>${read}.attack`)
+  await dot('Attack').waitFor()
+  await field('Instrument').selectOption('Celesta')
+  await field('Shape octave').selectOption('12')
+  await stored(`${halo}.content.sound==='Celesta'&&${halo}.transpose===12`)
+  let s=await score()
+  assert.deepEqual([s.sound,s.attack,s.stack[0].transpose],[opened.sound,opened.attack,0])
+  assert.deepEqual(s.stack[1].own,['sound','attack'])
+  for(const name of ['Instrument','Shape octave','Attack'])assert.equal(await dot(name).count(),1,name)
+  assert.equal(await dot('Release').count(),0)
+  // The Mix tab: Halo's pan and effects send, with the scene's mix below.
+  await click('Mix')
+  await scope.filter({hasText:'Halo'}).waitFor()
+  await page.getByRole('slider',{name:'Shape pan',exact:true}).press('ArrowLeft')
+  await page.getByRole('slider',{name:'Effects send',exact:true}).press('End')
+  await stored(`${halo}.pan===-2&&${halo}.send===200`)
+  assert.equal(await dot('Shape pan').count(),1)
+  assert.match(await page.locator('aside').innerText(),/Mix balance · whole scene/)
+  // Whole scene: back to the scene, whose edits reach Halo except where it keeps its own.
+  await click('Whole scene')
+  await page.waitForFunction(()=>!document.querySelector('.editScope').textContent.includes('Halo'))
+  assert.equal(await page.getByRole('slider',{name:'Shape pan',exact:true}).count(),0)
+  await click('Music')
+  await page.getByRole('slider',{name:'Release',exact:true}).press('ArrowUp')
+  await field('Instrument').selectOption('Harp')
+  await stored(`${read}.sound==='Harp'&&${read}.release>${JSON.stringify(opened.release)}`)
+  const edited=await score(),own=edited.stack[1]
+  assert.deepEqual([own.content.sound,own.content.attack,own.content.release],['Celesta',s.stack[1].content.attack,edited.release])
+  // What the mixer is sent: Halo's own instrument, attack, octave, pan and send; the scene's release.
+  const heard=shapeStrikes(edited),main=heard.filter(h=>!h.id),shape=heard.filter(h=>h.id===1)
+  assert.ok(main.length&&shape.length,JSON.stringify([main.length,shape.length]))
+  for(const h of shape)assert.deepEqual(h,{id:1,sound:'Celesta',attack:own.content.attack,release:edited.release,transpose:12,pan:-2,send:200})
+  for(const h of main)assert.deepEqual([h.sound,h.attack,h.release],['Harp',edited.attack,edited.release])
+  // Reload keeps it all, and Halo's marks come back when it is picked again.
+  await page.reload()
+  await stored(`${read}.sound==='Harp'`)
+  assert.deepEqual(await score(),edited)
+  await page.locator('[data-layer="1"] .layerName').click()
+  await click('Music')
+  await scope.filter({hasText:'Halo'}).waitFor()
+  assert.equal(await field('Instrument').inputValue(),'Celesta')
+  await dot('Attack').waitFor()
+  // A share link opens the identical scene in another browser.
+  const home=server.resolvedUrls.local[0]
+  const other=await browser.newPage({viewport:{width:1440,height:940}})
+  t.after(()=>other.close())
+  await other.goto(urlFor({kind:'scene',scene:edited},home))
+  await other.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last')??'[{}]')[0].name?.startsWith('Discovery 14184'))
+  const received=await last(other)
+  assert.deepEqual({...received,volume:edited.volume},edited)
+  // A backup brings it back into an empty browser.
+  await page.locator('.library summary').click()
+  const download=page.waitForEvent('download')
+  await click('Export backup')
+  const file=await (await download).path()
+  await page.evaluate(()=>localStorage.clear())
+  await page.reload()
+  await click('Skip')
+  await page.locator('.library summary').click()
+  await page.locator('input[type=file]').setInputFiles(file)
+  await stored(`${read}.sound==='Harp'`)
+  assert.deepEqual(await score(),edited)
+  await page.locator('.library summary').click()
+  // Reset to scene, section by section: Halo follows the scene again, and Undo restores each.
+  await page.locator('[data-layer="1"] .layerName').click()
+  await click('Music')
+  await scope.filter({hasText:'Halo'}).waitFor()
+  await click('Reset melody to scene')
+  await stored(`${halo}.own.join()==='sound'&&${halo}.content.attack===${read}.attack`)
+  assert.equal(await dot('Attack').count(),0)
+  await click('Reset sound to scene')
+  await stored(`!('own' in ${halo})&&${halo}.content.sound==='Harp'&&${halo}.transpose===0`)
+  await click('Mix')
+  await click('Reset mix to scene')
+  await stored(`!('pan' in ${halo})&&!('send' in ${halo})`)
+  assert.equal(await button('Reset mix to scene').isDisabled(),true)
+  for(const check of [`${halo}.pan===-2&&${halo}.send===200`,`${halo}.content.sound==='Celesta'&&${halo}.transpose===12`,`${halo}.own.join()==='sound,attack'`]){
+    await button('Undo').click()
+    await stored(check)
+  }
+  assert.deepEqual(await score(),edited)
 })
 test('Layers: voice and pattern groups open as rows that select, solo and mute a group, and a one-layer scene shows Add shape',async t=>{
   const {page,click,button,score,preset}=await studio(t)

@@ -1,5 +1,5 @@
 import {ToolFinder} from './components/Finder.tsx'
-import {artLayers,shareMusic,type ArtLayer} from './engine/art.ts'
+import {artLayers,shareMusic,editShape,resetShape,shapeSetting,type ArtLayer} from './engine/art.ts'
 import {ShapePalette} from './components/ShapePalette.tsx'
 import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
 import {Hint} from './components/Hint.tsx'
@@ -7,7 +7,8 @@ import {Guide,guideTab,guideNamesScene,remember,readGuide} from './components/Gu
 import {cycleBeats,retime,fresh,armsReturn,nextStart} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react'
-import {Controls} from './components/Controls.tsx'
+import {Controls,type ShapeView} from './components/Controls.tsx'
+import {EditScope} from './components/EditScope.tsx'
 import {Feel,editorTabs,savedTab,rememberTab} from './components/Feel.tsx'
 import {Player,AudioStartError} from './engine/audio.ts'
 import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,chordWindow,voicingName,type Score} from './engine/score.ts'
@@ -126,13 +127,25 @@ export default function App(){
   function change(patch:Partial<Score>){
     if(layer.lock){inform(lockedText(layer));return}
     if(!layer.content){setScore({...score,...patch});return}
-    const local={...layer.content,...patch}
     const shared:Partial<Score>={}
     // Start belongs to the transport, so the whole scene keeps it.
     for(const key of ['stars','currentPeriod','currentDepth','start'] as const)
       if(key in patch)(shared as Record<string,unknown>)[key]=patch[key]
-    setScore({...score,...shared,stack:artLayers(score).map(v=>v.id===layer.id?{...v,content:local}:v)})
+    // A Music setting changed here (Harmony in Rhythm, Shape instrument) becomes the shape's own.
+    setScore({...editShape(score,layer.id,patch),...shared})
   }
+  // The picked shape's own sound and mix (Music and Mix, and its marks elsewhere); the main layer is the scene.
+  const shape:ShapeView|undefined=layer.content&&{title:layer.title,content:layer.content,art:layer,state:key=>shapeSetting(score,layer,key),
+    set:patch=>{if(layer.lock)inform(lockedText(layer));else setScore(editShape(score,layer.id,patch))},
+    setArt:patch=>update(artLayers(score).map(v=>{
+      if(v.id!==layer.id)return v
+      const next={...v,...patch}
+      for(const k of ['pan','send'] as const)if(next[k]===undefined)delete next[k]
+      return next
+    })),
+    reset:(keys,art)=>{if(layer.lock)inform(lockedText(layer));else{setScore(resetShape(score,layer.id,keys,art));say(layer.title+' follows the scene again · Undo restores its own')}}}
+  // Editing (above every tab): the scene, the picked shape and the part open in Parts.
+  const [part,namePart]=useState<string>()
   const artProps={score,layer,select,update,change,pointTool,setPointTool}
   const globalTab=tab==='Music'||tab==='Mix'||tab==='Feel'
   const editorScore=globalTab?score:layer.content?{...active,stars:score.stars,currentDepth:score.currentDepth,
@@ -535,7 +548,8 @@ export default function App(){
     inform('')
     focusGroup(group===undefined?undefined:{group,n:(groupFocus?.n??0)+1})
     if(group!==undefined)editTab('Parts',sidePanels())
-    else if(!design&&globalTab)editTab('Rhythm',sidePanels())
+    // Music and Mix show the picked shape's own settings; Feel is the whole scene's.
+    else if(!design&&tab==='Feel')editTab('Rhythm',sidePanels())
     else showPanel('editor')
     say('Editing '+next.title+(next.lock?' · locked':''))
   }
@@ -809,19 +823,19 @@ export default function App(){
       <nav aria-label="Editing tools">{editorTabs.map(t=>
         <button key={t} aria-pressed={!design&&tab===t} onClick={()=>editTab(t)}>{t}</button>)}</nav>
       <div className="editorBody">
+      {!design&&<EditScope scene={score.name} shape={!score.stack?undefined:tab==='Feel'||!layer.content&&globalTab?undefined:layer.title} locked={!!layer.lock}
+        whole={tab!=='Feel'&&!!layer.content?()=>{select(0);focusGroup(undefined);inform('');say('Editing the whole scene')}:undefined}
+        scope={tab==='Feel'||globalTab&&!layer.content?'whole scene':undefined} part={tab==='Parts'?part:undefined} open={()=>edit(true)}/>}
       {tip.text&&!tip.place&&<div className="finderTip" role="note">{tip.text}</div>}
       <div className="inspector" ref={inspector}>
       {design&&guideTab(step)==='Design'&&<Guide kind={active.conversation?'talk':active.harmonograph?'pens':active.ensemble?'groups':'voices'} step={step} go={go}/>}
       {design&&drawing?<><strong>Draw a new shape</strong>
         <p>Click the stage to place a gold strike point. Add at least two more points, then click the first point or Close path.</p>
         <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} back={toLayers}/>:<>
-      {/* Which layer Rhythm, Parts and Visuals edit: picked in Layers (scene rail, or the Scene panel on phones). */}
-      {!!score.stack&&<button className="layerContext" onClick={()=>edit(true)}>
-        {globalTab?'Composition · shared settings':'Editing · '+layer.title+(layer.lock?' · locked':'')}　↗</button>}
-      {layer.lock&&!globalTab&&<p className="lockedLayer">{layer.title} is locked, so these settings stay as they are. Unlock it in Layers to edit it. Music, Mix and Feel still reach every layer.</p>}
+      {layer.lock&&tab!=='Feel'&&(!globalTab||!!layer.content)&&<p className="lockedLayer">{layer.title} is locked, so its settings stay as they are. Unlock it in Layers to edit it. Feel and the whole scene’s Music and Mix still reach it.</p>}
       <Guide kind={editorScore.conversation?'talk':editorScore.harmonograph?'pens':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>}
-      <Controls key={layer.id} focus={groupFocus} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{
+      <Controls key={layer.id} focus={groupFocus} shape={shape} named={namePart} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.
         if(layer.lock){inform(lockedText(layer));return}
         const beat=player.beat()*active.bpm/score.bpm*layer.rate,grid=active.grid

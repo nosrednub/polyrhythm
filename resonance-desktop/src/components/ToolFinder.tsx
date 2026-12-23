@@ -60,6 +60,9 @@ export const entries=[
   ...tools('Scene','Layers panel|Layer visibility|Mute layer|Solo layer|Lock layer|Layer order|Layer groups'),
   // Its header and tools: Edit shapes, Add shape (Draw path inside), and the selected layer's Duplicate, Delete and order.
   ...tools('Scene','Edit shapes|Add shape|Draw path|Duplicate shape|Delete shape|Send back|Bring forward'),
+  // A shape picked in Layers: its own sound (Music) and mix (Mix), and Whole scene above every tab.
+  ...tools('Music','Editing|Shape octave|Reset sound to scene|Reset melody to scene|Whole scene'),
+  ...tools('Mix','Shape level|Shape pan|Effects send|Reset mix to scene'),
   // Sound designer (Music, under the instruments): user sounds, their dials, keyboard and files.
   // Last, so Save as preset and Export backup rank first for 'save as' and 'export'.
   ...tools('Music','Sound designer|Your sounds|Base sound|Brightness|Overtones|Stretch|Ring time|High fade|Swell|Hardness|Body|Detune|Tail|Touch|Sound level|Exciter|Keyboard|Play chord|Reset dials|Save as new sound|Update sound|Duplicate sound|Rename sound|Delete sound|Use as instrument|Export sound|Import sound')
@@ -178,6 +181,15 @@ export const aliases:Record<string,string>={
   'Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Key':'tonic home note root transpose minor major',
   'Scale':'mode major minor dorian key','Instrument':'sound timbre piano tone voice inherit change switch pick choose instruments','Star field':'stars sky','Detail':'quality performance slow lag laggy stutter smooth battery fast lighter simpler less busy cluttered too much clutter seeds threads frame rate fps','Bloom':'glow light','Trail':'tails streaks fade',
   'Discovery number':'shuffle seed recall',
+  'Shape octave':'layer octave shape register higher lower up down transpose own sound per layer per shape',
+  'Reset sound to scene':'inherit follow scene instrument layer shape revert override default own sound',
+  'Reset melody to scene':'inherit follow scene envelope attack release motion layer shape revert override',
+  'Editing':'what am i editing which layer shape selected current picked breadcrumb scope where am i',
+  'Whole scene':'back to scene stop editing shape layer main everything all layers composition deselect',
+  'Shape level':'layer volume shape volume fader loudness quieter louder per layer',
+  'Shape pan':'layer pan shape stereo left right balance place per layer',
+  'Effects send':'reverb send wet dry echo amount layer shape per layer space distance',
+  'Reset mix to scene':'inherit follow scene pan send layer shape revert override centre center',
   'Rings':'iris circles how many rings beads attention heads',
   'Ring turns':'iris turns speeds ratios counting primes fibonacci rich polyrhythm',
   'Agreement':'coincide coincidence together how many rings agree threshold sparse sparser denser voice notes k',
@@ -247,6 +259,15 @@ export const prerequisites:Record<string,[string,string]>={
   'Layer visibility':['Layers panel','Add another layer first.'],'Solo layer':['Layers panel','Add another layer first.'],'Mute layer':['Layers panel','Add another layer first.'],
   'Lock layer':['Layers panel','Add another layer first.'],'Layer order':['Layers panel','Add another layer first.'],
   'Layer groups':['Layers panel','Shown when a layer has voice groups, pattern groups, Conversation parts or Harmonograph pens.'],
+  // A shape's own sound and mix show while a shape is picked in Layers; Editing's ? says so.
+  'Shape octave':['Editing','Pick a shape in Layers first. Music then shows its own settings.'],
+  'Reset sound to scene':['Editing','Pick a shape in Layers first. Music then shows its own settings.'],
+  'Reset melody to scene':['Editing','Pick a shape in Layers first. Music then shows its own settings.'],
+  'Whole scene':['Editing','Shown while a shape picked in Layers is being edited.'],
+  'Shape level':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
+  'Shape pan':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
+  'Effects send':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
+  'Reset mix to scene':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
   // MIDI controls show once the browser allows MIDI.
   'MIDI input':['Connect MIDI','Press Connect MIDI first.'],
   'Keyboard sound':['Connect MIDI','Press Connect MIDI first.'],
@@ -279,6 +300,10 @@ export const unavailable:Record<string,string[]>={
   'Bring forward':['Add another shape layer first.','Select a shape behind the front one.'],
   'Delete shape':['Add another shape layer first.','The main shape stays. Select another shape.'],
   'Clear solos':['Solo a voice first.','Solo a group first.'],
+  // A shape's Reset to scene buttons: off while nothing differs from the scene.
+  'Reset sound to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
+  'Reset melody to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
+  'Reset mix to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
   // The header: Undo and Redo before anything has been edited or undone.
   Undo:['Make an edit first.','Make an edit first.'],Redo:['Available after Undo.','Available after Undo.'],
   // Feel's Drift dial, disabled where timing must stay exact: [Conversation; Harmonograph].
