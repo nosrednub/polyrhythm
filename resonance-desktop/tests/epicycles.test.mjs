@@ -9,7 +9,8 @@ import {readFileSync} from 'node:fs'
 import {crossings,cycleBeats,phase,turns,figureReturn} from '../src/engine/rhythm.ts'
 import {presets,longArc,withVoices,note,playbackBpm} from '../src/engine/score.ts'
 import {discoveryV5,discoveryV6,recallDiscovery} from '../src/engine/discovery.ts'
-import {validateScore} from '../src/engine/library.ts'
+import {validateScore,parseBackup} from '../src/engine/library.ts'
+import {shareInfo,readLink,sceneOf} from '../src/engine/share.ts'
 import {analyze} from '../src/engine/musicality.ts'
 import {lookOf,validLook,geometries,everyView} from '../src/engine/kits.ts'
 import {validRandomRhythm} from '../src/engine/randomize.ts'
@@ -115,10 +116,12 @@ test('Rose Window and Mandala: Epicycles presets whose figures have six- and eig
       const [x,y]=epicyclePen(s,period*f),[u,v]=epicyclePen(s,period*(f+1/fold))
       assert.ok(close([u,v],[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)],1e-7),s.name+' at '+f)
     }
-    // Pitch rises along the chain, the bass first, under every chord.
-    for(const f of [.01,.4,.8]){
-      const midi=chain.map(i=>note(s,i,1,cycleBeats(s)*f).midi)
-      midi.forEach((m,k)=>assert.ok(!k||m>midi[k-1],s.name+' '+f+' '+midi))
+    // Pitch rises along the chain, the bass first, under every chord of the progression (Rose
+    // Window takes four cycles to play it through, Mandala one).
+    const span=cycleBeats(s)*(s===roseWindow?4:1)
+    for(let k=0;k<16;k++){
+      const midi=chain.map(i=>note(s,i,1,span*(k+.5)/16).midi)
+      midi.forEach((m,j)=>assert.ok(!j||m>midi[j-1],s.name+' '+k+' '+midi))
     }
     assert.ok(s.layers[0].role==='Bass'&&s.layers.slice(0,count).some(l=>l.role==='Bass'&&l.changesChord),s.name)
     const r=analyze(s)
@@ -215,6 +218,13 @@ test('Epicycles is saved and validated, never drawn by Randomize, Discovery or N
       assert.equal(JSON.stringify(recallDiscovery(4242,55,version,stored.discoveryOptions)),JSON.stringify(kept),'v'+version)
     }
   }
+  // Backups and whole-scene share links carry the options.
+  const own={...s,name:'My arms'}
+  const copy=parseBackup(JSON.stringify({format:'resonance-v1',current:own,favorites:[],recent:[own],saved:[]}))
+  assert.deepEqual([copy.current.armSpin,copy.current.armLengths,copy.recent[0].armSpin],['Alternate','Golden','Alternate'])
+  const url=new URL(shareInfo(own,'https://example.test/resonance/').url),read=readLink(url.search,url.hash)
+  const back=sceneOf(read.link,60)
+  assert.deepEqual([back.view,back.armSpin,back.armLengths],['Epicycles','Alternate','Golden'])
   // Pitch layout still decides the chain: High inside puts the high notes on the long arms.
   const high=arms({...roseWindow,pitchLayout:'High inside'}),chain=epicycleChain(high).filter(i=>high.layers[i].role!=='Bass')
   chain.forEach((i,k)=>assert.ok(!k||basePitch(high,i)<basePitch(high,chain[k-1])))
