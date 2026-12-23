@@ -5,7 +5,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 ## State
 
 - `main` is live at https://nosrednub.com/resonance/. Check the latest run with `gh run list`.
-- Thirty-five built-in scenes and fourteen Individual-voices views.
+- Thirty-six built-in scenes and fifteen Individual-voices views.
 - Five arrangements: Individual voices, Repeating groups, Conversation, Harmonograph and Pieces.
 - First download: about 666 KB against a 680 KB budget (`tests/bundle.test.mjs`).
   - Every view beyond Orbits' own loads on first use through `src/visualizers/registry.ts` (loaders in `src/parts.tsx`); the portable player bundles them statically.
@@ -20,6 +20,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 - **Per-layer Visuals:** a shape can keep its own palette, trail, bloom and other look settings (`shareScene`, `shapeKeys` in `src/engine/art.ts`), and Sound designer offers "Use as instrument" for the picked shape.
 - **Billiards** (`src/visualizers/billiards.ts`, [docs/compositions/billiards.md](compositions/billiards.md)): View rhythm Slope (`figure.slope`); scenes Corner to Corner and Carom.
 - **Farey** (`src/visualizers/farey.ts`, [docs/compositions/farey.md](compositions/farey.md)): a circle for each strike fraction of the cycle; View rhythm Voices per fraction (`figure.share`); scene Mediant.
+- **Ringing** (`src/visualizers/ringing.ts`, [docs/compositions/ringing.md](compositions/ringing.md)): change ringing as a closed braid; View rhythm Method (`figure.method`: Plain hunt, Plain Bob) and Ring together; scene Evensong. Rounds climb from low to high (ringers descend), and Partial alignment counts leads rather than rows.
 - **Pieces:** a Wheel tile in New scene (`src/engine/pieceScene.ts`), and the Plate and Seeds piece views. Orrery was left out on purpose.
 - **Record what I play** (takes in `src/engine/perform.ts`, `takeFile` in `smf.ts`, `takePatch` in `pieceScene.ts`) and **Name held chords** (`heldName` in `chords.ts`, `piece.chordNames`). Tested with simulated MIDI only.
 - **Pad instrument** (`padSound`, `src/engine/beds.ts`): four rendered chord pads and two basses. No built-in scene uses them: the user listens first, then decides which scenes adopt one.
@@ -71,9 +72,9 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
   - the ⋯ header below 1360 px;
   - Density in Conversation and Harmonograph.
 - **Interface structure:** "Essentials / More" for each tab ([docs/plans/interface-review.md](plans/interface-review.md) step 9) is still undecided.
-- **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant or the piece families. They are only measured.
+- **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant, Evensong or the piece families. They are only measured.
 - **Repository size:** `Resonance-Player.html` is generated and committed on every change; untracking it would stop most of the growth. Whether the legacy `resonance/` folder can go is also the user's call.
-- **Shuffle and New scene:** Discovery v8 would bring Plate, Seeds, Epicycles, Orrery, Moiré, Billiards, Farey and Pieces into Shuffle. Older numbers must stay recallable.
+- **Shuffle and New scene:** Discovery v8 would bring Plate, Seeds, Epicycles, Orrery, Moiré, Billiards, Farey, Ringing and Pieces into Shuffle. Older numbers must stay recallable.
 - **Pieces:**
   - the first switch to Pieces overwrites the scene's key, tempo and chords (Undo restores them);
   - the scores are reachable only through Rhythm → Piece;
@@ -98,7 +99,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
    - more views whose math makes their own rhythm;
    - more composed pieces ([docs/compositions/](compositions/));
    - an arrangement timeline (ROADMAP M5).
-6. **Phone frame cost** of Farey with many voices.
+6. **Phone frame cost** of Farey with many voices, and of Ringing with 60 or more.
 7. **Accessibility and contrast pass,** plus phone polish. The countdown tips are hover-only, so phones don't get them.
 
 ## How the work runs
