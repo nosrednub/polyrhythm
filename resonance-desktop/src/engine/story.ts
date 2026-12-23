@@ -14,15 +14,16 @@ const words='zero one two three four five six seven eight nine ten eleven twelve
 const count=(n:number,one:string,many=one+'s')=>(words[n]??n)+' '+(n===1?one:many)
 export const capital=(t:string)=>t.charAt(0).toUpperCase()+t.slice(1)
 const list=(v:(string|number)[])=>v.length<2?v.join(''):v.slice(0,-1).join(', ')+' and '+v.at(-1)
-// A length of time as it is said: 48 seconds, 4 minutes, 2 minutes 28 seconds, an hour.
+// A length of time as it is said: 48 seconds, 4 minutes, 2 minutes 28 seconds, an hour. A part of a second
+// counts up, as in the countdowns (timeLabel), so the two never differ.
 export function span(sec:number){
-  const s=Math.round(sec),h=Math.floor(s/3600),m=Math.floor(s/60)%60,r=s%60,unit=(n:number,u:string)=>n+' '+u+(n===1?'':'s')
+  const s=Math.ceil(sec-1e-6),h=Math.floor(s/3600),m=Math.floor(s/60)%60,r=s%60,unit=(n:number,u:string)=>n+' '+u+(n===1?'':'s')
   if(s===3600)return 'an hour'
   if(s<100&&s!==60)return unit(s,'second')
   return [h&&unit(h,'hour'),m&&unit(m,'minute'),r&&unit(r,'second')].filter(Boolean).slice(0,2).join(' ')
 }
-// Every hour, not every an hour.
-const every=(t:string)=>t.replace(/\b([Ee]very) (?:an|1) /g,'$1 ')
+// Every hour, not every an hour; but every 1 minute 45 seconds.
+const every=(t:string)=>t.replace(/\b([Ee]very) (?:an|1) (hour|minute|second)\b(?! \d)/g,'$1 $2')
 const seconds=(s:Score,beats:number)=>beats*60/playbackBpm(s)
 // Several shapes, or voices of one scene that never line up exactly, have no moment when all meet.
 const meeting=(s:Score)=>{const a=alignClock(s,0);return a.exact&&a.all?seconds(s,a.period):0}
