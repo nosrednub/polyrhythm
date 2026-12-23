@@ -634,7 +634,7 @@ export class Mixer {
     const w=swellAt(s,b),fx=this.swellFx,a=this.ctx,night=this.night
     if(!w||!fx||this.tap&&!this.tap.bed)return
     const {chord,old,fade}=w,deep=s.chordSwell==='Deep',now=a.currentTime
-    const level=w.size*(s.unfold?unfoldBed(s,b):1)*(night?.6:1),lead=Math.min(w.lead,t-now),floor=(night?.attack??0)/1000
+    const level=w.size*(s.unfold?unfoldBed(s,b):1)*(night?.3:1),lead=Math.min(w.lead,t-now),floor=(night?.attack??0)/1000
     const voice=(type:OscillatorType,f:number,gain:number,to:AudioNode,from:number,top:number,end:number,side=0)=>{
       const o=a.createOscillator(),env=a.createGain(),pan=a.createStereoPanner(),g=env.gain
       o.type=type;o.frequency.value=f
