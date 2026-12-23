@@ -228,10 +228,12 @@ test('a random scene shares as ?r=…&rv=1, its link rebuilds it exactly, and ba
   const info=shareInfo(s,page)
   assert.equal(info.title,'Random #123456 · r1')
   assert.match(info.note,/^Opens this exact random scene/)
-  // Edited, it links to the scene as first drawn and says so.
-  const edited=shareInfo({...s,trail:(s.trail+1)%100},page)
-  assert.equal(edited.url,url)
-  assert.match(edited.note,/edits aren’t in the link/)
+  // Edited, the link carries the whole scene; the number still gives the first draw.
+  const changed={...s,trail:(s.trail+1)%100},edited=shareInfo(changed,page)
+  assert.ok(edited.whole&&edited.url.startsWith(page+'#sv=1&s='),edited.url)
+  assert.match(edited.note,/^This link carries the whole scene \([\d,]+ characters\)[\s\S]*type Random 123456 into Open discovery/)
+  const back=readLink('',new URL(edited.url).hash)
+  assert.deepEqual(sceneOf(back.link,72),{...changed,volume:72})
   for(const [search,reason] of [['?r=12&rv=2','reload to update'],['?r=1234567&rv=1','no random scene number'],['?r=12','unknown random version'],
     ['?r=12&rv=1&o=%%%','damaged'],['?r=12&rv=1&o='+btoa(JSON.stringify({most:4})),'damaged'],['?r=12&rv=1&o='+btoa(JSON.stringify({volume:100})),'damaged']])
     assert.match(readLink(search).error,new RegExp(reason),search)

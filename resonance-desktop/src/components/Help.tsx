@@ -131,7 +131,7 @@ const tips:Record<string,string>={
   Favorites:'Open a full snapshot, including your edits, mix and speed.',
   'Recent discoveries':'Return to a recent shuffle even if you forgot its number.',
   'Open discovery':'Type the number from a Discovery title and choose its version (the tag beside the title, such as v6) to open that exact scene in any browser. You can also paste a link someone shared.',
-  Share:'Copy or send a link that opens this scene in another browser: a discovery’s number, version and shuffle options, or a built-in composition. Edits are not in the link; Export backup sends a whole scene.',
+  Share:'Copy or send a link that opens this scene in another browser. An unedited discovery, random scene or built-in composition gets a short link; any other scene goes whole in the link, edits and sounds included. A scene too long for a link goes by Export backup.',
   'Copy link':'Copy the link to the clipboard. You can also select the link above and copy it.',
   'Discovery number':'Enter the number from a Discovery title. It recreates the unedited scene at your current master volume.',
   'Discovery version':'v6, the newest, builds every new Shuffle from one of eight structures on six views and every path, each starting as one line or evenly spaced arms and returning there exactly. Choose v5, v4, v3, v2 or v1 for a number saved before; a link without a version opens v5.',

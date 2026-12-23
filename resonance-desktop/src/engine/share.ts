@@ -2,11 +2,13 @@
 // shuffle options stored on it (?d=12345&v=4&o=…), or a built-in
 // composition's name (?p=Low%20Tide). Opening one rebuilds the scene the same
 // way Library recalls a number, so a link is short and works in any browser,
-// offline too. Edits are not in links: a whole scene is tens of kilobytes,
-// which chat apps and text messages cut off; Export backup sends that as a file.
+// offline too. Any other scene (edited, made in New scene, playing user
+// sounds) shares whole in the fragment, #sv=1&s=… (sceneLink.ts); one too long
+// for a link goes by Export backup instead.
 import {discoveryVersions,recallDiscovery,type DiscoveryOptions,type DiscoveryVersion} from './discovery.ts'
 import {validateScore} from './library.ts'
 import {fresh} from './rhythm.ts'
+import {packScene,sceneLinkLimit,sceneLinkVersion,scenePayloadLimit,unpackScene} from './sceneLink.ts'
 import {presets,type Score} from './score.ts'
 import {latestRandom,randomSeeds,randomVersions,recallRandom,validRandomOptions,type RandomOptions,type RandomVersion} from './randomize.ts'
 
@@ -20,9 +22,13 @@ export const optionsLimit=2000
 // A random scene's options can carry a kept rhythm of 88 voices: allow more.
 export const randomOptionsLimit=4000
 export const shareParams=['d','v','o','p','r','rv'] as const
+// A full-scene link: written in the fragment, read there or in the query.
+export const sceneParams=['sv','s'] as const
 export type Link={kind:'discovery';seed:number;version:DiscoveryVersion;options?:DiscoveryOptions}|{kind:'preset';name:string}
   // Randomize (randomize.ts): ?r=123456&rv=1, with o= for its stored options.
   |{kind:'random';seed:number;version:RandomVersion;options?:RandomOptions}
+  // A whole scene (sceneLink.ts), checked when the link is read.
+  |{kind:'scene';scene:Score}
 
 export function versionLabel(v:number){
   return v===latestVersion?'v'+v+' · current shuffles':v===1?'v1 · numbers from v0.8–v0.10':v===2?'v2 · earlier shuffles':'v'+v+' · shuffles before v'+(v+1)
@@ -43,8 +49,11 @@ const hasOptions=(o:DiscoveryOptions|undefined):o is DiscoveryOptions=>!!o&&Obje
 // What the address asks for: undefined when it has no share parameters, else
 // a link or a reason it cannot be opened. Values are checked again, against
 // the score validator, when the scene is built (sceneOf).
-export function readLink(search:string):{link:Link}|{error:string}|undefined{
+export function readLink(search:string,hash=''):{link:Link}|{error:string}|undefined{
+  const fragment=new URLSearchParams(hash.replace(/^#/,''))
+  if(sceneParams.some(k=>fragment.has(k)))return readScene(fragment)
   const q=new URLSearchParams(search)
+  if(sceneParams.some(k=>q.has(k)))return readScene(q)
   if(!shareParams.some(k=>q.has(k)))return
   const p=q.get('p')
   if(p!==null){
@@ -88,6 +97,14 @@ function readRandom(q:URLSearchParams):{link:Link}|{error:string}{
   const link:Link={kind:'random',seed:Number(r),version:version as RandomVersion}
   return {link:read.options&&Object.keys(read.options).length?{...link,options:read.options as RandomOptions}:link}
 }
+function readScene(q:URLSearchParams):{link:Link}|{error:string}{
+  const v=(q.get('sv')??'').trim(),s=q.get('s')??''
+  if(/^\d{1,4}$/.test(v)&&Number(v)>sceneLinkVersion)return {error:'Link needs a newer Resonance: reload to update, then open it again.'}
+  if(v!==String(sceneLinkVersion)||!s)return {error:'Link not opened: its scene is damaged or cut short.'}
+  if(s.length>scenePayloadLimit)return {error:'Link not opened: its scene is too long.'}
+  try{return {link:{kind:'scene',scene:unpackScene(s,0)}}}
+  catch{return {error:'Link not opened: its scene is damaged or cut short.'}}
+}
 // A number or a link typed or pasted into Open discovery: "12345", "12345 v3",
 // "#12345 · v4", a full share address or just its ?query.
 export function readTyped(text:string,version:DiscoveryVersion):{link:Link}|{error:string}{
@@ -96,14 +113,15 @@ export function readTyped(text:string,version:DiscoveryVersion):{link:Link}|{err
   if(random)return readLink('?r='+random[1]+'&rv='+latestRandom)!
   const plain=typed.match(/^#?\s*(\d{1,5})(?:\s*[·,/]?\s*v(\d{1,4}))?$/i)
   if(plain)return readLink('?d='+plain[1]+'&v='+(plain[2]??version))!
-  let search=typed.startsWith('?')?typed:''
-  try{search=new URL(typed).search}catch{/* not an address */}
-  return readLink(search)??{error:'Type a discovery number (0–99999) or paste a link.'}
+  let search=typed.startsWith('?')?typed:'',hash=typed.startsWith('#')?typed:''
+  try{const url=new URL(typed);search=url.search;hash=url.hash}catch{/* not an address */}
+  return readLink(search,hash)??{error:'Type a discovery number (0–99999) or paste a link.'}
 }
 
 // The scene a link opens, at the listener's own volume. Throws if it would not
 // pass validation, so nothing unreadable is opened or stored.
 export function sceneOf(link:Link,volume:number):Score{
+  if(link.kind==='scene')return validateScore(JSON.parse(JSON.stringify({...link.scene,volume})))
   if(link.kind==='preset'){
     const preset=presets.find(s=>s.name===link.name)
     if(!preset)throw Error('Unknown composition')
@@ -160,7 +178,8 @@ function randomLinkFor(score:Score):{link?:Link;exact:boolean}{
 export function urlFor(link:Link,page:string){
   const url=new URL(page)
   url.search='';url.hash=''
-  if(link.kind==='preset')url.searchParams.set('p',link.name)
+  if(link.kind==='scene')url.hash='sv='+sceneLinkVersion+'&s='+packScene(link.scene)
+  else if(link.kind==='preset')url.searchParams.set('p',link.name)
   else if(link.kind==='random'){
     url.searchParams.set('r',String(link.seed))
     url.searchParams.set('rv',String(link.version))
@@ -176,28 +195,39 @@ export function urlFor(link:Link,page:string){
 // reload opens the last scene instead of the link again.
 export function cleanAddress(href:string){
   const url=new URL(href)
-  for(const k of shareParams)url.searchParams.delete(k)
+  for(const k of [...shareParams,...sceneParams])url.searchParams.delete(k)
+  const fragment=new URLSearchParams(url.hash.replace(/^#/,''))
+  if(sceneParams.some(k=>fragment.has(k)))url.hash=''
   return url.pathname+url.search+url.hash
 }
 export function linkTitle(link:Link){
-  return link.kind==='preset'?link.name:link.kind==='random'?'Random #'+link.seed+' · r'+link.version:'Discovery '+link.seed+' · v'+link.version
+  return link.kind==='scene'?link.scene.name:link.kind==='preset'?link.name:link.kind==='random'?'Random #'+link.seed+' · r'+link.version:'Discovery '+link.seed+' · v'+link.version
 }
 
-export interface ShareInfo {url?:string;title:string;note:string}
+export interface ShareInfo {url?:string;title:string;note:string;whole?:boolean}
+const backupNote='Use Export backup in Library and send the file: Import backup opens it.'
+// The short link when it rebuilds the scene exactly; otherwise the whole
+// scene, or the backup file when that is too long for a link.
 export function shareInfo(score:Score,page:string):ShareInfo{
   const {link,exact}=linkFor(score)
-  if(!link)return {title:score.name,note:'Only discoveries (from Shuffle) and the built-in compositions have links. To send this scene, use Export backup in Library and send the file: Import backup opens it.'}
+  if(!link||!exact)return wholeScene(score,page,link)
   const url=urlFor(link,page),title=linkTitle(link)
-  if(link.kind==='preset')return {url,title,note:exact?'Opens the built-in composition '+link.name+'.':
-    'Your edits aren’t in the link: it opens '+link.name+' as built in. To send the edited scene, use Export backup in Library.'}
-  if(link.kind==='random'){
-    const typedRandom='Anyone can also type Random '+link.seed+' into Open discovery'+(link.options?' for the plain draw.':'.')
-    return {url,title,note:exact?'Opens this exact random scene'+(link.options?', kept parts included':'')+', at the listener’s own volume. '+typedRandom:
-      'Your edits aren’t in the link: it opens Random #'+link.seed+' as first drawn. To send the edited scene, use Export backup in Library. '+typedRandom}
-  }
+  if(link.kind==='preset')return {url,title,note:'Opens the built-in composition '+link.name+'.'}
+  if(link.kind==='random')return {url,title,note:'Opens this exact random scene'+(link.options?', kept parts included':'')+', at the listener’s own volume. '+
+    'Anyone can also type Random '+link.seed+' into Open discovery'+(link.options?' for the plain draw.':'.')}
+  if(link.kind!=='discovery')return wholeScene(score,page)
   const typed='Anyone can also type '+link.seed+' with v'+link.version+' into Open discovery.'
-  if(!exact)return {url,title,note:'Your edits aren’t in the link: it opens Discovery '+link.seed+' (v'+link.version+') as first shuffled'+
-    (link.options?', with its shuffle options':'')+'. To send the edited scene, use Export backup in Library. '+typed}
   return {url,title,note:'Opens this exact scene'+(link.options?', shuffle options included':'')+', at the listener’s own volume. '+
     (link.options?'The number alone gives the plain shuffle; the link keeps the options.':typed)}
+}
+function wholeScene(score:Score,page:string,from?:Link):ShareInfo{
+  const title=score.name
+  let url:string
+  try{url=urlFor({kind:'scene',scene:validateScore(JSON.parse(JSON.stringify(score)))},page)}
+  catch{return {title,note:'This scene has no link. '+backupNote}}
+  const n=url.length.toLocaleString('en-US')
+  if(url.length>sceneLinkLimit)return {title,note:'This scene is too long for a link ('+n+' characters). '+backupNote}
+  const plain=from?.kind==='discovery'?' For the scene as first shuffled, type '+from.seed+' with v'+from.version+' into Open discovery.':
+    from?.kind==='random'?' For the scene as first drawn, type Random '+from.seed+' into Open discovery.':''
+  return {url,title,whole:true,note:'This link carries the whole scene ('+n+' characters), sounds included, and opens it at the listener’s own volume.'+plain}
 }

@@ -9,7 +9,10 @@ import {recallDiscovery} from '../src/engine/discovery.ts'
 import {fresh,phase,nextStart,startPlan,crossings,cycleBeats} from '../src/engine/rhythm.ts'
 import {voiceLanes,laneLocal} from '../src/visualizers/lanes.ts'
 import {ensembleLanes,patternBody} from '../src/visualizers/ensemble.ts'
-import {latestVersion} from '../src/engine/share.ts'
+import {latestVersion,urlFor} from '../src/engine/share.ts'
+import {validateScore} from '../src/engine/library.ts'
+import {presets} from '../src/engine/score.ts'
+import {readSound,soundRef} from '../src/engine/sounds.ts'
 import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
 import {Player} from '../src/engine/audio.ts'
@@ -1980,13 +1983,13 @@ test('Share copies a link that opens the same discovery in another browser; edit
   await other.goto(url)
   await other.waitForFunction(n=>localStorage.getItem('resonance.library.v1.last')?.includes('Discovery '+n),number)
   assert.deepEqual({...await last(other),volume:shuffled.volume},shuffled)
-  // An edited discovery still links to the number, and says the edits are not in it.
+  // An edited discovery shares whole, and says how to get the number as first shuffled.
   await click('Slower')
   await page.evaluate(()=>{window.copied=''})
   await click('Share')
   await page.waitForFunction(()=>window.copied)
-  assert.equal(await page.evaluate(()=>window.copied),url)
-  assert.match(await page.getByRole('dialog',{name:'Share'}).innerText(),/edits aren’t in the link/)
+  assert.ok((await page.evaluate(()=>window.copied)).startsWith(home+'#sv=1&s='))
+  assert.match(await page.getByRole('dialog',{name:'Share'}).innerText(),new RegExp('whole scene[\\s\\S]*type '+number+' with v'+shuffled.discoveryVersion))
   await click('Close share')
   // A built-in composition shares its name.
   await preset('Low Tide')
@@ -1999,6 +2002,68 @@ test('Share copies a link that opens the same discovery in another browser; edit
   await other.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name==='Low Tide')
   assert.equal(await other.getByRole('combobox',{name:'Preset',exact:true}).locator('option:checked').innerText(),'Low Tide')
   assert.equal(other.url(),home)
+})
+// Whole-scene links (#sv=1&s=…): any scene, edits and user sounds included.
+const soundTide=()=>{
+  const s=structuredClone(presets.find(p=>p.name==='Low Tide'))
+  s.sound=soundRef('abcd1234');s.layers[1].sound=soundRef('wxyz5678')
+  s.userSounds={abcd1234:readSound({version:1,name:'Night bell',base:'Glass Bell',params:{brightness:35,detune:20}}),
+    wxyz5678:readSound({version:1,name:'Low wood',base:'Wood Marimba',params:{decay:150,body:40}})}
+  return {...s,name:'Low Tide · bells'}
+}
+test('an edited Low Tide shares whole: another browser opens the identical scene with its sounds at its own volume; a damaged link says so',async t=>{
+  const {page,click,score}=await studio(t,'Low Tide',copyOnly)
+  const home=server.resolvedUrls.local[0]
+  // A whole-scene link pasted into a tab already showing the app (only the fragment changes).
+  const sent=soundTide()
+  await page.goto(urlFor({kind:'scene',scene:sent},home))
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name==='Low Tide · bells')
+  const opened=await score()
+  assert.deepEqual(opened,JSON.parse(JSON.stringify(validateScore({...sent,volume:opened.volume}))))
+  assert.equal(page.url(),home)
+  await page.locator('section [role=status]').filter({hasText:/^Opened shared link · Low Tide · bells/}).waitFor()
+  // Back returns Low Tide as it was left, its preset selected; Forward the shared scene.
+  await click('Back to previous scene')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name==='Low Tide')
+  assert.equal(await page.getByRole('combobox',{name:'Preset',exact:true}).locator('option:checked').innerText(),'Low Tide')
+  await click('Forward to next scene')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name==='Low Tide · bells')
+  assert.deepEqual(await score(),opened)
+  // Edited at the sender's own volume, Share offers the whole scene and says how long the link is.
+  await page.getByRole('slider',{name:'Master volume',exact:true}).fill('37')
+  await click('Slower')
+  await page.waitForFunction(o=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return s.volume===37&&JSON.stringify({...s,volume:o.volume})!==JSON.stringify(o)},opened)
+  const edited=await score()
+  await click('Share')
+  await page.waitForFunction(()=>window.copied)
+  const url=await page.evaluate(()=>window.copied)
+  assert.ok(url.startsWith(home+'#sv=1&s='),url.slice(0,80))
+  assert.equal(await page.getByRole('textbox',{name:'Share link',exact:true}).inputValue(),url)
+  const note=await page.getByRole('dialog',{name:'Share'}).innerText()
+  assert.match(note,new RegExp('This link carries the whole scene \\('+url.length.toLocaleString('en-US')+' characters\\)'))
+  await click('Close share')
+  // Another browser: its own storage and volume, nothing in common but the link.
+  const other=await browser.newPage({viewport:{width:1440,height:940}})
+  t.after(()=>other.close())
+  const errors=[]
+  other.on('pageerror',e=>errors.push(e.message))
+  await other.goto(url)
+  await other.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last')??'[{}]')[0].name==='Low Tide · bells')
+  const received=await last(other)
+  assert.notEqual(received.volume,37,'the listener keeps their own volume')
+  assert.deepEqual({...received,volume:37},edited)
+  assert.deepEqual(received.userSounds,sent.userSounds,'the user sounds travel with the scene')
+  assert.equal(other.url(),home)
+  await other.locator('section [role=status]').filter({hasText:/^Opened shared link · Low Tide · bells/}).waitFor()
+  // A damaged or cut-short link says so and keeps the last scene, in an open tab and on a fresh load.
+  for(const address of [home+'#sv=1&s='+url.slice(home.length+8,home.length+60),home+'?from=chat#sv=1&s=@@@']){
+    await other.goto(address)
+    await other.locator('section [role=status]').filter({hasText:'damaged or cut short'}).waitFor()
+    assert.match(await status(other),/Showing your last scene\.$/)
+    assert.equal(other.url(),address.split('#')[0])
+    assert.deepEqual(await last(other),received)
+  }
+  assert.deepEqual(errors,[])
 })
 test('a bad link says why and keeps the last scene; Open discovery takes a number or a link',async t=>{
   const {page,click,score}=await studio(t)

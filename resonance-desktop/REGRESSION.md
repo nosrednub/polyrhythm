@@ -294,3 +294,13 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 - **Layers** shows a Harmonograph as one row ("Harmonograph · 3 pens"), its pens, bass pen and bed as child rows with S and M.
 - **README** has a new screenshot, `docs/screenshots/pendulum-garden.jpg` (`npm run screenshots -- pendulum-garden`).
 - **Portable player.** `scripts/player.mjs` bundles the new modules; the committed `Resonance-Player.html` is rebuilt by CI.
+
+## Whole-scene share links (2026-12-22)
+
+Requested by the user as part of the backlog: Share sends any scene, not only unedited discoveries, random scenes and built-in compositions.
+
+- **What changes.** An edited discovery, random scene or preset, a New scene, a user preset and a scene playing user sounds used to get either the original's link ("Your edits aren’t in the link") or no link (Export backup). Now Share gives a whole-scene link, `#sv=1&s=…`, and the note says how many characters it is; an edited discovery or random scene's note still gives the number for the scene as first drawn. A scene over 7,000 characters gets no link and the note points to Export backup, as before.
+- **Kept.** Unedited discoveries, random scenes and presets keep their short links byte for byte. Every older link format opens as before; `cleanAddress` keeps any fragment that is not a scene link.
+- **Settings and saved scenes.** Nothing stored changes. The link leaves out the master volume (the listener keeps their own) and a retimed cycle's start (`epoch`, which opening drops anyway).
+- **Compatibility.** sv=1 links are pinned in `tests/fixtures/scene-link-v1.json`; a change to the format is a new `sv`, and a newer one is refused with "reload to update".
+- **Tests changed on purpose.** "an edited discovery links to the scene it came from and says so" (share.test), the edited random scene in randomize.test, the Keep sound check in sounds.test and the edited discovery in "Share copies a link…" (studio.browser) now expect the whole-scene link; "built-in compositions share by name; other scenes have no link" now expects a whole-scene link for a renamed scene. New: scene-link.test.mjs and "an edited Low Tide shares whole…" (studio.browser).
