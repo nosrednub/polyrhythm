@@ -51,6 +51,9 @@ function playable(name:string|undefined,s:Score,master:Score):SoundModel|undefin
 export const bodyTrim=.84
 // Body ignores brightness, so one velocity layer serves every strike.
 const bodyLayer=1,bodyVelocity=.7
+// The strings that answer a piano note under the pedal, about 20 dB below it (scripts/piano.mjs).
+const openTrim=.13
+const under=(m:SoundModel)=>m==='Body'||m==='Open Strings'
 // Budget cost of one buffer voice in oscillator units (a source, gain and share of the panner
 // measured 1.2-1.4 oscillators; docs/instruments.md).
 export const bufferCost=1.5
@@ -105,6 +108,7 @@ export function strikeNotes(plan:ReturnType<typeof strikePlan>){
   if(main)out.push({model:main,midi,layer})
   if(second)out.push({model:second,midi,layer})
   if(main&&body)out.push({model:'Body',midi,layer:bodyLayer})
+  if(main&&hit.open&&modelOf(main).damp)out.push({model:'Open Strings',midi,layer:bodyLayer})
   return out
 }
 // Level of each voice by the voice count: √(7/n) up to 30 voices, as always. Past 30 it falls as
@@ -820,7 +824,9 @@ export class Mixer {
     this.duckForNote(s,t,attackMs)
     const pan=a.createStereoPanner()
     // A shape's pan moves every voice in it (ArtLayer.pan); absent, each voice's own pan.
-    pan.pan.value=art?.pan?Math.max(-1,Math.min(1,(l.pan+art.pan)/100)):l.pan/100
+    // A piano's keys sit left to right across the stage, low to high.
+    const piano=!!main&&!!modelOf(main).damp,place=l.pan+(art?.pan??0)+(piano?midi-62:0)
+    pan.pan.value=Math.max(-1,Math.min(1,place/100))
     pan.connect(this.shapeRoute(art))
     const patch=(instrument:string,level:number):Part[]=>
       (legacyPartials[instrument]??[[1,legacyWaves[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
@@ -837,6 +843,7 @@ export class Mixer {
     if(main)buffers.push({model:main,share:(1-blend)*soundTrim(main),length:soundTail(main),fallback:patch(fallbackPatch[soundBase(main)],1-blend)})
     if(second)buffers.push({model:second,share:blend*soundTrim(second),length:soundTail(second),fallback:patch(fallbackPatch[soundBase(second)],blend)})
     if(main&&body)buffers.push({model:'Body',share:body*bodyTrim,length:2.6,absolute:true,fallback:bodyParts})
+    if(piano&&plan.hit.open)buffers.push({model:'Open Strings',share:openTrim,length:1,fallback:[]})
     this.countOnset(s,t)
     // Bound the cost in dense, fast coincidence scenes: retire the quietest sounding strikes
     // as groups, preserving the sustained chord underneath. Costs are in oscillator units.
@@ -891,13 +898,13 @@ export class Mixer {
       // Release never stretches a short instrument.
       const attack=attackMs/1000,R=Math.max(.06,s.release/1000*length*gate)
       let source:AudioBufferSourceNode|undefined
-      const h=playNote(a,this.bank,{instrument:model,midi,velocity:model==='Body'?bodyVelocity:plan.hit.velocity,gain:.0016*l.volume*velocity*balance*share,absolute,when:t,
-        attackSeconds:attack,gateSeconds:attack+.5*R,releaseSeconds:R/11.5,onended:()=>{if(source)ended(source)}},pan)
-      if(model!=='Body')this.renderedStats.strikes++
+      const h=playNote(a,this.bank,{instrument:model,midi,velocity:under(model)?bodyVelocity:plan.hit.velocity,gain:.0016*l.volume*velocity*balance*share,absolute,when:t,
+        attackSeconds:attack,gateSeconds:attack+.5*R,releaseSeconds:modelOf(model).damp?.(midi)??plan.hit.damp??R/11.5,onended:()=>{if(source)ended(source)}},pan)
+      if(!under(model))this.renderedStats.strikes++
       if(!h){
         // Not rendered yet and nothing close is cached: the legacy patch plays this strike, and
         // the note is queued for rendering in idle time.
-        if(model!=='Body')this.renderedStats.fallbacks++
+        if(!under(model))this.renderedStats.fallbacks++
         fallback.forEach(oscillator)
         continue
       }

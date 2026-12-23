@@ -38,7 +38,7 @@ import {embedSounds} from './engine/sounds.ts'
 import {findSound,savedSounds,watchSounds} from './engine/soundLibrary.ts'
 import type {KnobTarget,MidiAccess,MidiLink} from './engine/midi.ts'
 import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
-import {liveOn,liveOff,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
+import {liveOn,liveOff,liveUp,livePedal,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
 import {ArtEditor,Handles,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
@@ -509,6 +509,7 @@ export default function App(){
       hands.current.set(n,m.hand(player.played,heard.sound,n,velocity,heard.spec))
     },
     noteOff:(n,t)=>{liveOff(n,t/1000);hands.current.get(n)?.release(player.mixer?.ctx.currentTime??0);hands.current.delete(n)},
+    pedal:(down,t)=>livePedal(down,t/1000),keyUp:(n,t)=>liveUp(n,t/1000),
     allOff:()=>{liveAllOff(performance.now()/1000);for(const h of hands.current.values())h.release(player.mixer?.ctx.currentTime??0);hands.current.clear()},
     live:v=>{
       const s=player.score

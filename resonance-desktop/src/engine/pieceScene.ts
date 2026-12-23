@@ -20,6 +20,8 @@ export function workPatch(p:Piece,id:string):Partial<Score>{
 export function scorePatch(p:Piece,read:PieceScore,name:string):Partial<Score>{
   const score=read.chords?.length?read:{...read,chords:inferChords(read)}
   validPieceScore(score)
+  // Notes as written are played in phrases; a file or a take keeps the timing and touch it came with. Its own pedal wins.
+  p={...p,phrasing:score.fidelity==='as written'?p.phrasing:undefined,pedal:p.pedal==='Off'?'Off':score.pedal?undefined:p.pedal??'Harmony'}
   const bpm=Math.max(12,Math.min(160,Math.round(score.tempo[0][1])))
   return {piece:{...p,work:'file',file:score,fileName:name.slice(0,200),path:p.path==='Perform'?'Perform':'Play'},bpm,...pieceHarmony(score),pad:0,bass:0,
     ...score.key?{root:score.key.root,scale:score.key.scale}:{}}

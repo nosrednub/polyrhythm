@@ -9,8 +9,8 @@ import type {Take} from './perform.ts'
 // is the left hand (its notes below F3 the bass, the rest inner voices) and the others
 // the right hand: its highest note at each onset the melody, the rest inner voices. A
 // single track: the lowest note at an onset below E3 is the bass, the highest from C4 the melody. Notes
-// struck within 50 ms are one onset, as fingers land. Sustain pedal (CC 64)
-// holds released notes until the pedal lifts, as a piano does. Not in the portable player.
+// struck within 50 ms are one onset, as fingers land. The sustain pedal (CC 64)
+// is kept beside the notes, which last as long as their keys were held. Not in the portable player.
 export class SmfError extends Error {}
 const fail=(why:string):never=>{throw new SmfError(why)}
 interface Raw {track:number;tick:number;on:number;off:number;midi:number;velocity:number}
@@ -26,13 +26,14 @@ export function readSmf(bytes:Uint8Array,title='Your file'):PieceScore{
   if(format>1)fail('Type 2 MIDI files are not supported. Save it as type 0 or 1.')
   if(division&0x8000)fail('This file counts time in SMPTE frames. Save it with beats (ticks per quarter note).')
   const tpq=division||480
-  const notes:Raw[]=[],tempo:[number,number][]=[],meters:[number,number,number][]=[],keys:[number,number,number][]=[]
+  const notes:Raw[]=[],tempo:[number,number][]=[],meters:[number,number,number][]=[],pedals:[number,number][]=[],keys:[number,number,number][]=[]
   for(let t=0;t<tracks&&at<bytes.length;t++){
     if(tag()!=='MTrk')fail('A track of the file is damaged.')
     const size=u32(),end=at+size
     let tick=0,status=0
-    const held=new Map<number,{tick:number;velocity:number}>(),pedal=new Set<number>()
-    let down=false
+    const held=new Map<number,{tick:number;velocity:number}>()
+    let down=-1
+    const lift=(when:number)=>{if(down>=0&&when>down)pedals.push([down,when]);down=-1}
     const release=(key:number,when:number)=>{
       const n=held.get(key)
       if(!n)return
@@ -56,14 +57,15 @@ export function readSmf(bytes:Uint8Array,title='Your file'):PieceScore{
       if(b<0x80){if(!status)fail('A track of the file is damaged.');at--;b=status}else status=b
       const kind=b&0xF0,channel=b&15,d1=u8(),d2=kind===0xC0||kind===0xD0?0:u8()
       const key=channel*128+d1
-      if(kind===0x90&&d2>0){release(key,tick);pedal.delete(key);held.set(key,{tick,velocity:d2})}
-      else if(kind===0x80||kind===0x90){if(down)pedal.add(key);else release(key,tick)}
+      if(kind===0x90&&d2>0){release(key,tick);held.set(key,{tick,velocity:d2})}
+      else if(kind===0x80||kind===0x90)release(key,tick)
       else if(kind===0xB0&&d1===64){
-        down=d2>=64
-        if(!down){for(const k of pedal)release(k,tick);pedal.clear()}
+        if(d2<64)lift(tick)
+        else if(down<0)down=tick
       }
     }
     for(const k of held.keys())release(k,tick)
+    lift(tick)
     at=end
   }
   if(!notes.length)fail('The file has no notes.')
@@ -102,12 +104,19 @@ export function readSmf(bytes:Uint8Array,title='Your file'):PieceScore{
     else if(!last||last[1]!==bpm)steady.push([b,bpm])
   }
   if(!steady.length||steady[0][0]>0)steady.unshift([0,120])
+  // The pedal, from whichever track or channel holds it: one list of spans, none past the end.
+  const pedal:[number,number][]=[]
+  for(const [a,b] of pedals.sort((x,y)=>x[0]-y[0]).map(p=>p.map(t=>Math.min(length,beat(t))))){
+    const last=pedal[pedal.length-1]
+    if(last&&a<=last[1])last[1]=Math.max(last[1],b)
+    else if(b>a)pedal.push([a,b])
+  }
   const firstKey=keys.sort((a,b)=>a[0]-b[0])[0],sharps=firstKey&&Math.max(-7,Math.min(7,firstKey[1]))
   const key=firstKey?{root:(((sharps*7)%12+12)%12+(firstKey[2]?9:0))%12,scale:firstKey[2]?'Minor' as const:'Major' as const}:undefined
-  return {v:1,title:title.slice(0,200),after:'your file',fidelity:'your file',meter,tempo:steady.slice(0,pieceTempoCap),length,notes:list,...key?{key}:{}}
+  return {v:1,title:title.slice(0,200),after:'your file',fidelity:'your file',meter,tempo:steady.slice(0,pieceTempoCap),length,notes:list,...pedal.length?{pedal}:{},...key?{key}:{}}
 }
 // A small type 1 file from notes (recordings and tests): [tick, length, key, velocity, track].
-export function writeSmf(notes:[number,number,number,number,number][],{tpq=480,bpm=60,meter=[4,4] as [number,number]}={}){
+export function writeSmf(notes:[number,number,number,number,number][],{tpq=480,bpm=60,meter=[4,4] as [number,number],pedal=[] as [number,number][]}={}){
   const vlq=(v:number)=>{const out=[v&127];while((v>>=7))out.unshift((v&127)|128);return out}
   const track=(events:[number,number[]][])=>{
     const sorted=[...events].sort((a,b)=>a[0]-b[0]),body:number[]=[]
@@ -119,6 +128,7 @@ export function writeSmf(notes:[number,number,number,number,number][],{tpq=480,b
   const us=Math.round(60000000/bpm)
   const head:[number,number[]][]=[[0,[0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255]],[0,[0xFF,0x58,4,meter[0],Math.log2(meter[1]),24,8]]]
   const ids=[...new Set(notes.map(n=>n[4]))].sort((a,b)=>a-b)
+  for(const [a,b] of pedal)head.push([a,[0xB0,64,127]],[b,[0xB0,64,0]])
   const tracks=ids.map(id=>track(notes.filter(n=>n[4]===id).flatMap(([t,d,k,v]):[number,number[]][]=>[[t,[0x90,k,v]],[t+d,[0x80,k,0]]])))
   return new Uint8Array([0x4D,0x54,0x68,0x64,0,0,0,6,0,1,0,tracks.length+1,(tpq>>8)&255,tpq&255,...track(head),...tracks.flat()])
 }
@@ -127,7 +137,7 @@ export function writeSmf(notes:[number,number,number,number,number][],{tpq=480,b
 export function takeFile(t:Take){
   const tpq=960,bar=t.meter[0]*4/t.meter[1],lead=(t.beat??0)%bar,first=t.notes[0].on
   const tick=(at:number)=>Math.max(0,Math.round((lead+(at-first)*t.bpm/60)*tpq))
-  return writeSmf(t.notes.map(n=>[tick(n.on),Math.max(1,tick(n.off!)-tick(n.on)),n.midi,Math.max(1,Math.round(n.velocity*127)),1]),{tpq,bpm:t.bpm,meter:t.meter})
+  return writeSmf(t.notes.map(n=>[tick(n.on),Math.max(1,tick(n.up??n.off!)-tick(n.on)),n.midi,Math.max(1,Math.round(n.velocity*127)),1]),{tpq,bpm:t.bpm,meter:t.meter,pedal:(t.pedal??[]).map(([a,b])=>[tick(a),tick(b)])})
 }
 
 // Chords read from a score's notes, one a bar (consecutive equal bars merged), so the variation

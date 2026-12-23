@@ -941,7 +941,7 @@ export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s){
   const hit=noteOf(s,i,k,beat,harmony),level=s.unfold?unfoldLevel(s,i,beat):1
   return level&&level<1?{...hit,velocity:hit.velocity*level}:hit
 }
-function noteOf(s:Score,i:number,k:number,beat:number,harmony:Score) {
+function noteOf(s:Score,i:number,k:number,beat:number,harmony:Score):{midi:number;velocity:number;gate:number;rogue:boolean;damp?:number;open?:boolean} {
   if(s.conversation)return talkNote(s,i,k)
   if(s.harmonograph)return penNote(s,i,k)
   if(s.piece)return pieceNote(s,i,k,beat,playbackBpm(s))

@@ -129,7 +129,7 @@ export function PieceMusic({score:s,change}:{score:Score;change:Change}){
   </>
 }
 const viewText:Record<typeof pieceViews[number],string>={
-  'Score wheel':'A turn is one ground (or one bar of a piece played as written). Pitch is the radius, low inside; each note lights as it sounds and sinks slowly inward, so the repetitions stack like tree rings.',
+  Lake:'Lights come down out of the night to their places on the water and land on their beats. The hills across the lake are the bars played so far.','Score wheel':'A turn is one ground (or one bar of a piece played as written). Pitch is the radius, low inside; each note lights as it sounds and sinks slowly inward, so the repetitions stack like tree rings.',
   'Ground clock':'The twelve keys round a circle of fifths. The gold hand is the bass, stepping chord to chord; each variation voice is a ring whose dot goes round once a ground, so all meet at the top.',
   Timeline:'A piano roll moving past a gold playhead: low notes at the bottom, each ground’s downbeat a gold line.',
   Plate:'Every note rings a pattern of a square plate, low notes the simple ones, and sand gathers on its still lines. Notes that sound together make one figure.',

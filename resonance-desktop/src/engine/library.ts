@@ -7,7 +7,7 @@ import {randomVersions,validRandomOptions} from './randomOptions.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
 import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns,ringFamilies} from './iris.ts'
 import {penParts,maxPens,ratioSets,strikeModes,lineFades,penSymmetries} from './pendulum.ts'
-import {pieceWorks,pieceParts,pieceViews,pieceRhythms,maxPieceVoices,pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore} from './piece.ts'
+import {pieceWorks,pieceParts,pieceViews,pieceRhythms,maxPieceVoices,piecePedals,pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore} from './piece.ts'
 import {slopeFamilies} from './rhythm.ts'
 import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,orreryWeaves,orreryFades,moireGratings,moireDensities,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
 import {unfoldLengths,unfoldShapes} from './unfold.ts'
@@ -176,11 +176,12 @@ export function validateScore(s:Score):Score{
   // Pieces (piece.ts), playing or kept while another arrangement plays; an imported file within its caps.
   for(const c of [s.piece,s.savedPiece]){
     if(c===undefined)continue
-    check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['work','path','voices','rhythm','low','high','seed','accompany','hands','chordNames','view','rings','file','fileName','parts','soloPart'].includes(k)))
+    check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['work','path','voices','rhythm','low','high','seed','accompany','hands','chordNames','view','rings','file','fileName','parts','soloPart','pedal','phrasing'].includes(k)))
     check((c.work==='file'||pieceWorks.some(w=>w.id===c.work))&&(c.path===undefined||(c.path==='Play'||c.path==='Perform')))
     check(whole(c.voices,0,maxPieceVoices)&&pieceRhythms.some(r=>r.name===c.rhythm)&&whole(c.low,40,96)&&whole(c.high,c.low+7,96)&&whole(c.seed,0,1e9))
     check((c.accompany===undefined||c.accompany===false)&&(c.hands===undefined||c.hands==='Silent')&&(c.chordNames===undefined||typeof c.chordNames==='boolean'))
     check((c.view===undefined||pieceViews.includes(c.view))&&(c.rings===undefined||whole(c.rings,1,12)))
+    check((c.pedal===undefined||piecePedals.includes(c.pedal))&&(c.phrasing===undefined||c.phrasing==='Breathing'))
     check(c.fileName===undefined||typeof c.fileName==='string'&&c.fileName.length<=200)
     if(c.file!==undefined)validPieceScore(c.file)
     check(c.soloPart===undefined||whole(c.soloPart,0,pieceParts.length-1))
@@ -244,13 +245,14 @@ export function validateScore(s:Score):Score{
 // A piece's note score (piece.ts), version 1: its fields, and every number within the caps.
 export function validPieceScore(f:PieceScore){
   const text=(v:unknown,n:number)=>typeof v==='string'&&v.length<=n
-  check(f&&typeof f==='object'&&!Array.isArray(f)&&Object.keys(f).every(k=>['v','title','after','fidelity','meter','tempo','length','notes','chords','key'].includes(k)))
+  check(f&&typeof f==='object'&&!Array.isArray(f)&&Object.keys(f).every(k=>['v','title','after','fidelity','meter','tempo','length','notes','chords','key','pedal'].includes(k)))
   check(f.v===1&&text(f.title,200)&&text(f.after,300)&&['after','as written','your file'].includes(f.fidelity))
   check(Array.isArray(f.meter)&&f.meter.length===2&&whole(f.meter[0],1,32)&&[1,2,4,8,16,32].includes(f.meter[1]))
   check(valid(f.length,1,pieceBeatCap))
   check(f.key===undefined||f.key&&typeof f.key==='object'&&Object.keys(f.key).every(k=>k==='root'||k==='scale')&&whole(f.key.root,0,11)&&(f.key.scale==='Major'||f.key.scale==='Minor'))
   check(Array.isArray(f.tempo)&&f.tempo.length>=1&&f.tempo.length<=pieceTempoCap&&f.tempo.every(t=>Array.isArray(t)&&t.length===2&&valid(t[0],0,pieceBeatCap)&&valid(t[1],10,400)))
   check(Array.isArray(f.notes)&&f.notes.length<=pieceNoteCap&&f.notes.every(n=>Array.isArray(n)&&n.length===5&&valid(n[0],0,f.length)&&valid(n[1],0,pieceBeatCap)&&whole(n[2],0,127)&&whole(n[3],1,127)&&whole(n[4],0,2)))
+  check(f.pedal===undefined||Array.isArray(f.pedal)&&f.pedal.length<=pieceNoteCap&&f.pedal.every(p=>Array.isArray(p)&&p.length===2&&valid(p[0],0,f.length)&&valid(p[1],p[0],pieceBeatCap)))
   check(f.chords===undefined||Array.isArray(f.chords)&&f.chords.length<=4096&&f.chords.every(c=>c&&typeof c==='object'&&Object.keys(c).every(k=>['b','root','tones','label','bass'].includes(k))&&
     valid(c.b,0,f.length)&&whole(c.root,0,11)&&Array.isArray(c.tones)&&c.tones.length>=1&&c.tones.length<=12&&c.tones.every(t=>whole(t,-48,60))&&text(c.label,24)&&(c.bass===undefined||whole(c.bass,0,11))))
 }

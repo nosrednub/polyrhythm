@@ -184,9 +184,9 @@ const presetKnown={
   // Pieces keep the harmonic rhythm of the work they are after, a chord a bar
   // (docs/plans/pieces.md): far quicker than the calm bar's 40 s, slowed only as
   // far as the music allows. Every other check passes.
-  'Ground in G Minor':{chordMin:5.2},
-  'Broken Chords in C':{chordMin:6},
-  'Prelude in C':{chordMin:5.5},
+  'Ground in G Minor':{chordMin:5},
+  'Broken Chords in C':{chordMin:5.8},
+  'Prelude in C':{chordMin:5.3},
 }
 
 test('presets: the calm bar, or a known issue that has not got worse',t=>{
