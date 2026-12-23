@@ -5,6 +5,8 @@ import {alignClock,chordLoop,crossings,turns} from '../src/engine/rhythm.ts'
 import {chordLength,playbackBpm,presets} from '../src/engine/score.ts'
 import {shareScene} from '../src/engine/art.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
+import {partingTurns} from '../src/engine/ensemble.ts'
+import {pieceVariation} from '../src/engine/pieces.ts'
 import {recallRandom} from '../src/engine/randomize.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {before,settings,span,storyOf,tried} from '../src/engine/story.ts'
@@ -28,7 +30,7 @@ function numbers(s){
   for(const g of s.ladderGroups??[])add(g.size)
   if(!s.layers.some((l,i)=>i<s.count&&l.turns===undefined))for(const n of t)time((s.seconds??0)/n)
   time(sec(alignClock(s,0).period));time(sec(chordLength(s)));time(sec(chordLoop(s)));add(sec(alignClock(s,0).period)/(sec(chordLoop(s))||1))
-  if(s.ensemble)add(s.ensemble.groups,s.ensemble.notes,s.ensemble.sides)
+  if(s.ensemble){const {groups,notes,copies,sides,parting:p}=s.ensemble;add(groups,notes,copies,copies-1,sides,groups*notes*copies);if(p)add(p.laps,p.by,p.laps/copies)}
   if(s.conversation)add(s.conversation.rings.length,s.conversation.agree,s.conversation.canons)
   if(s.harmonograph)add(s.harmonograph.pens,s.harmonograph.symmetry)
   if(s.piece)add(s.piece.voices,8)
@@ -87,6 +89,13 @@ test('what the stories claim beyond numbers holds in the score',()=>{
   for(const c of crossings(bells,0,T-.001))if(c.i>1){const r=Math.floor(c.beat/(T/60)+1e-6);rows.set(r,(rows.get(r)??'')+c.i)}
   assert.equal(rows.size,60);assert.equal(new Set(rows.values()).size,60)
   assert.equal(rows.get(0),'234567','the first row climbs')
+  // Copies that part: Cloister's stand a third apart after four laps and two pass at halfway; Fountain's stand a quarter apart.
+  const spread=(name,laps)=>{const e=preset(name).ensemble,t=partingTurns(e);return Array.from({length:e.copies},(_,c)=>((t[c*e.notes]*laps/e.parting.laps%1+1)%1).toFixed(3)).sort()}
+  assert.deepEqual(spread('Cloister',4),['0.000','0.333','0.667']);assert.deepEqual(spread('Cloister',6),['0.000','0.500','0.500'])
+  assert.deepEqual(spread('Fountain',4),['0.000','0.250','0.500','0.750'])
+  // Voices join a ground one by one and leave again.
+  const sung=name=>[0,1,2,3,4,5].map(n=>pieceVariation(preset(name),n).active)
+  assert.deepEqual(sung('Ground in G Minor'),[0,1,2,3,2,1]);assert.deepEqual(sung('Broken Chords in C').slice(0,3),[0,1,2])
   // Every chord sequence said to fit its cycle does.
   for(const name of ['Quiet Symmetry','Mandala','Venus Rose'])assert.ok(Math.abs(alignClock(preset(name),0).period/chordLoop(preset(name))-1)<1e-9,name)
 })

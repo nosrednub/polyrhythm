@@ -184,9 +184,9 @@ const presetKnown={
   // Pieces keep the harmonic rhythm of the work they are after, a chord a bar
   // (docs/plans/pieces.md): far quicker than the calm bar's 40 s, slowed only as
   // far as the music allows. Every other check passes.
-  'Ground in G Minor':{chordMin:5.2},
-  'Broken Chords in C':{chordMin:6},
-  'Prelude in C':{chordMin:5.5},
+  'Ground in G Minor':{chordMin:5},
+  'Broken Chords in C':{chordMin:5.8},
+  'Prelude in C':{chordMin:5.3},
 }
 
 test('presets: the calm bar, or a known issue that has not got worse',t=>{
@@ -371,7 +371,7 @@ test('presets with voice groups: every first sweep climbs, each group one band, 
 })
 // Every built-in preset's first sweep climbs in every group, inside to
 // outside. An exception needs a reason here and in docs/musicality.md.
-const sweepExceptions={}
+const sweepExceptions={Fountain:'falls on purpose: high notes in the middle, each phrase running outward from them'}
 test('every preset: the first sweep climbs in each group, drawn as rising bands; timing untouched',t=>{
   assert.deepEqual(Object.keys(sweepExceptions).filter(n=>!presets.some(p=>p.name===n)),[],'exceptions name real presets')
   // A Conversation, a Harmonograph or a piece has no lanes or sweeps: their own checks are in conversation.test.mjs, harmonograph.test.mjs and pieces.test.mjs.

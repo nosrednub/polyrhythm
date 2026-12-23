@@ -2,6 +2,10 @@
 .storyButton{flex:none;align-self:center;display:grid;place-items:center;width:30px;min-height:30px;padding:0;border-radius:50%;color:var(--mint);border-color:#d9c09a59;background:none}
 .storyButton svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .storyButton[aria-expanded=true]{background:#d9c09a24}
+/* A discovery's number moves from its title to the tag beside it, as on phones, unless the heading is wide enough for
+   both and the line. The panel keeps the whole name. */
+@media(min-width:981px){.heading.row>div:first-child{container:title/inline-size}}
+@container title (max-width:800px){.heading h1 .titleNumber{display:none}.heading .versionTag .narrowOnly{display:inline}}
 /* The line takes what the name leaves, and goes when that is too little to read. */
 .heading.row>div:first-child{flex:1}
 @media(min-width:981px) and (max-width:1150px){.heading.row>div:first-child{flex-basis:100%}}

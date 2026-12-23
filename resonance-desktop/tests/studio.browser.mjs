@@ -15,6 +15,7 @@ import {ensembleLanes,patternBody} from '../src/visualizers/ensemble.ts'
 import {latestVersion,linkFor,urlFor} from '../src/engine/share.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {presets,timeLabel,playbackBpm} from '../src/engine/score.ts'
+import {pieceDefaults} from '../src/engine/piece.ts'
 import {readSound,soundRef} from '../src/engine/sounds.ts'
 import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
@@ -496,7 +497,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
     })
     assert.deepEqual(expected.filter(name=>!actual.includes(name)),[],tab+' missing controls')
   }
-  const instruments=['Transpose','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
+  const instruments=['Transpose','Tuning','Chord swell','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
   const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
   const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
   const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
@@ -509,7 +510,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   await tools('Parts',['Voice name','Part instrument','Role','Volume','Stereo pan','Scale degree index','Start phase','Turns per cycle','Speed ratio','Fine drift','Shift','Humanize','Pattern length','Pitch shift','Probability','Velocity','Gate'])
   await preset('Sixfold')
   await tools('Feel',feel)
-  await tools('Rhythm',['Groups','Copies','Notes','Lap seconds','Note order','Note drift','Group drift','Spacing'])
+  await tools('Rhythm',['Groups','Copies','Notes','Lap seconds','Note order','Copies part','Note drift','Group drift','Spacing'])
   await tools('Parts',['Group part','Part instrument','Volume','Stereo pan'])
   await tools('Music',[...instruments,'Advance by','Chord sound','Group','Copy','Note','Strike pitch'])
   await tools('Mix',mix)
@@ -826,6 +827,30 @@ test('finder opens advanced controls and explains inactive options without chang
   await search.fill('Zoom')
   await page.locator('.results button').first().click()
   await page.locator('[aria-label="Zoom"]:focus').waitFor()
+})
+// Copies part (docs/FEATURES.md, COPIES-PART).
+test('Copies part: turn it on, set the reunion, save it, and turn it off again',async t=>{
+  const {page,click,menu,score}=await studio(t,'Sixfold')
+  await click('Rhythm')
+  const before=(await score()).ensemble
+  await menu('Copies part').selectOption('Low notes first')
+  const parts=want=>page.waitForFunction(w=>JSON.stringify(JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].ensemble.parting)===w,want&&JSON.stringify(want))
+  await parts({by:1,laps:12,lead:'Low notes first'})
+  assert.equal((await score()).ensemble.copies,3)
+  const laps=page.getByRole('spinbutton',{name:'Laps to reunion',exact:true})
+  await laps.fill('8');await laps.press('Enter')
+  await parts({by:1,laps:8,lead:'Low notes first'})
+  await page.getByText('one again every',{exact:false}).waitFor()
+  await page.getByText('Copies reunite',{exact:false}).first().waitFor()
+  await page.reload()
+  await click('Rhythm')
+  await menu('Copies part').waitFor()
+  assert.equal(await menu('Copies part').inputValue(),'Low notes first')
+  // Off: the drifts and the rest of the pattern are as they were, with the copies it added.
+  await menu('Copies part').selectOption('Off')
+  await laps.waitFor({state:'detached'})
+  await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].ensemble.parting)
+  assert.deepEqual((await score()).ensemble,{...before,copies:3})
 })
 // Every Find a tool entry (docs/FEATURES.md, Find a tool): searched by its name, it opens its
 // own control or the note ToolFinder documents, in both arrangements, and changes nothing.
@@ -1182,7 +1207,7 @@ test('Conversation: choose it, play, watch the notes said grow, and it survives 
   const lit=()=>page.evaluate(()=>{
     const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
     let n=0
-    for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>330)n++
+    for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>600)n++
     return n
   })
   await page.waitForTimeout(300)
@@ -3063,6 +3088,13 @@ test('About this scene tells its story beside the stage: try a change and put it
   await book.click();await panel.waitFor()
   await page.locator('.artboard canvas').click({position:{x:600,y:300}})
   await panel.waitFor({state:'detached'})
+  // A discovery's number leaves the title for the tag, so its line has room; the panel keeps the whole name.
+  await page.goto(server.resolvedUrls.local[0]+'?d=69739&v=6')
+  await page.locator('.heading .versionTag').filter({hasText:'#69739 · v6'}).waitFor()
+  assert.equal(await page.locator('.heading h1').innerText(),'Rose Window')
+  assert.ok(await line.isVisible())
+  await book.click()
+  await panel.locator('.storyHead').getByText('Discovery 69739 · Rose Window').waitFor()
 })
 // The notes gate reopens after a scene change even when the next scene's first strike is far
 // off. Chrome stops processing a node once its inputs end and skipped the gate's reopen, so
@@ -3102,6 +3134,71 @@ test('notes still sound after changing scene to one whose first strike comes lat
   assert.ok(result.first>.5&&result.strikes>0,JSON.stringify(result))
   assert.equal(result.gate,1)
   assert.ok(result.peak>.01,JSON.stringify(result))
+})
+// Chord swell and Tuning (Music), rendered offline through the real Player and Mixer.
+test('Chord swell measured offline: it lands on the change, rises, fades to nothing and stays under the ceiling; Tuning keeps every level',async t=>{
+  const page=await browser.newPage()
+  t.after(()=>page.close())
+  await page.goto(new URL('scripts/mixer.html',server.resolvedUrls.local[0]).href)
+  await page.waitForFunction(()=>window.ready)
+  const r=await page.evaluate(async()=>{
+    const {Mixer,Player}=await import('/src/engine/audio.ts'),{presets,chordWindow,playbackBpm}=await import('/src/engine/score.ts')
+    const rate=48000,scene={...presets.find(p=>p.name==='Corner to Corner'),chordSwell:'Deep',swellFade:4}
+    // The swell alone (its bass note left, its chord and shimmer right) from 3 s before the first change;
+    // `act` at [seconds, what].
+    async function alone(act){
+      const Real=window.AudioContext
+      window.AudioContext=class extends OfflineAudioContext{constructor(){super(2,9*rate,rate)}}
+      let m;try{m=new Mixer()}finally{window.AudioContext=Real}
+      const p=new Player(scene),ctx=m.ctx,merge=ctx.createChannelMerger(2)
+      m.trigger=()=>{};p.mixer=m;p.playing=true;m.mix(scene,false)
+      m.makeup.disconnect();merge.connect(ctx.destination)
+      m.swellFx.low.disconnect();m.swellFx.high.disconnect()
+      for(const [i,n] of [m.swellFx.low,m.swellFx.high].entries())n.connect(merge,0,i)
+      p.seek(chordWindow(scene,0).end-(3-.035)*playbackBpm(scene)/60)
+      for(let q=.1;q<8.9;q+=.1)ctx.suspend(q).then(()=>{if(act&&q>=act[0]){act[1](p);act=undefined}p.tick();ctx.resume()})
+      const buf=await ctx.startRendering()
+      return {low:buf.getChannelData(0),high:buf.getChannelData(1)}
+    }
+    const level=(x,a,b)=>{let e=0;a=Math.round(a*rate);b=Math.round(b*rate);for(let i=a;i<b;i++)e+=x[i]*x[i];return Math.sqrt(e/(b-a))}
+    const jump=(x,a,b)=>{let most=0;for(let i=Math.round(a*rate)+1;i<b*rate;i++)most=Math.max(most,Math.abs(x[i]-x[i-1]));return most}
+    const {low,high}=await alone(),at=3
+    const out={before:level(low,0,at-.002),first:low.findIndex(v=>Math.abs(v)>1e-4)/rate-at,hit:level(low,at+.03,at+.2),
+      rise:[1.5,2,2.5,2.9].map(x=>level(high,x,x+.1)),bloom:level(high,at+.6,at+1.1),
+      fall:[1,2,3].map(x=>level(low,at+x,at+x+.3)+level(high,at+x,at+x+.3)),after:level(low,at+4.05,8.9)+level(high,at+4.05,8.9)}
+    // Turned off as it blooms: it is gone within a second, with no step larger than its own movement.
+    const cut=await alone([at+.7,p=>p.update({...scene,chordSwell:undefined})])
+    out.cut={step:Math.max(jump(cut.high,at+.69,at+1.6)/jump(high,at+.69,at+1),jump(cut.low,at+.69,at+1.6)/jump(low,at+.69,at+1)),left:level(cut.high,at+1.7,at+2)+level(cut.low,at+1.7,at+2)}
+    const paused=await alone([at+.7,p=>p.pause()])
+    out.paused=level(paused.high,at+.9,at+2)+level(paused.low,at+.9,at+2)
+    out.full=await window.scene('Corner to Corner',{from:chordWindow(scene,0).end*60/playbackBpm(scene)-3,seconds:12,volume:100,edit:{chordSwell:'Deep',swellFade:14}})
+    // One C above middle C in each tuning, dry: its level, and its power at 515, 523 and 528 Hz.
+    const {makeScore,note}=await import('/src/engine/score.ts'),{artOrigin}=await import('/src/engine/art.ts')
+    const one=async tuning=>{
+      const Real=window.AudioContext
+      window.AudioContext=class extends OfflineAudioContext{constructor(){super(1,2*rate,rate)}}
+      let m;try{m=new Mixer()}finally{window.AudioContext=Real}
+      const base=makeScore('Tuning'),s={...base,sound:'Felt Piano',tuning,chaos:0,layers:base.layers.map(l=>({...l,pan:0}))}
+      m.mix(s,false);m.transport.disconnect();m.transport.connect(m.ctx.destination)
+      m.trigger(s,0,0,.2,0,s,{...artOrigin,transpose:72-note(s,0,0,0,s).midi})
+      const x=(await m.ctx.startRendering()).getChannelData(0)
+      const power=f=>{let re=0,im=0;for(let i=.3*rate;i<1.8*rate;i++){const w=.5-.5*Math.cos(2*Math.PI*(i/rate-.3)/1.5),a=2*Math.PI*f*i/rate;re+=x[i]*w*Math.cos(a);im+=x[i]*w*Math.sin(a)}return re*re+im*im}
+      const all=[515,523.25,528].map(power)
+      return {db:20*Math.log10(level(x,.2,1.8)),at:all.indexOf(Math.max(...all))}
+    }
+    out.tuned=[await one(432),await one(undefined),await one(444)]
+    return out
+  })
+  t.diagnostic(JSON.stringify(r))
+  assert.equal(r.before,0,'no deep note before the change')
+  assert.ok(r.first>=0&&r.first<.01,'the deep note starts on the change')
+  assert.ok(r.rise.every((v,i)=>!i||v>1.3*r.rise[i-1])&&r.bloom>1.5*r.rise[3],'the chord rises into the change and blooms after it')
+  assert.ok(r.hit>.02&&r.fall[1]<.6*r.fall[0]&&r.fall[2]<.6*r.fall[1],'it fades')
+  assert.equal(r.after,0,'and leaves nothing')
+  assert.ok(r.cut.step<1.3&&r.cut.left<1e-3&&r.paused===0,'an edit fades it without a step and a pause stops it')
+  assert.ok(r.full.loudest<=-9&&r.full.peak<=.85,'never too loud at full volume')
+  assert.deepEqual(r.tuned.map(v=>v.at),[0,1,2],'A = 444 puts C at 528 Hz')
+  assert.ok(r.tuned.every(v=>Math.abs(v.db-r.tuned[1].db)<.2),'and every tuning is as loud')
 })
 // Space & depth (Mix), rendered offline in Chrome through the real Mixer: each effect adds energy
 // where it should, peaks stay under the ceiling, and live edits never click.
@@ -4695,6 +4792,24 @@ test('Pad instrument: a rendered pad is chosen in Music, heard with ▶, kept th
   await saved(undefined)
   assert.ok(!('padSound' in await score()))
 })
+test('Chord swell, Swell fade and Tuning are chosen in Music, undone and kept through reload',async t=>{
+  const {page,click,field,score}=await studio(t,'Low Tide'),before=await score()
+  const saved=v=>page.waitForFunction(v=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return JSON.stringify([s.chordSwell,s.swellFade,s.tuning])===v},JSON.stringify(v))
+  await click('Music')
+  assert.equal(await field('Swell fade').count(),0)
+  await field('Chord swell').selectOption('Deep')
+  await field('Swell fade').selectOption('14')
+  await field('Tuning').selectOption('432')
+  await saved(['Deep',14,432])
+  await page.reload()
+  await click('Music')
+  assert.deepEqual(await Promise.all(['Chord swell','Swell fade','Tuning'].map(n=>field(n).inputValue())),['Deep','14','432'])
+  await field('Swell fade').selectOption('8')
+  await field('Chord swell').selectOption('Off')
+  await field('Tuning').selectOption('440')
+  await saved([null,null,null])
+  assert.deepEqual(await score(),before)
+})
 test('Listen to sounds: moving through the list plays each sound, Enter chooses it and Escape keeps the old one',async t=>{
   const {page,click,field,score}=await studio(t,'Low Tide')
   await click('Music')
@@ -4795,6 +4910,8 @@ test('Every sound in this scene: a row per group, part, pen and shape; one menu 
   await click('Music')
   const overview=page.locator('.soundsOverview')
   const names=()=>overview.locator('select').evaluateAll(s=>s.map(x=>x.getAttribute('aria-label')))
+  // The list loads on first use.
+  await overview.locator('select').first().waitFor()
   assert.deepEqual((await names()).filter(n=>n.startsWith('Same sound')),['Same sound for Bass','Same sound for Low','Same sound for Arpeggio','Same sound for High'])
   // One menu sets every voice in the Arpeggio group (Same sound for the whole group); the others keep theirs.
   const before=await score()
@@ -4869,7 +4986,7 @@ test('Every sound in this scene follows the picked shape, changes and solos only
   // All but one shape's content, and all but Main's voices.
   const besideHalo=s=>({...s,stack:s.stack.map(a=>a.id===1?0:a)}),besideMain=({layers,...s})=>s
   await click('Music')
-  await shapes.first().waitFor()
+  await page.locator('.soundShape[open]',{hasText:'Main'}).waitFor()
   assert.deepEqual(await open(),['Main'])
   // Halo picked: its groups are listed, with its own Instrument.
   await page.locator('[data-layer="1"] .layerName').click()
@@ -5223,7 +5340,7 @@ test('the built studio reopens offline, and its first-use panels and Shuffle sti
   assert.equal(await page.locator('.lazyFailed').count(),0)
 })
 // Pieces (docs/FEATURES.md, PIECES-ARRANGEMENT): the fifth arrangement keeps the others.
-test('Pieces: choose it, play, see the Score wheel draw, and it survives a reload',async t=>{
+test('Pieces: choose it, play, see the Lake draw, and it survives a reload',async t=>{
   const {page,click,button,score}=await studio(t,'Still Water')
   const stored=check=>page.waitForFunction(check,undefined,{timeout:5000})
   await page.evaluate(()=>{
@@ -5233,7 +5350,7 @@ test('Pieces: choose it, play, see the Score wheel draw, and it survives a reloa
   const voices=(await score()).layers
   await click('Pieces')
   const s=await score()
-  assert.deepEqual(s.piece,{work:'ground-g-minor',voices:3,rhythm:'Gentle',low:62,high:86,seed:1})
+  assert.deepEqual(s.piece,{...pieceDefaults})
   // The first time, the piece brings its key, tempo and chords.
   assert.deepEqual([s.root,s.scale,s.bpm,s.progression.length],[7,'Minor',46,8])
   assert.deepEqual(s.layers,voices,'its individual voices are kept')
@@ -5243,7 +5360,7 @@ test('Pieces: choose it, play, see the Score wheel draw, and it survives a reloa
   const stat=label=>page.evaluate(label=>[...document.querySelectorAll('small')].find(x=>x.textContent===label)?.previousElementSibling?.textContent??'',label)
   await page.waitForFunction(()=>[...document.querySelectorAll('small')].find(x=>x.textContent==='Variation')?.previousElementSibling?.textContent==='Ground')
   assert.match(await stat('Next ground'),/^00:4\d$/)
-  // Lit pixels of the stage: the hand and the ghost of the ground at first, then notes as they sound.
+  // Bright pixels of the stage: the moon and the notes to come at first, then the lights as they land.
   const lit=()=>{
     const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
     let n=0
@@ -5326,6 +5443,12 @@ test('Pieces: its controls change the music and the drawing, a MIDI file opens, 
   await click('Music')
   await click('Accompaniment')
   await stored(`${read}.piece.accompany===false`)
+  await field('Pedal').selectOption('Off')
+  await click('Phrasing')
+  await stored(`${read}.piece.pedal==='Off'&&${read}.piece.phrasing==='Breathing'`)
+  await click('Phrasing')
+  await field('Pedal').selectOption('Follow the harmony')
+  await stored(`${read}.piece.pedal==='Harmony'&&${read}.piece.phrasing===undefined`)
   await field('Variation register').selectOption('High · G4 to A6')
   await stored(`${read}.piece.low===67&&${read}.piece.high===93`)
   // Parts: the part menu, solo and reset.
@@ -5337,7 +5460,7 @@ test('Pieces: its controls change the music and the drawing, a MIDI file opens, 
   await stored(`${read}.piece.parts[3].sound==='Harp'`)
   await click('Clear solos')
   await click('Reset piece part')
-  await stored(`${read}.piece.parts===undefined&&${read}.piece.soloPart===undefined`)
+  await stored(`${read}.piece.parts[3].sound==='Grand Piano'&&${read}.piece.soloPart===undefined`)
   // Visuals: drawing only.
   await click('Visuals')
   await field('Piece view').selectOption('Timeline')
@@ -5370,7 +5493,7 @@ test('Pieces: its controls change the music and the drawing, a MIDI file opens, 
   await page.evaluate(()=>__midi.play([0x80,67,0],performance.now()))
   // Plain words find the controls.
   const search=page.getByRole('searchbox',{name:'Find a tool'})
-  for(const [word,name] of [['passacaglia','Piece'],['pianoteq','Your playing'],['midi file','Open MIDI file'],['tree rings','Piece view'],['as written','Piece path']]){
+  for(const [word,name] of [['passacaglia','Piece'],['pianoteq','Your playing'],['sustain pedal','Pedal'],['rubato','Phrasing'],['midi file','Open MIDI file'],['tree rings','Piece view'],['as written','Piece path']]){
     await search.fill(word)
     const found=await page.locator('.results button').evaluateAll(list=>list.map(b=>b.firstChild?.textContent?.trim()))
     assert.equal(found[0],name,'"'+word+'" finds '+found.join(', '))
@@ -5434,7 +5557,7 @@ test('every guide step speaks of a piece\'s own controls',async t=>{
     4:['Visuals','[data-help="Piece view"]','[data-help="Rings shown"]'],
     5:['Rhythm','[data-help="Variation voices"]','[data-help="Variation rhythm"]'],
     6:['Rhythm','[data-help="Piece path"]'],
-    8:['Music','[data-help="Variation register"]','[data-help="Your playing"]'],
+    8:['Music','[data-help="Pedal"]','[data-help="Variation register"]','[data-help="Your playing"]'],
     9:['Parts','[data-help="Piece part"]']}
   await click('Guide')
   for(let i=0;i<17;i++){

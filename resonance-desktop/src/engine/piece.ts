@@ -28,6 +28,9 @@ export interface PieceScore {
   after:string;fidelity:'after'|'as written'|'your file'
   meter:[number,number];tempo:[number,number][];length:number
   notes:PieceNote[];chords?:PieceChord[]
+  // The sustain pedal as the file has it (controller 64): [down, up] in beats. Notes then last as long as their
+  // keys were held, and the pedal keeps them ringing (pieces.ts).
+  pedal?:[number,number][]
   // The key of its first key signature, when the file names one.
   key?:{root:number;scale:'Major'|'Minor'}
 }
@@ -35,7 +38,9 @@ export interface PieceScore {
 export const pieceNoteCap=20000,pieceBeatCap=20000,pieceTempoCap=512
 
 // ---------------------------------------------------------------- the scene's settings
-export const pieceViews=['Score wheel','Ground clock','Timeline','Plate','Seeds'] as const
+export const pieceViews=['Score wheel','Ground clock','Timeline','Plate','Seeds','Lake'] as const
+// The sustain pedal: lifted and pressed again just after each change of harmony, or as the file has it.
+export const piecePedals=['Off','Harmony','Played'] as const
 // Variation rhythms: strikes every two bars for voices 1 to 4, the lowest voice fastest.
 // Whole numbers, so every voice meets the others again at each ground's downbeat.
 export const pieceRhythms:{name:string;per:number[]}[]=[
@@ -71,9 +76,15 @@ export interface Piece {
   // An imported MIDI file (smf.ts), with its name.
   file?:PieceScore;fileName?:string
   parts?:Record<number,PiecePart>;soloPart?:number
+  // Absent: Played when the score brings its own pedal, else Off.
+  pedal?:typeof piecePedals[number]
+  // Phrases swell and ease at their cadences (pieces.ts); absent, steady.
+  phrasing?:'Breathing'
 }
 export const pieceNames=(p:Piece)=>p.chordNames??p.path==='Perform'
-export const pieceDefaults:Piece={work:'ground-g-minor',voices:3,rhythm:'Gentle',low:62,high:86,seed:1}
+// What a new piece starts with. A scene saved without these fields keeps the sound and look it had (piecePartDefaults, Score wheel, no pedal).
+export const pieceDefaults:Piece={work:'ground-g-minor',voices:3,rhythm:'Gentle',low:62,high:86,seed:1,view:'Lake',pedal:'Harmony',phrasing:'Breathing',
+  parts:Object.fromEntries(pieceParts.map((_,i)=>[i,{sound:'Grand Piano'}]))}
 
 // ---------------------------------------------------------------- built-in works
 // Chord progressions and figures are not copyrightable, and every composer here
@@ -81,7 +92,8 @@ export const pieceDefaults:Piece={work:'ground-g-minor',voices:3,rhythm:'Gentle'
 // is the harmony as commonly taught, labelled 'after', and docs/plans/pieces.md
 // lists exactly what is encoded and what needs checking against a public-domain
 // source before it can be called 'as written'.
-export interface PieceWork {id:string;title:string;after:string;note:string;key:number;scale:string;bpm:number;path:'Variations'|'Play';score:()=>PieceScore}
+export interface PieceWork {id:string;title:string;after:string;note:string;key:number;scale:string;bpm:number;path:'Variations'|'Play';score:()=>PieceScore;phrases?:number[]}
+// phrases: the bar each phrase starts at, for Phrasing; absent, every four bars.
 // A chord over its bass from the actual notes: the bed plays the upper notes (pad
 // = 48 + root + tone), the bass is the lowest note's pitch class when it is not the root.
 function chordOf(b:number,root:number,label:string,midis:number[]):PieceChord{
@@ -154,7 +166,7 @@ export const pieceWorks:PieceWork[]=[
   {id:'slow-waltz-d',title:'Slow Waltz in D',after:'after Satie’s Gymnopédie No. 1',note:'G major 7 and D major 7 in 3/4: bass on one, a soft chord on two.',
     key:2,scale:'Major',bpm:60,path:'Variations',score:slowWaltz},
   {id:'prelude-c',title:'Prelude in C',after:'after Bach’s Prelude in C (BWV 846), bars 1–19',note:'Bars 1–19, to the first cadence on C, in Bach’s figure and notes (checked against a public-domain edition), slowed to 44 BPM, then again.',
-    key:0,scale:'Major',bpm:44,path:'Play',score:()=>brokenChords(19,'Prelude in C',44)}
+    key:0,scale:'Major',bpm:44,path:'Play',score:()=>brokenChords(19,'Prelude in C',44),phrases:[0,4,11,15]}
 ]
 const workMemo=new Map<string,PieceScore>()
 export function pieceWork(id:string){return pieceWorks.find(w=>w.id===id)}

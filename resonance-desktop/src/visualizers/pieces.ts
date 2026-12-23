@@ -1,10 +1,12 @@
 import {palettes,keys,chordAt,playbackBpm,type Score} from '../engine/score.ts'
-import {pieceNow,pieceScene,pieceAudible,pieceLayer,pieceVoices,piecePart,pieceBaked,pieceSource,type PieceStrike} from '../engine/pieces.ts'
+import {pieceNow,pieceScene,pieceAudible,pieceLayer,pieceVoices,piecePart,pieceBaked,pieceSource,pedalAt,type PieceStrike} from '../engine/pieces.ts'
 import {pieceLanes,pieceVoiceLane,pieceNames} from '../engine/piece.ts'
+import {artLayers} from '../engine/art.ts'
 import {heldName} from '../engine/chords.ts'
 import {liveNotes,liveHeld} from '../engine/perform.ts'
 import {plateModes,plateTail,drawPlate,type PlateHit} from './plate.ts'
 import {drawSeeds,type SeedState} from './seeds.ts'
+import {drawLake} from './lake.ts'
 import {seedHead,seedCap,type Lane} from './lanes.ts'
 import {stageViews} from './registry.ts'
 
@@ -47,11 +49,11 @@ function pieceSpan(s:Score):[number,number]{
   const voices=p.path!=='Play'&&p.voices>0
   return [Math.min(hit[0],voices?p.low:127)-2,Math.max(hit[1],voices?p.high:0)+2]
 }
+// A bar in beats; on average in a phrased piece, whose bars breathe.
+const pieceBar=(s:Score)=>{const {bars,L}=pieceBaked(pieceSource(s.piece!));return bars.length<2?L:s.piece!.phrasing?L/bars.length:bars[1]-bars[0]}
 // One turn of the Score wheel, in beats: the ground, or a bar of a piece played as written.
 export function pieceTurn(s:Score){
-  const p=s.piece!,baked=pieceBaked(pieceSource(p))
-  if(p.path!=='Play')return baked.L
-  return baked.bars.length>1?baked.bars[1]-baked.bars[0]:baked.L
+  return s.piece!.path==='Play'?pieceBar(s):pieceBaked(pieceSource(s.piece!)).L
 }
 // Strikes of the passes that touch [from, to), audible ones only.
 function pieceStrikes(s:Score,from:number,to:number){
@@ -102,15 +104,38 @@ function nameChord(c:CanvasRenderingContext2D,R:number,w:number,h:number,roll:bo
     c.globalAlpha=.72*alpha;c.fillText(text,x,y)
   }
 }
+// The pedal, in the lower right corner: Ped. and a line that runs on while it is down, and falls away as it lifts.
+function pedalMark(c:CanvasRenderingContext2D,s:Score,b:number,R:number,w:number,h:number){
+  const pedal=pedalAt(s,b)
+  if(!pedal)return
+  const since=pedal.since*60/playbackBpm(s),on=pedal.down?Math.min(1,since/.15):Math.max(0,1-since/.35),size=Math.max(12,Math.round(R*.04))
+  const x=Math.min(R*1.1,w/2-size*5),y=Math.min(R*(h>w?1.4:1.03),h/2-size)
+  c.font='italic '+size+'px Georgia,serif';c.textAlign='left';c.textBaseline='middle';c.fillStyle=c.strokeStyle='#f2cf8a';c.lineWidth=1.4;c.lineCap='round'
+  c.globalAlpha=.25+.55*on;c.fillText('Ped.',x,y)
+  const from=x+size*2.1,run=size*2*(pedal.down?1-Math.exp(-since/1.5):1)
+  c.globalAlpha=.8*on;c.beginPath();c.moveTo(from,y+size*.3);c.lineTo(from+run,y+size*.3)
+  if(!pedal.down)c.lineTo(from+run+size*.3,y-size*.35)
+  c.stroke()
+}
 export function drawPieces(c:CanvasRenderingContext2D,s:Score,b:number,R:number,w:number,h:number,detail=0){
   const view=s.piece!.view??'Score wheel'
   c.save()
   if(view==='Ground clock')groundClock(c,s,b,R)
+  else if(view==='Lake'){
+    const bpm=playbackBpm(s),cols=pieceColours(s),[first]=artLayers(s).filter(a=>!a.hidden)
+    let W=w,H=h
+    c.save()
+    // It fills the stage. Moved, turned, resized or over other shapes, it is a round window instead, so nothing is covered.
+    if(first&&(first.id||first.repeats>1||first.x||first.y||first.angle||first.sx!==1||first.sy!==1)){W=H=R*2.3;c.beginPath();c.arc(0,0,R*1.15,0,wheelTau);c.clip()}
+    drawLake(c,s,b,W,H,detail,{cols,live:liveColour,span:pieceSpan(s),notes:(from,to)=>[...pieceStrikes(s,from,to),...liveStrikes(b,bpm,from).map(e=>({...e,i:cols.length,ring:e.d,live:true}))]})
+    c.restore()
+  }
   else if(view==='Timeline')pieceTimeline(c,s,b,R,w,h)
   else if(view==='Plate')piecePlate(c,s,b,R,detail)
   else if(view==='Seeds')pieceSeeds(c,s,b,R,detail)
   else scoreWheel(c,s,b,R,detail)
-  if(pieceNames(s.piece!))nameChord(c,R,w,h,view==='Timeline')
+  if(pieceNames(s.piece!))nameChord(c,R,w,h,view==='Timeline'||view==='Lake')
+  pedalMark(c,s,b,R,w,h)
   c.restore()
   c.globalAlpha=1
 }
@@ -122,7 +147,7 @@ function scoreWheel(c:CanvasRenderingContext2D,s:Score,b:number,R:number,detail:
   // Pitch layout: low notes inside (absent, Low inside) or outside (High inside).
   const high=s.pitchLayout==='High inside',radius=(m:number)=>{const u=Math.max(0,Math.min(1,(m-lo)/(hi-lo)));return R*(.2+.78*(high?1-u:u))}
   // Bars (and beats in a one-bar turn) round the rim; the ground's downbeat in gold.
-  const now=pieceNow(s,b),baked=pieceBaked(pieceSource(p)),bar=baked.bars.length>1?baked.bars[1]-baked.bars[0]:T
+  const now=pieceNow(s,b),bar=pieceBar(s)
   const step=T<=bar+1e-9?1:bar
   c.lineWidth=1
   for(let x=0;x<T-1e-9;x+=step){
@@ -250,16 +275,16 @@ function groundClock(c:CanvasRenderingContext2D,s:Score,b:number,R:number){
 
 function pieceTimeline(c:CanvasRenderingContext2D,s:Score,b:number,R:number,w:number,h:number){
   const bpm=playbackBpm(s),spb=60/bpm,cols=pieceColours(s),[lo,hi]=pieceSpan(s),glow=(s.glow??72)/100
-  const now=pieceNow(s,b),baked=pieceBaked(pieceSource(s.piece!)),bar=baked.bars.length>1?baked.bars[1]-baked.bars[0]:4
+  const now=pieceNow(s,b),baked=pieceBaked(pieceSource(s.piece!)),bar=baked.bars.length>1?pieceBar(s):4
   // About three bars ahead and one behind, whatever the tempo.
   const ahead=3*bar,behind=1.2*bar,left=-w*.46,right=w*.46,play=left+(right-left)*.28
   const ppb=(right-play)/ahead,x=(beat:number)=>play+(beat-b)*ppb
   const top=-Math.min(h*.4,R*1.05),bottom=Math.min(h*.4,R*1.05),row=(bottom-top)/(hi-lo+1)
   const y=(m:number)=>bottom-(m-lo+.5)*row
   // Bars, with each ground's downbeat in gold.
-  for(let k=Math.floor((b-behind-now.start)/bar);now.start+k*bar<b+ahead;k++){
-    const beat=now.start+k*bar,X=x(beat),ground=Math.abs(((beat%now.L)+now.L)%now.L)<1e-6
-    if(X<left)continue
+  for(let n=Math.max(0,now.n-1);n*now.L<b+ahead;n++)for(const m of baked.bars){
+    const beat=n*now.L+m,X=x(beat),ground=!m
+    if(X<left||beat>=b+ahead)continue
     c.globalAlpha=ground?.35:.1;c.strokeStyle=ground?'#f2cf8a':'#cdbb98';c.lineWidth=1
     c.beginPath();c.moveTo(X,top);c.lineTo(X,bottom);c.stroke()
   }

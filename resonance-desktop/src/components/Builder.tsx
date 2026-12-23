@@ -1,17 +1,8 @@
-import {clocks,ensembleDefaults,motions,orders,paths,pointBudget,population,strikeLines,textures,type Ensemble} from '../engine/ensemble.ts'
+import {clocks,driftLimit,ensembleDefaults,motions,orders,partingLeads,paths,pointBudget,population,strikeLines,textures,type Ensemble} from '../engine/ensemble.ts'
 import {effectiveSpeed,timeLabel,type Score} from '../engine/score.ts'
 import {Hint} from './Hint.tsx'
 import {Dial} from './Dial.tsx'
-
-// A chord span outside a menu's fractions (a discovery's bass clock, an older
-// scene) gets its own selected entry, so the menu never names a wrong span.
-export function spanChoice(span:number,listed:number[],unit:string){
-  const near=listed.find(v=>Math.abs(v-span)<1e-9)
-  if(near!==undefined)return {value:near,extra:false}
-  const n=Math.round(1/span),m=Math.round(span)
-  const name=Math.abs(1/span-n)<1e-9?'1/'+n+' '+unit:Math.abs(span-m)<1e-9?m+' '+unit+'s':undefined
-  return {value:span,extra:true,name}
-}
+import {spanChoice} from './Progression.tsx'
 
 export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(patch:Partial<Score>)=>void}){
   const p=s.ensemble
@@ -25,15 +16,20 @@ export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(pat
     next.copy=Math.min(next.copy,next.copies)
     change({ensemble:next})
   }
-  function count(key:keyof Ensemble,label:string,max:number,min=1){
-    const value=Number(p![key])
+  // Copies part: fast drifts and phrases struck as one belong to it, so turning it off brings both back in range.
+  function part(lead:string){
+    if(lead!=='Off')return patch({parting:{by:1,laps:12,...p!.parting,lead:lead as typeof partingLeads[number]},copies:p!.copies<2?Math.min(3,max(1)):p!.copies})
+    const {parting:_,unlocked,...rest}=p!,most=driftLimit({}),within=(d:Pick<Ensemble,'drift'|'noteDrift'>)=>({drift:Math.min(most,d.drift),noteDrift:Math.min(most,d.noteDrift??0)})
+    change({ensemble:{...rest,...within(rest),...unlocked?{unlocked:within(unlocked)}:{},...rest.spacing===undefined?{}:{spacing:Math.max(10,rest.spacing)}}})
+  }
+  function count(key:keyof Ensemble,label:string,max:number,min=1,value=Number(p![key]),set=(n:number)=>patch({[key]:n})){
     return <label>{label}<Hint name={label}/>
       <input aria-label={label} type="number" key={value} min={min} max={max} defaultValue={value}
         onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
         onBlur={e=>{
           const next=Math.round(Math.min(max,Math.max(min,e.target.valueAsNumber||value)))
           e.target.value=String(next)
-          if(next!==value)patch({[key]:next})
+          if(next!==value)set(next)
         }}/>
     </label>
   }
@@ -41,7 +37,14 @@ export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(pat
     return <label>{label}<Hint name={label}/><select aria-label={label} value={String(p![key]??options[0])}
       onChange={e=>patch({[key]:e.target.value})}>{options.map(v=><option key={v}>{v}</option>)}</select></label>
   }
-  const percent=(bp:number)=>String(bp/100)
+  const parting=p.parting
+  // Drift as a percentage of the speed, or under Parting as the whole laps gained by the reunion.
+  function drifting(key:'drift'|'noteDrift',label:string){
+    const value=p![key]??0
+    return parting?<Dial label={label} min={0} max={parting.laps*2} unit={' laps'} value={Math.round(value*parting.laps/10000)} set={n=>patch({[key]:Math.round(n*10000/parting.laps)})}/>
+      :<Dial label={label} min={0} max={2500} format={bp=>String(bp/100)} unit="%" value={value} set={n=>patch({[key]:n})}/>
+  }
+  const own=(key:'by'|'laps',label:string,most:number,min:number)=>count('parting',label,most,min,parting![key],n=>patch({parting:{...parting!,[key]:n}}))
   const total=population(p)
   const laps=spanChoice(s.chordSpan??.5,[1,2,4,8,16,32,64].map(n=>1/n),'lap')
   const max=(n:number)=>Math.floor(pointBudget*n/total)
@@ -60,17 +63,22 @@ export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(pat
         }}/>
       <p>Enter degrees 1–28, separated by spaces. The phrase repeats to fill Notes.</p>
     </label>}
+    <label>Copies part<Hint name="Copies part"/><select aria-label="Copies part" value={parting?.lead??'Off'} onChange={e=>part(e.target.value)}>
+      <option value="Off">Off · one after another round the lap</option>
+      {partingLeads.map(v=><option key={v} value={v}>{v==='Evenly'?'Evenly · every note alike':v}</option>)}</select></label>
+    {parting&&<><div className="pair">{own('by','Laps apart',12,1)}{own('laps','Laps to reunion',120,2)}</div>
+      <p>{p.copies>1?'Copies start as one, part, and are one again every '+timeLabel(p.lap*parting.laps/effectiveSpeed(s))+'.':'Raise Copies to 2 or more to hear them part.'}</p></>}
     <div className="dials">
-      <Dial label="Spacing" min={10} max={100} unit="%" value={p.spacing??100} set={spacing=>patch({spacing})}/>
-      <Dial label="Note drift" min={0} max={2500} format={percent} unit="%" value={p.noteDrift??0} set={noteDrift=>patch({noteDrift})}/>
-      <Dial label="Group drift" min={0} max={2500} format={percent} unit="%" value={p.drift} set={drift=>patch({drift})}/>
+      <Dial label="Spacing" min={parting?0:10} max={100} unit="%" value={p.spacing??100} set={spacing=>patch({spacing})}/>
+      {drifting('noteDrift','Note drift')}
+      {drifting('drift','Group drift')}
     </div>
     <div className="pair">
       <button onClick={()=>patch({...(p.unlocked??{noteDrift:ensembleDefaults.noteDrift,drift:ensembleDefaults.drift}),unlocked:undefined})}>Restore drift</button>
       <button disabled={!p.noteDrift&&!p.drift} onClick={()=>patch({unlocked:{noteDrift:p.noteDrift??0,drift:p.drift},noteDrift:0,drift:0})}>Lock speeds</button>
     </div>
     <p>{p.notes>1?'Note drift fans out each phrase. ':'Add notes for note drift. '}{p.groups>1?'Group drift shifts whole groups.':'Add groups for group drift.'}</p>
-    <p>About {(p.lap/effectiveSpeed(s)/total*(p.spacing??100)/100).toFixed(2)} s between notes within a copy before drift.</p>
+    <p>About {(p.lap/effectiveSpeed(s)/total*(parting?p.copies:1)*(p.spacing??100)/100).toFixed(2)} s between notes within a copy before drift.</p>
     {effectiveSpeed(s)<1/(s.slowdown??1)&&<p role="alert">Dense pattern · running at {effectiveSpeed(s).toFixed(2)}× to keep audio and motion together. Increase Lap seconds or reduce the note count to reach the selected speed.</p>}
     </>}
     {tab==='Visuals'&&<>

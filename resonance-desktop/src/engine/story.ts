@@ -95,12 +95,13 @@ function voiceRows(s:Score):Row[]{
 function patternRows(s:Score):Row[]{
   const p=s.ensemble!
   return [
-    [10,'Groups',capital(count(p.groups,'group'))+(p.copies>1?', '+count(p.copies,'copy','copies')+' each':''),'Copies of one phrase, spread evenly round the lap.'],
+    [10,'Groups',capital(count(p.groups,'group'))+(p.copies>1?', '+count(p.copies,'copy','copies')+' each':''),p.parting?'Every note has its copies on top of it, so the phrase sounds as one large chorus.':'Copies of one phrase, spread evenly round the lap.'],
+    [9.8,'Copies part',p.parting&&p.parting.lead+', together again after '+p.parting.laps+' laps','The copies start as one, slowly separate, and come back exactly.'],
     [9.5,'Notes',capital(count(p.notes,'note'))+' each','The length of the phrase that every group repeats.'],
     [9,'Path',p.anchors?'Custom path':p.path,'The shape every note runs along.'],
     [8,'Lap seconds',span(p.lap)+' a lap','How long the slowest note takes to go round once.'],
-    [8.5,'Group drift',p.drift/100+' %','Early groups run a little ahead of late ones, so the copies slide over each other.'],
-    [8.4,'Note drift',(p.noteDrift??0)/100+' %','Early notes run a little ahead of late ones, so each phrase slowly opens.'],
+    [8.5,'Group drift',p.drift&&p.drift/100+' %','Early groups run a little ahead of late ones, so the copies slide over each other.'],
+    [8.4,'Note drift',p.noteDrift&&(p.parting?Math.round(p.noteDrift/10000*p.parting.laps)+' laps by the reunion':p.noteDrift/100+' %'),'Early notes run a little ahead of late ones, so each phrase slowly opens.'],
     [7,'Note order',p.order,'The order of the notes in the phrase.'],
     [7.5,'Advance by',p.clock==='Strike'?'One note’s strike':p.clock,'What moves the harmony on to the next chord.']]
 }
@@ -131,10 +132,12 @@ function pieceRows(s:Score):Row[]{
     [9.5,'Piece path',p.path==='Play'?'Play as written':p.path??'Variations',sings?'The piece repeats as a ground, and new voices improvise above it.':p.path==='Play'?'Only the written notes.':'Your keyboard plays over it.'],
     [9,'Variation voices',sings&&count(p.voices,'voice'),'How many voices improvise. Each always sings a note of the chord.'],
     [8.5,'Variation rhythm',sings&&p.voices>0&&p.rhythm,'How often each voice sings. The counts differ, so the voices make a polyrhythm that ends with the ground.'],
-    [8,'Piece tempo',s.bpm+' beats a minute','Slow enough to hear each chord open.'],
-    [7,'Piece view',p.view??'Score wheel','How the notes are drawn.']]
+    [8.4,'Pedal',p.pedal&&p.pedal!=='Off'&&(p.pedal==='Played'?'As played':'Follow the harmony'),'Each chord rings until the next one comes, and the two never blur.'],
+    [7.6,'Phrasing',p.phrasing,'The notes swell and ease in phrases, as a player would shape them.'],
+    [7.5,'Piece tempo',s.bpm+' beats a minute','Slow enough to hear each chord open.'],
+    [7,'Piece view',p.view??'Score wheel',p.view==='Lake'?'Each note is a light coming down to a lake, and the hills behind are the bars so far.':'How the notes are drawn.']]
 }
-export function settings(s:Score,most=6):Setting[]{
+export function settings(s:Score,most=7):Setting[]{
   const plain=makeScore(''),family=s.piece?pieceRows(s):s.conversation?talkRows(s):s.harmonograph?penRows(s):s.ensemble?patternRows(s):voiceRows(s)
   const away=(k:'space'|'attack'|'release',far:number)=>Math.abs((s[k]??0)-plain[k])>=far
   const rows:Row[]=[...family,
@@ -142,7 +145,9 @@ export function settings(s:Score,most=6):Setting[]{
     [8.7,'Speed',(s.slowdown??1)!==1&&speedLabel(s.slowdown),'Everything moves at this pace, chords included.'],
     [7.1,'Chord progression',chordsOf(s)>1&&chordNames(s),'The harmony underneath. It gives the same rhythm a new colour each time.'],
     [s.scale in scaleWhy&&!['Major','Minor'].includes(s.scale)?7.4:5,'Scale',!s.piece&&s.scale+' on '+keys[s.root%12],scaleWhy[s.scale]??'The notes the voices may use.'],
-    [5.6,'Instrument',isSoundRef(s.sound)?sceneSound(s.sound,s.userSounds)?.name:s.sound,'The scene’s main sound.'],
+    [8.35,'Chord swell',s.chordSwell,'A deep note and a bloom mark each new chord, then fade to leave room.'],
+    [6.5,'Tuning',s.tuning&&'A = '+s.tuning,'Everything a little higher or lower. The notes keep their distances.'],
+    [5.6,'Instrument',!s.piece&&(isSoundRef(s.sound)?sceneSound(s.sound,s.userSounds)?.name:s.sound),'The scene’s main sound.'],
     [away('attack',150)?7.3:0,'Attack',s.attack+' ms','A slow start turns a strike into a swell.'],
     [away('release',900)?s.release<plain.release?7.3:3:0,'Release',s.release/1000+' s',s.release<plain.release?'Short notes leave silence between them.':'Long notes overlap and blend.'],
     [away('space',25)?5.2:0,'Reverb',s.space+' %','How large the room sounds.'],

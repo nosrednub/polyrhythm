@@ -9,7 +9,7 @@
 <body>
 <pre id="out">Run node scripts/mixer.mjs</pre>
 <script type="module">
-import {Mixer,Player,trims,strikePlan,strikeNotes,devicePolyphony,detectDevice,soundTail,bedLoops} from '/src/engine/audio.ts'
+import {Mixer,Player,outLevel,trims,strikePlan,strikeNotes,devicePolyphony,detectDevice,soundTail,bedLoops} from '/src/engine/audio.ts'
 import {recallDiscovery} from '/src/engine/discovery.ts'
 import {playbackBpm,presets,makeScore,longArc,note,instruments,withVoices} from '/src/engine/score.ts'
 import {fresh} from '/src/engine/rhythm.ts'
@@ -250,6 +250,8 @@ window.nightNull=async function(sound='Felt Piano'){
   const s={...longArc,sound,resonance:60},bufs=[]
   for(const mode of ['never','never again','left','unwired']){
     const m=offlineMixer(4)
+    // Already at its volume, so only Night's own changes are compared.
+    m.volume=s.volume;m.makeup.gain.value=outLevel(s.volume)
     m.mix(s,false)
     if(mode==='left'||mode==='unwired'){
       m.setNight(nightSounds['Sleep sounds'])

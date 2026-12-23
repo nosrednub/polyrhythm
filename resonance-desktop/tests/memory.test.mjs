@@ -110,8 +110,9 @@ test('the Mixer\'s voice maps return to empty once the notes end, through long p
     // While playing, what is held stays within the polyphony budget (sources cost at least one
     // unit each) plus the chord bed: nothing piles up over the session.
     assert.ok(peak.sources<=m.maxBudget&&peak.strikes<=m.maxBudget,name+': '+JSON.stringify(peak))
-    // Voices are the sources, the bed and Resonance blooms (four oscillators, ringing 14 s).
-    assert.ok(peak.bed<=48&&peak.voices<=peak.sources+peak.bed+32,name+': '+JSON.stringify(peak))
+    // Voices are the sources, the bed (with a Chord swell's 23 while it sounds: 7 low, 12 of the chord, 4 of shimmer)
+    // and Resonance blooms (four oscillators, ringing 14 s).
+    assert.ok(peak.bed<=48+(scene.chordSwell?23:0)&&peak.voices<=peak.sources+peak.bed+32,name+': '+JSON.stringify(peak))
     assert.ok(p.recent.length<200,name+': recent '+p.recent.length)
     // Without a stop: once the last notes have rung out, only a held chord bed remains.
     clock.now+=60

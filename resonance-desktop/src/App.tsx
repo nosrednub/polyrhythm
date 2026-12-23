@@ -39,7 +39,7 @@ import {embedSounds} from './engine/sounds.ts'
 import {findSound,savedSounds,watchSounds} from './engine/soundLibrary.ts'
 import type {KnobTarget,MidiAccess,MidiLink} from './engine/midi.ts'
 import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
-import {liveOn,liveOff,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
+import {liveOn,liveOff,liveUp,livePedal,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
 import {ArtEditor,Guide,Handles,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,loadCreate,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
@@ -493,6 +493,7 @@ export default function App(){
       hands.current.set(n,m.hand(player.played,heard.sound,n,velocity,heard.spec))
     },
     noteOff:(n,t)=>{liveOff(n,t/1000);hands.current.get(n)?.release(player.mixer?.ctx.currentTime??0);hands.current.delete(n)},
+    pedal:(down,t)=>livePedal(down,t/1000),keyUp:(n,t)=>liveUp(n,t/1000),
     allOff:()=>{liveAllOff(performance.now()/1000);for(const h of hands.current.values())h.release(player.mixer?.ctx.currentTime??0);hands.current.clear()},
     live:v=>{
       const s=player.score
@@ -834,7 +835,7 @@ export default function App(){
         <div>{Number(playbackBpm(score).toFixed(4))}<small>Playback BPM</small></div>
         {/* Countdowns, and under them how often the full alignment comes round and who meets next (orbits.ts). */}
         <div data-help={returns} onClick={openHint}><span ref={timer}/>{returns&&<Hint name={returns}/>}
-          <small>{score.piece?(score.piece.path==='Play'?'Starts again':'Next ground'):score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small><em ref={every}/></div>
+          <small>{score.piece?(score.piece.path==='Play'?'Starts again':'Next ground'):score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?score.ensemble.parting?'Copies reunite':'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small><em ref={every}/></div>
         <div data-help={returns&&'Partial alignment'} onClick={openHint}><span ref={partial}/>{returns&&<Hint name="Partial alignment"/>}
           <small>{score.piece?(score.piece.path==='Play'?'Time through':'Variation'):score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small><em ref={meet}/></div>
         <div>{keys[score.root]} {score.scale}<small>Tonality{score.transpose?' · '+transposeName(score.transpose).toLowerCase():''}</small></div>

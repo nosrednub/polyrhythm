@@ -46,7 +46,7 @@ export function ArtEditor(props:EditProps&{back:()=>void}){
   }
   function convert(){
     if(!p)return
-    const n=p.path==='Polygon'?p.sides:p.path==='Star'?p.sides*2:p.path==='Petals'?p.sides*4:16
+    const n=p.path==='Polygon'?p.sides:p.path==='Star'?p.sides*2:p.path==='Petals'?p.sides*4:['Square','Rectangle','Cross'].includes(p.path)?32:16
     anchors(Array.from({length:n},(_,i)=>outline(p,i/n) as [number,number]))
   }
   return <div className="artEditor">
