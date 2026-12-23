@@ -39,7 +39,7 @@ So Pieces is a fifth arrangement next to Conversation and Harmonograph. It uses 
 - **Your playing.** "Sounds here" plays your keys with the Keyboard sound. "Silent" leaves the sound to another app, such as Pianoteq.
 - **Recording.** *Record what I play* (Rhythm) keeps a take apart from the notes drawn on the stage, so their cap of 400 never cuts it. How it behaves is in [FEATURES.md](../FEATURES.md), PIECES-RECORD.
   - Playing is not moved to a grid. Seconds become beats at the steady tempo heard, so a take plays back as it was played. Its bars follow your playing only if you kept to that tempo, and chords are read a bar at a time, so Variations suit takes played with the ground.
-  - A take becomes a MIDI file, and Keep opens that file, so a kept take and its export are the same notes. Notes struck within 50 ms count as one onset when a file's parts are told apart.
+  - A take becomes a MIDI file, and Keep opens that file, so a kept take and its export are the same notes. Transpose moves the scene and not your keys, so takes and chord names use the keys as played, and Keep turns Transpose off: otherwise the take would come back in another key. Notes struck within 50 ms count as one onset when a file's parts are told apart.
 - **Chord names.** *Name held chords* (Visuals) names the notes sounding, the pedal's included, by exact match with the chord table (`heldName` in `chords.ts`). A sixth chord is named as the seventh chord it inverts (Dm7/F, not F6). A name waits until the keys are still for 0.15 s and changes at most every 0.45 s.
 - **Loading.** A piece loads the MIDI engine as soon as it opens.
 

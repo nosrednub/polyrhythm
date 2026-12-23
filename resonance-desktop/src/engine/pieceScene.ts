@@ -24,7 +24,8 @@ export function scorePatch(p:Piece,read:PieceScore,name:string):Partial<Score>{
   return {piece:{...p,work:'file',file:score,fileName:name.slice(0,200),path:p.path==='Perform'?'Perform':'Play'},bpm,...pieceHarmony(score),pad:0,bass:0,
     ...score.key?{root:score.key.root,scale:score.key.scale}:{}}
 }
-// A take kept as the scene's piece: its MIDI file, opened. It plays as written at Speed 1×, so it sounds as it was played.
+// A take kept as the scene's piece: its MIDI file, opened. It plays as written at Speed 1× and, as
+// Transpose never moves the keys you play, with Transpose off, so it sounds as it was played.
 export function takePatch(p:Piece,t:Take):Partial<Score>{
-  return {...scorePatch({...p,path:'Play'},readSmf(takeFile(t),t.name),t.name),slowdown:1}
+  return {...scorePatch({...p,path:'Play'},readSmf(takeFile(t),t.name),t.name),slowdown:1,transpose:undefined}
 }

@@ -82,10 +82,12 @@ function glowAt(c:CanvasRenderingContext2D,x:number,y:number,r:number,col:string
 // one, so a new name waits until the keys have been still for settleTime, and names change at most
 // once in nameGap; each fades in as the last fades out.
 const settleTime=.15,nameGap=.45,nameFade=.3
-const nameShown={name:'',was:'',at:-9}
+// read: the change of keys last named, so a held chord is looked up once.
+const nameShown={name:'',was:'',at:-9,read:0}
 export function heldNameAt(now:number){
   const v=nameShown
-  if(now-liveHeld.since>=settleTime&&now-v.at>=nameGap){
+  if(v.read!==liveHeld.since&&now-liveHeld.since>=settleTime&&now-v.at>=nameGap){
+    v.read=liveHeld.since
     const name=heldName([...liveHeld.notes.keys()])
     if(name!==v.name){v.was=v.name;v.name=name;v.at=now}
   }
