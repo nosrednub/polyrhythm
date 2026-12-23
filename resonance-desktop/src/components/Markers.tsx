@@ -73,8 +73,10 @@ export function triggerText(s:Score){
     case 'Pendulums':return 'Each pendulum rings a bell beside the centre on both swings: a long-short lilt, still two notes a turn. Bass voices keep the centre.'
     case 'Strings':return 'A slanted bow plays each string on both passes. The fastest string of each group plays evenly; slower strings lilt more. Changing a voice’s turns, or the voice count, can move the others in its group. Bass voices keep the centre.'
     case 'Spokes':return 'Spokes keeps the plain gate: each voice plays once a turn at the rim of its band. Choose Pendulums or Strings to hear a figure of their own.'
+    case 'Plate':return 'Plate keeps the plain gate: each wheel plays once a turn as it touches the plate. Choose Pendulums or Strings to hear a figure of their own.'
     default:return 'This view has no rhythm of its own yet, so it plays at the play point. Choose Pendulums or Strings to hear theirs.'
   }
+  if(s.view==='Plate'&&(!s.trigger||s.trigger==='Top'))return 'Each voice is a small wheel at the plate’s edge and plays once a turn as it touches the plate. The plate rings in that voice’s mode and the sand gathers on its lines: low notes draw simple figures, high notes intricate ones.'
   if(s.view==='Spokes'&&(!s.trigger||s.trigger==='Top'))return 'Each voice moves in and out along its spoke and plays once a turn as it reaches the rim of its band. A faint ring marks each rim.'
   if(s.trigger==='Custom')return 'Diamonds mark the selected positions. A closing ring predicts a sounding hit. Edit individual voices in Layers.'
   if(s.trigger==='Geometry'){
@@ -84,6 +86,7 @@ export function triggerText(s:Score){
       case 'Pendulums':return 'Each pendulum sounds as it reverses direction at either end.'
       case 'Cascade':return 'Each falling light plays when it touches its landing pool.'
       case 'Spokes':return 'Each voice plays at both ends of its band: at the rim and at the hub end.'
+      case 'Plate':return 'Each wheel plays as it touches the plate and again on its far side.'
       case 'Lissajous':return 'Each curve plays at all four crossings of its horizontal axis.'
       case 'Ripples':return 'Each pool releases a wave twice per turn.'
       default:return 'An orbit plays at the top and bottom of its path.'
@@ -109,6 +112,7 @@ const locations={
   Orbits:[['Top',0],['Right',25],['Bottom',50],['Left',75]],
   Cascade:[['Release',0],['Midair',25,75],['Landing',50]],
   Spokes:[['Rim',0],['Midway',25,75],['Hub',50]],
+  Plate:[['Touch',0],['Sides',25,75],['Far side',50]],
   Lissajous:[['Crossing 1',0],['Crossing 2',25],['Crossing 3',50],['Crossing 4',75]],
   Ripples:[['Pulse 1',0],['Pulse 2',25],['Pulse 3',50],['Pulse 4',75]]
 } as const
@@ -142,6 +146,7 @@ const pointPlaces:Record<string,string>={
   Strings:'0° is the middle, passed twice a turn; 90° is the bottom and 270° the top.',
   Cascade:'0° is the release at the top and 180° the landing.',
   Spokes:'0° is the rim of each band and 180° its inner end.',
+  Plate:'0° is where each wheel touches the plate and 180° its far side.',
   Ripples:'A pool has no path to show: turning moves when in each turn it pulses.'}
 const perSecond=(n:number)=>(n<1?n.toFixed(2):n.toFixed(1))+' strikes a second'
 export function PointPresets({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){

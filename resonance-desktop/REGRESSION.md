@@ -313,6 +313,18 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 - **README** has a new screenshot, `docs/screenshots/pendulum-garden.jpg` (`npm run screenshots -- pendulum-garden`).
 - **Portable player.** `scripts/player.mjs` bundles the new modules; the committed `Resonance-Player.html` is rebuilt by CI.
 
+## New view and built-in preset: Plate, Singing Sand (2026-12-22)
+
+A deliberate addition. Plate is an eighth Individual-voices view (`view: 'Plate'`): each voice is a small wheel at the edge of a square plate and rings one of its standing-wave patterns, and sand gathers on the patterns' nodal lines. Singing Sand is appended after Pendulum Garden, so every existing preset keeps its place and data. Notes: [docs/compositions/singing-sand.md](../docs/compositions/singing-sand.md).
+
+- **Timing unchanged.** Plate strikes exactly as Orbits under every Note trigger (no engine change; pinned in the new `view-plate.json` and checked against Orbits in `plate.test.mjs`). No existing fixture changed.
+- **Discovery and Randomize unchanged.** `geometries` (the list Randomize and Discovery draw from) is as it was, so every number and random scene recalls the same; validation, Keep look and Keep rhythm read a new `everyView` list that adds Plate. New scene's view tiles (`makeViews`, which steer Discovery v6) leave Plate out for now.
+- **Saved scenes.** A scene saved on Plate loads in this version and later; older versions reject the unknown view, as with Spokes.
+- **Spokes unchanged.** Its arm placement moved into `armAngles` (lanes.ts), shared with Plate; Spokes' tests pass unchanged.
+- **Tests adjusted, each keeping its purpose:** "all seven individual views…" (studio.browser.mjs) is now "all eight…" and also picks Plate; `many-voices-one-breath.test.mjs` checks the last three presets are Between the Words, Pendulum Garden and Singing Sand. The count of presets with voice groups in `musicality.test.mjs` is 6 (Singing Sand has two bass voices, a chord group and a steps group); each still must climb on its first sweep.
+- **Detail** gains Plate caps: 6000, 4000, 2500 and 1200 grains of sand, and fewer glowing lines at once.
+- **Calm bar** 100 for Singing Sand (`plate.test.mjs` and the preset loop in `musicality.test.mjs`).
+
 ## Whole-scene share links (2026-12-22)
 
 Requested by the user as part of the backlog: Share sends any scene, not only unedited discoveries, random scenes and built-in compositions.

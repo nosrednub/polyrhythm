@@ -65,7 +65,7 @@ export function makeScore(name:string) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'
+export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
 // Speed order draws the fastest voice inside (individual voices; repeating
 // groups, whose notes share one path, draw it as Low inside).
@@ -333,8 +333,36 @@ export const presets:Score[] = [
     bass:85,pad:68,links:70,trail:56,glow:62,currentDepth:42,air:16}),
   manyVoices(),
   betweenTheWords(),
-  pendulumGarden()
+  pendulumGarden(),
+  singingSand()
 ]
+// Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
+// ringing plate's edge, and the sand draws the patterns of the voices just struck.
+// - Two bass voices: the conductor (6 turns a 4-minute cycle) changes the chord on each
+//   strike, every 40 s; the breath (12 turns) strikes twice a chord.
+// - Twelve voices on consecutive turns, 24 down to 13, the fastest lowest, so every sweep
+//   after a reunion climbs: six Vibraphone chord tones, six Glass Bell steps above them.
+// - D major, I vi IV V I vi, bass-led, 40 s a chord; about one strike a second, so between
+//   alignments one voice at a time leads the figure. Shimmer for the plate's ring.
+function singingSand():Score{
+  const count=14
+  const s=grouped(preset('Singing Sand',{view:'Plate',count,seconds:240,bpm:30,root:2,scale:'Major',octave:3,
+    sound:'Glass Bell',blend:0,chaos:0,harmony:100,palette:'Dusk',progression:[0,5,3,4,0,5],chordSpan:1/6,
+    bassSound:'Bowed bass',bassOctave:-1,bass:56,pad:40,resonance:60,air:8,
+    attack:30,release:3600,space:80,delay:14,echoTime:700,feedback:26,tone:3200,ambienceLevel:55,effectsLevel:60,
+    chorus:10,reflections:24,roomSize:120,shimmer:30,
+    trail:50,glow:44,links:0,stars:24,cueSeconds:2.5,currentDepth:28,currentPeriod:60,pitchLayout:'Low inside',
+    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+    [bass(2),arpeggio(6),high(6)])
+  s.layers.forEach((l,i)=>{
+    if(i===0)return Object.assign(l,{turns:6,sound:'Warm Bass',volume:64,pan:0,changesChord:true})
+    if(i===1)return Object.assign(l,{turns:12,sound:'Soft Pad',volume:50,pan:0})
+    if(i>=count)return
+    const k=i-2
+    Object.assign(l,{turns:24-k,sound:k<6?'Vibraphone':'Glass Bell',volume:(k<6?46:40)-k%6,pan:Math.round(55*Math.sin(k*2.39996))})
+  })
+  return s
+}
 // Many Voices, One Breath (docs/compositions/many-voices-one-breath.md), on
 // Spokes: a slow breath at the centre, six arms of six voices, and starlight.
 // - The breath: two Bass voices. The conductor strikes 8 times a 12-minute

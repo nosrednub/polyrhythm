@@ -34,6 +34,7 @@ These steps use the newest tools. They work the same on a phone: the tabs are in
 9. **A bass that conducts.** In Low Tide, open Layers and press **Add bass voice**, then turn on **Changes chord**: the chord moves on each of its strikes. Try **Bass dynamics** → Cycle arc, and **Bass voice octave** → Deeper (−2) in Music.
 10. **A conversation.** Choose **Between the Words** and press Play. The header counts the notes said. In Rhythm raise **Agreement** for fewer, stronger notes; in Music raise **Temperature** for a more adventurous voice, or **Canons** for echoes.
 11. **A harmonograph.** Choose **Pendulum Garden** and press Play. Follow one pen's line: it rings its low note where it crosses the vertical line and its high note at the horizontal one. In Visuals try Line fade **Whole drawing** or **Symmetry**.
+12. **A singing plate.** Choose **Singing Sand** and press Play. Each wheel plays as it touches the plate, and the sand runs to the lines of the pattern it rings: low notes draw simple figures, high notes intricate ones. Every four minutes all fourteen meet and the plate blooms. Try **Plate** in View with any scene.
 
 The **Guide** in the header walks through these in seventeen short steps; each step opens the controls it names, with its own words for Repeating groups, a Conversation, a Harmonograph and phones.
 
@@ -185,6 +186,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/engine/audio.ts owns the Web Audio graph, transport, lookahead scheduler and audition.
 - src/engine/storage.ts holds the IndexedDB adapter.
 - src/visualizers/orbits.ts draws directly on Canvas 2D using the audio clock. Animation does not issue React state updates per frame.
+- src/visualizers/lanes.ts places each voice's lane per view (spokeLanes, plateLanes); src/visualizers/plate.ts draws the Plate view: its modes, the sand field (a pure function of the scene and the beat) and the nodal lines; src/visualizers/detail.ts holds the Detail caps.
 - scripts/player.html and scripts/player.mjs produce the dependency-free player. Keep engine imports on single lines and module-level names unique for this small packaging script.
 - src/components/Feel.tsx and src/engine/macros.ts own the Feel dials and moods.
 - src/panels.ts keeps which desktop side panels are hidden (`resonance.panels.v1`); App.tsx applies it as the rail-hidden and editor-hidden classes.
@@ -212,7 +214,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - **Start** (Rhythm → Cycle & tempo, Individual voices) sets where playback starts and Restart returns. **Together** starts where the voices gather closest, to watch them separate: all in one line where they meet (offsets of your own, such as Spread evenly, can meet later in the cycle), or for rotated copies that never all meet, each copy in its own line (as Arms return counts). **Apart** starts where they are spread most evenly, the last such moment before they meet (a pendulum wave of n voices: 1/n of the return before it, 8 s in Low Tide), to watch them come together. **Jump to together** and **Jump to apart** move the playhead to the next such moment. Only the starting point moves, never the music.
 - In Layers, select a numbered voice and edit its name, role, instrument and timing. Inward and Outward reorder slots, which also changes automatic speeds. Duplicate copies the selected voice and its pattern into the next slot. Use Solo on several voices to hear them together. Bass plays an octave lower. Drum uses a short pitch sweep with tuning controlled by the degree slider.
 - Open Step pattern to choose 1–16 steps. One revolution advances one step. A dash marks a rest and a dot marks an accent. Probability is repeatable for the same seed, voice index and turn. Pitch uses scale degrees for melodic voices and gate scales release duration. Reducing length discards later steps.
-- Visuals switches between the seven views during playback. A pendulum sounds on its rightward center crossing. The ripple view places voices at fixed locations and draws waves on strikes. Nebula, Circuits and Liquid expand the palettes.
+- Visuals switches between the eight views during playback. Plate rings a square plate in each struck voice's pattern and draws its sand on the pattern's still lines. A pendulum sounds on its rightward center crossing. The ripple view places voices at fixed locations and draws waves on strikes. Nebula, Circuits and Liquid expand the palettes.
 
 ## Note triggers and alignment
 

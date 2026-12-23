@@ -276,7 +276,7 @@ test('View rhythm shows the Bell and Bow dials and stores the figure',async t=>{
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.bow===0)
   assert.deepEqual((await score()).figure,{bell:31,bow:0})
 })
-test('all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable',async t=>{
+test('all eight individual views, five trigger choices, typed rhythms and instrument menus are reachable',async t=>{
   const {page,click,field,score}=await studio(t,'Still Water')
   await page.locator('summary').filter({hasText:'Rhythm'}).click()
   await page.getByLabel('Turns pattern',{exact:true}).fill('5 7 11')
@@ -287,7 +287,7 @@ test('all seven individual views, five trigger choices, typed rhythms and instru
     assert.equal((await score()).trigger,mode)
   }
   await click('Visuals')
-  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes']){
+  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate']){
     await field('View').selectOption(view)
     assert.equal((await score()).view,view)
   }
@@ -422,7 +422,7 @@ test('palette opens the requested editor and preserves both arrangements across 
   }
   await click('3D')
   const pattern=await score()
-  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Pendulums']){
+  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Pendulums']){
     await click('Choose '+view)
     assert.equal((await score()).view,view)
   }
@@ -627,6 +627,45 @@ test('Find a tool opens every entry or explains its prerequisite, in Individual 
     assert.deepEqual(await score(),before,'Find a tool changed '+scene)
   }
   if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
+})
+// Plate (docs/FEATURES.md, VIEWS): cymatics. The strikes ring the plate and the sand follows them.
+test('Plate: choose it, play, the strikes ring the plate and the sand moves, and it survives a reload',async t=>{
+  // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
+  const {page,click,button,score}=await studio(t,'Still Water',()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  await page.goto(page.url().split('?')[0]+'?debug')
+  const voices=(await score()).layers
+  await click('Choose Plate')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view==='Plate')
+  assert.deepEqual((await score()).layers,voices,'only the view changes')
+  assert.equal(await button('Choose Plate').getAttribute('aria-pressed'),'true')
+  // A fingerprint of the stage's pixels, after two more frames.
+  const picture=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const c=document.querySelector('canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+    let h=0
+    for(let i=0;i<d.length;i+=4)h=(h*31+d[i]+3*d[i+1]+7*d[i+2])|0
+    r(h)
+  }))))
+  const plate=()=>page.evaluate(()=>window.__resonance.counters().plate)
+  await page.waitForFunction(()=>window.__resonance?.counters().plate.frames>0)
+  const quiet=await plate()
+  assert.ok([6000,4000,2500,1200].includes(quiet.grains),JSON.stringify(quiet))
+  await click('Play')
+  await button('Pause').waitFor()
+  // Strikes play and ring the plate: its energy rises and the picture changes as the scene moves.
+  await page.evaluate(()=>{window.skew+=4})
+  await page.waitForFunction(()=>{const c=window.__resonance.counters();return c.recent>0&&c.plate.energy>0&&c.plate.active>0})
+  const first=await picture()
+  await page.evaluate(()=>{window.skew+=3})
+  await page.waitForFunction(from=>window.__resonance.counters().plate.frames>from+2,(await plate()).frames)
+  assert.notEqual(await picture(),first,'the sand moves')
+  await click('Pause')
+  await page.reload()
+  await page.waitForFunction(()=>window.__resonance?.counters().plate.frames>0)
+  assert.equal((await score()).view,'Plate')
+  assert.equal(await button('Choose Plate').getAttribute('aria-pressed'),'true')
 })
 // Conversation (docs/FEATURES.md, CONVERSATION-ARRANGEMENT): the third arrangement keeps the others.
 test('Conversation: choose it, play, watch the notes said grow, and it survives a reload',async t=>{

@@ -8,8 +8,9 @@ import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
 import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,nextMeeting,phase,returnBeats,cycleBeats,since} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
-import {voiceLanes,spokeLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
+import {voiceLanes,spokeLanes,plateLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
 import {DetailGovernor,detailCaps} from './detail.ts'
+import {drawPlate,plateRecent,type PlateCache} from './plate.ts'
 
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement){
   const view=canvas.ownerDocument?.defaultView
@@ -97,6 +98,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   // Cache a short window of the same events the audio scheduler will consume.
   const forecasts=new Map<number,{list:Crossing[];until:number;previous:number;source:Player['score']}>()
   let auditionPoints:number[][]=[]
+  // Plate: each layer's window of strikes, kept between frames (plate.ts plateRecent).
+  const plateCaches=new Map<number,PlateCache>()
   // Night (not captures): a lower frame rate, softer strike flashes, an optional black
   // background, and no drawing at all once its timer has faded the picture to black.
   let flash=1,drawn=-Infinity
@@ -199,6 +202,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const stack=artLayers(s)
     // Forecasts of shape layers no longer in the scene go, with the scene they hold.
     if(forecasts.size>stack.length)for(const key of forecasts.keys())if(!stack.some(a=>a.id===key))forecasts.delete(key)
+    if(plateCaches.size>stack.length)for(const key of plateCaches.keys())if(!stack.some(a=>a.id===key))plateCaches.delete(key)
     for(const art of stack){
       if(art.hidden)continue
       const layer=artClock(s,art)
@@ -276,8 +280,14 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     // Past 30 voices: thinner, smaller, shorter trails (crowd in lanes.ts); 1 up to 30.
     const k=crowd(s.count),steps=(n:number)=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
-    // Spokes always draws on its own lanes: each voice's spoke and band.
-    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
+    // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels.
+    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
+    // Plate: the plate and its sand, under the wheels, from the strikes the audio plays.
+    if(viewMode==='Plate'&&lanes){
+      const cache=plateRecent(s,b,plateCaches.get(art),shown())
+      plateCaches.set(art,cache)
+      drawPlate(c,s,b,R,lanes,pal,cache.hits,detail,flash)
+    }
     // Without bass lanes each voice takes the original lane of its slot.
     const slots=lanes?[]:voiceSlots(s)
     // Lanes drawn: one per voice, fewer when copies share rings.
@@ -428,6 +438,17 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
           c.globalAlpha=.48*(1-j/n)**2*(heavy?.6:1)
           disk(x,y,heavy?4:2.4*k,col)
         }
+      }else if(viewMode==='Plate'&&g){
+        // The wheel, faint, its bead turning toward the plate; it plays as it touches.
+        points[i]=drawn!
+        const angle=(g.spoke??0)+tau*p
+        c.globalAlpha=muted?.04:heavy?.2:.3*Math.max(.6,k)
+        c.beginPath();c.arc(g.cx,g.cy,g.r,0,tau);c.stroke()
+        const n=steps(16)
+        if(!muted&&span)for(let j=0;j<n;j++){
+          c.lineWidth=(1.6-j*16/n*.06)*(heavy?1.5:k);c.globalAlpha=.8*(1-j/n)**2*(heavy?.55:1)
+          c.beginPath();c.arc(g.cx,g.cy,g.r,angle-(j+1)*span*1.6/n,angle-j*span*1.6/n+.003);c.stroke()
+        }
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
         else{
@@ -524,7 +545,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         bloom(x,y,R*.16*(heavy?1+.7*heavy:k),col,(1-u)**3*force*flash)
         c.globalAlpha=(1-u)**2*force*flash
         c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
-        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:.21)*(heavy?1.5:k)
+        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:.21)*(heavy?1.5:k)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
         else c.arc(x,y,size,0,tau)
@@ -566,7 +587,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         }
       }
     }
-    if(s.links&&k<1)crowdedLinks(s.count,s.links,k,R,pal)
+    // Plate: the sand joins the voices, so Links draws nothing there (a note under the dial).
+    if(viewMode==='Plate'){/* no links */}
+    else if(s.links&&k<1)crowdedLinks(s.count,s.links,k,R,pal)
     else if(s.links)for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
       const [x,y]=points[i],[u,v]=points[j]
       c.globalAlpha=.004*s.links*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))

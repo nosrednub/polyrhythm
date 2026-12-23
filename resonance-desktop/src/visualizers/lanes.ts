@@ -30,6 +30,10 @@ export interface Lane {
   // Spokes (spokeLanes): the spoke's angle, the band's outer edge (the rim,
   // where the play point strikes) and its length inward.
   spoke?:number;rim?:number;depth?:number
+  // Plate (plateLanes): the voice's mode on the plate (an index into plateModes in
+  // plate.ts); the wheel is cx, cy and r, and spoke is the direction from the wheel's
+  // centre to where it touches the plate.
+  mode?:number
 }
 
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -133,8 +137,9 @@ export function ringSlots(s:Score,order:number[],view:Geometry=s.view??'Orbits')
   for(const list of members.values()){
     const key=list.map(j=>rate(s,order[j])).join(),options=blocks.get(key)??[]
     const angles=list.map(j=>(((phase(s,order[j],0)%1)+1)%1).toFixed(9))
-    // On Spokes every copy has its own spoke, so copies at one angle share too.
-    let block=options.find(b=>view==='Spokes'||b.angles.every(a=>a.every((x,k)=>x!==angles[k])))
+    // On Spokes every copy has its own spoke, so copies at one angle share too; on
+    // Plate a shared lane is a shared mode, and each copy keeps its own wheel.
+    let block=options.find(b=>view==='Spokes'||view==='Plate'||b.angles.every(a=>a.every((x,k)=>x!==angles[k])))
     if(!block){options.push(block={start:rings,angles:[]});blocks.set(key,options);rings+=list.length}
     block.angles.push(angles)
     const start=block.start
@@ -146,7 +151,7 @@ export function ringSlots(s:Score,order:number[],view:Geometry=s.view??'Orbits')
 // so Copies share rings moves the drawing (asked of Strings, a view where copies always share).
 export function hasCopies(s:Score){
   const melody=laneOrder(s,Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass'))
-  return ringSlots({...s,shareRings:true},melody,s.view==='Spokes'?'Spokes':'Strings').rings<melody.length
+  return ringSlots({...s,shareRings:true},melody,s.view==='Spokes'||s.view==='Plate'?s.view:'Strings').rings<melody.length
 }
 // A voice's group for Chains (Visuals): its voice group on a clean ladder,
 // its copy of the ladder past baseVoices voices, else 0: without groups the
@@ -267,6 +272,11 @@ export function laneLocal(view:Geometry,l:Lane,turn:number,w:number,h:number,R:n
     }
     case 'Lissajous':return [R*l.scale*Math.sin(3*t+l.shift*Math.PI)*Math.min(1.45,w/h),R*l.scale*Math.sin(2*t)]
     case 'Ripples':return l.pool
+    case 'Plate':{
+      // Round a small wheel beside the plate: it touches the plate at the play point.
+      const a=(l.spoke??0)+t
+      return [l.cx+l.r*Math.cos(a),l.cy+l.r*Math.sin(a)]
+    }
     case 'Spokes':{
       // In and out along the spoke: the rim at the play point, the inner end half a turn later.
       const r=(l.rim??0)-(l.depth??0)*(1-Math.cos(t))/2,a=l.spoke??0
@@ -284,6 +294,30 @@ export function lanePoint(view:Geometry,l:Lane,turn:number,w:number,h:number,R:n
   return applyFrame(l.frame,laneLocal(view,l,turn,w,h,R))
 }
 
+// The arms of Spokes (and the wheels round Plate): each melody voice's angle round the
+// centre. Groups in lane order, then families of copies by speeds, in group order: copies
+// are arms 1/G of a turn apart, each a narrow fan in lane order; a group with no copies
+// spreads its voices evenly round the whole circle (those voices are in spread).
+export function armAngles(s:Score,melody:number[]){
+  const groups=new Map<number,number[]>()
+  melody.forEach(i=>{const g=voiceGroup(s,i),list=groups.get(g);if(list)list.push(i);else groups.set(g,[i])})
+  const families=new Map<string,number[]>()
+  for(const g of [...groups.keys()].sort((a,b)=>a-b)){
+    const key=groups.get(g)!.map(i=>rate(s,i)).join(),list=families.get(key)
+    if(list)list.push(g);else families.set(key,[g])
+  }
+  const angle=new Map<number,number>(),spread=new Set<number>()
+  ;[...families.values()].forEach((copies,f)=>{
+    const base=-Math.PI/2+f*2.399963,G=copies.length
+    copies.forEach((g,c)=>{
+      const list=groups.get(g)!,K=list.length
+      if(G===1){list.forEach((i,k)=>{angle.set(i,base+2*Math.PI*k/K);if(K>2)spread.add(i)});return}
+      const fan=Math.min(.6,.4*2*Math.PI/G)
+      list.forEach((i,k)=>angle.set(i,base+2*Math.PI*c/G+(K>1?(k/(K-1)-.5)*fan:0)))
+    })
+  })
+  return {angle,spread}
+}
 // Spokes: each voice moves in and out along its own spoke, within its own
 // band: the rim (the band's outer edge, where the play point strikes) rises
 // with the lane, so low notes sit near the centre and high notes near the
@@ -302,24 +336,7 @@ export function spokeLanes(s:Score,w:number,h:number,R:number):Lane[]{
   const lanes:Lane[]=[]
   const blank=(bass:number):Lane=>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
     scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n)),slot:-1})
-  // Groups in lane order, then families of copies by speeds, in group order.
-  const groups=new Map<number,number[]>()
-  melody.forEach(i=>{const g=voiceGroup(s,i),list=groups.get(g);if(list)list.push(i);else groups.set(g,[i])})
-  const families=new Map<string,number[]>()
-  for(const g of [...groups.keys()].sort((a,b)=>a-b)){
-    const key=groups.get(g)!.map(i=>rate(s,i)).join(),list=families.get(key)
-    if(list)list.push(g);else families.set(key,[g])
-  }
-  const angle=new Map<number,number>(),spread=new Set<number>()
-  ;[...families.values()].forEach((copies,f)=>{
-    const base=-Math.PI/2+f*2.399963,G=copies.length
-    copies.forEach((g,c)=>{
-      const list=groups.get(g)!,K=list.length
-      if(G===1){list.forEach((i,k)=>{angle.set(i,base+2*Math.PI*k/K);if(K>2)spread.add(i)});return}
-      const fan=Math.min(.6,.4*2*Math.PI/G)
-      list.forEach((i,k)=>angle.set(i,base+2*Math.PI*c/G+(K>1?(k/(K-1)-.5)*fan:0)))
-    })
-  })
+  const {angle,spread}=armAngles(s,melody)
   // Bands: rims from the hub to the edge, rising with the slot. A group
   // spread round the circle keeps its voices apart by angle, so its bands
   // sit closer (when arms share the stage); each band is a few rims deep
@@ -340,6 +357,52 @@ export function spokeLanes(s:Score,w:number,h:number,R:number):Lane[]{
     // Opposite sides, the heaviest furthest out; with no melody they share the stage.
     const rim=R*(m?.17+.1*step:.4+.5*step)
     Object.assign(l,{spoke:(k%2?Math.PI:0)+(k>>1)*.5,rim,depth:rim*(m?.62:.7)})
+    lanes[i]=l
+  })
+  return lanes
+}
+
+// Plate: the square plate's half side, as a share of the stage radius R.
+export const plateSide=.78
+// Plate's modes (plate.ts plateModes): the bass and melody share them out in order, and past
+// that many places neighbouring places share a mode, so complexity still rises with pitch.
+const plateModeCount=36
+// Plate (plate.ts draws the sand): each voice is a small wheel just outside the plate's edge
+// and plays as it touches the plate at the play point, so timing is Orbits' own. The wheels go
+// evenly round the plate, clockwise from the top, in the order Spokes gives its arms (copies of
+// a voice group evenly round it), clear of the corners. Each voice rings a mode of the plate:
+// the bass the simplest (the heaviest first), then the melody in lane order, so with Low
+// inside low notes draw simple figures and high notes intricate ones, and Pitch layout
+// reorders them. With Copies share rings copies share a mode (ringSlots). Bass wheels sit
+// at the corners, larger. Drawing only.
+export function plateLanes(s:Score,w:number,h:number,R:number):Lane[]{
+  const n=s.count,weights=bassWeights(s)??Array.from({length:n},()=>0)
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
+  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[b]-weights[a]||a-b)
+  const m=melody.length,nb=basses.length,{at,rings}=ringSlots(s,melody,'Plate'),{angle}=armAngles(s,melody)
+  const places=nb+rings,mode=(q:number)=>places>plateModeCount?Math.floor(q*plateModeCount/places):q
+  const H=R*plateSide,gap=R*.03,edge=H*.88,lanes:Lane[]=[]
+  const blank=(bass:number):Lane=>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
+    scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n)),slot:-1})
+  // Places round the plate in the arms' order, from the top: a quarter of the way round is a
+  // quarter turn of the square, so copies a quarter or half apart sit at its symmetries.
+  const turn=(a:number)=>((a+Math.PI/2)/(2*Math.PI)%1+1)%1
+  const rank=melody.map((i,j)=>j).sort((x,y)=>turn(angle.get(melody[x])??0)-turn(angle.get(melody[y])??0)||x-y)
+  const place=new Array<number>(m)
+  rank.forEach((j,k)=>{place[j]=k/m})
+  const r=clamp(.38*8*edge/Math.max(1,m),R*.012,R*.05)
+  melody.forEach((i,j)=>{
+    const u=(place[j]+.125)%1,side=Math.floor(u*4),along=(u*4-side)*2-1,l=blank(0)
+    // Top left to right, right top to bottom, bottom right to left, left bottom to top.
+    const [x,y,nx,ny]=[[along*edge,-H,0,-1],[H,along*edge,1,0],[-along*edge,H,0,1],[-H,-along*edge,-1,0]][side]
+    Object.assign(l,{slot:at[j],mode:mode(nb+at[j]),r,ry:r,cx:x+nx*(gap+r),cy:y+ny*(gap+r),spoke:Math.atan2(-ny,-nx)})
+    lanes[i]=l
+  })
+  basses.forEach((i,k)=>{
+    const l=blank(weights[i]),big=R*(.045+.025*weights[i])
+    // Corners in turn: lower left, upper right, lower right, upper left, then a little further out.
+    const sx=[-1,1,1,-1][k%4],sy=[1,-1,1,-1][k%4],out=gap+big+(k>>2)*big*1.2
+    Object.assign(l,{mode:mode(k),r:big,ry:big,cx:sx*(H+out/Math.SQRT2),cy:sy*(H+out/Math.SQRT2),spoke:Math.atan2(-sy,-sx)})
     lanes[i]=l
   })
   return lanes

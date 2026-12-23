@@ -102,7 +102,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     Orbits:['the inner orbits','the outer orbits'],Pendulums:['the short pendulums at the top','the long outer pendulums'],
     Strings:['the strings on the left','the strings on the right'],Cascade:['the lines on the left','the lines on the right'],
     Lissajous:['the small figures','the large figures'],Ripples:['the pools near the centre','the pools further out'],
-    Spokes:['the short spokes near the centre','the long spokes near the edge']}
+    Spokes:['the short spokes near the centre','the long spokes near the edge'],Plate:['the simplest figures','the most intricate figures']}
   const [inner,outer]=grouped?['the inner lane of each group','its outer lane']:where[s.view??'Orbits']
   const layoutText=layout==='Voice order'?(grouped?'Note 1 of each phrase takes the inner lane and the last note the outer lane, whatever their pitch.':'Voices keep their numbered lanes: voice 1 is innermost, on the left or smallest.')
     :layout==='Speed order'?(grouped?'The notes of a phrase share one speed, so Speed order draws low notes inside, as Low inside does.':'Fastest voices on '+inner+', slowest on '+outer+': one wave from inside out, like a row of pendulums.')
@@ -131,6 +131,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   const ringsText=!copies?'No voice group here repeats another at a different angle, so each keeps its own rings.'
     :view==='Ripples'?'Ripples keeps a pool for each voice, because a pool shows no phase.'
     :view==='Orbits'&&s.trigger==='Intersection'?'Path intersections keep each voice’s own circle.'
+    :view==='Plate'?(s.shareRings?'Voice groups that are copies ring the same pattern on the plate, so their strikes build one figure.':'Turn on to let voice groups that are copies ring the same pattern on the plate.')
     :s.shareRings?'Voice groups that are copies share one set of rings, so their arms turn as true rotations.'
     :'Turn on to draw voice groups that are copies on one set of rings, so their arms sit at equal distances.'
   const sharedRings=<>
@@ -434,7 +435,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       {talking&&<TalkVisuals score={s} change={change}/>}
       {pens&&<PenVisuals score={s} change={change}/>}
       {!grouped&&!special&&<><strong {...section('Views')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
-        <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option>
+        <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option>
       </select></label></>}
       {!special&&<><hr/><strong {...section('Camera & depth')}>Camera & depth</strong></>}
       {special?null:grouped?<>
@@ -462,7 +463,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       {field('palette','Palette',Object.keys(palettes))}
       <div className="dials">{dial('trail','Trail',65)}{dial('glow','Bloom',72)}{dial('links','Links',20)}</div>
       <div className="row"><button aria-pressed={!!s.chains} onClick={()=>change({chains:s.chains?undefined:true})}>Chains</button></div>
-      <p>{talking?'Chains joins the last dozen notes in the order they were said. Links sets how bright the lattice path is.':pens?'Chains joins the pen tips, inner to outer. Links joins two pens when they strike together. Trail keeps the strike rings longer and Bloom lights the pen tips.':grouped?'Chains shows each group’s strand, the line Links draws, even with Links at zero.':'Chains threads each voice group on one thin line, low notes to high.'}</p>
+      <p>{talking?'Chains joins the last dozen notes in the order they were said. Links sets how bright the lattice path is.':pens?'Chains joins the pen tips, inner to outer. Links joins two pens when they strike together. Trail keeps the strike rings longer and Bloom lights the pen tips.':grouped?'Chains shows each group’s strand, the line Links draws, even with Links at zero.':s.view==='Plate'?'Chains threads each voice group’s wheels round the plate, low notes to high. On Plate the sand joins the voices, so Links draws nothing.':'Chains threads each voice group on one thin line, low notes to high.'}</p>
       {slider('Star field',s.stars??100,0,100,stars=>change({stars}))}
       <div className="dials">{dial('currentDepth','Bass currents',50)}{dial('currentPeriod','Pass time',48,12,180,' s')}</div>
       <label>Detail<Hint name="Detail"/><select value={detail} onChange={e=>{const m=e.target.value as DetailMode;writeDetail(m);setDetail(m)}}>

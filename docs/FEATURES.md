@@ -10,7 +10,8 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 - Shuffle and Randomize: [Discovery v7](#discovery-v7--discovery-v7-everything-the-app-plays-shuffle-default) (Conversation and Harmonograph scenes, Spokes, harmony walks, bass leads, Space & depth by mood), [Discovery v6](#discovery-v6--discovery-v6-many-structures-over-every-view), [Randomize](#randomize--randomize), [New scene](#new-scene--new-scene-guided-creation), a guided path of six steps.
 - Layers: [the Layers panel](#layers-panel--layers-shape-layers-and-their-groups) (eye, solo, lock, order, groups).
 - Rhythm: [Points per turn](#point-presets--points-per-turn-and-rotate-points), [Points per lap](#lap-points--points-per-lap-and-rotate-points-repeating-groups), [Start Together or Apart](#start--start-together-or-apart), [View rhythm](#view-rhythm--view-rhythm-bell-bow).
-- Visuals: [Spokes](#views--individual-views), [Speed order](#pitch-layout--pitch-layout), [Copies share rings](#share-rings--copies-share-rings), [Chains](#chains--chains).
+- Scenes: [Singing Sand](#preset-menu--composition-menu-and-built-in-scenes), a Plate piece.
+- Visuals: [Plate](#views--individual-views), [Spokes](#views--individual-views), [Speed order](#pitch-layout--pitch-layout), [Copies share rings](#share-rings--copies-share-rings), [Chains](#chains--chains).
 - Music: [Bass voices](#bass-voices--bass-voices-add-chord-root-changes-chord-dynamics-and-octave), [Harmony walk](#harmony-walk--harmony-walk), [Scale follows chord](#scale-follows-chord--scale-follows-chord).
 - Mix: [Space & depth](#space-depth--chorus-reflections-and-shimmer) (Chorus, Reflections, Shimmer).
 - Sounds: [listen before choosing](#sound-audition--listen-before-choosing), [every sound in this scene](#sounds-overview--every-sound-in-this-scene), [the Sound designer](#sound-designer--sound-designer), [your sounds in every instrument menu](#user-sounds--your-sounds-in-every-instrument-menu), [sound files](#sound-files--export-and-import-sounds).
@@ -99,7 +100,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### ARRANGEMENT · Individual voices, Repeating groups and Conversation
 - where: desktop: scene rail shape palette · phone: Scene panel
-- does: Switches a scene between independent voices (seven views), repeated phrase groups (five paths), a Conversation (the Iris tile) and a Harmonograph (the Rosette tile); each arrangement keeps its own edits. Only the main layer can be a Conversation or a Harmonograph; a shape duplicated from one plays its voices.
+- does: Switches a scene between independent voices (eight views), repeated phrase groups (five paths), a Conversation (the Iris tile) and a Harmonograph (the Rosette tile); each arrangement keeps its own edits. Only the main layer can be a Conversation or a Harmonograph; a shape duplicated from one plays its voices.
 - controls: Individual voices | Repeating groups | Conversation | Harmonograph
 - test: studio.browser.mjs :: palette opens the requested editor and preserves both arrangements across all shapes
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
@@ -224,13 +225,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PRESET-MENU · Composition menu and built-in scenes
 - where: desktop: scene rail, Composition · phone: Scene panel
-- does: Opens one of the twenty-one built-in scenes or a saved preset (★); Long Arc opens first. Pendulum Garden (a Harmonograph) is the newest, after Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
+- does: Opens one of the twenty-two built-in scenes or a saved preset (★); Long Arc opens first. Singing Sand (Plate, 14 voices) is the newest, after Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
 - controls: Composition | Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
 - test: musicality.test.mjs :: presets: the calm bar, or a known issue that has not got worse
 - test: studio.browser.mjs :: navigation remains available when moving between compositions
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: a Spokes preset of 48 voices that fits a phone and saves as it is
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: the breath conducts, a chord every ninth breath
+- test: plate.test.mjs :: Singing Sand: a Plate preset of fourteen voices on consecutive turns that meets the calm bar and saves as it is
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: six arms of one run start and end as one star, each strike rolling round the arms
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath scores 100 on the calm bar over its whole cycle
 
@@ -605,14 +607,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - does: Types turn counts (e.g. 5 7 11) or Randomize, then Apply rhythm.
 - find: Turns pattern | Randomize
 - controls: Rhythm | Apply rhythm
-- test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
+- test: studio.browser.mjs :: all eight individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: engine.test.mjs :: custom counts reveal earlier reunions and respect phase and speed limits
 
 ### NOTE-TRIGGER · Note trigger
 - where: desktop: Rhythm and Visuals · phone: same panels
 - does: Play point, Follow geometry, Custom points, Angular coincidence, Path intersections or View rhythm decide where notes sound.
 - find: Note trigger
-- test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
+- test: studio.browser.mjs :: all eight individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: coincidence.test.mjs :: overtakes play both participants, group meetings fire once per voice
 - test: view-rhythms.test.mjs :: each view and trigger strikes exactly as pinned for presets and discovery numbers
 
@@ -820,7 +822,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - does: Instrument is what every part set to Inherit plays (rendered or original synth sounds, grouped by family in every instrument menu); the line under it says how many parts play it ("Plays in 4 of 8 voices", or "No part plays this; each has its own sound. Change them in Every sound in this scene."). Also a blended second voice, Attack and Release.
 - find: Instrument | Second voice | Blend | Attack | Release
 - test: inherit.test.mjs :: the line under Instrument counts the parts that really play it
-- test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
+- test: studio.browser.mjs :: all eight individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: voices.test.mjs :: legacy instruments build exactly the oscillator graph they always did
 - test: voices.test.mjs :: second voice and Resonance body mix buffers and oscillators by what each sound is
 
@@ -942,7 +944,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - does: The sustained bass under the chords: instrument, octave and a semitone offset. Deep (−1) already reaches G0 to F♯1, so the range stays −1 to +1; Bass voice octave (BASS-VOICES) lowers the struck Bass voices.
 - find: Bass instrument | Bass octave | Bass tuning
 - test: simulation.test.mjs :: bass sounds one octave below the melody
-- test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
+- test: studio.browser.mjs :: all eight individual views, five trigger choices, typed rhythms and instrument menus are reachable
 
 ### ECHO · Echo time and wet filter
 - where: desktop and phone: Music
@@ -1089,7 +1091,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHARE-RINGS · Copies share rings
 - where: desktop and phone: Visuals → Strike points & pitch layout (Individual voices)
-- does: A switch, off by default: voice groups that are copies of each other (the same speeds, voice for voice) draw on one block of lanes, so their arms sit at equal radii, rod lengths or string places and turn as true rotations; pitch still rises from inside out; copies that start at the same angle keep their own lanes, so no body hides another (on Spokes each copy has its own spoke, so they share too); Ripples and Path intersections keep their own places, with a note; saved with the scene and carried by Keep look; only the drawing moves.
+- does: A switch, off by default: voice groups that are copies of each other (the same speeds, voice for voice) draw on one block of lanes, so their arms sit at equal radii, rod lengths or string places and turn as true rotations; pitch still rises from inside out; copies that start at the same angle keep their own lanes, so no body hides another (on Spokes each copy has its own spoke, so they share too; on Plate copies ring one pattern and keep their own wheels); Ripples and Path intersections keep their own places, with a note; saved with the scene and carried by Keep look; only the drawing moves.
 - find: Copies share rings
 - test: visual-layout.test.mjs :: Copies share rings: copies sit at equal distances on every view but Ripples, still rising inside to outside
 - test: visual-layout.test.mjs :: Copies share rings off or absent draws exactly as before and never moves a strike
@@ -1104,16 +1106,18 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### LOOK · Palette and light
 - where: desktop and phone: Visuals
-- does: Palette, Star field, Trail, Bloom and Links.
+- does: Palette, Star field, Trail, Bloom and Links. On Plate, Links draws nothing (the sand joins the voices; a note says so).
 - find: Palette | Star field | Trail | Bloom | Links
+- test: plate.test.mjs :: Detail caps the sand at 6000, 4000, 2500 and 1200 grains, and every frame is finite at 88 voices
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
 - test: simulation.test.mjs :: names and visuals do not interrupt held notes, tempo edits preserve cycle position
 
 ### DETAIL · Detail (how much the stage draws)
 - where: desktop and phone: Visuals → Color & light (every arrangement)
-- does: Auto (default), Full or Light, kept on this device and never in the scene. Full draws everything at today's look; in the Conversation view the newest 89 seeds are at full strength and older ones dim to a floor, reflections show for the newest 89 notes and threads look back 89 notes. Light draws fewer bass current filaments, harmony waves and stars, uses a lower pixel ratio on touch screens (these two cost the most), dims older seeds sooner, keeps reflections and threads to the newest 34 notes and hides the lattice's note names and dots. Auto steps down one level at a time while frames run long (median over 22 ms): the background first, then the pixel ratio, then the flower; it probes back up, waiting longer after each failed probe; steps that gain nothing carry on down, and if even Light gains nothing (a 30 Hz display) it returns to Full. Captures and recordings always draw in full. Long sessions stay bounded: conversations are cached four per scene and twelve in all, and the ?debug readout lists voices, strikes, recent strikes, cached conversations and what the Conversation view drew.
+- does: Auto (default), Full or Light, kept on this device and never in the scene. Full draws everything at today's look; in the Conversation view the newest 89 seeds are at full strength and older ones dim to a floor, reflections show for the newest 89 notes and threads look back 89 notes. Light draws fewer bass current filaments, harmony waves and stars, and Plate's sand from 6000 grains at Full down to 4000, 2500 and 1200 (and fewer glowing lines at once), uses a lower pixel ratio on touch screens (these two cost the most), dims older seeds sooner, keeps reflections and threads to the newest 34 notes and hides the lattice's note names and dots. Auto steps down one level at a time while frames run long (median over 22 ms): the background first, then the pixel ratio, then the flower; it probes back up, waiting longer after each failed probe; steps that gain nothing carry on down, and if even Light gains nothing (a 30 Hz display) it returns to Full. Captures and recordings always draw in full. Long sessions stay bounded: conversations are cached four per scene and twelve in all, and the ?debug readout lists voices, strikes, recent strikes, cached conversations and what the Conversation view drew.
 - find: Detail
 - test: memory.test.mjs :: Auto detail steps down while frames run long, probes back up with backoff and leaves a 30 Hz display alone
+- test: plate.test.mjs :: Detail caps the sand at 6000, 4000, 2500 and 1200 grains, and every frame is finite at 88 voices
 - test: memory.test.mjs :: the Conversation view keeps every seed and caps reflections and threads at every detail level
 - test: memory.test.mjs :: the conversation caches keep a few conversations however long the session or however many seeks
 - test: memory.test.mjs :: playing straight through builds each conversation once: the cap never makes playback rebuild one
@@ -1125,7 +1129,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### CHAINS · Chains
 - where: desktop and phone: Visuals → Color & light (both arrangements)
-- does: A switch, off by default: Individual voices thread each voice group (the melody as one group without voice groups) on one thin, faint line in the group's colour, in lane order, low to high with Low inside, under the bodies; Bass voices stay out. Repeating groups show each group's strand, the line Links draws, even with Links at zero. Saved with the scene and carried by Keep look; only the drawing moves.
+- does: A switch, off by default: Individual voices thread each voice group (the melody as one group without voice groups) on one thin, faint line in the group's colour, in lane order, low to high with Low inside, under the bodies (on Plate, through the group's wheels round the plate); Bass voices stay out. Repeating groups show each group's strand, the line Links draws, even with Links at zero. Saved with the scene and carried by Keep look; only the drawing moves.
 - find: Chains
 - test: visual-layout.test.mjs :: Chains thread each voice group once, low to high, and change nothing else
 - test: visual-layout.test.mjs :: Chains add one short path per voice group at 88 voices
@@ -1140,15 +1144,24 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### VIEWS · Individual views
 - where: desktop: Visuals and the shape palette · phone: Visuals and Scene panel
-- does: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade and Spokes (each voice moves in and out along its own spoke and plays at the rim of its band, low notes near the centre; copies of a voice group are arms evenly round the centre; Follow geometry adds the hub end; View rhythm keeps the plain gate there; bass voices breathe on short spokes inside); Orbit flattening (Visuals → Camera & depth) tilts the rings on Orbits, with a note on other views and with Path intersections, and a note that the full 3D camera is in Repeating groups; switching keeps the music running.
+- does: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes (each voice moves in and out along its own spoke and plays at the rim of its band, low notes near the centre; copies of a voice group are arms evenly round the centre; Follow geometry adds the hub end; View rhythm keeps the plain gate there; bass voices breathe on short spokes inside) and Plate (cymatics: each voice is a small wheel at the edge of a square plate and plays as it touches it, with exactly Orbits' strike times; each voice rings one standing-wave pattern of the plate, the bass the simplest and the melody more intricate as pitch rises, following Pitch layout; sand gathers on the still lines of the patterns struck lately, each fading with the note's release, so the figure morphs as the voices move and blooms into one rich, mirrored figure when they meet; the struck pattern's lines glow in its voice's colour; Copies share rings lets copies ring one pattern; past 36 voices neighbouring voices share a pattern; Chains threads each group's wheels round the plate and Links draws nothing there; Follow geometry adds the far side of each wheel; never drawn by Randomize or Discovery, kept by Keep look and Keep rhythm; Detail sets the grains of sand); Orbit flattening (Visuals → Camera & depth) tilts the rings on Orbits, with a note on other views and with Path intersections, and a note that the full 3D camera is in Repeating groups; switching keeps the music running.
 - find: View | Orbit flattening
-- test: studio.browser.mjs :: all seven individual views, five trigger choices, typed rhythms and instrument menus are reachable
+- test: studio.browser.mjs :: all eight individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: markers.test.mjs :: geometry uses reversals on strings, symmetry axes on curves and landings in Cascade
 - test: spokes.test.mjs :: Spokes strikes exactly as pinned under every Note trigger
 - test: spokes.test.mjs :: Spokes plays once a turn at the rim, rim and hub under Follow geometry, and keeps the plain gate under View rhythm
 - test: spokes.test.mjs :: Spokes lanes: rims rise with pitch along each arm, every strike lands on its rim, the bass sits inside
 - test: spokes.test.mjs :: Spokes arms: copies sit evenly round the centre and, with Copies share rings, at equal rims
 - test: spokes.test.mjs :: Spokes at 88 voices: every voice on its own spoke and band, one finite frame with a ring per band
+- test: plate.test.mjs :: Plate strikes exactly as pinned under every Note trigger
+- test: plate.test.mjs :: Plate strikes as Orbits does under every Note trigger, for presets and Discovery v6
+- test: plate.test.mjs :: Plate modes: the bass the simplest, the melody rising with pitch along each group, copies sharing a mode with Copies share rings
+- test: plate.test.mjs :: Plate wheels sit outside the plate, apart, and every strike is drawn where its wheel touches the plate
+- test: plate.test.mjs :: the sand is a function of the beat: the same beat gives identical grains, however it is reached
+- test: plate.test.mjs :: after a strike the sand gathers on the struck mode’s nodal lines
+- test: plate.test.mjs :: the plate blooms when the voices meet, and only then
+- test: plate.test.mjs :: Plate is saved and validated, never drawn by Randomize or Discovery, and Keep look and Keep rhythm from it recall exactly
+- test: studio.browser.mjs :: Plate: choose it, play, the strikes ring the plate and the sand moves, and it survives a reload
 - test: spokes.test.mjs :: Spokes is saved and validated, and Keep look from a Spokes scene builds a scene that recalls exactly
 - test: view-rhythms.test.mjs :: under Play point the four rotary views strike identically, and Pendulums and Strings match each other at twice the rate
 - test: view-rhythms.test.mjs :: Long Arc strikes per cycle match the views plan table

@@ -3,7 +3,7 @@ import type {Geometry,Score} from '../engine/score.ts'
 import {conversationDefaults} from '../engine/iris.ts'
 import {harmonographDefaults} from '../engine/pendulum.ts'
 
-const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes']
+const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes','Plate']
 const tau=Math.PI*2
 function loop(f:(a:number)=>number[],segments=96){
   return Array.from({length:segments+1},(_,j)=>f(j*tau/segments).join(',')).join(' ')
@@ -25,6 +25,8 @@ export function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'|'Rosette'}){
         const a=k*Math.PI/3-Math.PI/2,r=[15,9,13,7,15,10][k]
         return <g key={k}><path d={'M'+(3*Math.cos(a)).toFixed(2)+' '+(3*Math.sin(a)).toFixed(2)+'L'+(17*Math.cos(a)).toFixed(2)+' '+(17*Math.sin(a)).toFixed(2)}/>{dot(r*Math.cos(a),r*Math.sin(a))}</g>
       })}</>
+      // A square plate, its sand on a figure's lines (the diagonals and a ring), and a wheel at its edge.
+      case 'Plate':return <><rect x="-13" y="-13" width="26" height="26"/><path d="M-10 -10L10 10M10 -10L-10 10" strokeWidth="1"/><circle r="6.5" strokeWidth="1"/><circle cx="18" cy="0" r="3.2" strokeWidth="1"/>{dot(14.8,0)}</>
       case 'Circle':return <><circle r="15"/>{dot(0,-15)}{dot(15,0)}{dot(0,15)}{dot(-15,0)}</>
       case 'Polygon':return <><polygon points={loop(a=>[16*Math.cos(a),16*Math.sin(a)],8)}/>{dot(0,-16)}</>
       case 'Petals':return <polygon points={loop(a=>{const r=12+4*Math.cos(6*a);return [r*Math.cos(a),r*Math.sin(a)]})}/>

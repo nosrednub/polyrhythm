@@ -84,6 +84,7 @@ The studio ships with twenty built-in scenes (Composition, top left; Scene on ph
 - **Many Voices, One Breath**: forty-eight voices on Spokes. A slow breath at the centre sets the chords; six arms play one pendulum wave round the circle in turn, with starlight on the edge, over a 12-minute cycle ([notes](docs/compositions/many-voices-one-breath.md)).
 - **Between the Words**: a Conversation. Rings that agree make a voice, with canons echoing it; each conversation ends with a singing bowl and a held silence, then the next begins.
 - **Pendulum Garden**: a Harmonograph. Damped pendulums draw with three pens, each ringing two notes where it crosses the centre lines; every drawing turns, shrinks and settles, then the pendulums are swung again on the next chord.
+- **Singing Sand**: fourteen voices on Plate. Each is a small wheel at the edge of a ringing plate; sand gathers on the lines of the patterns just struck, simple for low notes and intricate for high ones, and blooms into one figure when the voices meet ([notes](docs/compositions/singing-sand.md)).
 - **Sixfold**: an example of repeating groups, a phrase copied around a path with gentle drift.
 - **Five · Seven · Eleven** and **Three against Two**: classic polyrhythms you can hear clearly.
 
@@ -174,7 +175,7 @@ To open a number someone told you, type it into **Open discovery #** at the top 
 
 The left rail offers three ways of arranging a scene, and you can switch between them at any time. Each arrangement keeps its own edits.
 
-- **Individual voices** gives every voice its own speed and trigger. It has seven views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade and Spokes. Changing the view during playback keeps the music running.
+- **Individual voices** gives every voice its own speed and trigger. It has eight views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes and Plate, where sand gathers on the lines of a ringing plate. Changing the view during playback keeps the music running.
 - **Repeating groups** takes a short phrase of notes and copies it around a path: Circle, Polygon, Star, Petals or Pendulum. You choose how many groups, copies and notes there are, the note order, the spacing and how much the notes and groups drift apart. These paths can be shown in 2D or as an interactive 3D scene: drag the stage, or turn **Camera tilt** and **Camera turn** in Visuals. **Strike line** (in Visuals) can be Curved or Straight. Straight lines every note up on one line at the moment it strikes, so you can see a sound coming.
 - **Conversation** (the Iris tile) turns rings of whole-number speeds round a vertical line. The voice sings only where enough rings cross the line together (**Agreement**), chosen by a seeded voice-leading draw (**Temperature**), with up to four **Canons**. A conversation lasts a set number of notes (**Context length**), then a singing bowl, a silence and the next one. Visuals draws each note as a seed on a spiral (**Spiral angle**), with **Attention threads** and the **Lattice** of chords behind.
 
