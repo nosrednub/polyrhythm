@@ -94,7 +94,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### WORKSPACE-LAYOUT · Studio layout and editor tabs
 - where: desktop: scene rail (left), stage (centre), editor (right) with tabs Feel, Rhythm, Parts, Music, Mix, Visuals · phone: stage on top, one panel at a time above the dock
-- does: The same six editor tabs in every scene; transport and save actions stay visible at common window sizes. The header is one line on desktop: Find a tool never narrows below 175 px, and below 1360 px the extra header tools move behind ⋯ (PHONE-TOOLS).
+- does: On desktop the scene rail and the editor are soft, rounded cards beside the stage. The same six editor tabs in every scene; transport and save actions stay visible at common window sizes. The header is one line on desktop: Find a tool never narrows below 175 px, and below 1360 px the extra header tools move behind ⋯ (PHONE-TOOLS).
 - controls: Feel | Rhythm | Parts | Music | Visuals | Orbits
 - test: studio.browser.mjs :: navigation remains available when moving between compositions
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
