@@ -18,9 +18,9 @@ const notes=['Pick an arrangement and a view or path. The stage changes as you c
 type Set=<K extends keyof MakeChoices>(key:K,value:MakeChoices[K])=>void
 export function Maker({making:m,score,set,go,skip,finish,cancel,listen}:{making:Making;score:Score;set:Set;go:(step:number)=>void;skip:()=>void
   finish:()=>void;cancel:()=>void;listen:(sound:Instrument,low:boolean)=>void}){
-  const c=m.choices,a=arrangementOf(c.shape)??(score.conversation?'Conversation':score.ensemble?'Patterns':'Voices')
+  const c=m.choices,a=arrangementOf(c.shape)??(score.conversation?'Conversation':score.harmonograph?'Harmonograph':score.ensemble?'Patterns':'Voices')
   // What applies is judged on the motion chosen, or the one drawn when it is left open.
-  const shown={...c,shape:c.shape??(score.conversation?'Iris' as const:score.ensemble?score.ensemble.path:score.view??'Orbits')}
+  const shown={...c,shape:c.shape??(score.conversation?'Iris' as const:score.harmonograph?'Rosette' as const:score.ensemble?score.ensemble.path:score.view??'Orbits')}
   const why=(what:Parameters<typeof unavailableChoice>[1])=>unavailableChoice(shown,what)
   // A choice row: Any (drawn) and each option; a reason disables an option.
   const chips=<K extends keyof MakeChoices>(key:K,options:readonly {value:MakeChoices[K];label:string;why?:string}[],any=true)=>
@@ -30,7 +30,7 @@ export function Maker({making:m,score,set,go,skip,finish,cancel,listen}:{making:
       {[...new Set(options.map(o=>o.why).filter(Boolean))].map(w=><p key={w} className="makeWhy">{w}</p>)}</div>
   const tile=(shape:MakeShape)=><button key={shape} aria-label={'Motion '+shape} aria-pressed={c.shape===shape} onClick={()=>set('shape',shape)}><Glyph name={shape}/>{shape}</button>
   const [lo,hi]=voiceRange(a)
-  const voices=score.conversation?score.conversation.rings.length:score.ensemble?score.ensemble.notes*score.ensemble.groups:score.count
+  const voices=score.conversation?score.conversation.rings.length:score.harmonograph?score.harmonograph.pens:score.ensemble?score.ensemble.notes*score.ensemble.groups:score.count
   const groups=score.conversation?score.conversation.canons+1:score.ensemble?score.ensemble.groups:Math.max(1,score.ladderGroups?.filter(g=>g.kind!=='spread'||g.above).length??1)
   const slider=(key:'voices'|'groups',label:string,min:number,max:number,now:number)=>
     <MakeSlider key={key+label} label={label} min={min} max={max} now={now} value={c[key]} commit={v=>set(key,v)}/>
@@ -58,9 +58,14 @@ export function Maker({making:m,score,set,go,skip,finish,cancel,listen}:{making:
       <small>Individual voices</small><div className="shapes makeTiles">{makeViews.map(tile)}</div>
       <small>Repeating groups</small><div className="shapes makeTiles">{makePaths.map(tile)}</div>
       <small>Conversation</small><div className="shapes makeTiles">{tile('Iris')}</div>
+      <small>Harmonograph</small><div className="shapes makeTiles">{tile('Rosette')}</div>
       <button className="makeAny" aria-pressed={!c.shape} onClick={()=>set('shape',undefined)}>Any motion</button>
     </>}
-    {step===1&&<>
+    {step===1&&a==='Harmonograph'&&<>
+      {slider('voices','Pens',lo,hi,voices)}
+      <p className="makeSummary">Now: {voices} {voices>1?'pens':'pen'}, each drawing its own figure. Symmetry and more are in Visuals.</p>
+    </>}
+    {step===1&&a!=='Harmonograph'&&<>
       {slider('voices',a==='Conversation'?'Rings':a==='Patterns'?'Notes':'Voices',lo,hi,voices)}
       {slider('groups',a==='Conversation'?'Voice and canons':'Groups',1,a==='Conversation'?5:6,groups)}
       {a==='Conversation'?<><small>Ring family</small>{chips('rings',ringFamilies.map(r=>({value:r,label:r})))}</>:<>

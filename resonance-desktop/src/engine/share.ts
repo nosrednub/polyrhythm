@@ -141,9 +141,10 @@ export function sceneOf(link:Link,volume:number):Score{
   check(scene)
   return scene
 }
-// Two scenes are the same for sharing when only the listener's volume differs.
+// Two scenes are the same for sharing when only the listener's volume differs
+// (a stacked shape layer keeps a copy of it, which plays no part).
 function same(a:Score,b:Score){
-  const plain=(s:Score)=>JSON.stringify(fresh({...s,volume:0}))
+  const plain=(s:Score)=>JSON.stringify(fresh({...s,volume:0,...s.stack?{stack:s.stack.map(l=>l.content?{...l,content:{...l.content,volume:0}}:l)}:{}}))
   return plain(a)===plain(b)
 }
 // The link for the open scene, and whether it rebuilds the scene exactly.

@@ -130,11 +130,11 @@ const tips:Record<string,string>={
   Favorite:'Save this exact scene in Favorites. A filled star removes that saved copy when clicked.',
   Favorites:'Open a full snapshot, including your edits, mix and speed.',
   'Recent discoveries':'Return to a recent shuffle even if you forgot its number.',
-  'Open discovery':'Type the number from a Discovery title and choose its version (the tag beside the title, such as v6) to open that exact scene in any browser. You can also paste a link someone shared.',
+  'Open discovery':'Type the number from a Discovery title and choose its version (the tag beside the title, such as v7) to open that exact scene in any browser. You can also paste a link someone shared.',
   Share:'Copy or send a link that opens this scene in another browser. An unedited discovery, random scene or built-in composition gets a short link; any other scene goes whole in the link, edits and sounds included. A scene too long for a link goes by Export backup.',
   'Copy link':'Copy the link to the clipboard. You can also select the link above and copy it.',
   'Discovery number':'Enter the number from a Discovery title. It recreates the unedited scene at your current master volume.',
-  'Discovery version':'v6, the newest, builds every new Shuffle from one of eight structures on six views and every path, each starting as one line or evenly spaced arms and returning there exactly. Choose v5, v4, v3, v2 or v1 for a number saved before; a link without a version opens v5.',
+  'Discovery version':'v7, the newest, builds every new Shuffle from v6’s eight structures on every view (Spokes too) and path, or a Conversation or a Harmonograph, with harmony walks, a bass that changes the chord, Space & depth by mood, Start Together and two points on swinging views. Choose v6, v5, v4, v3, v2 or v1 for a number saved before; a link without a version opens v5.',
   'Recall discovery':'Rebuild this discovery number with the selected generator version at your current master volume.',
   'Export backup':'Download the current scene, favorites, recent discoveries and saved presets in one local file.',
   'Saved scenes':'Choose one of your saved presets or favorites to rename or delete. Built-in compositions cannot be changed.',
@@ -373,7 +373,7 @@ export function Hint({name}:{name:string}){
 
 // New scene (Maker.tsx): its steps and buttons, which share names with editor controls.
 const makerSteps:Record<string,string>={
-  Motion:'Choose how the scene moves: a view for Individual voices, a path for Repeating groups, or Iris for a Conversation. Any lets it be drawn.',
+  Motion:'Choose how the scene moves: a view for Individual voices, a path for Repeating groups, Iris for a Conversation or Rosette for a Harmonograph. Any lets it be drawn.',
   Voices:'Set how many voices (notes, or rings) and groups, and how copies sit: evenly spaced arms, a mirrored pair on Pendulums or Strings, or octave copies that run faster outside.',
   Meeting:'Calm keeps the calm bar; Lively plays half as fast again; a long journey takes a longer cycle. Start and strike points shape how the voices meet.',
   Harmony:'Choose the key, a mood and its progressions, or a Harmony walk that moves the chords one smooth step at a time. The bass can change the chords on its strikes.',

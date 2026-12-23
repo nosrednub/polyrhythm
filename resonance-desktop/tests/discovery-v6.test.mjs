@@ -31,14 +31,14 @@ const layerOf=s=>s.stack?.find(a=>a.id)
 // Each layer as it plays (artClock): the main scene first.
 const played=s=>(s.stack??[{id:0}]).map(a=>a.id?artClock(s,a).score:s)
 
-test('v6 is deterministic, Shuffle and Recall use it, v5 and older still recall as before',()=>{
+// Shuffle moved to v7 (discovery-v7.test.mjs); v6 numbers recall as v6.
+test('v6 is deterministic, Recall keeps it, v5 and older still recall as before',()=>{
   const a=discoveryV6(41207,40)
   discoveryV6(3,9);surprise(12);discoveryV5(41207,40)
   assert.deepEqual(discoveryV6(41207,40),a)
-  assert.deepEqual(recallDiscovery(41207,40),a)
   assert.deepEqual(recallDiscovery(41207,40,6),a)
   assert.equal(a.discoveryVersion,6)
-  assert.equal(surprise(33).discoveryVersion,6)
+  assert.equal(surprise(33).discoveryVersion,7)
   assert.equal(recallDiscovery(41207,40,5).discoveryVersion,5)
   for(const bad of [-1,12.5,100000,NaN])assert.throws(()=>discoveryV6(bad,50))
 })

@@ -17,7 +17,7 @@ const sixfold=presets.find(p=>p.name==='Sixfold')
 const pattern=s=>s.ensemble?s:s.stack.find(a=>a.content?.ensemble).content
 const points=(s,gates,gateRotate)=>({...s,ensemble:{...s.ensemble,...gates>1?{gates}:{},...gateRotate?{gateRotate}:{}}})
 const pinned=JSON.parse(readFileSync(new URL('./fixtures/ensemble-gates.json',import.meta.url),'utf8'))
-const scenes={Sixfold:sixfold,...Object.fromEntries([21,56,63,252,266].map(n=>['v6 '+n,pattern(discoveryV6(n,55))])),'v6 14184 Halo':pattern(recallDiscovery(14184,6))}
+const scenes={Sixfold:sixfold,...Object.fromEntries([21,56,63,252,266].map(n=>['v6 '+n,pattern(discoveryV6(n,55))])),'v6 14184 Halo':pattern(recallDiscovery(14184,6,6))}
 const strikes=(s,from,to)=>crossings(s,from,to).map(h=>[h.i,h.k,round(h.beat)])
 
 test('absent points per lap: Sixfold and v6 patterns strike exactly as pinned',()=>{
@@ -115,7 +115,7 @@ test('strike rate grows with the points, and Sixfold with Two points meets the c
 })
 
 test('14184: Two points on the Halo pendulum strike at both ends, keep the calm bar and load from a backup',()=>{
-  const d=recallDiscovery(14184,6),halo=d.stack.findIndex(a=>a.content?.ensemble)
+  const d=recallDiscovery(14184,6,6),halo=d.stack.findIndex(a=>a.content?.ensemble)
   const s={...d,stack:d.stack.map((a,j)=>j===halo?{...a,content:points(a.content,2)}:a)}
   const content=s.stack[halo].content,p=content.ensemble,B=cycleBeats(content)
   assert.equal(p.path,'Pendulum')

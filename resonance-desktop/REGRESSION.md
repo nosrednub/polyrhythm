@@ -215,6 +215,24 @@ A deliberate change to this preset after the user's feedback: the arms should be
   - discovery and discovery-v4 test an invalid version with 7 instead of 6.
   - visual-layout's helpers moved to tests/layout-helpers.mjs, shared with discovery-v6.
 
+## Discovery v7: Shuffle default changes to v7 (2026-12-22)
+
+- **Shuffle default changes from v6 to v7.** A new generator, not a change to v6. v1–v6 numbers, fixtures and recall are unchanged (`tests/fixtures/discovery-v1.json` to `-v6.json` byte-identical). Saved scenes, favorites and backups keep their own data.
+- **What v7 draws.** Everything v6 does, plus Conversation and Harmonograph scenes (about a tenth of shuffles each), Spokes in every voices family, Hexatonic or Octatonic harmony walks (about a sixth, never on patterns), a bass that changes the chord with Cycle arc or Meetings dynamics, Space & depth by mood on every scene, Start Together on rotations and Two points · both sides on Pendulums and Strings (docs/musicality.md, "Structure (Discovery v7)"). No view, path or kind passes 15 %.
+- **Steering.** Mood and key may still draw the new kinds. An arrangement, a notes range, a kit (Keep sound or look) or Keep rhythm asks for voices or patterns, so those never draw them. Keep sound reads a Conversation's parts and a Harmonograph's pens as bands (kits.ts `soundOf`); before, it read the hidden voice layers.
+- **Library and links.** Version defaults to v7 and is built from the shared version list (labels as Open discovery's, "v6 · shuffles before v7"). Favorites and Recent discoveries name a Conversation or Harmonograph. A link without v (`?d=12345`) keeps opening the v5 scene.
+- **Share exactness.** A stacked shape layer keeps a copy of the volume it was shuffled at; Share now ignores it when it checks that a link rebuilds the scene exactly, so a v6 or v7 stacked scene at another volume still links as exact. Nothing that plays changes.
+- **Validation** accepts `discoveryVersion` 7, with options, a kept structure and kits. Older builds refuse a v7 scene in a backup, as they refuse any newer version.
+- **Portable player** bundles `engine/walk` (v7 draws harmony walks).
+- **More like this** reads a Conversation's size as its rings and a Harmonograph's as two notes a pen (shuffle.ts `sizeOf`).
+- **New scene** gains a Rosette tile (a Harmonograph with Pendulum Garden's calm figure). Every other step and choice is as before.
+- **Tests that moved.**
+  - The Shuffle tests in shuffle.test, share.test, depth.test and studio.browser now expect v7 and some were renamed in docs/FEATURES.md; `plain Shuffle passes no options` and the steered calm-bar test build v7.
+  - discovery, v4, v5 and v6 tests expect `surprise` to give v7; v6 no longer claims the default; discovery and discovery-v4 test an invalid version with 8.
+  - lap-points and memory recalled 14184 with the default version; they now ask for v6 explicitly (the Halo scene they test).
+  - depth.test: a plain v7 shuffle draws its own Space & depth by mood, so the check is now that it is not the kept one.
+  - layout-helpers' `reach` reads a Spokes lane's rim.
+
 ## New scene kind and built-in preset: Conversation, Between the Words (2026-12-22)
 
 A deliberate addition. Conversation is a third arrangement beside Individual voices and Repeating groups (`score.conversation`, optional: a scene without it sounds and looks exactly as before). Between the Words is appended after Many Voices, One Breath, so every existing preset keeps its place and data. Notes: [docs/compositions/between-the-words.md](../docs/compositions/between-the-words.md).

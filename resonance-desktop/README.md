@@ -2,7 +2,7 @@
 
 **Live site:** https://nosrednub.com/resonance/ (portable player: https://nosrednub.com/resonance/player.html). See the [repository README](../README.md) for an overview with screenshots.
 
-Version 0.10.0 includes shape layers, custom paths, editable chord voicings, the pattern builder, interactive 3D, two-way transport speed, bass-linked background motion, reproducible discoveries and backup files. Since then (not yet versioned): the Feel tab, Night mode, Shuffle with Discovery v6 and Shuffle options, Randomize, rendered instruments, up to 88 voices, Pitch layout and Melody shape, the progression writer and Harmony walk, Resonance and Space & depth, strike points per turn and per lap, Start Together or Apart, the Spokes view and View rhythm, Bass voices, the Conversation arrangement, the Layers panel, hideable side panels, an installable mobile web app and the musicality checker. [ROADMAP.md](ROADMAP.md) owns the full product scope. [HANDOFF.md](HANDOFF.md) records verification and next actions.
+Version 0.10.0 includes shape layers, custom paths, editable chord voicings, the pattern builder, interactive 3D, two-way transport speed, bass-linked background motion, reproducible discoveries and backup files. Since then (not yet versioned): the Feel tab, Night mode, Shuffle with Discovery v7 and Shuffle options, Randomize, rendered instruments, up to 88 voices, Pitch layout and Melody shape, the progression writer and Harmony walk, Resonance and Space & depth, strike points per turn and per lap, Start Together or Apart, the Spokes view and View rhythm, Bass voices, the Conversation arrangement, the Layers panel, hideable side panels, an installable mobile web app and the musicality checker. [ROADMAP.md](ROADMAP.md) owns the full product scope. [HANDOFF.md](HANDOFF.md) records verification and next actions.
 
 ## Play immediately
 
@@ -27,7 +27,7 @@ These steps use the newest tools. They work the same on a phone: the tabs are in
 2. **Shuffle options.** Press the **▾** next to Shuffle. Choose a **Mood** (Any, Dawn, Night, Tide, Glass, Ember or Cathedral), an **Arrangement** (Voices · own speeds or Patterns · repeated phrase) and a **Notes** range, and press **Shuffle now**. **Keep key**, **Keep sound**, **Keep look** and **Keep rhythm** carry parts of the open scene into the next one. **More like this** keeps the mood, arrangement, key and size with a new number. **Add as layer** stacks a lighter shuffle on this scene as a shape layer, in the same key and chords; Undo removes it. **←** and **→** step through the last 30 scenes you opened, edits included. The options are kept in this browser and stored on each new scene, so Library recalls its number with them.
 3. **Randomize.** Press **Randomize** beside Shuffle (or the **D** key). Every setting in every tab is drawn at random, and the status says *Random: not checked for calm*. Master volume stays where it was. Press it again, Shuffle, or adjust what you hear; **←** returns to the scene before. The Keep toggles in Shuffle options apply. Share sends `?r=<number>&rv=1`, which rebuilds the same scene anywhere.
 4. **New scene.** Press **New scene** beside Shuffle. Six steps take the editor panel while the stage keeps playing: how it moves (a view, a path or Iris), voices and symmetry (groups as arms, a mirrored pair or octave copies), how they meet (Calm, Lively or Long journey, Start, strike points), harmony (key, mood, a progression or a Harmony walk, a bass that changes the chords), sounds (▶ plays each family) and colour and light. Each choice changes the scene at once and is one Undo step; **Skip** leaves a step to chance; the badge says Calm or Lively. **Finish** keeps it as a normal scene with every tab editable; **Cancel** returns to the scene you had.
-5. **Recall a number.** In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Ember Road*, 29 pendulums. Version is v6; choose v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v5 1234 is *Lamplighter*, v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** beside Favorite for a link (`?d=1234&v=6`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
+5. **Recall a number.** In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Ember Road*, 29 pendulums. Version is v7; choose v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v5 1234 is *Lamplighter*, v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** beside Favorite for a link (`?d=1234&v=7`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
 6. **Night mode.** Press **Night mode** in the top bar. Choose **Screen saver**, **Wind down** or **Sleep sounds**, a timer and the picture (Warm colours, Black background, Clock; Sound for Screen saver), then Start. Tap the screen to show Brightness, Volume and Exit Night; the controls fade after five seconds.
 7. **88 voices.** Choose Long Arc, then Orbits on the left. In Rhythm set **Orbital voices** to 88 and press Play. Low notes are on the inner orbits and the bass on its own outer lane. Phones offer up to 48.
 8. **Strike points and Start.** In Long Arc, open Rhythm → Strike points and choose **Two points · both sides**: each figure now strikes on the left too. Under Cycle & tempo set **Start** to Apart and press Restart to watch the voices come together.
@@ -57,9 +57,22 @@ While Night is on, every note starts softly, very high notes drop an octave, a l
 
 Randomize draws from every setting instead of a curated structure, with no calm bar. Each tab's choices are drawn evenly over what its controls offer: the arrangement half and half, then each view (Individual voices) or path (Repeating groups) evenly. Sizes and times are drawn evenly by ratio (as many from 8 to 80 as from 80 to 800): voice count 2 up to the device cap, cycle 8 s to an hour, lap 8–600 s, attack and release. Turns are whole numbers in one of four shapes (a run, any numbers, harmonics, one speed) sized by a density of 0.3–24 strikes a second; a draw busier than about 40 strikes a second stretches its cycle, then thins its turns. Angular coincidence and Path intersections are drawn with at most 32 voices. A long cycle keeps at most about 8,000 turns, so the Rhythm tab stays quick; a draw under 0.3 strikes a second plays on a shorter cycle, and a pattern's first note comes within 12 s, so every scene sounds in its first minute. Added shapes are held to 10 strikes a second each as they play. Levels stay in bands: Struck notes 90–180%, Ambience and Effects 20–80%, voices and groups 40–100%, shapes 40–90%. Mute, solo, hidden and Master volume are never drawn. A quarter of scenes add one or two shapes, which share the voice cap. Each part of a scene draws from its own seeded stream, so keeping one part (Keep rhythm, say) leaves the others as the plain number draws them. The version (`rv`) and the stored options (`randomOptions`: the phone's voice cap and any kept key, sound, look or rhythm) rebuild the scene; a change to the generator must be a new version.
 
-### Shuffle · Discovery v6
+### Shuffle · Discovery v7
 
-Each shuffle draws one of eight structures, then a view or path for it, so every view and path turns up. No single one passes a fifth of shuffles.
+v7 keeps all of v6 (below) and adds:
+- **Conversation** scenes (about a tenth): 6–14 rings of one family turning whole times a phrase, the voice singing where enough rings agree (the agreement chosen for 10–22 notes a phrase), Temperature 20–70, up to three canons, Ticks off, a golden, 120° or 144° spiral.
+- **Harmonograph** scenes (about a tenth): one to four pens on a ratio set, a figure turn, crossings or turns, the bass pen, symmetry and a line fade; each drawing is one chord.
+- **Spokes** in every voices family.
+- **Harmony walks**, Hexatonic or Octatonic, on about a sixth of scenes: the clean ladder and the conducting bass are built on the walk's chords, and melody voices follow each chord's own scale.
+- **Bass voices that change the chord**, swelling over the cycle (Cycle arc) or at the meetings.
+- **Space & depth** drawn for the mood: a wide, shimmering room for Cathedral, close reflections for Ember.
+- **Start Together** on rotations, and **Two points · both sides** on Pendulums and Strings, where the chord follows the bass to the ends of the swing.
+
+No view, path or kind passes 15 % of shuffles. Mood and key may still give a Conversation or Harmonograph; an arrangement, a notes range, Keep sound, look or rhythm ask for voices or patterns.
+
+### Discovery v6 (shuffles before v7)
+
+Each v6 shuffle drew one of eight structures, then a view or path for it (every view but Spokes, every path). No single one passed a fifth of shuffles.
 - **Rotations:** copies of one wave set out as evenly spaced arms, or as a mirrored fan on Pendulums and Strings.
 - **Octaves:** waves at 2, 3 or 4 times the speed, which line up that many times a cycle.
 - **Drone:** two or three low voices on the chord clock's own polyrhythm, under waves.
@@ -105,7 +118,7 @@ On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhy
 
 ## Musicality checker
 
-`node scripts/musicality.mjs all --seeds 40` reports every preset and 40 Shuffle numbers per version, worst first. `node scripts/musicality.mjs preset "Long Arc"` and `node scripts/musicality.mjs discovery 1234` report one scene. The engine tests hold every preset (except Ember Dance, which is deliberately lively) and Shuffle v3, v4, v5 and v6 to the calm bar (a v6 scene's shape layers heard together), and presets with voice groups and Shuffle v5 to rising sweeps; v1 and v2 misses are recorded ceilings. See [../docs/musicality.md](../docs/musicality.md).
+`node scripts/musicality.mjs all --seeds 40` reports every preset and 40 Shuffle numbers per version, worst first. `node scripts/musicality.mjs preset "Long Arc"` and `node scripts/musicality.mjs discovery 1234` report one scene. The engine tests hold every preset (except Ember Dance, which is deliberately lively) and Shuffle v3 to v7 to the calm bar (a v6 or v7 scene's shape layers heard together), and presets with voice groups and Shuffle v5 to rising sweeps; v1 and v2 misses are recorded ceilings. See [../docs/musicality.md](../docs/musicality.md).
 
 ## Design a composition
 
@@ -177,8 +190,8 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/panels.ts keeps which desktop side panels are hidden (`resonance.panels.v1`); App.tsx applies it as the rail-hidden and editor-hidden classes.
 - src/components/Jump.tsx owns the Jump to row at the top of the long tabs; Controls.tsx marks each section with `section(label)`.
 - src/components/Night.tsx, src/engine/night.ts and src/engine/nightScene.ts own Night mode: the sheet, the gentle profile, the timer and the descent.
-- src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v6.
-- src/components/Maker.tsx and src/engine/create.ts own New scene: makeScene builds a scene from the six steps' choices with Discovery v6's builders (steeredV6 in discovery.ts), retrying a few seeds for calm choices.
+- src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v7.
+- src/components/Maker.tsx and src/engine/create.ts own New scene: makeScene builds a scene from the six steps' choices with Discovery v6's builders (steeredV6 in discovery.ts), or a Conversation (Iris) or Harmonograph (Rosette), retrying a few seeds for calm choices.
 - src/engine/share.ts and src/components/OpenDiscovery.tsx own share links, Share and Open discovery #.
 - src/engine/randomize.ts owns Randomize (generator v1, seeded and pinned by tests/fixtures/random-v1.json); src/engine/shuffle.ts builds its request from the Keep toggles (randomRequest, buildRandom).
 - src/engine/instruments.ts renders the instruments; src/engine/musicality.ts is the checker.
