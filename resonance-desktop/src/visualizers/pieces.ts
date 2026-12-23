@@ -1,6 +1,7 @@
 import {palettes,keys,chordAt,playbackBpm,type Score} from '../engine/score.ts'
 import {pieceNow,pieceScene,pieceAudible,pieceLayer,pieceVoices,piecePart,pieceBaked,pieceSource,pedalAt,type PieceStrike} from '../engine/pieces.ts'
 import {pieceLanes,pieceVoiceLane,pieceNames} from '../engine/piece.ts'
+import {artLayers} from '../engine/art.ts'
 import {heldName} from '../engine/chords.ts'
 import {liveNotes,liveHeld} from '../engine/perform.ts'
 import {plateModes,plateTail,drawPlate,type PlateHit} from './plate.ts'
@@ -121,8 +122,13 @@ export function drawPieces(c:CanvasRenderingContext2D,s:Score,b:number,R:number,
   c.save()
   if(view==='Ground clock')groundClock(c,s,b,R)
   else if(view==='Lake'){
-    const bpm=playbackBpm(s),cols=pieceColours(s)
-    drawLake(c,s,b,w,h,detail,{cols,live:liveColour,span:pieceSpan(s),notes:(from,to)=>[...pieceStrikes(s,from,to),...liveStrikes(b,bpm,from).map(e=>({...e,i:cols.length,ring:e.d,live:true}))]})
+    const bpm=playbackBpm(s),cols=pieceColours(s),[first]=artLayers(s).filter(a=>!a.hidden)
+    let W=w,H=h
+    c.save()
+    // It fills the stage. Moved, turned, resized or over other shapes, it is a round window instead, so nothing is covered.
+    if(first&&(first.id||first.repeats>1||first.x||first.y||first.angle||first.sx!==1||first.sy!==1)){W=H=R*2.3;c.beginPath();c.arc(0,0,R*1.15,0,wheelTau);c.clip()}
+    drawLake(c,s,b,W,H,detail,{cols,live:liveColour,span:pieceSpan(s),notes:(from,to)=>[...pieceStrikes(s,from,to),...liveStrikes(b,bpm,from).map(e=>({...e,i:cols.length,ring:e.d,live:true}))]})
+    c.restore()
   }
   else if(view==='Timeline')pieceTimeline(c,s,b,R,w,h)
   else if(view==='Plate')piecePlate(c,s,b,R,detail)
