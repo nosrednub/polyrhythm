@@ -2261,7 +2261,7 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   }
   await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
   await check('Mix','Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
-  await check('Rhythm','Individual voices',['Voices','Strike points','Cycle & tempo','Variation'])
+  await check('Rhythm','Individual voices',['Voices','Strike points','Cycle & tempo','Over time','Variation'])
   await check('Parts','Individual voices',['Voice','Sound','Pitch','Steps','Timing'])
   await check('Visuals','Individual voices',['Views','Camera & depth','Color & light','Strike points'])
   await click('Music')
@@ -2272,7 +2272,7 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   assert.equal(await page.locator('aside [data-help="Bass voice octave"]').count(),1)
   await preset('Sixfold')
   await check('Visuals','Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
-  await check('Rhythm','Repeating groups',['Strike points'])
+  await check('Rhythm','Repeating groups',['Strike points','Over time'])
   await click('Edit shapes')
   await click('Duplicate shape')
   await check('Visuals','Shape 2 · Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
