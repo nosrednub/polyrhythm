@@ -16,7 +16,11 @@ import {harmonographDefaults,maxPens,penBassPart,penBedPart,type PenPart} from '
 import {validateScore} from './library.ts'
 import {analyze,secondsPerBeat} from './musicality.ts'
 
-export const makeViews:Geometry[]=['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples','Spokes']
+export const makeViews:Geometry[]=['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples','Spokes','Plate']
+// Plate, as Singing Sand sets it: a shorter ring so each figure clears, the
+// plate's shimmer in a mid room, and no Links (the sand joins the voices).
+// Sounds, Space & depth and the palette chosen later lay over it.
+export const plateCalm:Partial<Score>={release:3600,shimmer:30,chorus:10,reflections:24,roomSize:120,links:0,trail:50,glow:44,stars:24}
 export const makePaths=paths
 export type MakeShape=Geometry|Ensemble['path']|'Iris'|'Rosette'
 export type MakeArrangement='Voices'|'Patterns'|'Conversation'|'Harmonograph'
@@ -195,6 +199,7 @@ function finish(seed:number,volume:number,c:MakeChoices):Score|undefined{
   if(!s)return
   const name=c.name?.trim()?c.name.trim().slice(0,60):autoName(s,c)
   s.name=name
+  if(s.view==='Plate'&&!s.ensemble)Object.assign(s,plateCalm)
   // How they meet: Lively plays half as fast again; a long journey for groups plays at half speed.
   if(c.pace==='Lively')s.slowdown=1/1.5
   else if(c.pace==='Long journey'&&a==='Patterns')s.slowdown=2

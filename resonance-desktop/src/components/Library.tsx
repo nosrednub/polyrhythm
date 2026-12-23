@@ -43,8 +43,10 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
   const [steered,steer]=useState(false)
   const own=score.discoveryOptions
   // A v5, v6 or v7 kept rhythm's starting angles and groups mean nothing to v3 or v4.
-  const plain=own?.rhythm&&version<5?{...own,rhythm:{view:own.rhythm.view,bpm:own.rhythm.bpm,seconds:own.rhythm.seconds,turns:own.rhythm.turns}}:own
-  const stored=own&&(version===3&&!own.sound&&!own.look||version>=4)?plain:undefined
+  // A Conversation or Harmonograph asked by More like this is v7's alone.
+  const {conversation:_talk,harmonograph:_pens,...older}=own??{},kept=own&&version<7?older:own
+  const plain=kept?.rhythm&&version<5?{...kept,rhythm:{view:kept.rhythm.view,bpm:kept.rhythm.bpm,seconds:kept.rhythm.seconds,turns:kept.rhythm.turns}}:kept
+  const stored=kept&&Object.keys(kept).length>0&&(version===3&&!kept.sound&&!kept.look||version>=4)?plain:undefined
   const file=useRef<HTMLInputElement>(null)
   const index=favorites.findIndex(s=>JSON.stringify(s)===JSON.stringify(score))
   function store(list:Score[]){

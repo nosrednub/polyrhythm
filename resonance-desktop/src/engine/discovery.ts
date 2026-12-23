@@ -9,9 +9,9 @@ import {applyProgression} from './progression.ts'
 import {applyLook,applySound,type LookKit,type SoundKit} from './kits.ts'
 import {artOrigin} from './art.ts'
 import {applyWalk,type WalkKind,type WalkColour} from './walk.ts'
-import {irisPhrase,ringFamily,type Conversation,type ConversationPart} from './iris.ts'
+import {irisPhrase,ringFamily,ringFamilies,type Conversation,type ConversationPart} from './iris.ts'
 import {chordPool} from './voice.ts'
-import {type Harmonograph,type PenPart} from './pendulum.ts'
+import {ratioSets,type Harmonograph,type PenPart} from './pendulum.ts'
 
 export const moods=['Dawn','Night','Tide','Glass','Ember','Cathedral'] as const
 export type Mood=typeof moods[number]
@@ -376,7 +376,12 @@ export interface DiscoveryRhythm {view:Geometry;bpm:number;seconds:number;turns:
 export interface DiscoveryOptions {
   mood?:Mood;arrangement?:'Voices'|'Patterns';notes?:[number,number];key?:number;rhythm?:DiscoveryRhythm
   sound?:SoundKit;look?:LookKit
+  // v7 only (More like this): a Conversation or a Harmonograph like another.
+  // Bands are [lowest, highest]; the scene's own draws pick within them.
+  conversation?:TalkLike;harmonograph?:PensLike
 }
+export interface TalkLike {family?:typeof ringFamilies[number];rings?:[number,number];agree?:[number,number];canons?:[number,number]}
+export interface PensLike {pens?:[number,number];ratios?:string}
 export type DiscoveryRequest=DiscoveryOptions&{keepRhythmFrom?:Score}
 export function rhythmOf(s:Score):DiscoveryRhythm|undefined{
   // A Conversation lends its rings: voices turning as its rings do, a phrase a cycle.
@@ -1753,7 +1758,8 @@ function composeV7(seed:number,volume:number,request?:DiscoveryRequest):Score{
   const allowed=v7FamilyWeights.filter(([f])=>(f==='Conversation'||f==='Harmonograph')?plain:
     (options.arrangement==='Patterns'?f==='Patterns':options.arrangement==='Voices'?f!=='Patterns'&&f!=='Halo':true)&&
     (!asked&&!options.sound&&!options.look||!v6Stacked.includes(f as V6Family))&&(!look||f==='Patterns'||v7Views[f as V6Voices].some(([v])=>v===look)))
-  const family=v6Weighted(x.family,allowed)
+  // More like this from a Conversation or a Harmonograph asks for that kind (no draw is added or moved).
+  const family=options.conversation?'Conversation':options.harmonograph?'Harmonograph':v6Weighted(x.family,allowed)
   // A walk's chords leave the key: a pattern's phrase, one line of chord steps, would rub; voices and the new kinds follow each chord's own scale.
   const walked=y.walk<v7Shares.walk&&family!=='Patterns'
   let chords:Voicing[]
@@ -1764,8 +1770,8 @@ function composeV7(seed:number,volume:number,request?:DiscoveryRequest):Score{
     // Melody voices, canons and pens follow each chord's own scale.
     s.scaleFollowsChord=true
   }else chords=settleHarmony(s,entry,root)
-  if(family==='Conversation')return conversationV7(s,bands,y)
-  if(family==='Harmonograph')return harmonographV7(s,bands,y)
+  if(family==='Conversation')return conversationV7(s,bands,y,options.conversation)
+  if(family==='Harmonograph')return harmonographV7(s,bands,y,options.harmonograph)
   const order=[family,...(['Rotations','Octaves','Drone','Nested'] as const).filter(f=>f!==family&&allowed.some(([a])=>a===f))]
   let out:Score|undefined
   for(const f of order){
@@ -1819,15 +1825,21 @@ function v7Chords(s:Score,beats:number){
   })
 }
 // Conversation: rings of a family, the agreement nearest a calm count of notes a phrase.
-function conversationV7(s:Score,bands:V4Bands,y:V7Draws):Score{
-  const [kind,fewest,most]=v7Pick(y.rings,v7Rings.map(([f,a,b,w])=>[[f,a,b] as const,w] as const))
+// More like this (like): the other's ring family, if v7 draws it, and a ring
+// count, agreement and canons within its bands, where the calm guards allow.
+function conversationV7(s:Score,bands:V4Bands,y:V7Draws,like?:TalkLike):Score{
+  const drawn=v7Rings.map(([f,a,b,w])=>[[f,a,b] as const,w] as const),own=like?.family?drawn.find(([[f]])=>f===like.family):undefined
+  const [kind,first,last]=own?own[0]:v7Pick(y.rings,drawn),band=like?.rings
+  const fewest=band?Math.max(first,Math.min(last,band[0])):first,most=band?Math.max(fewest,Math.min(last,band[1])):last
   const rings=ringFamily(kind,fewest+Math.floor(y.ringCount*(most-fewest+1)))
   const target=v7TalkNotes[0]+y.agree*(v7TalkNotes[1]-v7TalkNotes[0])
-  const counts=Array.from({length:Math.min(5,rings.length)-1},(_,j)=>({agree:j+2,notes:irisPhrase(rings,j+2).notes.length})).filter(c=>c.notes>=6)
+  const every=Array.from({length:Math.min(5,rings.length)-1},(_,j)=>({agree:j+2,notes:irisPhrase(rings,j+2).notes.length})).filter(c=>c.notes>=6)
+  const near=like?.agree?every.filter(c=>c.agree>=like.agree![0]&&c.agree<=like.agree![1]):every,counts=near.length?near:every
   const agree=(counts.length?counts.reduce((a,b)=>Math.abs(b.notes-target)<Math.abs(a.notes-target)?b:a):{agree:2,notes:irisPhrase(rings,2).notes.length})
   const phrase=v7Phrases[Math.floor(y.phrase*v7Phrases.length)]
   // Fewer canons where the voice says a lot.
-  const canons=Math.min(v7Pick(y.canons,v7Canons),agree.notes>18?2:3)
+  const drawnCanons=v7Pick(y.canons,v7Canons),canonBand=like?.canons
+  const canons=Math.min(canonBand?Math.max(canonBand[0],Math.min(canonBand[1],drawnCanons)):drawnCanons,agree.notes>18?2:3)
   const low=53+2*Math.floor(y.register*3)
   // Ticks off, as in every new conversation.
   const parts:Record<number,ConversationPart>={5:{muted:true},0:{sound:bands.arp},1:{sound:bands.high},2:{sound:bands.mid},
@@ -1852,11 +1864,14 @@ function conversationV7(s:Score,bands:V4Bands,y:V7Draws):Score{
   return out
 }
 // Harmonograph: pens on a ratio set, one chord a drawing.
-function harmonographV7(s:Score,bands:V4Bands,y:V7Draws):Score{
-  const pens=v7Pick(y.pens,v7Pens),low=52+Math.floor(y.register*6)
+// More like this (like): a pen count within its band and the same ratio set.
+function harmonographV7(s:Score,bands:V4Bands,y:V7Draws,like?:PensLike):Score{
+  const penBand=like?.pens,nearPens=penBand?v7Pens.filter(([p])=>p>=penBand[0]&&p<=penBand[1]):[]
+  const pens=v7Pick(y.pens,nearPens.length?nearPens:v7Pens),low=52+Math.floor(y.register*6)
   const parts:Record<number,PenPart>={0:{sound:bands.arp},1:{sound:bands.high},2:{sound:bands.mid},3:{sound:bands.low==='Soft Pad'?'Singing Bowl':bands.low},
     4:{sound:bands.bass==='Soft Pad'?'Warm Bass':bands.bass}}
-  const c:Harmonograph={pens,ratios:v7Pick(y.ratios,v7Ratios),detune:v7Detunes[Math.floor(y.detune*v7Detunes.length)],
+  const ratios=like?.ratios&&ratioSets.some(r=>r.name===like.ratios)?like.ratios:v7Pick(y.ratios,v7Ratios)
+  const c:Harmonograph={pens,ratios,detune:v7Detunes[Math.floor(y.detune*v7Detunes.length)],
     period:v7Periods[Math.floor(y.period*v7Periods.length)],bass:y.bassPen<.8,low,high:low+31,seed:y.penSeed,parts}
   if(y.strike<.3)c.strike='Turns'
   const symmetry=v7Pick(y.symmetry,v7Symmetry)

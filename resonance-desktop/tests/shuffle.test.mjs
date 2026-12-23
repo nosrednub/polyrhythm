@@ -13,9 +13,13 @@ import {shuffleDefaults,shuffleRequest,cleanSettings,readShuffleSettings,writeSh
   buildShuffle,addAsLayer,layerRequest,canAddLayer,lendsRhythm,fewestNotes,mostNotes,cleanVoices} from '../src/engine/shuffle.ts'
 import {emptyTrail,leave,go,canGo,keptScenes,restoreTrail,trailLimit,keptVisits,keptBudget} from '../src/engine/history.ts'
 import {crossings} from '../src/engine/rhythm.ts'
+import {ringFamilyOf} from '../src/engine/iris.ts'
+import {calmVerdict} from '../src/engine/create.ts'
+import {linkFor,readLink,sceneOf,urlFor} from '../src/engine/share.ts'
 
 const seeds=n=>Array.from({length:n},(_,i)=>i*7919%100000)
 const roundTrip=s=>validateScore(JSON.parse(JSON.stringify(s)))
+const plain=s=>JSON.parse(JSON.stringify(s))
 const settings=patch=>({...shuffleDefaults,notes:[...shuffleDefaults.notes],...patch})
 const preset=name=>presets.find(p=>p.name===name)
 const whole=s=>{
@@ -155,6 +159,58 @@ test('More like this keeps the mood, arrangement, key and about the size',()=>{
   assert.equal(likeRequest(preset('Sixfold'),shuffleDefaults).mood,undefined)
   assert.equal(moodOf(discoveryV6(9,55,{mood:'Ember'})),'Ember')
   assert.ok(likeRequest(discoveryV6(9,55),settings({keepSound:true})).sound,'Keep sound applies to More like this')
+})
+
+test('More like this from a Conversation or a Harmonograph keeps the kind, calm, and recalls exactly from its number, options and link',()=>{
+  const kind=s=>s.conversation?'Conversation':s.harmonograph?'Harmonograph':s.ensemble?'Patterns':'Voices'
+  // The two presets, and v7 numbers that drew each kind.
+  const drawn=f=>seeds(400).map(seed=>discoveryV7(seed,55)).filter(s=>kind(s)===f).slice(0,3)
+  const sources=[preset('Between the Words'),preset('Pendulum Garden'),...drawn('Conversation'),...drawn('Harmonograph')]
+  assert.equal(sources.length,8)
+  let n=0
+  for(const current of sources)for(const keep of [{},{keepSound:true,keepLook:true}])for(const seed of seeds(5).map(x=>x+3)){
+    const request=likeRequest(current,settings(keep))
+    const {scene:next,dropped}=buildShuffle(seed,55,request),where=current.name+' → '+next.name
+    assert.deepEqual(dropped,[],where)
+    assert.equal(kind(next),kind(current),where)
+    assert.equal(next.discoveryVersion,7)
+    assert.equal(next.root,current.root,where)
+    if(moodOf(current))assert.equal(moodOf(next),moodOf(current),where)
+    if(current.conversation){
+      const a=current.conversation,b=next.conversation,family=ringFamilyOf(a.rings)
+      if(family&&family!=='Primes')assert.equal(ringFamilyOf(b.rings),family,where)
+      assert.ok(Math.abs(b.rings.length-a.rings.length)<=2||ringFamilyOf(b.rings)==='Fibonacci',where+' rings '+a.rings.length+' → '+b.rings.length)
+      assert.ok(Math.abs(b.agree-a.agree)<=1,where+' agree '+a.agree+' → '+b.agree)
+      assert.ok(Math.abs(b.canons-a.canons)<=1||b.canons<a.canons&&b.canons>=2,where+' canons '+a.canons+' → '+b.canons)
+    }else{
+      const a=current.harmonograph,b=next.harmonograph
+      assert.ok(Math.abs(b.pens-a.pens)<=1,where+' pens '+a.pens+' → '+b.pens)
+      assert.equal(b.ratios,a.ratios,where)
+    }
+    // Recalled exactly from its number and options, its link and the link's address.
+    roundTrip(next)
+    assert.deepEqual(recallDiscovery(seed,55,7,next.discoveryOptions),next,where)
+    const {link,exact}=linkFor(next)
+    assert.ok(exact&&link.options,where)
+    const read=readLink(new URL(urlFor(link,'https://example.com/resonance/')).search)
+    assert.deepEqual(plain(sceneOf(read.link,55)),plain(next),where)
+    // Calm, as Shuffle's own Conversations and Harmonographs are.
+    if(!Object.keys(keep).length){const v=calmVerdict(next);assert.ok(v.calm,where+': '+v.fails.join(', '))}
+    n++
+  }
+  assert.equal(n,80)
+  // Voices and patterns ask as before: no kind.
+  for(const current of [discoveryV6(9,55),preset('Sixfold')]){
+    const o=likeRequest(current,shuffleDefaults)
+    assert.equal(o.conversation,undefined);assert.equal(o.harmonograph,undefined);assert.ok(o.arrangement&&o.notes)
+  }
+  // The options are v7's alone and checked: bands low to high, in range, one kind.
+  const talk=buildShuffle(5,55,likeRequest(preset('Between the Words'),shuffleDefaults)).scene
+  for(const bad of [{conversation:{rings:[9,4]}},{conversation:{agree:[1,3]}},{conversation:{canons:[0,5]}},{conversation:{family:'Squares'}},
+    {conversation:{rings:[6,8],extra:1}},{harmonograph:{pens:[0,2]}},{harmonograph:{ratios:'Sevenths'}},{conversation:{},harmonograph:{}},{conversation:[]}])
+    assert.throws(()=>roundTrip({...talk,discoveryOptions:{key:1,...bad}}),JSON.stringify(bad))
+  assert.throws(()=>roundTrip({...discoveryV6(5,55,{key:1}),discoveryOptions:{key:1,conversation:{rings:[6,8]}}}),'not for v6')
+  assert.throws(()=>sceneOf({kind:'discovery',seed:5,version:6,options:talk.discoveryOptions},55),'a v6 link with a kind does not open')
 })
 
 test('history: Back and Forward return scenes as they were left; opening a scene drops Forward',()=>{

@@ -376,7 +376,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### NEW-SCENE · New scene (guided creation)
 - where: desktop: header New scene, beside Shuffle; the steps take the editor panel and the stage stays in view · phone: ⋯ → New scene, a bottom sheet above the dock with the stage above it
-- does: Builds a scene in six steps, each changing the stage at once: how it moves (a view, a path, Iris for a Conversation or Rosette for a Harmonograph, Pendulum Garden's figure with the pens asked and a drawing a chord, 96 s, 72 s Lively or 150 s on a Long journey), voices and symmetry (voices or notes or rings or pens 1–4, groups 1–6, arms, a mirrored pair or octave copies, a ring family), how they meet (Calm, Lively or Long journey, Start, points per turn or lap), harmony (key, mood, a progression or a Harmony walk, a bass that changes the chords), sounds (melody, bass and pad families with ▶ quick listen, Space & depth presets Dry, Room, Hall, Shimmer) and colour and light (palette, Chains, Copies share rings, 2D or 3D, a name). Built with Discovery v6's builders (engine/create.ts, steeredV6), so voices keep distinct, rising notes on whole-number turns; what is left open (Skip) is drawn, and calm choices are drawn calm. A Calm or Lively badge shows the calm bar. Each choice is one undo step; Cancel goes Back to the scene before; Finish (or any editor tab) keeps it as a normal scene, editable in every tab, with Favorite and Save as preset. It has no discovery number, so Share offers Export backup.
+- does: Builds a scene in six steps, each changing the stage at once: how it moves (a view, Plate among them with Singing Sand's calm sound and look (a shorter ring, shimmer, no Links), and New scene from a Plate scene starts on Plate; a path, Iris for a Conversation or Rosette for a Harmonograph, Pendulum Garden's figure with the pens asked and a drawing a chord, 96 s, 72 s Lively or 150 s on a Long journey), voices and symmetry (voices or notes or rings or pens 1–4, groups 1–6, arms, a mirrored pair or octave copies, a ring family), how they meet (Calm, Lively or Long journey, Start, points per turn or lap), harmony (key, mood, a progression or a Harmony walk, a bass that changes the chords), sounds (melody, bass and pad families with ▶ quick listen, Space & depth presets Dry, Room, Hall, Shimmer) and colour and light (palette, Chains, Copies share rings, 2D or 3D, a name). Built with Discovery v6's builders (engine/create.ts, steeredV6), so voices keep distinct, rising notes on whole-number turns; what is left open (Skip) is drawn, and calm choices are drawn calm. A Calm or Lively badge shows the calm bar. Each choice is one undo step; Cancel goes Back to the scene before; Finish (or any editor tab) keeps it as a normal scene, editable in every tab, with Favorite and Save as preset. It has no discovery number, so Share offers Export backup.
 - find: New scene
 - controls: Calm badge
 - test: create.test.mjs :: New scene: a sampled grid of choices builds valid, deterministic scenes with no discovery number
@@ -384,9 +384,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: create.test.mjs :: New scene: Rosette builds a Harmonograph with calm defaults: the pens asked, a drawing a chord, the pace sets its length
 - test: create.test.mjs :: New scene: each choice shapes the scene: groups, symmetry, pace, start, points, harmony, bass, sounds, space and look
 - test: create.test.mjs :: New scene: a later choice never moves an earlier one; a skipped step is drawn from the seed
+- test: create.test.mjs :: New scene: Plate builds Individual voices on Plate with Singing Sand's calm defaults, and later steps lay over them
 - test: discovery-v6.test.mjs :: v6 numbers are pinned: a v6 number recalls the same scene forever
 - test: studio.browser.mjs :: New scene: six steps change the stage, Finish keeps the scene through reload, Undo steps back a choice and Cancel restores the scene before
 - test: studio.browser.mjs :: New scene: Rosette builds a Harmonograph, Pens sets its pens, the pace its drawing, and voice-only choices say why
+- test: studio.browser.mjs :: New scene: Plate builds a Plate scene, and New scene from a Plate scene starts with Plate pressed
 - test: mobile.browser.mjs :: phone: New scene in the ⋯ tools steps through by touch in a bottom sheet that keeps the stage in view and fits touch targets
 
 ### SHUFFLE-OPTIONS · Shuffle options
@@ -447,10 +449,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHUFFLE-MORE · More like this
 - where: desktop and phone: Shuffle options
-- does: A new number with the open scene's mood, arrangement, key and about its size.
+- does: A new number with the open scene's mood, arrangement, key and about its size. From a Conversation it gives another Conversation (the same ring family when Discovery v7 draws it, about as many rings, a nearby Agreement and canons); from a Harmonograph another Harmonograph (about as many pens, the same ratio set). These are Discovery v7 options stored on the scene (conversation, harmonograph), so the number and options recall it exactly and its link carries them; older links and numbers are unchanged.
 - find: More like this
 - test: shuffle.test.mjs :: More like this keeps the mood, arrangement, key and about the size
+- test: shuffle.test.mjs :: More like this from a Conversation or a Harmonograph keeps the kind, calm, and recalls exactly from its number, options and link
 - test: studio.browser.mjs :: More like this keeps the mood, arrangement, key and size of the open scene
+- test: studio.browser.mjs :: More like this from Between the Words gives another Conversation that recalls from its link
 
 ### SHUFFLE-LAYER · Add as layer
 - where: desktop and phone: Shuffle options

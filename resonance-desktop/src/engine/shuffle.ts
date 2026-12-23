@@ -4,7 +4,9 @@
 // number and options rebuild it exactly (recallDiscovery). With the
 // defaults a shuffle passes no options at all: a plain v7 number.
 import {artLayers,artOrigin,maxArtLayers,type ArtLayer} from './art.ts'
-import {discoveryV7,moods,progressionBank,rhythmOf,v4Notes,type DiscoveryRequest,type Mood} from './discovery.ts'
+import {discoveryV7,moods,progressionBank,rhythmOf,v4Notes,v7Rings,type DiscoveryRequest,type Mood} from './discovery.ts'
+import {maxRings,minRings,ringFamilyOf} from './iris.ts'
+import {maxPens,ratioSets} from './pendulum.ts'
 import {population} from './ensemble.ts'
 import {bandOf,bandSound,lookOf,soundOf,validLook,validSound} from './kits.ts'
 import {validateScore} from './library.ts'
@@ -82,11 +84,19 @@ export function moodOf(s:Score):Mood|undefined{
 // Voices, every note of a pattern, a conversation's rings or a harmonograph's pen bells.
 export function sizeOf(s:Score){return s.conversation?s.conversation.rings.length:s.harmonograph?2*s.harmonograph.pens:s.ensemble?population(s.ensemble):s.count}
 // More like this: the open scene's mood, arrangement and key, about as many
-// notes, and whatever Keep sound and Keep look hold.
+// notes, and whatever Keep sound and Keep look hold. A Conversation gives
+// another Conversation (its ring family, about as many rings, a nearby
+// agreement and canons); a Harmonograph another Harmonograph (about as many
+// pens, the same ratio set).
+const likeBand=(n:number,by:number,min:number,max:number):[number,number]=>[Math.max(min,Math.min(max,n-by)),Math.max(min,Math.min(max,n+by))]
 export function likeRequest(current:Score,settings:ShuffleSettings):DiscoveryRequest{
-  const mood=moodOf(current),n=sizeOf(current)
+  const mood=moodOf(current),n=sizeOf(current),talk=current.conversation,pens=current.harmonograph
   const low=Math.max(fewestNotes,Math.min(mostNotes()-2,n-3)),high=Math.min(mostNotes(),Math.max(low+2,n+3))
-  const o:DiscoveryRequest={arrangement:current.ensemble?'Patterns':'Voices',key:current.root,notes:[low,high]}
+  const family=talk&&ringFamilyOf(talk.rings)
+  const o:DiscoveryRequest=talk?{key:current.root,conversation:{...family&&v7Rings.some(([f])=>f===family)?{family}:{},
+    rings:likeBand(talk.rings.length,2,minRings,maxRings),agree:likeBand(talk.agree,1,2,maxRings),canons:likeBand(talk.canons,1,0,4)}}:
+    pens?{key:current.root,harmonograph:{pens:likeBand(pens.pens,1,1,maxPens),...ratioSets.some(r=>r.name===pens.ratios)?{ratios:pens.ratios}:{}}}:
+    {arrangement:current.ensemble?'Patterns':'Voices',key:current.root,notes:[low,high]}
   if(mood)o.mood=mood
   if(settings.keepSound)o.sound=soundOf(current)
   if(settings.keepLook)o.look=lookOf(current)
@@ -107,7 +117,7 @@ export function buildShuffle(seed:number,volume:number,request:DiscoveryRequest)
   const whole=build(request)
   if(whole)return {scene:whole,dropped:[] as string[]}
   // One part at a time first, then all of them, then a plain number.
-  const parts:[string,(keyof DiscoveryRequest)[]][]=[['notes range',['notes']],['rhythm',['keepRhythmFrom']],['sound and look',['sound','look']]]
+  const parts:[string,(keyof DiscoveryRequest)[]][]=[['notes range',['notes']],['rhythm',['keepRhythmFrom']],['sound and look',['sound','look']],['kind',['conversation','harmonograph']]]
   const without=(keys:(keyof DiscoveryRequest)[])=>Object.fromEntries(Object.entries(request).filter(([k])=>!keys.includes(k as keyof DiscoveryRequest))) as DiscoveryRequest
   const present=parts.filter(([,keys])=>keys.some(k=>request[k]!==undefined))
   for(const [name,keys] of present){

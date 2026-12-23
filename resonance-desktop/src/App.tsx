@@ -301,7 +301,9 @@ export default function App(){
   function openMaker(){
     showMaker()
     if(making)return
-    buildMaker({seed:randomSeed(),choices:{},step:0,calm:true,fails:[],dropped:[]},true)
+    // From a Plate scene, New scene starts on Plate (Shuffle never draws it).
+    const s=player.score,plate=s.view==='Plate'&&!s.ensemble&&!s.conversation&&!s.harmonograph
+    buildMaker({seed:randomSeed(),choices:plate?{shape:'Plate'}:{},step:0,calm:true,fails:[],dropped:[]},true)
   }
   function makeChoice<K extends keyof MakeChoices>(key:K,value:MakeChoices[K]){
     const m=makingNow.current

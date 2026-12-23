@@ -4,7 +4,7 @@
 // scene. Discovery numbers are untouched (discovery-v6.test.mjs pins them).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {makeScene,makeViews,makePaths,makeSymmetries,makePaces,makeSpaces,makeStepKeys,melodyFamilies,bassFamilies,padChoices,spacePresets,
+import {makeScene,makeViews,makePaths,makeSymmetries,makePaces,makeSpaces,makeStepKeys,melodyFamilies,bassFamilies,padChoices,spacePresets,plateCalm,
   walkKinds,walkColours,moods,ringFamilies,progressionsFor,arrangementOf,voiceRange,unavailableChoice,calmVerdict} from '../src/engine/create.ts'
 import {analyze} from '../src/engine/musicality.ts'
 import {validateScore} from '../src/engine/library.ts'
@@ -210,4 +210,31 @@ test('New scene: Rosette builds a Harmonograph with calm defaults: the pens aske
   assert.match(unavailableChoice({shape:'Rosette'},'points'),/pen strikes where it crosses/)
   for(const what of ['symmetry','start','bassLeads','shareRings','camera','rings'])assert.ok(unavailableChoice({shape:'Rosette'},what),what)
   assert.equal(calmVerdict(makeScene(5,55,{shape:'Rosette'}).scene).calm,true)
+})
+
+test('New scene: Plate builds Individual voices on Plate with Singing Sand\'s calm defaults, and later steps lay over them',()=>{
+  // The grid above and the calm cases sweep Plate too (shapes is every tile).
+  assert.ok(makeViews.includes('Plate')&&shapes.includes('Plate'))
+  assert.equal(arrangementOf('Plate'),'Voices')
+  const sand=presets.find(p=>p.name==='Singing Sand')
+  for(const [n,c] of [{},{pace:'Calm'},{pace:'Long journey'},{groups:3,symmetry:'Arms'},{groups:3,symmetry:'Octaves'},{voices:36},{walk:'Hexatonic'},{bassLeads:true,start:'Apart'}].entries()){
+    const {scene,calm,dropped}=makeScene(7000+n*31,55,{shape:'Plate',...c}),where=JSON.stringify(c)
+    assert.deepEqual(dropped,[],where)
+    assert.equal(scene.view,'Plate',where)
+    assert.ok(!scene.ensemble&&!scene.conversation&&!scene.harmonograph,where)
+    assert.match(scene.name,/ · Plate$/)
+    for(const k of Object.keys(plateCalm))assert.equal(scene[k],sand[k],k+' as Singing Sand · '+where)
+    assert.ok(calm,where)
+    assert.deepEqual(analyze(scene,whole(scene)).checks.filter(x=>!x.pass).map(x=>x.id),[],where)
+  }
+  // Steps 2–6 apply as on other views: sounds, space and palette lay over the defaults.
+  const s=makeScene(7100,55,{shape:'Plate',groups:4,symmetry:'Arms',melody:'Mallets',space:'Hall',palette:'Glacier',chains:true}).scene
+  assert.equal(s.ladderGroups.filter(g=>g.kind!=='spread'||g.above).length,4)
+  assert.equal(s.shimmer,spacePresets.Hall.shimmer)
+  assert.equal(s.roomSize,spacePresets.Hall.roomSize)
+  assert.equal(s.palette,'Glacier')
+  assert.equal(s.chains,true)
+  assert.ok(s.layers.slice(0,s.count).some(l=>['Wood Marimba','Vibraphone','Kalimba'].includes(l.sound)))
+  // Any motion never draws Plate (as Shuffle and Randomize never do).
+  for(let seed=0;seed<40;seed++)assert.notEqual(makeScene(seed,55,{}).scene.view,'Plate')
 })
