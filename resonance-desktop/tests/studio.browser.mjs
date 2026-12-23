@@ -478,7 +478,7 @@ test('guide resets, shortcuts and help remain usable on desktop',async t=>{
   assert.match(await page.getByRole('tooltip').innerText(),/faster/)
   await page.keyboard.press('Escape')
   await page.keyboard.press('z')
-  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.exit')).opacity>=.5)
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.zenPill')).opacity>=.5)
   await page.keyboard.press('Escape')
   await page.keyboard.press('m')
   assert.ok(await button('Unmute').isVisible())
@@ -1915,6 +1915,7 @@ test('Night: three presets and a timer, a dimmed picture that keeps the screen o
   const transport=()=>page.locator('footer .play').textContent()
   await page.waitForFunction(()=>document.querySelector('footer .play').textContent==='Pause')
   assert.match(await page.locator('main').getAttribute('class'),/\bnightMode\b/)
+  assert.equal(await page.locator('.zenBar').count(),0,'no glow or pill over the night picture')
   // Keeps the screen on, and asks again when the browser drops the lock.
   assert.equal(await page.evaluate(()=>window.locks.length),1)
   assert.equal(await page.evaluate(()=>window.locks[0].type),'screen')
@@ -3399,6 +3400,36 @@ test('the side panels hide one at a time, widen a crisp stage, are kept through 
   await crisp()
   assert.deepEqual(await stored(),{scene:false,editor:false})
   assert.deepEqual(await score(),before,'hiding panels never changes the scene')
+})
+// Zen's way back (ZenBar.tsx). Sixfold has the 3D camera, so a drag shows in the scene.
+test('Zen: the pill rests and wakes, a drag from an edge turns the camera, and an edge opens its side',async t=>{
+  const {page,button,click,score}=await studio(t)
+  await click('Visuals');await click('3D')
+  await page.mouse.move(700,450)
+  await page.keyboard.press('z')
+  const pill=o=>page.waitForFunction(o=>getComputedStyle(document.querySelector('.zenPill')).opacity===o,o)
+  await pill('1')
+  await pill('0')
+  assert.equal(await page.evaluate(()=>document.elementFromPoint(innerWidth/2,innerHeight-50).tagName),'CANVAS','at rest the pill takes no press')
+  await page.mouse.move(720,470);await page.mouse.move(740,480)
+  await pill('1')
+  await page.locator('.zenPill').getByRole('button',{name:'Exit Zen',exact:true}).waitFor()
+  await page.mouse.move(6,(await page.locator('.zenEdge').first().boundingBox()).y+50)
+  const yaw=(await score()).camera.yaw
+  await page.mouse.down();await page.mouse.move(120,470,{steps:8});await page.mouse.up()
+  await page.waitForFunction(yaw=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].camera.yaw!==yaw,yaw)
+  assert.equal(await page.locator('.workspace.zen').count(),1,'a drag is no click')
+  // By keyboard: focus alone shows the pill.
+  await pill('0')
+  for(let i=0;i<3;i++)await page.keyboard.press('Tab')
+  await pill('1')
+  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Exit Zen')
+  await page.locator('.zenEdge').first().click()
+  await page.locator('.sceneRail').waitFor()
+  assert.equal(await page.locator('.zenBar').count(),0)
+  assert.ok(await page.locator('aside').isHidden())
+  await button('Editor panel').first().click()
+  await page.locator('aside').waitFor()
 })
 // Find a tool shows a hidden panel first. Both panels are hidden again before every entry.
 test('Find a tool shows a hidden side panel to open its control, in Individual voices and Repeating groups',async t=>{

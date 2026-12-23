@@ -439,9 +439,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### ZEN · Zen
 - where: desktop: header Zen, Z, double-click the stage · phone: ⋯ → Zen, double-tap the stage
-- does: Hides the panels and leaves only the stage; Exit Zen or Escape returns.
+- does: Hides the panels and leaves only the stage. A faint gold glow rests at each side (at the bottom on a phone). A mouse move or one still tap brings up a small pill for a few seconds: the scene's name, Play and Exit Zen; the keyboard reaches it too. With a mouse, a glow opens its side: Zen ends with that panel open and the other hidden, as [ and ] would leave them. A drag that starts on a glow or the pill moves the camera as usual. Exit Zen, Z or Escape returns to the panels as they were. Never in Clean output, a recording or Night.
 - find: Zen
-- controls: Exit Zen
+- controls: Exit Zen | Open Scene panel | Open Editor panel
+- test: studio.browser.mjs :: Zen: the pill rests and wakes, a drag from an edge turns the camera, and an edge opens its side
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: mobile.browser.mjs :: double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press
 

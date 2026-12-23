@@ -348,10 +348,13 @@ test('double tap enters Zen, Exit Zen is visible on touch, and tooltips open fro
   const box=await page.locator('canvas').boundingBox()
   const x=box.x+box.width*.8,y=box.y+box.height*.8
   await poke(x,y);await page.waitForTimeout(60);await poke(x,y)
-  await page.waitForTimeout(800)
-  assert.match(await page.locator('main').getAttribute('class'),/zen/)
-  const exit=button('Exit Zen')
-  assert.ok(Number(await exit.evaluate(el=>getComputedStyle(el).opacity))>.5,'exit is visible without hover')
+  await page.locator('.workspace.zen').waitFor()
+  const exit=button('Exit Zen'),pill=o=>page.waitForFunction(o=>getComputedStyle(document.querySelector('.zenPill')).opacity===o,o)
+  await pill('1')
+  // It rests after a few seconds; one still tap on the stage brings it back.
+  await pill('0')
+  await poke(x,y*.6)
+  await pill('1')
   await exit.tap()
   assert.doesNotMatch(await page.locator('main').getAttribute('class'),/zen/)
   await poke(x,y);await page.waitForTimeout(60);await poke(x,y)

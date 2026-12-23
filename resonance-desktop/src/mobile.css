@@ -33,8 +33,6 @@
   .handles .hit:hover{fill:transparent}
   .steps{grid-template-columns:repeat(4,1fr)}
   .shortcuts{display:none}
-  .exit{min-width:44px}
-  .zen .exit{opacity:.7;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right))}
   canvas,.dial [role=slider],.rail,.handles,.pen,.dock{-webkit-touch-callout:none}
   .pointTools{flex-wrap:wrap}
 }

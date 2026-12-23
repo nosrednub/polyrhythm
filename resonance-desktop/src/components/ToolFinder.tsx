@@ -88,7 +88,7 @@ export const aliases:Record<string,string>={
   Undo:'step back revert last edit mistake take back ctrl z cmd z',Redo:'again step forward reapply ctrl shift z',
   Guide:'tour tutorial help walkthrough intro introduction learn how to start steps studio guide',
   'Night mode':'night sleep timer screen saver wind down bedtime dim dark sleep sounds rest',
-  Zen:'focus distraction free hide panels stage only minimal clean view',Fullscreen:'full screen whole screen maximize maximise bigger projector',
+  Zen:'focus distraction free hide panels everything stage only minimal clean view gold edge glow pill',Fullscreen:'full screen whole screen maximize maximise bigger projector',
   Record:'record video export video capture webm movie film audio recording screen recording save video',
   'Clean output':'obs stream streaming projector second window clean window output capture broadcast',
   Play:'pause start stop playback begin resume listen transport space',Restart:'start over beginning rewind playhead top again from the start',

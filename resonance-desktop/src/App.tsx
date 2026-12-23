@@ -23,6 +23,7 @@ import {audioSession,watchLifecycle,canFullscreen} from './mobile.ts'
 import {mountDebug,note} from './debug.ts'
 import {useAddress} from './address.ts'
 import type {Link,ShareInfo} from './engine/share.ts'
+import {ZenBar} from './components/ZenBar.tsx'
 import {readPanels,writePanels,sidePanels,type Panel} from './panels.ts'
 import {newRandomSeed} from './engine/randomOptions.ts'
 import {LayersPanel} from './components/LayersPanel.tsx'
@@ -904,7 +905,8 @@ export default function App(){
       setRunning={on=>{nightOn.current=on;if(on){zenBefore.current=zen;focus(true);setNight('on')}else focus(zenBefore.current)}}
       close={()=>{nightOn.current=false;setNight('')}} start={async()=>{if(!player.playing)await toggle()}}
       stopped={()=>{play(false);say('Night timer ended')}}/>}
-    {zen&&night!=='on'&&<button className="exit" onClick={()=>{if(document.fullscreenElement)void fullscreen();else focus(false)}}>Exit Zen</button>}
+    {zen&&night!=='on'&&<ZenBar name={score.name} playing={playing} toggle={toggle} exit={()=>{if(document.fullscreenElement)void fullscreen();else focus(false)}}
+      open={side=>{focus(false);setHidden({scene:side!=='scene',editor:side!=='editor'})}}/>}
   </main></SoundsContext.Provider>
 }
 function watchWidth(tell:()=>void){
