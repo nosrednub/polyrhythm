@@ -1025,6 +1025,16 @@ test('phone: the guide is one line at the top of the panel, Continue is never co
     assert.equal(m.text,'none',at+'the text is folded')
     // Step 4 names the voices and Solo: the voices show under the guide.
     if(i===3)assert.ok(await page.locator('.voices button').first().evaluate(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))}),'step 4 hides the voices')
+    if(i===14){
+      // Unfolded, the longest step scrolls with the panel, so Continue can still be reached.
+      await page.locator('.guideFold').tap()
+      await page.locator('.guide.open p').waitFor()
+      assert.ok(await page.locator('.guide.open .guideNav .accent').evaluate(b=>{b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect()
+        return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))}),at+'Continue is covered when unfolded')
+      await page.locator('.guideFold').scrollIntoViewIfNeeded()
+      await page.locator('.guideFold').tap()
+      await page.locator('.guide:not(.open)').waitFor()
+    }
     if(i===5){
       // A tap on the title unfolds the text and Skip; another folds it again.
       await page.locator('.guideFold').tap()

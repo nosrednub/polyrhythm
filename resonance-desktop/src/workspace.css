@@ -199,6 +199,9 @@
   .workspace.tools-open .headerExtra{display:flex;flex-direction:column;align-items:stretch;gap:6px;position:absolute;top:calc(100% + 6px);right:10px;z-index:8;
     min-width:180px;padding:8px;background:#131b25;border:1px solid #39434e;border-radius:12px;box-shadow:0 24px 60px #0009}
   .workspace.tools-open .headerExtra .recorder>button{width:100%}
+  /* Panels open from the right-hand end of the row: they hang left, inside the window. */
+  .workspace .shufflePanel{left:auto;right:0}
+  .workspace .headerExtra .recorder .panel{position:fixed;top:66px;right:10px}
 }
 /* From 1360 to 1499 px every tool is in the row: tighter spacing keeps it on one line, with room
    for wider system fonts than a Mac's. */

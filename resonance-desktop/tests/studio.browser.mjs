@@ -1567,11 +1567,11 @@ test('Find a tool reaches the header, transport, Speed and Composition, and know
 })
 // The header (review 2026-12-22, #12 and decision 7): one line at every desktop width, Find a tool
 // never under 175 px, and below 1360 px the extra tools sit in a popover under ⋯.
-test('the header stays one line at 1000, 1150, 1280 and 1440 px; Find a tool keeps its width and the extra tools move behind ⋯',async t=>{
+test('the header stays one line at 1000, 1150, 1280, 1360 and 1440 px; Find a tool keeps its width and the extra tools move behind ⋯',async t=>{
   const {page,button}=await studio(t,'Still Water')
   const extra=['New scene','Randomize scene','Clean output','Record','Night mode','Zen','Fullscreen']
-  for(const width of [1000,1150,1280,1440]){
-    await page.setViewportSize({width,height:900})
+  for(const width of [1000,1150,1280,1360,1440]){
+    await page.setViewportSize({width,height:720})
     const m=await page.evaluate(extra=>{
       const h=document.querySelector('header'),shown=el=>!!el&&el.getClientRects().length>0
       const buttons=[...h.querySelectorAll('button')].filter(shown)
@@ -1588,7 +1588,18 @@ test('the header stays one line at 1000, 1150, 1280 and 1440 px; Find a tool kee
     assert.ok(m.finder>=175,at+'Find a tool is '+m.finder+' px')
     assert.equal(m.more,width<1360,at+'⋯ shown below 1360 px only')
     assert.deepEqual(m.extra,extra.map(()=>width>=1360),at+'extra tools in the row from 1360 px')
+    // Shuffle options and the recorder open inside the window.
+    const inside=sel=>page.locator(sel).first().evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})
+    await button('Shuffle options').click()
+    assert.ok(await inside('.shufflePanel'),at+'Shuffle options runs past the window')
+    await page.keyboard.press('Escape')
+    await page.locator('.shufflePanel').waitFor({state:'detached'})
+    if(width<1360)await button('More tools').click()
+    await page.locator('[data-tool="Record"]').click()
+    assert.ok(await inside('.recorder .panel')&&await inside('.recorder .panel .accent'),at+'the recorder runs past the window')
+    await button('Close recorder').click()
     if(width>=1360)continue
+    await page.keyboard.press('Escape')
     // ⋯ opens the extra tools under the header, inside the window; Escape and a press outside close them.
     await button('More tools').click()
     const open=await page.evaluate(extra=>extra.map(n=>{const r=document.querySelector('[data-tool="'+n+'"]')?.getBoundingClientRect()
@@ -1620,8 +1631,17 @@ test('New scene: Escape cancels as Cancel does and Forward returns to it, but Es
   await name.fill('Evening')
   await name.press('Escape')
   assert.equal(await maker.count()>0,true,'Escape in the name keeps New scene')
-  // Escape anywhere else cancels: the scene before comes back, and Forward returns to the one made.
+  // Escape closes what is open on top first: Shuffle options, then a tip.
+  await button('Shuffle options').click()
+  await page.keyboard.press('Escape')
+  await page.locator('.shufflePanel').waitFor({state:'detached'})
+  assert.equal(await maker.count()>0,true,'Escape closing Shuffle options keeps New scene')
   await maker.getByRole('button',{name:'Previous step',exact:true}).focus()
+  await page.getByRole('tooltip').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('tooltip').waitFor({state:'detached'})
+  assert.equal(await maker.count()>0,true,'Escape closing a tip keeps New scene')
+  // Then Escape cancels: the scene before comes back, and Forward returns to the one made.
   await page.keyboard.press('Escape')
   await maker.first().waitFor({state:'detached'})
   await page.waitForFunction(name=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name===name,before.name)

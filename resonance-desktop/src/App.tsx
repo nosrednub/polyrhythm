@@ -191,11 +191,12 @@ export default function App(){
     const onKey=(e:KeyboardEvent)=>{
       if(nightOn.current)return
       const typing=e.target instanceof HTMLElement&&!!e.target.closest('input,select,textarea,[contenteditable]')
-      // Escape leaves one thing at a time: drawing or Zen, then New scene (as Cancel, with the scene before it back),
+      // Escape leaves one thing at a time: drawing or Zen, then whatever is open on top (a tip, Shuffle options,
+      // the recorder, the Library; each closes itself), then New scene (as Cancel, with the scene before it back),
       // then the ⋯ tools. Not while typing: Escape there belongs to the field (Find a tool, a name).
       if(e.key==='Escape'){
         if(drawingNow.current||zenNow.current){draw(false);focus(false);return}
-        if(typing)return
+        if(typing||above)return
         if(makingNow.current){canceller.current();return}
         showTools(false);return
       }
@@ -215,10 +216,14 @@ export default function App(){
         case 'd':if(e.shiftKey)randomizer.current();break
       }
     }
+    // What was open when Escape went down: those close in their own listeners before onKey runs.
+    let above=false
+    const look=(e:KeyboardEvent)=>{if(e.key==='Escape')above=!!document.querySelector('[role=tooltip],.shufflePanel,.recorder .panel,.library details[open]')}
+    window.addEventListener('keydown',look,true)
     const onFull=()=>focus(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange',onFull)
     window.addEventListener('keydown',onKey)
-    return ()=>{document.removeEventListener('fullscreenchange',onFull);lifecycle();debug();cleanup();player.dispose();window.removeEventListener('keydown',onKey)}
+    return ()=>{document.removeEventListener('fullscreenchange',onFull);lifecycle();debug();cleanup();player.dispose();window.removeEventListener('keydown',onKey);window.removeEventListener('keydown',look,true)}
   },[player])
   // A share link (?d=…&v=…, ?p=… or a whole scene in #sv=1&s=…) opens its
   // scene once, on top of the last scene, which stays on Back. The address is

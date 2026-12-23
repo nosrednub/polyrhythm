@@ -18,7 +18,7 @@ Edit shapes is a document tool distinct from the voice and group editors. Keep o
 
 ## Protecting existing tools
 
-Run `npm run check` and review [REGRESSION.md](REGRESSION.md). Record the user decision before removing an existing capability. The builder previously replaced the tab list, so the guide could open a missing editor. Both arrangements now use Rhythm, Parts (called Layers until 2026-12-22), Music, Mix and Visuals. Chord progression Off saves the sequence, and Lock speeds saves the custom drift. Group layer settings remain separate from individual voices. The 0.9.2 browser tests cover both arrangements, backups, library recovery and the guide.
+Run `npm run check` and review [REGRESSION.md](REGRESSION.md). Record the user decision before removing an existing capability. The builder previously replaced the tab list, so the guide could open a missing editor. Both arrangements now use Rhythm, Parts (called Layers until 2026-12-22), Music, Mix and Visuals. Chord progression Off saves the sequence, and Lock speeds saves the custom drift. Group part settings remain separate from individual voices. The 0.9.2 browser tests cover both arrangements, backups, library recovery and the guide.
 
 ## New scene (guided creation)
 

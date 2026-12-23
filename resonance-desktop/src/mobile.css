@@ -154,7 +154,8 @@
    so the controls a step names stay in view; a tap on the title unfolds the text and Skip. */
 .guideFold{display:none}
 @media(max-width:980px){
-  .inspector .guide{position:sticky;top:0;z-index:4;margin:-16px -14px 14px;border-radius:0 0 10px 10px;background:#18202a;border-width:0 0 1px}
+  .inspector .guide:not(.open){position:sticky;top:0;z-index:4}
+  .inspector .guide{margin:-16px -14px 14px;border-radius:0 0 10px 10px;background:#18202a;border-width:0 0 1px}
   .guide .guideFold{display:flex;flex:1;min-width:0;align-items:center;gap:6px;padding:0 4px;border:0;background:none;text-align:left;font-size:13px;font-weight:600;color:#f2d6ac}
   .guideFold span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .guideFold i{font-style:normal;color:var(--mint)}

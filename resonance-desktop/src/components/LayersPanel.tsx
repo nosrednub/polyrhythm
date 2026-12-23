@@ -163,8 +163,9 @@ export function LayersPanel({score,selected,playing,beat,editing,pick,commit,edi
       <button disabled={at>=n-1} title={single?'Add another shape layer first.':at>=n-1?'Select a shape in front of the back one.':undefined} onClick={()=>move(current,at+1,false)}>Send back</button>
       <button disabled={at<=0} title={single?'Add another shape layer first.':at<=0?'Select a shape behind the front one.':undefined} onClick={()=>move(current,at-1,false)}>Bring forward</button>
     </div>
-    {/* Touch shows no title: with one shape the reason is a line of its own. */}
-    {single&&<p className="layerWhy">One shape: Add shape or Duplicate shape to delete or reorder shapes.</p>}
+    {/* Touch shows no title: the reason for an order button that is off is a line of its own. */}
+    {(single||at<=0||at>=n-1)&&<p className="layerWhy">{single?'One shape: Add shape or Duplicate shape to delete or reorder shapes.':
+      at<=0?current.title+' is in front: it can only go back.':current.title+' is at the back: it can only come forward.'}</p>}
   </div>
 }
 function EyeIcon({open}:{open:boolean}){
