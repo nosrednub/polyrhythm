@@ -5,11 +5,12 @@ import {applyFeel,feelDials,feelInfo,feelMoodNames,feelStatus,readFeel,type Feel
 import type {Score} from '../engine/score.ts'
 
 // Editor tabs, Feel first. The last one the user opened is kept in this browser.
-export const editorTabs=['Feel','Rhythm','Layers','Music','Mix','Visuals']
+// Parts was called Layers until 2026-12-22; a stored Layers opens Parts.
+export const editorTabs=['Feel','Rhythm','Parts','Music','Mix','Visuals']
 const tabKey='resonance.tab.v1'
 export function savedTab(){
   try{
-    const tab=localStorage.getItem(tabKey)
+    const stored=localStorage.getItem(tabKey),tab=stored==='Layers'?'Parts':stored
     return tab&&editorTabs.includes(tab)?tab:'Feel'
   }catch{return 'Feel'}
 }

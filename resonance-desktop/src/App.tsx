@@ -45,14 +45,14 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 
 export default function App(){
   // Find a tool's note: in the editor, or under the header while a phone shows the Scene panel or ⋯ tools instead.
-  const [tip,setTip]=useState<{text:string;place?:'scene'|'tools'}>({text:''})
+  const [tip,setTip]=useState<{text:string;place?:'scene'|'tools'|'header'}>({text:''})
   // Desktop side panels hidden for a wider stage. Whatever needs a hidden panel opens it again.
   const [hidden,setHidden]=useState(readPanels)
   useEffect(()=>writePanels(hidden),[hidden])
   const showPanel=useCallback((p:Panel)=>{if(sidePanels())setHidden(h=>h[p]?{...h,[p]:false}:h)},[])
   const togglePanel=(p:Panel)=>setHidden(h=>({...h,[p]:!h[p]}))
   // A note without a place shows in the editor, so the editor opens for it.
-  const inform=useCallback((text:string,place?:'scene'|'tools')=>{setTip({text,place});if(text&&!place)showPanel('editor')},[showPanel])
+  const inform=useCallback((text:string,place?:'scene'|'tools'|'header')=>{setTip({text,place});if(text&&!place)showPanel('editor')},[showPanel])
   const inspector=useRef<HTMLDivElement>(null)
   const [step,setStep]=useState(readGuide)
   // The guide opens its step's tab; otherwise the last tab used, and Feel for someone new.
@@ -61,6 +61,14 @@ export default function App(){
   // Phones and narrow tablets show one panel at a time above a tab dock. Desktop ignores these.
   const [sheet,openSheet]=useState<''|'scene'|'editor'>(()=>step>=0?'editor':'')
   const [tall,expand]=useState(false),[tools,showTools]=useState(false)
+  // Between 981 and 1359 px the extra header tools are a popover under ⋯: a press outside the header closes it.
+  const head=useRef<HTMLElement>(null)
+  useEffect(()=>{
+    if(!tools)return
+    const away=(e:PointerEvent)=>{if(sidePanels()&&!head.current?.contains(e.target as Node))showTools(false)}
+    document.addEventListener('pointerdown',away)
+    return ()=>document.removeEventListener('pointerdown',away)
+  },[tools])
   const [pointTool,setPointTool]=useState<'move'|'remove'|'gate'>('move')
   const taps=useRef({t:0,x:0,y:0,toggled:0})
   // Night: its sheet, or the night picture covering the studio (keys then belong to Night).
@@ -98,7 +106,7 @@ export default function App(){
   const baseline=useRef(initial[1]??player.score)
   const [score,set]=useState(player.score)
   const [selected,select]=useState(0)
-  // A group picked in Layers (scene rail): the editor's Layers tab selects it. n makes each pick new.
+  // A group picked in Layers (scene rail): the editor's Parts tab selects it. n makes each pick new.
   const [groupFocus,focusGroup]=useState<{group:number;n:number}>()
   const [drawing,draw]=useState(false)
   const [design,showDesign]=useState(()=>guideTab(step)==='Design')
@@ -161,6 +169,7 @@ export default function App(){
   const [playing,play]=useState(false),[zen,focus]=useState(false),[mute,silence]=useState(false)
   const editing=design&&!zen
   const zenNow=useRef(zen);zenNow.current=zen
+  const drawingNow=useRef(drawing);drawingNow.current=drawing
   const [status,say]=useState('Tap Play to begin')
   const chord=useRef<HTMLSpanElement>(null)
   const partial=useRef<HTMLSpanElement>(null)
@@ -181,9 +190,17 @@ export default function App(){
     if(skipped)say(skipped+(skipped>1?' saved scenes':' saved scene')+' could not be opened and were set aside. Export a backup to keep them.')
     const onKey=(e:KeyboardEvent)=>{
       if(nightOn.current)return
-      if(e.key==='Escape'){draw(false);focus(false);return}
+      const typing=e.target instanceof HTMLElement&&!!e.target.closest('input,select,textarea,[contenteditable]')
+      // Escape leaves one thing at a time: drawing or Zen, then New scene (as Cancel, with the scene before it back),
+      // then the ⋯ tools. Not while typing: Escape there belongs to the field (Find a tool, a name).
+      if(e.key==='Escape'){
+        if(drawingNow.current||zenNow.current){draw(false);focus(false);return}
+        if(typing)return
+        if(makingNow.current){canceller.current();return}
+        showTools(false);return
+      }
       if(e.metaKey||e.altKey||e.ctrlKey||e.repeat)return
-      if(e.target instanceof HTMLElement&&e.target.closest('input,select,textarea,[contenteditable]'))return
+      if(typing)return
       switch(e.key.toLowerCase()){
         case ' ':
           if(e.target instanceof HTMLElement&&e.target.closest('button,summary'))return
@@ -194,7 +211,8 @@ export default function App(){
         case 'f':void fullscreen();break
         // [ and ] hide or show the scene rail and the editor beside the stage (desktop only).
         case '[':case ']':if(sidePanels()&&!zenNow.current)togglePanel(e.key==='['?'scene':'editor');break
-        case 'd':randomizer.current();break
+        // Shift+D, so one stray key never replaces the scene (Back restores it either way).
+        case 'd':if(e.shiftKey)randomizer.current();break
       }
     }
     const onFull=()=>focus(!!document.fullscreenElement)
@@ -375,6 +393,8 @@ export default function App(){
   }
   const randomizer=useRef(randomize)
   randomizer.current=randomize
+  const canceller=useRef(cancelMaker)
+  canceller.current=cancelMaker
   // MIDI (Mix → MIDI, engine/midi.ts): one link for the session, whichever tab is open. Hand
   // notes play through the Mixer; MIDI out listens to its strikes; knobs and chords are edits.
   const [midi]=useState(()=>new MidiLink({
@@ -454,7 +474,7 @@ export default function App(){
     say((mode==='append'?'Added ':'Replaced the progression with ')+n+(n===1?' chord':' chords')+' · Undo restores it')
   }
   // Layers: a row makes the editor edit that layer (Edit shapes follows it); a group row also
-  // opens Layers on that group. On a phone the Scene panel stays open.
+  // opens Parts on that group. On a phone the Scene panel stays open.
   // quiet: just select (after Duplicate layer or Delete layer, whose status stays).
   function pickLayer(id:number,group?:number,quiet=false){
     select(id)
@@ -463,7 +483,7 @@ export default function App(){
     if(!next)return
     inform('')
     focusGroup(group===undefined?undefined:{group,n:(groupFocus?.n??0)+1})
-    if(group!==undefined)editTab('Layers',sidePanels())
+    if(group!==undefined)editTab('Parts',sidePanels())
     else if(!design&&globalTab)editTab('Rhythm',sidePanels())
     else showPanel('editor')
     say('Editing '+next.title+(next.lock?' · locked':''))
@@ -475,6 +495,9 @@ export default function App(){
     if(on){openSheet('editor');showPanel('editor');showPanel('scene')}
     inspector.current?.scrollTo({top:0})
   }
+  // A phone: closing the panel ends Edit shapes, so a stage drag never moves a shape out of sight
+  // of the Edit toggle. The Scene panel (← Layers) keeps it on, with Edit lit there.
+  useEffect(()=>{if(!sheet&&!sidePanels()){draw(false);showDesign(false)}},[sheet])
   // Editing, but the properties are out of sight (a phone on the Scene panel, a hidden editor): Edit shows them again.
   const propertiesShown=()=>sidePanels()?!hidden.editor:sheet==='editor'
   // Draw path (Layers → Add shape): the pen covers the stage, and the editor says how to draw.
@@ -611,15 +634,15 @@ export default function App(){
     }}
   return <SoundsContext.Provider value={sounds}><main onPointerDownCapture={press} onPointerMoveCapture={lift} onPointerUpCapture={lift} onPointerCancelCapture={lift} className={(zen?'workspace zen':'workspace')+(sheet?' sheet-'+sheet+(tall?' sheet-full':''):'')+(tools?' tools-open':'')+(night==='on'?' nightMode':'')+(hidden.scene?' rail-hidden':'')+(hidden.editor?' editor-hidden':'')}>
     <Tooltips/>
-    <header><strong><b>◎</b> Resonance</strong>
-      <button aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
-      <button aria-label="Redo" title="Redo" disabled={!history.current.future.length} onClick={()=>travel(false)}>↷</button>
+    <header ref={head}><strong><b>◎</b> Resonance</strong>
+      <button data-tool="Undo" aria-label="Undo" title="Undo" disabled={!history.current.past.length} onClick={()=>travel(true)}>↶</button>
+      <button data-tool="Redo" aria-label="Redo" title="Redo" disabled={!history.current.future.length} onClick={()=>travel(false)}>↷</button>
       <ToolFinder score={active} master={score} editTab={editTab} inform={inform} showScene={()=>{openSheet('scene');showPanel('scene')}}
-        showTools={panel=>{showTools(true);if(panel)showOptions(true)}}/>
+        showTools={(panel,tucked)=>{showTools(tucked);if(panel)showOptions(true)}} showStage={()=>expand(false)}/>
+      {/* Phones keep every header tool behind ⋯; between 981 and 1359 px only the extra tools are (CSS order keeps the wide row's order). */}
       <div className="headerTools">
-      <button onClick={()=>go(0)}>Guide</button>
+      <button data-tool="Guide" onClick={()=>go(0)}>Guide</button>
       <button className="sceneStep" data-tool="Back" aria-label="Back to previous scene" disabled={!canGo(trail.current,-1)} onClick={()=>revisit(-1)}><span aria-hidden="true">←</span><span className="stepWord"> Back</span></button>
-      <button className="newScene" data-tool="New scene" aria-expanded={!!making} onClick={openMaker}>New scene</button>
       <button data-tool="Shuffle" onClick={shuffle}>Shuffle</button>
       <div className="shuffleOptions">
         <button className="shuffleCaret" data-tool="Shuffle options" aria-label="Shuffle options" aria-expanded={options} onClick={()=>showOptions(!options)}>
@@ -627,23 +650,25 @@ export default function App(){
         {options&&<ShufflePanel settings={shuffling} change={steer} score={score} layers={artLayers(score).length}
           shuffle={shuffle} more={moreLikeThis} addLayer={addLayer} openLink={link=>{openLink(link);showOptions(false)}} say={say} close={closeOptions}/>}
       </div>
-      <button className="randomize" data-tool="Randomize scene" aria-label="Randomize scene" onClick={randomize}>Randomize</button>
       <button className="sceneStep" data-tool="Forward" aria-label="Forward to next scene" disabled={!canGo(trail.current,1)} onClick={()=>revisit(1)}><span className="stepWord">Forward </span><span aria-hidden="true">→</span></button>
+      <div className="headerExtra">
+      <button className="newScene" data-tool="New scene" aria-expanded={!!making} onClick={openMaker}>New scene</button>
+      <button className="randomize" data-tool="Randomize scene" aria-label="Randomize scene" onClick={randomize}>Randomize</button>
       <Projector player={player} say={say}/>
       <Recorder player={player} started={()=>{play(true);say('Playing')}}/>
-      <button onClick={()=>{showTools(false);setNight(night==='sheet'?'':'sheet')}} aria-expanded={night==='sheet'} title="Screen saver, wind down and sleep sounds">Night mode</button>
-      <button onClick={()=>focus(true)} title="Zen (Z)">Zen</button>
-      <button aria-label="Fullscreen" onClick={fullscreen} title="Fullscreen (F)">⛶</button></div>
+      <button data-tool="Night mode" onClick={()=>{showTools(false);setNight(night==='sheet'?'':'sheet')}} aria-expanded={night==='sheet'} title="Screen saver, wind down and sleep sounds">Night mode</button>
+      <button data-tool="Zen" onClick={()=>focus(true)} title="Zen (Z)">Zen</button>
+      <button data-tool="Fullscreen" aria-label="Fullscreen" onClick={fullscreen} title="Fullscreen (F)">⛶</button></div></div>
       <button className="moreTools" aria-label="More tools" aria-expanded={tools} onClick={()=>showTools(!tools)}>⋯</button>
       {tip.text&&tip.place&&<div className="finderTip" role="note">{tip.text}</div>}</header>
     <div className="sceneRail">
       <SheetBar title="Scene" tall={tall} expand={expand} close={()=>openSheet('')}/>
       <div className="scenePicker">
-      <small>Composition<Hint name="Composition"/></small>
+      <label className="composition"><small>Composition<Hint name="Composition"/></small>
       <select aria-label="Preset" value={slot} onChange={e=>load(+e.target.value)}>
         {slot<0&&<option value={-1}>{score.name}</option>}
         {all.map((s,i)=><option key={i} value={i}>{i>=presets.length?'★ ':''}{s.name}</option>)}
-      </select>
+      </select></label>
       <Library score={score} saved={saved} open={openScene} openLink={openLink} recent={recent} updateRecent={updateRecent} restore={restore} say={say} editPreset={editPreset} retitle={retitle}/>
       </div>
       <div className="artRail">
@@ -666,7 +691,7 @@ export default function App(){
           <small>Speed <Hint name="Speed"/>　Cycle {timeLabel(cycleBeats(score)*60/playbackBpm(score))}</small>
           <div>
             <button disabled={speed>=256} onClick={()=>setSpeed(Math.min(256,speed*2))}>Slower</button>
-            <select aria-label="Speed" value={speed} onChange={e=>setSpeed(+e.target.value)}>
+            <select data-tool="Speed" aria-label="Speed" value={speed} onChange={e=>setSpeed(+e.target.value)}>
               {factors.map(n=><option key={n} value={n}>{speedLabel(n)}</option>)}
             </select>
             <button disabled={speed<=1/maxPlaybackSpeed} onClick={()=>setSpeed(Math.max(1/maxPlaybackSpeed,speed/2))}>Faster</button>
@@ -695,6 +720,8 @@ export default function App(){
         }}
         onDoubleClick={e=>{if(e.timeStamp-taps.current.toggled>700)focus(v=>!v)}} ref={sky} aria-label="Harmonic orbits"/>
       {editing&&(drawing?<Pen {...artProps} close={()=>draw(false)}/>:!layer.lock&&<Handles {...artProps}/>)}
+      {/* Phones: while Edit shapes is on, a chip on the stage ends it (the Edit toggle may be out of sight). */}
+      {editing&&!drawing&&<button className="doneEditing" onClick={()=>{edit(false);say('Done editing '+layer.title)}}>Done editing</button>}
       {/* Desktop: hide or show each side panel. A hidden panel leaves a labelled handle here. */}
       <button className="panelToggle scene" data-tool="Scene panel" aria-label="Scene panel" aria-expanded={!hidden.scene} onClick={()=>togglePanel('scene')}>
         <span aria-hidden="true">{hidden.scene?'›':'‹'}</span>{hidden.scene&&<small aria-hidden="true">Scene</small>}</button>
@@ -709,11 +736,11 @@ export default function App(){
       </div>
       <div className="track"><div ref={bar}/></div>
       <footer>
-        <button aria-label="Restart" onClick={restart}>↺</button>
-        <button aria-label="Previous" onClick={()=>load(slot<0?all.length-1:slot-1)}>‹</button>
-        <button className="play" onClick={toggle}>{playing?'Pause':'Play'}</button>
-        <button aria-label="Next" onClick={()=>load(slot+1)}>›</button>
-        <button onClick={toggleMute}>{mute?'Unmute':'Mute'}</button>
+        <button data-tool="Restart" aria-label="Restart" onClick={restart}>↺</button>
+        <button data-tool="Previous composition" aria-label="Previous" onClick={()=>load(slot<0?all.length-1:slot-1)}>‹</button>
+        <button className="play" data-tool="Play" onClick={toggle}>{playing?'Pause':'Play'}</button>
+        <button data-tool="Next composition" aria-label="Next" onClick={()=>load(slot+1)}>›</button>
+        <button data-tool="Mute all" onClick={toggleMute}>{mute?'Unmute':'Mute'}</button>
       </footer>
       <div role="status">{status}</div>
     </section>
@@ -730,7 +757,7 @@ export default function App(){
       {design&&drawing?<><strong>Draw a new shape</strong>
         <p>Click the stage to place a gold strike point. Add at least two more points, then click the first point or Close path.</p>
         <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} back={toLayers}/>:<>
-      {/* Which layer Rhythm, Layers and Visuals edit: picked in Layers (scene rail, or the Scene panel on phones). */}
+      {/* Which layer Rhythm, Parts and Visuals edit: picked in Layers (scene rail, or the Scene panel on phones). */}
       {!!score.stack&&<button className="layerContext" onClick={()=>edit(true)}>
         {globalTab?'Composition · shared settings':'Editing · '+layer.title+(layer.lock?' · locked':'')}　↗</button>}
       {layer.lock&&!globalTab&&<p className="lockedLayer">{layer.title} is locked, so these settings stay as they are. Unlock it in Layers to edit it. Music, Mix and Feel still reach every layer.</p>}
@@ -752,7 +779,7 @@ export default function App(){
       }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>
       {tab==='Mix'&&<Midi link={midi} score={score} connect={()=>void connectMidi()} write={writeMidiChords} say={say}/>}
       </>}
-      <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 D · Randomize　 [ ] · Panels　 Esc · Exit</p>
+      <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 Shift+D · Randomize　 [ ] · Panels　 Esc · Exit</p>
       </div>
       </div></>}
       <label className="master">Master volume<Hint name="Master volume"/><output>{score.volume}%</output>

@@ -16,10 +16,10 @@ const entries=[
   ...tools('Library','Saved scenes|Rename|Delete'),
   ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Points per turn|Rotate points|Trigger points|Point motion|View triggers|Bell angle|Bow angle|Master tempo|Cycle length|Duration in seconds|Start|Jump to together|Jump to apart|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos|Harmony','Individual voices'),
   ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift|Points per lap|Rotate lap points','Repeating groups'),
-  ...tools('Layers','Layer instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
-  ...tools('Layers','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Add|Duplicate|Remove|Inward|Outward','Individual voices'),
-  ...tools('Layers','Add bass voice|Bass note|Changes chord|Bass dynamics','Individual voices'),
-  ...tools('Layers','Group layer|Auto spread','Repeating groups'),
+  ...tools('Parts','Part instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
+  ...tools('Parts','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Add|Duplicate|Remove|Inward|Outward','Individual voices'),
+  ...tools('Parts','Add bass voice|Bass note|Changes chord|Bass dynamics','Individual voices'),
+  ...tools('Parts','Group part|Auto spread','Repeating groups'),
   ...tools('Music','Jump to|Instrument|Listen to sounds|Sounds overview|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Bass octave|Bass tuning|Key|Base octave|Scale|Blend|Attack|Release|Echo time|Wet filter'),
   ...tools('Music','Harmony walk|Walk|Add colour|Walk length|New walk|Apply walk'),
   ...tools('Music','Same sound for the whole group|Melodic motion|Melody shape|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
@@ -33,12 +33,12 @@ const entries=[
   // Conversation (Conversation.tsx): the iris, the voice, its parts and its view.
   ...tools('Rhythm','Rings|Ring turns|Agreement|Ticks|Tick level|Context length|Phrase length','Conversation'),
   ...tools('Music','Temperature|Canons|Voice register','Conversation'),
-  ...tools('Layers','Conversation part|Reset part','Conversation'),
+  ...tools('Parts','Conversation part|Reset part','Conversation'),
   ...tools('Visuals','Spiral angle|Attention threads|Lattice','Conversation'),
   // Harmonograph (Harmonograph.tsx): the pendulums, their sound, the pens and the drawing.
   ...tools('Rhythm','Pens|Ratios|Figure turn|Strike at|Drawing period','Harmonograph'),
   ...tools('Music','Bass pen|Pen register','Harmonograph'),
-  ...tools('Layers','Harmonograph part|Reset pen','Harmonograph'),
+  ...tools('Parts','Harmonograph part|Reset pen','Harmonograph'),
   ...tools('Visuals','Show rig|Line fade|Line width|Symmetry','Harmonograph'),
   ...tools('Library','Open discovery|Share|Discovery number|Discovery version|Recall discovery|Recall options'),
   // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
@@ -49,19 +49,43 @@ const entries=[
   ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer'),
   // Randomize, beside Shuffle: a scene drawn from every setting.
   ...tools('Shuffle','Randomize scene'),
+  // The rest of the header: Undo and Redo, then the tools behind ⋯ on phones (New scene to
+  // Fullscreen are also behind ⋯ from 981 to 1359 px wide).
+  ...tools('Shuffle','Undo|Redo|Guide|Night mode|Zen|Fullscreen|Record|Clean output'),
+  // Above and below the stage: the transport and the playback speed.
+  ...tools('Stage','Play|Restart|Previous composition|Next composition|Mute all|Speed'),
+  // The Composition menu, at the top of the scene rail (the Scene panel on phones).
+  ...tools('Scene','Composition'),
   // New scene, beside Shuffle: a guided path of six steps (Maker.tsx).
   ...tools('Shuffle','New scene'),
-  // Layers, in the scene rail (the Scene panel on phones): pick, show, solo, lock and order shape layers and their groups.
-  ...tools('Scene','Layers panel|Layer visibility|Solo layer|Lock layer|Layer order|Layer groups'),
+  // Layers, in the scene rail (the Scene panel on phones): pick, show, mute, solo, lock and order shape layers and their groups.
+  ...tools('Scene','Layers panel|Layer visibility|Mute layer|Solo layer|Lock layer|Layer order|Layer groups'),
   // Its header and tools: Edit shapes, Add shape (Draw path inside), and the selected layer's Duplicate, Delete and order.
   ...tools('Scene','Edit shapes|Add shape|Draw path|Duplicate shape|Delete shape|Send back|Bring forward'),
   // Sound designer (Music, under the instruments): user sounds, their dials, keyboard and files.
   // Last, so Save as preset and Export backup rank first for 'save as' and 'export'.
   ...tools('Music','Sound designer|Your sounds|Base sound|Brightness|Overtones|Stretch|Ring time|High fade|Swell|Hardness|Body|Detune|Tail|Touch|Sound level|Exciter|Keyboard|Play chord|Reset dials|Save as new sound|Update sound|Duplicate sound|Rename sound|Delete sound|Use as instrument|Export sound|Import sound')
 ]
+// Plain words for a whole tab, searched with each of its entries. Parts was the Layers tab.
+const tabWords:Record<string,string>={Parts:'layers layer tab'}
 // Header tools and their panel (Shuffle options) sit outside the editor tabs.
-const header=new Set(['Back','Forward','Shuffle options','Randomize scene','New scene'])
+const header=new Set(['Back','Forward','Shuffle options','Randomize scene','New scene','Undo','Redo','Guide','Night mode','Zen','Fullscreen','Record','Clean output'])
 const aliases:Record<string,string>={
+  // The header and the transport.
+  Undo:'step back revert last edit mistake take back ctrl z cmd z',Redo:'again step forward reapply ctrl shift z',
+  Guide:'tour tutorial help walkthrough intro introduction learn how to start steps studio guide',
+  'Night mode':'night sleep timer screen saver wind down bedtime dim dark sleep sounds rest',
+  Zen:'focus distraction free hide panels stage only minimal clean view',Fullscreen:'full screen whole screen maximize maximise bigger projector',
+  Record:'record video export video capture webm movie film audio recording screen recording save video',
+  'Clean output':'obs stream streaming projector second window clean window output capture broadcast',
+  Play:'pause start stop playback begin resume listen transport space',Restart:'start over beginning rewind playhead top again from the start',
+  'Previous composition':'previous preset prior scene composition built in transport',
+  'Next composition':'next preset following scene composition built in transport',
+  'Mute all':'mute unmute silence quiet sound off output everything transport',
+  Speed:'playback speed faster slower double half tempo time stretch slow motion menu',
+  Composition:'preset presets built in scenes scene list menu choose scene open scene compositions examples',
+  // Renamed 2026-12-22 (Layers tab → Parts): the old names still find them.
+  'Part instrument':'layer instrument sound for this voice group part pen alone inherit','Group part':'group layer pick group which group edit group',
   'Sound designer':'sound design synth synthesizer patch timbre make a sound instrument editor design my own custom new instrument tone bells pads',
   'Your sounds':'my sounds saved sounds user sounds patches custom instruments',
   'Listen to sounds':'listen preview audition hear try sample play sound before choosing instruments compare',
@@ -78,7 +102,8 @@ const aliases:Record<string,string>={
   'Import sound':'upload load open file patch json','Delete sound':'remove trash patch','Rename sound':'name title patch',
   'Duplicate sound':'copy clone variation patch','Use as instrument':'apply choose set main instrument',
   'Layers panel':'layer list photoshop stack shapes pick choose select which layer edit layer foreground background front back',
-  'Layer visibility':'eye hide layer show layer hidden visible mute layer silence shape layer off',
+  'Layer visibility':'eye hide layer show layer hidden visible invisible drawing shape layer off',
+  'Mute layer':'speaker mute shape silence layer quiet shape layer sound off unmute hear',
   'Solo layer':'solo shape hear only this layer listen alone isolate','Lock layer':'lock protect freeze edits read only padlock keep safe',
   'Layer order':'reorder drag move front back foreground background stack order z order bring forward send back up down',
   'Layer groups':'groups voice groups pattern groups expand collapse children bands bass arpeggio solo group mute group',
@@ -92,7 +117,7 @@ const aliases:Record<string,string>={
   'Drift':'loose looser tight tighter exact humanize spread apart phrases timing',
   'Mood':'dawn night tide glass ember cathedral sleep calm calmer relax relaxing ambient preset character feel',
   'Draw path':'pen freehand create custom shape points new layer','Shapes':'visual repeats copies','Angle °':'rotation rotate','Duplicate shape':'copy layer duplicate layer clone',
-  'Edit shapes':'edit layer shape properties frame handles move resize rotate transform size position pencil stage',
+  'Edit shapes':'edit layer shape properties frame handles move resize rotate transform size position pencil stage done editing stop editing',
   'Add shape':'add layer new layer new shape create insert plus another shape stack','Delete shape':'delete layer remove layer remove shape trash',
   'Send back':'layer order behind backward lower','Bring forward':'layer order front upward raise',
   'Sides':'triangle square pentagon hexagon heptagon octagon vertices corners',
@@ -104,13 +129,14 @@ const aliases:Record<string,string>={
   'Walk timing':'fit one cycle 24 chords spread chord clock faster','Apply walk':'write walk chords progression',
   'Scale follows chord':'melody chord scale key outside chromatic follow chords modes harmony walk','Progression text':'chord names roman numerals I IV V','Voice leading':'inversions smooth common tones',
   'Invert down':'inversion','Invert up':'inversion','Bass interval':'octave transpose',
+  'Master volume':'louder quieter loud quiet softer overall level gain whole scene',Volume:'louder quieter loud quiet softer level gain loudness this part',
   'Add bass voice':'new bass line low voice deep root under melody','Bass note':'root chord root bass line own pitch follow chords',
   'Changes chord':'conductor conducts leads chord changes harmony on each strike bass strike progression advance','Bass dynamics':'velocity loudness accent swell cycle arc meetings steady louder softer',
   'Bass voice octave':'lower deeper bass voices notes sub low octave down',
   'Starting positions':'alignment offsets phases',
   'Start':'together apart begin beginning playhead line up lined up converge converging separate separating come together spread out watch meet first',
   'Jump to together':'skip seek playhead line up lined up meet reunion convergence now','Jump to apart':'skip seek playhead spread out scattered separated now','Fine drift':'free timing offset','Shift':'microtiming',
-  'Add':'voice layer','Remove':'voice layer','Role':'bass drum melody','Travel':'reverse alternate ease',
+  'Add':'voice layer','Remove':'voice layer','Role':'bass drum drums percussion melody','Travel':'reverse alternate ease',
   'Turns pattern':'custom rhythm ratios randomize','Pattern length':'step pattern rests accent',
   'Note trigger':'strike points geometry angular coincidence intersections play point view rhythm',
   'Bell angle':'view rhythm pendulum bell lilt long short swing figure','Bow angle':'view rhythm strings bow slant lilt figure',
@@ -130,7 +156,7 @@ const aliases:Record<string,string>={
   'Editor panel':'hide show collapse expand right sidebar side panel inspector tabs settings wider stage more room bigger',
   'Chorus':'width wide wider stereo doubling double detune detuned thicker ensemble','Chorus rate':'chorus speed modulation wobble drift',
   'Reflections':'early reflections room walls real room first echoes','Room size':'reflections small large hall walls distance',
-  'Shimmer':'halo octave fifth twelfth sparkle ambient heavenly angelic overtones','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue',
+  'Shimmer':'halo octave fifth twelfth sparkle ambient heavenly angelic overtones','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue background',
   'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous spokes starburst radial rays arms',
   'Connect MIDI':'midi keyboard controller piano keys plug in device usb web midi connect daw logic bitwig ableton vst au iac',
   'MIDI input':'midi keyboard controller device port in input piano keys','Keyboard sound':'midi keyboard play by hand instrument sound piano keys try sounds',
@@ -148,8 +174,8 @@ const aliases:Record<string,string>={
   'Import backup':'import upload restore file backup load',
   'Groups':'add group more groups fewer groups remove group','Zoom':'camera 3D closer farther magnify','3D depth':'depth camera perspective folds distance','Camera tilt':'tilt angle perspective pitch up down above overhead view from above camera 3D',
   'Camera turn':'turn rotate spin yaw angle around orbit camera 3D',
-  'Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Key':'tonic home note root transpose',
-  'Scale':'mode major minor dorian','Instrument':'sound timbre piano tone voice','Star field':'stars sky','Detail':'quality performance slow lag laggy stutter smooth battery fast lighter simpler less busy cluttered too much clutter seeds threads frame rate fps','Bloom':'glow light','Trail':'tails streaks fade',
+  'Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Key':'tonic home note root transpose minor major',
+  'Scale':'mode major minor dorian key','Instrument':'sound timbre piano tone voice change switch pick choose instruments','Star field':'stars sky','Detail':'quality performance slow lag laggy stutter smooth battery fast lighter simpler less busy cluttered too much clutter seeds threads frame rate fps','Bloom':'glow light','Trail':'tails streaks fade',
   'Discovery number':'shuffle seed recall',
   'Rings':'iris circles how many rings beads attention heads',
   'Ring turns':'iris turns speeds ratios counting primes fibonacci rich polyrhythm',
@@ -212,9 +238,9 @@ const prerequisites:Record<string,[string,string]>={
   'Reset camera':['3D','Switch to 3D.'],Zoom:['3D','Switch to 3D.'],'3D depth':['3D','Switch to 3D.'],
   'Camera tilt':['3D','Switch to 3D.'],'Camera turn':['3D','Switch to 3D.'],
   Sides:['Path','Choose Polygon, Star or Petals.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
-  Mute:['Unmute','This layer is already muted.'],
+  Mute:['Unmute','This part is already muted.'],
   // Layers shows rows from two shape layers; with one it is a single line with Add layer.
-  'Layer visibility':['Layers panel','Add another layer first.'],'Solo layer':['Layers panel','Add another layer first.'],
+  'Layer visibility':['Layers panel','Add another layer first.'],'Solo layer':['Layers panel','Add another layer first.'],'Mute layer':['Layers panel','Add another layer first.'],
   'Lock layer':['Layers panel','Add another layer first.'],'Layer order':['Layers panel','Add another layer first.'],
   'Layer groups':['Layers panel','Shown when a layer has voice groups, pattern groups, Conversation parts or Harmonograph pens.'],
   // MIDI controls show once the browser allows MIDI.
@@ -249,11 +275,13 @@ const unavailable:Record<string,string[]>={
   'Bring forward':['Add another shape layer first.','Select a shape behind the front one.'],
   'Delete shape':['Add another shape layer first.','The main shape stays. Select another shape.'],
   'Clear solos':['Solo a voice first.','Solo a group first.'],
+  // The header: Undo and Redo before anything has been edited or undone.
+  Undo:['Make an edit first.','Make an edit first.'],Redo:['Available after Undo.','Available after Undo.'],
   Inward:['Add another voice first.','Select a voice after the first.'],Outward:['Add another voice first.','Select a voice before the last.']
 }
-export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{score:Score;master:Score;editTab:(tab:string)=>void
-  inform:(message:string,place?:'scene'|'tools')=>void;showScene?:()=>void
-  showTools?:(panel:boolean)=>void}){
+export function ToolFinder({score,master,editTab,inform,showScene,showTools,showStage}:{score:Score;master:Score;editTab:(tab:string)=>void
+  inform:(message:string,place?:'scene'|'tools'|'header')=>void;showScene?:()=>void
+  showTools?:(panel:boolean,tucked:boolean)=>void;showStage?:()=>void}){
   const [query,set]=useState('')
   const [index,select]=useState(0)
   const input=useRef<HTMLInputElement>(null),closing=useRef(0)
@@ -278,11 +306,13 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
     return (e.family&&e.family!==currentFamily(e)?1:0)+(name===q?0:name.startsWith(q)?2:name.includes(q)?4:q.split(/\s+/).every(w=>name.includes(w))?5:6)
   }
   const matches=q?entries.filter(e=>q.split(/\s+/).every(word=>
-    [e.name,aliases[e.name],e.tab].join(' ').toLowerCase().includes(word))).sort((a,b)=>rank(a)-rank(b)):[]
+    [e.name,aliases[e.name],e.tab,tabWords[e.tab]].join(' ').toLowerCase().includes(word))).sort((a,b)=>rank(a)-rank(b)):[]
   function open(entry:Entry){
     set('')
     // On phones the Scene panel and the ⋯ tools hide the editor, so their notes show under the header.
     const phone=matchMedia('(max-width:980px)').matches
+    // On desktop the ⋯ popover (981 to 1359 px) closes unless the entry is inside it, so it never covers a note.
+    if(!phone&&entry.tab!=='Shuffle')showTools?.(false,false)
     if(entry.tab==='Panels'){
       // The tab at the stage corner on desktop; on phones the dock opens the panels instead.
       input.current?.blur()
@@ -297,13 +327,31 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       })
       return
     }
+    // The transport and Speed, around the stage: a phone's enlarged panel shrinks so they show.
+    if(entry.tab==='Stage'){
+      showStage?.()
+      input.current?.blur()
+      requestAnimationFrame(()=>{
+        inform('')
+        const target=document.querySelector<HTMLElement>('[data-tool="'+entry.name+'"]')
+        if(!target)return
+        target.focus({preventScroll:true})
+        target.scrollIntoView({block:'nearest'})
+        target.animate([{backgroundColor:'#d9c09a44'},{backgroundColor:'transparent'}],{duration:1350})
+      })
+      return
+    }
     if(entry.tab==='Shuffle'){
-      // On phones the header tools are behind ⋯; the panel opens for its own controls.
-      showTools?.(!header.has(entry.name))
+      // Header tools out of sight (behind ⋯ on phones, and the extra ones between 981 and 1359 px)
+      // open the ⋯ tools; the panel opens for its own controls.
+      const panel=!header.has(entry.name),more=!!document.querySelector('.moreTools')?.getClientRects().length
+      const tucked=more&&!!document.querySelector(panel?'.shuffleCaret':'[data-tool="'+entry.name+'"]')?.closest(phone?'.headerTools':'.headerExtra')
+      showTools?.(panel,tucked)
       input.current?.blur()
       requestAnimationFrame(()=>{
         const target=document.querySelector<HTMLElement>('[data-tool="'+entry.name+'"]')
-        inform(target?.matches(':disabled')?entry.name+' · '+(entry.name==='Forward'?'Available after going Back.':entry.name==='Back'?'Available after opening another scene.':'Not available in this scene.'):'',phone?'tools':undefined)
+        inform(target?.matches(':disabled')?entry.name+' · '+(unavailable[entry.name]?.[0]??(entry.name==='Forward'?'Available after going Back.':entry.name==='Back'?'Available after opening another scene.':'Not available in this scene.')):'',
+          phone?tucked?'tools':'header':undefined)
         if(!target)return
         const control=target.matches('button')?target:target.querySelector<HTMLElement>('button,input')??target
         control.focus({preventScroll:true})
@@ -383,7 +431,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools}:{sc
       {!matches.length&&<p>No matching control. Try “drift”, “bass” or “camera”.</p>}
       {matches.map((e,i)=><button id={'result-'+i} key={e.name} className={index===i?'highlight':''}
         onMouseDown={ev=>ev.preventDefault()} onClick={()=>open(e)}>
-        {e.name}<span>{e.family&&e.family!==currentFamily(e)?e.family+' · ':''}{e.tab==='Design'?'Shape properties':e.tab==='Shuffle'?(header.has(e.name)?'Header':'Shuffle options'):e.tab}</span>
+        {e.name}<span>{e.family&&e.family!==currentFamily(e)?e.family+' · ':''}{e.tab==='Design'?'Shape properties':e.tab==='Shuffle'?(header.has(e.name)?'Header':'Shuffle options'):e.tab==='Stage'?'Transport':e.tab}</span>
       </button>)}
     </div>}
   </div>

@@ -16,8 +16,8 @@ export function GroupLayers({pattern:p,inherit,change,focus}:{pattern:Ensemble;i
     change({ensemble:{...p,soloGroup,groupLayers:{...p.groupLayers,[group]:{...layer,...values}}}})
   }
   return <div className="groupLayers">
-    <label>Group layer<Hint name="Group layer"/>
-      <select aria-label="Group layer" value={group} onChange={e=>select(+e.target.value)}>
+    <label>Group part<Hint name="Group part"/>
+      <select aria-label="Group part" value={group} onChange={e=>select(+e.target.value)}>
         {Array.from({length:p.groups},(_,i)=><option key={i} value={i}>
           Group {i+1}{p.soloGroup===i?' · solo':p.groupLayers?.[i]?.muted?' · muted':''}
         </option>)}
@@ -29,8 +29,8 @@ export function GroupLayers({pattern:p,inherit,change,focus}:{pattern:Ensemble;i
         groupLayers:{...p.groupLayers,[group]:{...layer,muted:!layer.muted}}}})}>{layer.muted?'Unmute':'Mute'}</button>
       <button disabled={p.soloGroup===undefined} onClick={()=>change({ensemble:{...p,soloGroup:undefined}})}>Clear solos</button>
     </div>
-    <label>Layer instrument<Hint name="Layer instrument"/>
-      <InstrumentSelect label="Layer instrument" value={layer.sound??'Inherit'} first="Inherit" inherit={inherit} set={v=>edit({sound:v as GroupLayer['sound']})}/>
+    <label>Part instrument<Hint name="Part instrument"/>
+      <InstrumentSelect label="Part instrument" value={layer.sound??'Inherit'} first="Inherit" inherit={inherit} set={v=>edit({sound:v as GroupLayer['sound']})}/>
     </label>
     <div className="dials">
       <Dial label="Volume" min={0} max={100} unit="%" value={layer.volume??64} set={volume=>edit({volume})}/>

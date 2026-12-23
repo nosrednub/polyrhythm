@@ -8,7 +8,7 @@ import {fresh} from '../src/engine/rhythm.ts'
 import {Player} from '../src/engine/audio.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {presets} from '../src/engine/score.ts'
-import {layerGroups,soloGroup,muteGroup,setLayer,toggleEye,moveLayer,lockedBy,groupStart,describeLayer} from '../src/engine/stack.ts'
+import {layerGroups,soloGroup,muteGroup,setLayer,toggleEye,toggleMute,layerVisible,moveLayer,lockedBy,groupStart,describeLayer} from '../src/engine/stack.ts'
 
 // Discovery 14184 v6: Main (Orbits, voice groups) and Halo (a Pendulum path pattern) in front.
 const base=fresh(recallDiscovery(14184,50,6))
@@ -20,16 +20,28 @@ function heard(s,seconds=240){
   for(let n=0;n<seconds*10;n++){ctx.currentTime=n/10;player.tick()}
   return out
 }
-test('the scheduler skips a shape layer hidden with the eye and plays only soloed layers',()=>{
+test('the eye hides a shape layer and its speaker silences it; the scheduler plays only soloed layers',()=>{
   assert.deepEqual(artLayers(base).map(a=>a.id),[0,1])
   const all=heard(base)
   assert.ok(all[0]>0&&all[1]>0,JSON.stringify(all))
-  // Eye off on Halo: hidden and silent; Main plays exactly as before.
+  // Eye off on Halo: hidden only, so it still plays exactly as before.
   const hidden={...base,stack:toggleEye(base,1)}
-  assert.deepEqual([hidden.stack[1].hidden,hidden.stack[1].mute],[true,true])
-  assert.deepEqual(heard(hidden),{0:all[0]})
+  assert.deepEqual([hidden.stack[1].hidden,hidden.stack[1].mute],[true,false])
+  assert.equal(layerVisible(hidden.stack[1]),false)
+  assert.deepEqual(heard(hidden),all)
   // Eye on again restores the scene.
   assert.deepEqual({...hidden,stack:toggleEye(hidden,1)},base)
+  // The speaker: muted and silent but still shown; Main plays exactly as before. Again restores it.
+  const muted={...base,stack:toggleMute(base,1)}
+  assert.deepEqual([muted.stack[1].hidden,muted.stack[1].mute],[false,true])
+  assert.equal(layerVisible(muted.stack[1]),true)
+  assert.deepEqual(heard(muted),{0:all[0]})
+  assert.deepEqual({...muted,stack:toggleMute(muted,1)},base)
+  // An older scene whose eye hid and muted at once: the eye shows it, the speaker brings the sound back.
+  const old={...base,stack:setLayer(base,1,{hidden:true,mute:true})}
+  const shown={...old,stack:toggleEye(old,1)}
+  assert.deepEqual([shown.stack[1].hidden,shown.stack[1].mute],[false,true])
+  assert.deepEqual({...shown,stack:toggleMute(shown,1)},base)
   // Solo Halo: only Halo plays. Solo both: both play.
   const solo={...base,stack:setLayer(base,1,{solo:true})}
   assert.deepEqual([...soloShapes(solo)],[1])
@@ -38,8 +50,9 @@ test('the scheduler skips a shape layer hidden with the eye and plays only soloe
   // A voice solo inside Main counts as a solo too, as before.
   const voice={...solo,layers:solo.layers.map((v,i)=>i===2?{...v,solo:true}:v)}
   assert.deepEqual([...soloShapes(voice)].sort(),[0,1])
-  // A soloed layer that is hidden is silent, and the rest play.
-  assert.deepEqual(heard({...solo,stack:toggleEye(solo,1)}),{0:all[0]})
+  // A soloed layer that is muted is silent, and the rest play; one that is only hidden still plays alone.
+  assert.deepEqual(heard({...solo,stack:toggleMute(solo,1)}),{0:all[0]})
+  assert.deepEqual(heard({...solo,stack:toggleEye(solo,1)}),{1:all[1]})
 })
 test('absent solo and lock leave a scene unchanged; on, they are stored, validated and dropped by copies',()=>{
   assert.equal(soloShapes(base),undefined)

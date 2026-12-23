@@ -68,3 +68,4 @@
 }
 .soundVoices>summary::before{content:'▸';color:var(--mint)}
 .soundVoices[open]>summary::before{content:'▾'}
+.soundWhy{margin:8px 0 0;font-size:12px;line-height:1.45;color:var(--dim)}

@@ -156,11 +156,11 @@ test(device+': every editor and the desktop control inventory are reachable by t
   await preset('Long Arc')
   await audit(page,device+' Scene')
   await transportVisible(page,device+' Scene')
-  await tools('Layers',['Voice name','Layer instrument','Role','Volume','Stereo pan','Scale degree index','Start phase','Turns per cycle','Speed ratio','Fine drift','Shift','Humanize','Pattern length','Pitch shift','Probability','Velocity','Gate'])
+  await tools('Parts',['Voice name','Part instrument','Role','Volume','Stereo pan','Scale degree index','Start phase','Turns per cycle','Speed ratio','Fine drift','Shift','Humanize','Pattern length','Pitch shift','Probability','Velocity','Gate'])
   await preset('Sixfold')
   await tools('Feel',feel)
   await tools('Rhythm',['Groups','Copies','Notes','Lap seconds','Note order','Note drift','Group drift','Spacing'])
-  await tools('Layers',['Group layer','Layer instrument','Volume','Stereo pan'])
+  await tools('Parts',['Group part','Part instrument','Volume','Stereo pan'])
   await tools('Music',[...instruments,'Advance by','Chord sound','Group','Copy','Note','Strike pitch'])
   await tools('Visuals',[...visual,'Path','Travel','Sides','Twist'])
   await tap('3D')
@@ -314,7 +314,7 @@ test('a touch tablet in landscape keeps the desktop layout with touch-sized cont
   page.setDefaultTimeout(3000)
   await page.goto(server.resolvedUrls.local[0])
   await page.getByRole('button',{name:'Skip',exact:true}).tap()
-  for(const tab of ['Feel','Rhythm','Layers','Music','Mix','Visuals']){
+  for(const tab of ['Feel','Rhythm','Parts','Music','Mix','Visuals']){
     await page.getByRole('button',{name:tab,exact:true}).tap()
     await audit(page,'tablet landscape '+tab)
     await transportVisible(page,'tablet landscape '+tab)
@@ -411,7 +411,7 @@ test('phone: Find a tool notes are on screen from the Scene panel, the ⋯ tools
   assert.equal(await page.getByRole('note').count(),0)
   await tap('More tools')
   await findNote(page,'Rename','Choose a saved preset or favorite first.')
-  await findNote(page,'Inward','Choose Individual voices in the Scene panel, then open Layers.')
+  await findNote(page,'Inward','Choose Individual voices in the Scene panel, then open Parts.')
   await page.locator('.family[aria-pressed=false]:focus').waitFor()
   // A note for a disabled editor button sits in the editor panel.
   await findNote(page,'Clear solos','Solo a group first.')
@@ -491,6 +491,9 @@ test('the guide names the Scene panel for shapes on a phone',async t=>{
   const {page,tap}=await studio(t)
   await tap('More tools')
   await tap('Guide')
+  // The card is folded to one line on a phone: its title unfolds the text.
+  await page.locator('.guideFold').tap()
+  await page.locator('.guide.open').waitFor()
   const text=await page.locator('.guide').innerText()
   assert.match(text,/a shape in the Scene panel/)
   assert.doesNotMatch(text,/on the left/)
@@ -619,7 +622,7 @@ function watchTaps(){
 const tapLog=page=>page.evaluate(()=>window.taps.slice(-14).join(', ')+' · status: '+document.querySelector('section [role=status]').textContent)
 test('phone: Feel is first in the dock, its dials drag by touch as one undo step, and moods fit',async t=>{
   const {page,tap,drag,touch,panel,score}=await studio(t,'phone','Prism',undefined,watchTaps)
-  assert.deepEqual(await page.locator('.dock button').allTextContents(),['Scene','Feel','Rhythm','Layers','Music','Mix','Visuals'])
+  assert.deepEqual(await page.locator('.dock button').allTextContents(),['Scene','Feel','Rhythm','Parts','Music','Mix','Visuals'])
   await panel('Feel')
   const dial=page.getByRole('slider',{name:'Space',exact:true})
   await dial.scrollIntoViewIfNeeded()
@@ -776,7 +779,7 @@ test('phone: Orbital voices offers up to 48 voices and says why',async t=>{
   assert.match(await page.locator('body').innerText(),/Up to 48 voices on this device/)
   await audit(page,'phone 48 voices')
   // 48 voice buttons in Layers stay touch-sized and nothing scrolls sideways; Add is off at the cap.
-  await panel('Layers')
+  await panel('Parts')
   assert.equal(await page.locator('.voices button').count(),48)
   assert.equal(await page.getByRole('button',{name:'Add',exact:true}).isDisabled(),true)
   await audit(page,'phone 48 voices Layers')
@@ -962,6 +965,79 @@ test('phone: Layers, then Edit shapes, opens the picked shape\'s properties; Bac
   assert.equal(added.content.ensemble.path,'Circle')
   await page.locator('aside .shapeTitle').filter({hasText:'Shape · '+added.title}).waitFor()
 })
+// Phone Edit shapes (review 2026-12-22, decision 6): a Done editing chip on the stage ends it, and
+// closing the panel ends it too, so a drag on the stage never moves a shape out of sight.
+test('phone: Done editing on the stage ends Edit shapes, closing the panel ends it too, and a stage drag then moves no shape',async t=>{
+  const {page,tap,panel,button,drag,score}=await studio(t)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await stored(`${read}.name.startsWith('Discovery 14184')`)
+  await panel('Scene')
+  await page.locator('[data-layer="1"] .layerName').tap()
+  await tap('Edit shapes')
+  await page.locator('.handles .move').waitFor({state:'attached'})
+  // The chip sits on the stage, touch-sized and uncovered.
+  const chip=button('Done editing')
+  const hit=await chip.evaluate(b=>{const r=b.getBoundingClientRect(),stage=document.querySelector('.artboard').getBoundingClientRect()
+    return {inside:r.top>=stage.top&&r.bottom<=stage.bottom&&r.left>=stage.left&&r.right<=stage.right,top:b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)),h:b.offsetHeight}})
+  assert.deepEqual(hit,{inside:true,top:true,h:hit.h},JSON.stringify(hit))
+  assert.ok(hit.h>=44,'Done editing is '+hit.h+' px tall')
+  await audit(page,'phone Done editing')
+  // Back to Layers keeps editing (Edit is lit there), with the chip still on the stage.
+  await tap('Back to Layers')
+  assert.equal(await button('Edit shapes').getAttribute('aria-pressed'),'true')
+  assert.ok(await chip.isVisible())
+  await tap('Done editing')
+  await page.locator('.handles').waitFor({state:'detached'})
+  assert.equal(await button('Edit shapes').getAttribute('aria-pressed'),'false')
+  assert.equal(await chip.count(),0)
+  // Edit again, then close the panel: editing ends with it.
+  await tap('Edit shapes')
+  await page.locator('.handles .move').waitFor({state:'attached'})
+  await page.locator('aside').getByRole('button',{name:'Close panel',exact:true}).tap()
+  await page.locator('.handles').waitFor({state:'detached'})
+  assert.equal(await chip.count(),0)
+  // A drag on the stage now moves no shape.
+  const frames=s=>s.stack.map(a=>[a.x,a.y,a.sx,a.sy,a.angle].join())
+  const before=frames(await score())
+  await drag(page.locator('section canvas').first(),70,50)
+  assert.deepEqual(frames(await score()),before)
+})
+// The Studio guide on a phone (review 2026-12-22, decision 9): one line at the top of the panel, so the
+// controls a step names show below it and Continue is never covered.
+test('phone: the guide is one line at the top of the panel, Continue is never covered, and a tap unfolds it',async t=>{
+  const {page,tap,button}=await studio(t,'phone','Low Tide')
+  await tap('More tools')
+  await tap('Guide')
+  const guide=page.locator('.guide')
+  for(let i=0;i<17;i++){
+    await guide.filter({hasText:(i+1)+'/17 · '}).waitFor()
+    const m=await page.evaluate(()=>{
+      const g=document.querySelector('.guide'),next=[...g.querySelectorAll('button')].find(b=>/^(Continue|Finish)$/.test(b.textContent.trim()))
+      const r=next.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
+      return {height:g.offsetHeight,covered:!next.contains(hit),inView:r.top>=0&&r.bottom<=innerHeight,text:getComputedStyle(g.querySelector('p')).display}
+    })
+    const at='step '+(i+1)+': '
+    assert.ok(m.height<=60,at+'the folded guide is '+m.height+' px tall')
+    assert.equal(m.covered,false,at+'Continue is covered')
+    assert.equal(m.inView,true,at+'Continue is off screen')
+    assert.equal(m.text,'none',at+'the text is folded')
+    // Step 4 names the voices and Solo: the voices show under the guide.
+    if(i===3)assert.ok(await page.locator('.voices button').first().evaluate(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))}),'step 4 hides the voices')
+    if(i===5){
+      // A tap on the title unfolds the text and Skip; another folds it again.
+      await page.locator('.guideFold').tap()
+      await page.locator('.guide.open p').waitFor()
+      assert.ok(await button('Skip').isVisible())
+      await page.locator('.guideFold').tap()
+      await page.locator('.guide:not(.open)').waitFor()
+    }
+    await tap(i===16?'Finish':'Continue')
+  }
+  await guide.waitFor({state:'detached'})
+  await audit(page,'phone after the guide')
+})
 // Every Find a tool entry on a phone in a Harmonograph (docs/FEATURES.md, Find a tool), without changing the scene.
 test('phone: Find a tool opens every entry or explains its prerequisite in a Harmonograph',async t=>{
   const {page,score}=await studio(t,'phone','Pendulum Garden')
@@ -973,8 +1049,8 @@ test('phone: Find a tool opens every entry or explains its prerequisite in a Har
 // Sound designer on a phone (SOUND-DESIGNER): in the Music sheet, with 44 px keys that play by touch.
 test('phone: the Sound designer opens in the Music sheet and its keyboard keys are 44 px touch targets',async t=>{
   const {page,panel}=await studio(t,'phone','Low Tide')
-  await panel('Layers')
-  await page.locator('label').filter({has:page.locator('[data-help="Layer instrument"]')}).locator('select').selectOption('Design a sound…')
+  await panel('Parts')
+  await page.locator('label').filter({has:page.locator('[data-help="Part instrument"]')}).locator('select').selectOption('Design a sound…')
   await page.locator('aside .sheetBar strong').filter({hasText:'Music'}).waitFor()
   await page.locator('.soundDesigner[open]').waitFor()
   await page.locator('.keyStrip').scrollIntoViewIfNeeded()

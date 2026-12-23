@@ -199,6 +199,7 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
         if(f)void importSound(f)
       }}/>
     </div>
+    {!stored&&<p className="soundWhy">Update, Duplicate, Rename, Delete, Use as instrument and Export act on a saved sound: Save as new sound, or choose one in Your sounds.</p>}
     <p className="soundStatus" aria-live="polite">{status||(stored?(changed?stored.sound.name+' · changed: Update sound keeps it.':'Editing '+stored.sound.name+'.'):'Unsaved: Save as new sound keeps it.')}</p>
   </details>
 }

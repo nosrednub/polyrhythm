@@ -47,10 +47,12 @@
 .layerName span:first-child{font-size:12.5px;display:flex;align-items:center;gap:4px}
 .layerName span+span{font-size:10.5px;color:var(--dim)}
 .layersPanel .layerName[aria-pressed=true]{color:var(--mint)}
-.layersPanel :is(.layerEye,.layerSolo,.layerLock,.groupSolo,.groupMute){width:21px;height:22px;flex:none;display:grid;place-items:center;color:var(--dim);font-size:11px;font-weight:650}
-.layerEye svg,.lockIcon{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.layersPanel :is(.layerEye,.layerMute,.layerSolo,.layerLock,.groupSolo,.groupMute){width:21px;height:22px;flex:none;display:grid;place-items:center;color:var(--dim);font-size:11px;font-weight:650}
+.layerEye svg,.layerMute svg,.lockIcon{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
 .layerEye circle{fill:currentColor;stroke:none}
 .layersPanel .layerEye[aria-pressed=true]{color:#5e6976}
+.layerMute path:first-child{fill:currentColor;fill-opacity:.25}
+.layersPanel .layerMute[aria-pressed=true]{color:#f0a49a}
 .layersPanel :is(.layerSolo,.groupSolo)[aria-pressed=true]{color:#082820;background:var(--mint)}
 .layersPanel .layerLock[aria-pressed=true]{color:#f2d6ac}
 .layersPanel .groupMute[aria-pressed=true]{color:#f0a49a}
@@ -65,11 +67,12 @@
 .layerRename{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:4px 6px;background:#090f16;border:1px solid #ffffff30;border-radius:6px;color:inherit}
 .layerTools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:8px}
 .lockedLayer{margin:-6px 0 14px;color:#f0d5b0}
+.layerWhy{margin:6px 0 0;font-size:11px;line-height:1.4;color:var(--dim)}
 /* Touch: 44 px targets. In a narrow rail (a touch tablet) the eye, solo and lock go on a second line. */
 @media(pointer:coarse){
   .layerCaret{width:44px}
   .layersPanel .layerGrip{width:44px;height:44px}
-  .layersPanel :is(.layerEye,.layerSolo,.layerLock,.groupSolo,.groupMute){width:44px;height:44px;font-size:13px}
+  .layersPanel :is(.layerEye,.layerMute,.layerSolo,.layerLock,.groupSolo,.groupMute){width:44px;height:44px;font-size:13px}
   .layerTools button,.layersPanel .layersGroups,.layersPanel .layersEdit,.addShape>summary,.addWays button{font-size:13px}
   @container (max-width:340px){
     .layerHead{flex-wrap:wrap;row-gap:0}

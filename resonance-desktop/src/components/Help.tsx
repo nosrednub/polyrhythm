@@ -91,7 +91,7 @@ const tips:Record<string,string>={
   'Line fade':'How long a pen’s line stays: Short, Long, or the Whole drawing, as on paper.',
   'Line width':'The thickness of the pens’ lines.',
   'Symmetry':'Draw rotated copies of the lines round the centre, a kaleidoscope. Only the drawing changes.',
-  'Group layer':'Select a group to edit its instrument, volume and stereo position.',
+  'Group part':'Select a group to edit its instrument, volume and stereo position.',
   'Reset group':'Use the shared instrument, default volume and automatic stereo spread for this group.',
   'Auto spread':'Spread this group’s notes across the stereo field automatically. Moving Stereo pan places the whole group at one position.',
   Rhythm:'Set the pace, note count and timing for this arrangement.',
@@ -164,12 +164,13 @@ const tips:Record<string,string>={
   'Points per turn':'Strike every voice at one to four evenly spaced points a turn. Two points · both sides adds the opposite side, so slow voices play twice as often. Bass voices follow the points too. One point at 0° is Play point.',
   'Points per lap':'Repeating groups: every note strikes at one to four evenly spaced points a lap. On the Pendulum path Two points · both sides strikes at both ends of the swing. Every corner strikes at each corner of a polygon, star or drawn path of up to 24 points. One point is the single strike point as before.',
   'Rotate lap points':'Move the strike points along the path, in degrees of a lap. The points stay evenly spaced, and every note still returns once a lap.',
-  'Layers panel':'The shape layers of this scene, front first, like layers in an image editor. Select a row and Rhythm, Layers and Visuals edit that layer. Each row has an eye, Solo and a lock; the arrow opens its voice or pattern groups.',
-  'Layer visibility':'The eye hides a layer and silences its strikes. Its motion keeps time, so it comes back in step. The chords, bass and pad carry on.',
+  'Layers panel':'The shape layers of this scene, front first, like layers in an image editor. Select a row and Rhythm, Parts and Visuals edit that layer. Each row has an eye (shown or hidden), a speaker (heard or muted), Solo and a lock; the arrow opens its voice or pattern groups.',
+  'Layer visibility':'The eye shows or hides a layer’s drawing. A hidden layer still plays; its motion keeps time, so it comes back in step. The speaker beside it mutes the sound.',
+  'Mute layer':'The speaker mutes or unmutes a layer’s strikes. It stays drawn and keeps time. The chords, bass and pad carry on. Solo on a muted layer unmutes it.',
   'Solo layer':'Hear only the layers with a solo. Solos of voices or groups inside a layer count too. The chords, bass and pad carry on.',
-  'Lock layer':'Keep this layer as it is: Rhythm, Layers, Visuals, Edit shapes and the stage leave it alone and say so. The eye, Solo, a group’s S and M, the order and the name still work, and Music, Mix and Feel still reach every layer.',
+  'Lock layer':'Keep this layer as it is: Rhythm, Parts, Visuals, Edit shapes and the stage leave it alone and say so. The eye, the speaker, Solo, a group’s S and M, the order and the name still work, and Music, Mix and Feel still reach every layer.',
   'Layer order':'Drag a thumbnail up or down to draw that layer in front of or behind the others, or focus it and press the up and down arrow keys. Each move is one Undo step.',
-  'Layer groups':'Show the voice groups, pattern groups or Conversation parts inside a layer. Select one to open it in Layers, or solo or mute it here.',
+  'Layer groups':'Show the voice groups, pattern groups or Conversation parts inside a layer. Select one to open it in Parts, or solo or mute it here.',
   'Add shape':'Add a shape layer: Draw path, a Shuffled shape in this scene’s key, or a shape to start from. A picked shape copies the selected layer’s rhythm and sound, sits just in front of it and opens for editing. Undo removes it.',
   'Back to Layers':'Go to Layers, where you pick, add, order and delete shape layers. Editing stays on.',
   'Shuffled shape':'Add a shuffled shape in this scene’s key and chords, quieter and smaller, as Add as layer in Shuffle options does. Undo removes it.',
@@ -260,7 +261,7 @@ const tips:Record<string,string>={
   'Room size':'Spaces the reflections closer together (a small room) or further apart (a large hall). Works with Reflections above 0.',
   Shimmer:'A soft halo an octave and a twelfth above each note, heard only in the reverb. Needs Reverb above 0; Wet filter does not darken it. Night halves it. 0% is off.',
   Role:'Melody follows the scale. Bass sits lower and can strike each chord’s root, move the chords and follow the cycle’s dynamics. Drum makes a short pitch sweep.',
-  'Layer instrument':'Choose the sound for this layer alone. Inherit follows the primary instrument.',
+  'Part instrument':'Choose the sound for this part alone. Inherit follows the primary instrument.',
   Volume:'Level of this voice before the master mix.',
   'Scale degree index':'Choose a starting scale step, counted from zero. Harmony and the current chord may shift it.',
   'Stereo pan':'Move this voice left or right. Zero places it in the center.',
@@ -302,7 +303,7 @@ const tips:Record<string,string>={
   'Chord bed channel':'Send the sustained bass and pad on their own channel, held for each chord. Off sends none.',
   'Panic':'Stop every note sent: note-offs, then sustain off, All sound off and All notes off on all 16 channels.',
   'DAW setup':'How to route notes into Logic Pro, Bitwig, Ableton Live or another DAW.',
-  'Voice name':'Give this layer a name so you can identify it in the voice grid.',
+  'Voice name':'Give this voice a name so you can identify it in the voice grid.',
   'Turns pattern':'Enter a whole number per voice, separated by spaces or colons. Each number sets the turns in one cycle.',
   'Output':'Choose the recorded frame size or capture stereo audio only.',
   'Frame rate':'Target video frames per second. Higher rates need more processing power.',
@@ -338,6 +339,8 @@ const tips:Record<string,string>={
   Zen:'Hide controls. Press Escape to return.',Fullscreen:'Fill the display with the visualization. Escape exits.',
   'Exit Zen':'Return to the studio controls.', 'Clean output':'Open a separate window containing only the visualization.',
   'Close output':'Close the separate visualization window.', '● Record':'Open the experimental recording controls.',
+  'Done editing':'Turn Edit shapes off: the frame and its handles leave the stage, so a drag on the stage no longer moves the shape. Closing the panel does the same.',
+  'Night mode':'Screen saver, Wind down or Sleep sounds over this scene, with a timer. Exit Night returns the scene as it was.',
   'Jump to':'Scroll this tab to a section. The first words say what the tab edits: the whole scene, or the voices or groups of this shape.',
   'Reset preset':'Reload the selected composition and discard unsaved edits.',
   'Save as preset':'Save a named copy in this browser on this local address.',
@@ -350,7 +353,7 @@ const tips:Record<string,string>={
   Drift:'Voices: notes loosen slightly in time. Patterns: phrases spread apart. Pitches never change, and full alignments stay exact.',
   Mood:'Set Depth, Space and Warmth to a mood in one tap. A mood is highlighted when the scene is close to it. Sleep only moves toward calm. Undo restores the scene.',
   Orbits:'Show each voice as a ring around the centre. A note plays as each planet passes its strike point.',Music:'Shape chords, instruments, bass, pad and effects.',
-  Layers:'Edit one voice, group or Conversation part: its sound, level and solo, and for a voice its pitch, steps and timing.',Visuals:'Change the geometry, color and light.',
+  Parts:'Edit one part: a voice, a group, a Conversation part or a pen. Its sound, level and solo, and for a voice its pitch, steps and timing. Shape layers are in Layers, in the scene rail.',Visuals:'Change the geometry, color and light.',
   Add:'Add a fresh voice at the end.',Duplicate:'Copy this voice and its pattern into the next slot.',
   Remove:'Remove the selected voice and move later voices inward.',Inward:'Move this voice one place earlier in the voice list. Its lane moves too when Pitch layout is Voice order.',Outward:'Move this voice one place later in the voice list. Its lane moves too when Pitch layout is Voice order.',
   'Clear solos':'Restore all voices in this layer except muted ones. Solos in other shapes still apply.', Solo:'Listen to this voice and any other solos without the pad, bass or shapes that have no solo.',
@@ -402,13 +405,13 @@ function message(el:HTMLElement){
   if(el.closest('.shuffleMoods'))return name==='Any'?'Let Shuffle choose any mood.':'Shuffle only '+name+' progressions. The open scene does not change until you shuffle.'
   if(el.closest('.shuffleArrangement'))return tips.Arrangement
   // Layers rows carry the layer's name in their labels.
-  const layers=el.closest('.layersPanel')&&['layerName','layerEye','layerSolo','layerLock','layerGrip','layerCaret','groupName','groupSolo','groupMute'].find(c=>el.classList.contains(c))
-  if(layers)return {layerName:'Edit this layer in Rhythm, Layers and Visuals. Double-click or press F2 to rename it.',layerEye:tips['Layer visibility'],
+  const layers=el.closest('.layersPanel')&&['layerName','layerEye','layerMute','layerSolo','layerLock','layerGrip','layerCaret','groupName','groupSolo','groupMute'].find(c=>el.classList.contains(c))
+  if(layers)return {layerName:'Edit this layer in Rhythm, Parts and Visuals. Double-click or press F2 to rename it.',layerEye:tips['Layer visibility'],layerMute:tips['Mute layer'],
     layerSolo:tips['Solo layer'],layerLock:tips['Lock layer'],layerGrip:tips['Layer order'],layerCaret:tips['Layer groups'],
-    groupName:'Open this group in Layers.',groupSolo:'Hear only this group. Shapes without a solo rest. A voice group’s solo also rests the bass and pad, as a voice solo does.',
+    groupName:'Open this group in Parts.',groupSolo:'Hear only this group. Shapes without a solo rest. A voice group’s solo also rests the bass and pad, as a voice solo does.',
     groupMute:'Silence this group. It keeps moving.'}[layers]
   if(el.closest('.voices'))return 'Select '+(el.title||name)+' to edit its sound, timing and pattern.'
-  if(el.closest('.speedGrid'))return 'Open this voice in Layers to change its speed.'
+  if(el.closest('.speedGrid'))return 'Open this voice in Parts to change its speed.'
   if(el.closest('.layerActions')===null&&el.closest('aside')&&['Mute','Unmute'].includes(name))return 'Toggle this voice without stopping the others.'
   if(/^Chord [0-9]/.test(name))return 'Choose the chord at this position in the repeating sequence.'
   if(name.startsWith('Trigger point '))return name+'. Drag or use arrow keys to reposition.'

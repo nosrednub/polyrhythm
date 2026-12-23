@@ -7,7 +7,7 @@ import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {section} from './Jump.tsx'
 
 // The Harmonograph arrangement's own controls (pendulum.ts, harmonograph.ts): the
-// pendulums in Rhythm, the bass pen and register in Music, the parts in Layers and
+// pendulums in Rhythm, the bass pen and register in Music, the parts in Parts and
 // the drawing in Visuals.
 type Change=(patch:Partial<Score>)=>void
 export const penRegisters:[string,number,number][]=[['Low · E3 to A5',52,81],['Middle · G3 to D6',55,86],['High · C4 to G6',60,91],['Wide · G3 to G6',55,91]]
@@ -98,8 +98,8 @@ export function PenParts({score:s,change,focus}:{score:Score;change:Change;focus
       <button aria-pressed={!!part.muted} onClick={()=>set({muted:!part.muted},solo?undefined:c.soloPart)}>{part.muted?'Unmute':'Mute'}</button>
       <button disabled={c.soloPart===undefined} onClick={()=>edit(s,change,{soloPart:undefined})}>Clear solos</button>
     </div>
-    <label>Layer instrument<Hint name="Layer instrument"/>
-      <InstrumentSelect label="Layer instrument" value={part.sound??'Inherit'} first="Inherit" set={v=>set({sound:v as PenPart['sound']})}/>
+    <label>Part instrument<Hint name="Part instrument"/>
+      <InstrumentSelect label="Part instrument" value={part.sound??'Inherit'} first="Inherit" set={v=>set({sound:v as PenPart['sound']})}/>
     </label>
     <div className="dials">
       <Dial label="Volume" min={0} max={100} unit="%" value={part.volume} set={volume=>set({volume})}/>

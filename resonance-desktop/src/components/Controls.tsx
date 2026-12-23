@@ -91,12 +91,12 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   // The chord changes on each strike of a bass voice (two a turn on swinging views).
   const swings=s.view==='Pendulums'||s.view==='Strings'?2:1
   const bassClock=span.extra&&s.layers.some((v,j)=>j<s.count&&v.role==='Bass'&&!freeRunning(v)&&Math.abs(turns(s,j)*swings*span.value-1)<1e-9)
-  // Changes chord (Layers): a Bass voice whose strikes move the chords.
+  // Changes chord (Parts): a Bass voice whose strikes move the chords.
   const leader=chordLeader(s),chordSeconds=chordLength(s)*60/playbackBpm(s)
   const leaders=s.layers.filter((v,j)=>j<s.count&&v.role==='Bass'&&v.changesChord).length
   const leaderText=leader<0?'':(s.layers[leader].name||'Voice '+(leader+1))+' changes the chord on each strike, every '+timeLabel(chordSeconds)+'.'+
     (leaders>1?' It is the slowest of the voices set to Changes chord, so it leads and the others add nothing.':'')+
-    (chordSeconds<40?' That is faster than the calm bar likes (40 s or longer): slow it in Layers for calmer harmony.':'')
+    (chordSeconds<40?' That is faster than the calm bar likes (40 s or longer): slow it in Parts for calmer harmony.':'')
   const where:Record<string,[string,string]>={
     Orbits:['the inner orbits','the outer orbits'],Pendulums:['the short pendulums at the top','the long outer pendulums'],
     Strings:['the strings on the left','the strings on the right'],Cascade:['the lines on the left','the lines on the right'],
@@ -151,16 +151,16 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     Music:['Whole scene',['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...pens?['Harmonograph sound']:[],...bass||!grouped&&!special?['Bass & pad']:[],'Melody','Echo']],
     Mix:['Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI']],
     Rhythm:[arrangement,talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:grouped?['Strike points']:['Voices','Strike points','Cycle & tempo','Variation']],
-    Layers:[arrangement,talking?['Parts']:pens?['Pens']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
+    Parts:[arrangement,talking?['Conversation parts']:pens?['Pens']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
     Visuals:[arrangement,talking?['Conversation view','Color & light','Strike points']:pens?['Harmonograph view','Color & light','Strike points']:[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
   return <>
     {jumps[tab]&&<Jump scope={jumps[tab][0]} sections={jumps[tab][1]}/>}
-    {s.ensemble&&tab==='Layers'&&<GroupLayers pattern={s.ensemble} inherit={s.sound} change={change} focus={focus}/>}
+    {s.ensemble&&tab==='Parts'&&<GroupLayers pattern={s.ensemble} inherit={s.sound} change={change} focus={focus}/>}
     {grouped&&(tab==='Rhythm'||tab==='Visuals')&&<Builder tab={tab} score={s} change={change}/>}
     {talking&&tab==='Rhythm'&&<TalkRhythm score={s} change={change}/>}
-    {talking&&tab==='Layers'&&<TalkParts score={s} change={change} focus={focus}/>}
+    {talking&&tab==='Parts'&&<TalkParts score={s} change={change} focus={focus}/>}
     {pens&&tab==='Rhythm'&&<PenRhythm score={s} change={change}/>}
-    {pens&&tab==='Layers'&&<PenParts score={s} change={change} focus={focus}/>}
+    {pens&&tab==='Parts'&&<PenParts score={s} change={change} focus={focus}/>}
     {grouped&&tab==='Rhythm'&&<><hr/><strong {...section('Strike points')}>Strike points</strong><LapPoints score={s} change={change}/></>}
     {!grouped&&!special&&tab==='Rhythm'&&<>
       <strong {...section('Voices')}>Voices & timing</strong>
@@ -184,7 +184,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       </select></label>
       {s.seconds&&<Duration key={s.seconds} seconds={s.seconds} apply={seconds=>change({seconds})}/>}
       <p>{s.seconds?'Cycle length controls the pace of custom turn counts. Tempo affects automatic counts. Custom durations run from 8 seconds to one hour. ':'Longer cycles slow the drift. '+(s.cycle*60/s.bpm>3600?'Custom duration is limited to one hour, so this cycle would be shortened. ':'')}
-        Adjust individual turns in Layers.</p>
+        Adjust individual turns in Parts.</p>
       {s.layers.some(v=>v.turns!==undefined)&&<button onClick={()=>change({layers:s.layers.map(v=>({...v,turns:undefined}))})}>Restore automatic speeds</button>}
       <label>Start<Hint name="Start"/><select value={s.start??'As composed'} onChange={e=>change({start:e.target.value==='As composed'?undefined:e.target.value as Score['start']})}>
         <option value="As composed">As composed</option>
@@ -215,7 +215,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
         <p>{s.layers.slice(0,s.count).every(v=>v.turns!==undefined)?'Not used: every voice has a fixed speed. Restore automatic speeds to use it.':'Automatic speeds round to whole turns for exact reunion. Custom counts override the target.'}</p>
         {s.baseRPM!==undefined&&<button onClick={()=>change({baseRPM:undefined})}>Follow tempo</button>}
         <div className="speedGrid">{s.layers.slice(0,s.count).map((v,j)=>
-          <button key={j} onClick={()=>{select(j);setTab('Layers')}}>
+          <button key={j} onClick={()=>{select(j);setTab('Parts')}}>
             <span>{v.name||'Voice '+(j+1)}</span>{(rate(s,j)*playbackBpm(s)).toFixed(2)} RPM
           </button>)}</div>
       </details>
@@ -319,7 +319,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
           <option value={1}>Upper (+1)</option><option value={0}>Original</option><option value={-1}>Deep (−1)</option><option value={-2}>Deeper (−2)</option>
         </select></label>
         <p>{basses?'Moves the '+(basses>1?basses+' Bass voices':'Bass voice')+' by octaves. Set, no note goes below A0 (27.5 Hz): a lower one folds up an octave, so two bass voices can meet on one note.'+
-          (lowest?' Here every Bass voice already sounds in the lowest octave, so a lower setting plays the same notes.':''):'No voice has the Bass role yet. Add bass voice in Layers adds one on the chord’s bass note.'}</p>
+          (lowest?' Here every Bass voice already sounds in the lowest octave, so a lower setting plays the same notes.':''):'No voice has the Bass role yet. Add bass voice in Parts adds one on the chord’s bass note.'}</p>
       </>}
       {bass&&<>
         <div className="pair">
@@ -347,7 +347,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       {dial('echoTime','Echo time',375,50,1600,' ms',5)}{dial('tone','Wet filter',5500,300,10000,' Hz',50)}</div>
       <p>Drag a dial up or down, or focus it and use the arrow keys.</p>
     </>}
-    {!grouped&&!special&&tab==='Layers'&&<>
+    {!grouped&&!special&&tab==='Parts'&&<>
       <strong {...section('Voice')}>Edit a voice</strong>
       <div className="voices">{s.layers.slice(0,s.count).map((v,j)=>
         <button key={j} title={v.name||"Voice "+(j+1)} style={{color:palettes[s.palette][j%palettes[s.palette].length],opacity:v.muted?.5:1}}
@@ -365,7 +365,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       <div className="row"><strong>Voice {i+1} · {l.role==='Drum'?Math.round(44*2**(l.degree/12))+' Hz':keys[midi%12]+(Math.floor(midi/12)-1)}</strong>
         <button aria-pressed={!!l.solo} onClick={()=>layer({solo:!l.solo,muted:false})}>Solo</button>
         <button onClick={()=>layer({muted:!l.muted,solo:false})}>{l.muted?'Unmute':'Mute'}</button></div>
-      <label {...section('Sound')}>Layer instrument<Hint name="Layer instrument"/><InstrumentSelect label="Layer instrument" value={l.sound} first="Inherit" inherit={s.sound} set={v=>layer({sound:v as Layer['sound']})}/></label>
+      <label {...section('Sound')}>Part instrument<Hint name="Part instrument"/><InstrumentSelect label="Part instrument" value={l.sound} first="Inherit" inherit={s.sound} set={v=>layer({sound:v as Layer['sound']})}/></label>
       {slider('Volume',l.volume,0,100,volume=>layer({volume}))}
       {slider('Stereo pan',l.pan,-100,100,pan=>layer({pan}))}
       <hr/><strong {...section('Pitch')}>Name & pitch</strong>
@@ -426,7 +426,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
         <p>Shift moves each strike. Humanize adds a repeatable variation. Motion follows the notes and shared downbeats stay fixed in exact mode.</p>
       </details>
       {slider('Start phase',Math.min(359,Math.round(l.phase)),0,359,phase=>layer({phase}),'°')}
-      <p>Use zero phase on every layer for exact alignment. Harmony favors stacked thirds.</p>
+      <p>Use zero phase on every voice for exact alignment. Harmony favors stacked thirds.</p>
     </>}
     {tab==='Visuals'&&<>
       {talking&&<TalkVisuals score={s} change={change}/>}

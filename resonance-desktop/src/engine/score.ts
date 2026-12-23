@@ -75,7 +75,7 @@ export const melodyShapes=['As composed','Scale steps','Chord arpeggio','Pentato
 // Where playback starts (Rhythm, Individual voices): Together or Apart (rhythm.ts
 // startBeat). Absent means As composed: the transport starts at 0 as before.
 export const startChoices=['Together','Apart'] as const
-// Bass voices (Layers): what a Bass voice plays, and how loud each strike is.
+// Bass voices (Parts): what a Bass voice plays, and how loud each strike is.
 // Steady and Own pitch are the absent values.
 export const bassNotes=['Chord root'] as const
 export const bassDynamicsModes=['Cycle arc','Meetings'] as const
