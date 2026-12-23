@@ -3,7 +3,7 @@ import type {Geometry,Score} from '../engine/score.ts'
 import {conversationDefaults} from '../engine/iris.ts'
 import {harmonographDefaults} from '../engine/pendulum.ts'
 
-const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes','Plate','Seeds']
+const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes','Plate','Seeds','Epicycles']
 const tau=Math.PI*2
 function loop(f:(a:number)=>number[],segments=96){
   return Array.from({length:segments+1},(_,j)=>f(j*tau/segments).join(',')).join(' ')
@@ -30,6 +30,12 @@ export function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'|'Rosette'}){
       // A sunflower head: seeds on a golden-angle spiral, the newest one lit.
       case 'Seeds':return <>{Array.from({length:34},(_,n)=>{const r=2.7*Math.sqrt(n+.5),a=n*2.39996-Math.PI/2
         return <circle key={n} cx={(r*Math.cos(a)).toFixed(2)} cy={(r*Math.sin(a)).toFixed(2)} r="1.05" strokeWidth="0" fill="currentColor"/>})}{dot(2.7*Math.sqrt(33.5)*Math.cos(33*2.39996-Math.PI/2),2.7*Math.sqrt(33.5)*Math.sin(33*2.39996-Math.PI/2))}</>
+      // A chain of three arms (1, −4 and 6 turns) and the five-petalled figure its tip draws.
+      case 'Epicycles':{
+        const arm=(a:number)=>[[8.7,1],[4.4,-4],[2.9,6]].reduce((p,[L,n])=>[p[0]+L*Math.sin(n*a),p[1]-L*Math.cos(n*a)],[0,0])
+        const joints=[0,1,2,3].map(k=>[[8.7,1],[4.4,-4],[2.9,6]].slice(0,k).reduce((p,[L,n])=>[p[0]+L*Math.sin(n*.5),p[1]-L*Math.cos(n*.5)],[0,0]))
+        return <><polyline points={loop(arm,160)} strokeWidth="1"/><polyline points={joints.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' ')}/>{dot(joints[3][0],joints[3][1])}</>
+      }
       case 'Circle':return <><circle r="15"/>{dot(0,-15)}{dot(15,0)}{dot(0,15)}{dot(-15,0)}</>
       case 'Polygon':return <><polygon points={loop(a=>[16*Math.cos(a),16*Math.sin(a)],8)}/>{dot(0,-16)}</>
       case 'Petals':return <polygon points={loop(a=>{const r=12+4*Math.cos(6*a);return [r*Math.cos(a),r*Math.sin(a)]})}/>

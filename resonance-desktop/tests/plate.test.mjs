@@ -185,8 +185,8 @@ test('the plate blooms when the voices meet, and only then',()=>{
 test('Singing Sand: a Plate preset of fourteen voices on consecutive turns that meets the calm bar and saves as it is',()=>{
   const s=presets.find(p=>p.name==='Singing Sand')
   assert.ok(s,'the preset exists')
-  // Appended after the older presets; Sunflower came after it.
-  assert.equal(presets.at(-2),s,'appended after the older presets')
+  // Appended after the older presets: just after Pendulum Garden (newer pieces follow it).
+  assert.equal(presets.indexOf(s),presets.findIndex(p=>p.name==='Pendulum Garden')+1,'appended after the older presets')
   assert.equal(s.view,'Plate')
   assert.equal(s.count,14)
   // Two bass voices, then twelve on consecutive turns, the fastest lowest.

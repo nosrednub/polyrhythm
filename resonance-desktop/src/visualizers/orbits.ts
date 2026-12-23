@@ -12,6 +12,7 @@ import {voiceLanes,spokeLanes,plateLanes,seedLanes,voiceSlots,voiceGroup,laneLoc
 import {DetailGovernor,detailCaps,alignGlow} from './detail.ts'
 import {drawPlate,plateRecent,type PlateCache} from './plate.ts'
 import {drawSeeds} from './seeds.ts'
+import {drawEpicycles,epicycleLanes,type EpicycleCache} from './epicycles.ts'
 
 // every and meet (the studio's readouts): how often the full alignment comes round, and who meets next.
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement,
@@ -103,6 +104,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   let auditionPoints:number[][]=[]
   // Plate: each layer's window of strikes, kept between frames (plate.ts plateRecent).
   const plateCaches=new Map<number,PlateCache>(),seedCaches=new Map<number,PlateCache>()
+  // Epicycles: each layer's window of strikes and its pen's paths.
+  const armCaches=new Map<number,{hits:PlateCache;paths?:EpicycleCache}>()
   // Night (not captures): a lower frame rate, softer strike flashes, an optional black
   // background, and no drawing at all once its timer has faded the picture to black.
   let flash=1,drawn=-Infinity
@@ -221,6 +224,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     if(forecasts.size>stack.length)for(const key of forecasts.keys())if(!stack.some(a=>a.id===key))forecasts.delete(key)
     if(plateCaches.size>stack.length)for(const key of plateCaches.keys())if(!stack.some(a=>a.id===key))plateCaches.delete(key)
     if(seedCaches.size>stack.length)for(const key of seedCaches.keys())if(!stack.some(a=>a.id===key))seedCaches.delete(key)
+    if(armCaches.size>stack.length)for(const key of armCaches.keys())if(!stack.some(a=>a.id===key))armCaches.delete(key)
     for(const art of stack){
       if(art.hidden)continue
       const layer=artClock(s,art)
@@ -311,8 +315,14 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const k=crowd(s.count),steps=(n:number)=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
     // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels;
-    // Seeds on its runs of the sunflower's spiral.
-    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
+    // Seeds on its runs of the sunflower's spiral; Epicycles on its chain of arms at this beat.
+    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R)
+      :viewMode==='Epicycles'?epicycleLanes(s,w,h,R,b):voiceLanes(s,viewMode,w,h,R)
+    // Epicycles: the pen's figure and the arms, under the bodies, flashing with the strikes the audio plays.
+    if(viewMode==='Epicycles'&&lanes){
+      const kept=armCaches.get(art),hits=plateRecent(s,b,kept?.hits,shown())
+      armCaches.set(art,{hits,paths:drawEpicycles(c,s,b,R,lanes,pal,flash,hits.hits,detail,kept?.paths,shown())})
+    }
     // Seeds: the sunflower head, under the voices, from each voice's phase.
     // The glow follows the strikes the audio plays (the same window of strikes Plate keeps).
     if(viewMode==='Seeds'&&lanes){
@@ -496,6 +506,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
           c.globalAlpha=.5*(1-j/n)**2*(heavy?.6:1)
           disk(x,y,heavy?3:2*k,col)
         }
+      }else if(viewMode==='Epicycles'&&g){
+        // An arm of the chain (drawEpicycles drew it, its circle and the figure): the body rides its tip.
+        points[i]=drawn!
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
         else{
@@ -594,7 +607,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         bloom(x,y,R*.16*(heavy?1+.7*heavy:k),col,(1-u)**3*force*flash)
         c.globalAlpha=(1-u)**2*force*flash
         c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
-        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:.21)*(heavy?1.5:k)
+        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:viewMode==='Epicycles'?.1:.21)*(heavy?1.5:k)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
         else c.arc(x,y,size,0,tau)

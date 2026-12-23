@@ -11,6 +11,8 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 - [Listening checks](docs/FEATURES.md#rendered-instruments--rendered-instruments-and-the-sound-budget): every sound is measured for clicks, clipping in dense chords and loudness across the range.
 - [Time travel](docs/FEATURES.md#time-travel--timeline-previous-and-next-alignment-replay-alignment-glow): drag the timeline under the stage through the lap, jump to the previous or next alignment (← and →), Replay ten seconds (Shift+←), and turn on a soft glow as every voice meets. [What Full alignment means](docs/alignment.md).
 - [Countdowns](docs/FEATURES.md#timing-core--exact-alignments-and-countdowns) say what they count: how often the full alignment comes round, when rhythm and chords come round together, and who meets next. In a scene of several shapes, Full alignment now waits for every shape, not the main one alone.
+- [Epicycles](docs/FEATURES.md#epicycles--epicycles-view-arm-spin-and-arm-lengths): a new view where the voices are a chain of turning arms and the last arm's tip draws a figure that closes as they come home together; Arm spin and Arm lengths shape it.
+- [Rose Window and Mandala](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): built-in Epicycles scenes, a six-fold rose once a minute and an eight-fold mandala over five minutes.
 - [Seeds](docs/FEATURES.md#views--individual-views): a new view where the voices grow a sunflower head, a seed a strike on one golden-angle spiral.
 - [Sunflower](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in Seeds scene of eight voices on Fibonacci turns.
 - [Plate](docs/FEATURES.md#views--individual-views): a new view where sand gathers on the lines of a ringing plate.

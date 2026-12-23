@@ -26,7 +26,7 @@ export const entries=[
   // MIDI (Mix → MIDI): a keyboard or controller in, notes out to a DAW. All but Connect MIDI and DAW setup show once connected.
   ...tools('Mix','Connect MIDI|MIDI input|Keyboard sound|Record chords|Play chords into scene|Add to progression|Replace progression|Undo chord|Knobs and faders|MIDI output|Note routing|Keep chord bed|MIDI clock|MIDI channels|First channel|Chord bed channel|Panic|DAW setup'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains|Detail'),
-  ...tools('Visuals','View|Orbit flattening|Copies share rings','Individual voices'),
+  ...tools('Visuals','View|Orbit flattening|Copies share rings|Arm spin|Arm lengths','Individual voices'),
   ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Camera tilt|Camera turn|Zoom|3D depth|Reset camera','Repeating groups'),
   // Conversation (Conversation.tsx): the iris, the voice, its parts and its view.
   ...tools('Rhythm','Rings|Ring turns|Agreement|Ticks|Tick level|Context length|Phrase length','Conversation'),
@@ -168,7 +168,9 @@ export const aliases:Record<string,string>={
   'Chorus':'width wide wider stereo doubling double detune detuned thicker ensemble','Chorus rate':'chorus speed modulation wobble drift',
   'Reflections':'early reflections room walls real room first echoes','Room size':'reflections small large hall walls distance',
   'Shimmer':'halo octave fifth twelfth sparkle ambient heavenly angelic overtones','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue background',
-  'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous spokes starburst radial rays arms plate chladni cymatics sand vibrating square figures nodal lines seeds sunflower phyllotaxis golden angle fibonacci spiral flower head',
+  'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous spokes starburst radial rays arms plate chladni cymatics sand vibrating square figures nodal lines seeds sunflower phyllotaxis golden angle fibonacci spiral flower head epicycles fourier arms chain spirograph drawing pen rose mandala',
+  'Arm spin':'epicycles arms direction backwards reverse counter rotate alternate forward clockwise anticlockwise star petals fourier',
+  'Arm lengths':'epicycles arms size length falloff harmonic golden ratio phi fourier reach',
   'Connect MIDI':'midi keyboard controller piano keys plug in device usb web midi connect daw logic bitwig ableton vst au iac',
   'MIDI input':'midi keyboard controller device port in input piano keys','Keyboard sound':'midi keyboard play by hand instrument sound piano keys try sounds',
   'Record chords':'midi chords in record chords capture play chords keyboard progression write','Play chords into scene':'midi chords in live chord change current chord keyboard hold',
@@ -252,6 +254,7 @@ export const prerequisites:Record<string,[string,string]>={
   'Gate tilt':['Note trigger','Choose View rhythm on the Orbits view.'],'Wavefront':['Note trigger','Choose View rhythm on the Ripples view.'],
   'Terraces':['Note trigger','Choose View rhythm on the Cascade view.'],'Breath':['Note trigger','Choose View rhythm on the Spokes view.'],
   'Figure ratio':['Note trigger','Choose View rhythm on the Lissajous view.'],
+  'Arm spin':['View','Choose Epicycles.'],'Arm lengths':['View','Choose Epicycles.'],
   'Master tempo':['Cycle length','For fixed turns use Speed above the stage, or choose a beat count.'],
   'Scale degrees':['Note order','Choose Custom.'],Blend:['Second voice','Select a second instrument.'],
   'Pitch shift':['Pattern length','Set a pattern length.'],Probability:['Pattern length','Set a pattern length.'],

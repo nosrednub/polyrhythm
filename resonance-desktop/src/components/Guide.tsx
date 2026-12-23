@@ -13,7 +13,7 @@ const steps:Step[]=[
     group:'Choose a group and press Solo, then change its Part instrument. Clear solos brings the pattern back.',
     talk:'Choose a Conversation part, such as Voice or Canons, and press Solo or Mute. Part instrument changes its sound.',
     pens:'Choose a Harmonograph part, such as Pen 1 or the Bass pen, and press Solo or Mute. Part instrument changes its sound.'},
-  {tab:'Visuals',title:'See it differently',text:'Choose Plate in View, where sand gathers on the lines of a ringing plate, or Seeds, where the voices grow a sunflower head. Chains threads each voice group on one line, and Detail Light helps if the picture stutters.',
+  {tab:'Visuals',title:'See it differently',text:'Choose Plate in View, where sand gathers on the lines of a ringing plate, Seeds, where the voices grow a sunflower head, or Epicycles, where a chain of arms draws a figure. Chains threads each voice group on one line, and Detail Light helps if the picture stutters.',
     group:'Try Petals under Path, then 3D: drag the stage or turn Camera tilt and Camera turn. Reset camera puts it back.',
     talk:'Each note is a seed on the spiral: Spiral angle turns it, Attention threads link each note to earlier ones and Lattice shows the harmony map behind the iris.',
     pens:'Each pen draws one line you can follow. Line fade sets how long it stays, Symmetry draws rotated copies, and Show rig shows the pendulums at the foot of the stage.'},
