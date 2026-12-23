@@ -122,14 +122,18 @@ Set the volume as quiet as you can still hear it, and keep the phone away from t
 
 ### Shuffle and discoveries
 
-**Shuffle** (top bar) composes a new scene from a random discovery number. It uses **Discovery v6**, which picks one of eight structures and then a view or path for it, so every path and every view but Spokes turns up, and no single one passes a fifth of shuffles:
+**Shuffle** (top bar) composes a new scene from a random discovery number. It uses **Discovery v7**, which picks one of ten kinds of scene and then a view or path for it, so every view (Spokes too) and every path turns up, and no single one passes 15 % of shuffles:
 - copies of one pendulum wave set out as evenly spaced arms, or as a mirrored fan on Pendulums and Strings;
 - waves at 2, 3 or 4 times the speed;
 - a slow drone on the chord clock under waves;
 - a wide-spaced wave nested inside another;
 - a canon, or a call and answer, on a second shape layer;
 - Repeating groups on paths whose corners fit the phrases, some in 3D;
-- a scene inside a slow pattern halo.
+- a scene inside a slow pattern halo;
+- a Conversation: rings that sing where they agree, with canons;
+- a Harmonograph: pens on damped pendulums, one chord a drawing.
+
+About one scene in six walks Hexatonic or Octatonic chords instead of a progression. Some let the bass change the chord (swelling over the cycle or at the meetings), start Together, or strike at both ends of the swing, and each draws Chorus, Reflections, Room size and Shimmer for its mood.
 
 Each scene has 20 to 30 notes by default (Shuffle options go up to 88). It starts as one line or as evenly spaced arms and returns there exactly. Bands run from low register inside to high outside, each in one instrument chosen for the mood. The slowest, deepest bass conducts: the chord changes on its strikes. Every scene is built on an original chord progression in one of six moods (Dawn, Night, Tide, Glass, Ember, Cathedral), transposed to a random key. The notes form a clean ladder that never rubs against the pad and keep the melody between E2 and C7. The name tells you the progression, for example *Discovery 1234 · Lamplighter*.
 
@@ -140,7 +144,7 @@ The **▾** next to Shuffle opens **Shuffle options**:
 - **More like this**: same mood, arrangement, key and size with a new number.
 - **Add as layer**: shuffles a lighter scene and stacks it on this one as a shape layer, in the same key and chords.
 
-The options are kept in your browser, and each new scene stores them, so its number still rebuilds it. **←** and **→** beside Shuffle go back and forward through the scenes you opened, edits included (the last 30). Library → Recent discoveries keeps your last twenty. To get a scene back, type its number into Library → Discovery number and press Recall discovery. **Version** is v6 by default; choose v5, v4, v3, v2 or v1 to recall a number from an older version exactly as it was. A number and its version open the same scene in any browser, so sharing the number shares the discovery.
+The options are kept in your browser, and each new scene stores them, so its number still rebuilds it. **←** and **→** beside Shuffle go back and forward through the scenes you opened, edits included (the last 30). Library → Recent discoveries keeps your last twenty. To get a scene back, type its number into Library → Discovery number and press Recall discovery. **Version** is v7 by default; choose v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly as it was. A number and its version open the same scene in any browser, so sharing the number shares the discovery.
 
 ### Randomize
 
@@ -150,7 +154,7 @@ The options are kept in your browser, and each new scene stores them, so its num
 
 **Share** (beside Favorite, top left; in the Scene panel on phones) makes a link to the open scene, such as `https://nosrednub.com/resonance/?d=1234&v=5`. On a phone it opens the share sheet; on a computer it copies the link and says *Link copied*. The link is always shown in the Share panel so you can copy it by hand. Opening it in any browser, or offline in the installed app, plays the same scene at the listener's own volume. The scene you had open stays one step back (**←**).
 
-- A discovery's link carries its number (`d`), its version (`v`) and, for a steered shuffle, its Shuffle options (`o`). The version tag beside the title (for example **v6**) is the one to quote with the number. A link without a version opens the v5 scene, as it did before v6.
+- A discovery's link carries its number (`d`), its version (`v`) and, for a steered shuffle, its Shuffle options (`o`). The version tag beside the title (for example **v7**) is the one to quote with the number. A link without a version opens the v5 scene, as it did before v6.
 - A built-in composition shares its name, for example `?p=Low+Tide`.
 - A random scene shares its number and generator version, for example `?r=123456&rv=1`, plus `o` for what it kept. Type *Random 123456* into Open discovery # to open the plain draw.
 - Edits are not in links. An edited discovery links to the scene as first shuffled, and Share says so. To send an edited scene or your own preset, use Library → Export backup and send the file.
@@ -256,7 +260,7 @@ Other commands, all run from `resonance-desktop`:
 | `npm run screenshots` | Re-captures the images in `docs/screenshots/` using installed Chrome |
 | `node scripts/musicality.mjs all --seeds 40` | Musicality report: every preset and 40 Shuffle numbers per version, worst first |
 
-`npm run screenshots -- zen night-mode` re-shoots only the named images. The musicality checker also reports one scene, for example `node scripts/musicality.mjs preset "Long Arc"` or `node scripts/musicality.mjs discovery 1234`. It measures what makes the music calm rather than random (one note per voice, no semitone rubs, wide low spacing, notes ordered with position, sparse hits between alignments), and the engine tests hold the built-in presets (except the deliberately lively Ember Dance) and Shuffle v3, v4, v5 and v6 to that "calm bar" (a v6 scene's shape layers are heard together); older Shuffle versions are recorded as ceilings that must not get worse. See [docs/musicality.md](docs/musicality.md).
+`npm run screenshots -- zen night-mode` re-shoots only the named images. The musicality checker also reports one scene, for example `node scripts/musicality.mjs preset "Long Arc"` or `node scripts/musicality.mjs discovery 1234`. It measures what makes the music calm rather than random (one note per voice, no semitone rubs, wide low spacing, notes ordered with position, sparse hits between alignments), and the engine tests hold the built-in presets (except the deliberately lively Ember Dance) and Shuffle v3 to v7 to that "calm bar" (a v6 or v7 scene's shape layers are heard together); older Shuffle versions are recorded as ceilings that must not get worse. See [docs/musicality.md](docs/musicality.md).
 
 ## Deployment
 
