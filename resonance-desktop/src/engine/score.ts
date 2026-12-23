@@ -69,11 +69,14 @@ export function makeScore(name:string) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'|'Seeds'|'Epicycles'|'Orrery'
+export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'|'Seeds'|'Epicycles'|'Orrery'|'Moiré'
 // Orrery (Visuals): which planets the woven lines join, and how long the lines stay. Absent:
 // Neighbours and Whole cycle. Drawing only.
 export const orreryWeaves=['Neighbours','All pairs','With the outermost','Off'] as const
 export const orreryFades=['Whole cycle','Long','Short'] as const
+// Moiré (Visuals): each voice's grating and how fine it is. Absent: Rings and Medium. Drawing only.
+export const moireGratings=['Rings','Spokes','Lines'] as const
+export const moireDensities=['Medium','Fine','Coarse'] as const
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
 // Speed order draws the fastest voice inside (individual voices; repeating
 // groups, whose notes share one path, draw it as Low inside).
@@ -181,6 +184,8 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   scaleFollowsChord?:boolean
   // Orrery (Visuals, on the Orrery view): the weave's pairs and fade (orreryWeaves, orreryFades). Absent: the defaults.
   orrery?:{weave?:typeof orreryWeaves[number];fade?:typeof orreryFades[number]}
+  // Moiré (Visuals, on the Moiré view): the gratings' kind and density (moireGratings, moireDensities). Absent: the defaults.
+  moire?:{grating?:typeof moireGratings[number];density?:typeof moireDensities[number]}
   trigger?:'Geometry'|'Custom'|'Top'|'Angle'|'Intersection'|'View';seconds?:number;baseRPM?:number;swing?:number;grid?:number;settle?:boolean;view?:Geometry;stars?:number}
 function preset(name:string, changes:Partial<Score>):Score {return {...makeScore(name),...changes}}
 function slowScene(name:string,seconds:number,pattern:number[]):Score{
@@ -369,6 +374,8 @@ export const presets:Score[] = [
   mandala(),
   venusRose(),
   resonantChain(),
+  silk(),
+  rosette(),
   groundInGMinorScene(),
   brokenChordsScene(),
   preludeInCScene()
@@ -430,7 +437,7 @@ function sunflower():Score{
   })
   return s
 }
-// What the two Orrery pieces share: a 4-minute cycle at 30 bpm in a major key, five chords a cycle
+// What the Orrery and Moiré pieces share (each may override any of it): a 4-minute cycle at 30 bpm in a major key, five chords a cycle
 // led by a Bowed bass, calm and clear (no chaos), one long, spacious mix and the same light.
 function orreryPiece(name:string,own:Partial<Score>,groups:LadderGroup[]):Score{
   const s=grouped(preset(name,{view:'Orrery',seconds:240,bpm:30,scale:'Major',octave:3,blend:0,chaos:0,harmony:100,chordSpan:1/5,
@@ -488,6 +495,35 @@ function resonantChain():Score{
     if(i>=count)return
     const k=i-2,harp=k<4
     Object.assign(l,{turns:chain[k],sound:harp?'Harp':'Glass Bell',volume:harp?44+2*k:34+3*(k-4),pan:Math.round(45*Math.sin(k*2.39996))})
+  })
+  return s
+}
+// Silk (docs/compositions/moire.md), on Moiré: four Glass Bell voices on 11, 10, 9 and 8 turns of a
+// 4-minute cycle, each turning a ring grating. Neighbours differ by one turn, so each pair's moiré
+// opens into a fan of rays and clears once a cycle: huge, slow petals.
+// - A Drawbar Organ conducts on 4 turns, a chord a minute; Low Strings breathe on 12, three times a chord,
+//   over a Low strings bed.
+// - B flat major, I vi IV V, bass-led; the fastest plays lowest, so every sweep climbs.
+function silk():Score{
+  const count=6,s=orreryPiece('Silk',{view:'Moiré',count,root:10,sound:'Glass Bell',palette:'Dusk',progression:[0,5,3,4],chordSpan:1/4,
+    bassSound:'Low strings',resonance:60,stars:20},[bass(2),arpeggio(4)])
+  s.layers.forEach((l,i)=>{
+    if(i<count)Object.assign(l,i?i<2?{turns:12,sound:'Low Strings',volume:44,pan:0}:{turns:13-i,sound:'Glass Bell',volume:40+2*i,pan:Math.round(40*Math.sin(i*2.39996))}
+      :{turns:4,sound:'Drawbar Organ'})
+  })
+  return s
+}
+// Rosette (docs/compositions/moire.md), on Moiré with Spokes: one wave of six on 16, 15, 13, 12, 10 and 9
+// turns, the fastest lowest, on six chord tones: Vibraphone for the inner three, Celesta outside. Neighbours differ
+// by one or two turns, so their arcs open once or twice a cycle, and the whole figure once.
+// - A Warm Bass conducts on 5 turns, a chord every 48 s; a Soft Pad rings once a cycle, at the reunion.
+// - A flat major, I vi ii IV V, bass-led.
+function rosette():Score{
+  const count=8,s=orreryPiece('Rosette',{view:'Moiré',count,root:8,sound:'Vibraphone',palette:'Nebula',progression:[0,5,1,3,4],
+    resonance:56,stars:24,moire:{grating:'Spokes'}},[bass(2),arpeggio(6)])
+  s.layers.forEach((l,i)=>{
+    if(i===1)Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
+    else if(i&&i<count){const k=i-2,v=k<3;Object.assign(l,{turns:[16,15,13,12,10,9][k],sound:v?'Vibraphone':'Celesta',volume:v?46-k:34-(k-3),pan:Math.round(45*Math.sin(k*2.39996))})}
   })
   return s
 }

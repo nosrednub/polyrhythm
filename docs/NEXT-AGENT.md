@@ -6,9 +6,9 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 
 - `main` is live at https://nosrednub.com/resonance/.
   - GitHub CI (build, browser-tests, deploy) was fully green on e15b61e. Check the latest run with `gh run list`.
-- Thirty built-in scenes and eleven Individual-voices views.
+- Thirty-two built-in scenes and twelve Individual-voices views.
 - Five arrangements: Individual voices, Repeating groups, Conversation, Harmonograph and Pieces.
-- First download: about 700 KB against a 700 KB budget (`tests/bundle.test.mjs`).
+- First download: about 702 KB against a 702 KB budget (`tests/bundle.test.mjs`).
   - Views load on first use through `src/visualizers/registry.ts`; the portable player bundles them statically.
   - Any new view or panel must load on first use.
 
@@ -39,7 +39,8 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 - **New views and pieces:**
   - Seeds and Sunflower, with Seed spirals;
   - Epicycles: Rose Window and Mandala;
-  - Orrery: Venus Rose and Resonant Chain.
+  - Orrery: Venus Rose and Resonant Chain;
+  - Moiré: Silk and Rosette ([docs/compositions/moire.md](compositions/moire.md)).
 - **Pieces,** the fifth arrangement:
   - Variations on a ground; Play as written, which also opens your own MIDI files; Perform with a MIDI keyboard;
   - Score wheel, Ground clock and Timeline views;
@@ -57,7 +58,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
   - the ⋯ header below 1360 px;
   - Density in Conversation and Harmonograph.
 - **Interface structure:** "Essentials / More" for each tab ([docs/plans/interface-review.md](plans/interface-review.md) step 9) is still undecided.
-- **Shuffle and New scene:** Discovery v8 would bring Plate, Seeds, Epicycles, Orrery and Pieces into Shuffle and New scene. Older numbers must stay recallable.
+- **Shuffle and New scene:** Discovery v8 would bring Plate, Seeds, Epicycles, Orrery, Moiré and Pieces into Shuffle and New scene. Older numbers must stay recallable.
 - **Pieces:**
   - the first switch to Pieces overwrites the scene's key, tempo and chords (Undo restores them);
   - the scores are reachable only through Rhythm → Piece;

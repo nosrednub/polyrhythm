@@ -286,7 +286,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       drawEnsemble(c,s,b,R,art===0)
       return
     }
-    const viewMode=s.view??'Orbits'
+    // Moiré rides Orbits' rings and markers over its gratings (moire.ts, loaded on first use).
+    const viewMode=s.view==='Moiré'?'Orbits':s.view??'Orbits'
     const lead=s.cueSeconds??2
     const horizon=b+lead*bpm/60
     let cache=forecasts.get(art)
@@ -349,6 +350,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     // plain orbits. The portable player bundles it, so there it is always registered.
     if(viewMode==='Orrery'&&!stageViews.orrery)void import('./orrery.ts')
     if(viewMode==='Orrery'&&lanes)stageViews.orrery?.draw(c,s,b,R,lanes,pal,flash,detail,art,shown())
+    if(s.view==='Moiré'){if(!stageViews.moire)void import('./moire.ts');stageViews.moire?.draw(c,s,b,R,pal,flash,detail,art,shown())}
     // Plate: the plate and its sand, under the wheels, from the strikes the audio plays.
     if(viewMode==='Plate'&&lanes){
       const cache=plateRecent(s,b,plateCaches.get(art),shown())

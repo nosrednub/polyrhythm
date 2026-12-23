@@ -40,3 +40,5 @@ const pieces=once(()=>import('./components/Pieces.tsx'))
 export const PieceRhythm=part(pieces,m=>m.PieceRhythm),PieceMusic=part(pieces,m=>m.PieceMusic),PieceVisuals=part(pieces,m=>m.PieceVisuals),PieceParts=part(pieces,m=>m.PieceParts)
 // Orrery's Weave and Weave fade, shown on the Orrery view only.
 export const OrreryOptions=part(once(()=>import('./components/Orrery.tsx')),m=>m.OrreryOptions)
+// Moiré's Grating and Density, shown on the Moiré view only.
+export const MoireOptions=part(once(()=>import('./components/Moire.tsx')),m=>m.MoireOptions)

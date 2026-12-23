@@ -7,7 +7,7 @@ import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures}
 import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns,ringFamilies} from './iris.ts'
 import {penParts,maxPens,ratioSets,strikeModes,lineFades,penSymmetries} from './pendulum.ts'
 import {pieceWorks,pieceParts,pieceViews,pieceRhythms,maxPieceVoices,pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore} from './piece.ts'
-import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,orreryWeaves,orreryFades,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
+import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,orreryWeaves,orreryFades,moireGratings,moireDensities,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
 
 const prefix='resonance.library.v1.'
 const valid=(v:unknown,min=0,max=100)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
@@ -28,6 +28,8 @@ function ranges(data:object,limits:Record<string,number[]>){
     }
   }
 }
+// An optional object of named choices: absent, or each key known and each value one of its choices.
+const choices=(o:unknown,t:Record<string,readonly unknown[]>)=>o===undefined||!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([k,v])=>Object.hasOwn(t,k)&&t[k].includes(v))
 const figureRanges:Record<string,[number,number]>={bell:[0,80],bow:[0,80],tilt:[0,90],wave:[0,90],terraces:[0,90],breath:[0,180],knot:[2,5]}
 export function validateScore(s:Score):Score{
   check(s&&typeof s.name==='string'&&s.name.length<=500&&Array.isArray(s.layers)&&Number.isInteger(s.layers.length)&&valid(s.layers.length,12,maxVoices))
@@ -48,9 +50,9 @@ export function validateScore(s:Score):Score{
   check(s.scaleFollowsChord===undefined||typeof s.scaleFollowsChord==='boolean')
   check(s.start===undefined||startChoices.includes(s.start))
   check(s.chains===undefined||typeof s.chains==='boolean')
-  // Orrery's Weave and Weave fade: each key known, each value one of its choices.
-  check(s.orrery===undefined||s.orrery&&typeof s.orrery==='object'&&!Array.isArray(s.orrery)&&
-    Object.entries(s.orrery).every(([k,v])=>((k==='weave'?orreryWeaves:k==='fade'?orreryFades:[]) as readonly unknown[]).includes(v)))
+  // Orrery's Weave and Weave fade, and Moiré's Grating and Density: each key known, each value one of its choices.
+  check(choices(s.orrery,{weave:orreryWeaves,fade:orreryFades}))
+  check(choices(s.moire,{grating:moireGratings,density:moireDensities}))
   check(s.armSpin===undefined||s.armSpin==='Alternate')
   check(s.armLengths===undefined||s.armLengths==='Golden')
   check(s.seedSpirals===undefined||typeof s.seedSpirals==='boolean')
