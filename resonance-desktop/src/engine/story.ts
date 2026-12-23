@@ -63,6 +63,7 @@ const watch:Record<string,string>={...viewWhy,Orbits:'The dots leave the top tog
 const scaleWhy:Record<string,string>={Lydian:'Major with its fourth note raised: open and floating.','Whole tone':'Equal steps, so no note feels like home.',
   Dorian:'Minor with a brighter sixth note.',Pentatonic:'Five notes with no close neighbours, so any two sound well together.','Minor pentatonic':'Five notes with no close neighbours, so any two sound well together.',
   Major:'Bright and settled.',Minor:'Darker and more inward.'}
+const backdropWhy={'Chord light':'A curtain of light for each note of the chord. What two chords share stays lit.',Echo:'Faint copies of the figure drift away and come home at each meeting.',Tide:'A line of water for each voice. They close into one at each meeting.'}
 type Row=[number,string,string|number|false|undefined,string]
 function voiceRows(s:Score):Row[]{
   const t=voicesOf(s),sorted=[...new Set(t)].sort((a,b)=>a-b),f=s.figure??{},lead=chordLeader(s),still=s.seconds??0
@@ -152,7 +153,12 @@ export function settings(s:Score,most=7):Setting[]{
     [away('release',900)?s.release<plain.release?7.3:3:0,'Release',s.release/1000+' s',s.release<plain.release?'Short notes leave silence between them.':'Long notes overlap and blend.'],
     [away('space',25)?5.2:0,'Reverb',s.space+' %','How large the room sounds.'],
     [s.transpose?6:0,'Transpose',s.transpose&&s.transpose+' semitones','The whole scene, moved up or down.']]
-  return rows.filter(([w,,v])=>w>0&&v!==undefined&&v!==false&&v!==''&&v!==0).sort((a,b)=>b[0]-a[0]).slice(0,most).map(([,name,value,why])=>({name,value:capital(every(String(value))),why}))
+  // Sound first; how the picture moves and what is behind it always close the list. The Lake paints its own sky.
+  const seen:Row[]=[
+    [1,'Motion',s.motion?.kind,s.piece?.view==='Lake'?'Your place on the shore drifts slowly from side to side.':'The whole figure moves in space, in step with the scene, so each meeting looks the same.'],
+    [1,'Backdrop',s.piece?.view!=='Lake'&&s.backdrop,s.backdrop?backdropWhy[s.backdrop]:'']]
+  const list=(rows:Row[],most:number)=>rows.filter(([w,,v])=>w>0&&v!==undefined&&v!==false&&v!==''&&v!==0).sort((a,b)=>b[0]-a[0]).slice(0,most).map(([,name,value,why])=>({name,value:capital(every(String(value))),why}))
+  return [...list(rows,most),...list(seen,2)]
 }
 
 // ---------------------------------------------------------------- any other scene, in plain words

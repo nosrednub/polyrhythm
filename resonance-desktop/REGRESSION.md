@@ -634,6 +634,28 @@ The user asked for the address to represent the scene and for a Share button. Sh
 - **Fixed: a solo of a Conversation, Harmonograph or piece part rests the other shapes** (`soloShapes`), as the Help tip already said and as voice and group solos did. Heard only in a scene saved with such a solo on and more than one shape.
 - **Changed: tips** open above a control when they would run off the bottom, and no longer cover it. Long ones were cut off there.
 
+## Motion, Backdrop and one note body (2026-12-23)
+
+- **Changed: how a note is drawn, in every scene.** Orbits and the views on its markers, Repeating groups, Harmonograph pens and the Ground clock share one body (`visualizers/body.ts`): a halo from Bloom, a dark edge, the colour, a pale heart. A strike swells and lights it for about a second. Melody bodies are 0.76 of their marker (was 0.64); Repeating groups' bodies are up to 7 px (was 6). A pen's tip is .0125 of the figure's radius (.008), at least 2.6 px (1.6), and a Ground clock dot grows with the stage from 3.2 px and lights as its note sounds. A resting bass body is a little brighter: fill .16 (was .10), outline .62 (.50), heart .70 (.45); its strike is as bright as before.
+- **Changed: the lines behind are dimmer.** Orbit rings .27 (was .32) and .20 for the bass (.22), strike diamonds .42 (.54), cue rings from .20 (.34) and thinner, Repeating groups' trails .34 (.40) and narrower. Strike times, places, colours and sizes of figures are unchanged.
+- **New, optional: `motion` and `backdrop`.** Absent, a scene has no motion and the bass currents, as before; Hold still and Edit shapes draw the flat figure, call for call. Saved looks carry both. No Discovery version or generator sets them.
+- **With a Backdrop chosen,** the bass currents and harmony waves rest and the pools of chord colour are softer; Bass currents keeps its value for the way back.
+- **On the Lake**, Motion widens the drift of the place you watch from instead of tilting the picture, Hold still rests it, and the Lake keeps its own sky in place of a Backdrop.
+- **Changed: a chord swell shows.** Where Chord swell is on, warm light opens from the middle of the stage with each swell and fades with its sound.
+
+## Motion and backdrops in built-in scenes (2026-12-23)
+
+Asked by the user: scenes are too static, and backgrounds need a purpose. Notes, rhythm and sound are unchanged; saved copies keep the look they were saved with, and Motion: Still with Backdrop: Currents brings the old picture back.
+
+- **Turn + Tide:** Celestial Clockwork, The Great Convergence, Resonant Chain.
+- **Sway + Tide:** Midnight Rain, Still Water, Tidal Loom, Low Tide, Fountain.
+- **Sway + Chord light:** Northern Lights, Quiet Symmetry, First Rain, Crossing Light, Long Arc, Between the Words, Cloister.
+- **Turn + Chord light:** Sixfold, Singing Sand, Sunflower, Mandala, Evensong, Daybreak, Three Choirs.
+- **Tumble + Chord light:** Many Voices One Breath, Mediant.
+- **Turn + Echo:** Five · Seven · Eleven, Venus Rose. **Tumble + Echo:** Deep Space, Rose Window. Only these four, as Echo costs the most to draw.
+- **Motion only:** Japanese Garden, Silk and the three pieces (Sway); Prism, Pendulum Garden, Rosette and Carom (Turn); Ember Dance and Corner to Corner (Tumble).
+- **Neither:** Three against Two, kept plain for teaching.
+
 ## Pieces: Grand Piano, a pedal, phrasing and the Lake (2026-12-23)
 
 Asked by the user: the pieces should sound like a piano, with the pedal at the right moments, and be far more worth watching than a turning record.

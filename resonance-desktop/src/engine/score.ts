@@ -109,6 +109,8 @@ export const bassPatches={
   'String section':[.22,.12,.07,.046,.03,.019,.012,.008],
   'Reed organ':[.24,.1,.045,.04,.012,0,0,.009]
 }
+export const motionKinds=['Sway','Turn','Tumble'] as const
+export const backdropKinds=['Chord light','Echo','Tide'] as const
 export const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
 export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
@@ -153,6 +155,11 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Start (Rhythm): where playback starts and Restart returns to. Only the
   // transport moves: what plays at each beat is unchanged. Absent: beat 0.
   start?:typeof startChoices[number]
+  // Motion (Visuals, lens.ts): the whole figure sways, turns or tumbles in space. amount: how far it leans,
+  // 0-100; speed: how fast it comes round, 0 (held where it leans) to 100. Absent: flat and still.
+  motion?:{kind:typeof motionKinds[number];amount:number;speed:number}
+  // Backdrop (Visuals, backdrop.ts): the background drawn from the scene. Absent: the bass currents and chord lights.
+  backdrop?:typeof backdropKinds[number]
   // Unfold (Rhythm, unfold.ts): the scene begins with a few parts, the others join, then leave again,
   // over whole cycles. Absent: every part plays throughout.
   unfold?:Unfold
@@ -405,6 +412,13 @@ export const presets:Score[] = [
 // Scenes whose chord changes are marked by a swell, and how long it fades (s): chosen by measured level (REGRESSION.md, Chord swell in built-in scenes).
 for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom','Deep',14],['Evensong','Deep',14],['Singing Sand','Deep',8],['Long Arc','Deep',14],['Sixfold','Soft',8],
   ['Quiet Symmetry','Soft',14],['Silk','Soft',14],['Three Choirs','Soft',14],['Cloister','Soft',14],['Fountain','Soft',14]] as const)Object.assign(presets.find(p=>p.name===name)!,{chordSwell,swellFade})
+// How each built-in scene moves (S Sway, T Turn, U Tumble) and what is behind it (C Chord light, E Echo, T Tide), in the
+// list's order; reasons in REGRESSION.md, Motion and backdrops in built-in scenes.
+'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- U- T- UC TC TC TC SC ST S- S- S-'.split(' ').forEach((v,i)=>{
+  const p=presets[i],kind=motionKinds['STU'.indexOf(v[0])],backdrop=backdropKinds['CET'.indexOf(v[1])]
+  if(kind)p.motion={kind,amount:kind==='Sway'?50:60,speed:40}
+  if(backdrop)p.backdrop=backdrop
+})
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
 // ringing plate's edge, and the sand draws the patterns of the voices just struck.
 // - Two bass voices: the conductor (6 turns a 4-minute cycle) changes the chord on each

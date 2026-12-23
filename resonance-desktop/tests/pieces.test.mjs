@@ -1,6 +1,7 @@
 // Pieces (docs/plans/pieces.md): slow piano music with variations over a ground,
 // a piece played as written, or played live. The built-in presets are Ground in
 // G Minor (after Handel), Broken Chords in C and Prelude in C (after Bach).
+import {holdStill} from '../src/visualizers/detail.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -416,7 +417,11 @@ test('Lake: the same picture after a seek, nothing undefined, less to draw in Li
   assert.notEqual(near[0].x,near[1].x)
   assert.deepEqual(...near.map(e=>lakePoint(e,120,90,0).map(round)))
   assert.notDeepEqual(...near.map(e=>lakePoint(e,120,90,400).map(round)))
-  assert.equal(lakeEye({...played[2],currentDepth:0},30,1200,800).x,0,'Bass currents at 0 holds it still')
+  assert.equal(Math.abs(lakeEye({...played[2],currentDepth:0,motion:undefined},30,1200,800).x),0,'with no Motion and Bass currents at 0 it rests')
+  assert.ok(lakeEye({...played[2],motion:{kind:'Sway',amount:80,speed:40}},10,1200,800).x>1.5*lakeEye({...played[2],motion:undefined},10,1200,800).x,'Motion carries it farther')
+  holdStill.on=true
+  assert.equal(Math.abs(lakeEye(played[2],30,1200,800).x),0,'Hold still rests it')
+  holdStill.on=false
 })
 test('Pedal in a score that has none: it changes with the bass and wherever two notes would blur',()=>{
   for(const {id} of libraryScores){

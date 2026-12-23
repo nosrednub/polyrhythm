@@ -5,7 +5,7 @@
 // octave, bass octave, harmony, mode, melody shape or envelope, which the
 // clean ladder and the strike budget are built on. The view does change the
 // timing (pendulums strike twice a lap), so discoveryV4 takes it as an input.
-import {bassPatches,instruments,laneGroup,palettes,pitchLayouts,type BuiltInInstrument,type Geometry,type Instrument,type LadderGroup,type Score} from './score.ts'
+import {backdropKinds,bassPatches,instruments,laneGroup,motionKinds,palettes,pitchLayouts,type BuiltInInstrument,type Geometry,type Instrument,type LadderGroup,type Score} from './score.ts'
 import {isBed} from './beds.ts'
 import {swells,swellFades} from './swell.ts'
 import {isSoundRef,missingSoundBase,sceneSound} from './sounds.ts'
@@ -18,7 +18,7 @@ export const bands=['bass','low','arp','mid','high'] as const
 export type Band=typeof bands[number]
 export const soundFields=['sound','overlay','blend','bassSound','padSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
   'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery','chorus','chorusRate','reflections','roomSize','shimmer','chordSwell','swellFade'] as const
-export const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains','armSpin','armLengths','seedSpirals'] as const
+export const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains','armSpin','armLengths','seedSpirals','motion','backdrop'] as const
 type SoundField=typeof soundFields[number]
 type LookField=typeof lookFields[number]
 export interface SoundKit {bands:Partial<Record<Band,Instrument>>;mix:Partial<Pick<Score,SoundField>>}
@@ -142,12 +142,17 @@ export function validSound(k:unknown){
     return !!r&&kitWithin(v,...r)
   })&&kitInstrument(k.mix.sound)
 }
+export function validMotion(v:unknown){
+  return kitPlain(v)&&Object.keys(v).length===3&&motionKinds.includes(v.kind as typeof motionKinds[number])&&kitWithin(v.amount,0,100)&&kitWithin(v.speed,0,100)
+}
 export function validLook(k:unknown){
   if(!kitPlain(k)||!kitPlain(k.fields)||Object.keys(k).length!==2||!everyView.includes(k.view as Geometry))return false
   return Object.entries(k.fields).every(([f,v])=>{
     if(f==='palette')return typeof v==='string'&&Object.hasOwn(palettes,v)
     if(f==='pitchLayout')return pitchLayouts.includes(v as typeof pitchLayouts[number])
     if(f==='shareRings'||f==='chains'||f==='seedSpirals')return typeof v==='boolean'
+    if(f==='motion')return validMotion(v)
+    if(f==='backdrop')return backdropKinds.includes(v as typeof backdropKinds[number])
     if(f==='armSpin')return v==='Alternate'
     if(f==='armLengths')return v==='Golden'
     const r=lookRanges[f as LookField]

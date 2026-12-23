@@ -6,6 +6,9 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 - [About this scene](docs/FEATURES.md#story--about-this-scene): why each scene exists, in a line beside its name and a panel behind the book button, with what to listen and watch for, changes to try and put back, and the settings that make it work.
 - [Share](docs/FEATURES.md#share-link--share-and-the-address-bar) is in the header on every screen, and the address bar always holds the open scene: copy it to share what you see.
+- [Motion](docs/FEATURES.md#motion--motion-and-hold-still): let the whole figure sway, turn or tumble in space, in every view, in step with the scene. Hold still, on the stage, stops the figure while the music plays.
+- [Backdrop](docs/FEATURES.md#backdrop--backdrop): backgrounds drawn from the scene. Chord light, Echo and Tide.
+- Notes stand out more in every view: a clear edge, a pale heart and a bloom on each strike, over quieter lines.
 - [Grand Piano](docs/FEATURES.md#rendered-instruments--rendered-instruments-and-the-sound-budget): a concert grand made here from published piano measurements, in every instrument menu. The built-in pieces play it.
 - [Pedal and Phrasing](docs/FEATURES.md#pieces-sound--variation-register-pedal-phrasing-accompaniment-and-your-playing): pieces hold each chord with the sustain pedal and lift it just after the next, and swell and ease phrase by phrase. A MIDI file's or a recording's own pedal is kept.
 - [Lake](docs/FEATURES.md#pieces-view--lake-score-wheel-ground-clock-timeline-plate-and-seeds): a new look for pieces. Each note is a light coming down to its place on a night lake, and the hills behind are the bars played so far.

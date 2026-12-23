@@ -14,6 +14,7 @@
 </section>
 <aside><small>Composition</small><select aria-label="Preset" id="preset"></select>
 <div id="controls"></div>
+<button id="still" hidden></button>
 <p>Tap any planet to audition its voice. Longer cycles give you slower drift. The full React studio adds custom layers and preset saving.</p>
 </aside><button class="exit" hidden>Exit Zen</button></main>
 <script>
@@ -30,6 +31,8 @@ function labels(){
  $('#timerTitle').textContent=s.ensemble?'Base lap':'Next alignment'
  $('#speed').textContent=playbackBpm(s)
  $('#key').textContent=keys[s.root]+' '+s.scale
+ // Motion: the figure can rest while the music plays.
+ $('#still').hidden=!s.motion;$('#still').textContent=holdStill.on?'Let it move':'Hold still'
 }
 function controls(){
  const box=$('#controls')
@@ -75,6 +78,8 @@ $('#play').onclick=async()=>{
  }catch{$('[role=status]').textContent='Audio blocked. Check browser permissions.'}
 }
 $('#shuffle').onclick=()=>{p.update(surprise(p.score.volume),true);$('#preset').selectedIndex=-1;controls()}
+$('#still').onclick=()=>writeStill(!holdStill.on)
+watchStill(labels)
 $('#zen').onclick=$('.exit').onclick=()=>{$('.exit').hidden=!$('main').classList.toggle('zen')}
 document.onkeydown=e=>{if(e.key==='Escape'&&!$('.exit').hidden)$('.exit').click()}
 controls()

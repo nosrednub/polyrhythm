@@ -1,4 +1,5 @@
 import {chordAt,playbackBpm,type Score} from '../engine/score.ts'
+import {holdStill} from './detail.ts'
 import {pieceNow,pieceBaked,pieceSource,pieceScene,pieceAudible,pedalAt,type PieceStrike,type PieceScene} from '../engine/pieces.ts'
 
 // Lake: the piece as a night lake, seen from the shore (docs/plans/pieces.md). Every note comes down out of the sky as
@@ -16,9 +17,10 @@ export function lakePoint(eye:LakeEye,x:number,y:number,z:number):[number,number
   const k=eye.dist/(eye.dist+z)
   return [eye.x+(x-eye.x)*k,eye.y+(y-eye.y)*k,k]
 }
-// The eye drifts a step to each side over about a minute and a half; Bass currents (Stage) at 0 holds it still.
+// The eye drifts a step to each side over about a minute and a half, farther with Motion; Hold still, or no Motion
+// and Bass currents (Stage) at 0, rests it.
 export function lakeEye(s:Score,b:number,w:number,h:number):LakeEye{
-  const t=b*60/playbackBpm(s),sway=Math.min(1,(s.currentDepth??0)/16)
+  const t=b*60/playbackBpm(s),sway=holdStill.on?0:Math.max(Math.min(1,(s.currentDepth??0)/16),(s.motion?.amount??0)/40)
   return {x:Math.sin(t*lakeTau/96)*w*.1*sway,y:-h*.02+Math.sin(t*lakeTau/71)*h*.012*sway,dist:h}
 }
 // A harmony's night: its root's place on the circle of fifths from the key's, so near harmonies are near in colour.

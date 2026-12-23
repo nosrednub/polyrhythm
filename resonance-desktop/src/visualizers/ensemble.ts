@@ -2,6 +2,8 @@ import {pathGate,travelSign,conductor,orbitTiming,population,gateTurns,type Ense
 import {seenGroup,unfoldLevel} from '../engine/unfold.ts'
 import {palettes,playbackBpm,note,type Score} from '../engine/score.ts'
 import {lapBeats} from '../engine/rhythm.ts'
+import {drawBody} from './body.ts'
+import type {Lens} from './lens.ts'
 
 const turnAngle=Math.PI*2
 // Paths with straight sides and softly rounded corners, walked at constant speed clockwise from
@@ -78,8 +80,8 @@ export function noteSlots(s:Score){
   return slots
 }
 // One function per note lane, from path phase u to a projected point.
-// slots places note n on lane slots[n]; without it note n takes lane n.
-export function ensembleLanes(p:Ensemble,camera:Score['camera'],size:number,slots?:number[]){
+// slots places note n on lane slots[n]; without it note n takes lane n. lens: leave the perspective to the lens (Motion).
+export function ensembleLanes(p:Ensemble,camera:Score['camera'],size:number,slots?:number[],lens=false){
   const yaw=(camera?.yaw??0)*Math.PI/180,pitch=(camera?.pitch??0)*Math.PI/180
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch)
   const strike=pathGate(p),straight=p.strikeLine==='Straight'
@@ -94,7 +96,7 @@ export function ensembleLanes(p:Ensemble,camera:Score['camera'],size:number,slot
       const [a,d]=outline(p,u)
       const x=a*co-d*si,y=a*si+d*co
       const z=camera?p.depth*.01*((f-.5)*.91+.24*Math.sin(turnAngle*u*3+theta)):0
-      const h=z*cy-x*sy,depth=h*cx+y*sx,scale=3.8/(3.8-depth)
+      const h=z*cy-x*sy,depth=h*cx+y*sx,scale=lens?1:3.8/(3.8-depth)
       return {x:(x*cy+z*sy)*size*scale,y:(y*cx-h*sx)*size*scale,depth,scale}
     }
   })
@@ -143,17 +145,19 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
   const p=s.ensemble!,camera=s.camera,pal=palettes[s.palette],total=population(p)
   const size=R*(camera?camera.zoom*.0084:1),lap=lapBeats(s),seconds=60/playbackBpm(s)
   const selected=conducting&&p.clock==='Strike'&&s.progression?.length?conductor(p):-1
-  const radius=Math.max(1.7,p.parting?Math.min(7.5,R*.019,56/Math.sqrt(total)):Math.min(6,R*.021,46/Math.sqrt(total)))
+  const radius=Math.max(1.9,p.parting?Math.min(7.5,R*.019,56/Math.sqrt(total)):Math.min(7,R*.023,50/Math.sqrt(total)))
   const slots=noteSlots(s),inward=slots.map((_,n)=>n).sort((a,b)=>slots[a]-slots[b])
-  const lanes=ensembleLanes(p,camera,size,slots)
+  // Under Motion a 3D pattern keeps its own depth as the lens turns it (lens.ts).
+  const lens=camera&&'point' in c?c as unknown as Lens:undefined
+  const lanes=ensembleLanes(p,camera,size,slots,!!lens),deep=(v:{depth:number})=>{if(lens)lens.lift=v.depth*size}
   type Point=ReturnType<typeof lanes[number]>
   function line(points:Point[],color:string,alpha:number,width=1){
     c.beginPath()
-    for(const v of points)c.lineTo(v.x,v.y)
+    for(const v of points){deep(v);c.lineTo(v.x,v.y)}
     c.strokeStyle=color;c.lineWidth=width;c.globalAlpha=alpha;c.stroke()
   }
   function ring(v:Point,r:number,col:string,alpha:number,width=1){
-    c.beginPath();c.arc(v.x,v.y,r,0,turnAngle)
+    deep(v);c.beginPath();c.arc(v.x,v.y,r,0,turnAngle)
     c.globalAlpha=alpha;c.strokeStyle=col;c.lineWidth=width;c.stroke()
   }
   // One set of diamonds per strike point (Points per lap); the first is the strike point itself.
@@ -200,7 +204,7 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
     if(s.trail){
       const length=.055*s.trail/100
       c.lineJoin='round'
-      line(trailPoints(p,lanes[n],along,u,length),color,on*.4,radius*.72)
+      line(trailPoints(p,lanes[n],along,u,length),color,on*.34,radius*.6)
       c.lineJoin='miter'
     }
     // Parting: neighbours on a strand are joined while they stay near, so strands dissolve and
@@ -218,15 +222,10 @@ export function drawEnsemble(c:CanvasRenderingContext2D,s:Score,b:number,R:numbe
     points.push({...v,color,on,copy,selected:i===selected,flash:struck?Math.max(0,1-age*2)*heard(b-age/seconds):0})
   }
   for(const v of points.sort((a,b)=>a.depth-b.depth||b.copy-a.copy)){
-    const r=radius*v.scale*(1+v.flash*.69)
+    const r=radius*v.scale
     if(v.selected)ring(v,r+5,'#ffe7a9',1,1.8)
     if(v.on<1)ring(v,r,v.color,.28*(1-v.on))
-    c.globalAlpha=v.on
-    if(s.glow){
-      c.shadowColor=v.color;c.shadowBlur=r*s.glow*.052
-    }
-    c.beginPath();c.arc(v.x,v.y,r,0,turnAngle);c.fillStyle=v.color;c.fill()
-    c.shadowBlur=0
-    c.beginPath();c.arc(v.x-r*.15,v.y-r*.15,r*.44,0,turnAngle);c.fillStyle='#fff8e5';c.fill()
+    deep(v);drawBody(c,v.x,v.y,r,v.color,s.glow/160,v.flash,v.on)
   }
+  if(lens)lens.lift=undefined
 }

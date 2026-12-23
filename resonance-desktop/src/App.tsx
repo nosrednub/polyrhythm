@@ -42,7 +42,7 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveUp,livePedal,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Guide,Handles,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,loadCreate,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
+import {ArtEditor,Guide,Handles,HoldStill,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,loadCreate,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -146,7 +146,7 @@ export default function App(){
     if(!layer.content){setScore(shareScene(score,patch,shapeApart));return}
     const shared:Partial<Score>={}
     // Start belongs to the transport, so the whole scene keeps it.
-    for(const key of ['stars','currentPeriod','currentDepth','start'] as const)
+    for(const key of ['stars','currentPeriod','currentDepth','motion','backdrop','start'] as const)
       if(key in patch)(shared as Record<string,unknown>)[key]=patch[key]
     // A shared setting changed here (Harmony in Rhythm, Shape instrument) becomes the shape's own.
     setScore({...editShape(score,layer.id,patch),...shared})
@@ -168,7 +168,7 @@ export default function App(){
   // What the first countdown counts to, where it has a tip.
   const returns=score.conversation||score.harmonograph||score.ensemble||score.piece?undefined:armsReturn(score)?'Arms return':'Full alignment'
   const editorScore=globalTab?score:layer.content?{...active,stars:score.stars,currentDepth:score.currentDepth,
-    currentPeriod:score.currentPeriod,slowdown:(score.slowdown??1)/layer.rate}:score
+    currentPeriod:score.currentPeriod,motion:score.motion,backdrop:score.backdrop,slowdown:(score.slowdown??1)/layer.rate}:score
   function travel(back:boolean){
     const h=history.current,from=back?h.past:h.future,to=back?h.future:h.past
     const target=from.pop()
@@ -823,6 +823,7 @@ export default function App(){
         }}
         onDoubleClick={e=>{if(e.timeStamp-taps.current.toggled>700)focus(v=>!v)}} ref={sky} aria-label="Harmonic orbits"/>
       {editing&&(drawing?<Pen {...artProps} close={()=>draw(false)}/>:!layer.lock&&<Handles {...artProps}/>)}
+      {score.motion&&!editing&&!zen&&<HoldStill stage/>}
       {/* Phones: while Edit shapes is on, a chip on the stage ends it (the Edit toggle may be out of sight). */}
       {editing&&!drawing&&<button className="doneEditing" onClick={()=>{edit(false);say('Done editing '+layer.title)}}>Done editing</button>}
       {/* Desktop: hide or show each side panel. A hidden panel leaves a labelled handle here. */}

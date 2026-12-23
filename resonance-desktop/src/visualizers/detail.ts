@@ -56,6 +56,23 @@ export function writeAlignGlow(on:boolean){
   alignGlow.on=on
   try{if(on)localStorage.setItem(alignGlowKey,'1');else localStorage.removeItem(alignGlowKey)}catch{/* storage is optional */}
 }
+// Hold still (Visuals and the stage): the figure stops turning, on this device, while the music and its
+// notes go on. Starts on where the system asks for reduced motion. editing: Edit shapes is open, so the
+// figure faces the front under its flat handles.
+const stillKey='resonance.holdStill'
+export const holdStill={on:readStill(),editing:false}
+function readStill(){
+  if(typeof document==='undefined')return false
+  try{const v=localStorage.getItem(stillKey);if(v)return v==='1'}catch{/* storage is optional */}
+  return !!globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches
+}
+// The stage's button and the panel's follow each other.
+const stillWatchers=new Set<()=>void>()
+export const watchStill=(tell:()=>void)=>{stillWatchers.add(tell);return ()=>{stillWatchers.delete(tell)}}
+export function writeStill(on:boolean){
+  holdStill.on=on;stillWatchers.forEach(tell=>tell())
+  try{localStorage.setItem(stillKey,on?'1':'0')}catch{/* storage is optional */}
+}
 export function readDetail():DetailMode{
   // Outside a page (the engine tests) there is no device to remember.
   if(typeof document==='undefined')return 'Auto'

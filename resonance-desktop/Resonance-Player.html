@@ -194,6 +194,7 @@ canvas.spatial:active{cursor:grabbing}
 </section>
 <aside><small>Composition</small><select aria-label="Preset" id="preset"></select>
 <div id="controls"></div>
+<button id="still" hidden></button>
 <p>Tap any planet to audition its voice. Longer cycles give you slower drift. The full React studio adds custom layers and preset saving.</p>
 </aside><button class="exit" hidden>Exit Zen</button></main>
 <script>
@@ -969,6 +970,8 @@ const bassPatches={
   'String section':[.22,.12,.07,.046,.03,.019,.012,.008],
   'Reed organ':[.24,.1,.045,.04,.012,0,0,.009]
 }
+const motionKinds=['Sway','Turn','Tumble']         
+const backdropKinds=['Chord light','Echo','Tide']         
 const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
                                                                                
@@ -1013,6 +1016,11 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                            
                                                                            
                                     
+                                                                                                            
+                                                                                                   
+                                                                      
+                                                                                                                      
+                                        
                                                                                                       
                                                             
                 
@@ -1265,6 +1273,13 @@ const presets         = [
 // Scenes whose chord changes are marked by a swell, and how long it fades (s): chosen by measured level (REGRESSION.md, Chord swell in built-in scenes).
 for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom','Deep',14],['Evensong','Deep',14],['Singing Sand','Deep',8],['Long Arc','Deep',14],['Sixfold','Soft',8],
   ['Quiet Symmetry','Soft',14],['Silk','Soft',14],['Three Choirs','Soft',14],['Cloister','Soft',14],['Fountain','Soft',14]]         )Object.assign(presets.find(p=>p.name===name) ,{chordSwell,swellFade})
+// How each built-in scene moves (S Sway, T Turn, U Tumble) and what is behind it (C Chord light, E Echo, T Tide), in the
+// list's order; reasons in REGRESSION.md, Motion and backdrops in built-in scenes.
+'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- U- T- UC TC TC TC SC ST S- S- S-'.split(' ').forEach((v,i)=>{
+  const p=presets[i],kind=motionKinds['STU'.indexOf(v[0])],backdrop=backdropKinds['CET'.indexOf(v[1])]
+  if(kind)p.motion={kind,amount:kind==='Sway'?50:60,speed:40}
+  if(backdrop)p.backdrop=backdrop
+})
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
 // ringing plate's edge, and the sand draws the patterns of the voices just struck.
 // - Two bass voices: the conductor (6 turns a 4-minute cycle) changes the chord on each
@@ -3566,7 +3581,7 @@ const bands=['bass','low','arp','mid','high']
                                      
 const soundFields=['sound','overlay','blend','bassSound','padSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
   'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery','chorus','chorusRate','reflections','roomSize','shimmer','chordSwell','swellFade']         
-const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains','armSpin','armLengths','seedSpirals']         
+const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains','armSpin','armLengths','seedSpirals','motion','backdrop']         
                                           
                                         
                                                                                                       
@@ -3690,12 +3705,17 @@ function validSound(k        ){
     return !!r&&kitWithin(v,...r)
   })&&kitInstrument(k.mix.sound)
 }
+function validMotion(v        ){
+  return kitPlain(v)&&Object.keys(v).length===3&&motionKinds.includes(v.kind                              )&&kitWithin(v.amount,0,100)&&kitWithin(v.speed,0,100)
+}
 function validLook(k        ){
   if(!kitPlain(k)||!kitPlain(k.fields)||Object.keys(k).length!==2||!everyView.includes(k.view            ))return false
   return Object.entries(k.fields).every(([f,v])=>{
     if(f==='palette')return typeof v==='string'&&Object.hasOwn(palettes,v)
     if(f==='pitchLayout')return pitchLayouts.includes(v                               )
     if(f==='shareRings'||f==='chains'||f==='seedSpirals')return typeof v==='boolean'
+    if(f==='motion')return validMotion(v)
+    if(f==='backdrop')return backdropKinds.includes(v                                )
     if(f==='armSpin')return v==='Alternate'
     if(f==='armLengths')return v==='Golden'
     const r=lookRanges[f             ]
@@ -10136,10 +10156,33 @@ class Player {
   dispose(){clearTimeout(this.warmTimer);this.pause();this.mixer?.close();this.mixer=undefined}
 }
 
+// A note on the move, the same in every view: a tight halo in its colour, a dark edge that lifts it off
+// the lines and trails it crosses, its colour, and a pale heart. A strike swells and lights it (hot, 1 at
+// the strike to 0); glow is the Bloom setting, 0 to 1; on, how much of it is here (Unfold, muted voices).
+function drawBody(c                         ,x       ,y       ,r       ,col       ,glow       ,hot=0,on=1,heart='#fff6e2'){
+  const disc=(size       ,fill                      ,alpha       )=>{
+    if(alpha<.004)return
+    c.globalAlpha=Math.min(1,alpha);c.fillStyle=fill;c.beginPath();c.arc(x,y,size,0,2*Math.PI);c.fill()
+  }
+  const lit=on*(.85*glow+.45*hot)
+  if(lit>.01){
+    const size=r*(6+3*hot),g=c.createRadialGradient(x,y,0,x,y,size)
+    g.addColorStop(0,col);g.addColorStop(.3,col+'66');g.addColorStop(1,col+'00')
+    disc(size,g,lit)
+  }
+  r*=1+.45*hot
+  disc(r+Math.max(1.2,r*.4),'#05080d',.62*on)
+  disc(r,col,on>0?.3+.7*on:.25)
+  disc(r*(.34+.36*hot),heart,on>0?.3+.7*on:.25)
+  c.globalAlpha=1
+}
 
 
 
 
+
+
+                                   
 
 const turnAngle=Math.PI*2
 // Paths with straight sides and softly rounded corners, walked at constant speed clockwise from
@@ -10216,8 +10259,8 @@ function noteSlots(s      ){
   return slots
 }
 // One function per note lane, from path phase u to a projected point.
-// slots places note n on lane slots[n]; without it note n takes lane n.
-function ensembleLanes(p         ,camera                ,size       ,slots          ){
+// slots places note n on lane slots[n]; without it note n takes lane n. lens: leave the perspective to the lens (Motion).
+function ensembleLanes(p         ,camera                ,size       ,slots          ,lens=false){
   const yaw=(camera?.yaw??0)*Math.PI/180,pitch=(camera?.pitch??0)*Math.PI/180
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch)
   const strike=pathGate(p),straight=p.strikeLine==='Straight'
@@ -10232,7 +10275,7 @@ function ensembleLanes(p         ,camera                ,size       ,slots      
       const [a,d]=outline(p,u)
       const x=a*co-d*si,y=a*si+d*co
       const z=camera?p.depth*.01*((f-.5)*.91+.24*Math.sin(turnAngle*u*3+theta)):0
-      const h=z*cy-x*sy,depth=h*cx+y*sx,scale=3.8/(3.8-depth)
+      const h=z*cy-x*sy,depth=h*cx+y*sx,scale=lens?1:3.8/(3.8-depth)
       return {x:(x*cy+z*sy)*size*scale,y:(y*cx-h*sx)*size*scale,depth,scale}
     }
   })
@@ -10281,17 +10324,19 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
   const p=s.ensemble ,camera=s.camera,pal=palettes[s.palette],total=population(p)
   const size=R*(camera?camera.zoom*.0084:1),lap=lapBeats(s),seconds=60/playbackBpm(s)
   const selected=conducting&&p.clock==='Strike'&&s.progression?.length?conductor(p):-1
-  const radius=Math.max(1.7,p.parting?Math.min(7.5,R*.019,56/Math.sqrt(total)):Math.min(6,R*.021,46/Math.sqrt(total)))
+  const radius=Math.max(1.9,p.parting?Math.min(7.5,R*.019,56/Math.sqrt(total)):Math.min(7,R*.023,50/Math.sqrt(total)))
   const slots=noteSlots(s),inward=slots.map((_,n)=>n).sort((a,b)=>slots[a]-slots[b])
-  const lanes=ensembleLanes(p,camera,size,slots)
+  // Under Motion a 3D pattern keeps its own depth as the lens turns it (lens.ts).
+  const lens=camera&&'point' in c?c                   :undefined
+  const lanes=ensembleLanes(p,camera,size,slots,!!lens),deep=(v               )=>{if(lens)lens.lift=v.depth*size}
                                              
   function line(points        ,color       ,alpha       ,width=1){
     c.beginPath()
-    for(const v of points)c.lineTo(v.x,v.y)
+    for(const v of points){deep(v);c.lineTo(v.x,v.y)}
     c.strokeStyle=color;c.lineWidth=width;c.globalAlpha=alpha;c.stroke()
   }
   function ring(v      ,r       ,col       ,alpha       ,width=1){
-    c.beginPath();c.arc(v.x,v.y,r,0,turnAngle)
+    deep(v);c.beginPath();c.arc(v.x,v.y,r,0,turnAngle)
     c.globalAlpha=alpha;c.strokeStyle=col;c.lineWidth=width;c.stroke()
   }
   // One set of diamonds per strike point (Points per lap); the first is the strike point itself.
@@ -10338,7 +10383,7 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
     if(s.trail){
       const length=.055*s.trail/100
       c.lineJoin='round'
-      line(trailPoints(p,lanes[n],along,u,length),color,on*.4,radius*.72)
+      line(trailPoints(p,lanes[n],along,u,length),color,on*.34,radius*.6)
       c.lineJoin='miter'
     }
     // Parting: neighbours on a strand are joined while they stay near, so strands dissolve and
@@ -10356,17 +10401,12 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
     points.push({...v,color,on,copy,selected:i===selected,flash:struck?Math.max(0,1-age*2)*heard(b-age/seconds):0})
   }
   for(const v of points.sort((a,b)=>a.depth-b.depth||b.copy-a.copy)){
-    const r=radius*v.scale*(1+v.flash*.69)
+    const r=radius*v.scale
     if(v.selected)ring(v,r+5,'#ffe7a9',1,1.8)
     if(v.on<1)ring(v,r,v.color,.28*(1-v.on))
-    c.globalAlpha=v.on
-    if(s.glow){
-      c.shadowColor=v.color;c.shadowBlur=r*s.glow*.052
-    }
-    c.beginPath();c.arc(v.x,v.y,r,0,turnAngle);c.fillStyle=v.color;c.fill()
-    c.shadowBlur=0
-    c.beginPath();c.arc(v.x-r*.15,v.y-r*.15,r*.44,0,turnAngle);c.fillStyle='#fff8e5';c.fill()
+    deep(v);drawBody(c,v.x,v.y,r,v.color,s.glow/160,v.flash,v.on)
   }
+  if(lens)lens.lift=undefined
 }
 
 // Detail (Visuals): how much the stage draws. Full and Light are fixed; Auto starts at Full and
@@ -10426,6 +10466,23 @@ function readAlignGlow(){
 function writeAlignGlow(on        ){
   alignGlow.on=on
   try{if(on)localStorage.setItem(alignGlowKey,'1');else localStorage.removeItem(alignGlowKey)}catch{/* storage is optional */}
+}
+// Hold still (Visuals and the stage): the figure stops turning, on this device, while the music and its
+// notes go on. Starts on where the system asks for reduced motion. editing: Edit shapes is open, so the
+// figure faces the front under its flat handles.
+const stillKey='resonance.holdStill'
+const holdStill={on:readStill(),editing:false}
+function readStill(){
+  if(typeof document==='undefined')return false
+  try{const v=localStorage.getItem(stillKey);if(v)return v==='1'}catch{/* storage is optional */}
+  return !!globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches
+}
+// The stage's button and the panel's follow each other.
+const stillWatchers=new Set          ()
+const watchStill=(tell         )=>{stillWatchers.add(tell);return ()=>{stillWatchers.delete(tell)}}
+function writeStill(on        ){
+  holdStill.on=on;stillWatchers.forEach(tell=>tell())
+  try{localStorage.setItem(stillKey,on?'1':'0')}catch{/* storage is optional */}
 }
 function readDetail()           {
   // Outside a page (the engine tests) there is no device to remember.
@@ -10495,6 +10552,8 @@ class DetailGovernor {
                                                                  
                                           
                                                      
+                                   
+                                                   
 
 // Stage views that load on first use in the studio and are bundled statically in the portable
 // player (scripts/player.mjs, which lists this module before them). In the studio the stage
@@ -10522,8 +10581,17 @@ class DetailGovernor {
                                   
                                                                            
  
+// Motion (lens.ts): for one canvas, the context that draws the figure in its pose at a beat; undefined while it faces
+// the front. stamp is the frame's time in ms, for easing, or 0 to take the pose at once.
+                           
+                                                                                                                                       
+ 
+// Backdrop (backdrop.ts): the background drawn from the scene, in place of the currents and chord lights.
+                                                                                                                                                                               
                                                                                  
 const stageViews  
+                
+                        
                    
                                                                
                          
@@ -10541,6 +10609,8 @@ const stageViews
 // The views a scene and its shapes draw.
 function viewsOf(s      )           {
   const names=new Set          ()
+  if(s.motion)names.add('lens')
+  if(s.backdrop)names.add('backdrop')
   for(const v of [s,...(s.stack??[]).map(a=>a.content)]){
     if(!v)continue
     if(v.conversation)names.add('conversation')
@@ -10564,6 +10634,423 @@ function stageView                    (name  )                       {
 // Resolves once every view a scene draws has arrived (or failed to): a capture waits for it.
 function viewsReady(s      ){
   return Promise.all(viewsOf(s).map(n=>stageViews[n]?undefined:viewLoads[n]?.())).then(()=>{},()=>{})
+}
+
+                                             
+                                                   
+
+
+
+
+// Motion (Visuals, Score.motion): the whole figure sways, turns or tumbles in space, in every view.
+// The stage (orbits.ts) hands the views a Lens in place of the canvas context while the pose is not
+// flat. The views draw as they always do, on a flat sheet; the lens curves the sheet into a shallow
+// bowl (so nested rings, strings and pools sit at their own depths), turns it, and puts every point
+// through one perspective. Strikes, targets, trails and bodies all go through the same point(), so a
+// strike still lands on its target, and orbits.ts sends the click targets through it too.
+// The pose is a function of the scene and the beat alone, and comes round with the reunions.
+
+// spin: round the figure's own axis; yaw and pitch: the lean, radians; bowl: the sheet's depth, a share of R.
+                                                                       
+const flatPose     ={spin:0,yaw:0,pitch:0,bowl:0}
+const isFlat=(p     )=>Math.abs(p.yaw)+Math.abs(p.pitch)+Math.abs(p.bowl)<1e-4&&Math.abs(Math.sin(p.spin/2))<1e-4
+const lensTau=2*Math.PI
+// The beats one round of the motion takes: a whole share of the time between reunions, or a whole number
+// of them when they come quickly, near 80 s at speed 40 and never under about half a minute. 0: stopped.
+function motionRound(s      ,clock           )       {
+  const speed=s.motion?.speed??0
+  if(!speed)return 0
+  const want=240/(1+speed/20)*playbackBpm(s)/60,n=want/clock.period
+  return !clock.exact?want:n<1?clock.period/Math.round(1/n):clock.period*Math.round(n)
+}
+// The share of a round done at a beat, 0 at a reunion.
+function motionShare(s      ,clock           ,b       )       {
+  const round=motionRound(s,clock)
+  if(!round)return 0
+  // Where the reunions fall on the transport; rounding at a reunion must not skip one.
+  let from=clock.exact?(b-clock.lap)%clock.period:0
+  if(clock.period-Math.abs(from)<1e-6*clock.period)from=0
+  const u=(b-from)/round
+  return u-Math.floor(u)
+}
+// Sway faces the front at each reunion and swings to both sides in a slow figure of eight; Turn leans back and
+// goes once round; Tumble leans every way in turn as it rolls the other way. Never far enough to be seen edge on.
+function motionPose(s      ,clock           ,b       )     {
+  const m=s.motion
+  if(!m)return flatPose
+  const a=lensTau*motionShare(s,clock,b),k=m.amount/100,bowl=.42*k
+  return m.kind==='Sway'?{spin:0,yaw:.62*k*Math.sin(a),pitch:.36*k*Math.sin(2*a),bowl}:
+    m.kind==='Turn'?{spin:a,yaw:0,pitch:1.02*k,bowl}:
+    {spin:-a,yaw:.78*k*Math.sin(a),pitch:.78*k*Math.cos(a),bowl}
+}
+// From one pose to another (a setting changed, Hold still): u 0 to 1, by the shorter way round.
+function blendPose(a     ,b     ,u       )     {
+  const e=u*u*(3-2*u),mix=(x       ,y       )=>x+(y-x)*e,d=b.spin-a.spin
+  return {spin:a.spin+(d-lensTau*Math.round(d/lensTau))*e,yaw:mix(a.yaw,b.yaw),pitch:mix(a.pitch,b.pitch),bowl:mix(a.bowl,b.bowl)}
+}
+
+// Views as wide as the stage draw smaller as they turn on their side, so nothing leaves it.
+function lensFit(s      ,pose     ,w       ,h       )       {
+  const R=Math.min(w,h)*.436,own=!s.ensemble&&!s.conversation&&!s.harmonograph
+  const wide=own&&(s.piece?s.piece.view==='Timeline':['Strings','Cascade','Lissajous','Ripples'].includes(s.view??''))?Math.max(R,w*.45):own&&s.view==='Pendulums'?Math.max(R,Math.min(w*.45,1.4*R)):R
+  const co=Math.abs(Math.cos(pose.spin)),si=Math.abs(Math.sin(pose.spin)),x=wide*co+R*si*.6,y=wide*si*.85+R*co*.6
+  // The sheet's lift at that side, and how much larger the side turned toward the eye is drawn.
+  const sy=Math.abs(Math.sin(pose.yaw)),z=pose.bowl*R*(Math.sqrt((wide/R)**2+.12)-.8)
+  const near=1/(1-Math.min(.5,(x*sy+y*Math.abs(Math.sin(pose.pitch))*.5+z)/(3.4*R)))
+  return Math.min(1,w*.485/((x*Math.cos(pose.yaw)+z*sy)*near),h*.49/(y*Math.cos(pose.pitch)*near))
+}
+                                                       
+// A path is runs of projected points (x, y, depth, scale), whole circles and small squares, which stay flat to the eye.
+                                                                                                                                                      
+const lensMembers=['lineCap','lineJoin','font','textAlign','textBaseline','shadowColor','shadowBlur','globalCompositeOperation','imageSmoothingEnabled','imageSmoothingQuality']         
+
+// A glow faces the eye, as the disc it fills does.
+class LensGradient {
+          stops                  =[]
+          at         
+  constructor(at         ){this.at=at}
+  addColorStop(u       ,col       ){this.stops.push([u,col])}
+  on(c                         ,spot                              ,zoom       ){
+    const v=this.at,round=v.length===6,a=spot(round?v[3]:v[0],round?v[4]:v[1]),z=zoom*a[3],b=round?a:spot(v[2],v[3])
+    const g=round?c.createRadialGradient(a[0]+(v[0]-v[3])*z,a[1]+(v[1]-v[4])*z,v[2]*z,a[0],a[1],v[5]*z):c.createLinearGradient(a[0],a[1],b[0],b[1])
+    for(const s of this.stops)g.addColorStop(...s)
+    return g
+  }
+}
+                                                             
+class Lens {
+  globalAlpha=1
+  lineWidth=1
+  // A point's own depth toward the eye, for a view that has one (Repeating groups in 3D); else the bowl's.
+  lift        
+          m       =[1,0,0,1,0,0]
+          kept                                                       =[]
+          runs      =[]
+          pen          
+          last                 
+          r         
+          far       
+          c                         
+          R       
+          pose     
+  // fine: whether a long line dims along its length as it recedes, or all at once (Light).
+          fine        
+          fit       
+  constructor(c                         ,R       ,pose     ,fine=true,fit=1){
+    this.c=c;this.R=R;this.pose=pose;this.fine=fine;this.fit=fit
+    const {spin,yaw,pitch}=pose,cs=Math.cos(spin),ss=Math.sin(spin),cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
+    // Spin, then yaw about the upright, then pitch: the top leans away as pitch grows.
+    this.r=[cy*cs,-cy*ss,sy, cp*ss+sp*sy*cs,cp*cs-sp*sy*ss,-sp*cy, sp*ss-cp*sy*cs,sp*cs+cp*sy*ss,cp*cy]
+    this.far=3.4*R
+  }
+  // The one projection: a point of the flat stage (R across, centred) to the screen, its depth toward the eye and its scale.
+  point(x       ,y       ,lift        )                              {
+    const [a,b,c,d,e,f,g,h,i]=this.r,t=Math.hypot(x,y)/this.R
+    const z=lift??this.pose.bowl*this.R*(Math.sqrt(t*t+.12)-.8)
+    const depth=g*x+h*y+i*z,k=this.fit*this.far/(this.far-Math.min(depth,this.far*.6))
+    return [(a*x+b*y+c*z)*k,(d*x+e*y+f*z)*k,depth,k]
+  }
+  // Nearer a little brighter, farther dimmer.
+          light(depth       ){const u=depth/this.R;return Math.max(.42,Math.min(1.25,1+u*(u<0?.62:.35)))}
+          spot(x       ,y       ){
+    const [a,b,c,d,e,f]=this.m
+    return this.point(a*x+c*y+e,b*x+d*y+f,this.lift)
+  }
+          get zoom(){const [a,b,c,d]=this.m;return Math.sqrt(Math.abs(a*d-b*c))}
+  save(){this.c.save();this.kept.push({m:this.m,alpha:this.globalAlpha,width:this.lineWidth,ink:this.ink})}
+  restore(){
+    const k=this.kept.pop()
+    if(!k)return
+    this.c.restore();this.m=k.m;this.globalAlpha=k.alpha;this.lineWidth=k.width;this.ink=k.ink
+  }
+  transform(a       ,b       ,c       ,d       ,e       ,f       ){
+    const [A,B,C,D,E,F]=this.m
+    this.m=[A*a+C*b,B*a+D*b,A*c+C*d,B*c+D*d,A*e+C*f+E,B*e+D*f+F]
+  }
+  translate(x       ,y       ){this.transform(1,0,0,1,x,y)}
+  rotate(a       ){const co=Math.cos(a),si=Math.sin(a);this.transform(co,si,-si,co,0,0)}
+  scale(x       ,y       ){this.transform(x,0,0,y,0,0)}
+  // Only its size matters to a view (how fine to draw a sheet of its own).
+  getTransform(){const t=this.c.getTransform(),z=this.zoom;return {a:t.a*z,b:t.b*z,c:t.c*z,d:t.d*z,e:t.e,f:t.f}}
+
+  beginPath(){this.runs=[];this.pen=undefined;this.last=undefined}
+          push(p         ){
+    if(!this.pen)this.runs.push({kind:'line',points:this.pen=[],closed:false})
+    this.pen.push(p[0],p[1],p[2],p[3])
+  }
+  moveTo(x       ,y       ){this.pen=undefined;this.push(this.spot(x,y));this.last=[x,y]}
+  lineTo(x       ,y       ){
+    const from=this.last
+    // A long line bends with the sheet.
+    if(from&&this.pen){
+      const n=Math.min(24,Math.floor(Math.hypot(x-from[0],y-from[1])*this.zoom/(.11*this.R)))
+      for(let j=1;j<n;j++)this.push(this.spot(from[0]+(x-from[0])*j/n,from[1]+(y-from[1])*j/n))
+    }
+    this.push(this.spot(x,y));this.last=[x,y]
+  }
+  closePath(){
+    const run=this.runs.at(-1)
+    if(run?.kind==='line')run.closed=true
+    this.pen=undefined
+  }
+  quadraticCurveTo(cx       ,cy       ,x       ,y       ){
+    const [x0,y0]=this.last??[cx,cy]
+    for(let j=1;j<=10;j++){const u=j/10,v=1-u;this.push(this.spot(v*v*x0+2*u*v*cx+u*u*x,v*v*y0+2*u*v*cy+u*u*y))}
+    this.last=[x,y]
+  }
+  arc(x       ,y       ,r       ,from       ,to       ,back=false){
+    if(Math.abs(to-from)>=lensTau-1e-9){this.runs.push({kind:'disc',x,y,r,lift:this.lift});this.pen=undefined;this.last=undefined;return}
+    this.ellipse(x,y,r,r,0,from,to,back)
+  }
+  ellipse(x       ,y       ,rx       ,ry       ,turn       ,from       ,to       ,back=false){
+    let sweep=to-from
+    if(Math.abs(sweep)>=lensTau)sweep=Math.sign(sweep)*lensTau
+    else if(back&&sweep>0)sweep-=lensTau
+    else if(!back&&sweep<0)sweep+=lensTau
+    const n=Math.max(1,Math.ceil(Math.abs(sweep)/lensTau*Math.max(10,Math.min(96,20+90*Math.max(rx,ry)*this.zoom/this.R))))
+    const co=Math.cos(turn),si=Math.sin(turn)
+    for(let j=0;j<=n;j++){
+      const a=from+sweep*j/n,u=rx*Math.cos(a),v=ry*Math.sin(a)
+      this.last=[x+u*co-v*si,y+u*si+v*co]
+      this.push(this.spot(...this.last))
+    }
+  }
+  rect(x       ,y       ,w       ,h       ){
+    // A grain of sand faces the eye.
+    if(Math.max(w,h)*this.zoom<.03*this.R){this.runs.push({kind:'dot',at:this.spot(x+w/2,y+h/2),w:w*this.zoom,h:h*this.zoom});this.pen=undefined;return}
+    this.moveTo(x,y);this.lineTo(x+w,y);this.lineTo(x+w,y+h);this.lineTo(x,y+h);this.lineTo(x,y);this.closePath()
+  }
+  roundRect(x       ,y       ,w       ,h       ){
+    this.moveTo(x,y);this.lineTo(x+w,y);this.lineTo(x+w,y+h);this.lineTo(x,y+h);this.lineTo(x,y);this.closePath()
+  }
+  // A whole circle as drawn: small ones face the eye, large ones lie in the sheet, and between the two they blend.
+          circle(d                                          ){
+    const size=d.r*this.zoom/this.R,lie=Math.max(0,Math.min(1,(size-.02)/.05))
+    const [a,b,c,e,f,g]=this.m,X=a*d.x+c*d.y+f,Y=b*d.x+e*d.y+g,[x,y,z,k]=this.point(X,Y,d.lift)
+    if(!lie)return {x,y,z,k,r:d.r*this.zoom*k}
+    const n=Math.round(Math.min(96,24+80*size)),points         =[],r=d.r*this.zoom*k
+    for(let j=0;j<=n;j++){
+      const t=lensTau*j/n,co=d.r*Math.cos(t),si=d.r*Math.sin(t)
+      const p=this.point(X+a*co+c*si,Y+b*co+e*si,d.lift)
+      points.push(p[0]*lie+(x+r*Math.cos(t))*(1-lie),p[1]*lie+(y+r*Math.sin(t))*(1-lie),p[2]*lie+z*(1-lie),p[3])
+    }
+    return {x,y,z,k,r,points}
+  }
+          trace(p         ,from=0,to=p.length/4-1){
+    this.c.moveTo(p[4*from],p[4*from+1])
+    for(let j=from+1;j<=to;j++)this.c.lineTo(p[4*j],p[4*j+1])
+  }
+          paint(depth       ){this.c.globalAlpha=Math.max(0,Math.min(1,this.globalAlpha*this.light(depth)))}
+  stroke(){
+    const c=this.c,wide=this.lineWidth*this.zoom,step=.22*this.R,long           =[]
+    // Short lines share one stroke at their mean depth.
+    let sum=0,scale=0,n=0
+    this.dry('strokeStyle')
+    c.beginPath()
+    for(const run of this.runs){
+      if(run.kind==='dot')continue
+      const d=run.kind==='disc'?this.circle(run):undefined,closed=run.kind==='line'&&run.closed
+      if(d&&!d.points){c.moveTo(d.x+d.r,d.y);c.arc(d.x,d.y,d.r,0,lensTau);sum+=d.z;scale+=d.k;n++;continue}
+      const p=d?.points??(run                     ).points
+      let low=Infinity,high=-Infinity
+      for(let j=2;j<p.length;j+=4){if(p[j]<low)low=p[j];if(p[j]>high)high=p[j]}
+      if(this.fine&&high-low>=step&&this.runs.length<5){long.push(closed?[...p,...p.slice(0,4)]:p);continue}
+      this.trace(p);if(closed)c.closePath()
+      sum+=(low+high)/2;scale+=this.fit*this.far/(this.far-(low+high)/2);n++
+    }
+    if(n){this.paint(sum/n);c.lineWidth=wide*scale/n;c.stroke()}
+    if(!long.length)return
+    // Long lines, in stretches of like depth.
+    const cap=c.lineCap
+    c.lineCap='butt'
+    for(const p of long){
+      const end=p.length/4-1,level=(j       )=>Math.round((p[4*j+2]+p[4*j+6])/2/step)
+      for(let j=0,to=0;j<end;j=to){
+        const at=level(j)
+        for(to=j+1;to<end&&level(to)===at;)to++
+        c.beginPath();this.trace(p,j,to)
+        this.paint(at*step);c.lineWidth=wide*this.fit*this.far/(this.far-at*step);c.stroke()
+      }
+    }
+    c.lineCap=cap
+  }
+  fill(){
+    const c=this.c
+    let sum=0,n=0
+    c.beginPath()
+    for(const run of this.runs){
+      if(run.kind==='disc'){
+        const a=this.m,[x,y,z,k]=this.point(a[0]*run.x+a[2]*run.y+a[4],a[1]*run.x+a[3]*run.y+a[5],run.lift),r=run.r*this.zoom*k
+        c.moveTo(x+r,y);c.arc(x,y,r,0,lensTau);sum+=z;n++
+      }else if(run.kind==='dot'){
+        const [x,y,z,k]=run.at
+        c.rect(x-run.w*k/2,y-run.h*k/2,run.w*k,run.h*k);sum+=z;n++
+      }else{
+        this.trace(run.points);c.closePath()
+        for(let j=2;j<run.points.length;j+=4){sum+=run.points[j];n++}
+      }
+    }
+    if(!n)return
+    this.dry('fillStyle');this.paint(sum/n);c.fill()
+  }
+  clip(){
+    this.c.beginPath()
+    for(const run of this.runs)if(run.kind!=='dot'){
+      const p=run.kind==='disc'?this.circle(run).points:run.points
+      if(p)this.trace(p)
+    }
+    this.c.clip()
+  }
+  fillRect(x       ,y       ,w       ,h       ){this.beginPath();this.rect(x,y,w,h);this.fill()}
+  strokeRect(x       ,y       ,w       ,h       ){this.beginPath();this.rect(x,y,w,h);this.stroke()}
+  // As on a canvas, a gradient sits where the drawing is when it is used (a view may keep one).
+  createRadialGradient(x0       ,y0       ,r0       ,x1       ,y1       ,r1       ){return new LensGradient([x0,y0,r0,x1,y1,r1])}
+  createLinearGradient(x0       ,y0       ,x1       ,y1       ){return new LensGradient([x0,y0,x1,y1])}
+          ink                                                    ={}
+  get fillStyle(){return this.ink.fillStyle??this.c.fillStyle}
+  set fillStyle(v        ){this.wet('fillStyle',v)}
+  get strokeStyle(){return this.ink.strokeStyle??this.c.strokeStyle}
+  set strokeStyle(v        ){this.wet('strokeStyle',v)}
+          wet(k                          ,v        ){
+    if(v instanceof LensGradient)this.ink={...this.ink,[k]:v}
+    else{if(this.ink[k])this.ink={...this.ink,[k]:undefined};this.c[k]=v}
+  }
+          dry(k                          ){const g=this.ink[k];if(g)this.c[k]=g.on(this.c,(x,y)=>this.spot(x,y),this.zoom)}
+  fillText(text       ,x       ,y       ){
+    const [X,Y,z,k]=this.spot(x,y),c=this.c
+    c.save();c.translate(X,Y);c.scale(k*this.zoom,k*this.zoom);this.paint(z);c.fillText(text,0,0);c.restore()
+  }
+  // A drawn sheet (Moiré's light, the Harmonograph's settled lines), laid down in tiles, each flat.
+  drawImage(image                                               ,x       ,y       ,w       ,h       ){
+    const c=this.c,n=14,W=image.width,H=image.height
+    const at=Array.from({length:(n+1)**2},(_,q)=>this.spot(x+w*(q%(n+1))/n,y+h*Math.floor(q/(n+1))/n))
+    c.globalAlpha=Math.min(1,this.globalAlpha)
+    for(let r=0;r<n;r++)for(let q=0;q<n;q++){
+      const a=at[r*(n+1)+q],b=at[r*(n+1)+q+1],d=at[(r+1)*(n+1)+q],e=at[(r+1)*(n+1)+q+1]
+      const ux=(b[0]-a[0]+e[0]-d[0])/2,uy=(b[1]-a[1]+e[1]-d[1])/2,vx=(d[0]-a[0]+e[0]-b[0])/2,vy=(d[1]-a[1]+e[1]-b[1])/2
+      const mx=(a[0]+b[0]+d[0]+e[0])/4,my=(a[1]+b[1]+d[1]+e[1])/4
+      c.save();c.transform(ux,uy,vx,vy,mx,my)
+      c.drawImage(image,W*q/n,H*r/n,W/n,H/n,-.5,-.5,1,1)
+      c.restore()
+    }
+  }
+}
+// Everything else is the canvas's own.
+for(const k of lensMembers)Object.defineProperty(Lens.prototype,k,{
+  get(                                 ){return this.c[k]},set(                                  v      ){(this.c                                     )[k]=v}})
+
+// The pose on screen, and the last one before a setting changed, so the figure eases from it, over a second
+// and a half or longer the farther it has to turn. Captures and seeks take the pose of their beat at once.
+function follow(){
+  let posed=flatPose,from               ,eased=0,ease=0,poseKey=''
+  return (c                         ,s      ,w       ,h       ,clock           ,b       ,fine        ,stamp       )=>{
+    const m=holdStill.on||holdStill.editing?undefined:s.motion,want=m?motionPose(s,clock,b):flatPose
+    const key=m?[m.kind,m.amount,m.speed,clock.period,s.bpm,s.slowdown].join():''
+    if(key!==poseKey){from=stamp?posed:undefined;eased=stamp;poseKey=key;ease=1500+1500*Math.abs(Math.sin((want.spin-posed.spin)/2))}
+    if(stamp-eased>=ease)from=undefined
+    posed=from?blendPose(from,want,(stamp-eased)/ease):want
+    return isFlat(posed)?undefined:new Lens(c,Math.min(w,h)*.436,posed,fine,lensFit(s,posed,w,h))
+  }
+}
+// Registered for the stage (registry.ts): the studio loads this module when a scene first moves.
+stageViews.lens={follow}
+
+                                             
+                                                   
+
+
+
+
+// Backdrop (Visuals, Score.backdrop): a background with a job, drawn from the scene itself in place of
+// the bass currents and chord lights. All three are functions of the scene and the beat (seconds only
+// waves the curtains), stay behind the figure and well under its brightness.
+// - Chord light: a curtain of light for each note of the chord playing. A note keeps its place and its
+//   colour, so what two chords share stays lit while the rest changes over with the chord.
+// - Echo: larger, fainter copies of the figure recede behind it after each reunion and come home into it at the next.
+// - Tide: a line of water for each voice. The lines run apart as the voices do and close into one at the
+//   reunion, as the water comes to its height.
+const backTau=2*Math.PI
+// Notes a fifth apart are neighbours in colour, so near chords look near.
+const noteLight=(pc       )=>'hsl('+((pc*7%12)*30+200)%360+' 46% 58%'
+// How bright each of the twelve notes is at a beat: held notes stay at 1, the others cross as the chord pad does (Mixer.sustain).
+function chordLight(s      ,b       ){
+  const now=chordAt(s,b),was=now.index?chordAt(s,Math.max(0,now.start-1e-6)):now,spb=60/playbackBpm(s),u=Math.min(1,(b-now.start)*spb/Math.min(2.8,chordLength(s)*spb/2))
+  const pcs=(c           )=>new Set([...c.pad,c.bass].map(m=>((m%12)+12)%12)),on=pcs(now),off=pcs(was)
+  return Array.from({length:12},(_,pc)=>on.has(pc)&&off.has(pc)?1:on.has(pc)?now.index?u:1:off.has(pc)?1-u:0)
+}
+function chordCurtains(c                         ,s      ,b       ,w       ,h       ,seconds       ,detail       ){
+  const folds=detail>1?4:7
+  c.globalCompositeOperation='screen'
+  chordLight(s,b).forEach((lit,pc)=>{
+    if(lit<.01)return
+    // Up the scale from the key note, left to right.
+    const x=w*(.03+.94*(((pc-s.root)%12+12)%12+.5)/12),hue=noteLight(pc),g=c.createRadialGradient(0,.45,0,0,0,1)
+    g.addColorStop(0,hue+' / 1)');g.addColorStop(.45,hue+' / .36)');g.addColorStop(1,hue+' / 0)')
+    c.fillStyle=g
+    for(let j=0;j<folds;j++){
+      // Soft folds side by side, each leaning and breathing slowly.
+      const f=j/(folds-1)*2-1,wave=Math.sin(seconds*.05+pc*1.7+f*2.6)+.6*Math.sin(seconds*.033-f*4.1+pc)
+      c.save()
+      c.translate(x+f*w*.075+wave*w*.014,h*(.44+.05*Math.sin(f*3+pc*2+seconds*.027)))
+      c.rotate(.05*Math.sin(seconds*.04+pc+f*2))
+      c.scale(w*(.022+.012*Math.sin(f*7+seconds*.06+pc*2.1)),h*(.46+.09*Math.sin(f*4.1+pc+seconds*.04)))
+      c.globalAlpha=lit*.3*(1-.7*f*f)*(.7+.3*Math.sin(f*5+seconds*.08+pc))
+      c.beginPath();c.arc(0,0,1,0,backTau);c.fill()
+      c.restore()
+    }
+  })
+}
+// How far the echoes have gone: 0 at a reunion, 1 half way to the next.
+function echoSpread(clock           ){return clock.exact?Math.sin(Math.PI*clock.lap/clock.period):.8}
+let soft                            
+function figureEchoes(c                         ,w       ,h       ,clock           ,detail       ,figure                  ){
+  const out=echoSpread(clock),copies=detail?2:3,clear=Math.min(1,out*2.5)
+  // Copied small and laid down large, so an echo is soft where a note is sharp.
+  soft??=document.createElement('canvas')
+  const W=Math.max(1,Math.round(w*.4)),H=Math.max(1,Math.round(h*.4)),q=soft.getContext('2d') 
+  if(soft.width!==W||soft.height!==H){soft.width=W;soft.height=H}
+  q.clearRect(0,0,W,H);q.drawImage(figure,0,0,W,H)
+  c.globalCompositeOperation='screen'
+  for(let j=copies;j;j--){
+    const k=1+.5*j*out
+    c.save();c.translate(w/2,h/2);c.rotate(.24*j*out);c.scale(k,k)
+    c.globalAlpha=.24*.62**(j-1)*clear*clear
+    c.drawImage(soft,-w/2,-h/2,w,h);c.restore()
+  }
+}
+// Where each voice's water stands, in turns: its place in its round beside the slowest voice's, so voices
+// that meet share a line. Arrangements without voices of their own take one more wave a line.
+function tideTurns(s      ,b       ,clock           )         {
+  const share=clock.lap/clock.period
+  if(s.ensemble||s.conversation||s.harmonograph||s.piece)return Array.from({length:7},(_,i)=>i*share)
+  const all=Array.from({length:s.count},(_,i)=>i),pick=all.filter(i=>i%Math.ceil(s.count/12)===0)
+  const base=pick.reduce((a,i)=>turns(s,i)<turns(s,a)?i:a,pick[0]),from=clock.exact?b-clock.lap:0
+  return pick.map(i=>freeRunning(s.layers[i])?0:phase(s,i,b)-phase(s,i,from)-phase(s,base,b)+phase(s,base,from))
+}
+function tideLines(c                         ,s      ,b       ,R       ,w       ,h       ,clock           ,seconds       ,detail       ){
+  const pal=palettes[s.palette],high=clock.exact?Math.cos(Math.PI*clock.lap/clock.period)**2:.3,y0=h*(.88-.2*high),steps=detail>1?36:72
+  const shifts=tideTurns(s,b,clock),deep=Math.max(1,Math.ceil(shifts.length/(detail>1?3:6)))
+  const y=(turn       ,f       )=>y0+R*.06*Math.sin(backTau*(f*1.3+turn-seconds*.012))+R*.02*Math.sin(backTau*(f*2.9-turn*2+seconds*.017))
+  c.globalCompositeOperation='screen'
+  shifts.forEach((turn,i)=>{
+    const col=pal[i%pal.length]
+    c.beginPath()
+    for(let j=0;j<=steps;j++)c.lineTo(w*j/steps,y(turn,j/steps))
+    c.strokeStyle=col;c.lineWidth=1.1;c.globalAlpha=.13+.12*high;c.stroke()
+    if(i%deep)return
+    // Water under a few of the lines, brightest at its surface.
+    const water=c.createLinearGradient(0,y0-R*.08,0,y0+R*.62)
+    water.addColorStop(0,col+'ff');water.addColorStop(.3,col+'66');water.addColorStop(1,col+'00')
+    c.lineTo(w,h);c.lineTo(0,h);c.fillStyle=water;c.globalAlpha=.035+.03*high;c.fill()
+  })
+}
+// Registered for the stage (registry.ts): the studio loads this module when a scene first has a backdrop.
+stageViews.backdrop=(c,s,b,R,w,h,clock,seconds,detail,figure)=>{
+  c.save()
+  if(s.backdrop==='Echo'){if(figure)figureEchoes(c,w,h,clock,detail,figure)}
+  else if(s.backdrop==='Tide')tideLines(c,s,b,R,w,h,clock,seconds,detail)
+  else chordCurtains(c,s,b,w,h,seconds,detail)
+  c.restore()
 }
 
 
@@ -10928,6 +11415,7 @@ stageViews.conversation={draw:drawConversation,drawn:conversationDrawn}
 
 
 
+
 // The Harmonograph view (docs/compositions/pendulum-garden.md), back to front:
 // 1. the centre lines, where the pens strike (Crossings), flashing as they do;
 // 2. each pen's line, fine and luminous, fading with age (Line fade), in
@@ -10977,7 +11465,8 @@ function penSheet(side       ){
 function penStretch(c                         ,ink       ,p       ,j0       ,j1       ){
   const xy=ink.xy[p],k=Math.floor(j0/penChunk)
   const whole=j1-j0===penChunk&&j0%penChunk===0
-  if(whole&&penHasPath){
+  // The lens (lens.ts) takes points, not Path2D.
+  if(whole&&penHasPath&&!('point' in c)){
     let path=ink.chunks[p][k]
     if(!path){
       path=new Path2D()
@@ -11136,14 +11625,7 @@ function drawHarmonograph(c                         ,s      ,b       ,R       ,w
     const A=size(p),[x,y]=penPoint(pen,t),X=A*x,Y=-A*y,col=colour(p)
     const struck=recent.filter(e=>e.i>>1===p&&e.i<penBassLane).map(e=>(b-e.beat)*spb)
     const hot=struck.length?Math.exp(-Math.min(...struck)*3):0,on=1-lift
-    if(glow){
-      const r=Math.max(6,R*.035)*(1+hot),g=c.createRadialGradient(X,Y,0,X,Y,r)
-      g.addColorStop(0,col);g.addColorStop(1,col+'00')
-      c.globalAlpha=(.35+.45*hot)*glow*on;c.fillStyle=g
-      c.beginPath();c.arc(X,Y,r,0,penTau);c.fill()
-    }
-    c.globalAlpha=(.85+.15*hot)*on;c.fillStyle=hot>.3?'#fff6e2':col
-    c.beginPath();c.arc(X,Y,Math.max(1.6,R*.008)*(1+.5*hot),0,penTau);c.fill()
+    drawBody(c,X,Y,Math.max(2.6,R*.0125),col,glow*.8,hot,on)
     if(place>0){
       c.globalAlpha=.6*place;c.strokeStyle=col;c.lineWidth=1
       c.beginPath();c.arc(X,Y,2+R*.08*place,0,penTau);c.stroke()
@@ -11259,6 +11741,7 @@ function stopTake(now       ,full=false){
 
 
 
+
 // Lake: the piece as a night lake, seen from the shore (docs/plans/pieces.md). Every note comes down out of the sky as
 // a light, on its own straight path to its own place on the water, low notes left and high notes right, and lands
 // there on its beat: the one bright moment on the stage. What it leaves is quieter and of another kind: a
@@ -11274,9 +11757,10 @@ function lakePoint(eye        ,x       ,y       ,z       )                      
   const k=eye.dist/(eye.dist+z)
   return [eye.x+(x-eye.x)*k,eye.y+(y-eye.y)*k,k]
 }
-// The eye drifts a step to each side over about a minute and a half; Bass currents (Stage) at 0 holds it still.
+// The eye drifts a step to each side over about a minute and a half, farther with Motion; Hold still, or no Motion
+// and Bass currents (Stage) at 0, rests it.
 function lakeEye(s      ,b       ,w       ,h       )        {
-  const t=b*60/playbackBpm(s),sway=Math.min(1,(s.currentDepth??0)/16)
+  const t=b*60/playbackBpm(s),sway=holdStill.on?0:Math.max(Math.min(1,(s.currentDepth??0)/16),(s.motion?.amount??0)/40)
   return {x:Math.sin(t*lakeTau/96)*w*.1*sway,y:-h*.02+Math.sin(t*lakeTau/71)*h*.012*sway,dist:h}
 }
 // A harmony's night: its root's place on the circle of fifths from the key's, so near harmonies are near in colour.
@@ -11478,6 +11962,7 @@ function lakeRidge(s      ,n       ,j       ,points       ,lo       ,hi       ,b
   if(b===undefined)kept.set(key,out)
   return out
 }
+
 
 
 
@@ -11728,8 +12213,8 @@ function groundClock(c                         ,s      ,b       ,R       ){
       if(hit&&glow)glowAt(c,Math.cos(a)*r,Math.sin(a)*r,R*.05,col,.45*glow*(1-age/1.2))
     }
     const a=-Math.PI/2+wheelTau*u
-    c.globalAlpha=.9;c.fillStyle=col
-    c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r,3.2,0,wheelTau);c.fill()
+    const since=Math.min(...list.map(e=>e.beat<=b?(b-e.beat)*spb:Infinity))
+    drawBody(c,Math.cos(a)*r,Math.sin(a)*r,Math.max(3.2,R*.013),col,glow*.7,Math.exp(-since*2.4))
   })
   // The written notes and the keys played live glow on the circle as they sound, higher octaves further out.
   const lit=(midi       ,velocity       ,col       ,alpha       )=>{
@@ -14273,7 +14758,9 @@ stageViews.ringing={lanes:ringLanes,drawn:ringDrawn,notes:ringNotes,together:rin
 
 
 
+
                                               
+
 
 
 
@@ -14282,7 +14769,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
   lines                                        ){
   const view=canvas.ownerDocument?.defaultView
   const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
-  const c=canvas.getContext('2d') ,tau=2*Math.PI
+  const screen=canvas.getContext('2d') ,tau=2*Math.PI
+  // Where the drawing goes: the stage, through the lens while the figure moves, or the sheet Echo copies.
+  let c=screen,sheet                            
   let w=0,h=0,id=0,last='',points           =[]
   // Detail (detail.ts): Auto steps down while frames run long. Captures always draw in full.
   const governor=new DetailGovernor(),touch=view?.matchMedia?.('(pointer:coarse)')
@@ -14365,6 +14854,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
   // Cache a short window of the same events the audio scheduler will consume.
   const forecasts=new Map                                                                              ()
   let auditionPoints           =[]
+  // Motion (lens.ts): turns this canvas's figure, once a scene here has moved.
+  let turning                                         
   // Plate, Seeds, Epicycles and Billiards: what each layer's view keeps between frames on this canvas (its
   // window of strikes, plate.ts plateRecent, and Epicycles' paths).
   const plateCaches=new Map                (),seedCaches=new Map                (),armCaches=new Map                (),tableCaches=new Map                ()
@@ -14443,6 +14934,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     progress.style.transform='scaleX('+lap/period+')'
     c.fillStyle=night?.picture.black?'#000':'#090e15'
     c.fillRect(0,0,w,h)
+    // The Lake paints its own sky and moves its own eye (lake.ts).
+    const lake=s.piece?.view==='Lake'
+    const back=s.backdrop&&!lake?stageView('backdrop'):undefined,still=holdStill.on
     if(s.progression?.length){
       const current=chordAt(s,b),hold=!Number.isFinite(current.end)
       const next=hold?current:chordAt(s,current.end)
@@ -14454,15 +14948,15 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       const since=Math.max(0,b-current.start)*60/bpm
       const mix=Math.min(1,since/2.8)
       const root=current.index===0?current.bass:prev.bass+(current.bass-prev.bass)*mix
-      currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,root,since,R)
+      if(!back)currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,root,since,R)
       for(const [root,alpha] of [[prev.bass,1-mix],[current.bass,mix]]){
         const angle=tau*(root%12)/12
         const col=['#456888','#616193','#387b86','#587977','#686998','#976c58','#84765e','#557987','#666291','#557f8a','#936e50','#805e69'][root%12]
-        bloom(w*(.5+.34*Math.sin(angle+t)),h*(.5+.32*Math.cos(angle-t)),R*2.6,col,.44*alpha)
+        bloom(w*(.5+.34*Math.sin(angle+t)),h*(.5+.32*Math.cos(angle-t)),R*2.6,col,(back?.3:.44)*alpha)
       }
       c.save()
       c.lineWidth=.65
-      const waves=detailCaps.waves[detail]
+      const waves=back?0:detailCaps.waves[detail]
       for(let j=0;j<waves;j++){
         const z=j/waves
         c.strokeStyle='#b0cddf'
@@ -14478,14 +14972,30 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       c.restore()
     }else{
       if(chordLabel)chordLabel.textContent=''
-      currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,s.root,Infinity,R)
+      if(!back)currents(player.elapsed(),s.currentPeriod??48,(s.currentDepth??50)/100,s.root,Infinity,R)
     }
     for(let j=0;j<Math.round((s.stars??100)*3*detailCaps.stars[detail]);j++){
       const [x,y,a]=stars[j]
       disk(x*w,y*h,a*.85+.18,'#c7dcff55')
     }
+    bloom(w/2,h/2,R*1.25,'#244c77',.23)
+    // A chord swell opens as light from the middle of the stage, and fades with its sound.
+    const swell=swellGlow(s,b)
+    if(swell.level)bloom(w/2,h/2,R*(.7+1.2*swell.open),'#c39a5c',.34*swell.level*flash)
+    // Echo copies the figure, so the figure is drawn on a sheet of its own first.
+    if(back&&s.backdrop==='Echo')sheet??=canvas.ownerDocument?.createElement('canvas')
+    const echo=back&&s.backdrop==='Echo'&&sheet
+    if(back&&s.backdrop!=='Echo')back(c,s,b,R,w,h,clock,still?0:player.elapsed(),detail)
+    if(echo&&sheet){
+      if(sheet.width!==canvas.width||sheet.height!==canvas.height){sheet.width=canvas.width;sheet.height=canvas.height}
+      c=sheet.getContext('2d') 
+      c.setTransform(screen.getTransform());c.clearRect(0,0,w,h)
+    }
+    const plain=c
     c.save();c.translate(w/2,h/2)
-    bloom(0,0,R*1.25,'#244c77',.23)
+    const moves=!lake&&(s.motion||turning)?stageView('lens'):undefined
+    const lens=moves&&(turning??=moves.follow())(c,s,w,h,clock,b,detail<2,fixed?0:stamp??0)
+    if(lens)c=lens                                       
     auditionPoints=[]
     const stack=artLayers(s)
     // Forecasts of shape layers no longer in the scene go, with the scene they hold.
@@ -14506,11 +15016,20 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         c.restore()
         if(!layer.score.ensemble){
           const co=Math.cos(tr.angle),si=Math.sin(tr.angle)
-          points.forEach(([x,y],i)=>auditionPoints.push([tr.x*R+x*tr.sx*co-y*tr.sy*si,tr.y*R+x*tr.sx*si+y*tr.sy*co,i,art.id]))
+          points.forEach(([x,y],i)=>{
+            const X=tr.x*R+x*tr.sx*co-y*tr.sy*si,Y=tr.y*R+x*tr.sx*si+y*tr.sy*co,p=lens?.point(X,Y)
+            auditionPoints.push([p?p[0]:X,p?p[1]:Y,i,art.id])
+          })
         }
       }
     }
+    c=plain
     c.restore()
+    if(echo&&sheet){
+      c=screen
+      back(c,s,b,R,w,h,clock,0,detail,sheet)
+      c.drawImage(sheet,0,0,w,h)
+    }
     // Alignment glow (detail.ts alignGlow, off unless chosen): as every voice meets, a soft gold
     // ring widens from the centre of the stage and fades over three seconds. It reads the
     // alignment clock alone, so a seek or a capture draws the same frame.
@@ -14653,7 +15172,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       const lastHit=recent[i].at(-1)
       const age=lastHit?(b-lastHit.beat)*60/bpm:Infinity
       const span=s.trail*.026
-      c.strokeStyle=col;c.lineWidth=heavy?1.5:k;c.globalAlpha=between(on,.05,heavy?.22:.32*k)
+      c.strokeStyle=col;c.lineWidth=heavy?1.5:k;c.globalAlpha=between(on,.05,heavy?.2:.27*k)
       let poolX=0,poolY=0
       const lane=rings>1?slot/(rings-1):.5
       const stringX=g?g.x:(lane-.5)*w*.82
@@ -14838,7 +15357,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       const onward=viewMode==='Seeds'||viewMode==='Farey'||viewMode==='Ringing'
       const markers=turnPlaces(s,i,turn).map(v=>v-sweepRate(s)*b).map(v=>viewMode==='Billiards'?turn+v:onward?turn+v-Math.floor(v)+(turn+v-Math.floor(v)<p-1e-9?1:0):v)
         .map(m=>viewMode==='Ringing'&&m>=turn+1?turn+1+turnPlaces(s,i,turn+1)[0]:m)
-      c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=on*(heavy?.4:.54)
+      c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=on*(heavy?.36:.42)
       const seen=new Set        ()
       const activeStep=playsStep(s,i,Math.floor(p+1e-9))&&sharesTurn(s,i,turn+1)
       for(const mark of activeStep?markers:[]){
@@ -14874,7 +15393,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
           disk(dx,dy,heavy?1.8:1.15,col)
         }
         bloom(x,y,size*1.6,col,(.05+.2*u)*(heavy?.6:1))
-        c.strokeStyle='#fff0cd';c.globalAlpha=(.34+.66*u)*(heavy?.75:1);c.lineWidth=1+u
+        c.strokeStyle='#fff0cd';c.globalAlpha=(.2+.6*u)*(heavy?.75:1);c.lineWidth=1+.6*u
         diamond(x,y,heavy?7:5)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size*1.35,size*.44,0,0,tau)
@@ -14976,19 +15495,17 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         const last=recent[i].at(-1),age=last&&player.playing?(b-last.beat)*60/bpm:Infinity
         const struck=on&&age<1.6?(1-age/1.6)**2*flash:0
         if(on)bloom(x,y,size*(2.2+2.4*struck),tint,on*s.glow*(.0018+.009*struck))
-        c.globalAlpha=between(on,.05,.1+.75*struck);disk(x,y,size*.64,tint)
+        c.globalAlpha=between(on,.05,.16+.69*struck);disk(x,y,size*.64,tint)
         c.strokeStyle=tint;c.lineWidth=1.4
-        c.globalAlpha=between(on,.15,.5+.4*struck);c.beginPath();c.arc(x,y,size*.64,0,tau);c.stroke()
+        c.globalAlpha=between(on,.15,.62+.33*struck);c.beginPath();c.arc(x,y,size*.64,0,tau);c.stroke()
         c.lineWidth=1
         c.globalAlpha=between(on,.05,.16+.3*struck);c.beginPath();c.arc(x,y,size*.95,0,tau);c.stroke()
-        c.globalAlpha=between(on,.15,.45+.5*struck);disk(x,y,size*.14,'#fff4de')
+        c.globalAlpha=between(on,.15,.7+.3*struck);disk(x,y,size*.16,'#fff4de')
         c.globalAlpha=1
         return
       }
-      if(on)bloom(x,y,r*5,col,on*s.glow*.006)
-      c.globalAlpha=between(on,.25,1)
-      disk(x,y,r*.64,col)
-      disk(x,y,r*.23,'#fff4de')
+      const last=recent[i].at(-1),age=last&&on&&player.playing?(b-last.beat)*60/bpm:Infinity
+      drawBody(c,x,y,r*.76,col,s.glow/100,Math.exp(-age*2.4)*flash,on,'#fff4de')
     }
   }
   // Links on a crowded stage: the same fade with distance, at crowd(n) of the
@@ -15036,6 +15553,8 @@ function labels(){
  $('#timerTitle').textContent=s.ensemble?'Base lap':'Next alignment'
  $('#speed').textContent=playbackBpm(s)
  $('#key').textContent=keys[s.root]+' '+s.scale
+ // Motion: the figure can rest while the music plays.
+ $('#still').hidden=!s.motion;$('#still').textContent=holdStill.on?'Let it move':'Hold still'
 }
 function controls(){
  const box=$('#controls')
@@ -15081,6 +15600,8 @@ $('#play').onclick=async()=>{
  }catch{$('[role=status]').textContent='Audio blocked. Check browser permissions.'}
 }
 $('#shuffle').onclick=()=>{p.update(surprise(p.score.volume),true);$('#preset').selectedIndex=-1;controls()}
+$('#still').onclick=()=>writeStill(!holdStill.on)
+watchStill(labels)
 $('#zen').onclick=$('.exit').onclick=()=>{$('.exit').hidden=!$('main').classList.toggle('zen')}
 document.onkeydown=e=>{if(e.key==='Escape'&&!$('.exit').hidden)$('.exit').click()}
 controls()

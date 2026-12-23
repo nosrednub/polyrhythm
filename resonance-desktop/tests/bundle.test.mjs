@@ -23,7 +23,7 @@ const later=['src/engine/discovery.ts','src/engine/musicality.ts','src/engine/sh
   'src/components/SoundDesigner.tsx','src/components/HarmonyWalk.tsx','src/components/Conversation.tsx','src/components/Harmonograph.tsx',
   'src/components/Builder.tsx','src/components/Pieces.tsx','src/engine/smf.ts','src/visualizers/pieces.ts','src/visualizers/lake.ts','src/visualizers/orrery.ts','src/components/Orrery.tsx','src/components/Unfold.tsx','src/components/Points.tsx','src/components/Voicings.tsx','src/components/SoundsOverview.tsx',
   'src/visualizers/billiards.ts','src/visualizers/moire.ts','src/components/Moire.tsx','src/visualizers/conversation.ts','src/visualizers/harmonograph.ts','src/visualizers/plate.ts',
-  'src/visualizers/seeds.ts','src/visualizers/epicycles.ts','src/visualizers/farey.ts','src/visualizers/ringing.ts']
+  'src/visualizers/seeds.ts','src/visualizers/epicycles.ts','src/visualizers/farey.ts','src/visualizers/ringing.ts','src/visualizers/lens.ts','src/visualizers/backdrop.ts','src/components/Motion.tsx']
 const root=new URL('../',import.meta.url).pathname
 let out,dir
 before(async()=>{

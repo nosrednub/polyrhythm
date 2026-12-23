@@ -22,6 +22,7 @@ import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} fro
 import {stress} from './stress.mjs'
 import {Player} from '../src/engine/audio.ts'
 import {detailCaps} from '../src/visualizers/detail.ts'
+import {Lens,lensFit,motionPose} from '../src/visualizers/lens.ts'
 import {talkCacheLimit,talkMemoLimit} from '../src/engine/voice.ts'
 let server,browser
 before(async()=>{
@@ -499,7 +500,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   }
   const instruments=['Transpose','Tuning','Chord swell','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
   const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
-  const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
+  const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout','Motion','Backdrop']
   const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
   await tools('Feel',feel)
   await tools('Rhythm',['Turns pattern','Orbital voices','Rotate points','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
@@ -1207,7 +1208,7 @@ test('Conversation: choose it, play, watch the notes said grow, and it survives 
   const lit=()=>page.evaluate(()=>{
     const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
     let n=0
-    for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>600)n++
+    for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>400)n++
     return n
   })
   await page.waitForTimeout(300)
@@ -2302,7 +2303,7 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   await check('Mix','Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
   await check('Rhythm','Individual voices',['Voices','Strike points','Cycle & tempo','Over time','Variation'])
   await check('Parts','Individual voices',['Voice','Sound','Pitch','Steps','Timing'])
-  await check('Visuals','Individual voices',['Views','Camera & depth','Color & light','Strike points'])
+  await check('Visuals','Individual voices',['Views','Camera & depth','Movement','Color & light','Strike points'])
   await click('Music')
   await click('On')
   // Without chords Bass & pad keeps Bass voice octave (Individual voices); the sustained bass and pad go.
@@ -2310,11 +2311,11 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   assert.equal(await page.locator('aside [data-help="Bass octave"]').count(),0)
   assert.equal(await page.locator('aside [data-help="Bass voice octave"]').count(),1)
   await preset('Sixfold')
-  await check('Visuals','Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
+  await check('Visuals','Repeating groups',['Path & motion','Camera & depth','Movement','Color & light','Strike points'])
   await check('Rhythm','Repeating groups',['Strike points','Over time'])
   await click('Edit shapes')
   await click('Duplicate shape')
-  await check('Visuals','Shape 2 · Repeating groups',['Path & motion','Camera & depth','Color & light','Strike points'])
+  await check('Visuals','Shape 2 · Repeating groups',['Path & motion','Camera & depth','Movement','Color & light','Strike points'])
   // The copy is picked: Music and Mix name it and Mix opens with its own mix; Whole scene goes back.
   await check('Music','Shape 2',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
   await check('Mix','Shape 2',['Shape mix','Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
@@ -4420,6 +4421,70 @@ test('Detail: Light draws a lighter Between the Words and stays on this device, 
   await field('Detail').selectOption('Auto')
   assert.equal(await page.evaluate(()=>localStorage.getItem('resonance.detail.v1')),null)
 })
+test('Motion: a click finds each voice where the turned figure draws it, Hold still stops the figure alone, and Backdrop is kept',async t=>{
+  const {page,click,field,score,preset}=await studio(t,'Still Water')
+  // Whatever the built-in scene comes with, start flat and on the currents.
+  await click('Visuals')
+  await field('Motion').selectOption('Still')
+  await field('Backdrop').selectOption('Currents')
+  await page.locator('.holdStill').waitFor({state:'detached'})
+  // Which voice a click on the stage plays, without playing it.
+  await page.evaluate(async()=>{const {Player}=await import('/src/engine/audio.ts');Player.prototype.audition=async i=>{window.heard=i}})
+  const [w,h]=await page.locator('canvas').first().evaluate(c=>[c.clientWidth,c.clientHeight])
+  const all=spots=>page.evaluate(([spots,w,h])=>{
+    const c=document.querySelector('canvas'),r=c.getBoundingClientRect()
+    return spots.map(([x,y])=>{
+      window.heard=-1
+      c.dispatchEvent(new MouseEvent('click',{clientX:r.left+w/2+x,clientY:r.top+h/2+y}))
+      return window.heard
+    })
+  },[spots,w,h])
+  // The figure eases to its new pose: here, and no longer there.
+  const moved=async(here,there)=>{for(let n=0;n<100;n++){const [a,b]=await all([here,there]);if(a===last&&b!==last)return true;await page.waitForTimeout(50)}return false}
+  // Where the last voice is on the flat figure, paused at the start: the middle of the places that find it.
+  const last=(await score()).count-1,R=Math.min(w,h)*.436,grid=[]
+  for(let y=-h/2;y<h/2;y+=8)for(let x=-w/2;x<w/2;x+=8)grid.push([x,y])
+  const hits=await all(grid),spots=grid.filter((_,i)=>hits[i]===last)
+  assert.ok(spots.length>4)
+  const flat=[0,1].map(k=>spots.reduce((n,p)=>n+p[k],0)/spots.length)
+  assert.equal(await page.locator('.holdStill').count(),0)
+  await field('Motion').selectOption('Turn')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].motion?.kind==='Turn')
+  const s=await score(),pose=motionPose(s,alignClock(s,0),0),[x,y]=new Lens({},R,pose,true,lensFit(s,pose,w,h)).point(...flat)
+  assert.ok(Math.hypot(x-flat[0],y-flat[1])>30,'the figure leans')
+  assert.ok(await moved([x,y],flat),'the voice is found where it is drawn')
+  // Hold still, on the stage: the figure faces the front again, the scene keeps its Motion, the panel agrees.
+  const stage=page.locator('.artboard .holdStill'),panel=page.locator('aside').getByRole('button',{name:'Hold still',exact:true})
+  await stage.click()
+  assert.equal(await panel.getAttribute('aria-pressed'),'true')
+  assert.ok(await moved(flat,[x,y]))
+  assert.deepEqual(await score(),s)
+  await page.reload()
+  assert.equal(await stage.getAttribute('aria-pressed'),'true')
+  await click('Visuals')
+  await panel.click()
+  assert.equal(await stage.getAttribute('aria-pressed'),'false')
+  // A shape picked in Layers: Motion and Backdrop still belong to the whole scene, and the figure faces its handles.
+  await click('Edit shapes')
+  await click('Duplicate shape')
+  assert.equal(await stage.count(),0)
+  await click('Visuals')
+  await field('Motion').selectOption('Sway')
+  await field('Backdrop').selectOption('Echo')
+  await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return s.motion?.kind==='Sway'&&s.backdrop==='Echo'&&s.stack.length===2})
+  await field('Backdrop').selectOption('Currents')
+  await field('Motion').selectOption('Still')
+  await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return !s.motion&&!s.backdrop})
+  // Reduced motion: the figure holds still from the start, and can be let go.
+  await page.evaluate(()=>localStorage.removeItem('resonance.holdStill'))
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.reload()
+  await preset('Low Tide')
+  await click('Visuals')
+  await field('Motion').selectOption('Tumble')
+  await page.locator('.holdStill[aria-pressed="true"]').click()
+  await page.locator('.holdStill[aria-pressed="false"]').waitFor()
+})
 // Sound designer (SOUND-DESIGNER, USER-SOUNDS, SOUND-FILES).
 const userSoundsKey='resonance.sounds.v1'
 async function designer(page,click){
@@ -4451,7 +4516,7 @@ test('Sound designer: Design a sound… opens it from an instrument menu; a dial
   await page.locator('.soundDesigner[open]').waitFor()
   assert.equal(await page.locator('nav[aria-label="Editing tools"] button[aria-pressed="true"]').innerText(),'Music')
   assert.equal(await field('Base sound').inputValue(),'Pad')
-  assert.deepEqual(await field('Base sound').locator('optgroup').evaluateAll(g=>g.map(x=>x.label+': '+x.children.length)),['Rendered instruments: 13','Original sounds: 8'])
+  assert.deepEqual(await field('Base sound').locator('optgroup').evaluateAll(g=>g.map(x=>x.label+': '+x.children.length)),['Rendered instruments: 14','Original sounds: 8'])
   assert.deepEqual(await score(),before)
   assert.equal(await page.locator('label').filter({has:page.locator('[data-help="Part instrument"]')}).count(),0)
   // A dial changes the draft; Reset dials puts it back.
