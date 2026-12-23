@@ -253,7 +253,7 @@ const tips:Record<string,string>={
   Scale:'Choose the pitch set used by the voices and the chord menus.',
   Instrument:'What every part set to Inherit plays. The line under it says how many parts play it; a part with its own sound keeps it, so change those in Every sound in this scene. The menu groups sounds by family: Felt Piano, Glass Bell, Harp and the other modelled acoustic sounds first (Pads & bass holds the sustained bass sounds: Drawbar Organ, Low Strings and Breath Sub hold a note level under the scene, for Bass voices), then the Original sounds, the simple synth tones of earlier scenes. ▶ beside it plays each sound as you move through the list. With several shapes it sets the whole scene, and every shape that plays the scene’s instrument follows; pick a shape in Layers to give it its own.',
   'Listen to sounds':'Opens the sounds as a list and plays each one as you move to it: the chord playing now, rolled, quietly. Use the arrow keys or type a name, or tap ▶ on a row. Enter or a tap on the name chooses it; Escape keeps the sound you had.',
-  'Sounds overview':'Every part of this scene and its sound in one list, so you can re-voice the whole scene here: voice groups, groups, Conversation parts, or a Harmonograph’s pens, bass pen and bed. Each menu has ▶ to listen first. Shape layers are listed by name.',
+  'Sounds overview':'Every part of this scene and its sound in one list, so you can re-voice the whole scene here: voice groups, groups, Conversation parts, or a Harmonograph’s pens, bass pen and bed. Each menu has ▶ to listen first, and S plays that part alone in the running scene. With several shapes each has a heading, the one picked in Layers open; a menu changes only its own shape.',
   'Same sound for the whole group':'Sets one sound for every voice in this voice group. Open the voices under it to change one voice; Mixed means they differ, and All inherit sets them back to Inherit.',
   'Second voice':'Layer another instrument over each melodic hit. Use Blend to balance them.',
   // Sound designer (Music).
@@ -462,6 +462,7 @@ function message(el:HTMLElement){
     layerSolo:tips['Solo layer'],layerLock:tips['Lock layer'],layerGrip:tips['Layer order'],layerCaret:tips['Layer groups'],
     groupName:'Open this group in Parts.',groupSolo:'Hear only this group. Shapes without a solo rest. A voice group’s solo also rests the bass and pad, as a voice solo does.',
     groupMute:'Silence this group. It keeps moving.'}[layers]
+  if(el.matches('.soundSolo'))return 'Hear only this part. Shapes without a solo rest, and a voice’s solo also rests the bass and pad. Press again to hear everything.'
   if(el.closest('.voices'))return 'Select '+(el.title||name)+' to edit its sound, timing and pattern.'
   if(el.closest('.speedGrid'))return 'Open this voice in Parts to change its speed.'
   if(el.closest('.layerActions')===null&&el.closest('aside')&&['Mute','Unmute'].includes(name))return 'Toggle this voice without stopping the others.'
@@ -473,11 +474,14 @@ function message(el:HTMLElement){
   // A dial's own ? carries its id, which can differ from the visible label (Feel's Depth).
   if(el.closest('.dial'))return tips[el.closest('.dial')!.querySelector<HTMLElement>('[data-help]')?.dataset.help??name]+' Drag vertically or use the arrow keys.'
   if(name.startsWith('● 0'))return 'Open the current recording.'
+  // A countdown's tip starts with what it reads now, in full: a phone has no room for it.
+  const stat=el.closest('.stats>div'),now=stat&&(stat.querySelector<HTMLElement>('[title]')?.title||stat.querySelector('em')?.textContent)
+  if(now)return now[0].toUpperCase()+now.slice(1)+'. '+tips[name]
   return tips[name]
 }
 
 export function Tooltips(){
-  const [tip,set]=useState<{text:string;x:number;y:number}|null>(null)
+  const [tip,set]=useState<{text:string;x:number;top?:number;bottom?:number}|null>(null)
   useEffect(()=>{
     let pending=0,current:HTMLElement|null=null,text='',touched=0
     const hide=()=>{clearTimeout(pending);current=null;set(null)}
@@ -509,8 +513,11 @@ export function Tooltips(){
     }
     const swallow=(e:MouseEvent)=>{if(held){held=false;e.preventDefault();e.stopPropagation()}}
     const place=(el:HTMLElement)=>{
-      const r=el.getBoundingClientRect()
-      set({text,x:Math.max(10,Math.min(innerWidth-274,r.left+r.width/2-132)),y:r.bottom+126<innerHeight?r.bottom+9:r.top-110})
+      // A countdown's tip leaves the whole countdown in sight.
+      const r=(el.closest('.stats>div')??el).getBoundingClientRect()
+      // Below the control when the text fits there (about 36 letters a line), else above it.
+      const tall=Math.ceil(text.length/36)*21+33,below=r.bottom+tall<innerHeight||r.top<tall
+      set({text,x:Math.max(10,Math.min(innerWidth-274,r.left+r.width/2-132)),...below?{top:r.bottom+9}:{bottom:innerHeight-r.top+9}})
     }
     function show(e:Event){
       const target=e.target as HTMLElement
@@ -536,6 +543,11 @@ export function Tooltips(){
       if(current&&focused instanceof HTMLElement&&(current===focused||current.contains(focused)))place(current)
       else hide()
     }
+    // A countdown's tip keeps up with the countdown.
+    const live=setInterval(()=>{
+      const next=current?.closest('.stats')&&message(current)
+      if(next&&next!==text){text=next;place(current!)}
+    },500)
     function leave(e:MouseEvent){
       if(!e.relatedTarget)hide()
     }
@@ -554,7 +566,7 @@ export function Tooltips(){
     const a=document.activeElement,hint=a instanceof HTMLElement&&a.matches('.hint')?a:[...document.querySelectorAll<HTMLElement>(':hover')].pop()?.closest<HTMLElement>('.hint')
     if(hint)show({target:hint,type:'focusin'} as unknown as Event)
     return ()=>{
-      clearTimeout(pending)
+      clearTimeout(pending);clearInterval(live)
       document.removeEventListener('mouseout',leave)
       document.removeEventListener('mouseover',show)
       document.removeEventListener('focusin',show)
@@ -569,5 +581,5 @@ export function Tooltips(){
       document.removeEventListener('scroll',scrolled,true)
     }
   },[])
-  return tip?createPortal(<div role="tooltip" className="tip" style={{left:tip.x,top:tip.y}}>{tip.text}</div>,document.body):null
+  return tip?createPortal(<div role="tooltip" className="tip" style={{left:tip.x,top:tip.top,bottom:tip.bottom}}>{tip.text}</div>,document.body):null
 }

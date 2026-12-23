@@ -2,7 +2,7 @@ import {ToolFinder} from './components/Finder.tsx'
 import {artLayers,shareScene,editShape,resetShape,shapeSetting,shapeApart,type ArtLayer} from './engine/art.ts'
 import {ShapePalette} from './components/ShapePalette.tsx'
 import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
-import {Hint} from './components/Hint.tsx'
+import {Hint,openHint} from './components/Hint.tsx'
 import {Guide,guideTab,guideNamesScene,remember,readGuide} from './components/Guide.tsx'
 import {cycleBeats,retime,fresh,armsReturn,nextStart} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
@@ -158,6 +158,8 @@ export default function App(){
   const [part,namePart]=useState<string>()
   const artProps={score,layer,select,update,change,pointTool,setPointTool}
   const globalTab=tab==='Music'||tab==='Mix'||tab==='Feel'
+  // What the first countdown counts to, where it has a tip.
+  const returns=score.conversation||score.harmonograph||score.ensemble||score.piece?undefined:armsReturn(score)?'Arms return':'Full alignment'
   const editorScore=globalTab?score:layer.content?{...active,stars:score.stars,currentDepth:score.currentDepth,
     currentPeriod:score.currentPeriod,slowdown:(score.slowdown??1)/layer.rate}:score
   function travel(back:boolean){
@@ -825,9 +827,9 @@ export default function App(){
       <div className="stats">
         <div>{Number(playbackBpm(score).toFixed(4))}<small>Playback BPM</small></div>
         {/* Countdowns, and under them how often the full alignment comes round and who meets next (orbits.ts). */}
-        <div data-help={score.conversation||score.harmonograph||score.ensemble||score.piece?undefined:armsReturn(score)?'Arms return':'Full alignment'}><span ref={timer}/>
+        <div data-help={returns} onClick={openHint}><span ref={timer}/>{returns&&<Hint name={returns}/>}
           <small>{score.piece?(score.piece.path==='Play'?'Starts again':'Next ground'):score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small><em ref={every}/></div>
-        <div data-help={score.conversation||score.harmonograph||score.ensemble||score.piece?undefined:'Partial alignment'}><span ref={partial}/>
+        <div data-help={returns&&'Partial alignment'} onClick={openHint}><span ref={partial}/>{returns&&<Hint name="Partial alignment"/>}
           <small>{score.piece?(score.piece.path==='Play'?'Time through':'Variation'):score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small><em ref={meet}/></div>
         <div>{keys[score.root]} {score.scale}<small>Tonality{score.transpose?' · '+transposeName(score.transpose).toLowerCase():''}</small></div>
       </div>

@@ -25,6 +25,9 @@
   .rail button:before{content:'';position:absolute;inset:-15px}
   .hint{position:relative;width:22px;height:22px;font-size:13px}
   .hint:after{content:'';position:absolute;inset:-11px}
+  /* A countdown's ? is small; its 44 px end where the timeline begins, 6 px into the stage. */
+  .stats .hint{position:absolute;width:16px;height:16px;margin:0 0 0 3px;font-size:10px}
+  .stats .hint:after{inset:-6px -15px -24px}
   .handles .hit{display:inline;fill:transparent;stroke:none;pointer-events:all}
   .handles .hit:hover{fill:transparent}
   .steps{grid-template-columns:repeat(4,1fr)}

@@ -87,9 +87,12 @@ export function soloGroup(c:Score,group:number):Partial<Score>{
     return {ensemble:{...p,soloGroup:group,groupLayers:{...p.groupLayers,[group]:{...own,muted:false}}}}
   }
   const g=layerGroups(c).find(v=>v.index===group)
-  if(!g)return {}
-  const on=!g.solo
-  return {layers:c.layers.map((v,j)=>j>=g.first&&j<g.first+g.size?{...v,solo:on,...on?{muted:false}:{}}:v)}
+  return g?soloVoices(c,Array.from({length:g.size},(_,j)=>g.first+j)):{}
+}
+// Voices heard alone, or no longer: one, or a whole group.
+export function soloVoices(c:Score,members:number[]):Partial<Score>{
+  const on=!members.every(i=>c.layers[i].solo)
+  return {layers:c.layers.map((v,j)=>members.includes(j)?{...v,solo:on,...on?{muted:false}:{}}:v)}
 }
 export function muteGroup(c:Score,group:number):Partial<Score>{
   const piece=c.piece

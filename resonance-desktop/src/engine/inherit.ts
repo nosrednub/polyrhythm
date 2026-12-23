@@ -14,19 +14,27 @@ import type {Layer,Score} from './score.ts'
 export interface InheritUse {plays:number;of:number;noun:string}
 // Shown parts only: the voices in play, the groups, a Conversation's parts (canons beyond
 // its count left out) or a Harmonograph's (pens beyond its count and an unused bass pen left out).
-export function instrumentUse(s:Score):InheritUse{
+function shownParts(s:Score){
   let parts:{sound:string;drum?:boolean}[],noun='parts'
   if(s.conversation)parts=layerGroups(s).map(g=>({sound:talkPart(s,g.index).sound,drum:g.index===talkTicks}))
   else if(s.harmonograph)parts=layerGroups(s).map(g=>({sound:penPart(s,g.index).sound}))
   else if(s.piece)parts=layerGroups(s).map(g=>({sound:piecePart(s,g.index).sound}))
   else if(s.ensemble){const p=s.ensemble;noun='groups';parts=Array.from({length:p.groups},(_,g)=>({sound:p.groupLayers?.[g]?.sound??'Inherit'}))}
   else{noun='voices';parts=s.layers.slice(0,s.count).map(l=>({sound:l.sound,drum:l.role==='Drum'}))}
+  return {parts,noun}
+}
+export function instrumentUse(s:Score):InheritUse{
+  const {parts,noun}=shownParts(s)
   return {plays:parts.filter(p=>p.sound==='Inherit'&&!p.drum).length,of:parts.length,noun}
 }
-// The line under Instrument. where: the place that lists the parts' own sounds.
-export function instrumentUseText(s:Score,where='Every sound in this scene'){
+// The sounds the parts play, each once, in order.
+export function soundsPlayed(s:Score){
+  return [...new Set(shownParts(s).parts.filter(p=>p.sound!=='Inherit'||!p.drum).map(p=>p.sound==='Inherit'?s.sound:p.sound))]
+}
+// The line under Instrument.
+export function instrumentUseText(s:Score){
   const {plays,of,noun}=instrumentUse(s),one=noun.slice(0,-1)
-  if(!plays)return 'No part plays this; each has its own sound. Change them in '+where+'.'
+  if(!plays)return 'No part plays this; each has its own sound. Change them in Every sound in this scene.'
   return 'Plays in '+(of===1?'the only '+one:plays===of?'all '+of+' '+noun:plays+' of '+of+' '+noun)+'.'
 }
 // Use as instrument (Sound designer): the sound becomes Instrument. With all, every part is set to

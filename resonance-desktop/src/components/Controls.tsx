@@ -333,8 +333,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         </select></label>
         <div className="row"><button className="resetOwn" disabled={!owned(['sound','overlay'])&&!sh.art.transpose} onClick={()=>sh.reset(['sound','overlay'],['transpose'])}>Reset sound to scene</button></div>
       </>}
-      <p className="instrumentUse">{sh?instrumentUseText(sh.content,'Parts'):instrumentUseText(s)}</p>
-      <SoundsOverview score={s} change={change} shape={!!sh}/>
+      <p className="instrumentUse">{instrumentUseText(sh?.content??s)}</p>
+      <SoundsOverview score={s} change={change} picked={sh?.art.id??0}/>
       <SoundDesigner score={s} change={change} shape={sh}/>
       <hr/><strong {...section('Key & scale')}>Key & scale{whole}</strong>
       <label>Transpose<Hint name="Transpose"/><select value={s.transpose??0} onChange={e=>change({transpose:+e.target.value||undefined})}>

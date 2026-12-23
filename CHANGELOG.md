@@ -4,6 +4,8 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Every sound in this scene](docs/FEATURES.md#sounds-overview--every-sound-in-this-scene) follows the shape picked in Layers, lists every other shape under its own heading, and has an S on each row to hear that part alone.
+- [Countdown tips](docs/FEATURES.md#timing-core--exact-alignments-and-countdowns) open with a tap or the keyboard, and show "with chords" and every voice that meets on a phone too.
 - [Transpose](docs/FEATURES.md#transpose--transpose-the-whole-scene): lower (or raise) everything you hear by a 3rd, 4th, 5th or octave.
 - [Master volume](docs/FEATURES.md#master-volume--master-volume) stays where you set it when you open another scene, and everything plays clearly louder (+6 dB) outside Night mode.
 - [Listen before choosing](docs/FEATURES.md#sound-audition--listen-before-choosing): ▶ on a pad plays it at once on a slow phone, instead of after everything else has rendered.

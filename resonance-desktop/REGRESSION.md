@@ -577,3 +577,11 @@ The user reported that the live studio had become quieter, and asked for a way t
 - **Changed: MIDI files opened from now on** treat notes struck within 50 ms as one chord when bass, inner and melody are told apart, as fingers never land together. Timing is untouched. Saved scenes keep their parts; opening the same file again may split them slightly differently.
 - **New: `piece.chordNames`**, absent unless switched; absent shows held-chord names in Perform only.
 - **Keep as piece** sets Speed to 1x and Transpose to As written, so a take sounds as it was played: Transpose moves the scene, not your keys. Undo restores the scene.
+
+## Every sound follows the picked shape; countdown tips by tap (2026-12-23)
+
+- **Changed: with several shapes, Every sound in this scene has a heading per shape,** the picked one open, instead of Main's parts and one row per other shape. That row is now Instrument, first in the shape's list. A menu writes to its own shape only. With one shape the list is as before, plus S. No stored field is new.
+- **Changed: the line under Instrument** points to Every sound in this scene for a picked shape too, not to Parts.
+- **S on a row** is the existing solo of Parts and Layers, stored with the scene as before. It adds to solos in other shapes, as there. The sustained bass and pad have no solo.
+- **Fixed: a solo of a Conversation, Harmonograph or piece part rests the other shapes** (`soloShapes`), as the Help tip already said and as voice and group solos did. Heard only in a scene saved with such a solo on and more than one shape.
+- **Changed: tips** open above a control when they would run off the bottom, and no longer cover it. Long ones were cut off there.
