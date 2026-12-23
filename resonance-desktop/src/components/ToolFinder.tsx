@@ -158,7 +158,7 @@ export const aliases:Record<string,string>={
   'Chorus':'width wide wider stereo doubling double detune detuned thicker ensemble','Chorus rate':'chorus speed modulation wobble drift',
   'Reflections':'early reflections room walls real room first echoes','Room size':'reflections small large hall walls distance',
   'Shimmer':'halo octave fifth twelfth sparkle ambient heavenly angelic overtones','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue background',
-  'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous spokes starburst radial rays arms plate chladni cymatics sand vibrating square figures nodal lines',
+  'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous spokes starburst radial rays arms plate chladni cymatics sand vibrating square figures nodal lines seeds sunflower phyllotaxis golden angle fibonacci spiral flower head',
   'Connect MIDI':'midi keyboard controller piano keys plug in device usb web midi connect daw logic bitwig ableton vst au iac',
   'MIDI input':'midi keyboard controller device port in input piano keys','Keyboard sound':'midi keyboard play by hand instrument sound piano keys try sounds',
   'Record chords':'midi chords in record chords capture play chords keyboard progression write','Play chords into scene':'midi chords in live chord change current chord keyboard hold',

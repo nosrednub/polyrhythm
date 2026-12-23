@@ -4,6 +4,8 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-22)
 
+- [Seeds](docs/FEATURES.md#views--individual-views): a new view where the voices grow a sunflower head, a seed a strike on one golden-angle spiral.
+- [Sunflower](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in Seeds scene of eight voices on Fibonacci turns.
 - [Plate](docs/FEATURES.md#views--individual-views): a new view where sand gathers on the lines of a ringing plate.
 - [Singing Sand](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in Plate scene of fourteen voices.
 - [Spokes](docs/FEATURES.md#views--individual-views): each voice breathes in and out along its own spoke; Many Voices, One Breath is the built-in piece.

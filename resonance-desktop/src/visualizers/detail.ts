@@ -29,7 +29,10 @@ export const detailCaps={
   penPoints:[1600,1600,1100,700],
   // Plate: grains of sand, the grid its nodal lines are traced on, and the most struck
   // patterns whose lines glow at once (the newest).
-  grains:[6000,4000,2500,1200],plateGrid:[96,80,64,48],plateGlows:[4,3,2,1]
+  grains:[6000,4000,2500,1200],plateGrid:[96,80,64,48],plateGlows:[4,3,2,1],
+  // Seeds: whether the gold lattice between seeds and the faint sockets of the head are drawn
+  // (the seeds themselves always are).
+  seedLines:[true,true,false,false],seedSockets:[true,true,true,false]
 }
 export const detailSetting={mode:readDetail()}
 export function readDetail():DetailMode{

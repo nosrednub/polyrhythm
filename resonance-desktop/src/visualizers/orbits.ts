@@ -8,9 +8,10 @@ import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
 import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,returnLead,phase,figureReturn,cycleBeats,since,turnPlaces} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
-import {voiceLanes,spokeLanes,plateLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
+import {voiceLanes,spokeLanes,plateLanes,seedLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
 import {DetailGovernor,detailCaps} from './detail.ts'
 import {drawPlate,plateRecent,type PlateCache} from './plate.ts'
+import {drawSeeds} from './seeds.ts'
 
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement){
   const view=canvas.ownerDocument?.defaultView
@@ -99,7 +100,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   const forecasts=new Map<number,{list:Crossing[];until:number;previous:number;source:Player['score']}>()
   let auditionPoints:number[][]=[]
   // Plate: each layer's window of strikes, kept between frames (plate.ts plateRecent).
-  const plateCaches=new Map<number,PlateCache>()
+  const plateCaches=new Map<number,PlateCache>(),seedCaches=new Map<number,PlateCache>()
   // Night (not captures): a lower frame rate, softer strike flashes, an optional black
   // background, and no drawing at all once its timer has faded the picture to black.
   let flash=1,drawn=-Infinity
@@ -204,6 +205,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     // Forecasts of shape layers no longer in the scene go, with the scene they hold.
     if(forecasts.size>stack.length)for(const key of forecasts.keys())if(!stack.some(a=>a.id===key))forecasts.delete(key)
     if(plateCaches.size>stack.length)for(const key of plateCaches.keys())if(!stack.some(a=>a.id===key))plateCaches.delete(key)
+    if(seedCaches.size>stack.length)for(const key of seedCaches.keys())if(!stack.some(a=>a.id===key))seedCaches.delete(key)
     for(const art of stack){
       if(art.hidden)continue
       const layer=artClock(s,art)
@@ -281,8 +283,16 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     // Past 30 voices: thinner, smaller, shorter trails (crowd in lanes.ts); 1 up to 30.
     const k=crowd(s.count),steps=(n:number)=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
-    // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels.
-    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
+    // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels;
+    // Seeds on its runs of the sunflower's spiral.
+    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
+    // Seeds: the sunflower head, under the voices, from each voice's phase.
+    // The glow follows the strikes the audio plays (the same window of strikes Plate keeps).
+    if(viewMode==='Seeds'&&lanes){
+      const cache=plateRecent(s,b,seedCaches.get(art),shown())
+      seedCaches.set(art,cache)
+      drawSeeds(c,s,b,R,lanes,pal,flash,cache.hits,detail)
+    }
     // Plate: the plate and its sand, under the wheels, from the strikes the audio plays.
     if(viewMode==='Plate'&&lanes){
       const cache=plateRecent(s,b,plateCaches.get(art),shown())
@@ -450,6 +460,15 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
           c.lineWidth=(1.6-j*16/n*.06)*(heavy?1.5:k);c.globalAlpha=.8*(1-j/n)**2*(heavy?.55:1)
           c.beginPath();c.arc(g.cx,g.cy,g.r,angle-(j+1)*span*1.6/n,angle-j*span*1.6/n+.003);c.stroke()
         }
+      }else if(viewMode==='Seeds'&&g){
+        // A voice travels its run of the spiral, a golden angle a turn, and drops a seed as it plays.
+        points[i]=drawn!
+        const n=steps(24)
+        if(!muted&&span)for(let j=1;j<=n;j++){
+          const [x,y]=laneLocal(viewMode,g,p-span*j*24/n/72,w,h,R)
+          c.globalAlpha=.5*(1-j/n)**2*(heavy?.6:1)
+          disk(x,y,heavy?3:2*k,col)
+        }
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
         else{
@@ -492,7 +511,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         c.moveTo(x,y-radius);c.lineTo(x+radius,y);c.lineTo(x,y+radius);c.lineTo(x-radius,y)
         c.closePath();c.stroke()
       }
-      const markers=turnPlaces(s,i,Math.floor(p+1e-9)).map(v=>v-sweepRate(s)*b)
+      // Seeds' path never repeats within a cycle: a target is the next turn's place there.
+      const turn=Math.floor(p+1e-9)
+      const markers=turnPlaces(s,i,turn).map(v=>v-sweepRate(s)*b).map(v=>viewMode==='Seeds'?turn+v-Math.floor(v)+(turn+v-Math.floor(v)<p-1e-9?1:0):v)
       c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=heavy?.4:.54
       const seen=new Set<number>()
       const activeStep=playsStep(s,i,Math.floor(p+1e-9))
@@ -546,7 +567,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         bloom(x,y,R*.16*(heavy?1+.7*heavy:k),col,(1-u)**3*force*flash)
         c.globalAlpha=(1-u)**2*force*flash
         c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
-        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:.21)*(heavy?1.5:k)
+        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:.21)*(heavy?1.5:k)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
         else c.arc(x,y,size,0,tau)

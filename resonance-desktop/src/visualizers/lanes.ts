@@ -1,5 +1,5 @@
 import {note,baseVoices,laneGroup,ladderLane,type Score,type Geometry} from '../engine/score.ts'
-import {rate,pathCircle,phase} from '../engine/rhythm.ts'
+import {rate,pathCircle,phase,turns} from '../engine/rhythm.ts'
 
 // Bass voices get their own lane in every individual-voices view: larger,
 // drawn behind the melody, away from the melody's strike line. Lanes only
@@ -34,6 +34,12 @@ export interface Lane {
   // plate.ts); the wheel is cx, cy and r, and spoke is the direction from the wheel's
   // centre to where it touches the plate.
   mode?:number
+  // Seeds (seedLanes): the voice's run of the one spiral, seeds seedFrom to
+  // seedFrom + seedCount − 1, filled over seedTurns turns (its turns a cycle), and the
+  // spiral's spacing, a seed's distance from the centre being seedUnit·√(index + ½).
+  // seedShift is the voice's starting angle (a share of a turn), so its run restarts at the
+  // reunion, not before it.
+  seedFrom?:number;seedCount?:number;seedTurns?:number;seedUnit?:number;seedShift?:number
 }
 
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -277,6 +283,12 @@ export function laneLocal(view:Geometry,l:Lane,turn:number,w:number,h:number,R:n
       const a=(l.spoke??0)+t
       return [l.cx+l.r*Math.cos(a),l.cy+l.r*Math.sin(a)]
     }
+    case 'Seeds':{
+      // Along the sunflower's spiral: a golden angle round and a little further out each
+      // turn, so the play point of turn k is the voice's seed k (seedPoint).
+      const N=l.seedTurns??1,{u}=seedRun(l,turn)
+      return seedPoint(l,(l.seedFrom??0)+u*(l.seedCount??N)/N)
+    }
     case 'Spokes':{
       // In and out along the spoke: the rim at the play point, the inner end half a turn later.
       const r=(l.rim??0)-(l.depth??0)*(1-Math.cos(t))/2,a=l.spoke??0
@@ -404,6 +416,48 @@ export function plateLanes(s:Score,w:number,h:number,R:number):Lane[]{
     const sx=[-1,1,1,-1][k%4],sy=[1,-1,1,-1][k%4],out=gap+big+(k>>2)*big*1.2
     Object.assign(l,{mode:mode(k),r:big,ry:big,cx:sx*(H+out/Math.SQRT2),cy:sy*(H+out/Math.SQRT2),spoke:Math.atan2(-sy,-sx)})
     lanes[i]=l
+  })
+  return lanes
+}
+
+// Seeds: a sunflower head (phyllotaxis, Vogel's model). Seed n of the head sits n golden
+// angles round from the top (137.508°, a turn divided in the golden ratio) at √(n + ½)
+// spacings from the centre, so every seed takes an equal share of the head and its
+// neighbours lie along spirals that count Fibonacci numbers. The head is one spiral shared out
+// in lane order: the bass first (the heaviest innermost), then the melody (laneOrder), each
+// voice a run of as many seeds as it has turns a cycle, so low notes sit inside and high
+// notes outside, and each voice steps one golden angle round with each turn and drops a
+// seed where it plays. The head holds at most seedCap seeds; past that, each voice's run
+// shrinks in proportion (at least one seed) and a voice takes more than a turn a seed.
+// Drawing only: timing never reads a lane.
+export const seedAngle=Math.PI*(3-Math.sqrt(5)),seedCap=3000,seedHead=.9
+export function seedPoint(l:Lane,index:number):[number,number]{
+  const r=(l.seedUnit??0)*Math.sqrt(Math.max(0,index)+.5),a=index*seedAngle-Math.PI/2
+  return [r*Math.cos(a),r*Math.sin(a)]
+}
+// Where a turn falls in the voice's runs: run m (its cycle), u turns into it, so that the strike
+// that ends turn k of the run (Play point) is at u = k, and the run restarts as the cycle does.
+// A voice that starts part of a turn round strikes first after the cycle begins: its u runs
+// from a little below 0 to a little below N, so the head is whole at the reunion.
+export function seedRun(l:Lane,turn:number){
+  const N=l.seedTurns??1,o=l.seedShift??0,d=o>1e-9?1:0,m=Math.floor((turn-o)/N+1e-9)
+  return {m,u:turn-d-m*N,d}
+}
+export function seedLanes(s:Score,w:number,h:number,R:number):Lane[]{
+  const n=s.count,weights=bassWeights(s)??Array.from({length:n},()=>0)
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
+  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[b]-weights[a]||a-b)
+  const order=[...basses,...melody],per=order.map(i=>Math.max(1,turns(s,i)))
+  const total=per.reduce((a,x)=>a+x,0),shrink=total>seedCap?seedCap/total:1
+  const runs=per.map(x=>Math.max(1,Math.min(x,Math.round(x*shrink))))
+  const unit=R*seedHead/Math.sqrt(runs.reduce((a,x)=>a+x,0)),lanes:Lane[]=[]
+  let from=0
+  order.forEach((i,j)=>{
+    lanes[i]={bass:weights[i],cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,scale:0,shift:0,pool:[0,0],
+      poolRadius:R*.064*(weights[i]?1:crowd(n)),slot:weights[i]?-1:j-basses.length,
+      seedFrom:from,seedCount:runs[j],seedTurns:per[j],seedUnit:unit,
+      seedShift:s.settle?0:((s.layers[i].phase/360)%1+1)%1}
+    from+=runs[j]
   })
   return lanes
 }

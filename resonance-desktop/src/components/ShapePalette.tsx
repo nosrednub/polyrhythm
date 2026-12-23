@@ -3,7 +3,7 @@ import type {Geometry,Score} from '../engine/score.ts'
 import {conversationDefaults} from '../engine/iris.ts'
 import {harmonographDefaults} from '../engine/pendulum.ts'
 
-const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes','Plate']
+const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes','Plate','Seeds']
 const tau=Math.PI*2
 function loop(f:(a:number)=>number[],segments=96){
   return Array.from({length:segments+1},(_,j)=>f(j*tau/segments).join(',')).join(' ')
@@ -27,6 +27,9 @@ export function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'|'Rosette'}){
       })}</>
       // A square plate, its sand on a figure's lines (the diagonals and a ring), and a wheel at its edge.
       case 'Plate':return <><rect x="-13" y="-13" width="26" height="26"/><path d="M-10 -10L10 10M10 -10L-10 10" strokeWidth="1"/><circle r="6.5" strokeWidth="1"/><circle cx="18" cy="0" r="3.2" strokeWidth="1"/>{dot(14.8,0)}</>
+      // A sunflower head: seeds on a golden-angle spiral, the newest one lit.
+      case 'Seeds':return <>{Array.from({length:34},(_,n)=>{const r=2.7*Math.sqrt(n+.5),a=n*2.39996-Math.PI/2
+        return <circle key={n} cx={(r*Math.cos(a)).toFixed(2)} cy={(r*Math.sin(a)).toFixed(2)} r="1.05" strokeWidth="0" fill="currentColor"/>})}{dot(2.7*Math.sqrt(33.5)*Math.cos(33*2.39996-Math.PI/2),2.7*Math.sqrt(33.5)*Math.sin(33*2.39996-Math.PI/2))}</>
       case 'Circle':return <><circle r="15"/>{dot(0,-15)}{dot(15,0)}{dot(0,15)}{dot(-15,0)}</>
       case 'Polygon':return <><polygon points={loop(a=>[16*Math.cos(a),16*Math.sin(a)],8)}/>{dot(0,-16)}</>
       case 'Petals':return <polygon points={loop(a=>{const r=12+4*Math.cos(6*a);return [r*Math.cos(a),r*Math.sin(a)]})}/>
