@@ -84,9 +84,9 @@ test('what the stories claim beyond numbers holds in the score',()=>{
   // Long Arc's voices enter six seconds apart.
   const arc=preset('Long Arc'),first=crossings(arc,0,40*arc.bpm/60).map(c=>Math.round(c.beat*60/arc.bpm))
   assert.deepEqual(first,[3,9,15,21,27,33,39])
-  // Evensong: sixty rows of six bells, forty of five and twenty-four of four, no two of a band alike.
+  // Evensong: a hundred and twelve rows of eight bells, no two alike.
   const bells=preset('Evensong'),T=alignClock(bells,0).period,strikes=crossings(bells,0,T-.001)
-  for(const [from,to,n] of [[2,8,60],[8,13,40],[13,17,24]]){
+  for(const [from,to,n] of [[2,10,112]]){
     const rows=new Map()
     for(const c of strikes)if(c.i>=from&&c.i<to){const r=Math.floor(c.beat/(T/n)+1e-6);rows.set(r,[...rows.get(r)??[],c.i])}
     assert.equal(rows.size,n);assert.equal(new Set([...rows.values()].map(r=>r.join())).size,n)

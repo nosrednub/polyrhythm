@@ -668,7 +668,7 @@ What each had before, with turns a cycle (bass first) and melody sounds, to brin
 - **Corner to Corner:** 6, 12; 64, 56, 48 Vibraphone and 40, 32, 24 Glass Bell, chord tones. It moved with Tumble and no backdrop.
 - **Carom:** 4, 12; 72, 60 Harp and 48, 36 Celesta, chord tones. It moved with Turn and no backdrop.
 - **Mediant:** 4, 1; 13 down to 8 Harp, 7 down to 2 Glass Bell.
-- **Evensong:** 5, 1; the six bells on 60 only.
+- **Evensong:** 5, 1; six bells on 60 (60 to 84), one Singing Bowl and five Glass Bells; six minutes, I vi ii IV V. Two extra bands beside the six were tried and hid the braid.
 - **Daybreak:** 4; 5, 3 Felt Piano; 10, 8, 6 Harp; 15, 12, 9 Glass Bell; 20, 16, 12 Celesta. Unfold over three cycles, eight minutes.
 
 **Corner to Corner and Carom** now Sway, with Chord light and with Tide: turned or tumbled, the diamond of tables lay on its side and left the top and bottom of the stage empty.

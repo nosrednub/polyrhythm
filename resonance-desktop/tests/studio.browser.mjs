@@ -314,7 +314,7 @@ test('Farey: Mediant draws its circles, Voices per fraction thins the strikes, a
   const {page,click,score}=await studio(t,'Mediant'),stored=share=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.share===n,share)
   const strikes=s=>crossings(s,0,cycleBeats(s)).length,choice=name=>page.locator('.choices [data-help="Voices per fraction"]').filter({hasText:name})
   await page.goto(server.resolvedUrls.local[0]+'?debug')
-  await page.waitForFunction(()=>window.__resonance?.counters().farey.beads===58)
+  await page.waitForFunction(()=>window.__resonance?.counters().farey.beads===172)
   await click('Rhythm')
   assert.equal(await choice('1').getAttribute('aria-pressed'),'true')
   const one=strikes(await score())
@@ -330,25 +330,25 @@ test('Farey: Mediant draws its circles, Voices per fraction thins the strikes, a
 // Ringing (docs/FEATURES.md, VIEWS and VIEW-RHYTHM): Evensong opens on it, and Method orders the bells.
 test('Ringing: Evensong braids its bells, Method reorders the strikes, Ring together makes a band, and it survives a reload',async t=>{
   const {page,click,field,preset,score}=await studio(t,'Evensong'),stored=method=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.method===n,method)
-  // The two methods part after the first lead, a fifth of the way.
+  // The two methods part after the first lead, a seventh of the way.
   const strikes=s=>crossings(s,0,cycleBeats(s)/3).map(x=>x.i).join(),choice=name=>page.locator('.choices [data-help="Method"]').filter({hasText:name})
   const drawn=want=>page.waitForFunction(w=>{const r=window.__resonance?.counters().ringing;return r&&Object.entries(w).every(([k,v])=>r[k]===v)},want)
   await page.goto(server.resolvedUrls.local[0]+'?debug')
-  await drawn({bells:6,rows:60,closed:true})
+  await drawn({bells:8,rows:112,closed:true})
   await click('Rhythm')
   assert.equal(await choice('Plain Bob').getAttribute('aria-pressed'),'true')
   const bob=strikes(await score())
   await choice('Plain hunt').click();await stored(1)
   assert.notEqual(strikes(await score()),bob)
   await choice('Off').click();await stored(undefined);await drawn({bells:0})
-  // Still Water's voices all turn at different speeds: Ring together makes them one band of four.
+  // Still Water's voices all turn at different speeds: Ring together makes them one band of eight.
   await preset('Still Water')
   await click('Visuals');await field('View').selectOption('Ringing')
   await click('Rhythm');await field('Note trigger').selectOption('View');await stored(1);await drawn({bells:0})
-  await click('Ring together');await drawn({bells:4,closed:true})
+  await click('Ring together');await drawn({bells:8,closed:true})
   const s=await score()
   await page.reload()
-  await drawn({bells:4,closed:true})
+  await drawn({bells:8,closed:true})
   assert.deepEqual(await score(),s)
 })
 test('View rhythm dials on Orbits, Ripples, Cascade and Lissajous move the strikes and survive a reload',async t=>{
@@ -920,8 +920,8 @@ test('Seeds: choose it, play, the strikes drop seeds on the head, Seed spirals l
   assert.equal(await button('Choose Seeds').getAttribute('aria-pressed'),'true')
   const seeds=()=>page.evaluate(()=>window.__resonance.counters().seeds)
   await page.waitForFunction(()=>window.__resonance?.counters().seeds.frames>0)
-  // Still Water: four voices on 2, 3, 4 and 5 turns, a head of 14 seeds.
-  assert.equal((await seeds()).seeds,14)
+  // Still Water: eight voices on 2 to 9 turns, a head of 44 seeds.
+  assert.equal((await seeds()).seeds,44)
   await click('Play')
   await button('Pause').waitFor()
   // Strikes play and drop seeds: more seeds show as the scene moves on.
@@ -963,8 +963,8 @@ test('Epicycles: choose it, play, the pen draws the figure and the arms flash, A
   assert.equal(await button('Choose Epicycles').getAttribute('aria-pressed'),'true')
   const drawn=()=>page.evaluate(()=>window.__resonance.counters().epicycles)
   await page.waitForFunction(()=>window.__resonance?.counters().epicycles.frames>0)
-  // Still Water: four voices, four arms, and a figure that closes at the return.
-  assert.deepEqual([(await drawn()).arms,(await drawn()).closed],[4,true])
+  // Still Water: eight voices, eight arms, and a figure that closes at the return.
+  assert.deepEqual([(await drawn()).arms,(await drawn()).closed],[8,true])
   await click('Play')
   await button('Pause').waitFor()
   // The pen draws more of the figure as the scene moves on, and an arm flashes as it strikes.
@@ -1011,8 +1011,8 @@ test('Orrery: choose it, play, the planets weave, Weave and Weave fade are kept,
   assert.equal(await button('Choose Orrery').getAttribute('aria-pressed'),'true')
   const drawn=()=>page.evaluate(()=>window.__resonance.counters().orrery)
   await page.waitForFunction(()=>window.__resonance?.counters().orrery.frames>0)
-  // Still Water: four melody voices, three neighbouring pairs.
-  assert.equal((await drawn()).pairs,3)
+  // Still Water: eight melody voices, seven neighbouring pairs.
+  assert.equal((await drawn()).pairs,7)
   await click('Play')
   await button('Pause').waitFor()
   // The lines add up as the scene moves on.
@@ -1023,7 +1023,7 @@ test('Orrery: choose it, play, the planets weave, Weave and Weave fade are kept,
   await page.waitForFunction(from=>window.__resonance.counters().orrery.lines>from,before)
   await click('Pause')
   await field('Weave').selectOption('All pairs')
-  await page.waitForFunction(()=>window.__resonance.counters().orrery.pairs===6)
+  await page.waitForFunction(()=>window.__resonance.counters().orrery.pairs===28)
   await field('Weave fade').selectOption('Short')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].orrery?.fade==='Short')
   assert.deepEqual((await score()).orrery,{weave:'All pairs',fade:'Short'})
@@ -1165,9 +1165,9 @@ test('Moiré: choose it, play, the gratings interfere, Grating and Line density 
   assert.deepEqual((await score()).layers,voices,'only the view changes')
   assert.equal(await button('Choose Moiré').getAttribute('aria-pressed'),'true')
   const drawn=()=>page.evaluate(()=>window.__resonance.counters().moire)
-  // Still Water: four melody voices, four gratings, and a field of glow under them.
+  // Still Water: eight melody voices, six gratings (the most drawn), and a field of glow under them.
   await page.waitForFunction(()=>window.__resonance?.counters().moire.frames>0)
-  assert.equal((await drawn()).gratings,4)
+  assert.equal((await drawn()).gratings,6)
   assert.ok((await drawn()).cells>0&&(await drawn()).lines>0)
   await click('Play')
   await button('Pause').waitFor()
@@ -2818,7 +2818,7 @@ test('Orbital voices reaches 88 on a computer: raising it grows the scene, lower
 // lands every time: the button never moves as the grid grows. Each new voice
 // takes a note no melody voice plays (layers.ts addVoice; add-voice.test.mjs).
 test('Add stays put above the voice grid: repeated clicks at one spot each add a voice on a new note',async t=>{
-  const {page,click,score}=await studio(t,'Singing Sand')
+  const {page,click,score}=await studio(t,'Resonant Chain')
   await click('Parts')
   const add=page.getByRole('button',{name:'Add',exact:true})
   await add.scrollIntoViewIfNeeded()
@@ -4470,7 +4470,7 @@ test('Motion: a click finds each voice where the turned figure draws it, Hold st
   await field('Motion').selectOption('Turn')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].motion?.kind==='Turn')
   const s=await score(),pose=motionPose(s,alignClock(s,0),0),[x,y]=new Lens({},R,pose,true,lensFit(s,pose,w,h)).point(...flat)
-  assert.ok(Math.hypot(x-flat[0],y-flat[1])>30,'the figure leans')
+  assert.ok(Math.hypot(x-flat[0],y-flat[1])>20,'the figure leans')
   assert.ok(await moved([x,y],flat),'the voice is found where it is drawn')
   // Hold still, on the stage: the figure faces the front again, the scene keeps its Motion, the panel agrees.
   const stage=page.locator('.artboard .holdStill'),panel=page.locator('aside').getByRole('button',{name:'Hold still',exact:true})

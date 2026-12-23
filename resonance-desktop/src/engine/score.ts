@@ -589,19 +589,18 @@ function mediant():Score{
   Object.assign(s.layers[1],{turns:1,sound:'Soft Pad',volume:46,pan:0})
   return waves(s,[Array.from({length:12},(_,k)=>13-k),['Harp','Glass Bell'],46],[[18,17,16,15,14],'Vibraphone',38,67],[[23,22,21,20,19],'Celesta',30,76,96,'chord'])
 }
-// Evensong (docs/compositions/ringing.md), on Ringing: Plain Bob on six bells, 60 rows in six minutes,
-// on five, 40 rows, and on four, 24: each band rings its whole course, and they come round together.
-// - A row takes 6 s, a bell every 6/7 s and one rest. Six neighbouring steps, C4 to D5, low to high in rounds.
-//   The first bell, a Singing Bowl, plain hunts out and back; the five Glass Bells also dodge.
-//   Five Harp notes and four of Celesta ring round them, a row every 9 and 15 s.
-// - Each time the first bell leads again, every 12 rows, a Warm Bass changes the chord: F major, I vi ii IV V, 72 s
-//   each. A Soft Pad rings as the bells come round.
+// Evensong (docs/compositions/ringing.md), on Ringing: Plain Bob on eight bells, 112 rows in eight minutes,
+// and no row comes twice before the bells come round.
+// - A row takes 4.3 s, a bell every half second or so and one rest. Eight neighbouring steps from C4, low to high in
+//   rounds. The first bell, a Singing Bowl, plain hunts out and back; three Glass Bells and four of Celesta also dodge.
+// - Each time the first bell leads again, every 16 rows, a Warm Bass changes the chord: F major, I vi iii IV I ii V,
+//   69 s each. A Soft Pad rings as the bells come round.
 function evensong():Score{
-  const s=orreryPiece('Evensong',{view:'Ringing',trigger:'View',figure:{method:2},count:2,seconds:360,root:5,sound:'Glass Bell',palette:'Ember',
-    progression:[0,5,1,3,4],resonance:58,stars:18,trail:30,glow:42},[bass(2)])
+  const s=orreryPiece('Evensong',{view:'Ringing',trigger:'View',figure:{method:2},count:2,seconds:480,root:5,sound:'Glass Bell',palette:'Ember',
+    progression:[0,5,2,3,0,1,4],chordSpan:1/7,resonance:58,stars:18,trail:30,glow:42},[bass(2)])
+  s.layers[0].turns=7
   Object.assign(s.layers[1],{turns:1,sound:'Soft Pad',volume:46,pan:0})
-  const band=(bells:number,rows:number)=>Array<number>(bells).fill(rows)
-  waves(s,[band(6,60),'Glass Bell',48,60,84],[band(5,40),'Harp',40,52,96,'chord'],[band(4,24),'Celesta',30,79])
+  waves(s,[Array<number>(8).fill(112),['Glass Bell','Celesta'],48,57,86])
   s.layers[2].sound='Singing Bowl'
   return s
 }

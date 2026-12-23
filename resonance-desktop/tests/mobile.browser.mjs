@@ -322,7 +322,7 @@ test('phone: a tap on a countdown opens its tip with the whole line, and the key
   await page.locator('.stats small',{hasText:'Full alignment'}).tap()
   await tip.filter({hasText:/^Every 00:48 · with chords 03:12\. /}).waitFor()
   await page.locator('.stats .hint[data-help="Partial alignment"]').tap()
-  await tip.filter({hasText:/^Voices 1, 3\. /}).waitFor()
+  await tip.filter({hasText:/^Voices 3, 7\. /}).waitFor()
   const box=await tip.boundingBox()
   assert.ok(box.y>=0&&box.y+box.height<=page.viewportSize().height,JSON.stringify(box))
   assert.deepEqual(await boxes(),was,'nothing moves')
