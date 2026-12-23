@@ -949,6 +949,56 @@ test('a scene saved in each stage view opens cold, plays while its view loads, t
     await page.unroute(match,hold)
   }
 })
+// Recording and Night on first use, while the scene's view is still on its way: a video waits for
+// the view before its first frame (capture.ts viewsReady), and Night's picture takes it up once it arrives.
+test('Recording and Night opened before a scene\'s view arrives: the video waits for it, Night draws it',async t=>{
+  const {page,click,button}=await studio(t,'Still Water')
+  await click('Choose Plate')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view==='Plate')
+  const base=page.url().split('?')[0],path='/src/visualizers/plate.ts',match=url=>url.pathname===path
+  const counters=()=>page.evaluate(()=>window.__resonance.counters())
+  let release
+  let held=new Promise(done=>release=done)
+  const hold=async route=>{await held;await route.continue()}
+  await page.route(match,hold)
+  await page.goto(base+'?debug')
+  await page.waitForFunction(()=>window.__resonance?.counters())
+  const recorder=page.locator('.recorder .panel')
+  await page.locator('[data-tool="Record"]').click()
+  const start=recorder.getByRole('button',{name:'Start recording',exact:true})
+  await start.waitFor()
+  if(await start.isDisabled()){t.diagnostic('WebM recording unavailable in this browser: Night only');await button('Close recorder').click()}
+  else{
+    await recorder.getByRole('combobox',{name:/^Output/}).selectOption('720')
+    await start.click()
+    await recorder.getByText('Preparing capture…').waitFor()
+    assert.ok(!(await counters()).views.includes('plate'),'Plate is still on its way')
+    assert.equal(await recorder.getByRole('button',{name:'Stop and save'}).count(),0,'the video has not started')
+    release()
+    await recorder.getByRole('button',{name:'Stop and save'}).waitFor({timeout:10000})
+    assert.ok((await counters()).views.includes('plate'))
+    await recorder.getByRole('button',{name:'Stop and save'}).click()
+    await recorder.getByRole('status').filter({hasText:/Download requested for|could not be saved/}).waitFor({timeout:10000})
+    await button('Close recorder').click()
+  }
+  // Night, cold: Screen saver starts on the stand-in and draws the plate once it arrives.
+  await page.unroute(match,hold)
+  held=new Promise(done=>release=done)
+  await page.route(match,hold)
+  await page.goto(base+'?debug')
+  await page.waitForFunction(()=>window.__resonance?.counters())
+  await fakeWakeLock(page)
+  await click('Night mode')
+  const sheet=page.getByRole('dialog',{name:'Night mode'})
+  await sheet.getByRole('button',{name:'Screen saver',exact:true}).click()
+  await sheet.getByRole('button',{name:'Start Screen saver'}).click()
+  await button('Exit Night').waitFor()
+  assert.ok(!(await counters()).views.includes('plate'),'Plate is still on its way')
+  release()
+  await page.waitForFunction(()=>window.__resonance.counters().plate.frames>0,undefined,{timeout:10000})
+  await button('Exit Night').click()
+  await page.unroute(match,hold)
+})
 // Conversation (docs/FEATURES.md, CONVERSATION-ARRANGEMENT): the third arrangement keeps the others.
 test('Conversation: choose it, play, watch the notes said grow, and it survives a reload',async t=>{
   const {page,click,button,score}=await studio(t,'Still Water')
