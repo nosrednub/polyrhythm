@@ -43,6 +43,8 @@ export const PieceRhythm=part(pieces,m=>m.PieceRhythm),PieceMusic=part(pieces,m=
 export const OrreryOptions=part(once(()=>import('./components/Orrery.tsx')),m=>m.OrreryOptions)
 // Moiré's Grating and Density, shown on the Moiré view only.
 export const MoireOptions=part(once(()=>import('./components/Moire.tsx')),m=>m.MoireOptions)
+// Every sound in this scene, in Sound.
+export const SoundsOverview=part(once(()=>import('./components/SoundsOverview.tsx')),m=>m.SoundsOverview)
 // Custom chords, under Chord progression.
 export const Voicings=part(once(()=>import('./components/Voicings.tsx')),m=>m.Voicings)
 // Unfold and its length (Rhythm, Over time).

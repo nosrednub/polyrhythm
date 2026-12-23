@@ -9,9 +9,10 @@
 <body>
 <pre id="out">Run node scripts/mixer.mjs</pre>
 <script type="module">
-import {Mixer,trims,strikePlan,strikeNotes,devicePolyphony,detectDevice,soundTail,bedLoops} from '/src/engine/audio.ts'
+import {Mixer,Player,trims,strikePlan,strikeNotes,devicePolyphony,detectDevice,soundTail,bedLoops} from '/src/engine/audio.ts'
 import {recallDiscovery} from '/src/engine/discovery.ts'
-import {makeScore,longArc,note,instruments,withVoices} from '/src/engine/score.ts'
+import {playbackBpm,presets,makeScore,longArc,note,instruments,withVoices} from '/src/engine/score.ts'
+import {fresh} from '/src/engine/rhythm.ts'
 import {artOrigin} from '/src/engine/art.ts'
 import {renderedInstruments,legacySounds,bassInstruments,layerFor} from '/src/engine/instruments.ts'
 import {bedSounds} from '/src/engine/beds.ts'
@@ -437,6 +438,35 @@ window.beds=async function(only){
   }
   return {rows,dense}
 }
+// BS.1770 loudness: K-weighted, 400 ms blocks every 100 ms, gated (integrated), and the loudest 3 s.
+function loudness(buf,small=false){
+  const biquad=(x,[b0,b1,b2,a1,a2])=>{const y=new Float32Array(x.length);let p=0,q=0,r=0,s=0;for(let i=0;i<x.length;i++){const v=b0*x[i]+b1*p+b2*q-a1*r-a2*s;q=p;p=x[i];s=r;r=v;y[i]=v}return y}
+  const hop=rate/10,n=Math.floor(buf.length/hop),power=new Float64Array(n)
+  for(let c=0;c<2;c++){
+    let x=biquad(biquad(buf.getChannelData(c),[1.53512485958697,-2.69169618940638,1.19839281085285,-1.69065929318241,.73248077421585]),[1,-2,1,-1.99004745483398,.99007225036621])
+    // What a laptop or phone speaker keeps: above 200 Hz.
+    if(small)x=biquad(x,[.98168,-1.96336,.98168,-1.96298,.96371])
+    for(let k=0;k<n;k++){let e=0;for(let i=k*hop;i<(k+1)*hop;i++)e+=x[i]*x[i];power[k]+=e/hop}
+  }
+  const span=w=>Array.from({length:Math.max(0,n-w+1)},(_,k)=>{let e=0;for(let j=0;j<w;j++)e+=power[k+j];return e/w})
+  const lufs=e=>-.691+10*Math.log10(e+1e-12),mean=v=>v.reduce((a,b)=>a+b,0)/Math.max(1,v.length)
+  const blocks=span(4).filter(e=>lufs(e)>-70),gate=lufs(mean(blocks))-10,three=span(30).map(lufs)
+  return {lufs:+lufs(mean(blocks.filter(e=>lufs(e)>gate))).toFixed(1),loudest:+Math.max(...three).toFixed(1),quietest:+Math.min(...three.slice(10)).toFixed(1)}
+}
+// A whole scene through the real Player and Mixer, faster than it plays: loudness, the peak and the
+// limiter's deepest and mean reduction, from `from` seconds into it.
+window.scene=async function(name,{seconds=30,from=0,volume,edit}={}){
+  const base=typeof name!=='string'?name:name[0]==='#'?recallDiscovery(+name.slice(1),55):presets.find(p=>p.name===name)
+  const s=fresh({...base,...volume===undefined?{}:{volume},...edit}),m=offlineMixer(seconds),p=new Player(s),ctx=m.ctx
+  const start=p.anchor+from*playbackBpm(s)/60
+  p.mixer=m;p.playing=true;m.minBudget=m.budget=2000;m.pulse=undefined
+  m.mix(s,false);await m.bank.drain();p.seek(start)
+  const cut=[]
+  for(let t=.1;t<seconds-.05;t+=.1)ctx.suspend(t).then(async()=>{await m.bank.drain();m.joinLoops();p.tick();cut.push(m.output.reduction);ctx.resume()})
+  const buf=await ctx.startRendering()
+  return {name:s.name,volume:s.volume,...loudness(buf),small:loudness(buf,true).lufs,peak:+stats(buf).peak.toFixed(2),cut:+Math.min(...cut).toFixed(1),meanCut:+(cut.reduce((a,b)=>a+b,0)/cut.length).toFixed(1),late:m.renderedStats.fallbacks}
+}
+window.sceneNames=presets.map(p=>p.name)
 window.ready=true
 </script>
 </body>

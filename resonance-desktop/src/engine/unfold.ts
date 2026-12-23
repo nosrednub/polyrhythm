@@ -18,7 +18,7 @@ export interface Unfold {shape:typeof unfoldShapes[number];cycles:number}
 // Shares of the journey: the last part has joined by `full`, the first leaves from `thin`.
 const unfoldArcs:Record<Unfold['shape'],{full:number;thin:number}>={'Grow':{full:.4,thin:.6},'Grow and settle':{full:.25,thin:.45},'One by one':{full:.45,thin:.55}}
 // Levels: a part's first and last strikes, the parts that always play and the sustained bass and pad at the ends.
-const joinLevel=.3,aloneLevel=.5,aloneBed=.25
+const joinLevel=.5,aloneLevel=.9,aloneBed=.7
 const near=1e-6
 // units: the parts (voices, or groups) in the order they join, the first always playing. enter and
 // leave are beats into the journey, by unit; of gives a part's unit (none: silent); fade is beats, by part; size: notes a group.

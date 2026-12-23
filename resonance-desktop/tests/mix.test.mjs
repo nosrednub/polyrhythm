@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Player} from '../src/engine/audio.ts'
-import {clearMix,originalMix,tidalLoom} from '../src/engine/score.ts'
+import {Player,outLevel,slowBalance} from '../src/engine/audio.ts'
+import {presets,clearMix,originalMix,tidalLoom} from '../src/engine/score.ts'
 
 test('mix changes preserve transport position and existing voices',()=>{
   const player=new Player(tidalLoom)
@@ -18,7 +18,7 @@ test('mix changes preserve transport position and existing voices',()=>{
 
 test('mix levels are independent and simultaneous strikes duck the pad only once',async t=>{
   const param=()=>({events:[],setTargetAtTime(...args){this.events.push(args)},cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}})
-  const node=()=>({connect:n=>n,gain:param(),delayTime:param(),frequency:param(),pan:{},threshold:{},ratio:{},attack:{},release:{},start(){},stop(){}})
+  const node=()=>({connect:n=>n,gain:param(),delayTime:param(),frequency:param(),pan:{},threshold:{},knee:{},ratio:{},attack:{},release:{},start(){},stop(){}})
   const previous=globalThis.AudioContext
   t.after(()=>{if(previous)globalThis.AudioContext=previous;else delete globalThis.AudioContext})
   globalThis.AudioContext=class{
@@ -54,7 +54,7 @@ async function fakeMixer(t,score){
   // setValueAtTime is recorded too: resonator strings are tuned with a jump, not a glide.
   const param=()=>({events:[],value:undefined,setTargetAtTime(...a){this.events.push(a)},cancelScheduledValues(){},setValueAtTime(...a){this.events.push(a)},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}})
   let oscillators=0
-  const node=()=>({connect:n=>n,disconnect(){},gain:param(),delayTime:param(),frequency:param(),Q:param(),pan:{},threshold:{},ratio:{},attack:{},release:{},curve:undefined,start(){},stop(){}})
+  const node=()=>({connect:n=>n,disconnect(){},gain:param(),delayTime:param(),frequency:param(),Q:param(),pan:{},threshold:{},knee:{},ratio:{},attack:{},release:{},curve:undefined,start(){},stop(){}})
   const previous=globalThis.AudioContext
   t.after(()=>{if(previous)globalThis.AudioContext=previous;else delete globalThis.AudioContext})
   globalThis.AudioContext=class{
@@ -111,7 +111,7 @@ test('resonance round-trips through saved scenes and rejects out-of-range values
 test('a live edit keeps sounding notes and the chord bed, and cancels only notes not yet started',async t=>{
   const stops=new Map()
   const param=()=>({value:1,events:[],setTargetAtTime(...a){this.events.push(['target',...a])},cancelScheduledValues(){},cancelAndHoldAtTime(n){this.events.push(['hold',n])},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}})
-  const node=()=>{const n={connect:x=>x,disconnect(){},gain:param(),delayTime:param(),frequency:param(),Q:param(),pan:{},threshold:{},ratio:{},attack:{},release:{},start(t){n.started=t},stop(t){stops.set(n,t)}};return n}
+  const node=()=>{const n={connect:x=>x,disconnect(){},gain:param(),delayTime:param(),frequency:param(),Q:param(),pan:{},threshold:{},knee:{},ratio:{},attack:{},release:{},start(t){n.started=t},stop(t){stops.set(n,t)}};return n}
   const previous=globalThis.AudioContext
   t.after(()=>{if(previous)globalThis.AudioContext=previous;else delete globalThis.AudioContext})
   const ctx={}
@@ -140,4 +140,22 @@ test('a live edit keeps sounding notes and the chord bed, and cancels only notes
     assert.ok(stops.get(o)>10,'a changed bed fades rather than cuts')
     assert.deepEqual(m.voices.get(o).gain.events.slice(-2).map(e=>e[0]),['hold','target'])
   }
+})
+test('Master volume comes last: it only scales, 100 is the safe most, and Night is gentler at every setting',()=>{
+  for(let v=1;v<=100;v++){
+    assert.ok(outLevel(v)>outLevel(v-1)&&outLevel(v,true)>outLevel(v-1,true),'the slider only rises')
+    assert.ok(outLevel(v,true)<outLevel(v))
+  }
+  assert.equal(outLevel(0),0)
+  assert.ok(outLevel(100)<=.85)
+  // The stored volumes of the built-in scenes (46 and 55) are comfortable, not faint: within 6 dB of the top.
+  assert.ok(outLevel(46)>outLevel(100)/2)
+})
+test('a slow scene of many voices plays each strike louder; busy scenes and scenes of a few voices stay as they are',()=>{
+  const scene=n=>presets.find(p=>p.name===n)
+  assert.equal(slowBalance(scene('Celestial Clockwork')),1)
+  assert.equal(slowBalance(scene('Three against Two')),1)
+  assert.equal(slowBalance(scene('Long Arc')),2)
+  assert.ok(slowBalance(scene('Daybreak'))>1.4)
+  for(const p of presets)if(!p.ensemble)assert.ok(slowBalance(p)>=1&&slowBalance(p)<=2,p.name)
 })

@@ -23,6 +23,7 @@ import {join} from 'node:path'
 
 const args=process.argv.slice(2)
 const all=!args.some(a=>a.startsWith('--'))
+const value=(name,otherwise)=>args.includes('--'+name)?args[args.indexOf('--'+name)+1]:otherwise
 const want=name=>all||args.includes('--'+name)
 const server=await createServer({root:join(import.meta.dirname,'..'),server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
 await server.listen()
@@ -106,6 +107,20 @@ try{
     const db=x=>+(20*Math.log10(x)).toFixed(1)
     console.log('# each original patch (oscillators) against a neutral user sound made from it, one dry strike, default envelope: base minus oscillators')
     console.table(rows.map(r=>({sound:r.sound,midi:r.midi,db400:db(r.base400/r.osc400),db1500:db(r.base1500/r.osc1500),oscHz:Math.round(r.oscCentroid),baseHz:Math.round(r.baseCentroid),fallbacks:r.fallbacks})))
+  }
+  if(args.includes('--scenes')){
+    // --scenes [all, or name,name; #24680 is a Shuffle number] [--seconds N] [--from N] [--volume N]
+    const which=value('scenes','all'),names=which==='all'||which.startsWith('--')?await page.evaluate(()=>window.sceneNames):which.split(',')
+    const o={seconds:+value('seconds','30'),from:+value('from','0'),...args.includes('--volume')?{volume:+value('volume')}:{}},rows=[]
+    // Each page renders on its own thread, so a few at once share the machine's cores.
+    await Promise.all(Array.from({length:Math.min(6,names.length)},async()=>{
+      const own=await browser.newPage()
+      await own.goto(page.url());await own.waitForFunction(()=>window.ready)
+      while(names.length){const name=names.shift();rows.push(await own.evaluate(([n,o])=>window.scene(n,o),[name,o]))}
+      await own.close()
+    }))
+    console.log('# whole scenes: gated loudness (LUFS), loudest and quietest 3 s, above 200 Hz (small speakers), peak, limiter dB')
+    console.table(rows.sort((a,b)=>a.lufs-b.lufs))
   }
   if(want('quality')){
     console.log('# clicks (dB of the largest 2nd difference at the event over the steady sound before it, or after an onset), dense chord peak (full chain; the ceiling\'s knee is 0.9), level spread across the range (dB)')

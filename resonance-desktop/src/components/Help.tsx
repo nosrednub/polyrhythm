@@ -335,7 +335,7 @@ const tips:Record<string,string>={
   'Arm lengths':'Epicycles: how the chain shares its reach. Harmonic makes the arms 1, 1/2, 1/3 and so on of the first; Golden makes each 1/φ (about 0.62) of the one inside it, so the inner arms lead and the figure is bolder. Only the drawing changes.',
   Bloom:'Intensity of the soft light around each voice.',
   Links:'Brightness of lines between nearby voices. On Plate the sand joins the voices, so Links draws nothing.',
-  'Master volume':'Overall output level including bass, pad and effects. It stays where you set it when you open another scene.',
+  'Master volume':'Overall output level including bass, pad and effects. 100% is as loud as Resonance gets, and peaks are held below it. It stays where you set it when you open another scene.',
   'Connect MIDI':'Ask the browser for MIDI, then play a keyboard or controller here and send notes to a DAW. Works in Chrome, Edge and Firefox on a computer. Press again to look for new devices.',
   'MIDI input':'The keyboard or controller to listen to. All inputs listens to every one.',
   'Keyboard sound':'The instrument your keys play, your own sounds included; ▶ beside it plays each one first. Scene instrument follows Instrument in Music.',

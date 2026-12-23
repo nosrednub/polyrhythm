@@ -2,7 +2,7 @@
 // instruments (buffer voices) share the same stop, retime, retire and budget rules.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Player,strikePlan,trims,bodyTrim,bufferCost,fallbackPatch,usesRendered,voiceBalance} from '../src/engine/audio.ts'
+import {Player,strikePlan,trims,bodyTrim,bufferCost,fallbackPatch,usesRendered,voiceBalance,slowBalance} from '../src/engine/audio.ts'
 import {presets,makeScore,note,playbackBpm,instruments,tidalLoom,withVoices} from '../src/engine/score.ts'
 import {renderedInstruments,layerFor} from '../src/engine/instruments.ts'
 import {validateScore} from '../src/engine/library.ts'
@@ -24,7 +24,7 @@ export function recorder(t,start=0){
   }
   const node=kind=>()=>{
     const n={kind,out:[],connect(x){n.out.push(x);return x},disconnect(){},gain:param(1),delayTime:param(0),frequency:param(440),
-      playbackRate:param(1),Q:param(0),pan:param(0),threshold:param(-24),ratio:param(12),attack:param(.003),release:param(.25),
+      playbackRate:param(1),Q:param(0),pan:param(0),threshold:param(-24),knee:param(30),ratio:param(12),attack:param(.003),release:param(.25),
       oversample:'none',curve:null,type:'sine',buffer:null,
       start(at){n.started=at},stop(at){n.stops=(n.stops??0)+1;n.stopped=at}}
     created.push(n)
@@ -85,7 +85,7 @@ function legacyStrike(s,i,k,t,b=0,harmony=s,art,sampleRate=48000){
     parts.push({ratio:.5,amp:.75*body*weight,length:2.6,instrument:'Sine'},{ratio:1.0035,amp:.3*body,length:1.4,instrument:'Sine'})
   }
   const density=s.ensemble?population(s.ensemble)*gateCount(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
-  const balance=Math.sqrt(7/(s.ensemble?Math.max(7,3*density):s.count))
+  const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):Math.sqrt(7/s.count)*slowBalance(s)
   return parts.map(({ratio,amp,length,instrument})=>{
     const drum=l.role==='Drum'
     const sweep=[]

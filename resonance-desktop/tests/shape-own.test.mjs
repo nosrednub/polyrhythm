@@ -126,7 +126,7 @@ async function mixer(t,score){
   const param=()=>({value:0,events:[],calls:[],setTargetAtTime(...a){this.events.push(a)},cancelScheduledValues(){},setValueAtTime(){},
     linearRampToValueAtTime(v){this.calls.push(['ramp',v])},exponentialRampToValueAtTime(){},setValueCurveAtTime(){this.calls.push(['curve'])}})
   const nodes=[]
-  const node=kind=>()=>{const n={kind,out:[],connect(m){n.out.push(m);return m},disconnect(){},gain:param(),delayTime:param(),frequency:param(),Q:param(),pan:{value:0},threshold:{},ratio:{},attack:{},release:{},offset:param(),start(){},stop(){}};nodes.push(n);return n}
+  const node=kind=>()=>{const n={kind,out:[],connect(m){n.out.push(m);return m},disconnect(){},gain:param(),delayTime:param(),frequency:param(),Q:param(),pan:{value:0},threshold:{},knee:{},ratio:{},attack:{},release:{},offset:param(),start(){},stop(){}};nodes.push(n);return n}
   const previous=globalThis.AudioContext
   t.after(()=>{if(previous)globalThis.AudioContext=previous;else delete globalThis.AudioContext})
   globalThis.AudioContext=class{

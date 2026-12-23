@@ -17,7 +17,7 @@ function fakeAudio(t,start=10){
   let curveSets=0
   const node=()=>{
     const n={connect:x=>x,disconnect(){},gain:param(1),delayTime:param(0),frequency:param(0),Q:param(0),pan:param(0),
-      threshold:param(-24),ratio:param(12),attack:param(.003),release:param(.25),oversample:'none',
+      threshold:param(-24),knee:param(30),ratio:param(12),attack:param(.003),release:param(.25),oversample:'none',
       start(at){n.started=at},stop(at){n.stopped=at}}
     let curve=null
     Object.defineProperty(n,'curve',{get:()=>curve,set:v=>{curve=v;curveSets++}})

@@ -1270,6 +1270,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - find: Master volume
 - test: studio.browser.mjs :: Transpose lowers the whole scene, and opening a scene keeps the Master volume
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
+- test: mix.test.mjs :: Master volume comes last: it only scales, 100 is the safe most, and Night is gentler at every setting
+- test: studio.browser.mjs :: Loudness: no scene is faint, and none is too loud at full Master volume
 - test: engine.test.mjs :: shuffle preserves volume and isolates layers
 
 ## Visuals

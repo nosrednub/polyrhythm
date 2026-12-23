@@ -55,7 +55,7 @@ function context(t){
   }
   const node=(kind,source)=>()=>{
     const n={kind,connected:0,connect(x){n.connected++;return x},disconnect(){n.connected=0;n.disconnected=true},gain:param(1),delayTime:param(0),frequency:param(440),
-      playbackRate:param(1),Q:param(0),pan:param(0),offset:param(1),threshold:param(-24),ratio:param(12),attack:param(.003),release:param(.25),curve:null,type:'sine',buffer:null,
+      playbackRate:param(1),Q:param(0),pan:param(0),offset:param(1),threshold:param(-24),knee:param(30),ratio:param(12),attack:param(.003),release:param(.25),curve:null,type:'sine',buffer:null,
       start(at=0){n.started=at},stop(at=0){n.stopped=at}}
     if(source)sources.push(n)
     return n

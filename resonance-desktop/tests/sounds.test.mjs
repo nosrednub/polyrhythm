@@ -250,7 +250,7 @@ function fakeAudio(t){
   }
   const node=kind=>()=>{
     const n={kind,out:[],connect(x){n.out.push(x);return x},disconnect(){},gain:param(1),delayTime:param(0),frequency:param(440),
-      playbackRate:param(1),Q:param(0),pan:param(0),threshold:param(-24),ratio:param(12),attack:param(.003),release:param(.25),
+      playbackRate:param(1),Q:param(0),pan:param(0),threshold:param(-24),knee:param(30),ratio:param(12),attack:param(.003),release:param(.25),
       oversample:'none',curve:null,type:'sine',buffer:null,start(at){n.started=at},stop(at){n.stopped=at}}
     created.push(n)
     return n

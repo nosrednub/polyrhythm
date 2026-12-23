@@ -9,7 +9,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 - [Every sound in this scene](docs/FEATURES.md#sounds-overview--every-sound-in-this-scene) follows the shape picked in Layers, lists every other shape under its own heading, and has an S on each row to hear that part alone.
 - [Countdown tips](docs/FEATURES.md#timing-core--exact-alignments-and-countdowns) open with a tap or the keyboard, and show "with chords" and every voice that meets on a phone too.
 - [Transpose](docs/FEATURES.md#transpose--transpose-the-whole-scene): lower (or raise) everything you hear by a 3rd, 4th, 5th or octave.
-- [Master volume](docs/FEATURES.md#master-volume--master-volume) stays where you set it when you open another scene, and everything plays clearly louder (+6 dB) outside Night mode.
+- [Master volume](docs/FEATURES.md#master-volume--master-volume) stays where you set it when you open another scene. Everything plays far louder, about as loud as other music: the volume now comes after a guard that holds peaks, so 100% is the safe most. Slow scenes such as Daybreak, which were close to silent, are raised further.
 - [Listen before choosing](docs/FEATURES.md#sound-audition--listen-before-choosing): ▶ on a pad plays it at once on a slow phone, instead of after everything else has rendered.
 - [Record what I play](docs/FEATURES.md#pieces-record--record-what-i-play-take-keep-as-piece-and-export-midi-file): in Pieces, record your MIDI keyboard with its exact timing, keep a take as the scene's piece or export it as a MIDI file.
 - [Name held chords](docs/FEATURES.md#pieces-view--score-wheel-ground-clock-timeline-plate-and-seeds): the chord you are holding, such as Dm7/F, appears quietly on the stage.

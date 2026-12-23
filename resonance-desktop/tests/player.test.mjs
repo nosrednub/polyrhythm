@@ -16,7 +16,7 @@ test('portable build initializes, animates and schedules using browser doubles',
    return elements.get(q)
  }
  const param={setTargetAtTime:noop,setValueAtTime:noop,linearRampToValueAtTime:noop,exponentialRampToValueAtTime:noop,cancelScheduledValues:noop,setValueCurveAtTime:noop}
- const node=()=>({connect:x=>x,disconnect:noop,gain:{...param},ratio:{...param},threshold:{...param},attack:{...param},release:{...param},pan:{},delayTime:{...param},frequency:{...param},Q:{...param},playbackRate:{...param},start(){starts++},stop:noop})
+ const node=()=>({connect:x=>x,disconnect:noop,gain:{...param},ratio:{...param},threshold:{...param},knee:{...param},attack:{...param},release:{...param},pan:{},delayTime:{...param},frequency:{...param},Q:{...param},playbackRate:{...param},start(){starts++},stop:noop})
  class AudioContext{
    currentTime=0;state='running';sampleRate=8000
    createBiquadFilter=node;createGain=node;createConvolver=node;createDelay=node;createStereoPanner=node;createDynamicsCompressor=node;createWaveShaper=node;createOscillator=node;createBufferSource=node

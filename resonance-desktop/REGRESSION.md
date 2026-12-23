@@ -329,6 +329,16 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 - **README** has a new screenshot, `docs/screenshots/pendulum-garden.jpg` (`npm run screenshots -- pendulum-garden`).
 - **Portable player.** `scripts/player.mjs` bundles the new modules; the committed `Resonance-Player.html` is rebuilt by CI.
 
+## Loudness (2026-12-23)
+
+The user reported three times that Resonance was far too quiet. Measured with `node scripts/mixer.mjs --scenes all` (BS.1770, gated), scenes averaged about -34 LUFS at their stored volume and Daybreak -46; other music is around -14. No earlier change had lowered it. Every scene now sounds different in level on purpose:
+
+- **Master volume is last.** The mix meets the limiter at one level (`drive`), then a peak guard and the ceiling, then the volume (`outLevel`). It was before the limiter, so turning it up changed the sound and never got loud. The stored numbers are unchanged and mean more: 55 is about 14 dB louder, 100 about 11 dB. At 100 scenes average -16, the loudest 3 s of any is -11 and peaks stay under .8.
+- **Slow scenes.** `slowBalance` raises the strikes of individual-voice scenes under two strikes a second, by up to 6 dB. Scenes of a few voices keep their level.
+- **Unfold** starts from fuller levels (first parts .9, bed .7, a joining part .5; were .5, .25 and .3), so the opening is heard. It still only quietens.
+- **Night** follows the same chain on a lower, straight slider, so it rises with the rest and stays gentler than day at every setting.
+- Scores, notes, strike velocities, MIDI out, fixtures and goldens are unchanged.
+
 ## Unfold and built-in preset: Daybreak (2026-12-23)
 
 A deliberate addition: a whole-scene setting (`src/engine/unfold.ts`) and one scene that uses it. What it does is in [docs/FEATURES.md](../docs/FEATURES.md) (UNFOLD).

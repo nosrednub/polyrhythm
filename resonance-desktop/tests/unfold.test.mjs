@@ -94,7 +94,7 @@ test('Unfold is saved, shared and checked; a shape layer never holds one',()=>{
 
 test('Unfold: the bass and pad rise and fall with the voices and never pass their full level',()=>{
   const p=unfoldPlan(daybreak),K=p.units.length-1,K1=p.enter[K],K2=p.leave[K]
-  assert.equal(unfoldBed(daybreak,0),.25)
+  assert.equal(unfoldBed(daybreak,0),.7)
   assert.equal(unfoldBed(daybreak,(K1+K2)/2),1)
   assert.deepEqual(unfoldBends(daybreak,0,p.length+1),[K1,K2,p.length])
   let last=0
@@ -111,7 +111,7 @@ test('Unfold: the bass and pad rise and fall with the voices and never pass thei
   const soft=bed(daybreak),full=bed(plain(daybreak)),peak=Math.max(...full.map(r=>r[0])),at=t=>soft.filter(r=>near(r[1],t)).map(r=>r[0])
   assert.ok(soft.length>full.length&&Math.max(...soft.map(r=>r[0]))<=peak+1e-12)
   assert.ok(near(Math.max(...at(K1*60/playbackBpm(daybreak))),peak),'full as the last voices join')
-  assert.ok(near(Math.max(...at(p.length*60/playbackBpm(daybreak))),peak/4),'a quarter at the end')
+  assert.ok(near(Math.max(...at(p.length*60/playbackBpm(daybreak))),peak*.7),'softer at the end, still heard')
 })
 
 test('Unfold on the timeline: its marks and what comes next, in words',()=>{
@@ -135,5 +135,5 @@ test('Daybreak: three soft notes, each group the same three turns faster, calm w
   }
   assert.equal(analyze(daybreak).seconds,480)
   const end=crossings(daybreak,p.leave[1]+1,p.length-1e-6)
-  assert.ok(end.length&&end.every(h=>h.i<3&&note(daybreak,h.i,h.k,h.beat).velocity<.75*note(plain(daybreak),h.i,h.k,h.beat).velocity))
+  assert.ok(end.length&&end.every(h=>h.i<3&&note(daybreak,h.i,h.k,h.beat).velocity<.99*note(plain(daybreak),h.i,h.k,h.beat).velocity))
 })

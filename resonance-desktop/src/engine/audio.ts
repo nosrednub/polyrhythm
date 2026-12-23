@@ -1,7 +1,7 @@
 import {artClock,artLayers,soloShapes,voiceSolo,type ArtLayer} from './art.ts'
 import {population,gateCount} from './ensemble.ts'
 import {chordWindow,playbackBpm,clearMix,bassPatches,note,chordAt,chordLength,maxVoices,type Layer,type Score,heard,heardBed} from './score.ts'
-import {crossings,retraces,cycleBeats,startBeat,type Crossing} from './rhythm.ts'
+import {crossings,retraces,cycleBeats,startBeat,rate,type Crossing} from './rhythm.ts'
 import {unfoldBed,unfoldBends} from './unfold.ts'
 import {talkLayer,talkPart,talkReleaseAt} from './voice.ts'
 import {penLayer,penPart} from './harmonograph.ts'
@@ -115,6 +115,18 @@ export function strikeNotes(plan:ReturnType<typeof strikePlan>){
 export function voiceBalance(n:number){
   return n<=30?Math.sqrt(7/n):Math.sqrt(7/30)*30/n
 }
+// Voices that strike seldom play up to twice as loud, so a slow scene is heard as well as a busy one:
+// under two strikes a second in all, each half as many adds 3 dB. Scenes of a few voices are strong already. By score, as trigger() reads it for every strike.
+const slowMemo=new WeakMap<Score,number>()
+export function slowBalance(s:Score){
+  let v=slowMemo.get(s)
+  if(v===undefined){
+    let a=0
+    for(let i=0;i<s.count;i++)if(!s.layers[i].muted)a+=rate(s,i)
+    slowMemo.set(s,v=Math.max(1,Math.min(2,1.2/voiceBalance(s.count),Math.sqrt(2/Math.max(.1,a*playbackBpm(s)/60)))))
+  }
+  return v
+}
 // The slow beating of a sustained bass patch's oscillators: [harmonic, Hz off, level, pan]. Drawbar
 // organ has the faint chorus of the struck Drawbar Organ; Low strings a second desk, spread wider.
 const bassBeats:Partial<Record<keyof typeof bassPatches,[number,number,number,number][]>>={
@@ -197,7 +209,8 @@ export class Mixer {
   bedWaits:{ready():boolean;join(now:number):void}[]=[]
   bedStats={loops:0,fallbacks:0}
   output=this.ctx.createDynamicsCompressor()
-  // Louder after the limiter (+6 dB), so the balance and the limiter's work stay as they were. Night plays at 1.
+  // The listener's Master volume, last (outLevel): the sound and its loudest point are
+  // the same at every setting, and 100 is as loud as the app gets.
   makeup=this.ctx.createGain()
   // A static safety ceiling after the limiter: identity below 0.9, a soft shoulder
   // above, so a large coincidence can never exceed full scale.
@@ -245,9 +258,16 @@ export class Mixer {
     this.warmth.curve=null
     this.warmth.oversample='2x'
     this.ceiling.curve=ceilingCurve()
-    this.makeup.gain.value=loudness
+    this.makeup.gain.value=0
+    // Peaks the limiter's soft knee lets through (a whole scene landing at once) are held here.
+    const guard=a.createDynamicsCompressor()
+    guard.threshold.value=-6
+    guard.knee.value=0
+    guard.ratio.value=20
+    guard.attack.value=.001
+    guard.release.value=.12
     this.ceiling.oversample='none'
-    this.bus.connect(this.master).connect(this.shaperGate).connect(this.warmth).connect(limiter).connect(this.makeup).connect(this.ceiling).connect(a.destination)
+    this.bus.connect(this.master).connect(this.shaperGate).connect(this.warmth).connect(limiter).connect(guard).connect(this.ceiling).connect(this.makeup).connect(a.destination)
     this.notes.connect(this.transport).connect(this.bus)
     // Chrome stops processing a node once every input has ended and skips the gain events that
     // pass meanwhile: after a hard stop the notes gate missed its reopen and stayed shut whenever
@@ -329,6 +349,7 @@ export class Mixer {
     }
     this.air.gain.setTargetAtTime(level*.002,a.currentTime,.08)
   }
+  volume=-1
   mix(s:Score,muted:boolean){
     const t=this.ctx.currentTime
     this.notesLevel=(s.notesLevel??clearMix.notesLevel)/100
@@ -344,7 +365,8 @@ export class Mixer {
     this.echo.gain.setTargetAtTime(s.delay*.005,t,.035)
     this.retimeEcho((s.echoTime??375)/1000,t)
     this.filter.frequency.setTargetAtTime(s.tone??5500,t,.06)
-    this.master.gain.setTargetAtTime(muted?0:s.volume*.006,t,.018)
+    this.master.gain.setTargetAtTime(muted?0:drive,t,.018)
+    if(this.volume!==s.volume){this.volume=s.volume;this.makeup.gain.setTargetAtTime(outLevel(s.volume,!!this.night),t,.018)}
     this.resonate(s,t)
     this.wet.gain.setTargetAtTime(s.space*.008,t,.035)
     this.depth(s,t)
@@ -836,7 +858,7 @@ export class Mixer {
     }
     const density=s.ensemble?population(s.ensemble)*gateCount(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
     // A Conversation's level never depends on the voices it keeps for another arrangement.
-    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.conversation||s.harmonograph||s.piece?8:s.count)
+    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):s.conversation||s.harmonograph||s.piece?voiceBalance(8):voiceBalance(s.count)*slowBalance(s)
     const oscillator=({ratio,amp,length,instrument}:Part)=>{
       const o=a.createOscillator(),g=a.createGain()
       o.type=legacyWaves[instrument]??'sine'
@@ -1093,7 +1115,7 @@ export class Mixer {
     const a=this.ctx,t=a.currentTime
     this.night=sound
     hold(this.makeup.gain,t)
-    this.makeup.gain.setTargetAtTime(sound?1:loudness,t,.5)
+    this.makeup.gain.setTargetAtTime(outLevel(Math.max(0,this.volume),!!sound),t,.5)
     this.guard.reset()
     let n=this.nightChain
     if(n?.timer){n.timer.onended=null;try{n.timer.stop(t)}catch{/* not started */}n.timer=undefined}
@@ -1258,7 +1280,10 @@ function envelopeLevel([,peak,level,end]:[number,number,number,number],now:numbe
   if(now>=end||level<=1e-5)return 0
   return level*(1e-5/level)**((now-peak)/(end-peak))
 }
-const loudness=2
+// The mix meets the limiter at one level (drive), and Master volume (0-100) follows it. Night's
+// slider is lower and straight, so its low settings stay gentle.
+const drive=2.4
+export function outLevel(volume:number,night=false){return night?volume/100*.5:.85*(volume/100)**.75}
 function ceilingCurve(){
   const curve=new Float32Array(4097)
   for(let i=0;i<curve.length;i++){

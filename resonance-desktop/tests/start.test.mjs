@@ -25,7 +25,7 @@ test('startContext reports a slow resume, a refusal and a context left interrupt
 function fakeAudio(t,{start}){
   const param=()=>({value:0,setTargetAtTime(){},cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setValueCurveAtTime(){}})
   const node=()=>({connect:n=>n,disconnect(){},gain:param(),delayTime:param(),frequency:param(),Q:param(),pan:param(),
-    threshold:param(),ratio:param(),attack:param(),release:param(),start(){},stop(){}})
+    threshold:param(),knee:param(),ratio:param(),attack:param(),release:param(),start(){},stop(){}})
   const contexts=[]
   const previous=globalThis.AudioContext,hadWindow='window' in globalThis
   t.after(()=>{

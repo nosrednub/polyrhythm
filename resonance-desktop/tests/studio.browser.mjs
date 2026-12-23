@@ -1823,6 +1823,20 @@ test('Sound quality: rendered chord beds match the oscillators\' level, with no 
   }
   for(const r of dense)assert.ok(r.peak>.02&&r.peak<.9,JSON.stringify(r))
 })
+// Whole scenes through the real player, rendered offline (window.scene in scripts/mixer.html; `node
+// scripts/mixer.mjs --scenes all` prints every one). At the top of Master volume the busiest stay below
+// the loudest calm music and never clip; the quietest is still easy to hear.
+test('Loudness: no scene is faint, and none is too loud at full Master volume',async t=>{
+  const page=await browser.newPage()
+  t.after(()=>page.close())
+  await page.goto(new URL('scripts/mixer.html',server.resolvedUrls.local[0]).href)
+  await page.waitForFunction(()=>window.ready)
+  for(const name of ['Northern Lights','Quiet Symmetry','Low Tide','Daybreak','Prelude in C']){
+    const r=await page.evaluate(n=>window.scene(n,{seconds:12,volume:100}),name),at=JSON.stringify(r)
+    assert.ok(r.loudest<=-9&&r.peak<=.85,at)
+    assert.ok(r.lufs>=-22,at)
+  }
+})
 // Everything the studio keeps between visits: local storage and the saved presets.
 export async function stored(page){
   return page.evaluate(async()=>{
