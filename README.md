@@ -30,7 +30,7 @@ Lost? Press **/** and type what you want, such as "slower", "bass" or "camera". 
 
 ## Scenes and arrangements
 
-The studio has twenty-two built-in scenes (Composition, top left; Scene on phones). A few to start with:
+The studio has twenty-five built-in scenes (Composition, top left; Scene on phones). A few to start with:
 
 - **Long Arc**: thirty voices on Lissajous curves that separate and meet again over one hour.
 - **Still Water**: four orbits making 2, 3, 4 and 5 turns in 48 seconds, over a low root and a soft pad.
@@ -41,12 +41,13 @@ The studio has twenty-two built-in scenes (Composition, top left; Scene on phone
 - **Pendulum Garden**: a Harmonograph. Damped pendulums draw with three pens; each drawing is one chord.
 - **Singing Sand**: fourteen voices on Plate. Sand gathers on the lines of the patterns just struck and blooms into one figure when the voices meet ([notes](docs/compositions/singing-sand.md)).
 - **Sunflower**: eight voices on Seeds, on every Fibonacci number from 3 to 89. Each strike drops a seed a golden angle round from the last, and the sunflower head is whole when the voices meet ([notes](docs/compositions/sunflower.md)).
+- **Venus Rose** and **Resonant Chain**: planets on Orrery. Venus orbits 13 times while Earth orbits 8, so the line between them weaves a five-petal rose and their conjunctions trace a pentagram; Resonant Chain plays the seven planets of TRAPPIST-1 on their chain of ratios ([notes](docs/compositions/orrery.md)).
 - **Sixfold**: repeating groups, a phrase copied around a path with gentle drift.
 - **Five · Seven · Eleven** and **Three against Two**: classic polyrhythms you can hear clearly.
 
 Every scene is one of four arrangements, chosen on the left. Each keeps its own edits, so you can switch back at any time.
 
-- **Individual voices**: every voice has its own speed. Nine views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes, Plate and Seeds.
+- **Individual voices**: every voice has its own speed. Ten views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes, Plate, Seeds and Orrery.
 - **Repeating groups**: a short phrase copied around a path (Circle, Polygon, Star, Petals or Pendulum), in 2D or 3D.
 - **Conversation** (the Iris tile): rings turn round a vertical line, and a voice sings only where enough of them cross it together.
 - **Harmonograph** (the Rosette tile): pens on damped pendulums draw slowly turning figures and ring where they cross the centre lines.
@@ -56,6 +57,9 @@ Every scene is one of four arrangements, chosen on the left. Each keeps its own 
 
 ![Sunflower on the Seeds view](docs/screenshots/sunflower.jpg)
 *Sunflower on Seeds, 26 seconds before the reunion. Each strike has dropped a seed a golden angle round from the last, low notes near the centre and high notes near the rim. When all eight voices meet, the head is whole.*
+
+![Venus Rose on the Orrery view](docs/screenshots/venus-rose.jpg)
+*Venus Rose on Orrery, half a minute before the reunion. Faint lines join Earth to Venus and Mercury as they move. The five points where Venus and Earth lined up with the Sun are joined in turn, the pentagram of Venus, and the figure closes when all the planets meet.*
 
 ![Between the Words: a Conversation of rings round a vertical line](docs/screenshots/between-the-words.jpg)
 *Between the Words, a Conversation: twelve rings turn round the iris, and the voice sings only where enough of them cross the line together. Each note is a seed on the spiral, over a faint lattice of chords. Rhythm shows Rings, Agreement and how long a conversation lasts.*

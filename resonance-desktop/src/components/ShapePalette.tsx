@@ -3,7 +3,7 @@ import type {Geometry,Score} from '../engine/score.ts'
 import {conversationDefaults} from '../engine/iris.ts'
 import {harmonographDefaults} from '../engine/pendulum.ts'
 
-const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes','Plate','Seeds']
+const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes','Plate','Seeds','Orrery']
 const tau=Math.PI*2
 function loop(f:(a:number)=>number[],segments=96){
   return Array.from({length:segments+1},(_,j)=>f(j*tau/segments).join(',')).join(' ')
@@ -30,6 +30,10 @@ export function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'|'Rosette'}){
       // A sunflower head: seeds on a golden-angle spiral, the newest one lit.
       case 'Seeds':return <>{Array.from({length:34},(_,n)=>{const r=2.7*Math.sqrt(n+.5),a=n*2.39996-Math.PI/2
         return <circle key={n} cx={(r*Math.cos(a)).toFixed(2)} cy={(r*Math.sin(a)).toFixed(2)} r="1.05" strokeWidth="0" fill="currentColor"/>})}{dot(2.7*Math.sqrt(33.5)*Math.cos(33*2.39996-Math.PI/2),2.7*Math.sqrt(33.5)*Math.sin(33*2.39996-Math.PI/2))}</>
+      // Two orbits round a star, and the lines Venus and Earth weave between them (13:8 turns).
+      case 'Orrery':return <><circle r="15" strokeWidth="1"/><circle r="10.8" strokeWidth="1"/><path strokeWidth=".45" d={Array.from({length:40},(_,k)=>{
+        const a=tau*13*k/40,b=tau*8*k/40
+        return 'M'+(10.8*Math.sin(a)).toFixed(2)+' '+(-10.8*Math.cos(a)).toFixed(2)+'L'+(15*Math.sin(b)).toFixed(2)+' '+(-15*Math.cos(b)).toFixed(2)}).join('')}/>{dot(0,0)}{dot(0,-10.8)}{dot(0,-15)}</>
       case 'Circle':return <><circle r="15"/>{dot(0,-15)}{dot(15,0)}{dot(0,15)}{dot(-15,0)}</>
       case 'Polygon':return <><polygon points={loop(a=>[16*Math.cos(a),16*Math.sin(a)],8)}/>{dot(0,-16)}</>
       case 'Petals':return <polygon points={loop(a=>{const r=12+4*Math.cos(6*a);return [r*Math.cos(a),r*Math.sin(a)]})}/>

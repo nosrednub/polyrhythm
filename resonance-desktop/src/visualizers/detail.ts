@@ -32,7 +32,9 @@ export const detailCaps={
   grains:[6000,4000,2500,1200],plateGrid:[96,80,64,48],plateGlows:[4,3,2,1],
   // Seeds: whether the gold lattice between seeds and the faint sockets of the head are drawn
   // (the seeds themselves always are).
-  seedLines:[true,true,false,false],seedSockets:[true,true,true,false]
+  seedLines:[true,true,false,false],seedSockets:[true,true,true,false],
+  // Orrery: the most woven lines drawn at once, over every pair.
+  orreryLines:[6000,4000,2500,1200]
 }
 export const detailSetting={mode:readDetail()}
 export function readDetail():DetailMode{

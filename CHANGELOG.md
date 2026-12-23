@@ -4,6 +4,8 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-22)
 
+- [Orrery](docs/FEATURES.md#views--individual-views): a new view where each voice is a planet on a Kepler orbit and lines between them weave a rose that closes at the full alignment; [Weave and Weave fade](docs/FEATURES.md#orrery-weave--weave-and-weave-fade-orrery) choose the pairs and how long lines stay.
+- [Venus Rose and Resonant Chain](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): built-in Orrery scenes on the 13:8 Venus–Earth cycle and the TRAPPIST-1 resonant chain.
 - [Seeds](docs/FEATURES.md#views--individual-views): a new view where the voices grow a sunflower head, a seed a strike on one golden-angle spiral.
 - [Sunflower](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in Seeds scene of eight voices on Fibonacci turns.
 - [Plate](docs/FEATURES.md#views--individual-views): a new view where sand gathers on the lines of a ringing plate.

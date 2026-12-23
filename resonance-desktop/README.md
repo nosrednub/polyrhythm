@@ -37,7 +37,7 @@ The long tabs (Rhythm, Parts, Music, Mix, Visuals) open with a **Jump to** row: 
 
 ## Scenes and arrangements
 
-The studio has twenty-three built-in scenes under **Composition** (top left; the Scene panel on phones). Every scene is one of four arrangements, chosen on the left: **Individual voices** (nine views), **Repeating groups** (five paths), **Conversation** (the Iris tile) and **Harmonograph** (the Rosette tile).
+The studio has twenty-five built-in scenes under **Composition** (top left; the Scene panel on phones). Every scene is one of four arrangements, chosen on the left: **Individual voices** (ten views), **Repeating groups** (five paths), **Conversation** (the Iris tile) and **Harmonograph** (the Rosette tile).
 
 Choose a composition on the left. Click a shape to open its Visuals controls. For individual voices, the same trigger editor is available in Visuals and Rhythm. For repeating groups, use Visuals to set travel and camera, Rhythm to shape the phrase and Music to choose the chord cue. Click an arrangement heading to return to its last shape without leaving the current editor.
 
@@ -56,6 +56,7 @@ Choose **Individual voices** for independent rhythms and triggers or **Repeating
 - **A harmonograph.** Choose **Pendulum Garden** and press Play. Follow one pen's line: it rings its low note where it crosses the vertical line and its high note at the horizontal one. In Visuals try Line fade **Whole drawing** or **Symmetry**.
 - **A singing plate.** Choose **Singing Sand** and press Play. Each wheel plays as it touches the plate, and the sand runs to the lines of the pattern it rings: low notes draw simple figures, high notes intricate ones. Every four minutes all fourteen meet and the plate blooms. Try **Plate** in View with any scene.
 - **A sunflower.** Choose **Sunflower** and press Play. Its eight voices turn on every Fibonacci number from 3 to 89. Each strike drops a seed a golden angle (137.5°) round from the last, low notes near the centre, high notes near the rim, so a sunflower head fills in over four minutes. When all eight meet the head is whole and blooms, then breathes out and starts again. Try **Seeds** in View with any scene.
+- **An orrery.** Choose **Venus Rose** and press Play. Each voice is a planet on its own orbit, sized by Kepler's law. Faint lines join Earth to Venus and Mercury as they move, and over four minutes they weave a five-petal rose; each time Venus and Earth line up with the Sun the bass strikes, the chord changes and a point of the pentagram lights. In Visuals try **Weave** All pairs, or choose **Resonant Chain** for the seven planets of TRAPPIST-1. Try **Orrery** in View with any scene.
 - **A breath.** Choose Many Voices, One Breath: 48 voices on Spokes, six arms of one pendulum wave round the centre. In Visuals turn on **Chains** to thread each group on one line, or set Pitch layout to **Speed order**.
 
 ## Shuffle, Randomize and New scene
@@ -202,7 +203,7 @@ Each repeating layer has a path and motif. Groups × copies × notes supports up
 
 ## Visuals
 
-Visuals switches between the nine views during playback. Seeds grows a sunflower head, each strike a seed on one golden-angle spiral. Plate rings a square plate in each struck voice's pattern and draws its sand on the pattern's still lines. A pendulum sounds on its rightward center crossing. The ripple view places voices at fixed locations and draws waves on strikes. Nebula, Circuits and Liquid expand the palettes.
+Visuals switches between the ten views during playback. Orrery makes each voice a planet whose lines weave a rose that closes at the full alignment. Seeds grows a sunflower head, each strike a seed on one golden-angle spiral. Plate rings a square plate in each struck voice's pattern and draws its sand on the pattern's still lines. A pendulum sounds on its rightward center crossing. The ripple view places voices at fixed locations and draws waves on strikes. Nebula, Circuits and Liquid expand the palettes.
 
 - **Pitch layout** (Visuals, both arrangements): **Low inside → high outside** (default) puts low notes on inner orbits, short pendulums, left strings, small figures, centre pools and inner group lanes; **High inside → low outside** flips it; **Voice order** keeps the voice numbers; **Speed order · fastest inside** (Individual voices) draws the fastest voice on the inner lane and each lane out a little slower, one wave like a row of pendulums, and says when that mixes the pitches. Only the drawing changes, never the timing.
 - **Copies share rings** (Visuals, Individual voices; off by default): voice groups that are copies of each other (the same speeds, such as the rotated arms of a Shuffle v5 scene) draw on one set of rings, rods or strings, so their arms sit at equal distances and turn as true rotations. Ripples keeps a pool for each voice. Drawing only.
@@ -343,7 +344,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/engine/audio.ts owns the Web Audio graph, transport, lookahead scheduler and audition.
 - src/engine/storage.ts holds the IndexedDB adapter.
 - src/visualizers/orbits.ts draws directly on Canvas 2D using the audio clock. Animation does not issue React state updates per frame.
-- src/visualizers/lanes.ts places each voice's lane per view (spokeLanes, plateLanes, seedLanes); src/visualizers/plate.ts draws the Plate view: its modes, the sand field (a pure function of the scene and the beat) and the nodal lines; src/visualizers/seeds.ts draws the Seeds view: the head, its lattice and the glow, from each voice's phase; src/visualizers/detail.ts holds the Detail caps.
+- src/visualizers/lanes.ts places each voice's lane per view (spokeLanes, plateLanes, seedLanes, orreryLanes); src/visualizers/plate.ts draws the Plate view: its modes, the sand field (a pure function of the scene and the beat) and the nodal lines; src/visualizers/seeds.ts draws the Seeds view: the head, its lattice and the glow, from each voice's phase; src/visualizers/orrery.ts draws the Orrery view: the star, the woven lines and the conjunctions, from each voice's phase; src/visualizers/detail.ts holds the Detail caps.
 - scripts/player.html and scripts/player.mjs produce the dependency-free player. Keep engine imports on single lines and module-level names unique for this small packaging script.
 - src/components/Feel.tsx and src/engine/macros.ts own the Feel dials and moods.
 - src/panels.ts keeps which desktop side panels are hidden (`resonance.panels.v1`); App.tsx applies it as the rail-hidden and editor-hidden classes.

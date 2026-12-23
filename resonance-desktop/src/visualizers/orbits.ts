@@ -8,10 +8,11 @@ import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,audible,playsStep} from '../engine/score.ts'
 import {crossings,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,returnLead,phase,figureReturn,cycleBeats,since,turnPlaces} from '../engine/rhythm.ts'
 import type {Player} from '../engine/audio.ts'
-import {voiceLanes,spokeLanes,plateLanes,seedLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
+import {voiceLanes,spokeLanes,plateLanes,seedLanes,orreryLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
 import {DetailGovernor,detailCaps} from './detail.ts'
 import {drawPlate,plateRecent,type PlateCache} from './plate.ts'
 import {drawSeeds} from './seeds.ts'
+import {drawOrrery} from './orrery.ts'
 
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement){
   const view=canvas.ownerDocument?.defaultView
@@ -100,7 +101,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   const forecasts=new Map<number,{list:Crossing[];until:number;previous:number;source:Player['score']}>()
   let auditionPoints:number[][]=[]
   // Plate: each layer's window of strikes, kept between frames (plate.ts plateRecent).
-  const plateCaches=new Map<number,PlateCache>(),seedCaches=new Map<number,PlateCache>()
+  const plateCaches=new Map<number,PlateCache>(),seedCaches=new Map<number,PlateCache>(),orreryCaches=new Map<number,PlateCache>()
   // Night (not captures): a lower frame rate, softer strike flashes, an optional black
   // background, and no drawing at all once its timer has faded the picture to black.
   let flash=1,drawn=-Infinity
@@ -206,6 +207,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     if(forecasts.size>stack.length)for(const key of forecasts.keys())if(!stack.some(a=>a.id===key))forecasts.delete(key)
     if(plateCaches.size>stack.length)for(const key of plateCaches.keys())if(!stack.some(a=>a.id===key))plateCaches.delete(key)
     if(seedCaches.size>stack.length)for(const key of seedCaches.keys())if(!stack.some(a=>a.id===key))seedCaches.delete(key)
+    if(orreryCaches.size>stack.length)for(const key of orreryCaches.keys())if(!stack.some(a=>a.id===key))orreryCaches.delete(key)
     for(const art of stack){
       if(art.hidden)continue
       const layer=artClock(s,art)
@@ -284,14 +286,20 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const k=crowd(s.count),steps=(n:number)=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
     // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels;
-    // Seeds on its runs of the sunflower's spiral.
-    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
+    // Seeds on its runs of the sunflower's spiral; Orrery on its Kepler orbits.
+    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R):viewMode==='Orrery'?orreryLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
     // Seeds: the sunflower head, under the voices, from each voice's phase.
     // The glow follows the strikes the audio plays (the same window of strikes Plate keeps).
     if(viewMode==='Seeds'&&lanes){
       const cache=plateRecent(s,b,seedCaches.get(art),shown())
       seedCaches.set(art,cache)
       drawSeeds(c,s,b,R,lanes,pal,flash,cache.hits,detail)
+    }
+    // Orrery: the star, the woven lines and the conjunctions, under the orbits and planets.
+    if(viewMode==='Orrery'&&lanes){
+      const cache=plateRecent(s,b,orreryCaches.get(art),shown())
+      orreryCaches.set(art,cache)
+      drawOrrery(c,s,b,R,lanes,pal,flash,cache.hits,detail)
     }
     // Plate: the plate and its sand, under the wheels, from the strikes the audio plays.
     if(viewMode==='Plate'&&lanes){
@@ -643,7 +651,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     }
     function planet(i:number){
       const [x,y]=points[i]
-      const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)*(lanes?.[i].bass?1:k)
+      const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)*(lanes?.[i].bass?1:k)*(viewMode==='Orrery'?1.35:1)
       const heavy=lanes?.[i].bass
       if(heavy){
         // Bass bodies are two and a half to three times wider, pale and

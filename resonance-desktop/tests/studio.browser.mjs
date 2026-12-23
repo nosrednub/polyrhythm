@@ -319,7 +319,7 @@ test('View rhythm dials on Orbits, Ripples, Cascade and Lissajous move the strik
   const off=await score()
   assert.equal(strikes(off),strikes({...off,trigger:'Top'}))
 })
-test('all nine individual views, five trigger choices, typed rhythms and instrument menus are reachable',async t=>{
+test('all ten individual views, five trigger choices, typed rhythms and instrument menus are reachable',async t=>{
   const {page,click,field,score}=await studio(t,'Still Water')
   await page.locator('summary').filter({hasText:'Rhythm'}).click()
   await page.getByLabel('Turns pattern',{exact:true}).fill('5 7 11')
@@ -330,7 +330,7 @@ test('all nine individual views, five trigger choices, typed rhythms and instrum
     assert.equal((await score()).trigger,mode)
   }
   await click('Visuals')
-  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds']){
+  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Orrery']){
     await field('View').selectOption(view)
     assert.equal((await score()).view,view)
   }
@@ -465,7 +465,7 @@ test('palette opens the requested editor and preserves both arrangements across 
   }
   await click('3D')
   const pattern=await score()
-  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Pendulums']){
+  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Orrery','Pendulums']){
     await click('Choose '+view)
     assert.equal((await score()).view,view)
   }
@@ -740,6 +740,52 @@ test('Seeds: choose it, play, the strikes drop seeds on the head, and it survive
   await page.waitForFunction(()=>window.__resonance?.counters().seeds.frames>0)
   assert.equal((await score()).view,'Seeds')
   assert.equal(await button('Choose Seeds').getAttribute('aria-pressed'),'true')
+})
+// Orrery (docs/FEATURES.md, VIEWS and ORRERY-WEAVE): planets on Kepler orbits weave lines between them.
+test('Orrery: choose it, play, the planets weave, Weave and Weave fade are kept, and it survives a reload',async t=>{
+  // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
+  const {page,click,button,field,score}=await studio(t,'Still Water',()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  await page.goto(page.url().split('?')[0]+'?debug')
+  const voices=(await score()).layers
+  // Weave shows only on Orrery.
+  await click('Visuals')
+  assert.equal(await field('Weave').count(),0)
+  await click('Choose Orrery')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view==='Orrery')
+  assert.deepEqual((await score()).layers,voices,'only the view changes')
+  assert.equal(await button('Choose Orrery').getAttribute('aria-pressed'),'true')
+  const drawn=()=>page.evaluate(()=>window.__resonance.counters().orrery)
+  await page.waitForFunction(()=>window.__resonance?.counters().orrery.frames>0)
+  // Still Water: four melody voices, three neighbouring pairs.
+  assert.equal((await drawn()).pairs,3)
+  await click('Play')
+  await button('Pause').waitFor()
+  // The lines add up as the scene moves on.
+  await page.evaluate(()=>{window.skew+=4})
+  await page.waitForFunction(()=>window.__resonance.counters().orrery.lines>0)
+  const before=(await drawn()).lines
+  await page.evaluate(()=>{window.skew+=10})
+  await page.waitForFunction(from=>window.__resonance.counters().orrery.lines>from,before)
+  await click('Pause')
+  await field('Weave').selectOption('All pairs')
+  await page.waitForFunction(()=>window.__resonance.counters().orrery.pairs===6)
+  await field('Weave fade').selectOption('Short')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].orrery?.fade==='Short')
+  assert.deepEqual((await score()).orrery,{weave:'All pairs',fade:'Short'})
+  // Back to the defaults stores nothing.
+  await field('Weave').selectOption('Neighbours')
+  await field('Weave fade').selectOption('Whole cycle')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].orrery===undefined)
+  await field('Weave').selectOption('With the outermost')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].orrery?.weave==='With the outermost')
+  await page.reload()
+  await page.waitForFunction(()=>window.__resonance?.counters().orrery.frames>0)
+  assert.equal((await score()).view,'Orrery')
+  assert.deepEqual((await score()).orrery,{weave:'With the outermost'})
+  assert.equal(await button('Choose Orrery').getAttribute('aria-pressed'),'true')
 })
 // Conversation (docs/FEATURES.md, CONVERSATION-ARRANGEMENT): the third arrangement keeps the others.
 test('Conversation: choose it, play, watch the notes said grow, and it survives a reload',async t=>{

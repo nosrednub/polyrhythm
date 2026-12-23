@@ -6,7 +6,7 @@ import {randomVersions,validRandomOptions} from './randomOptions.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
 import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns,ringFamilies} from './iris.ts'
 import {penParts,maxPens,ratioSets,strikeModes,lineFades,penSymmetries} from './pendulum.ts'
-import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
+import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,orreryWeaves,orreryFades,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
 
 const prefix='resonance.library.v1.'
 const valid=(v:unknown,min=0,max=100)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
@@ -47,6 +47,8 @@ export function validateScore(s:Score):Score{
   check(s.scaleFollowsChord===undefined||typeof s.scaleFollowsChord==='boolean')
   check(s.start===undefined||startChoices.includes(s.start))
   check(s.chains===undefined||typeof s.chains==='boolean')
+  check(s.orrery===undefined||s.orrery&&typeof s.orrery==='object'&&!Array.isArray(s.orrery)&&Object.keys(s.orrery).every(k=>k==='weave'||k==='fade')&&
+    (s.orrery.weave===undefined||orreryWeaves.includes(s.orrery.weave))&&(s.orrery.fade===undefined||orreryFades.includes(s.orrery.fade)))
   check(s.melodyShape===undefined||melodyShapes.includes(s.melodyShape))
   check(s.discoveryVersion===undefined||[1,2,3,4,5,6,7].includes(s.discoveryVersion))
   check(s.cleanLadder===undefined||typeof s.cleanLadder==='boolean')

@@ -205,6 +205,25 @@ const shots={
     await ui.speed('1×')
     await ui.page.waitForTimeout(1500)
   },
+  // Venus Rose on Orrery about 20 s before the reunion: the five-petal rose woven and four of the
+  // five conjunctions of the pentagram joined. 32× gets there; 1× for the last moment keeps the
+  // frame steady.
+  'venus-rose':async ui=>{
+    await ui.scene('Venus Rose')
+    const s=await ui.score()
+    if(s.view!=='Orrery')throw Error('Venus Rose should open on Orrery')
+    await ui.tab('Visuals')
+    await ui.speed('32×')
+    await ui.play(5)
+    // Wait on the Full alignment readout itself, so a busy machine still reaches the moment.
+    await ui.page.waitForFunction(()=>{
+      const label=[...document.querySelectorAll('small')].find(e=>e.textContent==='Full alignment')
+      const m=/^(\d+):(\d+)$/.exec(label?.previousElementSibling?.textContent??'')
+      return m&&+m[1]*60+ +m[2]<=22
+    },null,{timeout:120000})
+    await ui.speed('1×')
+    await ui.page.waitForTimeout(1500)
+  },
   // A Discovery v7 shuffle, recalled by number: an Octaves scene on Spokes, which v6 never drew.
   'shuffle-v7':async ui=>{
     await ui.recall(1576,7)

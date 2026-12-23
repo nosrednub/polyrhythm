@@ -329,6 +329,22 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 - **README** has a new screenshot, `docs/screenshots/pendulum-garden.jpg` (`npm run screenshots -- pendulum-garden`).
 - **Portable player.** `scripts/player.mjs` bundles the new modules; the committed `Resonance-Player.html` is rebuilt by CI.
 
+## New view and built-in presets: Orrery, Venus Rose, Resonant Chain (2026-12-23)
+
+A deliberate addition. Orrery is a tenth Individual-voices view (`view: 'Orrery'`): each voice a planet on a circular orbit sized by Kepler's third law, playing at the top as on Orbits, with lines between pairs of planets that weave a figure closing at the full alignment. Venus Rose and Resonant Chain are appended after Sunflower, so every existing preset keeps its place and data. Notes: [docs/compositions/orrery.md](../docs/compositions/orrery.md).
+
+- **Timing unchanged.** Orrery strikes exactly as Orbits, Plate and Seeds under every Note trigger: no engine change, and it falls through to Orbits' targets and the plain gate under View rhythm. `orrery.test.mjs` checks every Plate pin in `view-plate.json` with the view set to Orrery. No fixture changed. Conjunctions strike only under the existing Angular coincidence trigger.
+- **Discovery, Randomize and New scene unchanged.** Orrery is added to `everyView` only (validation, Keep look, Keep rhythm), not to `geometries` or `makeViews`, so every number and random scene recalls the same.
+- **New optional score field** `orrery: {weave?, fade?}` (Visuals → Weave and Weave fade, shown on Orrery). Absent means Neighbours and Whole cycle; the controls store nothing for the defaults. Validated in `library.ts`; not in `lookFields`, so Keep look carries the view but not these two options. Drawing only.
+- **Saved scenes.** A scene saved on Orrery loads in this version and later; older versions reject the unknown view and the unknown field, as with Plate and Seeds.
+- **Tests adjusted, each keeping its purpose:**
+  - "all nine individual views…" (studio.browser.mjs) is now "all ten…" and also picks Orrery; the shape-palette loop chooses Orrery too.
+  - The preset-order checks in `many-voices-one-breath.test.mjs`, `plate.test.mjs` and `seeds.test.mjs` now read neighbours by name instead of `presets.at(-n)`, so later additions do not move them.
+  - The count of presets with voice groups in `musicality.test.mjs` is 9 (Venus Rose and Resonant Chain both use voice groups). Each still must climb on its first sweep.
+- **Drawing limits.** Detail caps the woven lines over every pair at 6000, 4000, 2500 and 1200 (`orreryLines` in detail.ts); past the cap at 90 lines a pair only the closest pairs weave. Orbit sizes depend on the scene only, never on Detail.
+- **Planets** on Orrery are drawn 1.35 times the Orbits size (orbits.ts `planet`); no other view changes.
+- **Calm bar** 100 for both pieces (`orrery.test.mjs` and the preset loop in `musicality.test.mjs`).
+
 ## New view and built-in preset: Seeds, Sunflower (2026-12-23)
 
 A deliberate addition. Seeds is a ninth Individual-voices view (`view: 'Seeds'`): a sunflower head (phyllotaxis) on one golden-angle spiral, each voice a run of as many seeds as it has turns a cycle, and each strike drops a seed. Sunflower is appended after Singing Sand, so every existing preset keeps its place and data. Notes: [docs/compositions/sunflower.md](../docs/compositions/sunflower.md).

@@ -16,7 +16,7 @@ import {cycleBeats,maxTurns,turns,rate,freeRunning,startPlan,armsReturn} from '.
 import {useEffect,useState} from 'react'
 import {groupStart} from '../engine/stack.ts'
 import {instrumentUseText} from '../engine/inherit.ts'
-import {chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+import {orreryWeaves,orreryFades,chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {SoundsOverview} from './SoundsOverview.tsx'
 import {Jump,section} from './Jump.tsx'
@@ -101,7 +101,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     Strings:['the strings on the left','the strings on the right'],Cascade:['the lines on the left','the lines on the right'],
     Lissajous:['the small figures','the large figures'],Ripples:['the pools near the centre','the pools further out'],
     Spokes:['the short spokes near the centre','the long spokes near the edge'],Plate:['the simplest figures','the most intricate figures'],
-    Seeds:['the seeds at the centre','the seeds at the rim']}
+    Seeds:['the seeds at the centre','the seeds at the rim'],Orrery:['the inner orbits','the outer orbits']}
   const [inner,outer]=grouped?['the inner lane of each group','its outer lane']:where[s.view??'Orbits']
   const layoutText=layout==='Voice order'?(grouped?'Note 1 of each phrase takes the inner lane and the last note the outer lane, whatever their pitch.':'Voices keep their numbered lanes: voice 1 is innermost, on the left or smallest.')
     :layout==='Speed order'?(grouped?'The notes of a phrase share one speed, so Speed order draws low notes inside, as Low inside does.':'Fastest voices on '+inner+', slowest on '+outer+': one wave from inside out, like a row of pendulums.')
@@ -439,8 +439,9 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       {talking&&<TalkVisuals score={s} change={change}/>}
       {pens&&<PenVisuals score={s} change={change}/>}
       {!grouped&&!special&&<><strong {...section('Views')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
-        <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option><option>Seeds</option>
+        <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option><option>Seeds</option><option>Orrery</option>
       </select></label></>}
+      {!grouped&&!special&&s.view==='Orrery'&&<OrreryOptions score={s} change={change}/>}
       {!special&&<><hr/><strong {...section('Camera & depth')}>Camera & depth</strong></>}
       {special?null:grouped?<>
         <div className="pair">
@@ -504,4 +505,23 @@ function Duration({seconds,apply}:{seconds:number;apply:(n:number)=>void}){
       <button className="accent">Apply</button>
     </div>
   </form>
+}
+// Orrery (Visuals, on the Orrery view): which planets the lines join, and how long they stay.
+// The defaults (Neighbours, Whole cycle) are stored as absent.
+function OrreryOptions({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
+  const set=(patch:NonNullable<Score['orrery']>)=>{
+    const o:NonNullable<Score['orrery']>={...s.orrery,...patch}
+    if(o.weave==='Neighbours')delete o.weave
+    if(o.fade==='Whole cycle')delete o.fade
+    change({orrery:Object.keys(o).length?o:undefined})
+  }
+  return <>
+    <label>Weave<Hint name="Weave"/><select value={s.orrery?.weave??'Neighbours'} onChange={e=>set({weave:e.target.value as typeof orreryWeaves[number]})}>
+      {orreryWeaves.map(v=><option key={v}>{v}</option>)}
+    </select></label>
+    <label>Weave fade<Hint name="Weave fade"/><select value={s.orrery?.fade??'Whole cycle'} onChange={e=>set({fade:e.target.value as typeof orreryFades[number]})}>
+      {orreryFades.map(v=><option key={v}>{v}</option>)}
+    </select></label>
+    <p>Faint lines join the planets as they move. Two planets weave as many petals as the difference in their turns, divided by any factor the turns share (13 and 8 give five), and the figure closes at the full alignment. Conjunctions glow; choose Angular coincidence in Note trigger to make them strike.</p>
+  </>
 }

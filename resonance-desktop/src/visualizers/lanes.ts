@@ -461,3 +461,49 @@ export function seedLanes(s:Score,w:number,h:number,R:number):Lane[]{
   })
   return lanes
 }
+
+// Orrery: each voice a planet on its own circular orbit round one centre, playing at the top as
+// on Orbits (laneLocal's default), so timing is Orbits' own. Orbit sizes follow Kepler's third
+// law: a planet that turns n times a cycle has a period 1/n and an orbit of size (1/n)^⅔. The
+// sizes are worked out for the melody's speeds (per ring, so copies that share rings share one),
+// then handed out smallest first in lane order: where the fastest voices play lowest, as in the
+// built-in pieces, every orbit sits exactly where Kepler puts it, and low notes still sit inside
+// under any Pitch layout. Speeds too far apart are evened out (the innermost at least
+// orreryFloor of the outermost) and neighbouring orbits kept apart. Bass voices circle close to the
+// centre, the heaviest innermost, as a star wobbles round its system's centre of mass; they keep
+// the plain gate at the top too. Every lane is concentric, with no frame, so a line-up drawn is a
+// line-up with the centre. Drawing only.
+export const orreryOuter=.93,orreryFloor=.15
+export function keplerSizes(speeds:number[]){
+  if(!speeds.length)return []
+  const top=Math.min(...speeds.map(v=>Math.max(v,1e-9)))
+  let rho=speeds.map(v=>(top/Math.max(v,1e-9))**(2/3)).sort((a,b)=>a-b)
+  const low=rho[0]
+  if(low<orreryFloor)rho=rho.map(x=>x**(Math.log(orreryFloor)/Math.log(low)))
+  const gap=Math.min(.05,.6*(1-orreryFloor)/rho.length)
+  for(let j=1;j<rho.length;j++)rho[j]=Math.max(rho[j],rho[j-1]+gap)
+  const first=rho[0],last=rho.at(-1)!
+  return last>1?rho.map(x=>first+(x-first)*(1-first)/(last-first)):rho
+}
+export function orreryLanes(s:Score,w:number,h:number,R:number):Lane[]{
+  const n=s.count,weights=bassWeights(s)??Array.from({length:n},()=>0)
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
+  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[b]-weights[a]||a-b)
+  const {at,rings}=ringSlots(s,melody,'Orrery'),speed:number[]=[]
+  melody.forEach((i,j)=>{speed[at[j]]??=rate(s,i)})
+  const sizes=keplerSizes(Array.from({length:rings},(_,q)=>speed[q]??0)),lanes:Lane[]=[]
+  const blank=(bass:number):Lane=>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
+    scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n)),slot:-1})
+  melody.forEach((i,j)=>{
+    const l=blank(0),r=R*orreryOuter*sizes[at[j]]
+    Object.assign(l,{slot:at[j],r,ry:r})
+    lanes[i]=l
+  })
+  const inner=melody.length?R*orreryOuter*sizes[0]:R*.9,nb=basses.length
+  basses.forEach((i,k)=>{
+    const l=blank(weights[i]),r=melody.length?Math.min(R*(.035+.03*k),inner*(.3+.3*(k+1)/(nb+1))):R*(.2+.6*(nb>1?k/(nb-1):0))
+    Object.assign(l,{r,ry:r})
+    lanes[i]=l
+  })
+  return lanes
+}

@@ -65,7 +65,11 @@ export function makeScore(name:string) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'|'Seeds'
+export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'|'Seeds'|'Orrery'
+// Orrery (Visuals): which planets the woven lines join, and how long the lines stay. Absent:
+// Neighbours and Whole cycle. Drawing only.
+export const orreryWeaves=['Neighbours','All pairs','With the outermost','Off'] as const
+export const orreryFades=['Whole cycle','Long','Short'] as const
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
 // Speed order draws the fastest voice inside (individual voices; repeating
 // groups, whose notes share one path, draw it as Low inside).
@@ -155,6 +159,8 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   figure?:{bell?:number;bow?:number;tilt?:number;wave?:number;terraces?:number;breath?:number;knot?:number}
   // Scale follows chord (Music, individual voices): each custom chord brings its own scale (chordMode), so melody voices and a voice ladder's tensions follow chords that leave the key (Harmony walk). Absent: the scene's scale, as before.
   scaleFollowsChord?:boolean
+  // Orrery (Visuals, on the Orrery view): the weave's pairs and fade (orreryWeaves, orreryFades). Absent: the defaults.
+  orrery?:{weave?:typeof orreryWeaves[number];fade?:typeof orreryFades[number]}
   trigger?:'Geometry'|'Custom'|'Top'|'Angle'|'Intersection'|'View';seconds?:number;baseRPM?:number;swing?:number;grid?:number;settle?:boolean;view?:Geometry;stars?:number}
 function preset(name:string, changes:Partial<Score>):Score {return {...makeScore(name),...changes}}
 function slowScene(name:string,seconds:number,pattern:number[]):Score{
@@ -338,7 +344,9 @@ export const presets:Score[] = [
   betweenTheWords(),
   pendulumGarden(),
   singingSand(),
-  sunflower()
+  sunflower(),
+  venusRose(),
+  resonantChain()
 ]
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
 // ringing plate's edge, and the sand draws the patterns of the voices just struck.
@@ -394,6 +402,68 @@ function sunflower():Score{
     if(i>=count)return
     const k=i-2,harp=k<3
     Object.assign(l,{turns:runs[i],sound:harp?'Harp':'Celesta',volume:harp?46+2*k:30+4*(k-3),pan:Math.round(50*Math.sin(k*2.39996))})
+  })
+  return s
+}
+// Venus Rose (docs/compositions/orrery.md), on Orrery: eight years of the inner solar system
+// in four minutes, a year every 30 s. Venus orbits 13 times while Earth orbits 8 (within 0.032 %),
+// so the line between them weaves a five-petal rose and the five inferior conjunctions trace a
+// pentagram; the figure closes at the reunion.
+// - The conductor (Warm Bass, 5 turns) strikes at each inferior conjunction (every 48 s, Venus's
+//   584-day synodic period) and changes the chord there; the breath (Soft Pad, 10 turns) adds the
+//   superior conjunctions between them, when Venus passes behind the Sun.
+// - Mercury (33 turns, an 88-day year), Venus (13) and Earth (8), the fastest lowest, as Kepler puts
+//   the fastest innermost: Celesta, Glass Bell and Singing Bowl, chord tones over the bass. Mercury,
+//   the pulse, is a group of its own (D3 to E4), so after each reunion Venus and Earth climb.
+// - D major, I IV vi ii V: the V falls home to I at each reunion, 48 s a chord.
+// - Weave With the outermost: lines from Earth to Venus (the rose) and to Mercury (a fine lace).
+function venusRose():Score{
+  const count=5
+  const s=grouped(preset('Venus Rose',{view:'Orrery',count,seconds:240,bpm:30,root:2,scale:'Major',octave:3,
+    sound:'Glass Bell',blend:0,chaos:0,harmony:100,palette:'Dusk',progression:[0,3,5,1,4],chordSpan:1/5,
+    bassSound:'Bowed bass',bassOctave:-1,bass:50,pad:40,resonance:58,air:10,
+    attack:24,release:5200,space:80,delay:18,echoTime:750,feedback:30,tone:3000,ambienceLevel:55,effectsLevel:60,
+    chorus:10,reflections:22,roomSize:120,shimmer:26,
+    trail:40,glow:50,links:0,stars:34,cueSeconds:2.5,currentDepth:22,currentPeriod:60,pitchLayout:'Low inside',
+    orrery:{weave:'With the outermost'},
+    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+    [bass(2),{size:1,floor:50,top:64,kind:'chord'},{size:2,floor:64,top:88,kind:'chord'}])
+  const planets=[[33,'Celesta',44],[13,'Glass Bell',46],[8,'Singing Bowl',42]] as const
+  s.layers.forEach((l,i)=>{
+    if(i===0)return Object.assign(l,{turns:5,sound:'Warm Bass',volume:60,pan:0,changesChord:true})
+    if(i===1)return Object.assign(l,{turns:10,sound:'Soft Pad',volume:44,pan:0})
+    if(i>=count)return
+    const [turns,sound,volume]=planets[i-2]
+    Object.assign(l,{turns,sound,volume,pan:[-30,20,0][i-2]})
+  })
+  return s
+}
+// Resonant Chain (docs/compositions/orrery.md), on Orrery: the seven planets of TRAPPIST-1, whose
+// neighbours' periods lie close to 8:5, 5:3, 3:2, 3:2, 4:3 and 3:2. Here those ratios are exact:
+// 24, 15, 9, 6, 4, 3 and 2 turns a 4-minute cycle, so the chain meets once a cycle.
+// - The star (Warm Bass, 5 turns) changes the chord every 48 s; its breath (Soft Pad) rings once a
+//   cycle, at the reunion.
+// - The planets take chord tones, rising from b to h: Harp for b, c, d and e (24 to 6 turns), Glass
+//   Bell for f, g and h (4, 3, 2). The fastest plays lowest, so the orbits sit where Kepler puts
+//   them, low notes inside.
+// - E flat major, I vi ii IV V, bass-led, 48 s a chord.
+function resonantChain():Score{
+  const count=9
+  const s=grouped(preset('Resonant Chain',{view:'Orrery',count,seconds:240,bpm:30,root:3,scale:'Major',octave:3,
+    sound:'Harp',blend:0,chaos:0,harmony:100,palette:'Ember',progression:[0,5,1,3,4],chordSpan:1/5,
+    bassSound:'Bowed bass',bassOctave:-1,bass:50,pad:40,resonance:56,air:10,
+    attack:20,release:4600,space:78,delay:16,echoTime:700,feedback:28,tone:3000,ambienceLevel:55,effectsLevel:58,
+    chorus:12,reflections:22,roomSize:115,shimmer:20,
+    trail:40,glow:48,links:0,stars:26,cueSeconds:2.5,currentDepth:24,currentPeriod:60,pitchLayout:'Low inside',
+    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+    [bass(2),arpeggio(7)])
+  const chain=[24,15,9,6,4,3,2]
+  s.layers.forEach((l,i)=>{
+    if(i===0)return Object.assign(l,{turns:5,sound:'Warm Bass',volume:60,pan:0,changesChord:true})
+    if(i===1)return Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
+    if(i>=count)return
+    const k=i-2,harp=k<4
+    Object.assign(l,{turns:chain[k],sound:harp?'Harp':'Glass Bell',volume:harp?44+2*k:34+3*(k-4),pan:Math.round(45*Math.sin(k*2.39996))})
   })
   return s
 }
