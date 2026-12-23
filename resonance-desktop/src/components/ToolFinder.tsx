@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import type {Score} from '../engine/score.ts'
 import {artLayers} from '../engine/art.ts'
+import {settled} from '../lazy.ts'
 
 type Family='Individual voices'|'Repeating groups'|'Conversation'|'Harmonograph'
 type Entry={tab:string;name:string;family?:Family}
@@ -309,6 +310,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
   }
   const matches=q?entries.filter(e=>q.split(/\s+/).every(word=>
     [e.name,aliases[e.name],e.tab,tabWords[e.tab]].join(' ').toLowerCase().includes(word))).sort((a,b)=>rank(a)-rank(b)):[]
+  // Each branch looks for its control once the panels it opened have drawn, those that load on first use included.
   function open(entry:Entry){
     set('')
     // On phones the Scene panel and the ⋯ tools hide the editor, so their notes show under the header.
@@ -318,7 +320,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
     if(entry.tab==='Panels'){
       // The tab at the stage corner on desktop; on phones the dock opens the panels instead.
       input.current?.blur()
-      requestAnimationFrame(()=>{
+      void settled().then(()=>{
         inform('')
         const target=Array.from(document.querySelectorAll<HTMLElement>('[data-tool="'+entry.name+'"]')).find(el=>el.getClientRects().length>0)
         const control=target?.matches('button')?target:target?.querySelector<HTMLElement>('button[aria-pressed=true]:not([data-tool])')??target?.querySelector<HTMLElement>('button:not([data-tool])')
@@ -333,7 +335,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
     if(entry.tab==='Stage'){
       showStage?.()
       input.current?.blur()
-      requestAnimationFrame(()=>{
+      void settled().then(()=>{
         inform('')
         const target=document.querySelector<HTMLElement>('[data-tool="'+entry.name+'"]')
         if(!target)return
@@ -350,7 +352,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
       const tucked=more&&!!document.querySelector(panel?'.shuffleCaret':'[data-tool="'+entry.name+'"]')?.closest(phone?'.headerTools':'.headerExtra')
       showTools?.(panel,tucked)
       input.current?.blur()
-      requestAnimationFrame(()=>{
+      void settled().then(()=>{
         const target=document.querySelector<HTMLElement>('[data-tool="'+entry.name+'"]')
         inform(target?.matches(':disabled')?entry.name+' · '+(unavailable[entry.name]?.[0]??(entry.name==='Forward'?'Available after going Back.':entry.name==='Back'?'Available after opening another scene.':'Not available in this scene.')):'',
           phone?tucked?'tools':'header':undefined)
@@ -374,7 +376,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
     // On phones the scene rail is a panel of its own; open it for library and arrangement choices.
     if(library||other)showScene?.()
     input.current?.blur()
-    requestAnimationFrame(()=>{
+    void settled().then(()=>{
       const panel=document.querySelector(tab==='Scene'?'.sceneRail':library?'.library':'aside')!
       const find=(key:string)=>panel.querySelector<HTMLElement>('[data-help="'+key+'"],[data-tool="'+key+'"]')??
         Array.from(panel.querySelectorAll<HTMLElement>('button,summary')).find(v=>v.textContent?.trim()===key)

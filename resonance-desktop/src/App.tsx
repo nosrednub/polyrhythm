@@ -1,21 +1,17 @@
 import {ToolFinder} from './components/ToolFinder.tsx'
 import {artLayers,shareMusic,type ArtLayer} from './engine/art.ts'
-import {ArtEditor,Handles,Pen} from './components/ArtEditor.tsx'
 import {ShapePalette} from './components/ShapePalette.tsx'
-import {Library} from './components/Library.tsx'
 import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
 import {Hint,Tooltips} from './components/Help.tsx'
 import {Guide,guideTab,guideNamesScene,remember,readGuide} from './components/Guide.tsx'
 import {cycleBeats,retime,fresh,armsReturn,nextStart} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
-import {Recorder} from './components/Recorder.tsx'
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {Controls} from './components/Controls.tsx'
 import {Feel,editorTabs,savedTab,rememberTab} from './components/Feel.tsx'
 import {Player,AudioStartError} from './engine/audio.ts'
 import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,chordWindow,voicingName,type Score} from './engine/score.ts'
-import {ShufflePanel} from './components/ShufflePanel.tsx'
-import {addAsLayer,buildShuffle,canAddLayer,layerRequest,lendsRhythm,likeRequest,moodOf,randomSeed,readShuffleSettings,shuffleRequest,writeShuffleSettings,type ShuffleSettings} from './engine/shuffle.ts'
+import type {ShuffleSettings} from './engine/shuffle.ts'
 import {canGo,go as travelTrail,keptScenes,leave,restoreTrail,type Visit} from './engine/history.ts'
 import type {DiscoveryRequest} from './engine/discovery.ts'
 import {bank} from './engine/storage.ts'
@@ -23,15 +19,13 @@ import {mountOrbits} from './visualizers/orbits.ts'
 import {editBank} from './engine/storage.ts'
 import {audioSession,watchLifecycle,canFullscreen} from './mobile.ts'
 import {mountDebug,note} from './debug.ts'
-import {Night} from './components/Night.tsx'
-import {cleanAddress,readLink,sceneOf,linkTitle,type Link} from './engine/share.ts'
+import type {Link} from './engine/share.ts'
 import {readPanels,writePanels,sidePanels,type Panel} from './panels.ts'
-import {buildRandom,randomRequest} from './engine/shuffle.ts'
-import {newRandomSeed} from './engine/randomize.ts'
+import {newRandomSeed} from './engine/randomOptions.ts'
 import {LayersPanel} from './components/LayersPanel.tsx'
 import {lockedBy,lockedText} from './engine/stack.ts'
-import {Maker,type Making} from './components/Maker.tsx'
-import {makeScene,makeStepKeys,arrangementOf,progressionsFor,voiceRange,type MakeChoices} from './engine/create.ts'
+import type {Making} from './components/Maker.tsx'
+import type {MakeChoices} from './engine/create.ts'
 import {scales,type Instrument} from './engine/score.ts'
 import {soundVersion} from './engine/sounds.ts'
 import type {RenderedInstrument} from './engine/instruments.ts'
@@ -39,9 +33,11 @@ import {SoundsContext,type SoundHub} from './components/InstrumentOptions.tsx'
 import {Audition,auditionNotes,auditionSound} from './engine/audition.ts'
 import {embedSounds} from './engine/sounds.ts'
 import {findSound,savedSounds,watchSounds} from './engine/soundLibrary.ts'
-import {Midi} from './components/Midi.tsx'
-import {MidiLink,clockPair,liveChord,writeChords,type KnobTarget,type MidiAccess} from './engine/midi.ts'
+import type {KnobTarget,MidiAccess,MidiLink} from './engine/midi.ts'
 import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
+// Loaded on first use, then kept (parts.tsx, lazy.ts).
+import {ArtEditor,Handles,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
+import {Loading,useModule} from './lazy.ts'
 
 export default function App(){
   // Find a tool's note: in the editor, or under the header while a phone shows the Scene panel or ⋯ tools instead.
@@ -101,7 +97,8 @@ export default function App(){
   // Scene history (Back and Forward): the last few scenes behind this one survive a reload.
   const [initialTrail]=useState(()=>restoreTrail(readScenes('trail')))
   const trail=useRef(initialTrail)
-  const [shuffling,setShuffling]=useState(readShuffleSettings),[options,showOptions]=useState(false)
+  // Shuffle options: read once Shuffle's engine has loaded (parts.tsx).
+  const [shuffling,setShuffling]=useState(()=>loadShuffle.now()?.readShuffleSettings()),[options,showOptions]=useState(false)
   const [player]=useState(()=>new Player(fresh(initial[0]??longArc)))
   const baseline=useRef(initial[1]??player.score)
   const [score,set]=useState(player.score)
@@ -186,6 +183,8 @@ export default function App(){
     const lifecycle=watchLifecycle(player,message=>{note('lifecycle '+message);play(false);say(message)})
     const debug=mountDebug(player,sky.current!)
     bank().then(setSaved).catch(()=>say('Preset storage unavailable'))
+    // Favorites are checked here too (Library reads them again when it loads), so one note counts every list.
+    readScenes('favorites')
     const skipped=skippedScenes()
     if(skipped)say(skipped+(skipped>1?' saved scenes':' saved scene')+' could not be opened and were set aside. Export a backup to keep them.')
     const onKey=(e:KeyboardEvent)=>{
@@ -230,20 +229,25 @@ export default function App(){
   // cleaned so a reload does not open the link again. A whole-scene link
   // opened in a tab already showing the app changes only the fragment, so
   // hashchange reads it too.
-  const [arrival]=useState(()=>readLink(location.search,location.hash))
-  const arrive=useRef(arrival)
+  // The share engine loads only for an address that carries something (parts.tsx).
+  const arrive=useRef(true)
   // The latest openLink, so a link read on hashchange sees the current scene and slot.
   const opener=useRef(openLink)
   opener.current=openLink
   useEffect(()=>{
-    function land(read:ReturnType<typeof readLink>){
-      if(!read)return
-      window.history.replaceState(window.history.state,'',cleanAddress(location.href))
-      if('error' in read){say(read.error+' Showing your last scene.');return}
-      if(!opener.current(read.link,true))say('This link could not be opened. Showing your last scene.')
+    function land(search:string,hash:string){
+      if(search.length<2&&hash.length<2)return
+      void loadShare().then(({readLink,cleanAddress})=>{
+        const read=readLink(search,hash)
+        if(!read)return
+        window.history.replaceState(window.history.state,'',cleanAddress(location.href))
+        if('error' in read){say(read.error+' Showing your last scene.');return}
+        if(!opener.current(read.link,true))say('This link could not be opened. Showing your last scene.')
+      },()=>say('This link could not be opened. Showing your last scene.'))
     }
-    land(arrive.current);arrive.current=undefined
-    const onHash=()=>land(readLink('',location.hash))
+    if(arrive.current)land(location.search,location.hash)
+    arrive.current=false
+    const onHash=()=>land('',location.hash)
     window.addEventListener('hashchange',onHash)
     return ()=>window.removeEventListener('hashchange',onHash)
   },[])
@@ -302,11 +306,22 @@ export default function App(){
     if(!writeScenes('last',[s,target.baseline]))say('Recovery unavailable. Export a backup before closing.')
     else say((by<0?'Back to ':'Forward to ')+s.name)
   }
+  // Shuffle, Randomize, Add as layer and New scene need engines that load on first use (parts.tsx).
+  // Until one arrives the action waits for it, then runs as it would have (the latest version of it).
+  function later(load:()=>Promise<unknown>,action:keyof typeof actions.current){
+    say('Loading…')
+    void load().then(()=>actions.current[action](),()=>say('Could not load this tool. Check the connection and try again.'))
+  }
+  // Shuffle options as stored, once Shuffle's engine is here.
+  const shuffleKit=useModule(loadShuffle,options)
+  const settings=(m:NonNullable<typeof shuffleKit>)=>shuffling??m.readShuffleSettings()
   // New scene (Maker.tsx, engine/create.ts): the first build opens a scene (one Back
-  // entry); each choice after is one undo step on it. Cancel goes Back.
+  // entry); each choice after is one undo step on it. Cancel goes Back. Its engine has loaded
+  // before New scene opens.
+  const maker=()=>loadCreate.now()!
   function buildMaker(m:Making,first=false,seek=false){
     // The name is given at Finish, so typing it changes nothing on the way.
-    const {name:_,...choices}=m.choices,r=makeScene(m.seed,player.score.volume,choices)
+    const {name:_,...choices}=m.choices,r=maker().makeScene(m.seed,player.score.volume,choices)
     const next:Making={...m,seed:r.seed,calm:r.calm,fails:r.fails,dropped:r.dropped}
     building.current=true
     try{
@@ -324,7 +339,9 @@ export default function App(){
   function openMaker(){
     showMaker()
     if(making)return
-    buildMaker({seed:randomSeed(),choices:{},step:0,calm:true,fails:[],dropped:[]},true)
+    const kit=loadShuffle.now()
+    if(!kit||!loadCreate.now())return later(()=>Promise.all([loadShuffle(),loadCreate()]),'openMaker')
+    buildMaker({seed:kit.randomSeed(),choices:{},step:0,calm:true,fails:[],dropped:[]},true)
   }
   function makeChoice<K extends keyof MakeChoices>(key:K,value:MakeChoices[K]){
     const m=makingNow.current
@@ -333,6 +350,7 @@ export default function App(){
     if(value===undefined)delete c[key]
     if(key==='name'){setMaking({...m,choices:c});return}
     if(key==='walk'&&value)delete c.progression
+    const {progressionsFor,voiceRange,arrangementOf,makeStepKeys}=maker()
     if(key==='mood'&&c.progression&&!progressionsFor(c.mood).includes(c.progression))delete c.progression
     // Another arrangement asks a size in its own range.
     if(key==='shape'&&c.voices!==undefined){const [lo,hi]=voiceRange(arrangementOf(c.shape));c.voices=Math.max(lo,Math.min(hi,c.voices))}
@@ -347,7 +365,7 @@ export default function App(){
   function skipStep(){
     const m=makingNow.current
     if(!m)return
-    const keys=makeStepKeys[m.step],c={...m.choices}
+    const keys=maker().makeStepKeys[m.step],c={...m.choices}
     if(keys.some(k=>c[k]!==undefined)){for(const k of keys)delete c[k];buildMaker({...m,choices:c,step:m.step+1},false,m.step<4)}
     else makeStep(m.step+1)
   }
@@ -377,36 +395,49 @@ export default function App(){
     player.preview({version:soundVersion,name:sound,base:sound as RenderedInstrument,params:{}},notes,.7,.3)
       .then(()=>say('Listening · '+sound),()=>say('Audio unavailable. Check browser permissions.'))
   }
-  function steer(next:ShuffleSettings){setShuffling(next);writeShuffleSettings(next)}
-  function shuffleWith(request:DiscoveryRequest,notes:string[]=[]){
-    const {scene,dropped}=buildShuffle(randomSeed(),score.volume,request)
+  function steer(next:ShuffleSettings){setShuffling(next);loadShuffle.now()?.writeShuffleSettings(next)}
+  function shuffleWith(kit:NonNullable<typeof shuffleKit>,request:DiscoveryRequest,notes:string[]=[]){
+    const {scene,dropped}=kit.buildShuffle(kit.randomSeed(),score.volume,request)
     openScene(scene)
-    const mood=moodOf(scene)
+    const mood=kit.moodOf(scene)
     say('Loaded '+scene.name+(mood?' · '+mood:'')+[...notes,...dropped.map(d=>'could not keep '+d)].map(n=>' · '+n).join(''))
   }
   function shuffle(){
-    const lost=shuffling.keepRhythm&&!lendsRhythm(score)?['rhythm not kept: it needs a voices scene timed in seconds']:[]
-    shuffleWith(shuffleRequest(shuffling,score),lost)
+    const kit=loadShuffle.now()
+    if(!kit)return later(loadShuffle,'shuffle')
+    const lost=settings(kit).keepRhythm&&!kit.lendsRhythm(score)?['rhythm not kept: it needs a voices scene timed in seconds']:[]
+    shuffleWith(kit,kit.shuffleRequest(settings(kit),score),lost)
   }
-  function moreLikeThis(){shuffleWith(likeRequest(score,shuffling))}
+  function moreLikeThis(){
+    const kit=loadShuffle.now()
+    if(!kit)return later(loadShuffle,'moreLikeThis')
+    shuffleWith(kit,kit.likeRequest(score,settings(kit)))
+  }
   // Randomize: a scene drawn from every setting, with Shuffle options' Keep toggles. Never checked for calm.
   function randomize(){
-    const {options,lost}=randomRequest(shuffling,score)
-    const {scene,dropped}=buildRandom(newRandomSeed(),score.volume,options)
+    const kit=loadShuffle.now()
+    if(!kit)return later(loadShuffle,'randomize')
+    const {options,lost}=kit.randomRequest(settings(kit),score)
+    const {scene,dropped}=kit.buildRandom(newRandomSeed(),score.volume,options)
     openScene(scene)
     say('Loaded '+scene.name+' · Random: not checked for calm'+[...lost,...dropped.map(d=>'could not keep '+d)].map(n=>' · '+n).join(''))
   }
   const randomizer=useRef(randomize)
   randomizer.current=randomize
+  const actions=useRef({shuffle,moreLikeThis,randomize,addLayer,openMaker})
+  actions.current={shuffle,moreLikeThis,randomize,addLayer,openMaker}
   const canceller=useRef(cancelMaker)
   canceller.current=cancelMaker
   // MIDI (Mix → MIDI, engine/midi.ts): one link for the session, whichever tab is open. Hand
   // notes play through the Mixer; MIDI out listens to its strikes; knobs and chords are edits.
-  const [midi]=useState(()=>new MidiLink({
+  // Its engine loads when Mix first opens (parts.tsx), and the link is made then.
+  const midiKit=useModule(loadMidi,tab==='Mix'),midiLink=useRef<MidiLink>(undefined)
+  if(midiKit&&!midiLink.current)midiLink.current=new midiKit.MidiLink({
     request:typeof navigator!=='undefined'&&typeof navigator.requestMIDIAccess==='function'?o=>navigator.requestMIDIAccess(o) as unknown as Promise<MidiAccess>:undefined,
     storage:(()=>{try{return localStorage}catch{return undefined}})(),now:()=>performance.now(),
-    transport:{clock:()=>{const c=player.mixer?.ctx;return c?{now:c.currentTime,pair:clockPair(c,()=>performance.now())}:undefined},
-      playing:()=>player.playing,bpm:()=>playbackBpm(player.played),origin:()=>player.origin}}))
+    transport:{clock:()=>{const c=player.mixer?.ctx;return c?{now:c.currentTime,pair:midiKit.clockPair(c,()=>performance.now())}:undefined},
+      playing:()=>player.playing,bpm:()=>playbackBpm(player.played),origin:()=>player.origin}})
+  const midi=midiLink.current
   const hands=useRef(new Map<number,{release(t:number):void}>())
   // A knob sweep is one Undo step; each Feel dial moves from the scene as the sweep began, as Feel's dials do.
   const knobs=useRef<{from:Partial<Record<KnobTarget,Score>>;touched:Set<keyof Score>;timer?:number}|undefined>(undefined)
@@ -429,7 +460,7 @@ export default function App(){
     setScore(shareMusic(player.score,patch))
     say(target+' '+value)
   }
-  midi.hooks={
+  if(midiKit&&midi)midi.hooks={
     noteOn:(n,velocity)=>{
       const m=player.mixer
       if(!m)return
@@ -442,7 +473,7 @@ export default function App(){
     allOff:()=>{for(const h of hands.current.values())h.release(player.mixer?.ctx.currentTime??0);hands.current.clear()},
     live:v=>{
       const s=player.score
-      setScore(shareMusic(s,liveChord(s,chordWindow(player.played,player.beat()).index,v)))
+      setScore(shareMusic(s,midiKit.liveChord(s,chordWindow(player.played,player.beat()).index,v)))
       say('Chord · '+voicingName(v))
     },
     knob,
@@ -464,20 +495,22 @@ export default function App(){
     }
   }
   useEffect(()=>{
+    if(!midi)return
     const away=()=>midi.hush()
     window.addEventListener('pagehide',away)
     return ()=>{window.removeEventListener('pagehide',away);ticker.current?.stop();ticker.current=undefined;midi.hush()}
   },[midi])
-  async function connectMidi(){
+  // The MIDI panel shows once the link is made, so both have it.
+  async function connectMidi(link:MidiLink){
     // Inside the click: the audio starts here, so the first key played sounds.
     try{await player.unlock()}catch{/* Play reports audio problems */}
-    await midi.connect()
-    if(midi.state==='on')say('MIDI connected')
+    await link.connect()
+    if(link.state==='on')say('MIDI connected')
   }
-  function writeMidiChords(mode:'append'|'replace'){
-    const n=midi.captured.length
-    setScore(shareMusic(player.score,writeChords(player.score,midi.captured,mode)))
-    midi.clearChords()
+  function writeMidiChords(link:MidiLink,mode:'append'|'replace'){
+    const n=link.captured.length
+    setScore(shareMusic(player.score,midiKit!.writeChords(player.score,link.captured,mode)))
+    link.clearChords()
     say((mode==='append'?'Added ':'Replaced the progression with ')+n+(n===1?' chord':' chords')+' · Undo restores it')
   }
   // Layers: a row makes the editor edit that layer (Edit shapes follows it); a group row also
@@ -517,9 +550,11 @@ export default function App(){
     requestAnimationFrame(()=>document.querySelector<HTMLElement>('.layersPanel .layerName[aria-pressed=true],.layersPanel .layersEdit')?.focus({preventScroll:true}))
   }
   function addLayer(){
-    if(!canAddLayer(score)){say('This scene already holds 12 shape layers.');return}
-    const {scene}=buildShuffle(randomSeed(),score.volume,layerRequest(score,shuffling))
-    const next=addAsLayer(score,scene)
+    const kit=loadShuffle.now()
+    if(!kit)return later(loadShuffle,'addLayer')
+    if(!kit.canAddLayer(score)){say('This scene already holds 12 shape layers.');return}
+    const {scene}=kit.buildShuffle(kit.randomSeed(),score.volume,kit.layerRequest(score,settings(kit)))
+    const next=kit.addAsLayer(score,scene)
     setScore(next)
     say('Added '+next.stack!.at(-1)!.title+' as shape layer '+next.stack!.length+' · in this scene’s key and chords. Undo removes it.')
   }
@@ -529,11 +564,14 @@ export default function App(){
     setScore(scene,true)
     if(track&&(scene.discoveryVersion||scene.randomVersion))updateRecent(uniqueScenes([scene,...recent]).slice(0,20))
   }
-  // A share link, a typed number or a pasted link. False if it cannot be built.
+  // A share link, a typed number or a pasted link. False if it cannot be built. Whatever read the
+  // link has loaded the share engine; until this render sees it, the link opens a moment later.
   function openLink(link:Link,shared=false){
+    const share=loadShare.now()
+    if(!share){void loadShare().then(()=>opener.current(link,shared));return true}
     let scene:Score
-    try{scene=sceneOf(link,player.score.volume)}catch{
-      if(!shared)say('Could not open '+(link.kind==='discovery'?'Discovery '+link.seed+' v'+link.version:linkTitle(link))+'.')
+    try{scene=share.sceneOf(link,player.score.volume)}catch{
+      if(!shared)say('Could not open '+(link.kind==='discovery'?'Discovery '+link.seed+' v'+link.version:share.linkTitle(link))+'.')
       return false
     }
     if(link.kind==='preset'){
@@ -654,8 +692,9 @@ export default function App(){
       <div className="shuffleOptions">
         <button className="shuffleCaret" data-tool="Shuffle options" aria-label="Shuffle options" aria-expanded={options} onClick={()=>showOptions(!options)}>
           <span aria-hidden="true">▾</span><span className="stepWord"> Options</span></button>
-        {options&&<ShufflePanel settings={shuffling} change={steer} score={score} layers={artLayers(score).length}
-          shuffle={shuffle} more={moreLikeThis} addLayer={addLayer} openLink={link=>{openLink(link);showOptions(false)}} say={say} close={closeOptions}/>}
+        {options&&(shuffleKit?<ShufflePanel settings={settings(shuffleKit)} change={steer} score={score} layers={artLayers(score).length}
+          shuffle={shuffle} more={moreLikeThis} addLayer={addLayer} openLink={link=>{openLink(link);showOptions(false)}} say={say} close={closeOptions}/>:
+          <div className="panel shufflePanel"><Loading label="Shuffle options"/></div>)}
       </div>
       <button className="sceneStep" data-tool="Forward" aria-label="Forward to next scene" disabled={!canGo(trail.current,1)} onClick={()=>revisit(1)}><span className="stepWord">Forward </span><span aria-hidden="true">→</span></button>
       <div className="headerExtra">
@@ -784,7 +823,7 @@ export default function App(){
         player.seek(b)
         say(to+' · '+timeLabel(b*60/playbackBpm(s))+' into the scene')
       }} change={globalTab?patch=>setScore(shareMusic(score,patch)):change}/>
-      {tab==='Mix'&&<Midi link={midi} score={score} connect={()=>void connectMidi()} write={writeMidiChords} say={say}/>}
+      {tab==='Mix'&&(midi?<Midi link={midi} score={score} connect={()=>void connectMidi(midi)} write={mode=>writeMidiChords(midi,mode)} say={say}/>:<><hr/><Loading label="MIDI"/></>)}
       </>}
       <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>Z · Zen　 F · Fullscreen　 Shift+D · Randomize　 [ ] · Panels　 Esc · Exit</p>
       </div>
