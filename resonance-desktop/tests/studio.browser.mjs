@@ -496,7 +496,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
     })
     assert.deepEqual(expected.filter(name=>!actual.includes(name)),[],tab+' missing controls')
   }
-  const instruments=['Transpose','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
+  const instruments=['Transpose','Tuning','Chord swell','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
   const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
   const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
   const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
@@ -3035,6 +3035,71 @@ test('notes still sound after changing scene to one whose first strike comes lat
   assert.equal(result.gate,1)
   assert.ok(result.peak>.01,JSON.stringify(result))
 })
+// Chord swell and Tuning (Music), rendered offline through the real Player and Mixer.
+test('Chord swell measured offline: it lands on the change, rises, fades to nothing and stays under the ceiling; Tuning keeps every level',async t=>{
+  const page=await browser.newPage()
+  t.after(()=>page.close())
+  await page.goto(new URL('scripts/mixer.html',server.resolvedUrls.local[0]).href)
+  await page.waitForFunction(()=>window.ready)
+  const r=await page.evaluate(async()=>{
+    const {Mixer,Player}=await import('/src/engine/audio.ts'),{presets,chordWindow,playbackBpm}=await import('/src/engine/score.ts')
+    const rate=48000,scene={...presets.find(p=>p.name==='Corner to Corner'),chordSwell:'Deep',swellFade:4}
+    // The swell alone (its bass note left, its chord and shimmer right) from 3 s before the first change;
+    // `act` at [seconds, what].
+    async function alone(act){
+      const Real=window.AudioContext
+      window.AudioContext=class extends OfflineAudioContext{constructor(){super(2,9*rate,rate)}}
+      let m;try{m=new Mixer()}finally{window.AudioContext=Real}
+      const p=new Player(scene),ctx=m.ctx,merge=ctx.createChannelMerger(2)
+      m.trigger=()=>{};p.mixer=m;p.playing=true;m.mix(scene,false)
+      m.makeup.disconnect();merge.connect(ctx.destination)
+      m.swellFx.low.disconnect();m.swellFx.high.disconnect()
+      for(const [i,n] of [m.swellFx.low,m.swellFx.high].entries())n.connect(merge,0,i)
+      p.seek(chordWindow(scene,0).end-(3-.035)*playbackBpm(scene)/60)
+      for(let q=.1;q<8.9;q+=.1)ctx.suspend(q).then(()=>{if(act&&q>=act[0]){act[1](p);act=undefined}p.tick();ctx.resume()})
+      const buf=await ctx.startRendering()
+      return {low:buf.getChannelData(0),high:buf.getChannelData(1)}
+    }
+    const level=(x,a,b)=>{let e=0;a=Math.round(a*rate);b=Math.round(b*rate);for(let i=a;i<b;i++)e+=x[i]*x[i];return Math.sqrt(e/(b-a))}
+    const jump=(x,a,b)=>{let most=0;for(let i=Math.round(a*rate)+1;i<b*rate;i++)most=Math.max(most,Math.abs(x[i]-x[i-1]));return most}
+    const {low,high}=await alone(),at=3
+    const out={before:level(low,0,at-.002),first:low.findIndex(v=>Math.abs(v)>1e-4)/rate-at,hit:level(low,at+.03,at+.2),
+      rise:[1.5,2,2.5,2.9].map(x=>level(high,x,x+.1)),bloom:level(high,at+.6,at+1.1),
+      fall:[1,2,3].map(x=>level(low,at+x,at+x+.3)+level(high,at+x,at+x+.3)),after:level(low,at+4.05,8.9)+level(high,at+4.05,8.9)}
+    // Turned off as it blooms: it is gone within a second, with no step larger than its own movement.
+    const cut=await alone([at+.7,p=>p.update({...scene,chordSwell:undefined})])
+    out.cut={step:Math.max(jump(cut.high,at+.69,at+1.6)/jump(high,at+.69,at+1),jump(cut.low,at+.69,at+1.6)/jump(low,at+.69,at+1)),left:level(cut.high,at+1.7,at+2)+level(cut.low,at+1.7,at+2)}
+    const paused=await alone([at+.7,p=>p.pause()])
+    out.paused=level(paused.high,at+.9,at+2)+level(paused.low,at+.9,at+2)
+    out.full=await window.scene('Corner to Corner',{from:chordWindow(scene,0).end*60/playbackBpm(scene)-3,seconds:12,volume:100,edit:{chordSwell:'Deep',swellFade:14}})
+    // One C above middle C in each tuning, dry: its level, and its power at 515, 523 and 528 Hz.
+    const {makeScore,note}=await import('/src/engine/score.ts'),{artOrigin}=await import('/src/engine/art.ts')
+    const one=async tuning=>{
+      const Real=window.AudioContext
+      window.AudioContext=class extends OfflineAudioContext{constructor(){super(1,2*rate,rate)}}
+      let m;try{m=new Mixer()}finally{window.AudioContext=Real}
+      const base=makeScore('Tuning'),s={...base,sound:'Felt Piano',tuning,chaos:0,layers:base.layers.map(l=>({...l,pan:0}))}
+      m.mix(s,false);m.transport.disconnect();m.transport.connect(m.ctx.destination)
+      m.trigger(s,0,0,.2,0,s,{...artOrigin,transpose:72-note(s,0,0,0,s).midi})
+      const x=(await m.ctx.startRendering()).getChannelData(0)
+      const power=f=>{let re=0,im=0;for(let i=.3*rate;i<1.8*rate;i++){const w=.5-.5*Math.cos(2*Math.PI*(i/rate-.3)/1.5),a=2*Math.PI*f*i/rate;re+=x[i]*w*Math.cos(a);im+=x[i]*w*Math.sin(a)}return re*re+im*im}
+      const all=[515,523.25,528].map(power)
+      return {db:20*Math.log10(level(x,.2,1.8)),at:all.indexOf(Math.max(...all))}
+    }
+    out.tuned=[await one(432),await one(undefined),await one(444)]
+    return out
+  })
+  t.diagnostic(JSON.stringify(r))
+  assert.equal(r.before,0,'no deep note before the change')
+  assert.ok(r.first>=0&&r.first<.01,'the deep note starts on the change')
+  assert.ok(r.rise.every((v,i)=>!i||v>1.3*r.rise[i-1])&&r.bloom>1.5*r.rise[3],'the chord rises into the change and blooms after it')
+  assert.ok(r.hit>.02&&r.fall[1]<.6*r.fall[0]&&r.fall[2]<.6*r.fall[1],'it fades')
+  assert.equal(r.after,0,'and leaves nothing')
+  assert.ok(r.cut.step<1.3&&r.cut.left<1e-3&&r.paused===0,'an edit fades it without a step and a pause stops it')
+  assert.ok(r.full.loudest<=-9&&r.full.peak<=.85,'never too loud at full volume')
+  assert.deepEqual(r.tuned.map(v=>v.at),[0,1,2],'A = 444 puts C at 528 Hz')
+  assert.ok(r.tuned.every(v=>Math.abs(v.db-r.tuned[1].db)<.2),'and every tuning is as loud')
+})
 // Space & depth (Mix), rendered offline in Chrome through the real Mixer: each effect adds energy
 // where it should, peaks stay under the ceiling, and live edits never click.
 test('chorus, reflections and shimmer measured offline: energy where expected, peaks under the ceiling, no clicks',async t=>{
@@ -4627,6 +4692,24 @@ test('Pad instrument: a rendered pad is chosen in Music, heard with ▶, kept th
   await saved(undefined)
   assert.ok(!('padSound' in await score()))
 })
+test('Chord swell, Swell fade and Tuning are chosen in Music, undone and kept through reload',async t=>{
+  const {page,click,field,score}=await studio(t,'Low Tide'),before=await score()
+  const saved=v=>page.waitForFunction(v=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return JSON.stringify([s.chordSwell,s.swellFade,s.tuning])===v},JSON.stringify(v))
+  await click('Music')
+  assert.equal(await field('Swell fade').count(),0)
+  await field('Chord swell').selectOption('Deep')
+  await field('Swell fade').selectOption('14')
+  await field('Tuning').selectOption('432')
+  await saved(['Deep',14,432])
+  await page.reload()
+  await click('Music')
+  assert.deepEqual(await Promise.all(['Chord swell','Swell fade','Tuning'].map(n=>field(n).inputValue())),['Deep','14','432'])
+  await field('Swell fade').selectOption('8')
+  await field('Chord swell').selectOption('Off')
+  await field('Tuning').selectOption('440')
+  await saved([null,null,null])
+  assert.deepEqual(await score(),before)
+})
 test('Listen to sounds: moving through the list plays each sound, Enter chooses it and Escape keeps the old one',async t=>{
   const {page,click,field,score}=await studio(t,'Low Tide')
   await click('Music')
@@ -4727,6 +4810,7 @@ test('Every sound in this scene: a row per group, part, pen and shape; one menu 
   await click('Music')
   const overview=page.locator('.soundsOverview')
   const names=()=>overview.locator('select').evaluateAll(s=>s.map(x=>x.getAttribute('aria-label')))
+  // The list loads on first use.
   await overview.locator('select').first().waitFor()
   assert.deepEqual((await names()).filter(n=>n.startsWith('Same sound')),['Same sound for Bass','Same sound for Low','Same sound for Arpeggio','Same sound for High'])
   // One menu sets every voice in the Arpeggio group (Same sound for the whole group); the others keep theirs.

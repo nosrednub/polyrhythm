@@ -329,6 +329,10 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 - **README** has a new screenshot, `docs/screenshots/pendulum-garden.jpg` (`npm run screenshots -- pendulum-garden`).
 - **Portable player.** `scripts/player.mjs` bundles the new modules; the committed `Resonance-Player.html` is rebuilt by CI.
 
+## Chord swell in built-in scenes (2026-12-23)
+
+At the user's request, eleven scenes mark their chord changes with Chord swell: Deep in Corner to Corner, Carom, Evensong, Singing Sand and Long Arc; Soft in Sixfold, Quiet Symmetry, Silk, Three Choirs, Cloister and Fountain. The list is under `presets` in `score.ts`. Between changes their steady bass and pad sink, so the ambience no longer hangs at one level. Daybreak goes without: its sunk bed would make the quiet opening fainter. Saved copies of these scenes are unchanged.
+
 ## Loudness (2026-12-23)
 
 The user reported three times that Resonance was far too quiet. Measured with `node scripts/mixer.mjs --scenes all` (BS.1770, gated), scenes averaged about -34 LUFS at their stored volume and Daybreak -46; other music is around -14. No earlier change had lowered it. Every scene now sounds different in level on purpose:
@@ -618,3 +622,9 @@ The user reported that the live studio had become quieter, and asked for a way t
 - **S on a row** is the existing solo of Parts and Layers, stored with the scene as before. It adds to solos in other shapes, as there. The sustained bass and pad have no solo.
 - **Fixed: a solo of a Conversation, Harmonograph or piece part rests the other shapes** (`soloShapes`), as the Help tip already said and as voice and group solos did. Heard only in a scene saved with such a solo on and more than one shape.
 - **Changed: tips** open above a control when they would run off the bottom, and no longer cover it. Long ones were cut off there.
+
+## Chord swell and Tuning (2026-12-23)
+
+- **New optional fields** `chordSwell`, `swellFade` and `tuning`. Absent, every node, envelope, pitch and level is as before; no fixture or golden changed. Older versions ignore them and play the scene without.
+- **With Chord swell on, the steady bass and pad sink between changes** (to 60 % at Soft, 40 % at Deep). They held one level for the whole chord, which is what lingered: with the strikes stopped, scenes with chords stayed within 1 dB of their playing level.
+- **Custom points and Follow geometry's targets load on first use** (`Points.tsx`), to keep the first download in its budget.

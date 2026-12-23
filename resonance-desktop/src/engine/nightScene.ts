@@ -61,7 +61,7 @@ export function gentleScene(day:Score,o:NightOptions,base?:Score):Score{
   return {...s,resonance:0,glow:Math.min(s.glow,35),trail:Math.min(s.trail,45),links:Math.min(s.links,10),
     stars:Math.min(s.stars??100,25),currentDepth:Math.min(s.currentDepth??50,35),...(o.warm?{palette:'Ember'}:{}),
     // Shimmer is halved: a quieter halo. Absent stays absent.
-    ...(s.shimmer?{shimmer:Math.round(s.shimmer/2)}:{})}
+    ...(s.shimmer?{shimmer:Math.round(s.shimmer/2)}:{}),...(s.chordSwell?{chordSwell:'Soft' as const}:{})}
 }
 // Wind down: one voice (or group) fewer at each step, slowing in two steps, then the notes fade
 // out over 16 steps while Air comes up (or the pad carries on, with chords). Every scene in the

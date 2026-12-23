@@ -9,7 +9,8 @@ import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns,ring
 import {penParts,maxPens,ratioSets,strikeModes,lineFades,penSymmetries} from './pendulum.ts'
 import {pieceWorks,pieceParts,pieceViews,pieceRhythms,maxPieceVoices,pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore} from './piece.ts'
 import {slopeFamilies} from './rhythm.ts'
-import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,orreryWeaves,orreryFades,moireGratings,moireDensities,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
+import {swells,swellFades} from './swell.ts'
+import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,orreryWeaves,orreryFades,tunings,moireGratings,moireDensities,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
 import {unfoldLengths,unfoldShapes} from './unfold.ts'
 
 const prefix='resonance.library.v1.'
@@ -218,6 +219,8 @@ export function validateScore(s:Score):Score{
     bass:[0,100],pad:[0,100],bassOctave:[-1,1],bassVoiceOctave:[-2,1],feedback:[0,82],echoTime:[50,1600],tone:[300,10000],
     notesLevel:[0,200],ambienceLevel:[0,100],effectsLevel:[0,100],duckDepth:[0,15],duckRecovery:[100,2500],
     stars:[0,100],resonance:[0,100],chorus:[0,100],chorusRate:[.05,1],reflections:[0,100],roomSize:[50,150],shimmer:[0,100],sweep:[0,6],cueSeconds:[0,6],swing:[0,33],grid:[0,1],baseRPM:[1,60],blend:[0,100]})
+  check(s.tuning===undefined||(tunings as readonly number[]).includes(s.tuning))
+  check((s.chordSwell===undefined||swells.includes(s.chordSwell))&&(s.swellFade===undefined||(swellFades as readonly number[]).includes(s.swellFade)))
   check([s.bassVoiceOctave,s.transpose].every(n=>n===undefined||Number.isInteger(n)))
   for(const seq of [s.progression,s.savedProgression])
     check(seq===undefined||Array.isArray(seq)&&seq.length<=1024&&seq.every(d=>Number.isInteger(d)&&valid(d,0,11)))

@@ -52,7 +52,7 @@ test('a solo in any shape silences shapes without one, and voice solos silence t
   const heard=s=>{
     const player=new Player(s),art=new Set(),ctx={currentTime:0}
     player.playing=true
-    player.mixer={ctx,sustain(){},trigger:(_,i,k,t,b,master,layer)=>art.add(layer.id)}
+    player.mixer={ctx,sustain(){},swell(){},trigger:(_,i,k,t,b,master,layer)=>art.add(layer.id)}
     for(let n=0;n<400;n++){ctx.currentTime=n/20;player.tick()}
     return [...art].sort()
   }

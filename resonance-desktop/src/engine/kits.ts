@@ -7,6 +7,7 @@
 // timing (pendulums strike twice a lap), so discoveryV4 takes it as an input.
 import {bassPatches,instruments,laneGroup,palettes,pitchLayouts,type BuiltInInstrument,type Geometry,type Instrument,type LadderGroup,type Score} from './score.ts'
 import {isBed} from './beds.ts'
+import {swells,swellFades} from './swell.ts'
 import {isSoundRef,missingSoundBase,sceneSound} from './sounds.ts'
 import {talkPartDefaults,talkVoice,talkRoot} from './iris.ts'
 import {penPartDefaults,penBassPart} from './pendulum.ts'
@@ -16,7 +17,7 @@ import {piecePartDefaults} from './piece.ts'
 export const bands=['bass','low','arp','mid','high'] as const
 export type Band=typeof bands[number]
 export const soundFields=['sound','overlay','blend','bassSound','padSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
-  'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery','chorus','chorusRate','reflections','roomSize','shimmer'] as const
+  'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery','chorus','chorusRate','reflections','roomSize','shimmer','chordSwell','swellFade'] as const
 export const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains','armSpin','armLengths','seedSpirals'] as const
 type SoundField=typeof soundFields[number]
 type LookField=typeof lookFields[number]
@@ -134,6 +135,8 @@ export function validSound(k:unknown){
   return Object.entries(k.mix).every(([f,v])=>{
     if(f==='sound'||f==='overlay')return kitInstrument(v)
     if(f==='padSound')return typeof v==='string'&&isBed(v)
+    if(f==='chordSwell')return swells.includes(v as typeof swells[number])
+    if(f==='swellFade')return (swellFades as readonly unknown[]).includes(v)
     if(f==='bassSound')return typeof v==='string'&&Object.hasOwn(bassPatches,v)
     const r=soundRanges[f as SoundField]
     return !!r&&kitWithin(v,...r)

@@ -1085,6 +1085,13 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: transpose.test.mjs :: Transpose moves every struck note and keeps the low end clear
 - test: studio.browser.mjs :: Transpose lowers the whole scene, and opening a scene keeps the Master volume
 
+### TUNING · Tuning
+- where: desktop and phone: Music (Key & scale), beside Transpose
+- does: The A above middle C (`tuning`): 440 Hz (absent), 432 or 444, which puts the C above middle C at 528 Hz. Everything that sounds moves together, as loud as before; only the playing speed of rendered notes changes. MIDI out keeps its note numbers. No claims: see [sound-and-wellbeing.md](sound-and-wellbeing.md).
+- find: Tuning
+- test: swell.test.mjs :: Chord swell, Swell fade and Tuning are checked when a scene opens
+- test: studio.browser.mjs :: Chord swell measured offline: it lands on the change, rises, fades to nothing and stays under the ceiling; Tuning keeps every level
+
 ### PROGRESSION · Chord progression
 - where: desktop and phone: Music
 - does: Turns the chord sequence on or off (the edited sequence is kept), and adds or removes chords.
@@ -1149,6 +1156,16 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: memory.test.mjs :: a chord bed starts on oscillators, its loops take over during the chord, and later chords start on loops
 - test: studio.browser.mjs :: Sound quality: rendered chord beds match the oscillators' level, with no click at the loop point, a chord change, a stop or the takeover
 - test: studio.browser.mjs :: Pad instrument: a rendered pad is chosen in Music, heard with ▶, kept through reload and returned to Pure tones
+
+### CHORD-SWELL · Chord swell
+- where: desktop and phone: Music → Bass & pad, above Bass root and Chord pad
+- does: Off (absent), Soft or Deep (`chordSwell`). At each change to another chord the new chord rises for up to 1.6 s, a deep note on its bass lands on the change, a few chord tones shimmer above, and all of it has faded after Swell fade (`swellFade`: 4, 8 or 14 s; at most 80 % of the chord). Between changes the steady bass and pad sink by about 4 or 8 dB. The deep note follows Bass root and the chord follows Chord pad, both with Ambience; chords under 12 s swell less. Night plays Soft, slower and quieter. A Conversation keeps its silence and swells from the change. MIDI out sends the chord bed's bass note at each change, as it does without a swell. Keep sound carries it. `swellGlow` in `src/engine/swell.ts` gives the picture its strength.
+- find: Chord swell | Swell fade
+- test: swell.test.mjs :: a swell comes with every chord that changes, fades within it, and never where nothing changes
+- test: swell.test.mjs :: each change is scheduled once, ahead of its rise; an edit or a seek in the rise starts it again, one that keeps the chord does not
+- test: swell.test.mjs :: Chord swell, Swell fade and Tuning are checked when a scene opens
+- test: studio.browser.mjs :: Chord swell measured offline: it lands on the change, rises, fades to nothing and stays under the ceiling; Tuning keeps every level
+- test: studio.browser.mjs :: Chord swell, Swell fade and Tuning are chosen in Music, undone and kept through reload
 
 ### ECHO · Echo time and wet filter
 - where: desktop and phone: Music
