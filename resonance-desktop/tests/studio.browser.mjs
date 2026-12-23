@@ -2376,6 +2376,27 @@ test('Randomize draws a scene from every tab, keeps the volume, survives reload,
   assert.deepEqual(await score(),drawn)
 })
 // New scene (NEW-SCENE): a guided path of six steps in the editor panel.
+test('New scene: Rosette builds a Harmonograph, Pens sets its pens, the pace its drawing, and voice-only choices say why',async t=>{
+  const {page,button,score}=await studio(t,'Sixfold',()=>{Math.random=()=>.4242})
+  const key='resonance.library.v1.last',raw=()=>page.evaluate(k=>localStorage.getItem(k),key)
+  const maker=page.locator('aside .maker'),own=name=>maker.getByRole('button',{name,exact:true})
+  async function choose(act){const before=await raw();await act();await page.waitForFunction(([k,b])=>localStorage.getItem(k)!==b,[key,before]);return score()}
+  await choose(()=>button('New scene').click())
+  await maker.first().waitFor()
+  let s=await choose(()=>maker.getByRole('button',{name:'Motion Rosette',exact:true}).click())
+  assert.ok(s.harmonograph&&!s.conversation&&!s.ensemble)
+  assert.match(await page.locator('section h1').innerText(),/Rosette$/)
+  await own('Next step').click()
+  const pens=maker.getByRole('slider',{name:'Pens',exact:true}),P=+await pens.inputValue()===2?3:2
+  s=await choose(()=>pens.fill(String(P)))
+  assert.equal(s.harmonograph.pens,P)
+  assert.match(await maker.locator('.makeSummary').innerText(),new RegExp(P+' pens'))
+  await own('Next step').click()
+  assert.equal(await own('Apart').isDisabled(),true,'Start is for Individual voices')
+  s=await choose(()=>own('Long journey').click())
+  assert.equal(s.harmonograph.period,150)
+  assert.equal(s.harmonograph.pens,P,'a later choice keeps the pens')
+})
 test('New scene: six steps change the stage, Finish keeps the scene through reload, Undo steps back a choice and Cancel restores the scene before',async t=>{
   // One seed for New scene every run (it draws its seed from Math.random), so each choice differs from what was drawn.
   const {page,button,score}=await studio(t,'Sixfold',()=>{Math.random=()=>.4242})

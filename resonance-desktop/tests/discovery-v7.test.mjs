@@ -120,7 +120,7 @@ test('every scene is valid, in range and on whole numbers, so it returns exactly
     assert.ok(s.roomSize>=70&&s.roomSize<=150&&s.chorusRate>=.08&&s.chorusRate<=.45,where)
     if(fresh(s))continue
     // 20–30 notes sound, every layer counted (a stacked layer's silent bass
-    // aside). A halo of at least three phrases can add one or two past 30, as in v6.
+    // aside). A halo of at least three phrases can go past 30, as in v6 (up to 35 over 3,000 v6 seeds).
     const sounding=played(s).reduce((n,x)=>n+(x.ensemble?population(x.ensemble):x.layers.slice(0,x.count).filter(l=>!l.muted).length),0)
     assert.ok(sounding>=(s.stack?14:20)&&sounding<=(v7Family(s)==='Halo'?32:30),where+': '+sounding+' notes')
     for(const score of played(s)){
@@ -322,8 +322,10 @@ test('every first sweep climbs and neighbours follow; every note within E2–C7 
       const o=sweepOrder(s)
       assert.ok(o.first>=.9&&o.firstWorst>=.9&&o.lanes===1,where+' '+JSON.stringify(o))
       if(o.later!==null)assert.ok(o.later>=(laterFloor[v7Family(s)]??.85),where+' '+JSON.stringify(o))
-      // A walk revoices the ladder at each chord, so a neighbour can cross: a little lower there.
-      if(v7Family(s)!=='Nested'&&!s.markers)assert.ok(sweepWindow(s,0,60).neighbourVoice>=(walked(s)?.7:.75),where+' '+sweepWindow(s,0,60).neighbourVoice)
+      // A walk revoices the ladder at each chord, and two points strike a
+      // quarter turn from the line, so a neighbour can cross: a little lower there
+      // (measured: two points mean 0.84, worst 0.71; walks worst 0.73).
+      if(v7Family(s)!=='Nested')assert.ok(sweepWindow(s,0,60).neighbourVoice>=(walked(s)||s.markers?.7:.75),where+' '+sweepWindow(s,0,60).neighbourVoice)
     }
     for(const score of played(s)){
       const voices=score.ensemble?Math.min(60,population(score.ensemble)):score.count

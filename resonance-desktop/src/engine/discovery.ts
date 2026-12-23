@@ -9,9 +9,9 @@ import {applyProgression} from './progression.ts'
 import {applyLook,applySound,type LookKit,type SoundKit} from './kits.ts'
 import {artOrigin} from './art.ts'
 import {applyWalk,type WalkKind,type WalkColour} from './walk.ts'
-import {conversationDefaults,irisPhrase,ringFamily,contextLengths,type Conversation,type ConversationPart} from './iris.ts'
+import {irisPhrase,ringFamily,type Conversation,type ConversationPart} from './iris.ts'
 import {chordPool} from './voice.ts'
-import {harmonographDefaults,penDetunes,drawingPeriods,lineFades,type Harmonograph,type PenPart} from './pendulum.ts'
+import {type Harmonograph,type PenPart} from './pendulum.ts'
 
 export const moods=['Dawn','Night','Tide','Glass','Ember','Cathedral'] as const
 export type Mood=typeof moods[number]
@@ -1682,6 +1682,9 @@ export const v7Rings:[Parameters<typeof ringFamily>[0],number,number,number][]=[
 // Voice notes a phrase an agreement aims for, the phrases a conversation may last, canons by weight.
 export const v7TalkNotes:[number,number]=[10,22],v7TalkSeconds:[number,number]=[180,720]
 const v7Phrases=[40,48,60],v7Canons:[number,number][]=[[0,2],[1,3],[2,4],[3,2]]
+// v7's own copies of the editors' choices (iris.ts contextLengths; pendulum.ts penDetunes,
+// drawingPeriods, lineFades), so a choice added there never moves a v7 number.
+export const v7Contexts=[55,89,144,233],v7Detunes=[0,.5,1,1.5,2,3],v7Periods=[60,72,90,96,120,150,180],v7Fades=['Short','Long','Whole drawing'] as const
 // Harmonograph: pens, ratio sets, strike modes and symmetry by weight.
 const v7Pens:[number,number][]=[[1,1],[2,3],[3,4],[4,1]]
 const v7Ratios:[string,number][]=[['Fifths and fourths',3],['Perfect',3],['Thirds',2],['Every ratio',1],['Octaves',1],['Fifths',2]]
@@ -1823,25 +1826,28 @@ function conversationV7(s:Score,bands:V4Bands,y:V7Draws):Score{
   const counts=Array.from({length:Math.min(5,rings.length)-1},(_,j)=>({agree:j+2,notes:irisPhrase(rings,j+2).notes.length})).filter(c=>c.notes>=6)
   const agree=(counts.length?counts.reduce((a,b)=>Math.abs(b.notes-target)<Math.abs(a.notes-target)?b:a):{agree:2,notes:irisPhrase(rings,2).notes.length})
   const phrase=v7Phrases[Math.floor(y.phrase*v7Phrases.length)]
-  // A conversation of three to twelve minutes.
-  const lengths=contextLengths.filter(c=>{const t=Math.ceil(c/agree.notes)*phrase;return t>=v7TalkSeconds[0]&&t<=v7TalkSeconds[1]})
-  const context=lengths.length?lengths[Math.floor(y.context*lengths.length)]:contextLengths[0]
   // Fewer canons where the voice says a lot.
   const canons=Math.min(v7Pick(y.canons,v7Canons),agree.notes>18?2:3)
   const low=53+2*Math.floor(y.register*3)
-  const parts:Record<number,ConversationPart>={...conversationDefaults.parts,0:{sound:bands.arp},1:{sound:bands.high},2:{sound:bands.mid},
+  // Ticks off, as in every new conversation.
+  const parts:Record<number,ConversationPart>={5:{muted:true},0:{sound:bands.arp},1:{sound:bands.high},2:{sound:bands.mid},
     3:{sound:bands.low==='Soft Pad'?'Harp':bands.low},6:{sound:bands.bass==='Soft Pad'?'Warm Bass':bands.bass}}
-  const c:Conversation={rings,agree:agree.agree,context,temperature:y.temperature,canons,low,high:low+29,seed:y.talkSeed,phrase,parts}
+  const c:Conversation={rings,agree:agree.agree,context:v7Contexts[0],temperature:y.temperature,canons,low,high:low+29,seed:y.talkSeed,phrase,parts}
   if(y.spiral>=.7)c.spiral=y.spiral<.85?120:144
   const {cleanLadder:_c,sweepOrder:_o,melodyShape:_m,pitchLayout:_p,...rest}=s
   const out:Score={...rest,bpm:60,seconds:phrase,chordSpan:1,sound:bands.arp,conversation:c}
-  // A chord with no root in the bowl's octaves would ring it on a stray note:
-  // the bowl rests. A bed that would sound rough over the root rests too
+  // The bowl rings the root between C3 and B4 on the first and last chord of
+  // each conversation (chords n·S and n·S + S − 1, S phrases a conversation).
+  // A Context length of three to twelve minutes, one whose bowl chords all
+  // have a clean root where one does; else the bowl rests (voice.ts would
+  // ring a stray C4). A bed that would sound rough over the root rests too
   // (the pad still holds the chord).
-  const clear=v7Chords(out,phrase),P=clear.length,S=Math.ceil(context/agree.notes)
-  // The bowl rings on the first and last chord of each conversation (chord n·S and n·S + S − 1).
-  const rung=Array.from({length:P},(_,n)=>[(n*S)%P,(n*S+S-1)%P]).flat()
-  if(!rung.every(q=>clear[q].bowl))parts[8]={muted:true}
+  const clear=v7Chords(out,phrase),P=clear.length
+  const bowlClean=(context:number)=>{const S=Math.ceil(context/agree.notes);return Array.from({length:P},(_,n)=>[(n*S)%P,(n*S+S-1)%P]).flat().every(q=>clear[q].bowl)}
+  const lengths=v7Contexts.filter(x=>{const t=Math.ceil(x/agree.notes)*phrase;return t>=v7TalkSeconds[0]&&t<=v7TalkSeconds[1]})
+  const fits=lengths.filter(bowlClean),from=fits.length?fits:lengths.length?lengths:[v7Contexts[0]]
+  c.context=from[Math.floor(y.context*from.length)]
+  if(!bowlClean(c.context))parts[8]={muted:true}
   if(!clear.every(q=>q.bass))parts[7]={muted:true}
   return out
 }
@@ -1850,12 +1856,12 @@ function harmonographV7(s:Score,bands:V4Bands,y:V7Draws):Score{
   const pens=v7Pick(y.pens,v7Pens),low=52+Math.floor(y.register*6)
   const parts:Record<number,PenPart>={0:{sound:bands.arp},1:{sound:bands.high},2:{sound:bands.mid},3:{sound:bands.low==='Soft Pad'?'Singing Bowl':bands.low},
     4:{sound:bands.bass==='Soft Pad'?'Warm Bass':bands.bass}}
-  const c:Harmonograph={...harmonographDefaults,pens,ratios:v7Pick(y.ratios,v7Ratios),detune:penDetunes[Math.floor(y.detune*penDetunes.length)],
-    period:drawingPeriods[Math.floor(y.period*drawingPeriods.length)],bass:y.bassPen<.8,low,high:low+31,seed:y.penSeed,parts}
+  const c:Harmonograph={pens,ratios:v7Pick(y.ratios,v7Ratios),detune:v7Detunes[Math.floor(y.detune*v7Detunes.length)],
+    period:v7Periods[Math.floor(y.period*v7Periods.length)],bass:y.bassPen<.8,low,high:low+31,seed:y.penSeed,parts}
   if(y.strike<.3)c.strike='Turns'
   const symmetry=v7Pick(y.symmetry,v7Symmetry)
   if(symmetry>1)c.symmetry=symmetry
-  const fade=lineFades[Math.floor(y.fade*lineFades.length)]
+  const fade=v7Fades[Math.floor(y.fade*v7Fades.length)]
   if(fade!=='Long')c.fade=fade
   const {cleanLadder:_c,sweepOrder:_o,melodyShape:_m,pitchLayout:_p,...rest}=s
   const out:Score={...rest,bpm:60,seconds:c.period,chordSpan:1,sound:bands.arp,harmonograph:c}
