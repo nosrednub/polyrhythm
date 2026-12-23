@@ -56,7 +56,10 @@ const randomSpans=[1/64,1/32,1/16,.125,.25,.5,1]
 const randomModes=['Fixed','Rise','Fall','Bounce','Wander']
 const randomShifts=[-12,-7,-5,0,5,7,12]
 const randomRates=[.25,.5,1,2]
-const randomInstrument=(d:Draw):Instrument=>d.pick(instruments)
+// Version 1 draws from the instruments that existed when it was made, so a seed keeps its sounds
+// when instruments are appended (tests/fixtures/random-v1.json).
+const randomV1Instruments=instruments.slice(0,18)
+const randomInstrument=(d:Draw):Instrument=>d.pick(randomV1Instruments)
 const roundTo=(n:number,step:number)=>Math.round(Math.round(n/step)*step*1e6)/1e6
 
 // Music, Mix and Visuals shared by both arrangements.

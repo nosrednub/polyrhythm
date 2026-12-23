@@ -38,10 +38,12 @@ export const melodyFamilies:Record<string,Record<Exclude<Band,'bass'>,Instrument
   Bells:{low:'Singing Bowl',arp:'Celesta',mid:'Glass Bell',high:'Glass Bell'},
   Harp:{low:'Harp',arp:'Harp',mid:'Harp',high:'Celesta'}
 }
-// A bass voice's instrument and the sustained bass under it.
+// A bass voice's instrument and the sustained bass under it. Append only: the last three are the
+// sustained bass family, each over the bed patch closest to it.
 export const bassFamilies:Record<string,{voice:Instrument;bed:keyof typeof bassPatches}>={
   'Warm bass':{voice:'Warm Bass',bed:'Sub bass'},'Bowed':{voice:'Warm Bass',bed:'Bowed bass'},
-  Organ:{voice:'Soft Pad',bed:'Pipe organ'},'Pure sine':{voice:'Warm Bass',bed:'Pure sine'}
+  Organ:{voice:'Soft Pad',bed:'Pipe organ'},'Pure sine':{voice:'Warm Bass',bed:'Pure sine'},
+  'Drawbar organ':{voice:'Drawbar Organ',bed:'Pipe organ'},'Low strings':{voice:'Low Strings',bed:'Bowed bass'},'Breath sub':{voice:'Breath Sub',bed:'Sub bass'}
 }
 // The pad: the chord bed's level and the low band's instrument (drones and slow low voices). Off leaves the low band to the melody.
 export const padChoices:Record<string,{low?:Instrument;pad:number}>={

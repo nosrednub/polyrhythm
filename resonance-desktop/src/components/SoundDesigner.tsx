@@ -1,10 +1,10 @@
-// Sound designer (Music): shape one of the rendered instruments into a sound of your own, hear
+// Sound designer (Music): shape a rendered instrument or an original patch into a sound of your own, hear
 // it on a two-octave keyboard, and keep it in this browser, in files and in backups. Saved
 // sounds appear in every instrument menu; a scene keeps a copy of each sound it plays.
 import {useContext,useEffect,useRef,useState} from 'react'
 import {keys,scales,type Score} from '../engine/score.ts'
-import {renderedInstruments,type RenderedInstrument} from '../engine/instruments.ts'
-import {cleanSound,isSoundRef,newSoundId,readSound,soundDials,soundExciters,soundNameLimit,soundParam,soundRef,sceneSound,type SoundExciter,type SoundSpec} from '../engine/sounds.ts'
+import {bassInstruments,legacySounds,renderedInstruments,type SoundBase} from '../engine/instruments.ts'
+import {cleanSound,isSoundRef,newSoundId,readSound,soundBases,soundDials,soundExciters,soundNameLimit,soundParam,soundRef,sceneSound,type SoundExciter,type SoundSpec} from '../engine/sounds.ts'
 import {mergeSounds,savedSounds,soundsFull,storeSounds} from '../engine/soundLibrary.ts'
 import {download} from '../engine/capture.ts'
 import {Dial} from './Dial.tsx'
@@ -12,9 +12,8 @@ import {Hint} from './Hint.tsx'
 import {SoundsContext} from './InstrumentOptions.tsx'
 import {instrumentUse,instrumentUseText,useAsInstrument} from '../engine/inherit.ts'
 
-// The original oscillator sounds start from the rendered instrument closest to them.
-const nearest:Record<string,RenderedInstrument>={Glass:'Glass Bell',Felt:'Felt Piano',Marimba:'Wood Marimba',Pad:'Soft Pad',Sine:'Warm Bass'}
-const fresh=(base:RenderedInstrument):SoundSpec=>({version:1,name:base+' variant',base,params:{}})
+// A new draft from a base: a rendered instrument or an original patch (the same oscillators, rendered).
+const fresh=(base:SoundBase):SoundSpec=>({version:1,name:base+' variant',base,params:{}})
 const nameOf=(text:string)=>Array.from(text.trim()).slice(0,soundNameLimit).join('').trim()
 // Tracker layout: the bottom row plays the lower octave, the top row the upper, i the top C.
 const keyMap='zsxdcvgbhnjmq2w3er5t6y7ui'
@@ -49,12 +48,12 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
       setDraft(copy??fresh('Felt Piano'))
       say(own?'Editing '+own.sound.name:copy?copy.name+' is only in this scene: Save as new sound to keep it.':'That sound is missing: starting from Felt Piano.')
     }else{
-      const base=(renderedInstruments as readonly string[]).includes(from)?from as RenderedInstrument:nearest[from]??'Felt Piano'
+      const base=soundBases.includes(from as SoundBase)?from as SoundBase:'Felt Piano'
       pick('');setDraft(fresh(base));say('Starting from '+base+'.')
     }
     requestAnimationFrame(()=>{box.current?.scrollIntoView({block:'start'});box.current?.querySelector('summary')?.focus({preventScroll:true})})
   },[hub.request.n])
-  const low=draft.base==='Warm Bass'?24:48
+  const low=bassInstruments.includes(draft.base)?24:48
   function set(patch:Partial<SoundSpec['params']>){setDraft(d=>cleanSound({...d,params:{...d.params,...patch}}))}
   async function play(notes:number[],velocity=.75,spread=0){
     const n=await hub.preview(cleanSound(draft),notes,velocity,spread)
@@ -153,7 +152,7 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
   const exciter=draft.params.exciter??'',inheriting=instrumentUse(s).plays
   return <details className="soundDesigner" ref={box} open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>Sound designer</summary>
-    <p>Start from a rendered instrument, shape it with the dials and play it below. Saved sounds join every instrument menu.</p>
+    <p>Start from a rendered instrument or an original sound, shape it with the dials and play it below. Saved sounds join every instrument menu.</p>
     <div className="pair">
       <label>Your sounds<Hint name="Your sounds"/><select value={stored?picked:''} onChange={e=>{
         const id=e.target.value,own=hub.library.find(v=>v.id===id)
@@ -163,8 +162,9 @@ export function SoundDesigner({score:s,change}:{score:Score;change:(patch:Partia
         <option value="">{hub.library.length?'New sound':'No saved sounds yet'}</option>
         {hub.library.map(v=><option key={v.id} value={v.id}>{v.sound.name}</option>)}
       </select></label>
-      <label>Base sound<Hint name="Base sound"/><select value={draft.base} onChange={e=>setDraft(d=>cleanSound({...d,base:e.target.value as RenderedInstrument}))}>
-        {renderedInstruments.map(v=><option key={v}>{v}</option>)}
+      <label>Base sound<Hint name="Base sound"/><select value={draft.base} onChange={e=>setDraft(d=>cleanSound({...d,base:e.target.value as SoundBase}))}>
+        <optgroup label="Rendered instruments">{renderedInstruments.map(v=><option key={v}>{v}</option>)}</optgroup>
+        <optgroup label="Original sounds">{legacySounds.map(v=><option key={v}>{v}</option>)}</optgroup>
       </select></label>
     </div>
     <div className="dials">{soundDials.map(d=><Dial key={d.key} label={d.label} value={soundParam(draft,d.key)} min={d.min} max={d.max} step={d.step} unit={d.unit}
