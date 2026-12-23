@@ -119,6 +119,4 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 - **New behaviour ships as an option.**
 - **Let a CI run finish before the next push,** and confirm it is green.
 - **Push only tested work.** The user approved pushes to GitHub Pages under that condition.
-- **Known local flake:** "Target crashed" in headless shell 153 while a sound plays (Pause, MIDI-in, and once in clusters after choosing Celesta in "Every sound in this scene").
-  - Crash reports from 2026-12-22 are in Chromium's `AudioOutputDevice` thread. The 2026-12-23 cluster (12 of 48 runs, then 0 of 134, main included) left none, so its cause is not proven.
-  - The desktop suite prints `page crashed: <status> <code>`. Read it, then rerun the test alone.
+- **The old "Target crashed" flake is fixed.** It was real: Chrome can crash a page when `cancelAndHoldAtTime` cuts a value curve that is already playing, which our gates did when scenes changed quickly. Schedule curves with `playCurve` and cut them with `hold` (`src/engine/instruments.ts`), never directly. If a crash returns, read the newest `chrome-headless-shell` report in `~/Library/Logs/DiagnosticReports`: the old one always stopped in the `AudioOutputDevice` thread.

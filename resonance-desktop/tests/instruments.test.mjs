@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {renderNote,renderedInstruments,models,layerFor,InstrumentBank,playNote,normalPeak} from '../src/engine/instruments.ts'
+import {renderNote,renderedInstruments,models,layerFor,InstrumentBank,playNote,normalPeak,hold,playCurve} from '../src/engine/instruments.ts'
 
 const sr=48000
 const keys=[33,48,60,72,96]
@@ -282,5 +282,18 @@ test('peaks are normalised to the same level so the Mixer controls loudness',()=
     let max=0
     for(const v of x)max=Math.max(max,Math.abs(v))
     assert.ok(Math.abs(max-normalPeak)<1e-6,name)
+  }
+})
+
+test('holding a parameter inside a playing curve sets its level there; cancelAndHoldAtTime, which can crash Chrome in a curve, is left for the rest',()=>{
+  const calls=[],p=Object.fromEntries(['setValueCurveAtTime','cancelScheduledValues','setValueAtTime','cancelAndHoldAtTime'].map(k=>[k,(...a)=>calls.push([k,...a.filter(x=>typeof x==='number')])]))
+  playCurve(p,Float32Array.of(0,.5,1),2,4)
+  hold(p,5)
+  assert.deepEqual(calls.slice(1),[['cancelScheduledValues',5],['setValueAtTime',.75,5]])
+  // Once cancelled, or before it starts or after it ends, there is no curve to cut.
+  for(const t of [5.5,1,6]){
+    if(t!==5.5)playCurve(p,Float32Array.of(0,.5,1),2,4)
+    hold(p,t)
+    assert.deepEqual(calls.at(-1),['cancelAndHoldAtTime',t])
   }
 })

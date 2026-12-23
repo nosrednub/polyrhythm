@@ -6,7 +6,7 @@ import {talkLayer,talkPart,talkReleaseAt} from './voice.ts'
 import {penLayer,penPart} from './harmonograph.ts'
 import {pieceLayer,piecePart} from './pieces.ts'
 import {penPartOf} from './pendulum.ts'
-import {InstrumentBank,playNote,hold,layerFor,defaultBudgetBytes,renderedInstruments,legacyPartials,legacyWaves,modelOf,type RenderedInstrument,type SoundBase,type SoundModel} from './instruments.ts'
+import {InstrumentBank,playNote,hold,playCurve,layerFor,defaultBudgetBytes,renderedInstruments,legacyPartials,legacyWaves,modelOf,type RenderedInstrument,type SoundBase,type SoundModel} from './instruments.ts'
 import {isBed,tonesLoudness,type BedSound} from './beds.ts'
 import {isSoundRef,missingSoundBase,sceneSound,soundKey,soundModel,type SoundSpec} from './sounds.ts'
 import {NightGuard,nightCurve,nightOrder,nightOver,nightPitch,type NightSession,type NightSound,type NightTimer} from './night.ts'
@@ -601,7 +601,7 @@ export class Mixer {
         // Switching the curve on or off restarts the oversampler. Dip the whole mix
         // for a moment, swap while silent, then bring it back (see flushShaper).
         const gate=this.shaperGate.gain
-        if(t>=this.shaperOpen){gate.cancelScheduledValues(t);gate.setValueCurveAtTime(fadeCurve,t,.025)}
+        if(t>=this.shaperOpen){gate.cancelScheduledValues(t);playCurve(gate,fadeCurve,t,.025)}
         else{hold(gate,t);gate.setTargetAtTime(0,t,.004)}
         this.shaper={at:t+.028,r,tries:0}
         this.flushShaper()
@@ -684,7 +684,7 @@ export class Mixer {
     const gate=this.shaperGate.gain,at=Math.max(now,p.at)
     gate.cancelScheduledValues(at)
     gate.setValueAtTime(0,at)
-    gate.setValueCurveAtTime(riseCurve,at+.001,.025)
+    playCurve(gate,riseCurve,at+.001,.025)
     this.shaperOpen=at+.026
   }
   bloom(s:Score,t:number,share:number){
@@ -989,14 +989,14 @@ export class Mixer {
       try{
         // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
         // (a second stop within 35 ms), hold the current level and fall exponentially.
-        if(open){p.cancelScheduledValues(now);p.setValueCurveAtTime(fadeCurve,now+lead,end-now-lead)}
+        if(open){p.cancelScheduledValues(now);playCurve(p,fadeCurve,now+lead,end-now-lead)}
         else if(fading)p.cancelScheduledValues(end+.0005)
         else{hold(p,now);p.setTargetAtTime(0,now,.002)}
         p.setValueAtTime(0,end+.001)
         // Notes reopen at once for the next scene's first strike; the ambience (air, the
         // bed's slow fade-in) reopens over 30 ms so continuous noise doesn't puff back.
         if(gate===this.transport||sends.includes(gate))p.linearRampToValueAtTime(1,end+.005)
-        else p.setValueCurveAtTime(riseCurve,end+.002,.03)
+        else playCurve(p,riseCurve,end+.002,.03)
       }catch{
         // A clock lag beyond the lead: drop what was scheduled and fall and reopen
         // exponentially, so the stop still completes.
@@ -1129,7 +1129,7 @@ export class Mixer {
     if(timer&&timer.end>t+.4){
       // A curve may not share its span with another event, so it starts just after the hold.
       const from=Math.max(timer.fadeStart,t+.3)
-      p.setValueCurveAtTime(nightCurve(timer,from),from,timer.end-from)
+      playCurve(p,nightCurve(timer,from),from,timer.end-from)
     }
     if(timer&&!timer.floor&&over&&typeof a.createConstantSource==='function'){
       // An event on the audio clock at the end of the timer (timers on the page throttle in the

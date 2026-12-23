@@ -7459,8 +7459,24 @@ function playNote(ctx            ,bank               ,r            ,destination 
   }
   return handle
 }
+// A curve on a parameter, remembered so hold() can stop inside it.
+const playingCurves=new WeakMap                                                             ()
+function playCurve(p           ,values                          ,start       ,length       ){
+  p.setValueCurveAtTime(values,start,length)
+  playingCurves.set(p,{values,start,length})
+}
 // Hold a parameter at its current value; follow it only with setTargetAtTime (shared with audio.ts).
+// Chrome's cancelAndHoldAtTime inside a curve already playing can crash the page (a failed check on its
+// audio thread), so there the curve is cancelled and its level at t set instead.
 function hold(p           ,t       ){
+  const c=playingCurves.get(p)
+  playingCurves.delete(p)
+  if(c&&t>=c.start&&t<c.start+c.length){
+    const x=(t-c.start)/c.length*(c.values.length-1),i=Math.floor(x),from=c.values[i]
+    p.cancelScheduledValues(t)
+    p.setValueAtTime(from+((c.values[i+1]??from)-from)*(x-i),t)
+    return
+  }
   const q=p                                                            
   if(q.cancelAndHoldAtTime)q.cancelAndHoldAtTime(t)
   else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t)}
@@ -8410,7 +8426,7 @@ class Mixer {
         // Switching the curve on or off restarts the oversampler. Dip the whole mix
         // for a moment, swap while silent, then bring it back (see flushShaper).
         const gate=this.shaperGate.gain
-        if(t>=this.shaperOpen){gate.cancelScheduledValues(t);gate.setValueCurveAtTime(fadeCurve,t,.025)}
+        if(t>=this.shaperOpen){gate.cancelScheduledValues(t);playCurve(gate,fadeCurve,t,.025)}
         else{hold(gate,t);gate.setTargetAtTime(0,t,.004)}
         this.shaper={at:t+.028,r,tries:0}
         this.flushShaper()
@@ -8493,7 +8509,7 @@ class Mixer {
     const gate=this.shaperGate.gain,at=Math.max(now,p.at)
     gate.cancelScheduledValues(at)
     gate.setValueAtTime(0,at)
-    gate.setValueCurveAtTime(riseCurve,at+.001,.025)
+    playCurve(gate,riseCurve,at+.001,.025)
     this.shaperOpen=at+.026
   }
   bloom(s      ,t       ,share       ){
@@ -8798,14 +8814,14 @@ class Mixer {
       try{
         // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
         // (a second stop within 35 ms), hold the current level and fall exponentially.
-        if(open){p.cancelScheduledValues(now);p.setValueCurveAtTime(fadeCurve,now+lead,end-now-lead)}
+        if(open){p.cancelScheduledValues(now);playCurve(p,fadeCurve,now+lead,end-now-lead)}
         else if(fading)p.cancelScheduledValues(end+.0005)
         else{hold(p,now);p.setTargetAtTime(0,now,.002)}
         p.setValueAtTime(0,end+.001)
         // Notes reopen at once for the next scene's first strike; the ambience (air, the
         // bed's slow fade-in) reopens over 30 ms so continuous noise doesn't puff back.
         if(gate===this.transport||sends.includes(gate))p.linearRampToValueAtTime(1,end+.005)
-        else p.setValueCurveAtTime(riseCurve,end+.002,.03)
+        else playCurve(p,riseCurve,end+.002,.03)
       }catch{
         // A clock lag beyond the lead: drop what was scheduled and fall and reopen
         // exponentially, so the stop still completes.
@@ -8938,7 +8954,7 @@ class Mixer {
     if(timer&&timer.end>t+.4){
       // A curve may not share its span with another event, so it starts just after the hold.
       const from=Math.max(timer.fadeStart,t+.3)
-      p.setValueCurveAtTime(nightCurve(timer,from),from,timer.end-from)
+      playCurve(p,nightCurve(timer,from),from,timer.end-from)
     }
     if(timer&&!timer.floor&&over&&typeof a.createConstantSource==='function'){
       // An event on the audio clock at the end of the timer (timers on the page throttle in the
