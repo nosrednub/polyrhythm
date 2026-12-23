@@ -2022,6 +2022,13 @@ test('an edited Low Tide shares whole: another browser opens the identical scene
   assert.deepEqual(opened,JSON.parse(JSON.stringify(validateScore({...sent,volume:opened.volume}))))
   assert.equal(page.url(),home)
   await page.locator('section [role=status]').filter({hasText:/^Opened shared link · Low Tide · bells/}).waitFor()
+  // Back returns Low Tide as it was left, its preset selected; Forward the shared scene.
+  await click('Back to previous scene')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name==='Low Tide')
+  assert.equal(await page.getByRole('combobox',{name:'Preset',exact:true}).locator('option:checked').innerText(),'Low Tide')
+  await click('Forward to next scene')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name==='Low Tide · bells')
+  assert.deepEqual(await score(),opened)
   // Edited at the sender's own volume, Share offers the whole scene and says how long the link is.
   await page.getByRole('slider',{name:'Master volume',exact:true}).fill('37')
   await click('Slower')

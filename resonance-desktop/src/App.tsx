@@ -208,12 +208,15 @@ export default function App(){
   // hashchange reads it too.
   const [arrival]=useState(()=>readLink(location.search,location.hash))
   const arrive=useRef(arrival)
+  // The latest openLink, so a link read on hashchange sees the current scene and slot.
+  const opener=useRef(openLink)
+  opener.current=openLink
   useEffect(()=>{
     function land(read:ReturnType<typeof readLink>){
       if(!read)return
       window.history.replaceState(window.history.state,'',cleanAddress(location.href))
       if('error' in read){say(read.error+' Showing your last scene.');return}
-      if(!openLink(read.link,true))say('This link could not be opened. Showing your last scene.')
+      if(!opener.current(read.link,true))say('This link could not be opened. Showing your last scene.')
     }
     land(arrive.current);arrive.current=undefined
     const onHash=()=>land(readLink('',location.hash))
