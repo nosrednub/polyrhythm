@@ -23,6 +23,21 @@ canvas{display:block;width:100%;height:100%;min-height:0;touch-action:manipulati
 .stats small{margin:5px 0 18px;font-size:9px}
 .track{margin:0 7%;height:2px;background:#ffffff12}
 .track div{height:100%;transform-origin:left;background:var(--mint)}
+.stats{align-items:flex-start}
+/* Under a countdown: how often it comes round, or who meets next (orbits.ts). */
+.stats em{display:block;font-style:normal;font-size:10px;color:#8698b2;margin:-14px 4px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats em:empty{display:none}
+/* The timeline (Timeline.tsx): Previous alignment, Replay, the lap with its ticks, Next alignment, Alignment glow. */
+.timeline{display:flex;align-items:center;gap:2px;margin:-12px 5% 0;height:44px}
+.timeline button{min-width:44px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--dim);font-size:14px;border-radius:22px;font-variant-numeric:tabular-nums}
+.timeline button:hover,.timeline button[aria-pressed=true]{background:#8fe6cd10;color:var(--mint)}
+.timeline .scrub{position:relative;flex:1;height:44px;cursor:pointer;touch-action:none;border-radius:8px;outline-offset:-2px}
+.timeline .rail{position:absolute;left:0;right:0;top:21px;height:2px;background:#ffffff16}
+.timeline .rail div{height:100%;transform-origin:left;background:var(--mint)}
+.timeline .scrub i{position:absolute;top:16px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:#92f5d150;pointer-events:none}
+.timeline .scrub i.full{top:13px;height:18px;background:#f2cf8a}
+.timeline .thumb{position:absolute;top:17px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px #92f5d170;pointer-events:none;transition:transform .15s}
+.timeline .scrub:is(:hover,:focus-visible,:active) .thumb{transform:scale(1.4)}
 footer{justify-content:center;padding:20px 0 9px}
 footer button{border-radius:30px;min-width:44px;font-size:16px}
 footer button:last-child{font-size:12px}
@@ -612,9 +627,11 @@ function penDrawing(c             ,n       )           {
 
                                                                                                                 
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
-// instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one.
+// instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one,
+// and Randomize v1 from the first eighteen (randomize.ts). The last three are the sustained bass family.
 const instruments = ['Glass', 'Felt', 'Marimba', 'Pad', 'Sine', 'Triangle', 'Square', 'Saw',
-  'Felt Piano', 'Glass Bell', 'Celesta', 'Wood Marimba', 'Vibraphone', 'Harp', 'Kalimba', 'Singing Bowl', 'Soft Pad', 'Warm Bass']         
+  'Felt Piano', 'Glass Bell', 'Celesta', 'Wood Marimba', 'Vibraphone', 'Harp', 'Kalimba', 'Singing Bowl', 'Soft Pad', 'Warm Bass',
+  'Drawbar Organ', 'Low Strings', 'Breath Sub']         
 // A built-in sound, or one of the user's sounds by id (sounds.ts), whose spec the scene keeps in userSounds.
                                                           
                                                              
@@ -669,7 +686,7 @@ function makeScore(name       ) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-                                                                                                            
+                                                                                                                        
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
 // Speed order draws the fastest voice inside (individual voices; repeating
 // groups, whose notes share one path, draw it as Low inside).
@@ -687,11 +704,16 @@ const bassDynamicsModes=['Cycle arc','Meetings']
 // or on a Chord root voice, a note below A0 (MIDI 21, 27.5 Hz) folds up an
 // octave instead of stopping at C1, so nothing goes subsonic.
 const bassFloor=21
+// The sustained bass (chord bed): harmonic levels from the fundamental up. Append only: Randomize
+// v1 draws from the first four. Drawbar organ and Low strings match the struck sustained bass
+// sounds of the same names (audio.ts sustain() adds their slow beating).
 const bassPatches={
   'Pure sine':[.24,.08],
   'Sub bass':[.34,.105,.035],
   'Bowed bass':[.25,.136,.072,.041,.023,.012],
-  'Pipe organ':[.26,.14,.024,.08,0,.014,0,.022]
+  'Pipe organ':[.26,.14,.024,.08,0,.014,0,.022],
+  'Drawbar organ':[.24,.1,.045,.04,.012,0,0,.009],
+  'Low strings':[.22,.12,.07,.046,.03,.019,.012,.008]
 }
 const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
@@ -732,6 +754,10 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                          
                                                           
                  
+                                                                                             
+                                                                                               
+                                                          
+                                            
                                                                                            
                                                                                       
                                           
@@ -946,7 +972,9 @@ const presets         = [
   betweenTheWords(),
   pendulumGarden(),
   singingSand(),
-  sunflower()
+  sunflower(),
+  roseWindow(),
+  mandala()
 ]
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
 // ringing plate's edge, and the sand draws the patterns of the voices just struck.
@@ -1002,6 +1030,62 @@ function sunflower()      {
     if(i>=count)return
     const k=i-2,harp=k<3
     Object.assign(l,{turns:runs[i],sound:harp?'Harp':'Celesta',volume:harp?46+2*k:30+4*(k-3),pan:Math.round(50*Math.sin(k*2.39996))})
+  })
+  return s
+}
+// Rose Window (docs/compositions/epicycles.md), on Epicycles: a chain of five arms whose tip
+// draws a six-fold rose, closing once a minute as the voices come home together.
+// - Arm spin Alternate gives the arms signed rates 1, −11, 7, −17, 13 turns a cycle, every one
+//   one more than a multiple of 6, so the figure has six-fold symmetry.
+// - The conductor (Warm Bass, 1 turn) is the longest arm and changes the chord at each reunion:
+//   A major, I vi IV V, one chord a minute.
+// - Harp chord tones on 11 and 7 turns, Glass Bell steps above on 17 and 13; in each group the
+//   fastest plays lowest, so every sweep after a reunion climbs. About 0.8 strikes a second.
+function roseWindow()      {
+  const count=5
+  const s=grouped(preset('Rose Window',{view:'Epicycles',armSpin:'Alternate',count,seconds:60,bpm:30,root:9,scale:'Major',octave:3,
+    sound:'Harp',blend:0,chaos:0,harmony:100,palette:'Aurora',progression:[0,5,3,4],chordSpan:1,
+    bassSound:'Pipe organ',bassOctave:-1,bass:50,pad:44,resonance:55,air:10,
+    attack:20,release:4200,space:78,delay:16,echoTime:750,feedback:28,tone:3000,ambienceLevel:55,effectsLevel:58,
+    chorus:12,reflections:26,roomSize:120,shimmer:24,
+    trail:55,glow:40,links:0,stars:16,cueSeconds:1.5,currentDepth:24,currentPeriod:60,pitchLayout:'Low inside',
+    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+    [bass(1),arpeggio(2),{size:2,floor:69,top:96,kind:'steps'}])
+  const runs=[1,11,7,17,13]
+  s.layers.forEach((l,i)=>{
+    if(i===0)return Object.assign(l,{turns:1,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
+    if(i>=count)return
+    const k=i-1,harp=k<2
+    Object.assign(l,{turns:runs[i],sound:harp?'Harp':'Glass Bell',volume:harp?48-2*k:38-2*(k-2),pan:Math.round(45*Math.sin(k*2.39996))})
+  })
+  return s
+}
+// Mandala (docs/compositions/epicycles.md), on Epicycles: eight golden arms draw an eight-fold
+// mandala over a five-minute cycle, finished as the voices come home together.
+// - Arm spin Alternate and Arm lengths Golden: signed rates 1, −7, 25, −23, 17, −39, 33, −31,
+//   every one one more than a multiple of 8, so the figure has eight-fold symmetry.
+// - The breath (Soft Pad, 1 turn) is the longest arm and sounds once a cycle, at the reunion;
+//   the conductor (Warm Bass, 7 turns) changes the chord every 43 s: G major, I vi iii IV I ii V,
+//   so the V falls home to I at each reunion.
+// - Vibraphone chord tones on 25, 23 and 17 turns, Singing Bowl steps above on 39, 33 and 31;
+//   in each group the fastest plays lowest. About 0.6 strikes a second.
+function mandala()      {
+  const count=8
+  const s=grouped(preset('Mandala',{view:'Epicycles',armSpin:'Alternate',armLengths:'Golden',count,seconds:300,bpm:30,root:7,scale:'Major',octave:3,
+    sound:'Vibraphone',blend:0,chaos:0,harmony:100,palette:'Nebula',progression:[0,5,2,3,0,1,4],chordSpan:1/7,
+    bassSound:'Bowed bass',bassOctave:-1,bass:52,pad:46,resonance:58,air:10,
+    attack:24,release:4600,space:80,delay:15,echoTime:800,feedback:28,tone:2900,ambienceLevel:56,effectsLevel:58,
+    chorus:12,reflections:24,roomSize:125,shimmer:26,
+    trail:60,glow:40,links:0,stars:14,cueSeconds:1.5,currentDepth:22,currentPeriod:72,pitchLayout:'Low inside',
+    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+    [bass(2),arpeggio(3),{size:3,floor:72,top:96,kind:'steps'}])
+  const runs=[1,7,25,23,17,39,33,31]
+  s.layers.forEach((l,i)=>{
+    if(i===0)return Object.assign(l,{turns:1,sound:'Soft Pad',volume:50,pan:0})
+    if(i===1)return Object.assign(l,{turns:7,sound:'Warm Bass',volume:60,pan:0,changesChord:true})
+    if(i>=count)return
+    const k=i-2,vibes=k<3
+    Object.assign(l,{turns:runs[i],sound:vibes?'Vibraphone':'Singing Bowl',volume:vibes?46-k:34-2*(k-3),pan:Math.round(50*Math.sin(k*2.39996))})
   })
   return s
 }
@@ -2601,7 +2685,7 @@ const bands=['bass','low','arp','mid','high']
                                      
 const soundFields=['sound','overlay','blend','bassSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
   'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery','chorus','chorusRate','reflections','roomSize','shimmer']         
-const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains','seedSpirals']         
+const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains','armSpin','armLengths','seedSpirals']         
                                           
                                         
                                                                                                       
@@ -2609,8 +2693,8 @@ const lookFields=['palette','trail','glow','links','stars','ellipse','currentDep
 const geometries           =['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade','Spokes']
 // Every view a saved scene, a kit or a kept rhythm may name. Randomize and Discovery draw from
 // geometries above, which stays as it is so every number recalls the same scene; Plate is chosen
-// by hand (and kept by Keep look or Keep rhythm), never drawn; so is Seeds.
-const everyView           =[...geometries,'Plate','Seeds']
+// by hand (and kept by Keep look or Keep rhythm), never drawn; so are Seeds and Epicycles.
+const everyView           =[...geometries,'Plate','Seeds','Epicycles']
 
 // A voice group's band from its register and kind (score.ts names them the same way).
 function bandOf(g            )     {
@@ -2724,6 +2808,8 @@ function validLook(k        ){
     if(f==='palette')return typeof v==='string'&&Object.hasOwn(palettes,v)
     if(f==='pitchLayout')return pitchLayouts.includes(v                               )
     if(f==='shareRings'||f==='chains'||f==='seedSpirals')return typeof v==='boolean'
+    if(f==='armSpin')return v==='Alternate'
+    if(f==='armLengths')return v==='Golden'
     const r=lookRanges[f             ]
     return !!r&&kitWithin(v,...r)
   })
@@ -4811,6 +4897,11 @@ function surprise(volume       )      {
                                                                                                
                                                                                                 
                              
+                                                                                          
+                                                                                               
+                                                                                              
+                                                                                              
+                                             
  
 const artOrigin         ={id:0,title:'Main',x:0,y:0,sx:1,sy:1,angle:0,
   repeats:1,shrink:85,spin:0,dx:0,dy:0,rate:1,level:100,transpose:0,hidden:false,mute:false}
@@ -4844,11 +4935,58 @@ function artClock(master      ,layer         ){
     notesLevel:master.notesLevel,resonance:master.resonance}
   return {score,ratio:score.bpm*effectiveSpeed(score)/(master.bpm*effectiveSpeed(master))}
 }
-// Music settings the shapes follow. A Music edit copies them into every shape, so old scenes keep their sound until edited. Instrument stays per shape; Harmony set in Rhythm stays per shape.
+// Music settings the shapes follow. A Music edit copies them into every shape that does not keep its own
+// (ArtLayer.own), so old scenes keep their sound until edited. Harmony set in Rhythm is the shape's own.
 const sharedMusic=['overlay','blend','attack','release','mode','harmony','melodyShape']         
+// ...and the instrument, which a shape kept whenever it differed from the scene's (before 2026-12-23 always).
+const shapeMusicKeys=['sound',...sharedMusic]         
+                                                     
+// What a shape keeps for itself: its own list, or (none yet) its instrument when it differs from the scene's.
+function shapeOwnKeys(master      ,a         )              {
+  if(!a.content)return []
+  return a.own??(a.content.sound!==master.sound?['sound']:[])
+}
+// A shape's own list after a change: absent when empty, so an untouched scene stays byte for byte as it was.
+function withOwn(a         ,own              )         {
+  const {own:_own,...rest}=a
+  return own.length?{...rest,own:shapeMusicKeys.filter(k=>own.includes(k))}:rest
+}
 function shareMusic(s      ,patch               )      {
-  const keys=sharedMusic.filter(k=>k in patch),next={...s,...patch}
-  return keys.length&&s.stack?{...next,stack:s.stack.map(a=>a.content?{...a,content:{...a.content,...Object.fromEntries(keys.map(k=>[k,patch[k]]))}}:a)}:next
+  const keys=shapeMusicKeys.filter(k=>k in patch),next={...s,...patch}
+  if(!keys.length||!s.stack)return next
+  // A shape keeps what it owns; the first shared edit writes that list down, so the scene
+  // reaching the same value later never makes a kept setting follow it again.
+  return {...next,stack:s.stack.map(a=>{
+    if(!a.content)return a
+    const own=shapeOwnKeys(s,a),take=keys.filter(k=>!own.includes(k))
+    const content=take.length?{...a.content,...Object.fromEntries(take.map(k=>[k,patch[k]]))}:a.content
+    const kept=a.own||!own.length?a:withOwn(a,own)
+    return content===a.content?kept:{...kept,content}
+  })}
+}
+// An edit to one shape: the Music settings it changes become its own.
+function editShape(s      ,id       ,patch               )      {
+  return {...s,stack:artLayers(s).map(a=>{
+    if(a.id!==id||!a.content)return a
+    const changed=shapeMusicKeys.filter(k=>k in patch&&patch[k]!==a.content [k]),own=shapeOwnKeys(s,a)
+    const next={...a,content:{...a.content,...patch}}
+    return changed.length?withOwn(next,[...own,...changed]):next
+  })}
+}
+// Reset to scene: the shape follows the scene's Music settings again, and its pan and effects send.
+function resetShape(s      ,id       ,keys                       ,art                                      =[])      {
+  return {...s,stack:artLayers(s).map(a=>{
+    if(a.id!==id||!a.content)return a
+    const next         ={...a,content:{...a.content,...Object.fromEntries(keys.map(k=>[k,s[k]]))}}
+    for(const k of art)if(k==='transpose')next.transpose=0;else delete next[k]
+    return withOwn(next,shapeOwnKeys(s,a).filter(k=>!keys.includes(k)))
+  })}
+}
+// How a shape's Music setting relates to the scene's: its own, the scene's, or (an older scene,
+// not yet edited) a different value the next scene-wide edit will replace.
+function shapeSetting(master      ,a         ,key            )                        {
+  if(!a.content)return 'scene'
+  return shapeOwnKeys(master,a).includes(key)?'own':(a.content[key]??null)===(master[key]??null)?'scene':'differs'
 }
 // Individual-voice solos silence the bass and pad. Any solo, shape, voice or group, silences shapes without one.
 function voiceSolo(s      ){return !s.ensemble&&s.layers.some((v,i)=>v.solo&&i<s.count)}
@@ -4856,6 +4994,7 @@ function soloShapes(master      ){
   const on=artLayers(master).filter(a=>{const c=a.content??master;return !a.mute&&a.level&&(a.solo||voiceSolo(c)||c.ensemble?.soloGroup!==undefined)})
   return on.length?new Set(on.map(a=>a.id)):undefined
 }
+
 
 
 
@@ -5147,6 +5286,118 @@ function nextMeeting(s      ,b       ){
     if(mates)voices.push(i+1)
   }
   return {beat:until(s,beat),voices}
+}
+
+// The stage's alignment clock (docs/alignment.md): the Full alignment countdown, the
+// timeline under the stage and Previous and Next alignment all read it. period: beats from
+// one return to the next; lap: beats since the last one; exact: false when there is no
+// exact return (Free: the lap is then the cycle); all: every shape of the scene returns
+// together at the lap's start (false when the shapes never meet, so only the main one does).
+// - Voices: every voice back at its starting angle (figureReturn), counted to the first
+//   strike after it under View rhythm (returnLead), on the layer's own clock (since).
+// - Several shapes: every shape's voices at once (alignStack), on the transport.
+// - A Conversation counts its conversations, a Harmonograph its drawings and repeating
+//   groups their base lap, as their readouts always have.
+                                                                                
+function alignLap(local       ,period       ,exact        ,all        )           {
+  return {period,lap:local%period+(local<0?period:0),exact,all}
+}
+function alignClock(s      ,b       )           {
+  if(s.conversation)return alignLap(b,talkClockOf(s).T,true,true)
+  if(s.harmonograph)return alignLap(b,penBeats(s),true,true)
+  const stack=(s.stack?.length??0)>1?alignStack(s):undefined
+  if(stack)return alignLap(b-stack.offset,stack.period,true,true)
+  if(s.ensemble)return alignLap(since(s,b),cycleBeats(s),true,stack===undefined)
+  const sync=figureReturn(s,b)
+  return sync?alignLap(since(s,b)-returnLead(s),sync,true,stack===undefined):alignLap(since(s,b),cycleBeats(s),false,stack===undefined)
+}
+// Several shapes: where every shape is back at its start at once, on the transport. Each
+// shape returns on its own lattice o + n·p (its epoch and lead, its return, over its rate),
+// so try the main shape's next 64 returns for the first that suits every shape, then the next
+// one after it. null when they never meet in 64 returns (or a shape has no exact return:
+// free timing, a Glide's first cycle, a Conversation or a Harmonograph): the main shape
+// alone then counts. Hidden and muted shapes are left out.
+const alignStackMemo=new WeakMap                                          ()
+function alignStack(s      ){
+  const memo=alignStackMemo.get(s)
+  if(memo!==undefined)return memo
+  const grid                      =[]
+  let found                                   =null
+  for(const art of artLayers(s)){
+    if(art.hidden&&art.mute)continue
+    const {score,ratio}=artClock(s,art)
+    if(score.conversation||score.harmonograph||score.settle){grid.length=0;break}
+    const C=cycleBeats(score),p=score.ensemble?C:figureReturn(score,0)
+    if(!p){grid.length=0;break}
+    grid.push({o:((score.epoch??0)*C+(score.ensemble?0:returnLead(score)))/ratio,p:p/ratio})
+  }
+  if(grid.length){
+    const [main]=grid,fits=(t       )=>grid.every(({o,p})=>{const r=(t-o)/p;return Math.abs(r-Math.round(r))<1e-7*Math.max(1,Math.abs(r))})
+    let first=-1
+    for(let n=0;n<=128&&(first<0||n<=first+64);n++){
+      const t=main.o+n*main.p
+      if(!fits(t))continue
+      if(first<0){first=n;continue}
+      found={offset:main.o+first*main.p,period:(n-first)*main.p}
+      break
+    }
+  }
+  alignStackMemo.set(s,found)
+  return found
+}
+// The chord progression's own loop, in beats: chords × chord length (0 without one, or
+// when the chords hold or follow other clocks). The whole piece, rhythm and chords, comes
+// round at the first whole number of returns that is also whole loops of the chords.
+function chordLoop(s      ){
+  const n=s.progression?.length??0
+  if(n<2||s.conversation||s.harmonograph||s.ensemble)return 0
+  const L=n*chordLength(s)
+  return Number.isFinite(L)&&L>0?L:0
+}
+function pieceReturn(s      ,period       ){
+  const L=chordLoop(s)
+  if(!L)return period
+  for(let m=1;m<=64;m++){const r=m*period/L;if(Math.abs(r-Math.round(r))<1e-7*Math.max(1,r))return m*period}
+  return null
+}
+// The moments the timeline marks in [from, to] on the transport: full alignments (the lap's
+// start, every period) and, for individual voices, the partial alignments the readout counts
+// (heardMeeting), at most `cap` of them, in order. Each scene and range is worked out once.
+                                                                      
+const alignMarkMemo=new WeakMap                                      ()
+function alignMarks(s      ,from       ,to       ,cap=48)            {
+  const key=from+'|'+to+'|'+cap,memo=alignMarkMemo.get(s)
+  if(memo?.key===key)return memo.marks
+  const clock=alignClock(s,from),start=from-clock.lap,marks            =[]
+  // Each return's own period: a Glide's first cycle is longer than the ones after it.
+  for(let k=start,n=0;k<=to+1e-9&&n<4096;k+=alignClock(s,k+1e-9).period,n++)if(k>=from-1e-9)marks.push({beat:k,full:true})
+  if(clock.exact&&!s.conversation&&!s.harmonograph&&!s.ensemble){
+    let b=from-1e-9,partials=0
+    for(let guard=0;guard<4*cap&&partials<cap;guard++){
+      const m=heardMeeting(s,b)
+      if(m===undefined)break
+      // None before the main shape's next line-up (its return, or under Knot a line-up at the
+      // gate): look on from it. With several shapes or a Knot that comes before the full
+      // alignment, and is no tick: the Partial countdown reads None up to it as well.
+      if(m===null){const line=returnBeats(s,b)??alignClock(s,b).period,next=until(s,(Math.floor(since(s,b)/line+1e-9)+1)*line);if(next>to+1e-9)break;b=next;continue}
+      if(m.beat>to+1e-9)break
+      if(!marks.some(x=>x.full&&Math.abs(x.beat-m.beat)<1e-6)){marks.push({beat:m.beat,full:false,voices:m.voices});partials++}
+      b=Math.max(m.beat,b+1e-9)
+    }
+  }
+  marks.sort((x,y)=>x.beat-y.beat)
+  alignMarkMemo.set(s,{key,marks})
+  return marks
+}
+// Previous and Next alignment: the next mark after b, or the last one more than `grace`
+// beats before it (a press just after a moment goes to the one before). Marks of the lap
+// around b and the laps either side, so a step always lands; null only before the start.
+function stepAlignment(s      ,b       ,dir     ,grace=0){
+  const c=alignClock(s,b),start=b-c.lap
+  const marks=alignMarks(s,Math.max(0,start-c.period),start+2*c.period)
+  if(dir>0)return marks.find(m=>m.beat>b+1e-6)??null
+  for(let j=marks.length-1;j>=0;j--)if(marks[j].beat<b-grace-1e-6&&marks[j].beat>=0)return marks[j]
+  return b>1e-6?{beat:0,full:false}:null
 }
 
 // Readouts under View rhythm: voices that line up at the gate sound as a roll
@@ -5669,15 +5920,32 @@ function turnBeat(s      ,i       ,p       ){return beatAt(s,i,p)}
 // See docs/instruments.md for the models, the measured costs and the Mixer integration plan.
 //
 // The Mixer (audio.ts) plays these names through playNote; the legacy oscillator sounds (Glass,
-// Felt, Marimba, Pad, Sine, Triangle, Square, Saw) keep their oscillators.
+// Felt, Marimba, Pad, Sine, Triangle, Square, Saw) keep their oscillators. Their rendered copies
+// (legacyModels) are only Sound designer bases, so a user sound can start from one.
 
-const renderedInstruments=['Felt Piano','Glass Bell','Celesta','Wood Marimba','Vibraphone','Harp','Kalimba','Singing Bowl','Soft Pad','Warm Bass']         
+// Append only (score.ts instruments, saved scenes). The last three are the sustained bass family.
+const renderedInstruments=['Felt Piano','Glass Bell','Celesta','Wood Marimba','Vibraphone','Harp','Kalimba','Singing Bowl','Soft Pad','Warm Bass','Drawbar Organ','Low Strings','Breath Sub']         
                                                                  
+// Sounds for bass voices: the Sound designer and the instrument previews play them an octave lower.
+const bassInstruments                  =['Warm Bass','Drawbar Organ','Low Strings','Breath Sub']
+// The original oscillator patches: [ratio, amplitude, length] per oscillator; a wave sound is one
+// oscillator of that wave at 0.45. audio.ts builds strikes from these; legacyModels renders them.
+const legacySounds=['Glass','Felt','Marimba','Pad','Sine','Triangle','Square','Saw']         
+                                                   
+const legacyPartials                          ={
+  Glass:[[1,1,1],[2.01,.22,.5],[3.98,.095,.25]],
+  Felt:[[1,1,1],[2,.28,.47],[3,.11,.19],[4,.04,.12]],
+  Marimba:[[1,1,.5],[4,.18,.12],[7.8,.04,.06]],
+  Pad:[[1,.8,1],[1.004,.5,.95],[2,.16,.9]]
+}
+const legacyWaves                              ={Triangle:'triangle',Square:'square',Saw:'sawtooth'}
+// What a user sound can start from: a rendered instrument or an original patch.
+                                                    
 // 'Body' is internal: the Resonance body partials (sub octave and a detuned unison) as one buffer.
                                                
-// A user sound (sounds.ts): a rendered instrument with designed parameters, named
-// base~hash of its canonical parameters, registered in designedModels when first used.
-                                                          
+// A user sound (sounds.ts): a base with designed parameters, named base~hash of its canonical
+// parameters, registered in designedModels when first used.
+                                                 
                                              
 
 // One decaying sinusoid. Frequencies are in Hz, t60 in seconds (time to fall 60 dB).
@@ -5688,12 +5956,13 @@ const renderedInstruments=['Felt Piano','Glass Bell','Celesta','Wood Marimba','V
 // swell (designed sounds): a raised-cosine fade-in of the whole note over that many seconds.
                                                                                                                                 
                         
-                 
+                             
                                                                                               
               
                                                                                            
-                                                           
-                          
+                                                                                                    
+                                                       
+                 
               
               
                 
@@ -5844,6 +6113,44 @@ const models                        ={
       })
       return {partials,noise:[{level:.012+.012*bright,decay:.006,low:60,high:500}]}
     }},
+  // The sustained bass family: notes that hold under a scene (falling about 1 dB a second or less
+  // in the bass, so a held note stays nearly level until the damper, which comes twice as late as
+  // a struck note's) and keep their spectrum low, below about 1 kHz, clear of the melody. The
+  // 9 s render ends in the usual fade to zero, so a note held longer than that still ends softly.
+  'Drawbar Organ':{name:'Drawbar Organ',maxSeconds:9,fadeIn:.003,attack:.03,ripple:1.5,tail:2,
+    summary:'Soft drawbar organ: flute drawbars 8\', 4\', 2 2/3\' (a tempered fifth, as tonewheels play it), 2\' and a faint 1 3/5\' and 1\', upper drawbars rising with velocity, rolled off above 1 kHz; a 30 ms soft key, a faint slow chorus on the 4\' and 2\', and a long, nearly flat hold.',
+    voice(f0,midi,bright,rand){
+      const T=clampTo(80*register(midi,36,24),16,80),partials          =[]
+      const bars                         =[[1,1,0],[2,.42,.5],[2**(19/12),.16,1],[4,.13,1.2],[2**(28/12),.035,1.6],[8,.03,1.6]]
+      for(const [r,a,lift] of bars){
+        const f=f0*r,amp=a*bright**lift/(1+(f/1100)**2)
+        partials.push({freq:f,amp,t60:T/r**.25,rise:.03,phase:r>1?rand()*6.283:0})
+        if(r===2||r===4)partials.push({freq:f+.31,amp:amp*.18,t60:T/r**.25,rise:.03,phase:rand()*6.283})
+      }
+      return {partials}
+    }},
+  'Low Strings':{name:'Low Strings',maxSeconds:9,fadeIn:.003,attack:.14,ripple:2,tail:2,
+    summary:'Bowed low strings: a sawtooth-like harmonic series through a wooden body (a broad lift near 230 Hz, rolled off above 0.8-1.6 kHz as velocity opens it), a 120 ms bow onset, a little rosin noise, and a section\'s slow beating on the upper harmonics; long, even sustain.',
+    voice(f0,midi,bright,rand){
+      const T=clampTo(40*register(midi,36,30),10,40),cut=800+800*bright,partials          =[]
+      for(let k=1;k<=20;k++){
+        const f=f0*k
+        if(f>5000)break
+        const a=(1+.5*Math.exp(-(Math.log2(f/230)**2)/.5))/k**(1.25-.35*bright)/(1+(f/cut)**2)
+        const t60=T/(1+.04*(k-1)),rise=.12+.004*k
+        partials.push({freq:f,amp:k>1?a*.75:a,t60,rise,phase:k>1?rand()*6.283:0})
+        // A second player a little sharp on the upper harmonics (like the pad, none on the fundamental).
+        if(k>1)partials.push({freq:f*2**(3/1200),amp:a*.25,t60,rise,phase:rand()*6.283})
+      }
+      return {partials,noise:[{level:.006+.008*bright,decay:.05,low:500,high:2500+1500*bright}]}
+    }},
+  'Breath Sub':{name:'Breath Sub',maxSeconds:9,fadeIn:.003,attack:.45,ripple:1.5,tail:2,
+    summary:'Breathy sub: a sine fundamental with a soft 2nd and 3rd harmonic (so it carries on small speakers) and a band of breath noise, all swelling in over 0.45 s; long hold.',
+    voice(f0,midi,bright,rand){
+      const T=clampTo(60*register(midi,33,36),15,60)
+      const partials          =[{freq:f0,amp:1,t60:T},{freq:f0*2,amp:.3*(.35+.65*bright),t60:T*.8,phase:rand()*6.283},{freq:f0*3,amp:.08*bright*bright,t60:T*.6,phase:rand()*6.283}]
+      return {partials,noise:[{level:.012+.016*bright,decay:.22,low:120,high:(500+900*bright)*clampTo(f0/110,.7,2)}],swell:.45}
+    }},
   Body:{name:'Body',maxSeconds:8,fadeIn:.003,attack:.01,ripple:1.5,
     summary:'Resonance body (internal): the legacy sub-octave (0.75 x register weight) and detuned unison (0.3, x1.0035) partials as one buffer; pre-normalisation peak exposed as scale.',
     voice(f0,midi){
@@ -5855,10 +6162,34 @@ const models                        ={
     }}
 }
 
-// Designed models by name (sounds.ts registers them); built-in models are in `models`.
+// The original patches as Sound designer bases: the same oscillators (a wave sound as its
+// band-limited harmonics, the way the browser builds the wave), all starting at zero phase, each
+// ringing for its patch length x legacyRing. The oscillators fall to silence over Release x
+// length; at the default Release (2.3 s) that is a t60 of about 1.8 s x length, which the
+// Mixer's damper then shortens the way it does for every rendered sound. No velocity layers: the
+// originals have none. Never played for the legacy names themselves, which keep their oscillators.
+const legacyRing=1.8
+function legacyWave(wave               ,f0       )          {
+  const top=Math.min(128,Math.floor(18000/f0)),coef                  =[]
+  for(let k=1;k<=top;k++){
+    const b=wave==='sawtooth'?2/(Math.PI*k)*(k%2?1:-1):k%2?(wave==='square'?4/(Math.PI*k):8/(Math.PI*k)**2*(k%4===1?1:-1)):0
+    if(b)coef.push([k,b])
+  }
+  // The browser normalises its waves to a peak of 1; so does this sum, measured over one period.
+  let peak=0
+  for(let i=0;i<512;i++){let v=0;for(const [k,b] of coef)v+=b*Math.sin(2*Math.PI*k*i/512);peak=Math.max(peak,Math.abs(v))}
+  return coef.map(([k,b])=>({freq:f0*k,amp:.45*Math.abs(b)/peak,t60:legacyRing,phase:b<0?Math.PI:0}))
+}
+const legacyModels=Object.fromEntries(legacySounds.map((name)                    =>[name,{name,maxSeconds:6,fadeIn:.002,attack:.004,ripple:name==='Pad'?13:1.5,
+  summary:'The original '+name+' patch as a Sound designer base: '+(legacyWaves[name]?'a '+legacyWaves[name]+' wave as its harmonics':'its oscillators')+', ringing about '+legacyRing+' s.',
+  voice(f0       )        {
+    const wave=legacyWaves[name]
+    return {partials:wave?legacyWave(wave,f0):(legacyPartials[name]??[[1,1,1]]).map(([r,amp,length])=>({freq:f0*r,amp,t60:legacyRing*length}))}
+  }}]))                             
+// Designed models by name (sounds.ts registers them); built-in models are in `models` and `legacyModels`.
 const designedModels=new Map              ()
-function modelOf(name           )      {
-  const m=(models                        )[name]??designedModels.get(name)
+function modelOf(name                       )      {
+  const m=(models                        )[name]??(legacyModels                        )[name]??designedModels.get(name)
   if(!m)throw Error('Unknown instrument '+name)
   return m
 }
@@ -6244,13 +6575,15 @@ function hold(p           ,t       ){
                                      
 
 const soundVersion=1
+// Every base a sound can start from: the rendered instruments, then the original patches.
+const soundBases                     =[...renderedInstruments,...legacySounds]
 const soundExciters=['Strike','Pluck','Bow']         
                                                      
                               
                                                                                                     
                                                                                                                    
  
-                                                                                                  
+                                                                                         
                                      
                                                       
 // The dials, in panel order. Absent or at its default, a parameter leaves the base unchanged.
@@ -6290,19 +6623,19 @@ function readSound(x        ,newer                ='keep')          {
   check(v.format===undefined||v.format==='resonance-sound')
   check(Number.isInteger(v.version)&&(v.version          )>=1&&(v.version          )<=1000)
   check(typeof v.name==='string'&&v.name.trim().length>0&&Array.from(v.name).length<=soundNameLimit)
-  check((renderedInstruments                      ).includes(v.base))
+  check(soundBases.includes(v.base             ))
   check(soundPlain(v.params))
   const p=v.params                          
   if((v.version          )>soundVersion){
     if(newer==='reject')throw Error('This sound needs a newer version of Resonance.')
-    return {version:v.version          ,name:v.name          ,base:v.base                      ,params:{}}
+    return {version:v.version          ,name:v.name          ,base:v.base             ,params:{}}
   }
   for(const [k,value] of Object.entries(p)){
     if(k==='exciter'){check((soundExciters                      ).includes(value));continue}
     const d=soundDialOf[k                ]
     check(d&&typeof value==='number'&&Number.isFinite(value)&&value>=d.min&&value<=d.max)
   }
-  return cleanSound({version:soundVersion,name:v.name          ,base:v.base                      ,params:p               })
+  return cleanSound({version:soundVersion,name:v.name          ,base:v.base             ,params:p               })
 }
 // Canonical form: defaults left out, values on their dial steps, keys in panel order.
 function cleanSound(spec          )          {
@@ -6324,9 +6657,10 @@ function soundKey(spec          )             {
   for(const c of text)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0
   return `${clean.base}~${h.toString(16).padStart(8,'0')}`
 }
-// What a spec plays: its designed model, registered on first use; a newer spec plays its base.
+// What a spec plays: its designed model, registered on first use; a newer spec plays its base
+// (an original patch as its neutral design, since the legacy names keep their oscillators).
 function soundModel(spec          )                                {
-  if(spec.version>soundVersion)return spec.base
+  if(spec.version>soundVersion)return (renderedInstruments                     ).includes(spec.base)?spec.base                      :soundModel({...spec,version:soundVersion,params:{}})
   const name=soundKey(spec)
   if(!designedModels.has(name))designedModels.set(name,designModel(cleanSound(spec),name))
   return name
@@ -6342,11 +6676,11 @@ function sceneSound(ref         ,...maps                                       )
 // ---------- Rendering: reshape the base's partials ----------
 
 function designModel(spec          ,name             )      {
-  const base=models[spec.base]
+  const base=modelOf(spec.base)
   const q=(key             )=>soundParam(spec,key)
   const decay=q('decay')/100,touch=q('velocity')/100,attack=q('attack')/1000,exciter=spec.params.exciter
   const moving=q('detune')>0||q('body')>0||attack>0||exciter==='Bow'
-  return {...base,name,seed:base.name,base:spec.base,gain:10**(q('level')/20),tail:q('release')/100,
+  return {...base,name,seed:base.name,base:spec.base,gain:10**(q('level')/20),tail:(base.tail??1)*q('release')/100,
     summary:spec.name+' (designed from '+spec.base+')',
     maxSeconds:Math.min(16,base.maxSeconds*Math.max(1,decay*(exciter==='Bow'?1.4:1))),
     attack:Math.max(base.attack,attack,exciter==='Bow'?.1:0),
@@ -6583,32 +6917,33 @@ function nightOrder                                           (hits    ){
 
 
 
-const partials                          ={
-  Glass:[[1,1,1],[2.01,.22,.5],[3.98,.095,.25]],
-  Felt:[[1,1,1],[2,.28,.47],[3,.11,.19],[4,.04,.12]],
-  Marimba:[[1,1,.5],[4,.18,.12],[7.8,.04,.06]],
-  Pad:[[1,.8,1],[1.004,.5,.95],[2,.16,.9]]
-}
-const wave                              ={Triangle:'triangle',Square:'square',Saw:'sawtooth'}
 // Rendered instruments (instruments.ts) play one buffer source per strike instead of oscillators.
-// The legacy names above keep their oscillator patches, so old scenes sound exactly the same.
+// The legacy names (legacyPartials, legacyWaves) keep their oscillator patches, so old scenes sound exactly the same.
 const rendered=new Set        (renderedInstruments)
 function isRendered(name                 )                           {return !!name&&rendered.has(name)}
-// The legacy patch that stands in when a rendered note is not ready (and for drums).
-const fallbackPatch                                  ={'Felt Piano':'Felt','Glass Bell':'Glass',Celesta:'Glass',
-  'Wood Marimba':'Marimba',Vibraphone:'Marimba',Kalimba:'Marimba','Soft Pad':'Pad','Singing Bowl':'Pad',Harp:'Felt','Warm Bass':'Sine'}
+// The legacy patch that stands in when a rendered note is not ready (and for drums). A user
+// sound made from an original patch falls back to that patch itself.
+const fallbackPatch                         ={'Felt Piano':'Felt','Glass Bell':'Glass',Celesta:'Glass',
+  'Wood Marimba':'Marimba',Vibraphone:'Marimba',Kalimba:'Marimba','Soft Pad':'Pad','Singing Bowl':'Pad',Harp:'Felt','Warm Bass':'Sine',
+  'Drawbar Organ':'Pad','Low Strings':'Pad','Breath Sub':'Sine',Glass:'Glass',Felt:'Felt',Marimba:'Marimba',Pad:'Pad',Sine:'Sine',Triangle:'Triangle',Square:'Square',Saw:'Saw'}
 const legacyOf=(name       )=>isRendered(name)?fallbackPatch[name]:name
 // Loudness trims: the strike gain of a rendered note (peak 0.9) relative to a legacy partial of
 // amplitude 1. Measured with `node scripts/mixer.mjs --levels`: an equal-velocity dry strike
 // matches the mean RMS of legacy Felt and Glass, averaged over 0-400 ms and 0-1.5 s, MIDI 48-84
 // and the three velocity layers (so long-ringing bells and pads are not louder over time).
-const trims                                  ={'Felt Piano':2.51,'Glass Bell':.93,Celesta:.93,'Wood Marimba':1.68,
-  Vibraphone:1.02,Harp:1.51,Kalimba:1.25,'Singing Bowl':.9,'Soft Pad':1.02,'Warm Bass':.98}
-// A user sound (sounds.ts) plays at its base's trim times its own level, and its Tail scales the
-// damper the scene's Release sets. Built-in sounds: their trim, and Release as it is.
-function soundTrim(m           ){const d=designedModels.get(m);return d?.base?trims[d.base]*(d.gain??1):trims[m                      ]}
-function soundTail(m           ){return designedModels.get(m)?.tail??1}
-const soundBase=(m           )=>m.split('~')[0]                      
+// The sustained bass family is trimmed to sit about 3 dB under Warm Bass over its first 1.5 s at
+// MIDI 33-57, so it holds under a scene without covering it (`--bass`). The original patches as
+// designer bases play at their oscillators' own level: the pre-normalisation peak over 0.9 (`--legacy`).
+const trims                         ={'Felt Piano':2.51,'Glass Bell':.93,Celesta:.93,'Wood Marimba':1.68,
+  Vibraphone:1.02,Harp:1.51,Kalimba:1.25,'Singing Bowl':.9,'Soft Pad':1.02,'Warm Bass':.98,
+  'Drawbar Organ':.4,'Low Strings':.5,'Breath Sub':.44,
+  Glass:1.22,Felt:1.23,Marimba:1.3,Pad:1.56,Sine:1.14,Triangle:.52,Square:.57,Saw:.54}
+// A user sound (sounds.ts) plays at its base's trim times its own level. The damper the scene's
+// Release sets is scaled by the model's tail: 2 for the sustained bass family, a user sound's Tail
+// times its base's. Other built-in sounds: their trim, and Release as it is.
+function soundTrim(m           ){const d=modelOf(m);return d.base?trims[d.base]*(d.gain??1):trims[m                      ]}
+function soundTail(m           ){return modelOf(m).tail??1}
+const soundBase=(m           )=>m.split('~')[0]             
 // The rendered model a sound plays, if any: a built-in rendered instrument, or a user sound's
 // design from the scene's copies (the main layer's, then a shape's own).
 function playable(name                 ,s      ,master      )                     {
@@ -6768,6 +7103,11 @@ class Mixer {
   chorusFx                                                   
   reflectFx                                                            
   shimmerFx                               
+  // Effects send per shape (ArtLayer.send, Mix with a shape picked). A shape's notes split into the
+  // notes bus (heard dry and through the effects, as every note is), a dry bus that skips the
+  // effects and a wet bus that feeds only the echo and reverb. Built the first time a shape sends
+  // other than 100 %: until then the graph is exactly the original one.
+  sendFx                                                                                                                                                       
   // The scene's Shimmer (0-1), from mix(): shape layers keep their own scores, so strikes read it here.
   shimmer=0
   // MIDI out (StrikeTap), and notes played by hand on a MIDI keyboard (hand()).
@@ -6869,7 +7209,9 @@ class Mixer {
   }
   mix(s      ,muted        ){
     const t=this.ctx.currentTime
-    this.notes.gain.setTargetAtTime((s.notesLevel??clearMix.notesLevel)/100,t,.012)
+    this.notesLevel=(s.notesLevel??clearMix.notesLevel)/100
+    this.notes.gain.setTargetAtTime(this.notesLevel,t,.012)
+    if(this.sendFx)for(const g of [this.sendFx.dry,this.sendFx.wet])g.gain.setTargetAtTime(this.notesLevel,t,.012)
     this.ambience.gain.setTargetAtTime((s.ambienceLevel??clearMix.ambienceLevel)/100,t,.025)
     this.effects.gain.setTargetAtTime((s.effectsLevel??clearMix.effectsLevel)/100,t,.025)
     if(s.duckDepth===0||s.notesLevel===0)this.resetDuck(t)
@@ -7073,6 +7415,15 @@ class Mixer {
       // Gentle beating in the upper harmonics leaves the lowest pitch centered.
       tone(fundamental*2+.37,.046,-.28,this.bass)
       tone(fundamental*3-.24,.036,.28,this.bass)
+    }else if(patch==='Drawbar organ'){
+      // A faint slow chorus on the 4' and 2', as the struck Drawbar Organ has.
+      tone(fundamental*2+.31,.018,-.2,this.bass)
+      tone(fundamental*4-.23,.008,.2,this.bass)
+    }else if(patch==='Low strings'){
+      // A second desk of players a little off on the upper harmonics, spread wider.
+      tone(fundamental*2+.29,.04,-.32,this.bass)
+      tone(fundamental*3-.21,.03,.32,this.bass)
+      tone(fundamental*4+.17,.018,-.16,this.bass)
     }
     const padLevel=Math.min(1,Math.sqrt(4/chord.pad.length))
     chord.pad.forEach((m,j)=>{
@@ -7235,6 +7586,39 @@ class Mixer {
     const hold=Math.min(.45,.08+attack/1000)
     gain.setTargetAtTime(1,t+hold,(s.duckRecovery??clearMix.duckRecovery)/3000)
   }
+  // Where a strike of this shape enters the mix: the notes bus, or its effects send (sendFx).
+  shapeRoute(art          )          {
+    const send=art?.send
+    if(send===undefined||send===100||!art)return this.notes
+    const a=this.ctx,t=a.currentTime
+    let fx=this.sendFx
+    if(!fx){
+      const dry=a.createGain(),dryGate=a.createGain(),wet=a.createGain(),wetGate=a.createGain()
+      dry.gain.value=wet.gain.value=this.notesLevel
+      dry.connect(dryGate).connect(this.master)
+      wet.connect(wetGate).connect(this.filter)
+      fx=this.sendFx={dry,dryGate,wet,wetGate,shapes:new Map()}
+    }
+    const f=Math.max(0,Math.min(200,send))/100
+    let route=fx.shapes.get(art.id)
+    if(!route){
+      const input=a.createGain(),main=a.createGain(),dry=a.createGain(),wet=a.createGain()
+      main.gain.value=Math.min(1,f);dry.gain.value=Math.max(0,1-f);wet.gain.value=Math.max(0,f-1)
+      input.connect(main).connect(this.notes)
+      input.connect(dry).connect(fx.dry)
+      input.connect(wet).connect(fx.wet)
+      route={input,main,dry,wet,send}
+      fx.shapes.set(art.id,route)
+    }else if(route.send!==send){
+      route.main.gain.setTargetAtTime(Math.min(1,f),t,.02)
+      route.dry.gain.setTargetAtTime(Math.max(0,1-f),t,.02)
+      route.wet.gain.setTargetAtTime(Math.max(0,f-1),t,.02)
+      route.send=send
+    }
+    return route.input
+  }
+  // The notes level of the scene (mix()), which the effects sends follow.
+  notesLevel=0
   trigger(s      ,i       ,k       ,t       ,b=0,harmony=s,art          ){
     const night=this.night
     const plan=strikePlan(s,i,k,b,harmony,art,night?.ceiling)
@@ -7258,10 +7642,11 @@ class Mixer {
     }
     this.duckForNote(s,t,attackMs)
     const pan=a.createStereoPanner()
-    pan.pan.value=l.pan/100
-    pan.connect(this.notes)
+    // A shape's pan moves every voice in it (ArtLayer.pan); absent, each voice's own pan.
+    pan.pan.value=art?.pan?Math.max(-1,Math.min(1,(l.pan+art.pan)/100)):l.pan/100
+    pan.connect(this.shapeRoute(art))
     const patch=(instrument       ,level       )       =>
-      (partials[instrument]??[[1,wave[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
+      (legacyPartials[instrument]??[[1,legacyWaves[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
         ({ratio,amp:amp*level,length,instrument}))
     // Resonance body: a sub octave and a detuned unison. Lower notes carry more weight, the
     // way larger bodies ring deeper.
@@ -7299,7 +7684,7 @@ class Mixer {
     const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):voiceBalance(s.conversation||s.harmonograph?8:s.count)
     const oscillator=({ratio,amp,length,instrument}     )=>{
       const o=a.createOscillator(),g=a.createGain()
-      o.type=wave[instrument]??'sine'
+      o.type=legacyWaves[instrument]??'sine'
       o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
       if(drum){
         const pitch=44*2**(l.degree/12)
@@ -7383,9 +7768,9 @@ class Mixer {
     else{
       const legacy=model?fallbackPatch[soundBase(model)]:legacyOf(sound)
       const peak=when+.006,end=peak+gate+.9
-      const voices=(partials[legacy]??[[1,wave[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
+      const voices=(legacyPartials[legacy]??[[1,legacyWaves[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
         const o=a.createOscillator(),g=a.createGain(),stop=peak+Math.max(.3,(gate+.9)*length)
-        o.type=wave[legacy]??'sine'
+        o.type=legacyWaves[legacy]??'sine'
         o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
         g.gain.setValueAtTime(.00001,when)
         g.gain.linearRampToValueAtTime(level*amp,peak)
@@ -7448,7 +7833,8 @@ class Mixer {
     // the zero after it, which throws. Start the fade that far ahead; it still ends at `end`.
     const quantum=128/this.ctx.sampleRate
     const lead=Math.min(.012,quantum+Math.max(quantum,(this.ctx                         ).baseLatency||0))
-    for(const gate of [this.transport,this.transportBed,...this.shimmerFx?[this.shimmerFx.gate]:[]]){
+    const sends=this.sendFx?[this.sendFx.dryGate,this.sendFx.wetGate]:[]
+    for(const gate of [this.transport,this.transportBed,...this.shimmerFx?[this.shimmerFx.gate]:[],...sends]){
       const p=gate.gain
       try{
         // From fully open, a raised-cosine fade has no corner at either end. Mid-fade
@@ -7459,7 +7845,7 @@ class Mixer {
         p.setValueAtTime(0,end+.001)
         // Notes reopen at once for the next scene's first strike; the ambience (air, the
         // bed's slow fade-in) reopens over 30 ms so continuous noise doesn't puff back.
-        if(gate===this.transport)p.linearRampToValueAtTime(1,end+.005)
+        if(gate===this.transport||sends.includes(gate))p.linearRampToValueAtTime(1,end+.005)
         else p.setValueCurveAtTime(riseCurve,end+.002,.03)
       }catch{
         // A clock lag beyond the lead: drop what was scheduled and fall and reopen
@@ -7642,9 +8028,9 @@ class Mixer {
     }else{
       left--
       const legacy=model?fallbackPatch[soundBase(model)]:legacyOf(sound)
-      const voices=(partials[legacy]??[[1,wave[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
+      const voices=(legacyPartials[legacy]??[[1,legacyWaves[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
         const o=a.createOscillator(),g=a.createGain(),peak=t+s.attack/1000,end=peak+Math.max(.06,s.release/1000*length)
-        o.type=wave[legacy]??'sine'
+        o.type=legacyWaves[legacy]??'sine'
         o.frequency.value=Math.min(a.sampleRate*.44,440*2**((midi-69)/12)*ratio)
         g.gain.setValueAtTime(.00001,t)
         g.gain.linearRampToValueAtTime(level*amp,peak)
@@ -7805,6 +8191,18 @@ const warmSeconds=30,warmLead=10,warmLimit=4000
 const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
   'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','userSounds']         
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
+// The strikes of every playing shape in the six seconds before beat b (Player.travel): what
+// recent holds after playing up to b. Never before 0, where playback starts.
+function strikesBefore(s      ,b       ){
+  const out                           =[],from=Math.max(0,b-6*playbackBpm(s)/60),solos=soloShapes(s)
+  if(from>=b)return out
+  for(const art of artLayers(s)){
+    if(art.mute||!art.level||solos&&!solos.has(art.id))continue
+    const {score,ratio}=artClock(s,art)
+    for(const hit of crossings(score,from*ratio,b*ratio)){const beat=hit.beat/ratio;out.push(art.id?{...hit,beat,art:art.id}:{...hit,beat})}
+  }
+  return out.sort((x,y)=>x.beat-y.beat)
+}
 class Player {
   // The scene as the user has it (what App saves), and what actually plays: the same object,
   // unless Night is on, when it is Night's gentler version of the scene. Never saved.
@@ -7837,7 +8235,7 @@ class Player {
   // The transport waits at the scene's Start (rhythm.ts startBeat; 0 unless Start is set).
   constructor(s      ){this.scene=this.played=s;this.cursor=this.anchor=startBeat(s);this.elapsedAnchor=this.anchor*60/playbackBpm(s)}
   runningSeconds(){
-    return this.playing&&this.mixer?Math.max(0,this.mixer.ctx.currentTime-this.origin):0
+    return this.playing&&this.mixer&&!this.scrubbing?Math.max(0,this.mixer.ctx.currentTime-this.origin):0
   }
   elapsed(){return this.elapsedAnchor+this.runningSeconds()}
   beat(){return this.anchor+this.runningSeconds()*playbackBpm(this.played)/60}
@@ -7870,14 +8268,17 @@ class Player {
   }
   pause(){
     this.revision++
+    // A pause mid-drag keeps the place held (read before the hold ends).
     this.elapsedAnchor=this.elapsed()
     this.anchor=this.beat()
+    this.scrubbing=false
     this.playing=false
     clearInterval(this.timer)
     this.mixer?.stop()
   }
   // With no beat, the scene's Start: Restart, a new scene and a new Start choice go there.
   seek(b=startBeat(this.played),elapsed=b*60/playbackBpm(this.played)){
+    this.scrubbing=false
     this.elapsedAnchor=elapsed
     this.mixer?.stop()
     this.lastChord=-1
@@ -7889,6 +8290,26 @@ class Player {
     if(this.playing)this.warm(b,b+warmSeconds*playbackBpm(this.played)/60,.3*playbackBpm(this.played)/60,true)
     this.tick()
   }
+  // The timeline (time travel). travel jumps to beat b as seek does, and gives the stage the
+  // strikes of the six seconds before b, as playing through them would have left them, so
+  // impacts and shaking strings look the same after a jump back. Strikes before 0 never sounded.
+  // scrub holds the transport at b while a finger or pointer drags: sounding notes fade once,
+  // nothing is scheduled while it holds, and the stage follows at once. release plays on from
+  // the last place held, with no burst of the strikes passed over.
+  scrubbing=false
+  travel(b       ){
+    this.seek(b)
+    this.recent=[...strikesBefore(this.played,b),...this.recent]
+  }
+  scrub(b       ){
+    if(!this.playing){this.travel(b);return}
+    if(!this.scrubbing){this.scrubbing=true;this.mixer?.stop();this.lastChord=-1}
+    this.elapsedAnchor=b*60/playbackBpm(this.played)
+    this.cursor=this.anchor=b
+    this.origin=this.mixer?.ctx.currentTime??0
+    this.recent=strikesBefore(this.played,b)
+  }
+  release(){if(this.scrubbing)this.travel(this.anchor)}
   update(s      ,restart=false){
     this.scene=s
     this.perform(this.night?this.night.derive(s,this.clock()):s,restart)
@@ -7986,7 +8407,7 @@ class Player {
     return seen.size
   }
   tick(){
-    if(!this.playing||!this.mixer)return
+    if(!this.playing||!this.mixer||this.scrubbing)return
     const night=this.night
     if(night){
       // Night's timer, checked on the audio clock; and its next stage (Wind down's descent).
@@ -8294,10 +8715,25 @@ const detailCaps={
   // Seeds: whether the gold lattice between seeds and the faint sockets of the head are drawn
   // (the seeds themselves always are).
   seedLines:[true,true,false,false],seedSockets:[true,true,true,false],
+  // Epicycles: the points the pen's path is sampled at each period, and whether each arm's
+  // faint circle is drawn (the arms and the figure always are).
+  armPoints:[2400,2000,1400,900],armCircles:[true,true,true,false],
   // Seed spirals: the most arms lit at once (the newest strikes) and meetings drawn.
   seedArms:[10,10,5,2],seedMeets:[3,3,2,1]
 }
 const detailSetting={mode:readDetail()}
+// Alignment glow (the timeline under the stage): a soft ring on the stage as every voice
+// meets. A choice of this device, off unless chosen, so every scene looks as before.
+const alignGlowKey='resonance.alignGlow'
+const alignGlow={on:readAlignGlow()}
+function readAlignGlow(){
+  if(typeof document==='undefined')return false
+  try{return localStorage.getItem(alignGlowKey)==='1'}catch{return false}
+}
+function writeAlignGlow(on        ){
+  alignGlow.on=on
+  try{if(on)localStorage.setItem(alignGlowKey,'1');else localStorage.removeItem(alignGlowKey)}catch{/* storage is optional */}
+}
 function readDetail()           {
   // Outside a page (the engine tests) there is no device to remember.
   if(typeof document==='undefined')return 'Auto'
@@ -9011,6 +9447,9 @@ function drawHarmonograph(c                         ,s      ,b       ,R       ,w
                                                                                             
                             
                                                                                          
+                                                                                                
+                                                                                                     
+                          
  
 
 const clamp=(v       ,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -9249,6 +9688,8 @@ function laneLocal(view         ,l     ,turn       ,w       ,h       ,R       ) 
     }
     case 'Lissajous':return [R*l.scale*Math.sin(3*t+l.shift*Math.PI)*Math.min(1.45,w/h),R*l.scale*Math.sin(2*t)]
     case 'Ripples':return l.pool
+    // Round the arm's joint, straight up at whole turns (backwards when it spins back).
+    case 'Epicycles':return [l.cx+(l.spin??1)*l.r*Math.sin(t),l.cy-l.r*Math.cos(t)]
     case 'Plate':{
       // Round a small wheel beside the plate: it touches the plate at the play point.
       const a=(l.spoke??0)+t
@@ -10058,6 +10499,207 @@ function drawSeeds(c                         ,s      ,b       ,R       ,lanes   
 
 
 
+                                        
+
+// Epicycles (an Individual-voices view): a Fourier chain of turning arms. Each voice is one arm,
+// pinned to the tip of the arm inside it: the bass first and longest, then the melody in lane
+// order (Pitch layout), so arms grow shorter and higher outward. Arm j turns at its voice's own
+// speed and points straight up whenever its voice's phase is a whole turn, which is exactly
+// where Orbits plays: timing never reads this file. Arm spin (armSpin) can turn every other arm
+// backwards; Arm lengths (armLengths) shares the reach as 1/n or by the golden ratio.
+// The tip of the last arm is a pen: z(t) = Σ L_j·e^(±2πi·p_j(t)), a finite Fourier series.
+// Every voice turns a whole number of times a cycle, so the pen's path closes exactly at the
+// return the Full alignment readout counts to, the drawing completing as the voices come home.
+// Then the finished figure lights up, breathes out and fades while the next one starts.
+// Everything here is a pure function of the scene and the beat: seeking, recording and
+// captures draw the same frame. Drawing only.
+
+// The arms' lengths sum to this share of the stage's radius.
+const epicycleReach=.92
+const epicycleGold='#ebc57e'
+const epicyclePhi=(1+Math.sqrt(5))/2
+// The chain, innermost arm first: bass voices heaviest first, then the melody in lane order.
+function epicycleChain(s      )         {
+  const weights=bassWeights(s)??Array.from({length:s.count},()=>0)
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
+  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[b]-weights[a]||a-b)
+  return [...basses,...melody]
+}
+// Arm j's length as a share of the reach: Harmonic 1/(j+1) or Golden 1/φ^j, summing to 1.
+function epicycleLengths(s      ,n       ){
+  const raw=Array.from({length:n},(_,j)=>s.armLengths==='Golden'?epicyclePhi**-j:1/(j+1)),sum=raw.reduce((a,x)=>a+x,0)
+  return raw.map(x=>x/sum)
+}
+// Arm j's direction: 1 forward (clockwise, as Orbits turns), −1 back. Alternate turns every other arm back.
+function epicycleSpin(s      ,j       ){return s.armSpin==='Alternate'&&j%2?-1:1}
+// Where an arm of length L and direction spin points at phase p, from its joint: straight up at whole turns.
+function epicycleArm(spin       ,L       ,p       )                {const t=2*Math.PI*p;return [spin*L*Math.sin(t),-L*Math.cos(t)]}
+
+// The lanes at a beat: each arm's joint (cx, cy, the tip of the arm inside it now), its length r
+// and direction spin, so laneLocal draws the arm's own circle round its joint. The voice's body
+// rides its arm's tip; its play point is the top of that circle.
+function epicycleLanes(s      ,w       ,h       ,R       ,b       )       {
+  const chain=epicycleChain(s),len=epicycleLengths(s,chain.length),weights=bassWeights(s),reach=R*epicycleReach,lanes       =[]
+  let x=0,y=0,slot=0
+  chain.forEach((i,j)=>{
+    const L=reach*len[j],spin=epicycleSpin(s,j),bass=weights?.[i]??0
+    lanes[i]={bass,cx:x,cy:y,r:L,ry:L,length:0,swing:.85,x:0,floor:0,scale:0,shift:0,pool:[0,0],
+      poolRadius:R*.064*(bass?1:crowd(s.count)),slot:bass?-1:slot++,spin,arm:j}
+    const [dx,dy]=epicycleArm(spin,L,phase(s,i,b))
+    x+=dx;y+=dy
+  })
+  return lanes
+}
+
+// The drawing's period: the return the Full alignment readout counts to, when every arm comes back
+// where it began, so the figure closes; otherwise (drift, a speed ratio, offsets that never
+// return) a cycle, drawn as a rolling window that never closes.
+function epicyclePeriod(s      ,b       ){
+  const back=figureReturn(s,b)
+  return back?{period:back,closed:true}:{period:cycleBeats(s),closed:false}
+}
+// How long a finished figure takes to fade after the return, in seconds: a sixteenth of the
+// period, 2 s to 8 s.
+function epicycleFade(s      ,period       ){return Math.min(8,Math.max(2,period*60/playbackBpm(s)/16))}
+// The pen's path over n steps from beat start to start + period, n + 1 points in units of the
+// reach (the arms' lengths sum to 1), as x, y pairs.
+function epicycleBlock(s      ,chain         ,len         ,start       ,period       ,n       ){
+  const out=new Float32Array(2*(n+1)),spins=chain.map((_,j)=>epicycleSpin(s,j)),tau=2*Math.PI
+  for(let q=0;q<=n;q++){
+    const at=start+period*q/n
+    let x=0,y=0
+    for(let j=0;j<chain.length;j++){const t=tau*phase(s,chain[j],at);x+=spins[j]*len[j]*Math.sin(t);y-=len[j]*Math.cos(t)}
+    out[2*q]=x;out[2*q+1]=y
+  }
+  return out
+}
+// The pen at one beat, in units of the reach.
+function epicyclePen(s      ,b       )                {
+  const chain=epicycleChain(s),len=epicycleLengths(s,chain.length)
+  let x=0,y=0
+  chain.forEach((i,j)=>{const [dx,dy]=epicycleArm(epicycleSpin(s,j),len[j],phase(s,i,b));x+=dx;y+=dy})
+  return [x,y]
+}
+// How brightly the drawing shows a point drawn a share `age` of the period ago (0 now, 1 a whole
+// period ago). Trail sets how long it stays bright: at 100 nearly the whole figure, at 0 only
+// the last stretch; the oldest part never drops below a faint floor, so the figure reads whole.
+function epicycleShade(s      ,age       ){
+  const keep=1-(s.trail??50)/100,power=.25+4.5*keep*keep
+  return .1+.75*Math.max(0,1-age)**power
+}
+
+// Paths kept between frames: each period's pen path, sampled once (a few blocks at most).
+                                                                                          
+// What the Epicycles view drew in its last frame (the ?debug readout and the browser tests).
+const epicyclesDrawn={arms:0,points:0,period:0,closed:false,flashing:0,frames:0,ms:0}
+
+// Draw the figure and the arms on a stage centred at the origin with radius R: the finished
+// figure fading after the return, the figure so far (older parts dimmer), the pen, each arm's
+// faint circle round its joint, and the arms, each flashing along its length when it strikes.
+// hits: the strikes the audio plays (plate.ts plateRecent). Returns the cache to keep.
+function drawEpicycles(c                         ,s      ,b       ,R       ,lanes       ,pal         ,flash       ,
+  hits           =[],detail=0,cache               ,source         )              {
+  const t0=typeof performance!=='undefined'?performance.now():0,tau=2*Math.PI
+  const chain=epicycleChain(s),len=epicycleLengths(s,chain.length),reach=R*epicycleReach,spb=playbackBpm(s)/60
+  const {period,closed}=epicyclePeriod(s,b),local=since(s,b),m=Math.floor(local/period+1e-9),start=b-local+m*period
+  const n=detailCaps.armPoints[detail],u=Math.min(1,Math.max(0,(b-start)/period))
+  const key=chain.join()+'|'+len.join()+'|'+period+'|'+n+'|'+(s.armSpin??'')
+  if(!cache||cache.source!==source||source===undefined||cache.key!==key)cache={source,key,blocks:new Map()}
+  const kept=cache
+  const block=(k       )=>{
+    let path=kept.blocks.get(k)
+    if(!path){
+      path=epicycleBlock(s,chain,len,b-local+k*period,period,n)
+      kept.blocks.set(k,path)
+      for(const old of kept.blocks.keys())if(old<k-1||old>k+1)kept.blocks.delete(old)
+    }
+    return path
+  }
+  // A soft glow under the lines, on Full and the first step down.
+  const k=crowd(s.count),glowing=detail<2
+  let points=0
+  c.save()
+  c.lineJoin='round';c.lineCap='round'
+  // The finished figure: it lights up whole as the voices come home, then breathes out and fades.
+  const since0=(b-start)/spb
+  if(closed&&m>0){
+    const fade=epicycleFade(s,period),left=Math.exp(-since0/fade)
+    if(left>.004){
+      const path=block(m-1),grow=reach*(1+.05*(1-left))
+      const glow=c.createRadialGradient(0,0,0,0,0,reach*1.2)
+      glow.addColorStop(0,'#f3d9a0');glow.addColorStop(.6,'#f3d9a022');glow.addColorStop(1,'#f3d9a000')
+      c.globalAlpha=.22*Math.exp(-since0/1.6)*flash;c.fillStyle=glow;c.beginPath();c.arc(0,0,reach*1.2,0,tau);c.fill()
+      c.globalCompositeOperation='lighter'
+      c.strokeStyle=epicycleGold
+      c.beginPath()
+      for(let q=0;q<=n;q++)c.lineTo(path[2*q]*grow,path[2*q+1]*grow)
+      if(glowing){c.lineWidth=5*k;c.globalAlpha=.1*left;c.stroke()}
+      c.lineWidth=1.25*k;c.globalAlpha=.8*left;c.stroke();points+=n+1
+      c.globalCompositeOperation='source-over'
+    }
+  }
+  // The figure so far, older parts dimmer, in sixteen steps of brightness. A figure that never
+  // closes keeps the last period of its path, rolling on.
+  const pen=epicyclePen(s,b),now=Math.min(n,Math.floor(u*n+1e-9)),steps=16
+  c.globalCompositeOperation='lighter'
+  c.strokeStyle=epicycleGold
+  const stroke=(path             ,from       ,to       ,age                   ,tip                 )=>{
+    for(let j=0;j<steps;j++){
+      const a=from+Math.floor((to-from)*j/steps),z=from+Math.floor((to-from)*(j+1)/steps)
+      if(z<=a&&!(tip&&j===steps-1))continue
+      const shade=epicycleShade(s,age((a+z)/2))
+      c.beginPath()
+      for(let q=a;q<=z;q++)c.lineTo(path[2*q]*reach,path[2*q+1]*reach)
+      if(tip&&j===steps-1)c.lineTo(tip[0]*reach,tip[1]*reach)
+      if(glowing){c.lineWidth=5*k;c.globalAlpha=.12*shade;c.stroke()}
+      c.lineWidth=1.25*k;c.globalAlpha=shade;c.stroke();points+=z-a+1
+    }
+  }
+  if(!closed&&m>0)stroke(block(m-1),now,n,q=>u+1-q/n)
+  stroke(block(m),0,now,q=>u-q/n,pen)
+  // The pen: a small light at the tip of the last arm.
+  const [px,py]=[pen[0]*reach,pen[1]*reach],halo=R*.035
+  const g=c.createRadialGradient(px,py,0,px,py,halo)
+  g.addColorStop(0,'#fff4de');g.addColorStop(1,'#fff4de00')
+  c.globalAlpha=.7*flash;c.fillStyle=g;c.beginPath();c.arc(px,py,halo,0,tau);c.fill()
+  c.globalCompositeOperation='source-over'
+  // The arms, innermost first: each one's faint circle round its joint, then the arm itself,
+  // flashing along its length as it strikes.
+  const last=new Map                 ()
+  for(const hit of hits)if(hit.beat<=b+1e-9&&(!last.has(hit.i)||last.get(hit.i) .beat<hit.beat))last.set(hit.i,hit)
+  let flashing=0
+  for(const i of chain){
+    const l=lanes[i]
+    if(!l)continue
+    const col=pal[i%pal.length],tint=l.bass?pale(col,.3):col,on=audible(s,i)
+    const [dx,dy]=epicycleArm(l.spin??1,l.r,phase(s,i,b)),x=l.cx+dx,y=l.cy+dy
+    const hit=last.get(i),age=hit?(b-hit.beat)/spb:Infinity,lit=on&&hit?hit.force*Math.exp(-age/.55)*flash:0
+    if(detailCaps.armCircles[detail]&&l.r>1.5){
+      c.strokeStyle=tint;c.lineWidth=(l.bass?1.1:.8)*k;c.globalAlpha=(on?l.bass?.1:.075:.03)+.12*lit
+      c.beginPath();c.arc(l.cx,l.cy,l.r,0,tau);c.stroke()
+    }
+    c.strokeStyle=tint;c.lineWidth=(l.bass?1.8:1.2)*k;c.globalAlpha=on?l.bass?.42:.5:.12
+    c.beginPath();c.moveTo(l.cx,l.cy);c.lineTo(x,y);c.stroke()
+    if(lit>.01){
+      flashing++
+      c.globalCompositeOperation='lighter'
+      c.globalAlpha=.45*lit;c.lineWidth=(l.bass?7:5)*k
+      c.beginPath();c.moveTo(l.cx,l.cy);c.lineTo(x,y);c.stroke()
+      c.strokeStyle='#fff4de';c.globalAlpha=.9*lit;c.lineWidth=1.6*k
+      c.beginPath();c.moveTo(l.cx,l.cy);c.lineTo(x,y);c.stroke()
+      c.globalCompositeOperation='source-over'
+    }
+  }
+  c.restore()
+  Object.assign(epicyclesDrawn,{arms:chain.length,points,period,closed,flashing,frames:epicyclesDrawn.frames+1,
+    ms:typeof performance!=='undefined'?performance.now()-t0:0})
+  return kept
+}
+
+
+
+
+
 
 
 
@@ -10069,7 +10711,10 @@ function drawSeeds(c                         ,s      ,b       ,R       ,lanes   
 
 
 
-function mountOrbits(canvas                  ,player       ,timer            ,progress            ,fixed=false,partial             ,chordLabel             ){
+
+// every and meet (the studio's readouts): how often the full alignment comes round, and who meets next.
+function mountOrbits(canvas                  ,player       ,timer            ,progress            ,fixed=false,partial             ,chordLabel             ,
+  lines                                        ){
   const view=canvas.ownerDocument?.defaultView
   const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
   const c=canvas.getContext('2d') ,tau=2*Math.PI
@@ -10157,6 +10802,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
   let auditionPoints           =[]
   // Plate: each layer's window of strikes, kept between frames (plate.ts plateRecent).
   const plateCaches=new Map                   (),seedCaches=new Map                   ()
+  // Epicycles: each layer's window of strikes and its pen's paths.
+  const armCaches=new Map                                               ()
   // Night (not captures): a lower frame rate, softer strike flashes, an optional black
   // background, and no drawing at all once its timer has faded the picture to black.
   let flash=1,drawn=-Infinity
@@ -10186,11 +10833,21 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     const talk=s.conversation?talkNow(s,b):undefined
     // A Harmonograph counts down to its next swing, and counts the drawings.
     const pen=s.harmonograph?penNow(s,b):undefined
-    const sync=talk?talk.clock.T:pen?pen.D:s.ensemble?cycleBeats(s):figureReturn(s,b), period=sync??cycleBeats(s)
-    // View rhythm: the count runs to the first strike after the return.
-    const local=talk||pen?b:since(s,b)-(sync&&!s.ensemble?returnLead(s):0),lap=local%period+(local<0?period:0)
-    const label=sync?timeLabel((period-lap)*60/bpm):'Free'
+    // The alignment clock (rhythm.ts alignClock): under View rhythm the count runs to the first
+    // strike after the return; with several shapes, to when every shape is back at its start.
+    const clock=alignClock(s,b),{period,lap}=clock
+    const label=clock.exact?timeLabel((period-lap)*60/bpm):'Free'
     if(label!==last){timer.textContent=last=label}
+    if(lines?.every){
+      const piece=clock.exact&&!talk&&!pen&&!s.ensemble?pieceReturn(s,period):period
+      const every=clock.exact?'every '+timeLabel(period*60/bpm)+(clock.all?'':' · main shape'):'no exact return'
+      const chords=piece&&piece!==period?timeLabel(piece*60/bpm):''
+      const key=every+chords
+      if(lines.every.dataset.key!==key){
+        lines.every.dataset.key=key
+        lines.every.replaceChildren(every,...chords?[Object.assign(lines.every.ownerDocument.createElement('span'),{textContent:' · with chords '+chords})]:[])
+      }
+    }
     if(partial&&talk){
       const value=talk.said+' / '+talk.clock.S*talk.clock.N
       if(partial.textContent!==value)partial.textContent=value
@@ -10209,7 +10866,10 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       const hint=next?'Voices '+next.voices.join(', ')+('gate' in next?': they line up at the gate and the count runs to the first of their strikes':''):next===null?'No partial meeting before full alignment':'Available with regular, aligned timing'
       if(partial.textContent!==value)partial.textContent=value
       if(partial.title!==hint)partial.title=hint
-    }
+      // Who meets: two or three voices by number, more as a count (the tip lists them all).
+      const v=next?.voices??[],who=!next?'':v.length>3?v.length+' voices meet':v.length>1?'voices '+v.slice(0,-1).join(', ')+' & '+v.at(-1):'voice '+v.join('')
+      if(lines?.meet&&lines.meet.textContent!==who){lines.meet.textContent=who;lines.meet.title=next?hint:''}
+    }else if(lines?.meet&&lines.meet.textContent)lines.meet.textContent=''
     progress.style.transform='scaleX('+lap/period+')'
     c.fillStyle=night?.picture.black?'#000':'#090e15'
     c.fillRect(0,0,w,h)
@@ -10262,6 +10922,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     if(forecasts.size>stack.length)for(const key of forecasts.keys())if(!stack.some(a=>a.id===key))forecasts.delete(key)
     if(plateCaches.size>stack.length)for(const key of plateCaches.keys())if(!stack.some(a=>a.id===key))plateCaches.delete(key)
     if(seedCaches.size>stack.length)for(const key of seedCaches.keys())if(!stack.some(a=>a.id===key))seedCaches.delete(key)
+    if(armCaches.size>stack.length)for(const key of armCaches.keys())if(!stack.some(a=>a.id===key))armCaches.delete(key)
     for(const art of stack){
       if(art.hidden)continue
       const layer=artClock(s,art)
@@ -10280,6 +10941,18 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       }
     }
     c.restore()
+    // Alignment glow (detail.ts alignGlow, off unless chosen): as every voice meets, a soft gold
+    // ring widens from the centre of the stage and fades over three seconds. It reads the
+    // alignment clock alone, so a seek or a capture draws the same frame.
+    if(alignGlow.on&&clock.exact){
+      const age=lap*60/bpm
+      if(age<3.2){
+        const u=age/3.2
+        bloom(w/2,h/2,R*(.5-.2*u),'#f2cf8a',.1*(1-u)**2*flash)
+        c.strokeStyle='#f2cf8a';c.lineWidth=1.4;c.globalAlpha=.42*(1-u)**2*flash
+        c.beginPath();c.arc(w/2,h/2,R*(.08+1.05*Math.sqrt(u)),0,tau);c.stroke();c.globalAlpha=1
+      }
+    }
   }
   function foreground(s                ,b       ,R       ,art       ,ratio       ){
     const bpm=playbackBpm(s),pal=palettes[s.palette]
@@ -10340,8 +11013,14 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     const k=crowd(s.count),steps=(n       )=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
     // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels;
-    // Seeds on its runs of the sunflower's spiral.
-    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
+    // Seeds on its runs of the sunflower's spiral; Epicycles on its chain of arms at this beat.
+    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R)
+      :viewMode==='Epicycles'?epicycleLanes(s,w,h,R,b):voiceLanes(s,viewMode,w,h,R)
+    // Epicycles: the pen's figure and the arms, under the bodies, flashing with the strikes the audio plays.
+    if(viewMode==='Epicycles'&&lanes){
+      const kept=armCaches.get(art),hits=plateRecent(s,b,kept?.hits,shown())
+      armCaches.set(art,{hits,paths:drawEpicycles(c,s,b,R,lanes,pal,flash,hits.hits,detail,kept?.paths,shown())})
+    }
     // Seeds: the sunflower head, under the voices, from each voice's phase.
     // The glow follows the strikes the audio plays (the same window of strikes Plate keeps).
     if(viewMode==='Seeds'&&lanes){
@@ -10525,6 +11204,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
           c.globalAlpha=.5*(1-j/n)**2*(heavy?.6:1)
           disk(x,y,heavy?3:2*k,col)
         }
+      }else if(viewMode==='Epicycles'&&g){
+        // An arm of the chain (drawEpicycles drew it, its circle and the figure): the body rides its tip.
+        points[i]=drawn 
       }else if(viewMode==='Ripples'){
         if(g)[poolX,poolY]=g.pool
         else{
@@ -10623,7 +11305,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         bloom(x,y,R*.16*(heavy?1+.7*heavy:k),col,(1-u)**3*force*flash)
         c.globalAlpha=(1-u)**2*force*flash
         c.strokeStyle=hit.rogue?'#ff596f':col;c.lineWidth=heavy?2.4:1.6
-        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:.21)*(heavy?1.5:k)
+        const size=3*(heavy?1:k)+R*u*(viewMode==='Ripples'?1.8:viewMode==='Plate'?.1:viewMode==='Seeds'?.08:viewMode==='Epicycles'?.1:.21)*(heavy?1.5:k)
         c.beginPath()
         if(viewMode==='Cascade')c.ellipse(x,y,size,size*.28,0,0,tau)
         else c.arc(x,y,size,0,tau)
