@@ -36,6 +36,8 @@ export function nightDefaults(preset:NightPreset,scene:Score):NightOptions{
 export function soundingParts(s:Score){
   if(s.conversation)return 1+s.conversation.canons
   if(s.harmonograph)return s.harmonograph.pens
+  // A piece: the ground and its variation voices.
+  if(s.piece)return 1+s.piece.voices
   const p=s.ensemble
   if(p)return Array.from({length:p.groups},(_,g)=>p.groupLayers?.[g]).filter(g=>!g?.muted&&g?.volume!==0).length
   return s.layers.slice(0,s.count).filter(l=>!l.muted&&l.volume>0).length

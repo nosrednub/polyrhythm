@@ -1162,6 +1162,14 @@ test('phone: Find a tool opens every entry or explains its prerequisite in a Har
   assert.deepEqual(await score(),before,'Find a tool changed Pendulum Garden')
   if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
 })
+// Every Find a tool entry on a phone in a piece (docs/FEATURES.md, Find a tool), without changing the scene.
+test('phone: Find a tool opens every entry or explains its prerequisite in a piece',async t=>{
+  const {page,score}=await studio(t,'phone','Ground in G Minor')
+  const before=await score()
+  const problems=await sweepFinder(page,{place:'in the Scene panel',disabled:documentedDisabled(),where:'phone Ground in G Minor'})
+  assert.deepEqual(await score(),before,'Find a tool changed Ground in G Minor')
+  if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
+})
 // Sound designer on a phone (SOUND-DESIGNER): in the Music sheet, with 44 px keys that play by touch.
 test('phone: the Sound designer opens in the Music sheet and its keyboard keys are 44 px touch targets',async t=>{
   const {page,panel}=await studio(t,'phone','Low Tide')

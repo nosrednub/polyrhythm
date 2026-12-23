@@ -1,8 +1,8 @@
 import {useState,type ReactNode} from 'react'
 // Each step opens its tab (Design opens Edit shapes) and, when it names the scene rail, shows it.
-// text is for Individual voices; group, talk and pens replace it in Repeating groups, a Conversation and a Harmonograph.
+// text is for Individual voices; group, talk, pens and piece replace it in Repeating groups, a Conversation, a Harmonograph and Pieces.
 // Keep each to one or two short sentences.
-type Step={tab:string;title:string;text:string;group?:string;talk?:string;pens?:string}
+type Step={tab:string;title:string;text:string;group?:string;talk?:string;pens?:string;piece?:string}
 const onlyVoices='Individual voices {shapes}'
 const steps:Step[]=[
   {tab:'Feel',title:'Start with sound',text:'Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene, or tap a Mood such as Night; Undo steps back.{panels}',
@@ -12,26 +12,32 @@ const steps:Step[]=[
   {tab:'Parts',title:'Hear one part',text:'Parts edits one part at a time: choose a numbered voice and press Solo, or open Step pattern to shape its turns. Clear solos brings the whole scene back.',
     group:'Choose a group and press Solo, then change its Part instrument. Clear solos brings the pattern back.',
     talk:'Choose a Conversation part, such as Voice or Canons, and press Solo or Mute. Part instrument changes its sound.',
-    pens:'Choose a Harmonograph part, such as Pen 1 or the Bass pen, and press Solo or Mute. Part instrument changes its sound.'},
+    pens:'Choose a Harmonograph part, such as Pen 1 or the Bass pen, and press Solo or Mute. Part instrument changes its sound.',
+    piece:'Choose a Piece part, such as Bass or Voice 1, and press Solo or Mute. Part instrument changes its sound.'},
   {tab:'Visuals',title:'See it differently',text:'Choose Plate in View, where sand gathers on the lines of a ringing plate, Seeds, where the voices grow a sunflower head, Epicycles, where a chain of arms draws a figure, or Orrery, where planets weave a rose. Seed spirals lights the sunflower’s spirals as they play. Chains threads each voice group on one line, and Detail Light helps if the picture stutters.',
     group:'Try Petals under Path, then 3D: drag the stage or turn Camera tilt and Camera turn. Reset camera puts it back.',
     talk:'Each note is a seed on the spiral: Spiral angle turns it, Attention threads link each note to earlier ones and Lattice shows the harmony map behind the iris.',
-    pens:'Each pen draws one line you can follow. Line fade sets how long it stays, Symmetry draws rotated copies, and Show rig shows the pendulums at the foot of the stage.'},
+    pens:'Each pen draws one line you can follow. Line fade sets how long it stays, Symmetry draws rotated copies, and Show rig shows the pendulums at the foot of the stage.',
+    piece:'Piece view draws the Score wheel, where each ground is a ring inside the last, the Ground clock, or a Timeline. Rings shown sets how many grounds stay.'},
   {tab:'Rhythm',title:'Place strike points',text:'A diamond marks a strike, and its ring shrinks as the note comes. Points per turn, under Strike points, adds points, and View rhythm in Note trigger gives each view a rhythm of its own.',
     group:'Each note plays at its diamond, and a closing ring predicts it. Under Strike points, Points per lap adds points, such as both ends of the Pendulum path, and Rotate points moves them.',
     talk:'The voice sings where rings cross the line together. Agreement sets how many rings must agree, and Rings how many turn.',
-    pens:'A pen strikes where it crosses a centre line. Strike at can choose the turns instead, and Ratios which intervals the pendulums swing.'},
+    pens:'A pen strikes where it crosses a centre line. Strike at can choose the turns instead, and Ratios which intervals the pendulums swing.',
+    piece:'Variation voices sing over the ground, a chord tone each, and Variation rhythm sets how often. They all meet again at each ground’s downbeat.'},
   {tab:'Rhythm',title:'Start together or apart',text:'Start, under Cycle & tempo, can begin Together to watch the voices separate, or Apart to watch them come together. Jump to together and Jump to apart go there now.',
     group:'Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.',
-    pens:'Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.'},
+    pens:'Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.',
+    piece:'Start belongs to '+onlyVoices+'. A piece starts at its ground: Piece path chooses Variations, Play as written, or Perform from a MIDI keyboard.'},
   {tab:'Rhythm',title:'Build a pattern',text:'Choose Repeating groups {shapes}, change Copies to repeat the phrase, and compare Lock speeds with Restore drift. Each arrangement keeps its own edits.'},
   {tab:'Music',title:'Follow the chords',text:'Turn on Chord progression, and choose a Bass instrument and Bass octave for the sustained bass. ▶ beside Instrument plays each sound before you choose, Every sound in this scene re-voices every part, and Sound designer makes a sound of your own from any of them, the original sounds included.',
     group:'Turn on Chord progression. Advance by sets when it moves (Strike follows the ringed note), and Chord sound picks Resonate, Sustain or Notes only.',
     talk:'The chord moves once a phrase, when every ring agrees. Under Conversation voice, Temperature sets how adventurous the voice is and Canons adds echoes.',
-    pens:'The chord moves once a drawing, when the pendulums are swung again. Under Harmonograph sound, Bass pen strikes the chord’s bass and Pen register sets the range.'},
+    pens:'The chord moves once a drawing, when the pendulums are swung again. Under Harmonograph sound, Bass pen strikes the chord’s bass and Pen register sets the range.',
+    piece:'The chords are the piece’s own, a chord a bar. Under Piece sound, Variation register sets where the voices sing and Your playing whether your keys sound here.'},
   {tab:'Parts',title:'Add a bass voice',text:'Add bass voice adds a slow bass on each chord’s bass note, and Changes chord lets its strikes move the harmony. Bass dynamics shapes it, and Bass voice octave in Music takes it lower.',
     group:'Bass voices belong to '+onlyVoices+': in Parts, Add bass voice adds a slow bass whose strikes can change the chord.',
-    pens:'Bass voices belong to '+onlyVoices+'. Here the Bass pen, in Music, strikes the chord’s bass at each turn of a slow pendulum.'},
+    pens:'Bass voices belong to '+onlyVoices+'. Here the Bass pen, in Music, strikes the chord’s bass at each turn of a slow pendulum.',
+    piece:'Bass voices belong to '+onlyVoices+'. Here the ground’s own bass leads every chord: its Bass part is in Parts.'},
   {tab:'Music',title:'Walk the harmony',text:'Open Write progression, type Am G C F or I–IV–V–I and press Apply progression. Or open Harmony walk, choose Hexatonic and press Apply walk to travel the chords one smooth step at a time.'},
   {tab:'Mix',title:'Bring notes forward',text:'Compare Original and Clear notes while playing, and lower Ambience to soften the sustained sound. Deep resonance adds body and a bloom when the notes align.'},
   {tab:'Mix',title:'Add space and depth',text:'Under Space & depth, raise Chorus for width, Reflections for the first echoes of a room and Shimmer for a soft halo; all three start at 0%. Below them, MIDI connects a keyboard or sends the notes to a DAW.'},
@@ -88,11 +94,11 @@ function words(text:string){
 // names stay in view; a tap on the title unfolds it. The choice holds for the rest of the tour.
 let unfolded=false
 // kind: the arrangement the editor shows, so a step speaks of voices, groups or a Conversation.
-export function Guide({step,go,kind}:{kind:'voices'|'groups'|'talk'|'pens';step:number;go:(n:number)=>void}){
+export function Guide({step,go,kind}:{kind:'voices'|'groups'|'talk'|'pens'|'piece';step:number;go:(n:number)=>void}){
   const [open,setOpen]=useState(unfolded)
   if(step<0)return null
   const s=steps[step]
-  const text=kind==='pens'?s.pens??s.text:kind==='talk'?s.talk??s.text:kind==='groups'?s.group??s.text:s.text
+  const text=kind==='piece'?s.piece??s.text:kind==='pens'?s.pens??s.text:kind==='talk'?s.talk??s.text:kind==='groups'?s.group??s.text:s.text
   return <div className={'guide'+(open?' open':'')} aria-live="polite">
     <button className="guideFold" aria-expanded={open} aria-label={'Guide step '+(step+1)+' of '+steps.length+': '+s.title}
       onClick={()=>{unfolded=!open;setOpen(!open)}}><span>{step+1}/{steps.length} · {s.title}</span><i aria-hidden="true">{open?'▾':'▸'}</i></button>

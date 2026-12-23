@@ -1,6 +1,7 @@
 import {ensembleHits} from './ensemble.ts'
 import {talkHits,phraseBeatsOf,talkClockOf} from './voice.ts'
 import {penHits,penBeats} from './harmonograph.ts'
+import {pieceHits,pieceBeats,pieceChordWindow} from './pieces.ts'
 import {playbackBpm,randomAt,audible,playsStep,laneGroup,ladderLane,chordLength,type Score,type startChoices} from './score.ts'
 import {artLayers,artClock} from './art.ts'
 
@@ -9,6 +10,8 @@ export function cycleBeats(s:Score){
   if(s.conversation)return phraseBeatsOf(s)
   // A Harmonograph's cycle is its drawing.
   if(s.harmonograph)return penBeats(s)
+  // A piece's cycle is one pass of its score.
+  if(s.piece)return pieceBeats(s)
   if(s.ensemble)return s.ensemble.lap*s.bpm/60
   return s.seconds ? s.seconds*s.bpm/60 : s.cycle
 }
@@ -132,6 +135,7 @@ export interface Crossing {i:number;k:number;beat:number;at?:number}
 export function crossings(s:Score,from:number,to:number):Crossing[]{
   if(s.conversation)return talkHits(s,from,to)
   if(s.harmonograph)return penHits(s,from,to)
+  if(s.piece)return pieceHits(s,from,to)
   if(s.ensemble)return ensembleHits(s.ensemble,cycleBeats(s),from,to)
   if(s.grid&&s.trigger==='Angle')return snapHits(s,from,to)
   if(placed(s))return knotHits(s,from,to)
@@ -308,6 +312,8 @@ function alignLap(local:number,period:number,exact:boolean,all:boolean):AlignClo
 export function alignClock(s:Score,b:number):AlignClock{
   if(s.conversation)return alignLap(b,talkClockOf(s).T,true,true)
   if(s.harmonograph)return alignLap(b,penBeats(s),true,true)
+  // A piece: its next ground (or its start again, played as written).
+  if(s.piece)return alignLap(b,pieceBeats(s),true,true)
   const stack=(s.stack?.length??0)>1?alignStack(s):undefined
   if(stack)return alignLap(b-stack.offset,stack.period,true,true)
   if(s.ensemble)return alignLap(since(s,b),cycleBeats(s),true,stack===undefined)
@@ -329,7 +335,7 @@ function alignStack(s:Score){
   for(const art of artLayers(s)){
     if(art.hidden&&art.mute)continue
     const {score,ratio}=artClock(s,art)
-    if(score.conversation||score.harmonograph||score.settle){grid.length=0;break}
+    if(score.conversation||score.harmonograph||score.piece||score.settle){grid.length=0;break}
     const C=cycleBeats(score),p=score.ensemble?C:figureReturn(score,0)
     if(!p){grid.length=0;break}
     grid.push({o:((score.epoch??0)*C+(score.ensemble?0:returnLead(score)))/ratio,p:p/ratio})
@@ -353,7 +359,7 @@ function alignStack(s:Score){
 // round at the first whole number of returns that is also whole loops of the chords.
 export function chordLoop(s:Score){
   const n=s.progression?.length??0
-  if(n<2||s.conversation||s.harmonograph||s.ensemble)return 0
+  if(n<2||s.conversation||s.harmonograph||s.ensemble||s.piece)return 0
   const L=n*chordLength(s)
   return Number.isFinite(L)&&L>0?L:0
 }
@@ -374,7 +380,11 @@ export function alignMarks(s:Score,from:number,to:number,cap=48):AlignMark[]{
   const clock=alignClock(s,from),start=from-clock.lap,marks:AlignMark[]=[]
   // Each return's own period: a Glide's first cycle is longer than the ones after it.
   for(let k=start,n=0;k<=to+1e-9&&n<4096;k+=alignClock(s,k+1e-9).period,n++)if(k>=from-1e-9)marks.push({beat:k,full:true})
-  if(clock.exact&&!s.conversation&&!s.harmonograph&&!s.ensemble){
+  // A piece: each chord (a bar of its ground, or of a piece played as written) is a step.
+  if(s.piece)for(let w=pieceChordWindow(s,Math.max(0,from)),n=0;w.start<=to+1e-9&&n<cap&&w.end>w.start;w=pieceChordWindow(s,w.end)){
+    if(w.start>=from-1e-9&&!marks.some(x=>Math.abs(x.beat-w.start)<1e-6)){marks.push({beat:w.start,full:false});n++}
+  }
+  else if(clock.exact&&!s.conversation&&!s.harmonograph&&!s.ensemble){
     let b=from-1e-9,partials=0
     for(let guard=0;guard<4*cap&&partials<cap;guard++){
       const m=heardMeeting(s,b)
@@ -556,7 +566,7 @@ export function nextStart(s:Score,b:number,to:typeof startChoices[number]){
 }
 // Where playback starts and Restart returns to: 0 unless Start is set and available.
 export function startBeat(s:Score){
-  return s.start&&!s.conversation&&!s.harmonograph?nextStart(s,0,s.start)??0:0
+  return s.start&&!s.conversation&&!s.harmonograph&&!s.piece?nextStart(s,0,s.start)??0:0
 }
 
 // Interpolate within one turn using precisely the same endpoints as phase().

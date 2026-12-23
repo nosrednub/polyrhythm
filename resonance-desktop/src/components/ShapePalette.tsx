@@ -2,13 +2,14 @@ import {ensembleDefaults,paths,type Ensemble} from '../engine/ensemble.ts'
 import type {Geometry,Score} from '../engine/score.ts'
 import {conversationDefaults} from '../engine/iris.ts'
 import {harmonographDefaults} from '../engine/pendulum.ts'
+import {pieceDefaults,pieceWork,workScore,pieceHarmony} from '../engine/piece.ts'
 
 const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes','Plate','Seeds','Epicycles','Orrery']
 const tau=Math.PI*2
 function loop(f:(a:number)=>number[],segments=96){
   return Array.from({length:segments+1},(_,j)=>f(j*tau/segments).join(',')).join(' ')
 }
-export function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'|'Rosette'}){
+export function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'|'Rosette'|'Wheel'}){
   const dot=(x:number,y:number)=><circle cx={x} cy={y} r="1.9" fill="currentColor" stroke="none"/>
   const drawing=()=>{
     switch(name){
@@ -30,11 +31,8 @@ export function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'|'Rosette'}){
       // A sunflower head: seeds on a golden-angle spiral, the newest one lit.
       case 'Seeds':return <>{Array.from({length:34},(_,n)=>{const r=2.7*Math.sqrt(n+.5),a=n*2.39996-Math.PI/2
         return <circle key={n} cx={(r*Math.cos(a)).toFixed(2)} cy={(r*Math.sin(a)).toFixed(2)} r="1.05" strokeWidth="0" fill="currentColor"/>})}{dot(2.7*Math.sqrt(33.5)*Math.cos(33*2.39996-Math.PI/2),2.7*Math.sqrt(33.5)*Math.sin(33*2.39996-Math.PI/2))}</>
-      // Two orbits round a star, and the lines Venus and Earth weave between them (13:8 turns).
-      case 'Orrery':return <><circle r="15" strokeWidth="1"/><circle r="10.8" strokeWidth="1"/><path strokeWidth=".45" d={Array.from({length:40},(_,k)=>{
-        const a=tau*13*k/40,b=tau*8*k/40
-        return 'M'+(10.8*Math.sin(a)).toFixed(2)+' '+(-10.8*Math.cos(a)).toFixed(2)+'L'+(15*Math.sin(b)).toFixed(2)+' '+(-15*Math.cos(b)).toFixed(2)}).join('')}/>{dot(0,0)}{dot(0,-10.8)}{dot(0,-15)}</>
-      // A chain of three arms (1, −4 and 6 turns) and the five-petalled figure its tip draws.
+      // Earth's orbit and the pentagram Venus traces on it (13:8 turns), Earth at the top.
+      case 'Orrery':return <><circle r="15"/><path d="M0-15L8.8 12.1-14.3-4.6H14.3L-8.8 12.1Z"/>{dot(0,-15)}</>
       case 'Epicycles':{
         const arm=(a:number)=>[[8.7,1],[4.4,-4],[2.9,6]].reduce((p,[L,n])=>[p[0]+L*Math.sin(n*a),p[1]-L*Math.cos(n*a)],[0,0])
         const joints=[0,1,2,3].map(k=>[[8.7,1],[4.4,-4],[2.9,6]].slice(0,k).reduce((p,[L,n])=>[p[0]+L*Math.sin(n*.5),p[1]-L*Math.cos(n*.5)],[0,0]))
@@ -55,6 +53,8 @@ export function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'|'Rosette'}){
         const t=j/240*6*Math.PI,e=Math.exp(-t*.09)
         return [(17*e*Math.sin(2*t+.6)).toFixed(2),(15*e*Math.sin(3.06*t+1.1)).toFixed(2)].join(',')
       }).join(' ')}/>{dot(17*Math.sin(.6),15*Math.sin(1.1))}</>
+      // A score wheel: notes as arcs at their pitch, rings inside rings, and the hand.
+      case 'Wheel':return <>{[[6,.2,1.3],[9,1.6,2.6],[12,3.4,4.2],[15,.7,1.9],[17,2.4,3.1]].map(([r,a,b])=><path key={r} strokeWidth="1.6" d={'M'+(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2)+'A'+r+' '+r+' 0 0 1 '+(r*Math.cos(b)).toFixed(2)+' '+(r*Math.sin(b)).toFixed(2)}/>)}<path d="M0 0V-18" strokeWidth="1"/>{dot(0,-18)}</>
     }
   }
   return <svg viewBox="-25 -20 50 40" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true">{drawing()}</svg>
@@ -81,7 +81,8 @@ export function ShapePalette({score:s,change,inspect,talk=true}:{score:Score;cha
   // Leaving a Conversation or a Harmonograph keeps it, as savedEnsemble keeps a pattern.
   const talkAway=s.conversation?{conversation:undefined,savedConversation:s.conversation}:{}
   const penAway=s.harmonograph?{harmonograph:undefined,savedHarmonograph:s.harmonograph}:{}
-  const away={...talkAway,...penAway}
+  const pieceAway=s.piece?{piece:undefined,savedPiece:s.piece}:{}
+  const away={...talkAway,...penAway,...pieceAway}
   function individual(view?:Geometry){
     change({view:view??s.view,savedEnsemble:s.ensemble??s.savedEnsemble,ensemble:undefined,...away})
     if(view)inspect()
@@ -92,20 +93,27 @@ export function ShapePalette({score:s,change,inspect,talk=true}:{score:Score;cha
   }
   function conversation(tile=false){
     change({conversation:s.conversation??s.savedConversation??conversationDefaults,savedConversation:undefined,
-      ensemble:undefined,savedEnsemble:s.ensemble??s.savedEnsemble,...penAway})
+      ensemble:undefined,savedEnsemble:s.ensemble??s.savedEnsemble,...penAway,...pieceAway})
     if(tile)inspect()
   }
   function harmonograph(tile=false){
     change({harmonograph:s.harmonograph??s.savedHarmonograph??harmonographDefaults,savedHarmonograph:undefined,
-      ensemble:undefined,savedEnsemble:s.ensemble??s.savedEnsemble,...talkAway})
+      ensemble:undefined,savedEnsemble:s.ensemble??s.savedEnsemble,...talkAway,...pieceAway})
     if(tile)inspect()
   }
-  const talking=!!s.conversation,pens=!!s.harmonograph
+  // Pieces: the first time, the default work brings its key, tempo and chords (Undo restores the scene's own).
+  function pieces(tile=false){
+    const kept=s.piece??s.savedPiece,w=pieceWork(pieceDefaults.work)!
+    change({piece:kept??pieceDefaults,savedPiece:undefined,ensemble:undefined,savedEnsemble:s.ensemble??s.savedEnsemble,...talkAway,...penAway,
+      ...kept?{}:{root:w.key,scale:w.scale,bpm:w.bpm,...pieceHarmony(workScore(w.id))}})
+    if(tile)inspect()
+  }
+  const talking=!!s.conversation,pens=!!s.harmonograph,piecing=!!s.piece
   return <div className="shapePalette" role="group" aria-label="Arrangement">
-    <button className="family" aria-pressed={!s.ensemble&&!talking&&!pens} onClick={()=>individual()}>Individual voices</button>
+    <button className="family" aria-pressed={!s.ensemble&&!talking&&!pens&&!piecing} onClick={()=>individual()}>Individual voices</button>
     <p>Independent speeds and triggers</p>
     <div className="shapes">
-      {views.map(v=><button key={v} aria-label={'Choose '+v} aria-pressed={!s.ensemble&&!talking&&!pens&&v===(s.view??'Orbits')} onClick={()=>individual(v)}>
+      {views.map(v=><button key={v} aria-label={'Choose '+v} aria-pressed={!s.ensemble&&!talking&&!pens&&!piecing&&v===(s.view??'Orbits')} onClick={()=>individual(v)}>
         <Glyph name={v}/>{v}</button>)}
     </div>
     <button className="family" aria-pressed={!!s.ensemble} onClick={()=>repeated()}>Repeating groups</button>
@@ -124,6 +132,11 @@ export function ShapePalette({score:s,change,inspect,talk=true}:{score:Score;cha
       <p>Pendulums draw, and strike where they cross</p>
       <div className="shapes">
         <button aria-label="Choose Rosette" aria-pressed={pens} onClick={()=>harmonograph(true)}><Glyph name="Rosette"/>Rosette</button>
+      </div>
+      <button className="family" aria-pressed={piecing} onClick={()=>pieces()}>Pieces</button>
+      <p>Piano music: variations, as written, or live</p>
+      <div className="shapes">
+        <button aria-label="Choose Wheel" aria-pressed={piecing} onClick={()=>pieces(true)}><Glyph name="Wheel"/>Wheel</button>
       </div>
     </>}
   </div>

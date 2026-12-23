@@ -5,6 +5,7 @@ import type {Score} from '../engine/score.ts'
 import {gateCount,lapPointCounts} from '../engine/ensemble.ts'
 import {Hint} from './Hint.tsx'
 import {Dial} from './Dial.tsx'
+import {stageViews} from '../visualizers/registry.ts'
 
 // Rotated points can fall between whole percents: show one decimal.
 const percent=(v:number)=>String(Math.round(v*10)/10)
@@ -86,14 +87,14 @@ export function triggerText(s:Score){
         :'Figure ratio is off: every voice plays where its figure starts, as Play point. Choose a ratio to tie a knot.'
       case 'Plate':return 'Plate keeps the plain gate: each wheel plays once a turn as it touches the plate. Its patterns follow pitch, and timing never does.'
       case 'Seeds':return 'Seeds keeps the plain gate: each voice plays once a turn as it drops a seed. Its spiral follows pitch, and timing never does.'
-      case 'Orrery':return 'Orrery keeps the plain gate: each planet plays once a turn at the top of its orbit. Its orbits follow pitch and speed, and timing never does.'
+      case 'Orrery':return stageViews.orrery?.notes.view??''
       case 'Epicycles':return 'Epicycles keeps the plain gate: each arm plays once a turn as it points straight up. Its chain follows pitch, and timing never does.'
     }
   }
   if(s.view==='Plate'&&(!s.trigger||s.trigger==='Top'))return 'Each voice is a small wheel at the plate’s edge and plays once a turn as it touches the plate. The plate rings in that voice’s mode and the sand gathers on its lines: low notes draw simple figures, high notes intricate ones.'
   if(s.view==='Seeds'&&(!s.trigger||s.trigger==='Top'))return 'Each voice travels its own run of a sunflower’s spiral, a golden angle round each turn, and drops a seed where it plays, low notes near the centre and high notes near the rim. The head is whole at the reunion, then starts again.'
-  if(s.view==='Orrery'&&(!s.trigger||s.trigger==='Top'))return 'Each voice is a planet on its own orbit and plays once a turn as it passes the top. Faint lines join the planets as they move and weave a figure that closes at the full alignment. Choose Angular coincidence to make each conjunction strike.'
-  if(s.view==='Orrery'&&s.trigger==='Angle')return 'Each conjunction strikes: two planets play together as they line up with the centre, and the line-up glows.'
+  if(s.view==='Orrery'&&stageViews.orrery&&(!s.trigger||s.trigger==='Top'))return stageViews.orrery.notes.plain
+  if(s.view==='Orrery'&&stageViews.orrery&&s.trigger==='Angle')return stageViews.orrery.notes.angle
   if(s.view==='Epicycles'&&(!s.trigger||s.trigger==='Top'))return 'Each voice is an arm pinned to the tip of the one inside it, the bass longest at the centre, and plays once a turn as its arm points straight up. The last arm’s tip draws a figure that closes as the voices come home together, then starts again.'
   if(s.view==='Spokes'&&(!s.trigger||s.trigger==='Top'))return 'Each voice moves in and out along its spoke and plays once a turn as it reaches the rim of its band. A faint ring marks each rim.'
   if(s.trigger==='Custom')return 'Diamonds mark the selected positions. A closing ring predicts a sounding hit. Edit individual voices in Parts.'
@@ -151,7 +152,6 @@ const locations={
   Spokes:[['Rim',0],['Midway',25,75],['Hub',50]],
   Plate:[['Touch',0],['Sides',25,75],['Far side',50]],
   Seeds:[['Seed',0],['Between',25,75],['Halfway',50]],
-  Orrery:[['Top',0],['Right',25],['Bottom',50],['Left',75]],
   Epicycles:[['Up',0],['Sides',25,75],['Down',50]],
   Lissajous:[['Crossing 1',0],['Crossing 2',25],['Crossing 3',50],['Crossing 4',75]],
   Ripples:[['Pulse 1',0],['Pulse 2',25],['Pulse 3',50],['Pulse 4',75]]
@@ -165,7 +165,7 @@ export function GeometryTargets({score:s,change}:{score:Score;change:(patch:Part
   }
   return <div className="targets">
     <strong>{view==='Pendulums'?'Pendulum':view} triggers <Hint name="View triggers"/></strong>
-    <div>{locations[view].map(([label,...values])=>{
+    <div>{locations[view==='Orrery'?'Orbits':view].map(([label,...values])=>{
       const active=values.every(value=>points.includes(value))
       return <button key={label} aria-pressed={active} data-help="View triggers"
         onClick={()=>set(active?points.filter(n=>!(values as number[]).includes(n)):[...new Set([...points,...values])])}>{label}</button>
@@ -187,7 +187,6 @@ const pointPlaces:Record<string,string>={
   Cascade:'0° is the release at the top and 180° the landing.',
   Spokes:'0° is the rim of each band and 180° its inner end.',
   Plate:'0° is where each wheel touches the plate and 180° its far side.',
-  Orrery:'0° is the top of each orbit, 90° the right, 180° the bottom and 270° the left.',
   Epicycles:'0° is where each arm points straight up from its joint and 180° straight down; an arm that spins back passes 270° before 90°.',
   Seeds:'0° is where each voice drops its seed; a turn carries it a golden angle round the head to the next, and 180° is halfway.',
   Ripples:'A pool has no path to show: turning moves when in each turn it pulses.'}
@@ -212,7 +211,7 @@ export function PointPresets({score:s,change}:{score:Score;change:(patch:Partial
     <div className="choices">{pointCounts.map(n=><button key={n} aria-pressed={count===n} data-help="Points per turn"
       onClick={()=>change(withPoints(s,n))}>{pointNames[n-1]}</button>)}</div>
     <div className="dials"><Dial label="Rotate points" min={0} max={359} unit="°" value={Math.round(degrees)%360} set={v=>change(rotatePoints(s,v))}/></div>
-    <p>{pointPlaces[s.view??'Orbits']} {count===null&&s.trigger==='Custom'?'These are your own points; Rotate points turns them all. ':''}
+    <p>{pointPlaces[s.view==='Orrery'?'Orbits':s.view??'Orbits']} {count===null&&s.trigger==='Custom'?'These are your own points; Rotate points turns them all. ':''}
       {offPlay?'No point sits on the play point, so voices that line up there strike one after another, fastest first. ':''}
       About {perSecond(rate)}{Math.abs(rate-plain)>1e-6?' (Play point: '+perSecond(plain)+')':''}.
       {rate>calm.perSecondMean?' Livelier than the calm bar of '+calm.perSecondMean+' a second.':''}</p>

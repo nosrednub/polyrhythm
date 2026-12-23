@@ -6,7 +6,7 @@ import {conversationDrawn} from './visualizers/conversation.ts'
 import {detailSetting} from './visualizers/detail.ts'
 import {plateDrawn} from './visualizers/plate.ts'
 import {seedsDrawn} from './visualizers/seeds.ts'
-import {orreryDrawn} from './visualizers/orrery.ts'
+import {stageViews} from './visualizers/registry.ts'
 import {epicyclesDrawn} from './visualizers/epicycles.ts'
 
 export const debugging=typeof location!=='undefined'&&/[?&]debug\b/.test(location.search)
@@ -26,7 +26,7 @@ export function counters(player:Player){
   const m=player.mixer,s=player.played
   return {strikes:m?.strikes.size??0,voices:m?.voices.size??0,sources:m?.sources.size??0,starts:m?.starts.size??0,bed:m?.bed.size??0,
     cursor:player.cursor,beat:player.beat(),playing:player.playing,bank:m?.bank.cache.size??0,bankBytes:m?.bank.bytes??0,pending:m?.bank.pending.size??0,recent:player.recent.length,
-    talk:s.conversation?talkCacheSize(s):talkCacheSize(),builds:talkCacheStats.builds,drawn:{...conversationDrawn},plate:{...plateDrawn},seeds:{...seedsDrawn},epicycles:{...epicyclesDrawn},orrery:{...orreryDrawn},detail:detailSetting.mode,
+    talk:s.conversation?talkCacheSize(s):talkCacheSize(),builds:talkCacheStats.builds,drawn:{...conversationDrawn},plate:{...plateDrawn},seeds:{...seedsDrawn},epicycles:{...epicyclesDrawn},orrery:{...stageViews.orrery?.drawn},detail:detailSetting.mode,
     // The model of the last note played on a MIDI keyboard (a user sound's carries its hash).
     hand:m?.handModel??''}
 }
@@ -53,7 +53,6 @@ export function mountDebug(player:Player,canvas:HTMLCanvasElement){
       ...plateDrawn.frames?['plate '+plateDrawn.grains+' grains '+plateDrawn.active+' modes '+plateDrawn.ms.toFixed(1)+' ms']:[],
       ...epicyclesDrawn.frames?['epicycles '+epicyclesDrawn.arms+' arms '+epicyclesDrawn.points+' points flashing '+epicyclesDrawn.flashing+' '+epicyclesDrawn.ms.toFixed(1)+' ms']:[],
       ...seedsDrawn.frames?['seeds '+seedsDrawn.placed+'/'+seedsDrawn.seeds+' glowing '+seedsDrawn.glowing+' '+seedsDrawn.ms.toFixed(1)+' ms']:[],
-      ...orreryDrawn.frames?['orrery '+orreryDrawn.lines+' lines '+orreryDrawn.pairs+' pairs '+orreryDrawn.conjunctions+' line-ups '+orreryDrawn.ms.toFixed(1)+' ms']:[],
       ...log].join('\n')
   },250)
   return ()=>{clearInterval(timer);box.remove();delete hook.__resonance}

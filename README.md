@@ -30,7 +30,7 @@ Lost? Press **/** and type what you want, such as "slower", "bass" or "camera". 
 
 ## Scenes and arrangements
 
-The studio has twenty-seven built-in scenes (Composition, top left; Scene on phones). A few to start with:
+The studio has thirty built-in scenes (Composition, top left; Scene on phones). A few to start with:
 
 - **Long Arc**: thirty voices on Lissajous curves that separate and meet again over one hour.
 - **Still Water**: four orbits making 2, 3, 4 and 5 turns in 48 seconds, over a low root and a soft pad.
@@ -43,15 +43,17 @@ The studio has twenty-seven built-in scenes (Composition, top left; Scene on pho
 - **Sunflower**: eight voices on Seeds, on every Fibonacci number from 3 to 89. Each strike drops a seed a golden angle round from the last, and the sunflower head is whole when the voices meet ([notes](docs/compositions/sunflower.md)).
 - **Rose Window** and **Mandala**: chains of turning arms on Epicycles. The last arm's tip draws a six-fold rose once a minute, or an eight-fold mandala over five, and the figure closes exactly as the voices come home together ([notes](docs/compositions/epicycles.md)).
 - **Venus Rose** and **Resonant Chain**: planets on Orrery. Venus orbits 13 times while Earth orbits 8, so the line between them weaves a five-petal rose and their conjunctions trace a pentagram; Resonant Chain plays the seven planets of TRAPPIST-1 on their chain of ratios ([notes](docs/compositions/orrery.md)).
+- **Ground in G Minor**, **Broken Chords in C** and **Prelude in C**: Pieces. Slow piano music after Handel's Passacaglia and Bach's Prelude in C, with voices improvising variations over the ground, or the prelude played as written ([notes](docs/plans/pieces.md)).
 - **Sixfold**: repeating groups, a phrase copied around a path with gentle drift.
 - **Five · Seven · Eleven** and **Three against Two**: classic polyrhythms you can hear clearly.
 
-Every scene is one of four arrangements, chosen on the left. Each keeps its own edits, so you can switch back at any time.
+Every scene is one of five arrangements, chosen on the left. Each keeps its own edits, so you can switch back at any time.
 
 - **Individual voices**: every voice has its own speed. Eleven views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes, Plate, Seeds, Epicycles and Orrery.
 - **Repeating groups**: a short phrase copied around a path (Circle, Polygon, Star, Petals or Pendulum), in 2D or 3D.
 - **Conversation** (the Iris tile): rings turn round a vertical line, and a voice sings only where enough of them cross it together.
 - **Harmonograph** (the Rosette tile): pens on damped pendulums draw slowly turning figures and ring where they cross the centre lines.
+- **Pieces** (the Wheel tile): slow piano music. Voices improvise variations over a repeating ground, a piece plays as written (twelve public-domain scores by Satie, Bach, Chopin, Schumann, Liszt, Beethoven and Tchaikovsky, or a MIDI file you open), or your MIDI keyboard drives the stage. The Score wheel draws each ground as a ring inside the last, like tree rings.
 
 ![Singing Sand on the Plate view](docs/screenshots/singing-sand.jpg)
 *Singing Sand on Plate, just after the opening meeting. Each voice is a small wheel at the edge of the plate. As it touches, the plate rings in that voice's pattern, and the sand runs to the pattern's still lines.*
@@ -186,6 +188,7 @@ Mix → MIDI → **Connect MIDI** (Chrome, Edge or Firefox on a computer; Safari
 - record chords into the progression, or play chords into the scene live;
 - map knobs and faders to the Feel dials and Mix levels;
 - send the notes and clock to a DAW such as Logic Pro or Bitwig, to play them on its instruments. **DAW setup** in the panel has the steps (on a Mac, the IAC Driver).
+- play a piece on Pianoteq: send the notes over the IAC Driver, and in a piece set **Your playing** to Silent so Pianoteq plays your keyboard while the stage draws it ([steps](docs/plans/pieces.md#pianoteq-a-daw-or-the-iac-driver-macos)).
 
 ## Night mode
 

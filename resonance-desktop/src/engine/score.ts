@@ -6,6 +6,8 @@ import {talkChordWindow,talkNote,phraseBeatsOf} from './voice.ts'
 import {conversationDefaults,type Conversation} from './iris.ts'
 import {penChordWindow,penNote,penBeats} from './harmonograph.ts'
 import {harmonographDefaults,type Harmonograph} from './pendulum.ts'
+import {pieceChordWindow,pieceNote,pieceChordLength} from './pieces.ts'
+import {pieceDefaults,pieceWork,workScore,pieceHarmony,type Piece} from './piece.ts'
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
 // instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one,
@@ -111,6 +113,9 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Harmonograph (pendulum.ts, harmonograph.ts): a fourth arrangement, damped
   // pendulums drawing with pens. savedHarmonograph keeps it while another plays.
   harmonograph?:Harmonograph; savedHarmonograph?:Harmonograph
+  // Pieces (piece.ts, pieces.ts): a fifth arrangement, a piece of slow piano music
+  // with variations, played as written, or played live. savedPiece keeps it while another plays.
+  piece?:Piece; savedPiece?:Piece
   discoveryVersion?:1|2|3|4|5|6|7; ladder?:number; discoveryOptions?:import('./discovery.ts').DiscoveryOptions; slowdown?:number; currentDepth?:number; currentPeriod?:number
   // Randomize (randomize.ts): the generator version and the options it was
   // drawn with (device voice cap, kept key, sound, look or rhythm). Absent on
@@ -363,7 +368,10 @@ export const presets:Score[] = [
   roseWindow(),
   mandala(),
   venusRose(),
-  resonantChain()
+  resonantChain(),
+  groundInGMinorScene(),
+  brokenChordsScene(),
+  preludeInCScene()
 ]
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
 // ringing plate's edge, and the sand draws the patterns of the voices just struck.
@@ -422,6 +430,17 @@ function sunflower():Score{
   })
   return s
 }
+// What the two Orrery pieces share: a 4-minute cycle at 30 bpm in a major key, five chords a cycle
+// led by a Bowed bass, calm and clear (no chaos), one long, spacious mix and the same light.
+function orreryPiece(name:string,own:Partial<Score>,groups:LadderGroup[]):Score{
+  const s=grouped(preset(name,{view:'Orrery',seconds:240,bpm:30,scale:'Major',octave:3,blend:0,chaos:0,harmony:100,chordSpan:1/5,
+    bassSound:'Bowed bass',bassOctave:-1,bass:50,pad:40,air:10,tone:3000,reflections:22,trail:40,links:0,cueSeconds:2.5,
+    attack:22,release:5000,space:80,delay:18,echoTime:750,feedback:30,ambienceLevel:55,effectsLevel:60,chorus:10,roomSize:120,shimmer:24,
+    glow:48,currentDepth:22,currentPeriod:60,pitchLayout:'Low inside',layers:Array.from({length:30},(_,i)=>defaultLayer(i)),...own}),groups)
+  // The conductor: Warm Bass on 5 turns, a chord every 48 s.
+  Object.assign(s.layers[0],{turns:5,sound:'Warm Bass',volume:60,pan:0,changesChord:true})
+  return s
+}
 // Venus Rose (docs/compositions/orrery.md), on Orrery: eight years of the inner solar system
 // in four minutes, a year every 30 s. Venus orbits 13 times while Earth orbits 8 (within 0.032 %),
 // so the line between them weaves a five-petal rose and the five inferior conjunctions trace a
@@ -436,18 +455,12 @@ function sunflower():Score{
 // - Weave With the outermost: lines from Earth to Venus (the rose) and to Mercury (a fine lace).
 function venusRose():Score{
   const count=5
-  const s=grouped(preset('Venus Rose',{view:'Orrery',count,seconds:240,bpm:30,root:2,scale:'Major',octave:3,
-    sound:'Glass Bell',blend:0,chaos:0,harmony:100,palette:'Dusk',progression:[0,3,5,1,4],chordSpan:1/5,
-    bassSound:'Bowed bass',bassOctave:-1,bass:50,pad:40,resonance:58,air:10,
-    attack:24,release:5200,space:80,delay:18,echoTime:750,feedback:30,tone:3000,ambienceLevel:55,effectsLevel:60,
-    chorus:10,reflections:22,roomSize:120,shimmer:26,
-    trail:40,glow:50,links:0,stars:34,cueSeconds:2.5,currentDepth:22,currentPeriod:60,pitchLayout:'Low inside',
-    orrery:{weave:'With the outermost'},
-    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+  const s=orreryPiece('Venus Rose',{count,root:2,sound:'Glass Bell',palette:'Dusk',progression:[0,3,5,1,4],resonance:58,
+    stars:34,orrery:{weave:'With the outermost'}},
     [bass(2),{size:1,floor:50,top:64,kind:'chord'},{size:2,floor:64,top:88,kind:'chord'}])
   const planets=[[33,'Celesta',44],[13,'Glass Bell',46],[8,'Singing Bowl',42]] as const
   s.layers.forEach((l,i)=>{
-    if(i===0)return Object.assign(l,{turns:5,sound:'Warm Bass',volume:60,pan:0,changesChord:true})
+    if(!i)return
     if(i===1)return Object.assign(l,{turns:10,sound:'Soft Pad',volume:44,pan:0})
     if(i>=count)return
     const [turns,sound,volume]=planets[i-2]
@@ -466,17 +479,11 @@ function venusRose():Score{
 // - E flat major, I vi ii IV V, bass-led, 48 s a chord.
 function resonantChain():Score{
   const count=9
-  const s=grouped(preset('Resonant Chain',{view:'Orrery',count,seconds:240,bpm:30,root:3,scale:'Major',octave:3,
-    sound:'Harp',blend:0,chaos:0,harmony:100,palette:'Ember',progression:[0,5,1,3,4],chordSpan:1/5,
-    bassSound:'Bowed bass',bassOctave:-1,bass:50,pad:40,resonance:56,air:10,
-    attack:20,release:4600,space:78,delay:16,echoTime:700,feedback:28,tone:3000,ambienceLevel:55,effectsLevel:58,
-    chorus:12,reflections:22,roomSize:115,shimmer:20,
-    trail:40,glow:48,links:0,stars:26,cueSeconds:2.5,currentDepth:24,currentPeriod:60,pitchLayout:'Low inside',
-    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+  const s=orreryPiece('Resonant Chain',{count,root:3,sound:'Harp',palette:'Ember',progression:[0,5,1,3,4],resonance:56,stars:26},
     [bass(2),arpeggio(7)])
   const chain=[24,15,9,6,4,3,2]
   s.layers.forEach((l,i)=>{
-    if(i===0)return Object.assign(l,{turns:5,sound:'Warm Bass',volume:60,pan:0,changesChord:true})
+    if(!i)return
     if(i===1)return Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
     if(i>=count)return
     const k=i-2,harp=k<4
@@ -681,7 +688,7 @@ export function playbackBpm(s:Score){return s.bpm*effectiveSpeed(s)}
 // harmony scene, so shapes follow the main scene's bass. Repeating groups
 // have their own clock (Advance by).
 export function chordLeader(s:Score){
-  if(s.ensemble||s.conversation||s.harmonograph)return -1
+  if(s.ensemble||s.conversation||s.harmonograph||s.piece)return -1
   let lead=-1,slowest=Infinity
   for(let i=0;i<s.count;i++){
     const l=s.layers[i]
@@ -694,6 +701,7 @@ export function chordLeader(s:Score){
 export function chordLength(s:Score){
   if(s.conversation)return phraseBeatsOf(s)
   if(s.harmonograph)return penBeats(s)
+  if(s.piece)return pieceChordLength(s)
   const p=s.ensemble,lead=chordLeader(s)
   if(lead>=0)return 1/(rate(s,lead)*turnPoints(s,lead).length)
   if(p){
@@ -707,6 +715,7 @@ export function chordLength(s:Score){
 export function chordWindow(s:Score,b:number){
   if(s.conversation)return talkChordWindow(s,b)
   if(s.harmonograph)return penChordWindow(s,b)
+  if(s.piece)return pieceChordWindow(s,b)
   const lead=chordLeader(s)
   if(lead>=0)return strikeWindow(s,lead,b)
   const p=s.ensemble,length=chordLength(s)
@@ -782,6 +791,7 @@ export function harmonyBeat(s:Score,beat:number){return s.sweepOrder?beat+1e-6:b
 export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
   if(s.conversation)return talkNote(s,i,k)
   if(s.harmonograph)return penNote(s,i,k)
+  if(s.piece)return pieceNote(s,i,k,beat,playbackBpm(s))
   if(s.ensemble){
     const p=s.ensemble,scale=scales[s.scale],len=scale.length
     // Let the selected strike resolve the old chord or introduce the next one.
@@ -1122,4 +1132,33 @@ export function timeLabel(sec:number) {
   const parts=[Math.floor(t/60)%60,t%60]
   if(t>=3600)parts.unshift(Math.floor(t/3600))
   return parts.map(n=>String(n).padStart(2,'0')).join(':')
+}
+// Pieces (docs/plans/pieces.md): slow piano music, each after a public-domain work.
+// The scene takes the work's key, tempo and chords (one custom chord a slot, so the
+// soft pad and the variation voices follow its harmony); its own bass plays the
+// bass, so the sustained bass is off.
+function pieceSetting(name:string,work:string,piece:Partial<Piece>,changes:Partial<Score>):Score{
+  const w=pieceWork(work)!
+  return preset(name,{bpm:w.bpm,root:w.key,scale:w.scale,octave:3,sound:'Felt Piano',chaos:0,harmony:100,palette:'Dusk',
+    ...pieceHarmony(workScore(work)),chordSpan:1,bass:0,pad:14,bassSound:'Bowed bass',
+    attack:4,release:2600,space:62,delay:8,echoTime:700,feedback:18,tone:3600,ambienceLevel:60,effectsLevel:58,
+    reflections:20,roomSize:110,trail:60,glow:58,links:0,stars:26,cueSeconds:1.5,currentDepth:16,currentPeriod:90,
+    ...changes,piece:{...pieceDefaults,work,...piece}})
+}
+// Ground in G Minor: after Handel's Passacaglia, its descending-fifths ground slowed
+// to a chord a bar (42 s a statement). The first statement is the ground alone; then
+// three voices (Glass Bell, Celesta, Harp) enter one by one, 4, 3 and 2 notes every
+// two bars, a chord tone each per chord, and thin out again: a breath of variations.
+function groundInGMinorScene():Score{
+  return pieceSetting('Ground in G Minor','ground-g-minor',{voices:3,rhythm:'Gentle',low:62,high:86,seed:1},{palette:'Ember'})
+}
+// Broken Chords in C: after Bach's Prelude in C, its first eight bars as a ground in
+// the prelude's own figure, slowed to 40 BPM, with two slow descant voices above it.
+function brokenChordsScene():Score{
+  return pieceSetting('Broken Chords in C','broken-chords-c',{voices:2,rhythm:'Long notes',low:74,high:93,seed:3},{palette:'Glacier'})
+}
+// Prelude in C: bars 1–19 of the same figure as recalled, played as written at 44 BPM
+// on the Score wheel, then again. To be checked against an edition (pieces.md).
+function preludeInCScene():Score{
+  return pieceSetting('Prelude in C','prelude-c',{voices:0,path:'Play',seed:1},{palette:'Dusk'})
 }

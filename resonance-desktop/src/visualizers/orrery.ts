@@ -1,7 +1,8 @@
 import {playbackBpm,audible,chordLength,type Score} from '../engine/score.ts'
 import {phase,rate,cycleBeats,since} from '../engine/rhythm.ts'
-import type {Lane} from './lanes.ts'
-import {detailCaps} from './detail.ts'
+import {bassWeights,laneOrder,ringSlots,crowd,type Lane} from './lanes.ts'
+import {stageViews} from './registry.ts'
+import {plateRecent,type PlateCache} from './plate.ts'
 
 // Orrery (an Individual-voices view): each voice a planet on its own circular orbit (lanes.ts
 // orreryLanes, sizes by Kepler's third law), playing at the top as on Orbits. A faint line joins
@@ -11,9 +12,62 @@ import {detailCaps} from './detail.ts'
 // Conjunctions (two woven planets lined up with the centre) glow, and their points this cycle are
 // joined in turn, a star polygon. Everything is a pure function of the scene and the beat (each
 // voice's phase), so seeking, recording and captures draw the same frame. Drawing only: timing
-// never reads it. Angular coincidence (Note trigger) makes the conjunctions strike.
+// never reads it. Angular coincidence (Note trigger) makes the conjunctions strike. The stage loads
+// this module when a scene first shows Orrery (orbits.ts, registry.ts); the portable player bundles it.
 
 const orreryTau=2*Math.PI
+// Detail (detail.ts levels): the most woven lines drawn at once, over every pair.
+export const orreryLineCaps=[6000,4000,2500,1200]
+// What Rhythm and Visuals say about Orrery's strikes (Markers.tsx triggerText), loaded with the view.
+export const orreryNotes={view:'Orrery keeps the plain gate: each planet plays once a turn at the top of its orbit. Its orbits follow pitch and speed, and timing never does.',
+  plain:'Each voice is a planet on its own orbit and plays once a turn as it passes the top. Faint lines join the planets as they move and weave a figure that closes at the full alignment. Choose Angular coincidence to make each conjunction strike.',
+  angle:'Each conjunction strikes: two planets play together as they line up with the centre, and the line-up glows.'}
+// Orrery: each voice a planet on its own circular orbit round one centre, playing at the top as
+// on Orbits (laneLocal's default), so timing is Orbits' own. Orbit sizes follow Kepler's third
+// law: a planet that turns n times a cycle has a period 1/n and an orbit of size (1/n)^⅔. The
+// sizes are worked out for the melody's speeds (per ring, so copies that share rings share one),
+// then handed out smallest first in lane order: where the fastest voices play lowest, as in the
+// built-in pieces, every orbit sits exactly where Kepler puts it, and low notes still sit inside
+// under any Pitch layout. Speeds too far apart are evened out (the innermost at least
+// orreryFloor of the outermost) and neighbouring orbits kept apart. Bass voices circle close to the
+// centre, the heaviest innermost, as a star wobbles round its system's centre of mass; they keep
+// the plain gate at the top too. Every lane is concentric, with no frame, so a line-up drawn is a
+// line-up with the centre. Drawing only.
+export const orreryOuter=.93,orreryFloor=.15
+export function keplerSizes(speeds:number[]){
+  if(!speeds.length)return []
+  const top=Math.min(...speeds.map(v=>Math.max(v,1e-9)))
+  let rho=speeds.map(v=>(top/Math.max(v,1e-9))**(2/3)).sort((a,b)=>a-b)
+  const low=rho[0]
+  if(low<orreryFloor)rho=rho.map(x=>x**(Math.log(orreryFloor)/Math.log(low)))
+  const gap=Math.min(.05,.6*(1-orreryFloor)/rho.length)
+  for(let j=1;j<rho.length;j++)rho[j]=Math.max(rho[j],rho[j-1]+gap)
+  const first=rho[0],last=rho.at(-1)!
+  return last>1?rho.map(x=>first+(x-first)*(1-first)/(last-first)):rho
+}
+export function orreryLanes(s:Score,w:number,h:number,R:number):Lane[]{
+  const n=s.count,weights=bassWeights(s)??Array.from({length:n},()=>0)
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
+  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[b]-weights[a]||a-b)
+  const {at,rings}=ringSlots(s,melody,'Orrery'),speed:number[]=[]
+  melody.forEach((i,j)=>{speed[at[j]]??=rate(s,i)})
+  const sizes=keplerSizes(Array.from({length:rings},(_,q)=>speed[q]??0)),lanes:Lane[]=[]
+  const blank=(bass:number):Lane=>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
+    scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n)),slot:-1})
+  melody.forEach((i,j)=>{
+    const l=blank(0),r=R*orreryOuter*sizes[at[j]]
+    Object.assign(l,{slot:at[j],r,ry:r})
+    lanes[i]=l
+  })
+  const inner=melody.length?R*orreryOuter*sizes[0]:R*.9,nb=basses.length
+  basses.forEach((i,k)=>{
+    const l=blank(weights[i]),r=melody.length?Math.min(R*(.035+.03*k),inner*(.3+.3*(k+1)/(nb+1))):R*(.2+.6*(nb>1?k/(nb-1):0))
+    Object.assign(l,{r,ry:r})
+    lanes[i]=l
+  })
+  return lanes
+}
+
 // The pairs a scene weaves, inner planet first: melody voices that sound, in orbit order. Pairs
 // that turn at one speed draw one still line and are left out.
 export function orreryPairs(s:Score,lanes:Lane[],weave=s.orrery?.weave??'Neighbours'):[number,number][]{
@@ -33,7 +87,7 @@ export function orreryPairs(s:Score,lanes:Lane[],weave=s.orrery?.weave??'Neighbo
 // turn, at least 360, at most 1440), fewer when the pairs would pass the Detail cap. Past the cap at
 // 90 lines a pair, only the first pairs weave.
 export function orreryPlan(s:Score,lanes:Lane[],detail=0){
-  const cap=detailCaps.orreryLines[detail],all=orreryPairs(s,lanes),C=cycleBeats(s)
+  const cap=orreryLineCaps[detail],all=orreryPairs(s,lanes),C=cycleBeats(s)
   const pairs=all.slice(0,Math.max(1,Math.floor(cap/90)))
   const fastest=Math.max(0,...pairs.flat().map(i=>rate(s,i)*C))
   // A multiple of 60, so a figure of 2, 3, 4, 5, 6, 10, 12, 15 or 20 petals is drawn exactly symmetric.
@@ -237,3 +291,13 @@ export function drawOrrery(c:CanvasRenderingContext2D,s:Score,b:number,R:number,
   Object.assign(orreryDrawn,{lines:lines.length,pairs:pairs.length,conjunctions:shown,frames:orreryDrawn.frames+1,
     ms:typeof performance!=='undefined'?performance.now()-t0:0})
 }
+// Registered for the stage (registry.ts): the studio loads this module when a scene first shows Orrery.
+// Each shape layer's window of strikes the audio plays (plate.ts plateRecent), kept between frames.
+const orreryRecent=new Map<number,PlateCache>()
+stageViews.orrery={lanes:orreryLanes,drawn:orreryDrawn,notes:orreryNotes,
+  draw:(c,s,b,R,lanes,pal,flash,detail,art,source)=>{
+    if(orreryRecent.size>32)orreryRecent.clear()
+    const cache=plateRecent(s,b,orreryRecent.get(art),source)
+    orreryRecent.set(art,cache)
+    drawOrrery(c,s,b,R,lanes,pal,flash,cache.hits,detail)
+  }}

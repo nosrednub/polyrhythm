@@ -1,7 +1,7 @@
 import {Voicings,withoutChord} from './Voicings.tsx'
 import {Progression} from './Progression.tsx'
 // Loaded on first use (parts.tsx).
-import {HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts} from '../parts.tsx'
+import {HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions} from '../parts.tsx'
 import {GroupLayers} from './GroupLayers.tsx'
 import {Builder,spanChoice} from './Builder.tsx'
 import {homeCamera} from '../engine/ensemble.ts'
@@ -17,7 +17,7 @@ import {useEffect,useState} from 'react'
 import {groupStart} from '../engine/stack.ts'
 import type {ArtLayer,ShapeOwnKey} from '../engine/art.ts'
 import {instrumentUseText} from '../engine/inherit.ts'
-import {orreryWeaves,orreryFades,chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+import {chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {SoundsOverview} from './SoundsOverview.tsx'
 import {Jump,section} from './Jump.tsx'
@@ -52,7 +52,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   // Editing (App) names the part open in Parts: a voice here, a group or part in its own editor.
   const [partName,namePart]=useState<string>()
   const voiceName=l&&(l.name||'Voice '+(i+1))
-  useEffect(()=>{named?.(tab!=='Parts'?undefined:s.ensemble||s.conversation||s.harmonograph?partName:voiceName)},[tab,partName,voiceName,!!(s.ensemble||s.conversation||s.harmonograph)])
+  useEffect(()=>{named?.(tab!=='Parts'?undefined:s.ensemble||s.conversation||s.harmonograph||s.piece?partName:voiceName)},[tab,partName,voiceName,!!(s.ensemble||s.conversation||s.harmonograph||s.piece)])
   const layer=(patch:Partial<Layer>)=>change({
     ...('drift' in patch||'multiplier' in patch||'phase' in patch?{settle:false}:{}),
     layers:s.layers.map((v,j)=>i===j?{...v,...patch}:v)})
@@ -106,7 +106,9 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   // Conversation (Conversation.tsx): the third arrangement, with its own panels.
   const talking=!!s.conversation
   // Harmonograph (Harmonograph.tsx): the fourth arrangement. special: either of the two.
-  const pens=!!s.harmonograph,special=talking||pens
+  const pens=!!s.harmonograph
+  // Pieces (Pieces.tsx): the fifth arrangement.
+  const piecing=!!s.piece,special=talking||pens||piecing
   const midi=note(s,i,0).midi
   const shaped=!grouped&&!!s.melodyShape&&s.melodyShape!=='As composed'
   const layout=s.pitchLayout??'Low inside'
@@ -125,8 +127,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     Strings:['the strings on the left','the strings on the right'],Cascade:['the lines on the left','the lines on the right'],
     Lissajous:['the small figures','the large figures'],Ripples:['the pools near the centre','the pools further out'],
     Spokes:['the short spokes near the centre','the long spokes near the edge'],Plate:['the simplest figures','the most intricate figures'],
-    Seeds:['the seeds at the centre','the seeds at the rim'],Epicycles:['the long arms near the centre','the short arms at the tip'],Orrery:['the inner orbits','the outer orbits']}
-  const [inner,outer]=grouped?['the inner lane of each group','its outer lane']:where[s.view??'Orbits']
+    Seeds:['the seeds at the centre','the seeds at the rim'],Epicycles:['the long arms near the centre','the short arms at the tip']}
+  const [inner,outer]=grouped?['the inner lane of each group','its outer lane']:where[s.view==='Orrery'?'Orbits':s.view??'Orbits']
   const layoutText=layout==='Voice order'?(grouped?'Note 1 of each phrase takes the inner lane and the last note the outer lane, whatever their pitch.':'Voices keep their numbered lanes: voice 1 is innermost, on the left or smallest.')
     :layout==='Speed order'?(grouped?'The notes of a phrase share one speed, so Speed order draws low notes inside, as Low inside does.':'Fastest voices on '+inner+', slowest on '+outer+': one wave from inside out, like a row of pendulums.')
     :(layout==='Low inside'?'Low notes on ':'High notes on ')+inner+', '+(layout==='Low inside'?'high notes on ':'low notes on ')+outer+'.'
@@ -169,17 +171,17 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     'Chord arpeggio':'From the lowest voice up, each voice plays the next tone of the current chord. On a chord change each voice moves to a nearby tone.',
     'Pentatonic':'From the lowest voice up, each voice plays the next note of the scale’s pentatonic set, so no two neighbours are a semitone apart.'}
   // What each tab edits, and its sections in the order they appear.
-  const arrangement=(stacked?'This shape · ':'')+(talking?'Conversation':pens?'Harmonograph':grouped?'Repeating groups':'Individual voices')
+  const arrangement=(stacked?'This shape · ':'')+(talking?'Conversation':pens?'Harmonograph':piecing?'Pieces':grouped?'Repeating groups':'Individual voices')
   const bass=!!s.progression&&s.ensemble?.texture!=='Notes only'
   const basses=grouped||special?0:s.layers.filter((v,j)=>j<s.count&&v.role==='Bass').length
   // Bass voice octave: whether one octave lower would change any Bass voice's first note.
   const lowest=tab==='Music'&&basses>0&&s.layers.every((v,j)=>j>=s.count||v.role!=='Bass'||note({...s,bassVoiceOctave:(s.bassVoiceOctave??0)-1},j,0).midi===note(s,j,0).midi)
   const jumps:Record<string,[string,string[]]>={
-    Music:[sh?sh.title:'Whole scene',['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...pens?['Harmonograph sound']:[],...bass||!grouped&&!special?['Bass & pad']:[],'Melody','Echo']],
+    Music:[sh?sh.title:'Whole scene',['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...pens?['Harmonograph sound']:[],...piecing?['Piece sound']:[],...bass||!grouped&&!special?['Bass & pad']:[],'Melody','Echo']],
     Mix:[sh?sh.title:'Whole scene',[...sh?['Shape mix']:[],'Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI']],
-    Rhythm:[arrangement,talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:grouped?['Strike points']:['Voices','Strike points','Cycle & tempo','Variation']],
-    Parts:[arrangement,talking?['Conversation parts']:pens?['Pens']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
-    Visuals:[arrangement,talking?['Conversation view','Color & light','Strike points']:pens?['Harmonograph view','Color & light','Strike points']:[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
+    Rhythm:[arrangement,talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:piecing?['The piece','Variations']:grouped?['Strike points']:['Voices','Strike points','Cycle & tempo','Variation']],
+    Parts:[arrangement,talking?['Conversation parts']:pens?['Pens']:piecing?['Piece parts']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
+    Visuals:[arrangement,talking?['Conversation view','Color & light','Strike points']:pens?['Harmonograph view','Color & light','Strike points']:piecing?['Piece drawing','Color & light','Strike points']:[grouped?'Path & motion':'Views','Camera & depth','Color & light','Strike points']]}
   return <>
     {jumps[tab]&&<Jump scope={jumps[tab][0]} sections={jumps[tab][1]}/>}
     {s.ensemble&&tab==='Parts'&&<GroupLayers pattern={s.ensemble} inherit={s.sound} change={change} focus={focus} named={namePart}/>}
@@ -188,6 +190,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     {talking&&tab==='Parts'&&<TalkParts score={s} change={change} focus={focus} named={namePart}/>}
     {pens&&tab==='Rhythm'&&<PenRhythm score={s} change={change}/>}
     {pens&&tab==='Parts'&&<PenParts score={s} change={change} focus={focus} named={namePart}/>}
+    {piecing&&tab==='Rhythm'&&<PieceRhythm score={s} change={change}/>}
+    {piecing&&tab==='Parts'&&<PieceParts score={s} change={change} focus={focus} named={namePart}/>}
     {grouped&&tab==='Rhythm'&&<><hr/><strong {...section('Strike points')}>Strike points</strong><LapPoints score={s} change={change}/></>}
     {!grouped&&!special&&tab==='Rhythm'&&<>
       <strong {...section('Voices')}>Voices & timing</strong>
@@ -350,7 +354,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
         <Voicings score={s} change={change}/>
         {!grouped&&!special&&<><div className="row"><button aria-pressed={!!s.scaleFollowsChord} onClick={()=>change({scaleFollowsChord:s.scaleFollowsChord?undefined:true})}>Scale follows chord</button></div>
           <p>{s.scaleFollowsChord?'Melody voices take each custom chord’s own scale, so they follow chords outside the key (Harmony walk).':'Melody voices keep the key’s scale under custom chords.'}</p></>}
-        {talking?<p>The chord moves each time every ring agrees: one chord a phrase, the last held through the release.</p>:pens?<p>The chord moves each time the pendulums are swung again: one chord a drawing.</p>:s.ensemble?<Builder tab={tab} score={s} change={change}/>:<><label>Change chord <Hint name="Change chord"/><span className="accentText">every {timeLabel(chordSeconds)}</span>
+        {talking?<p>The chord moves each time every ring agrees: one chord a phrase, the last held through the release.</p>:pens?<p>The chord moves each time the pendulums are swung again: one chord a drawing.</p>:piecing?<p>The chords are the piece’s own, in its rhythm (a chord a bar): edit them here and the soft pad and the variation voices follow; the written notes stay as written.</p>:s.ensemble?<Builder tab={tab} score={s} change={change}/>:<><label>Change chord <Hint name="Change chord"/><span className="accentText">every {timeLabel(chordSeconds)}</span>
           <select value={leader<0?span.value:'leader'} onChange={e=>{if(e.target.value!=='leader')change({chordSpan:+e.target.value,...leader<0?{}:{layers:s.layers.map(v=>v.changesChord?{...v,changesChord:undefined}:v)}})}}>
             {leader>=0&&<option value="leader">On each strike of {s.layers[leader].name||'voice '+(leader+1)}</option>}
             {span.extra&&<option value={span.value}>Every {span.name??timeLabel(chordLength({...s,layers:s.layers.map(v=>({...v,changesChord:undefined}))})*60/playbackBpm(s))}{bassClock?' · on each bass strike':''}</option>}
@@ -361,6 +365,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       </>}
       {talking&&<TalkMusic score={s} change={change}/>}
       {pens&&<PenMusic score={s} change={change}/>}
+      {piecing&&<PieceMusic score={s} change={change}/>}
       {(bass||!grouped&&!special)&&<><hr/><strong {...section('Bass & pad')}>Bass & pad{whole}</strong></>}
       {!grouped&&!special&&<>
         <label>Bass voice octave<Hint name="Bass voice octave"/><select value={s.bassVoiceOctave??0} onChange={e=>change({bassVoiceOctave:+e.target.value||undefined})}>
@@ -486,6 +491,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     {tab==='Visuals'&&<>
       {talking&&<TalkVisuals score={s} change={change}/>}
       {pens&&<PenVisuals score={s} change={change}/>}
+      {piecing&&<PieceVisuals score={s} change={change}/>}
       {!grouped&&!special&&<><strong {...section('Views')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
         <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option><option>Seeds</option><option>Epicycles</option><option>Orrery</option>
       </select></label>
@@ -530,7 +536,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       {field('palette','Palette',Object.keys(palettes))}
       <div className="dials">{dial('trail','Trail',65)}{dial('glow','Bloom',72)}{dial('links','Links',20)}</div>
       <div className="row"><button aria-pressed={!!s.chains} onClick={()=>change({chains:s.chains?undefined:true})}>Chains</button></div>
-      <p>{talking?'Chains joins the last dozen notes in the order they were said. Links sets how bright the lattice path is.':pens?'Chains joins the pen tips, inner to outer. Links joins two pens when they strike together. Trail keeps the strike rings longer and Bloom lights the pen tips.':grouped?'Chains shows each group’s strand, the line Links draws, even with Links at zero.':s.view==='Plate'?'Chains threads each voice group’s wheels round the plate, low notes to high. On Plate the sand joins the voices, so Links draws nothing.':'Chains threads each voice group on one thin line, low notes to high.'}</p>
+      <p>{talking?'Chains joins the last dozen notes in the order they were said. Links sets how bright the lattice path is.':piecing?'Trail and Chains are not used by a piece. Bloom lights each note as it sounds.':pens?'Chains joins the pen tips, inner to outer. Links joins two pens when they strike together. Trail keeps the strike rings longer and Bloom lights the pen tips.':grouped?'Chains shows each group’s strand, the line Links draws, even with Links at zero.':s.view==='Plate'?'Chains threads each voice group’s wheels round the plate, low notes to high. On Plate the sand joins the voices, so Links draws nothing.':'Chains threads each voice group on one thin line, low notes to high.'}</p>
       {slider('Star field',s.stars??100,0,100,stars=>change({stars}))}
       <div className="dials">{dial('currentDepth','Bass currents',50)}{dial('currentPeriod','Pass time',48,12,180,' s')}</div>
       <label>Detail<Hint name="Detail"/><select value={detail} onChange={e=>{const m=e.target.value as DetailMode;writeDetail(m);setDetail(m)}}>
@@ -539,6 +545,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       <p>How much the stage draws, on this device. Auto draws less while the picture can't keep up and more again when it can. Light draws fewer currents, stars, reflections and threads, dims older seeds sooner and draws the Harmonograph's lines with fewer points.</p>
       <hr/><strong {...section('Strike points')}>Strike points & pitch layout</strong>
       {talking?<p>The cloud of the next note’s possible pitches appears Cue lead seconds before it sounds, each as bright as it is likely. Pitch layout puts low candidates nearer the iris (Low inside) or further out (High inside).</p>
+      :piecing?<p>The notes still to come in this turn wait faintly ahead of the hand. Pitch layout draws low notes inside (Low inside) or outside (High inside) on the Score wheel.</p>
       :pens?<p>A ring closes on the centre line where each pen will next strike, Cue lead seconds before. Pitch layout draws the low pens inside (Low inside) or outside (High inside); Voice order and Speed order keep the pens in number order, low inside.</p>
       :grouped?<><LapPoints score={s} change={change}/>
         <p>Each note plays when it reaches a diamond. Change the spacing and drift in Rhythm, or choose a chord cue in Music.</p></>:<>
@@ -567,23 +574,4 @@ function Duration({seconds,apply}:{seconds:number;apply:(n:number)=>void}){
       <button className="accent">Apply</button>
     </div>
   </form>
-}
-// Orrery (Visuals, on the Orrery view): which planets the lines join, and how long they stay.
-// The defaults (Neighbours, Whole cycle) are stored as absent.
-function OrreryOptions({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
-  const set=(patch:NonNullable<Score['orrery']>)=>{
-    const o:NonNullable<Score['orrery']>={...s.orrery,...patch}
-    if(o.weave==='Neighbours')delete o.weave
-    if(o.fade==='Whole cycle')delete o.fade
-    change({orrery:Object.keys(o).length?o:undefined})
-  }
-  return <>
-    <label>Weave<Hint name="Weave"/><select value={s.orrery?.weave??'Neighbours'} onChange={e=>set({weave:e.target.value as typeof orreryWeaves[number]})}>
-      {orreryWeaves.map(v=><option key={v}>{v}</option>)}
-    </select></label>
-    <label>Weave fade<Hint name="Weave fade"/><select value={s.orrery?.fade??'Whole cycle'} onChange={e=>set({fade:e.target.value as typeof orreryFades[number]})}>
-      {orreryFades.map(v=><option key={v}>{v}</option>)}
-    </select></label>
-    <p>Faint lines join the planets as they move. Two planets weave as many petals as the difference in their turns, divided by any factor the turns share (13 and 8 give five), and the figure closes at the full alignment. Conjunctions glow; choose Angular coincidence in Note trigger to make them strike.</p>
-  </>
 }

@@ -37,6 +37,8 @@ import {embedSounds} from './engine/sounds.ts'
 import {findSound,savedSounds,watchSounds} from './engine/soundLibrary.ts'
 import type {KnobTarget,MidiAccess,MidiLink} from './engine/midi.ts'
 import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
+import {liveOn,liveOff,liveAllOff} from './engine/perform.ts'
+import {stageViews} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
 import {ArtEditor,Handles,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
@@ -104,6 +106,9 @@ export default function App(){
   const [player]=useState(()=>new Player(fresh(initial[0]??longArc)))
   const baseline=useRef(initial[1]??player.score)
   const [score,set]=useState(player.score)
+  // A piece's stage views load when a piece first opens (registry.ts), not with the studio.
+  const piecing=!!score.piece||!!score.stack?.some(a=>a.content?.piece)
+  useEffect(()=>{if(piecing&&!stageViews.pieces)void import('./visualizers/pieces.ts')},[piecing])
   const [selected,select]=useState(0)
   // A group picked in Layers (scene rail): the editor's Parts tab selects it. n makes each pick new.
   const [groupFocus,focusGroup]=useState<{group:number;n:number}>()
@@ -457,7 +462,8 @@ export default function App(){
   // MIDI (Mix → MIDI, engine/midi.ts): one link for the session, whichever tab is open. Hand
   // notes play through the Mixer; MIDI out listens to its strikes; knobs and chords are edits.
   // Its engine loads when Mix first opens (parts.tsx), and the link is made then.
-  const midiKit=useModule(loadMidi,tab==='Mix'),midiLink=useRef<MidiLink>(undefined)
+  // A piece (Perform) listens to the keyboard as soon as it opens.
+  const midiKit=useModule(loadMidi,tab==='Mix'||!!score.piece),midiLink=useRef<MidiLink>(undefined)
   if(midiKit&&!midiLink.current)midiLink.current=new midiKit.MidiLink({
     request:typeof navigator!=='undefined'&&typeof navigator.requestMIDIAccess==='function'?o=>navigator.requestMIDIAccess(o) as unknown as Promise<MidiAccess>:undefined,
     storage:(()=>{try{return localStorage}catch{return undefined}})(),now:()=>performance.now(),
@@ -488,15 +494,17 @@ export default function App(){
   }
   if(midiKit&&midi)midi.hooks={
     noteOn:(n,velocity)=>{
+      // Pieces draw the keys played (perform.ts); Your playing: Silent leaves the sound to another app (Pianoteq).
+      liveOn(n,velocity,performance.now()/1000)
       const m=player.mixer
-      if(!m)return
+      if(!m||player.played.piece?.hands==='Silent')return
       hands.current.get(n)?.release(m.ctx.currentTime)
       // Keyboard sound, or the scene's Instrument: a user sound plays its own design (the scene's copy, then the library's).
       const heard=auditionSound(midi.settings.sound||'Inherit',player.played.sound,findSound,player.played.userSounds)??{sound:player.played.sound}
       hands.current.set(n,m.hand(player.played,heard.sound,n,velocity,heard.spec))
     },
-    noteOff:n=>{hands.current.get(n)?.release(player.mixer?.ctx.currentTime??0);hands.current.delete(n)},
-    allOff:()=>{for(const h of hands.current.values())h.release(player.mixer?.ctx.currentTime??0);hands.current.clear()},
+    noteOff:n=>{liveOff(n,performance.now()/1000);hands.current.get(n)?.release(player.mixer?.ctx.currentTime??0);hands.current.delete(n)},
+    allOff:()=>{liveAllOff(performance.now()/1000);for(const h of hands.current.values())h.release(player.mixer?.ctx.currentTime??0);hands.current.clear()},
     live:v=>{
       const s=player.score
       setScore(shareMusic(s,midiKit.liveChord(s,chordWindow(player.played,player.beat()).index,v)))
@@ -757,7 +765,7 @@ export default function App(){
     </div>
     <section>
       <div className="heading row">
-        <div><small>{score.stack&&score.stack.length>1?score.stack.length+' shapes':score.conversation?'Conversation':score.harmonograph?'Harmonograph':score.ensemble?.anchors?'Custom':score.ensemble?.path??score.view??'Orbits'}　<span ref={chord}/></small><div className="titleLine"><h1>{score.discoveryVersion&&/^Discovery \d+ · ./.test(score.name)?<>
+        <div><small>{score.stack&&score.stack.length>1?score.stack.length+' shapes':score.conversation?'Conversation':score.harmonograph?'Harmonograph':score.piece?'Pieces':score.ensemble?.anchors?'Custom':score.ensemble?.path??score.view??'Orbits'}　<span ref={chord}/></small><div className="titleLine"><h1>{score.discoveryVersion&&/^Discovery \d+ · ./.test(score.name)?<>
           <span className="titleNumber">{score.name.slice(0,score.name.indexOf(' · ')+3)}</span>{score.name.slice(score.name.indexOf(' · ')+3)}</>:score.name}</h1>{!!score.discoveryVersion&&<span className="versionTag"
           title={'Discovery '+score.seed+', version '+score.discoveryVersion+'. To open it elsewhere, type the number with v'+score.discoveryVersion+' or use Share.'}>
           <span className="narrowOnly">#{score.seed} · </span>v{score.discoveryVersion}</span>}</div></div>
@@ -805,10 +813,10 @@ export default function App(){
       <div className="stats">
         <div>{Number(playbackBpm(score).toFixed(4))}<small>Playback BPM</small></div>
         {/* Countdowns, and under them how often the full alignment comes round and who meets next (orbits.ts). */}
-        <div data-help={score.conversation||score.harmonograph||score.ensemble?undefined:armsReturn(score)?'Arms return':'Full alignment'}><span ref={timer}/>
-          <small>{score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small><em ref={every}/></div>
-        <div data-help={score.conversation||score.harmonograph||score.ensemble?undefined:'Partial alignment'}><span ref={partial}/>
-          <small>{score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small><em ref={meet}/></div>
+        <div data-help={score.conversation||score.harmonograph||score.ensemble||score.piece?undefined:armsReturn(score)?'Arms return':'Full alignment'}><span ref={timer}/>
+          <small>{score.piece?(score.piece.path==='Play'?'Starts again':'Next ground'):score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small><em ref={every}/></div>
+        <div data-help={score.conversation||score.harmonograph||score.ensemble||score.piece?undefined:'Partial alignment'}><span ref={partial}/>
+          <small>{score.piece?(score.piece.path==='Play'?'Time through':'Variation'):score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small><em ref={meet}/></div>
         <div>{keys[score.root]} {score.scale}<small>Tonality</small></div>
       </div>
       <Timeline player={player} score={score} bar={bar} say={say} blocked={()=>nightOn.current}/>
@@ -833,12 +841,12 @@ export default function App(){
         scope={tab==='Feel'||globalTab&&!layer.content?'whole scene':undefined} part={tab==='Parts'?part:undefined} open={()=>edit(true)}/>}
       {tip.text&&!tip.place&&<div className="finderTip" role="note">{tip.text}</div>}
       <div className="inspector" ref={inspector}>
-      {design&&guideTab(step)==='Design'&&<Guide kind={active.conversation?'talk':active.harmonograph?'pens':active.ensemble?'groups':'voices'} step={step} go={go}/>}
+      {design&&guideTab(step)==='Design'&&<Guide kind={active.piece?'piece':active.conversation?'talk':active.harmonograph?'pens':active.ensemble?'groups':'voices'} step={step} go={go}/>}
       {design&&drawing?<><strong>Draw a new shape</strong>
         <p>Click the stage to place a gold strike point. Add at least two more points, then click the first point or Close path.</p>
         <p>The new layer uses repeating groups. Change its notes and speed in Rhythm after drawing. Press Escape to cancel.</p></>:design?<ArtEditor {...artProps} back={toLayers}/>:<>
       {layer.lock&&tab!=='Feel'&&(!globalTab||!!layer.content)&&<p className="lockedLayer">{layer.title} is locked, so its settings stay as they are. Unlock it in Layers to edit it. Feel and the whole scene’s Music and Mix still reach it.</p>}
-      <Guide kind={editorScore.conversation?'talk':editorScore.harmonograph?'pens':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>
+      <Guide kind={editorScore.piece?'piece':editorScore.conversation?'talk':editorScore.harmonograph?'pens':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareMusic(from,patch))}/>}
       <Controls key={layer.id} focus={groupFocus} shape={shape} named={namePart} tab={tab} setTab={editTab} score={editorScore} stacked={!!score.stack&&score.stack.length>1} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.

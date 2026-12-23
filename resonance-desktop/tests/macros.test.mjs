@@ -29,14 +29,14 @@ const corpus=[
 const voiceScenes=corpus.filter(s=>!s.ensemble),patternScenes=corpus.filter(s=>s.ensemble)
 const sweep=Array.from({length:21},(_,i)=>i*5)
 const merged=(s,change,base)=>({...s,...applyFeel(s,change,base)})
-const sounding=s=>s.conversation?1+s.conversation.canons:s.harmonograph?s.harmonograph.pens:s.ensemble?population(s.ensemble)/s.ensemble.groups*Array.from({length:s.ensemble.groups},(_,g)=>g).filter(g=>groupAudible(s.ensemble,g)).length:
+const sounding=s=>s.piece?1+s.piece.voices:s.conversation?1+s.conversation.canons:s.harmonograph?s.harmonograph.pens:s.ensemble?population(s.ensemble)/s.ensemble.groups*Array.from({length:s.ensemble.groups},(_,g)=>g).filter(g=>groupAudible(s.ensemble,g)).length:
   s.layers.slice(0,s.count).filter(l=>!l.muted&&l.volume>0).length
 // Fields each dial may write. Nothing else may appear in a patch.
-const owned={pace:['slowdown'],density:['count','ensemble','layers','conversation','harmonograph'],depth:['resonance','bass','pad','bassOctave'],
+const owned={pace:['slowdown'],density:['count','ensemble','layers','conversation','harmonograph','piece'],depth:['resonance','bass','pad','bassOctave'],
   space:['space','delay','feedback','effectsLevel'],warmth:['tone','attack','release'],drift:['layers','ensemble']}
 const ensembleOwned={density:['groupLayers'],drift:['drift','noteDrift']}
-// Density in a Conversation moves only Canons, in a Harmonograph only Pens.
-const partOwned={conversation:'canons',harmonograph:'pens'}
+// Density in a Conversation moves only Canons, in a Harmonograph only Pens, in a piece only Variation voices.
+const partOwned={conversation:'canons',harmonograph:'pens',piece:'voices'}
 function nonDecreasing(list,label){
   for(let i=1;i<list.length;i++)assert.ok(list[i]>=list[i-1]-1e-9,label+': '+list.join(', '))
 }

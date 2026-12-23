@@ -20,7 +20,8 @@ const later=['src/engine/discovery.ts','src/engine/shuffle.ts','src/engine/rando
   'src/engine/sceneLink.ts','src/engine/deflate.ts','src/engine/midi.ts','src/engine/nightScene.ts','src/engine/capture.ts',
   'src/components/Library.tsx','src/components/OpenDiscovery.tsx','src/components/ShufflePanel.tsx','src/components/Recorder.tsx',
   'src/components/Night.tsx','src/components/Maker.tsx','src/components/Midi.tsx','src/components/ArtEditor.tsx',
-  'src/components/SoundDesigner.tsx','src/components/HarmonyWalk.tsx','src/components/Conversation.tsx','src/components/Harmonograph.tsx']
+  'src/components/SoundDesigner.tsx','src/components/HarmonyWalk.tsx','src/components/Conversation.tsx','src/components/Harmonograph.tsx',
+  'src/components/Pieces.tsx','src/engine/smf.ts','src/visualizers/pieces.ts','src/visualizers/orrery.ts','src/components/Orrery.tsx']
 const root=new URL('../',import.meta.url).pathname
 let out,dir
 before(async()=>{

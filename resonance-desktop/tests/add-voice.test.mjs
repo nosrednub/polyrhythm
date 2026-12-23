@@ -29,7 +29,7 @@ function compare(before,after){
 }
 const shaped=s=>!!s.melodyShape&&s.melodyShape!=='As composed'
 const grouped=s=>!!(s.cleanLadder&&s.ladderGroups?.length)
-const individual=s=>!s.ensemble&&!s.conversation&&!s.harmonograph&&!s.stack?.length
+const individual=s=>!s.ensemble&&!s.conversation&&!s.harmonograph&&!s.piece&&!s.stack?.length
 const scenes=[...presets,longArc,tidalLoom,
   ...[1,2,3,7,11].flatMap(seed=>[1,2,3,4,5,6,7].map(v=>({...recallDiscovery(seed,55,v),name:'Discovery '+seed+' v'+v})))].filter(individual)
 // The new notes an Add could take in E2–C7: on a clean ladder the unused

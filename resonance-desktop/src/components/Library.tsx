@@ -9,7 +9,7 @@ import {Hint} from './Hint.tsx'
 import {OpenDiscovery,SharePanel,startShare} from './OpenDiscovery.tsx'
 import {latestVersion,versionLabel,type Link,type ShareInfo} from '../engine/share.ts'
 // What a listed scene is: a Conversation, a Harmonograph, a pattern's path or a view.
-const kindName=(v:Score)=>v.conversation?'Conversation':v.harmonograph?'Harmonograph':v.ensemble?.path??v.view??'Orbits'
+const kindName=(v:Score)=>v.piece?'Pieces':v.conversation?'Conversation':v.harmonograph?'Harmonograph':v.ensemble?.path??v.view??'Orbits'
 
 export function Library({score,saved,open,openLink,recent,updateRecent,say,restore,editPreset,retitle}:{
   score:Score;saved:Score[];open:(scene:Score,track?:boolean)=>void;openLink:(link:Link)=>void;recent:Score[];updateRecent:(list:Score[])=>void

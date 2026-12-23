@@ -4,6 +4,11 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Pieces](docs/FEATURES.md#pieces--pieces-scenes-variations-over-a-ground-a-piece-as-written-or-played-live): a fifth arrangement for slow piano music. Voices improvise variations over a repeating ground, a piece plays as written, or a MIDI keyboard drives the stage. Three built-in scenes: Ground in G Minor (after Handel's Passacaglia), Broken Chords in C and Prelude in C (after Bach's Prelude in C). Design notes: [docs/plans/pieces.md](docs/plans/pieces.md).
+- [Score wheel, Ground clock and Timeline](docs/FEATURES.md#pieces-view--score-wheel-ground-clock-and-timeline): a spiral piano roll whose grounds stack like tree rings, the bass as a hand on the circle of fifths, and a scrolling piano roll.
+- [Public-domain scores](docs/FEATURES.md#pieces-rhythm--piece-piece-path-open-midi-file-piece-tempo-and-the-variations): twelve serene piano pieces as written (Satie, Bach, Chopin, Schumann, Liszt, Beethoven, Tchaikovsky), from the Mutopia Project ([sources](docs/pieces/SOURCES.md)).
+- [Open MIDI file](docs/FEATURES.md#pieces-rhythm--piece-piece-path-open-midi-file-piece-tempo-and-the-variations): play a standard MIDI file from your device, read locally.
+- [Your playing](docs/FEATURES.md#pieces-sound--variation-register-accompaniment-and-your-playing): keep your keyboard silent here so Pianoteq or a DAW plays it while the stage draws every key.
 - [A shape's own sound and mix](docs/FEATURES.md#shape-own--a-shapes-own-sound-and-mix): pick a shape in Layers and Music and Mix show its settings, each the scene's until you change it (gold dot), with Shape octave, Shape pan, Effects send and Reset to scene.
 - [Editing line](docs/FEATURES.md#edit-scope--editing-line-and-whole-scene): the top of the editor names the scene, shape and part being edited, with Whole scene to go back.
 - [Sustained bass](docs/FEATURES.md#rendered-instruments--rendered-instruments-and-the-sound-budget): Drawbar Organ, Low Strings and Breath Sub hold a bass voice's note level under the scene, low and clear of the melody; New scene offers them as bass families, and Bass instrument gains Drawbar organ and Low strings beds to match.

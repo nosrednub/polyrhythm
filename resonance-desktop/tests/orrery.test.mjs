@@ -15,8 +15,8 @@ import {analyze} from '../src/engine/musicality.ts'
 import {lookOf,validLook,geometries,everyView} from '../src/engine/kits.ts'
 import {validRandomRhythm} from '../src/engine/randomize.ts'
 import {makeViews} from '../src/engine/create.ts'
-import {orreryLanes,keplerSizes,orreryOuter,lanePoint,laneOrder,basePitch} from '../src/visualizers/lanes.ts'
-import {orreryPairs,orreryPlan,orreryLines,orreryConjunctions,orreryFade,orreryTogether,drawOrrery} from '../src/visualizers/orrery.ts'
+import {lanePoint,laneOrder,basePitch} from '../src/visualizers/lanes.ts'
+import {orreryLineCaps,orreryLanes,keplerSizes,orreryOuter,orreryPairs,orreryPlan,orreryLines,orreryConjunctions,orreryFade,orreryTogether,drawOrrery} from '../src/visualizers/orrery.ts'
 import {plateHits} from '../src/visualizers/plate.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
 import {detailCaps} from '../src/visualizers/detail.ts'
@@ -139,14 +139,14 @@ test('Weave pairs, the line budget at every Detail level, and the fade',()=>{
   // Silent voices and bass voices never weave.
   const hush=orrery({...chain,layers:chain.layers.map((l,i)=>i===order[2]?{...l,volume:0}:l)})
   assert.ok(!orreryPairs(hush,orreryLanes(hush,w,h,R)).flat().includes(order[2]))
-  assert.deepEqual(detailCaps.orreryLines,[6000,4000,2500,1200])
+  assert.deepEqual(orreryLineCaps,[6000,4000,2500,1200])
   for(const base of [chain,venus,longArc,recallDiscovery(76,55,5)])for(const weave of ['Neighbours','All pairs','With the outermost']){
     const t=orrery({...base,...withVoices(base,88),orrery:{weave}}),l=orreryLanes(t,w,h,R),C=cycleBeats(t)
     for(let d=0;d<4;d++){
       const {pairs,samples}=orreryPlan(t,l,d)
-      assert.ok(pairs.length*samples<=detailCaps.orreryLines[d],t.name+' '+weave+' '+d)
+      assert.ok(pairs.length*samples<=orreryLineCaps[d],t.name+' '+weave+' '+d)
       const shown=orreryLines(t,C*.999,pairs,samples)
-      assert.ok(shown.length<=detailCaps.orreryLines[d],t.name+' '+weave+' '+d)
+      assert.ok(shown.length<=orreryLineCaps[d],t.name+' '+weave+' '+d)
     }
   }
   // Whole cycle: just after the reunion last cycle's figure fades out under the new one.

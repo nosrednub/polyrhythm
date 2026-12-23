@@ -21,6 +21,7 @@ import type {Ensemble} from './ensemble.ts'
 import {moodNames as discoveryMoods} from './moods.ts'
 import {canonVoices} from './iris.ts'
 import {maxPens} from './pendulum.ts'
+import {maxPieceVoices} from './piece.ts'
 
 export const feelDials=['pace','density','depth','space','warmth','drift'] as const
 export type FeelDial=typeof feelDials[number]
@@ -215,6 +216,11 @@ function setGroups(p:Ensemble,target:number):Ensemble{
 // (savedConversation, savedHarmonograph), else the whole range. Neither reads count or layers,
 // so those hidden Individual-voices settings stay as they are.
 function partRange(s:Score,base?:Score){
+  // A piece: Variation voices, down to none (the ground alone).
+  if(s.piece){
+    const c=s.piece,opened=base&&(base.piece??base.savedPiece)
+    return {now:c.voices,floor:0,ceiling:Math.min(maxPieceVoices,Math.max(c.voices,base?opened?.voices??maxPieceVoices:0))}
+  }
   if(s.conversation){
     const c=s.conversation,opened=base&&(base.conversation??base.savedConversation)
     return {now:c.canons,floor:0,ceiling:Math.min(canonVoices.length,Math.max(c.canons,base?opened?.canons??canonVoices.length:0))}
@@ -224,7 +230,7 @@ function partRange(s:Score,base?:Score){
 }
 const density:Dial={
   parts:(s,base)=>{
-    if(s.conversation||s.harmonograph){
+    if(s.conversation||s.harmonograph||s.piece){
       const {now,floor,ceiling}=partRange(s,base),span=Math.max(1,ceiling-floor)
       return [{now,w:1,unit:n=>(n-floor)/span,at:u=>clamp(Math.round(floor+u*span),floor,ceiling)}]
     }
@@ -238,6 +244,7 @@ const density:Dial={
   commit:(s,[n],base)=>{
     if(s.conversation)return n===s.conversation.canons?{}:{conversation:{...s.conversation,canons:n}}
     if(s.harmonograph)return n===s.harmonograph.pens?{}:{harmonograph:{...s.harmonograph,pens:n}}
+    if(s.piece)return n===s.piece.voices?{}:{piece:{...s.piece,voices:n}}
     if(s.ensemble){
       if(n===audibleGroups(s.ensemble).length)return {}
       return {ensemble:setGroups(s.ensemble,n)}
@@ -247,9 +254,9 @@ const density:Dial={
   },
   available:(s,base)=>{
     // A soloed part would hide the change.
-    if(s.conversation||s.harmonograph){
+    if(s.conversation||s.harmonograph||s.piece){
       const {floor,ceiling}=partRange(s,base)
-      return (s.conversation??s.harmonograph)!.soloPart===undefined&&ceiling>floor
+      return (s.conversation??s.harmonograph??s.piece)!.soloPart===undefined&&ceiling>floor
     }
     if(s.ensemble)return s.ensemble.groups>1&&s.ensemble.soloGroup===undefined
     if(s.layers.some((l,i)=>i<s.count&&l.solo))return false
@@ -257,8 +264,9 @@ const density:Dial={
     return ceiling>floor
   },
   readout:(s,base)=>{
-    if(s.conversation||s.harmonograph){
+    if(s.conversation||s.harmonograph||s.piece){
       const {now,ceiling}=partRange(s,base)
+      if(s.piece)return now+' of '+ceiling+(ceiling===1?' variation voice':' variation voices')
       return s.conversation?'The voice and '+now+' of '+ceiling+(ceiling===1?' canon':' canons'):now+' of '+ceiling+(ceiling===1?' pen':' pens')
     }
     if(s.ensemble){
@@ -336,7 +344,8 @@ const warmth:Dial={
 // Conversation and Harmonograph: none. Rings must agree and pendulums swing
 // exactly, so Drift is unavailable there and reads Exact.
 const humanizeCurve=lin(0,40)
-const exactOnly=(s:Score)=>!!(s.conversation||s.harmonograph)
+// A piece keeps its written timing.
+const exactOnly=(s:Score)=>!!(s.conversation||s.harmonograph||s.piece)
 const drift:Dial={
   parts:s=>{
     if(exactOnly(s))return []

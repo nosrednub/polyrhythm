@@ -77,8 +77,7 @@ A faithful piece would start Io half a turn apart from the others, and then the 
 
 | Element | Code |
 | --- | --- |
-| The view: Kepler orbits | `orreryLanes()` and `keplerSizes()` in `resonance-desktop/src/visualizers/lanes.ts` |
-| The star, the weave, the conjunctions | `resonance-desktop/src/visualizers/orrery.ts` |
-| Weave and Weave fade | `OrreryOptions` in `resonance-desktop/src/components/Controls.tsx` |
+| The view: Kepler orbits, the star, the weave, the conjunctions | `resonance-desktop/src/visualizers/orrery.ts` (`orreryLanes()`, `keplerSizes()`, `drawOrrery()`), loaded on first use through `src/visualizers/registry.ts` |
+| Weave and Weave fade | `resonance-desktop/src/components/Orrery.tsx`, loaded on first use through `src/parts.tsx` |
 | The pieces | `venusRose()` and `resonantChain()` in `resonance-desktop/src/engine/score.ts` |
 | Tests | `resonance-desktop/tests/orrery.test.mjs` |

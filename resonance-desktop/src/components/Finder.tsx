@@ -21,7 +21,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
   const queued=useRef(false)
   function currentFamily(entry:Entry){
     const source=entry.tab==='Music'?master:score
-    return source.conversation?'Conversation':source.harmonograph?'Harmonograph':source.ensemble?'Repeating groups':'Individual voices'
+    return source.piece?'Pieces':source.conversation?'Conversation':source.harmonograph?'Harmonograph':source.ensemble?'Repeating groups':'Individual voices'
   }
   useEffect(()=>{
     function shortcut(e:KeyboardEvent){
@@ -120,7 +120,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
     }
     const other=entry.family&&entry.family!==currentFamily(entry)
     // In a scene of several shapes another layer may already be of that family: Layers (scene rail) picks it.
-    const owner=other&&entry.tab!=='Music'&&(master.stack?.length??0)>1?artLayers(master).find(a=>{const c=a.content??master;return (c.conversation?'Conversation':c.harmonograph?'Harmonograph':c.ensemble?'Repeating groups':'Individual voices')===entry.family}):undefined
+    const owner=other&&entry.tab!=='Music'&&(master.stack?.length??0)>1?artLayers(master).find(a=>{const c=a.content??master;return (c.piece?'Pieces':c.conversation?'Conversation':c.harmonograph?'Harmonograph':c.ensemble?'Repeating groups':'Individual voices')===entry.family}):undefined
     let tab=entry.tab
     if(['Bass root','Chord pad'].includes(entry.name)&&(!master.progression||master.ensemble?.texture==='Notes only'))tab='Music'
     if(['Ducking','Recovery'].includes(entry.name)&&!master.progression?.length)tab='Music'
@@ -144,12 +144,12 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
         target=document.querySelector<HTMLElement>('.layersPanel [data-layer="'+owner.id+'"] .layerName')??undefined
         message='Choose '+owner.title+' in Layers, then open '+entry.tab+'.'
       }else if(other){
-        // The arrangement button of the entry's own family (there are four).
+        // The arrangement button of the entry's own family (there are five).
         target=[...document.querySelectorAll<HTMLElement>('.family')].find(b=>b.textContent?.trim()===entry.family)??document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
         message=(entry.tab==='Music'&&master!==score?'Select the main layer in Layers. ':'')+'Choose '+entry.family+(phone?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
       }else if(target&&(target.matches(':disabled')||!!target.closest('.dial')?.querySelector('[role=slider][aria-disabled=true]'))&&unavailable[entry.name]){
-        const [first,later]=unavailable[entry.name],n=entry.name
-        message=(n==='Drift'?!!master.conversation:n==='Clear solos'?!score.ensemble:n==='Inward'||n==='Outward'?score.layers.length<2:artLayers(master).length<2)?first:later
+        const [first,later,third]=unavailable[entry.name],n=entry.name
+        message=n==='Drift'&&master.piece&&third?third:(n==='Drift'?!!master.conversation:n==='Clear solos'?!score.ensemble:n==='Inward'||n==='Outward'?score.layers.length<2:artLayers(master).length<2)?first:later
       }else if(!target){
         const [key,tip]=prerequisites[entry.name]??['Chord sound','Choose Sustain or Resonate.']
         target=find(key)

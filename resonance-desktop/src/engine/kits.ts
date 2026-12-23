@@ -9,6 +9,7 @@ import {bassPatches,instruments,laneGroup,palettes,pitchLayouts,type BuiltInInst
 import {isSoundRef,missingSoundBase,sceneSound} from './sounds.ts'
 import {talkPartDefaults,talkVoice,talkRoot} from './iris.ts'
 import {penPartDefaults,penBassPart} from './pendulum.ts'
+import {piecePartDefaults} from './piece.ts'
 
 // Register bands, low to high, as in a v4 scene (v4Groups in discovery.ts).
 export const bands=['bass','low','arp','mid','high'] as const
@@ -52,6 +53,10 @@ export function soundOf(s:Score):SoundKit{
     // the canons above it (an octave up, a fifth up) and below (an octave down).
     const part=(i:number)=>kitOwn(s,s.conversation!.parts?.[i]?.sound??talkPartDefaults[i].sound)
     put('bass',part(talkRoot));put('arp',part(talkVoice));put('high',part(1));put('mid',part(2));put('low',part(3))
+  }else if(s.piece){
+    // A piece: its bass, melody and inner voices, then the variation voices.
+    const part=(i:number)=>kitOwn(s,s.piece!.parts?.[i]?.sound??piecePartDefaults[i].sound)
+    put('bass',part(0));put('arp',part(2));put('mid',part(1));put('high',part(3));put('low',part(4))
   }else if(s.harmonograph){
     // A Harmonograph's pens, low to high, and its bass pen.
     const part=(i:number)=>kitOwn(s,s.harmonograph!.parts?.[i]?.sound??penPartDefaults[i].sound)

@@ -341,9 +341,39 @@ A deliberate addition. Orrery is an eleventh Individual-voices view (`view: 'Orr
   - "every individual view…" (studio.browser.mjs) also picks Orrery, and so does the shape-palette loop.
   - `many-voices-one-breath.test.mjs` also checks that Rose Window, Mandala, Venus Rose and Resonant Chain follow Sunflower in that order.
   - The count of presets with voice groups in `musicality.test.mjs` is 11 (Venus Rose and Resonant Chain both use voice groups, after the Epicycles pieces). Each still must climb on its first sweep.
-- **Drawing limits.** Detail caps the woven lines over every pair at 6000, 4000, 2500 and 1200 (`orreryLines` in detail.ts); past the cap at 90 lines a pair only the closest pairs weave. Orbit sizes depend on the scene only, never on Detail.
+- **Drawing limits.** Detail caps the woven lines over every pair at 6000, 4000, 2500 and 1200 (`orreryLineCaps` in orrery.ts, at the Detail levels of detail.ts); past the cap at 90 lines a pair only the closest pairs weave. Orbit sizes depend on the scene only, never on Detail.
 - **Planets** on Orrery are drawn 1.35 times the Orbits size (orbits.ts `planet`); no other view changes.
+- **First download.** Orrery's view (`visualizers/orrery.ts`: lanes, drawing, its Rhythm notes and its Detail caps) registers in `visualizers/registry.ts` and loads the first time a scene or shape shows Orrery; until it arrives the planets ride plain orbits. Weave and Weave fade (`components/Orrery.tsx`) load through `parts.tsx`. The portable player bundles the view statically. Both are listed in `bundle.test.mjs` as loading later. The budget stays 700 KB; the first download is 699.9 KB with Orrery.
+- **Preset order.** Venus Rose and Resonant Chain sit between Mandala and Ground in G Minor; `pieces.test.mjs` checks that order.
 - **Calm bar** 100 for both pieces (`orrery.test.mjs` and the preset loop in `musicality.test.mjs`).
+
+## New scene kind and built-in presets: Pieces; Ground in G Minor, Broken Chords in C, Prelude in C (2026-12-23)
+
+A deliberate addition. Pieces is a fifth arrangement (`score.piece`, optional: a scene without it sounds and looks exactly as before). The three presets are appended after Mandala, so every existing preset keeps its place and data. Design notes: [docs/plans/pieces.md](../docs/plans/pieces.md).
+
+- **Saved scenes.**
+  - Switching to Pieces keeps the scene's voices, pattern, conversation and harmonograph; switching away keeps the piece (`savedPiece`).
+  - The first time a scene becomes a piece it takes the default work's key, tempo and chords. One Undo restores them.
+  - Backups validate a piece with key whitelists, and an embedded score (a MIDI file or a public-domain score) within caps: 20000 notes and beats, 512 tempo changes.
+  - A shape layer never holds a piece: Duplicate shape from one copies its voices, with the piece kept as `savedPiece`.
+- **Built-in works** are stored by id. Their notes are pinned by `tests/fixtures/ground-in-g-minor.json` and by `pieces.test.mjs`. A change to a work's notes needs a new id or a record here.
+- **Public-domain scores** (twelve, from the Mutopia Project, Public Domain or CC BY 3.0; [docs/pieces/SOURCES.md](../docs/pieces/SOURCES.md)) are converted JSON files in `src/pieces/`. Each loads only when chosen in Piece, then is kept in the scene like an opened MIDI file. The raw downloads are not in the repository.
+- **Calm bar.** Each preset passes every check over seven minutes except chordMin: 5.2, 6 and 5.5 s, the works' own chord a bar. These are recorded in `presetKnown` in `musicality.test.mjs`. The checker reads a piece as described in [musicality.md](../docs/musicality.md#pieces).
+- **Tests adjusted, each keeping its purpose:**
+  - "every preset converges", and the lane, Melody shape and sweep tests (`engine`, `layout`, `add-voice`, `musicality`), skip piece scenes. Their own checks are in `pieces.test.mjs`.
+  - The register test knows a piece's lanes and its bass.
+  - The preset-order checks in `many-voices-one-breath`, `plate` and `seeds` name their neighbours (as main's do); Pieces' own test checks they follow Mandala.
+  - `macros.test.mjs` lets Density write a piece's Variation voices.
+- **First download budget:** main raised it to 700 KB (`bundle.test.mjs`) for the views that ship in the first download; Pieces fits within it. A piece plays and draws from the main bundle, as a Harmonograph does, because the portable player cannot load modules later. Its editor, the MIDI file reader and the public-domain scores load on first use.
+- **Discovery, Shuffle, Randomize and New scene unchanged.** Pieces is in none of them, so every number recalls the same.
+- **Find a tool** has a fifth family, Pieces. Its entries:
+  - Piece, Piece path, Open MIDI file, Piece tempo, Variation voices, Variation rhythm and New variations;
+  - Variation register, Accompaniment (shown disabled unless Perform) and Your playing;
+  - Piece part, Reset piece part, Piece view and Rings shown.
+
+  Drift's disabled note has a third wording for a piece. Separate sweeps run in Ground in G Minor on desktop and on a phone.
+- **Guide** has Pieces wording (`piece`) for the steps that name voice-only controls; a new test tours it in Ground in G Minor.
+- **MIDI.** A piece loads the MIDI engine as soon as it opens, so a keyboard can drive it without opening Mix first. The keys played are drawn (perform.ts), and with Your playing: Silent they make no sound here.
 
 ## New view and built-in presets: Epicycles, Rose Window, Mandala (2026-12-23)
 
