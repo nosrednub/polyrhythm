@@ -448,14 +448,12 @@ test('find a tool with the on-screen keyboard opens the right panel',async t=>{
   await audit(page,'library open')
 })
 // Every Find a tool entry on a phone (docs/FEATURES.md, Find a tool), without changing the scene.
-test('phone: Find a tool opens every entry or explains its prerequisite',async t=>{
-  const problems=[]
-  for(const scene of ['Still Water','Sixfold','Between the Words']){
-    const {page,score}=await studio(t,'phone',scene)
-    const before=await score()
-    problems.push(...await sweepFinder(page,{place:'in the Scene panel',disabled:documentedDisabled(),where:'phone '+scene}))
-    assert.deepEqual(await score(),before,'Find a tool changed '+scene)
-  }
+// One scene for each arrangement, each its own test, so the parts (shard.mjs) share the sweep.
+for(const scene of ['Still Water','Sixfold','Between the Words','Pendulum Garden','Ground in G Minor'])
+test('phone: Find a tool opens every entry or explains its prerequisite · '+scene,async t=>{
+  const {page,score}=await studio(t,'phone',scene),before=await score()
+  const problems=await sweepFinder(page,{place:'in the Scene panel',disabled:documentedDisabled(),where:'phone '+scene})
+  assert.deepEqual(await score(),before,'Find a tool changed '+scene)
   if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
 })
 // The Scene panel and the ⋯ tools hide the editor on a phone, so their notes show under the header.
@@ -1186,22 +1184,6 @@ test('phone: the guide is one line at the top of the panel, Continue is never co
   }
   await guide.waitFor({state:'detached'})
   await audit(page,'phone after the guide')
-})
-// Every Find a tool entry on a phone in a Harmonograph (docs/FEATURES.md, Find a tool), without changing the scene.
-test('phone: Find a tool opens every entry or explains its prerequisite in a Harmonograph',async t=>{
-  const {page,score}=await studio(t,'phone','Pendulum Garden')
-  const before=await score()
-  const problems=await sweepFinder(page,{place:'in the Scene panel',disabled:documentedDisabled(),where:'phone Pendulum Garden'})
-  assert.deepEqual(await score(),before,'Find a tool changed Pendulum Garden')
-  if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
-})
-// Every Find a tool entry on a phone in a piece (docs/FEATURES.md, Find a tool), without changing the scene.
-test('phone: Find a tool opens every entry or explains its prerequisite in a piece',async t=>{
-  const {page,score}=await studio(t,'phone','Ground in G Minor')
-  const before=await score()
-  const problems=await sweepFinder(page,{place:'in the Scene panel',disabled:documentedDisabled(),where:'phone Ground in G Minor'})
-  assert.deepEqual(await score(),before,'Find a tool changed Ground in G Minor')
-  if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
 })
 // Sound designer on a phone (SOUND-DESIGNER): in the Music sheet, with 44 px keys that play by touch.
 test('phone: the Sound designer opens in the Music sheet and its keyboard keys are 44 px touch targets',async t=>{

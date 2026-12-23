@@ -749,18 +749,15 @@ test('finder opens advanced controls and explains inactive options without chang
 })
 // Every Find a tool entry (docs/FEATURES.md, Find a tool): searched by its name, it opens its
 // own control or the note ToolFinder documents, in both arrangements, and changes nothing.
-test('Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation',async t=>{
-  const problems=[]
-  for(const scene of ['Still Water','Sixfold','Between the Words']){
-    const {page,score}=await studio(t,scene)
-    const before=await score()
-    // Buttons in the header, scene rail and transport must be in the registry too.
-    const documented=documentedNames()
-    for(const name of await pageButtons(page))if(!documented.has(name))problems.push('desktop '+scene+' · button "'+name+'" is not in docs/FEATURES.md. '+
-      'Add "'+name+'" to its feature: a Find a tool entry in ToolFinder.tsx and the "- find:" line (preferred), or a "- controls:" line; and a Help tip in Help.tsx.')
-    problems.push(...await sweepFinder(page,{place:'on the left',disabled:documentedDisabled(),where:'desktop '+scene}))
-    assert.deepEqual(await score(),before,'Find a tool changed '+scene)
-  }
+// One scene for each arrangement, each its own test, so the parts (shard.mjs) share the sweep.
+for(const scene of ['Still Water','Sixfold','Between the Words','Pendulum Garden','Ground in G Minor'])
+test('Find a tool opens every entry or explains its prerequisite · '+scene,async t=>{
+  const {page,score}=await studio(t,scene),before=await score(),documented=documentedNames(),problems=[]
+  // Buttons in the header, scene rail and transport must be in the registry too.
+  for(const name of await pageButtons(page))if(!documented.has(name))problems.push('desktop '+scene+' · button "'+name+'" is not in docs/FEATURES.md. '+
+    'Add "'+name+'" to its feature: a Find a tool entry in ToolFinder.tsx and the "- find:" line (preferred), or a "- controls:" line; and a Help tip in Help.tsx.')
+  problems.push(...await sweepFinder(page,{place:'on the left',disabled:documentedDisabled(),where:'desktop '+scene}))
+  assert.deepEqual(await score(),before,'Find a tool changed '+scene)
   if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
 })
 // Plate (docs/FEATURES.md, VIEWS): cymatics. The strikes ring the plate and the sand follows them.
@@ -3997,17 +3994,6 @@ test('Harmonograph: its controls change the drawing and the strikes, and Find a 
   }
   assert.ok((await score()).harmonograph)
 })
-// Every Find a tool entry in a Harmonograph (docs/FEATURES.md, Find a tool), without changing the scene.
-test('Find a tool opens every entry or explains its prerequisite in a Harmonograph',async t=>{
-  const problems=[]
-  const {page,score}=await studio(t,'Pendulum Garden')
-  const before=await score()
-  const documented=documentedNames()
-  for(const name of await pageButtons(page))if(!documented.has(name))problems.push('desktop Pendulum Garden · button "'+name+'" is not in docs/FEATURES.md.')
-  problems.push(...await sweepFinder(page,{place:'on the left',disabled:documentedDisabled(),where:'desktop Pendulum Garden'}))
-  assert.deepEqual(await score(),before,'Find a tool changed Pendulum Garden')
-  if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
-})
 // The guide in a Harmonograph names the controls it has (Guide.tsx, pens).
 test('every guide step speaks of a Harmonograph\'s own controls',async t=>{
   const {page,click}=await studio(t,'Pendulum Garden')
@@ -5134,17 +5120,6 @@ test('Pieces: its controls change the music and the drawing, a MIDI file opens, 
     const found=await page.locator('.results button').evaluateAll(list=>list.map(b=>b.firstChild?.textContent?.trim()))
     assert.equal(found[0],name,'"'+word+'" finds '+found.join(', '))
   }
-})
-// Every Find a tool entry in a piece (docs/FEATURES.md, Find a tool), without changing the scene.
-test('Find a tool opens every entry or explains its prerequisite in a piece',async t=>{
-  const problems=[]
-  const {page,score}=await studio(t,'Ground in G Minor')
-  const before=await score()
-  const documented=documentedNames()
-  for(const name of await pageButtons(page))if(!documented.has(name))problems.push('desktop Ground in G Minor · button "'+name+'" is not in docs/FEATURES.md.')
-  problems.push(...await sweepFinder(page,{place:'on the left',disabled:documentedDisabled(),where:'desktop Ground in G Minor'}))
-  assert.deepEqual(await score(),before,'Find a tool changed Ground in G Minor')
-  if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
 })
 // The guide in a piece names the controls it has (Guide.tsx, piece).
 test('every guide step speaks of a piece\'s own controls',async t=>{
