@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {build,createServer,preview} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
-import {fresh,phase,nextStart,startPlan,crossings,cycleBeats} from '../src/engine/rhythm.ts'
+import {fresh,phase,nextStart,startPlan,crossings,cycleBeats,figureStart} from '../src/engine/rhythm.ts'
 import {voiceLanes,laneLocal} from '../src/visualizers/lanes.ts'
 import {ensembleLanes,patternBody} from '../src/visualizers/ensemble.ts'
 import {latestVersion,urlFor} from '../src/engine/share.ts'
@@ -262,9 +262,9 @@ test('View rhythm shows the Bell and Bow dials and stores the figure',async t=>{
   const {page,click,field,score}=await studio(t,'Still Water')
   await field('Note trigger').selectOption('View')
   assert.equal((await score()).trigger,'View')
-  // Orbits has no figure yet: no dial, and the note says it keeps the play point.
+  // Orbits shows its own dial, Gate tilt, set as View rhythm was chosen; no Bell or Bow.
   assert.equal(await page.locator('[data-help="Bell angle"],[data-help="Bow angle"]').count(),0)
-  await page.getByText('This view has no rhythm of its own yet').first().waitFor()
+  assert.equal(await page.getByRole('slider',{name:'Gate tilt'}).getAttribute('aria-valuenow'),String(figureStart.tilt))
   await click('Visuals')
   await field('View').selectOption('Pendulums')
   const bell=page.getByRole('slider',{name:'Bell angle'})
@@ -276,7 +276,44 @@ test('View rhythm shows the Bell and Bow dials and stores the figure',async t=>{
   assert.equal(await bow.getAttribute('aria-valuenow'),'60')
   await bow.press('Home')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.bow===0)
-  assert.deepEqual((await score()).figure,{bell:31,bow:0})
+  assert.deepEqual((await score()).figure,{...figureStart,bell:31,bow:0})
+})
+test('View rhythm dials on Orbits, Ripples, Cascade and Lissajous move the strikes and survive a reload',async t=>{
+  // Long Arc has voice groups, so Terraces steps.
+  const {page,click,field,score}=await studio(t,'Long Arc')
+  const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0])
+  const strikes=s=>crossings(s,0,cycleBeats(s)*1.3).map(h=>h.i+':'+h.beat.toFixed(6)).join()
+  await field('Note trigger').selectOption('View')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.knot===3)
+  await click('Visuals')
+  for(const [view,label,key] of [['Orbits','Gate tilt','tilt'],['Ripples','Wavefront','wave'],['Cascade','Terraces','terraces']]){
+    await field('View').selectOption(view)
+    const dial=page.getByRole('slider',{name:label})
+    assert.equal(await dial.getAttribute('aria-valuenow'),String(figureStart[key]))
+    await dial.press('ArrowUp')
+    await page.waitForFunction(([k,v])=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.[k]===v,[key,figureStart[key]+1])
+    const s=await score()
+    assert.equal(s.view,view)
+    assert.notEqual(strikes(s),strikes({...s,trigger:'Top'}),view+': the figure moves the strikes')
+  }
+  await field('View').selectOption('Lissajous')
+  const ratio=page.locator('.choices [data-help="Figure ratio"]')
+  assert.equal(await ratio.count(),5)
+  assert.equal(await ratio.filter({hasText:'3:2'}).getAttribute('aria-pressed'),'true')
+  await ratio.filter({hasText:'4:3'}).click()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.knot===4)
+  const s=await score()
+  assert.notEqual(strikes(s),strikes({...s,trigger:'Top'}),'Lissajous: the knot moves the strikes')
+  await page.reload()
+  await click('Skip').catch(()=>{})
+  await click('Rhythm')
+  assert.deepEqual((await stored()).figure,{...figureStart,tilt:figureStart.tilt+1,wave:figureStart.wave+1,terraces:figureStart.terraces+1,knot:4})
+  assert.equal(await page.locator('.choices [data-help="Figure ratio"]').filter({hasText:'4:3'}).getAttribute('aria-pressed'),'true')
+  // Off clears the knot: the play point again.
+  await page.locator('.choices [data-help="Figure ratio"]').filter({hasText:'Off'}).click()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.knot===undefined)
+  const off=await score()
+  assert.equal(strikes(off),strikes({...off,trigger:'Top'}))
 })
 test('all eight individual views, five trigger choices, typed rhythms and instrument menus are reachable',async t=>{
   const {page,click,field,score}=await studio(t,'Still Water')

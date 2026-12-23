@@ -149,11 +149,27 @@ Reported: switching views often kept the same rhythm. A new, opt-in Note trigger
 
 - **Pendulums: Bell.** One marker at the bell angle, met on both swings: strikes at 1/12 and 5/12 of a turn by default (30°), so the gaps are 1/3 and 2/3 of a turn. Still two strikes a turn.
 - **Strings: Bow.** The marker grows with each voice's speed rank in its voice group, from the centre (fastest, even) to the bow angle (slowest, 60° by default: strikes at 1/6 and 1/3 of a turn). Still two strikes a turn. Rank reads turns a cycle only (never lane, pitch layout or sweep order); hidden lanes of a ladder group count, as in `ladderRank`.
-- **Other views** have no figure yet: View rhythm plays exactly as Play point there.
+- **Other views** have no figure yet: View rhythm plays exactly as Play point there. (Since given once-a-turn figures; see below.)
 - **Bass and Drum voices** keep the plain centre gate, so the bass still conducts the chords on its own strikes.
 - **Optional field** `figure?: {bell?, bow?}` (degrees, 0–80). Absent means the defaults. Scenes, presets, favorites and discovery numbers without `trigger: 'View'` sound exactly as before (`view-rhythms.test.mjs` and its fixture are unchanged).
 - **Older app versions refuse such scenes.** A scene saved with View rhythm fails `validateScore` in versions before this one ("Invalid Resonance backup"), so a backup that contains one cannot be imported there. Scenes without it import as before.
 - **Tests.** `view-figures.test.mjs` pins the new strike times (`tests/fixtures/view-figures.json`, `node scripts/view-figures-golden.mjs pin`), and checks density, exact return each cycle, the bass gate, speed rank and the calm bar on Long Arc, Low Tide and Discovery v5 scenes.
+
+## View rhythm for Orbits, Ripples, Cascade, Spokes and Lissajous (2026-12-22)
+
+View rhythm (`trigger: 'View'`) gains a figure on five more views (docs/plans/views-and-rhythms.md, increments 4 and 5). Each is once a turn, the density of Play point; Bass and Drum voices keep the plain gate. Pendulums (Bell) and Strings (Bow) are unchanged.
+
+- **Orbits: Gate tilt** (`figure.tilt`, 0–90°). Each melody voice strikes at its speed rank in its voice group × tilt: the fastest on the top, the slowest the tilt later. A line-up becomes an even roll.
+- **Ripples: Wavefront** (`figure.wave`, 0–90°). √(speed rank) × wave: a roll that quickens outward.
+- **Cascade: Terraces** (`figure.terraces`, 0–90°). Each melody voice group (ladder groups, hidden lanes counted; else the copies of the voice ladder) strikes at its group index ÷ (groups − 1) × terraces: one chord a group, group by group. One group is one terrace, the plain gate (Low Tide, Still Water).
+- **Spokes: Breath** (`figure.breath`, 0–180°). One ring at the same depth across every band: each melody voice strikes once a turn at the breath angle, on the way in. 180° is the hub end.
+- **Cascade and Spokes under View rhythm are met once a turn.** Both retrace (a point m is met at m and 1 − m), which would double the strikes; under View rhythm only the first pass sounds (`folds` in rhythm.ts). Play point, Follow geometry and Custom points on those views are unchanged.
+- **Lissajous: Knot** (`figure.knot`, Figure ratio a:a−1, a = 2 to 5). Turn k strikes at (−k mod a)/a of the turn, so each voice walks a cell of a turns: one long gap and a − 1 short (3:2: 5/3, 2/3, 2/3 of a turn). It returns exactly once every melody voice has finished whole cells: every cycle when each voice's turns are a multiple of a, else after up to a cycles. Full alignment counts to that return (`figureReturn`); Start (Together, Apart) and Bass dynamics keep the line-ups (`returnBeats`), so Knot moves neither. The Lissajous figure keeps its shape: the 3:2 and 5:4 places off its centre line are drawn where the voice is as it strikes.
+- **Plate keeps the plain gate**: its modes follow pitch and lane, and timing never reads those.
+- **Absent means the plain gate**, unlike Bell and Bow (absent: their defaults). A scene saved with View rhythm on these views before this change, and Random v1 numbers (which draw View rhythm on any view), sound exactly as before: `view-figures.json`, `view-spokes.json`, `view-plate.json` and every other fixture are byte-identical. This departs from the plan, which had the defaults apply when absent. Choosing View rhythm in Note trigger writes `figureStart` for any key not yet set (Gate tilt, Wavefront and Terraces 45°, Breath 90°, Figure ratio 3:2), so a new choice hears the figure, and switching views keeps it. Figure ratio Off removes `knot`.
+- **Readouts.** Partial alignment counts to the first strike after a line-up of the voices in it (the line-up itself shows in the tooltip), and Full alignment to the first strike after the return (`heardMeeting`, `returnLead`; the soonest such strike, looking back as far as the longest roll), for every View rhythm figure, Bell and Bow included. Other triggers are unchanged.
+- **Older app versions refuse such scenes**, as with any new field: a `figure` with `tilt`, `wave`, `terraces`, `breath` or `knot` fails `validateScore` in builds before this one.
+- **Tests.** `view-turn-figures.test.mjs` pins the strikes (`tests/fixtures/view-turn-figures.json`, `node scripts/view-turn-figures-golden.mjs pin`) and checks each figure's places, density, exact return (Knot over a cycles), absent and zero fields, Custom points at the figure, quantize and Glide with Knot, the calm bar, readouts and drawn places.
 
 ## Copies share rings and Chains
 

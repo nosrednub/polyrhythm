@@ -148,8 +148,11 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // View rhythm (trigger 'View'): each view's own figure (rhythm.ts viewMarkers).
   // Degrees of a turn from the centre: bell for Pendulums (default 30, a
   // long-short lilt), bow for the slowest voice of each group on Strings
-  // (default 60). Absent: the defaults. Other triggers ignore it.
-  figure?:{bell?:number;bow?:number}
+  // (default 60). Absent: the defaults. Once a turn, absent or 0 keeping the
+  // plain gate: tilt (Orbits), wave (Ripples), terraces (Cascade) and breath
+  // (Spokes) in degrees of a turn for the slowest voice or last group; knot
+  // (Lissajous) the figure ratio's a, 2 to 5 (a:a−1). Other triggers ignore it.
+  figure?:{bell?:number;bow?:number;tilt?:number;wave?:number;terraces?:number;breath?:number;knot?:number}
   // Scale follows chord (Music, individual voices): each custom chord brings its own scale (chordMode), so melody voices and a voice ladder's tensions follow chords that leave the key (Harmony walk). Absent: the scene's scale, as before.
   scaleFollowsChord?:boolean
   trigger?:'Geometry'|'Custom'|'Top'|'Angle'|'Intersection'|'View';seconds?:number;baseRPM?:number;swing?:number;grid?:number;settle?:boolean;view?:Geometry;stars?:number}
