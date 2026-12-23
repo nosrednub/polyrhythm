@@ -9,6 +9,7 @@ import {recallDiscovery} from '../src/engine/discovery.ts'
 import {editLayers,addBass} from '../src/engine/layers.ts'
 import {chordSlots} from '../src/engine/musicality.ts'
 import {validateScore} from '../src/engine/library.ts'
+import {turns} from '../src/engine/rhythm.ts'
 
 const apply=(s,r)=>({...s,layers:r.layers,count:r.count,...(r.ladderGroups?{ladderGroups:r.ladderGroups}:{})})
 const add=s=>apply(s,editLayers(s,s.count-1,'Add'))
@@ -32,7 +33,8 @@ const individual=s=>!s.ensemble&&!s.conversation&&!s.harmonograph&&!s.stack?.len
 const scenes=[...presets,longArc,tidalLoom,
   ...[1,2,3,7,11].flatMap(seed=>[1,2,3,4,5,6,7].map(v=>({...recallDiscovery(seed,55,v),name:'Discovery '+seed+' v'+v})))].filter(individual)
 // The new notes an Add could take in E2–C7: on a clean ladder the unused
-// notes of the first chord's clean pool, without a ladder each scale degree's.
+// notes of the first chord's clean pool, without a ladder each scale degree's
+// that stays in range under every chord.
 function room(s){
   const used=new Set(pitches(s,0)),out=new Set()
   if(grouped(s)){
@@ -40,17 +42,22 @@ function room(s){
     for(const x of ladderTones(c.pad.map(p=>p%12),c.bass,root,scale.map(x=>(s.root+x)%12),[c.bass,...c.pad]))if(!used.has(x))out.add(x)
   }else if(!s.ladder)for(let degree=0;degree<12;degree++){
     const voice={...withVoices({...s,layers:s.layers.slice(0,s.count)},s.count+1).layers[s.count],degree}
-    for(const x of pitches({...s,count:s.count+1,layers:s.layers.map((l,j)=>j===s.count?voice:l)},0))if(!used.has(x))out.add(x)
+    const layers=s.layers.slice()
+    layers[s.count]=voice
+    // Only a degree that stays in E2–C7 under every chord.
+    const t={...s,count:s.count+1,layers},calm={...t,chaos:0,mode:'Fixed'}
+    if(chordSlots(s).some(b=>{const q=note(calm,s.count,0,b).midi;return q<40||q>96}))continue
+    for(const x of pitches(t,0))if(!used.has(x))out.add(x)
   }
   return [...out].filter(x=>x>=40&&x<=96)
 }
 
 test('Add gives each new voice a note no melody voice plays, the next one up, and keeps every other note',()=>{
-  let checked=0,rising=0
-  const missed=[]
+  let checked=0,first=0,rising=0
+  const none=[]
   for(const base of scenes){
     let s=base,last
-    for(let k=1;k<=8&&s.count<(s.ladder&&!grouped(s)?30:88);k++){
+    for(let k=1;k<=12&&s.count<(s.ladder&&!grouped(s)?30:88);k++){
       const label=base.name+' Add '+k
       const free=room(s),top=Math.max(...pitches(s,0)),up=free.filter(x=>x>top)
       const next=add(s)
@@ -58,47 +65,60 @@ test('Add gives each new voice a note no melody voice plays, the next one up, an
       // Every other stored layer is untouched; the new voice is a melody voice.
       next.layers.forEach((l,j)=>{if(j!==s.count)assert.deepEqual(l,s.layers[j],label+' layer '+j)})
       assert.ok(melodic(next,s.count),label)
-      for(const beat of chordSlots(s)){
-        const before=pitches(s,beat),after=pitches(next,beat),{kept,left}=compare(before,after)
+      if(shaped(s)){
         // A Melody shape revoices the whole set as the count grows: one more
-        // distinct note. Every other path keeps each old note.
-        if(shaped(s)){
-          if(beat===0&&k<=4)assert.equal(new Set(after).size,new Set(before).size+1,label+' shape gains a note')
-          continue
-        }
-        assert.ok(kept,label+' keeps every note at beat '+beat+': '+before+' → '+after)
-        if(beat>0||!free.length)continue
-        // While a new note is left in range at the first chord, the new voice
-        // takes one there; in a built-in scene the next one up. A discovery
-        // scene's chords may favour a note that is new under more chords,
-        // so the first chord may rarely hold an old note: never the last
-        // Add's, never out of range.
-        const [p]=left
+        // distinct note.
+        if(k<=4)assert.equal(new Set(pitches(next,0)).size,new Set(pitches(s,0)).size+1,label+' shape gains a note')
+        s=next;continue
+      }
+      // Every other path keeps each old note, under every chord, and keeps
+      // the new voice within E2–C7 (or within the scene's own reach, where
+      // the scene already goes past it). A voice ladder without voice groups
+      // (Discovery v3) already sits above C7: Add climbs its pool to the 108
+      // ceiling, as raising Orbital voices does, and may then repeat it.
+      const climbs=s.ladder&&!grouped(s),notes=[]
+      let fresh=0
+      for(const beat of chordSlots(s)){
+        const before=pitches(s,beat),{kept,left:[q]}=compare(before,pitches(next,beat))
+        assert.ok(kept,label+' keeps every note at beat '+beat)
+        if(!climbs)assert.ok(q>=Math.min(40,...before)&&q<=Math.max(96,...before),label+' in range at beat '+beat+': '+q)
+        if(!before.includes(q))fresh++
+        notes.push(q)
+      }
+      // Never the last Add's notes again under every chord, even once no new
+      // note is left.
+      if(!climbs)assert.notDeepEqual(notes,last,label+' repeats the last Add’s notes '+notes)
+      last=notes
+      if(free.length){
+        // A new note is left in range at the first chord: the new voice plays
+        // a new note under some chord, nearly always the first. In a built-in
+        // scene on one chord it is the next one up.
+        const p=notes[0],before=pitches(s,0)
         checked++
-        assert.ok(p>=40&&p<=96,label+' stays in E2–C7: '+p)
-        assert.notEqual(p,last,label+' repeats the last Add’s note '+p)
-        if(before.includes(p))missed.push(label+' '+p)
-        if(up.length&&presets.includes(base))assert.equal(p,Math.min(...up),label+' takes the next note up from '+top)
+        if(!fresh)none.push(label)
+        if(!before.includes(p))first++
         if(p>top)rising++
-        last=p
+        if(up.length&&presets.includes(base)&&!s.progression?.length)assert.equal(p,Math.min(...up),label+' takes the next note up from '+top)
       }
       s=next
     }
   }
-  assert.ok(checked>150&&rising>120,checked+' new notes, '+rising+' above the top')
-  // Near C7 a few discovery scenes trade the first chord for more chords.
-  assert.ok(missed.length<=checked/25,checked+' Adds checked; old notes: '+missed.join(', '))
+  assert.deepEqual(none,[],checked+' Adds checked')
+  assert.ok(checked>200&&first>checked*.8&&rising>checked*.4,checked+' Adds, '+first+' new at the first chord, '+rising+' above the top')
 })
 
 test('Add continues the speed run, so the voices still meet on whole turns',()=>{
-  for(const base of [presets.find(p=>p.name==='Singing Sand'),longArc,recallDiscovery(11,55,7)]){
+  // Fixed turns (Singing Sand, Long Arc, Discovery 11 v7) and automatic speeds (Northern Lights).
+  for(const base of [presets.find(p=>p.name==='Singing Sand'),longArc,recallDiscovery(11,55,7),presets.find(p=>p.name==='Northern Lights')]){
     let s=base
     for(let k=0;k<5;k++){
       const shown={...s,layers:s.layers.slice(0,s.count)}
       const want=withVoices(shown,s.count+1).layers[s.count].turns
       s=add(s)
       assert.equal(s.layers[s.count-1].turns,want,base.name)
-      assert.ok(Number.isInteger(want)&&want>Math.max(...s.layers.slice(0,s.count-1).map(l=>l.turns)),base.name+' turns '+want)
+      const all=Array.from({length:s.count},(_,i)=>turns(s,i))
+      assert.ok(all.every(Number.isInteger),base.name+' whole turns '+all)
+      if(want!==undefined)assert.ok(want>Math.max(...all.slice(0,-1)),base.name+' turns '+want)
     }
   }
 })

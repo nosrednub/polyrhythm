@@ -155,6 +155,7 @@ test('growing one voice at a time or in uneven jumps gives the same scene as one
     validateScore(structuredClone(jump))
     validateScore(structuredClone(added))
     assertGroups(jump,base.name+' grown')
+    assertGroups(added,base.name+' grown by Add')
   }
 })
 

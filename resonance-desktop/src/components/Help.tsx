@@ -359,7 +359,7 @@ const tips:Record<string,string>={
   Mood:'Set Depth, Space and Warmth to a mood in one tap. A mood is highlighted when the scene is close to it. Sleep only moves toward calm. Undo restores the scene.',
   Orbits:'Show each voice as a ring around the centre. A note plays as each planet passes its strike point.',Music:'Shape chords, instruments, bass, pad and effects.',
   Parts:'Edit one part: a voice, a group, a Conversation part or a pen. Its sound, level and solo, and for a voice its pitch, steps and timing. Shape layers are in Layers, in the scene rail.',Visuals:'Change the geometry, color and light.',
-  Add:'Add a voice after the others, on the next note up that no voice plays yet.',Duplicate:'Copy this voice and its pattern into the next slot.',
+  Add:'Add a voice after the others, on a note no voice plays yet: the next one up where the chords allow.',Duplicate:'Copy this voice and its pattern into the next slot.',
   Remove:'Remove the selected voice and move later voices inward.',Inward:'Move this voice one place earlier in the voice list. Its lane moves too when Pitch layout is Voice order.',Outward:'Move this voice one place later in the voice list. Its lane moves too when Pitch layout is Voice order.',
   'Clear solos':'Restore all voices in this layer except muted ones. Solos in other shapes still apply.', Solo:'Listen to this voice and any other solos without the pad, bass or shapes that have no solo.',
   Rest:'Skip this step without changing the rhythm.',Accent:'Increase the strength of this step.',

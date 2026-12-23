@@ -63,6 +63,7 @@ button:disabled{opacity:.45;cursor:default}
 .layerActions,.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:14px}
 .steps{grid-template-columns:repeat(8,1fr)}
 .layerActions button,.steps button{min-height:34px;padding:4px;font-size:13px}
+.layerActions.adds{grid-template-columns:repeat(4,1fr);margin-bottom:10px}
 input[type=text]{display:block;padding:10px 12px;width:100%;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:#182232;color:inherit;font:inherit}
 details{border:1px solid var(--line);padding:12px;border-radius:12px;margin:16px 0;background:#ffffff02}
 summary{color:var(--mint);cursor:pointer;font-size:13px}
