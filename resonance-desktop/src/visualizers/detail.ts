@@ -29,7 +29,7 @@ export const detailCaps={
   penPoints:[1600,1600,1100,700],
   // Plate: grains of sand, the grid its nodal lines are traced on, and the most struck
   // patterns whose lines glow at once (the newest).
-  grains:[6000,4000,2500,1200],plateGrid:[96,80,64,48],plateGlows:[6,5,3,2]
+  grains:[6000,4000,2500,1200],plateGrid:[96,80,64,48],plateGlows:[4,3,2,1]
 }
 export const detailSetting={mode:readDetail()}
 export function readDetail():DetailMode{

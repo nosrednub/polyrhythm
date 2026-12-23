@@ -74,21 +74,34 @@ export function plateRecent(s:Score,b:number,cache:PlateCache|undefined,source:u
 }
 
 // The plate at a beat: each mode's amplitude (a quick rise, then the tail), the age of each
-// voice's last strike, and how together the voices just struck (1 when every voice struck at once).
+// voice's last strike, and together: how fully the voices just met, 1 as every voice that
+// plays strikes within a fifth of a second, fading over a couple of seconds (the bloom).
+// Fewer than half of them together is no meeting.
 export interface PlateState {amps:Float64Array;age:Float64Array;force:Float64Array;together:number;energy:number;dominant:number}
 export function plateState(s:Score,b:number,lanes:Lane[],hits:PlateHit[]):PlateState{
   const spb=playbackBpm(s)/60,tail=plateTail(s),back=5*tail*spb
   const amps=new Float64Array(plateModes.length),age=new Float64Array(s.count).fill(Infinity),force=new Float64Array(s.count)
+  const playing=new Set<number>(),near:{i:number;a:number}[]=[]
   for(const h of hits){
     if(h.beat>b||h.beat<=b-back||h.i>=s.count)continue
     const a=(b-h.beat)/spb,k=lanes[h.i]?.mode
     if(k!==undefined)amps[k]+=h.force*(1-Math.exp(-a/.09))*Math.exp(-a/tail)
     if(a<age[h.i]){age[h.i]=a;force[h.i]=h.force}
+    playing.add(h.i)
+    if(a<4)near.push({i:h.i,a})
   }
+  // The fullest meeting of the last few seconds: the most voices within a fifth of a second.
+  near.sort((x,y)=>x.a-y.a||x.i-y.i)
   let together=0,energy=0,dominant=-1
-  for(let i=0;i<s.count;i++)together+=Math.exp(-age[i]/.45)
+  const count=new Map<number,number>(),whole=Math.max(2,playing.size)
+  for(let j=0,from=0;j<near.length;j++){
+    count.set(near[j].i,(count.get(near[j].i)??0)+1)
+    while(near[j].a-near[from].a>.2){const i=near[from++].i,left=count.get(i)!-1;if(left)count.set(i,left);else count.delete(i)}
+    const f=count.size/whole
+    if(f>.5)together=Math.max(together,(f-.5)/.5*Math.exp(-near[from].a/2))
+  }
   amps.forEach((a,k)=>{energy+=a;if(a>1e-4&&(dominant<0||a>amps[dominant]))dominant=k})
-  return {amps,age,force,together:s.count?together/s.count:0,energy,dominant}
+  return {amps,age,force,together,energy,dominant}
 }
 
 // The sand at a beat: each grain moves from its home toward the nearest nodal line of the
@@ -102,7 +115,8 @@ export function plateField(g:PlateGrains,st:PlateState,pos:Float32Array,owner:In
   const ranked=[...st.amps.keys()].filter(k=>st.amps[k]>1e-4).sort((a,b)=>st.amps[b]-st.amps[a]||a-b).slice(0,plateActive)
   const K=ranked.length,M=new Int32Array(K),N=new Int32Array(K),S=new Float64Array(K),A=new Float64Array(K)
   let total=0,spacing=0
-  ranked.forEach((k,j)=>{[M[j],N[j],S[j]]=plateModes[k];A[j]=st.amps[k];total+=A[j];spacing+=A[j]*N[j]})
+  // Weighted by amplitude squared, so the newest, loudest strike leads the figure.
+  ranked.forEach((k,j)=>{[M[j],N[j],S[j]]=plateModes[k];A[j]=st.amps[k]**2;total+=A[j];spacing+=A[j]*N[j]})
   const gain=1-Math.exp(-st.energy/.35),reach=K?Math.min(.25,.5/(spacing/total)):0,p=Math.PI,C=plateCols
   const {n,home,trig}=g
   for(let i=0;i<n;i++){
@@ -188,11 +202,11 @@ export function drawPlate(c:CanvasRenderingContext2D,s:Score,b:number,R:number,l
   c.save()
   // The plate itself, and a bloom when the voices meet.
   c.globalAlpha=.62;c.fillStyle='#080c13';c.fillRect(-H,-H,2*H,2*H)
-  const meet=Math.max(0,(st.together-.3)/.7)
-  if(meet>0){
-    const glow=c.createRadialGradient(0,0,0,0,0,H*1.5)
-    glow.addColorStop(0,'#f3d9a0');glow.addColorStop(1,'#f3d9a000')
-    c.globalAlpha=.22*meet*meet*flash;c.fillStyle=glow;c.fillRect(-H*1.5,-H*1.5,3*H,3*H)
+  const meet=st.together
+  if(meet>.01){
+    const glow=c.createRadialGradient(0,0,0,0,0,H*1.45)
+    glow.addColorStop(0,'#f3d9a0');glow.addColorStop(.55,'#f3d9a033');glow.addColorStop(1,'#f3d9a000')
+    c.globalAlpha=.3*meet*flash;c.fillStyle=glow;c.fillRect(-H*1.45,-H*1.45,2.9*H,2.9*H)
   }
   // Sand: one path per colour and brightness.
   const keys:number[]=[],counts=new Map<number,number>()
@@ -208,8 +222,8 @@ export function drawPlate(c:CanvasRenderingContext2D,s:Score,b:number,R:number,l
   const size=Math.max(1,H/170)*(detail>=2?1.25:1),half=size/2,span=2*H,alphas=[.26,.5,.86]
   for(const key of keys){
     const mode=Math.floor(key/3)-1,lit=key%3,voice=mode<0?-1:voiceOf.get(mode)??-1
-    c.fillStyle=voice<0?'#cdbd98':pale(pal[voice%pal.length],.3)
-    c.globalAlpha=alphas[lit]
+    c.fillStyle=voice<0?'#cdbd98':pale(pal[voice%pal.length],.15)
+    c.globalAlpha=Math.min(1,alphas[lit]*(1+.3*meet))
     c.beginPath()
     const from=starts.get(key)!,to=from+counts.get(key)!
     for(let q=from;q<to;q++){const i=order[q];c.rect(pos[2*i]*span-H-half,pos[2*i+1]*span-H-half,size,size)}
@@ -227,18 +241,19 @@ export function drawPlate(c:CanvasRenderingContext2D,s:Score,b:number,R:number,l
     c.strokeStyle='#e9d3a2';c.lineWidth=.8;c.globalAlpha=Math.min(.16,.05+.12*st.amps[st.dominant])
     trace(st.dominant)
   }
-  // A struck voice's lines glow in its colour for a moment (once per mode, its newest strike).
+  // A struck voice's lines glow in its colour for a moment (once per mode, its newest strike);
+  // when several glow at once they share the light, so a meeting shows its sand, not a drawing.
   c.globalCompositeOperation='lighter';c.lineWidth=1.4
-  const glowed=new Set<number>()
+  const glowed:number[]=[]
   const fresh=[...st.age.keys()].filter(i=>st.age[i]<1.1&&lanes[i]?.mode!==undefined).sort((x,y)=>st.age[x]-st.age[y]||x-y)
   for(const i of fresh){
-    const k=lanes[i].mode!
-    if(glowed.has(k))continue
-    if(glowed.size>=detailCaps.plateGlows[detail])break
-    glowed.add(k)
+    if(glowed.length>=detailCaps.plateGlows[detail])break
+    if(!glowed.some(j=>lanes[j].mode===lanes[i].mode))glowed.push(i)
+  }
+  for(const i of glowed){
     const u=st.age[i]/1.1
-    c.strokeStyle=pal[i%pal.length];c.globalAlpha=(1-u)**2*.5*st.force[i]*flash
-    trace(k)
+    c.strokeStyle=pal[i%pal.length];c.globalAlpha=(1-u)**2*.5*st.force[i]*flash/Math.sqrt(glowed.length)
+    trace(lanes[i].mode!)
   }
   c.globalCompositeOperation='source-over'
   // The frame: a thin gold line, brighter as the voices meet.

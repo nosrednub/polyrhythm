@@ -1127,6 +1127,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: plate.test.mjs :: Plate wheels sit outside the plate, apart, and every strike is drawn where its wheel touches the plate
 - test: plate.test.mjs :: the sand is a function of the beat: the same beat gives identical grains, however it is reached
 - test: plate.test.mjs :: after a strike the sand gathers on the struck mode’s nodal lines
+- test: plate.test.mjs :: the plate blooms when the voices meet, and only then
 - test: plate.test.mjs :: Plate is saved and validated, never drawn by Randomize or Discovery, and Keep look and Keep rhythm from it recall exactly
 - test: studio.browser.mjs :: Plate: choose it, play, the strikes ring the plate and the sand moves, and it survives a reload
 - test: spokes.test.mjs :: Spokes is saved and validated, and Keep look from a Spokes scene builds a scene that recalls exactly

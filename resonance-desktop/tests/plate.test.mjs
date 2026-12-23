@@ -13,7 +13,7 @@ import {validateScore} from '../src/engine/library.ts'
 import {lookOf,validLook,geometries,everyView} from '../src/engine/kits.ts'
 import {validRandomRhythm} from '../src/engine/randomize.ts'
 import {plateLanes,plateSide,lanePoint,basePitch,voiceGroup,hasCopies} from '../src/visualizers/lanes.ts'
-import {plateModes,plateValue,plateFrame,plateHits,plateRecent,plateTail,plateLines,drawPlate} from '../src/visualizers/plate.ts'
+import {plateModes,plateValue,plateFrame,plateState,plateHits,plateRecent,plateTail,plateLines,drawPlate} from '../src/visualizers/plate.ts'
 import {detailCaps} from '../src/visualizers/detail.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
 import {onsets,fingerprint} from '../scripts/view-rhythms-golden.mjs'
@@ -153,6 +153,19 @@ test('after a strike the sand gathers on the struck mode’s nodal lines',()=>{
   // A quiet plate lets the sand spread again: long after the last strike every grain is home.
   const s=plate(presets[0]),lanes=plateLanes(s,w,h,R),late=plateFrame(s,10*cycleBeats(s),lanes,[],2)
   assert.deepEqual([...late.pos],[...late.grains.home])
+})
+
+test('the plate blooms when the voices meet, and only then',()=>{
+  for(const base of [presets[0],longArc,presets.find(p=>p.name==='Tidal Loom'),recallDiscovery(31337,55,6)]){
+    const s=plate(base),lanes=plateLanes(s,w,h,R),spb=playbackBpm(s)/60,c=cycleBeats(s),hits=plateHits(s,0,2*c)
+    // Just after the cycle returns every voice has struck together: a full bloom that fades.
+    const at=t=>plateState(s,c+t*spb,lanes,hits).together
+    assert.ok(at(.1)>.85&&at(.1)>at(1)&&at(1)>at(3),s.name+' '+[at(.1),at(1),at(3)])
+    // Between alignments, fewer than half the voices meet: no bloom.
+    let quiet=0
+    for(let j=1;j<20;j++)if(plateState(s,c*(.3+j*.02),lanes,hits).together===0)quiet++
+    assert.ok(quiet>=15,s.name+' '+quiet)
+  }
 })
 
 // One frame through a recording canvas, as many-voices.test.mjs draws.
