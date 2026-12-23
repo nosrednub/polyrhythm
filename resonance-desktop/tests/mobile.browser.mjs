@@ -173,7 +173,7 @@ test(device+': every editor and the desktop control inventory are reachable by t
   await tools('Parts',['Voice name','Part instrument','Role','Volume','Stereo pan','Scale degree index','Start phase','Turns per cycle','Speed ratio','Fine drift','Shift','Humanize','Pattern length','Pitch shift','Probability','Velocity','Gate'])
   await preset('Sixfold')
   await tools('Feel',feel)
-  await tools('Rhythm',['Groups','Copies','Notes','Lap seconds','Note order','Note drift','Group drift','Spacing'])
+  await tools('Rhythm',['Groups','Copies','Notes','Lap seconds','Note order','Copies part','Note drift','Group drift','Spacing'])
   await tools('Parts',['Group part','Part instrument','Volume','Stereo pan'])
   await tools('Music',[...instruments,'Advance by','Chord sound','Group','Copy','Note','Strike pitch'])
   await tools('Visuals',[...visual,'Path','Travel','Sides','Twist'])

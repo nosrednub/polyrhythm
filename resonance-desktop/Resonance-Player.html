@@ -203,13 +203,17 @@ canvas.spatial:active{cursor:grabbing}
                              
                                                                        
  
-const paths=['Circle','Polygon','Star','Petals','Pendulum']         
+// Append only: Randomize v1 draws from the first five.
+const paths=['Circle','Polygon','Star','Petals','Pendulum','Square','Rectangle','Cross']         
 const motions=['Forward','Reverse','Alternate','Ease']         
 const orders=['Ascending','Descending','Up and down','Broken chord','Custom']         
 const clocks=['Cycle','Timer','Strike','Hold']         
 const textures=['Sustain','Resonate','Notes only']         
 // Curved keeps each lane's twist at the strike point; Straight lines every strike up on one ray.
 const strikeLines=['Curved','Straight']         
+// Copies part (parting): which notes' copies gain the most on each other.
+const partingLeads=['Evenly','Low notes first','High notes first']         
+const driftLimit=(p                         )=>p.parting?25000:2500
 const pointBudget=2048
 const homeCamera={yaw:-24,pitch:32,zoom:100}
                            
@@ -220,6 +224,10 @@ const homeCamera={yaw:-24,pitch:32,zoom:100}
                                         
                                                                                                                     
                                   
+                                                                                                    
+                                                                                                    
+                                                                                                          
+                                                                   
                                                                   
                                                                                    
                                             
@@ -245,11 +253,33 @@ function conductor(p         ){
 // Missing noteDrift preserves the rigid phrases in saved 0.9.0 scores.
 // The final note of the final group always keeps the base lap.
 function ensembleRate(p         ,i       ){
+  return p.parting?partingTurns(p)[i]/p.parting.laps:driftRate(p,i)
+}
+function driftRate(p         ,i       ){
   const group=Math.floor(i/(p.notes*p.copies))
   const groupLead=(p.groups-1-group)/Math.max(1,p.groups-1)*p.drift
   const noteLead=(p.notes-1-i%p.notes)/Math.max(1,p.notes-1)*(p.noteDrift??0)
   return 1+(groupLead+noteLead)/10000
 }
+// Copy 1 stays with its note, copies 2 and 3 run a little ahead and behind, 4 and 5 twice as far, and so on.
+function copyLead(p         ,i       ){const copy=Math.floor(i/p.notes)%p.copies;return Math.ceil(copy/2)*(copy%2?1:-1)}
+// Turns each note makes between reunions: the drifts rounded to whole laps, and its copy's lead.
+const turnsMemo=new WeakMap                   ()
+function partingTurns(p         ){
+  const kept=turnsMemo.get(p)
+  if(kept)return kept
+  const {lead,by,laps}=p.parting ,degree=Array.from({length:p.notes},(_,n)=>motifDegree(p,n,7))
+  const lo=Math.min(...degree),span=Math.max(...degree)-lo||1
+  const turns=Array.from({length:population(p)},(_,i)=>{
+    const up=(degree[i%p.notes]-lo)/span
+    const own=lead==='Evenly'?by:1+Math.round((by-1)*(lead==='Low notes first'?1-up:up))
+    return Math.max(1,Math.round(laps*driftRate(p,i))+copyLead(p,i)*own)
+  })
+  turnsMemo.set(p,turns)
+  return turns
+}
+// Base laps until everything is back: one, or the reunion under Parting.
+const cycleLaps=(p         )=>p.parting?.laps??1
 // Rotate points moves the strike point along the path, as a drawn path's strike vertex does.
 function pathGate(p         ){
   const base=p.anchors?(p.anchorGate??0)/p.anchors.length:0
@@ -270,6 +300,8 @@ function travelSign(p         ,group       ){
 function orbitTiming(p         ,i       ,lap       ){
   const group=Math.floor(i/(p.notes*p.copies))
   const period=lap/ensembleRate(p,i)
+  // Parting: the copies of a note start at its place in the phrase, one on another; the first note starts on the strike point.
+  if(p.parting)return {group,period,first:period*(group*p.notes+i%p.notes*(p.spacing??100)/100)/(p.notes*p.groups)}
   // Compress each phrase toward its final strike, leaving room between copies.
   const remaining=p.notes-1-i%p.notes
   const offset=i+1+remaining*(1-(p.spacing??100)/100)
@@ -278,6 +310,19 @@ function orbitTiming(p         ,i       ,lap       ){
   // A shifted gate changes crossing time without resetting the path origin.
   const turn=offset/population(p)+travelSign(p,group)*gate
   return {group,period,first:period*(turn-Math.ceil(turn-1e-12)+1)}
+}
+// How many copies of note i strike with it at this beat: 1 alone, up to every copy, and between
+// the two as they part (window beats). Sound alike and struck at once, copies add up in step, so
+// the Mixer plays each by the root of this and a reunion is richer but never a jump in level.
+function copiesTogether(p         ,i       ,lap       ,beat       ,window       ){
+  if(!p.parting)return 1
+  const from=i-Math.floor(i/p.notes)%p.copies*p.notes
+  let sum=0
+  for(let c=0;c<p.copies;c++){
+    const {period,first}=orbitTiming(p,from+c*p.notes,lap),x=(beat-first)/period
+    sum+=Math.max(0,1-Math.abs(x-Math.round(x))*period/window)
+  }
+  return Math.max(1,sum)
 }
 function groupAudible(p         ,group       ){
   const layer=p.groupLayers?.[group]
@@ -294,7 +339,7 @@ function ensembleHits(p         ,lap       ,from       ,to       ){
       for(let j=Math.max(1-n,Math.ceil((from-first)*n/period-1e-9));;j++){
         const q=Math.floor(j/n),m=j-q*n,beat=first+period*(q+m/n)
         if(beat>=to-1e-9)break
-        if(beat>=from-1e-9&&beat>1e-9)hits.push({i,k:j+n-1,beat})
+        if(beat>=from-1e-9&&(beat>1e-9||p.parting&&beat>-1e-9))hits.push({i,k:j+n-1,beat})
       }
       continue
     }
@@ -307,13 +352,14 @@ function ensembleHits(p         ,lap       ,from       ,to       ){
   return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
 }
 function motifDegree(p         ,i       ,len       ){
-  const n=i%p.notes
+  // Parting stacks whole chords of the phrase, so its runs climb on without repeating a note.
+  const n=i%p.notes,run=p.parting?28:2*len
   switch(p.order){
     case 'Custom':return p.motif[n%p.motif.length]-1
     case 'Broken chord':return [0,2,4,6,len,len+2,len+4,len+6][n%8]
-    case 'Descending':return (p.notes-1-n)%(2*len)
+    case 'Descending':return (p.notes-1-n)%run
     case 'Up and down':return len-Math.abs(len-n%(2*len))
-    default:return n%(2*len)
+    default:return n%run
   }
 }
 
@@ -1195,7 +1241,7 @@ const presets         = [
   cornerToCorner(),
   carom(),
   mediant(),
-  evensong(),daybreak(),
+  evensong(),daybreak(),threeChoirs(),cloister(),fountain(),
   groundInGMinorScene(),
   brokenChordsScene(),
   preludeInCScene()
@@ -1420,6 +1466,48 @@ function daybreak()      {
   const runs=[4,5,3,10,8,6,15,12,9,20,16,12],sounds=(['Warm Bass','Felt Piano','Harp','Glass Bell','Celesta']         ).flatMap((v,k)=>Array(k>1?3:k+1).fill(v))
   s.layers.forEach((l,i)=>{if(i<count)Object.assign(l,{turns:runs[i],sound:sounds[i],...i?{volume:[52,46,38,30][Math.floor(i/3)],pan:Math.round(45*Math.sin(i*2.39996))}:{}})})
   return s
+}
+// Copies that part and meet again (Parting, ensemble.ts; docs/compositions/chorus.md): twenty notes, three
+// or four copies of each on one path. Every chord is five notes with no semitone, laid out from E, so a
+// change moves each lane by a step or two over a moving bass. The low end is open: degrees 1, 4
+// and 6, then every one.
+function openClimb(){return [1,4,6,...Array.from({length:17},(_,n)=>n+8)]}
+function chorusPiece(name       ,root       ,chords                                                        ,pattern                  ,own               )      {
+  return preset(name,{bpm:60,root,scale:'Major',octave:2,chaos:0,harmony:100,progression:chords.map(c=>c[0]),
+    voicings:Object.fromEntries(chords.map(([,r,label,pcs],n)=>[n,{root:r,label,tones:pcs.map(p=>4+(p+8)%12-r).sort((a,b)=>a-b)}])),chordSpan:1,
+    bassSound:'Bowed bass',bass:52,pad:34,resonance:0,air:8,attack:14,release:5200,space:80,delay:14,echoTime:750,feedback:26,tone:3200,
+    ambienceLevel:55,effectsLevel:58,chorus:16,reflections:24,roomSize:125,shimmer:16,
+    trail:46,glow:46,links:0,chains:true,stars:18,cueSeconds:1.5,currentDepth:22,currentPeriod:72,pitchLayout:'Low inside',...own,
+    ensemble:{...ensembleDefaults,groups:1,group:1,notes:20,slot:20,copies:3,order:'Custom',motif:openClimb(),clock:'Cycle',texture:'Sustain',drift:0,noteDrift:0,twist:0,...pattern}})
+}
+// Three Choirs: sixty voices open as one great rolled chord, E2 to B6, and slowly become three choirs.
+// - The lowest note turns 31 times in ten minutes, each next one a turn less, so the chord opens into
+//   a long climbing wave. Copies gain and lose 3 turns on the lowest notes and 1 on the highest.
+// - A chord a lap, 50 s: D6/9, Bm11, Gmaj13, C6/9, B flat maj13, A9sus, twice, home as the choirs reunite.
+function threeChoirs()      {
+  const d=[2,4,6,9,11],g=[7,9,11,2,4],c=[0,2,4,7,9],f=[5,7,9,0,2]
+  return chorusPiece('Three Choirs',2,[[0,2,'6/9',d],[5,11,'m11',d],[3,7,'maj13',d],[6,0,'6/9',c],[5,10,'maj13',f],[4,9,'9sus',g]],
+    {path:'Circle',lap:50,spacing:15,noteDrift:15833,parting:{lead:'Low notes first',by:3,laps:12}},{sound:'Harp',palette:'Ember'})
+}
+// Cloister: twenty notes walk evenly round a square court, a step every 2.4 s, three abreast on each path.
+// - All keep one pace, so the climb never breaks. The second and third copies gain and lose 1 lap in
+//   12: each walker becomes a run of three along its own square, a third of it apart, and closes up.
+// - A chord a lap, 48 s: F6/9, Dm11, B flat maj13, Gm11, C9sus, C6/9, twice.
+function cloister()      {
+  const f=[5,7,9,0,2],b=[10,0,2,5,7],c=[0,2,4,7,9]
+  return chorusPiece('Cloister',5,[[0,5,'6/9',f],[5,2,'m11',f],[3,10,'maj13',f],[1,7,'m11',b],[4,0,'9sus',b],[4,0,'6/9',c]],
+    {path:'Square',lap:48,parting:{lead:'Evenly',by:1,laps:12}},{sound:'Felt Piano',palette:'Dusk'})
+}
+// Fountain: the highest notes in the middle, falling outward. Every 30 s sixteen notes run down from
+// the centre in 15 s, then rest.
+// - Four copies fall as one, then gain 0, 1 and 2 laps and lose 1 in 16: one fall becomes four, a
+//   quarter of the circle apart after two minutes, and gathers again after eight.
+// - A chord every two falls, 60 s: D flat 6/9, A maj13, G flat 6/9, A flat 9sus, twice.
+function fountain()      {
+  const d=[1,3,5,8,10],e=[4,6,8,11,1],g=[6,8,10,1,3]
+  return chorusPiece('Fountain',1,[[0,1,'6/9',d],[5,9,'maj13',e],[3,6,'6/9',g],[4,8,'9sus',g]],
+    {path:'Circle',depth:40,copies:4,notes:16,slot:16,lap:30,spacing:50,motif:openClimb().slice(0,16).reverse(),clock:'Timer',interval:60,parting:{lead:'Evenly',by:1,laps:16}},
+    {sound:'Celesta',palette:'Glacier',pitchLayout:'High inside',camera:{yaw:0,pitch:36,zoom:118}})
 }
 // Rose Window (docs/compositions/epicycles.md), on Epicycles: a chain of five arms whose tip
 // draws a six-fold rose, closing once a minute as the voices come home together.
@@ -5650,16 +5738,18 @@ function soloShapes(master      ){
 
 
 
-function cycleBeats(s      ){
+function cycleBeats(s      )       {
   // A Conversation's cycle is its phrase.
   if(s.conversation)return phraseBeatsOf(s)
   // A Harmonograph's cycle is its drawing.
   if(s.harmonograph)return penBeats(s)
   // A piece's cycle is one pass of its score.
   if(s.piece)return pieceBeats(s)
-  if(s.ensemble)return s.ensemble.lap*s.bpm/60
+  if(s.ensemble)return lapBeats(s)*cycleLaps(s.ensemble)
   return s.seconds ? s.seconds*s.bpm/60 : s.cycle
 }
+// Repeating groups: one base lap. Everything else: the cycle.
+function lapBeats(s      )       {return s.ensemble?s.ensemble.lap*s.bpm/60:cycleBeats(s)}
 function maxTurns(s      ){
   // Limit custom voices to three strikes per second.
   return Math.floor(180*cycleBeats(s)/s.bpm + 1e-9)
@@ -5790,7 +5880,7 @@ function everyCrossing(s      ,from       ,to       )           {
   if(s.conversation)return talkHits(s,from,to)
   if(s.harmonograph)return penHits(s,from,to)
   if(s.piece)return pieceHits(s,from,to)
-  if(s.ensemble)return ensembleHits(s.ensemble,cycleBeats(s),from,to)
+  if(s.ensemble)return ensembleHits(s.ensemble,lapBeats(s),from,to)
   if(s.grid&&s.trigger==='Angle')return snapHits(s,from,to)
   if(placed(s))return knotHits(s,from,to)
   return exactHits(s,from,to)
@@ -5962,7 +6052,7 @@ function nextMeeting(s      ,b       ){
 //   strike after it under View rhythm (returnLead), on the layer's own clock (since).
 // - Several shapes: every shape's voices at once (alignStack), on the transport.
 // - A Conversation counts its conversations, a Harmonograph its drawings and repeating
-//   groups their base lap, as their readouts always have.
+//   groups their base lap (under Parting, the reunion), as their readouts always have.
                                                                                 
 function alignLap(local       ,period       ,exact        ,all        )           {
   return {period,lap:local%period+(local<0?period:0),exact,all}
@@ -8139,7 +8229,7 @@ function strikePlan(s      ,i       ,k       ,b=0,harmony=s,art          ,ceilin
   // A Conversation part plays as its own layer (voice.ts talkLayer).
   // A Harmonograph lane plays as its part's layer (harmonograph.ts penLayer).
   // A piece's lane plays as its part's layer (pieces.ts pieceLayer).
-  const l      =s.conversation?talkLayer(s,i):s.harmonograph?penLayer(s,i):s.piece?pieceLayer(s,i):p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.round(55*Math.sin(i%p.notes*2.4))}:s.layers[i]
+  const l      =s.conversation?talkLayer(s,i):s.harmonograph?penLayer(s,i):s.piece?pieceLayer(s,i):p?{degree:0,volume:64,muted:false,sound:'Inherit',phase:0,...g,pan:g?.pan??Math.max(-100,Math.min(100,Math.round(55*Math.sin(i%p.notes*2.4))+(p.parting?30*copyLead(p,i):0)))}:s.layers[i]
   const voice       =l.sound==='Inherit'?(l.role==='Drum'?'Sine':s.sound):l.sound
   const hit=note(s,i,k,b,harmony)
   const drum=l.role==='Drum',shaped=Math.min(120,Math.max(12,hit.midi+(art?.transpose??0)))
@@ -8912,7 +9002,7 @@ class Mixer {
     }
     const density=s.ensemble?population(s.ensemble)*gateCount(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
     // A Conversation's level never depends on the voices it keeps for another arrangement.
-    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)):s.conversation||s.harmonograph||s.piece?voiceBalance(8):voiceBalance(s.count)*slowBalance(s)
+    const balance=s.ensemble?Math.sqrt(7/Math.max(7,3*density)/copiesTogether(s.ensemble,i,lapBeats(s),b,.12*playbackBpm(s)/60)):s.conversation||s.harmonograph||s.piece?voiceBalance(8):voiceBalance(s.count)*slowBalance(s)
     const oscillator=({ratio,amp,length,instrument}     )=>{
       const o=a.createOscillator(),g=a.createGain()
       o.type=legacyWaves[instrument]??'sine'
@@ -9385,7 +9475,7 @@ function ensembleAudioChanged(a                  ,b                  ){
     const groups=new Set([...Object.keys(a.groupLayers??{}),...Object.keys(b.groupLayers??{})])
     for(const g of groups)if(voiceChanged(a.groupLayers?.[+g]??{},b.groupLayers?.[+g]??{}))return true
   }
-  const soundKeys=['anchorGate','gates','gateRotate','soloGroup','noteDrift','spacing','strikePitch','notes','groups','copies','lap','drift','order','motif','clock','interval','group','copy','slot','texture']         
+  const soundKeys=['anchorGate','gates','gateRotate','soloGroup','noteDrift','parting','spacing','strikePitch','notes','groups','copies','lap','drift','order','motif','clock','interval','group','copy','slot','texture']         
   return soundKeys.some(key=>a[key]!==b[key])||
     (!!b.anchorGate||!!b.gateRotate)&&(a.motion!==b.motion||a.anchors?.length!==b.anchors?.length)
 }
@@ -9600,7 +9690,7 @@ class Player {
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
       (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.unfold!==s.unfold||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
       (old.layers!==s.layers&&old.layers.some((l,i)=>i<s.count&&voiceChanged(l,s.layers[i]))))
-      this.retime(s.ensemble?.clock==='Timer'&&old.ensemble?.clock==='Timer'?b:b*cycleBeats(s)/cycleBeats(old),elapsed,old)
+      this.retime(s.ensemble?.clock==='Timer'&&old.ensemble?.clock==='Timer'?b:b*lapBeats(s)/lapBeats(old),elapsed,old)
   }
   // Like seek, for edits made while playing: keeps sounding notes and an unchanged chord bed.
           retime(b       ,elapsed       ,old      ){
@@ -9746,6 +9836,36 @@ class Player {
 
 
 const turnAngle=Math.PI*2
+// Paths with straight sides and softly rounded corners, walked at constant speed clockwise from
+// the middle of the top side. Every corner is square, turning in or out.
+                       
+function rounded(corners     ,radius       ){
+  const parts                                    =[]
+  let from   =[0,corners[0][1]]
+  const line=(a   ,b   )=>parts.push({length:Math.hypot(b[0]-a[0],b[1]-a[1]),at:t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]})
+  corners.forEach(([x,y],j)=>{
+    const [nx,ny]=corners[(j+1)%corners.length],px=Math.sign(x-from[0]),py=Math.sign(y-from[1]),qx=Math.sign(nx-x),qy=Math.sign(ny-y)
+    line(from,[x-px*radius,y-py*radius])
+    parts.push({length:radius*Math.PI/2,at:t=>{
+      const c=1-Math.cos(t*Math.PI/2),d=1-Math.sin(t*Math.PI/2)
+      return [x+radius*(qx*c-px*d),y+radius*(qy*c-py*d)]
+    }})
+    from=[x+qx*radius,y+qy*radius]
+  })
+  line(from,[0,corners[0][1]])
+  const whole=parts.reduce((a,v)=>a+v.length,0)
+  return (u       )=>{
+    let d=(u-Math.floor(u))*whole,k=0
+    while(k<parts.length-1&&d>parts[k].length)d-=parts[k++].length
+    return parts[k].at(Math.min(1,d/parts[k].length))
+  }
+}
+const arm=.42
+const sided                                                 ={
+  Square:rounded([[.88,-.88],[.88,.88],[-.88,.88],[-.88,-.88]],.2),
+  Rectangle:rounded([[1.16,-.72],[1.16,.72],[-1.16,.72],[-1.16,-.72]],.2),
+  Cross:rounded([[arm,-1],[arm,-arm],[1,-arm],[1,arm],[arm,arm],[arm,1],[-arm,1],[-arm,arm],[-1,arm],[-1,-arm],[-arm,-arm],[-arm,-1]],.14)
+}
 function outline(p         ,u       ){
   if(p.anchors){
     const vertices=p.anchors,step=(u-Math.floor(u))*vertices.length
@@ -9753,6 +9873,8 @@ function outline(p         ,u       ){
     const a=vertices[j%vertices.length],b=vertices[(j+1)%vertices.length]
     return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]
   }
+  const own=sided[p.path]
+  if(own)return own(u)
   const a=u*turnAngle
   if(p.path==='Pendulum'){
     // The gate is at one turning point. The return trip ends there too.
@@ -9851,9 +9973,9 @@ function trailPoints   (p         ,lane              ,along                   ,u
 
 function drawEnsemble(c                         ,s      ,b       ,R       ,conducting=true){
   const p=s.ensemble ,camera=s.camera,pal=palettes[s.palette],total=population(p)
-  const size=R*(camera?camera.zoom*.0084:1),lap=cycleBeats(s),seconds=60/playbackBpm(s)
+  const size=R*(camera?camera.zoom*.0084:1),lap=lapBeats(s),seconds=60/playbackBpm(s)
   const selected=conducting&&p.clock==='Strike'&&s.progression?.length?conductor(p):-1
-  const radius=Math.max(1.7,Math.min(6,R*.021,46/Math.sqrt(total)))
+  const radius=Math.max(1.7,p.parting?Math.min(7.5,R*.019,56/Math.sqrt(total)):Math.min(6,R*.021,46/Math.sqrt(total)))
   const slots=noteSlots(s),inward=slots.map((_,n)=>n).sort((a,b)=>slots[a]-slots[b])
   const lanes=ensembleLanes(p,camera,size,slots)
                                              
@@ -9870,7 +9992,7 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
   const places=gatePhases(p),many=places.length,gateSets=places.map(u=>lanes.map(l=>l(u)))
   // Straight bends each lane near the strike point, so draw polygon edges with more points.
   const fine=p.strikeLine==='Straight'&&!!p.twist
-  const segments=p.anchors?.length&&!fine?p.anchors.length:(p.path==='Star'||p.path==='Polygon')&&!fine&&!p.anchors?p.sides*2:Math.max(96,p.sides*12,(p.anchors?.length??0)*12)
+  const segments=p.anchors?.length&&!fine?p.anchors.length:(p.path==='Star'||p.path==='Polygon')&&!fine&&!p.anchors?p.sides*2:Math.max(sided[p.path]?240:96,p.sides*12,(p.anchors?.length??0)*12)
   const stride=Math.ceil(p.notes/96)
   for(let n=0;n<p.notes;n++){
     if(slots[n]%stride&&slots[n]!==p.notes-1&&n!==selected%p.notes)continue
@@ -9887,10 +10009,11 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
     }
   }
   const points=[]
-  let strand        =[]
+  let strand        =[],before=0
   for(let i=0;i<total;i++){
     const {group,n,phase,u,period,along,at}=patternBody(p,lanes,i,b,lap)
-    const v=at(u),color=pal[group%pal.length]
+    // Parting: a colour a copy, and copy 1 drawn last, so notes stacked together show its colour.
+    const copy=p.parting?Math.floor(i/p.notes)%p.copies:0,v=at(u),color=pal[(p.parting?group*p.copies+copy:group)%pal.length]
     const on=seenGroup(s,group,b)
     if(!on){
       if(i===selected)ring(v,radius+5,'#ffe7a9',1,1.8)
@@ -9912,15 +10035,21 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
       line(trailPoints(p,lanes[n],along,u,length),color,on*.4,radius*.72)
       c.lineJoin='miter'
     }
-    strand.push(v)
-    if(n===p.notes-1){
+    // Parting: neighbours on a strand are joined while they stay near, so strands dissolve and
+    // form again instead of crossing the stage.
+    if(p.parting){
+      const gap=Math.abs(phase-before-Math.round(phase-before)),near=1-gap/.22
+      if(n&&near>0&&(s.links||s.chains))line([strand[0],v],color,on*Math.max(s.links*.007,s.chains?.4:0)*Math.min(1,near*2),1.35)
+      strand=[v];before=phase
+    }else strand.push(v)
+    if(n===p.notes-1&&!p.parting){
       // Chains show this strand even with Links at zero.
       if(s.links||s.chains)line(strand,color,on*Math.max(s.links*.007,s.chains?.3:0),1.35)
       strand=[]
     }
-    points.push({...v,color,on,selected:i===selected,flash:struck?Math.max(0,1-age*2)*heard(b-age/seconds):0})
+    points.push({...v,color,on,copy,selected:i===selected,flash:struck?Math.max(0,1-age*2)*heard(b-age/seconds):0})
   }
-  for(const v of points.sort((a,b)=>a.depth-b.depth)){
+  for(const v of points.sort((a,b)=>a.depth-b.depth||b.copy-a.copy)){
     const r=radius*v.scale*(1+v.flash*.69)
     if(v.selected)ring(v,r+5,'#ffe7a9',1,1.8)
     if(v.on<1)ring(v,r,v.color,.28*(1-v.on))

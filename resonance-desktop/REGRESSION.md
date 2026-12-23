@@ -339,6 +339,17 @@ The user reported three times that Resonance was far too quiet. Measured with `n
 - **Night** follows the same chain on a lower, straight slider, so it rises with the rest and stays gentler than day at every setting.
 - Scores, notes, strike velocities, MIDI out, fixtures and goldens are unchanged.
 
+## Copies part, three paths and three built-in presets (2026-12-23)
+
+A deliberate addition for Repeating groups. What it does is in [docs/FEATURES.md](../docs/FEATURES.md) (COPIES-PART, PATHS); the math is in [docs/compositions/chorus.md](../docs/compositions/chorus.md).
+
+- **New optional field** `ensemble.parting` ({lead, by, laps}). Absent is Off: strikes, notes, levels, pan and drawing take the same path as before, and no fixture or golden changed. Note drift and Group drift may be larger while it is on; turning it off brings them back within 25 %.
+- **`cycleBeats()`** is the reunion while copies part. The chord clock and drawing read `lapBeats()`, one lap.
+- **Paths** Square, Rectangle and Cross are appended. Randomize v1 still draws from the first five, so its numbers recall the same scenes.
+- **Calm bar.** Copies struck with their note count as one event, only under this field ([docs/musicality.md](../docs/musicality.md)). Every recorded score is unchanged.
+- **Preset order.** Three Choirs, Cloister and Fountain sit between Daybreak and Ground in G Minor (`pieces.test.mjs`). Fountain falls on purpose, so it is the one entry in `sweepExceptions`.
+- **Older versions** refuse a scene that uses a new path, or a drift over 25 %. They open any other scene with `parting` and play it as an ordinary pattern.
+
 ## Unfold and built-in preset: Daybreak (2026-12-23)
 
 A deliberate addition: a whole-scene setting (`src/engine/unfold.ts`) and one scene that uses it. What it does is in [docs/FEATURES.md](../docs/FEATURES.md) (UNFOLD).

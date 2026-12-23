@@ -509,7 +509,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   await tools('Parts',['Voice name','Part instrument','Role','Volume','Stereo pan','Scale degree index','Start phase','Turns per cycle','Speed ratio','Fine drift','Shift','Humanize','Pattern length','Pitch shift','Probability','Velocity','Gate'])
   await preset('Sixfold')
   await tools('Feel',feel)
-  await tools('Rhythm',['Groups','Copies','Notes','Lap seconds','Note order','Note drift','Group drift','Spacing'])
+  await tools('Rhythm',['Groups','Copies','Notes','Lap seconds','Note order','Copies part','Note drift','Group drift','Spacing'])
   await tools('Parts',['Group part','Part instrument','Volume','Stereo pan'])
   await tools('Music',[...instruments,'Advance by','Chord sound','Group','Copy','Note','Strike pitch'])
   await tools('Mix',mix)
@@ -826,6 +826,30 @@ test('finder opens advanced controls and explains inactive options without chang
   await search.fill('Zoom')
   await page.locator('.results button').first().click()
   await page.locator('[aria-label="Zoom"]:focus').waitFor()
+})
+// Copies part (docs/FEATURES.md, COPIES-PART).
+test('Copies part: turn it on, set the reunion, save it, and turn it off again',async t=>{
+  const {page,click,menu,score}=await studio(t,'Sixfold')
+  await click('Rhythm')
+  const before=(await score()).ensemble
+  await menu('Copies part').selectOption('Low notes first')
+  const parts=want=>page.waitForFunction(w=>JSON.stringify(JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].ensemble.parting)===w,want&&JSON.stringify(want))
+  await parts({by:1,laps:12,lead:'Low notes first'})
+  assert.equal((await score()).ensemble.copies,3)
+  const laps=page.getByRole('spinbutton',{name:'Laps to reunion',exact:true})
+  await laps.fill('8');await laps.press('Enter')
+  await parts({by:1,laps:8,lead:'Low notes first'})
+  await page.getByText('one again every',{exact:false}).waitFor()
+  await page.getByText('Copies reunite',{exact:false}).first().waitFor()
+  await page.reload()
+  await click('Rhythm')
+  await menu('Copies part').waitFor()
+  assert.equal(await menu('Copies part').inputValue(),'Low notes first')
+  // Off: the drifts and the rest of the pattern are as they were, with the copies it added.
+  await menu('Copies part').selectOption('Off')
+  await laps.waitFor({state:'detached'})
+  await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].ensemble.parting)
+  assert.deepEqual((await score()).ensemble,{...before,copies:3})
 })
 // Every Find a tool entry (docs/FEATURES.md, Find a tool): searched by its name, it opens its
 // own control or the note ToolFinder documents, in both arrangements, and changes nothing.

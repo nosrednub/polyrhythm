@@ -250,7 +250,10 @@ const lapPlaces:Record<string,string>={
   Circle:'0° is the top of the path, 90° the right, 180° the bottom and 270° the left.',
   Polygon:'0° is the top corner, 90° a quarter of the way round, 180° halfway.',
   Star:'0° is the top tip, 90° a quarter of the way round, 180° halfway.',
-  Petals:'0° is the top petal, 90° a quarter of the way round, 180° halfway.'}
+  Petals:'0° is the top petal, 90° a quarter of the way round, 180° halfway.',
+  Square:'0° is the middle of the top side, 90° the middle of the right side, and 45° a corner.',
+  Rectangle:'0° is the middle of the top side, 90° the middle of the right side.',
+  Cross:'0° is the middle of the top side, 90° the middle of the right side.'}
 const lapNames=['One point','Two points · both sides','Three points','Four points']
 export function LapPoints({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
   const p=s.ensemble!,count=gateCount(p),rotate=p.gateRotate??0

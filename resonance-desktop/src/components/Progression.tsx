@@ -4,6 +4,16 @@ import {parseProgression,progressionExamples,voiceLead} from '../engine/chords.t
 import {progressionText,applyProgression} from '../engine/progression.ts'
 import {Hint} from './Hint.tsx'
 
+// A chord span outside a menu's fractions (a discovery's bass clock, an older
+// scene) gets its own selected entry, so the menu never names a wrong span.
+export function spanChoice(span:number,listed:number[],unit:string){
+  const near=listed.find(v=>Math.abs(v-span)<1e-9)
+  if(near!==undefined)return {value:near,extra:false}
+  const n=Math.round(1/span),m=Math.round(span)
+  const name=Math.abs(1/span-n)<1e-9?'1/'+n+' '+unit:Math.abs(span-m)<1e-9?m+' '+unit+'s':undefined
+  return {value:span,extra:true,name}
+}
+
 export function Progression({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
   const current=progressionText(s)
   return <details>

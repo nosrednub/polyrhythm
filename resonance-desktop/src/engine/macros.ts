@@ -17,7 +17,7 @@
 // (a hand-set value) is left alone until the dial moves back toward it.
 import {maxPlaybackSpeed,playbackBpm,speedLabel,timeLabel,clearMix,type Layer,type Score} from './score.ts'
 import {cycleBeats,rate} from './rhythm.ts'
-import type {Ensemble} from './ensemble.ts'
+import {driftLimit,type Ensemble} from './ensemble.ts'
 import {moodNames as discoveryMoods} from './moods.ts'
 import {canonVoices} from './iris.ts'
 import {maxPens} from './pendulum.ts'
@@ -350,10 +350,10 @@ const drift:Dial={
   parts:s=>{
     if(exactOnly(s))return []
     if(s.ensemble){
-      const p=s.ensemble,g=lin(0,1000),n=lin(0,1200)
+      const p=s.ensemble,most=driftLimit(p),g=lin(0,most*.4),n=lin(0,most*.48)
       return [
-        {now:p.drift,w:1,unit:g.unit,at:u=>clamp(roundTo(g.at(u),10),0,2500)},
-        {now:p.noteDrift??0,w:1,unit:n.unit,at:u=>clamp(roundTo(n.at(u),10),0,2500)}]
+        {now:p.drift,w:1,unit:g.unit,at:u=>clamp(roundTo(g.at(u),10),0,most)},
+        {now:p.noteDrift??0,w:1,unit:n.unit,at:u=>clamp(roundTo(n.at(u),10),0,most)}]
     }
     return s.layers.map(l=>({now:l.humanize??0,w:1,unit:humanizeCurve.unit,at:u=>clamp(Math.round(humanizeCurve.at(u)),0,100)}))
   },

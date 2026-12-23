@@ -30,7 +30,7 @@ Lost? Press **/** and type what you want, such as "slower", "bass" or "camera". 
 
 ## Scenes and arrangements
 
-The studio has thirty-seven built-in scenes (Composition, top left; Scene on phones). A few to start with:
+The studio has forty built-in scenes (Composition, top left; Scene on phones). A few to start with:
 
 - **Long Arc**: thirty voices on Lissajous curves that separate and meet again over one hour.
 - **Still Water**: four orbits making 2, 3, 4 and 5 turns in 48 seconds, over a low root and a soft pad.
@@ -46,6 +46,7 @@ The studio has thirty-seven built-in scenes (Composition, top left; Scene on pho
 - **Mediant**: arithmetic on Farey. The rim is one cycle, and every strike is a fraction of it with its own circle. Twelve voices share the fractions out, one voice each ([notes](docs/compositions/farey.md)).
 - **Evensong**: change ringing on Ringing. Six bells ring sixty orders, neighbours swapping between rows, and no order comes twice before they come round ([notes](docs/compositions/ringing.md)).
 - **Daybreak**: a scene that unfolds on Orrery. Three soft notes begin alone, the same three join twice, three and four times as fast, and the weave grows with them, then thins to near silence over eight minutes.
+- **Three Choirs**, **Cloister** and **Fountain**: repeating groups whose copies start as one great chorus, part, and return as one. Sixty notes opening on a circle, sixty walking a square court, and sixty-four falling outward from high notes in the middle ([notes](docs/compositions/chorus.md)).
 - **Silk** and **Rosette**: gratings on Moiré. Each voice turns a fine grating, and where two overlap their interference draws huge, slow fans and swirls that open and close as often as the voices' turns differ, and clear when they meet ([notes](docs/compositions/moire.md)).
 - **Corner to Corner** and **Carom**: balls on Billiards. Each rolls round its own table and plays the cushions it meets, two against three or three against four, and all come home to the top corner together ([notes](docs/compositions/billiards.md)).
 - **Ground in G Minor**, **Broken Chords in C** and **Prelude in C**: Pieces. Slow piano music after Handel's Passacaglia and Bach's Prelude in C, with voices improvising variations over the ground, or the prelude played as written ([notes](docs/plans/pieces.md)).
@@ -55,7 +56,7 @@ The studio has thirty-seven built-in scenes (Composition, top left; Scene on pho
 Every scene is one of five arrangements, chosen on the left. Each keeps its own edits, so you can switch back at any time.
 
 - **Individual voices**: every voice has its own speed. Fifteen views: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes, Plate, Seeds, Epicycles, Orrery, Moiré, Billiards, Farey and Ringing.
-- **Repeating groups**: a short phrase copied around a path (Circle, Polygon, Star, Petals or Pendulum), in 2D or 3D.
+- **Repeating groups**: a short phrase copied around a path (Circle, Polygon, Star, Petals, Pendulum, Square, Rectangle or Cross), in 2D or 3D.
 - **Conversation** (the Iris tile): rings turn round a vertical line, and a voice sings only where enough of them cross it together.
 - **Harmonograph** (the Rosette tile): pens on damped pendulums draw slowly turning figures and ring where they cross the centre lines.
 - **Pieces** (the Wheel tile): slow piano music. Voices improvise variations over a repeating ground, a piece plays as written (twelve public-domain scores by Satie, Bach, Chopin, Schumann, Liszt, Beethoven and Tchaikovsky, or a MIDI file you open), or your MIDI keyboard drives the stage. The Score wheel draws each ground as a ring inside the last, like tree rings.
