@@ -1,4 +1,4 @@
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {useEffect,useRef,useState} from 'react'
 import {capture,codec,directSave,type Session} from '../engine/capture.ts'
 import type {Player} from '../engine/audio.ts'

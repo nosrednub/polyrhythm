@@ -1,4 +1,4 @@
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {useState} from 'react'
 import type {Step} from '../engine/score.ts'
 

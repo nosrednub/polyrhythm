@@ -6,7 +6,7 @@ import {ensembleRate} from '../engine/ensemble.ts'
 import {outline} from '../visualizers/ensemble.ts'
 import {penNow,penPoint} from '../engine/harmonograph.ts'
 import {describeLayer,layerGroups,layerVisible,moveLayer,muteGroup,setLayer,soloGroup,toggleEye,toggleMute} from '../engine/stack.ts'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {AddShapes,shapedAs,type NewShape} from './ShapePalette.tsx'
 
 // Layers (scene rail; the Scene panel on phones): the one list of the scene's shape layers,

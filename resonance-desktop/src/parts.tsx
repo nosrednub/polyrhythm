@@ -10,6 +10,10 @@ export const loadShuffle=once(()=>import('./engine/shuffle.ts'))
 export const loadCreate=once(()=>import('./engine/create.ts'))
 export const loadMidi=once(()=>import('./engine/midi.ts'))
 
+// Find a tool's index (the field is in the first download, Finder.tsx).
+export const loadFinder=once(()=>import('./components/ToolFinder.tsx'))
+// Tips for every control (the table of tips is large): they start loading as the studio first draws.
+export const Tooltips=part(once(()=>import('./components/Help.tsx')),m=>m.Tooltips,()=>null)
 // Panels.
 export const Library=part(once(()=>import('./components/Library.tsx')),m=>m.Library,()=><div className="library" data-loading="">
   <div className="libraryActions"><button disabled>Share</button><button className="star" disabled>☆ Favorite</button></div>

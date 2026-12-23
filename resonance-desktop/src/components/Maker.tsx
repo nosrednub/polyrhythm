@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {Glyph} from './ShapePalette.tsx'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {keys,palettes,type Instrument,type Score} from '../engine/score.ts'
 import {arrangementOf,voiceRange,unavailableChoice,progressionsFor,makeViews,makePaths,makeSymmetries,makePaces,makeSpaces,makeSteps,
   melodyFamilies,bassFamilies,padChoices,moods,walkKinds,walkColours,ringFamilies,type MakeChoices,type MakeShape} from '../engine/create.ts'

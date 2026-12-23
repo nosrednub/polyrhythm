@@ -2,7 +2,7 @@ import {useState} from 'react'
 import {keys,type Score} from '../engine/score.ts'
 import {parseProgression,progressionExamples,voiceLead} from '../engine/chords.ts'
 import {progressionText,applyProgression} from '../engine/progression.ts'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 
 export function Progression({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
   const current=progressionText(s)

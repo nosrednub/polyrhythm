@@ -5,7 +5,7 @@ import {nameLimit,readBackup,readScenes,sceneName,setAside,uniqueScenes,unreadab
 import {download} from '../engine/capture.ts'
 import {mergeSounds,savedSounds} from '../engine/soundLibrary.ts'
 import {newSoundId} from '../engine/sounds.ts'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {OpenDiscovery,SharePanel,startShare} from './OpenDiscovery.tsx'
 import {latestVersion,versionLabel,type Link,type ShareInfo} from '../engine/share.ts'
 // What a listed scene is: a Conversation, a Harmonograph, a pattern's path or a view.

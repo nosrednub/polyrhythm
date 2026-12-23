@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {discoveryVersions,type DiscoveryVersion} from '../engine/discovery.ts'
 import {latestVersion,readTyped,shareInfo,versionLabel,type Link,type ShareInfo} from '../engine/share.ts'
 import type {Score} from '../engine/score.ts'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 
 // Open discovery #: a number (with its version) or a pasted share link. An
 // installed app has no address bar, so a link someone sent can be pasted here.

@@ -1,4 +1,4 @@
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {useState} from 'react'
 import {maxVoices,withVoices,type Score} from '../engine/score.ts'
 import {cycleBeats,maxTurns,turns} from '../engine/rhythm.ts'

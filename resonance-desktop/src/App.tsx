@@ -1,8 +1,8 @@
-import {ToolFinder} from './components/ToolFinder.tsx'
+import {ToolFinder} from './components/Finder.tsx'
 import {artLayers,shareMusic,type ArtLayer} from './engine/art.ts'
 import {ShapePalette} from './components/ShapePalette.tsx'
 import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
-import {Hint,Tooltips} from './components/Help.tsx'
+import {Hint} from './components/Hint.tsx'
 import {Guide,guideTab,guideNamesScene,remember,readGuide} from './components/Guide.tsx'
 import {cycleBeats,retime,fresh,armsReturn,nextStart} from './engine/rhythm.ts'
 import {Projector} from './components/Projector.tsx'
@@ -36,7 +36,7 @@ import {findSound,savedSounds,watchSounds} from './engine/soundLibrary.ts'
 import type {KnobTarget,MidiAccess,MidiLink} from './engine/midi.ts'
 import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Handles,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
+import {ArtEditor,Handles,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
 import {Loading,useModule} from './lazy.ts'
 
 export default function App(){

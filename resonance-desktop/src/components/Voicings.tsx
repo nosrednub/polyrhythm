@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {keys,scales,type Score,type Voicing} from '../engine/score.ts'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {invert} from '../engine/chords.ts'
 
 export function withoutChord(s:Score,i:number){

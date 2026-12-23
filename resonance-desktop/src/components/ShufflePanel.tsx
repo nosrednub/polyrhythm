@@ -3,7 +3,7 @@ import {moods} from '../engine/discovery.ts'
 import {maxArtLayers} from '../engine/art.ts'
 import {arrangements,customised,fewestNotes,lendsRhythm,mostNotes,shuffleDefaults,type ShuffleSettings} from '../engine/shuffle.ts'
 import {keys,maxVoices,type Score} from '../engine/score.ts'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {OpenDiscovery} from './OpenDiscovery.tsx'
 import type {Link} from '../engine/share.ts'
 
