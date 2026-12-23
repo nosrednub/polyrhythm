@@ -32,6 +32,8 @@ try{
     const rows=[]
     for(const scene of ['Long Arc','Celestial Clockwork'])for(const view of views)for(const voices of [30,60,88])
       rows.push(await page.evaluate(o=>window.measure(o),{scene,view,voices}))
+    // Seeds with Seed spirals: arms, meetings and the bass's ring on top of the head.
+    if(!only||only==='Seeds')for(const scene of ['Long Arc','Celestial Clockwork'])for(const voices of [30,88])rows.push({...await page.evaluate(o=>window.measure(o),{scene,view:'Seeds',voices,spirals:true}),spirals:true})
     // Angle meetings search every pair of voices: the costliest trigger at 88.
     if(!only||only==='Orbits')for(const voices of [30,88])rows.push(await page.evaluate(o=>window.measure(o),{scene:'Celestial Clockwork',view:'Orbits',voices,trigger:'Angle'}))
     console.log(`# ${name}: drawing ms per frame (CPU ${throttle}x)`)

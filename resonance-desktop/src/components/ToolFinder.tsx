@@ -26,7 +26,7 @@ export const entries=[
   // MIDI (Mix → MIDI): a keyboard or controller in, notes out to a DAW. All but Connect MIDI and DAW setup show once connected.
   ...tools('Mix','Connect MIDI|MIDI input|Keyboard sound|Record chords|Play chords into scene|Add to progression|Replace progression|Undo chord|Knobs and faders|MIDI output|Note routing|Keep chord bed|MIDI clock|MIDI channels|First channel|Chord bed channel|Panic|DAW setup'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains|Detail'),
-  ...tools('Visuals','View|Orbit flattening|Copies share rings','Individual voices'),
+  ...tools('Visuals','View|Orbit flattening|Copies share rings|Seed spirals','Individual voices'),
   ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Camera tilt|Camera turn|Zoom|3D depth|Reset camera','Repeating groups'),
   // Conversation (Conversation.tsx): the iris, the voice, its parts and its view.
   ...tools('Rhythm','Rings|Ring turns|Agreement|Ticks|Tick level|Context length|Phrase length','Conversation'),
@@ -150,6 +150,7 @@ export const aliases:Record<string,string>={
   'Note order':'arpeggio melody ascending descending','3D':'camera rotate orbit tilt perspective angle view from above turn spin depth',
   'Chains':'chain strand necklace thread string together join connect line through group spiral',
   'Copies share rings':'symmetry symmetric even arms equal radius same lanes rods strings copied groups lopsided staircase rotations line up',
+  'Seed spirals':'sunflower seeds spiral arms parastichy fibonacci glow light pulse wave ring dim fade newest growth front alive',
   'Pitch layout':'low notes inside high notes outside order lanes pitch position inner outer pendulum length left right speed order fastest slowest rod order rods wave',
   'Melody shape':'scale steps chord arpeggio pentatonic ordered notes logical order distinct pitches jumping random',
   'Bass currents':'background animation','Air':'noise texture',

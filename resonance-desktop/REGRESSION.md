@@ -344,6 +344,16 @@ A deliberate addition. Seeds is a ninth Individual-voices view (`view: 'Seeds'`)
 - **Drawing limits.** A head holds at most 3000 seeds (`seedCap` in lanes.ts). Past that each voice's run shrinks in proportion and a seed takes more than a turn. The layout depends on the scene only, never on Detail.
 - **Calm bar** 100 for Sunflower (`seeds.test.mjs` and the preset loop in `musicality.test.mjs`).
 
+## Seed spirals, and Sunflower turns it on (2026-12-23)
+
+A deliberate addition, from the user's note that once the head is full there is little clear to watch. Seed spirals is a new Visuals switch (`seedSpirals`, optional) for the Seeds view: each melody strike lights the spiral arm through its seed, two voices that strike together light the way between them to where their spirals cross, each bass strike sends a ring out from the centre, and settled seeds dim to a floor so each run's newest seeds read clearest, until the reunion lights the whole head.
+
+- **Built-in preset change.** Sunflower now saves `seedSpirals: true`. Its music, timing and seeds are unchanged; only its drawing changes. A Sunflower saved before this keeps the old look until Seed spirals is turned on.
+- **Saved scenes.** Absent or off draws exactly as before (`seeds.test.mjs` compares every drawing call). Backups validate the field; Keep look carries it. Older versions ignore it.
+- **Discovery, Randomize and New scene unchanged.** None of them set it, so every number recalls the same.
+- **Tests adjusted, each keeping its purpose:** the Seeds arc-count test draws Sunflower with Seed spirals off, as the plain look it pins.
+- **Detail** caps the arms lit at once (10, 10, 5, 2) and the meetings drawn (3, 3, 2, 1). `scripts/frames.mjs` measures Seeds with Seed spirals on too.
+
 ## New view and built-in preset: Plate, Singing Sand (2026-12-22)
 
 A deliberate addition. Plate is an eighth Individual-voices view (`view: 'Plate'`): each voice is a small wheel at the edge of a square plate and rings one of its standing-wave patterns, and sand gathers on the patterns' nodal lines. Singing Sand is appended after Pendulum Garden, so every existing preset keeps its place and data. Notes: [docs/compositions/singing-sand.md](../docs/compositions/singing-sand.md).

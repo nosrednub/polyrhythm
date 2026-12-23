@@ -440,7 +440,12 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       {pens&&<PenVisuals score={s} change={change}/>}
       {!grouped&&!special&&<><strong {...section('Views')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
         <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option><option>Seeds</option>
-      </select></label></>}
+      </select></label>
+      {/* Seed spirals: drawing only, the Seeds view. */}
+      <div className="row"><button aria-pressed={!!s.seedSpirals} onClick={()=>change({seedSpirals:s.seedSpirals?undefined:true})}>Seed spirals</button></div>
+      <p>{s.view!=='Seeds'?'Seed spirals lights the spirals of the Seeds view. Choose Seeds to see it.'
+        :s.seedSpirals?'Each strike lights the spiral through its seed, the bass sends a ring out from the centre, and settled seeds dim, so the newest read clearest. The whole head lights again when the voices meet.'
+        :'Turn on to light the spiral through each new seed, send a ring out with each bass note, and dim settled seeds so the newest read clearest.'} Only the drawing changes.</p></>}
       {!special&&<><hr/><strong {...section('Camera & depth')}>Camera & depth</strong></>}
       {special?null:grouped?<>
         <div className="pair">
