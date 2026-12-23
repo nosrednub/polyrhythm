@@ -23,7 +23,7 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 When you add or change a user-facing control, in the same change:
 
 1. Add or update its feature block below (or add a name to an existing block's `find:` line).
-2. Add a Find a tool entry (and aliases) in `src/components/ToolFinder.tsx`.
+2. Add a Find a tool entry (and aliases) in `src/components/ToolFinder.tsx` (the index; the field itself is `Finder.tsx`).
 3. Add a Help tip in `src/components/Help.tsx` (the `tips` table, keyed by the control's help name).
 4. Update the Guide (`src/components/Guide.tsx`) if a step describes that area.
 5. Add or move a test and list it on a `test:` line.
@@ -45,7 +45,7 @@ Format (machine-read; keep it exact):
 
 **Find a tool** is the search field at the top of the window (header, between Undo/Redo and the header tools; the same place on phones). Press **/** anywhere outside a text field to focus it. Type a control's name or plain words ("slower", "fewer notes", "camera", "bass"); arrow keys move through the results, Enter or a click opens one, Escape closes the list. It never changes the scene: it only opens the right tab or panel, expands the right section, scrolls the control into view, focuses it and flashes it. The user asked for it to be kept and documented; treat it as a core feature.
 
-How an entry reaches its control (`src/components/ToolFinder.tsx`):
+How an entry reaches its control (the index in `src/components/ToolFinder.tsx`, the field and its routing in `src/components/Finder.tsx`; the index loads just after the studio first draws, and a result waits for a panel that loads on first use to draw before it focuses):
 
 - **Entries** are `tools(tab, 'Name|Name|…', family?)` calls in the `entries` array. `tab` is the editor tab (Feel, Rhythm, Parts, Music, Mix, Visuals), `Design` (the shape properties Edit shapes opens in the editor), `Library` (the Library in the scene rail, the Scene panel on phones), `Scene` (anywhere in the scene rail: the Composition menu, saving, favorites, backups and the Layers list), `Shuffle` (the header tools, Undo and Redo, and the Shuffle options panel), `Stage` (the transport under the stage and the Speed menu above it) or `Panels` (the side panel tabs at the stage corners; the dock on phones). Parts was the Layers tab until 2026-12-22: `tabWords` adds plain words for a whole tab ("layers", "layers tab" find every Parts entry), and the renamed entries keep their old names as aliases.
 - **Matching a control.** In an editor tab the finder looks in the editor (`aside`) for `[data-help="Name"]` (the `?` of a `<Hint name="Name"/>` inside the control's label, dial or row), then for a button or `<summary>` whose text is exactly the name. Library entries look inside `.library` and Scene entries in the whole `.sceneRail`, also matching `data-tool`; both skip disabled matches, except an entry with an `unavailable` note (Delete shape, Send back, Bring forward in Layers). Shuffle entries look for `[data-tool="Name"]` anywhere. So an entry's name must equal its Hint name, its button text or its `data-tool`.
@@ -1348,6 +1348,17 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - where: Chrome/Edge Install, Safari Add to Home Screen
 - does: The production build is an installable web app with a precached service worker that works offline.
 - test: mobile.browser.mjs :: the production build is an installable web app that works offline
+- test: studio.browser.mjs :: the built studio reopens offline, and its first-use panels and Shuffle still load
+- test: bundle.test.mjs :: the service worker precaches every chunk, so the app opens offline
+
+### FAST-START · Fast first load
+- where: every device; most noticeable on a phone on a slow network
+- does: The stage, transport, Feel, the editor tabs, Layers and the Guide come in the first download; Find a tool's index, Help tips, Shuffle and Randomize with every Discovery version, New scene, share links, MIDI, the Library, Recorder, Night mode, Sound designer, Harmony walk, the shape editor and the Conversation and Harmonograph editors load just after, or on first use, with a quiet placeholder meanwhile (`src/lazy.ts`, `src/parts.tsx`).
+- test: bundle.test.mjs :: the first download stays under its budget
+- test: bundle.test.mjs :: panels and engines that load on first use stay out of the first download
+- test: bundle.test.mjs :: the moods the startup code knows are Discovery’s own
+- test: studio.browser.mjs :: panels that load on first use open and render: Sound designer, Harmony walk, MIDI, New scene, Night, Recorder, Library, Shuffle options
+- test: studio.browser.mjs :: a first click waits for its part: Shuffle says Loading… once, and Find a tool focuses inside a panel still loading
 
 ### PLAYER · Portable player
 - where: https://nosrednub.com/resonance/player.html and `Resonance-Player.html`

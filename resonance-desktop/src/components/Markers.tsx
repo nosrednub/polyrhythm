@@ -3,7 +3,7 @@ import {markerPositions,figureDefaults,pointCounts,pointLayout,pointsNow,withPoi
 import {calm} from '../engine/musicality.ts'
 import type {Score} from '../engine/score.ts'
 import {gateCount,lapPointCounts} from '../engine/ensemble.ts'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {Dial} from './Dial.tsx'
 
 // Rotated points can fall between whole percents: show one decimal.

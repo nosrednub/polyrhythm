@@ -1,0 +1,36 @@
+// The parts of the studio that load on first use (lazy.ts). The stage, transport, Feel, the editor
+// tabs, Layers, Find a tool and the Guide stay in the first download; tests/bundle.test.mjs checks
+// that the modules below do not.
+import {once,part,Loading} from './lazy.ts'
+
+// Engines: share links (and the full-scene codec), Shuffle and Randomize (with every Discovery
+// version), New scene, MIDI.
+export const loadShare=once(()=>import('./engine/share.ts'))
+export const loadShuffle=once(()=>import('./engine/shuffle.ts'))
+export const loadCreate=once(()=>import('./engine/create.ts'))
+export const loadMidi=once(()=>import('./engine/midi.ts'))
+
+// Find a tool's index (the field is in the first download, Finder.tsx).
+export const loadFinder=once(()=>import('./components/ToolFinder.tsx'))
+// Tips for every control (the table of tips is large): they start loading as the studio first draws.
+export const Tooltips=part(once(()=>import('./components/Help.tsx')),m=>m.Tooltips,()=>null)
+// Panels.
+export const Library=part(once(()=>import('./components/Library.tsx')),m=>m.Library,()=><div className="library" data-loading="">
+  <div className="libraryActions"><button disabled>Share</button><button className="star" disabled>☆ Favorite</button></div>
+  <Loading label="Library"/></div>)
+export const ShufflePanel=part(once(()=>import('./components/ShufflePanel.tsx')),m=>m.ShufflePanel,()=><div className="panel shufflePanel"><Loading label="Shuffle options"/></div>)
+export const Recorder=part(once(()=>import('./components/Recorder.tsx')),m=>m.Recorder,()=><div className="recorder" data-loading=""><button data-tool="Record" disabled>● Record</button></div>)
+export const Night=part(once(()=>import('./components/Night.tsx')),m=>m.Night,()=><div className="nightSheet" role="dialog" aria-label="Night mode"><Loading label="Night mode"/></div>)
+export const Maker=part(once(()=>import('./components/Maker.tsx')),m=>m.Maker,()=><Loading label="New scene"/>)
+export const Midi=part(once(()=>import('./components/Midi.tsx')),m=>m.Midi,()=><><hr/><Loading label="MIDI"/></>)
+const art=once(()=>import('./components/ArtEditor.tsx'))
+export const ArtEditor=part(art,m=>m.ArtEditor,()=><Loading label="Shape"/>)
+export const Handles=part(art,m=>m.Handles,()=>null)
+export const Pen=part(art,m=>m.Pen,()=>null)
+export const SoundDesigner=part(once(()=>import('./components/SoundDesigner.tsx')),m=>m.SoundDesigner,()=><Loading label="Sound designer"/>)
+export const HarmonyWalk=part(once(()=>import('./components/HarmonyWalk.tsx')),m=>m.HarmonyWalk,()=><Loading label="Harmony walk"/>)
+// Conversation and Harmonograph scenes' own editors.
+const talk=once(()=>import('./components/Conversation.tsx'))
+export const TalkRhythm=part(talk,m=>m.TalkRhythm),TalkMusic=part(talk,m=>m.TalkMusic),TalkVisuals=part(talk,m=>m.TalkVisuals),TalkParts=part(talk,m=>m.TalkParts)
+const pens=once(()=>import('./components/Harmonograph.tsx'))
+export const PenRhythm=part(pens,m=>m.PenRhythm),PenMusic=part(pens,m=>m.PenMusic),PenVisuals=part(pens,m=>m.PenVisuals),PenParts=part(pens,m=>m.PenParts)

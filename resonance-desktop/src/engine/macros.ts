@@ -18,7 +18,7 @@
 import {maxPlaybackSpeed,playbackBpm,speedLabel,timeLabel,clearMix,type Layer,type Score} from './score.ts'
 import {cycleBeats,rate} from './rhythm.ts'
 import type {Ensemble} from './ensemble.ts'
-import {moods as discoveryMoods} from './discovery.ts'
+import {moodNames as discoveryMoods} from './moods.ts'
 import {canonVoices} from './iris.ts'
 import {maxPens} from './pendulum.ts'
 

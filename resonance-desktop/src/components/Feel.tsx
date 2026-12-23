@@ -1,6 +1,6 @@
 import {useRef} from 'react'
 import {Dial} from './Dial.tsx'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {applyFeel,feelDials,feelInfo,feelMoodNames,feelStatus,readFeel,type FeelDial,type FeelMood} from '../engine/macros.ts'
 import type {Score} from '../engine/score.ts'
 

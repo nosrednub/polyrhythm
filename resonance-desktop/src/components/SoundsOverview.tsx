@@ -10,7 +10,7 @@ import {talkPartDefaults} from '../engine/iris.ts'
 import {penPartDefaults} from '../engine/pendulum.ts'
 import {bassPatches,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 
 type Group={name:string;members:number[]}
 // Voice groups of a clean ladder; otherwise the voices by role.

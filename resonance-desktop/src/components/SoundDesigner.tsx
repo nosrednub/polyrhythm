@@ -8,7 +8,7 @@ import {cleanSound,isSoundRef,newSoundId,readSound,soundDials,soundExciters,soun
 import {mergeSounds,savedSounds,soundsFull,storeSounds} from '../engine/soundLibrary.ts'
 import {download} from '../engine/capture.ts'
 import {Dial} from './Dial.tsx'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {SoundsContext} from './InstrumentOptions.tsx'
 import {instrumentUse,instrumentUseText,useAsInstrument} from '../engine/inherit.ts'
 

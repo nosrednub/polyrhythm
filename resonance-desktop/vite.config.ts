@@ -20,4 +20,5 @@ function serviceWorker():Plugin{
         .replace('__FILES__',JSON.stringify(files)))
     }}
 }
-export default defineConfig({base:'./',build:{target:'es2022'},plugins:[serviceWorker()]})
+// The first download is held under its budget by tests/bundle.test.mjs (src/parts.tsx loads the rest on first use).
+export default defineConfig({base:'./',build:{target:'es2022',chunkSizeWarningLimit:660},plugins:[serviceWorker()]})

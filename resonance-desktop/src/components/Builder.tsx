@@ -1,6 +1,6 @@
 import {clocks,ensembleDefaults,motions,orders,paths,pointBudget,population,strikeLines,textures,type Ensemble} from '../engine/ensemble.ts'
 import {effectiveSpeed,timeLabel,type Score} from '../engine/score.ts'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {Dial} from './Dial.tsx'
 
 // A chord span outside a menu's fractions (a discovery's bass clock, an older

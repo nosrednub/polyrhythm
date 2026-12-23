@@ -1,4 +1,4 @@
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {useRef} from 'react'
 
 // help is the tip and Find a tool id when it differs from the visible label.

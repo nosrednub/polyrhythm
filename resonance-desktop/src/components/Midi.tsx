@@ -1,5 +1,5 @@
 import {useContext,useEffect,useState} from 'react'
-import {Hint} from './Help.tsx'
+import {Hint} from './Hint.tsx'
 import {section} from './Jump.tsx'
 import {InstrumentSelect,SoundsContext,nameOf} from './InstrumentOptions.tsx'
 import {voicingName,type Score} from '../engine/score.ts'

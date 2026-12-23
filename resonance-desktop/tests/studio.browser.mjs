@@ -3,8 +3,10 @@
 import {test,before,after} from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
-import {readFileSync} from 'node:fs'
-import {createServer} from 'vite'
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {build,createServer,preview} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {fresh,phase,nextStart,startPlan,crossings,cycleBeats} from '../src/engine/rhythm.ts'
 import {voiceLanes,laneLocal} from '../src/visualizers/lanes.ts'
@@ -3916,4 +3918,117 @@ test('Every sound in this scene: a row per group, part, pen and shape; one menu 
   await click('Parts')
   await page.getByRole('combobox',{name:'Harmonograph part',exact:true}).selectOption('0')
   assert.equal(await page.getByRole('combobox',{name:'Part instrument',exact:true}).inputValue(),'Harp')
+})
+// Code split (src/lazy.ts, src/parts.tsx): rarely used panels load on first use. Each opens and draws
+// its own controls, with no placeholder or load failure left behind.
+test('panels that load on first use open and render: Sound designer, Harmony walk, MIDI, New scene, Night, Recorder, Library, Shuffle options',async t=>{
+  const {page,click,button}=await studio(t,'Low Tide')
+  const settled=async()=>{
+    await page.waitForFunction(()=>!document.querySelector('[data-loading]'))
+    assert.equal(await page.locator('.lazyFailed').count(),0,'a part failed to load')
+  }
+  await click('Music')
+  await page.locator('summary').filter({hasText:'Sound designer'}).click()
+  await page.locator('.soundDesigner [data-help="Your sounds"]').waitFor()
+  await page.locator('summary').filter({hasText:'Harmony walk'}).click()
+  await page.locator('details[open]').filter({has:page.locator('summary',{hasText:'Harmony walk'})}).locator('button').first().waitFor()
+  await click('Mix')
+  await button('Connect MIDI').waitFor()
+  await settled()
+  await page.locator('[data-tool="Record"]').click()
+  await page.locator('.recorder .panel').getByText('Studio capture').waitFor()
+  await button('Close recorder').click()
+  await click('Night mode')
+  await page.getByRole('dialog',{name:'Night mode'}).getByRole('button',{name:'Wind down',exact:true}).waitFor()
+  await click('Night mode')
+  await button('Shuffle options').click()
+  await page.locator('.shufflePanel').getByRole('textbox',{name:'Open discovery number'}).waitFor()
+  await button('Shuffle options').click()
+  await page.locator('.library summary').filter({hasText:/^Library \(\d+\)$/}).waitFor()
+  await button('New scene').click()
+  await page.locator('aside .maker').first().waitFor()
+  await settled()
+  await page.locator('aside').getByRole('button',{name:'Cancel',exact:true}).click()
+  await page.locator('aside .maker').first().waitFor({state:'detached'})
+})
+// The first use of a part that has not arrived yet (a slow network): its module is held back here
+// until released, with no timers. Shuffle says Loading… and runs once, after it arrives; Find a
+// tool waits for the panel to draw, shows no wrong note meanwhile, then focuses its control.
+test('a first click waits for its part: Shuffle says Loading… once, and Find a tool focuses inside a panel still loading',async t=>{
+  const page=await browser.newPage({viewport:{width:1440,height:940}})
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  page.setDefaultTimeout(2500)
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  const gates={}
+  for(const path of ['/src/engine/shuffle.ts','/src/components/SoundDesigner.tsx']){
+    let open
+    const gate=new Promise(done=>open=done)
+    gates[path]=open
+    await page.route(url=>url.pathname===path,async route=>{await gate;await route.continue()})
+  }
+  await page.goto(server.resolvedUrls.local[0])
+  await page.getByRole('button',{name:'Skip',exact:true}).click()
+  const status=page.locator('section>[role=status]')
+  const before=await page.locator('h1').innerText()
+  await page.getByRole('button',{name:'Shuffle',exact:true}).click()
+  await status.filter({hasText:/^Loading…$/}).waitFor()
+  // A second press while it waits adds nothing: one scene opens, so Back leads to the first.
+  await page.getByRole('button',{name:'Shuffle',exact:true}).click()
+  gates['/src/engine/shuffle.ts']()
+  await status.filter({hasText:/^Loaded /}).waitFor()
+  assert.notEqual(await page.locator('h1').innerText(),before)
+  await page.getByRole('button',{name:'Back to previous scene'}).click()
+  await page.locator('h1').filter({hasText:before}).waitFor()
+  assert.equal(await page.getByRole('button',{name:'Back to previous scene'}).isDisabled(),true)
+  // Find a tool → Your sounds, inside the Sound designer, whose module is still held.
+  const finder=page.getByRole('searchbox',{name:'Find a tool'})
+  await finder.fill('Your sounds')
+  await page.locator('.finder .results button').filter({hasText:/^Your sounds/}).first().waitFor()
+  await finder.press('Enter')
+  await page.locator('aside [data-loading]').waitFor()
+  assert.equal(await page.locator('.finderTip').count(),0,'no note while the panel loads')
+  gates['/src/components/SoundDesigner.tsx']()
+  await page.waitForFunction(()=>!!document.activeElement?.closest('label')?.querySelector('[data-help="Your sounds"]'))
+  assert.equal(await page.locator('.finderTip').count(),0,'no prerequisite note once it has drawn')
+  assert.equal(await page.locator('details.soundDesigner').getAttribute('open'),'')
+})
+// Offline (scripts/sw.js): the built app, once loaded, reopens with no network, and the parts that load
+// on first use come from the service worker's cache. Only a production build registers the worker.
+test('the built studio reopens offline, and its first-use panels and Shuffle still load',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'resonance-offline-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  // The dev server set NODE_ENV to development for this process; a production build needs it back.
+  const env=process.env.NODE_ENV
+  process.env.NODE_ENV='production'
+  try{await build({logLevel:'silent',mode:'production',build:{outDir:dir,emptyOutDir:true}})}
+  finally{if(env===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=env}
+  const site=await preview({logLevel:'silent',build:{outDir:dir},preview:{host:'127.0.0.1',port:0,strictPort:false}})
+  let closed=false
+  t.after(async()=>{if(!closed)await new Promise(done=>site.httpServer.close(()=>done()))})
+  const context=await browser.newContext({viewport:{width:1440,height:940}})
+  const page=await context.newPage()
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  page.setDefaultTimeout(10000)
+  t.after(async()=>{await context.close();assert.deepEqual(errors,[])})
+  await page.goto(site.resolvedUrls.local[0])
+  await page.waitForFunction(()=>!!navigator.serviceWorker?.controller)
+  // Every file the worker lists is in its cache before it takes control.
+  const cached=await page.evaluate(async()=>{const keys=await caches.keys();const c=await caches.open(keys.find(k=>k.startsWith('resonance-')));return (await c.keys()).length})
+  assert.ok(cached>10,'the worker cached the split studio ('+cached+' files)')
+  // No server at all now: everything must come from the cache.
+  await new Promise(done=>site.httpServer.close(()=>done()));closed=true
+  await context.setOffline(true)
+  await page.reload()
+  await page.getByRole('button',{name:'Skip',exact:true}).click()
+  await page.locator('footer .play').waitFor()
+  const before=await page.locator('h1').innerText()
+  await page.getByRole('button',{name:'Shuffle',exact:true}).click()
+  await page.waitForFunction(name=>document.querySelector('h1')?.textContent!==name,before)
+  await page.locator('nav').getByRole('button',{name:'Music',exact:true}).click()
+  await page.locator('summary').filter({hasText:'Sound designer'}).waitFor()
+  await page.getByRole('button',{name:'Night mode',exact:true}).click()
+  await page.getByRole('dialog',{name:'Night mode'}).getByRole('button',{name:'Wind down',exact:true}).waitFor()
+  assert.equal(await page.locator('.lazyFailed').count(),0)
 })
