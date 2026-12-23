@@ -69,7 +69,7 @@ export function makeScore(name:string) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'|'Seeds'|'Epicycles'|'Orrery'|'Moiré'
+export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Cascade'|'Spokes'|'Plate'|'Seeds'|'Epicycles'|'Orrery'|'Moiré'|'Billiards'
 // Orrery (Visuals): which planets the woven lines join, and how long the lines stay. Absent:
 // Neighbours and Whole cycle. Drawing only.
 export const orreryWeaves=['Neighbours','All pairs','With the outermost','Off'] as const
@@ -178,8 +178,9 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // (default 60). Absent: the defaults. Once a turn, absent or 0 keeping the
   // plain gate: tilt (Orbits), wave (Ripples), terraces (Cascade) and breath
   // (Spokes) in degrees of a turn for the slowest voice or last group; knot
-  // (Lissajous) the figure ratio's a, 2 to 5 (a:a−1). Other triggers ignore it.
-  figure?:{bell?:number;bow?:number;tilt?:number;wave?:number;terraces?:number;breath?:number;knot?:number}
+  // (Lissajous) the figure ratio's a, 2 to 5 (a:a−1); slope (Billiards) the
+  // family of slopes p:q, stored as p + q (slopeFamilies). Other triggers ignore it.
+  figure?:{bell?:number;bow?:number;tilt?:number;wave?:number;terraces?:number;breath?:number;knot?:number;slope?:number}
   // Scale follows chord (Music, individual voices): each custom chord brings its own scale (chordMode), so melody voices and a voice ladder's tensions follow chords that leave the key (Harmony walk). Absent: the scene's scale, as before.
   scaleFollowsChord?:boolean
   // Orrery (Visuals, on the Orrery view): the weave's pairs and fade (orreryWeaves, orreryFades). Absent: the defaults.
@@ -376,6 +377,8 @@ export const presets:Score[] = [
   resonantChain(),
   silk(),
   rosette(),
+  cornerToCorner(),
+  carom(),
   groundInGMinorScene(),
   brokenChordsScene(),
   preludeInCScene()
@@ -437,7 +440,7 @@ function sunflower():Score{
   })
   return s
 }
-// What the Orrery and Moiré pieces share (each may override any of it): a 4-minute cycle at 30 bpm in a major key, five chords a cycle
+// What the Orrery, Moiré and Billiards pieces share (each may override any of it): a 4-minute cycle at 30 bpm in a major key, five chords a cycle
 // led by a Bowed bass, calm and clear (no chaos), one long, spacious mix and the same light.
 function orreryPiece(name:string,own:Partial<Score>,groups:LadderGroup[]):Score{
   const s=grouped(preset(name,{view:'Orrery',seconds:240,bpm:30,scale:'Major',octave:3,blend:0,chaos:0,harmony:100,chordSpan:1/5,
@@ -524,6 +527,32 @@ function rosette():Score{
   s.layers.forEach((l,i)=>{
     if(i===1)Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
     else if(i&&i<count){const k=i-2,v=k<3;Object.assign(l,{turns:[16,15,13,12,10,9][k],sound:v?'Vibraphone':'Celesta',volume:v?46-k:34-(k-3),pan:Math.round(45*Math.sin(k*2.39996))})}
+  })
+  return s
+}
+// Corner to Corner (docs/compositions/billiards.md), on Billiards: six balls at 2:3, every other one
+// mirrored, each a circuit fewer than the one inside it: 8 down to 3 circuits of 8 turns in 4 minutes.
+// - The lap has two against three in it six times over, at six speeds; all are home once, at the reunion.
+// - A Warm Bass conducts on 6 turns, a chord every 40 s; a Soft Pad breathes on 12.
+// - E major, I vi IV I ii V, bass-led: Vibraphone chord tones inside, Glass Bell steps outside.
+function cornerToCorner():Score{
+  return billiardsPiece('Corner to Corner',{root:4,sound:'Vibraphone',palette:'Aurora',progression:[0,5,3,0,1,4],chordSpan:1/6,resonance:58,stars:18,figure:{slope:5}},
+    [6,12],[64,56,48,40,32,24],['Vibraphone','Glass Bell'],3)
+}
+// Carom (docs/compositions/billiards.md), on Billiards: four balls at 3:4 and 2:5, on 6, 5, 4 and 3
+// circuits of 12 turns: slower, wider, the two cross-rhythms side by side.
+// - A Drawbar Organ conducts on 4 turns, a chord a minute; Low Strings breathe on 12.
+// - G major, I iii IV V, bass-led: Harp inside, Celesta outside.
+function carom():Score{
+  return billiardsPiece('Carom',{root:7,sound:'Harp',palette:'Ember',progression:[0,2,3,4],chordSpan:1/4,bassSound:'Low strings',resonance:54,stars:26,figure:{slope:7}},
+    [4,12],[72,60,48,36],['Harp','Celesta'],2,['Drawbar Organ','Low Strings'])
+}
+// Both: two bass voices, then a ball for each of runs, the first `inner` of them on sounds[0].
+function billiardsPiece(name:string,own:Partial<Score>,low:[number,number],runs:number[],sounds:[Instrument,Instrument],inner:number,lows:[Instrument,Instrument]=['Warm Bass','Soft Pad']):Score{
+  const s=orreryPiece(name,{view:'Billiards',trigger:'View',count:2+runs.length,...own},[bass(2),arpeggio(runs.length)])
+  s.layers.forEach((l,i)=>{
+    if(i<2)Object.assign(l,{turns:low[i],sound:lows[i],volume:i?42:60,pan:0})
+    else if(i<s.count){const k=i-2,deep=k<inner;Object.assign(l,{turns:runs[k],sound:sounds[deep?0:1],volume:deep?46-k:36-(k-inner),pan:Math.round(45*Math.sin(k*2.39996))})}
   })
   return s
 }

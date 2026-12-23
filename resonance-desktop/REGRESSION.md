@@ -329,6 +329,15 @@ A deliberate addition. Harmonograph is a fourth arrangement beside Individual vo
 - **README** has a new screenshot, `docs/screenshots/pendulum-garden.jpg` (`npm run screenshots -- pendulum-garden`).
 - **Portable player.** `scripts/player.mjs` bundles the new modules; the committed `Resonance-Player.html` is rebuilt by CI.
 
+## New view, figure and built-in presets: Billiards, Slope, Corner to Corner, Carom (2026-12-23)
+
+A deliberate addition; nothing existing changes. Notes: [docs/compositions/billiards.md](../docs/compositions/billiards.md).
+
+- **Timing.** On Billiards every trigger strikes as on Orbits (the Plate pins hold), except View rhythm with the new optional `figure.slope`. Absent, View rhythm keeps the plain gate. Choosing View rhythm now also writes `slope: 5` (2:3), which only Billiards reads. No fixture changed.
+- **Saved scenes.** `figure.slope` is 5, 7, 8 or 9: the p + q of a family (`slopeFamilies` in rhythm.ts). Older versions reject the view and the field.
+- **Discovery, Randomize and New scene** never draw Billiards (`everyView` only).
+- **Presets.** The two scenes sit after Rosette and before the Pieces presets, which move two places down the menu. `pieces.test.mjs` and `moire.test.mjs` pin the new order, and `musicality.test.mjs` counts 15 presets with voice groups.
+
 ## New view and built-in presets: Moiré, Silk, Rosette (2026-12-23)
 
 A deliberate addition. Moiré is a twelfth Individual-voices view (`view: 'Moiré'`): each melody voice turns a fine grating as it circles on Orbits' rings, and the interference of neighbouring gratings glows as large, slow shapes that clear as the voices meet. Silk and Rosette are inserted after Resonant Chain and before Ground in G Minor, so every existing preset keeps its data; the three Pieces presets move two places down the menu. Notes: [docs/compositions/moire.md](../docs/compositions/moire.md).
