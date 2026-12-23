@@ -11,21 +11,16 @@ import {detailCaps} from './detail.ts'
 // function of the scene and the beat (the strikes come from crossings(), as the audio's do), so
 // seeking, recording and captures draw the same frame. Drawing only: timing never reads it.
 
-// Modes by pitch on the plate, in four families, each by m² + n² (a plate's frequency rises
-// with it, so higher notes draw more intricate figures). The sum with m + n even comes first:
-// every one of its figures, and every sum of them, is mirrored across both diagonals, so the
-// figures the voices make together keep the plate's symmetry. Then the difference with m + n
-// even, then the odd ones (scenes of more than 36 voices reach them). lanes.ts gives the
-// bass the first modes and the melody the next, in lane order.
+// The plate's 36 modes, by m² + n² (a plate's frequency rises with it, so higher notes draw
+// more intricate figures): the sum form with m < n ≤ 12 and m + n even. Every one of these
+// figures, and every sum of them, is mirrored across both diagonals, so the figures the
+// voices make together keep the plate's symmetry. lanes.ts gives the bass the first modes and
+// the melody the next, in lane order; past 36 voices neighbouring voices share a mode.
 const plateTop=12,plateCols=plateTop+1
 export const plateModes:[number,number,number][]=(()=>{
-  const family:[number,number][]=[[1,0],[-1,0],[1,1],[-1,1]],out:[number,number,number][]=[]
-  for(const [sign,odd] of family){
-    const list:[number,number,number][]=[]
-    for(let n=1;n<=plateTop;n++)for(let m=0;m<n;m++)if((m+n)%2===odd)list.push([m,n,sign])
-    out.push(...list.sort((a,b)=>a[0]*a[0]+a[1]*a[1]-b[0]*b[0]-b[1]*b[1]||a[0]-b[0]))
-  }
-  return out
+  const out:[number,number,number][]=[]
+  for(let n=1;n<=plateTop;n++)for(let m=n%2;m<n;m+=2)out.push([m,n,1])
+  return out.sort((a,b)=>a[0]*a[0]+a[1]*a[1]-b[0]*b[0]-b[1]*b[1]||a[0]-b[0])
 })()
 // A mode's value and slope at a point of the unit square.
 export function plateValue(k:number,x:number,y:number){
@@ -62,13 +57,14 @@ export function plateTail(s:Score){return Math.min(8,Math.max(1.2,s.release/1000
 // The strikes that ring the plate: when, which voice, how hard (as the stage's impacts read it).
 export interface PlateHit {i:number;beat:number;force:number}
 export function plateHits(s:Score,from:number,to:number):PlateHit[]{
-  return crossings(s,Math.max(0,from),to).map(h=>({i:h.i,beat:h.beat,force:Math.min(1,note(s,h.i,h.k,h.beat).velocity*s.layers[h.i].volume/65)}))
+  // A silent voice (level 0) does not ring the plate.
+  return crossings(s,Math.max(0,from),to).map(h=>({i:h.i,beat:h.beat,force:Math.min(1,note(s,h.i,h.k,h.beat).velocity*s.layers[h.i].volume/65)})).filter(h=>h.force>0)
 }
 // A window of strikes kept between frames: everything from five tails back to a little ahead.
 export interface PlateCache {source:unknown;from:number;to:number;hits:PlateHit[]}
 export function plateRecent(s:Score,b:number,cache:PlateCache|undefined,source:unknown):PlateCache{
   const spb=playbackBpm(s)/60,back=5*plateTail(s)*spb
-  if(cache&&cache.source===source&&b-back>=cache.from&&b<=cache.to)return cache
+  if(cache&&cache.source===source&&Math.max(0,b-back)>=cache.from&&b<=cache.to)return cache
   const from=Math.max(0,b-back*1.25),to=b+Math.max(back*.5,4*spb)
   return {source,from,to,hits:plateHits(s,from,to)}
 }

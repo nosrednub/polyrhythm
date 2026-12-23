@@ -364,6 +364,9 @@ export function spokeLanes(s:Score,w:number,h:number,R:number):Lane[]{
 
 // Plate: the square plate's half side, as a share of the stage radius R.
 export const plateSide=.78
+// Plate's modes (plate.ts plateModes): the bass and melody share them out in order, and past
+// that many places neighbouring places share a mode, so complexity still rises with pitch.
+const plateModeCount=36
 // Plate (plate.ts draws the sand): each voice is a small wheel just outside the plate's edge
 // and plays as it touches the plate at the play point, so timing is Orbits' own. The wheels go
 // evenly round the plate, clockwise from the top, in the order Spokes gives its arms (copies of
@@ -376,7 +379,8 @@ export function plateLanes(s:Score,w:number,h:number,R:number):Lane[]{
   const n=s.count,weights=bassWeights(s)??Array.from({length:n},()=>0)
   const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
   const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[b]-weights[a]||a-b)
-  const m=melody.length,nb=basses.length,{at}=ringSlots(s,melody,'Plate'),{angle}=armAngles(s,melody)
+  const m=melody.length,nb=basses.length,{at,rings}=ringSlots(s,melody,'Plate'),{angle}=armAngles(s,melody)
+  const places=nb+rings,mode=(q:number)=>places>plateModeCount?Math.floor(q*plateModeCount/places):q
   const H=R*plateSide,gap=R*.03,edge=H*.88,lanes:Lane[]=[]
   const blank=(bass:number):Lane=>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
     scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n)),slot:-1})
@@ -391,14 +395,14 @@ export function plateLanes(s:Score,w:number,h:number,R:number):Lane[]{
     const u=(place[j]+.125)%1,side=Math.floor(u*4),along=(u*4-side)*2-1,l=blank(0)
     // Top left to right, right top to bottom, bottom right to left, left bottom to top.
     const [x,y,nx,ny]=[[along*edge,-H,0,-1],[H,along*edge,1,0],[-along*edge,H,0,1],[-H,-along*edge,-1,0]][side]
-    Object.assign(l,{slot:at[j],mode:nb+at[j],r,ry:r,cx:x+nx*(gap+r),cy:y+ny*(gap+r),spoke:Math.atan2(-ny,-nx)})
+    Object.assign(l,{slot:at[j],mode:mode(nb+at[j]),r,ry:r,cx:x+nx*(gap+r),cy:y+ny*(gap+r),spoke:Math.atan2(-ny,-nx)})
     lanes[i]=l
   })
   basses.forEach((i,k)=>{
     const l=blank(weights[i]),big=R*(.045+.025*weights[i])
     // Corners in turn: lower left, upper right, lower right, upper left, then a little further out.
     const sx=[-1,1,1,-1][k%4],sy=[1,-1,1,-1][k%4],out=gap+big+(k>>2)*big*1.2
-    Object.assign(l,{mode:k,r:big,ry:big,cx:sx*(H+out/Math.SQRT2),cy:sy*(H+out/Math.SQRT2),spoke:Math.atan2(-sy,-sx)})
+    Object.assign(l,{mode:mode(k),r:big,ry:big,cx:sx*(H+out/Math.SQRT2),cy:sy*(H+out/Math.SQRT2),spoke:Math.atan2(-sy,-sx)})
     lanes[i]=l
   })
   return lanes

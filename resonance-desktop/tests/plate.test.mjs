@@ -58,10 +58,9 @@ test('Plate strikes as Orbits does under every Note trigger, for presets and Dis
 })
 
 test('Plate modes: the bass the simplest, the melody rising with pitch along each group, copies sharing a mode with Copies share rings',()=>{
-  // The first family: every figure, and every sum of them, is mirrored on both diagonals.
-  const first=plateModes.filter(([m,n,sign])=>sign>0&&(m+n)%2===0)
-  assert.equal(first.length,36)
-  assert.deepEqual(plateModes.slice(0,36),first)
+  // 36 modes, every figure, and every sum of them, mirrored on both diagonals.
+  assert.equal(plateModes.length,36)
+  assert.ok(plateModes.every(([m,n,sign])=>sign>0&&(m+n)%2===0&&m<n&&n<=12))
   const pts=[[.13,.71],[.42,.07],[.9,.33],[.61,.58]]
   for(const k of [0,5,17,35])for(const [x,y] of pts){
     assert.ok(Math.abs(plateValue(k,x,y)-plateValue(k,y,x))<1e-12,'mirrored on x = y')
@@ -72,6 +71,8 @@ test('Plate modes: the bass the simplest, the melody rising with pitch along eac
   for(const base of scenes()){
     for(const shareRings of [undefined,true]){
       const s={...plate(base),shareRings},lanes=plateLanes(s,w,h,R),where=s.name+(shareRings?' shared':'')
+      // Past 36 places neighbouring voices share a mode.
+      const crowded=s.count>36
       assert.equal(lanes.length,s.count)
       const bass=lanes.filter(l=>l.bass),tune=lanes.filter(l=>!l.bass)
       assert.ok(bass.every(l=>tune.every(t=>l.mode<t.mode)),where+': the bass rings the simplest modes')
@@ -81,17 +82,26 @@ test('Plate modes: the bass the simplest, the melody rising with pitch along eac
       for(let i=0;i<s.count;i++)if(!lanes[i].bass)groups.set(voiceGroup(s,i),[...groups.get(voiceGroup(s,i))??[],i])
       for(const list of groups.values()){
         const placed=list.map(i=>({pitch:basePitch(s,i),mode:lanes[i].mode})).sort((a,b)=>a.pitch-b.pitch||a.mode-b.mode)
-        placed.forEach((v,k)=>assert.ok(!k||v.mode>placed[k-1].mode||v.pitch===placed[k-1].pitch,where+' '+JSON.stringify(placed)))
+        placed.forEach((v,k)=>assert.ok(!k||v.mode>placed[k-1].mode||v.pitch===placed[k-1].pitch||crowded&&v.mode===placed[k-1].mode,where+' '+JSON.stringify(placed)))
       }
       // Copies share a mode only with the switch on; off, every melody voice rings its own.
       const modes=new Set(tune.map(l=>l.mode))
-      if(!shareRings)assert.equal(modes.size,tune.length,where)
-      else if(hasCopies(s))assert.ok(modes.size<tune.length,where)
+      if(!shareRings&&!crowded)assert.equal(modes.size,tune.length,where)
+      else if(hasCopies(s)&&!crowded)assert.ok(modes.size<tune.length,where)
     }
     // High inside reverses the melody's modes.
     const low=plateLanes(plate(base),w,h,R),high=plateLanes(plate({...base,pitchLayout:'High inside'}),w,h,R)
     const tune=[...low.keys()].filter(i=>!low[i].bass)
-    for(const a of tune)for(const b of tune)if(low[a].mode<low[b].mode)assert.ok(high[a].mode>high[b].mode,base.name+' '+a+' '+b)
+    for(const a of tune)for(const b of tune)if(low[a].mode<low[b].mode)assert.ok(high[a].mode>high[b].mode||base.count>36&&high[a].mode===high[b].mode,base.name+' '+a+' '+b)
+  }
+  // 88 voices: every mode in use, the bass on the simplest, rising along the lanes.
+  for(const base of [presets[0],longArc,recallDiscovery(76,55,5)]){
+    const s=plate({...base,...withVoices(base,88)}),lanes=plateLanes(s,w,h,R)
+    const modes=lanes.map(l=>l.mode)
+    assert.equal(Math.min(...modes),0);assert.equal(Math.max(...modes),35)
+    assert.ok(lanes.filter(l=>l.bass).every(l=>lanes.filter(t=>!t.bass).every(t=>l.mode<=t.mode)),s.name)
+    const bySlot=lanes.filter(l=>!l.bass).sort((a,b)=>a.slot-b.slot)
+    bySlot.forEach((l,k)=>assert.ok(!k||l.mode>=bySlot[k-1].mode,s.name))
   }
 })
 
@@ -127,6 +137,9 @@ test('the sand is a function of the beat: the same beat gives identical grains, 
     const cached=b=>{cache=plateRecent(s,b,cache,s);const f=plateFrame(s,b,lanes,cache.hits,0),g=plateFrame(s,b,lanes,cache.hits,3);return [f,g].map(x=>hash(x.pos)+hash(x.owner)+hash(x.light)).join()}
     for(let j=0;j<40;j++)cached(beats[1]*j/40)
     assert.deepEqual([3,1,0,2].map(j=>cached(beats[j])),[3,1,0,2].map(j=>direct[j]),s.name)
+    // Early in a scene the window of strikes is kept between frames too.
+    const early=plateRecent(s,spb,undefined,s)
+    assert.equal(plateRecent(s,1.5*spb,early,s),early,s.name)
     // Every grain stays on the plate.
     const f=plateFrame(s,beats[0],lanes,plateHits(s,0,beats[0]),0)
     assert.ok(f.pos.every(v=>Number.isFinite(v)&&v>=0&&v<=1),s.name)
@@ -229,6 +242,9 @@ test('Detail caps the sand at 6000, 4000, 2500 and 1200 grains, and every frame 
     const lanes=plateLanes(big,w,h,R)
     const wheels=calls.filter(c=>c.key==='arc'&&c.args[3]===0&&c.args[4]===2*Math.PI&&lanes.some(l=>l.cx===c.args[0]&&l.cy===c.args[1]&&l.r===c.args[2]))
     assert.ok(wheels.length>=88,big.name+' '+wheels.length)
+    // Links draws nothing on Plate: the sand joins the voices.
+    const strokes=x=>x.filter(c=>c.key==='lineTo'||c.key==='moveTo').length
+    assert.equal(strokes(frame({...big,links:100},cycleBeats(big)*.21)),strokes(frame({...big,links:0},cycleBeats(big)*.21)),big.name)
   }
   // Nodal lines are traced once per mode and grid, and lie on the plate.
   const lines=plateLines(4,64)
@@ -253,6 +269,10 @@ test('Plate is saved and validated, never drawn by Randomize or Discovery, and K
       assert.equal(JSON.stringify(recallDiscovery(4242,55,version,stored.discoveryOptions)),JSON.stringify(kept),'v'+version)
     }
   }
+  // A silent voice (level 0) does not ring the plate.
+  const hush=plate({...presets[0],layers:presets[0].layers.map((l,i)=>i===2?{...l,volume:0}:l)})
+  assert.ok(plateHits(hush,0,cycleBeats(hush)).every(x=>x.i!==2&&x.force>0))
+  assert.ok(plateHits(plate(presets[0]),0,cycleBeats(hush)).some(x=>x.i===2))
   // Notes and strikes do not read the view.
   const o=presets[0],p=plate(o)
   for(let i=0;i<o.count;i++)assert.deepEqual(note(p,i,3,1),note(o,i,3,1))

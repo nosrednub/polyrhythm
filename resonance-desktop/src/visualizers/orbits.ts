@@ -587,7 +587,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         }
       }
     }
-    if(s.links&&k<1)crowdedLinks(s.count,s.links,k,R,pal)
+    // Plate: the sand joins the voices, so Links draws nothing there (a note under the dial).
+    if(viewMode==='Plate'){/* no links */}
+    else if(s.links&&k<1)crowdedLinks(s.count,s.links,k,R,pal)
     else if(s.links)for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
       const [x,y]=points[i],[u,v]=points[j]
       c.globalAlpha=.004*s.links*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))

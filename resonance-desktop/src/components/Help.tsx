@@ -282,7 +282,7 @@ const tips:Record<string,string>={
   'Orbit flattening':'Compress the circular paths vertically into ellipses.',
   Trail:'Length of the fading path behind a voice or the lifetime of a ripple.',
   Bloom:'Intensity of the soft light around each voice.',
-  Links:'Brightness of lines between nearby voices.',
+  Links:'Brightness of lines between nearby voices. On Plate the sand joins the voices, so Links draws nothing.',
   'Master volume':'Overall output level including bass, pad and effects.',
   'Connect MIDI':'Ask the browser for MIDI, then play a keyboard or controller here and send notes to a DAW. Works in Chrome, Edge and Firefox on a computer. Press again to look for new devices.',
   'MIDI input':'The keyboard or controller to listen to. All inputs listens to every one.',

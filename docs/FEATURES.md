@@ -1077,8 +1077,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### LOOK · Palette and light
 - where: desktop and phone: Visuals
-- does: Palette, Star field, Trail, Bloom and Links.
+- does: Palette, Star field, Trail, Bloom and Links. On Plate, Links draws nothing (the sand joins the voices; a note says so).
 - find: Palette | Star field | Trail | Bloom | Links
+- test: plate.test.mjs :: Detail caps the sand at 6000, 4000, 2500 and 1200 grains, and every frame is finite at 88 voices
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
 - test: simulation.test.mjs :: names and visuals do not interrupt held notes, tempo edits preserve cycle position
 
@@ -1099,7 +1100,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### CHAINS · Chains
 - where: desktop and phone: Visuals → Color & light (both arrangements)
-- does: A switch, off by default: Individual voices thread each voice group (the melody as one group without voice groups) on one thin, faint line in the group's colour, in lane order, low to high with Low inside, under the bodies; Bass voices stay out. Repeating groups show each group's strand, the line Links draws, even with Links at zero. Saved with the scene and carried by Keep look; only the drawing moves.
+- does: A switch, off by default: Individual voices thread each voice group (the melody as one group without voice groups) on one thin, faint line in the group's colour, in lane order, low to high with Low inside, under the bodies (on Plate, through the group's wheels round the plate); Bass voices stay out. Repeating groups show each group's strand, the line Links draws, even with Links at zero. Saved with the scene and carried by Keep look; only the drawing moves.
 - find: Chains
 - test: visual-layout.test.mjs :: Chains thread each voice group once, low to high, and change nothing else
 - test: visual-layout.test.mjs :: Chains add one short path per voice group at 88 voices
@@ -1114,7 +1115,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### VIEWS · Individual views
 - where: desktop: Visuals and the shape palette · phone: Visuals and Scene panel
-- does: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes (each voice moves in and out along its own spoke and plays at the rim of its band, low notes near the centre; copies of a voice group are arms evenly round the centre; Follow geometry adds the hub end; View rhythm keeps the plain gate there; bass voices breathe on short spokes inside) and Plate (cymatics: each voice is a small wheel at the edge of a square plate and plays as it touches it, with exactly Orbits' strike times; each voice rings one standing-wave pattern of the plate, the bass the simplest and the melody more intricate as pitch rises, following Pitch layout; sand gathers on the still lines of the patterns struck lately, each fading with the note's release, so the figure morphs as the voices move and blooms into one rich, mirrored figure when they meet; the struck pattern's lines glow in its voice's colour; Copies share rings lets copies ring one pattern; Follow geometry adds the far side of each wheel; never drawn by Randomize or Discovery, kept by Keep look and Keep rhythm; Detail sets the grains of sand); Orbit flattening (Visuals → Camera & depth) tilts the rings on Orbits, with a note on other views and with Path intersections, and a note that the full 3D camera is in Repeating groups; switching keeps the music running.
+- does: Orbits, Pendulums, Strings, Ripples, Lissajous, Cascade, Spokes (each voice moves in and out along its own spoke and plays at the rim of its band, low notes near the centre; copies of a voice group are arms evenly round the centre; Follow geometry adds the hub end; View rhythm keeps the plain gate there; bass voices breathe on short spokes inside) and Plate (cymatics: each voice is a small wheel at the edge of a square plate and plays as it touches it, with exactly Orbits' strike times; each voice rings one standing-wave pattern of the plate, the bass the simplest and the melody more intricate as pitch rises, following Pitch layout; sand gathers on the still lines of the patterns struck lately, each fading with the note's release, so the figure morphs as the voices move and blooms into one rich, mirrored figure when they meet; the struck pattern's lines glow in its voice's colour; Copies share rings lets copies ring one pattern; past 36 voices neighbouring voices share a pattern; Chains threads each group's wheels round the plate and Links draws nothing there; Follow geometry adds the far side of each wheel; never drawn by Randomize or Discovery, kept by Keep look and Keep rhythm; Detail sets the grains of sand); Orbit flattening (Visuals → Camera & depth) tilts the rings on Orbits, with a note on other views and with Path intersections, and a note that the full 3D camera is in Repeating groups; switching keeps the music running.
 - find: View | Orbit flattening
 - test: studio.browser.mjs :: all eight individual views, five trigger choices, typed rhythms and instrument menus are reachable
 - test: markers.test.mjs :: geometry uses reversals on strings, symmetry axes on curves and landings in Cascade
