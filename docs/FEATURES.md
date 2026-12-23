@@ -73,8 +73,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 ### FIND-A-TOOL · Find a tool search
 - where: desktop: header search field · phone: header search field, on-screen keyboard
 - does: Searches every control by name or plain words and opens, focuses and flashes it, or says what to choose first; never edits the scene. Reaches the saving tools too: Save as preset, Reset preset, Favorite, Export backup and Import backup. Enter pressed before its index has loaded opens the first result once it arrives.
-- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
-- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite · Still Water
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite · Sixfold
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite · Between the Words
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite · Still Water
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite · Sixfold
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite · Between the Words
 - test: studio.browser.mjs :: Enter in Find a tool and a hovered ? work before their parts arrive
 - test: studio.browser.mjs :: Find a tool says what to do first for disabled shape, solo and voice order buttons
 - test: mobile.browser.mjs :: phone: Find a tool notes are on screen from the Scene panel, the ⋯ tools and the editor
@@ -140,7 +144,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - where: desktop: scene rail, Conversation (Iris) · phone: Scene panel · editor tabs Rhythm, Music, Parts and Visuals show the Conversation's own controls
 - does: Makes the scene a Conversation, keeping its voices and pattern for later; the header counts down to the release and counts the notes said.
 - test: studio.browser.mjs :: Conversation: choose it, play, watch the notes said grow, and it survives a reload
-- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite · Between the Words
 
 ### CONVERSATION-RHYTHM · Rings, agreement and conversation length
 - where: desktop: Rhythm (Conversation) · phone: Rhythm panel
@@ -156,7 +160,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - find: Ticks | Tick level
 - test: conversation.test.mjs :: Between the Words: ticks are off by default, and turning them on brings back every lone crossing
 - test: studio.browser.mjs :: Conversation: Ticks turns the ticks on and off and sets their level, and Find a tool knows them as clicking
-- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite · Between the Words
 
 ### CONVERSATION-VOICE · Temperature, Canons and Voice register
 - where: desktop: Music (Conversation voice) · phone: Music panel
@@ -170,14 +174,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - does: Each part (voice, four canons, ticks, root, bed, bowl) has its own instrument, level and pan, and can be soloed, muted or reset; Part instrument, Solo, Mute, Clear solos, Volume and Stereo pan act on the chosen part.
 - find: Conversation part | Reset part
 - test: conversation.test.mjs :: Conversation: parts mute, solo and change sound without moving any note
-- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite · Between the Words
 
 ### CONVERSATION-VIEW · The Conversation view
 - where: desktop: stage, and Visuals (Conversation view) · phone: stage and Visuals panel
 - does: Draws the iris (rings, beads, the line), each note as a seed on a spiral (Spiral angle), canons as rotated reflections, Attention threads (Off, Subtle, Full) and the Lattice harmony map; Cue lead shows the next note's cloud of candidates, Pitch layout orders it, Chains joins the last notes, Links brightens the lattice path. Every seed stays, but past the newest 89 (at Full detail) the older ones dim and shrink a little, so the flower keeps its shape and the newest notes stand out; reflections show for the newest notes only and threads reach back a set number of notes (see DETAIL). All of it follows note order, so a seek draws what playback does.
 - find: Spiral angle | Attention threads | Lattice
 - test: studio.browser.mjs :: Conversation: choose it, play, watch the notes said grow, and it survives a reload
-- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite · Between the Words
 
 ### HARMONOGRAPH · Harmonograph scenes and Pendulum Garden
 - where: engine: a scene kind of its own (`score.harmonograph`), drawn by the Harmonograph view
@@ -201,8 +205,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - where: desktop: scene rail, Harmonograph (Rosette) · phone: Scene panel · editor tabs Rhythm, Music, Parts and Visuals show the Harmonograph's own controls
 - does: Makes the scene a Harmonograph, keeping its voices, pattern and conversation for later; the header counts down to the next swing and counts the drawings; the Layers row shows the pens drawing.
 - test: studio.browser.mjs :: Harmonograph: choose it, play, see lines drawn and strikes, and it survives a reload
-- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite in a Harmonograph
-- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite in a Harmonograph
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite · Pendulum Garden
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite · Pendulum Garden
 - test: studio.browser.mjs :: every guide step speaks of a Harmonograph's own controls
 
 ### HARMONOGRAPH-RHYTHM · Pens, Ratios, Figure turn, Strike at and Drawing period
@@ -256,8 +260,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - does: Makes the scene a piece, keeping its voices, pattern, conversation or harmonograph for later; the header counts down to the next ground (Starts again when played as written) and counts the variations; on the timeline each ground's downbeat is the full alignment, and Previous and Next alignment step chord by chord (a bar of the ground, or of the piece). A piece listens to a connected MIDI keyboard as soon as it opens.
 - test: studio.browser.mjs :: Pieces: choose it, play, see the Score wheel draw, and it survives a reload
 - test: pieces.test.mjs :: Pieces on the timeline: a ground's downbeat is the full alignment, and Previous and Next step chord by chord
-- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite in a piece
-- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite in a piece
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite · Ground in G Minor
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite · Ground in G Minor
 - test: studio.browser.mjs :: every guide step speaks of a piece's own controls
 
 ### PIECES-RHYTHM · Piece, Piece path, Open MIDI file, Piece tempo and the variations
@@ -1158,8 +1162,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - find: Connect MIDI | DAW setup
 - test: midi.test.mjs :: audio-clock times become Web MIDI timestamps, and velocity is always a note-on
 - test: studio.browser.mjs :: MIDI out: Low Tide sends ordered notes and clock to a fake output, a pause ends every note and Panic sends all notes off
-- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite, in Individual voices, Repeating groups and Conversation
-- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite · Still Water
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite · Sixfold
+- test: studio.browser.mjs :: Find a tool opens every entry or explains its prerequisite · Between the Words
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite · Still Water
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite · Sixfold
+- test: mobile.browser.mjs :: phone: Find a tool opens every entry or explains its prerequisite · Between the Words
 
 ### MIDI-IN · Play a MIDI keyboard over the scene
 - where: desktop and phone: Mix, MIDI (once connected)
