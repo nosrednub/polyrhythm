@@ -478,7 +478,7 @@ test('guide resets, shortcuts and help remain usable on desktop',async t=>{
   assert.match(await page.getByRole('tooltip').innerText(),/faster/)
   await page.keyboard.press('Escape')
   await page.keyboard.press('z')
-  assert.ok(await button('Exit Zen').isVisible())
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.exit')).opacity>=.5)
   await page.keyboard.press('Escape')
   await page.keyboard.press('m')
   assert.ok(await button('Unmute').isVisible())

@@ -408,7 +408,7 @@ const tips:Record<string,string>={
   'Reset options':'Return to plain Shuffle: any mood and arrangement, 20 to 30 notes, nothing kept.',
   'Scene panel':'Hide or show the left panel (Composition, Library and shapes) for a wider stage. Shortcut [. Hidden, it leaves a Scene tab at the stage edge. On a phone, Scene in the dock opens it.',
   'Editor panel':'Hide or show the right panel (the editor tabs and Master volume) for a wider stage. Shortcut ]. Hidden, it leaves an Editor tab at the stage edge. On a phone, the tabs in the dock open it.',
-  Zen:'Hide controls. Press Escape to return.',Fullscreen:'Fill the display with the visualization. Escape exits.',
+  Zen:'Hide controls. Exit Zen, Z or Escape brings them back.',Fullscreen:'Fill the display with the visualization. Escape exits.',
   'Exit Zen':'Return to the studio controls.', 'Clean output':'Open a separate window containing only the visualization.',
   'Close output':'Close the separate visualization window.', '● Record':'Open the experimental recording controls.',
   'Done editing':'Turn Edit shapes off: the frame and its handles leave the stage, so a drag on the stage no longer moves the shape. Closing the panel does the same.',

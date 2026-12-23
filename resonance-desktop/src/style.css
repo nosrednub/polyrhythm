@@ -92,7 +92,7 @@ input[type=text]{display:block;padding:10px 12px;width:100%;margin-bottom:10px;b
 details{border:1px solid var(--line);padding:12px;border-radius:12px;margin:16px 0;background:#ffffff02}
 summary{color:var(--mint);cursor:pointer;font-size:13px}
 .zen{background:#070d18}
-.zen .exit{opacity:0;transition:opacity .25s}
+.zen .exit{opacity:.6;transition:opacity .25s}
 .zen .exit:hover,.zen .exit:focus-visible{opacity:1}
 .shortcuts{margin-top:22px;text-align:center}
 header{position:relative;z-index:4}
