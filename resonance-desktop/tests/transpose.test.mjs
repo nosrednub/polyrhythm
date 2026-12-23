@@ -1,0 +1,28 @@
+// Transpose (docs/FEATURES.md, TRANSPOSE): the whole scene up or down where it sounds.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {presets,heard,heardBed,chordAt,transposes} from '../src/engine/score.ts'
+import {strikePlan} from '../src/engine/audio.ts'
+import {validateScore} from '../src/engine/library.ts'
+
+test('Transpose moves every struck note and keeps the low end clear',()=>{
+  for(const s of presets)for(const n of transposes){
+    const t=n?{...s,transpose:n}:s,where=s.name+' '+n
+    validateScore(structuredClone(t))
+    for(let i=0;i<Math.min(s.count,12);i++){
+      const a=strikePlan(s,i,0),b=strikePlan(t,i,0)
+      if(a.drum){assert.equal(b.midi,a.midi,where);continue}
+      assert.equal(((b.midi-a.midi-n)%12+12)%12,0,where+': the interval, in some octave')
+      // A note that has room moves by exactly the interval.
+      if(a.l.role!=='Bass'&&a.midi+n>=36&&a.midi+n<=108)assert.equal(b.midi,a.midi+n,where)
+      if(n<0&&a.l.role!=='Bass')assert.ok(b.midi<=a.midi,where+': never higher')
+    }
+    const c=chordAt(s,0),d=heardBed(t,c)
+    assert.ok(d.bass>=Math.min(28,c.bass)&&Math.abs(d.bass-c.bass)<12,where+': the bass stays in its range')
+    d.pad.forEach((m,j)=>{assert.equal(((m-c.pad[j]-n)%12+12)%12,0,where);assert.ok(Math.abs(m-c.pad[j])<=7,where)})
+    if(!n)assert.equal(d,c,'absent: the same chord')
+  }
+  assert.throws(()=>validateScore({...structuredClone(presets[0]),transpose:-30}))
+  assert.throws(()=>validateScore({...structuredClone(presets[0]),transpose:1.5}))
+  assert.equal(heard(presets[0],60),60)
+})

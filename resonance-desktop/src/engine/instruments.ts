@@ -545,6 +545,17 @@ export class InstrumentBank {
     for(const {model,midi} of notes)for(const l of layers)this.request(model,this.anchor(midi),l)
     return this.drain()
   }
+  // A listener is waiting for these notes: render them ahead of the queue, without waiting for the page to be idle
+  // (a busy page gives one short slice every 250 ms). Resolves once they are done, whatever else is queued.
+  soon(model:SoundModel,notes:number[],layer:number):Promise<void>{
+    const keys=notes.map(midi=>{const a=this.anchor(midi);this.request(model,a,layer);return this.key(model,a,layer)})
+    const first=keys.flatMap(k=>{const p=this.pending.get(k);return p?[[k,p] as const]:[]})
+    this.pending=new Map([...first,...this.pending])
+    if(!keys.some(k=>this.waiting(k)))return Promise.resolve()
+    return new Promise(done=>this.soonWaiters.push({keys,done}))
+  }
+  private waiting(key:string){return this.pending.has(key)||this.job?.key===key}
+  private soonWaiters:{keys:string[];done:()=>void}[]=[]
   private idleWaiters:(()=>void)[]=[]
   // A bed's loop being rendered: it takes 5-15 ms on a laptop and several times that on a phone, so it runs over several idle slices.
   private job?:{key:string;model:BedSound;midi:number;layer:number;run:Generator<void,RenderedNote>;ms:number}
@@ -553,7 +564,7 @@ export class InstrumentBank {
     if(this.draining)return done
     this.draining=true
     const step=(deadline?:{timeRemaining():number})=>{
-      const until=now()+Math.max(4,Math.min(12,deadline?.timeRemaining()??8))
+      const until=now()+Math.max(this.soonWaiters.length?16:4,Math.min(12,deadline?.timeRemaining()??8))
       do{
         const job=this.job
         if(job){
@@ -569,7 +580,9 @@ export class InstrumentBank {
         if(isBed(model))this.job={key:k,model,midi,layer,run:this.bedJob(model,midi),ms:0}
         else this.render(model,midi,layer)
       }while(now()<until)
-      if(this.pending.size||this.job)idle(step)
+      this.soonWaiters=this.soonWaiters.filter(w=>w.keys.some(k=>this.waiting(k))||void w.done())
+      if(this.soonWaiters.length)setTimeout(step,0)
+      else if(this.pending.size||this.job)idle(step)
       else{this.draining=false;for(const r of this.idleWaiters.splice(0))r()}
     }
     idle(step)

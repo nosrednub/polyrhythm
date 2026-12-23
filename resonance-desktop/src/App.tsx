@@ -12,7 +12,7 @@ import {Controls,type ShapeView} from './components/Controls.tsx'
 import {EditScope} from './components/EditScope.tsx'
 import {Feel,editorTabs,savedTab,rememberTab} from './components/Feel.tsx'
 import {Player,AudioStartError} from './engine/audio.ts'
-import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,chordWindow,voicingName,type Score} from './engine/score.ts'
+import {speedLabel,maxPlaybackSpeed,longArc,playbackBpm,timeLabel,keys,presets,chordWindow,voicingName,transposeName,type Score} from './engine/score.ts'
 import type {ShuffleSettings} from './engine/shuffle.ts'
 import {canGo,go as travelTrail,keptScenes,leave,restoreTrail,type Visit} from './engine/history.ts'
 import type {DiscoveryRequest} from './engine/discovery.ts'
@@ -44,6 +44,8 @@ import {stageView,viewsOf} from './visualizers/registry.ts'
 import {ArtEditor,Handles,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
+// The same scene, whatever Master volume it is heard at.
+const sameScene=(a:Score,b:Score)=>JSON.stringify({...a,volume:0})===JSON.stringify({...b,volume:0})
 export default function App(){
   // Find a tool's note: in the editor, or under the header while a phone shows the Scene panel or ⋯ tools instead.
   const [tip,setTip]=useState<{text:string;place?:'scene'|'tools'|'header'}>({text:''})
@@ -183,7 +185,7 @@ export default function App(){
     return ()=>window.removeEventListener('keydown',shortcut)
   },[player,selected])
   const [saved,setSaved]=useState<Score[]>([])
-  const [slot,choose]=useState(()=>presets.findIndex(v=>JSON.stringify(v)===JSON.stringify(baseline.current)))
+  const [slot,choose]=useState(()=>presets.findIndex(v=>sameScene(v,baseline.current)))
   const [playing,play]=useState(false),[zen,focus]=useState(false),[mute,silence]=useState(false)
   const editing=design&&!zen
   const zenNow=useRef(zen);zenNow.current=zen
@@ -323,7 +325,7 @@ export default function App(){
     inform('');select(0);focusGroup(undefined);draw(false);showDesign(false)
     history.current={past:[...target.past],future:[...target.future],gesture:null}
     baseline.current=target.baseline
-    choose(target.slot>=0&&JSON.stringify(all[target.slot])===JSON.stringify(target.baseline)?target.slot:-1)
+    choose(target.slot>=0&&all[target.slot]&&sameScene(all[target.slot],target.baseline)?target.slot:-1)
     const s=fresh(target.score)
     player.update(s,true);set(s)
     inspector.current?.scrollTo({top:0})
@@ -602,10 +604,12 @@ export default function App(){
     setScore(next)
     say('Added '+next.stack!.at(-1)!.title+' as shape layer '+next.stack!.length+' · in this scene’s key and chords. Undo removes it.')
   }
+  // Opening a scene never moves the listener's Master volume.
+  function ownVolume(s:Score){return {...s,volume:player.score.volume}}
   function openScene(scene:Score,track=true){
     choose(-1)
     say('Loaded '+scene.name)
-    setScore(scene,true)
+    setScore(ownVolume(scene),true)
     if(track&&(scene.discoveryVersion||scene.randomVersion))updateRecent(uniqueScenes([scene,...recent]).slice(0,20))
   }
   // A share link, a typed number or a pasted link. False if it cannot be built. Whatever read the
@@ -619,7 +623,7 @@ export default function App(){
       return false
     }
     if(link.kind==='preset'){
-      choose(presets.indexOf(scene));setScore(scene,true)
+      choose(presets.indexOf(scene));setScore(ownVolume(scene),true)
     // A whole scene is an edited or made one, not a discovery to list in Recent.
     }else openScene(scene,link.kind!=='scene')
     say((shared?'Opened shared link · ':'Loaded ')+scene.name+(link.kind==='discovery'?' · v'+link.version:''))
@@ -632,7 +636,7 @@ export default function App(){
   }
   function load(n:number){
     const next=(n+all.length)%all.length
-    choose(next);setScore(all[next],true);say('Loaded '+all[next].name)
+    choose(next);setScore(ownVolume(all[next]),true);say('Loaded '+all[next].name)
   }
   function toggleMute(){
     player.muted=!player.muted
@@ -677,9 +681,8 @@ export default function App(){
   }
   // Keep the open scene and Reset preset in step with a renamed saved copy.
   function retitle(old:Score,next:Score,preset=false){
-    const json=JSON.stringify(old)
-    if(preset&&JSON.stringify(baseline.current)===json)baseline.current=next
-    if(JSON.stringify(player.score)===json)setScore(next)
+    if(preset&&sameScene(baseline.current,old))baseline.current=ownVolume(next)
+    if(sameScene(player.score,old))setScore(ownVolume(next))
   }
   async function editPreset(target:Score,next:Score|null){
     const json=JSON.stringify(target),picked=slot<0?undefined:JSON.stringify(all[slot])
@@ -826,7 +829,7 @@ export default function App(){
           <small>{score.piece?(score.piece.path==='Play'?'Starts again':'Next ground'):score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small><em ref={every}/></div>
         <div data-help={score.conversation||score.harmonograph||score.ensemble||score.piece?undefined:'Partial alignment'}><span ref={partial}/>
           <small>{score.piece?(score.piece.path==='Play'?'Time through':'Variation'):score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small><em ref={meet}/></div>
-        <div>{keys[score.root]} {score.scale}<small>Tonality</small></div>
+        <div>{keys[score.root]} {score.scale}<small>Tonality{score.transpose?' · '+transposeName(score.transpose).toLowerCase():''}</small></div>
       </div>
       <Timeline player={player} score={score} bar={bar} say={say} blocked={()=>nightOn.current}/>
       <footer>

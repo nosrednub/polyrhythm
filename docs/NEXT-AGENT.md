@@ -14,6 +14,9 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 ## What landed on 2026-12-23
 
 - **Timeline drag:** fixed. A first drag left a text selection, and Linux Chrome turned the next press into a native drag.
+- **Transpose** (`transpose`, `heard` in `src/engine/score.ts`): lowers or raises every pitch as it sounds, so chords, saved notes and the calm bar are untouched. Asked for because high notes could be piercing.
+- **Volume:** opening a scene keeps the Master volume (it used to take the scene's own, often 46 %), and `Mixer.makeup` adds 6 dB outside Night mode. Limits and measurements are in REGRESSION.md.
+- **▶ on a pad** renders its notes ahead of the queue (`InstrumentBank.soon`): idle slices alone took seconds a note on a busy, slow page.
 - **Per-layer Visuals:** a shape can keep its own palette, trail, bloom and other look settings (`shareScene`, `shapeKeys` in `src/engine/art.ts`), and Sound designer offers "Use as instrument" for the picked shape.
 - **Billiards** (`src/visualizers/billiards.ts`, [docs/compositions/billiards.md](compositions/billiards.md)): View rhythm Slope (`figure.slope`); scenes Corner to Corner and Carom.
 - **Farey** (`src/visualizers/farey.ts`, [docs/compositions/farey.md](compositions/farey.md)): a circle for each strike fraction of the cycle; View rhythm Voices per fraction (`figure.share`); scene Mediant.

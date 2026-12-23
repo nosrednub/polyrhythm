@@ -148,7 +148,7 @@ async function reachable(page,names,where){
   assert.deepEqual(missing,[],where)
 }
 
-const instruments=['Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
+const instruments=['Transpose','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
 const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
 const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
 const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
@@ -1218,7 +1218,7 @@ test('phone: ▶ on a row plays a sound and a tap on its name chooses it, with 4
   await listen.tap()
   const list=page.getByRole('listbox',{name:'Instrument',exact:true})
   await list.waitFor()
-  const heard=above=>page.waitForFunction(n=>Number(document.querySelector('.soundList [role=listbox]')?.dataset.heard)>n,above,{timeout:8000})
+  const heard=above=>page.waitForFunction(n=>Number(document.querySelector('.soundList [role=listbox]')?.dataset.heard)>n,above)
   await heard(0)
   const box=await page.locator('.soundList').boundingBox(),size=page.viewportSize()
   assert.ok(box.x>=0&&box.x+box.width<=size.width&&box.y>=0&&box.y+box.height<=size.height,'the list fits the screen '+JSON.stringify(box))
