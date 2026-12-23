@@ -1171,7 +1171,8 @@ test('Freeze on a shape layer keeps the transport running for the whole scene',a
   await page.locator('footer .play').click()
   await page.waitForTimeout(1500)
   await click('Freeze')
-  const progress=await page.locator('.track div').evaluate(e=>+/scaleX\(([^)]+)\)/.exec(e.style.transform)[1])
+  // The lap's fill in the timeline under the stage.
+  const progress=await page.locator('.timeline .rail div').evaluate(e=>+/scaleX\(([^)]+)\)/.exec(e.style.transform)[1])
   assert.ok(progress>.008,'transport restarted at '+progress)
   const s=await score()
   assert.equal(s.epoch,undefined)

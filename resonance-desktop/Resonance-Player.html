@@ -23,6 +23,21 @@ canvas{display:block;width:100%;height:100%;min-height:0;touch-action:manipulati
 .stats small{margin:5px 0 18px;font-size:9px}
 .track{margin:0 7%;height:2px;background:#ffffff12}
 .track div{height:100%;transform-origin:left;background:var(--mint)}
+.stats{align-items:flex-start}
+/* Under a countdown: how often it comes round, or who meets next (orbits.ts). */
+.stats em{display:block;font-style:normal;font-size:10px;color:#8698b2;margin:-14px 4px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats em:empty{display:none}
+/* The timeline (Timeline.tsx): Previous alignment, Replay, the lap with its ticks, Next alignment, Alignment glow. */
+.timeline{display:flex;align-items:center;gap:2px;margin:-12px 5% 0;height:44px}
+.timeline button{min-width:44px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--dim);font-size:14px;border-radius:22px;font-variant-numeric:tabular-nums}
+.timeline button:hover,.timeline button[aria-pressed=true]{background:#8fe6cd10;color:var(--mint)}
+.timeline .scrub{position:relative;flex:1;height:44px;cursor:pointer;touch-action:none;border-radius:8px;outline-offset:-2px}
+.timeline .rail{position:absolute;left:0;right:0;top:21px;height:2px;background:#ffffff16}
+.timeline .rail div{height:100%;transform-origin:left;background:var(--mint)}
+.timeline .scrub i{position:absolute;top:16px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:#92f5d150;pointer-events:none}
+.timeline .scrub i.full{top:13px;height:18px;background:#f2cf8a}
+.timeline .thumb{position:absolute;top:17px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px #92f5d170;pointer-events:none;transition:transform .15s}
+.timeline .scrub:is(:hover,:focus-visible,:active) .thumb{transform:scale(1.4)}
 footer{justify-content:center;padding:20px 0 9px}
 footer button{border-radius:30px;min-width:44px;font-size:16px}
 footer button:last-child{font-size:12px}
@@ -4858,6 +4873,7 @@ function soloShapes(master      ){
 
 
 
+
 function cycleBeats(s      ){
   // A Conversation's cycle is its phrase.
   if(s.conversation)return phraseBeatsOf(s)
@@ -5143,6 +5159,116 @@ function nextMeeting(s      ,b       ){
     if(mates)voices.push(i+1)
   }
   return {beat:until(s,beat),voices}
+}
+
+// The stage's alignment clock (docs/alignment.md): the Full alignment countdown, the
+// timeline under the stage and Previous and Next alignment all read it. period: beats from
+// one return to the next; lap: beats since the last one; exact: false when there is no
+// exact return (Free: the lap is then the cycle); all: every shape of the scene returns
+// together at the lap's start (false when the shapes never meet, so only the main one does).
+// - Voices: every voice back at its starting angle (figureReturn), counted to the first
+//   strike after it under View rhythm (returnLead), on the layer's own clock (since).
+// - Several shapes: every shape's voices at once (alignStack), on the transport.
+// - A Conversation counts its conversations, a Harmonograph its drawings and repeating
+//   groups their base lap, as their readouts always have.
+                                                                                
+function alignLap(local       ,period       ,exact        ,all        )           {
+  return {period,lap:local%period+(local<0?period:0),exact,all}
+}
+function alignClock(s      ,b       )           {
+  if(s.conversation)return alignLap(b,talkClockOf(s).T,true,true)
+  if(s.harmonograph)return alignLap(b,penBeats(s),true,true)
+  const stack=(s.stack?.length??0)>1?alignStack(s):undefined
+  if(stack)return alignLap(b-stack.offset,stack.period,true,true)
+  if(s.ensemble)return alignLap(since(s,b),cycleBeats(s),true,stack===undefined)
+  const sync=figureReturn(s,b)
+  return sync?alignLap(since(s,b)-returnLead(s),sync,true,stack===undefined):alignLap(since(s,b),cycleBeats(s),false,stack===undefined)
+}
+// Several shapes: where every shape is back at its start at once, on the transport. Each
+// shape returns on its own lattice o + n·p (its epoch and lead, its return, over its rate),
+// so try the main shape's next 64 returns for the first that suits every shape, then the next
+// one after it. null when they never meet in 64 returns (or a shape has no exact return:
+// free timing, a Glide's first cycle, a Conversation or a Harmonograph): the main shape
+// alone then counts. Hidden and muted shapes are left out.
+const alignStackMemo=new WeakMap                                          ()
+function alignStack(s      ){
+  const memo=alignStackMemo.get(s)
+  if(memo!==undefined)return memo
+  const grid                      =[]
+  let found                                   =null
+  for(const art of artLayers(s)){
+    if(art.hidden&&art.mute)continue
+    const {score,ratio}=artClock(s,art)
+    if(score.conversation||score.harmonograph||score.settle){grid.length=0;break}
+    const C=cycleBeats(score),p=score.ensemble?C:figureReturn(score,0)
+    if(!p){grid.length=0;break}
+    grid.push({o:((score.epoch??0)*C+(score.ensemble?0:returnLead(score)))/ratio,p:p/ratio})
+  }
+  if(grid.length){
+    const [main]=grid,fits=(t       )=>grid.every(({o,p})=>{const r=(t-o)/p;return Math.abs(r-Math.round(r))<1e-7*Math.max(1,Math.abs(r))})
+    let first=-1
+    for(let n=0;n<=128&&(first<0||n<=first+64);n++){
+      const t=main.o+n*main.p
+      if(!fits(t))continue
+      if(first<0){first=n;continue}
+      found={offset:main.o+first*main.p,period:(n-first)*main.p}
+      break
+    }
+  }
+  alignStackMemo.set(s,found)
+  return found
+}
+// The chord progression's own loop, in beats: chords × chord length (0 without one, or
+// when the chords hold or follow other clocks). The whole piece, rhythm and chords, comes
+// round at the first whole number of returns that is also whole loops of the chords.
+function chordLoop(s      ){
+  const n=s.progression?.length??0
+  if(n<2||s.conversation||s.harmonograph||s.ensemble)return 0
+  const L=n*chordLength(s)
+  return Number.isFinite(L)&&L>0?L:0
+}
+function pieceReturn(s      ,period       ){
+  const L=chordLoop(s)
+  if(!L)return period
+  for(let m=1;m<=64;m++){const r=m*period/L;if(Math.abs(r-Math.round(r))<1e-7*Math.max(1,r))return m*period}
+  return null
+}
+// The moments the timeline marks in [from, to] on the transport: full alignments (the lap's
+// start, every period) and, for individual voices, the partial alignments the readout counts
+// (heardMeeting), at most `cap` of them, in order. Each scene and range is worked out once.
+                                                                      
+const alignMarkMemo=new WeakMap                                      ()
+function alignMarks(s      ,from       ,to       ,cap=48)            {
+  const key=from+'|'+to+'|'+cap,memo=alignMarkMemo.get(s)
+  if(memo?.key===key)return memo.marks
+  const clock=alignClock(s,from),start=from-clock.lap,marks            =[]
+  // Each return's own period: a Glide's first cycle is longer than the ones after it.
+  for(let k=start,n=0;k<=to+1e-9&&n<4096;k+=alignClock(s,k+1e-9).period,n++)if(k>=from-1e-9)marks.push({beat:k,full:true})
+  if(clock.exact&&!s.conversation&&!s.harmonograph&&!s.ensemble){
+    let b=from-1e-9,partials=0
+    for(let guard=0;guard<4*cap&&partials<cap;guard++){
+      const m=heardMeeting(s,b)
+      if(m===undefined)break
+      // None before the next full alignment: look on from it.
+      if(m===null){const c=alignClock(s,b+1e-9),next=b+1e-9+c.period-c.lap;if(next>to)break;b=next;continue}
+      if(m.beat>to+1e-9)break
+      if(!marks.some(x=>x.full&&Math.abs(x.beat-m.beat)<1e-6)){marks.push({beat:m.beat,full:false,voices:m.voices});partials++}
+      b=Math.max(m.beat,b+1e-9)
+    }
+  }
+  marks.sort((x,y)=>x.beat-y.beat)
+  alignMarkMemo.set(s,{key,marks})
+  return marks
+}
+// Previous and Next alignment: the next mark after b, or the last one more than `grace`
+// beats before it (a press just after a moment goes to the one before). Marks of the lap
+// around b and the laps either side, so a step always lands; null only before the start.
+function stepAlignment(s      ,b       ,dir     ,grace=0){
+  const c=alignClock(s,b),start=b-c.lap
+  const marks=alignMarks(s,Math.max(0,start-c.period),start+2*c.period)
+  if(dir>0)return marks.find(m=>m.beat>b+1e-6)??null
+  for(let j=marks.length-1;j>=0;j--)if(marks[j].beat<b-grace-1e-6&&marks[j].beat>=0)return marks[j]
+  return b>1e-6?{beat:0,full:false}:null
 }
 
 // Readouts under View rhythm: voices that line up at the gate sound as a roll
@@ -7801,6 +7927,18 @@ const warmSeconds=30,warmLead=10,warmLimit=4000
 const warmKeys=['sound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
   'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','userSounds']         
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
+// The strikes of every playing shape in the six seconds before beat b (Player.travel): what
+// recent holds after playing up to b. Never before 0, where playback starts.
+function strikesBefore(s      ,b       ){
+  const out                           =[],from=Math.max(0,b-6*playbackBpm(s)/60),solos=soloShapes(s)
+  if(from>=b)return out
+  for(const art of artLayers(s)){
+    if(art.mute||!art.level||solos&&!solos.has(art.id))continue
+    const {score,ratio}=artClock(s,art)
+    for(const hit of crossings(score,from*ratio,b*ratio)){const beat=hit.beat/ratio;out.push(art.id?{...hit,beat,art:art.id}:{...hit,beat})}
+  }
+  return out.sort((x,y)=>x.beat-y.beat)
+}
 class Player {
   // The scene as the user has it (what App saves), and what actually plays: the same object,
   // unless Night is on, when it is Night's gentler version of the scene. Never saved.
@@ -7833,7 +7971,7 @@ class Player {
   // The transport waits at the scene's Start (rhythm.ts startBeat; 0 unless Start is set).
   constructor(s      ){this.scene=this.played=s;this.cursor=this.anchor=startBeat(s);this.elapsedAnchor=this.anchor*60/playbackBpm(s)}
   runningSeconds(){
-    return this.playing&&this.mixer?Math.max(0,this.mixer.ctx.currentTime-this.origin):0
+    return this.playing&&this.mixer&&!this.scrubbing?Math.max(0,this.mixer.ctx.currentTime-this.origin):0
   }
   elapsed(){return this.elapsedAnchor+this.runningSeconds()}
   beat(){return this.anchor+this.runningSeconds()*playbackBpm(this.played)/60}
@@ -7866,6 +8004,7 @@ class Player {
   }
   pause(){
     this.revision++
+    this.scrubbing=false
     this.elapsedAnchor=this.elapsed()
     this.anchor=this.beat()
     this.playing=false
@@ -7874,6 +8013,7 @@ class Player {
   }
   // With no beat, the scene's Start: Restart, a new scene and a new Start choice go there.
   seek(b=startBeat(this.played),elapsed=b*60/playbackBpm(this.played)){
+    this.scrubbing=false
     this.elapsedAnchor=elapsed
     this.mixer?.stop()
     this.lastChord=-1
@@ -7885,6 +8025,26 @@ class Player {
     if(this.playing)this.warm(b,b+warmSeconds*playbackBpm(this.played)/60,.3*playbackBpm(this.played)/60,true)
     this.tick()
   }
+  // The timeline (time travel). travel jumps to beat b as seek does, and gives the stage the
+  // strikes of the six seconds before b, as playing through them would have left them, so
+  // impacts and shaking strings look the same after a jump back. Strikes before 0 never sounded.
+  // scrub holds the transport at b while a finger or pointer drags: sounding notes fade once,
+  // nothing is scheduled while it holds, and the stage follows at once. release plays on from
+  // the last place held, with no burst of the strikes passed over.
+  scrubbing=false
+  travel(b       ){
+    this.seek(b)
+    this.recent=[...strikesBefore(this.played,b),...this.recent]
+  }
+  scrub(b       ){
+    if(!this.playing){this.travel(b);return}
+    if(!this.scrubbing){this.scrubbing=true;this.mixer?.stop();this.lastChord=-1}
+    this.elapsedAnchor=b*60/playbackBpm(this.played)
+    this.cursor=this.anchor=b
+    this.origin=this.mixer?.ctx.currentTime??0
+    this.recent=strikesBefore(this.played,b)
+  }
+  release(){if(this.scrubbing)this.travel(this.anchor)}
   update(s      ,restart=false){
     this.scene=s
     this.perform(this.night?this.night.derive(s,this.clock()):s,restart)
@@ -7982,7 +8142,7 @@ class Player {
     return seen.size
   }
   tick(){
-    if(!this.playing||!this.mixer)return
+    if(!this.playing||!this.mixer||this.scrubbing)return
     const night=this.night
     if(night){
       // Night's timer, checked on the audio clock; and its next stage (Wind down's descent).
@@ -8292,6 +8452,18 @@ const detailCaps={
   seedLines:[true,true,false,false],seedSockets:[true,true,true,false]
 }
 const detailSetting={mode:readDetail()}
+// Alignment glow (the timeline under the stage): a soft ring on the stage as every voice
+// meets. A choice of this device, off unless chosen, so every scene looks as before.
+const alignGlowKey='resonance.alignGlow'
+const alignGlow={on:readAlignGlow()}
+function readAlignGlow(){
+  if(typeof document==='undefined')return false
+  try{return localStorage.getItem(alignGlowKey)==='1'}catch{return false}
+}
+function writeAlignGlow(on        ){
+  alignGlow.on=on
+  try{if(on)localStorage.setItem(alignGlowKey,'1');else localStorage.removeItem(alignGlowKey)}catch{/* storage is optional */}
+}
 function readDetail()           {
   // Outside a page (the engine tests) there is no device to remember.
   if(typeof document==='undefined')return 'Auto'
@@ -9892,7 +10064,9 @@ function drawSeeds(c                         ,s      ,b       ,R       ,lanes   
 
 
 
-function mountOrbits(canvas                  ,player       ,timer            ,progress            ,fixed=false,partial             ,chordLabel             ){
+// every and meet (the studio's readouts): how often the full alignment comes round, and who meets next.
+function mountOrbits(canvas                  ,player       ,timer            ,progress            ,fixed=false,partial             ,chordLabel             ,
+  lines                                        ){
   const view=canvas.ownerDocument?.defaultView
   const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
   const c=canvas.getContext('2d') ,tau=2*Math.PI
@@ -10009,11 +10183,21 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     const talk=s.conversation?talkNow(s,b):undefined
     // A Harmonograph counts down to its next swing, and counts the drawings.
     const pen=s.harmonograph?penNow(s,b):undefined
-    const sync=talk?talk.clock.T:pen?pen.D:s.ensemble?cycleBeats(s):figureReturn(s,b), period=sync??cycleBeats(s)
-    // View rhythm: the count runs to the first strike after the return.
-    const local=talk||pen?b:since(s,b)-(sync&&!s.ensemble?returnLead(s):0),lap=local%period+(local<0?period:0)
-    const label=sync?timeLabel((period-lap)*60/bpm):'Free'
+    // The alignment clock (rhythm.ts alignClock): under View rhythm the count runs to the first
+    // strike after the return; with several shapes, to when every shape is back at its start.
+    const clock=alignClock(s,b),{period,lap}=clock
+    const label=clock.exact?timeLabel((period-lap)*60/bpm):'Free'
     if(label!==last){timer.textContent=last=label}
+    if(lines?.every){
+      const piece=clock.exact&&!talk&&!pen&&!s.ensemble?pieceReturn(s,period):period
+      const every=clock.exact?'every '+timeLabel(period*60/bpm)+(clock.all?'':' · main shape'):'no exact return'
+      const chords=piece&&piece!==period?timeLabel(piece*60/bpm):''
+      const key=every+chords
+      if(lines.every.dataset.key!==key){
+        lines.every.dataset.key=key
+        lines.every.replaceChildren(every,...chords?[Object.assign(lines.every.ownerDocument.createElement('span'),{textContent:' · with chords '+chords})]:[])
+      }
+    }
     if(partial&&talk){
       const value=talk.said+' / '+talk.clock.S*talk.clock.N
       if(partial.textContent!==value)partial.textContent=value
@@ -10032,7 +10216,10 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       const hint=next?'Voices '+next.voices.join(', ')+('gate' in next?': they line up at the gate and the count runs to the first of their strikes':''):next===null?'No partial meeting before full alignment':'Available with regular, aligned timing'
       if(partial.textContent!==value)partial.textContent=value
       if(partial.title!==hint)partial.title=hint
-    }
+      // Who meets: two or three voices by number, more as a count (the tip lists them all).
+      const v=next?.voices??[],who=!next?'':v.length>3?v.length+' voices meet':'voices '+(v.length>1?v.slice(0,-1).join(', ')+' & '+v.at(-1):v.join(''))
+      if(lines?.meet&&lines.meet.textContent!==who){lines.meet.textContent=who;lines.meet.title=next?hint:''}
+    }else if(lines?.meet&&lines.meet.textContent)lines.meet.textContent=''
     progress.style.transform='scaleX('+lap/period+')'
     c.fillStyle=night?.picture.black?'#000':'#090e15'
     c.fillRect(0,0,w,h)
@@ -10103,6 +10290,18 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       }
     }
     c.restore()
+    // Alignment glow (detail.ts alignGlow, off unless chosen): as every voice meets, a soft gold
+    // ring widens from the centre of the stage and fades over three seconds. It reads the
+    // alignment clock alone, so a seek or a capture draws the same frame.
+    if(alignGlow.on&&clock.exact){
+      const age=lap*60/bpm
+      if(age<3.2){
+        const u=age/3.2
+        bloom(w/2,h/2,R*(.5-.2*u),'#f2cf8a',.1*(1-u)**2*flash)
+        c.strokeStyle='#f2cf8a';c.lineWidth=1.4;c.globalAlpha=.42*(1-u)**2*flash
+        c.beginPath();c.arc(w/2,h/2,R*(.08+1.05*Math.sqrt(u)),0,tau);c.stroke();c.globalAlpha=1
+      }
+    }
   }
   function foreground(s                ,b       ,R       ,art       ,ratio       ){
     const bpm=playbackBpm(s),pal=palettes[s.palette]

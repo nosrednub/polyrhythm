@@ -27,7 +27,8 @@ export function Timeline({player,score,bar,say,blocked}:{player:Player;score:Sco
   // What a mark is called: who meets, or the return of a Conversation, a Harmonograph, repeating groups or free voices.
   function named(m:AlignMark|{beat:number;full:boolean;voices?:number[]}){
     const s=player.played,exact=alignClock(s,m.beat).exact
-    if(!m.full)return m.voices?.length?(m.voices.length>3?m.voices.length+' voices meet':'Voices '+m.voices.slice(0,-1).join(', ')+' & '+m.voices.at(-1)+' meet'):'Start'
+    const v=m.voices??[]
+    if(!m.full)return v.length>3?v.length+' voices meet':v.length>1?'Voices '+v.slice(0,-1).join(', ')+' & '+v.at(-1)+' meet':v.length?'Voice '+v[0]:'Start'
     return s.conversation?'Conversation starts':s.harmonograph?'Drawing starts':s.ensemble?'Lap starts':exact?'Full alignment':'Cycle starts'
   }
   function step(dir:-1|1){
@@ -44,16 +45,16 @@ export function Timeline({player,score,bar,say,blocked}:{player:Player;score:Sco
   const actions=useRef({step,replay});actions.current={step,replay}
   // Every frame: the thumb and the slider's value; the ticks once a lap (or when the scene changes).
   useEffect(()=>{
-    let id=0,key='',label=''
+    let id=0,key='',label='',shown:Score|undefined
     const frame=()=>{
       id=requestAnimationFrame(frame)
       const s=player.played,b=player.beat(),d=drag.current
       const c=alignClock(s,b),start=d?d.start:b-c.lap,period=d?d.period:c.period,v=Math.min(1,Math.max(0,(b-start)/period))
       if(thumb.current)thumb.current.style.left=v*100+'%'
       if(d&&bar.current)bar.current.style.transform='scaleX('+v+')'
-      const next=[s,start.toFixed(6),period].join('|')
-      if(next!==key&&!d){
-        key=next
+      const next=start.toFixed(6)+'|'+period
+      if((next!==key||s!==shown)&&!d){
+        key=next;shown=s
         const list=alignMarks(s,start,start+period)
         setTicks(list.map(m=>({x:(m.beat-start)/period,full:m.full,title:named(m)+' · '+timeLabel((m.beat-start)*60/playbackBpm(s))})))
       }

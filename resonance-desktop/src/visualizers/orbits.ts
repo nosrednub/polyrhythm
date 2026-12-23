@@ -166,7 +166,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       if(partial.textContent!==value)partial.textContent=value
       if(partial.title!==hint)partial.title=hint
       // Who meets: two or three voices by number, more as a count (the tip lists them all).
-      const v=next?.voices??[],who=!next?'':v.length>3?v.length+' voices meet':'voices '+(v.length>1?v.slice(0,-1).join(', ')+' & '+v.at(-1):v.join(''))
+      const v=next?.voices??[],who=!next?'':v.length>3?v.length+' voices meet':v.length>1?'voices '+v.slice(0,-1).join(', ')+' & '+v.at(-1):'voice '+v.join('')
       if(lines?.meet&&lines.meet.textContent!==who){lines.meet.textContent=who;lines.meet.title=next?hint:''}
     }else if(lines?.meet&&lines.meet.textContent)lines.meet.textContent=''
     progress.style.transform='scaleX('+lap/period+')'
