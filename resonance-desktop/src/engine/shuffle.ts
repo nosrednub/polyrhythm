@@ -90,7 +90,7 @@ export function sizeOf(s:Score){return s.conversation?s.conversation.rings.lengt
 // pens, the same ratio set).
 const likeBand=(n:number,by:number,min:number,max:number):[number,number]=>[Math.max(min,Math.min(max,n-by)),Math.max(min,Math.min(max,n+by))]
 export function likeRequest(current:Score,settings:ShuffleSettings):DiscoveryRequest{
-  const mood=moodOf(current),n=sizeOf(current),talk=current.conversation,pens=current.harmonograph
+  const mood=moodOf(current),n=sizeOf(current)+(current.stack??[]).reduce((n,a)=>n+(a.content?sizeOf(a.content):0),0),talk=current.conversation,pens=current.harmonograph
   const low=Math.max(fewestNotes,Math.min(mostNotes()-2,n-3)),high=Math.min(mostNotes(),Math.max(low+2,n+3))
   const family=talk&&ringFamilyOf(talk.rings)
   const o:DiscoveryRequest=talk?{key:current.root,conversation:{...family&&v7Rings.some(([f])=>f===family)?{family}:{},

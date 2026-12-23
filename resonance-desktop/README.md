@@ -73,16 +73,23 @@ Press the **▾** next to Shuffle. Choose a **Mood** (Any, Dawn, Night, Tide, Gl
 
 ### Shuffle · Discovery v8
 
-Every voice has a note of its own, under every chord, so nothing repeats inside an arpeggio. A shuffle is one of eight kinds:
+Every voice has a note of its own, under every chord, so nothing repeats inside an arpeggio. A shuffle is one of fifteen kinds:
 - **Wave:** one line of voices that climbs the whole register after each reunion.
 - **Arms:** the same line cut into two to five arms.
-- **Two paces:** the low voices run faster than the high ones, twice or half as fast again.
+- **Two paces:** the low voices run half as fast again as the high ones.
+- **Octaves:** two or three bands at whole multiples of one speed, each in its own register.
+- **Nested:** a wide low wave that lines up two or three times a cycle, under a close one.
+- **Drone:** two or three slow low voices under a wave.
 - **Duet:** a low wave, and a high one above it on another view.
+- **Canon:** three parts run one figure, each higher and slower than the last.
+- **Response:** a second part starts on the other side and lines up half a cycle later.
+- **Halo:** a slow phrase of upper notes round a small wave.
+- **Rounds:** two phrases, one inside the other, at two paces.
 - **Choir:** a phrase of 8 to 20 notes, each sung by two to four copies that slowly part and meet again.
 - **Choir and wave:** a choir round a small wave.
-- **Conversation** and **Harmonograph,** as in v7, the Harmonograph always with two pens or more.
+- **Conversation** and **Harmonograph,** as in v7, with a low wave of voices under them and often a high one over them.
 
-Voices and patterns hold 12 to 48 notes (Shuffle options go up to 88). Most scenes move (**Motion**), have a **Backdrop** and mark their chord changes with **Chord swell**, and about one in five plays **Grand Piano**. The bass still conducts, and the figure returns exactly. The name tells you the progression, for example *Discovery 1234 · Lamplighter*. Library → Recent discoveries keeps your last twenty.
+Scenes hold 12 to 48 notes (Shuffle options go up to 88). Most scenes move (**Motion**), have a **Backdrop** and mark their chord changes with **Chord swell**, and about one in five plays **Grand Piano**. The bass still conducts, and the figure returns exactly. The name tells you the progression, for example *Discovery 1234 · Clear Water Lens*. Library → Recent discoveries keeps your last twenty.
 
 Low keys and some progressions hold fewer clear notes, so a large range may give fewer voices than you asked for. A Voices range starting above 27 is built the v5 way, and its waves share notes.
 
@@ -125,7 +132,7 @@ Discovery v4 (recall only): each shuffle has 20–30 voices in layered groups ov
 
 Press **Randomize** beside Shuffle (or **Shift+D**). A scene is drawn by chance, and the status says *Random: drawn by chance*. Master volume stays where it was. Press it again, Shuffle, or adjust what you hear; **←** returns to the scene before. The Keep toggles in Shuffle options apply. Share sends `?r=<number>&rv=2`, which rebuilds the same scene anywhere.
 
-Randomize draws from a wider range than Shuffle: any scale, any view or path, most instruments and any palette. A scene is one set of voices, a phrase whose copies part, or two lines. Every voice has a note of its own, and there are 12 to 72 voices or notes (up to 48 on a phone). Strikes stay near the calm bar and chords last 42 seconds or more in nearly every scene.
+Randomize draws from a wider range than Shuffle: any scale, any view or path, most instruments and any palette. A scene is one set of voices, a phrase whose copies part, two phrases at two paces, or two lines of voices. Every voice has a note of its own, and there are 12 to 72 voices or notes (up to 48 on a phone). Strikes stay near the calm bar and chords last 42 seconds or more in nearly every scene.
 
 #### Random v1 (before 2026-12-23)
 
@@ -297,7 +304,7 @@ How it works: src/address.ts rewrites the address in place (`history.replaceStat
 
 ### Recall a number
 
-In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Clear Water Lens*, a Harmonograph. Version is v8; choose v7, v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v7 1234 is *Moth Orbit*, v5 1234 is *Lamplighter*, v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** in the header, or copy the address (`?d=1234&v=8`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
+In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Clear Water Lens*, a Conversation. Version is v8; choose v7, v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v7 1234 is *Moth Orbit*, v5 1234 is *Lamplighter*, v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** in the header, or copy the address (`?d=1234&v=8`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
 
 ### Presets, favorites and backups
 

@@ -670,13 +670,13 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### DISCOVERY-V8 · Discovery v8 and Random v2: a note of its own for every voice
 - where: engine (Shuffle and Randomize; Library and Open discovery recall both; links ?d=<n>&v=8 and ?r=<n>&rv=2)
-- does: No two voices share a note under any chord, across every shape of the scene, so nothing repeats inside an arpeggio. Only copies that part share a note, on purpose. A shuffle is a Wave, Arms, Two paces, a Duet of two lines, a Choir whose copies part and meet, a Choir round a wave, a Conversation or a Harmonograph of two pens or more. Voices and patterns hold 12 to 48 notes, at least 8 of them different. Motion, Backdrop, Chord swell, Grand Piano and the Square, Rectangle and Cross paths are part of the draw. Two cases may still share notes: a Voices range starting above 27, and a kept rhythm with more voices than the key has clear notes.
+- does: No two voices share a note under any chord, across every shape of the scene, so nothing repeats inside an arpeggio. Only copies that part share a note, on purpose. A shuffle is one line of voices (Wave, Arms, Two paces, Octaves, Nested, Drone), parts in their own registers (Duet, Canon, Response, Halo, Rounds), a Choir whose copies part and meet, a Choir round a wave, or a Conversation or Harmonograph with waves of voices under and over it. A scene holds 12 to 48 notes, at least 8 of them different. Motion, Backdrop, Chord swell, Grand Piano and the Square, Rectangle and Cross paths are part of the draw. Two cases may still share notes: a Voices range starting above 27, and a kept rhythm with more voices than the key has clear notes.
 - test: own-notes.test.mjs :: no note is ever shared: 400 shuffles and 400 random scenes, every part, every chord, and no note strikes twice running
-- test: own-notes.test.mjs :: scenes are full: 12 to 48 voices or notes in a shuffle, 12 to 72 in a random scene, and never a single pen
-- test: own-notes.test.mjs :: the newer material comes in proportion: families, paths, parting copies, Motion, Backdrop, Chord swell and Grand Piano
+- test: own-notes.test.mjs :: scenes are full: 12 to 48 voices or notes in a shuffle, 12 to 72 in a random scene, single pens included
+- test: own-notes.test.mjs :: no kind of scene takes over: every family comes, choirs stay under a fifth, and the newer material is in proportion
 - test: own-notes.test.mjs :: the calm bar holds: nearly every shuffle meets all of it and none strays far; random scenes stay close
 - test: own-notes.test.mjs :: steered shuffles and kept parts rebuild exactly from their options and link, each voice still on its own note
-- test: own-notes.test.mjs :: a generated scene’s story says what is true of it: notes of their own, copies that part, and the reunion
+- test: own-notes.test.mjs :: a generated scene’s story says what is true of it: notes of their own, copies that part, and the second part
 
 ### DISCOVERY-V7 · Discovery v7: everything the app plays
 - where: engine (Shuffle used it before v8; Library and Open discovery recall v7; links ?d=<n>&v=7)

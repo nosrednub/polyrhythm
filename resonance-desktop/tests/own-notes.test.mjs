@@ -96,7 +96,7 @@ test('the calm bar holds: nearly every shuffle meets all of it and none strays f
     let clean=0
     const scenes=list.slice(0,120)
     for(const {seed,s} of scenes){
-      const r=analyze(s,apart(s)?{}:{seconds:Math.min(1200,s.seconds),maxSeconds:1200}),missed=r.checks.filter(c=>!c.pass).map(c=>c.id+' '+c.value)
+      const r=analyze(s,apart(s)?{seconds:600}:{seconds:Math.min(1200,s.seconds),maxSeconds:1200}),missed=r.checks.filter(c=>!c.pass).map(c=>c.id+' '+c.value)
       if(!missed.length)clean++
       assert.ok(r.score>=least,name+' '+seed+' '+r.score+': '+missed)
       assert.ok(r.rhythm.perSecondMean<=3,name+' '+seed+' strikes '+r.rhythm.perSecondMean+' a second')

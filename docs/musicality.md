@@ -315,21 +315,28 @@ Shuffle uses v8 and Randomize uses Random v2. Before them, waves shared one shor
 
 - **A note of its own.** No two voices have the same note under any chord, across every shape of the scene. Copies of a choir are the one exception: they start as one note, part and meet again.
 - **How notes are chosen.** Voices arpeggiate the chord upward. The generator tries the largest set first and keeps it if every chord passes: all notes different, melody within E2–C7, at most one pair in 32 that rubs, and few rubs against the bed. Close low pairs never fall on the home chord. Two parts take their notes from one row of chord steps, the upper part above the lower.
-- **Fuller.** 12 to 26 voices in a wave, or 8 to 20 notes with two to four copies. Random v2 goes to 72.
-- **Families** are Wave, Arms, Two paces, Duet, Choir, Choir and wave, Conversation and Harmonograph. Where a key and progression hold too few clear notes for the family drawn, another is used, most often a Choir (28 % of shuffles).
-- **Low keys hold fewer.** From C to F about twelve voices stay clear, so a large range there gives fewer voices than asked, not doubles. A Voices range starting above 27 is built from v5's waves and shares notes, and so may a kept rhythm of about 19 voices or more.
+- **Fuller.** 12 voices or more in a line or in parts, or 8 to 20 notes with two to four copies. Random v2 goes to 72.
+- **One line:** Wave, Arms, Two paces, Octaves (a band for each speed, each in its own register), Nested (a wide low wave under a close one) and Drone (slow low voices on the bass's own polyrhythm). The line never repeats a note, so an octave band holds the next notes of the chord, not the same ones an octave up.
+- **Parts:** Duet, Canon (three parts at 3:2:1 or 4:2:1), Response (the answer lines up half a cycle later), Halo and Rounds share one row of 15 to 17 clear notes, the upper part above the lower.
+- **Choirs:** Choir, and Choir and wave. Copies start as one note and part steadily, so they stand 30 to 120 ms apart, where they would sound like a flam, on under 1 % of strikes.
+- **Conversation and Harmonograph** speak between a low wave and a high one. The chord bed rests there and the low wave takes its place. A drawing of one pen is rare.
+- **Where a key holds too few clear notes** for the family drawn, one of the five kinds in parts takes its place, and a Choir only when nothing else fits.
+- **Low keys hold fewer.** From C to F about twelve voices stay clear, so a large range there gives fewer voices than asked, not doubles. A mood or voices asked for alone may move to another key, unless the key is kept too. A range of 20 to 26 notes is more than one register can hold, so it is a Choir unless voices are asked for. A Voices range starting above 27 is built from v5's waves and shares notes, and so may a kept rhythm of about 19 voices or more.
 
 Measured over 1,000 seeds each:
 
 | | Shuffle v8 | Random v2 |
 | --- | --- | --- |
-| Voices or notes: smallest, median, largest | 12, 19, 48 | 12, 19, 72 |
+| Voices or notes: smallest, median, largest | 12, 16, 48 | 12, 17, 72 |
+| Choirs whose copies part | 15 % | 18 % |
+| Conversations and Harmonographs | 10 % | none |
+| Backdrop: Currents, Chord light, Tide, Echo | 39, 33, 27, 2 % | 42, 30, 25, 3 % |
 | Notes shared by two voices | none | none |
 | Same note twice running, copies counted as one | 0.00 % | 0.01 % |
 | Meets every calm check | 99 % | 92 % |
 | Lowest score | 95 | 92 |
 
-Random v2 misses are mostly roughness between voices (up to 0.85 against 0.8) and a few bed rubs. Counting each copy of a choir as its own strike, 8 to 9 % of strikes repeat the note before: that is the chorus parting.
+Random v2 misses are mostly roughness between voices (up to 0.85 against 0.8) and a few bed rubs.
 
 `tests/own-notes.test.mjs` checks these rules; `tests/fixtures/discovery-v8.json` and `random-v2.json` pin the numbers.
 

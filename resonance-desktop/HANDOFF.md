@@ -77,6 +77,7 @@ Shipped after 0.10.0, not yet versioned (the README and ROADMAP describe each; d
   - Not yet: the Conversation scene kind, custom chord voicings, per-voice strike-point overrides and custom pattern outlines.
 - **Discovery v8 and Random v2** (2026-12-23): every voice has its own note under every chord.
   - `v8Fit` tries the largest set first and keeps one that `v8Clean` passes (whole numbers only, so every device agrees). Two parts share one row of notes (`v8Row`, `v8Line`).
+  - `composeV8` tries the family drawn, then the kinds in parts (`v8Instead`), then a Wave and last a Choir. `v8Family` reads the family back from the scene; `story.ts` reads the part titles.
   - The generators must never change now: `tests/fixtures/discovery-v8.json` and `random-v2.json`. `tests/own-notes.test.mjs` holds the rules.
   - `scripts/mixer.mjs --scenes` and `scripts/frames.mjs --scene` take `#123`, `#123 v7`, `random 123` and `random 123 r1`.
 - **Discovery v7** (2026-12-22):

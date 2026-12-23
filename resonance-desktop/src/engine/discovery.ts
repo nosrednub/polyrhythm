@@ -2057,10 +2057,12 @@ export function v8Row(s:Score,chords:Voicing[],bass=false){
   }))picks.push(k)
   return picks
 }
+// A part's own copy of the Master volume is never heard: one value, so the listener's volume changes nothing else.
+const v8PartVolume={volume:55}
 // A line of voices from the row on a view of its own: whole octaves of the row (five steps) move into the transposition.
 export function v8Line(s:Score,title:string,row:number[],view:Geometry,turns:number[],bands:V4Bands,at:{x?:number;y?:number;sx:number;sy:number},phase=0):ArtLayer{
   const up=Math.min(2,Math.floor(row[0]/5)),{ensemble:_e,stack:_s,camera:_k,pitchLayout:_l,discoveryOptions:_o,discoveryVersion:_v,trigger:_t,figure:_f,conversation:_c,harmonograph:_h,...plain}=s
-  const content:Score={...plain,name:title,view,sound:bands.high,count:row.length,
+  const content:Score={...plain,...v8PartVolume,name:title,view,sound:bands.high,count:row.length,
     layers:v8Pad(v8Paint(turns,turns.map(()=>phase),{...bands,low:bands.mid,arp:bands.mid,mid:bands.high},row.map(k=>k-5*up)))}
   return {...artOrigin,...at,id:1,title,content,transpose:12*up,level:75}
 }
@@ -2115,7 +2117,7 @@ export function v8Path(row:number[],o:V8Lap):Ensemble{
 }
 export function v8Orbit(s:Score,title:string,row:number[],o:V8Lap,at:{sx:number;sy:number}):ArtLayer{
   const {ensemble:_e,stack:_s,camera:_k,pitchLayout:_l,discoveryOptions:_o,discoveryVersion:_v,trigger:_t,figure:_f,markers:_m,...plain}=s
-  return {...artOrigin,...at,id:1,title,content:{...plain,name:title,view:'Orbits',sound:o.sound,ensemble:v8Path(row,o)},level:80}
+  return {...artOrigin,...at,id:1,title,content:{...plain,...v8PartVolume,name:title,view:'Orbits',sound:o.sound,ensemble:v8Path(row,o)},level:80}
 }
 // Laps in one return for the inner and the outer phrase, and the seconds both laps are multiples of.
 export const v8Laps2=[[50,40,4,5],[80,50,5,8],[80,40,1,2],[100,80,4,5]] as const
@@ -2139,7 +2141,7 @@ function roundsV8(s:Score,chords:Voicing[],bands:V4Bands,x:V8Draws):Score|undefi
 }
 // A Conversation or a Harmonograph sings above middle C, over a low wave on the row's notes below it; a high wave
 // joins a Conversation, whose figure is small, and pens that come to fewer than twelve notes.
-function talkV8(s:Score,chords:Voicing[],make:(s:Score)=>Score,bands:V4Bands,x:V8Draws):Score|undefined{
+function talkV8(s:Score,chords:Voicing[],make:(s:Score)=>Score,bands:V4Bands,x:V8Draws,alone=false):Score|undefined{
   const row=v8Row(s,chords),sung=chords.map((_,c)=>s.voicings![c]),at=(k:number)=>sung.map(v=>voicedPitch(2,v,k))
   const out=make(s),c=out.conversation??out.harmonograph!
   // The wave stands in for the bed and the struck root; the sustained bass still holds the root.
@@ -2149,7 +2151,8 @@ function talkV8(s:Score,chords:Voicing[],make:(s:Score)=>Score,bands:V4Bands,x:V
   const under=v8Reach(row.filter(k=>Math.max(...at(k))<62)).slice(0,9),over=v8Reach(row.filter(k=>Math.min(...at(k))>c.high)).slice(0,8)
   const own=out.conversation?out.conversation.rings.length:2*out.harmonograph!.pens
   const lines=(out.conversation||own+under.length<12?[under,over]:[under]).filter(l=>l.length>3)
-  if(!lines.length||own+lines.flat().length<12)return
+  // Asked for by kind (More like this), it comes without a wave where none fits.
+  if(!alone&&(!lines.length||own+lines.flat().length<12))return
   const period=out.seconds!,seconds=period*Math.ceil(600/period),views=v8Inner.filter(([v])=>out.conversation?v8Round.indexOf(v)>=0&&v8Round.indexOf(v)<3:v8Round.includes(v))
   if(out.conversation)out.chains=true
   out.stack=[{...artOrigin,...out.conversation?{sx:1.3,sy:1.3}:{}},...lines.map((line,j)=>{
@@ -2230,15 +2233,15 @@ function composeV8(seed:number,volume:number,request?:DiscoveryRequest):Score{
   const holds=(f:V8Family)=>f==='Conversation'||f==='Harmonograph'?plain:options.arrangement==='Patterns'?f==='Choir'||f==='Rounds'&&!asked:
     run(f)?!asked||asked[0]<=v8Voices[1]+1:
     options.arrangement==='Voices'?own&&(f==='Duet'||f==='Canon'||f==='Response'):(plain||f==='Choir')&&(!asked||asked[1]>=6)
-  // In two parts a range of notes is met by luck, so they only stand in, when they land in it.
-  const ranged=(f:V8Family)=>!!asked&&!options.sound&&!options.look&&!kept&&v8Instead.includes(f)&&(options.arrangement==='Patterns'?f==='Rounds':options.arrangement!=='Voices'||f!=='Rounds'&&f!=='Halo')
+  // In two parts a range of notes is met by luck, so they only stand in, when they land in it; never for an added layer (8 to 14).
+  const ranged=(f:V8Family)=>!!asked&&asked[0]>=v8Voices[0]&&!options.sound&&!options.look&&!kept&&v8Instead.includes(f)&&(options.arrangement==='Patterns'?f==='Rounds':options.arrangement!=='Voices'||f!=='Rounds'&&f!=='Halo')
   const allowed=v8FamilyWeights.filter(([f])=>holds(f))
   const family=options.conversation?'Conversation':options.harmonograph?'Harmonograph':allowed.length?v6Weighted(x.family,allowed):'Wave'
   // A progression that cannot give the voices their own notes gives way to the next of its mood, and after ten (three for two parts) to another family.
-  const turn=Math.floor(x.second*v8Instead.length),order:V8Family[]=[family,...[...v8Instead.slice(turn),...v8Instead.slice(0,turn),'Wave' as const,'Choir' as const].filter(f=>f!==family&&(holds(f)||ranged(f)))]
+  const turn=Math.floor(x.second*v8Instead.length),asks=!!(options.conversation||options.harmonograph),order:V8Family[]=[family,...asks?[]:[...v8Instead.slice(turn),...v8Instead.slice(0,turn),'Wave' as const,'Choir' as const].filter(f=>f!==family&&(holds(f)||ranged(f)))]
   // Asked for one mood, or for voices alone, all of that can fail: then other keys, if the key is free, and last a little rub with the pad.
-  const keysToo=run(family)&&!kept&&!(asked&&asked[0]>v8Voices[0]+1)?[...options.key===undefined?Array.from({length:11},(_,i)=>i+1):[],0]:[],plan=[...order.map(f=>[f,drawn,false] as const),...keysToo.map(k=>['Wave' as V8Family,(drawn+k)%12,!k] as const)]
-  for(const [f,root,rubs] of plan)for(let q=0;q<(f===order[order.length-1]&&(root===drawn||rubs)?pool.length:run(f)?10:3);q++){
+  const keysToo=run(family)&&!kept&&!(asked&&asked[0]>v8Voices[0]+1)?[...options.key===undefined?Array.from({length:11},(_,i)=>i+1):[],0]:[],plan=[...order.map(f=>[f,drawn,false] as const),...asks?[[family,drawn,true] as const]:[],...keysToo.map(k=>['Wave' as V8Family,(drawn+k)%12,!k] as const)]
+  for(const [f,root,last] of plan)for(let q=0;q<(f===order[order.length-1]&&(root===drawn||last)?pool.length:run(f)?10:3);q++){
     const entry=pool[(first+q)%pool.length],mood=entry.mood,style=styles[mood],space=v7Space[mood]
     const ensembles=v8Ensembles[mood],colours=v6Palettes[mood],bands=ensembles[Math.floor(bandDraw*ensembles.length)]
     const make=(walk:boolean)=>{
@@ -2257,8 +2260,8 @@ function composeV8(seed:number,volume:number,request?:DiscoveryRequest):Score{
     if(kept){const out=keptV8(make(false).s,kept,bands);if(out)return dressV8(out,x);continue}
     for(const w of walk&&run(f)?[true,false]:[false]){
       const {s,chords}=make(w)
-      const out=run(f)?voicesV8(f,s,bands,x,asked??[v8Voices[0]+1,v8Voices[1]+1],options.look?.view,rubs):f==='Choir'||f==='Choir and wave'?choirV8(s,chords,bands,x,asked??v8Choir,f!=='Choir'):
-        f==='Rounds'?roundsV8(s,chords,bands,x):f==='Conversation'?talkV8(s,chords,s=>conversationV7(s,bands,y,options.conversation),bands,x):f==='Harmonograph'?talkV8(s,chords,s=>harmonographV7(s,bands,y,options.harmonograph),bands,x):pairV8(f,s,chords,bands,x)
+      const out=run(f)?voicesV8(f,s,bands,x,asked??[v8Voices[0]+1,v8Voices[1]+1],options.look?.view,last):f==='Choir'||f==='Choir and wave'?choirV8(s,chords,bands,x,asked??v8Choir,f!=='Choir'):
+        f==='Rounds'?roundsV8(s,chords,bands,x):f==='Conversation'?talkV8(s,chords,s=>conversationV7(s,bands,y,options.conversation),bands,x,last):f==='Harmonograph'?talkV8(s,chords,s=>harmonographV7(s,bands,y,options.harmonograph),bands,x,last):pairV8(f,s,chords,bands,x)
       if(out&&asked&&ranged(f)&&(partsOf(out)<asked[0]||partsOf(out)>asked[1]))continue
       if(out?.ensemble&&options.look)out.view=options.look.view
       if(out)return dressV8(out,x)
