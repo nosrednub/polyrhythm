@@ -12,6 +12,24 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
   - Views load on first use through `src/visualizers/registry.ts`; the portable player bundles them statically.
   - Any new view or panel must load on first use.
 
+## First jobs for the next session
+
+1. **Fix the timeline drag on GitHub CI.** Since the timeline landed, the browser-tests job fails one test on CI only. The deploy job is unaffected.
+   - The test is "the timeline scrubs, steps between alignments and replays… the scene is unchanged" (`resonance-desktop/tests/studio.browser.mjs`, near "the transport holds where the pointer is").
+   - On run 51319869423 it read `beat 15.9, wanted 6.4 ± 0.045, playing true`. That run already waited 5 s for the transport to arrive.
+   - The press at 60% of the rail landed (15.9 ≈ 0.6 × 25.6), but the drag moves to 25% never applied while the pointer was held.
+   - Suspect pointer capture or pointermove handling in `src/components/Timeline.tsx` / `Player.scrub` under CI's Linux Chrome. That runner uses Chrome, not the headless shell, and passes locally even with `CPU_THROTTLE=6 WIDE_FONT=1`.
+   - Fix the app, not just the test: a real user dragging on Linux Chrome may hit it too.
+   - Confirm with `gh run list` / `gh run view <id> --log-failed`.
+2. **Verify and merge the view-loading branch** `worktree-agent-a2ab410cbe058e45d` (worktree `.claude/worktrees/agent-a2ab410cbe058e45d`, 4 commits, Moiré already merged in).
+   - It loads every stage view beyond Orbits on first use and lowers the first-download budget to 680 KB.
+   - Its agent ended before reporting, so run the full check on it first:
+     1. `npm ci`;
+     2. `npm run check` with `BROWSER_PATH` set;
+     3. the cold-open browser tests with `CPU_THROTTLE=4 LAZY_DELAY=700`.
+   - Then merge into main, rebuild the player, push, and remove the worktree and branch.
+3. Wait for a CI run to finish before the next push. Each push cancels the run in progress.
+
 ## What landed on 2026-12-22/23
 
 - **Add voice:**
