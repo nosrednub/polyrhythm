@@ -81,13 +81,13 @@ Every scene is one of four arrangements, chosen on the left. Each keeps its own 
 - A discovery number and its version open the same scene in any browser. Library → Discovery number recalls one; Version is v7 by default, and v1 to v6 still recall exactly.
 
 ![A Discovery v7 shuffle on Spokes](docs/screenshots/shuffle-v7.jpg)
-*Discovery 1576 · First Light, a v7 shuffle on Spokes, a view v6 never drew: twenty-five voices in four groups set out as evenly spaced arms round the centre.*
+*Discovery 1576 · First Light, a v7 shuffle on Spokes, a view v6 never drew: an Octaves scene of twenty-five voices, waves at whole multiples of one speed, low notes near the centre.*
 
 ![The Shuffle options panel](docs/screenshots/shuffle-options.jpg)
 *Shuffle options over Discovery 2026 · Cathedral Floor, a v6 shuffle of two shape layers: Open discovery # for a number or link someone sent, then mood, arrangement, how many notes, what to keep, and further down More like this and Add as layer.*
 
 ![New scene, step 1: how it moves](docs/screenshots/new-scene.jpg)
-*New scene, step 1 of 6: the tiles for every view and path, Iris and Rosette. Choosing Pendulums changed the stage at once; the badge says the scene is Calm.*
+*New scene, step 1 of 6: the tiles for every view and path, Iris and Rosette. Choosing Pendulums changed the stage at once; the badge at the top says whether the scene is Calm or Lively.*
 
 ![A random scene drawn by Randomize](docs/screenshots/randomize.jpg)
 *Randomize draws every setting at random. This is Random #123456; its link `?r=123456&rv=1` opens the same scene anywhere.*
@@ -148,7 +148,7 @@ Every scene is one of four arrangements, chosen on the left. Each keeps its own 
 ## Layers and Parts
 
 - **Parts** (called Layers until 2026-12-22) edits one part at a time: a voice, a group, a Conversation part or a pen. Each has its own instrument, volume, pan, Solo and Mute; a voice also has a role, timing and a step pattern.
-- **Layers**, in the left rail, lists the scene's shape layers, front first. Each row has an eye (show or hide), a speaker (mute), Solo and a lock; the arrow opens its groups. **Add shape**, **Duplicate shape**, **Send back** and **Bring forward** are there too.
+- **Layers**, in the left rail, lists the scene's shape layers, front first. With two or more, each row has an eye (show or hide), a speaker (mute), Solo and a lock; the arrow opens its groups. **Add shape**, **Duplicate shape**, **Send back** and **Bring forward** are there too.
 - **Edit shapes** (the pencil in the Layers header) shows the picked layer's frame on the stage, to move, resize and rotate, and its properties on the right. Pick another row and the editor follows it.
 
 ![The Layers panel with Discovery 14184's two layers](docs/screenshots/layers-panel.jpg)

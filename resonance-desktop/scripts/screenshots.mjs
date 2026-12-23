@@ -193,7 +193,7 @@ const shots={
     await ui.tab('Visuals')
     await ui.play(1.5)
   },
-  // A Discovery v7 shuffle, recalled by number: Spokes, which v6 never drew.
+  // A Discovery v7 shuffle, recalled by number: an Octaves scene on Spokes, which v6 never drew.
   'shuffle-v7':async ui=>{
     await ui.recall(1576,7)
     const s=await ui.score()

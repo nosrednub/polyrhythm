@@ -6,6 +6,12 @@ The detailed user guide and source map for the studio. The [repository README](.
 
 Version 0.10.0 added shape layers, custom paths, editable chord voicings, the pattern builder, interactive 3D, two-way transport speed, bass-linked background motion, reproducible discoveries and backup files. Everything since is unreleased and listed in [CHANGELOG.md](../CHANGELOG.md). [ROADMAP.md](ROADMAP.md) owns the full product scope; [HANDOFF.md](HANDOFF.md) records verification and next actions.
 
+## How it works
+
+Imagine a set of planets orbiting a centre. One makes 5 turns in two minutes, another 7, another 11. Each plays a note when it passes the top. At the start they all sound together. Then they separate, and you hear patterns form as pairs and groups line up and drift apart again. At the end of the cycle every voice has completed a whole number of turns, so they all meet again exactly. The app calculates these reunions precisely and shows countdowns to the next full alignment and the next partial one.
+
+That is the core idea, and the rest of the app builds on it. Voices can be orbits, pendulums, vibrating strings, ripples, falling drops, Lissajous figures, spokes or a singing plate; rings can hold a Conversation, and pens on pendulums a Harmonograph. Notes come from a key and scale, follow a chord progression, and sit in order on the stage: low notes inside, high notes outside, like a pendulum wave. In every built-in scene and every new shuffle, the first time a group lines up its notes sweep upward from inside to outside. They are played by instruments synthesized in the browser over a sustained bass and chord pad. The timing runs on the Web Audio clock, so what you see and what you hear stay together.
+
 ## Try these first
 
 These work the same on a phone: the tabs are in the dock at the bottom, the scene list is under **Scene**, and Shuffle, New scene, Night mode and the other header tools are under **⋯**.
@@ -46,7 +52,7 @@ Choose **Individual voices** for independent rhythms and triggers or **Repeating
 | Mix | Levels, air, ducking, effects, and Space & depth (Chorus, Reflections, Shimmer) | Same controls |
 | Visuals | Eight views and their trigger targets | Five paths, travel and 3D camera |
 
-- **A conversation.** Choose **Between the Words** and press Play. The header counts the notes said. In Rhythm raise **Agreement** for fewer, stronger notes; in Music raise **Temperature** for a more adventurous voice, or **Canons** for echoes.
+- **A conversation.** Choose **Between the Words** and press Play. The header counts the notes said. In Rhythm raise **Agreement** for fewer, stronger notes; in Music raise **Temperature** for a more adventurous voice, or **Canons** for echoes. Its rings turn at whole-number speeds round a vertical line. The voice sings only where enough rings cross the line together (**Agreement**), chosen by a seeded voice-leading draw (**Temperature**), with up to four **Canons**. A conversation lasts a set number of notes (**Context length**), then a singing bowl, a silence and the next one. Visuals draws each note as a seed on a spiral (**Spiral angle**), with **Attention threads** and the **Lattice** of chords behind.
 - **A harmonograph.** Choose **Pendulum Garden** and press Play. Follow one pen's line: it rings its low note where it crosses the vertical line and its high note at the horizontal one. In Visuals try Line fade **Whole drawing** or **Symmetry**.
 - **A singing plate.** Choose **Singing Sand** and press Play. Each wheel plays as it touches the plate, and the sand runs to the lines of the pattern it rings: low notes draw simple figures, high notes intricate ones. Every four minutes all fourteen meet and the plate blooms. Try **Plate** in View with any scene.
 - **A breath.** Choose Many Voices, One Breath: 48 voices on Spokes, six arms of one pendulum wave round the centre. In Visuals turn on **Chains** to thread each group on one line, or set Pitch layout to **Speed order**.
@@ -69,6 +75,8 @@ v7 keeps all of v6 (below) and adds:
 - **Start Together** on rotations, and **Two points · both sides** on Pendulums and Strings, where the chord follows the bass to the ends of the swing.
 
 No view, path or kind passes 15 % of shuffles. Mood and key may still give a Conversation or Harmonograph; an arrangement, a notes range, Keep sound, look or rhythm ask for voices or patterns.
+
+Each scene has 20 to 30 notes by default (Shuffle options go up to 88). It starts as one line or as evenly spaced arms and returns there exactly. Bands run from low register inside to high outside, each in one instrument chosen for the mood. The slowest, deepest bass conducts: the chord changes on its strikes. Every scene is built on an original chord progression in one of six moods (Dawn, Night, Tide, Glass, Ember, Cathedral), transposed to a random key. The notes form a clean ladder that never rubs against the pad and keep the melody between E2 and C7. The name tells you the progression, for example *Discovery 1234 · Lamplighter*. Library → Recent discoveries keeps your last twenty.
 
 ### Discovery v6 (shuffles before v7)
 
@@ -120,9 +128,17 @@ Six dials, each 0–100, over the main layer and the whole mix. **Pace** sets th
 
 Open Still Water. In Music open Write progression, choose Examples → Open air and press Apply progression. Then try I–IV–V–I with Voice leading on Smooth and on As written. In Custom chords, Invert up and Invert down move one chord. Then open Harmony walk, choose Hexatonic and press Apply walk: the chords travel one edge at a time (P, L or R) and return home.
 
+Music sets the key, scale (thirteen choices), the main instrument, a second blended instrument and the bass. With **Chord progression** on, the harmony moves through a sequence of chords on its own clock, and the struck notes, bass and pad all follow it.
+
+**Write progression** lets you type a progression: chord names such as Am, B♭maj7, Csus4, Dm(add9) and slash chords such as C/E, or roman numerals in the current key such as I, ii7, V7, ♭VII and viiø7. **Voice leading** set to Smooth keeps shared notes in place from chord to chord. The Examples menu has starting points such as "Home and away" (I–IV–V–I) and "Open air". In Custom chords, Invert up and Invert down change a single chord, and you can enter any root and set of semitone intervals. A progression written in numerals is saved as fixed chords, so changing Key afterwards doesn't transpose it.
+
+**Harmony walk** (under Write progression) writes a progression that travels from chord to chord by one smooth step at a time, keeping two notes and moving one: **Hexatonic** (6 chords), **Octatonic** (8), **Every chord once** (all 24 major and minor chords) or a seeded **Free walk**, with optional sevenths or ninths. **Scale follows chord** lets the melody take each chord's own scale, so it follows chords outside the key.
+
 A progression written in numerals is stored as fixed chords. Changing Key afterwards does not transpose it. Write it again in the new key.
 
 ### Mix, Resonance and Space & depth
+
+The Mix tab balances struck notes, ambience (bass, chord pad and Air, a soft filtered noise) and effects (reverb and echo). Presets are **Clear notes** (the default), **Original** and **Dry notes**. **Ducking** briefly lowers the ambience as each note lands so the notes stay clear.
 
 Open Long Arc. In Mix press Deep resonance, then Play. When the notes align, listen for the low bloom and the strings ringing underneath. Move Resonance between 0% and 75% to compare. 0% is the original sound.
 
@@ -194,6 +210,12 @@ Visuals switches between the eight views during playback. Plate rings a square p
 
 **See strikes coming.** Choose Polygon under Repeating groups. New patterns start with Strike line set to Straight in Visuals, so the diamonds line up on one vertical line and each note's arrival is easy to predict. Patterns saved earlier keep the curve until you switch them.
 
+- **Hide one side panel** on a computer with the small tabs at the top corners of the stage, or press [ for the scene rail and ] for the editor. The stage widens; a Scene or Editor tab at the edge brings the panel back. The browser remembers your choice.
+- **● Record** captures the studio as a WebM video (1080p or 720p, 24, 30 or 60 fps) or as audio only, with an optional automatic stop time.
+- **Clean output** opens a separate window with just the stage, for screen capture tools such as OBS.
+- **Speed** above the stage slows the whole scene down to 1/256× or speeds it up to 32×.
+- **Zen** (or press Z, double-click the stage, or double-tap it on a phone) hides the panels. Escape brings them back. F toggles fullscreen.
+
 ## Layers and Parts
 
 **Parts** (called Layers before 2026-12-22) edits one part of the selected layer: a voice, a group, a Conversation part or a pen. **Layers**, in the left rail, lists the shape layers themselves.
@@ -220,7 +242,19 @@ Current bounds are 88 voices per layer (48 on phones), 12 musical layers, 16 vis
 
 In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Ember Road*, 29 pendulums. Version is v7; choose v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v5 1234 is *Lamplighter*, v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** beside Favorite for a link (`?d=1234&v=7`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
 
-### Share a discovery
+### Share links for listeners
+
+**Share** (beside Favorite, top left; in the Scene panel on phones) makes a link to the open scene, such as `https://nosrednub.com/resonance/?d=1234&v=5`. On a phone it opens the share sheet; on a computer it copies the link and says *Link copied*. The link is always shown in the Share panel so you can copy it by hand. Opening it in any browser, or offline in the installed app, plays the same scene at the listener's own volume. The scene you had open stays one step back (**←**).
+
+- A discovery's link carries its number (`d`), its version (`v`) and, for a steered shuffle, its Shuffle options (`o`). The version tag beside the title (for example **v7**) is the one to quote with the number. A link without a version opens the v5 scene, as it did before v6.
+- A built-in composition shares its name, for example `?p=Low+Tide`.
+- A random scene shares its number and generator version, for example `?r=123456&rv=1`, plus `o` for what it kept. Type *Random 123456* into Open discovery # to open the plain draw.
+- Any other scene shares whole: an edited discovery or preset, a New scene, your own preset, a scene playing your own sounds. The link carries the scene itself, edits and sounds included, after `#sv=1&s=` (compressed, usually 1,000–4,000 characters), and Share says how long it is. It sits after `#`, so the scene is never sent to the web server. An edited discovery's note also gives its number, for the scene as first shuffled.
+- A scene too long for a link (over 7,000 characters, such as one with many shapes) goes by file instead: Share says so; use Library → Export backup and send the file.
+
+To open a number someone told you, type it into **Open discovery #** at the top of Library or in Shuffle options, choose its version (the newest is the default) and press Open. You can paste a whole link there too, which is how to open one inside the installed app, where there is no address bar. Find a tool knows *share*, *link*, *number* and *open discovery*.
+
+### Share links: how they work
 
 Share (beside Favorite in the left rail; Scene panel on phones) makes a link: `?d=<number>&v=<version>` for a discovery, plus `&o=<options>` (base64url JSON of the stored Shuffle options) for a steered one, or `?p=<name>` for a built-in composition. Phones use the share sheet; computers copy the link and show *Link copied*; the Share panel always shows the link. Opening a link rebuilds the scene with `recallDiscovery` at the listener's volume, after checking every value with the score validator, puts the previous scene on Back and removes the parameters from the address (`history.replaceState`), so a reload does not open it again. A bad or newer-version link says why and keeps the last scene. It works offline: the service worker serves the page for any query string. Any other scene (edited, a New scene, a user preset, one playing user sounds) shares whole: `#sv=1&s=<payload>`, the scene as canonical JSON without the master volume, compressed with raw DEFLATE (src/engine/deflate.ts, synchronous so Share still runs inside the tap) and written as base64url (src/engine/sceneLink.ts). The fragment never reaches the server and avoids server address limits; the query (`?sv=1&s=`) is read too. Opening one inflates it (at most 2 MB), checks it with the score validator and opens it like any link; a damaged, cut-short or newer (`sv` above 1) link says why. A tab already showing the app reads it on hashchange. Over 7,000 characters Share points to Export backup instead. tests/fixtures/scene-link-v1.json pins sv=1 links that must keep opening the same scenes. **Open discovery #** (top of Library and in Shuffle options) takes a number with its version, defaulting to the newest, or a pasted link. Code: src/engine/share.ts and src/components/OpenDiscovery.tsx.
 
@@ -255,7 +289,7 @@ While Night is on, every note starts softly, very high notes drop an octave, a l
 
 ## Phones and the installed app
 
-On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals). Every control is at least 44 px, help opens with a long press, and two taps on the stage toggle Zen. Add to Home Screen (Safari) or Install (Chrome, Edge) for a full-screen app that works offline. If audio does not start, the status line says so; tap Play again.
+On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals). Every control is at least 44 px, help opens with a long press, and two taps on the stage toggle Zen. Add to Home Screen (Safari) or Install (Chrome, Edge) for a full-screen app that works offline. If audio does not start, the status line says so; tap Play again. Hover over or focus any ? for tips; on a touch screen, press and hold. On iPhone, sound stops when the screen locks. The app asks iOS to play through the ring/silent switch; that still needs confirming on real devices.
 
 ## Keyboard shortcuts
 
@@ -290,7 +324,7 @@ Run `npm run check` before handing off changes. It regenerates the portable play
 - `npm run test:studio` starts a separate Vite server and runs the desktop suite (tests/studio.browser.mjs) and the phone and tablet suite (tests/mobile.browser.mjs, touch emulation) one after the other, using Playwright Core with installed Chrome. Each test has isolated storage and muted output. Use BROWSER_CHANNEL to choose a different installed Chromium channel, or BROWSER_PATH to run a Chromium binary such as Playwright's headless shell, which on macOS does not take keyboard focus from other apps (the same for `npm run screenshots`). GitHub runs both suites on every push to main.
 - `npm run screenshots` re-captures the images in ../docs/screenshots.
 
-- `tests/features.test.mjs` checks the feature registry, [docs/FEATURES.md](../docs/FEATURES.md), against the source: every Find a tool entry and named control is documented with a Help tip, and every feature names tests that exist. The Find a tool sweeps in both browser suites open every entry on desktop (both arrangements) and on a phone.
+- `tests/features.test.mjs` checks the feature registry, [docs/FEATURES.md](../docs/FEATURES.md), against the source: every Find a tool entry and named control is documented with a Help tip, and every feature names tests that exist. The Find a tool sweeps in both browser suites open every entry on desktop (Individual voices, Repeating groups, a Conversation and a Harmonograph) and on a phone.
 
 See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [docs/FEATURES.md](../docs/FEATURES.md) for what each feature is and which tests protect it. Use `npm run preview` to inspect the production build locally.
 

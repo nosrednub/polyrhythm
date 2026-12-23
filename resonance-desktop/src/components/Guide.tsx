@@ -5,8 +5,8 @@ import {useState,type ReactNode} from 'react'
 type Step={tab:string;title:string;text:string;group?:string;talk?:string;pens?:string}
 const onlyVoices='Individual voices {shapes}'
 const steps:Step[]=[
-  {tab:'Feel',title:'Start with sound',text:'Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene, or tap a Mood such as Night.{panels}',
-    group:'Press Play and choose a shape {shapes}. {drag}: Density rests whole groups and Drift spreads the phrases apart.{panels}'},
+  {tab:'Feel',title:'Start with sound',text:'Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene, or tap a Mood such as Night; Undo steps back.{panels}',
+    group:'Press Play and choose a shape {shapes}. {drag}: Density rests whole groups and Drift spreads the phrases apart; Undo steps back.{panels}'},
   {tab:'Feel',title:'Set the pace',text:'Faster and Slower, above the stage, double or halve the pace, and the Speed menu has the steps between. Pace in Feel is the same setting.'},
   {tab:'Feel',title:'Shuffle or make a scene',text:'Shuffle{tools} builds a calm new scene, steered by {shuffle}, and Randomize draws every setting at random. New scene walks you through six choices, from motion to colour, and Back returns to the scene you left.'},
   {tab:'Parts',title:'Hear one part',text:'Parts edits one part at a time: choose a numbered voice and press Solo, or open Step pattern to shape its turns. Clear solos brings the whole scene back.',
@@ -37,7 +37,7 @@ const steps:Step[]=[
   {tab:'Mix',title:'Add space and depth',text:'Under Space & depth, raise Chorus for width, Reflections for the first echoes of a room and Shimmer for a soft halo; all three start at 0%. Below them, MIDI connects a keyboard or sends the notes to a DAW.'},
   {tab:'Rhythm',title:'Let rings talk',text:'Choose Conversation {shapes}, or Between the Words under Composition: rings that agree make a voice, and Agreement sets how many. Rosette, under Harmonograph, draws with pens on swinging pendulums instead.',
     talk:'Rings that agree make the voice. Agreement sets how many must line up, Context length how long a conversation lasts, and Temperature in Music how adventurous it is.'},
-  {tab:'Design',title:'Arrange shapes',text:'Layers {shapes} lists every shape layer, front first, each with an eye, a speaker, Solo and a lock; Add shape and Duplicate shape add more. Edit, in its header, is on: drag the dashed frame, stretch a corner or turn the round handle, and set the picked shape in the editor.'},
+  {tab:'Design',title:'Arrange shapes',text:'Layers {shapes} lists the shape layers, front first; with two or more, each row has an eye, a speaker, Solo and a lock. Edit, in its header, is on: drag the dashed frame, stretch a corner or turn the round handle, and Add shape or Duplicate shape adds a layer.'},
   {tab:'Feel',title:'Keep and share',text:'Favorite {shapes} keeps an exact copy, and Share, beside it, copies a link that opens this scene, edits included, in any browser. Open discovery # in Library opens a number or link someone sends you.'},
   {tab:'Feel',title:'Find any tool',text:'Find a tool, at the top, searches every control by name or plain words, such as slower or bass, and opens it.{slash} Guide restarts this tour.'}
 ]
