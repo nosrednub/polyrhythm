@@ -1735,12 +1735,12 @@ test('a bass voice added to Low Tide changes the chord on its strikes',async t=>
   await click('Parts')
   await click('Add bass voice')
   const added=await score()
-  assert.equal(added.count,9)
-  assert.deepEqual([added.layers[8].role,added.layers[8].bassNote,added.layers[8].sound,added.layers[8].turns],['Bass','Chord root','Warm Bass',1])
+  assert.equal(added.count,11)
+  assert.deepEqual([added.layers[10].role,added.layers[10].bassNote,added.layers[10].sound,added.layers[10].turns],['Bass','Chord root','Warm Bass',1])
   assert.equal(await field('Role').inputValue(),'Bass')
   await click('Changes chord')
   assert.equal(await button('Changes chord').getAttribute('aria-pressed'),'true')
-  assert.equal((await score()).layers[8].changesChord,true)
+  assert.equal((await score()).layers[10].changesChord,true)
   // One turn a cycle strikes twice on Pendulums: 32 s chords, under the calm bar's 40 s.
   assert.match(await page.locator('aside').innerText(),/Bass changes the chord on each strike, every 00:32\. That is faster than the calm bar likes/)
   await page.waitForFunction(()=>/^Dm\s+→\s+B♭\s+·\s+00:32$/.test(document.querySelector('.heading small span')?.textContent??''))
@@ -1754,7 +1754,7 @@ test('a bass voice added to Low Tide changes the chord on its strikes',async t=>
   await click('Pause')
   // A span from the list returns the chords to the clock.
   await field('Change chord').selectOption({label:'Every full cycle'})
-  assert.equal((await score()).layers[8].changesChord,undefined)
+  assert.equal((await score()).layers[10].changesChord,undefined)
   assert.equal((await score()).chordSpan,1)
 })
 // Harmony walk (docs/FEATURES.md, HARMONY-WALK): the walk writes the progression the chord readout follows.
@@ -2564,7 +2564,7 @@ test('Feel in a Conversation and a Harmonograph: Density sets Canons or Pens, Dr
   const feelDial=name=>page.locator('.feelDial').filter({has:page.getByRole('slider',{name,exact:true})})
   for(const [scene,field,key,full,less,note] of [
     ['Between the Words','conversation','canons','The voice and 3 of 3 canons','The voice and 2 of 3 canons','Drift has no meaning for rings that must agree.'],
-    ['Pendulum Garden','harmonograph','pens','3 of 3 pens','2 of 3 pens','Drift has no meaning for pendulums.']]){
+    ['Pendulum Garden','harmonograph','pens','4 of 4 pens','3 of 4 pens','Drift has no meaning for pendulums.']]){
     await preset(scene)
     await click('Feel')
     const before=await score()
@@ -2728,7 +2728,7 @@ test('Back and Forward return scenes as they were left, with their undo steps, a
   assert.deepEqual(await score(),original)
   await page.reload()
   await back.click()
-  assert.equal((await score()).name,'Long Arc','the scenes behind this one survive a reload')
+  assert.equal((await score()).name,'Three Choirs','the scenes behind this one survive a reload')
   await forward.click()
   assert.deepEqual(await score(),original)
 })
@@ -4327,7 +4327,7 @@ test('Harmonograph: its controls change the drawing and the strikes, and Find a 
   await field('Strike at').selectOption('Turns')
   await field('Drawing period').selectOption('60')
   await stored(`${read}.period===60`)
-  assert.deepEqual(await pen(),{pens:2,ratios:'Every ratio',detune:.5,period:60,bass:true,low:55,high:86,seed:1,strike:'Turns'})
+  assert.deepEqual(await pen(),{pens:2,ratios:'Every ratio',detune:.5,period:60,bass:true,low:52,high:91,seed:1,strike:'Turns'})
   await page.getByText('A pen strikes where it turns back',{exact:false}).waitFor()
   // Music.
   await click('Music')
@@ -4750,7 +4750,7 @@ test('Instrument says how many parts play it, and Use as instrument asks All par
   const {page,click,preset,score}=await studio(t,'Low Tide')
   await click('Music')
   const use=page.locator('aside .instrumentUse')
-  assert.equal(await use.innerText(),'Plays in 4 of 8 voices.')
+  assert.equal(await use.innerText(),'Plays in 6 of 10 voices.')
   await designer(page,click)
   await saveSound(page,click,'Hall bell')
   const [{id}]=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),userSoundsKey),ref='user:'+id
@@ -4762,12 +4762,12 @@ test('Instrument says how many parts play it, and Use as instrument asks All par
   await click('Only parts set to Inherit')
   await page.waitForFunction(ref=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].sound===ref,ref)
   assert.deepEqual((await score()).layers,before.layers)
-  assert.equal(await use.innerText(),'Plays in 4 of 8 voices.')
+  assert.equal(await use.innerText(),'Plays in 6 of 10 voices.')
   // All parts: every voice inherits it, in one Undo step.
   await click('Use as instrument')
   await click('All parts')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].layers.every(l=>l.role==='Drum'||l.sound==='Inherit'))
-  assert.equal(await use.innerText(),'Plays in all 8 voices.')
+  assert.equal(await use.innerText(),'Plays in all 10 voices.')
   await page.getByRole('button',{name:'Undo',exact:true}).click()
   await page.waitForFunction(ref=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return s.sound===ref&&s.layers.some(l=>l.sound!=='Inherit')},ref)
   // A Harmonograph's parts each have their own sound: only All parts can be heard.
@@ -4781,7 +4781,7 @@ test('Instrument says how many parts play it, and Use as instrument asks All par
   await choice.getByText('No part is set to Inherit.').waitFor()
   await click('All parts')
   await page.waitForFunction(ref=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return s.sound===ref&&[0,1,2,3,4,5].every(i=>s.harmonograph.parts?.[i]?.sound==='Inherit')},ref)
-  assert.equal(await use.innerText(),'Plays in all 5 parts.')
+  assert.equal(await use.innerText(),'Plays in all 6 parts.')
   assert.deepEqual((await score()).userSounds?.[id]?.name,'Hall bell')
 })
 // MIDI (docs/FEATURES.md, MIDI-*): a fake Web MIDI with one keyboard and one IAC-like output
@@ -5120,7 +5120,7 @@ test('Every sound in this scene: a row per group, part, pen and shape; one menu 
   // Harmonograph: a row per pen, the bass pen and the bed, each showing and changing that part's real sound.
   await preset('Pendulum Garden')
   await click('Music')
-  assert.deepEqual((await names()).filter(n=>n.startsWith('Sound of')),['Sound of Pen 1','Sound of Pen 2','Sound of Pen 3','Sound of Bass pen','Sound of Bed'])
+  assert.deepEqual((await names()).filter(n=>n.startsWith('Sound of')),['Sound of Pen 1','Sound of Pen 2','Sound of Pen 3','Sound of Pen 4','Sound of Bass pen','Sound of Bed'])
   assert.equal(await page.getByRole('combobox',{name:'Sound of Pen 1',exact:true}).inputValue(),'Vibraphone')
   assert.equal(await page.getByRole('combobox',{name:'Sound of Bed',exact:true}).inputValue(),'Soft Pad')
   assert.equal(await overview.locator('[data-help="Same sound for the whole group"]').count(),0)
