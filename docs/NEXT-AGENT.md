@@ -11,7 +11,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
   - Night: three presets and a timer;
   - Find a tool shows a hidden side panel to open its control (Fit to stage: "opened no control and no note");
   - a first click waits for its part (strict mode: `aside [data-loading]` resolved to 2 elements).
-- Unmerged branch `worktree-agent-a6e8c788f7160b008` (worktree `.claude/worktrees/agent-a6e8c788f7160b008`) holds four commits that fix most of this:
+- Unmerged branch `worktree-agent-a6e8c788f7160b008` (worktree `.claude/worktrees/agent-a6e8c788f7160b008`) holds five commits that fix most of this:
   - Find a tool and Jump to wait for lazy panels;
   - Escape closes loading placeholders;
   - a double press opens Shuffle options and Night once;
@@ -80,4 +80,17 @@ Known local flake: "Target crashed" on Pause. It is a Chromium AudioOutputDevice
 
 ## Race-fix branch status
 
-(Filled in below from the race-fix agent's report.)
+From the agent's final report. Its last full `npm run check`, after 9b42f31, passed: engine 563/563, browser 152/152.
+
+- **Fixed on the branch, each with a deterministic test** (held module requests, no sleeps):
+  - Find a tool waits for its panel, and a newer search cancels an older one;
+  - Escape closes the Shuffle options, Night and New scene placeholders;
+  - Jump to waits for a section still loading;
+  - Enter and the ? tips work before their parts arrive;
+  - a double press opens a panel once.
+- **The 5 CI failures:**
+  - Find a tool hidden side panel and Night presets: fixed.
+  - "a first click waits for its part" (strict mode): fixed by e422013. That edit is **untested**, so run the cold-path test once.
+  - Dial touch drag and phone guide one line: not addressed. They passed locally, even throttled. Recheck them on CI after the merge.
+- **Stress knobs:** `tests/stress.mjs` adds `CPU_THROTTLE` and `LAZY_DELAY` to both browser suites. `CPU_THROTTLE=4 LAZY_DELAY=700` comes close to CI. Running `LAZY_DELAY=300` in CI is worth considering.
+- **Older flake, not from this branch:** "MIDI in: a learned knob…" sometimes hits "Target crashed" (the same Chromium audio crash). Track it separately.
