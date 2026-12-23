@@ -1581,7 +1581,8 @@ test('Shuffle builds a v8 discovery that survives reload, and Recall rebuilds v8
   const [,number,title]=shuffled.name.match(/^Discovery (\d+) · (.+)$/)
   assert.ok(title.length>0)
   assert.ok(shuffled.progression.length>=4&&Object.keys(shuffled.voicings).length===shuffled.progression.length)
-  assert.match(await page.locator('h1').innerText(),new RegExp('Discovery '+number))
+  // The number moves from the title into the tag beside it where the title has little room.
+  assert.match(await page.locator('.titleLine').innerText(),new RegExp(number))
   // A score that failed validation would be silently dropped from storage.
   await page.reload()
   await click('Skip').catch(()=>{})
