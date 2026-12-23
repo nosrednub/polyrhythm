@@ -88,6 +88,7 @@ export function triggerText(s:Score){
       case 'Plate':return 'Plate keeps the plain gate: each wheel plays once a turn as it touches the plate. Its patterns follow pitch, and timing never does.'
       case 'Seeds':return 'Seeds keeps the plain gate: each voice plays once a turn as it drops a seed. Its spiral follows pitch, and timing never does.'
       case 'Orrery':return stageViews.orrery?.notes.view??''
+      case 'Moiré':return stageViews.moire?.notes.view??''
       case 'Epicycles':return 'Epicycles keeps the plain gate: each arm plays once a turn as it points straight up. Its chain follows pitch, and timing never does.'
     }
   }
@@ -95,6 +96,7 @@ export function triggerText(s:Score){
   if(s.view==='Seeds'&&(!s.trigger||s.trigger==='Top'))return 'Each voice travels its own run of a sunflower’s spiral, a golden angle round each turn, and drops a seed where it plays, low notes near the centre and high notes near the rim. The head is whole at the reunion, then starts again.'
   if(s.view==='Orrery'&&stageViews.orrery&&(!s.trigger||s.trigger==='Top'))return stageViews.orrery.notes.plain
   if(s.view==='Orrery'&&stageViews.orrery&&s.trigger==='Angle')return stageViews.orrery.notes.angle
+  if(s.view==='Moiré'&&stageViews.moire&&(!s.trigger||s.trigger==='Top'))return stageViews.moire.notes.plain
   if(s.view==='Epicycles'&&(!s.trigger||s.trigger==='Top'))return 'Each voice is an arm pinned to the tip of the one inside it, the bass longest at the centre, and plays once a turn as its arm points straight up. The last arm’s tip draws a figure that closes as the voices come home together, then starts again.'
   if(s.view==='Spokes'&&(!s.trigger||s.trigger==='Top'))return 'Each voice moves in and out along its spoke and plays once a turn as it reaches the rim of its band. A faint ring marks each rim.'
   if(s.trigger==='Custom')return 'Diamonds mark the selected positions. A closing ring predicts a sounding hit. Edit individual voices in Parts.'
@@ -165,7 +167,7 @@ export function GeometryTargets({score:s,change}:{score:Score;change:(patch:Part
   }
   return <div className="targets">
     <strong>{view==='Pendulums'?'Pendulum':view} triggers <Hint name="View triggers"/></strong>
-    <div>{locations[view==='Orrery'?'Orbits':view].map(([label,...values])=>{
+    <div>{(locations[view as keyof typeof locations]??locations.Orbits).map(([label,...values])=>{
       const active=values.every(value=>points.includes(value))
       return <button key={label} aria-pressed={active} data-help="View triggers"
         onClick={()=>set(active?points.filter(n=>!(values as number[]).includes(n)):[...new Set([...points,...values])])}>{label}</button>
@@ -211,7 +213,7 @@ export function PointPresets({score:s,change}:{score:Score;change:(patch:Partial
     <div className="choices">{pointCounts.map(n=><button key={n} aria-pressed={count===n} data-help="Points per turn"
       onClick={()=>change(withPoints(s,n))}>{pointNames[n-1]}</button>)}</div>
     <div className="dials"><Dial label="Rotate points" min={0} max={359} unit="°" value={Math.round(degrees)%360} set={v=>change(rotatePoints(s,v))}/></div>
-    <p>{pointPlaces[s.view==='Orrery'?'Orbits':s.view??'Orbits']} {count===null&&s.trigger==='Custom'?'These are your own points; Rotate points turns them all. ':''}
+    <p>{pointPlaces[s.view??'Orbits']??pointPlaces.Orbits} {count===null&&s.trigger==='Custom'?'These are your own points; Rotate points turns them all. ':''}
       {offPlay?'No point sits on the play point, so voices that line up there strike one after another, fastest first. ':''}
       About {perSecond(rate)}{Math.abs(rate-plain)>1e-6?' (Play point: '+perSecond(plain)+')':''}.
       {rate>calm.perSecondMean?' Livelier than the calm bar of '+calm.perSecondMean+' a second.':''}</p>

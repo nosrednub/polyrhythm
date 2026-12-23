@@ -281,12 +281,14 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       drawEnsemble(c,s,b,R,art===0)
       return
     }
-    // Plate, Seeds, Epicycles and Orrery load the first time a scene or shape shows them (registry.ts).
+    // Plate, Seeds, Epicycles, Orrery and Moiré load the first time a scene or shape shows them (registry.ts).
     // Until then Plate's wheels and Seeds' runs turn without their sand and seeds, Orrery's planets
-    // ride plain orbits, and an Epicycles scene draws as Orbits. The portable player bundles them all.
+    // ride plain orbits, and Epicycles and Moiré scenes draw as Orbits. The portable player bundles them all.
     const plate=s.view==='Plate'?stageView('plate'):undefined,seeds=s.view==='Seeds'?stageView('seeds'):undefined
     const arms=s.view==='Epicycles'?stageView('epicycles'):undefined,orrery=s.view==='Orrery'?stageView('orrery'):undefined
-    const viewMode=s.view==='Epicycles'&&!arms?'Orbits':s.view??'Orbits'
+    const moire=s.view==='Moiré'?stageView('moire'):undefined
+    // Moiré rides Orbits' rings and markers over its gratings.
+    const viewMode=s.view==='Epicycles'&&!arms||s.view==='Moiré'?'Orbits':s.view??'Orbits'
     const lead=s.cueSeconds??2
     const horizon=b+lead*bpm/60
     let cache=forecasts.get(art)
@@ -339,6 +341,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     if(seeds&&lanes)seedCaches.set(art,seeds.draw(c,s,b,R,lanes,pal,flash,detail,seedCaches.get(art),shown()))
     // Orrery: the star, the woven lines and the conjunctions, under the orbits and planets.
     if(orrery&&lanes)orrery.draw(c,s,b,R,lanes,pal,flash,detail,art,shown())
+    // Moiré: its gratings and their interference, under the rings and markers.
+    moire?.draw(c,s,b,R,pal,flash,detail,art,shown())
     // Plate: the plate and its sand, under the wheels, from the strikes the audio plays.
     if(plate&&lanes)plateCaches.set(art,plate.draw(c,s,b,R,lanes,pal,flash,detail,plateCaches.get(art),shown()))
     // Without bass lanes each voice takes the original lane of its slot.

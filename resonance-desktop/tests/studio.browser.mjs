@@ -333,7 +333,7 @@ test('every individual view, five trigger choices, typed rhythms and instrument 
     assert.equal((await score()).trigger,mode)
   }
   await click('Visuals')
-  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery']){
+  for(const view of ['Orbits','Pendulums','Strings','Ripples','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré']){
     await field('View').selectOption(view)
     assert.equal((await score()).view,view)
   }
@@ -468,7 +468,7 @@ test('palette opens the requested editor and preserves both arrangements across 
   }
   await click('3D')
   const pattern=await score()
-  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Pendulums']){
+  for(const view of ['Orbits','Ripples','Strings','Cascade','Lissajous','Spokes','Plate','Seeds','Epicycles','Orrery','Moiré','Pendulums']){
     await click('Choose '+view)
     assert.equal((await score()).view,view)
   }
@@ -559,8 +559,10 @@ test('the timeline scrubs, steps between alignments and replays, by pointer and 
   await click('Play');await button('Pause').waitFor()
   await page.mouse.move(rail.x+rail.width*.6,y);await page.mouse.down()
   await page.mouse.move(rail.x+rail.width*.25,y,{steps:6})
+  // A slower machine may still be handling the last pointer move: wait for the transport to arrive.
+  await page.waitForFunction(([to,pixel])=>{const c=window.__resonance.counters();return Math.abs(c.beat-to)<pixel},[.25*period,pixel],{timeout:5000}).catch(()=>{})
   const dragging=await page.evaluate(()=>window.__resonance.counters())
-  assert.ok(Math.abs(dragging.beat-.25*period)<pixel&&dragging.playing,'the transport holds where the pointer is')
+  assert.ok(Math.abs(dragging.beat-.25*period)<pixel&&dragging.playing,'the transport holds where the pointer is: beat '+dragging.beat+', wanted '+.25*period+' ± '+pixel+', playing '+dragging.playing)
   await page.mouse.up()
   // Let go, it plays on from there: the playhead moves on from the place held.
   await page.waitForFunction(b=>window.__resonance.counters().beat>b,dragging.beat,{timeout:5000})
@@ -919,9 +921,10 @@ test('a scene saved in each stage view opens cold, plays while its view loads, t
   const {page,click,button,preset}=await studio(t,'Still Water')
   const base=page.url().split('?')[0]
   const counters=()=>page.evaluate(()=>window.__resonance.counters())
-  for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],
+  const views=['Plate','Seeds','Epicycles','Orrery','Moiré']
+  for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],['Moiré','moire'],
     ['Between the Words','conversation'],['Pendulum Garden','harmonograph'],['Ground in G Minor','pieces']]){
-    if(/^[A-Z][a-z]+$/.test(scene)){
+    if(views.includes(scene)){
       await preset('Still Water')
       await click('Choose '+scene)
       await page.waitForFunction(v=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view===v,scene)
@@ -998,6 +1001,49 @@ test('Recording and Night opened before a scene\'s view arrives: the video waits
   await page.waitForFunction(()=>window.__resonance.counters().plate.frames>0,undefined,{timeout:10000})
   await button('Exit Night').click()
   await page.unroute(match,hold)
+})
+// Moiré (docs/FEATURES.md, VIEWS and MOIRE-GRATING): each voice turns a grating, and their interference glows.
+test('Moiré: choose it, play, the gratings interfere, Grating and Line density are kept, and it survives a reload',async t=>{
+  // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
+  const {page,click,button,field,score}=await studio(t,'Still Water',()=>{
+    window.skew=0
+    window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
+  })
+  await page.goto(page.url().split('?')[0]+'?debug')
+  const voices=(await score()).layers
+  // Grating shows only on Moiré.
+  await click('Visuals')
+  assert.equal(await field('Grating').count(),0)
+  await click('Choose Moiré')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view==='Moiré')
+  assert.deepEqual((await score()).layers,voices,'only the view changes')
+  assert.equal(await button('Choose Moiré').getAttribute('aria-pressed'),'true')
+  const drawn=()=>page.evaluate(()=>window.__resonance.counters().moire)
+  // Still Water: four melody voices, four gratings, and a field of glow under them.
+  await page.waitForFunction(()=>window.__resonance?.counters().moire.frames>0)
+  assert.equal((await drawn()).gratings,4)
+  assert.ok((await drawn()).cells>0&&(await drawn()).lines>0)
+  await click('Play')
+  await button('Pause').waitFor()
+  const frames=(await drawn()).frames
+  await page.evaluate(()=>{window.skew+=7})
+  await page.waitForFunction(from=>window.__resonance.counters().moire.frames>from+2,frames)
+  await click('Pause')
+  await field('Grating').selectOption('Spokes')
+  await field('Line density').selectOption('Fine')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].moire?.density==='Fine')
+  assert.deepEqual((await score()).moire,{grating:'Spokes',density:'Fine'})
+  // Back to the defaults stores nothing.
+  await field('Grating').selectOption('Rings')
+  await field('Line density').selectOption('Medium')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].moire===undefined)
+  await field('Grating').selectOption('Lines')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].moire?.grating==='Lines')
+  await page.reload()
+  await page.waitForFunction(()=>window.__resonance?.counters().moire.frames>0)
+  assert.equal((await score()).view,'Moiré')
+  assert.deepEqual((await score()).moire,{grating:'Lines'})
+  assert.equal(await button('Choose Moiré').getAttribute('aria-pressed'),'true')
 })
 // Conversation (docs/FEATURES.md, CONVERSATION-ARRANGEMENT): the third arrangement keeps the others.
 test('Conversation: choose it, play, watch the notes said grow, and it survives a reload',async t=>{

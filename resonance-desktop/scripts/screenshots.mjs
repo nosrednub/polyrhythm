@@ -224,6 +224,25 @@ const shots={
     await ui.speed('1×')
     await ui.page.waitForTimeout(1500)
   },
+  // Silk on Moiré a little over a third of the way through its four minutes: each neighbouring pair
+  // of ring gratings has opened into a fan of soft rays, the fans crossing at the voices' angles.
+  // 32× gets there; 1× for the last moment keeps the frame steady.
+  'silk':async ui=>{
+    await ui.scene('Silk')
+    const s=await ui.score()
+    if(s.view!=='Moiré')throw Error('Silk should open on Moiré')
+    await ui.tab('Visuals')
+    await ui.speed('32×')
+    await ui.play(1)
+    // Wait on the Full alignment readout itself, so a busy machine still reaches the moment.
+    await ui.page.waitForFunction(()=>{
+      const label=[...document.querySelectorAll('small')].find(e=>e.textContent==='Full alignment')
+      const m=/^(\d+):(\d+)$/.exec(label?.previousElementSibling?.textContent??'')
+      return m&&+m[1]*60+ +m[2]<=152
+    },null,{timeout:120000})
+    await ui.speed('1×')
+    await ui.page.waitForTimeout(1500)
+  },
   // Mandala on Epicycles a few seconds before the reunion: nearly all of the eight-fold figure
   // drawn, older parts dimmer, the arms closing on the top. 32× gets there in about nine seconds.
   'mandala':async ui=>{

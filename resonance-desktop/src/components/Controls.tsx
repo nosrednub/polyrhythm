@@ -1,7 +1,7 @@
 import {Voicings,withoutChord} from './Voicings.tsx'
 import {Progression} from './Progression.tsx'
 // Loaded on first use (parts.tsx).
-import {HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions} from '../parts.tsx'
+import {HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions} from '../parts.tsx'
 import {GroupLayers} from './GroupLayers.tsx'
 import {Builder,spanChoice} from './Builder.tsx'
 import {homeCamera} from '../engine/ensemble.ts'
@@ -128,7 +128,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     Lissajous:['the small figures','the large figures'],Ripples:['the pools near the centre','the pools further out'],
     Spokes:['the short spokes near the centre','the long spokes near the edge'],Plate:['the simplest figures','the most intricate figures'],
     Seeds:['the seeds at the centre','the seeds at the rim'],Epicycles:['the long arms near the centre','the short arms at the tip']}
-  const [inner,outer]=grouped?['the inner lane of each group','its outer lane']:where[s.view==='Orrery'?'Orbits':s.view??'Orbits']
+  const [inner,outer]=grouped?['the inner lane of each group','its outer lane']:where[s.view??'Orbits']??where.Orbits
   const layoutText=layout==='Voice order'?(grouped?'Note 1 of each phrase takes the inner lane and the last note the outer lane, whatever their pitch.':'Voices keep their numbered lanes: voice 1 is innermost, on the left or smallest.')
     :layout==='Speed order'?(grouped?'The notes of a phrase share one speed, so Speed order draws low notes inside, as Low inside does.':'Fastest voices on '+inner+', slowest on '+outer+': one wave from inside out, like a row of pendulums.')
     :(layout==='Low inside'?'Low notes on ':'High notes on ')+inner+', '+(layout==='Low inside'?'high notes on ':'low notes on ')+outer+'.'
@@ -493,9 +493,10 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       {pens&&<PenVisuals score={s} change={change}/>}
       {piecing&&<PieceVisuals score={s} change={change}/>}
       {!grouped&&!special&&<><strong {...section('Views')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
-        <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option><option>Seeds</option><option>Epicycles</option><option>Orrery</option>
+        <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option><option>Seeds</option><option>Epicycles</option><option>Orrery</option><option>Moiré</option>
       </select></label>
       {s.view==='Orrery'&&<OrreryOptions score={s} change={change}/>}
+      {s.view==='Moiré'&&<MoireOptions score={s} change={change}/>}
       {view==='Epicycles'&&<>
         <label>Arm spin<Hint name="Arm spin"/><select value={s.armSpin??'Forward'} onChange={e=>change({armSpin:e.target.value==='Alternate'?'Alternate':undefined})}>
           <option value="Forward">Forward · every arm one way</option><option value="Alternate">Alternate · every other arm back</option>

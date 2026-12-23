@@ -5,11 +5,12 @@ import type {plateDrawn} from './plate.ts'
 import type {seedsDrawn} from './seeds.ts'
 import type {epicyclesDrawn} from './epicycles.ts'
 
-// Stage views that load on first use in the studio (the stage, orbits.ts, imports their module the
-// first frame a scene or shape needs it, so they stay out of the first download; parts.tsx lists
-// them too, so they also arrive at idle) and are bundled statically in the portable player
-// (scripts/player.mjs, which lists this module before them). Each registers its drawer here when
-// its module runs; until then the stage draws its background alone, or plain orbits.
+// Stage views that load on first use in the studio and are bundled statically in the portable
+// player (scripts/player.mjs, which lists this module before them). In the studio the stage
+// (orbits.ts) asks for a view with stageView() the first frame a scene or shape needs it, through
+// the loaders parts.tsx sets in viewLoads, so the views stay out of the first download and also
+// arrive at idle. Each registers its drawer here when its module runs; until then the stage draws
+// its background alone, or plain orbits.
 export type StageView=(c:CanvasRenderingContext2D,s:Score,b:number,R:number,w:number,h:number,detail:number)=>void
 // A view drawn under the voices on their lanes (Plate, Seeds, Epicycles): kept is what it returned
 // last frame for this shape on this canvas (its window of strikes and its paths), source the score playing.
@@ -24,11 +25,18 @@ export interface OrreryView {
   notes:{view:string;plain:string;angle:string}
   drawn:{lines:number;pairs:number;conjunctions:number;frames:number;ms:number}
 }
+// Moiré (moire.ts): its gratings and their interference under the Orbits rings and markers, and what it drew last frame.
+export interface MoireView {
+  draw:(c:CanvasRenderingContext2D,s:Score,b:number,R:number,pal:string[],flash:number,detail:number,art:number,source:unknown)=>void
+  notes:{view:string;plain:string}
+  drawn:{gratings:number;lines:number;cells:number;frames:number;ms:number}
+}
 export const stageViews:{
   pieces?:StageView
   conversation?:{draw:StageView;drawn:typeof conversationDrawn}
   harmonograph?:StageView
   orrery?:OrreryView
+  moire?:MoireView
   plate?:LaneView<typeof plateDrawn>
   seeds?:LaneView<typeof seedsDrawn>
   // Epicycles' arms are its lanes, built at a beat.
@@ -44,6 +52,7 @@ export function viewsOf(s:Score):ViewName[]{
     else if(v.harmonograph)names.add('harmonograph')
     else if(v.piece)names.add('pieces')
     else if(!v.ensemble&&(v.view==='Plate'||v.view==='Seeds'||v.view==='Epicycles'||v.view==='Orrery'))names.add(v.view.toLowerCase() as ViewName)
+    else if(!v.ensemble&&v.view==='Moiré')names.add('moire')
   }
   return [...names]
 }

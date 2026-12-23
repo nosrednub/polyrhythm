@@ -41,9 +41,11 @@ const pieces=once(()=>import('./components/Pieces.tsx'))
 export const PieceRhythm=part(pieces,m=>m.PieceRhythm),PieceMusic=part(pieces,m=>m.PieceMusic),PieceVisuals=part(pieces,m=>m.PieceVisuals),PieceParts=part(pieces,m=>m.PieceParts)
 // Orrery's Weave and Weave fade, shown on the Orrery view only.
 export const OrreryOptions=part(once(()=>import('./components/Orrery.tsx')),m=>m.OrreryOptions)
+// Moiré's Grating and Density, shown on the Moiré view only.
+export const MoireOptions=part(once(()=>import('./components/Moire.tsx')),m=>m.MoireOptions)
 // Stage views beyond Orbits (registry.ts): the stage asks for one the first frame a scene or shape shows it.
 Object.assign(viewLoads,{
   conversation:once(()=>import('./visualizers/conversation.ts')),harmonograph:once(()=>import('./visualizers/harmonograph.ts')),
   pieces:once(()=>import('./visualizers/pieces.ts')),orrery:once(()=>import('./visualizers/orrery.ts')),
   plate:once(()=>import('./visualizers/plate.ts')),seeds:once(()=>import('./visualizers/seeds.ts')),
-  epicycles:once(()=>import('./visualizers/epicycles.ts'))})
+  epicycles:once(()=>import('./visualizers/epicycles.ts')),moire:once(()=>import('./visualizers/moire.ts'))})

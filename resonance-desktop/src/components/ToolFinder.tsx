@@ -28,6 +28,7 @@ export const entries=[
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains|Detail'),
   ...tools('Visuals','View|Orbit flattening|Copies share rings|Arm spin|Arm lengths|Seed spirals','Individual voices'),
   ...tools('Visuals','Weave|Weave fade','Individual voices'),
+  ...tools('Visuals','Grating|Line density','Individual voices'),
   ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Camera tilt|Camera turn|Zoom|3D depth|Reset camera','Repeating groups'),
   // Conversation (Conversation.tsx): the iris, the voice, its parts and its view.
   ...tools('Rhythm','Rings|Ring turns|Agreement|Ticks|Tick level|Context length|Phrase length','Conversation'),
@@ -175,7 +176,7 @@ export const aliases:Record<string,string>={
   'Chorus':'width wide wider stereo doubling double detune detuned thicker ensemble','Chorus rate':'chorus speed modulation wobble drift',
   'Reflections':'early reflections room walls real room first echoes','Room size':'reflections small large hall walls distance',
   'Shimmer':'halo octave fifth twelfth sparkle ambient heavenly angelic overtones','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue background',
-  'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous spokes starburst radial rays arms plate chladni cymatics sand vibrating square figures nodal lines seeds sunflower phyllotaxis golden angle fibonacci spiral flower head epicycles fourier arms chain spirograph drawing pen rose mandala orrery planets solar system kepler venus earth trappist resonance conjunction',
+  'Path':'polygon circle star petal pendulum','View':'orbits strings cascade pendulums ripples lissajous spokes starburst radial rays arms plate chladni cymatics sand vibrating square figures nodal lines seeds sunflower phyllotaxis golden angle fibonacci spiral flower head epicycles fourier arms chain spirograph drawing pen rose mandala orrery planets solar system kepler venus earth trappist resonance conjunction moire moiré interference gratings fringes silk optical',
   'Arm spin':'epicycles arms direction backwards reverse counter rotate alternate forward clockwise anticlockwise star petals fourier',
   'Arm lengths':'epicycles arms size length falloff harmonic golden ratio phi fourier reach',
   'Connect MIDI':'midi keyboard controller piano keys plug in device usb web midi connect daw logic bitwig ableton vst au iac',
@@ -232,7 +233,8 @@ export const aliases:Record<string,string>={
   'Reset pen':'default pen part sound level pan harmonograph',
   'Show rig':'rig pendulums rods physics machine show hide harmonograph',
   'Line fade':'trail fade lines how long paper whole drawing short long harmonograph',
-  'Weave':'orrery lines string art rose petals pentagram venus pairs neighbours all pairs outermost spirograph threads planets','Weave fade':'orrery lines how long fade trail whole cycle short long rose',
+  'Weave':'orrery lines string art rose petals pentagram venus pairs neighbours all pairs outermost spirograph threads planets',
+  'Grating':'moire moiré interference rings spokes lines pattern fringes silk watered optical illusion overlap ripple','Line density':'moire moiré grating fine coarse spacing how many lines thinner thicker','Weave fade':'orrery lines how long fade trail whole cycle short long rose',
   'Line width':'thickness thin thick lines stroke pen width harmonograph',
   'Symmetry':'kaleidoscope copies rotate mirror mandala rotated harmonograph',
   // Pieces: slow piano music after public-domain works, a MIDI file, or a keyboard played live.
@@ -286,7 +288,7 @@ export const prerequisites:Record<string,[string,string]>={
   'Bass instrument':['Chord sound','Choose Sustain or Resonate.'],'Bass octave':['Chord sound','Choose Sustain or Resonate.'],
   'Reset camera':['3D','Switch to 3D.'],Zoom:['3D','Switch to 3D.'],'3D depth':['3D','Switch to 3D.'],
   'Camera tilt':['3D','Switch to 3D.'],'Camera turn':['3D','Switch to 3D.'],
-  Sides:['Path','Choose Polygon, Star or Petals.'],Weave:['View','Choose Orrery.'],'Weave fade':['View','Choose Orrery.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
+  Sides:['Path','Choose Polygon, Star or Petals.'],Weave:['View','Choose Orrery.'],Grating:['View','Choose Moiré.'],'Line density':['View','Choose Moiré.'],'Weave fade':['View','Choose Orrery.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
   Mute:['Unmute','This part is already muted.'],
   // Layers shows rows from two shape layers; with one it is a single line with Add layer.
   'Layer visibility':['Layers panel','Add another layer first.'],'Solo layer':['Layers panel','Add another layer first.'],'Mute layer':['Layers panel','Add another layer first.'],
