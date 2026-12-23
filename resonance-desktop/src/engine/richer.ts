@@ -52,7 +52,7 @@ function notesOf(s:Score,i:number,beats:number[]){
 // ---------------------------------------------------------------- individual voices
 type Part='high'|'middle'|'low'
 const sounds:Record<Part,Instrument[]>={high:['Celesta','Glass Bell','Kalimba','Vibraphone'],middle:['Harp','Vibraphone','Felt Piano','Kalimba'],low:['Warm Bass','Low Strings']}
-const floors:Record<Part,number[]>={high:[76,72,69,67,64],middle:[52,55,59,62],low:[28]}
+const floors:Record<Part,number[]>={high:[76,72,69,67,64,79],middle:[52,55,59,62],low:[28]}
 const share:Record<Part,number>={high:.5,middle:.4,low:0}
 
 
@@ -87,22 +87,26 @@ function runs(s:Score,part:Part,n:number,room:number):number[][]{
     const farey=s.trigger==='View'&&s.view==='Farey'&&s.figure?.share,lowest=farey?top/unit+1:1
     for(let lo=lowest;lo<=2*top/unit+1;lo++)rank(Array.from({length:n},(_,j)=>(lo+n-1-j)*unit))
   }
-  return out.filter(o=>o.run[0]<=most).sort((a,b)=>a.score-b.score).slice(0,8).map(o=>o.run)
+  const fits=(run:number[])=>run[0]<=most&&(s.figure?.share||run.reduce((a,b)=>a+b,0)<=room*seconds(s)+1e-6)
+  return out.filter(o=>fits(o.run)).sort((a,b)=>a.score-b.score).slice(0,8).map(o=>o.run)
 }
 // The scene with a group of voices added after the shown ones; hidden voices move up to make room.
 function withGroup(s:Score,layers:Layer[],group:LadderGroup|undefined,level:Level):Score{
   return {...s,count:s.count+layers.length,layers:[...s.layers.slice(0,s.count),...layers,...s.layers.slice(s.count)],
     ...group?{ladderGroups:[...s.ladderGroups!,group]}:{},levels:[...s.levels??[],level]}
 }
+// Whether the scene comes round as before, and calmly: the same whatever notes the new voices take.
+const paced=(s:Score,next:Score)=>(figureReturn(s,0)??0).toFixed(6)===(figureReturn(next,0)??0).toFixed(6)&&strikeRate(next)<=busiest(strikeRate(s))
 // Whether the scene there is untouched and the new voices are its equals: distinct notes, in range, rising.
 function holds(s:Score,next:Score,beats:number[],grouped:boolean){
   const same=(a:number[],b:number[])=>a.every((x,j)=>x===b[j]),old=chain(s),now=old&&chain(next)
   if(old&&(s.view==='Epicycles'?!same(old,now!):old.at(-1)!==now!.at(-1)))return false
-  if((figureReturn(s,0)??0).toFixed(6)!==(figureReturn(next,0)??0).toFixed(6)||strikeRate(next)>busiest(strikeRate(s)))return false
   const before=Array.from({length:s.count},(_,i)=>notesOf(s,i,beats))
   if(before.some((v,i)=>!same(v,notesOf(next,i,beats))))return false
   const added=Array.from({length:next.count-s.count},(_,j)=>notesOf(next,s.count+j,beats))
   if(!melodic(next.layers[s.count]))return true
+  // Never a double: the same note on the same turns as a voice there.
+  if(added.some((v,j)=>before.some((w,i)=>w[0]===v[0]&&turns(s,i)===turns(next,s.count+j))))return false
   // A figure can give a slower voice an earlier first strike: the run would not climb.
   if(s.trigger==='View'&&s.view!=='Ringing'&&added.some((_,j)=>j>0&&strikeAfter(next,s.count+j,1e-6)<strikeAfter(next,s.count+j-1,1e-6)))return false
   return beats.every((_,b)=>{
@@ -126,7 +130,7 @@ function* addVoices(s:Score,part:Part,most:number):Search{
     const layers=[slow,2*slow].map((t,j)=>layer(j,{turns:t,role:'Bass',bassNote:'Chord root',bassInterval:lift+12*j,volume:j?44:58,pan:0,sound:j?'Low Strings':'Warm Bass'}))
     const next=withGroup(s,layers,grouped?{size:2,floor:28,top:59,kind:'spread',level:id}:undefined,{of:'voices',id,what})
     yield
-    return holds(s,next,beats,grouped)&&staysCalm(s,next)?stepTo(next,what):undefined
+    return paced(s,next)&&holds(s,next,beats,grouped)&&staysCalm(s,next)?stepTo(next,what):undefined
   }
   const loud=shown.filter(melodic).map(l=>l.volume),volume=Math.round(Math.max(24,Math.min(60,.8*loud.reduce((a,b)=>a+b,0)/loud.length)))
   const heard=new Set(shown.flatMap((l,i)=>melodic(l)?notesOf(s,i,beats.slice(0,1)):[]))
@@ -136,6 +140,8 @@ function* addVoices(s:Score,part:Part,most:number):Search{
     const what=words[n]+' '+(part==='high'||!grouped?'high':'middle')+' notes on '+pick
     for(const run of runs(s,part,n,room)){
       const layers=run.map((t,j)=>layer(j,{turns:t,volume:volume-j,pan:Math.round(50*Math.sin((s.count+j)*2.39996))})),options:Score[]=[]
+      yield
+      if(!paced(s,withGroup(s,layers,grouped?{size:n,floor:48,top:96,kind:'steps'}:undefined,{of:'voices',id,what})))continue
       if(grouped)for(const floor of floors[part]){
         const next=withGroup(s,layers,{size:n,floor,top:96,kind:part==='high'?'steps':'chord',level:id},{of:'voices',id,what})
         if(holds(s,next,beats,true))options.push(next)

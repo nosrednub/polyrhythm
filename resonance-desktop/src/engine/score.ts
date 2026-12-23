@@ -252,8 +252,21 @@ function grouped(s:Score,groups:LadderGroup[]){
   delete s.melodyShape
   return Object.assign(s,{ladder:s.count,cleanLadder:true,ladderGroups:groups,sweepOrder:'Rising' as const})
 }
-// Chords last one cycle (48 s) instead of half.
-export const openingScene=rising(voiced({...slowScene('Still Water',48,[2,3,4,5]),chordSpan:1},[0,2,4,5]))
+// Waves of voices added to a grouped scene, each a voice group of its own: whole turns, one sound or several shared
+// out in order, and a level that falls outward. The usual wave is one run up the whole register, a note a voice.
+type Wave=[turns:number[],sound:Instrument|Instrument[],volume:number,floor?:number,top?:number,kind?:LadderGroup['kind']]
+function waves(s:Score,...list:Wave[]):Score{
+  for(const [turns,sound,volume,floor=48,top=96,kind='steps'] of list){
+    s.ladderGroups!.push({size:turns.length,floor,top,kind})
+    turns.forEach((n,j)=>{
+      const i=s.count++,sounds=[sound].flat()
+      Object.assign(s.layers[i]??=defaultLayer(i),{turns:n,sound:sounds[Math.floor(j*sounds.length/turns.length)],volume:volume-j,pan:Math.round(50*Math.sin(j*2.39996))})
+    })
+  }
+  return Object.assign(s,{ladder:s.count})
+}
+// Chords last one cycle (48 s) instead of half. Eight voices on 2 to 9 turns, about a strike a second, over Low Tide's open voicing.
+export const openingScene=rising(voiced({...slowScene('Still Water',48,[2,3,4,5,6,7,8,9]),chordSpan:1},[0,2,4,5,6,8,9,10]))
 // Set the voice count. Lowering it hides the higher voices and keeps their
 // layers; raising it within the stored layers shows them again, unchanged.
 // Only raising it past the stored layers adds new ones: each starts from
@@ -365,7 +378,7 @@ export const presets:Score[] = [
   // Twelve voices meet after five minutes as before, at 60 to 71 turns
   // instead of 150 to 161 (about 2.6 strikes a second, not 6), on the tonic triad.
   voicesTurned(preset('The Great Convergence',{count:12,bpm:120,cycle:600,root:0,scale:'Major',harmony:100,chaos:0,links:50,melodyShape:'Chord arpeggio',sweepOrder:'Rising'}),60),
-  preset('Japanese Garden',{count:6,bpm:56,cycle:32,root:7,scale:'Pentatonic',sound:'Marimba',octave:4,melodyShape:'Pentatonic',release:1300,sweepOrder:'Rising'}),
+  voicesTurned(preset('Japanese Garden',{count:10,bpm:56,cycle:40,root:7,scale:'Pentatonic',sound:'Marimba',octave:4,melodyShape:'Pentatonic',release:1300,sweepOrder:'Rising'}),4),
   // An open F Lydian voicing with its raised fourth (F4 A4 B4 D5 E5 G5 A5 B5),
   // no chaos: no semitone between voices.
   voiced(preset('Northern Lights',{bpm:52,cycle:128,root:5,scale:'Lydian',sound:'Pad',attack:340,release:4200,ellipse:24,trail:90,chaos:0,harmony:0,octave:4,sweepOrder:'Rising'}),[0,2,3,5,6,8,9,10]),
@@ -373,7 +386,7 @@ export const presets:Score[] = [
   // replaces Bounce and chaos 28, which caused semitone and minor-ninth rubs.
   preset('Ember Dance',{bpm:104,cycle:32,count:7,scale:'Dorian',palette:'Ember',sound:'Marimba',chaos:0,octave:4,melodyShape:'Pentatonic',sweepOrder:'Rising'}),
   // Two deep voices on E2 and B2 (bass role, an octave under their degree),
-  // the rest spread as D4 G4 B4: no thirds low in the register.
+  // the rest spread from E4 up to B5: no thirds low in the register.
   deepSpace(),
   // The whole-tone scale's augmented triad, one note per voice; six voices
   // at its own tempo instead of ten (2.5 strikes a second, not 4.7).
@@ -381,8 +394,9 @@ export const presets:Score[] = [
   openingScene,
   // Rising: the eleven-turn voice strikes most and plays lowest. On the root
   // it rubbed the B flat chord's major seventh in the pad (24 % of strikes),
-  // so the voices take fifth, tenth and twelfth (A3 F4 A4); the bass keeps the root.
-  rising(voiced(slowScene('Five · Seven · Eleven',120,[5,7,11]),[2,5,6])),
+  // so the voices take fifth, tenth and up from there (A3 F4 A4 …); the bass keeps the root. The next five
+  // primes follow the three of the name: no two voices strike together before the return.
+  rising(voiced(slowScene('Five · Seven · Eleven',120,[5,7,11,13,17,19,23,29]),[2,5,6,7,8,9,10,11])),
   voiced({...slowScene('Three against Two',60,[3,2]),chordSpan:1},[0,2]),
   tidalLoom,
   grouped(journey('Quiet Symmetry',30,600,'Lissajous'),[bass(2),low(2),arpeggio(9),middle(8),high(9)]),
@@ -434,23 +448,17 @@ for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom'
 // - D major, I vi IV V I vi, bass-led, 40 s a chord; about one strike a second, so between
 //   alignments one voice at a time leads the figure. Shimmer for the plate's ring.
 function singingSand():Score{
-  const count=14
-  const s=grouped(preset('Singing Sand',{view:'Plate',count,seconds:240,bpm:30,root:2,scale:'Major',octave:3,
+  const s=grouped(preset('Singing Sand',{view:'Plate',count:2,seconds:240,bpm:30,root:2,scale:'Major',octave:3,
     sound:'Glass Bell',blend:0,chaos:0,harmony:100,palette:'Dusk',progression:[0,5,3,4,0,5],chordSpan:1/6,
     bassSound:'Bowed bass',bassOctave:-1,bass:56,pad:40,resonance:60,air:8,
     attack:30,release:3600,space:80,delay:14,echoTime:700,feedback:26,tone:3200,ambienceLevel:55,effectsLevel:60,
     chorus:10,reflections:24,roomSize:120,shimmer:30,
     trail:50,glow:44,links:0,stars:24,cueSeconds:2.5,currentDepth:28,currentPeriod:60,pitchLayout:'Low inside',
     layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
-    [bass(2),arpeggio(6),high(6)])
-  s.layers.forEach((l,i)=>{
-    if(i===0)return Object.assign(l,{turns:6,sound:'Warm Bass',volume:64,pan:0,changesChord:true})
-    if(i===1)return Object.assign(l,{turns:12,sound:'Soft Pad',volume:50,pan:0})
-    if(i>=count)return
-    const k=i-2
-    Object.assign(l,{turns:24-k,sound:k<6?'Vibraphone':'Glass Bell',volume:(k<6?46:40)-k%6,pan:Math.round(55*Math.sin(k*2.39996))})
-  })
-  return s
+    [bass(2)])
+  Object.assign(s.layers[0],{turns:6,sound:'Warm Bass',volume:64,pan:0,changesChord:true})
+  Object.assign(s.layers[1],{turns:12,sound:'Soft Pad',volume:50,pan:0})
+  return waves(s,[Array.from({length:15},(_,k)=>27-k),['Vibraphone','Harp','Glass Bell'],46])
 }
 // Sunflower (docs/compositions/sunflower.md), on Seeds: the voices grow a sunflower head,
 // each dropping a seed a golden angle round from its last, and the head is whole at the reunion.
@@ -463,24 +471,17 @@ function singingSand():Score{
 // - F major, I vi IV, bass-led: the IV falls home to I at each reunion. About one strike a
 //   second, so between meetings one seed falls at a time.
 function sunflower():Score{
-  const count=8
-  const s=grouped(preset('Sunflower',{view:'Seeds',count,seconds:240,bpm:30,root:5,scale:'Major',octave:3,
+  const s=grouped(preset('Sunflower',{view:'Seeds',count:2,seconds:240,bpm:30,root:5,scale:'Major',octave:3,
     sound:'Harp',blend:0,chaos:0,harmony:100,palette:'Ember',progression:[0,5,3],chordSpan:1/3,
     bassSound:'Bowed bass',bassOctave:-1,bass:52,pad:42,resonance:55,air:10,
     attack:20,release:4200,space:76,delay:16,echoTime:750,feedback:28,tone:3000,ambienceLevel:55,effectsLevel:58,
     chorus:12,reflections:22,roomSize:110,shimmer:18,
     trail:46,glow:46,links:0,stars:18,cueSeconds:2.5,currentDepth:26,currentPeriod:60,pitchLayout:'Low inside',seedSpirals:true,
     layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
-    [bass(2),arpeggio(3),{size:3,floor:72,top:96,kind:'steps'}])
-  const runs=[3,5,21,13,8,89,55,34]
-  s.layers.forEach((l,i)=>{
-    if(i===0)return Object.assign(l,{turns:3,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
-    if(i===1)return Object.assign(l,{turns:5,sound:'Soft Pad',volume:46,pan:0})
-    if(i>=count)return
-    const k=i-2,harp=k<3
-    Object.assign(l,{turns:runs[i],sound:harp?'Harp':'Celesta',volume:harp?46+2*k:30+4*(k-3),pan:Math.round(50*Math.sin(k*2.39996))})
-  })
-  return s
+    [bass(2)])
+  Object.assign(s.layers[0],{turns:3,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
+  Object.assign(s.layers[1],{turns:5,sound:'Soft Pad',volume:46,pan:0})
+  return waves(s,[[21,13,8],'Harp',48,52,65],[[47,29,18,11],'Glass Bell',38,66,77],[[89,55,34],'Celesta',32,78,96,'chord'])
 }
 // What the Orrery, Moiré and Billiards pieces share (each may override any of it): a 4-minute cycle at 30 bpm in a major key, five chords a cycle
 // led by a Bowed bass, calm and clear (no chaos), one long, spacious mix and the same light.
@@ -506,19 +507,10 @@ function orreryPiece(name:string,own:Partial<Score>,groups:LadderGroup[]):Score{
 // - D major, I IV vi ii V: the V falls home to I at each reunion, 48 s a chord.
 // - Weave With the outermost: lines from Earth to Venus (the rose) and to Mercury (a fine lace).
 function venusRose():Score{
-  const count=5
-  const s=orreryPiece('Venus Rose',{count,root:2,sound:'Glass Bell',palette:'Dusk',progression:[0,3,5,1,4],resonance:58,
-    stars:34,orrery:{weave:'With the outermost'}},
-    [bass(2),{size:1,floor:50,top:64,kind:'chord'},{size:2,floor:64,top:88,kind:'chord'}])
-  const planets=[[33,'Celesta',44],[13,'Glass Bell',46],[8,'Singing Bowl',42]] as const
-  s.layers.forEach((l,i)=>{
-    if(!i)return
-    if(i===1)return Object.assign(l,{turns:10,sound:'Soft Pad',volume:44,pan:0})
-    if(i>=count)return
-    const [turns,sound,volume]=planets[i-2]
-    Object.assign(l,{turns,sound,volume,pan:[-30,20,0][i-2]})
-  })
-  return s
+  const s=orreryPiece('Venus Rose',{count:2,root:2,sound:'Glass Bell',palette:'Dusk',progression:[0,3,5,1,4],resonance:58,
+    stars:34,orrery:{weave:'With the outermost'}},[bass(2)])
+  Object.assign(s.layers[1],{turns:10,sound:'Soft Pad',volume:44,pan:0})
+  return waves(s,[[63,58,53,48,43,38,33,28,23,18],['Harp','Celesta','Glass Bell'],46],[[13,8],'Singing Bowl',42,84])
 }
 // Resonant Chain (docs/compositions/orrery.md), on Orrery: the seven planets of TRAPPIST-1, whose
 // neighbours' periods lie close to 8:5, 5:3, 3:2, 3:2, 4:3 and 3:2. Here those ratios are exact:
@@ -530,18 +522,9 @@ function venusRose():Score{
 //   them, low notes inside.
 // - E flat major, I vi ii IV V, bass-led, 48 s a chord.
 function resonantChain():Score{
-  const count=9
-  const s=orreryPiece('Resonant Chain',{count,root:3,sound:'Harp',palette:'Ember',progression:[0,5,1,3,4],resonance:56,stars:26},
-    [bass(2),arpeggio(7)])
-  const chain=[24,15,9,6,4,3,2]
-  s.layers.forEach((l,i)=>{
-    if(!i)return
-    if(i===1)return Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
-    if(i>=count)return
-    const k=i-2,harp=k<4
-    Object.assign(l,{turns:chain[k],sound:harp?'Harp':'Glass Bell',volume:harp?44+2*k:34+3*(k-4),pan:Math.round(45*Math.sin(k*2.39996))})
-  })
-  return s
+  const s=orreryPiece('Resonant Chain',{count:2,root:3,sound:'Harp',palette:'Ember',progression:[0,5,1,3,4],resonance:56,stars:26},[bass(2)])
+  Object.assign(s.layers[1],{turns:1,sound:'Soft Pad',volume:46,pan:0})
+  return waves(s,[[96,60,36,24,15,9,6,4,3,2],['Vibraphone','Harp','Glass Bell'],46])
 }
 // Silk (docs/compositions/moire.md), on Moiré: four Glass Bell voices on 11, 10, 9 and 8 turns of a
 // 4-minute cycle, each turning a ring grating. Neighbours differ by one turn, so each pair's moiré
@@ -550,13 +533,11 @@ function resonantChain():Score{
 //   over a Low strings bed.
 // - B flat major, I vi IV V, bass-led; the fastest plays lowest, so every sweep climbs.
 function silk():Score{
-  const count=6,s=orreryPiece('Silk',{view:'Moiré',count,root:10,sound:'Glass Bell',palette:'Dusk',progression:[0,5,3,4],chordSpan:1/4,
-    bassSound:'Low strings',resonance:60,stars:20},[bass(2),arpeggio(4)])
-  s.layers.forEach((l,i)=>{
-    if(i<count)Object.assign(l,i?i<2?{turns:12,sound:'Low Strings',volume:44,pan:0}:{turns:13-i,sound:'Glass Bell',volume:40+2*i,pan:Math.round(40*Math.sin(i*2.39996))}
-      :{turns:4,sound:'Drawbar Organ'})
-  })
-  return s
+  const s=orreryPiece('Silk',{view:'Moiré',count:2,root:10,sound:'Glass Bell',palette:'Dusk',progression:[0,5,3,4],chordSpan:1/4,
+    bassSound:'Low strings',resonance:60,stars:20},[bass(2)])
+  Object.assign(s.layers[0],{turns:4,sound:'Drawbar Organ'})
+  Object.assign(s.layers[1],{turns:12,sound:'Low Strings',volume:44,pan:0})
+  return waves(s,[Array.from({length:13},(_,k)=>20-k),['Harp','Vibraphone','Glass Bell'],48])
 }
 // Rosette (docs/compositions/moire.md), on Moiré with Spokes: one wave of six on 16, 15, 13, 12, 10 and 9
 // turns, the fastest lowest, on six chord tones: Vibraphone for the inner three, Celesta outside. Neighbours differ
@@ -564,13 +545,10 @@ function silk():Score{
 // - A Warm Bass conducts on 5 turns, a chord every 48 s; a Soft Pad rings once a cycle, at the reunion.
 // - A flat major, I vi ii IV V, bass-led.
 function rosette():Score{
-  const count=8,s=orreryPiece('Rosette',{view:'Moiré',count,root:8,sound:'Vibraphone',palette:'Nebula',progression:[0,5,1,3,4],
-    resonance:56,stars:24,moire:{grating:'Spokes'}},[bass(2),arpeggio(6)])
-  s.layers.forEach((l,i)=>{
-    if(i===1)Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
-    else if(i&&i<count){const k=i-2,v=k<3;Object.assign(l,{turns:[16,15,13,12,10,9][k],sound:v?'Vibraphone':'Celesta',volume:v?46-k:34-(k-3),pan:Math.round(45*Math.sin(k*2.39996))})}
-  })
-  return s
+  const s=orreryPiece('Rosette',{view:'Moiré',count:2,root:8,sound:'Vibraphone',palette:'Nebula',progression:[0,5,1,3,4],
+    resonance:56,stars:24,moire:{grating:'Spokes'}},[bass(2)])
+  Object.assign(s.layers[1],{turns:1,sound:'Soft Pad',volume:46,pan:0})
+  return waves(s,[[26,25,23,22,20,19,16,15,13,12,10,9],['Harp','Vibraphone','Celesta'],48])
 }
 // Corner to Corner (docs/compositions/billiards.md), on Billiards: six balls at 2:3, every other one
 // mirrored, each a circuit fewer than the one inside it: 8 down to 3 circuits of 8 turns in 4 minutes.
@@ -579,7 +557,7 @@ function rosette():Score{
 // - E major, I vi IV I ii V, bass-led: Vibraphone chord tones inside, Glass Bell steps outside.
 function cornerToCorner():Score{
   return billiardsPiece('Corner to Corner',{root:4,sound:'Vibraphone',palette:'Aurora',progression:[0,5,3,0,1,4],chordSpan:1/6,resonance:58,stars:18,figure:{slope:5}},
-    [6,12],[64,56,48,40,32,24],['Vibraphone','Glass Bell'],3)
+    [6,12],['Warm Bass','Soft Pad'],[[80,72,64,56,48,40,32,24,16,8],['Vibraphone','Harp','Glass Bell'],46])
 }
 // Carom (docs/compositions/billiards.md), on Billiards: four balls at 3:4 and 2:5, on 6, 5, 4 and 3
 // circuits of 12 turns: slower, wider, the two cross-rhythms side by side.
@@ -587,16 +565,13 @@ function cornerToCorner():Score{
 // - G major, I iii IV V, bass-led: Harp inside, Celesta outside.
 function carom():Score{
   return billiardsPiece('Carom',{root:7,sound:'Harp',palette:'Ember',progression:[0,2,3,4],chordSpan:1/4,bassSound:'Low strings',resonance:54,stars:26,figure:{slope:7}},
-    [4,12],[72,60,48,36],['Harp','Celesta'],2,['Drawbar Organ','Low Strings'])
+    [4,12],['Drawbar Organ','Low Strings'],[[108,96,72,60],'Harp',44,52,69],[[48,36,24,12],['Vibraphone','Celesta'],40,70,96,'chord'])
 }
 // Both: two bass voices, then a ball for each of runs, the first `inner` of them on sounds[0].
-function billiardsPiece(name:string,own:Partial<Score>,low:[number,number],runs:number[],sounds:[Instrument,Instrument],inner:number,lows:[Instrument,Instrument]=['Warm Bass','Soft Pad']):Score{
-  const s=orreryPiece(name,{view:'Billiards',trigger:'View',count:2+runs.length,...own},[bass(2),arpeggio(runs.length)])
-  s.layers.forEach((l,i)=>{
-    if(i<2)Object.assign(l,{turns:low[i],sound:lows[i],volume:i?42:60,pan:0})
-    else if(i<s.count){const k=i-2,deep=k<inner;Object.assign(l,{turns:runs[k],sound:sounds[deep?0:1],volume:deep?46-k:36-(k-inner),pan:Math.round(45*Math.sin(k*2.39996))})}
-  })
-  return s
+function billiardsPiece(name:string,own:Partial<Score>,low:[number,number],lows:[Instrument,Instrument],...list:Wave[]):Score{
+  const s=orreryPiece(name,{view:'Billiards',trigger:'View',count:2,...own},[bass(2)])
+  low.forEach((turns,i)=>Object.assign(s.layers[i],{turns,sound:lows[i],volume:i?42:60,pan:0}))
+  return waves(s,...list)
 }
 // Mediant (docs/compositions/farey.md), on Farey: twelve voices on 13 to 2 turns of a 160 s
 // cycle share out its fractions, one voice each, so voice n plays φ(n) times a cycle and the strikes
@@ -607,14 +582,11 @@ function billiardsPiece(name:string,own:Partial<Score>,low:[number,number],runs:
 // - The conductor on 4 turns changes the chord on the quarters, 40 s each: E major, I iii IV V, the
 //   iii being the mediant. A Soft Pad rings at the reunion.
 function mediant():Score{
-  const count=14,s=orreryPiece('Mediant',{view:'Farey',trigger:'View',figure:{share:1},count,seconds:160,root:4,sound:'Harp',palette:'Aurora',
-    progression:[0,2,3,4],chordSpan:1/4,resonance:58,stars:14,trail:26,glow:40},[bass(2),{size:12,floor:48,top:96,kind:'steps'}])
-  s.layers.forEach((l,i)=>{
-    if(i>=count)return
-    const harp=i<8
-    Object.assign(l,i>1?{turns:15-i,sound:harp?'Harp':'Glass Bell',volume:harp?44+i:50-i,pan:Math.round(45*Math.sin(i*2.39996))}:{turns:i?1:4,...i?{sound:'Soft Pad',volume:46,pan:0}:{}})
-  })
-  return s
+  const s=orreryPiece('Mediant',{view:'Farey',trigger:'View',figure:{share:1},count:2,seconds:160,root:4,sound:'Harp',palette:'Aurora',
+    progression:[0,2,3,4],chordSpan:1/4,resonance:58,stars:14,trail:26,glow:40},[bass(2)])
+  s.layers[0].turns=4
+  Object.assign(s.layers[1],{turns:1,sound:'Soft Pad',volume:46,pan:0})
+  return waves(s,[Array.from({length:12},(_,k)=>13-k),['Harp','Glass Bell'],46],[[18,17,16,15,14],'Vibraphone',38,67],[[23,22,21,20,19],'Celesta',30,76,96,'chord'])
 }
 // Evensong (docs/compositions/ringing.md), on Ringing: Plain Bob on six bells, 60 rows in six minutes,
 // and no row comes twice before the bells come round.
@@ -623,12 +595,12 @@ function mediant():Score{
 // - Each time the first bell leads again, every 12 rows, a Warm Bass changes the chord: F major, I vi ii IV V, 72 s
 //   each. A Soft Pad rings as the bells come round.
 function evensong():Score{
-  const count=8,s=orreryPiece('Evensong',{view:'Ringing',trigger:'View',figure:{method:2},count,seconds:360,root:5,sound:'Glass Bell',palette:'Ember',
-    progression:[0,5,1,3,4],resonance:58,stars:18,trail:30,glow:42},[bass(2),{size:6,floor:60,top:84,kind:'steps'}])
-  s.layers.forEach((l,i)=>{
-    if(i>1&&i<count)Object.assign(l,{turns:60,sound:i>2?'Glass Bell':'Singing Bowl',volume:i>2?47-i:46,pan:-40+16*(i-2)})
-    else if(i===1)Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
-  })
+  const s=orreryPiece('Evensong',{view:'Ringing',trigger:'View',figure:{method:2},count:2,seconds:360,root:5,sound:'Glass Bell',palette:'Ember',
+    progression:[0,5,1,3,4],resonance:58,stars:18,trail:30,glow:42},[bass(2)])
+  Object.assign(s.layers[1],{turns:1,sound:'Soft Pad',volume:46,pan:0})
+  const band=(bells:number,rows:number)=>Array<number>(bells).fill(rows)
+  waves(s,[band(6,60),'Glass Bell',48,60,84],[band(5,40),'Harp',40,52,96,'chord'],[band(4,24),'Celesta',30,79])
+  s.layers[2].sound='Singing Bowl'
   return s
 }
 // Daybreak (docs/alignment.md, Unfold), on Orrery: three soft notes that turn 5, 4 and 3 times in
@@ -639,12 +611,10 @@ function evensong():Score{
 // - The conductor is the opening's 4, a chord every 40 s: D flat major, I vi IV V, bass-led.
 // - Felt Piano, Harp, Glass Bell, Celesta; in each group the fastest plays lowest, so sweeps climb.
 function daybreak():Score{
-  const count=12,s=orreryPiece('Daybreak',{count,seconds:160,root:1,sound:'Harp',palette:'Ember',progression:[0,5,3,4],chordSpan:1/4,
-    resonance:58,stars:30,unfold:{shape:'Grow and settle',cycles:3}},
-    [bass(1),{size:2,floor:49,top:66,kind:'chord'},{size:3,floor:58,top:76,kind:'chord'},{size:3,floor:67,top:86,kind:'chord'},{size:3,floor:77,top:96,kind:'steps'}])
-  const runs=[4,5,3,10,8,6,15,12,9,20,16,12],sounds=(['Warm Bass','Felt Piano','Harp','Glass Bell','Celesta'] as const).flatMap((v,k)=>Array(k>1?3:k+1).fill(v))
-  s.layers.forEach((l,i)=>{if(i<count)Object.assign(l,{turns:runs[i],sound:sounds[i],...i?{volume:[52,46,38,30][Math.floor(i/3)],pan:Math.round(45*Math.sin(i*2.39996))}:{}})})
-  return s
+  const s=orreryPiece('Daybreak',{count:3,seconds:160,root:1,sound:'Harp',palette:'Ember',progression:[0,5,3,4],chordSpan:1/4,
+    resonance:58,stars:30,unfold:{shape:'Grow and settle',cycles:2}},[bass(1),{size:2,floor:49,top:66,kind:'chord'}])
+  s.layers.forEach((l,i)=>{if(i<3)Object.assign(l,i?{turns:i>1?24:40,sound:'Felt Piano',volume:50,pan:i>1?25:-25}:{turns:4})})
+  return waves(s,[[20,16,12,8],'Harp',44,55,96,'chord'],[[15,12,9,6],'Glass Bell',38,69,96,'chord'],[[10,8,6,4],'Celesta',32,72,96,'chord'])
 }
 // Copies that part and meet again (Parting, ensemble.ts; docs/compositions/chorus.md): twenty notes, three
 // or four copies of each on one path. Every chord is five notes with no semitone, laid out from E, so a
@@ -697,23 +667,16 @@ function fountain():Score{
 // - Harp chord tones on 11 and 7 turns, Glass Bell steps above on 17 and 13; in each group the
 //   fastest plays lowest, so every sweep after a reunion climbs. About 0.8 strikes a second.
 function roseWindow():Score{
-  const count=5
-  const s=grouped(preset('Rose Window',{view:'Epicycles',armSpin:'Alternate',count,seconds:60,bpm:30,root:9,scale:'Major',octave:3,
+  const s=grouped(preset('Rose Window',{view:'Epicycles',armSpin:'Alternate',count:1,seconds:60,bpm:30,root:9,scale:'Major',octave:3,
     sound:'Harp',blend:0,chaos:0,harmony:100,palette:'Aurora',progression:[0,5,3,4],chordSpan:1,
     bassSound:'Pipe organ',bassOctave:-1,bass:50,pad:44,resonance:55,air:10,
     attack:20,release:4200,space:78,delay:16,echoTime:750,feedback:28,tone:3000,ambienceLevel:55,effectsLevel:58,
     chorus:12,reflections:26,roomSize:120,shimmer:24,
     trail:55,glow:40,links:0,stars:16,cueSeconds:1.5,currentDepth:24,currentPeriod:60,pitchLayout:'Low inside',
     layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
-    [bass(1),arpeggio(2),{size:2,floor:69,top:96,kind:'steps'}])
-  const runs=[1,11,7,17,13]
-  s.layers.forEach((l,i)=>{
-    if(i===0)return Object.assign(l,{turns:1,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
-    if(i>=count)return
-    const k=i-1,harp=k<2
-    Object.assign(l,{turns:runs[i],sound:harp?'Harp':'Glass Bell',volume:harp?48-2*k:38-2*(k-2),pan:Math.round(45*Math.sin(k*2.39996))})
-  })
-  return s
+    [bass(1)])
+  Object.assign(s.layers[0],{turns:1,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
+  return waves(s,[[11,7],'Harp',48,55,64,'chord'],[[17,13],'Glass Bell',40,65,74],[[29,25,23,19],'Celesta',34,75])
 }
 // Mandala (docs/compositions/epicycles.md), on Epicycles: eight golden arms draw an eight-fold
 // mandala over a five-minute cycle, finished as the voices come home together.
@@ -725,24 +688,17 @@ function roseWindow():Score{
 // - Vibraphone chord tones on 25, 23 and 17 turns, Singing Bowl steps above on 39, 33 and 31;
 //   in each group the fastest plays lowest. About 0.6 strikes a second.
 function mandala():Score{
-  const count=8
-  const s=grouped(preset('Mandala',{view:'Epicycles',armSpin:'Alternate',armLengths:'Golden',count,seconds:300,bpm:30,root:7,scale:'Major',octave:3,
+  const s=grouped(preset('Mandala',{view:'Epicycles',armSpin:'Alternate',armLengths:'Golden',count:2,seconds:300,bpm:30,root:7,scale:'Major',octave:3,
     sound:'Vibraphone',blend:0,chaos:0,harmony:100,palette:'Nebula',progression:[0,5,2,3,0,1,4],chordSpan:1/7,
     bassSound:'Bowed bass',bassOctave:-1,bass:52,pad:46,resonance:58,air:10,
     attack:24,release:4600,space:80,delay:15,echoTime:800,feedback:28,tone:2900,ambienceLevel:56,effectsLevel:58,
     chorus:12,reflections:24,roomSize:125,shimmer:26,
     trail:60,glow:40,links:0,stars:14,cueSeconds:1.5,currentDepth:22,currentPeriod:72,pitchLayout:'Low inside',
     layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
-    [bass(2),arpeggio(3),{size:3,floor:72,top:96,kind:'steps'}])
-  const runs=[1,7,25,23,17,39,33,31]
-  s.layers.forEach((l,i)=>{
-    if(i===0)return Object.assign(l,{turns:1,sound:'Soft Pad',volume:50,pan:0})
-    if(i===1)return Object.assign(l,{turns:7,sound:'Warm Bass',volume:60,pan:0,changesChord:true})
-    if(i>=count)return
-    const k=i-2,vibes=k<3
-    Object.assign(l,{turns:runs[i],sound:vibes?'Vibraphone':'Singing Bowl',volume:vibes?46-k:34-2*(k-3),pan:Math.round(50*Math.sin(k*2.39996))})
-  })
-  return s
+    [bass(2)])
+  Object.assign(s.layers[0],{turns:1,sound:'Soft Pad',volume:50,pan:0})
+  Object.assign(s.layers[1],{turns:7,sound:'Warm Bass',volume:60,pan:0,changesChord:true})
+  return waves(s,[[25,23,17],'Vibraphone',46,54,67,'chord'],[[39,33,31],'Singing Bowl',38,68,81],[[57,55,49,47],'Celesta',32,77])
 }
 // Many Voices, One Breath (docs/compositions/many-voices-one-breath.md), on
 // Spokes: a slow breath at the centre, six arms of six voices, and starlight.
@@ -831,9 +787,11 @@ function voicesTurned(s:Score,first:number){
   return s
 }
 function deepSpace(){
-  const s=preset('Deep Space',{count:5,bpm:42,octave:3,cycle:256,root:4,sound:'Sine',space:80,delay:42,release:5000,palette:'Glacier',chaos:0,harmony:0,sweepOrder:'Rising'})
-  for(const i of [0,1])Object.assign(s.layers[i],{role:'Bass',bassInterval:-12})
-  return voiced(s,[0,4,6,9,11])
+  const s=preset('Deep Space',{count:10,bpm:42,octave:4,cycle:256,root:4,sound:'Sine',space:80,delay:42,release:5000,palette:'Glacier',chaos:0,harmony:0,sweepOrder:'Rising'})
+  for(const i of [0,1])Object.assign(s.layers[i],{role:'Bass',bassInterval:-24})
+  // Ten neighbouring speeds, 59 to 68 turns, the two basses in the middle of them.
+  ;[64,65,59,60,61,62,63,66,67,68].forEach((n,i)=>{s.layers[i].turns=n})
+  return voiced(s,[0,4,0,2,4,6,7,8,10,11])
 }
 // Shuffle uses Discovery v3 (discovery.ts); v1 and v2 stay for recall. Keep v1 choices in fixed order. Adding presets or sounds must not change
 // an existing discovery number. Store the complete score for edited copies.
