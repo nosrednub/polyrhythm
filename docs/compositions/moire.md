@@ -46,7 +46,7 @@ The second term is the moiré. Its fringes lie where φa − φb is a whole numb
 - **Rings**, centred at Oa and Ob: φ = 2πρ/p, with ρ the distance from each centre.
   - Fringes lie where ρa − ρb = mp: hyperbolas with foci Oa and Ob.
   - There are at most about 2d/p of them, since |ρa − ρb| can never exceed d.
-  - Away from the centres each hyperbola runs out along two straight rays, so the moiré is a fan of about 4d/p soft rays through the stage centre.
+  - Away from the centres each hyperbola runs out along two straight rays, so the moiré is a fan of about 4d/p soft rays through the point midway between the two centres, near the middle of the stage.
   - At the full alignment d = 0 and the fan closes.
 - **Spokes**, n rays a grating: φ = n(α − θ), with α the direction from the grating's centre.
   - Fringes lie where αa − αb is constant: by the inscribed angle theorem, arcs of circles through both centres.
@@ -63,7 +63,7 @@ Thin bright lines on a dark stage barely interfere: added light has no product t
 So the view works out the moiré term itself (`moireSampler`, `moireField`) for each pair of neighbouring gratings, inside to outside:
 
 - **Grid.** It is computed on a grid of cells (176 a side at Full) and smoothed as the grid is scaled up.
-- **Too fine.** It fades out where its fringes are narrower than two grating spacings or two and a half cells. The fringe spacing comes from the gradient of φa − φb, worked out exactly for each kind of grating. The stage never shimmers.
+- **Too fine.** It fades out where its fringes are narrower than two grating spacings or two and a half cells. The fringe spacing comes from the gradient of φa − φb, worked out exactly for each kind of grating. The stage never shimmers in space; the speed limit below keeps it from flickering in time.
 - **Too wide.** It fades out too where its fringes are wider than the stage. As two gratings coincide, the moiré clears rather than washing the stage with light.
 - **Shape of the light.** Each pair's glow is squared, so the bright fringes stay narrow. It is tinted with the pair's two colours leaned toward gold, under a soft lens that fades to nothing at the edge.
 
@@ -74,7 +74,8 @@ The fine lines are drawn faintly on top, in each voice's colour, so you can see 
 - A strike brightens its voice's lines and both of its pairs' glow, fading over a couple of seconds.
 - A bass strike lifts the whole light. Bass voices carry no grating: they are the lamp.
 - The light breathes gently with the chords.
-- At fast playback the fine lines would race past faster than the eye can follow, so they fade instead of strobing. Each kind fades once it moves more than a quarter of its spacing in a frame.
+- The glow never flickers. For each pair the view bounds how many times a second its fringes can sweep past a point at the playback speed (Rings: lean × (ωa + ωb) / p, exactly; Spokes and Lines: estimates from the turn between them and their motion, checked frame to frame by the tests). It fades the pair's glow between 1.5 and 3.5 a second. Silk and Rosette glow fully at 1× and a little less at 2×. From 4× up, or on scenes whose voices turn fast (The Great Convergence, Celestial Clockwork), the glow rests and the fine lines carry the picture.
+- The fine lines would race past at fast playback too, so they fade instead of strobing. Each kind fades once it moves more than a quarter of its spacing in a frame.
 
 ### Limits
 
@@ -93,9 +94,9 @@ The slow, meditative piece. Its name is the fabric: moiré silk is pressed so th
   - It splits into a fan of rays, the rays multiply toward the middle of the cycle, then gather back into one petal and clear as the voices meet.
 - **The bass.**
   - A Drawbar Organ on 4 turns conducts: it changes the chord every minute.
-  - Low Strings on 8 turns breathe between, over a Low strings chord bed.
+  - Low Strings on 12 turns breathe three times a chord, over a Low strings chord bed.
 - **Harmony.** B♭ major, I vi IV V, 60 s a chord, bass-led. The V falls home to I at each reunion.
-- **Pace.** 50 strikes in four minutes, about one every five seconds; 97 % of quarter-seconds are silent.
+- **Pace.** 54 strikes in four minutes, about one every four and a half seconds; 96 % of quarter-seconds are silent.
 - **Sweeps.** The fastest plays lowest, so every sweep after a reunion climbs.
 
 ## Rosette
@@ -107,9 +108,9 @@ The richer piece, on **Spokes**.
   - Neighbouring pairs differ by one and two turns, so some arcs open once a cycle and some twice.
   - Their swirls cross and part, and the whole figure returns once a cycle.
   - After each reunion the strikes climb from the innermost voice to the outermost, across both instruments.
-- **The bass.** A Warm Bass on 5 turns changes the chord every 48 s, and a Soft Pad on 10 turns breathes between.
+- **The bass.** A Warm Bass on 5 turns changes the chord every 48 s, and a Soft Pad rings once a cycle, at the reunion.
 - **Harmony.** A♭ major, I vi ii IV V, bass-led.
-- **Pace.** 90 strikes in four minutes, about one every 2.7 s.
+- **Pace.** 81 strikes in four minutes, about one every 3 s.
 
 ## Calm bar
 

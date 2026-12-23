@@ -82,7 +82,19 @@ export function moireSampler(s:Score,state:MoireGrating[],R:number,cell:number,w
   const dx=new Float64Array(g),dy=new Float64Array(g),rho=new Float64Array(g)
   // Lines: each pair's difference and sum fringes are straight, with one spacing each over the stage.
   const lineFade=th.slice(1).map((a,j)=>{const h=(a-th[j])/2;return [fade(p/Math.max(1e-9,2*Math.abs(Math.sin(h)))),fade(p/Math.max(1e-9,2*Math.abs(Math.cos(h))))]})
-  return (x:number,y:number,out:Float64Array)=>{
+  // How fast each pair's fringes can sweep past a point, in cycles a second at the playback speed, and
+  // the glow faded from 1.5 to 3.5 a second, so fast voices or fast playback never make it flicker: the
+  // glow rests and the lines carry on. Rings: the phase difference moves only as the centres do, at
+  // most lean × (ωa + ωb) / p. Spokes: n times the turn between them, plus the centres' motion seen
+  // from six tenths of the reach. Lines: the fringes breathe at E |ωa − ωb| / p and turn with the
+  // pair's mean speed, passing the rim at E ω / (4p) where they are wide enough to show. Spokes and
+  // Lines are estimates; moire.test.mjs measures the field frame to frame at 1× to 32×.
+  const spin=state.map(x=>moireTau*Math.abs(rate(s,x.i))*playbackBpm(s)/60),lean=Math.hypot(ox[0]??0,oy[0]??0)
+  const calm=spin.slice(1).map((w,j)=>{
+    const sum=w+spin[j],hz=kind==='Rings'?lean*sum/p:kind==='Spokes'?n*(Math.abs(w-spin[j])+lean*sum/(.6*E))/moireTau:E*(Math.abs(w-spin[j])+sum/8)/p
+    return 1-ease((hz-1.5)/2)
+  })
+  const sample=(x:number,y:number,out:Float64Array)=>{
     let sum=0
     for(let q=0;q<g;q++){const u=x-ox[q],v=y-oy[q];dx[q]=u;dy[q]=v;rho[q]=Math.sqrt(u*u+v*v)+1e-9}
     for(let q=1;q<g;q++){
@@ -103,11 +115,13 @@ export function moireSampler(s:Score,state:MoireGrating[],R:number,cell:number,w
         const [fd,fs]=lineFade[a],pa=k*(x*co[a]+y*si[a]),pq=k*(x*co[q]+y*si[q])
         glow=fd*(.5+.5*Math.cos(pa-pq))*(1-fs)+fs*(.5+.5*Math.cos(pa+pq))
       }
-      glow*=glow*(weights[a]+weights[q])/2
+      glow*=glow*calm[a]*(weights[a]+weights[q])/2
       out[a]=glow;sum+=glow
     }
     return sum
   }
+  // quiet: every pair rests (fast voices or fast playback), so the field need not be worked out.
+  return Object.assign(sample,{quiet:calm.every(v=>v<=0)})
 }
 // The interference field: an N × N square of cells over the reach, each the glow of every neighbouring
 // pair in the pair's tint, under a soft lens. Returned as RGBA bytes.
@@ -117,6 +131,7 @@ export function moireField(s:Score,state:MoireGrating[],R:number,N:number,tints:
   const g=state.length
   if(g<2)return data
   const E=R*moireReach,cell=2*E/N,glow=moireSampler(s,state,R,cell,weights),each=new Float64Array(g-1),gain=1/Math.sqrt(g-1)
+  if(glow.quiet)return data
   for(let row=0;row<N;row++){
     const y=-E+(row+.5)*cell
     for(let col=0;col<N;col++){

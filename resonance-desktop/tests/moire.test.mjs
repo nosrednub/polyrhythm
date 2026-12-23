@@ -157,7 +157,7 @@ function frame(s,b){
   return calls
 }
 
-test('a strike brightens its voice’s grating for a moment; fast playback fades the fine lines',()=>{
+test('a strike brightens its voice’s grating for a moment; fast voices and fast playback fade the glow and the lines, never flickering',()=>{
   const s=moire(silk,'Lines'),pal=['#ff0000','#00ff00','#0000ff','#ffff00','#00ffff','#ff00ff'],C=cycleBeats(s),spb=playbackBpm(s)/60
   const hit=crossings(s,C*.3,C).find(x=>s.layers[x.i].role!=='Bass'),col=pal[hit.i%pal.length]
   const alpha=(b,hits,score=s)=>{const {ctx,calls}=recorder();drawMoire(ctx,score,b,R,pal,1,hits);return calls.find(c=>c.key==='stroke'&&c.style===col)?.alpha??0}
@@ -167,6 +167,24 @@ test('a strike brightens its voice’s grating for a moment; fast playback fades
   assert.ok(alpha(hit.beat+6*spb,[{i:hit.i,beat:hit.beat,force:1}])<1.1*alpha(hit.beat+6*spb,[]))
   // At 32 times the speed the lines would race past: they fade rather than strobe.
   assert.ok(alpha(at,[],{...s,slowdown:1/32})<.5*rest)
+  // The glow: from one frame (1/60 s) to the next almost no cell changes by more than an eighth, at
+  // any speed, on slow and fast scenes alike; at 8 times the speed it rests.
+  const N=moireCells[0],white=Array(8).fill([255,255,255]),ones=Array(8).fill(1)
+  const field=(t,b)=>moireField(t,moireState(t,b,R),R,N,white,ones)
+  for(const [base,grating] of [[silk],[rosette],[silk,'Lines'],[silk,'Spokes'],[rosette,'Rings'],[presets.find(p=>p.name==='The Great Convergence')]]){
+    for(const speed of [1,2,8,32]){
+      const t=moire({...base,slowdown:1/speed},grating),C=cycleBeats(t),frame=playbackBpm(t)/3600
+      let lit=0
+      for(const f of [.05,.13,.3,.47,.71]){
+        const a=field(t,f*C),z=field(t,f*C+frame)
+        let jumps=0
+        for(let j=0;j<a.length;j+=4){if(Math.abs(a[j]-z[j])>32)jumps++;if(a[j]>24)lit++}
+        assert.ok(jumps<.002*N*N,base.name+' '+(grating??'')+' '+speed+'× '+jumps)
+      }
+      if(speed>=8)assert.equal(lit,0,base.name+' '+speed+'×')
+      if(speed===1&&base!==presets.find(p=>p.name==='The Great Convergence'))assert.ok(lit>.1*5*N*N,base.name+' '+(grating??'')+' glows at 1×')
+    }
+  }
 })
 
 test('Moiré draws its gratings, and every frame is finite at 88 voices',()=>{
@@ -209,7 +227,7 @@ test('Silk and Rosette: Moiré pieces that meet the calm bar and save as they ar
   }
   // Silk: four Glass Bell voices on 11, 10, 9 and 8 turns over a Drawbar Organ conductor: each pair beats once a cycle.
   assert.equal(silk.count,6)
-  assert.deepEqual(silk.layers.slice(0,6).map(l=>l.turns),[4,8,11,10,9,8])
+  assert.deepEqual(silk.layers.slice(0,6).map(l=>l.turns),[4,12,11,10,9,8])
   assert.deepEqual(silk.layers.slice(0,6).map(l=>l.sound),['Drawbar Organ','Low Strings','Glass Bell','Glass Bell','Glass Bell','Glass Bell'])
   assert.equal(silk.moire,undefined)
   // Rosette: one wave of six over two instruments, 16 down to 9, on Spokes.

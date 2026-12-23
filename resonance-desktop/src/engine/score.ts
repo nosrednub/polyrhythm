@@ -501,13 +501,14 @@ function resonantChain():Score{
 // Silk (docs/compositions/moire.md), on Moiré: four Glass Bell voices on 11, 10, 9 and 8 turns of a
 // 4-minute cycle, each turning a ring grating. Neighbours differ by one turn, so each pair's moiré
 // opens into a fan of rays and clears once a cycle: huge, slow petals.
-// - A Drawbar Organ conducts on 4 turns, a chord a minute; Low Strings breathe on 8 over a Low strings bed.
+// - A Drawbar Organ conducts on 4 turns, a chord a minute; Low Strings breathe on 12, three times a chord,
+//   over a Low strings bed.
 // - B flat major, I vi IV V, bass-led; the fastest plays lowest, so every sweep climbs.
 function silk():Score{
   const count=6,s=orreryPiece('Silk',{view:'Moiré',count,root:10,sound:'Glass Bell',palette:'Dusk',progression:[0,5,3,4],chordSpan:1/4,
     bassSound:'Low strings',resonance:60,stars:20},[bass(2),arpeggio(4)])
   s.layers.forEach((l,i)=>{
-    if(i<count)Object.assign(l,i?i<2?{turns:8,sound:'Low Strings',volume:44,pan:0}:{turns:13-i,sound:'Glass Bell',volume:40+2*i,pan:Math.round(40*Math.sin(i*2.39996))}
+    if(i<count)Object.assign(l,i?i<2?{turns:12,sound:'Low Strings',volume:44,pan:0}:{turns:13-i,sound:'Glass Bell',volume:40+2*i,pan:Math.round(40*Math.sin(i*2.39996))}
       :{turns:4,sound:'Drawbar Organ'})
   })
   return s
@@ -515,13 +516,13 @@ function silk():Score{
 // Rosette (docs/compositions/moire.md), on Moiré with Spokes: one wave of six on 16, 15, 13, 12, 10 and 9
 // turns, the fastest lowest, on six chord tones: Vibraphone for the inner three, Celesta outside. Neighbours differ
 // by one or two turns, so their arcs open once or twice a cycle, and the whole figure once.
-// - A Warm Bass conducts on 5 turns, a chord every 48 s; a Soft Pad breathes on 10.
+// - A Warm Bass conducts on 5 turns, a chord every 48 s; a Soft Pad rings once a cycle, at the reunion.
 // - A flat major, I vi ii IV V, bass-led.
 function rosette():Score{
   const count=8,s=orreryPiece('Rosette',{view:'Moiré',count,root:8,sound:'Vibraphone',palette:'Nebula',progression:[0,5,1,3,4],
     resonance:56,stars:24,moire:{grating:'Spokes'}},[bass(2),arpeggio(6)])
   s.layers.forEach((l,i)=>{
-    if(i===1)Object.assign(l,{turns:10,sound:'Soft Pad',volume:44,pan:0})
+    if(i===1)Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
     else if(i&&i<count){const k=i-2,v=k<3;Object.assign(l,{turns:[16,15,13,12,10,9][k],sound:v?'Vibraphone':'Celesta',volume:v?46-k:34-(k-3),pan:Math.round(45*Math.sin(k*2.39996))})}
   })
   return s
