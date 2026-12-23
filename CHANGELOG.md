@@ -2,8 +2,10 @@
 
 What changed in the studio (`resonance-desktop/`). Each line links its block in [docs/FEATURES.md](docs/FEATURES.md), which also lists the tests that protect it. Older releases are in [resonance-desktop/ROADMAP.md](resonance-desktop/ROADMAP.md#release-history).
 
-## Unreleased (2026-12-22)
+## Unreleased (2026-12-23)
 
+- [Time travel](docs/FEATURES.md#time-travel--timeline-previous-and-next-alignment-replay-alignment-glow): drag the timeline under the stage through the lap, jump to the previous or next alignment (← and →), Replay ten seconds (Shift+←), and turn on a soft glow as every voice meets. [What Full alignment means](docs/alignment.md).
+- [Countdowns](docs/FEATURES.md#timing-core--exact-alignments-and-countdowns) say what they count: how often the full alignment comes round, when rhythm and chords come round together, and who meets next. In a scene of several shapes, Full alignment now waits for every shape, not the main one alone.
 - [Seeds](docs/FEATURES.md#views--individual-views): a new view where the voices grow a sunflower head, a seed a strike on one golden-angle spiral.
 - [Sunflower](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in Seeds scene of eight voices on Fibonacci turns.
 - [Plate](docs/FEATURES.md#views--individual-views): a new view where sand gathers on the lines of a ringing plate.
