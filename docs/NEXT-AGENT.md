@@ -7,7 +7,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 - `main` is live at https://nosrednub.com/resonance/. Check the latest run with `gh run list`.
 - Thirty-seven built-in scenes and fifteen Individual-voices views.
 - Five arrangements: Individual voices, Repeating groups, Conversation, Harmonograph and Pieces.
-- First download: about 666 KB against a 680 KB budget (`tests/bundle.test.mjs`).
+- First download: right at its 680 KB budget (`tests/bundle.test.mjs`).
   - Every view beyond Orbits' own loads on first use through `src/visualizers/registry.ts` (loaders in `src/parts.tsx`); the portable player bundles them statically.
   - Any new view or panel must load on first use. Don't raise the budget: look for one small import that pulls in a whole module, as the calm limits did.
 
@@ -73,7 +73,10 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
   - Shift+D;
   - the ⋯ header below 1360 px;
   - Density in Conversation and Harmonograph;
-  - a soloed Conversation, Harmonograph or piece part rests the other shapes, as voice and group solos did (`soloShapes`).
+  - a soloed Conversation, Harmonograph or piece part rests the other shapes, as voice and group solos did (`soloShapes`);
+  - Ringing: rounds climb from low to high, Partial alignment counts leads, Ring together changes speeds, and Plain Bob on many voices can take hours to come round;
+  - Unfold: its names and three shapes, start levels (half, 30 %, bed 25 %), groups joining farthest round the lap first, hidden for stacked shapes and phrased arrangements, Partial alignment counting voices that are away;
+  - takes and held-chord names use the keys as pressed, whatever Transpose says.
 - **Interface structure:** "Essentials / More" for each tab ([docs/plans/interface-review.md](plans/interface-review.md) step 9) is still undecided.
 - **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant, Evensong, Daybreak or the piece families. They are only measured.
 - **Repository size:** `Resonance-Player.html` is generated and committed on every change; untracking it would stop most of the growth. Whether the legacy `resonance/` folder can go is also the user's call.
