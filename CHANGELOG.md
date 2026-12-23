@@ -7,6 +7,11 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 - [Grand Piano](docs/FEATURES.md#rendered-instruments--rendered-instruments-and-the-sound-budget): a concert grand made here from published piano measurements, in every instrument menu. The built-in pieces play it.
 - [Pedal and Phrasing](docs/FEATURES.md#pieces-sound--variation-register-pedal-phrasing-accompaniment-and-your-playing): pieces hold each chord with the sustain pedal and lift it just after the next, and swell and ease phrase by phrase. A MIDI file's or a recording's own pedal is kept.
 - [Lake](docs/FEATURES.md#pieces-view--lake-score-wheel-ground-clock-timeline-plate-and-seeds): a new look for pieces. Each note is a light coming down to its place on a night lake, and the hills behind are the bars played so far.
+- [Copies part](docs/FEATURES.md#copies-part--copies-part-and-reunite): in Repeating groups, the copies of a phrase start on top of each other as one large chorus, slowly separate, and come back together exactly.
+- [Square, Rectangle and Cross](docs/FEATURES.md#paths--group-paths-and-travel): paths with straight sides and soft corners for Repeating groups.
+- [Three Choirs, Cloister and Fountain](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): built-in scenes of sixty notes and more that part and reunite ([notes](docs/compositions/chorus.md)).
+- [Chord swell](docs/FEATURES.md#chord-swell--chord-swell): in Music, mark each chord change with a deep note, a bloom of the new chord and a little shimmer, which fade and leave room.
+- [Tuning](docs/FEATURES.md#tuning--tuning): in Music, A = 440, 432 or 444.
 - [Unfold](docs/FEATURES.md#unfold--unfold-voices-join-stay-and-leave): in Rhythm, let a scene begin with a few low voices, grow as the others join on its own chord changes and meetings, then thin out and come round. The timeline marks each moment and says what comes next.
 - [Daybreak](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in scene that uses it. Three soft notes grow into twelve voices and fade back over eight minutes.
 - [Every sound in this scene](docs/FEATURES.md#sounds-overview--every-sound-in-this-scene) follows the shape picked in Layers, lists every other shape under its own heading, and has an S on each row to hear that part alone.

@@ -23,8 +23,8 @@ const [ground,broken,prelude]=played.map(s=>withPiece(s,{phrasing:undefined,peda
 
 test('Pieces: three presets after public-domain works, appended after Mandala, that validate and recall',()=>{
   const names=presets.map(p=>p.name),at=names.indexOf('Mandala')
-  // Venus Rose and Resonant Chain (Orrery), then Silk and Rosette (Moiré) and the Billiards pair and Mediant (Farey) and Evensong (Ringing) and Daybreak (Orrery), sit between Mandala and the pieces.
-  assert.deepEqual(names.slice(at,at+13),['Mandala','Venus Rose','Resonant Chain','Silk','Rosette','Corner to Corner','Carom','Mediant','Evensong','Daybreak','Ground in G Minor','Broken Chords in C','Prelude in C'])
+  // Venus Rose and Resonant Chain (Orrery), then Silk and Rosette (Moiré) and the Billiards pair and Mediant (Farey) and Evensong (Ringing) and Daybreak (Orrery) and the three that part (Repeating groups), sit between Mandala and the pieces.
+  assert.deepEqual(names.slice(at,at+16),['Mandala','Venus Rose','Resonant Chain','Silk','Rosette','Corner to Corner','Carom','Mediant','Evensong','Daybreak','Three Choirs','Cloister','Fountain','Ground in G Minor','Broken Chords in C','Prelude in C'])
   for(const s of [ground,broken,prelude,...played]){
     assert.deepEqual(validateScore(structuredClone(s)).piece,s.piece)
     // Every work is labelled 'after' until checked against an edition.

@@ -316,7 +316,7 @@ function drawPattern(s:Score,seed:number,most:number){
   const groups=d.int(1,Math.max(1,Math.min(12,Math.floor(most/(notes*copies)))))
   // At most six seconds between notes, so the first is heard soon.
   const p:Ensemble={notes,groups,copies,lap:Math.max(8,Math.min(6*notes*groups*copies,d.log(8,600))),drift:d.int(0,2500),noteDrift:d.int(0,2500),
-    path:d.pick(paths),sides:d.int(3,24),motion:d.pick(motions),twist:d.int(-180,180),depth:d.int(0,100),
+    path:d.pick(paths.slice(0,5)),sides:d.int(3,24),motion:d.pick(motions),twist:d.int(-180,180),depth:d.int(0,100),
     order:d.pick(orders),motif:Array.from({length:notes},()=>d.int(1,28)),
     clock:d.pick(clocks),interval:d.int(4,120),group:d.int(1,groups),copy:d.int(1,copies),slot:d.int(1,notes),
     texture:d.pick(textures),strikeLine:d.pick(strikeLines),spacing:d.int(10,100),strikePitch:d.pick(['Outgoing','Incoming'] as const)}

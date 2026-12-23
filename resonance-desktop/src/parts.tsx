@@ -31,6 +31,8 @@ export const Handles=part(art,m=>m.Handles,()=>null)
 export const Pen=part(art,m=>m.Pen,()=>null)
 export const SoundDesigner=part(once(()=>import('./components/SoundDesigner.tsx')),m=>m.SoundDesigner,()=><Loading label="Sound designer"/>)
 export const HarmonyWalk=part(once(()=>import('./components/HarmonyWalk.tsx')),m=>m.HarmonyWalk,()=><Loading label="Harmony walk"/>)
+// Repeating groups: the pattern's Rhythm, chord cues, paths and camera.
+export const Builder=part(once(()=>import('./components/Builder.tsx')),m=>m.Builder)
 // Conversation and Harmonograph scenes' own editors.
 const talk=once(()=>import('./components/Conversation.tsx'))
 export const TalkRhythm=part(talk,m=>m.TalkRhythm),TalkMusic=part(talk,m=>m.TalkMusic),TalkVisuals=part(talk,m=>m.TalkVisuals),TalkParts=part(talk,m=>m.TalkParts)
@@ -47,6 +49,9 @@ export const MoireOptions=part(once(()=>import('./components/Moire.tsx')),m=>m.M
 export const SoundsOverview=part(once(()=>import('./components/SoundsOverview.tsx')),m=>m.SoundsOverview)
 // Custom chords, under Chord progression.
 export const Voicings=part(once(()=>import('./components/Voicings.tsx')),m=>m.Voicings)
+// Custom points and Follow geometry's targets, by Note trigger.
+const points=once(()=>import('./components/Points.tsx'))
+export const Markers=part(points,m=>m.Markers),GeometryTargets=part(points,m=>m.GeometryTargets)
 // Unfold and its length (Rhythm, Over time).
 export const UnfoldOptions=part(once(()=>import('./components/Unfold.tsx')),m=>m.UnfoldOptions)
 // Stage views beyond Orbits (registry.ts): the stage asks for one the first frame a scene or shape shows it.

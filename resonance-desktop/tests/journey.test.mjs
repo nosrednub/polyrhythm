@@ -30,7 +30,7 @@ for(const s of [tidalLoom,presets.find(p=>p.name==='Quiet Symmetry')]){
       assert.ok(Math.abs(pos-pass/(s.view==='Strings'?2:1))<1e-7)
       assert.equal(k,Math.floor(pos+1e-7))
       last[i]=pass;played++
-    },sustain:(_,b,t)=>{assert.ok(Math.abs(t-chords*s.seconds*s.chordSpan)<1e-8);chords++}}
+    },sustain:(_,b,t)=>{assert.ok(Math.abs(t-chords*s.seconds*s.chordSpan)<1e-8);chords++},swell(){}}
     player.playing=true
     for(let j=0;j<144000;j++){ctx.currentTime=j/40;player.tick()}
     assert.equal(chords,3600/(s.seconds*s.chordSpan)+1)

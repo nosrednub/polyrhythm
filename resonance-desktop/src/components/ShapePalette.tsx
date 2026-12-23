@@ -49,6 +49,9 @@ export function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'|'Rosette'|'W
       case 'Polygon':return <><polygon points={loop(a=>[16*Math.cos(a),16*Math.sin(a)],8)}/>{dot(0,-16)}</>
       case 'Petals':return <polygon points={loop(a=>{const r=12+4*Math.cos(6*a);return [r*Math.cos(a),r*Math.sin(a)]})}/>
       case 'Star':return <polygon points={loop(a=>{const r=12+4*Math.cos(6*a);return [r*Math.cos(a),r*Math.sin(a)]},12)}/>
+      case 'Square':return <><rect x="-14" y="-14" width="28" height="28" rx="4"/><rect x="-7" y="-7" width="14" height="14" rx="2.5"/>{dot(0,-14)}</>
+      case 'Rectangle':return <><rect x="-18" y="-11" width="36" height="22" rx="4"/><rect x="-9" y="-5.5" width="18" height="11" rx="2.5"/>{dot(0,-11)}</>
+      case 'Cross':return <><path d="M-7-16H7V-7H16V7H7V16H-7V7H-16V-7H-7Z"/>{dot(0,-16)}</>
       case 'Pendulum':return <><path d="M-19 3Q0 23 19 3M0 -15L12 9"/>{dot(12,9)}{dot(0,-15)}</>
       // Rings round a line, seeds on a golden spiral round them.
       case 'Iris':return <>{[4,7,10].map(r=><circle key={r} r={r}/>)}<path d="M0 -3V-12"/>{Array.from({length:13},(_,k)=>{

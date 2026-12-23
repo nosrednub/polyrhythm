@@ -19,7 +19,7 @@ export function unfoldText(s:Score){
     '. All play until '+clock(s,p.leave[K])+', then they leave in reverse, and it comes round every '+clock(s,p.length)+'.'
 }
 export function UnfoldOptions({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
-  const u=s.unfold,unit=s.ensemble?'lap':'cycle'
+  const u=s.unfold,unit=s.ensemble&&!s.ensemble.parting?'lap':'cycle'
   return <>
     <label>Unfold<Hint name="Unfold"/><select value={u?.shape??'Off'} onChange={e=>{
       const shape=e.target.value as Unfold['shape']|'Off'

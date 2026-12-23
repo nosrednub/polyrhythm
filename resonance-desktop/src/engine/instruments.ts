@@ -482,6 +482,8 @@ export class InstrumentBank {
   syncBudgetMs:number
   reduceRate:boolean
   private sync={from:-Infinity,spent:0}
+  // Tuning: how fast every note plays (audio.ts mix()); 1 is A = 440.
+  tune=1
   bytes=0
   renders=0
   renderMs=0
@@ -677,7 +679,7 @@ type PlayContext={currentTime:number;createBufferSource():AudioBufferSourceNode;
 export function playNote(ctx:PlayContext,bank:InstrumentBank,r:NoteRequest,destination:AudioNode):VoiceHandle|undefined{
   const found=bank.resolve(r.instrument,r.midi,r.velocity)
   if(!found)return undefined
-  const {entry,rate}=found
+  const {entry}=found,rate=found.rate*bank.tune
   const source=ctx.createBufferSource(),g=ctx.createGain()
   source.buffer=entry.buffer
   if(rate!==1)source.playbackRate.value=rate

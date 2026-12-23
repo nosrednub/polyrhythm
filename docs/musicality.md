@@ -76,6 +76,8 @@ A scene's score starts at 100. Each check that misses its limit costs up to its 
 | Silence | ≥ 25 % | Share of quarter-seconds with no strike. Space between notes is what lets a sweep be heard. |
 | Shortest chord | ≥ 40 s | Slow harmony. 40 s is the floor the v3 generator uses for chord spans. Static harmony (no progression, or the Hold clock) passes. |
 
+**Copies that part.** With Copies part (Repeating groups), copies of one note that strike within 30 ms on one pitch count as one event in the three rhythm checks. The ear fuses them into one richer note, so sixty voices in unison threes are twenty events, not clutter. Only those copies fuse, and no limit moved: once parted by more than 30 ms each copy counts, and every score recorded before is unchanged.
+
 The report also records information that is not graded:
 
 - pitch range and the share of notes below C3
@@ -107,7 +109,7 @@ A pendulum wave is only in order near the moments its voices line up.
 
 - **rising** (`sweepRise(score, at)`): for each voice group, the strikes after a moment `at` until a voice of the group strikes a second time (its first pass), and the share of consecutive strikes that go up. `first` pools the groups at the start, `firstWorst` is the worst group, `later` averages the moments the groups line up again in the first cycle (Discovery v4 sweep events; otherwise the fractions of the cycle where a group's turn counts realign). Bass voices are the floor of the harmony, not a line, and are left out. Settling scenes (Long Arc) are read at the start only.
 - **lanes** (`laneBands(score)`): the share of groups drawn as one band of neighbouring lanes whose pitch rises lane by lane under Low inside.
-- **Bars.** first and firstWorst ≥ 0.9 and lanes = 1 for every built-in preset (no exceptions today; an exception needs a reason in `sweepExceptions` in the test and here) and for Shuffle (v5, 100 seeds; later ≥ 0.85). A chord change in the middle of a pass can step a line down, which is why the bar is not 1.
+- **Bars.** first and firstWorst ≥ 0.9 and lanes = 1 for every built-in preset (one exception: Fountain falls, because its high notes are in the middle and each phrase runs outward from them; an exception needs a reason in `sweepExceptions` in the test and here) and for Shuffle (v5, 100 seeds; later ≥ 0.85). A chord change in the middle of a pass can step a line down, which is why the bar is not 1.
 - **Unfold.** Sweeps are read with every part playing, because a group may join between line-ups (Daybreak). The calm bar reads the whole journey, and Daybreak meets it with Unfold and without.
 - **How the scenes meet it.** `score.sweepOrder: 'Rising'` gives the fastest melody voice of each group its lowest note (`ladderRank` in score.ts; Falling gives it the highest). It moves pitch only: crossings are identical with and without it. The lane layout (`laneOrder` in lanes.ts) draws each clean-ladder group as one band, bands in register order (floor, then group order), pitch rising within a band; High inside reverses it and Voice order keeps the voice numbers. On Lissajous the strike points now run outward with the lanes (half a turn of shift across them instead of a whole one, which folded the outer lanes back to the centre).
 

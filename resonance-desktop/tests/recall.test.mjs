@@ -40,7 +40,7 @@ test('virtual slow clocks keep onset, cue and chord timing in real seconds',()=>
   for(const slowdown of [1,2,16,256]){
     const s={...longArc,slowdown},p=new Player(s),heard=[],bed=[]
     const ctx={currentTime:0}
-    p.mixer={ctx,trigger:(_,i,k,t)=>heard.push(t),sustain:(_,b,t,d)=>bed.push(d)}
+    p.mixer={ctx,trigger:(_,i,k,t)=>heard.push(t),sustain:(_,b,t,d)=>bed.push(d),swell(){}}
     p.playing=true
     for(let j=0;j<=40*slowdown*9;j++){ctx.currentTime=j/40;p.tick()}
     assert.equal(heard.length,2)
@@ -55,7 +55,7 @@ test('virtual slow clocks keep onset, cue and chord timing in real seconds',()=>
 test('rate changes preserve motion phase, and background time stops with pause',()=>{
   const p=new Player(longArc)
   const ctx={currentTime:10}
-  p.mixer={ctx,stop(){},retime(){},mix(){},trigger(){},sustain(){}}
+  p.mixer={ctx,stop(){},retime(){},mix(){},trigger(){},sustain(){},swell(){}}
   p.playing=true
   const before=p.beat()
   p.update({...longArc,slowdown:64})
@@ -75,7 +75,7 @@ test('accelerated playback scales strikes and chords and survives a backup',()=>
     const scene={...longArc,slowdown:1/speed}
     const {current}=parseBackup(JSON.stringify({format:'resonance-v1',current:scene,favorites:[],saved:[],recent:[]}))
     const p=new Player(current),heard=[],chords=[],ctx={currentTime:0}
-    p.mixer={ctx,trigger:(_,i,k,t)=>heard.push(t),sustain:(_,b,t,d)=>chords.push(d)}
+    p.mixer={ctx,trigger:(_,i,k,t)=>heard.push(t),sustain:(_,b,t,d)=>chords.push(d),swell(){}}
     p.playing=true
     for(let j=0;j/40<=9/speed;j++){ctx.currentTime=j/40;p.tick()}
     assert.equal(heard.length,2)

@@ -371,7 +371,7 @@ test('presets with voice groups: every first sweep climbs, each group one band, 
 })
 // Every built-in preset's first sweep climbs in every group, inside to
 // outside. An exception needs a reason here and in docs/musicality.md.
-const sweepExceptions={}
+const sweepExceptions={Fountain:'falls on purpose: high notes in the middle, each phrase running outward from them'}
 test('every preset: the first sweep climbs in each group, drawn as rising bands; timing untouched',t=>{
   assert.deepEqual(Object.keys(sweepExceptions).filter(n=>!presets.some(p=>p.name===n)),[],'exceptions name real presets')
   // A Conversation, a Harmonograph or a piece has no lanes or sweeps: their own checks are in conversation.test.mjs, harmonograph.test.mjs and pieces.test.mjs.
