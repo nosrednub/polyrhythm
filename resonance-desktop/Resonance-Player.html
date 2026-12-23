@@ -2820,7 +2820,18 @@ function walkChordSeconds(s      ,n       ,fit=false){
   if(!fit||s.ensemble)return chordLength(s)*60/playbackBpm(s)
   return chordLength({...s,layers:clockLayers(s),chordSpan:Math.max(1/64,1/n)})*60/playbackBpm(s)
 }
-
+// Seconds the first n chords take from the start, window by window, as playback moves them: a
+// Conversation holds the last chord of each conversation through its release, and Repeating
+// groups follow Advance by. Infinity when the chord holds (Advance by Hold).
+function walkSpanSeconds(s      ,n       ){
+  let b=0
+  for(let i=0;i<n;i++){
+    const w=chordWindow(s,b)
+    if(!Number.isFinite(w.end))return Infinity
+    b=Math.max(w.end,b+1e-9)
+  }
+  return b*60/playbackBpm(s)
+}
 
 // Discovery v2 and v3: curated harmony, intentional rhythm and register.
 // A pure function of (seed, volume). Never reorder or edit the tables below:
@@ -7336,23 +7347,29 @@ class Mixer {
   }
   // Fade everything, including reverb and resonator tails, before closing the context.
   // A note played by hand on a MIDI keyboard (midi.ts): the instrument at a strike's level,
-  // through the notes like a strike, until release(at). A hard stop ends it.
-  hand(s      ,sound       ,midi       ,velocity       ){
+  // through the notes like a strike, until release(at). A hard stop ends it. A user sound comes
+  // with its spec and is rendered first when not cached, as sample() does. handModel names the
+  // last one played (the diagnostics readout).
+  handModel=''
+  hand(s      ,sound       ,midi       ,velocity       ,spec           ){
     const a=this.ctx,t=a.currentTime,pan=a.createStereoPanner(),level=.0016*80*velocity
     midi=Math.max(12,Math.min(120,Math.round(midi)))
     pan.connect(this.notes)
     let left=0,done=false
     const handle={release:(_at       )=>{},stop:(_at       )=>{}}
     const ended=()=>{if(--left<=0){done=true;this.hands.delete(handle);pan.disconnect()}}
-    const model=isRendered(sound)?sound:undefined
+    const model                     =spec?soundModel(spec):isRendered(sound)?sound:undefined
+    const key=this.bank.anchor(midi),layer=layerFor(velocity)
+    if(model&&!this.bank.get(model,key,layer))this.bank.render(model,key,layer)
+    this.handModel=model??sound
     left++
-    const h=model&&playNote(a,this.bank,{instrument:model,midi,velocity,gain:level*trims[model],when:t,attackSeconds:s.attack/1000,onended:ended},pan)
+    const h=model&&playNote(a,this.bank,{instrument:model,midi,velocity,gain:level*soundTrim(model),when:t,attackSeconds:s.attack/1000,onended:ended},pan)
     if(h){
       handle.release=at=>{if(!done)h.release(at,.12)}
       handle.stop=at=>{if(!done)h.stop(at);done=true}
     }else{
       left--
-      const legacy=model?fallbackPatch[model]:legacyOf(sound)
+      const legacy=model?fallbackPatch[soundBase(model)]:legacyOf(sound)
       const voices=(partials[legacy]??[[1,wave[legacy]?.45:1,1]]).map(([ratio,amp,length])=>{
         const o=a.createOscillator(),g=a.createGain(),peak=t+s.attack/1000,end=peak+Math.max(.06,s.release/1000*length)
         o.type=wave[legacy]??'sine'
