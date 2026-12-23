@@ -374,7 +374,7 @@ test('Recording what is played: a take keeps every note past the stage\'s cap, a
   stopTake(192)
   assert.equal(takeNow(),undefined)
   assert.equal(takeAtRisk(),true)
-  const t=takes[0],s=validateScore(structuredClone({...ground,slowdown:4,transpose:-5,...takePatch({...ground.piece,path:'Perform',accompany:false},t)})),file=s.piece.file
+  const t=takes[0],s=validateScore(JSON.parse(JSON.stringify({...ground,slowdown:4,transpose:-5,...takePatch({...ground.piece,path:'Perform',accompany:false},t)}))),file=s.piece.file
   assert.deepEqual([takes.length,file.notes.length,s.piece.fileName,s.piece.path,s.bpm,s.slowdown,s.transpose],[1,605,'My playing 1','Play',46,1,undefined])
   // Every note, at the second it was played and for as long as it was held, whatever the tempo.
   const at=b=>b*60/s.bpm+103,near=(a,b,what)=>assert.ok(Math.abs(a-b)<.003,what+' '+a+' '+b)
