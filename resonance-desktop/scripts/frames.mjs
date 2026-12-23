@@ -3,7 +3,7 @@
 // percentile in ms. A frame at 60 fps has 16.7 ms in all, shared with the audio scheduler and the
 // browser's own compositing, so drawing should stay well under half of that.
 //   node scripts/frames.mjs [--desktop] [--phone] [--view=Plate]   (default: both, every view)
-//     --motion=Turn --backdrop=Echo turns those on; --scene='Pendulum Garden' measures one preset as it is.
+//     --motion=Turn --backdrop=Echo turns those on; --scene='Pendulum Garden' measures one preset as it is; so do '#123 v8' and 'random 123'.
 // Set BROWSER_PATH to run a Chromium build (the headless shell) instead of installed Chrome.
 // desktop: 1440 x 900 at device pixel ratio 2. phone: 390 x 844 at DPR 3 (the renderer caps its
 // backing store at DPR 2) with the CPU slowed 4x through the DevTools protocol, roughly a
@@ -33,7 +33,7 @@ try{
     const cdp=await context.newCDPSession(page)
     await cdp.send('Emulation.setCPUThrottlingRate',{rate:throttle})
     const rows=[]
-    if(one)rows.push(await page.evaluate(o=>window.measure(o),{scene:one,...look}))
+    if(one)for(const scene of one.split(','))rows.push(await page.evaluate(o=>window.measure(o),{scene,...look}))
     else for(const scene of ['Long Arc','Celestial Clockwork'])for(const view of views)for(const voices of [30,60,88])
       rows.push(await page.evaluate(o=>window.measure(o),{scene,view,voices,...look}))
     // Seeds with Seed spirals: arms, meetings and the bass's ring on top of the head.

@@ -13,6 +13,7 @@ import '/src/visualizers/billiards.ts';import '/src/visualizers/conversation.ts'
 import '/src/visualizers/orrery.ts';import '/src/visualizers/plate.ts';import '/src/visualizers/seeds.ts';import '/src/visualizers/epicycles.ts'
 import '/src/visualizers/moire.ts';import '/src/visualizers/lens.ts';import '/src/visualizers/backdrop.ts';import '/src/visualizers/farey.ts';import '/src/visualizers/ringing.ts'
 import {longArc,presets,withVoices,playbackBpm} from '/src/engine/score.ts'
+import {latestVersion,readTyped,sceneOf} from '/src/engine/share.ts'
 import {crossings} from '/src/engine/rhythm.ts'
 
 // A stand-in player: the transport runs in real time at `speed`, strikes come from the
@@ -27,7 +28,7 @@ function fakePlayer(score,speed){
 }
 // Time every frame callback of the renderer: rAF is wrapped so the drawing itself is measured.
 window.measure=async function({scene='Long Arc',view,voices,frames=180,speed=8,trigger,spirals,motion,backdrop}){
-  const base=scene==='Long Arc'?longArc:presets.find(p=>p.name===scene)
+  const base=scene==='Long Arc'?longArc:presets.find(p=>p.name===scene)??sceneOf(readTyped(scene,latestVersion).link,55)
   const s={...base,...(voices?withVoices(base,voices):{}),...(view?{view}:{}),...(trigger?{trigger}:{}),...(spirals?{seedSpirals:true}:{}),...(motion?{motion:{kind:motion,amount:60,speed:40}}:{}),...(backdrop?{backdrop}:{})}
   const canvas=document.getElementById('stage')
   const fresh=canvas.cloneNode();canvas.replaceWith(fresh)
