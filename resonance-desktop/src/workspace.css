@@ -176,7 +176,7 @@
    corner hides its panel; a hidden panel leaves a taller, labelled tab that brings it back. */
 .panelToggle{display:none}
 @media(min-width:981px){
-  .workspace:not(.zen) .panelToggle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;position:absolute;top:12px;z-index:3;
+  .workspace:not(.zen) .panelToggle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;position:absolute;top:12px;z-index:2;
     width:18px;min-width:0;min-height:52px;padding:0;background:#10161e;border:1px solid #ffffff1c;color:var(--dim);font-size:15px;line-height:1}
   .panelToggle.scene{left:0;border-left:0;border-radius:0 9px 9px 0}
   .panelToggle.editor{right:0;border-right:0;border-radius:9px 0 0 9px}
@@ -191,6 +191,19 @@
 @media(min-width:981px) and (pointer:coarse){
   .workspace:not(.zen) .panelToggle{width:44px}
   .workspace:not(.zen) .panelToggle[aria-expanded=false]{width:44px}
+}
+/* Desktop: the two panels are soft cards beside the stage. No clipping (the Library opens wider than
+   its card) and no blur, so the parts at each end carry the round corners themselves. */
+@media(min-width:981px){
+  .workspace:not(.zen){--rail:clamp(229px,calc(17vw + 9px),285px);--editor:clamp(359px,calc(25vw + 9px),427px)}
+  .workspace:not(.zen) :is(.sceneRail,aside){margin:8px 0 8px 8px;border:1px solid #ffffff17;border-radius:18px;background:#121922;box-shadow:0 10px 34px #0006}
+  .workspace:not(.zen) aside[aria-label]{margin:8px 8px 8px 0}
+  .workspace .sceneRail{position:relative;z-index:3} /* the open Library covers the stage's own buttons */
+  .workspace aside>nav{border-radius:17px 17px 0 0;padding:4px 8px;gap:2px;background:none}
+  .workspace aside>nav button{min-height:44px;border-radius:13px}
+  .workspace aside>nav button[aria-pressed=true]{border-bottom:0;background:#d9c09a17}
+  .workspace aside>.master{border-radius:0 0 17px 17px;background:none}
+  .workspace .editScope{background:none}
 }
 /* The header on desktop: one line, its tools in the same order everywhere. The extra tools sit in
    .headerExtra, after Forward in the page; order puts New scene and Randomize back beside Shuffle. */

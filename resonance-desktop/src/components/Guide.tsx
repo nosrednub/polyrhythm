@@ -58,7 +58,8 @@ function ShuffleWords(){
 }
 // The side panels hide on desktop only; phones show one panel at a time anyway.
 function PanelWords(){
-  return <span className="wideOnly"> The small tabs at the stage edges, or [ and ], hide the side panels for a wider stage.</span>
+  return <><span className="wideOnly"> The small tabs at the stage edges, or [ and ], hide the side panels for a wider stage.</span>
+    <span className="narrowOnly"> Swipe a panel’s top bar down to close it.</span></>
 }
 const marks:Record<string,()=>ReactNode>={
   '{shapes}':ShapesPlace,'{drag}':DragWords,'{shuffle}':ShuffleWords,'{panels}':PanelWords,
