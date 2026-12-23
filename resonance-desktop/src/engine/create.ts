@@ -7,18 +7,19 @@
 // plain scene with no discovery number. Pure: no audio, no DOM.
 import {steeredV6,steerNotes,progressionBank,moods,settleHarmony,type Mood,type SteerFamily,type V6Steer} from './discovery.ts'
 import {paths,homeCamera,type Ensemble} from './ensemble.ts'
-import {presets,palettes,laneGroup,randomAt,type Geometry,type Instrument,type Score,type Voicing,type bassPatches} from './score.ts'
+import {presets,palettes,laneGroup,randomAt,chordLength,type Geometry,type Instrument,type Score,type Voicing,type bassPatches} from './score.ts'
 import {bandOf,groupBand,type Band} from './kits.ts'
 import {applyWalk,walkKinds,walkColours,type WalkKind,type WalkColour} from './walk.ts'
 import {withPoints,turnPoints} from './rhythm.ts'
 import {ringFamily,ringFamilies,maxRings,minRings,talkVoice,talkRoot,talkBed,conversationDefaults,type ConversationPart} from './iris.ts'
+import {harmonographDefaults,maxPens,penBassPart,penBedPart,type PenPart} from './pendulum.ts'
 import {validateScore} from './library.ts'
-import {analyze} from './musicality.ts'
+import {analyze,secondsPerBeat} from './musicality.ts'
 
 export const makeViews:Geometry[]=['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples','Spokes']
 export const makePaths=paths
-export type MakeShape=Geometry|Ensemble['path']|'Iris'
-export type MakeArrangement='Voices'|'Patterns'|'Conversation'
+export type MakeShape=Geometry|Ensemble['path']|'Iris'|'Rosette'
+export type MakeArrangement='Voices'|'Patterns'|'Conversation'|'Harmonograph'
 export const makeSymmetries=['Arms','Mirrored','Octaves'] as const
 export const makePaces=['Calm','Lively','Long journey'] as const
 export const makeSpaces=['Dry','Room','Hall','Shimmer'] as const
@@ -52,7 +53,7 @@ export const spacePresets:Record<typeof makeSpaces[number],Partial<Score>>={
 export interface MakeChoices {
   // 1 Motion
   shape?:MakeShape
-  // 2 Voices and symmetry: voices (pattern notes, or rings), groups (canons+1 in a Conversation), how copies sit (or the ring family)
+  // 2 Voices and symmetry: voices (pattern notes, rings, or pens), groups (canons+1 in a Conversation), how copies sit (or the ring family)
   voices?:number;groups?:number;symmetry?:typeof makeSymmetries[number];rings?:typeof ringFamilies[number]
   // 3 How they meet
   pace?:typeof makePaces[number];start?:'Together'|'Apart';points?:number
@@ -66,11 +67,11 @@ export interface MakeChoices {
 }
 export function arrangementOf(shape?:MakeShape):MakeArrangement|undefined{
   if(!shape)return
-  return shape==='Iris'?'Conversation':(paths as readonly string[]).includes(shape)?'Patterns':'Voices'
+  return shape==='Iris'?'Conversation':shape==='Rosette'?'Harmonograph':(paths as readonly string[]).includes(shape)?'Patterns':'Voices'
 }
-// Voices asked of each arrangement: v6's sizes, pattern notes, or rings.
+// Voices asked of each arrangement: v6's sizes, pattern notes, rings, or pens.
 export function voiceRange(a:MakeArrangement|undefined):[number,number]{
-  return a==='Conversation'?[minRings,maxRings]:a==='Patterns'?[8,36]:steerNotes
+  return a==='Harmonograph'?[1,maxPens]:a==='Conversation'?[minRings,maxRings]:a==='Patterns'?[8,36]:steerNotes
 }
 export const swinging=(v?:string)=>v==='Pendulums'||v==='Strings'
 // Why a choice does not apply here, or undefined when it does. The UI shows the reason on the disabled control.
@@ -78,6 +79,7 @@ export function unavailableChoice(c:MakeChoices,what:'symmetry'|'Mirrored'|'Octa
   const a=arrangementOf(c.shape)
   if(what==='rings')return a==='Conversation'?undefined:'Ring family is for Conversation.'
   if(what==='camera')return a==='Patterns'?undefined:'The 3D camera is for Repeating groups.'
+  if(a==='Harmonograph')return what==='points'?'A Harmonograph sets its own strikes: each pen strikes where it crosses the centre lines.':'Not used by a Harmonograph.'
   if(a==='Conversation'&&what!=='points'&&what!=='symmetry')return 'Not used by a Conversation.'
   if(a==='Conversation')return 'A Conversation sets its own strikes: rings that agree make the voice.'
   if(a==='Patterns'&&['symmetry','Mirrored','Octaves','start','bassLeads','shareRings'].includes(what))return 'Belongs to Individual voices.'
@@ -87,6 +89,7 @@ export function unavailableChoice(c:MakeChoices,what:'symmetry'|'Mirrored'|'Octa
 }
 
 const between=()=>presets.find(p=>p.name==='Between the Words')!
+const garden=()=>presets.find(p=>p.name==='Pendulum Garden')!
 // The progression entries a mood offers (all, when no mood is chosen).
 export const progressionsFor=(mood?:Mood)=>progressionBank.filter(p=>!mood||p.mood===mood).map(p=>p.name)
 export {moods,walkKinds,walkColours,ringFamilies}
@@ -129,8 +132,24 @@ function conversation(seed:number,volume:number,c:MakeChoices):Score{
     phrase:c.pace==='Lively'?30:c.pace==='Long journey'?60:40,parts:{...conversationDefaults.parts}}
   return s
 }
+// A Harmonograph (Rosette): Pendulum Garden's sound and drawing, in the chosen
+// key and harmony, with as many pens as asked (three by default); the pace
+// sets the drawing's length, one chord each.
+function harmonograph(seed:number,volume:number,c:MakeChoices):Score{
+  const piece=garden()
+  const pool=progressionBank.filter(p=>c.progression?p.name===c.progression:!c.mood||p.mood===c.mood)
+  const entry=pool[Math.floor(randomAt(seed,1)*pool.length)]??progressionBank[0]
+  const root=c.key??Math.floor(randomAt(seed,2)*12)
+  const s:Score={...structuredClone(piece),name:entry.name,seed,volume,root,scale:entry.mode}
+  if(c.walk)Object.assign(s,applyWalk(s,c.walk,c.colour??'Triads',undefined,seed))
+  else settleHarmony(s,entry,root)
+  const period=c.pace==='Lively'?72:c.pace==='Long journey'?150:96
+  s.harmonograph={...harmonographDefaults,pens:Math.max(1,Math.min(maxPens,c.voices??3)),period,seed:seed%1e9}
+  s.seconds=period
+  return s
+}
 export const autoName=(s:Score,c:MakeChoices)=>{
-  const shape=s.conversation?'Iris':s.ensemble?s.ensemble.path:s.view??'Orbits'
+  const shape=s.conversation?'Iris':s.harmonograph?'Rosette':s.ensemble?s.ensemble.path:s.view??'Orbits'
   return (c.walk?c.walk+' walk':s.name)+' · '+shape
 }
 // The scene for these choices, from the first of a few seeds (seed, seed+1, …)
@@ -148,8 +167,10 @@ export function makeScene(seed:number,volume:number,c:MakeChoices):{scene:Score;
   }
   return first!
 }
+// A Conversation over ten minutes, a Harmonograph over six drawings, others over their cycle.
 export function calmVerdict(s:Score){
-  const fails=analyze(s,s.conversation?{seconds:600}:{}).checks.filter(x=>!x.pass).map(x=>x.label)
+  const drawings=s.harmonograph?6*chordLength(s)*secondsPerBeat(s):0
+  const fails=analyze(s,s.conversation?{seconds:600}:s.harmonograph?{seconds:drawings,maxSeconds:drawings}:{}).checks.filter(x=>!x.pass).map(x=>x.label)
   return {calm:!fails.length,fails}
 }
 function attempt(seed:number,volume:number,c:MakeChoices){
@@ -170,7 +191,7 @@ function attempt(seed:number,volume:number,c:MakeChoices){
 }
 function finish(seed:number,volume:number,c:MakeChoices):Score|undefined{
   const a=arrangementOf(c.shape)
-  const s=a==='Conversation'?conversation(seed,volume,c):structure(seed,volume,c)
+  const s=a==='Conversation'?conversation(seed,volume,c):a==='Harmonograph'?harmonograph(seed,volume,c):structure(seed,volume,c)
   if(!s)return
   const name=c.name?.trim()?c.name.trim().slice(0,60):autoName(s,c)
   s.name=name
@@ -212,6 +233,13 @@ function sounds(s:Score,c:MakeChoices){
     set(talkVoice,melody?.arp);set(1,melody?.high);set(2,melody?.mid);set(3,melody?.low);set(4,melody?.high)
     set(talkRoot,bass?.voice);set(talkBed,pad?.low)
     s.conversation={...s.conversation,parts}
+  }else if(s.harmonograph){
+    // Pens low to high take the melody family's bands; the bass pen the bass, the bed the pad.
+    const parts:Record<number,PenPart>={...s.harmonograph.parts}
+    const set=(k:number,x?:Instrument)=>{if(x)parts[k]={...parts[k],sound:x}}
+    set(0,melody?.arp);set(1,melody?.high);set(2,melody?.mid);set(3,melody?.low)
+    set(penBassPart,bass?.voice);set(penBedPart,pad?.low)
+    s.harmonograph={...s.harmonograph,parts}
   }else if(s.ensemble){
     const n=s.ensemble.groups,layers={...s.ensemble.groupLayers}
     for(let g=0;g<n;g++){const own=layers[g]?.sound??'Inherit';layers[g]={...layers[g],sound:pick(groupBand(g,n),own)}}

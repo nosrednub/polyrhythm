@@ -7,7 +7,7 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 ## What's new (2026-12-22)
 
 - Interface: [Jump to row](#tab-map--jump-to-row-and-tab-scope), [Camera tilt and Camera turn](#camera--2d-and-3d-camera), [Find a tool notes and plain words](#find-a-tool--find-a-tool-search), [hide the side panels](#side-panels--hide-the-side-panels), [the Studio guide](#guide--studio-guide).
-- Shuffle and Randomize: [Discovery v6](#discovery-v6--discovery-v6-many-structures-over-every-view-shuffle-default), [Randomize](#randomize--randomize), [New scene](#new-scene--new-scene-guided-creation), a guided path of six steps.
+- Shuffle and Randomize: [Discovery v7](#discovery-v7--discovery-v7-everything-the-app-plays-shuffle-default) (Conversation and Harmonograph scenes, Spokes, harmony walks, bass leads, Space & depth by mood), [Discovery v6](#discovery-v6--discovery-v6-many-structures-over-every-view), [Randomize](#randomize--randomize), [New scene](#new-scene--new-scene-guided-creation), a guided path of six steps.
 - Layers: [the Layers panel](#layers-panel--layers-shape-layers-and-their-groups) (eye, solo, lock, order, groups).
 - Rhythm: [Points per turn](#point-presets--points-per-turn-and-rotate-points), [Points per lap](#lap-points--points-per-lap-and-rotate-points-repeating-groups), [Start Together or Apart](#start--start-together-or-apart), [View rhythm](#view-rhythm--view-rhythm-bell-bow).
 - Visuals: [Spokes](#views--individual-views), [Speed order](#pitch-layout--pitch-layout), [Copies share rings](#share-rings--copies-share-rings), [Chains](#chains--chains).
@@ -343,10 +343,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHUFFLE · Shuffle
 - where: desktop: header Shuffle · phone: ⋯ → Shuffle
-- does: Builds a new scene from a random Discovery v6 number; the scene left is kept on Back.
+- does: Builds a new scene from a random Discovery v7 number; the scene left is kept on Back.
 - controls: Shuffle
-- test: studio.browser.mjs :: Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6, v5, v4, v3, v2 and v1 numbers
-- test: shuffle.test.mjs :: plain Shuffle passes no options: the defaults build the same plain v6 number
+- test: studio.browser.mjs :: Shuffle builds a v7 discovery that survives reload, and Recall rebuilds v7, v6, v5, v4, v3, v2 and v1 numbers
+- test: shuffle.test.mjs :: plain Shuffle passes no options: the defaults build the same plain v7 number
 
 ### RANDOMIZE · Randomize
 - where: desktop: header Randomize, beside Shuffle (key D) · phone: ⋯ → Randomize
@@ -371,11 +371,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### NEW-SCENE · New scene (guided creation)
 - where: desktop: header New scene, beside Shuffle; the steps take the editor panel and the stage stays in view · phone: ⋯ → New scene, a bottom sheet above the dock with the stage above it
-- does: Builds a scene in six steps, each changing the stage at once: how it moves (a view, a path or Iris), voices and symmetry (voices or notes or rings, groups 1–6, arms, a mirrored pair or octave copies, a ring family), how they meet (Calm, Lively or Long journey, Start, points per turn or lap), harmony (key, mood, a progression or a Harmony walk, a bass that changes the chords), sounds (melody, bass and pad families with ▶ quick listen, Space & depth presets Dry, Room, Hall, Shimmer) and colour and light (palette, Chains, Copies share rings, 2D or 3D, a name). Built with Discovery v6's builders (engine/create.ts, steeredV6), so voices keep distinct, rising notes on whole-number turns; what is left open (Skip) is drawn, and calm choices are drawn calm. A Calm or Lively badge shows the calm bar. Each choice is one undo step; Cancel goes Back to the scene before; Finish (or any editor tab) keeps it as a normal scene, editable in every tab, with Favorite and Save as preset. It has no discovery number, so Share offers Export backup.
+- does: Builds a scene in six steps, each changing the stage at once: how it moves (a view, a path, Iris for a Conversation or Rosette for a Harmonograph, Pendulum Garden's figure with the pens asked and a drawing a chord, 96 s, 72 s Lively or 150 s on a Long journey), voices and symmetry (voices or notes or rings or pens 1–4, groups 1–6, arms, a mirrored pair or octave copies, a ring family), how they meet (Calm, Lively or Long journey, Start, points per turn or lap), harmony (key, mood, a progression or a Harmony walk, a bass that changes the chords), sounds (melody, bass and pad families with ▶ quick listen, Space & depth presets Dry, Room, Hall, Shimmer) and colour and light (palette, Chains, Copies share rings, 2D or 3D, a name). Built with Discovery v6's builders (engine/create.ts, steeredV6), so voices keep distinct, rising notes on whole-number turns; what is left open (Skip) is drawn, and calm choices are drawn calm. A Calm or Lively badge shows the calm bar. Each choice is one undo step; Cancel goes Back to the scene before; Finish (or any editor tab) keeps it as a normal scene, editable in every tab, with Favorite and Save as preset. It has no discovery number, so Share offers Export backup.
 - find: New scene
 - controls: Calm badge
 - test: create.test.mjs :: New scene: a sampled grid of choices builds valid, deterministic scenes with no discovery number
-- test: create.test.mjs :: New scene: calm choices meet the whole calm bar over the whole cycle, for every motion, walk and Conversation
+- test: create.test.mjs :: New scene: calm choices meet the whole calm bar over the whole cycle, for every motion, walk, Conversation and Harmonograph
+- test: create.test.mjs :: New scene: Rosette builds a Harmonograph with calm defaults: the pens asked, a drawing a chord, the pace sets its length
 - test: create.test.mjs :: New scene: each choice shapes the scene: groups, symmetry, pace, start, points, harmony, bass, sounds, space and look
 - test: create.test.mjs :: New scene: a later choice never moves an earlier one; a skipped step is drawn from the seed
 - test: discovery-v6.test.mjs :: v6 numbers are pinned: a v6 number recalls the same scene forever
@@ -456,11 +457,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - where: desktop: Library (scene rail) · phone: Scene panel → Library
 - does: Rebuilds any discovery from its number and Version (v6 default, v5, v4, v3, v2, v1), optionally with the open scene's stored shuffle options.
 - find: Discovery number | Discovery version | Recall discovery | Recall options
-- test: studio.browser.mjs :: Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6, v5, v4, v3, v2 and v1 numbers
+- test: studio.browser.mjs :: Shuffle builds a v7 discovery that survives reload, and Recall rebuilds v7, v6, v5, v4, v3, v2 and v1 numbers
 - test: studio.browser.mjs :: finder opens the library at the discovery version
 - test: discovery-v4.test.mjs :: v4 numbers are pinned: a v4 number recalls the same scene forever
 
-### DISCOVERY-VERSIONS · Discovery generators v1 to v6
+### DISCOVERY-VERSIONS · Discovery generators v1 to v7
 - where: engine (Shuffle and Recall)
 - does: Each version's numbers recall identically forever; a new generator is a new version.
 - test: discovery.test.mjs :: Discovery v1 numbers recall bit-for-bit identical scenes
@@ -470,7 +471,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: discovery-v5.test.mjs :: v5 numbers are pinned: a v5 number recalls the same scene forever
 - test: discovery-v5.test.mjs :: v5 is deterministic, Recall keeps it (Shuffle moved to v6), v4 still recalls as v4
 - test: discovery-v6.test.mjs :: v6 numbers are pinned: a v6 number recalls the same scene forever
-- test: discovery-v6.test.mjs :: v6 is deterministic, Shuffle and Recall use it, v5 and older still recall as before
+- test: discovery-v6.test.mjs :: v6 is deterministic, Recall keeps it, v5 and older still recall as before
+- test: discovery-v7.test.mjs :: v7 numbers are pinned: a v7 number recalls the same scene forever
+- test: discovery-v7.test.mjs :: v7 is deterministic and the Shuffle default; v6 and older still recall as before
 
 ### DISCOVERY-V5 · Discovery v5: one structure, conducting bass, rising sweeps
 - where: engine (Library and Open discovery recall v5; Shuffle used it before v6, and v6 builds Keep rhythm and notes ranges outside 12–40 the v5 way)
@@ -488,8 +491,22 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: visual-layout.test.mjs :: voice bands start as straight arms, evenly round the centre on Orbits and mirrored on Pendulums and Strings
 - test: visual-layout.test.mjs :: patterns start evenly spaced along their path, each phrase rising outward on the strike line
 
-### DISCOVERY-V6 · Discovery v6: many structures over every view (Shuffle default)
-- where: engine (Shuffle default; Library and Open discovery recall v6)
+### DISCOVERY-V7 · Discovery v7: everything the app plays (Shuffle default)
+- where: engine (Shuffle default; Library and Open discovery recall v7; links ?d=<n>&v=7)
+- does: Keeps all of v6 and adds Conversation scenes (6–14 rings of one family, an Agreement chosen for 10–22 notes a phrase, a 3–12 minute conversation, Temperature 20–70, 0–3 canons, Ticks off, a golden, 120° or 144° spiral) and Harmonograph scenes (1–4 pens, a ratio set, Figure turn, Strike at, the bass pen, Symmetry and Line fade), each about a tenth of shuffles; the Spokes view in every voices family; Hexatonic or Octatonic harmony walks on about a sixth of scenes, built into the structure with Scale follows chord (never on patterns); a bass that changes the chord with Cycle arc or Meetings dynamics; Space & depth (Chorus, Reflections, Room size, Shimmer) drawn by mood; Start Together on rotations; Two points · both sides on Pendulums and Strings, the chord following the bass to the ends of the swing. No view, path or kind passes 15 % of shuffles. A Conversation's bowl rests where a chord gives it no clean root, and its (or a Harmonograph's) bed rests where it would sound rough over the bass. An arrangement, a notes range, a kit or Keep rhythm asks for voices or patterns, so it never draws the new kinds; Keep sound, look and rhythm read a Conversation or Harmonograph as a source.
+- test: discovery-v7.test.mjs :: Shuffle spreads over every kind, view, path and family; no one dominates (500 seeds)
+- test: discovery-v7.test.mjs :: every scene is valid, in range and on whole numbers, so it returns exactly
+- test: discovery-v7.test.mjs :: each family keeps its design: v6 structures, a conversation of whole rings, a harmonograph of musical ratios
+- test: discovery-v7.test.mjs :: the bass conducts: every chord change is a strike of the slowest bass, at the ends of the swing with two points
+- test: discovery-v7.test.mjs :: every scene starts legible: one line, evenly spaced arms or a mirrored fan, each band rising outward; rings agree, pens rise
+- test: discovery-v7.test.mjs :: Shuffle v7, 500 seeds: the whole calm bar over each scene's run, no pad rubs
+- test: discovery-v7.test.mjs :: every first sweep climbs and neighbours follow; every note within E2–C7 (bass from E1), every kind
+- test: discovery-v7.test.mjs :: options steer v7 and rebuild it; a request for an arrangement, a range or a kit never draws a Conversation or a Harmonograph
+- test: discovery-v7.test.mjs :: links: ?d=n&v=7 opens the v7 scene, links made now carry v7, and a link without a version still opens v5
+- test: studio.browser.mjs :: v7 links open a Conversation and a Harmonograph that show their kind, play and match their number
+
+### DISCOVERY-V6 · Discovery v6: many structures over every view
+- where: engine (Library and Open discovery recall v6; Shuffle used it before v7, and v7 keeps all of it)
 - does: Draws one of eight whole-number structures (Rotations, Octaves, Drone, Nested, Canon, Response, Patterns, Halo) and a view or path for it from v6's own tables, so no view or path passes a fifth of shuffles: every view but Spokes, all five paths, stacked shape layers on about a fifth of scenes, View rhythm (Bell, Bow), Copies share rings, Chains and a 3D camera on patterns. Every scene starts as one line, evenly spaced arms or a mirrored fan (its twins mirrored all cycle), low notes inside, its first sweeps climbing, and returns there exactly; the slowest bass changes the chord on its strikes. Notes ranges outside 12–40 and Keep rhythm are built the v5 way and stored as v6.
 - test: discovery-v6.test.mjs :: Shuffle spreads over every view, path and family (500 seeds)
 - test: discovery-v6.test.mjs :: every scene is valid, in range and on whole numbers, so it returns exactly

@@ -998,16 +998,18 @@ test('Freeze on a shape layer keeps the transport running for the whole scene',a
   await click('Restart')
   assert.equal((await score()).stack[1].content.epoch,undefined)
 })
-test('Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6, v5, v4, v3, v2 and v1 numbers',async t=>{
+test('Shuffle builds a v7 discovery that survives reload, and Recall rebuilds v7, v6, v5, v4, v3, v2 and v1 numbers',async t=>{
   const {page,click,menu,field,score}=await studio(t)
   const library=async()=>{if(!await page.locator('.library details').evaluate(d=>d.open))await page.locator('.library summary').click()}
   await click('Shuffle')
   const shuffled=await score()
-  assert.equal(shuffled.discoveryVersion,6)
-  // Notes sounding in every shape layer (a v6 scene may stack a second one).
-  const notes=s=>s.ensemble?s.ensemble.notes*s.ensemble.groups*s.ensemble.copies:s.layers.slice(0,s.count).filter(l=>!l.muted).length
+  assert.equal(shuffled.discoveryVersion,7)
+  // Notes sounding in every shape layer (a v6 or v7 scene may stack a second
+  // one); a Conversation's rings, a Harmonograph's pen bells (two a pen).
+  const notes=s=>s.conversation?s.conversation.rings.length:s.harmonograph?2*s.harmonograph.pens:
+    s.ensemble?s.ensemble.notes*s.ensemble.groups*s.ensemble.copies:s.layers.slice(0,s.count).filter(l=>!l.muted).length
   const voices=[shuffled,...(shuffled.stack??[]).filter(a=>a.content).map(a=>a.content)].reduce((n,s)=>n+notes(s),0)
-  assert.ok(voices>=12&&voices<=30,String(voices))
+  assert.ok(voices>=(shuffled.conversation?6:shuffled.harmonograph?2:12)&&voices<=32,String(voices))
   const [,number,title]=shuffled.name.match(/^Discovery (\d+) · (.+)$/)
   assert.ok(title.length>0)
   assert.ok(shuffled.progression.length>=4&&Object.keys(shuffled.voicings).length===shuffled.progression.length)
@@ -1019,7 +1021,7 @@ test('Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6
   await library()
   await field('Recent discoveries').locator('option').filter({hasText:shuffled.name}).waitFor({state:'attached'})
   await page.locator('.library input[type=number]').fill(number)
-  assert.equal(await menu('Discovery version').inputValue(),'6')
+  assert.equal(await menu('Discovery version').inputValue(),'7')
   await click('Recall discovery')
   assert.deepEqual(await score(),shuffled)
   await library()
@@ -1061,12 +1063,36 @@ test('Shuffle builds a v6 discovery that survives reload, and Recall rebuilds v6
   await library()
   await menu('Discovery version').selectOption('6')
   await click('Recall discovery')
+  const sixth=await score()
+  assert.match(sixth.name,/^Discovery 15316 · /)
+  assert.equal(sixth.discoveryVersion,6)
+  await library()
+  await menu('Discovery version').selectOption('7')
+  await click('Recall discovery')
   const newest=await score()
   assert.match(newest.name,/^Discovery 15316 · /)
-  assert.equal(newest.discoveryVersion,6)
+  assert.equal(newest.discoveryVersion,7)
   await click('Play')
   await page.waitForTimeout(400)
   await click('Pause')
+})
+// Discovery v7 brings Conversation and Harmonograph scenes into Shuffle: their links open them exactly, show the kind and play.
+test('v7 links open a Conversation and a Harmonograph that show their kind, play and match their number',async t=>{
+  const {page,click,score}=await studio(t)
+  const home=server.resolvedUrls.local[0],before=await score()
+  for(const [n,kind] of [[1379,'Conversation'],[1773,'Harmonograph']]){
+    await page.goto(home+'?d='+n+'&v=7')
+    await page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery '+n+' '),n)
+    const opened=await score()
+    assert.deepEqual(opened,JSON.parse(JSON.stringify(fresh(recallDiscovery(n,before.volume,7)))))
+    assert.ok(kind==='Conversation'?opened.conversation:opened.harmonograph,kind)
+    await page.locator('.heading small').filter({hasText:kind}).first().waitFor()
+    await page.locator('.heading .versionTag').filter({hasText:'v7'}).waitFor()
+    await click('Play')
+    await page.waitForFunction(()=>document.querySelector('section [role=status]').textContent==='Playing')
+    await page.waitForTimeout(400)
+    await click('Pause')
+  }
 })
 test('finder opens the library at the discovery version',async t=>{
   const {page}=await studio(t)
@@ -1851,7 +1877,8 @@ test('More like this keeps the mood, arrangement, key and size of the open scene
   assert.equal(next.root,first.root)
   assert.equal(!!next.ensemble,!!first.ensemble)
   // Asked for within 3; a progression that holds fewer voices can give a few fewer.
-  if(!first.ensemble)assert.ok(next.count<=first.count+3&&next.count>=Math.max(8,first.count-8),first.count+' → '+next.count)
+  // (A Conversation or a Harmonograph asks for voices about its size: rings, or two a pen.)
+  if(!first.ensemble&&!first.conversation&&!first.harmonograph)assert.ok(next.count<=first.count+3&&next.count>=Math.max(8,first.count-8),first.count+' → '+next.count)
   assert.deepEqual(await recall(next),next)
 })
 test('Add as layer stacks a quieter shuffled shape on the scene, plays, and Undo removes it',async t=>{
