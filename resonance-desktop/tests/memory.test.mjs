@@ -217,7 +217,8 @@ test('a chord bed starts on oscillators, its loops take over during the chord, a
   const {clock,run,sources}=context(t)
   const p=new Player({...longArc,padSound:'Soft choir',bassSound:'Reed organ'})
   await p.unlock()
-  const m=p.mixer,bed=()=>[...m.bed].filter(v=>v.stopped===undefined||v.stopped>clock.now+3),step=s=>{for(const end=clock.now+s;clock.now<end;){clock.now+=.025;p.tick();run()}}
+  // Sources fading out (a released one stops within 8 time constants, about 7 s) are not the bed any more.
+  const m=p.mixer,bed=()=>[...m.bed].filter(v=>v.stopped===undefined||v.stopped>clock.now+8),step=s=>{for(const end=clock.now+s;clock.now<end;){clock.now+=.025;p.tick();run()}}
   p.playing=true
   p.seek(0)
   assert.deepEqual([m.bedStats.loops,m.bedStats.fallbacks],[0,2],'the pad and the bass wait on oscillators')
