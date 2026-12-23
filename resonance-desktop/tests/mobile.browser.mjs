@@ -35,10 +35,12 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
   page.setDefaultTimeout(15000)
   t.after(async()=>{
     const end=await touchState(page).catch(()=>undefined)
+    if(end?.changes.length)t.diagnostic('touch emulation dropped and was restored · '+end.changes)
     if(end&&!end.touch)errors.push('touch emulation dropped during the test · '+JSON.stringify(end))
     await context.close();assert.deepEqual(errors,[])
   })
   if(init)await page.addInitScript(init)
+  await page.exposeFunction('touchLost',()=>holdTouch(context,page).catch(()=>{}))
   await page.addInitScript(watchPointer)
   await stress(page)
   await page.goto(server.resolvedUrls.local[0])
@@ -72,11 +74,19 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
 // Each studio is a touch device: (pointer:coarse) and (hover:none) hold from load to the end of
 // the test. Page script cannot change emulation, so a failed check or audit says whether the
 // browser's emulation (with when it changed and the last taps) or the touch stylesheet went missing.
-// Two browsers running side by side once lost it in the same instant, so the likely cause is the Mac
-// itself (an input device or display connecting or waking), not the app: rerun that part.
+// Browsers running side by side lose it in the same instant now and then, so the cause is the Mac
+// (an input device connecting or waking), not the app: holdTouch switches it back on.
 function watchPointer(){
   const log=window.pointerLog=[]
-  for(const q of ['(pointer:coarse)','(hover:none)'])matchMedia(q).addEventListener('change',e=>log.push(q+' '+e.matches+' @'+Math.round(e.timeStamp)))
+  for(const q of ['(pointer:coarse)','(hover:none)'])matchMedia(q).addEventListener('change',e=>{log.push(q+' '+e.matches+' @'+Math.round(e.timeStamp));if(!e.matches)window.touchLost()})
+}
+const isTouch=()=>matchMedia('(pointer:coarse)').matches&&matchMedia('(hover:none)').matches
+// A new DevTools session each time: one that already asked for touch would not ask again.
+async function holdTouch(context,page){
+  if(await page.evaluate(isTouch))return
+  const cdp=await context.newCDPSession(page),set=enabled=>cdp.send('Emulation.setTouchEmulationEnabled',{enabled})
+  await set(true)
+  if(!await page.evaluate(isTouch)){await set(false);await set(true)}
 }
 const touchState=page=>page.evaluate(()=>{
   const coarse=matchMedia('(pointer:coarse)').matches,hover=matchMedia('(hover:none)').matches
@@ -86,6 +96,7 @@ const touchState=page=>page.evaluate(()=>{
 })
 // Every visible control is at least 44 px, inputs use 16 px text, and nothing scrolls sideways.
 async function audit(page,where){
+  await page.waitForFunction(isTouch).catch(()=>{}) // the failure below says what is missing
   const problems=await page.evaluate(()=>{
     const bad=[]
     if(document.scrollingElement.scrollWidth>innerWidth)bad.push('page scrolls sideways '+document.scrollingElement.scrollWidth)
@@ -186,6 +197,13 @@ test(device+': every editor and the desktop control inventory are reachable by t
   assert.ok(box.x>=0&&box.x+box.width<=size.width,'recorder panel fits')
   await audit(page,device+' recorder')
   await tap('Close recorder')
+})
+test('touch emulation lost during a test comes back, and the touch layout with it',async t=>{
+  const {page}=await studio(t)
+  const cdp=await page.context().newCDPSession(page)
+  for(const enabled of [true,false])await cdp.send('Emulation.setTouchEmulationEnabled',{enabled})
+  await page.waitForFunction(()=>window.pointerLog.some(x=>x.includes('false')))
+  await audit(page,'touch restored')
 })
 test('phone: Pitch layout and Melody shape are reachable and saved',async t=>{
   const {page,panel,preset,score}=await studio(t,'phone','Prism')
