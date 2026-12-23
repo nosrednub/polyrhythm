@@ -11,7 +11,7 @@ import {pieceWorks,pieceParts,pieceViews,pieceRhythms,maxPieceVoices,piecePedals
 import {slopeFamilies} from './rhythm.ts'
 import {swells,swellFades} from './swell.ts'
 import {backdropKinds,maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,orreryWeaves,orreryFades,tunings,moireGratings,moireDensities,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
-import {unfoldLengths,unfoldShapes} from './unfold.ts'
+import {unfoldLengths,unfoldShapes,unfoldStarts} from './unfold.ts'
 
 const prefix='resonance.library.v1.'
 const valid=(v:unknown,min=0,max=100)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
@@ -67,7 +67,7 @@ export function validateScore(s:Score):Score{
   check(s.shareRings===undefined||typeof s.shareRings==='boolean')
   check(s.scaleFollowsChord===undefined||typeof s.scaleFollowsChord==='boolean')
   check(s.start===undefined||startChoices.includes(s.start))
-  check(choices(s.unfold,{shape:unfoldShapes,cycles:unfoldLengths})&&(s.unfold===undefined||s.unfold.shape!==undefined&&s.unfold.cycles!==undefined))
+  check(choices(s.unfold,{shape:unfoldShapes,cycles:unfoldLengths,begins:unfoldStarts})&&(s.unfold===undefined||s.unfold.shape!==undefined&&s.unfold.cycles!==undefined))
   check(s.chains===undefined||typeof s.chains==='boolean')
   check(s.motion===undefined||validMotion(s.motion))
   check(s.backdrop===undefined||backdropKinds.includes(s.backdrop))

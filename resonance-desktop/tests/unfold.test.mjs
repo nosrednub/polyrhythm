@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {presets,note,playbackBpm,chordWindow} from '../src/engine/score.ts'
 import {crossings,cycleBeats,turns,returnBeats,strikeRate} from '../src/engine/rhythm.ts'
-import {unfoldPlan,unfoldLevel,unfoldBed,unfoldBends,unfoldMarks,unfoldNext,unfoldShapes,unfolds,seen} from '../src/engine/unfold.ts'
+import {unfoldPlan,unfoldLevel,unfoldBed,unfoldBends,unfoldMarks,unfoldNext,unfoldShapes,unfoldStarts,unfolds,seen} from '../src/engine/unfold.ts'
 import {artOrigin,duplicateArt} from '../src/engine/art.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {packScene,unpackScene} from '../src/engine/sceneLink.ts'
@@ -58,6 +58,36 @@ test('Unfold: parts join low to high at moments the scene has, and leave in reve
   // Six groups: opposite sides of the lap first, so the phrases stay evenly spread.
   assert.deepEqual(unfoldPlan(fold(named('Sixfold'))).units,[[0,3],[1,4],[2,5]])
   assert.deepEqual(unfoldPlan(fold(named('Tidal Loom'))).units.flat().toSorted((a,b)=>a-b),Array.from({length:24},(_,i)=>i))
+})
+
+test('Begins with: a third or half of the parts play from the first beat to the last, and scenes without it are as they were',()=>{
+  const begun=(s,shape,begins)=>unfoldPlan({...s,unfold:{shape,cycles:2,begins}})
+  for(const base of scenes)for(const shape of unfoldShapes){
+    const few=unfoldPlan(fold(base,shape,2)),where=base.name+' '+shape
+    if(!few)continue
+    assert.deepEqual(begun(base,shape,'A few'),few,where)
+    const all=few.units.flat().length,first=few.units[0].length
+    for(const [begins,share] of [['A third',1/3],['Half',1/2]]){
+      const s={...base,unfold:{shape,cycles:2,begins}},p=unfoldPlan(s),n=Math.min(all-1,Math.max(first,Math.ceil(all*share)))
+      assert.equal(p.units[0].length,n,where+' '+begins)
+      assert.deepEqual(p.units.flat().toSorted((a,b)=>a-b),few.units.flat().toSorted((a,b)=>a-b),where+' '+begins)
+      assert.ok(p.units.length>1&&p.enter.every((x,u)=>!u||x>=p.enter[u-1]),where+' '+begins)
+      // The first parts play at both ends, a little softer, and the rest are away.
+      for(const b of [p.origin,p.origin+p.length-1e-3])p.of.forEach((u,part)=>{
+        const level=unfoldLevel(s,part*p.size,b)
+        assert.ok(u?level<=.5:near(level,.9,1e-3),where+' '+begins+' '+part+' '+level)
+      })
+      if(!s.ensemble){const pitch=i=>note(plain(s),i,0).midi,melody=p.units[0].filter(i=>s.layers[i].role!=='Bass');melody.forEach((i,j)=>assert.ok(!j||pitch(i)>=pitch(melody[j-1]),where))}
+    }
+  }
+  assert.deepEqual(begun(named('Sixfold'),'Grow','Half').units[0],[0,3,1])
+  // Two voices: one begins, one joins.
+  assert.deepEqual(begun(named('Three against Two'),'Grow','Half').units.map(u=>u.length),[1,1])
+  // Saved, shared and checked.
+  const s=validateScore({...structuredClone(daybreak),unfold:{shape:'Grow',cycles:2,begins:'A third'}})
+  assert.deepEqual(unpackScene(packScene(s),s.volume).unfold,s.unfold)
+  for(const begins of ['Third','',null,2])assert.throws(()=>validateScore({...s,unfold:{...s.unfold,begins}}),String(begins))
+  assert.deepEqual([...unfoldStarts],['A few','A third','Half'])
 })
 
 test('Unfold follows mutes and Start, and waits unused where it has no meaning',()=>{

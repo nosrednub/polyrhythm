@@ -14,7 +14,9 @@ import {groupAudible} from './ensemble.ts'
 //   Conversation, a Harmonograph and a piece have phrases of their own, and shapes their own clocks.
 export const unfoldShapes=['Grow','Grow and settle','One by one'] as const
 export const unfoldLengths=[1,2,3,4,6,8,12,16] as const
-export interface Unfold {shape:typeof unfoldShapes[number];cycles:number}
+export const unfoldStarts=['A few','A third','Half'] as const
+// begins: how much plays from the first beat and is left at the end. Absent: A few, the three lowest voices or two groups.
+export interface Unfold {shape:typeof unfoldShapes[number];cycles:number;begins?:typeof unfoldStarts[number]}
 // Shares of the journey: the last part has joined by `full`, the first leaves from `thin`.
 const unfoldArcs:Record<Unfold['shape'],{full:number;thin:number}>={'Grow':{full:.4,thin:.6},'Grow and settle':{full:.25,thin:.45},'One by one':{full:.45,thin:.55}}
 // Levels: a part's first and last strikes, the parts that always play and the sustained bass and pad at the ends.
@@ -27,6 +29,11 @@ export interface UnfoldPlan {origin:number;length:number;units:number[][];enter:
 export function unfolds(s:Score){return !!s.unfold&&!s.conversation&&!s.harmonograph&&!s.piece&&(s.stack?.length??0)<2}
 
 function split<T>(list:T[],parts:number){return Array.from({length:parts},(_,k)=>list.slice(Math.round(k*list.length/parts),Math.round((k+1)*list.length/parts))).filter(x=>x.length)}
+// How many of n parts begin: `few`, or a share of them rounded up. At least one is left to join.
+function begin(s:Score,n:number,few:number){
+  const j=unfoldStarts.indexOf(s.unfold!.begins??'A few')
+  return j?Math.min(n-1,Math.max(few,Math.ceil(n/(4-j)))):few
+}
 // Bass and low first, high last, drums at the end; voice groups join together (large ones in parts).
 function voiceUnits(s:Score,single:boolean){
   const still={...s,unfold:undefined,mode:'Fixed',chaos:0},order=new Map<number,number>()
@@ -34,7 +41,7 @@ function voiceUnits(s:Score,single:boolean){
     const role=s.layers[i].role
     order.set(i,role==='Drum'?1000:note(still,i,0).midi-(role==='Bass'?1000:0))
   }
-  const all=[...order.keys()].sort((a,b)=>order.get(a)!-order.get(b)!||a-b),alone=Math.min(3,Math.max(1,all.length-2)),rest=all.slice(alone)
+  const all=[...order.keys()].sort((a,b)=>order.get(a)!-order.get(b)!||a-b),alone=begin(s,all.length,Math.min(3,Math.max(1,all.length-2))),rest=all.slice(alone)
   if(single)return [all.slice(0,alone),...rest.map(i=>[i])]
   const groups=s.cleanLadder&&s.ladderGroups?.length?s.ladderGroups:undefined,bands=new Map<number,number[]>()
   for(const i of rest){const g=groups?laneGroup(groups,i).group:0;bands.set(g,[...bands.get(g)??[],i])}
@@ -47,7 +54,7 @@ function groupUnits(s:Score,single:boolean){
   const p=s.ensemble!,left=Array.from({length:p.groups},(_,g)=>g).filter(g=>groupAudible(p,g)),all=left.splice(0,1)
   const apart=(a:number,b:number)=>Math.min(Math.abs(a-b),p.groups-Math.abs(a-b)),gap=(g:number)=>Math.min(...all.map(x=>apart(g,x)))*p.groups+apart(g,all.at(-1)!)
   while(left.length)all.push(...left.splice(left.reduce((best,g,j)=>gap(g)>gap(left[best])?j:best,0),1))
-  const alone=all.length>3?2:1,rest=all.slice(alone)
+  const alone=begin(s,all.length,all.length>3?2:1),rest=all.slice(alone)
   return [all.slice(0,alone),...split(rest,single?rest.length:Math.ceil(rest.length/2))]
 }
 // The moments a part may join or leave at, in beats into the journey: each cycle's return, chord

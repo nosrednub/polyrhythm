@@ -820,6 +820,7 @@ test('phone: Unfold says what comes next under the timeline, in a line that fits
   await panel('Rhythm')
   await page.locator('label').filter({has:page.locator('[data-help="Unfold"]')}).locator('select').selectOption('One by one')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].unfold?.shape==='One by one')
+  assert.ok((await page.locator('label').filter({has:page.locator('[data-help="Begins with"]')}).locator('select').boundingBox()).width>100)
   // Closing the panel shows the timeline again.
   await tap('Rhythm')
   const next=page.locator('.unfoldNext').filter({hasText:/^1 voice joins in \d\d:\d\d$/})

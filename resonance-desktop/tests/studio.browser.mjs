@@ -672,6 +672,12 @@ test('Unfold brings voices or groups in over whole cycles, marks the timeline, u
   await stored({shape:'Grow',cycles:8})
   await click('Undo')
   await stored({shape:'Grow',cycles:4})
+  // Begins with: half the voices from the first note. A few leaves the scene as it was.
+  await field('Begins with').selectOption('Half')
+  await stored({shape:'Grow',cycles:4,begins:'Half'})
+  await page.getByText(/^4 voices begin softly\. /).waitFor()
+  await field('Begins with').selectOption('A few')
+  await stored({shape:'Grow',cycles:4})
   await page.reload()
   await click('Rhythm')
   assert.equal(await field('Unfold').inputValue(),'Grow')

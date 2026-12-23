@@ -75,7 +75,7 @@ function voiceRows(s:Score):Row[]{
     [s.slowdown===undefined&&still?8.5:4,'Duration in seconds',still&&span(still)+' a cycle','A longer cycle spreads the same pattern out, with more space between notes.'],
     [4,'Cycle length',!still&&s.cycle+' beats a cycle','How far the voices travel before they come home. Longer means more wandering between meetings.'],
     [8.8,'View',(s.view??'Orbits')!=='Orbits'&&s.view,viewWhy[s.view??'Orbits']],
-    [9.2,'Unfold',s.unfold&&s.unfold.shape+', '+count(s.unfold.cycles,'cycle'),'Parts join and leave over the journey, so the scene grows without ever changing its rhythm.'],
+    [9.2,'Unfold',s.unfold&&s.unfold.shape+', '+count(s.unfold.cycles,'cycle')+(s.unfold.begins?', begins with '+s.unfold.begins.toLowerCase():''),'Parts join and leave over the journey, so the scene grows without ever changing its rhythm.'],
     [8.6,'Method',s.trigger==='View'&&s.view==='Ringing'&&ringMethods.find(m=>m[0]===(f.method??0))?.[1],'The rule for which bells change places between rows. It decides how long until the first order returns.'],
     [8.6,'Slope',s.trigger==='View'&&s.view==='Billiards'&&slopeFamilies[f.slope??0]?.map(p=>p.join(':')).join(' and '),'The angle the balls roll at. It sets which cross-rhythm the cushions play.'],
     [8.6,'Voices per fraction',s.trigger==='View'&&s.view==='Farey'&&f.share,'How many voices may play where several meet. One keeps every note single.'],
