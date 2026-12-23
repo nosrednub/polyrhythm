@@ -453,6 +453,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - find: More like this
 - test: shuffle.test.mjs :: More like this keeps the mood, arrangement, key and about the size
 - test: shuffle.test.mjs :: More like this from a Conversation or a Harmonograph keeps the kind, calm, and recalls exactly from its number, options and link
+- test: discovery-v7.test.mjs :: v7 More like this numbers are pinned: a Conversation or Harmonograph asked by kind recalls the same scene forever
 - test: studio.browser.mjs :: More like this keeps the mood, arrangement, key and size of the open scene
 - test: studio.browser.mjs :: More like this from Between the Words gives another Conversation that recalls from its link
 

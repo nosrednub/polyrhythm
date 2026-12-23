@@ -73,6 +73,23 @@ test('v7 numbers are pinned: a v7 number recalls the same scene forever',()=>{
   for(const f of [walked,s=>s.markers,s=>s.start,s=>s.view==='Spokes',s=>s.layers[0]?.changesChord,s=>s.conversation&&walked(s),s=>s.harmonograph&&walked(s)])assert.ok(plain.some(f),String(f))
 })
 
+// More like this from a Conversation or a Harmonograph (options conversation and
+// harmonograph): a number with them recalls the same scene forever, a ring family or none.
+const likePinned=JSON.parse(readFileSync(new URL('./fixtures/more-like-this-v7.json',import.meta.url),'utf8'))
+const likeOptions={talk:{key:1,conversation:{family:'Counting',rings:[10,14],agree:[2,3],canons:[2,4]}},
+  rings:{mood:'Tide',key:5,conversation:{rings:[6,9],agree:[2,3],canons:[0,2]}},
+  pens:{key:3,harmonograph:{pens:[2,4],ratios:'Fifths and fourths'}},
+  thirds:{mood:'Night',key:8,harmonograph:{pens:[1,2],ratios:'Thirds'}}}
+test('v7 More like this numbers are pinned: a Conversation or Harmonograph asked by kind recalls the same scene forever',()=>{
+  assert.equal(Object.keys(likePinned).length,8)
+  for(const [key,scene] of Object.entries(likePinned)){
+    const [kind,seed]=key.split(' '),o=likeOptions[kind]
+    assert.equal(JSON.stringify(discoveryV7(Number(seed),55,o)),JSON.stringify(scene),key)
+    assert.equal(o.conversation?!!scene.conversation:!!scene.harmonograph,true,key)
+    assert.deepEqual(scene.discoveryOptions,o,key)
+  }
+})
+
 test('Shuffle spreads over every kind, view, path and family; no one dominates (500 seeds)',t=>{
   const count=f=>{const m=new Map();for(const {s} of all){const k=f(s);m.set(k,(m.get(k)??0)+1)};return m}
   const kinds=count(kindOf),families=count(v7Family),n=all.length,share=(m,k)=>(m.get(k)??0)/n
