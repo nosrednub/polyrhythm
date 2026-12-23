@@ -121,8 +121,23 @@
 .workspace header>.finderTip{display:none}
 @media(max-width:710px){.editorBody .inspector{flex:auto}}
 .artRail{min-height:0;display:flex;flex-direction:column}
-.layerContext{display:flex;justify-content:space-between;font-size:13px;align-items:center;color:var(--mint);background:#19222c}
-.layerContext{margin:0 0 14px;width:100%;overflow-wrap:anywhere}
+/* Editing: what the editor edits, fixed above the scrolling tab. Each name ends in … when long. */
+.editScope{display:flex;align-items:center;gap:8px;padding:7px 20px;border-bottom:1px solid var(--line);background:#121a23;font-size:12.5px;min-width:0}
+.editScope>small{flex:none;display:flex;align-items:center;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.editScope .crumbs{flex:1;min-width:0;display:flex;align-items:center;gap:0;overflow:hidden;white-space:nowrap;color:#f2d6ac}
+/* The scene's name gives way first; the shape and part keep up to 60% each. */
+.editScope .crumb{min-width:0;flex:0 0 auto;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.editScope .crumb+.crumb::before{content:'›';padding:0 6px;color:var(--dim)}
+.editScope .crumb:first-child{flex:0 1 auto;max-width:none;min-width:2.5em;color:var(--dim)}
+.editorBody{min-width:0}
+.editScope button.crumb{border:0;background:none;padding:0;min-height:0;font:inherit;color:inherit;text-decoration:underline dotted #f2d6ac66;text-underline-offset:3px}
+.editScope button.crumb:hover{color:var(--mint)}
+.editScope .wholeScene{flex:none;min-height:26px;padding:3px 10px;border-radius:999px;font-size:12px}
+/* Own settings of a shape (Music, Mix): a gold dot; hollow where an older scene still differs. */
+.ownMark{display:inline-block;width:7px;height:7px;margin:0 2px 1px 6px;border-radius:50%;background:#ffd08c;box-shadow:0 0 6px #ffd08c88;vertical-align:middle}
+.ownMark.differs{background:none;border:1.5px solid #ffd08c;box-shadow:none}
+.inspector .resetOwn{min-height:28px;padding:3px 12px;font-size:12px;border-radius:999px}
+.inspector .shapeOwn{color:#f2d6ac}
 .artboard{position:relative;min-height:0;min-width:0;overflow:hidden;container-type:size}
 .workspace.zen section>.artboard{display:block;width:100%;height:100%}
 .handles{position:absolute;width:min(87.2cqh,87.2cqw);height:min(87.2cqh,87.2cqw);left:50%;top:50%;transform:translate(-50%,-50%);overflow:visible;touch-action:none;pointer-events:none}

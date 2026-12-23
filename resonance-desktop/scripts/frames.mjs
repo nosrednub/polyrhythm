@@ -18,7 +18,7 @@ const only=args.find(a=>a.startsWith('--view='))?.slice(7)
 const server=await createServer({root:join(import.meta.dirname,'..'),server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
 await server.listen()
 const browser=await chromium.launch({...process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'},args:['--mute-audio']})
-const views=['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples','Spokes','Plate','Seeds','Orrery'].filter(v=>!only||v===only)
+const views=['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples','Spokes','Plate','Seeds','Epicycles','Orrery'].filter(v=>!only||v===only)
 try{
   for(const [name,device,throttle] of [['desktop',{viewport:{width:1440,height:900},deviceScaleFactor:2},1],['phone',{viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true},4]]){
     if(!want(name))continue
@@ -32,6 +32,8 @@ try{
     const rows=[]
     for(const scene of ['Long Arc','Celestial Clockwork'])for(const view of views)for(const voices of [30,60,88])
       rows.push(await page.evaluate(o=>window.measure(o),{scene,view,voices}))
+    // Seeds with Seed spirals: arms, meetings and the bass's ring on top of the head.
+    if(!only||only==='Seeds')for(const scene of ['Long Arc','Celestial Clockwork'])for(const voices of [30,88])rows.push({...await page.evaluate(o=>window.measure(o),{scene,view:'Seeds',voices,spirals:true}),spirals:true})
     // Angle meetings search every pair of voices: the costliest trigger at 88.
     if(!only||only==='Orbits')for(const voices of [30,88])rows.push(await page.evaluate(o=>window.measure(o),{scene:'Celestial Clockwork',view:'Orbits',voices,trigger:'Angle'}))
     console.log(`# ${name}: drawing ms per frame (CPU ${throttle}x)`)

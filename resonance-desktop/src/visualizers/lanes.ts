@@ -40,6 +40,9 @@ export interface Lane {
   // seedShift is the voice's starting angle (a share of a turn), so its run restarts at the
   // reunion, not before it.
   seedFrom?:number;seedCount?:number;seedTurns?:number;seedUnit?:number;seedShift?:number
+  // Epicycles (epicycles.ts epicycleLanes, built at a beat): the arm's joint is cx, cy (the tip
+  // of the arm inside it), its length r; spin 1 turns forward, −1 back; arm, its place in the chain.
+  spin?:number;arm?:number
 }
 
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -278,6 +281,8 @@ export function laneLocal(view:Geometry,l:Lane,turn:number,w:number,h:number,R:n
     }
     case 'Lissajous':return [R*l.scale*Math.sin(3*t+l.shift*Math.PI)*Math.min(1.45,w/h),R*l.scale*Math.sin(2*t)]
     case 'Ripples':return l.pool
+    // Round the arm's joint, straight up at whole turns (backwards when it spins back).
+    case 'Epicycles':return [l.cx+(l.spin??1)*l.r*Math.sin(t),l.cy-l.r*Math.cos(t)]
     case 'Plate':{
       // Round a small wheel beside the plate: it touches the plate at the play point.
       const a=(l.spoke??0)+t

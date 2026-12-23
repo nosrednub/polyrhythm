@@ -1,17 +1,20 @@
 <!doctype html>
 <!-- Offline measurements of the real Mixer (src/engine/audio.ts) with rendered instruments:
-     loudness trims, a 30-voice alignment, a dense 88-strike chord and the polyphony budget.
+     loudness trims, a 30-voice alignment, a dense 88-strike chord, the polyphony budget, the
+     sustained bass family's level, the original patches as designer bases, and click, peak and
+     loudness checks for every sound (quality).
      Not part of the app build. Run `node scripts/mixer.mjs` (installed Chrome via Playwright). -->
 <html lang="en">
 <head><meta charset="utf-8"><title>Resonance mixer measurements</title></head>
 <body>
 <pre id="out">Run node scripts/mixer.mjs</pre>
 <script type="module">
-import {Mixer,trims,strikePlan,strikeNotes,devicePolyphony,detectDevice} from '/src/engine/audio.ts'
+import {Mixer,trims,strikePlan,strikeNotes,devicePolyphony,detectDevice,soundTail} from '/src/engine/audio.ts'
 import {recallDiscovery} from '/src/engine/discovery.ts'
 import {makeScore,longArc,note,instruments,withVoices} from '/src/engine/score.ts'
 import {artOrigin} from '/src/engine/art.ts'
-import {renderedInstruments,layerFor} from '/src/engine/instruments.ts'
+import {renderedInstruments,legacySounds,bassInstruments,layerFor} from '/src/engine/instruments.ts'
+import {soundModel} from '/src/engine/sounds.ts'
 import {nightSounds,nightOrder} from '/src/engine/night.ts'
 import {nightDefaults,nightSession} from '/src/engine/nightScene.ts'
 
@@ -260,6 +263,107 @@ window.nightNull=async function(sound='Felt Piano'){
   }
   const diff=(x,y)=>{let d=0;for(let c=0;c<2;c++){const a=x.getChannelData(c),b=y.getChannelData(c);for(let i=0;i<a.length;i++)d=Math.max(d,Math.abs(a[i]-b[i]))}return d}
   return bufs.slice(1).map(b=>({mode:b.mode,chain:b.chain,maxDiff:diff(bufs[0].buf,b.buf),peak:+stats(bufs[0].buf).peak.toFixed(3)}))
+}
+// ---------- Sustained bass, original patches as bases, and the quality check ----------
+
+// A scene playing `sound`: a built-in name, or an original patch as a neutral user sound (the
+// Sound designer's base) when `designed` is set.
+function sounding(sound,designed,velocity=100,envelope={}){
+  const s=plain(sound,velocity,envelope)
+  if(!designed)return s
+  return {...s,sound:'user:base0001',userSounds:{base0001:{version:1,name:sound,base:sound,params:{}}}}
+}
+// The model a scene's main sound renders, if any.
+const modelOfScene=s=>s.sound.startsWith('user:')?soundModel(s.userSounds[s.sound.slice(5)]):renderedInstruments.includes(s.sound)?s.sound:undefined
+async function strikeOnce(s,midi,seconds,{dry=true,events}={}){
+  const m=offlineMixer(seconds,{dry})
+  m.mix(s,false)
+  const model=modelOfScene(s),hit=note(s,0,0,0,s)
+  if(model)m.bank.render(model,m.bank.anchor(midi),layerFor(hit.velocity))
+  strike(m,s,0,midi,at)
+  for(const [t,act] of events??[])m.ctx.suspend(t).then(()=>{act(m);m.ctx.resume()})
+  const buf=await m.ctx.startRendering()
+  return {buf,m,model}
+}
+// Dry level of one strike (0-1.5 s and 0-3 s) of Warm Bass and the sustained bass family, low
+// in the bass register, at the default envelope.
+window.bassLevels=async function(midis=[33,45,57],velocities=[85,100,125]){
+  const rows=[]
+  for(const sound of bassInstruments)for(const v of velocities)for(const midi of midis){
+    const {buf}=await strikeOnce(plain(sound,v),midi,at+3.1)
+    rows.push({sound,midi,velocity:v,rms1500:stats(buf,at,at+1.5).rms,rms3000:stats(buf,at,at+3).rms,peak:stats(buf).peak})
+  }
+  return {rows,trims}
+}
+// Each original patch against a neutral user sound made from it (its designer base), one dry
+// strike at the default envelope: level over 0-400 ms and 0-1.5 s, and spectral centroid.
+window.legacyMatch=async function(midis=[48,60,72],velocity=100){
+  const rows=[]
+  for(const sound of legacySounds)for(const midi of midis){
+    const out={sound,midi}
+    for(const designed of [false,true]){
+      const {buf,m}=await strikeOnce(sounding(sound,designed,velocity),midi,at+1.6)
+      const k=designed?'base':'osc'
+      out[k+'400']=stats(buf,at,at+.4).rms;out[k+'1500']=stats(buf,at,at+1.5).rms;out[k+'Centroid']=centroid(buf,at,at+.5).hz
+      if(designed)out.fallbacks=m.renderedStats.fallbacks
+    }
+    rows.push(out)
+  }
+  return rows
+}
+// Click energy: the largest second difference (a high-pass that rises 12 dB an octave) in a short
+// window at an event, against the largest in a steady stretch just before it (or after an onset).
+function edge(x,from,to){
+  let top=0
+  for(let i=Math.max(2,Math.round(from*rate)),e=Math.min(x.length,Math.round(to*rate));i<e;i++)top=Math.max(top,Math.abs(x[i]-2*x[i-1]+x[i-2]))
+  return top
+}
+const clickDb=(x,event,ref)=>20*Math.log10(edge(x,...event)/Math.max(1e-12,edge(x,...ref)))
+// Every sound: clicks at the onset, at the damper, at a hard stop and when the budget retires it;
+// the peak of a dense chord at full velocity over the chord bed (full chain); and the spread of
+// one strike's level across the range. `sounds` lists built-in names; `bases` original patches
+// played as designer bases.
+window.quality=async function(sounds=[...renderedInstruments],bases=[...legacySounds]){
+  const rows=[]
+  for(const [sound,designed] of [...sounds.map(v=>[v,false]),...bases.map(v=>[v,true])]){
+    const bass=bassInstruments.includes(sound),low=bass?36:60
+    const s=sounding(sound,designed,125),model=modelOfScene(s)
+    // Onset and damper: the damper starts at attack + Release/2 x the model's tail.
+    const gate=s.attack/1000+.5*s.release/1000*soundTail(model)
+    const one=(await strikeOnce(s,low,at+gate+1)).buf.getChannelData(0)
+    // Onset: the first 3 ms (where a step or a broken ramp would show) against the next 17 ms of
+    // the sound's own attack, so a designed hammer or mallet is not counted as a click.
+    const onset=clickDb(one,[at-.001,at+.003],[at+.003,at+.02])
+    // A note that ends on its own before the damper has no damper event (null).
+    const damper=edge(one,at+gate-.3,at+gate-.05)>1e-7?clickDb(one,[at+gate-.005,at+gate+.05],[at+gate-.3,at+gate-.05]):null
+    // A hard stop and a retire 1 s in, while the note still sounds.
+    const stopAt=at+1
+    const stopped=(await strikeOnce(s,low,at+1.4,{events:[[stopAt,m=>m.stop()]]})).buf.getChannelData(0)
+    const retired=(await strikeOnce(s,low,at+1.4,{events:[[stopAt,m=>m.retire()]]})).buf.getChannelData(0)
+    const stop=clickDb(stopped,[stopAt-.002,stopAt+.04],[stopAt-.3,stopAt-.05])
+    const retire=clickDb(retired,[stopAt-.002,stopAt+.04],[stopAt-.3,stopAt-.05])
+    // Proof that each one fired: the level 100-300 ms after it against the 250 ms before (dB down).
+    const rms=(x,a,b)=>{let s=0;const i0=Math.round(a*rate),i1=Math.round(b*rate);for(let i=i0;i<i1;i++)s+=x[i]*x[i];return Math.sqrt(s/(i1-i0))}
+    const drop=x=>+(20*Math.log10(rms(x,stopAt-.3,stopAt-.05)/Math.max(1e-9,rms(x,stopAt+.1,stopAt+.3)))).toFixed(1)
+    // Dense chord: twelve voices at full velocity, bass-led and rising (root, fifth, octave,
+    // third, ...), over the chord bed, through the limiter and ceiling.
+    const chordNotes=(bass?[28,35,40,44,47,52,56,59,64,68,71,76]:[48,55,60,64,67,72,76,79,84,88,91,96])
+    // The bass sounds over their own beds where they have one.
+    const bed={'Drawbar Organ':'Drawbar organ','Low Strings':'Low strings','Breath Sub':'Sub bass'}[sound]
+    const c={...s,count:12,bass:85,pad:68,progression:[0],chordSpan:1,...bed?{bassSound:bed}:{}}
+    const m=offlineMixer(at+3)
+    m.mix(c,false)
+    if(model)for(const midi of chordNotes)m.bank.render(model,m.bank.anchor(midi),2)
+    chordNotes.forEach((midi,j)=>strike(m,c,j,midi,at))
+    m.sustain(c,0,at,3)
+    const dense=stats(await m.ctx.startRendering(),at,at+2.5).peak
+    // Level across the range: one dry strike every 6 semitones, 0-1.5 s.
+    const levels=[]
+    for(let midi=bass?28:36;midi<=(bass?64:96);midi+=6)levels.push(20*Math.log10(stats((await strikeOnce(sounding(sound,designed,100),midi,at+1.6)).buf,at,at+1.5).rms))
+    rows.push({sound:designed?sound+' (base)':sound,onset:+onset.toFixed(1),damper:damper===null?null:+damper.toFixed(1),stop:+stop.toFixed(1),retire:+retire.toFixed(1),stopDrop:drop(stopped),retireDrop:drop(retired),
+      densePeak:+dense.toFixed(3),spread:+(Math.max(...levels)-Math.min(...levels)).toFixed(1),levels:levels.map(v=>+v.toFixed(1)).join(' ')})
+  }
+  return rows
 }
 window.ready=true
 </script>

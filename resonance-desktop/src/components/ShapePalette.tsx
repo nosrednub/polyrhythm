@@ -3,7 +3,7 @@ import type {Geometry,Score} from '../engine/score.ts'
 import {conversationDefaults} from '../engine/iris.ts'
 import {harmonographDefaults} from '../engine/pendulum.ts'
 
-const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes','Plate','Seeds','Orrery']
+const views:Geometry[]=['Orbits','Pendulums','Strings','Ripples','Lissajous','Cascade','Spokes','Plate','Seeds','Epicycles','Orrery']
 const tau=Math.PI*2
 function loop(f:(a:number)=>number[],segments=96){
   return Array.from({length:segments+1},(_,j)=>f(j*tau/segments).join(',')).join(' ')
@@ -34,6 +34,12 @@ export function Glyph({name}:{name:Geometry|Ensemble['path']|'Iris'|'Rosette'}){
       case 'Orrery':return <><circle r="15" strokeWidth="1"/><circle r="10.8" strokeWidth="1"/><path strokeWidth=".45" d={Array.from({length:40},(_,k)=>{
         const a=tau*13*k/40,b=tau*8*k/40
         return 'M'+(10.8*Math.sin(a)).toFixed(2)+' '+(-10.8*Math.cos(a)).toFixed(2)+'L'+(15*Math.sin(b)).toFixed(2)+' '+(-15*Math.cos(b)).toFixed(2)}).join('')}/>{dot(0,0)}{dot(0,-10.8)}{dot(0,-15)}</>
+      // A chain of three arms (1, −4 and 6 turns) and the five-petalled figure its tip draws.
+      case 'Epicycles':{
+        const arm=(a:number)=>[[8.7,1],[4.4,-4],[2.9,6]].reduce((p,[L,n])=>[p[0]+L*Math.sin(n*a),p[1]-L*Math.cos(n*a)],[0,0])
+        const joints=[0,1,2,3].map(k=>[[8.7,1],[4.4,-4],[2.9,6]].slice(0,k).reduce((p,[L,n])=>[p[0]+L*Math.sin(n*.5),p[1]-L*Math.cos(n*.5)],[0,0]))
+        return <><polyline points={loop(arm,160)} strokeWidth="1"/><polyline points={joints.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' ')}/>{dot(joints[3][0],joints[3][1])}</>
+      }
       case 'Circle':return <><circle r="15"/>{dot(0,-15)}{dot(15,0)}{dot(0,15)}{dot(-15,0)}</>
       case 'Polygon':return <><polygon points={loop(a=>[16*Math.cos(a),16*Math.sin(a)],8)}/>{dot(0,-16)}</>
       case 'Petals':return <polygon points={loop(a=>{const r=12+4*Math.cos(6*a);return [r*Math.cos(a),r*Math.sin(a)]})}/>

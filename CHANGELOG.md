@@ -2,8 +2,18 @@
 
 What changed in the studio (`resonance-desktop/`). Each line links its block in [docs/FEATURES.md](docs/FEATURES.md), which also lists the tests that protect it. Older releases are in [resonance-desktop/ROADMAP.md](resonance-desktop/ROADMAP.md#release-history).
 
-## Unreleased (2026-12-22)
+## Unreleased (2026-12-23)
 
+- [A shape's own sound and mix](docs/FEATURES.md#shape-own--a-shapes-own-sound-and-mix): pick a shape in Layers and Music and Mix show its settings, each the scene's until you change it (gold dot), with Shape octave, Shape pan, Effects send and Reset to scene.
+- [Editing line](docs/FEATURES.md#edit-scope--editing-line-and-whole-scene): the top of the editor names the scene, shape and part being edited, with Whole scene to go back.
+- [Sustained bass](docs/FEATURES.md#rendered-instruments--rendered-instruments-and-the-sound-budget): Drawbar Organ, Low Strings and Breath Sub hold a bass voice's note level under the scene, low and clear of the melody; New scene offers them as bass families, and Bass instrument gains Drawbar organ and Low strings beds to match.
+- [Original sounds in the Sound designer](docs/FEATURES.md#sound-designer--sound-designer): start a sound from Glass, Sine, Saw or any original patch itself, at its own level.
+- [Listening checks](docs/FEATURES.md#rendered-instruments--rendered-instruments-and-the-sound-budget): every sound is measured for clicks, clipping in dense chords and loudness across the range.
+- [Time travel](docs/FEATURES.md#time-travel--timeline-previous-and-next-alignment-replay-alignment-glow): drag the timeline under the stage through the lap, jump to the previous or next alignment (← and →), Replay ten seconds (Shift+←), and turn on a soft glow as every voice meets. [What Full alignment means](docs/alignment.md).
+- [Countdowns](docs/FEATURES.md#timing-core--exact-alignments-and-countdowns) say what they count: how often the full alignment comes round, when rhythm and chords come round together, and who meets next. In a scene of several shapes, Full alignment now waits for every shape, not the main one alone.
+- [Epicycles](docs/FEATURES.md#epicycles--epicycles-view-arm-spin-and-arm-lengths): a new view where the voices are a chain of turning arms and the last arm's tip draws a figure that closes as they come home together; Arm spin and Arm lengths shape it.
+- [Rose Window and Mandala](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): built-in Epicycles scenes, a six-fold rose once a minute and an eight-fold mandala over five minutes.
+- [Seed spirals](docs/FEATURES.md#seed-spirals--seed-spirals): in Seeds, each strike lights the spiral through its seed, the bass sends a ring out, and settled seeds dim so the newest read clearest. Sunflower turns it on.
 - [Orrery](docs/FEATURES.md#views--individual-views): a new view where each voice is a planet on a Kepler orbit and lines between them weave a rose that closes at the full alignment; [Weave and Weave fade](docs/FEATURES.md#orrery-weave--weave-and-weave-fade-orrery) choose the pairs and how long lines stay.
 - [Venus Rose and Resonant Chain](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): built-in Orrery scenes on the 13:8 Venus–Earth cycle and the TRAPPIST-1 resonant chain.
 - [Seeds](docs/FEATURES.md#views--individual-views): a new view where the voices grow a sunflower head, a seed a strike on one golden-angle spiral.

@@ -9,7 +9,7 @@ import {join} from 'node:path'
 import {chromium} from 'playwright-core'
 import {createServer,build,preview} from 'vite'
 import {recallDiscovery} from '../src/engine/discovery.ts'
-import {fresh} from '../src/engine/rhythm.ts'
+import {fresh,alignClock,alignMarks,stepAlignment} from '../src/engine/rhythm.ts'
 import {latestVersion} from '../src/engine/share.ts'
 import {sweepFinder,documentedDisabled,findNote} from './feature-registry.mjs'
 import {stress} from './stress.mjs'
@@ -242,6 +242,52 @@ test('a dial drags by touch without scrolling its panel, and the panel still scr
   await touch('touchEnd')
   await page.waitForTimeout(300)
   assert.notEqual(await inspector.evaluate(el=>el.scrollTop),before,'a swipe on text scrolls the panel')
+})
+// The timeline (Timeline.tsx) by touch: a drag along it travels through the lap and moves nothing else.
+test('phone: the timeline scrubs by touch without moving the panel, and its buttons are 44 px',async t=>{
+  const {page,button,tap,score,touch,panel}=await studio(t,'phone','Low Tide')
+  await page.goto(page.url().split('?')[0]+'?debug')
+  const s=await score(),before=JSON.stringify(s),period=alignClock(s,0).period
+  const beat=()=>page.evaluate(()=>window.__resonance.counters().beat)
+  const at=(b,e=1e-6)=>page.waitForFunction(([b,e])=>Math.abs(window.__resonance?.counters().beat-b)<e,[b,e],{timeout:5000})
+  // Every control is a 44 px target, on screen with the stage and the countdowns.
+  const rail=page.locator('.timeline .scrub')
+  for(const target of [button('Previous alignment'),button('Replay'),button('Next alignment'),button('Alignment glow'),rail]){
+    const box=await target.boundingBox()
+    assert.ok(box&&box.width>=44&&box.height>=44&&box.y+box.height<=page.viewportSize().height,JSON.stringify(box))
+  }
+  await page.locator('.stats em',{hasText:'every 01:04'}).waitFor()
+  // A finger drags from the middle of the lap to three quarters: the playhead follows, the page and panels stay.
+  const box=await rail.boundingBox(),y=box.y+box.height/2
+  const still=()=>page.evaluate(()=>[scrollX,scrollY,document.querySelector('main').className])
+  const was=await still()
+  await touch('touchStart',box.x+box.width*.5,y)
+  for(let i=1;i<=8;i++)await touch('touchMove',box.x+box.width*(.5+.25*i/8),y)
+  await touch('touchEnd')
+  await at(.75*period,.01*period)
+  assert.deepEqual(await still(),was,'the drag moved only the playhead')
+  // Chrome takes a tap right after a touch drag as a fling stop: a human pause first.
+  await page.waitForTimeout(500)
+  // Previous and Next alignment step between the ticks.
+  const b=await beat(),back=stepAlignment(s,b,-1).beat
+  await tap('Previous alignment');await at(back)
+  await tap('Next alignment');await at(stepAlignment(s,back,1).beat)
+  // A panel covers the timeline on a phone; Find a tool closes it to reach Replay.
+  await panel('Rhythm')
+  assert.equal(await button('Replay').isVisible(),false)
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill('Replay');await page.locator('.results button').first().waitFor();await search.press('Enter')
+  await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Replay')
+  assert.ok(await button('Replay').isVisible())
+  assert.equal(JSON.stringify(await score()),before)
+  // In landscape the timeline stays under the stage beside an open panel, so the panel stays open.
+  const wide=await studio(t,'landscape','Low Tide')
+  assert.equal(await wide.button('Scene').getAttribute('aria-pressed'),'true')
+  const field=wide.page.getByRole('searchbox',{name:'Find a tool'})
+  await field.fill('Replay');await wide.page.locator('.results button').first().waitFor();await field.press('Enter')
+  await wide.page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Replay')
+  assert.ok(await wide.button('Replay').isVisible())
+  assert.equal(await wide.button('Scene').getAttribute('aria-pressed'),'true')
 })
 test('double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press',async t=>{
   const {page,tap,poke,button,panel,touch}=await studio(t)
@@ -928,7 +974,7 @@ test('phone: the Layers list in the Scene panel picks a layer and fits touch tar
   // The Scene panel stays open; the editor then edits Halo.
   assert.equal(await button('Scene').getAttribute('aria-pressed'),'true')
   await panel('Rhythm')
-  await page.locator('.layerContext').filter({hasText:'Editing · Halo'}).waitFor()
+  await page.locator('.editScope').filter({hasText:'Halo'}).waitFor()
   // Find a tool opens the Scene panel at the selected row's tools.
   const search=page.getByRole('searchbox',{name:'Find a tool'})
   await search.fill('Lock layer');await search.press('Enter')
@@ -945,6 +991,38 @@ test('phone: the Layers list in the Scene panel picks a layer and fits touch tar
   await tablet.getByRole('button',{name:'Show groups of Main',exact:true}).tap()
   await tablet.locator('[data-layer="0"] .groupRows').waitFor()
   await audit(tablet,'tablet landscape Layers')
+})
+// A shape's own sound and mix on a phone (SHAPE-OWN, EDIT-SCOPE): the Editing line stays at the top of the sheet.
+test('phone: a picked shape shows its own Music and Mix in the sheet, the Editing line names it above the scroll, and Whole scene goes back',async t=>{
+  const {page,tap,panel,button}=await studio(t)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await stored(`${read}.name.startsWith('Discovery 14184')`)
+  await panel('Scene')
+  await page.locator('[data-layer="1"] .layerName').tap()
+  await page.locator('[data-layer="1"] .layerName[aria-pressed=true]').waitFor()
+  await panel('Music')
+  const scope=page.locator('.editScope')
+  await scope.filter({hasText:'Halo'}).waitFor()
+  await audit(page,'phone shape Music')
+  const attack=page.getByRole('slider',{name:'Attack',exact:true})
+  await attack.focus();await page.keyboard.press('ArrowUp')
+  await stored(`${read}.stack[1].own?.includes('attack')`)
+  await page.locator('.dial').filter({has:page.locator('[data-help="Attack"]')}).locator('.ownMark.own').waitFor()
+  // Scrolled to the end of the tab, the Editing line is still in sight above it.
+  await page.locator('.inspector').evaluate(el=>el.scrollTo({top:el.scrollHeight}))
+  const box=await scope.boundingBox(),sheet=await page.locator('aside').boundingBox()
+  assert.ok(box&&box.y>=sheet.y&&box.y+box.height<=sheet.y+sheet.height&&box.y<sheet.y+120,JSON.stringify([box,sheet]))
+  assert.ok(await page.locator('.wholeScene').isVisible())
+  await panel('Mix')
+  await scope.filter({hasText:'Halo'}).waitFor()
+  await page.getByRole('slider',{name:'Shape pan',exact:true}).waitFor()
+  await audit(page,'phone shape Mix')
+  await tap('Whole scene')
+  await page.waitForFunction(()=>!document.querySelector('.editScope').textContent.includes('Halo'))
+  assert.equal(await page.getByRole('slider',{name:'Shape pan',exact:true}).count(),0)
+  assert.match(await scope.innerText(),/whole scene/)
 })
 // Edit shapes on a phone (SHAPE-LAYERS): pick in the Scene panel, then one tap to the properties and one back.
 test('phone: Layers, then Edit shapes, opens the picked shape\'s properties; Back to Layers, Add shape and the handles work by touch',async t=>{

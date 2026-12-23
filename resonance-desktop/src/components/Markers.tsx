@@ -87,12 +87,14 @@ export function triggerText(s:Score){
       case 'Plate':return 'Plate keeps the plain gate: each wheel plays once a turn as it touches the plate. Its patterns follow pitch, and timing never does.'
       case 'Seeds':return 'Seeds keeps the plain gate: each voice plays once a turn as it drops a seed. Its spiral follows pitch, and timing never does.'
       case 'Orrery':return 'Orrery keeps the plain gate: each planet plays once a turn at the top of its orbit. Its orbits follow pitch and speed, and timing never does.'
+      case 'Epicycles':return 'Epicycles keeps the plain gate: each arm plays once a turn as it points straight up. Its chain follows pitch, and timing never does.'
     }
   }
   if(s.view==='Plate'&&(!s.trigger||s.trigger==='Top'))return 'Each voice is a small wheel at the plate’s edge and plays once a turn as it touches the plate. The plate rings in that voice’s mode and the sand gathers on its lines: low notes draw simple figures, high notes intricate ones.'
   if(s.view==='Seeds'&&(!s.trigger||s.trigger==='Top'))return 'Each voice travels its own run of a sunflower’s spiral, a golden angle round each turn, and drops a seed where it plays, low notes near the centre and high notes near the rim. The head is whole at the reunion, then starts again.'
   if(s.view==='Orrery'&&(!s.trigger||s.trigger==='Top'))return 'Each voice is a planet on its own orbit and plays once a turn as it passes the top. Faint lines join the planets as they move and weave a figure that closes at the full alignment. Choose Angular coincidence to make each conjunction strike.'
   if(s.view==='Orrery'&&s.trigger==='Angle')return 'Each conjunction strikes: two planets play together as they line up with the centre, and the line-up glows.'
+  if(s.view==='Epicycles'&&(!s.trigger||s.trigger==='Top'))return 'Each voice is an arm pinned to the tip of the one inside it, the bass longest at the centre, and plays once a turn as its arm points straight up. The last arm’s tip draws a figure that closes as the voices come home together, then starts again.'
   if(s.view==='Spokes'&&(!s.trigger||s.trigger==='Top'))return 'Each voice moves in and out along its spoke and plays once a turn as it reaches the rim of its band. A faint ring marks each rim.'
   if(s.trigger==='Custom')return 'Diamonds mark the selected positions. A closing ring predicts a sounding hit. Edit individual voices in Parts.'
   if(s.trigger==='Geometry'){
@@ -104,6 +106,7 @@ export function triggerText(s:Score){
       case 'Spokes':return 'Each voice plays at both ends of its band: at the rim and at the hub end.'
       case 'Plate':return 'Each wheel plays as it touches the plate and again on its far side.'
       case 'Seeds':return 'Each voice plays as it drops its seed and again halfway to the next.'
+      case 'Epicycles':return 'Each arm plays as it points straight up and again as it points straight down.'
       case 'Lissajous':return 'Each curve plays at all four crossings of its horizontal axis.'
       case 'Ripples':return 'Each pool releases a wave twice per turn.'
       default:return 'An orbit plays at the top and bottom of its path.'
@@ -149,6 +152,7 @@ const locations={
   Plate:[['Touch',0],['Sides',25,75],['Far side',50]],
   Seeds:[['Seed',0],['Between',25,75],['Halfway',50]],
   Orrery:[['Top',0],['Right',25],['Bottom',50],['Left',75]],
+  Epicycles:[['Up',0],['Sides',25,75],['Down',50]],
   Lissajous:[['Crossing 1',0],['Crossing 2',25],['Crossing 3',50],['Crossing 4',75]],
   Ripples:[['Pulse 1',0],['Pulse 2',25],['Pulse 3',50],['Pulse 4',75]]
 } as const
@@ -184,6 +188,7 @@ const pointPlaces:Record<string,string>={
   Spokes:'0° is the rim of each band and 180° its inner end.',
   Plate:'0° is where each wheel touches the plate and 180° its far side.',
   Orrery:'0° is the top of each orbit, 90° the right, 180° the bottom and 270° the left.',
+  Epicycles:'0° is where each arm points straight up from its joint and 180° straight down; an arm that spins back passes 270° before 90°.',
   Seeds:'0° is where each voice drops its seed; a turn carries it a golden angle round the head to the next, and 180° is halfway.',
   Ripples:'A pool has no path to show: turning moves when in each turn it pulses.'}
 const perSecond=(n:number)=>(n<1?n.toFixed(2):n.toFixed(1))+' strikes a second'

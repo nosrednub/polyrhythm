@@ -7,13 +7,13 @@ const onlyVoices='Individual voices {shapes}'
 const steps:Step[]=[
   {tab:'Feel',title:'Start with sound',text:'Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene, or tap a Mood such as Night; Undo steps back.{panels}',
     group:'Press Play and choose a shape {shapes}. {drag}: Density rests whole groups and Drift spreads the phrases apart; Undo steps back.{panels}'},
-  {tab:'Feel',title:'Set the pace',text:'Faster and Slower, above the stage, double or halve the pace, and the Speed menu has the steps between. Pace in Feel is the same setting.'},
+  {tab:'Feel',title:'Set the pace',text:'Faster, Slower and the Speed menu above the stage set the pace, as Pace in Feel does. The timeline under the stage goes back to any meeting: drag it, or press ⏮ and ⏭.'},
   {tab:'Feel',title:'Shuffle or make a scene',text:'Shuffle{tools} builds a calm new scene, steered by {shuffle}, and Randomize draws every setting at random. New scene walks you through six choices, from motion to colour, and Back returns to the scene you left.'},
   {tab:'Parts',title:'Hear one part',text:'Parts edits one part at a time: choose a numbered voice and press Solo, or open Step pattern to shape its turns. Clear solos brings the whole scene back.',
     group:'Choose a group and press Solo, then change its Part instrument. Clear solos brings the pattern back.',
     talk:'Choose a Conversation part, such as Voice or Canons, and press Solo or Mute. Part instrument changes its sound.',
     pens:'Choose a Harmonograph part, such as Pen 1 or the Bass pen, and press Solo or Mute. Part instrument changes its sound.'},
-  {tab:'Visuals',title:'See it differently',text:'Choose Plate in View, where sand gathers on the lines of a ringing plate, Seeds, where the voices grow a sunflower head, or Orrery, where planets weave a rose. Chains threads each voice group on one line, and Detail Light helps if the picture stutters.',
+  {tab:'Visuals',title:'See it differently',text:'Choose Plate in View, where sand gathers on the lines of a ringing plate, Seeds, where the voices grow a sunflower head, Epicycles, where a chain of arms draws a figure, or Orrery, where planets weave a rose. Seed spirals lights the sunflower’s spirals as they play. Chains threads each voice group on one line, and Detail Light helps if the picture stutters.',
     group:'Try Petals under Path, then 3D: drag the stage or turn Camera tilt and Camera turn. Reset camera puts it back.',
     talk:'Each note is a seed on the spiral: Spiral angle turns it, Attention threads link each note to earlier ones and Lattice shows the harmony map behind the iris.',
     pens:'Each pen draws one line you can follow. Line fade sets how long it stays, Symmetry draws rotated copies, and Show rig shows the pendulums at the foot of the stage.'},
@@ -25,7 +25,7 @@ const steps:Step[]=[
     group:'Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.',
     pens:'Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.'},
   {tab:'Rhythm',title:'Build a pattern',text:'Choose Repeating groups {shapes}, change Copies to repeat the phrase, and compare Lock speeds with Restore drift. Each arrangement keeps its own edits.'},
-  {tab:'Music',title:'Follow the chords',text:'Turn on Chord progression, and choose a Bass instrument and Bass octave for the sustained bass. ▶ beside Instrument plays each sound before you choose, Every sound in this scene re-voices every part, and Sound designer makes a sound of your own.',
+  {tab:'Music',title:'Follow the chords',text:'Turn on Chord progression, and choose a Bass instrument and Bass octave for the sustained bass. ▶ beside Instrument plays each sound before you choose, Every sound in this scene re-voices every part, and Sound designer makes a sound of your own from any of them, the original sounds included.',
     group:'Turn on Chord progression. Advance by sets when it moves (Strike follows the ringed note), and Chord sound picks Resonate, Sustain or Notes only.',
     talk:'The chord moves once a phrase, when every ring agrees. Under Conversation voice, Temperature sets how adventurous the voice is and Canons adds echoes.',
     pens:'The chord moves once a drawing, when the pendulums are swung again. Under Harmonograph sound, Bass pen strikes the chord’s bass and Pen register sets the range.'},
@@ -37,7 +37,7 @@ const steps:Step[]=[
   {tab:'Mix',title:'Add space and depth',text:'Under Space & depth, raise Chorus for width, Reflections for the first echoes of a room and Shimmer for a soft halo; all three start at 0%. Below them, MIDI connects a keyboard or sends the notes to a DAW.'},
   {tab:'Rhythm',title:'Let rings talk',text:'Choose Conversation {shapes}, or Between the Words under Composition: rings that agree make a voice, and Agreement sets how many. Rosette, under Harmonograph, draws with pens on swinging pendulums instead.',
     talk:'Rings that agree make the voice. Agreement sets how many must line up, Context length how long a conversation lasts, and Temperature in Music how adventurous it is.'},
-  {tab:'Design',title:'Arrange shapes',text:'Layers {shapes} lists the shape layers, front first; with two or more, each row has an eye, a speaker, Solo and a lock. Edit, in its header, is on: drag the dashed frame, stretch a corner or turn the round handle, and Add shape or Duplicate shape adds a layer.'},
+  {tab:'Design',title:'Arrange shapes',text:'Layers {shapes} lists the shape layers, front first; with two or more, each row has an eye, a speaker, Solo and a lock. Edit, in its header, is on: drag the dashed frame, stretch a corner or turn the round handle, and Add shape or Duplicate shape adds a layer. With a shape picked, Music and Mix show its own sound and mix: a gold dot marks what it keeps, and Whole scene goes back.'},
   {tab:'Feel',title:'Keep and share',text:'Favorite {shapes} keeps an exact copy, and Share, beside it, copies a link that opens this scene, edits included, in any browser. Open discovery # in Library opens a number or link someone sends you.'},
   {tab:'Feel',title:'Find any tool',text:'Find a tool, at the top, searches every control by name or plain words, such as slower or bass, and opens it.{slash} Guide restarts this tour.'}
 ]

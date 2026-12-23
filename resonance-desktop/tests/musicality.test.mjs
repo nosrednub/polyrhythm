@@ -345,9 +345,9 @@ test('checker: sweep order reads a rising, a falling and an interleaved line',()
   assert.equal(laneBands({...s,pitchLayout:'High inside'}),0)
 })
 test('presets with voice groups: every first sweep climbs, each group one band, timing untouched',t=>{
-  // Sunflower (2026-12-22) made it 7: two bass voices, a chord group and a steps group; Venus
-  // Rose (bass and a chord group) and Resonant Chain (bass, chord and steps) made it 9.
-  assert.equal(grouped.length,9)
+  // Sunflower (2026-12-22) made it 7: two bass voices, a chord group and a steps group;
+  // Rose Window and Mandala (2026-12-23) made it 9, and Venus Rose and Resonant Chain 11.
+  assert.equal(grouped.length,11)
   for(const s of grouped){
     const o=sweepOrder(s)
     assert.ok(o.first>=.9&&o.firstWorst>=.9,s.name+' '+JSON.stringify(o))

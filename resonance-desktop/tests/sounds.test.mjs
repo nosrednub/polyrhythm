@@ -62,7 +62,9 @@ test('user sound specs: good ones are read and made canonical, bad ones and junk
     assert.throws(()=>readSound(spec('Celesta',{[d.key]:d.min-1})),d.key+' below its range')
     assert.throws(()=>readSound(spec('Celesta',{[d.key]:String(d.neutral)})),d.key+' as text')
   }
-  const bad=[null,undefined,7,'Glass Bell',[],{},spec('Glass',{}),spec('Body',{}),spec('Organ',{}),{...spec('Harp'),params:[]},
+  // The original patches are bases too (Glass, Saw); internal models and unknown names are not.
+  for(const base of ['Glass','Saw','Drawbar Organ'])assert.equal(readSound(spec(base)).base,base)
+  const bad=[null,undefined,7,'Glass Bell',[],{},spec('Body',{}),spec('Organ',{}),spec('Glass~1234abcd',{}),{...spec('Harp'),params:[]},
     {...spec('Harp'),params:{brightness:NaN}},{...spec('Harp'),params:{brightness:Infinity}},{...spec('Harp'),params:{warp:3}},
     {...spec('Harp'),params:{exciter:'Blow'}},{...spec('Harp'),name:''},{...spec('Harp'),name:'   '},{...spec('Harp'),name:'x'.repeat(61)},
     {...spec('Harp'),name:4},{...spec('Harp'),version:0},{...spec('Harp'),version:1.5},{...spec('Harp'),extra:1},{...spec('Harp'),format:'resonance-v1'},

@@ -10,8 +10,11 @@ import {moodNames} from '../src/engine/moods.ts'
 
 // First load (lazy.ts, parts.tsx): the page's own script and the chunks it imports statically must
 // stay under this many bytes, minified. It was 892 KB in one chunk before the split. Raise it only
-// for a deliberate reason, after moving what can wait into parts.tsx.
-const budget=660_000
+// for a deliberate reason, after moving what can wait into parts.tsx. Raised to 700 KB on 2026-12-23:
+// the Seeds and Epicycles views (and Pieces next) must ship in the first download while the
+// portable player cannot load modules later. Next step: a view registry that the studio fills
+// on first use and the player fills statically, then lower this again.
+const budget=700_000
 // Modules that load on first use. None may be pulled into the first download by a static import.
 const later=['src/engine/discovery.ts','src/engine/shuffle.ts','src/engine/randomize.ts','src/engine/create.ts','src/engine/share.ts',
   'src/engine/sceneLink.ts','src/engine/deflate.ts','src/engine/midi.ts','src/engine/nightScene.ts','src/engine/capture.ts',

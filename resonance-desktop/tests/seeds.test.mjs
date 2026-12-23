@@ -11,11 +11,11 @@ import {presets,longArc,withVoices,note,playbackBpm,playsStep} from '../src/engi
 import {discoveryV5,discoveryV6,recallDiscovery} from '../src/engine/discovery.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {analyze} from '../src/engine/musicality.ts'
-import {lookOf,validLook,geometries,everyView} from '../src/engine/kits.ts'
+import {lookOf,validLook,applyLook,geometries,everyView} from '../src/engine/kits.ts'
 import {validRandomRhythm} from '../src/engine/randomize.ts'
 import {makeViews} from '../src/engine/create.ts'
 import {seedLanes,seedRun,seedPoint,seedAngle,seedCap,seedHead,lanePoint,laneOrder,basePitch,voiceGroup} from '../src/visualizers/lanes.ts'
-import {seedState,seedLattice,seedFade,drawSeeds} from '../src/visualizers/seeds.ts'
+import {seedState,seedLattice,seedFade,drawSeeds,seedLight,seedArms,seedArm,seedFloor} from '../src/visualizers/seeds.ts'
 import {plateHits} from '../src/visualizers/plate.ts'
 import {withPoints} from '../src/engine/rhythm.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
@@ -166,9 +166,8 @@ test('a seed a turn under every Note trigger, and the glow follows the strikes t
 test('Sunflower: a Seeds preset on every Fibonacci number from 3 to 89 that meets the calm bar and saves as it is',()=>{
   const s=sunflower
   assert.ok(s,'the preset exists')
-  // Appended after the older presets; the Orrery pieces came after it.
-  assert.equal(presets[presets.indexOf(s)-1].name,'Singing Sand','appended after the older presets')
-  assert.ok(presets.findIndex(p=>p.name==='Venus Rose')>presets.indexOf(s))
+  // Appended after the older presets: just after Singing Sand (newer pieces follow it).
+  assert.equal(presets.indexOf(s),presets.findIndex(p=>p.name==='Singing Sand')+1,'appended after the older presets')
   assert.equal(s.view,'Seeds')
   assert.equal(s.count,8)
   assert.equal(cycleBeats(s)*60/playbackBpm(s),240,'a 4-minute cycle')
@@ -189,6 +188,134 @@ test('Sunflower: a Seeds preset on every Fibonacci number from 3 to 89 that meet
   const r=analyze(s)
   assert.equal(r.score,100,JSON.stringify(r.flags))
   assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(s)))),JSON.stringify(s))
+})
+
+// Seed spirals (Visuals, seedSpirals): the head stays alive between reunions.
+const fib=[1,2,3,5,8,13,21,34,55,89,144,233,377,610,987,1597,2584]
+const leanOf=f=>Math.sin(f*seedAngle)>0?0:1
+test('Seed spirals: each arm follows one family of Fibonacci spirals from the centre to the rim',()=>{
+  // The families lean opposite ways: 1, 3, 8, 21, 55 one way; 2, 5, 13, 34, 89 the other.
+  assert.deepEqual(fib.slice(0,10).map(leanOf),[0,1,0,1,0,1,0,1,0,1])
+  for(const total of [14,228,1000,3000]){
+    assert.equal(seedArms(total),seedArms(total),'kept per head size')
+    const rho=n=>Math.sqrt((n+.5)/total)
+    for(const n of [0,Math.floor(total/3),Math.floor(total*.7),total-1])for(const lean of [0,1]){
+      const arm=seedArm(total,n,lean)
+      assert.ok(arm.includes(n),total+' '+n)
+      // Every step is outwards by a Fibonacci number of the arm's family, to a near neighbour.
+      for(let k=1;k<arm.length;k++){
+        const f=arm[k]-arm[k-1]
+        assert.ok(fib.includes(f)&&leanOf(f)===lean,total+' '+n+' '+lean+': step '+f)
+        const [x,y]=seedPoint({seedUnit:1},arm[k-1]),[u,v]=seedPoint({seedUnit:1},arm[k])
+        assert.ok(Math.hypot(x-u,y-v)<2.9)
+      }
+      // A full head: the arm runs from near the centre to near the rim.
+      if(total>=228)assert.ok(rho(arm[0])<.25&&rho(arm.at(-1))>.9,total+' '+n+' '+lean+' '+[rho(arm[0]),rho(arm.at(-1))])
+    }
+  }
+})
+
+test('Seed spirals: settled seeds dim and the newest are brightest, a growth front in every run, until the reunion lights the whole head',()=>{
+  const s=sunflower,lanes=seedLanes(s,w,h,R),c=cycleBeats(s),spb=playbackBpm(s)/60
+  assert.equal(s.seedSpirals,true,'Sunflower opts in')
+  const mean=b=>{const st=seedState(s,b,lanes),{lit}=seedLight(s,lanes,st);let sum=0,n=0;for(let q=0;q<st.total;q++)if(st.shown[q]){sum+=lit[q];n++}return sum/n}
+  for(const f of [.3,.62,.9]){
+    const st=seedState(s,c*f,lanes),{lit}=seedLight(s,lanes,st)
+    for(let q=0;q<st.total;q++)if(st.shown[q])assert.ok(lit[q]>=seedFloor-1e-6&&lit[q]<=1+1e-6)
+    // In each voice's run the seeds brighten from its inner edge to its newest seed: the front.
+    for(const l of lanes){
+      const run=[];for(let q=l.seedFrom;q<l.seedFrom+l.seedCount;q++)if(st.shown[q]&&!st.old[q])run.push(lit[q])
+      run.forEach((v,k)=>assert.ok(!k||v>=run[k-1]-1e-6,f+' '+run))
+      if(run.length)assert.ok(Math.abs(run.at(-1)-1)<1e-6,'each run\'s newest seed is brightest until the next falls')
+      if(run.length>3)assert.ok(run.at(-1)>run[0]+.2,f+' '+run)
+    }
+  }
+  // Late in the cycle most of the head has settled; at the reunion all of it lights again.
+  assert.ok(mean(c*.9)<.6,String(mean(c*.9)))
+  assert.ok(mean(c+.1*spb)>.9,String(mean(c+.1*spb)))
+  assert.ok(mean(c+6*spb)<mean(c+.1*spb))
+})
+
+test('Seed spirals: a strike lights its spiral from the struck seed outwards, the bass sends a ring, and two voices that meet light the way between them',()=>{
+  const s=sunflower,lanes=seedLanes(s,w,h,R),c=cycleBeats(s),spb=playbackBpm(s)/60
+  const at=(b,hits)=>{const st=seedState(s,b,lanes,hits);return {st,light:seedLight(s,lanes,st)}}
+  // A melody strike between meetings.
+  const melody=x=>!lanes[x.i].bass
+  const x=crossings({...s,trigger:'Top'},c*.4,c*.45).find(melody)
+  const arm=t=>at(x.beat+t*spb).light.arms.find(a=>a.i===x.i)
+  const early=arm(.05),late=arm(1.5)
+  assert.ok(early&&late,'the struck voice lights its arm')
+  const k0=early.seeds.indexOf(at(x.beat+.05*spb).st.glows.find(g=>g.i===x.i).index)
+  assert.ok(k0>=0&&early.light[k0]>.3,'bright at the struck seed')
+  // The light travels: the far ends are dark just after the strike and lit a moment later.
+  assert.equal(early.light[0],0);assert.equal(early.light.at(-1),0)
+  assert.ok(late.light[0]>0||late.light.at(-1)>0)
+  // Neighbouring runs lean opposite ways, from the centre out.
+  const order=[...lanes.keys()].filter(i=>!lanes[i].bass).sort((a,b)=>lanes[a].seedFrom-lanes[b].seedFrom)
+  for(const a of at(c*.4+.3*spb).light.arms){
+    const lean=order.indexOf(a.i)%2
+    for(let k=1;k<a.seeds.length;k++)assert.equal(leanOf(a.seeds[k]-a.seeds[k-1]),lean)
+  }
+  // The bass: a ring that travels out from the centre and fades.
+  const b=crossings({...s,trigger:'Top'},c*.3,c*.5).find(x=>lanes[x.i].bass)
+  const ring=t=>at(b.beat+t*spb).light.waves.find(w=>w.i===b.i)
+  assert.ok(ring(.5).r<ring(2).r&&ring(.5).light>ring(2).light,'out from the centre')
+  assert.equal(ring(4),undefined)
+  // Halfway through, the 8- and 34-turn voices strike together: the light runs from one struck
+  // seed to the other through the seed where their spirals cross.
+  const half=crossings({...s,trigger:'Top'},c*.5-1e-6,c*.5+1e-6).filter(melody).map(x=>s.layers[x.i].turns).sort((a,b)=>a-b)
+  assert.deepEqual(half,[8,34])
+  const then=at(c*.5+.3*spb),[meet]=then.light.meets
+  assert.ok(meet&&meet.light>.3,'a meeting')
+  const struckSeeds=then.st.glows.filter(g=>!lanes[g.i].bass&&g.age<1).map(g=>g.index).sort((a,b)=>a-b)
+  assert.deepEqual([meet.path[0],meet.path.at(-1)].sort((a,b)=>a-b),struckSeeds)
+  assert.ok(meet.path.includes(meet.at))
+  // Only strikes on the same beat meet: over a whole cycle, the light runs between two voices
+  // only after the 8- and 34-turn voices meet halfway, never on a near miss.
+  for(const x of crossings({...s,trigger:'Top'},c*.01,c*.99))
+    if(at(x.beat+.05*spb).light.meets.length)assert.ok(x.beat>=c*.5-1e-6&&x.beat<c*.5+3*spb,String(x.beat/c))
+  // Between meetings, none; at the reunion the whole head lights instead.
+  assert.equal(at(c*.4+3.5*spb).light.meets.length,0)
+  assert.equal(at(c+.1*spb).light.meets.length,0)
+  // Under other Note triggers the arms follow the strikes the audio plays.
+  const q={...s,...withPoints(s,2)},hits=plateHits(q,0,2*c),y=hits.find(h=>h.beat>c*.4&&melody(h))
+  const st=seedState(q,y.beat+.05*spb,lanes,hits)
+  assert.ok(seedLight(q,lanes,st).arms.some(a=>a.i===y.i))
+  // The same beat gives the same light, however it is reached.
+  const key=b=>JSON.stringify(seedLight(s,lanes,seedState(s,b,lanes)),(k,v)=>v instanceof Float32Array?[...v].map(x=>+x.toFixed(5)):v)
+  const direct=key(c*.5+.3*spb)
+  for(let j=0;j<10;j++)key(c*j/10)
+  assert.equal(key(c*.5+.3*spb),direct)
+})
+
+test('Seed spirals off or absent draws exactly as before; on, Detail caps the arms and every frame is finite at 88 voices',()=>{
+  assert.deepEqual([detailCaps.seedArms,detailCaps.seedMeets],[[10,10,5,2],[3,3,2,1]])
+  const base=seeds({...sunflower,seedSpirals:undefined}),lanes=seedLanes(base,w,h,R),c=cycleBeats(base)
+  for(const f of [.05,.5,.9,1.004]){
+    const draw=s=>{const {ctx,calls}=recorder();drawSeeds(ctx,s,c*f,R,lanes,['#ffffff','#ff0000'],1);return JSON.stringify(calls)}
+    assert.equal(draw({...base,seedSpirals:false}),draw(base),String(f))
+    assert.notEqual(draw({...base,seedSpirals:true}),draw(base),String(f))
+  }
+  // Detail: at most 10, 10, 5 and 2 arms at once, and 3, 3, 2 and 1 meetings, up to 30 voices.
+  for(const scene of [longArc,presets[0]]){
+    const big=seeds({...scene,...withVoices(scene,88),seedSpirals:true}),lanes=seedLanes(big,w,h,R),c=cycleBeats(big)
+    for(let d=0;d<4;d++)for(const f of [.21,.5,.77]){
+      const st=seedState(big,c*f,lanes),light=seedLight(big,lanes,st,d)
+      // At 88 voices, a third as many: past 30 voices fewer in proportion.
+      assert.ok(light.arms.length<=Math.max(1,Math.round(detailCaps.seedArms[d]*30/88))&&light.meets.length<=Math.round(detailCaps.seedMeets[d]*30/88))
+    }
+    const calls=frame(big,c*.21)
+    assert.ok(calls.every(c=>c.args.every(a=>typeof a!=='number'||Number.isFinite(a))),big.name+': finite drawing')
+  }
+})
+
+test('Seed spirals is saved, validated and kept by Keep look',()=>{
+  const s=seeds({...presets[0],seedSpirals:true})
+  assert.equal(validateScore(structuredClone(s)).seedSpirals,true)
+  for(const bad of ['yes',0,null])assert.throws(()=>validateScore({...structuredClone(s),seedSpirals:bad}))
+  assert.ok(validLook(lookOf(s))&&!validLook({...lookOf(s),fields:{seedSpirals:1}}))
+  assert.equal(applyLook(presets[1],lookOf(s)).seedSpirals,true)
+  assert.equal('seedSpirals' in applyLook(s,lookOf(presets[1])),false)
 })
 
 // One frame through a recording canvas, as plate.test.mjs draws.
@@ -215,8 +342,8 @@ function frame(s,b){
 
 test('Seeds draws every seed and socket, holds at most 3000 seeds, and every frame is finite at 88 voices',()=>{
   assert.deepEqual([detailCaps.seedLines,detailCaps.seedSockets],[[true,true,false,false],[true,true,true,false]])
-  // Each socket and seed is one arc; each glowing seed adds a halo and a core.
-  const s=seeds(sunflower),lanes=seedLanes(s,w,h,R),b=cycleBeats(s)*.43,st=seedState(s,b,lanes)
+  // Each socket and seed is one arc; each glowing seed adds a halo and a core (Seed spirals off).
+  const s=seeds({...sunflower,seedSpirals:undefined}),lanes=seedLanes(s,w,h,R),b=cycleBeats(s)*.43,st=seedState(s,b,lanes)
   const {ctx,calls}=recorder()
   drawSeeds(ctx,s,b,R,lanes,['#ffffff','#ff0000'],1)
   const lit=st.glows.filter(g=>g.glow>=.01).length

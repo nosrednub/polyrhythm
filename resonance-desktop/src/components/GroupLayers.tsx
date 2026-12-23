@@ -5,11 +5,13 @@ import {type GroupLayer,type Ensemble} from '../engine/ensemble.ts'
 import {Hint} from './Hint.tsx'
 import {Dial} from './Dial.tsx'
 
-export function GroupLayers({pattern:p,inherit,change,focus}:{pattern:Ensemble;inherit?:string;change:(patch:Partial<Score>)=>void;focus?:{group:number;n:number}}){
+export function GroupLayers({pattern:p,inherit,change,focus,named}:{pattern:Ensemble;inherit?:string;change:(patch:Partial<Score>)=>void;focus?:{group:number;n:number};named?:(part:string)=>void}){
   // A group picked in Layers (scene rail) opens here.
   const [selected,select]=useState(focus?.group??0)
   useEffect(()=>{if(focus)select(focus.group)},[focus?.n])
   const group=Math.min(selected,p.groups-1)
+  // Editing (App) names the open group.
+  useEffect(()=>named?.('Group '+(group+1)),[group])
   const layer=p.groupLayers?.[group]??{}
   const solo=p.soloGroup===group
   function edit(values:GroupLayer,soloGroup:number|undefined=p.soloGroup){

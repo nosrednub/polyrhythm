@@ -20,9 +20,12 @@ test('Many Voices, One Breath: a Spokes preset of 48 voices that fits a phone an
   assert.ok(s,'the preset exists')
   // Appended after the older presets; Between the Words came after it.
   assert.equal(presets.indexOf(s),presets.findIndex(p=>p.name==='Between the Words')-1,'appended after the older presets')
-  // The newer built-in scenes follow in the order they were added (Venus Rose and Resonant Chain after Sunflower).
-  const at=['Between the Words','Pendulum Garden','Singing Sand','Sunflower','Venus Rose','Resonant Chain'].map(n=>presets.findIndex(p=>p.name===n))
-  assert.ok(at.every((x,k)=>x>=0&&(!k||x>at[k-1])),String(at))
+  // The pieces added since, in order (newer ones follow; each test pins its own place).
+  const at=presets.indexOf(s)
+  assert.deepEqual(presets.slice(at,at+5).map(p=>p.name),['Many Voices, One Breath','Between the Words','Pendulum Garden','Singing Sand','Sunflower'])
+  // Venus Rose and Resonant Chain (Orrery) come after the Epicycles pieces.
+  const later=['Sunflower','Rose Window','Mandala','Venus Rose','Resonant Chain'].map(n=>presets.findIndex(p=>p.name===n))
+  assert.ok(later.every((x,k)=>x>=0&&(!k||x>later[k-1])),String(later))
   assert.equal(s.view,'Spokes')
   assert.equal(s.count,48)
   assert.ok(s.count<=phoneVoices)
