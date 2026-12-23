@@ -18,7 +18,8 @@
 .makerBody .choices button{flex:1 1 auto;padding:6px 9px;font-size:12px;min-height:34px;width:auto}
 .makerBody .choices button[aria-pressed=true],.makerBody .makeAny[aria-pressed=true],.makeTiles button[aria-pressed=true]{background:#d9c09a24;border-color:#d9c09aa0;color:#f2d6ac}
 .makerBody .choices button:disabled{opacity:.4}
-.makerBody .choices .makeWhy{flex-basis:100%;margin:2px 0 0;font-size:11px;line-height:1.4;color:var(--dim)}
+.makerBody .makeWhy{flex-basis:100%;margin:2px 0 0;font-size:11px;line-height:1.4;color:var(--dim)}
+.makerBody .makeWhy:empty{margin:0}
 .makeTiles.shapes{grid-template-columns:repeat(4,minmax(0,1fr))}
 .makeTiles.shapes button{min-height:56px}
 .makeTiles button[aria-pressed=true] svg{animation:makeTurn 9s linear infinite}

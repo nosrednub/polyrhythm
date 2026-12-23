@@ -111,7 +111,7 @@ Randomize draws from every setting instead of a curated structure, with no calm 
 
 ### New scene
 
-Press **New scene** beside Shuffle. Six steps take the editor panel while the stage keeps playing: how it moves (a view, Plate included, a path, Iris or Rosette; from a Plate scene it starts on Plate), voices and symmetry (groups as arms, a mirrored pair or octave copies), how they meet (Calm, Lively or Long journey, Start, strike points), harmony (key, mood, a progression or a Harmony walk, a bass that changes the chords), sounds (▶ plays each family) and colour and light. Each choice changes the scene at once and is one Undo step; **Skip** leaves a step to chance; the badge says Calm or Lively. **Finish** keeps it as a normal scene with every tab editable; **Cancel** returns to the scene you had.
+Press **New scene** beside Shuffle. Six steps take the editor panel while the stage keeps playing: how it moves (a view, Plate included, a path, Iris, Rosette, or Wheel for a piece; from a Plate scene it starts on Plate), voices and symmetry (groups as arms, a mirrored pair or octave copies), how they meet (Calm, Lively or Long journey, Start, strike points), harmony (key, mood, a progression or a Harmony walk, a bass that changes the chords), sounds (▶ plays each family) and colour and light. Each choice changes the scene at once and is one Undo step; **Skip** leaves a step to chance; the badge says Calm or Lively. **Finish** keeps it as a normal scene with every tab editable; **Cancel** returns to the scene you had.
 
 ## Sound
 
@@ -362,7 +362,7 @@ See [REGRESSION.md](REGRESSION.md) for the coverage map and change policy, and [
 - src/components/Jump.tsx owns the Jump to row at the top of the long tabs; Controls.tsx marks each section with `section(label)`.
 - src/components/Night.tsx, src/engine/night.ts and src/engine/nightScene.ts own Night mode: the sheet, the gentle profile, the timer and the descent.
 - src/components/ShufflePanel.tsx, src/engine/shuffle.ts and src/engine/discovery.ts own Shuffle options and Discovery v1–v7.
-- src/components/Maker.tsx and src/engine/create.ts own New scene: makeScene builds a scene from the six steps' choices with Discovery v6's builders (steeredV6 in discovery.ts), or a Conversation (Iris) or Harmonograph (Rosette), retrying a few seeds for calm choices.
+- src/components/Maker.tsx and src/engine/create.ts own New scene: makeScene builds a scene from the six steps' choices with Discovery v6's builders (steeredV6 in discovery.ts), or a Conversation (Iris), a Harmonograph (Rosette) or a piece (Wheel; engine/pieceScene.ts, shared with the Pieces editor), retrying a few seeds for calm choices.
 - src/engine/share.ts and src/components/OpenDiscovery.tsx own share links, Share and Open discovery #.
 - src/engine/randomize.ts owns Randomize (generator v1, seeded and pinned by tests/fixtures/random-v1.json); src/engine/shuffle.ts builds its request from the Keep toggles (randomRequest, buildRandom).
 - src/engine/instruments.ts renders the instruments; src/engine/musicality.ts is the checker.

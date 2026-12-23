@@ -111,7 +111,7 @@ const tips:Record<string,string>={
   'Your playing':'Whether keys played on a MIDI keyboard sound here, or stay silent so another app (Pianoteq, a DAW) plays them while the stage still draws them.',
   'Piece part':'Choose the bass, the inner voices, the melody or a variation voice to change its instrument, level and pan, or to solo or mute it.',
   'Reset piece part':'Return this part to its own instrument, level and pan.',
-  'Piece view':'Score wheel: a spiral piano roll, a turn a ground. Ground clock: the bass as a hand on the circle of fifths. Timeline: a scrolling piano roll.',
+  'Piece view':'Score wheel: a spiral piano roll, a turn a ground. Ground clock: the bass as a hand on the circle of fifths. Timeline: a scrolling piano roll. Plate: each note rings a figure of sand. Seeds: each note drops a seed on a sunflower.',
   'Rings shown':'How many past turns stay on the Score wheel, each sinking inside the last like a tree ring.',
   'Line fade':'How long a pen’s line stays: Short, Long, or the Whole drawing, as on paper.',
   'Line width':'The thickness of the pens’ lines.',
@@ -416,10 +416,10 @@ const tips:Record<string,string>={
 
 // New scene (Maker.tsx): its steps and buttons, which share names with editor controls.
 const makerSteps:Record<string,string>={
-  Motion:'Choose how the scene moves: a view for Individual voices, a path for Repeating groups, Iris for a Conversation or Rosette for a Harmonograph. Any lets it be drawn.',
-  Voices:'Set how many voices (notes, or rings) and groups, and how copies sit: evenly spaced arms, a mirrored pair on Pendulums or Strings, or octave copies that run faster outside.',
-  Meeting:'Calm keeps the calm bar; Lively plays half as fast again; a long journey takes a longer cycle. Start and strike points shape how the voices meet.',
-  Harmony:'Choose the key, a mood and its progressions, or a Harmony walk that moves the chords one smooth step at a time. The bass can change the chords on its strikes.',
+  Motion:'Choose how the scene moves: a view for Individual voices, a path for Repeating groups, Iris for a Conversation, Rosette for a Harmonograph or Wheel for a piece of slow piano music. Any lets it be drawn.',
+  Voices:'Set how many voices (notes, or rings) and groups, and how copies sit: evenly spaced arms, a mirrored pair on Pendulums or Strings, or octave copies that run faster outside. For a piece: which piece, varied or as written, and its variation voices.',
+  Meeting:'Calm keeps the calm bar; Lively plays half as fast again; a long journey takes a longer cycle. Start and strike points shape how the voices meet. A piece keeps its own pace and offers its Variation rhythm.',
+  Harmony:'Choose the key, a mood and its progressions, or a Harmony walk that moves the chords one smooth step at a time. The bass can change the chords on its strikes. A piece brings its own key and chords and offers its Variation register.',
   Sounds:'Pick instrument families for the melody, bass and pad. ▶ plays four notes of each in the scene’s key. Space sets the reverb and Space & depth.',
   Colour:'Choose a palette, lines through each group, shared rings for copies and the 3D camera for groups. Name the scene, then Finish.'
 }

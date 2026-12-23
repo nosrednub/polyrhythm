@@ -95,7 +95,7 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 - **Shuffle options** (▾ beside Shuffle) choose the mood, arrangement and number of notes, and what to keep from this scene. **More like this** gives a new number of the same kind; **Add as layer** stacks a lighter shuffle on this scene.
 - **← and →** step through the last 30 scenes you opened, edits included.
 - **Randomize** (beside Shuffle, or Shift+D) draws every setting at random. It is not checked for calm, so some scenes are rough.
-- **New scene** walks you through six steps while the stage plays: how it moves (a view, a path, Iris or Rosette), voices and symmetry, how they meet, harmony, sounds and colour and light. Each choice is one Undo step; Finish keeps it as a normal scene.
+- **New scene** walks you through six steps while the stage plays: how it moves (a view, a path, Iris, Rosette or a piece), voices and symmetry, how they meet, harmony, sounds and colour and light. Each choice is one Undo step; Finish keeps it as a normal scene.
 - A discovery number and its version open the same scene in any browser. Library → Discovery number recalls one; Version is v7 by default, and v1 to v6 still recall exactly.
 
 ![A Discovery v7 shuffle on Spokes](docs/screenshots/shuffle-v7.jpg)

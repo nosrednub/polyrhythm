@@ -13,6 +13,8 @@ import {applyWalk,walkKinds,walkColours,type WalkKind,type WalkColour} from './w
 import {withPoints,turnPoints} from './rhythm.ts'
 import {ringFamily,ringFamilies,maxRings,minRings,talkVoice,talkRoot,talkBed,conversationDefaults,type ConversationPart} from './iris.ts'
 import {harmonographDefaults,maxPens,penBassPart,penBedPart,type PenPart} from './pendulum.ts'
+import {pieceWorks,pieceWork,pieceRegisters,pieceRhythms,maxPieceVoices,type PiecePart,type PieceScore} from './piece.ts'
+import {workPatch,scorePatch} from './pieceScene.ts'
 import {validateScore} from './library.ts'
 import {analyze,secondsPerBeat} from './musicality.ts'
 
@@ -22,15 +24,16 @@ export const makeViews:Geometry[]=['Orbits','Pendulums','Strings','Lissajous','C
 // Sounds, Space & depth and the palette chosen later lay over it.
 export const plateCalm:Partial<Score>={release:3600,shimmer:30,chorus:10,reflections:24,roomSize:120,links:0,trail:50,glow:44,stars:24}
 export const makePaths=paths
-export type MakeShape=Geometry|Ensemble['path']|'Iris'|'Rosette'
-export type MakeArrangement='Voices'|'Patterns'|'Conversation'|'Harmonograph'
+export type MakeShape=Geometry|Ensemble['path']|'Iris'|'Rosette'|'Wheel'
+export type MakeArrangement='Voices'|'Patterns'|'Conversation'|'Harmonograph'|'Pieces'
+export const makeWays=['Variations','As written'] as const
 export const makeSymmetries=['Arms','Mirrored','Octaves'] as const
 export const makePaces=['Calm','Lively','Long journey'] as const
 export const makeSpaces=['Dry','Room','Hall','Shimmer'] as const
 export const makeSteps=['Motion','Voices','Meeting','Harmony','Sounds','Colour'] as const
 // The choices each step sets (Skip clears them, so they are drawn). The name is kept.
-export const makeStepKeys:(keyof MakeChoices)[][]=[['shape'],['voices','groups','symmetry','rings'],['pace','start','points'],
-  ['key','mood','progression','walk','colour','bassLeads'],['melody','bass','pad','space'],['palette','chains','shareRings','camera']]
+export const makeStepKeys:(keyof MakeChoices)[][]=[['shape'],['voices','groups','symmetry','rings','piece','way'],['pace','start','points','rhythm'],
+  ['key','mood','progression','walk','colour','bassLeads','register'],['melody','bass','pad','space'],['palette','chains','shareRings','camera']]
 // Instruments by register band (kits.ts), low to high. The bass band takes the bass choice.
 export const melodyFamilies:Record<string,Record<Exclude<Band,'bass'>,Instrument>>={
   'Felt keys':{low:'Felt Piano',arp:'Felt Piano',mid:'Celesta',high:'Celesta'},
@@ -65,6 +68,9 @@ export interface MakeChoices {
   pace?:typeof makePaces[number];start?:'Together'|'Apart';points?:number
   // 4 Harmony: key, mood, a progression from the bank or a Harmony walk, a bass that changes the chords
   key?:number;mood?:Mood;progression?:string;walk?:WalkKind;colour?:WalkColour;bassLeads?:boolean
+  // Pieces: the piece (2: a built-in work by its id, or a public-domain score with its notes, loaded before it is
+  // chosen), whether voices vary it (open: the piece's own way), their rhythm (3) and register (4)
+  piece?:{id:string;title?:string;score?:PieceScore};way?:typeof makeWays[number];rhythm?:string;register?:string
   // 5 Sounds
   melody?:string;bass?:string;pad?:string;space?:typeof makeSpaces[number]
   // 6 Colour and light
@@ -73,16 +79,18 @@ export interface MakeChoices {
 }
 export function arrangementOf(shape?:MakeShape):MakeArrangement|undefined{
   if(!shape)return
-  return shape==='Iris'?'Conversation':shape==='Rosette'?'Harmonograph':(paths as readonly string[]).includes(shape)?'Patterns':'Voices'
+  return shape==='Iris'?'Conversation':shape==='Rosette'?'Harmonograph':shape==='Wheel'?'Pieces':(paths as readonly string[]).includes(shape)?'Patterns':'Voices'
 }
-// Voices asked of each arrangement: v6's sizes, pattern notes, rings, or pens.
+// Voices asked of each arrangement: v6's sizes, pattern notes, rings, pens, or variation voices.
 export function voiceRange(a:MakeArrangement|undefined):[number,number]{
-  return a==='Harmonograph'?[1,maxPens]:a==='Conversation'?[minRings,maxRings]:a==='Patterns'?[8,36]:steerNotes
+  return a==='Pieces'?[0,maxPieceVoices]:a==='Harmonograph'?[1,maxPens]:a==='Conversation'?[minRings,maxRings]:a==='Patterns'?[8,36]:steerNotes
 }
 export const swinging=(v?:string)=>v==='Pendulums'||v==='Strings'
 // Why a choice does not apply here, or undefined when it does. The UI shows the reason on the disabled control.
-export function unavailableChoice(c:MakeChoices,what:'symmetry'|'Mirrored'|'Octaves'|'start'|'points'|'bassLeads'|'shareRings'|'camera'|'rings'):string|undefined{
+export function unavailableChoice(c:MakeChoices,what:'symmetry'|'Mirrored'|'Octaves'|'start'|'points'|'bassLeads'|'shareRings'|'camera'|'rings'|'pace'|'chains'|'voices'):string|undefined{
   const a=arrangementOf(c.shape)
+  if(a==='Pieces')return pieceWhy(c,what)
+  if(what==='pace'||what==='chains'||what==='voices')return
   if(what==='rings')return a==='Conversation'?undefined:'Ring family is for Conversation.'
   if(what==='camera')return a==='Patterns'?undefined:'The 3D camera is for Repeating groups.'
   if(a==='Harmonograph')return what==='points'?'A Harmonograph sets its own strikes: each pen strikes where it crosses the centre lines.':'Not used by a Harmonograph.'
@@ -92,6 +100,19 @@ export function unavailableChoice(c:MakeChoices,what:'symmetry'|'Mirrored'|'Octa
   if(what==='Mirrored'&&c.shape&&!swinging(c.shape))return 'Mirrored needs Pendulums or Strings; round views already space arms evenly.'
   if((what==='Mirrored'||what==='Octaves'||what==='symmetry')&&(c.groups??2)<2)return 'One group is one wave: choose two or more groups.'
   if(what==='Octaves'&&(c.groups??2)>4)return 'Octave copies fit two to four groups.'
+}
+// A piece brings its own notes, key, chords and pace.
+function pieceWhy(c:MakeChoices,what:string):string|undefined{
+  if(what==='voices')return c.way==='As written'?'Variation voices rest while the piece plays as written.':undefined
+  if(what==='pace')return 'A piece keeps its own pace. Piece tempo, in Rhythm, changes it.'
+  if(what==='points')return 'A piece plays its written notes.'
+  return 'Not used by a piece.'
+}
+// Instrument families that differ only in the bed under them would sound the same in a piece.
+export function unavailableFamily(c:MakeChoices,name:string):string|undefined{
+  if(arrangementOf(c.shape)!=='Pieces')return
+  if(name==='Bowed'||name==='Pure sine')return 'A piece plays its own bass notes, so Bowed and Pure sine sound as Warm bass.'
+  if(name==='Singing bowl'||name==='Felt')return 'The pad under a piece is the soft pad.'
 }
 
 const between=()=>presets.find(p=>p.name==='Between the Words')!
@@ -154,19 +175,34 @@ function harmonograph(seed:number,volume:number,c:MakeChoices):Score{
   s.seconds=period
   return s
 }
+// A piece (Wheel): Ground in G Minor's sound and drawing, playing the piece chosen (a built-in work when it
+// is left open), its own way unless asked, with two to four variation voices drawn above the written bass.
+function pieceScene(seed:number,volume:number,c:MakeChoices):Score{
+  const s:Score={...structuredClone(presets.find(p=>p.name==='Ground in G Minor')!),seed,volume}
+  const draw=<T,>(list:T[],at:number)=>list[Math.floor(randomAt(seed,at)*list.length)]
+  const id=c.piece?.id??draw(pieceWorks,1).id,work=pieceWork(id)
+  const register=pieceRegisters.find(([name])=>name===c.register)??draw(pieceRegisters.filter(([name])=>!name.startsWith('Low')),4)
+  const p={...s.piece!,voices:c.voices??2+Math.floor(randomAt(seed,2)*3),rhythm:c.rhythm??draw(pieceRhythms,3).name,low:register[1],high:register[2],seed:seed%1e9}
+  if(!work&&!c.piece?.score)throw new Error('This score is not loaded')
+  Object.assign(s,work?workPatch(p,id):scorePatch(p,c.piece!.score!,c.piece!.title??''))
+  if(c.way)s.piece={...s.piece!,path:c.way==='As written'?'Play':undefined}
+  s.name=work?.title??c.piece!.title??'Piece'
+  return s
+}
 export const autoName=(s:Score,c:MakeChoices)=>{
-  const shape=s.conversation?'Iris':s.harmonograph?'Rosette':s.ensemble?s.ensemble.path:s.view??'Orbits'
-  return (c.walk?c.walk+' walk':s.name)+' · '+shape
+  const shape=s.conversation?'Iris':s.harmonograph?'Rosette':s.piece?'Wheel':s.ensemble?s.ensemble.path:s.view??'Orbits'
+  return (c.walk&&!s.piece?c.walk+' walk':s.name)+' · '+shape
 }
 // The scene for these choices, from the first of a few seeds (seed, seed+1, …)
 // whose scene meets the calm bar over its first cycle (up to ten minutes), so
-// what was left to chance is drawn calm; Lively takes the first. calm is that
+// what was left to chance is drawn calm; Lively takes the first, and so does a
+// piece, whose written chords set its pace whatever the seed. calm is that
 // verdict (the badge), fails the checks it misses. Choices that cannot be kept
 // are dropped and named.
 export const calmTries=4
 export function makeScene(seed:number,volume:number,c:MakeChoices):{scene:Score;seed:number;dropped:string[];calm:boolean;fails:string[]}{
   let first:ReturnType<typeof attempt>|undefined
-  for(let k=0;k<(c.pace==='Lively'?1:calmTries);k++){
+  for(let k=0;k<(c.pace==='Lively'||c.shape==='Wheel'?1:calmTries);k++){
     const a=attempt(seed+k,volume,c)
     if(a.calm)return a
     first??=a
@@ -197,13 +233,13 @@ function attempt(seed:number,volume:number,c:MakeChoices){
 }
 function finish(seed:number,volume:number,c:MakeChoices):Score|undefined{
   const a=arrangementOf(c.shape)
-  const s=a==='Conversation'?conversation(seed,volume,c):a==='Harmonograph'?harmonograph(seed,volume,c):structure(seed,volume,c)
+  const s=a==='Conversation'?conversation(seed,volume,c):a==='Harmonograph'?harmonograph(seed,volume,c):a==='Pieces'?pieceScene(seed,volume,c):structure(seed,volume,c)
   if(!s)return
   const name=c.name?.trim()?c.name.trim().slice(0,60):autoName(s,c)
   s.name=name
   if(s.view==='Plate'&&!s.ensemble)Object.assign(s,plateCalm)
   // How they meet: Lively plays half as fast again; a long journey for groups plays at half speed.
-  if(c.pace==='Lively')s.slowdown=1/1.5
+  if(c.pace==='Lively'&&!s.piece)s.slowdown=1/1.5
   else if(c.pace==='Long journey'&&a==='Patterns')s.slowdown=2
   if(a==='Voices'||!a&&!s.ensemble){
     if(c.start)s.start=c.start
@@ -230,7 +266,8 @@ function finish(seed:number,volume:number,c:MakeChoices):Score|undefined{
 function sounds(s:Score,c:MakeChoices){
   const melody=c.melody?melodyFamilies[c.melody]:undefined,bass=c.bass?bassFamilies[c.bass]:undefined,pad=c.pad?padChoices[c.pad]:undefined
   if(bass)s.bassSound=bass.bed
-  if(pad)s.pad=pad.pad
+  // A piece's pad sits as far under its notes as the works' own (14).
+  if(pad)s.pad=s.piece?Math.round(pad.pad/3):pad.pad
   if(!melody&&!bass&&!pad?.low)return
   const pick=(band:Band,own:Instrument|'Inherit')=>band==='bass'?bass?.voice??own:band==='low'&&pad?.low?pad.low:melody?.[band]??own
   if(melody)s.sound=melody.arp
@@ -247,6 +284,11 @@ function sounds(s:Score,c:MakeChoices){
     set(0,melody?.arp);set(1,melody?.high);set(2,melody?.mid);set(3,melody?.low)
     set(penBassPart,bass?.voice);set(penBedPart,pad?.low)
     s.harmonograph={...s.harmonograph,parts}
+  }else if(s.piece){
+    // The written inner voices and melody share an instrument, as two hands on one; the variation voices sing above it.
+    const parts:Record<number,PiecePart>={...s.piece.parts}
+    ;[bass?.voice,melody?.arp,melody?.arp,melody?.mid,melody?.high,melody?.mid,melody?.high].forEach((sound,k)=>{if(sound)parts[k]={...parts[k],sound}})
+    s.piece={...s.piece,parts}
   }else if(s.ensemble){
     const n=s.ensemble.groups,layers={...s.ensemble.groupLayers}
     for(let g=0;g<n;g++){const own=layers[g]?.sound??'Inherit';layers[g]={...layers[g],sound:pick(groupBand(g,n),own)}}

@@ -5,10 +5,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {makeScene,makeViews,makePaths,makeSymmetries,makePaces,makeSpaces,makeStepKeys,melodyFamilies,bassFamilies,padChoices,spacePresets,plateCalm,
-  walkKinds,walkColours,moods,ringFamilies,progressionsFor,arrangementOf,voiceRange,unavailableChoice,calmVerdict} from '../src/engine/create.ts'
+  walkKinds,walkColours,moods,ringFamilies,progressionsFor,arrangementOf,voiceRange,unavailableChoice,unavailableFamily,calmVerdict} from '../src/engine/create.ts'
 import {analyze} from '../src/engine/musicality.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {chordLength,playbackBpm,palettes,laneGroup,chordLeader,presets} from '../src/engine/score.ts'
+import {readFileSync} from 'node:fs'
+import {pieceWorks} from '../src/engine/piece.ts'
 import {harmonographDefaults} from '../src/engine/pendulum.ts'
 import {secondsPerBeat} from '../src/engine/musicality.ts'
 import {bandOf,groupBand} from '../src/engine/kits.ts'
@@ -165,7 +167,7 @@ test('New scene: each choice shapes the scene: groups, symmetry, pace, start, po
   assert.match(unavailableChoice({shape:'Star'},'start'),/Individual voices/)
   assert.match(unavailableChoice({shape:'Orbits'},'camera'),/Repeating groups/)
   assert.equal(makeStepKeys.length,6)
-  assert.deepEqual(makeStepKeys.flat().sort(),['bass','bassLeads','camera','chains','colour','groups','key','melody','mood','pace','pad','palette','points','progression','rings','shape','shareRings','space','start','symmetry','voices','walk'])
+  assert.deepEqual(makeStepKeys.flat().sort(),['bass','bassLeads','camera','chains','colour','groups','key','melody','mood','pace','pad','palette','piece','points','progression','register','rhythm','rings','shape','shareRings','space','start','symmetry','voices','walk','way'])
 })
 
 test('New scene: a later choice never moves an earlier one; a skipped step is drawn from the seed',()=>{
@@ -237,4 +239,46 @@ test('New scene: Plate builds Individual voices on Plate with Singing Sand\'s ca
   assert.ok(s.layers.slice(0,s.count).some(l=>['Wood Marimba','Vibraphone','Kalimba'].includes(l.sound)))
   // Any motion never draws Plate (as Shuffle and Randomize never do).
   for(let seed=0;seed<40;seed++)assert.notEqual(makeScene(seed,55,{}).scene.view,'Plate')
+})
+
+test('New scene: Wheel plays a piece: the one chosen or one drawn, with its own key, chords and pace, and every choice that applies',()=>{
+  const make=(c,seed=60)=>{
+    const r=makeScene(seed,48,{shape:'Wheel',...c})
+    assert.deepEqual(r.dropped,[],JSON.stringify(c))
+    assert.doesNotThrow(()=>validateScore(plain(r.scene)))
+    assert.deepEqual(plain(makeScene(seed,48,{shape:'Wheel',...c}).scene),plain(r.scene),'pure')
+    return r
+  }
+  assert.deepEqual([arrangementOf('Wheel'),voiceRange('Pieces')],['Pieces',[0,4]])
+  // Left open: every ground and figure comes up, two to four voices above the written bass, and only the works' own quick chords miss the calm bar.
+  const drawn=Array.from({length:40},(_,seed)=>make({},seed))
+  assert.deepEqual(new Set(drawn.map(r=>r.scene.piece.work)),new Set(pieceWorks.map(w=>w.id)))
+  for(const {scene,fails} of drawn){
+    const w=pieceWorks.find(w=>w.id===scene.piece.work)
+    assert.deepEqual([scene.root,scene.scale,scene.bpm,scene.piece.path??'Variations',scene.volume],[w.key,w.scale,w.bpm,w.path,48])
+    assert.ok(scene.piece.voices>=2&&scene.piece.low>=62)
+    assert.deepEqual(fails.filter(f=>f!=='seconds, shortest chord'),[],scene.name+JSON.stringify(scene.piece))
+  }
+  // Each choice that applies; choices kept from another motion change nothing.
+  const own={piece:{id:'broken-chords-c'},voices:1,rhythm:'Fives',register:'High · G4 to A6'}
+  const s=make({...own,melody:'Harp',bass:'Low strings',pad:'Soft pad',space:'Hall',palette:'Ember'}).scene,p=s.piece
+  assert.deepEqual([p.work,p.path,p.voices,p.rhythm,p.low,p.high,s.name],['broken-chords-c',undefined,1,'Fives',67,93,'Broken Chords in C · Wheel'])
+  assert.deepEqual([0,1,2,3,4].map(k=>p.parts[k].sound),['Low Strings','Harp','Harp','Harp','Celesta'])
+  assert.deepEqual([s.space,s.palette,s.pad,s.bass],[spacePresets.Hall.space,'Ember',15,0])
+  assert.deepEqual(plain(make({...own,pace:'Lively',points:3,key:5,walk:'Hexatonic',groups:4,start:'Apart',chains:undefined}).scene),plain(make(own).scene))
+  assert.equal(make({...own,way:'As written'}).scene.piece.path,'Play')
+  // A public-domain score, its notes in the choice: as written, or varied.
+  const score=JSON.parse(readFileSync(new URL('../src/pieces/gymnopedie-1.json',import.meta.url),'utf8')),piece={id:'score:gymnopedie-1',title:'Gymnopédie No. 1',score}
+  const written=make({piece}).scene
+  assert.deepEqual([written.piece.path,written.piece.fileName,written.root,written.bpm,written.pad],['Play','Gymnopédie No. 1',11,60,0])
+  assert.equal(make({piece,way:'Variations'}).scene.piece.path,undefined)
+  // What does not apply says why, and Any motion never draws a piece.
+  for(const what of ['symmetry','start','points','bassLeads','shareRings','camera','rings','pace','chains'])assert.ok(unavailableChoice({shape:'Wheel'},what),what)
+  assert.match(unavailableChoice({shape:'Wheel',way:'As written'},'voices'),/rest while the piece plays/)
+  assert.equal(unavailableChoice({shape:'Wheel'},'voices'),undefined)
+  // Every instrument family is offered everywhere, but the beds a piece does not play.
+  const families=[melodyFamilies,bassFamilies,padChoices].flatMap(Object.keys)
+  for(const shape of shapes)assert.ok(!families.some(name=>unavailableFamily({shape},name)),shape)
+  assert.deepEqual(families.filter(name=>unavailableFamily({shape:'Wheel'},name)),['Bowed','Pure sine','Singing bowl','Felt'])
+  for(let seed=0;seed<20;seed++)assert.equal(makeScene(seed,55,{}).scene.piece,undefined)
 })
