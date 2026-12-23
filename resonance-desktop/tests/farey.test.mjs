@@ -42,6 +42,12 @@ test('Voices per fraction only thins Play point: through Glide, quantize, swing 
       assert.deepEqual(some.filter(bass).map(key),all.filter(bass).map(key),s.name+' bass')
       for(let i=0;i<s.count;i++)if(all.some(x=>x.i===i))assert.ok(some.some(x=>x.i===i),s.name+' voice '+i)
       counts.push(some.length)
+      // At 1, with nothing moved, only doubles go: where a strike is dropped, a slower voice strikes.
+      if(share===1&&!s.settle&&!s.grid&&!s.swing){
+        const at=new Map(),kept=new Set(some.map(key))
+        for(const x of all)if(melodic(s,x.i)){const b=x.beat.toFixed(6);at.set(b,[...at.get(b)??[],x])}
+        for(const x of all)if(!kept.has(key(x)))assert.ok(at.get(x.beat.toFixed(6)).some(y=>turns(s,y.i)<turns(s,x.i)),s.name+' '+key(x))
+      }
     }
     assert.ok(counts[0]<all.length&&counts[0]<=counts[1]&&counts[1]<=counts[2],s.name+' '+counts)
   }
@@ -97,6 +103,12 @@ test('circles: as many voices as a fraction divides, touching where |ps − qr| 
       assert.ok(Math.hypot(px-R*fareyRim*Math.sin(a),py+R*fareyRim*Math.cos(a))<1e-3*R,s.name+' voice '+x.i)
     }
   }
+})
+
+test('the lens opens where turns are many and rests when the hand goes round in under 30 s',()=>{
+  const great=scenes[4]
+  assert.equal(fareyLens(mediant),0)
+  assert.ok(fareyLens(great)>10&&fareyLens({...great,slowdown:1/32})===0)
 })
 
 test('Farey draws within its Detail caps, finite at 88 voices, and lights the circle just struck',()=>{

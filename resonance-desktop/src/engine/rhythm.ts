@@ -710,25 +710,27 @@ export function knotOf(s:Score){
 }
 // The one place in turn k that a Knot voice plays, as a fraction of the turn.
 function knotPlace(a:number,k:number){return ((-k%a)+a)%a/a}
-// Farey (Voices per fraction): turn k of a voice with t turns a cycle ends at the fraction k/t of the
-// cycle. In lowest terms p/q, the voices whose turns q divides all meet there, and only the `share`
-// slowest of them play it: at 1 each fraction sounds once and, with voices on 1 to N turns, voice n
-// plays φ(n) times a cycle, at k/n with k and n coprime. Equal speeds play together. The pattern
-// chooses which strikes sound, never when, so quantize, swing and Glide move them as at Play point,
-// and it is counted in turns, so it repeats every cycle. Voices share only with those that start at
-// the same angle (the others meet elsewhere), so no voice falls silent: every voice keeps its first
-// turn, k = 1. Free-running voices never meet exactly and Bass and Drum voices conduct: they play
-// every turn. Mute, level and steps never change who plays what.
+// Farey (Voices per fraction): a voice with t turns a cycle strikes at fractions k/t of it. In lowest
+// terms p/q, the voices whose turns q divides all meet there, and only the `share` slowest of them play
+// it: at 1 each fraction sounds once and, with voices on 1 to N turns, voice n plays φ(n) times a
+// cycle, at k/n with k and n coprime. Equal speeds play together. The pattern chooses which strikes
+// sound, never when, so quantize, swing and Glide move them as at Play point (a Glide's first cycle
+// already takes the turns of the ones after it), and it repeats every cycle. Starting angles count: only
+// voices that strike at the same moment share it. A voice that would be left with nothing keeps every
+// turn, as do free-running voices, which never meet exactly, and Bass and Drum voices, which conduct.
+// Mute, level and steps never change who plays what.
+export function startTurn(s:Score,i:number){return s.settle?0:s.layers[i].phase/360}
+// Whether a voice with t turns a cycle, starting o of a turn on, strikes x of the way through it.
+export function strikesAt(t:number,o:number,x:number){const n=t*x+o;return Math.abs(n-Math.round(n))<1e-6}
 export function sharesTurn(s:Score,i:number,k:number){
   const share=s.trigger==='View'&&s.view==='Farey'?s.figure?.share:undefined
   const takes=(j:number)=>melodic(s,j)&&!freeRunning(s.layers[j])
   if(!share||!takes(i))return true
-  const t=turns(s,i),turn=k%t,start=(j:number)=>s.settle?0:s.layers[j].phase
-  let slower=0
-  for(let j=0;j<s.count;j++){
-    const v=turns(s,j)
-    if(v<t&&v*turn%t===0&&takes(j)&&Math.abs(start(j)-start(i))<1e-6&&++slower>=share)return false
-  }
+  const t=turns(s,i),o=startTurn(s,i),slower:[number,number][]=[]
+  for(let j=0;j<s.count;j++)if(takes(j)&&turns(s,j)<t)slower.push([turns(s,j),startTurn(s,j)])
+  const plays=(n:number)=>slower.filter(([v,p])=>strikesAt(v,p,(n-o)/t)).length<share
+  if(plays(k%t))return true
+  for(let n=1;n<=t;n++)if(plays(n))return false
   return true
 }
 // Whether View rhythm moves any strike off the plain gate.

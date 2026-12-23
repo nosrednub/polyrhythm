@@ -7,7 +7,7 @@ A built-in scene for the **Farey** view, where the picture is the arithmetic of 
 - **Every strike is a fraction.** Take one cycle as the line from 0 to 1. A voice that turns n times strikes at k/n. In lowest terms that is p/q, and the voices that meet there are those whose turns q divides.
 - **Ford circles.** Over each p/q stands a circle of radius 1/(2q²). Two of them never overlap, and they touch exactly when |ps − qr| = 1. The simpler the fraction, the more voices can meet there and the larger its circle.
 - **The wrap.** The line is wrapped round the stage, clockwise from the top, by z → e^(2πiz). Heights above the line point inward. The wrap keeps angles and never folds, so circles that touch still touch. The small ones stay round. The circle over 0, the full alignment, is so large that it wraps the centre and becomes a heart.
-- **The lens.** When the melody's middle voice turns more than 16 times a cycle, the rim is opened round the hand, so the circles about to sound are large enough to see. The lens is smooth and closes on itself opposite the hand, so touching circles still touch.
+- **The lens.** When the melody's middle voice turns more than 16 times a cycle, the rim is opened round the hand, so the circles about to sound are large enough to see. The lens is smooth and closes on itself opposite the hand, so touching circles still touch. It rests when fast playback takes the hand round in under 30 seconds, so nothing flickers.
 
 ## On the stage
 
@@ -22,7 +22,7 @@ Choose **View rhythm** in Note trigger, then **Voices per fraction**. Where seve
 
 - At 1, each fraction sounds once. With voices on 1 to N turns, voice n plays where k and n share no factor: φ(n) times a cycle, unevenly, returning exactly. In any other scene the lowest-turning voice that has a fraction owns it.
 - The figure never moves a strike. Quantize, swing and Glide work as at Play point, and steps, levels and Mute never change who owns what.
-- Voices at the same speed play together. Voices that start at different angles meet elsewhere, so each angle shares among itself, and no voice falls silent.
+- Only voices that strike at the same moment share, so starting angles count. Voices at the same speed play together. A voice that would be left with nothing keeps every turn, so none falls silent.
 - Bass and Drum voices play every turn. So does a voice with a speed ratio or drift, which never meets the others exactly.
 
 ## Mediant

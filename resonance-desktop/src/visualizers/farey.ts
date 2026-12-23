@@ -1,5 +1,5 @@
 import {playbackBpm,audible,type Score} from '../engine/score.ts'
-import {phase,turns,cycleBeats,since,freeRunning} from '../engine/rhythm.ts'
+import {phase,turns,cycleBeats,since,freeRunning,startTurn,strikesAt} from '../engine/rhythm.ts'
 import {bassWeights,laneChain,crowd,pale,type Lane} from './lanes.ts'
 import {detailCaps} from './detail.ts'
 import {plateRecent,type PlateCache,type PlateHit} from './plate.ts'
@@ -22,7 +22,7 @@ const fareyTau=2*Math.PI
 export const fareyRim=.95
 // The largest denominator looked for: past it a circle is under a pixel wide on any stage.
 const fareyMost=240
-export const fareyNotes={view:'Voices share out the fractions of the cycle: where several meet, only the slowest play, as many as Voices per fraction says. Each voice keeps the fractions no slower voice has, so the rhythm is uneven and still returns exactly. Voices that start at another angle share among themselves. Bass voices keep every turn.',
+export const fareyNotes={view:'Voices share out the fractions of the cycle: where several meet, only the slowest play, as many as Voices per fraction says. Each voice keeps the fractions no slower voice has, so the rhythm is uneven and still returns exactly. Bass voices keep every turn.',
   plain:'The rim is one cycle and the hand goes round it once. Each voice swings in from the rim and plays as it touches it again, at a fraction of the cycle. Every fraction has a circle, larger the more voices can meet there, and it lights as they play.'}
 
 // The fractions the scene's voices strike at, simplest first, each with the voices that meet there,
@@ -32,18 +32,17 @@ const fareyMemo=new WeakMap<Score,FareyBead[]>()
 export function fareyBeads(s:Score):FareyBead[]{
   const kept=fareyMemo.get(s)
   if(kept)return kept
-  const voices=Array.from({length:s.count},(_,i)=>i).filter(i=>!freeRunning(s.layers[i])).map(i=>({i,t:turns(s,i),o:fareyStart(s,i)})).sort((a,b)=>a.t-b.t||a.i-b.i)
+  const voices=Array.from({length:s.count},(_,i)=>i).filter(i=>!freeRunning(s.layers[i])).map(i=>({i,t:turns(s,i),o:startTurn(s,i)})).sort((a,b)=>a.t-b.t||a.i-b.i)
   const out:FareyBead[]=[],top=detailCaps.fareyBeads[0]
   for(let q=1;q<=fareyMost&&out.length<top;q++)for(let p=0;p<q&&out.length<top;p++){
     if(!fareyCoprime(p,q))continue
-    const meet=voices.filter(v=>{const n=v.t*p/q+v.o;return Math.abs(n-Math.round(n))<1e-6}).map(v=>v.i)
+    const meet=voices.filter(v=>strikesAt(v.t,v.o,p/q)).map(v=>v.i)
     if(meet.length)out.push({p,q,x:p/q,voices:meet})
   }
   fareyMemo.set(s,out)
   return out
 }
 function fareyCoprime(a:number,b:number):boolean{return b?fareyCoprime(b,a%b):a===1}
-function fareyStart(s:Score,i:number){return s.settle?0:s.layers[i].phase/360}
 // Whether two circles touch: |ps − qr| = 1, on the rim, where 0 and 1 are one place.
 export function fareyTouch(a:FareyBead,b:FareyBead){
   const d=a.p*b.q-a.q*b.p,n=a.q*b.q
@@ -51,10 +50,11 @@ export function fareyTouch(a:FareyBead,b:FareyBead){
 }
 
 // The lens: how many times the rim is opened at the hand, 1 (none) while the melody's middle voice
-// turns up to 16 times a cycle, and the constant of its curve, asinh(kd) / (2 asinh(k/2)).
+// turns up to 16 times a cycle, and easing back to 1 as the hand's lap drops from 60 s to 30, so fast
+// playback never sweeps circles past in a flicker. Returns the constant of its curve, asinh(kd) / (2 asinh(k/2)).
 export function fareyLens(s:Score){
   const t=Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass'&&s.layers[i].role!=='Drum').map(i=>turns(s,i)).sort((a,b)=>a-b)
-  const zoom=Math.min(24,Math.max(1,(t[t.length>>1]??1)/16))
+  const rest=Math.min(1,Math.max(0,cycleBeats(s)*2/playbackBpm(s)-1)),zoom=1+rest*(Math.min(24,Math.max(1,(t[t.length>>1]??1)/16))-1)
   let lo=0,hi=1e4
   for(let j=0;j<60&&zoom>1;j++){const k=(lo+hi)/2;if(k/(2*Math.asinh(k/2))<zoom)lo=k;else hi=k}
   return zoom>1?lo:0
@@ -74,7 +74,7 @@ export function fareyHand(s:Score,b:number){const u=since(s,b)/cycleBeats(s);ret
 export function fareyLanes(s:Score,_w:number,_h:number,R:number,b:number):Lane[]{
   const chain=laneChain(s),weights=bassWeights(s),u=fareyHand(s,b),k=fareyLens(s),lanes:Lane[]=[]
   chain.forEach((i,j)=>{
-    const t=turns(s,i),o=fareyStart(s,i),deep=1-.16-.68*(j+.5)/chain.length,bass=weights?.[i]??0
+    const t=turns(s,i),o=startTurn(s,i),deep=1-.16-.68*(j+.5)/chain.length,bass=weights?.[i]??0
     lanes[i]={bass,cx:0,cy:0,r:R,ry:R,length:0,swing:0,x:0,floor:0,scale:0,shift:0,pool:[0,0],
       poolRadius:R*.064*(bass?1:crowd(s.count)),slot:bass?-1:j,
       at:turn=>{
@@ -109,7 +109,7 @@ export function drawFarey(c:CanvasRenderingContext2D,s:Score,b:number,R:number,p
   for(const h of hits){
     const age=(b-h.beat)/spb
     if(age<0||age>8||h.i>=s.count||s.layers[h.i].role==='Drum')continue
-    const x=(Math.round(phase(s,h.i,h.beat))-fareyStart(s,h.i))/turns(s,h.i),bead=at.get(Math.round((x-Math.floor(x+1e-9))*1e6))
+    const x=(Math.round(phase(s,h.i,h.beat))-startTurn(s,h.i))/turns(s,h.i),bead=at.get(Math.round((x-Math.floor(x+1e-9))*1e6))
     if(!bead)continue
     const v=(.5+.5*h.force)*flash,own=struck.get(bead)??new Map<number,number>()
     struck.set(bead,own.set(h.i,Math.max(own.get(h.i)??0,v*Math.exp(-age/2.4))))

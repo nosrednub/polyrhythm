@@ -22,7 +22,7 @@ const phoneShots=new Set(['phone'])
 const publicUrl='https://nosrednub.com/resonance/'
 const publicShots=new Set(['share'])
 // Images over this size are re-taken at a lower JPEG quality.
-const maxBytes=600*1024
+const maxBytes=600*1024,shotBytes={mediant:400*1024}
 // The Randomize shot's seed, chosen for a legible scene.
 const randomSeed=Number(process.env.RANDOM_SEED||123456)
 
@@ -407,7 +407,7 @@ try{
     for(;;quality-=8){
       await page.screenshot({path,type:'jpeg',quality})
       size=(await stat(path)).size
-      if(size<=maxBytes||quality<=52)break
+      if(size<=(shotBytes[name]??maxBytes)||quality<=52)break
     }
     if(errors.length)throw Error(name+': '+errors.join('; '))
     console.log('saved',path,Math.round(size/1024)+' KB','quality',quality)
