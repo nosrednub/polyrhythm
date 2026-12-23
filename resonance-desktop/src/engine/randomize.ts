@@ -13,11 +13,12 @@
 // group volumes 40–100%, shape levels 40–90%. Stored numbers are whole or
 // rounded, so a seed builds the same scene on every device and browser.
 import {artOrigin,type ArtLayer} from './art.ts'
-import {clocks,motions,orbitTiming,orders,paths,strikeLines,textures,type Ensemble,type GroupLayer} from './ensemble.ts'
-import {applyLook,bandSound,geometries,groupBand,type Band,type SoundKit} from './kits.ts'
+import {v6Swings,v8Bass,v8Clean,v8Conduct,v8Heard,v8Line,v8Pad,v8Reach,v8Release,v8Row,v8Run,v8Voice} from './discovery.ts'
+import {clocks,ensembleDefaults,motions,orbitTiming,orders,paths,strikeLines,textures,type Ensemble,type GroupLayer} from './ensemble.ts'
+import {applyLook,bandSound,geometries,groupBand,soundVoices,type SoundKit} from './kits.ts'
 import {rotatePoints,withPoints} from './rhythm.ts'
 import {latestRandom,type RandomOptions,type RandomRhythm,type RandomVersion} from './randomOptions.ts'
-import {bassDynamicsModes,bassPatches,defaultLayer,instruments,makeScore,maxVoices,melodyShapes,palettes,pitchLayouts,scales,startChoices,type Geometry,type Instrument,type Layer,type Score} from './score.ts'
+import {bassDynamicsModes,bassPatches,defaultLayer,instruments,keys,makeScore,maxVoices,melodyShapes,palettes,pitchLayouts,scales,startChoices,type Geometry,type Instrument,type Layer,type Score,type Voicing} from './score.ts'
 // Versions, seeds and option checks live in randomOptions.ts (needed at startup without the generator).
 export {latestRandom,newRandomSeed,randomOptionKeys,randomSeeds,randomVersions,validRandomOptions,validRandomRhythm,type RandomOptions,type RandomRhythm,type RandomVersion} from './randomOptions.ts'
 
@@ -363,14 +364,7 @@ function keepSound(s:Score,kit:SoundKit){
     s.ensemble={...s.ensemble,groupLayers:layers}
     return
   }
-  const melody=s.layers.slice(0,s.count).map((l,i)=>({l,i})).filter(v=>v.l.role!=='Bass')
-  const order:Band[]=['low','arp','mid','high']
-  s.layers=s.layers.map((l,i)=>{
-    if(i>=s.count)return l
-    const band:Band=l.role==='Bass'?'bass':order[Math.min(3,Math.floor(melody.findIndex(v=>v.i===i)*4/Math.max(1,melody.length)))]
-    const x=bandSound(kit,band)
-    return x?{...l,sound:x}:l
-  })
+  soundVoices(s,kit)
 }
 
 // The scene for a seed. Options: the device's voice cap and what is kept from
@@ -404,12 +398,201 @@ export function randomV1(seed:number,volume:number,options:RandomOptions={}):Sco
     stack.push(layer)
   }
   if(stack.length>1)s.stack=stack
+  return finishRandom(s,1,most,options)
+}
+
+// Random v2: as wide a draw of views, scales, instruments, levels, paths and rhythm, but every voice has a note
+// of its own under every chord, and there are more of them: 12 to 30 voices, or a phrase whose copies part and meet
+// again. Notes pass the same whole-number check as Discovery v8 (v8Clean), strikes stay near the calm bar, and chords
+// last 42 seconds or more. A scene is voices, a pattern or two lines (a pattern may have a line inside it too).
+// Never reorder or edit the lists and draws below: they are part of what an r2 number means.
+export const randomV2Voices:[number,number]=[12,30]
+const randomV2Instruments=instruments.slice(0,22)
+const randomV2Beds=(Object.keys(bassPatches) as (keyof typeof bassPatches)[]).slice(0,7)
+const randomV2Views:Geometry[]=['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade','Spokes','Plate','Seeds','Orrery','Moiré','Farey']
+const randomV2Paths:Ensemble['path'][]=['Circle','Polygon','Star','Petals','Pendulum','Square','Rectangle','Cross']
+const randomV2Scales=['Minor','Major','Pentatonic','Melodic minor','Phrygian','Mixolydian','Minor pentatonic','Lydian','Dorian','Harmonic minor','Whole tone','Diminished','Blues']
+const randomV2Shapes=['Chord arpeggio','Chord arpeggio','Pentatonic'] as const
+const randomV2Triggers=['Top','Top','Top','Custom','Geometry','View'] as const
+// Points round a turn need a view that goes round: elsewhere one point is met twice a swing.
+const roundViews:Geometry[]=['Orbits','Seeds','Orrery','Plate']
+const heavyViews:Geometry[]=['Farey','Moiré','Plate']
+// Notes and instruments: the key, the scale, two to six chords of it, a bed.
+function musicV2(s:Score,d:Draw){
+  s.root=d.int(0,11);s.scale=d.pick(randomV2Scales)
+  const steps=scales[s.scale].length,count=d.int(2,6)
+  s.progression=[0]
+  while(s.progression.length<count)s.progression.push((s.progression[s.progression.length-1]+d.int(1,steps-1))%steps)
+  if(s.progression[count-1]===0&&count>2)s.progression.pop()
+  s.sound=d.pick(randomV2Instruments)
+  const over=d.pick(randomV2Instruments),blend=d.int(10,50)
+  if(d.chance(.35)){s.overlay=over;s.blend=blend}
+  s.bassSound=d.pick(randomV2Beds);s.bassOctave=-1
+  s.attack=d.log(3,200);s.release=d.log(1200,5500)
+  s.echoTime=roundTo(d.int(100,1200),5);s.tone=roundTo(d.log(900,7000),50)
+  s.mode='Fixed';s.chaos=d.int(0,60);s.harmony=100;s.octave=3;s.ellipse=0
+}
+// The chords of a pattern or of two lines, as voicings: thirds stacked on each step of the scale.
+const chordsV2=(s:Score):Voicing[]=>s.progression!.map(step=>{
+  const scale=scales[s.scale],at=(n:number)=>scale[n%scale.length]+12*Math.floor(n/scale.length),root=(s.root+at(step))%12
+  return {root,tones:[0,2,4].map(n=>at(step+n)-at(step)),label:keys[root]}
+})
+function mixV2(s:Score,d:Draw){
+  drawMix(s,d)
+  s.notesLevel=d.int(100,150);s.bass=d.int(35,75);s.pad=d.int(20,55)
+  s.resonance=d.int(15,75);s.feedback=d.int(0,50);s.delay=d.int(0,45)
+}
+function looksV2(s:Score,d:Draw,notes:number){
+  s.palette=d.pick(Object.keys(palettes).slice(0,7))
+  s.trail=d.int(10,90);s.glow=d.int(15,85);s.links=d.int(0,80);s.stars=d.int(0,70)
+  const layout=d.pick(pitchLayouts.slice(0,2))
+  if(layout!=='Low inside')s.pitchLayout=layout
+  if(d.chance(.4))s.chains=true
+  s.currentDepth=d.int(0,80);s.currentPeriod=d.int(20,120);s.cueSeconds=d.int(0,8)/2
+  const kind=d.pick(['Sway','Turn','Tumble',undefined] as const),amount=d.int(25,75),speed=d.int(20,60)
+  if(kind)s.motion={kind,amount,speed}
+  const behind=d.pick(['Chord light','Chord light','Tide','Tide','Echo',undefined] as const)
+  // Echo draws the figure several times over: only a light one.
+  if(behind)s.backdrop=behind==='Echo'&&(notes>24||s.stack||heavyViews.includes(s.view??'Orbits'))?'Tide':behind
+  const swell=d.pick(['Soft','Soft','Deep',undefined,undefined] as const),fade=d.pick([4,8,8,14] as const)
+  if(swell){s.chordSwell=swell;s.swellFade=fade}
+}
+// Each voice's level, pan and instrument, lowest voice first.
+function paintV2(d:Draw,turns:number[],phases:number[],degrees?:number[]):Layer[]{
+  const sounding=d.pick(['Inherit','Bands','Bands','Each'] as const),bands=Array.from({length:d.int(2,4)},()=>d.pick(randomV2Instruments)),panning=d.pick(['Spread','Spread','Alternate','Any'] as const),n=turns.length
+  const stepping=d.chance(.25),steps=Array.from({length:d.int(3,8)},(_,k)=>k&&d.chance(.25)?{rest:true}:{velocity:d.int(60,115)})
+  return turns.map((t,i)=>({...v8Voice(t,degrees?.[i]),phase:phases[i],volume:Math.max(40,d.int(48,72)-Math.round(12*i/n)),
+    pan:panning==='Spread'?Math.round(60*Math.sin((i+1)*2.39996))||0:panning==='Any'?d.int(-70,70):(i%2?1:-1)*d.int(15,70),
+    sound:sounding==='Inherit'?'Inherit':sounding==='Bands'?bands[Math.floor(i*bands.length/n)]:d.pick(randomV2Instruments),...stepping?{steps:structuredClone(steps)}:{}}))
+}
+const bassV2=(d:Draw,turns:number,conducts:boolean):Layer=>{
+  const dynamics=d.pick(['Steady',...bassDynamicsModes.slice(0,2)] as const)
+  return {...v8Bass,sound:d.pick(['Warm Bass','Warm Bass','Low Strings','Soft Pad','Grand Piano'] as const),turns,...conducts?{changesChord:true}:{},...dynamics!=='Steady'?{bassDynamics:dynamics}:{}}
+}
+// Shapes, octaves and voices in turn until every note is clear; a scale that cannot give that gives way to the next.
+function fitV2(s:Score,d:Draw,wanted:number,least:number){
+  const shape=d.pick(randomV2Shapes),from=randomV2Scales.indexOf(s.scale),octaves=d.chance(.5)?[3,2]:[2,3]
+  s.sweepOrder='Rising'
+  // The drawn chords first, then the home chord alone, which some scale always clears.
+  for(let k=0;k<2*randomV2Scales.length;k++){
+    if(k===randomV2Scales.length)s.progression=[0]
+    s.scale=randomV2Scales[(from+k)%randomV2Scales.length]
+    const steps=scales[s.scale].length,progression=s.progression!.map(n=>n%steps),plain=s.scale==='Blues'||s.scale==='Diminished'
+    // Seventh chords of these two scales are rough: they keep to five notes.
+    for(const melodyShape of plain?['Pentatonic'] as const:[shape,shape==='Pentatonic'?'Chord arpeggio':'Pentatonic'] as const)for(let n=wanted;n>=least;n--)for(const octave of octaves)
+      if(v8Clean(v8Heard({...s,progression,melodyShape},n,octave))){Object.assign(s,{progression,melodyShape,octave});return n}
+  }
+}
+function voicesV2(s:Score,seed:number,most:number,rhythm?:RandomRhythm,view?:Geometry):Score{
+  const d=randomStream(seed,parts.rhythm),paint=randomStream(seed,parts.layers),kept=rhythm?.turns.map((t,i)=>({t,phase:rhythm.phases[i]})).sort((a,b)=>b.t-a.t)
+  const trigger=d.pick(randomV2Triggers),drawnView=d.pick(randomV2Views),wanted=d.log(...randomV2Voices)
+  s.view=rhythm?.view??view??drawnView
+  const low=kept?.pop(),n=kept?fitV2(s,d,kept.length,kept.length)??kept.length:fitV2(s,d,Math.min(wanted,most-1),Math.min(12,most-1))!
+  if(kept&&low){
+    s.bpm=rhythm!.bpm
+    if(rhythm!.seconds!==undefined)s.seconds=rhythm!.seconds;else s.cycle=rhythm!.cycle!
+    const cycle=s.seconds??s.cycle*60/s.bpm
+    s.chordSpan=Math.max(1/64,1/Math.max(1,Math.floor(cycle/60)))
+    s.count=n+1;s.layers=v8Pad([{...bassV2(paint,low.t,false),phase:low.phase},...paintV2(paint,kept.map(v=>v.t),kept.map(v=>v.phase))])
+    s.melodyShape??='Chord arpeggio'
+    return s
+  }
+  const points=d.int(1,3),turned=d.int(0,359),swings=v6Swings(s.view),figure=d.int(5,60),targets=d.pick([[0],[50],[0,50]])
+  // Farey's voices meet at its own marks.
+  if(s.view!=='Farey'){
+    if(trigger==='Custom'&&roundViews.includes(s.view)){Object.assign(s,withPoints(s,points));Object.assign(s,rotatePoints(s,turned))}
+    else if(trigger==='Geometry'){s.trigger=trigger;s.targets={[s.view]:targets}}
+    else if(trigger==='View'&&(s.view==='Pendulums'||s.view==='Strings')){s.trigger=trigger;s.figure=s.view==='Strings'?{bow:figure}:{bell:figure}}
+  }
+  const per=swings*(s.trigger==='Custom'?points:s.trigger==='Geometry'?targets.length:1)
+  s.bpm=60;s.seconds=d.log(240,1500)
+  const conductor=v8Conduct(s,per,d.int(60,120)),cycle=s.seconds
+  const style=d.pick(['Run','Run','Skips','Any','Two paces','Round'] as const),rate=.8+1.5*d.u(),mean=rate*cycle/per/n
+  let turns=v8Run(n,mean,style==='Skips'?2:1)
+  if(style==='Any'){
+    const least=Math.max(2,Math.round(mean*.5)),top=Math.max(least+n+2,Math.round(1.5*mean)),set=new Set<number>()
+    while(set.size<n)set.add(d.int(least,top))
+    turns=[...set].sort((a,b)=>b-a)
+  }else if(style==='Round')turns=Array(n).fill(Math.max(2,Math.round(mean)))
+  else if(style==='Two paces')turns=[...v8Run(Math.ceil(n/2),mean*1.4),...v8Run(Math.floor(n/2),mean*.6)].sort((a,b)=>b-a)
+  // Arms: the run cut into bands set round the figure. A round always is one, a voice to an arm.
+  const arms=d.chance(.4)?d.int(2,5):1,spread=turns.map((_,i)=>style==='Round'?Math.round(3600*i/n)/10:Math.round(3600*Math.floor(i*arms/n)/arms)/10)
+  s.count=n+1
+  s.layers=v8Pad([bassV2(paint,conductor,per===swings),...paintV2(paint,turns,spread)])
+  const grid=d.pick([4,8,16]),swing=d.int(5,30)
+  if(d.chance(.15)){s.grid=1/grid;if(d.chance(.4))s.swing=swing}
+  const loose=d.int(5,30)
+  if(d.chance(.25))for(const l of s.layers.slice(1,s.count))l.humanize=loose
+  v8Release(s,[conductor,...turns],per)
+  return s
+}
+// A line of voices on a view of its own, on the notes of the row above the scene's own.
+function lineV2(s:Score,seed:number,row:number[],room:number,title:string,small:boolean){
+  const d=randomStream(seed,parts.stack),high=v8Reach(row).slice(0,Math.min(room,d.int(6,12)))
+  if(high.length<6)return
+  const view=d.pick(randomV2Views.filter(v=>v!==s.view&&!heavyViews.includes(v))),sw=v6Swings(view),size=small?.5:d.int(40,60)/100
+  const turns=v8Run(high.length,(.4+.4*d.u())*s.seconds!/sw/high.length),own=d.pick(randomV2Instruments)
+  const layer=v8Line(s,title,high,view,turns,{bass:own,low:own,arp:own,mid:own,high:own},{sx:size,sy:size})
+  layer.level=d.int(60,85)
+  if(!small&&d.chance(.4)){s.stack=[{...artOrigin,x:-.5,sx:.5,sy:.5},{...layer,x:.5,sx:.5,sy:.5}]}
+  else s.stack=[{...artOrigin},layer]
+}
+function linesV2(s:Score,seed:number,most:number):Score|undefined{
+  const d=randomStream(seed,parts.rhythm),paint=randomStream(seed,parts.layers)
+  s.chaos=0
+  const row=v8Row(s,chordsV2(s),true),low=row.filter(k=>k<=11).slice(0,d.int(6,9))
+  if(low.length<5||v8Reach(row.slice(low.length)).length<7)return
+  s.view=d.pick(randomV2Views.filter(v=>!heavyViews.includes(v)))
+  const sw=v6Swings(s.view)
+  s.bpm=60;s.seconds=d.log(300,1500)
+  const conductor=v8Conduct(s,sw,d.int(60,120)),turns=v8Run(low.length,(.6+.6*d.u())*s.seconds/sw/low.length,d.chance(.3)?2:1)
+  s.count=low.length+1
+  s.layers=v8Pad([bassV2(paint,conductor,true),...paintV2(paint,turns,turns.map(()=>0),low)])
+  lineV2(s,seed,row.slice(low.length),most-s.count,'Upper line',false)
+  v8Release(s,[conductor,...turns],sw)
+  return s
+}
+function patternV2(s:Score,seed:number,most:number):Score|undefined{
+  const d=randomStream(seed,parts.pattern),row=v8Row(Object.assign(s,{chaos:0}),chordsV2(s)),copies=d.int(2,4),inner=d.chance(.35)
+  const picks=inner?row.slice(0,Math.max(6,row.length-6)):row,notes=Math.min(picks.length,Math.floor((most-(inner?12:0))/copies),d.int(6,18))
+  if(notes<4||notes*copies<12)return
+  const motif=picks.slice(0,notes).map(k=>k+1),down=d.chance(.3),laps=d.int(6,30),walking=d.chance(.35)
+  if(down)motif.reverse()
+  const lead=walking?0:Math.min(25000,Math.round((notes-1)*d.int(1,2)/laps*10000))
+  const lap=Math.max(16,Math.min(90,Math.round(notes*copies*(1+lead/20000)/(.9+1.2*d.u())))),path=d.pick(randomV2Paths)
+  const sounding=d.pick(randomV2Instruments)
+  s.ensemble={...ensembleDefaults,notes,groups:1,copies,lap,drift:0,noteDrift:lead,path,sides:d.int(3,8),motion:'Forward',twist:d.chance(.3)?d.int(-90,90):0,depth:d.int(20,90),
+    order:'Custom',motif,clock:'Timer',interval:lap*Math.ceil(d.int(42,90)/lap),group:1,copy:1,slot:notes,texture:d.pick(textures.slice(0,2)),strikeLine:'Straight',spacing:d.pick([25,50,75,100]),
+    parting:{lead:walking?'Evenly':d.pick(['Evenly','Low notes first','High notes first'] as const),by:d.int(1,3),laps},groupLayers:{0:{sound:sounding,volume:d.int(55,75)}}}
+  s.bpm=60;s.seconds=lap*laps;s.view='Orbits'
+  if(inner)lineV2(s,seed,row.slice(notes),most-notes*copies,'Line inside',true)
+  else if(d.chance(.5))s.camera={yaw:d.int(-180,180),pitch:d.int(-70,70),zoom:d.int(70,140)}
+  return s
+}
+export function randomV2(seed:number,volume:number,options:RandomOptions={}):Score{
+  const most=Math.max(8,Math.min(maxVoices,options.most??maxVoices)),chosen=randomStream(seed,parts.arrangement).u()
+  const plain=()=>{
+    const s:Score={...makeScore('Random #'+seed),volume,seed}
+    musicV2(s,randomStream(seed,parts.music))
+    if(options.key!==undefined)s.root=options.key
+    return s
+  }
+  // Two lines need a figure of their own each, so a kept look draws voices or a pattern.
+  const free=!options.rhythm&&!options.look
+  const s=(options.rhythm||chosen<.45?undefined:chosen<.75||!free?patternV2(plain(),seed,most):linesV2(plain(),seed,most)??patternV2(plain(),seed,most))??voicesV2(plain(),seed,most,options.rhythm,options.look?.view)
+  mixV2(s,randomStream(seed,parts.mix))
+  looksV2(s,randomStream(seed,parts.visuals),randomSize(s))
+  if(options.sound)keepSound(s,options.sound)
+  if(options.look){Object.assign(s,applyLook(s,options.look));s.ellipse=0}
+  return finishRandom(s,2,most,options)
+}
+// The version and the options a scene stores.
+function finishRandom(s:Score,version:RandomVersion,most:number,options:RandomOptions):Score{
   const stored:RandomOptions={}
   if(most<maxVoices)stored.most=most
   for(const k of ['key','sound','look','rhythm'] as const)if(options[k]!==undefined)(stored as Record<string,unknown>)[k]=options[k]
-  return Object.assign(s,{randomVersion:latestRandom},Object.keys(stored).length?{randomOptions:stored}:{})
+  return Object.assign(s,{randomVersion:version},Object.keys(stored).length?{randomOptions:stored}:{})
 }
 export function recallRandom(seed:number,volume:number,version:RandomVersion=latestRandom,options?:RandomOptions):Score{
-  void version
-  return randomV1(seed,volume,options)
+  return version===1?randomV1(seed,volume,options):randomV2(seed,volume,options)
 }

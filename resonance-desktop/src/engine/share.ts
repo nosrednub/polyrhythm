@@ -109,11 +109,11 @@ function readScene(q:URLSearchParams):{link:Link}|{error:string}{
   catch{return {error:'Link not opened: its scene is damaged or cut short.'}}
 }
 // A number or a link typed or pasted into Open discovery: "12345", "12345 v3",
-// "#12345 · v4", a full share address or just its ?query.
+// "#12345 · v4", "Random 12345 r1", a full share address or just its ?query.
 export function readTyped(text:string,version:DiscoveryVersion):{link:Link}|{error:string}{
   const typed=text.trim()
-  const random=typed.match(/^random\s*#?\s*(\d{1,6})$/i)
-  if(random)return readLink('?r='+random[1]+'&rv='+latestRandom)!
+  const random=typed.match(/^random\s*#?\s*(\d{1,6})(?:\s*[·,/]?\s*r(\d{1,4}))?$/i)
+  if(random)return readLink('?r='+random[1]+'&rv='+(random[2]??latestRandom))!
   const plain=typed.match(/^#?\s*(\d{1,5})(?:\s*[·,/]?\s*v(\d{1,4}))?$/i)
   if(plain)return readLink('?d='+plain[1]+'&v='+(plain[2]??version))!
   let search=typed.startsWith('?')?typed:'',hash=typed.startsWith('#')?typed:''
@@ -231,7 +231,7 @@ export function shareInfo(score:Score,page:string):ShareInfo{
   const url=urlFor(link,page),title=linkTitle(link)
   if(link.kind==='preset')return {url,title,note:'Opens the built-in composition '+link.name+'.'}
   if(link.kind==='random')return {url,title,note:'Opens this exact random scene'+(link.options?', kept parts included':'')+', at the listener’s own volume. '+
-    'Anyone can also type Random '+link.seed+' into Open discovery'+(link.options?' for the plain draw.':'.')}
+    'Anyone can also type Random '+link.seed+' r'+link.version+' into Open discovery'+(link.options?' for the plain draw.':'.')}
   if(link.kind!=='discovery')return wholeScene(score,page)
   const typed='Anyone can also type '+link.seed+' with v'+link.version+' into Open discovery.'
   return {url,title,note:'Opens this exact scene'+(link.options?', shuffle options included':'')+', at the listener’s own volume. '+
@@ -250,7 +250,7 @@ function wholeScene(score:Score,page:string,from?:Link):ShareInfo{
   catch(e){return {title,note:'This scene '+((e as Error).message==='too long'?'is too long for a link. ':'has no link. ')+backupNote}}
   const n=url.length.toLocaleString('en-US'),long=url.length>sceneLinkLimit
   const plain=from?.kind==='discovery'?' For the scene as first shuffled, type '+from.seed+' with v'+from.version+' into Open discovery.':
-    from?.kind==='random'?' For the scene as first drawn, type Random '+from.seed+' into Open discovery.':''
+    from?.kind==='random'?' For the scene as first drawn, type Random '+from.seed+' r'+from.version+' into Open discovery.':''
   return {url,title,whole:true,long,note:(long?'This link is very long ('+n+' characters), and some apps cut long links. If it does not open: '+backupNote[0].toLowerCase()+backupNote.slice(1)+' ':'')+
     'This link carries the whole scene ('+n+' characters), sounds included, and opens it at the listener’s own volume.'+plain}
 }

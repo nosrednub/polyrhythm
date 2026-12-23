@@ -1,10 +1,10 @@
 // Shuffle options: what the next shuffle may be (mood, arrangement, notes)
 // and what it keeps from the open scene (key, sound, look, rhythm). Every
-// choice becomes a Discovery v7 option, stored on the new scene, so its
+// choice becomes a Discovery v8 option, stored on the new scene, so its
 // number and options rebuild it exactly (recallDiscovery). With the
-// defaults a shuffle passes no options at all: a plain v7 number.
+// defaults a shuffle passes no options at all: a plain v8 number.
 import {artLayers,artOrigin,maxArtLayers,type ArtLayer} from './art.ts'
-import {discoveryV7,moods,progressionBank,rhythmOf,v4Notes,v7Rings,type DiscoveryRequest,type Mood} from './discovery.ts'
+import {discoveryV8,moods,progressionBank,rhythmOf,v4Notes,v7Rings,type DiscoveryRequest,type Mood} from './discovery.ts'
 import {maxRings,minRings,ringFamilyOf} from './iris.ts'
 import {maxPens,ratioSets} from './pendulum.ts'
 import {population} from './ensemble.ts'
@@ -12,7 +12,7 @@ import {bandOf,bandSound,lookOf,soundOf,validLook,validSound} from './kits.ts'
 import {validateScore} from './library.ts'
 import {laneGroup,voicedPitch,type Score,type Voicing} from './score.ts'
 import {detectDevice,voiceCap} from './audio.ts'
-import {randomV1,validRandomRhythm,type RandomOptions,type RandomRhythm} from './randomize.ts'
+import {randomV2,validRandomRhythm,type RandomOptions,type RandomRhythm} from './randomize.ts'
 import {turns as turnsAt} from './rhythm.ts'
 import {maxVoices} from './score.ts'
 
@@ -109,7 +109,7 @@ export function likeRequest(current:Score,settings:ShuffleSettings):DiscoveryReq
 export function buildShuffle(seed:number,volume:number,request:DiscoveryRequest){
   const build=(r:DiscoveryRequest)=>{
     try{
-      const scene=discoveryV7(seed,volume,r)
+      const scene=discoveryV8(seed,volume,r)
       validateScore(JSON.parse(JSON.stringify(scene)))
       return scene
     }catch{return undefined}
@@ -126,7 +126,7 @@ export function buildShuffle(seed:number,volume:number,request:DiscoveryRequest)
   }
   const scene=build(without(present.flatMap(([,keys])=>keys)))
   if(scene)return {scene,dropped:present.map(([name])=>name)}
-  return {scene:discoveryV7(seed,volume),dropped:['options']}
+  return {scene:discoveryV8(seed,volume),dropped:['options']}
 }
 export const randomSeed=()=>Math.floor(Math.random()*100000)
 
@@ -193,7 +193,7 @@ export function fitPhrase(content:Score,master:Score):Score{
       const y=voicedPitch(octave,v,last)
       return x-y>1&&!(y<60&&x-y<3)
     }))picks.push(k)
-    // A v5, v6 or v7 phrase rises from its lowest step; older phrases fall.
+    // A v5 to v8 phrase rises from its lowest step; older phrases fall.
     const rising=(content.discoveryVersion??0)>=5
     motif=(rising?picks.slice(0,p.notes):picks.slice(0,p.notes).reverse()).map(k=>k+1)
   }else motif=Array.from({length:Math.min(p.notes,8)},(_,n)=>Math.min(p.notes,8)-n)
@@ -244,7 +244,7 @@ export function randomRequest(settings:ShuffleSettings,current:Score,most=mostNo
 export function buildRandom(seed:number,volume:number,options:RandomOptions){
   const build=(o:RandomOptions)=>{
     try{
-      const scene=randomV1(seed,volume,o)
+      const scene=randomV2(seed,volume,o)
       validateScore(JSON.parse(JSON.stringify(scene)))
       return scene
     }catch{return undefined}
@@ -260,5 +260,5 @@ export function buildRandom(seed:number,volume:number,options:RandomOptions){
     const scene=build(rest)
     if(scene)return {scene,dropped}
   }
-  return {scene:randomV1(seed,volume,options.most?{most:options.most}:{}),dropped}
+  return {scene:randomV2(seed,volume,options.most?{most:options.most}:{}),dropped}
 }

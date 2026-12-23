@@ -57,7 +57,7 @@ export function ShufflePanel({settings,change,score,layers,shuffle,more,addLayer
       {keep('Keep look',settings.keepLook,v=>({keepLook:v}),'View, palette, light')}
       {keep('Keep rhythm',settings.keepRhythm,v=>({keepRhythm:v}),rhythm?'Speeds and cycle; voices only':'Needs a voices scene timed in seconds')}
     </div>
-    <p className="randomNote">Randomize, beside Shuffle, keeps these too. It draws every other setting at random and is not checked for calm.</p>
+    <p className="randomNote">Randomize, beside Shuffle, keeps these too. It draws every other setting by chance, from a wider range than Shuffle.</p>
     <div className="row shuffleActions">
       <button className="accent" data-tool="Shuffle now" onClick={shuffle}>Shuffle now</button>
       <button data-tool="More like this" onClick={more}>More like this</button>

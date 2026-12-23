@@ -4,9 +4,9 @@
 import {everyView,validLook,validSound,type LookKit,type SoundKit} from './kits.ts'
 import {maxVoices,type Geometry} from './score.ts'
 
-export const randomVersions=[1] as const
+export const randomVersions=[2,1] as const
 export type RandomVersion=typeof randomVersions[number]
-export const latestRandom:RandomVersion=1
+export const latestRandom:RandomVersion=2
 // Seeds 0–999999: six digits, so a random scene's name and link stay short.
 export const randomSeeds=1000000
 export const newRandomSeed=()=>Math.floor(Math.random()*randomSeeds)

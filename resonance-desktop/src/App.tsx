@@ -433,14 +433,14 @@ export default function App(){
     if(!kit)return later(loadShuffle,'moreLikeThis')
     shuffleWith(kit,kit.likeRequest(score,settings(kit)))
   }
-  // Randomize: a scene drawn from every setting, with Shuffle options' Keep toggles. Never checked for calm.
+  // Randomize: a scene drawn from a wide range of every setting, with Shuffle options' Keep toggles.
   function randomize(){
     const kit=loadShuffle.now()
     if(!kit)return later(loadShuffle,'randomize')
     const {options,lost}=kit.randomRequest(settings(kit),score)
     const {scene,dropped}=kit.buildRandom(newRandomSeed(),score.volume,options)
     openScene(scene)
-    say('Loaded '+scene.name+' · Random: not checked for calm'+[...lost,...dropped.map(d=>'could not keep '+d)].map(n=>' · '+n).join(''))
+    say('Loaded '+scene.name+' · Random: drawn by chance'+[...lost,...dropped.map(d=>'could not keep '+d)].map(n=>' · '+n).join(''))
   }
   const randomizer=useRef(randomize)
   randomizer.current=randomize

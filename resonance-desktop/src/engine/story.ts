@@ -168,6 +168,7 @@ function structure(s:Score){
   if(s.conversation)return capital(count(s.conversation.rings.length,'ring'))+' turn at their own pace, and a voice sings when '+count(s.conversation.agree,'ring')+' or more line up.'
   if(s.harmonograph)return capital(count(s.harmonograph.pens,'pen'))+(s.harmonograph.pens===1?' draws':' draw')+' on swinging pendulums, a new drawing every '+span(s.harmonograph.period)+'.'
   const on=n>1?' It is the main one of '+n+' shapes.':''
+  if(s.ensemble?.parting&&s.ensemble.groups===1)return 'A phrase of '+count(s.ensemble.notes,'note')+' runs round one path, '+count(s.ensemble.copies,'copy','copies')+' of each note. The copies part, and are one again after '+s.ensemble.parting.laps+' laps of '+span(s.ensemble.lap)+' at normal speed.'+on
   if(s.ensemble)return capital(count(s.ensemble.groups,'group'))+' of '+count(s.ensemble.notes,'note')+' '+(s.ensemble.groups===1?'runs':'run')+' round one path, a lap every '+span(s.ensemble.lap)+' at normal speed.'+on
   const t=voicesOf(s),lo=Math.min(...t),hi=Math.max(...t),whole=t.every(Number.isInteger)
   return capital(count(s.count,'voice'))+' '+(whole&&lo<hi?(s.count===1?'turns ':'turn ')+lo+' to '+hi+' times a cycle':'keep their own speeds')+' on '+(s.view??'Orbits')+(meet?', and all come together every '+span(meet)+'.':'. They come close, but have no single moment when all meet.')+on
@@ -177,7 +178,9 @@ function harmony(s:Score){
   return n>1?'The harmony has '+count(n,'chord')+', '+(s.ensemble?.clock==='Hold'?'and holds the first.':'one every '+span(seconds(s,chordLength(s)))+(n<=8?': '+chordNames(s)+'.':'.')):'It stays on one harmony, '+keys[s.root%12]+' '+s.scale+', the whole time.'
 }
 function origin(s:Score){
-  return s.randomVersion?'Randomize drew every setting of this scene by chance. Nobody checked it, so enjoy what works and change the rest.':
+  return s.randomVersion===2?'Randomize drew the settings of this scene by chance, from a wide range. Its rules: every voice looks for a note of its own, chords take their time, and the strikes leave room.':
+    s.discoveryVersion===8?'Shuffle built this scene from the number '+s.seed+'. Its rules give each voice a note of its own, keep the strikes calm, and let the bass lead the chords.':
+    s.randomVersion?'Randomize drew every setting of this scene by chance. Nobody checked it, so enjoy what works and change the rest.':
     s.discoveryVersion?'Shuffle built this scene from the number '+s.seed+'. Its rules choose voices that are related, notes that rise from the inside out, and chords led by the bass.':
     'This scene is your own, so its reason is yours too. Here is what the settings say about it.'
 }
@@ -185,6 +188,7 @@ function halfway(s:Score){
   if(s.conversation)return 'Each note is chosen from the ones that fit the chord and what was just sung.'
   if(s.harmonograph)return 'Each pen rings a low bell and a high one, loud as it swings out and softer as it settles.'
   if(s.piece)return 'Learn the bass first. It is the part that comes back.'
+  if(s.ensemble?.parting&&s.ensemble.groups===1)return 'At a reunion every note sounds as one. Then follow a single note, and hear its copies move apart.'
   if(s.ensemble)return 'Follow the phrase through one group, then listen for the others repeating it.'
   // Counted from the strikes themselves: some views strike twice a turn, and steps, phases and Start move them.
   const period=meeting(s)&&alignClock(s,0).period,mid=period*1.5,quiet=s.layers.some((l,i)=>i<s.count&&(l.muted||l.solo))
@@ -214,6 +218,7 @@ export function storyOf(s:Score):SceneStory{
   }
   return {kind:'made',line:every(structure(s)),why:[origin(s),every(harmony(s))],listen:halfway(s),
     watch:s.piece?'Every note of the piece leaves its mark as it plays.':s.conversation?'Each note adds a seed to the flower round the rings.':s.harmonograph?'The lines draw in toward the centre as the swing dies away.':
+      s.ensemble?.parting&&s.ensemble.groups===1?'The copies start on top of one another, spread along the path, and close up again.':
       s.ensemble?'Each group keeps the shape of its phrase while the copies slide past each other.':watch[s.view??'Orbits'],tries:suggestions(s)}
 }
 // Whether the scene already has a try's change, and the settings to put back when it goes.

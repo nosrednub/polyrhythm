@@ -78,7 +78,7 @@ export function validateScore(s:Score):Score{
   check(s.armLengths===undefined||s.armLengths==='Golden')
   check(s.seedSpirals===undefined||typeof s.seedSpirals==='boolean')
   check(s.melodyShape===undefined||melodyShapes.includes(s.melodyShape))
-  check(s.discoveryVersion===undefined||[1,2,3,4,5,6,7].includes(s.discoveryVersion))
+  check(s.discoveryVersion===undefined||[1,2,3,4,5,6,7,8].includes(s.discoveryVersion))
   check(s.cleanLadder===undefined||typeof s.cleanLadder==='boolean')
   // Randomize (randomize.ts): its version and stored options, which reach the generator from links.
   check(s.randomVersion===undefined||(randomVersions as readonly number[]).includes(s.randomVersion))
@@ -90,23 +90,23 @@ export function validateScore(s:Score):Score{
     ladderGroupKinds.includes(g.kind)&&(g.above===undefined||typeof g.above==='boolean')&&(g.copy===undefined||g.copy===true)&&
     Object.keys(g).every(k=>['size','floor','top','kind','above','copy'].includes(k))))
   check(s.ladder===undefined||Number.isInteger(s.ladder)&&valid(s.ladder,2,maxVoices))
-  const o=s.discoveryOptions,int=(n:unknown,min:number,max:number)=>Number.isInteger(n)&&valid(n,min,max)
+  const o=s.discoveryOptions,version=s.discoveryVersion??0,int=(n:unknown,min:number,max:number)=>Number.isInteger(n)&&valid(n,min,max)
   if(o!==undefined){
-    check(o&&typeof o==='object'&&(s.discoveryVersion===3||s.discoveryVersion===4||s.discoveryVersion===5||s.discoveryVersion===6||s.discoveryVersion===7)&&Object.keys(o).every(k=>['mood','arrangement','notes','key','rhythm','sound','look','conversation','harmonograph'].includes(k)))
+    check(o&&typeof o==='object'&&version>=3&&Object.keys(o).every(k=>['mood','arrangement','notes','key','rhythm','sound','look','conversation','harmonograph'].includes(k)))
     check(o.mood===undefined||moods.includes(o.mood))
     check(o.arrangement===undefined||['Voices','Patterns'].includes(o.arrangement))
     check(o.notes===undefined||Array.isArray(o.notes)&&o.notes.length===2&&int(o.notes[0],2,maxVoices)&&int(o.notes[1],o.notes[0],maxVoices))
     check(o.key===undefined||int(o.key,0,11))
-    // More like this from a Conversation or a Harmonograph (v7 only): bands of whole numbers, low to high.
+    // More like this from a Conversation or a Harmonograph (from v7): bands of whole numbers, low to high.
     const band=(b:unknown,min:number,max:number)=>b===undefined||Array.isArray(b)&&b.length===2&&int(b[0],min,max)&&int(b[1],b[0],max)
-    const like=(v:unknown,fields:string[])=>!!v&&typeof v==='object'&&!Array.isArray(v)&&s.discoveryVersion===7&&Object.keys(v).every(k=>fields.includes(k))
+    const like=(v:unknown,fields:string[])=>!!v&&typeof v==='object'&&!Array.isArray(v)&&version>=7&&Object.keys(v).every(k=>fields.includes(k))
     const talk=o.conversation,pens=o.harmonograph
     check(talk===undefined||like(talk,['family','rings','agree','canons'])&&pens===undefined&&(talk.family===undefined||ringFamilies.includes(talk.family))&&
       band(talk.rings,minRings,maxRings)&&band(talk.agree,2,maxRings)&&band(talk.canons,0,4))
     check(pens===undefined||like(pens,['pens','ratios'])&&band(pens.pens,1,maxPens)&&(pens.ratios===undefined||ratioSets.some(r=>r.name===pens.ratios)))
     const r=o.rhythm
-    // A v5, v6 or v7 rhythm may also carry its starting angles and group sizes (structureOf).
-    const structured=(s.discoveryVersion===5||s.discoveryVersion===6||s.discoveryVersion===7)&&r&&typeof r==='object'&&('phases' in r||'groups' in r)
+    // From v5 a rhythm may also carry its starting angles and group sizes (structureOf).
+    const structured=version>=5&&r&&typeof r==='object'&&('phases' in r||'groups' in r)
     if(structured)check(Object.keys(r).length===6&&Array.isArray(r.phases)&&r.phases.length===r.turns?.length&&r.phases.every(p=>valid(p,0,360))&&
       Array.isArray(r.groups)&&r.groups.length>=2&&r.groups.every(n=>int(n,1,30))&&r.groups.reduce((a,n)=>a+n,0)===r.turns.length)
     check(r===undefined||r&&typeof r==='object'&&Object.keys(r).length===(structured?6:4)&&everyView.includes(r.view)&&
@@ -114,8 +114,8 @@ export function validateScore(s:Score):Score{
   }
   check(valid(s.seed,0,1e9)&&valid(s.root,0,11)&&valid(s.octave,1,6)&&valid(s.attack,1,5000)&&valid(s.release,1,20000))
   for(const v of [s.volume,s.harmony,s.chaos,s.ellipse,s.trail,s.glow,s.links,s.space,s.delay])check(valid(v))
-  // Keep sound and Keep look kits (kits.ts): v4 to v7 only.
-  if(o?.sound!==undefined||o?.look!==undefined)check((s.discoveryVersion===4||s.discoveryVersion===5||s.discoveryVersion===6||s.discoveryVersion===7)&&(o.sound===undefined||validSound(o.sound))&&(o.look===undefined||validLook(o.look)))
+  // Keep sound and Keep look kits (kits.ts): from v4.
+  if(o?.sound!==undefined||o?.look!==undefined)check(version>=4&&(o.sound===undefined||validSound(o.sound))&&(o.look===undefined||validLook(o.look)))
   if(s.stack!==undefined){
     check(Array.isArray(s.stack)&&s.stack.length>=1&&s.stack.length<=maxArtLayers)
     const ids=new Set<number>()

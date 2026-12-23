@@ -110,8 +110,19 @@ export function applySound(s:Score,kit:SoundKit):Score{
       const x=kitPick(kit,bandOf(groups[laneGroup(groups,i).group]))
       return x?{...l,sound:x}:l
     })
-  }
+  }else soundVoices(out,kit)
   return out
+}
+// Voices without voice groups take a kit by register, in voice order: the bass only a bass, the rest in quarters, low to high.
+export function soundVoices(s:Score,kit:SoundKit){
+  const melody=s.layers.slice(0,s.count).map((l,i)=>({l,i})).filter(v=>v.l.role!=='Bass')
+  const order:Band[]=['low','arp','mid','high']
+  s.layers=s.layers.map((l,i)=>{
+    if(i>=s.count)return l
+    const band:Band=l.role==='Bass'?'bass':order[Math.min(3,Math.floor(melody.findIndex(v=>v.i===i)*4/Math.max(1,melody.length)))]
+    const x=kitPick(kit,band)
+    return x?{...l,sound:x}:l
+  })
 }
 export function applyLook(s:Score,kit:LookKit):Score{
   // The view is already in place: discoveryV4 takes it as an input.

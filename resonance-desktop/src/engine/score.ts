@@ -131,11 +131,11 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Pieces (piece.ts, pieces.ts): a fifth arrangement, a piece of slow piano music
   // with variations, played as written, or played live. savedPiece keeps it while another plays.
   piece?:Piece; savedPiece?:Piece
-  discoveryVersion?:1|2|3|4|5|6|7; ladder?:number; discoveryOptions?:import('./discovery.ts').DiscoveryOptions; slowdown?:number; currentDepth?:number; currentPeriod?:number
+  discoveryVersion?:1|2|3|4|5|6|7|8; ladder?:number; discoveryOptions?:import('./discovery.ts').DiscoveryOptions; slowdown?:number; currentDepth?:number; currentPeriod?:number
   // Randomize (randomize.ts): the generator version and the options it was
   // drawn with (device voice cap, kept key, sound, look or rhythm). Absent on
   // every other scene.
-  randomVersion?:1; randomOptions?:import('./randomize.ts').RandomOptions
+  randomVersion?:1|2; randomOptions?:import('./randomize.ts').RandomOptions
   savedProgression?:number[];progression?:number[]; chordSpan?:number; bass?:number; pad?:number
   overlay?:Instrument; blend?:number; feedback?:number; tone?:number; echoTime?:number
   targets?:Partial<Record<Geometry,number[]>>
