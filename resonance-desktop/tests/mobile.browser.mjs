@@ -232,8 +232,11 @@ test('a dial drags by touch without scrolling its panel, and the panel still scr
   const top=await inspector.evaluate(el=>el.scrollTop)
   const level=Number(await dial.getAttribute('aria-valuenow'))
   await drag(dial,0,-70)
-  assert.ok(Number(await dial.getAttribute('aria-valuenow'))>level,'dial value rose')
-  assert.equal((await score()).effectsLevel,Number(await dial.getAttribute('aria-valuenow')))
+  // The scene is stored as the finger moves; the dial is drawn a moment later.
+  await page.waitForFunction(level=>{
+    const shown=Number(document.querySelector('[role=slider][aria-label=Effects]').getAttribute('aria-valuenow'))
+    return shown>level&&shown===JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].effectsLevel
+  },level)
   assert.equal(await inspector.evaluate(el=>el.scrollTop),top,'panel did not scroll during the drag')
   const text=page.locator('aside .inspector p').first()
   const box=await text.boundingBox(),before=await inspector.evaluate(el=>el.scrollTop)
