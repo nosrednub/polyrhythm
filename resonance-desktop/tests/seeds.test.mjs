@@ -225,7 +225,8 @@ test('Seed spirals: settled seeds dim and the newest are brightest, a growth fro
     for(const l of lanes){
       const run=[];for(let q=l.seedFrom;q<l.seedFrom+l.seedCount;q++)if(st.shown[q]&&!st.old[q])run.push(lit[q])
       run.forEach((v,k)=>assert.ok(!k||v>=run[k-1]-1e-6,f+' '+run))
-      if(run.length>3)assert.ok(run.at(-1)>run[0]+.05,f+' '+run)
+      if(run.length)assert.ok(Math.abs(run.at(-1)-1)<1e-6,'each run\'s newest seed is brightest until the next falls')
+      if(run.length>3)assert.ok(run.at(-1)>run[0]+.2,f+' '+run)
     }
   }
   // Late in the cycle most of the head has settled; at the reunion all of it lights again.
@@ -268,6 +269,10 @@ test('Seed spirals: a strike lights its spiral from the struck seed outwards, th
   const struckSeeds=then.st.glows.filter(g=>!lanes[g.i].bass&&g.age<1).map(g=>g.index).sort((a,b)=>a-b)
   assert.deepEqual([meet.path[0],meet.path.at(-1)].sort((a,b)=>a-b),struckSeeds)
   assert.ok(meet.path.includes(meet.at))
+  // Only strikes on the same beat meet: over a whole cycle, the light runs between two voices
+  // only after the 8- and 34-turn voices meet halfway, never on a near miss.
+  for(const x of crossings({...s,trigger:'Top'},c*.01,c*.99))
+    if(at(x.beat+.05*spb).light.meets.length)assert.ok(x.beat>=c*.5-1e-6&&x.beat<c*.5+3*spb,String(x.beat/c))
   // Between meetings, none; at the reunion the whole head lights instead.
   assert.equal(at(c*.4+3.5*spb).light.meets.length,0)
   assert.equal(at(c+.1*spb).light.meets.length,0)

@@ -29,8 +29,9 @@ function seedSounds(s:Score,i:number,k:number){return s.layers[i].volume>0&&(!s.
 // within a fifth of a second, fading over a couple of seconds (the bloom). With hits (the
 // strikes the audio plays, plate.ts plateHits) the glow and the bloom follow the strikes under
 // every trigger; without them, each turn's play point.
-// since: for each seed shown, the share of the cycle since it was dropped (more than 1 for
-// last cycle's), which Seed spirals dims settled seeds by; age: seconds since the strike, and
+// since: for each seed shown, the share of the cycle since its run's next seed fell (0 for
+// each run's newest seed, about 1 or more for last cycle's), which Seed spirals dims settled
+// seeds by; age: seconds since the strike, and
 // force: how hard it was struck (0 to 1).
 export interface SeedGlow {i:number;index:number;glow:number;age:number;force:number}
 export interface SeedState {total:number;shown:Float32Array;old:Uint8Array;owner:Int16Array;since:Float32Array;glows:SeedGlow[];together:number;placed:number}
@@ -53,8 +54,10 @@ export function seedState(s:Score,b:number,lanes:Lane[],hits?:{i:number;beat:num
       // The first turn that drops seed q (more than one turn a seed past seedCap).
       const j=Math.ceil(q*N/C-1e-9),at=F+q
       owner[at]=i
-      if(j<=k){if(seedSounds(s,i,turn(j))){shown[at]=1;placed++;since[at]=(u-j)/N}}
-      else if(back>.004&&seedSounds(s,i,turn(j)-N)){shown[at]=back;old[at]=1;since[at]=(u+N-j)/N}
+      // When the run's next seed falls (the end of the run for its last seed).
+      const next=Math.ceil((q+1)*N/C-1e-9)
+      if(j<=k){if(seedSounds(s,i,turn(j))){shown[at]=1;placed++;since[at]=Math.max(0,u-next)/N}}
+      else if(back>.004&&seedSounds(s,i,turn(j)-N)){shown[at]=back;old[at]=1;since[at]=(u+N-next)/N}
     }
     if(hits||k<0||!seedSounds(s,i,turn(k))||!audible(s,i))continue
     const age=sec(u-k),force=Math.min(1,note(s,i,turn(k),b).velocity*s.layers[i].volume/65)
@@ -140,15 +143,15 @@ export function seedArm(total:number,n:number,lean:number){
   return [...inward.reverse(),n,...outward]
 }
 // How Seed spirals lights the head at a beat, from the seeds and strikes of seedState:
-// - lit: each seed's brightness. A seed is brightest as it is dropped and settles over a
-//   fourteenth of the cycle to a floor, so in every run the newest seeds, its growth front,
-//   read clearest and travel from the run's inner edge to its outer edge over the cycle. The
-//   bloom when the voices meet lifts the whole head again.
+// - lit: each seed's brightness. A seed stays brightest until its run's next seed falls, then
+//   settles over a fourteenth of the cycle to a floor, so in every run the newest seeds, its
+//   growth front, read clearest and travel from the run's inner edge to its outer edge over
+//   the cycle. The bloom when the voices meet lifts the whole head again.
 // - arms: each melody strike sends light along the spiral arm through its seed, out to the rim
 //   and in to the centre, quickest to fade on the fastest voices. Voices' arms lean in turn
 //   from the centre out, so neighbouring runs draw spirals crossing each way, as a sunflower's
 //   13 and 21 do.
-// - meets: when two melody voices strike together (between the reunions), their arms meet:
+// - meets: when two melody voices strike on the same beat (between the reunions), their arms meet:
 //   the second voice's arm leans the other way, and the light runs from each struck seed to
 //   the seed where the two spirals cross, which flares.
 // - waves: each bass strike sends a ring out from the centre to the rim, lifting the seeds it
@@ -187,12 +190,13 @@ export function seedLight(s:Score,lanes:Lane[],st:SeedState,detail=0):SeedLight{
     })
     arms.push({i:g.i,seeds,light})
   }
-  // Two melody voices that strike together: the light runs between them to where their spirals cross.
+  // Two melody voices that strike on the same beat: the light runs between them to where their
+  // spirals cross. Near misses are left to the glows.
   const meets:SeedMeet[]=[]
   if(st.together<=.01){
     const pairs:[SeedGlow,SeedGlow][]=[]
     for(let a=0;a<struck.length;a++)for(let c=a+1;c<struck.length;c++)
-      if(struck[a].age<3&&Math.abs(struck[a].age-struck[c].age)<.2)pairs.push(lanes[struck[a].i].seedFrom!<lanes[struck[c].i].seedFrom!?[struck[a],struck[c]]:[struck[c],struck[a]])
+      if(struck[a].age<3&&Math.abs(struck[a].age-struck[c].age)<.02)pairs.push(lanes[struck[a].i].seedFrom!<lanes[struck[c].i].seedFrom!?[struck[a],struck[c]]:[struck[c],struck[a]])
     for(const [x,y] of pairs.slice(0,detailCaps.seedMeets[detail])){
       const one=lean.get(x.i)!,A=seedArm(total,x.index,one),B=seedArm(total,y.index,1-one)
       const a0=A.indexOf(x.index),b0=B.indexOf(y.index),inA=new Map(A.map((m,k)=>[m,k]))
