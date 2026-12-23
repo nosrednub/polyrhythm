@@ -392,7 +392,7 @@ test('Recording what is played: a take keeps every note past the stage\'s cap, a
   assert.deepEqual(readSmf(takeFile(t)).notes,file.notes)
   clear()
 })
-test('Recording what is played: a take in time with the piece starts in its bar, an empty one is not kept, and a full one says so',()=>{
+test('Recording what is played: a take in time with the piece starts in its bar, an empty one is not kept, and a full one says so',t=>{
   clear()
   startTake(60,[3,4],0)
   liveOn(60,.5,5,7.5);liveOff(60,6);stopTake(8)
@@ -406,9 +406,15 @@ test('Recording what is played: a take in time with the piece starts in its bar,
   assert.equal(takes[1].notes.length,takeNoteCap)
   assert.match(takeSaid(),new RegExp('at most '+takeMinutes+' minutes or '+takeNoteCap+' notes'))
   assert.equal(readSmf(takeFile(takes[1])).notes.length,takeNoteCap)
+  // Twenty minutes, with the last key still down.
+  t.mock.timers.enable({apis:['setTimeout']})
+  startTake(60,[4,4],1000);liveOn(60,.5,1010)
+  t.mock.timers.tick(takeMinutes*60000)
+  assert.equal(takeNow(),undefined)
+  assert.equal(takes[2].notes[0].off,1000+takeMinutes*60)
   clear()
 })
-test('Held chords are named exactly or not at all, once the keys settle, and never flicker',()=>{
+test('Held chords are named exactly or not at all, once the keys settle, and never flicker',t=>{
   for(const [notes,name] of [[[53,57,60,62],'Dm7/F'],[[60,64,67],'C'],[[52,60,67],'C/E'],[[43,59,62,65],'G7'],[[38,57,61,66],'Dmaj7'],
     [[60,61,62],''],[[60,64,65,66],''],[[60,67],''],[[60],''],[[],'']])assert.equal(heldName(notes),name,notes.join())
   clear()
@@ -426,9 +432,11 @@ test('Held chords are named exactly or not at all, once the keys settle, and nev
   for(let j=0;j<20;j++){liveAllOff(20+j*.2);for(const m of j%2?[60,64,67]:[62,65,69])liveOn(m,.6,20+j*.2);step(20+j*.2,20+(j+1)*.2)}
   assert.ok(names.length>2&&names.every((n,j)=>j<2||n[1]-names[j-1][1]>.44))
   // The stage writes it in Perform, and only when asked elsewhere.
-  const now=performance.now()/1000
-  liveAllOff(now-2);for(const m of [60,64,67])liveOn(m,.6,now-1)
-  const wrote=piece=>{const texts=[];drawPieces(canvas({fillText:t=>texts.push(t)}),withPiece(ground,piece),1,300,900,700);return texts.includes('C')}
+  let now=40
+  t.mock.method(performance,'now',()=>now*1000)
+  liveAllOff(39);for(const m of [53,57,60])liveOn(m,.6,39)
+  const wrote=piece=>{const texts=[];drawPieces(canvas({fillText:x=>texts.push(x)}),withPiece(ground,piece),1,300,900,700);return texts.includes('F')}
+  wrote({path:'Perform'});now=41
   assert.deepEqual([{path:'Perform'},{path:'Perform',chordNames:false},{},{chordNames:true}].map(wrote),[true,false,false,true])
   assert.equal(validateScore(structuredClone(withPiece(ground,{chordNames:true}))).piece.chordNames,true)
   clear()

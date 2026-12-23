@@ -95,8 +95,8 @@ export function heldNameAt(now:number){
 }
 // Below the figure where the stage is tall (a phone) or the view is the Timeline, else in the clear corner at its lower left.
 function nameChord(c:CanvasRenderingContext2D,R:number,w:number,h:number,roll:boolean){
-  const {name,was,shown}=heldNameAt(performance.now()/1000),size=Math.max(18,Math.round(R*.085)),below=roll||h>w,x=below?0:-R*1.08,y=below?Math.min(R*1.22,h/2-size):R*.98
-  c.font='300 '+size+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=liveColour
+  const {name,was,shown}=heldNameAt(performance.now()/1000),size=Math.max(18,Math.round(R*.085)),below=roll||h>w,x=below?0:-R*1.1,y=below?Math.min(R*1.22,h/2-size):R*.98
+  c.font='300 '+size+'px system-ui,sans-serif';c.textAlign=below?'center':'left';c.textBaseline='middle';c.fillStyle=liveColour
   for(const [text,alpha] of [[was,1-shown],[name,shown]] as const){
     if(!text||alpha<=0)continue
     c.globalAlpha=.72*alpha;c.fillText(text,x,y)
