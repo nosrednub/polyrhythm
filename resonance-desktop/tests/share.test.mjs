@@ -1,9 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {discoveryVersions,recallDiscovery} from '../src/engine/discovery.ts'
 import {buildShuffle,shuffleDefaults,shuffleRequest} from '../src/engine/shuffle.ts'
+import {workScore} from '../src/engine/piece.ts'
 import {presets} from '../src/engine/score.ts'
-import {cleanAddress,latestVersion,linkFor,optionsLimit,readLink,readTyped,sceneOf,shareInfo,urlFor,versionLabel} from '../src/engine/share.ts'
+import {addressFor,cleanAddress,latestVersion,linkFor,nameSlug,opens,optionsLimit,readLink,readTyped,sceneOf,shareInfo,urlFor,versionLabel} from '../src/engine/share.ts'
 
 const page='https://example.test/resonance/'
 const b64=text=>Buffer.from(text).toString('base64url')
@@ -59,7 +61,7 @@ test('built-in compositions share by name; other scenes have no link',()=>{
   const {link,exact}=linkFor(preset)
   assert.ok(exact)
   const url=urlFor(link,page)
-  assert.equal(url,page+'?p=Low+Tide')
+  assert.equal(url,page+'?p=low-tide')
   assert.deepEqual(readLink(new URL(url).search),{link:{kind:'preset',name:'Low Tide'}})
   assert.equal(sceneOf({kind:'preset',name:'Low Tide'},10),preset)
   assert.equal(linkFor({...preset,bpm:preset.bpm+1}).exact,false)
@@ -103,6 +105,37 @@ test('typed numbers and pasted links open the same way',()=>{
   assert.deepEqual(readTyped('?p=Sixfold',latestVersion),{link:{kind:'preset',name:'Sixfold'}})
   assert.match(readTyped('hello',latestVersion).error,/^Type a discovery number/)
   assert.match(readTyped(page,latestVersion).error,/Type a discovery number/)
+})
+test('a short composition link keeps opening its scene, in the new form and the old',()=>{
+  // Links people have sent. A new composition's name is added here once it has shipped.
+  const pinned=JSON.parse(readFileSync(new URL('fixtures/scene-names.json',import.meta.url),'utf8'))
+  for(const [slug,name] of Object.entries(pinned))for(const search of ['?p='+slug,'?'+new URLSearchParams({p:name})])
+    assert.deepEqual(readLink(search),{link:{kind:'preset',name}},search)
+  const slugs=presets.map(s=>nameSlug(s.name))
+  assert.equal(new Set(slugs).size,slugs.length,'two compositions share a link')
+  for(const slug of slugs)assert.match(slug,/^[a-z0-9]+(-[a-z0-9]+)*$/)
+})
+test('the address holds the open scene, shortest form first, beside the page’s own parameters',()=>{
+  const at=(score,href=page)=>addressFor(score,href),tide=presets.find(p=>p.name==='Low Tide')
+  assert.equal(at(tide),'/resonance/?p=low-tide')
+  assert.equal(at({...tide,volume:12}),'/resonance/?p=low-tide','the volume is the listener’s')
+  assert.equal(at(tide,page+'?debug&d=5&v=7#sv=1&s=x').replace('debug=','debug'),'/resonance/?debug&p=low-tide')
+  assert.equal(at(recallDiscovery(4242,55,latestVersion),page+'?p=low-tide'),'/resonance/?d=4242&v='+latestVersion)
+  // Every scene opens again from its address, and opening it again changes nothing.
+  for(const score of [...presets,{...tide,bpm:tide.bpm+1},{...tide,name:'My mix'}]){
+    const url=new URL(at(score),page),read=readLink(url.search,url.hash)
+    assert.ok(read?.link&&opens(read.link,score),score.name)
+    assert.equal(at(score,url.href),url.pathname+url.search+url.hash)
+  }
+  assert.equal(opens({kind:'preset',name:'Low Tide'},{...tide,bpm:tide.bpm+1}),false)
+})
+test('a link leaves out the volume and the names of files opened from this device',()=>{
+  const piece=presets.find(p=>p.piece)
+  const own={...piece,name:'Evening',piece:{...piece.piece,work:'file',path:'Play',fileName:'private-name.mid',file:{...workScore(piece.piece.work),title:'private-name',fidelity:'your file'}}}
+  const {scene}=readLink('',new URL(urlFor({kind:'scene',scene:own},page)).hash).link
+  assert.doesNotMatch(JSON.stringify(scene),/private-name/)
+  assert.equal(scene.name,'Evening')
+  assert.ok(opens({kind:'scene',scene},own),'a reload finds the scene already open and keeps its name here')
 })
 test('cleaning the address removes only share parameters',()=>{
   assert.equal(cleanAddress(page+'?d=1&v=4&o=abc'),'/resonance/')

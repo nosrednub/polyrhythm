@@ -254,25 +254,25 @@ Current bounds are 88 voices per layer (48 on phones), 12 musical layers, 16 vis
 
 ## Sharing and saving
 
+### Share links
+
+The address bar always holds the open scene. Copy it at any time to share what you see, and reload or bookmark it to come back.
+
+**Share**, in the header on every screen, opens the share sheet on a phone; on a computer it copies the link and says *Link copied*. Opening a link in any browser, or offline in the installed app, plays the same scene at the listener's own volume. The scene they had open stays one step back (**←**).
+
+- A built-in composition: its name, `?p=low-tide`.
+- A discovery: its number and version, `?d=1234&v=7`, plus `o` for the Shuffle options of a steered one. The version is the tag beside the title. A link without `v` opens the v5 scene, as it did before v6.
+- A random scene: `?r=123456&rv=1`, plus `o` for what it kept.
+- Any other scene goes whole, after `#sv=1&s=` (compressed, usually 1,000 to 4,000 characters): its settings, name, shape, voice and sound names, your sounds, and any notes played or opened in it. It never holds your volume, a file's name or anything about you, and what follows `#` is not sent to the web server.
+- Past 7,000 characters Share says the link is very long, because some chat apps cut such links. If one does not open, use Library → Export backup and send the file.
+
+**Open discovery #**, at the top of Library and in Shuffle options, takes a number with its version, *Random 123456* or a pasted link. That is how to open a link inside the installed app, which has no address bar.
+
+How it works: src/address.ts rewrites the address in place (`history.replaceState`), so the browser's history gains nothing. A link is read by src/engine/share.ts, checked with the score validator and opened over the last scene; a link to the scene already open changes nothing. A bad, damaged or newer link says why and keeps the last scene. Whole scenes are canonical JSON, deflated (src/engine/deflate.ts) and written as base64url (src/engine/sceneLink.ts). tests/fixtures/scene-link-v1.json and scene-names.json pin links that must keep opening.
+
 ### Recall a number
 
-In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Ember Road*, 29 pendulums. Version is v7; choose v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v5 1234 is *Lamplighter*, v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** beside Favorite for a link (`?d=1234&v=7`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
-
-### Share links for listeners
-
-**Share** (beside Favorite, top left; in the Scene panel on phones) makes a link to the open scene, such as `https://nosrednub.com/resonance/?d=1234&v=5`. On a phone it opens the share sheet; on a computer it copies the link and says *Link copied*. The link is always shown in the Share panel so you can copy it by hand. Opening it in any browser, or offline in the installed app, plays the same scene at the listener's own volume. The scene you had open stays one step back (**←**).
-
-- A discovery's link carries its number (`d`), its version (`v`) and, for a steered shuffle, its Shuffle options (`o`). The version tag beside the title (for example **v7**) is the one to quote with the number. A link without a version opens the v5 scene, as it did before v6.
-- A built-in composition shares its name, for example `?p=Low+Tide`.
-- A random scene shares its number and generator version, for example `?r=123456&rv=1`, plus `o` for what it kept. Type *Random 123456* into Open discovery # to open the plain draw.
-- Any other scene shares whole: an edited discovery or preset, a New scene, your own preset, a scene playing your own sounds. The link carries the scene itself, edits and sounds included, after `#sv=1&s=` (compressed, usually 1,000–4,000 characters), and Share says how long it is. It sits after `#`, so the scene is never sent to the web server. An edited discovery's note also gives its number, for the scene as first shuffled.
-- A scene too long for a link (over 7,000 characters, such as one with many shapes) goes by file instead: Share says so; use Library → Export backup and send the file.
-
-To open a number someone told you, type it into **Open discovery #** at the top of Library or in Shuffle options, choose its version (the newest is the default) and press Open. You can paste a whole link there too, which is how to open one inside the installed app, where there is no address bar. Find a tool knows *share*, *link*, *number* and *open discovery*.
-
-### Share links: how they work
-
-Share (beside Favorite in the left rail; Scene panel on phones) makes a link: `?d=<number>&v=<version>` for a discovery, plus `&o=<options>` (base64url JSON of the stored Shuffle options) for a steered one, or `?p=<name>` for a built-in composition. Phones use the share sheet; computers copy the link and show *Link copied*; the Share panel always shows the link. Opening a link rebuilds the scene with `recallDiscovery` at the listener's volume, after checking every value with the score validator, puts the previous scene on Back and removes the parameters from the address (`history.replaceState`), so a reload does not open it again. A bad or newer-version link says why and keeps the last scene. It works offline: the service worker serves the page for any query string. Any other scene (edited, a New scene, a user preset, one playing user sounds) shares whole: `#sv=1&s=<payload>`, the scene as canonical JSON without the master volume, compressed with raw DEFLATE (src/engine/deflate.ts, synchronous so Share still runs inside the tap) and written as base64url (src/engine/sceneLink.ts). The fragment never reaches the server and avoids server address limits; the query (`?sv=1&s=`) is read too. Opening one inflates it (at most 2 MB), checks it with the score validator and opens it like any link; a damaged, cut-short or newer (`sv` above 1) link says why. A tab already showing the app reads it on hashchange. Over 7,000 characters Share points to Export backup instead. tests/fixtures/scene-link-v1.json pins sv=1 links that must keep opening the same scenes. **Open discovery #** (top of Library and in Shuffle options) takes a number with its version, defaulting to the newest, or a pasted link. Code: src/engine/share.ts and src/components/OpenDiscovery.tsx.
+In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Ember Road*, 29 pendulums. Version is v7; choose v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v5 1234 is *Lamplighter*, v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** in the header, or copy the address (`?d=1234&v=7`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
 
 ### Presets, favorites and backups
 

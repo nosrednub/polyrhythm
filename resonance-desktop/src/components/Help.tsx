@@ -162,7 +162,7 @@ const tips:Record<string,string>={
   Favorites:'Open a full snapshot, including your edits, mix and speed.',
   'Recent discoveries':'Return to a recent shuffle even if you forgot its number.',
   'Open discovery':'Type the number from a Discovery title and choose its version (the tag beside the title, such as v7) to open that exact scene in any browser. You can also paste a link someone shared.',
-  Share:'Copy or send a link that opens this scene in another browser. An unedited discovery, random scene or built-in composition gets a short link; any other scene goes whole in the link, edits and sounds included. A scene too long for a link goes by Export backup.',
+  Share:'Copy or send a link that opens this scene in any browser. The address bar holds the same link. It carries the scene: its settings, its name, the names of its shapes, voices and sounds, and any notes you recorded or opened in it. It holds nothing else about you, your volume or your files.',
   'Copy link':'Copy the link to the clipboard. You can also select the link above and copy it.',
   'Discovery number':'Enter the number from a Discovery title. It recreates the unedited scene at your current master volume.',
   'Discovery version':'v7, the newest, builds every new Shuffle from v6’s eight structures on every view (Spokes too) and path, or a Conversation or a Harmonograph, with harmony walks, a bass that changes the chord, Space & depth by mood, Start Together and two points on swinging views. Choose v6, v5, v4, v3, v2 or v1 for a number saved before; a link without a version opens v5.',

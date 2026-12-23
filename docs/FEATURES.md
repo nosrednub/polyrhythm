@@ -530,9 +530,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: Shuffle options, Back, Forward and Add as layer work by touch from the tools, and fit the screen
 - test: studio.browser.mjs :: Find a tool reaches Shuffle options, scene Back and Add as layer
 
-### SHARE-LINK · Share a discovery
-- where: desktop: Share beside Favorite in the scene rail · phone: Scene panel → Share
-- does: Copies (or, on phones, shares) a link such as ?d=69739&v=6 that opens the exact discovery in any browser; steered shuffles carry their options; built-in compositions share by name. A link without v (?d=69739) opens the v5 scene, as it did before v6. Random scenes share as ?r=123456&rv=1 (with o= for kept parts). Any other scene (edited, New scene, own preset, user sounds) shares whole in #sv=1&s=… and the note gives its length; one over 7,000 characters points to Export backup. Damaged, cut-short and newer whole-scene links are refused with a reason.
+### SHARE-LINK · Share, and the address bar
+- where: header, beside Forward (desktop) or ⋯ (phone); the address bar
+- does: Copies (or, on phones, shares) a link that opens the scene in any browser: ?p=low-tide for a built-in, ?d=69739&v=6 for a discovery (with o= for a steered one; without v it opens the v5 scene), ?r=123456&rv=1 for a random scene, and any other scene whole in #sv=1&s=…. The address bar always holds the same link, rewritten in place, so copying it shares the scene and a reload keeps it. A link opens over the last scene, which stays on Back, at the listener's own Master volume. Past 7,000 characters the note says some apps cut long links and points to Export backup. Links leave out the volume and the names of files opened from the device. Damaged, cut-short and newer links are refused with a reason.
 - find: Share
 - controls: Copy link
 - test: share.test.mjs :: a plain discovery link round-trips and opens the same scene as Library
@@ -552,7 +552,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: scene-link.test.mjs :: a damaged, cut short, oversize or newer whole-scene link is refused with a reason
 - test: scene-link.test.mjs :: pasted whole-scene links open from Open discovery, and the address is cleaned of them
 - test: scene-link.test.mjs :: a pinned sv=1 link keeps opening the identical scene
-- test: studio.browser.mjs :: a discovery link opens that exact scene, cleans the address and keeps the last scene on Back
+- test: share.test.mjs :: a short composition link keeps opening its scene, in the new form and the old
+- test: share.test.mjs :: the address holds the open scene, shortest form first, beside the page’s own parameters
+- test: share.test.mjs :: a link leaves out the volume and the names of files opened from this device
+- test: studio.browser.mjs :: a discovery link opens that exact scene, stays in the address and keeps the last scene on Back
+- test: studio.browser.mjs :: the address follows the open scene without adding history, a reload keeps even the newest edit, and a link never loses the last scene
 - test: studio.browser.mjs :: Share copies a link that opens the same discovery in another browser; edits and presets are handled
 - test: studio.browser.mjs :: an edited Low Tide shares whole: another browser opens the identical scene with its sounds at its own volume; a damaged link says so
 - test: mobile.browser.mjs :: phone: a shared link opens its scene over the last one, and Share uses the share sheet

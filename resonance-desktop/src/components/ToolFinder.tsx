@@ -46,7 +46,7 @@ export const entries=[
   ...tools('Music','Variation register|Accompaniment|Your playing','Pieces'),
   ...tools('Parts','Piece part|Reset piece part','Pieces'),
   ...tools('Visuals','Piece view|Name held chords|Rings shown','Pieces'),
-  ...tools('Library','Open discovery|Share|Discovery number|Discovery version|Recall discovery|Recall options'),
+  ...tools('Library','Open discovery|Discovery number|Discovery version|Recall discovery|Recall options'),
   // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
   ...tools('Scene','Save as preset|Reset preset|Favorite|Export backup|Import backup'),
   // The header: Shuffle, its options panel and scene history.
@@ -57,7 +57,7 @@ export const entries=[
   ...tools('Shuffle','Randomize scene'),
   // The rest of the header: Undo and Redo, then the tools behind ⋯ on phones (New scene to
   // Fullscreen are also behind ⋯ from 981 to 1359 px wide).
-  ...tools('Shuffle','Undo|Redo|Guide|Night mode|Zen|Fullscreen|Record|Clean output'),
+  ...tools('Shuffle','Undo|Redo|Share|Guide|Night mode|Zen|Fullscreen|Record|Clean output'),
   // Above and below the stage: the transport and the playback speed.
   ...tools('Stage','Play|Restart|Previous composition|Next composition|Mute all|Speed'),
   // The timeline between the countdowns and the transport (Timeline.tsx).
@@ -81,7 +81,7 @@ export const entries=[
 // Plain words for a whole tab, searched with each of its entries. Parts was the Layers tab.
 export const tabWords:Record<string,string>={Parts:'layers layer tab'}
 // Header tools and their panel (Shuffle options) sit outside the editor tabs.
-export const header=new Set(['Back','Forward','Shuffle options','Randomize scene','New scene','Undo','Redo','Guide','Night mode','Zen','Fullscreen','Record','Clean output'])
+export const header=new Set(['Back','Forward','Shuffle options','Randomize scene','New scene','Undo','Redo','Share','Guide','Night mode','Zen','Fullscreen','Record','Clean output'])
 export const aliases:Record<string,string>={
   // The header and the transport.
   Undo:'step back revert last edit mistake take back ctrl z cmd z',Redo:'again step forward reapply ctrl shift z',

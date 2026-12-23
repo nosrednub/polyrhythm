@@ -594,6 +594,17 @@ The user reported that the live studio had become quieter, and asked for a way t
 - **Changed: +6 dB after the limiter** (`Mixer.makeup`), for every scene. The built-in scenes measured about -39 to -34 dB RMS with peaks near 0.1. Balance, limiter and older scores are otherwise unchanged. Night plays at the old level.
 - **New: `transpose`** (whole semitones, -24 to 24), absent unless set; absent sounds exactly as before. Older versions ignore it and play the written pitch.
 
+## Share in the header, and the address holds the scene (2026-12-23)
+
+The user asked for the address to represent the scene and for a Share button. Share existed, as small text beside Favorite, and only inside the Scene panel on a phone.
+
+- **Moved: Share** from beside Favorite to the header, on every screen. Same action and panel. It is no longer in the rail or the Scene panel.
+- **Changed: the address is kept, not cleaned.** It always holds the open scene, with `replaceState` only. A link opened again by a reload is recognised as the scene already open, so Undo, Back and Forward are untouched.
+- **Changed: built-in links are written `?p=low-tide`.** `?p=Low+Tide` opens as before; `tests/fixtures/scene-names.json` pins the names. If a composition is renamed, map its old name in `readLink`.
+- **Changed: a scene over 7,000 characters gets a link** with a warning that some apps cut it, up to the 100,000 a link may carry. It used to get none.
+- **Changed: a link leaves out the name of a MIDI file** opened from the device. The scene's own copy keeps it. No other link changes by a byte.
+- **Tests changed on purpose:** those that expected a clean address, `?p=Low+Tide`, no link past 7,000 characters, or Share in the rail.
+
 ## Recording what you play (2026-12-23)
 
 - **Changed: MIDI files opened from now on** treat notes struck within 50 ms as one chord when bass, inner and melody are told apart, as fingers never land together. Timing is untouched. Saved scenes keep their parts; opening the same file again may split them slightly differently.

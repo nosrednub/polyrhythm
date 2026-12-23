@@ -270,7 +270,7 @@ test('a dial drags by touch without scrolling its panel, and the panel still scr
 // The timeline (Timeline.tsx) by touch: a drag along it travels through the lap and moves nothing else.
 test('phone: the timeline scrubs by touch without moving the panel, and its buttons are 44 px',async t=>{
   const {page,button,tap,score,touch,panel}=await studio(t,'phone','Low Tide')
-  await page.goto(page.url().split('?')[0]+'?debug')
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
   const s=await score(),before=JSON.stringify(s),period=alignClock(s,0).period
   const beat=()=>page.evaluate(()=>window.__resonance.counters().beat)
   const at=(b,e=1e-6)=>page.waitForFunction(([b,e])=>Math.abs(window.__resonance?.counters().beat-b)<e,[b,e],{timeout:5000})
@@ -661,7 +661,7 @@ test('the production build is an installable web app that works offline',async t
     // A share link opens offline too: the service worker serves the page for any query.
     await offline.goto(site.resolvedUrls.local[0]+'?d=4242&v='+latestVersion)
     await offline.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last')??'[{}]')[0].name?.startsWith('Discovery 4242'))
-    assert.equal(offline.url(),site.resolvedUrls.local[0])
+    await offline.waitForURL(site.resolvedUrls.local[0]+'?d=4242&v='+latestVersion)
     const opened=await offline.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0])
     assert.deepEqual(opened,JSON.parse(JSON.stringify(fresh(recallDiscovery(4242,opened.volume,latestVersion)))))
   }finally{
@@ -929,7 +929,7 @@ test('phone: a shared link opens its scene over the last one, and Share uses the
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery 4242'))
   const opened=await score()
   assert.deepEqual(opened,JSON.parse(JSON.stringify(fresh(recallDiscovery(4242,before.volume,latestVersion)))))
-  assert.equal(page.url(),home)
+  await page.waitForURL(home+'?d=4242&v='+latestVersion)
   // The title is one line on a phone; the tag beside it carries the number and version.
   await page.locator('.heading .versionTag').filter({hasText:'#4242 · v'+latestVersion}).waitFor()
   await tap('More tools')
@@ -938,7 +938,7 @@ test('phone: a shared link opens its scene over the last one, and Share uses the
   await tap('Forward to next scene')
   assert.deepEqual(await score(),opened)
   await tap('More tools')
-  await panel('Scene')
+  // Share is always in the header, beside ⋯.
   await tap('Share')
   await page.waitForFunction(()=>window.shared)
   assert.deepEqual(await page.evaluate(()=>window.shared),{title:'Resonance · Discovery 4242 · v'+latestVersion,url:home+'?d=4242&v='+latestVersion})
@@ -951,6 +951,7 @@ test('phone: a shared link opens its scene over the last one, and Share uses the
   await page.waitForFunction(()=>window.copied)
   await tap('Close share')
   // Open discovery # in the Scene panel's Library, by touch.
+  await panel('Scene')
   await page.locator('.library summary').tap()
   await audit(page,'phone library')
   const input=page.locator('.library').getByRole('textbox',{name:'Open discovery number'})
@@ -962,11 +963,11 @@ test('phone: a shared link opens its scene over the last one, and Share uses the
   // A built-in composition by name, then a link this app cannot open: the reason comes first on the one-line status.
   await page.goto(home+'?p=Low+Tide')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name==='Low Tide')
-  assert.equal(page.url(),home)
+  await page.waitForURL(home+'?p=low-tide')
   const tide=await score()
   await page.goto(home+'?d=12&v='+(latestVersion+1))
   await page.locator('section [role=status]').filter({hasText:/^Link needs Discovery v\d+ .*Showing your last scene\.$/}).waitFor()
-  assert.equal(page.url(),home)
+  await page.waitForURL(home+'?p=low-tide')
   assert.deepEqual(await score(),tide)
 })
 test('phone: Randomize in the ⋯ tools draws a random scene by touch, keeps the volume and caps it at 48',async t=>{

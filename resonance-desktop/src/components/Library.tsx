@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {speedLabel,type Score} from '../engine/score.ts'
 import {discoveryVersions,recallDiscovery,type DiscoveryVersion} from '../engine/discovery.ts'
 import {nameLimit,readBackup,readScenes,sceneName,setAside,uniqueScenes,unreadableScenes,writeScenes} from '../engine/library.ts'
@@ -6,8 +6,8 @@ import {download} from '../engine/capture.ts'
 import {mergeSounds,savedSounds} from '../engine/soundLibrary.ts'
 import {newSoundId} from '../engine/sounds.ts'
 import {Hint} from './Hint.tsx'
-import {OpenDiscovery,SharePanel,startShare} from './OpenDiscovery.tsx'
-import {latestVersion,versionLabel,type Link,type ShareInfo} from '../engine/share.ts'
+import {OpenDiscovery} from './OpenDiscovery.tsx'
+import {latestVersion,versionLabel,type Link} from '../engine/share.ts'
 // What a listed scene is: a Conversation, a Harmonograph, a pattern's path or a view.
 const kindName=(v:Score)=>v.piece?'Pieces':v.conversation?'Conversation':v.harmonograph?'Harmonograph':v.ensemble?.path??v.view??'Orbits'
 
@@ -28,10 +28,6 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
     return ()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',close)}
   },[])
   const [favorites,setFavorites]=useState(()=>readScenes('favorites'))
-  const [shared,setShared]=useState<ShareInfo|null>(null)
-  const unshare=useCallback(()=>setShared(null),[])
-  // A link is for the scene it was made from: another scene closes the panel.
-  useEffect(unshare,[score,unshare])
   const [aside,countAside]=useState(()=>unreadableScenes().length)
   const [pick,setPick]=useState('')
   const list=pick[0]==='p'?saved:favorites
@@ -101,11 +97,9 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
   }
   return <div className="library">
     <div className="libraryActions">
-      <button className="shareScene" aria-expanded={!!shared} onClick={()=>setShared(startShare(score,say))}>Share</button>
       <button className="star" data-tool="Favorite" aria-label="Favorite" aria-pressed={index>=0}
         onClick={()=>store(index<0?[score,...favorites]:favorites.filter((_,j)=>j!==index))}>{index<0?'☆':'★'} Favorite</button>
     </div>
-    {shared&&<SharePanel info={shared} say={say} close={unshare}/>}
     <details ref={library}>
       <summary>Library ({favorites.length})</summary>
       <div className="libraryBody">

@@ -1,14 +1,14 @@
 // Share links: the page address with a discovery's number, version and the
 // shuffle options stored on it (?d=12345&v=4&o=…), or a built-in
-// composition's name (?p=Low%20Tide). Opening one rebuilds the scene the same
+// composition's name (?p=low-tide). Opening one rebuilds the scene the same
 // way Library recalls a number, so a link is short and works in any browser,
 // offline too. Any other scene (edited, made in New scene, playing user
 // sounds) shares whole in the fragment, #sv=1&s=… (sceneLink.ts); one too long
-// for a link goes by Export backup instead.
+// for a link goes by Export backup instead. The address bar holds the same
+// link (addressFor, src/address.ts), so copying it shares the open scene.
 import {discoveryVersions,recallDiscovery,type DiscoveryOptions,type DiscoveryVersion} from './discovery.ts'
 import {validateScore} from './library.ts'
-import {fresh} from './rhythm.ts'
-import {packScene,sceneLinkLimit,sceneLinkVersion,scenePayloadLimit,unpackScene} from './sceneLink.ts'
+import {canonicalJson,linkScene,packScene,sceneLinkLimit,sceneLinkVersion,scenePayloadLimit,unpackScene} from './sceneLink.ts'
 import {presets,type Score} from './score.ts'
 import {latestRandom,randomSeeds,randomVersions,recallRandom,validRandomOptions,type RandomOptions,type RandomVersion} from './randomize.ts'
 
@@ -44,6 +44,9 @@ function decode(text:string){
   const bin=atob(text.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-text.length%4)%4))
   return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))
 }
+// A composition's name in an address: small letters and hyphens. Links made before these (?p=Low+Tide)
+// read the same. tests/fixtures/scene-names.json pins the names links have used.
+export const nameSlug=(name:string)=>name.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
 const hasOptions=(o:DiscoveryOptions|undefined):o is DiscoveryOptions=>!!o&&Object.keys(o).length>0
 
 // What the address asks for: undefined when it has no share parameters, else
@@ -57,8 +60,8 @@ export function readLink(search:string,hash=''):{link:Link}|{error:string}|undef
   if(!shareParams.some(k=>q.has(k)))return
   const p=q.get('p')
   if(p!==null){
-    const name=p.trim()
-    return presets.some(s=>s.name===name)?{link:{kind:'preset',name}}:
+    const name=p.trim(),preset=presets.find(s=>nameSlug(s.name)===nameSlug(name))
+    return preset?{link:{kind:'preset',name:preset.name}}:
       {error:'Link not opened: no composition '+(name?'“'+name.slice(0,40)+'”':'named')+'.'}
   }
   if(q.has('r')||q.has('rv'))return readRandom(q)
@@ -144,9 +147,11 @@ export function sceneOf(link:Link,volume:number):Score{
 // Two scenes are the same for sharing when only the listener's volume differs
 // (a stacked shape layer keeps a copy of it, which plays no part).
 function same(a:Score,b:Score){
-  const plain=(s:Score)=>JSON.stringify(fresh({...s,volume:0,...s.stack?{stack:s.stack.map(l=>l.content?{...l,content:{...l.content,volume:0}}:l)}:{}}))
+  const plain=(s:Score)=>canonicalJson(linkScene(s.stack?{...s,stack:s.stack.map(l=>l.content?{...l,content:{...l.content,volume:0}}:l)}:s))
   return plain(a)===plain(b)
 }
+// Whether a link opens the scene that is already open (a reload, or a link to it).
+export const opens=(link:Link,score:Score)=>same(sceneOf(link,score.volume),score)
 // The link for the open scene, and whether it rebuilds the scene exactly.
 // Edited scenes link to what they came from.
 export function linkFor(score:Score):{link?:Link;exact:boolean}{
@@ -180,7 +185,7 @@ export function urlFor(link:Link,page:string){
   const url=new URL(page)
   url.search='';url.hash=''
   if(link.kind==='scene')url.hash='sv='+sceneLinkVersion+'&s='+packScene(link.scene)
-  else if(link.kind==='preset')url.searchParams.set('p',link.name)
+  else if(link.kind==='preset')url.searchParams.set('p',nameSlug(link.name))
   else if(link.kind==='random'){
     url.searchParams.set('r',String(link.seed))
     url.searchParams.set('rv',String(link.version))
@@ -192,8 +197,7 @@ export function urlFor(link:Link,page:string){
   }
   return url.href
 }
-// The address without share parameters, for history.replaceState, so a
-// reload opens the last scene instead of the link again.
+// The address without share parameters: other parameters and fragments stay.
 export function cleanAddress(href:string){
   const url=new URL(href)
   for(const k of [...shareParams,...sceneParams])url.searchParams.delete(k)
@@ -201,14 +205,26 @@ export function cleanAddress(href:string){
   if(sceneParams.some(k=>fragment.has(k)))url.hash=''
   return url.pathname+url.search+url.hash
 }
+// The page's address for the open scene: its shortest link, beside the page's other parameters.
+// A scene with no link leaves the address bare, so a reload opens the last scene.
+export function addressFor(score:Score,href:string){
+  const {link,exact}=linkFor(score),bare=new URL(cleanAddress(href),href)
+  let made:URL|undefined
+  try{made=new URL(link&&exact?urlFor(link,href):wholeLink(score,href))}catch{/* no link */}
+  if(made){
+    for(const [k,v] of made.searchParams)bare.searchParams.set(k,v)
+    if(made.hash)bare.hash=made.hash
+  }
+  return bare.pathname+bare.search+bare.hash
+}
 export function linkTitle(link:Link){
   return link.kind==='scene'?link.scene.name:link.kind==='preset'?link.name:link.kind==='random'?'Random #'+link.seed+' · r'+link.version:'Discovery '+link.seed+' · v'+link.version
 }
 
-export interface ShareInfo {url?:string;title:string;note:string;whole?:boolean}
+export interface ShareInfo {url?:string;title:string;note:string;whole?:boolean;long?:boolean}
 const backupNote='Use Export backup in Library and send the file: Import backup opens it.'
-// The short link when it rebuilds the scene exactly; otherwise the whole
-// scene, or the backup file when that is too long for a link.
+// The short link when it rebuilds the scene exactly; otherwise the whole scene, with a plain
+// warning when that is long, or the backup file when it is too long for any link.
 export function shareInfo(score:Score,page:string):ShareInfo{
   const {link,exact}=linkFor(score)
   if(!link||!exact)return wholeScene(score,page,link)
@@ -221,14 +237,20 @@ export function shareInfo(score:Score,page:string):ShareInfo{
   return {url,title,note:'Opens this exact scene'+(link.options?', shuffle options included':'')+', at the listener’s own volume. '+
     (link.options?'The number alone gives the plain shuffle; the link keeps the options.':typed)}
 }
+// The whole-scene link. Throws for a scene that would not open again.
+function wholeLink(score:Score,page:string){
+  const url=urlFor({kind:'scene',scene:validateScore(JSON.parse(JSON.stringify(score)))},page)
+  if(url.length-url.indexOf('&s=')-3>scenePayloadLimit)throw Error('too long')
+  return url
+}
 function wholeScene(score:Score,page:string,from?:Link):ShareInfo{
   const title=score.name
   let url:string
-  try{url=urlFor({kind:'scene',scene:validateScore(JSON.parse(JSON.stringify(score)))},page)}
-  catch{return {title,note:'This scene has no link. '+backupNote}}
-  const n=url.length.toLocaleString('en-US')
-  if(url.length>sceneLinkLimit)return {title,note:'This scene is too long for a link ('+n+' characters). '+backupNote}
+  try{url=wholeLink(score,page)}
+  catch(e){return {title,note:'This scene '+((e as Error).message==='too long'?'is too long for a link. ':'has no link. ')+backupNote}}
+  const n=url.length.toLocaleString('en-US'),long=url.length>sceneLinkLimit
   const plain=from?.kind==='discovery'?' For the scene as first shuffled, type '+from.seed+' with v'+from.version+' into Open discovery.':
     from?.kind==='random'?' For the scene as first drawn, type Random '+from.seed+' into Open discovery.':''
-  return {url,title,whole:true,note:'This link carries the whole scene ('+n+' characters), sounds included, and opens it at the listener’s own volume.'+plain}
+  return {url,title,whole:true,long,note:(long?'This link is very long ('+n+' characters), and some apps cut long links. If it does not open: '+backupNote[0].toLowerCase()+backupNote.slice(1)+' ':'')+
+    'This link carries the whole scene ('+n+' characters), sounds included, and opens it at the listener’s own volume.'+plain}
 }

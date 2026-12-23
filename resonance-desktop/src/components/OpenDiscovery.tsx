@@ -29,8 +29,8 @@ export function OpenDiscovery({openLink,say}:{openLink:(link:Link)=>void;say:(me
 // Share: a link to the open scene, sent with the phone's share sheet or
 // copied, and always shown so it can be copied by hand.
 const touchShare=()=>typeof navigator.share==='function'&&matchMedia('(pointer:coarse)').matches
-async function copy(url:string,say:(message:string)=>void){
-  try{await navigator.clipboard.writeText(url);say('Link copied');return}
+async function copy({url,long}:ShareInfo,say:(message:string)=>void){
+  try{await navigator.clipboard.writeText(url!);say(long?'Link copied. It is very long: see Share.':'Link copied');return}
   catch{say('Copy the link from the Share panel.')}
 }
 export function startShare(score:Score,say:(message:string)=>void):ShareInfo{
@@ -39,8 +39,8 @@ export function startShare(score:Score,say:(message:string)=>void):ShareInfo{
   if(!url){say('This scene has no link. Share says how to send it.');return info}
   // Called inside the tap, as the share sheet and the clipboard require.
   if(touchShare())navigator.share({title:'Resonance · '+info.title,url}).then(()=>say('Shared '+info.title),
-    (e:unknown)=>{if((e as Error)?.name!=='AbortError')void copy(url,say)})
-  else void copy(url,say)
+    (e:unknown)=>{if((e as Error)?.name!=='AbortError')void copy(info,say)})
+  else void copy(info,say)
   return info
 }
 export function SharePanel({info,say,close}:{info:ShareInfo;say:(message:string)=>void;close:()=>void}){
@@ -54,11 +54,11 @@ export function SharePanel({info,say,close}:{info:ShareInfo;say:(message:string)
     return ()=>{document.removeEventListener('pointerdown',away);document.removeEventListener('keydown',away)}
   },[close])
   const url=info.url
-  return <div className="panel sharePanel" ref={panel} role="dialog" aria-label="Share">
+  return <div className="panel sharePanel" data-dismiss="" ref={panel} role="dialog" aria-label="Share">
     <div className="row"><strong>Share · {info.title}</strong><button aria-label="Close share" onClick={close}>×</button></div>
     {url&&<input type="text" readOnly aria-label="Share link" value={url} onFocus={e=>e.currentTarget.select()}/>}
     {url&&<div className="shareActions">
-      <button onClick={()=>void copy(url,say)}>Copy link</button>
+      <button onClick={()=>void copy(info,say)}>Copy link</button>
       {typeof navigator.share==='function'&&<button onClick={()=>navigator.share({title:'Resonance · '+info.title,url}).catch(()=>{})}>Share…</button>}
     </div>}
     <p>{info.note}</p>

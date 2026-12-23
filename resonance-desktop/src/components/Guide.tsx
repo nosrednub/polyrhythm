@@ -45,7 +45,7 @@ const steps:Step[]=[
   {title:'Let rings talk',text:'Choose Conversation {shapes}, or Between the Words under Composition: rings that agree make a voice, and Agreement sets how many. Rosette, under Harmonograph, draws with pens on swinging pendulums instead.',
     talk:'Rings that agree make the voice. Agreement sets how many must line up, Context length how long a conversation lasts, and Temperature in Music how adventurous it is.'},
   {title:'Arrange shapes',text:'Layers {shapes} lists the shape layers, front first; with two or more, each row has an eye, a speaker, Solo and a lock. Edit, in its header, is on: drag the dashed frame, stretch a corner or turn the round handle, and Add shape or Duplicate shape adds a layer. With a shape picked, Music, Mix and Visuals show its own settings: a gold dot marks what it keeps, and Whole scene goes back.'},
-  {title:'Keep and share',text:'Favorite {shapes} keeps an exact copy, and Share, beside it, copies a link that opens this scene, edits included, in any browser. Open discovery # in Library opens a number or link someone sends you.'},
+  {title:'Keep and share',text:'Favorite {shapes} keeps an exact copy. Share, at the top, sends a link that opens this scene, edits included, in any browser; the address bar holds the same link. Open discovery # in Library opens a number or link someone sends you.'},
   {title:'Find any tool',text:'Find a tool, at the top, searches every control by name or plain words, such as slower or bass, and opens it.{slash} Guide restarts this tour.'}
 ]
 // Dials drag with a mouse on desktop and with a finger on phones.

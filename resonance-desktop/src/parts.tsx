@@ -18,8 +18,11 @@ export const Tooltips=part(once(()=>import('./components/Help.tsx')),m=>m.Toolti
 // Panels.
 export const Guide=part(once(()=>import('./components/Guide.tsx')),m=>m.Guide,()=><Loading label="Guide"/>)
 export const Library=part(once(()=>import('./components/Library.tsx')),m=>m.Library,()=><div className="library" data-loading="">
-  <div className="libraryActions"><button disabled>Share</button><button className="star" aria-label="Favorite" disabled>☆ Favorite</button></div>
+  <div className="libraryActions"><button className="star" aria-label="Favorite" disabled>☆ Favorite</button></div>
   <Loading label="Library"/></div>)
+// Share, in the header.
+export const loadSharing=once(()=>import('./components/OpenDiscovery.tsx'))
+export const SharePanel=part(loadSharing,m=>m.SharePanel,()=>null)
 // Placeholders of panels that open on top close on Escape (and a press outside) as the panels do.
 export const ShufflePanel=part(once(()=>import('./components/ShufflePanel.tsx')),m=>m.ShufflePanel,p=><Pending className="panel shufflePanel" label="Shuffle options" close={p.close} outside/>)
 export const Recorder=part(once(()=>import('./components/Recorder.tsx')),m=>m.Recorder,()=><div className="recorder" data-loading=""><button data-tool="Record" disabled>● Record</button></div>)

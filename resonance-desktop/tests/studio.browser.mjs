@@ -12,7 +12,7 @@ import {recallDiscovery} from '../src/engine/discovery.ts'
 import {fresh,phase,nextStart,startPlan,crossings,cycleBeats,figureStart,alignClock,alignMarks} from '../src/engine/rhythm.ts'
 import {voiceLanes,laneLocal} from '../src/visualizers/lanes.ts'
 import {ensembleLanes,patternBody} from '../src/visualizers/ensemble.ts'
-import {latestVersion,urlFor} from '../src/engine/share.ts'
+import {latestVersion,linkFor,urlFor} from '../src/engine/share.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {presets,timeLabel,playbackBpm} from '../src/engine/score.ts'
 import {readSound,soundRef} from '../src/engine/sounds.ts'
@@ -154,7 +154,7 @@ test('every guide step opens the tab and panel of the controls it names, for voi
     12:['Mix','[data-help="Chorus"]','[data-help="Reflections"]','[data-help="Shimmer"]'],
     13:['Rhythm','Conversation','[aria-label="Preset"]'],
     14:['Design'],
-    15:rail('Feel','[data-tool="Favorite"]','Share'),
+    15:rail('Feel','[data-tool="Favorite"]','[data-tool="Share"]'),
     16:['Feel','input[aria-label="Find a tool"]']})
   await preset('Sixfold')
   await tour({
@@ -311,7 +311,7 @@ test('View rhythm shows the Bell and Bow dials and stores the figure',async t=>{
 test('Farey: Mediant draws its circles, Voices per fraction thins the strikes, and it survives a reload',async t=>{
   const {page,click,score}=await studio(t,'Mediant'),stored=share=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.share===n,share)
   const strikes=s=>crossings(s,0,cycleBeats(s)).length,choice=name=>page.locator('.choices [data-help="Voices per fraction"]').filter({hasText:name})
-  await page.goto(page.url().split('?')[0]+'?debug')
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
   await page.waitForFunction(()=>window.__resonance?.counters().farey.beads===58)
   await click('Rhythm')
   assert.equal(await choice('1').getAttribute('aria-pressed'),'true')
@@ -331,7 +331,7 @@ test('Ringing: Evensong braids its bells, Method reorders the strikes, Ring toge
   // The two methods part after the first lead, a fifth of the way.
   const strikes=s=>crossings(s,0,cycleBeats(s)/3).map(x=>x.i).join(),choice=name=>page.locator('.choices [data-help="Method"]').filter({hasText:name})
   const drawn=want=>page.waitForFunction(w=>{const r=window.__resonance?.counters().ringing;return r&&Object.entries(w).every(([k,v])=>r[k]===v)},want)
-  await page.goto(page.url().split('?')[0]+'?debug')
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
   await drawn({bells:6,rows:60,closed:true})
   await click('Rhythm')
   assert.equal(await choice('Plain Bob').getAttribute('aria-pressed'),'true')
@@ -847,7 +847,7 @@ test('Plate: choose it, play, the strikes ring the plate and the sand moves, and
     window.skew=0
     window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
   })
-  await page.goto(page.url().split('?')[0]+'?debug')
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
   const voices=(await score()).layers
   await click('Choose Plate')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view==='Plate')
@@ -886,7 +886,7 @@ test('Seeds: choose it, play, the strikes drop seeds on the head, Seed spirals l
     window.skew=0
     window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
   })
-  await page.goto(page.url().split('?')[0]+'?debug')
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
   const voices=(await score()).layers
   await click('Choose Seeds')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view==='Seeds')
@@ -929,7 +929,7 @@ test('Epicycles: choose it, play, the pen draws the figure and the arms flash, A
     window.skew=0
     window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
   })
-  await page.goto(page.url().split('?')[0]+'?debug')
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
   const voices=(await score()).layers
   await click('Choose Epicycles')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view==='Epicycles')
@@ -974,7 +974,7 @@ test('Orrery: choose it, play, the planets weave, Weave and Weave fade are kept,
     window.skew=0
     window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
   })
-  await page.goto(page.url().split('?')[0]+'?debug')
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
   const voices=(await score()).layers
   // Weave shows only on Orrery.
   await click('Visuals')
@@ -1016,7 +1016,7 @@ test('Orrery: choose it, play, the planets weave, Weave and Weave fade are kept,
 // Billiards (docs/FEATURES.md, VIEWS and VIEW-RHYTHM): balls play the cushions of their own tables.
 test('Billiards: choose it, play, choose a Slope, and it survives a reload',async t=>{
   const {page,click,button,field,score}=await studio(t,'Still Water')
-  await page.goto(page.url().split('?')[0]+'?debug')
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
   await click('Choose Billiards')
   const drawn=()=>page.evaluate(()=>window.__resonance.counters().billiards)
   await page.waitForFunction(()=>window.__resonance?.counters().billiards.frames>0)
@@ -1039,7 +1039,7 @@ test('Billiards: choose it, play, choose a Slope, and it survives a reload',asyn
 // a scene saved in one opens cold, plays while its view is still on its way, then draws it.
 test('a scene saved in each stage view opens cold, plays while its view loads, then switches to it',async t=>{
   const {page,click,button,preset}=await studio(t,'Still Water')
-  const base=page.url().split('?')[0]
+  const base=server.resolvedUrls.local[0]
   const counters=()=>page.evaluate(()=>window.__resonance.counters())
   const views=['Plate','Seeds','Epicycles','Orrery','Moiré','Billiards','Farey','Ringing']
   for(const [scene,view] of [['Plate','plate'],['Seeds','seeds'],['Epicycles','epicycles'],['Orrery','orrery'],['Moiré','moire'],['Billiards','billiards'],['Farey','farey'],['Ringing','ringing'],
@@ -1078,7 +1078,7 @@ test('Recording and Night opened before a scene\'s view arrives: the video waits
   const {page,click,button}=await studio(t,'Still Water')
   await click('Choose Plate')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view==='Plate')
-  const base=page.url().split('?')[0],path='/src/visualizers/plate.ts',match=url=>url.pathname===path
+  const base=server.resolvedUrls.local[0],path='/src/visualizers/plate.ts',match=url=>url.pathname===path
   const counters=()=>page.evaluate(()=>window.__resonance.counters())
   let release
   let held=new Promise(done=>release=done)
@@ -1129,7 +1129,7 @@ test('Moiré: choose it, play, the gratings interfere, Grating and Line density 
     window.skew=0
     window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
   })
-  await page.goto(page.url().split('?')[0]+'?debug')
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
   const voices=(await score()).layers
   // Grating shows only on Moiré.
   await click('Visuals')
@@ -1307,7 +1307,7 @@ test('Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter 
   assert.deepEqual([layer.hidden,layer.mute],[true,true])
   assert.ok(await button('Show shape').isVisible()&&await button('Unmute shape').isVisible())
   // ?debug shows the on-device readout.
-  await page.goto(page.url().split('?')[0]+'?debug')
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
   await page.getByLabel('Debug').filter({hasText:'ctx'}).waitFor()
 })
 test('the shape editor exposes the same strike settings as Rhythm',async t=>{
@@ -2811,7 +2811,7 @@ const last=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.li
 const status=page=>page.locator('section [role=status]').innerText()
 // The scene Library's Recall builds, as stored (JSON) after opening.
 const recalled=(seed,volume,version,options)=>JSON.parse(JSON.stringify(fresh(recallDiscovery(seed,volume,version,options))))
-test('a discovery link opens that exact scene, cleans the address and keeps the last scene on Back',async t=>{
+test('a discovery link opens that exact scene, stays in the address and keeps the last scene on Back',async t=>{
   const {page,click,score}=await studio(t)
   const before=await score()
   const home=server.resolvedUrls.local[0]
@@ -2819,14 +2819,14 @@ test('a discovery link opens that exact scene, cleans the address and keeps the 
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery 4242'))
   const opened=await score()
   assert.deepEqual(opened,recalled(4242,before.volume,latestVersion))
-  assert.equal(page.url(),home)
+  await page.waitForURL(home+'?d=4242&v='+latestVersion)
   await page.locator('section [role=status]').filter({hasText:/^Opened shared link · Discovery 4242/}).waitFor()
   await page.locator('.heading .versionTag').filter({hasText:'v'+latestVersion}).waitFor()
   await click('Back to previous scene')
   assert.deepEqual(await score(),before)
   await click('Forward to next scene')
   assert.deepEqual(await score(),opened)
-  // The cleaned address does not open the link again, and the last scene is still behind it.
+  // A reload finds the scene already open, so the link is not opened again, and the last scene is still behind it.
   await page.reload()
   assert.deepEqual(await score(),opened)
   await click('Back to previous scene')
@@ -2866,11 +2866,51 @@ test('Share copies a link that opens the same discovery in another browser; edit
   await click('Share')
   await page.waitForFunction(()=>window.copied)
   const tide=await page.evaluate(()=>window.copied)
-  assert.equal(tide,home+'?p=Low+Tide')
+  assert.equal(tide,home+'?p=low-tide')
   await other.goto(tide)
   await other.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name==='Low Tide')
   assert.equal(await other.getByRole('combobox',{name:'Preset',exact:true}).locator('option:checked').innerText(),'Low Tide')
-  assert.equal(other.url(),home)
+  await other.waitForURL(tide)
+})
+// The address bar (address.ts): always the open scene, rewritten in place.
+test('the address follows the open scene without adding history, a reload keeps even the newest edit, and a link never loses the last scene',async t=>{
+  const {page,click,score,preset}=await studio(t,'Low Tide')
+  const home=server.resolvedUrls.local[0],stored=name=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name===n,name)
+  await page.waitForURL(home+'?p=low-tide')
+  const length=await page.evaluate(()=>history.length)
+  await preset('Corner to Corner')
+  await page.waitForURL(home+'?p=corner-to-corner')
+  await click('Slower')
+  await page.waitForURL(url=>url.hash.startsWith('#sv=1&s='))
+  await click('Undo')
+  await page.waitForURL(home+'?p=corner-to-corner')
+  assert.equal(await page.evaluate(()=>history.length),length,'nothing added to the browser’s history')
+  // Reloaded before the address caught up with an edit: the edit stays.
+  await page.evaluate(()=>{const put=history.replaceState.bind(history);history.replaceState=(state,...rest)=>{if(state.scene!=='here')put(state,...rest)}})
+  await click('Slower')
+  await page.waitForFunction(()=>history.state?.scene==='behind')
+  const edited=await score()
+  await page.reload()
+  await page.waitForURL(url=>url.hash.startsWith('#sv=1&s='))
+  assert.deepEqual(await score(),edited)
+  // Someone else's link, opened here: the edited scene is one Back away, and the Master volume stays.
+  await page.getByRole('slider',{name:'Master volume',exact:true}).fill('37')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].volume===37)
+  await page.goto(home+'?p=Still+Water')
+  await stored('Still Water')
+  assert.equal((await score()).volume,37)
+  await page.waitForURL(home+'?p=still-water')
+  await click('Back to previous scene')
+  await stored('Corner to Corner')
+  assert.deepEqual(await score(),{...edited,volume:37})
+  // A link to the scene already open changes nothing: Back still leads where it did.
+  const kept=await score()
+  await page.goto('about:blank')
+  await page.goto(urlFor({kind:'scene',scene:kept},home))
+  await page.waitForFunction(()=>history.state?.scene==='here')
+  assert.deepEqual(await score(),kept)
+  await click('Back to previous scene')
+  await stored('Low Tide')
 })
 // Whole-scene links (#sv=1&s=…): any scene, edits and user sounds included.
 const soundTide=()=>{
@@ -2889,7 +2929,7 @@ test('an edited Low Tide shares whole: another browser opens the identical scene
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name==='Low Tide · bells')
   const opened=await score()
   assert.deepEqual(opened,JSON.parse(JSON.stringify(validateScore({...sent,volume:opened.volume}))))
-  assert.equal(page.url(),home)
+  await page.waitForURL(urlFor({kind:'scene',scene:opened},home))
   await page.locator('section [role=status]').filter({hasText:/^Opened shared link · Low Tide · bells/}).waitFor()
   // Back returns Low Tide as it was left, its preset selected; Forward the shared scene.
   await click('Back to previous scene')
@@ -2922,26 +2962,27 @@ test('an edited Low Tide shares whole: another browser opens the identical scene
   assert.notEqual(received.volume,37,'the listener keeps their own volume')
   assert.deepEqual({...received,volume:37},edited)
   assert.deepEqual(received.userSounds,sent.userSounds,'the user sounds travel with the scene')
-  assert.equal(other.url(),home)
+  await other.waitForURL(url)
   await other.locator('section [role=status]').filter({hasText:/^Opened shared link · Low Tide · bells/}).waitFor()
   // A damaged or cut-short link says so and keeps the last scene, in an open tab and on a fresh load.
   for(const address of [home+'#sv=1&s='+url.slice(home.length+8,home.length+60),home+'?from=chat#sv=1&s=@@@']){
     await other.goto(address)
     await other.locator('section [role=status]').filter({hasText:'damaged or cut short'}).waitFor()
     assert.match(await status(other),/Showing your last scene\.$/)
-    assert.equal(other.url(),address.split('#')[0])
+    // The address goes back to the scene on screen, beside its other parameters.
+    await other.waitForURL(address.split('#')[0]+url.slice(home.length))
     assert.deepEqual(await last(other),received)
   }
   assert.deepEqual(errors,[])
 })
 test('a bad link says why and keeps the last scene; Open discovery takes a number or a link',async t=>{
   const {page,click,score}=await studio(t)
-  const before=await score(),home=server.resolvedUrls.local[0]
+  const before=await score(),home=server.resolvedUrls.local[0],shown=urlFor(linkFor(before).link,home)
   for(const [search,reason] of [['?d=12&v='+(latestVersion+1),'reload to update'],['?d=123456&v=4','no discovery number'],['?d=12&v=4&o=%%%','damaged'],['?p=Nowhere','no composition']]){
     await page.goto(home+search)
     await page.locator('section [role=status]').filter({hasText:reason}).waitFor()
     assert.match(await status(page),/Showing your last scene\.$/)
-    assert.equal(page.url(),home)
+    await page.waitForURL(shown)
     assert.deepEqual(await score(),before)
   }
   // Shuffle options: number and version.
@@ -2970,7 +3011,7 @@ test('a bad link says why and keeps the last scene; Open discovery takes a numbe
   }
   await search.fill('share')
   await search.press('Enter')
-  await page.locator('.library .shareScene:focus').waitFor()
+  await page.locator('header .shareScene:focus').waitFor()
 })
 // The notes gate reopens after a scene change even when the next scene's first strike is far
 // off. Chrome stops processing a node once its inputs end and skipped the gate's reopen, so
@@ -3277,7 +3318,7 @@ test('Randomize draws a scene from every tab, keeps the volume, survives reload,
   // The other browser keeps its own Master volume, which shape layers' contents carry too.
   const opened=await last(other),atVolume=v=>s=>({...s,volume:v,...s.stack?{stack:s.stack.map(l=>l.content?{...l,content:{...l.content,volume:v}}:l)}:{}})
   assert.deepEqual(atVolume(next.volume)(opened),next)
-  assert.equal(other.url(),home,'the address is cleaned')
+  await other.waitForURL(url)
   // Open discovery # takes "Random <number>".
   await page.locator('.library summary').first().click()
   await page.locator('.library .openDiscovery input').fill('Random '+drawn.seed)
@@ -4213,7 +4254,7 @@ test('Detail: Light draws a lighter Between the Words and stays on this device, 
     window.skew=0
     window.AudioContext=class extends AudioContext{get currentTime(){return super.currentTime+window.skew}}
   })
-  await page.goto(page.url().split('?')[0]+'?debug')
+  await page.goto(server.resolvedUrls.local[0]+'?debug')
   await click('Visuals')
   const detail=field('Detail')
   assert.equal(await detail.inputValue(),'Auto')

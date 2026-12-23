@@ -21,7 +21,8 @@ import {mountOrbits} from './visualizers/orbits.ts'
 import {editBank} from './engine/storage.ts'
 import {audioSession,watchLifecycle,canFullscreen} from './mobile.ts'
 import {mountDebug,note} from './debug.ts'
-import type {Link} from './engine/share.ts'
+import {useAddress} from './address.ts'
+import type {Link,ShareInfo} from './engine/share.ts'
 import {readPanels,writePanels,sidePanels,type Panel} from './panels.ts'
 import {newRandomSeed} from './engine/randomOptions.ts'
 import {LayersPanel} from './components/LayersPanel.tsx'
@@ -41,7 +42,7 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Guide,Handles,Library,Maker,Midi,Night,Pen,Recorder,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadShuffle} from './parts.tsx'
+import {ArtEditor,Guide,Handles,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,Tooltips,loadCreate,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -251,34 +252,11 @@ export default function App(){
     window.addEventListener('keydown',onKey)
     return ()=>{document.removeEventListener('fullscreenchange',onFull);lifecycle();debug();cleanup();player.dispose();window.removeEventListener('keydown',onKey);window.removeEventListener('keydown',look,true)}
   },[player])
-  // A share link (?d=…&v=…, ?p=… or a whole scene in #sv=1&s=…) opens its
-  // scene once, on top of the last scene, which stays on Back. The address is
-  // cleaned so a reload does not open the link again. A whole-scene link
-  // opened in a tab already showing the app changes only the fragment, so
-  // hashchange reads it too.
-  // The share engine loads only for an address that carries something (parts.tsx).
-  const arrive=useRef(true)
-  // The latest openLink, so a link read on hashchange sees the current scene and slot.
+  // The latest openLink, so a link read later sees the current scene and slot.
   const opener=useRef(openLink)
   opener.current=openLink
-  useEffect(()=>{
-    function land(search:string,hash:string){
-      if(search.length<2&&hash.length<2)return
-      if(!loadShare.now())say('Opening link…')
-      void loadShare().then(({readLink,cleanAddress})=>{
-        const read=readLink(search,hash)
-        if(!read){say(v=>v==='Opening link…'?'Tap Play to begin':v);return}
-        window.history.replaceState(window.history.state,'',cleanAddress(location.href))
-        if('error' in read){say(read.error+' Showing your last scene.');return}
-        if(!opener.current(read.link,true))say('This link could not be opened. Showing your last scene.')
-      },()=>say('This link could not be opened. Showing your last scene.'))
-    }
-    if(arrive.current)land(location.search,location.hash)
-    arrive.current=false
-    const onHash=()=>land('',location.hash)
-    window.addEventListener('hashchange',onHash)
-    return ()=>window.removeEventListener('hashchange',onHash)
-  },[])
+  // The address bar holds the open scene; a link it arrives with opens over the last one (address.ts).
+  useAddress(score,link=>opener.current(link,true),say)
   // The open scene as it is now, to come back to.
   function here():Visit{
     const h=history.current
@@ -460,8 +438,8 @@ export default function App(){
   }
   const randomizer=useRef(randomize)
   randomizer.current=randomize
-  const actions=useRef({shuffle,moreLikeThis,randomize,addLayer,openMaker})
-  actions.current={shuffle,moreLikeThis,randomize,addLayer,openMaker}
+  const actions=useRef({shuffle,moreLikeThis,randomize,addLayer,openMaker,share})
+  actions.current={shuffle,moreLikeThis,randomize,addLayer,openMaker,share}
   const canceller=useRef(cancelMaker)
   canceller.current=cancelMaker
   // MIDI (Mix → MIDI, engine/midi.ts): one link for the session, whichever tab is open. Hand
@@ -631,6 +609,16 @@ export default function App(){
     say((shared?'Opened shared link · ':'Loaded ')+scene.name+(link.kind==='discovery'?' · v'+link.version:''))
     return true
   }
+  // Share: the share sheet or a copied link, and the panel that shows it (OpenDiscovery.tsx). Its link is
+  // for the scene it was made from: another scene closes it.
+  const [shared,setShared]=useState<ShareInfo|null>(null)
+  const unshare=useCallback(()=>setShared(null),[])
+  useEffect(unshare,[score,unshare])
+  function share(){
+    const kit=loadSharing.now()
+    if(!kit)return later(loadSharing,'share')
+    setShared(kit.startShare(score,say))
+  }
   async function restore(list:Score[]){
     const existing=new Set(saved.map(s=>JSON.stringify(s)))
     const additions=uniqueScenes(list).filter(s=>!existing.has(JSON.stringify(s)))
@@ -755,6 +743,10 @@ export default function App(){
       <button data-tool="Night mode" onClick={e=>{if(e.detail>1)return;showTools(false);setNight(night==='sheet'?'':'sheet')}} aria-expanded={night==='sheet'} title="Screen saver, wind down and sleep sounds">Night mode</button>
       <button data-tool="Zen" onClick={()=>focus(true)} title="Zen (Z)">Zen</button>
       <button data-tool="Fullscreen" aria-label="Fullscreen" onClick={fullscreen} title="Fullscreen (F)">⛶</button></div></div>
+      {/* Always in the row, never behind ⋯: a word on desktop, the share sign on phones. */}
+      <div className="shareBox"><button className="shareScene" data-tool="Share" aria-label="Share" aria-expanded={!!shared} onClick={share}>
+        <svg className="narrowOnly" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5 12 3.5l4 4M6 11.5v8h12v-8"/></svg><span className="wideOnly">Share</span></button>
+        {shared&&<SharePanel info={shared} say={say} close={unshare}/>}</div>
       <button className="moreTools" aria-label="More tools" aria-expanded={tools} onClick={()=>showTools(!tools)}>⋯</button>
       {tip.text&&tip.place&&<div className="finderTip" role="note">{tip.text}</div>}</header>
     <div className="sceneRail">

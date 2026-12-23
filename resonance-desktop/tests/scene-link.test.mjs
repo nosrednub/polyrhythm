@@ -107,20 +107,20 @@ test('link lengths stay well under the limit for real scenes; a scene too long f
   const info=shareInfo(longArcEdited(),page)
   assert.ok(info.whole)
   assert.equal(info.note.match(/whole scene \(([\d,]+) characters\)/)[1],info.url.length.toLocaleString('en-US'))
-  // Too long: no link, a plain note pointing to Export backup.
+  // Very long: a link still, and a plain note that some apps cut it. Past what a link opens: Export backup.
   const big=huge()
   validateScore(JSON.parse(JSON.stringify(big)))
   const long=shareInfo(big,page)
   t.diagnostic('twelve random shapes: '+urlFor({kind:'scene',scene:big},page).length+' characters')
-  assert.equal(long.url,undefined)
-  assert.match(long.note,/^This scene is too long for a link \([\d,]+ characters\)\. Use Export backup in Library/)
+  assert.ok(long.url&&long.long)
+  assert.match(long.note,/^This link is very long \([\d,]+ characters\), and some apps cut long links\. If it does not open: use Export backup in Library/)
 })
 
 test('unedited discoveries, random scenes and presets keep their short links',()=>{
   const d=recallDiscovery(4242,55,6),r=recallRandom(2411,55),p=preset('Low Tide')
   assert.equal(shareInfo(d,page).url,page+'?d=4242&v=6')
   assert.equal(shareInfo(r,page).url,page+'?r=2411&rv=1')
-  assert.equal(shareInfo(p,page).url,page+'?p=Low+Tide')
+  assert.equal(shareInfo(p,page).url,page+'?p=low-tide')
   for(const s of [d,r,p])assert.equal(shareInfo(s,page).whole,undefined)
   // A short link's address is read as before, with or without an unrelated fragment.
   assert.deepEqual(readLink('?d=12&v=4','#top'),{link:{kind:'discovery',seed:12,version:4}})

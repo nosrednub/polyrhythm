@@ -190,7 +190,7 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 
 ## Sharing and saving
 
-- **Share** (beside Favorite) makes a link to the open scene. A discovery shares its number (`?d=1234&v=7`), a built-in its name, and any other scene goes whole in the link, edits and your sounds included. On a phone it opens the share sheet.
+- **Share**, in the header, makes a link to the open scene: a discovery's number (`?d=1234&v=7`), a built-in's name (`?p=low-tide`), or any other scene whole, edits and your sounds included. The address bar always holds the same link. On a phone Share opens the share sheet.
 - **Open discovery #** (Library, or Shuffle options) opens a number or a pasted link.
 - Your last scene reopens next time. **Save as preset** keeps a named copy, **Favorite** keeps a snapshot, and Library → **Export backup** saves everything to a file.
 
