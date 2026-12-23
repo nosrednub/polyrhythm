@@ -632,6 +632,8 @@ function penDrawing(c             ,n       )           {
                                                         
                                                              
                                         
+                                                                 
+                                          
  
 const pieceScoreVersion=1
 // Caps for an imported file kept in a scene (links are untrusted): notes, beats and tempo changes.
@@ -3025,6 +3027,7 @@ function applyProgression(s      ,text       ,smooth        )                   
 
 
 
+
 // Register bands, low to high, as in a v4 scene (v4Groups in discovery.ts).
 const bands=['bass','low','arp','mid','high']         
                                      
@@ -3067,6 +3070,10 @@ function soundOf(s      )         {
     // the canons above it (an octave up, a fifth up) and below (an octave down).
     const part=(i       )=>kitOwn(s,s.conversation .parts?.[i]?.sound??talkPartDefaults[i].sound)
     put('bass',part(talkRoot));put('arp',part(talkVoice));put('high',part(1));put('mid',part(2));put('low',part(3))
+  }else if(s.piece){
+    // A piece: its bass, melody and inner voices, then the variation voices.
+    const part=(i       )=>kitOwn(s,s.piece .parts?.[i]?.sound??piecePartDefaults[i].sound)
+    put('bass',part(0));put('arp',part(2));put('mid',part(1));put('high',part(3));put('low',part(4))
   }else if(s.harmonograph){
     // A Harmonograph's pens, low to high, and its bass pen.
     const part=(i       )=>kitOwn(s,s.harmonograph .parts?.[i]?.sound??penPartDefaults[i].sound)
