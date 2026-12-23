@@ -58,6 +58,9 @@ Every scene is one of four arrangements, chosen on the left. Each keeps its own 
 ![Sunflower on the Seeds view](docs/screenshots/sunflower.jpg)
 *Sunflower on Seeds, 26 seconds before the reunion. Each strike has dropped a seed a golden angle round from the last, low notes near the centre and high notes near the rim. When all eight voices meet, the head is whole.*
 
+![Mandala on the Epicycles view](docs/screenshots/mandala.jpg)
+*Mandala on Epicycles, 4 seconds before the reunion. Eight arms turn on the joints of the arms inside them, and the last arm's tip has drawn nearly all of an eight-fold figure. As the voices come home together, the figure closes and lights up whole.*
+
 ![Between the Words: a Conversation of rings round a vertical line](docs/screenshots/between-the-words.jpg)
 *Between the Words, a Conversation: twelve rings turn round the iris, and the voice sings only where enough of them cross the line together. Each note is a seed on the spiral, over a faint lattice of chords. Rhythm shows Rings, Agreement and how long a conversation lasts.*
 
