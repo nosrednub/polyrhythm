@@ -669,7 +669,11 @@ function makeScore(name       ) {
     octave:3,mode:'Fixed',chaos:8,harmony:85,space:46,delay:18,volume:55,attack:8,release:2300,
     palette:'Aurora',trail:65,glow:72,links:20,ellipse:0,seed:724}
 }
-                                                                                                            
+                                                                                                                     
+// Orrery (Visuals): which planets the woven lines join, and how long the lines stay. Absent:
+// Neighbours and Whole cycle. Drawing only.
+const orreryWeaves=['Neighbours','All pairs','With the outermost','Off']         
+const orreryFades=['Whole cycle','Long','Short']         
 // Where pitch sits on the stage (Visuals). Absent means Low inside. Drawing only.
 // Speed order draws the fastest voice inside (individual voices; repeating
 // groups, whose notes share one path, draw it as Low inside).
@@ -759,6 +763,8 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                                                            
                                                                                                                                                                                                                                               
                             
+                                                                                                                        
+                                                                               
                                                                                                                                                                            
 function preset(name       , changes               )       {return {...makeScore(name),...changes}}
 function slowScene(name       ,seconds       ,pattern         )      {
@@ -942,7 +948,9 @@ const presets         = [
   betweenTheWords(),
   pendulumGarden(),
   singingSand(),
-  sunflower()
+  sunflower(),
+  venusRose(),
+  resonantChain()
 ]
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
 // ringing plate's edge, and the sand draws the patterns of the voices just struck.
@@ -998,6 +1006,68 @@ function sunflower()      {
     if(i>=count)return
     const k=i-2,harp=k<3
     Object.assign(l,{turns:runs[i],sound:harp?'Harp':'Celesta',volume:harp?46+2*k:30+4*(k-3),pan:Math.round(50*Math.sin(k*2.39996))})
+  })
+  return s
+}
+// Venus Rose (docs/compositions/orrery.md), on Orrery: eight years of the inner solar system
+// in four minutes, a year every 30 s. Venus orbits 13 times while Earth orbits 8 (within 0.032 %),
+// so the line between them weaves a five-petal rose and the five inferior conjunctions trace a
+// pentagram; the figure closes at the reunion.
+// - The conductor (Warm Bass, 5 turns) strikes at each inferior conjunction (every 48 s, Venus's
+//   584-day synodic period) and changes the chord there; the breath (Soft Pad, 10 turns) adds the
+//   superior conjunctions between them, when Venus passes behind the Sun.
+// - Mercury (33 turns, an 88-day year), Venus (13) and Earth (8), the fastest lowest, as Kepler puts
+//   the fastest innermost: Celesta, Glass Bell and Singing Bowl, chord tones over the bass. Mercury,
+//   the pulse, is a group of its own (D3 to E4), so after each reunion Venus and Earth climb.
+// - D major, I IV vi ii V: the V falls home to I at each reunion, 48 s a chord.
+// - Weave With the outermost: lines from Earth to Venus (the rose) and to Mercury (a fine lace).
+function venusRose()      {
+  const count=5
+  const s=grouped(preset('Venus Rose',{view:'Orrery',count,seconds:240,bpm:30,root:2,scale:'Major',octave:3,
+    sound:'Glass Bell',blend:0,chaos:0,harmony:100,palette:'Dusk',progression:[0,3,5,1,4],chordSpan:1/5,
+    bassSound:'Bowed bass',bassOctave:-1,bass:50,pad:40,resonance:58,air:10,
+    attack:24,release:5200,space:80,delay:18,echoTime:750,feedback:30,tone:3000,ambienceLevel:55,effectsLevel:60,
+    chorus:10,reflections:22,roomSize:120,shimmer:26,
+    trail:40,glow:50,links:0,stars:34,cueSeconds:2.5,currentDepth:22,currentPeriod:60,pitchLayout:'Low inside',
+    orrery:{weave:'With the outermost'},
+    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+    [bass(2),{size:1,floor:50,top:64,kind:'chord'},{size:2,floor:64,top:88,kind:'chord'}])
+  const planets=[[33,'Celesta',44],[13,'Glass Bell',46],[8,'Singing Bowl',42]]         
+  s.layers.forEach((l,i)=>{
+    if(i===0)return Object.assign(l,{turns:5,sound:'Warm Bass',volume:60,pan:0,changesChord:true})
+    if(i===1)return Object.assign(l,{turns:10,sound:'Soft Pad',volume:44,pan:0})
+    if(i>=count)return
+    const [turns,sound,volume]=planets[i-2]
+    Object.assign(l,{turns,sound,volume,pan:[-30,20,0][i-2]})
+  })
+  return s
+}
+// Resonant Chain (docs/compositions/orrery.md), on Orrery: the seven planets of TRAPPIST-1, whose
+// neighbours' periods lie close to 8:5, 5:3, 3:2, 3:2, 4:3 and 3:2. Here those ratios are exact:
+// 24, 15, 9, 6, 4, 3 and 2 turns a 4-minute cycle, so the chain meets once a cycle.
+// - The star (Warm Bass, 5 turns) changes the chord every 48 s; its breath (Soft Pad) rings once a
+//   cycle, at the reunion.
+// - The planets take chord tones, rising from b to h: Harp for b, c, d and e (24 to 6 turns), Glass
+//   Bell for f, g and h (4, 3, 2). The fastest plays lowest, so the orbits sit where Kepler puts
+//   them, low notes inside.
+// - E flat major, I vi ii IV V, bass-led, 48 s a chord.
+function resonantChain()      {
+  const count=9
+  const s=grouped(preset('Resonant Chain',{view:'Orrery',count,seconds:240,bpm:30,root:3,scale:'Major',octave:3,
+    sound:'Harp',blend:0,chaos:0,harmony:100,palette:'Ember',progression:[0,5,1,3,4],chordSpan:1/5,
+    bassSound:'Bowed bass',bassOctave:-1,bass:50,pad:40,resonance:56,air:10,
+    attack:20,release:4600,space:78,delay:16,echoTime:700,feedback:28,tone:3000,ambienceLevel:55,effectsLevel:58,
+    chorus:12,reflections:22,roomSize:115,shimmer:20,
+    trail:40,glow:48,links:0,stars:26,cueSeconds:2.5,currentDepth:24,currentPeriod:60,pitchLayout:'Low inside',
+    layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
+    [bass(2),arpeggio(7)])
+  const chain=[24,15,9,6,4,3,2]
+  s.layers.forEach((l,i)=>{
+    if(i===0)return Object.assign(l,{turns:5,sound:'Warm Bass',volume:60,pan:0,changesChord:true})
+    if(i===1)return Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
+    if(i>=count)return
+    const k=i-2,harp=k<4
+    Object.assign(l,{turns:chain[k],sound:harp?'Harp':'Glass Bell',volume:harp?44+2*k:34+3*(k-4),pan:Math.round(45*Math.sin(k*2.39996))})
   })
   return s
 }
@@ -2605,8 +2675,8 @@ const lookFields=['palette','trail','glow','links','stars','ellipse','currentDep
 const geometries           =['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade','Spokes']
 // Every view a saved scene, a kit or a kept rhythm may name. Randomize and Discovery draw from
 // geometries above, which stays as it is so every number recalls the same scene; Plate is chosen
-// by hand (and kept by Keep look or Keep rhythm), never drawn; so is Seeds.
-const everyView           =[...geometries,'Plate','Seeds']
+// by hand (and kept by Keep look or Keep rhythm), never drawn; so are Seeds and Orrery.
+const everyView           =[...geometries,'Plate','Seeds','Orrery']
 
 // A voice group's band from its register and kind (score.ts names them the same way).
 function bandOf(g            )     {
@@ -8289,7 +8359,9 @@ const detailCaps={
   grains:[6000,4000,2500,1200],plateGrid:[96,80,64,48],plateGlows:[4,3,2,1],
   // Seeds: whether the gold lattice between seeds and the faint sockets of the head are drawn
   // (the seeds themselves always are).
-  seedLines:[true,true,false,false],seedSockets:[true,true,true,false]
+  seedLines:[true,true,false,false],seedSockets:[true,true,true,false],
+  // Orrery: the most woven lines drawn at once, over every pair.
+  orreryLines:[6000,4000,2500,1200]
 }
 const detailSetting={mode:readDetail()}
 function readDetail()           {
@@ -9427,6 +9499,52 @@ function seedLanes(s      ,w       ,h       ,R       )       {
   return lanes
 }
 
+// Orrery: each voice a planet on its own circular orbit round one centre, playing at the top as
+// on Orbits (laneLocal's default), so timing is Orbits' own. Orbit sizes follow Kepler's third
+// law: a planet that turns n times a cycle has a period 1/n and an orbit of size (1/n)^⅔. The
+// sizes are worked out for the melody's speeds (per ring, so copies that share rings share one),
+// then handed out smallest first in lane order: where the fastest voices play lowest, as in the
+// built-in pieces, every orbit sits exactly where Kepler puts it, and low notes still sit inside
+// under any Pitch layout. Speeds too far apart are evened out (the innermost at least
+// orreryFloor of the outermost) and neighbouring orbits kept apart. Bass voices circle close to the
+// centre, the heaviest innermost, as a star wobbles round its system's centre of mass; they keep
+// the plain gate at the top too. Every lane is concentric, with no frame, so a line-up drawn is a
+// line-up with the centre. Drawing only.
+const orreryOuter=.93,orreryFloor=.15
+function keplerSizes(speeds         ){
+  if(!speeds.length)return []
+  const top=Math.min(...speeds.map(v=>Math.max(v,1e-9)))
+  let rho=speeds.map(v=>(top/Math.max(v,1e-9))**(2/3)).sort((a,b)=>a-b)
+  const low=rho[0]
+  if(low<orreryFloor)rho=rho.map(x=>x**(Math.log(orreryFloor)/Math.log(low)))
+  const gap=Math.min(.05,.6*(1-orreryFloor)/rho.length)
+  for(let j=1;j<rho.length;j++)rho[j]=Math.max(rho[j],rho[j-1]+gap)
+  const first=rho[0],last=rho.at(-1) 
+  return last>1?rho.map(x=>first+(x-first)*(1-first)/(last-first)):rho
+}
+function orreryLanes(s      ,w       ,h       ,R       )       {
+  const n=s.count,weights=bassWeights(s)??Array.from({length:n},()=>0)
+  const melody=laneOrder(s,weights.map((_,i)=>i).filter(i=>!weights[i]))
+  const basses=weights.map((_,i)=>i).filter(i=>weights[i]).sort((a,b)=>weights[b]-weights[a]||a-b)
+  const {at,rings}=ringSlots(s,melody,'Orrery'),speed         =[]
+  melody.forEach((i,j)=>{speed[at[j]]??=rate(s,i)})
+  const sizes=keplerSizes(Array.from({length:rings},(_,q)=>speed[q]??0)),lanes       =[]
+  const blank=(bass       )     =>({bass,cx:0,cy:0,r:0,ry:0,length:0,swing:.85,x:0,floor:0,
+    scale:0,shift:0,pool:[0,0],poolRadius:R*.064*(bass?1:crowd(n)),slot:-1})
+  melody.forEach((i,j)=>{
+    const l=blank(0),r=R*orreryOuter*sizes[at[j]]
+    Object.assign(l,{slot:at[j],r,ry:r})
+    lanes[i]=l
+  })
+  const inner=melody.length?R*orreryOuter*sizes[0]:R*.9,nb=basses.length
+  basses.forEach((i,k)=>{
+    const l=blank(weights[i]),r=melody.length?Math.min(R*(.035+.03*k),inner*(.3+.3*(k+1)/(nb+1))):R*(.2+.6*(nb>1?k/(nb-1):0))
+    Object.assign(l,{r,ry:r})
+    lanes[i]=l
+  })
+  return lanes
+}
+
 
 
 
@@ -9879,6 +9997,223 @@ function drawSeeds(c                         ,s      ,b       ,R       ,lanes   
 
 
 
+                                    
+
+
+// Orrery (an Individual-voices view): each voice a planet on its own circular orbit (lanes.ts
+// orreryLanes, sizes by Kepler's third law), playing at the top as on Orbits. A faint line joins
+// pairs of planets at fixed moments of the cycle, and the lines add up: two planets at a:b turns
+// weave a rose of |a − b| / gcd(a, b) petals, as Earth and Venus at 8:13 draw the pentagram of
+// Venus. The ratios are whole numbers, so every figure closes exactly at the full alignment.
+// Conjunctions (two woven planets lined up with the centre) glow, and their points this cycle are
+// joined in turn, a star polygon. Everything is a pure function of the scene and the beat (each
+// voice's phase), so seeking, recording and captures draw the same frame. Drawing only: timing
+// never reads it. Angular coincidence (Note trigger) makes the conjunctions strike.
+
+const orreryTau=2*Math.PI
+// The pairs a scene weaves, inner planet first: melody voices that sound, in orbit order. Pairs
+// that turn at one speed draw one still line and are left out.
+function orreryPairs(s      ,lanes       ,weave=s.orrery?.weave??'Neighbours')                  {
+  if(weave==='Off')return []
+  const planets=Array.from({length:s.count},(_,i)=>i).filter(i=>lanes[i]&&!lanes[i].bass&&s.layers[i].volume>0&&audible(s,i))
+    .sort((a,b)=>lanes[a].r-lanes[b].r||a-b)
+  const out                  =[],moves=(a       ,b       )=>Math.abs(rate(s,a)-rate(s,b))>1e-12
+  if(weave==='Neighbours')for(let j=1;j<planets.length;j++){if(moves(planets[j-1],planets[j]))out.push([planets[j-1],planets[j]])}
+  else if(weave==='With the outermost'){const o=planets.at(-1) ;for(const i of planets.slice(0,-1))if(moves(i,o))out.push([i,o])}
+  else{
+    // All pairs, the closest first, so a cap keeps the neighbours.
+    for(let d=1;d<planets.length;d++)for(let j=d;j<planets.length;j++)if(moves(planets[j-d],planets[j]))out.push([planets[j-d],planets[j]])
+  }
+  return out
+}
+// Lines a pair draws over one cycle: enough for its faster planet to make a smooth figure (72 a
+// turn, at least 360, at most 1440), fewer when the pairs would pass the Detail cap. Past the cap at
+// 90 lines a pair, only the first pairs weave.
+function orreryPlan(s      ,lanes       ,detail=0){
+  const cap=detailCaps.orreryLines[detail],all=orreryPairs(s,lanes),C=cycleBeats(s)
+  const pairs=all.slice(0,Math.max(1,Math.floor(cap/90)))
+  const fastest=Math.max(0,...pairs.flat().map(i=>rate(s,i)*C))
+  // A multiple of 60, so a figure of 2, 3, 4, 5, 6, 10, 12, 15 or 20 petals is drawn exactly symmetric.
+  const most=Math.min(1440,Math.max(360,Math.round(72*fastest)),Math.floor(cap/pairs.length))
+  const samples=pairs.length?Math.max(1,most>=60?Math.floor(most/60)*60:most):0
+  return {pairs,samples,dropped:all.length-pairs.length}
+}
+// How long the old figure takes to fade after the reunion, in seconds: a twelfth of the cycle, 3 s
+// to 12 s. Long and Short keep the newest half or eighth of a cycle instead, fading with age.
+function orreryFade(s      ){return Math.min(12,Math.max(3,cycleBeats(s)*60/playbackBpm(s)/12))}
+function orreryWindow(s      ){const f=s.orrery?.fade??'Whole cycle';return f==='Long'?.5:f==='Short'?.125:1}
+function orreryAt(s      ,lanes       ,i       ,b       )                {
+  const r=lanes[i].r,a=orreryTau*phase(s,i,b)
+  return [r*Math.sin(a),-r*Math.cos(a)]
+}
+// The lines shown at a beat: each one's pair (index into pairs), its sample beat and how bright it
+// is (0 to 1). Whole cycle: this cycle's lines so far, the newest brightest and the rest settled,
+// with last cycle's figure fading out after the reunion. Long and Short: the newest half or eighth
+// of a cycle, across the reunion, fading with age.
+                                                                  
+function orreryLines(s      ,b       ,pairs                  ,samples       )             {
+  if(!pairs.length||!samples)return []
+  const C=cycleBeats(s),step=C/samples,spb=playbackBpm(s)/60,origin=b-since(s,b),u=since(s,b)
+  const window=orreryWindow(s),lead=Math.max(1.5,C/spb/40),out             =[]
+  // The grid is fixed to the cycle: line j of a cycle at the same beat every cycle.
+  const last=Math.floor(u/step+1e-9)
+  const add=(from       ,to       ,value                      )=>{
+    for(let j=Math.max(from,last-4*samples);j<=to;j++){
+      const beat=origin+j*step,v=value(beat)
+      if(v>.004)for(let q=0;q<pairs.length;q++)out.push({pair:q,beat,value:v})
+    }
+  }
+  const glow=(beat       )=>.42+.58*Math.exp(-(b-beat)/spb/lead)
+  if(window===1){
+    const m=Math.floor(u/C+1e-9),first=m*samples
+    add(first,last,glow)
+    if(m>0){
+      const back=Math.exp(-(u-m*C)/spb/orreryFade(s))
+      add(first-samples,first-1,()=>.42*back)
+    }
+  }else{
+    const W=window*C
+    add(Math.ceil((u-W)/step-1e-9),last,beat=>Math.max(0,1-(b-beat)/W)**1.3*glow(beat))
+  }
+  return out
+}
+// Conjunctions of a pair, from one beat to another: each beat its planets line up with the centre
+// (their phases differ by a whole number of turns) and the angle there. Exact for voices whose
+// phase grows evenly (no quantize, swing, shift or humanize), and close otherwise.
+function orreryConjunctions(s      ,a       ,c       ,from       ,to       ){
+  const out                             =[],dr=rate(s,a)-rate(s,c)
+  if(Math.abs(dr)<1e-12||to<=from)return out
+  const d0=phase(s,a,from)-phase(s,c,from),d1=d0+dr*(to-from)
+  const lo=Math.min(d0,d1),hi=Math.max(d0,d1)
+  for(let n=Math.ceil(lo-1e-9);n<=hi+1e-9&&out.length<400;n++){
+    const beat=from+(n-d0)/dr
+    if(beat<from-1e-9||beat>to+1e-9)continue
+    out.push({beat,angle:orreryTau*phase(s,a,beat)})
+  }
+  return out.sort((x,y)=>x.beat-y.beat)
+}
+
+// What the Orrery view drew in its last frame (the ?debug readout and the browser tests).
+const orreryDrawn={lines:0,pairs:0,conjunctions:0,frames:0,ms:0}
+
+// Mix two palette colours and lean them toward the gold of the stage.
+function orreryTint(x       ,y       ){
+  const v=parseInt(x.slice(1,7),16),u=parseInt(y.slice(1,7),16),gold=[0xe9,0xd3,0xa2]
+  const ch=(k       )=>Math.round(((v>>k&255)+(u>>k&255))/2*.6+gold[2-k/8]*.4).toString(16).padStart(2,'0')
+  return '#'+ch(16)+ch(8)+ch(0)
+}
+// How fully the voices just met: 1 as every voice that plays strikes within a fifth of a second,
+// fading over a couple of seconds, from the strikes the audio plays (as Plate and Seeds read them).
+function orreryTogether(s      ,b       ,hits                          ){
+  if(!hits?.length)return 0
+  const spb=playbackBpm(s)/60,near                      =[],playing=new Set        ()
+  for(const h of hits){
+    if(h.beat>b+1e-9||h.i>=s.count||!audible(s,h.i))continue
+    playing.add(h.i)
+    const a=(b-h.beat)/spb
+    if(a<4)near.push({i:h.i,a})
+  }
+  near.sort((x,y)=>x.a-y.a||x.i-y.i)
+  let together=0
+  const whole=Math.max(2,playing.size)
+  for(let j=0,from=0;j<near.length;j++){
+    while(near[j].a-near[from].a>.2)from++
+    const f=new Set(near.slice(from,j+1).map(x=>x.i)).size/whole
+    if(f>.5)together=Math.max(together,(f-.5)/.5*Math.exp(-near[from].a/2))
+  }
+  return together
+}
+
+// Draw the orrery on a stage centred at the origin with radius R, under the planets (orbits.ts
+// draws the orbits and the planets on top): the star at the centre, the woven lines, the star
+// polygons of the conjunctions and the glow of the newest ones.
+function drawOrrery(c                         ,s      ,b       ,R       ,lanes       ,pal         ,flash       ,hits                          ,detail=0){
+  const t0=typeof performance!=='undefined'?performance.now():0
+  const spb=playbackBpm(s)/60,C=cycleBeats(s),u=since(s,b),start=b-(u-Math.floor(u/C+1e-9)*C)
+  const meet=orreryTogether(s,b,hits),{pairs,samples}=orreryPlan(s,lanes,detail)
+  c.save()
+  // The star: a soft gold glow that breathes with the chords and flares when the voices meet.
+  const breath=.5+.5*Math.cos(orreryTau*b/chordLength(s)),sun=R*(.11+.03*breath+.05*meet*flash)
+  const g=c.createRadialGradient(0,0,0,0,0,sun*2.4)
+  g.addColorStop(0,'#fff1cf');g.addColorStop(.18,'#f3d9a0cc');g.addColorStop(.5,'#d7b67533');g.addColorStop(1,'#d7b67500')
+  c.globalAlpha=.55+.2*breath+.25*meet*flash;c.fillStyle=g;c.beginPath();c.arc(0,0,sun*2.4,0,orreryTau);c.fill()
+  // The woven lines: one path per pair and brightness step.
+  const lines=orreryLines(s,b,pairs,samples),steps=5,paths=new Map                 ()
+  const place=new Map                        ()
+  const at=(i       ,beat       )=>{const key=i+':'+beat;let p=place.get(key);if(!p)place.set(key,p=orreryAt(s,lanes,i,beat));return p}
+  for(const l of lines){
+    const key=l.pair*steps+Math.min(steps-1,Math.floor(l.value*steps)),[x,y]=at(pairs[l.pair][0],l.beat),[p,q]=at(pairs[l.pair][1],l.beat),list=paths.get(key)
+    if(list)list.push(x,y,p,q);else paths.set(key,[x,y,p,q])
+  }
+  const thin=(1500/Math.max(1500,lines.length))**.35
+  c.lineWidth=.6*thin+.2
+  for(const [key,list] of [...paths].sort((x,y)=>x[0]-y[0])){
+    const [i,j]=pairs[Math.floor(key/steps)],v=(key%steps+.5)/steps
+    c.strokeStyle=orreryTint(pal[i%pal.length],pal[j%pal.length])
+    c.globalAlpha=Math.min(1,(.035+.45*v*v)*(1+.8*meet*flash)*thin)
+    c.beginPath()
+    for(let k=0;k<list.length;k+=4){c.moveTo(list[k],list[k+1]);c.lineTo(list[k+2],list[k+3])}
+    c.stroke()
+  }
+  // The shuttle: the line joining each woven pair right now.
+  c.lineWidth=1
+  for(const [i,j] of pairs){
+    const [x,y]=orreryAt(s,lanes,i,b),[p,q]=orreryAt(s,lanes,j,b)
+    c.strokeStyle=orreryTint(pal[i%pal.length],pal[j%pal.length]);c.globalAlpha=.32
+    c.beginPath();c.moveTo(x,y);c.lineTo(p,q);c.stroke()
+  }
+  // Conjunctions: the points this cycle where each woven pair lined up with the centre, on the
+  // outer planet's orbit, joined in turn (Venus and Earth: a pentagram), and the newest glowing.
+  let shown=0
+  // Polygons for pairs that line up 3 to 12 times a cycle; the more of them, the fainter each.
+  const polygon=(i       ,j       )=>{const D=Math.round(Math.abs(rate(s,i)-rate(s,j))*C);return D>=3&&D<=12}
+  const many=pairs.filter(([i,j])=>polygon(i,j)).length,shade=Math.min(1,1.6/Math.sqrt(Math.max(1,many)))
+  for(const [i,j] of pairs){
+    const outer=Math.max(lanes[i].r,lanes[j].r),list=orreryConjunctions(s,i,j,start-1e-6,b)
+    if(!list.length||list.length>48)continue
+    const pt=(a       )                =>[outer*Math.sin(a),-outer*Math.cos(a)]
+    // Just after the reunion, last cycle's polygon, closed, fades out under the new one.
+    const back=u>=C?Math.exp(-(u-Math.floor(u/C+1e-9)*C)/spb/orreryFade(s)):0
+    if(back>.01&&polygon(i,j)){
+      const old=orreryConjunctions(s,i,j,start-C-1e-6,start+1e-6)
+      c.strokeStyle='#f3d9a0';c.lineWidth=1.1;c.globalAlpha=.45*shade*back
+      c.beginPath()
+      old.forEach((x,k)=>{const [px,py]=pt(x.angle);if(k)c.lineTo(px,py);else c.moveTo(px,py)})
+      c.stroke()
+    }
+    if(polygon(i,j)){
+      c.strokeStyle='#f3d9a0';c.lineWidth=1.1;c.globalAlpha=(.45+.3*meet*flash)*shade
+      c.beginPath()
+      list.forEach((x,k)=>{const [px,py]=pt(x.angle);if(k)c.lineTo(px,py);else c.moveTo(px,py)})
+      c.stroke()
+    }
+    c.fillStyle='#fff1cf'
+    for(const x of list){const [px,py]=pt(x.angle);c.globalAlpha=.55*shade;c.beginPath();c.arc(px,py,1.8,0,orreryTau);c.fill()}
+    const last=list.at(-1) ,age=(b-last.beat)/spb
+    shown+=list.length
+    if(age<4){
+      const glow=Math.exp(-age/1.2)*flash,[px,py]=pt(last.angle),far=outer+R*.06
+      c.strokeStyle='#f3d9a0';c.lineWidth=1.2;c.globalAlpha=.5*glow
+      c.beginPath();c.moveTo(0,0);c.lineTo(far*Math.sin(last.angle),-far*Math.cos(last.angle));c.stroke()
+      const halo=c.createRadialGradient(px,py,0,px,py,R*.07)
+      halo.addColorStop(0,'#fff1cf');halo.addColorStop(1,'#fff1cf00')
+      c.globalAlpha=.6*glow;c.fillStyle=halo;c.beginPath();c.arc(px,py,R*.07,0,orreryTau);c.fill()
+    }
+  }
+  // The orbits, faint gold under the palette rings orbits.ts strokes; the bass orbits paler.
+  c.lineWidth=.7;c.strokeStyle='#d7b675'
+  for(let i=0;i<s.count;i++){
+    const l=lanes[i]
+    if(!l)continue
+    c.globalAlpha=l.bass?.08:.12;c.beginPath();c.arc(0,0,l.r,0,orreryTau);c.stroke()
+  }
+  c.restore()
+  Object.assign(orreryDrawn,{lines:lines.length,pairs:pairs.length,conjunctions:shown,frames:orreryDrawn.frames+1,
+    ms:typeof performance!=='undefined'?performance.now()-t0:0})
+}
+
+
+
 
 
 
@@ -9887,6 +10222,7 @@ function drawSeeds(c                         ,s      ,b       ,R       ,lanes   
 
 
                                               
+
 
 
 
@@ -9979,7 +10315,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
   const forecasts=new Map                                                                              ()
   let auditionPoints           =[]
   // Plate: each layer's window of strikes, kept between frames (plate.ts plateRecent).
-  const plateCaches=new Map                   (),seedCaches=new Map                   ()
+  const plateCaches=new Map                   (),seedCaches=new Map                   (),orreryCaches=new Map                   ()
   // Night (not captures): a lower frame rate, softer strike flashes, an optional black
   // background, and no drawing at all once its timer has faded the picture to black.
   let flash=1,drawn=-Infinity
@@ -10085,6 +10421,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     if(forecasts.size>stack.length)for(const key of forecasts.keys())if(!stack.some(a=>a.id===key))forecasts.delete(key)
     if(plateCaches.size>stack.length)for(const key of plateCaches.keys())if(!stack.some(a=>a.id===key))plateCaches.delete(key)
     if(seedCaches.size>stack.length)for(const key of seedCaches.keys())if(!stack.some(a=>a.id===key))seedCaches.delete(key)
+    if(orreryCaches.size>stack.length)for(const key of orreryCaches.keys())if(!stack.some(a=>a.id===key))orreryCaches.delete(key)
     for(const art of stack){
       if(art.hidden)continue
       const layer=artClock(s,art)
@@ -10163,14 +10500,20 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     const k=crowd(s.count),steps=(n       )=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
     // Spokes always draws on its own lanes: each voice's spoke and band; Plate on its wheels;
-    // Seeds on its runs of the sunflower's spiral.
-    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
+    // Seeds on its runs of the sunflower's spiral; Orrery on its Kepler orbits.
+    const lanes=viewMode==='Spokes'?spokeLanes(s,w,h,R):viewMode==='Plate'?plateLanes(s,w,h,R):viewMode==='Seeds'?seedLanes(s,w,h,R):viewMode==='Orrery'?orreryLanes(s,w,h,R):voiceLanes(s,viewMode,w,h,R)
     // Seeds: the sunflower head, under the voices, from each voice's phase.
     // The glow follows the strikes the audio plays (the same window of strikes Plate keeps).
     if(viewMode==='Seeds'&&lanes){
       const cache=plateRecent(s,b,seedCaches.get(art),shown())
       seedCaches.set(art,cache)
       drawSeeds(c,s,b,R,lanes,pal,flash,cache.hits,detail)
+    }
+    // Orrery: the star, the woven lines and the conjunctions, under the orbits and planets.
+    if(viewMode==='Orrery'&&lanes){
+      const cache=plateRecent(s,b,orreryCaches.get(art),shown())
+      orreryCaches.set(art,cache)
+      drawOrrery(c,s,b,R,lanes,pal,flash,cache.hits,detail)
     }
     // Plate: the plate and its sand, under the wheels, from the strikes the audio plays.
     if(viewMode==='Plate'&&lanes){
@@ -10522,7 +10865,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     }
     function planet(i       ){
       const [x,y]=points[i]
-      const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)*(lanes?.[i].bass?1:k)
+      const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)*(lanes?.[i].bass?1:k)*(viewMode==='Orrery'?1.35:1)
       const heavy=lanes?.[i].bass
       if(heavy){
         // Bass bodies are two and a half to three times wider, pale and
