@@ -52,11 +52,14 @@ export function Feel({score,base,apply,say}:{score:Score;base:Score;say:(message
   function needs(dial:FeelDial){
     if(status[dial].available)return null
     // Plain text, not a note: Find a tool keeps role=note for its own.
-    if(dial==='drift')return score.conversation||score.harmonograph?<p className="needs">Drift has no meaning for {score.conversation?'rings that must agree':'pendulums'}.</p>:null
+    if(dial==='drift')return score.conversation||score.harmonograph||score.piece?<p className="needs">Drift has no meaning for {score.conversation?'rings that must agree':score.piece?'a written piece':'pendulums'}.</p>:null
     if(dial!=='density')return null
     const talk=score.conversation,pen=score.harmonograph
     if(talk?.soloPart!==undefined)return <Needs text="Needs every part playing" fix="Clear solos" act={()=>apply(score,{conversation:{...talk!,soloPart:undefined}})}/>
     if(pen?.soloPart!==undefined)return <Needs text="Needs every part playing" fix="Clear solos" act={()=>apply(score,{harmonograph:{...pen!,soloPart:undefined}})}/>
+    const piece=score.piece
+    if(piece?.soloPart!==undefined)return <Needs text="Needs every part playing" fix="Clear solos" act={()=>apply(score,{piece:{...piece!,soloPart:undefined}})}/>
+    if(piece)return <Needs text="Needs variation voices. Raise Variation voices in Rhythm."/>
     if(talk)return <Needs text="Needs canons. Raise Canons in Music."/>
     if(pen)return <Needs text="Needs two or more pens. Raise Pens in Rhythm."/>
     const p=score.ensemble

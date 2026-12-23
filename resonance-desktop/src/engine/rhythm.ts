@@ -1,6 +1,7 @@
 import {ensembleHits} from './ensemble.ts'
 import {talkHits,phraseBeatsOf} from './voice.ts'
 import {penHits,penBeats} from './harmonograph.ts'
+import {pieceHits,pieceBeats} from './pieces.ts'
 import {playbackBpm,randomAt,audible,playsStep,laneGroup,ladderLane,type Score,type startChoices} from './score.ts'
 
 export function cycleBeats(s:Score){
@@ -8,6 +9,8 @@ export function cycleBeats(s:Score){
   if(s.conversation)return phraseBeatsOf(s)
   // A Harmonograph's cycle is its drawing.
   if(s.harmonograph)return penBeats(s)
+  // A piece's cycle is one pass of its score.
+  if(s.piece)return pieceBeats(s)
   if(s.ensemble)return s.ensemble.lap*s.bpm/60
   return s.seconds ? s.seconds*s.bpm/60 : s.cycle
 }
@@ -131,6 +134,7 @@ export interface Crossing {i:number;k:number;beat:number;at?:number}
 export function crossings(s:Score,from:number,to:number):Crossing[]{
   if(s.conversation)return talkHits(s,from,to)
   if(s.harmonograph)return penHits(s,from,to)
+  if(s.piece)return pieceHits(s,from,to)
   if(s.ensemble)return ensembleHits(s.ensemble,cycleBeats(s),from,to)
   if(s.grid&&s.trigger==='Angle')return snapHits(s,from,to)
   if(placed(s))return knotHits(s,from,to)
@@ -443,7 +447,7 @@ export function nextStart(s:Score,b:number,to:typeof startChoices[number]){
 }
 // Where playback starts and Restart returns to: 0 unless Start is set and available.
 export function startBeat(s:Score){
-  return s.start&&!s.conversation&&!s.harmonograph?nextStart(s,0,s.start)??0:0
+  return s.start&&!s.conversation&&!s.harmonograph&&!s.piece?nextStart(s,0,s.start)??0:0
 }
 
 // Interpolate within one turn using precisely the same endpoints as phase().

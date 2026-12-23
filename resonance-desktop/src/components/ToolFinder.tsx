@@ -281,7 +281,7 @@ export const unavailable:Record<string,string[]>={
   'Clear solos':['Solo a voice first.','Solo a group first.'],
   // The header: Undo and Redo before anything has been edited or undone.
   Undo:['Make an edit first.','Make an edit first.'],Redo:['Available after Undo.','Available after Undo.'],
-  // Feel's Drift dial, disabled where timing must stay exact: [Conversation; Harmonograph].
-  Drift:['It has no meaning for rings that must agree.','It has no meaning for pendulums.'],
+  // Feel's Drift dial, disabled where timing must stay exact: [Conversation; Harmonograph; a piece].
+  Drift:['It has no meaning for rings that must agree.','It has no meaning for pendulums.','It has no meaning for a written piece.'],
   Inward:['Add another voice first.','Select a voice after the first.'],Outward:['Add another voice first.','Select a voice before the last.']
 }

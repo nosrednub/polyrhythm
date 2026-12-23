@@ -186,7 +186,7 @@ test('Singing Sand: a Plate preset of fourteen voices on consecutive turns that 
   const s=presets.find(p=>p.name==='Singing Sand')
   assert.ok(s,'the preset exists')
   // Appended after the older presets; Sunflower came after it.
-  assert.equal(presets.at(-2),s,'appended after the older presets')
+  assert.equal(presets[presets.findIndex(p=>p.name==='Sunflower')-1],s,'appended after the older presets')
   assert.equal(s.view,'Plate')
   assert.equal(s.count,14)
   // Two bass voices, then twelve on consecutive turns, the fastest lowest.

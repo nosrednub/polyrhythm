@@ -148,8 +148,8 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
         target=[...document.querySelectorAll<HTMLElement>('.family')].find(b=>b.textContent?.trim()===entry.family)??document.querySelector<HTMLElement>('.family[aria-pressed=false]')!
         message=(entry.tab==='Music'&&master!==score?'Select the main layer in Layers. ':'')+'Choose '+entry.family+(phone?' in the Scene panel':' on the left')+', then open '+entry.tab+'.'
       }else if(target&&(target.matches(':disabled')||!!target.closest('.dial')?.querySelector('[role=slider][aria-disabled=true]'))&&unavailable[entry.name]){
-        const [first,later]=unavailable[entry.name],n=entry.name
-        message=(n==='Drift'?!!master.conversation:n==='Clear solos'?!score.ensemble:n==='Inward'||n==='Outward'?score.layers.length<2:artLayers(master).length<2)?first:later
+        const [first,later,third]=unavailable[entry.name],n=entry.name
+        message=n==='Drift'&&master.piece&&third?third:(n==='Drift'?!!master.conversation:n==='Clear solos'?!score.ensemble:n==='Inward'||n==='Outward'?score.layers.length<2:artLayers(master).length<2)?first:later
       }else if(!target){
         const [key,tip]=prerequisites[entry.name]??['Chord sound','Choose Sustain or Resonate.']
         target=find(key)

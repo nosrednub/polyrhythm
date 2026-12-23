@@ -1,0 +1,214 @@
+// Pieces (docs/plans/pieces.md): slow piano music with variations over a ground,
+// a piece played as written, or played live. The built-in presets are Ground in
+// G Minor (after Handel), Broken Chords in C and Prelude in C (after Bach).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {presets,chordAt,chordWindow,chordLength,note,playbackBpm} from '../src/engine/score.ts'
+import {crossings,cycleBeats} from '../src/engine/rhythm.ts'
+import {pieceWorks,workScore,pieceDefaults,pieceRhythms,pieceVoiceLane,pieceParts,pieceNoteCap} from '../src/engine/piece.ts'
+import {pieceBeats,pieceScene,pieceHits,pieceVariation,pieceVoiceCount,pieceClock,pieceBaked,pieceStride,pieceVoices,pieceGate} from '../src/engine/pieces.ts'
+import {analyze,secondsPerBeat} from '../src/engine/musicality.ts'
+import {validateScore} from '../src/engine/library.ts'
+import {readSmf,writeSmf,SmfError} from '../src/engine/smf.ts'
+import {applyFeel,feelStatus} from '../src/engine/macros.ts'
+
+const ground=presets.find(p=>p.name==='Ground in G Minor')
+const broken=presets.find(p=>p.name==='Broken Chords in C')
+const prelude=presets.find(p=>p.name==='Prelude in C')
+const round=x=>Math.round(x*1e6)/1e6
+const seconds=s=>pieceBeats(s)*secondsPerBeat(s)
+const withPiece=(s,over={})=>({...s,piece:{...s.piece,...over}})
+
+test('Pieces: three presets after public-domain works, appended after Sunflower, that validate and recall',()=>{
+  const names=presets.map(p=>p.name),at=names.indexOf('Sunflower')
+  assert.deepEqual(names.slice(at,at+4),['Sunflower','Ground in G Minor','Broken Chords in C','Prelude in C'])
+  for(const s of [ground,broken,prelude]){
+    assert.deepEqual(validateScore(structuredClone(s)).piece,s.piece)
+    // Every work is labelled 'after' until checked against an edition.
+    assert.equal(workScore(s.piece.work).fidelity,'after')
+    assert.match(workScore(s.piece.work).after,/^after (Handel|Bach)/)
+  }
+  assert.equal(prelude.piece.path,'Play')
+  assert.equal(ground.piece.path,undefined,'Variations')
+})
+
+test('Pieces: a ground is one pass, and every variation voice strikes a whole number of times a pass, so all meet at its downbeat',()=>{
+  const L=pieceBeats(ground)
+  assert.equal(L,32,'eight bars of four')
+  assert.equal(cycleBeats(ground),L)
+  for(let n=0;n<12;n++){
+    const scene=pieceScene(ground,n),{active,double}=pieceVariation(ground,n)
+    assert.equal(scene.voice.length,active)
+    scene.voice.forEach((list,v)=>{
+      assert.equal(list.length,pieceVoiceCount(ground,v,double))
+      assert.ok(Number.isInteger(list.length))
+      // The first strike of every voice is the ground's downbeat; the rest are evenly spaced.
+      assert.equal(round(list[0].beat),round(n*L))
+      list.forEach((e,q)=>assert.equal(round(e.beat),round(n*L+q*L/list.length)))
+    })
+  }
+  // The first statement is the ground alone; then the voices enter one by one and thin out: a breath.
+  assert.deepEqual(Array.from({length:10},(_,n)=>pieceVariation(ground,n).active),[0,1,2,3,2,1,2,3,2,1])
+  // Gentle: 4, 3 and 2 notes every two bars for voices 1–3.
+  assert.deepEqual([0,1,2].map(v=>pieceVoiceCount(ground,v)),[16,12,8])
+})
+
+test('Pieces: variation voices take one chord tone each per chord, rising from voice 1, within their register',()=>{
+  for(const s of [ground,broken,withPiece(ground,{voices:4,rhythm:'Fives',seed:9}),withPiece(broken,{voices:4,low:62,high:86})]){
+    for(let n=1;n<9;n++){
+      const scene=pieceScene(s,n),byChord=new Map()
+      for(const list of scene.voice)for(const e of list){
+        const chord=chordAt(s,e.beat+1e-9),key=chord.index
+        assert.ok(new Set([...chord.pad.map(m=>m%12),chord.bass%12]).has(e.midi%12),`${s.name} pass ${n}: ${e.midi} is a chord tone of ${chord.name}`)
+        assert.ok(e.midi>=40&&e.midi<=96)
+        if(!byChord.has(key))byChord.set(key,new Map())
+        const voices=byChord.get(key)
+        voices.set(e.i,[...voices.get(e.i)??[],e.midi])
+      }
+      for(const voices of byChord.values()){
+        // One pitch per voice per chord, and higher voices higher.
+        const each=[...voices].sort((a,b)=>a[0]-b[0]).map(([,list])=>{assert.equal(new Set(list).size,1);return list[0]})
+        for(let j=1;j<each.length;j++)assert.ok(each[j]>each[j-1],`${s.name} pass ${n}: ${each}`)
+      }
+    }
+  }
+})
+
+test('Pieces: bass-led, with the ground\'s bass on every chord\'s downbeat, the root or the written bass',()=>{
+  for(const s of [ground,broken,prelude]){
+    const L=pieceBeats(s),hits=crossings(s,0,2*L)
+    let w=chordWindow(s,0)
+    while(w.start<2*L-1e-9){
+      const at=hits.filter(h=>Math.abs(h.beat-w.start)<1e-6),lowest=Math.min(...at.map(h=>note(s,h.i,h.k,h.beat).midi))
+      const bass=at.find(h=>h.i===0)
+      assert.ok(bass,`${s.name}: a bass note at beat ${w.start}`)
+      assert.equal(note(s,bass.i,bass.k,bass.beat).midi,lowest,`${s.name}: the bass is lowest at beat ${w.start}`)
+      assert.equal(lowest%12,(chordAt(s,w.start+1e-9).custom.bass??chordAt(s,w.start+1e-9).custom.root)%12)
+      w=chordWindow(s,w.end)
+    }
+  }
+})
+
+test('Pieces: what plays is computed from the beat alone, so any window partition hears the same strikes',()=>{
+  for(const s of [ground,broken,prelude]){
+    const span=3*pieceBeats(s),all=crossings(s,0,span),windows=[]
+    for(let j=0;j<311;j++)windows.push(...crossings(s,j*span/311,(j+1)*span/311))
+    assert.deepEqual(windows,all)
+    // A fresh copy of the scene (no cache) hears the same notes.
+    const copy=structuredClone(s)
+    for(const h of all.slice(0,400))assert.deepEqual(note(copy,h.i,h.k,h.beat),note(s,h.i,h.k,h.beat))
+  }
+})
+
+test('Pieces: the presets meet the calm bar over seven minutes but for the works\' own chord a bar',()=>{
+  for(const s of [ground,broken,prelude]){
+    const r=analyze(s,{seconds:420,maxSeconds:420})
+    assert.deepEqual(r.checks.filter(c=>!c.pass).map(c=>c.id),['chordMin'],s.name+': '+r.flags.join('; '))
+    assert.ok(r.pacing.chordMin>=5,s.name+' chords last at least five seconds')
+    assert.equal(r.harmony.semitoneClusters,0)
+    assert.equal(r.harmony.outsideHarmony,0)
+    assert.ok(r.pitch.low>=28&&r.pitch.high<=96)
+  }
+})
+
+test('Pieces: Ground in G Minor is the descending-fifths ground, a chord a bar; Prelude in C bars 1–19 in the 1-2-3-4-5-3-4-5 figure',()=>{
+  const names=s=>{const out=[];let w=chordWindow(s,0);while(w.start<pieceBeats(s)-1e-9){out.push(chordAt(s,w.start+1e-9).name);w=chordWindow(s,w.end)}return out}
+  assert.deepEqual(names(ground),['Gm','Cm','F','B♭','E♭','Cm','D','D7'])
+  assert.equal(chordLength(ground),4)
+  const p=workScore('prelude-c')
+  assert.equal(p.length,76)
+  assert.deepEqual(names(prelude).slice(0,8),['C','Dm7/C','G7/B','C','Am/C','D7/C','G/B','Cmaj7/B'])
+  // Each half bar: the bass held, the second note under it, then 3-4-5-3-4-5 in sixteenths.
+  const bar=p.notes.filter(n=>n[0]<2).map(n=>n[2])
+  assert.deepEqual(bar,[60,64,67,72,76,67,72,76])
+  assert.equal(p.notes.length,19*16)
+  // Broken Chords in C is the same figure over its first eight bars.
+  assert.deepEqual(workScore('broken-chords-c').notes,p.notes.filter(n=>n[0]<32))
+})
+
+test('Pieces: a written length becomes the gate, so MIDI out holds each note for its length',()=>{
+  const bpm=playbackBpm(prelude)
+  for(const beats of [.25,1.75,2]){
+    const gate=pieceGate(prelude,beats,bpm),held=prelude.attack/1000+.5*prelude.release/1000*gate
+    assert.ok(Math.abs(held-beats*60/bpm)<1e-9,beats+' beats')
+  }
+})
+
+test('Pieces: parts mute, solo and change sound without moving any note; voices past Variation voices and Play\'s voices are silent',()=>{
+  const L=pieceBeats(ground),base=pieceHits(ground,0,6*L)
+  assert.deepEqual(pieceHits(withPiece(ground,{parts:{1:{muted:true}}}),0,6*L),base.filter(h=>h.i!==1))
+  assert.deepEqual(pieceHits(withPiece(ground,{soloPart:0}),0,6*L),base.filter(h=>h.i===0))
+  assert.deepEqual(pieceHits(withPiece(ground,{parts:{3:{sound:'Kalimba'}}}),0,6*L),base)
+  assert.ok(!pieceHits(withPiece(ground,{voices:1}),0,6*L).some(h=>h.i>pieceVoiceLane))
+  assert.ok(!pieceHits(withPiece(ground,{path:'Play'}),0,6*L).some(h=>h.i>=pieceVoiceLane))
+  // Perform with the ground resting plays nothing: the keyboard is the music.
+  assert.deepEqual(pieceHits(withPiece(ground,{path:'Perform',accompany:false}),0,6*L),[])
+  assert.deepEqual(pieceHits(withPiece(ground,{path:'Perform'}),0,6*L),base)
+  assert.equal(pieceParts.length,7)
+})
+
+test('Pieces: New variations (seed) changes the variations, never the ground',()=>{
+  const L=pieceBeats(ground),other=withPiece(ground,{seed:2})
+  const groundOnly=list=>list.filter(h=>h.i<pieceVoiceLane)
+  assert.deepEqual(groundOnly(pieceHits(other,0,8*L)),groundOnly(pieceHits(ground,0,8*L)))
+  const lifts=s=>Array.from({length:8},(_,n)=>JSON.stringify(pieceVariation(s,n)))
+  assert.notDeepEqual(lifts(other),lifts(ground))
+})
+
+test('Pieces: Ground in G Minor is pinned: its first three passes never change',()=>{
+  const path=new URL('./fixtures/ground-in-g-minor.json',import.meta.url)
+  const pinned=crossings(ground,0,3*pieceBeats(ground)).map(h=>[h.i,h.k,round(h.beat),note(ground,h.i,h.k,h.beat).midi])
+  assert.deepEqual(pinned,JSON.parse(readFileSync(path,'utf8')))
+})
+
+test('Pieces: a tempo map is baked into steady beats at the first tempo',()=>{
+  const score={...workScore('ground-g-minor'),tempo:[[0,60],[16,30]]}
+  const at=pieceClock(score)
+  assert.equal(at(8),8)
+  assert.equal(at(16),16)
+  assert.equal(at(24),32,'half the tempo takes twice the beats')
+  assert.equal(pieceBaked(score).L,48)
+})
+
+test('MIDI file import: a type 1 file reads as a piece, hands split by track, tempo and meter kept, pedal held',()=>{
+  const tpq=480,file=writeSmf([[0,960,48,70,1],[960,960,43,64,1],[0,240,72,90,2],[240,240,74,80,2],[480,1440,76,84,2]],{tpq,bpm:72,meter:[3,4]})
+  const p=readSmf(file,'Test.mid')
+  assert.equal(p.v,1)
+  assert.equal(p.fidelity,'your file')
+  assert.deepEqual(p.meter,[3,4])
+  assert.deepEqual(p.tempo,[[0,72]])
+  assert.equal(p.length,6,'two bars of 3/4')
+  assert.deepEqual(p.notes,[[0,2,48,70,0],[0,.5,72,90,2],[.5,.5,74,80,2],[1,3,76,84,2],[2,2,43,64,0]])
+  // It validates inside a scene, and plays.
+  const s=validateScore(structuredClone(withPiece(ground,{work:'file',file:p,fileName:'Test.mid',path:'Play',voices:0})))
+  assert.equal(s.piece.file.notes.length,5)
+  const hits=crossings({...s,progression:undefined,voicings:undefined},0,6)
+  assert.deepEqual(hits.map(h=>h.i),[0,2,2,2,0])
+  // Not a MIDI file, or too many notes: a plain reason, never a crash.
+  assert.throws(()=>readSmf(new TextEncoder().encode('hello there, not midi')),SmfError)
+  assert.throws(()=>validateScore(structuredClone(withPiece(ground,{work:'file',file:{...p,notes:Array(pieceNoteCap+1).fill([0,1,60,64,2])}}))))
+  assert.throws(()=>validateScore(structuredClone(withPiece(ground,{work:'file',file:{...p,notes:[[0,1,200,64,2]]}}))))
+})
+
+test('MIDI file import: the sustain pedal holds released notes until it lifts',()=>{
+  // A hand-built track: note on C4, pedal down, note off, pedal up a beat later.
+  const body=[0,0x90,60,80, 0,0xB0,64,127, 0x81,0x70,0x80,60,0, 0x83,0x60,0xB0,64,0, 0,0xFF,0x2F,0]
+  const bytes=new Uint8Array([0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,1,224,0x4D,0x54,0x72,0x6B,0,0,0,body.length,...body])
+  const p=readSmf(bytes)
+  assert.deepEqual(p.notes,[[0,1.5,60,80,2]])
+})
+
+test('Feel in a piece: Density sets Variation voices, Drift is off',()=>{
+  const status=feelStatus(ground,ground)
+  assert.equal(status.drift.available,false)
+  assert.equal(status.density.readout,'3 of 3 variation voices','up to the scene as opened')
+  assert.equal(applyFeel(ground,{density:0},ground).piece.voices,0)
+  assert.equal(pieceVoices({...ground,piece:{...ground.piece,voices:2}}),2)
+})
+
+test('Pieces: the cache is bounded, and keys stay apart',()=>{
+  assert.ok(pieceStride>pieceNoteCap+65536)
+  for(const w of pieceWorks)assert.ok(workScore(w.id).notes.length>0,w.id)
+  assert.equal(pieceRhythms[0].name,pieceDefaults.rhythm)
+})

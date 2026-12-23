@@ -6,6 +6,7 @@ import {randomVersions,validRandomOptions} from './randomOptions.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
 import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns,ringFamilies} from './iris.ts'
 import {penParts,maxPens,ratioSets,strikeModes,lineFades,penSymmetries} from './pendulum.ts'
+import {pieceWorks,pieceParts,pieceViews,pieceRhythms,maxPieceVoices,pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore} from './piece.ts'
 import {maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
 
 const prefix='resonance.library.v1.'
@@ -100,8 +101,8 @@ export function validateScore(s:Score):Score{
       check((a.solo===undefined||typeof a.solo==='boolean')&&(a.lock===undefined||typeof a.lock==='boolean'))
       if(!a.id)check(a.content===undefined&&a.rate===1)
       else{
-        // A shape layer holds individual voices or a pattern, never a Conversation or a Harmonograph.
-        check(a.content&&a.content.stack===undefined&&a.content.conversation===undefined&&a.content.harmonograph===undefined)
+        // A shape layer holds individual voices or a pattern, never a Conversation, a Harmonograph or a piece.
+        check(a.content&&a.content.stack===undefined&&a.content.conversation===undefined&&a.content.harmonograph===undefined&&a.content.piece===undefined)
         validateScore(a.content)
       }
     }
@@ -150,6 +151,30 @@ export function validateScore(s:Score):Score{
   }
   // One arrangement plays at a time.
   check(!(s.conversation&&s.harmonograph))
+  check(!(s.piece&&(s.conversation||s.harmonograph||s.ensemble)))
+  // Pieces (piece.ts), playing or kept while another arrangement plays; an imported file within its caps.
+  for(const c of [s.piece,s.savedPiece]){
+    if(c===undefined)continue
+    const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&valid(v,min,max)
+    check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['work','path','voices','rhythm','low','high','seed','accompany','hands','view','rings','file','fileName','parts','soloPart'].includes(k)))
+    check((c.work==='file'||pieceWorks.some(w=>w.id===c.work))&&(c.path===undefined||(c.path==='Play'||c.path==='Perform')))
+    check(whole(c.voices,0,maxPieceVoices)&&pieceRhythms.some(r=>r.name===c.rhythm)&&whole(c.low,40,96)&&whole(c.high,c.low+7,96)&&whole(c.seed,0,1e9))
+    check((c.accompany===undefined||c.accompany===false)&&(c.hands===undefined||c.hands==='Silent'))
+    check((c.view===undefined||pieceViews.includes(c.view))&&(c.rings===undefined||whole(c.rings,1,12)))
+    check(c.fileName===undefined||typeof c.fileName==='string'&&c.fileName.length<=200)
+    if(c.file!==undefined)validPieceScore(c.file)
+    check(c.soloPart===undefined||whole(c.soloPart,0,pieceParts.length-1))
+    if(c.parts!==undefined){
+      check(c.parts&&typeof c.parts==='object'&&!Array.isArray(c.parts))
+      for(const [key,l] of Object.entries(c.parts)){
+        check(String(Number(key))===key&&whole(Number(key),0,pieceParts.length-1)&&l&&typeof l==='object')
+        check(Object.keys(l).every(k=>['sound','muted','pan','volume'].includes(k)))
+        check(l.sound===undefined||l.sound==='Inherit'||validInstrument(l.sound))
+        check(l.muted===undefined||typeof l.muted==='boolean')
+        ranges(l,{volume:[0,100],pan:[-100,100]})
+      }
+    }
+  }
   // Harmonograph (pendulum.ts), playing or kept while another arrangement plays.
   for(const c of [s.harmonograph,s.savedHarmonograph]){
     if(c===undefined)continue
@@ -224,6 +249,19 @@ export function validateScore(s:Score):Score{
     }
   }
   return expandScore(s)
+}
+// A piece's note score (piece.ts), version 1: its fields, and every number within the caps.
+export function validPieceScore(f:PieceScore){
+  const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&valid(v,min,max)
+  const text=(v:unknown,n:number)=>typeof v==='string'&&v.length<=n
+  check(f&&typeof f==='object'&&!Array.isArray(f)&&Object.keys(f).every(k=>['v','title','after','fidelity','meter','tempo','length','notes','chords'].includes(k)))
+  check(f.v===1&&text(f.title,200)&&text(f.after,300)&&['after','as written','your file'].includes(f.fidelity))
+  check(Array.isArray(f.meter)&&f.meter.length===2&&whole(f.meter[0],1,32)&&[1,2,4,8,16,32].includes(f.meter[1]))
+  check(valid(f.length,1,pieceBeatCap))
+  check(Array.isArray(f.tempo)&&f.tempo.length>=1&&f.tempo.length<=pieceTempoCap&&f.tempo.every(t=>Array.isArray(t)&&t.length===2&&valid(t[0],0,pieceBeatCap)&&valid(t[1],10,400)))
+  check(Array.isArray(f.notes)&&f.notes.length<=pieceNoteCap&&f.notes.every(n=>Array.isArray(n)&&n.length===5&&valid(n[0],0,f.length)&&valid(n[1],0,pieceBeatCap)&&whole(n[2],0,127)&&whole(n[3],1,127)&&whole(n[4],0,2)))
+  check(f.chords===undefined||Array.isArray(f.chords)&&f.chords.length<=4096&&f.chords.every(c=>c&&typeof c==='object'&&Object.keys(c).every(k=>['b','root','tones','label','bass'].includes(k))&&
+    valid(c.b,0,f.length)&&whole(c.root,0,11)&&Array.isArray(c.tones)&&c.tones.length>=1&&c.tones.length<=12&&c.tones.every(t=>whole(t,-48,60))&&text(c.label,24)&&(c.bass===undefined||whole(c.bass,0,11))))
 }
 // Scenes that fail validation are never deleted. They are copied, raw, to a
 // separate key before their list can be rewritten, and travel in backups.

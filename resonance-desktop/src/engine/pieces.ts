@@ -1,0 +1,221 @@
+import {type Score,type Layer} from './score.ts'
+import {chordPool} from './voice.ts'
+import {talkHash} from './iris.ts'
+import {workScore,pieceRhythms,piecePartDefaults,pieceVoiceLane,pieceLanes,maxPieceVoices,type Piece,type PiecePart,type PieceScore} from './piece.ts'
+
+// What a Pieces scene plays (piece.ts): one pass of its score again and again, the
+// variation voices over it, and the chord clock, all from the beat alone, so a seek
+// hears exactly what playback does. One pass is the scene's cycle.
+// The score's tempo map is baked into steady beats at its first tempo (pieceBaked):
+// the scheduler runs at one BPM, and the scene's tempo then scales the whole piece.
+// Strike k: pass n·pieceStride, plus the score note's index, or 65536 + 4096·voice
+// + the voice's strike in the pass.
+export const pieceStride=1<<20,pieceVoiceBase=65536,pieceVoiceStride=4096
+export interface PieceBaked {L:number;notes:{b:number;d:number;m:number;v:number;part:number}[];chords:{b:number;j:number}[];bars:number[];score:PieceScore}
+export interface PieceStrike {i:number;k:number;beat:number;midi:number;velocity:number;d:number;align?:boolean}
+export interface PieceScene {n:number;start:number;L:number;strikes:PieceStrike[];voice:PieceStrike[][];active:number;lift:number;double:number}
+
+const pieceEmpty:PieceScore={v:1,title:'',after:'',fidelity:'your file',meter:[4,4],tempo:[[0,60]],length:16,notes:[]}
+export function pieceOf(s:Score){return s.piece!}
+export function pieceSource(p:Piece):PieceScore{return p.work==='file'?p.file??pieceEmpty:workScore(p.work)}
+// Beats of the score's tempo map as steady beats at its first tempo.
+export function pieceClock(score:PieceScore){
+  const map=[...score.tempo].sort((a,b)=>a[0]-b[0]),first=map[0]?.[1]??60
+  return (b:number)=>{
+    let out=0,at=0,bpm=first
+    for(const [beat,next] of map){
+      if(beat>=b)break
+      out+=(beat-at)*first/bpm;at=beat;bpm=next
+    }
+    return out+(b-at)*first/bpm
+  }
+}
+const bakedMemo=new WeakMap<PieceScore,PieceBaked>()
+export function pieceBaked(score:PieceScore):PieceBaked{
+  let hit=bakedMemo.get(score)
+  if(hit)return hit
+  const at=pieceClock(score),L=at(score.length)
+  const notes=score.notes.map(([b,d,m,v,part])=>({b:at(b),d:at(b+d)-at(b),m,v,part})).sort((x,y)=>x.b-y.b||x.m-y.m)
+  const chords=(score.chords??[]).map((c,j)=>({b:at(c.b),j})).sort((x,y)=>x.b-y.b)
+  const bar=score.meter[0]*4/score.meter[1],bars:number[]=[]
+  for(let b=0;b<score.length-1e-9;b+=bar)bars.push(at(b))
+  hit={L,notes,chords,bars,score}
+  bakedMemo.set(score,hit)
+  return hit
+}
+export function pieceBeats(s:Score){return pieceBaked(pieceSource(pieceOf(s))).L}
+// Where a beat falls: pass n and its start.
+export function pieceAt(s:Score,b:number){
+  const L=pieceBeats(s),n=Math.max(0,Math.floor(b/L+1e-12))
+  return {n,start:n*L,L}
+}
+// The chord clock: the score's chords (or its bars, for a file with none), pass after pass.
+export function pieceChordWindow(s:Score,b:number){
+  const {n,start,L}=pieceAt(s,Math.max(0,b)),baked=pieceBaked(pieceSource(pieceOf(s)))
+  const marks=baked.chords.length?baked.chords.map(c=>c.b):baked.bars.length?baked.bars:[0]
+  const local=Math.max(0,b-start)
+  let j=0
+  while(j+1<marks.length&&marks[j+1]<=local+1e-9)j++
+  const from=start+(j?marks[j]:0),to=start+(j+1<marks.length?marks[j+1]:L)
+  const index=n*marks.length+j
+  return {index,start:from,end:to,position:index+Math.max(0,b-from)/(to-from)}
+}
+// The shortest chord, for pacing.
+export function pieceChordLength(s:Score){
+  const baked=pieceBaked(pieceSource(pieceOf(s))),marks=baked.chords.length?baked.chords.map(c=>c.b):baked.bars
+  let min=baked.L
+  marks.forEach((m,j)=>{min=Math.min(min,(marks[j+1]??baked.L)-(j?m:0))})
+  return min
+}
+export function piecePart(s:Score,part:number):Required<PiecePart>{
+  return {...piecePartDefaults[part]??piecePartDefaults[0],...pieceOf(s).parts?.[part]}
+}
+export const piecePartOf=(lane:number)=>lane
+// Variations sound in Variations and under Perform (with its ground); Play plays the score alone.
+export function pieceVoices(s:Score){
+  const p=pieceOf(s)
+  if(p.path==='Play'||p.path==='Perform'&&p.accompany===false||!(pieceSource(p).chords?.length))return 0
+  return Math.max(0,Math.min(maxPieceVoices,Math.round(p.voices)))
+}
+// Whether a lane sounds: a variation voice within Variation voices, the score unless
+// Perform rests it, the part unmuted and not soloed away.
+export function pieceAudible(s:Score,i:number){
+  const p=pieceOf(s),part=piecePart(s,i)
+  if(i>=pieceVoiceLane&&i-pieceVoiceLane>=pieceVoices(s))return false
+  if(i<pieceVoiceLane&&p.path==='Perform'&&p.accompany===false)return false
+  return !part.muted&&part.volume>0&&(p.soloPart===undefined||p.soloPart===i)
+}
+// The lane as a voice layer for the Mixer (audio.ts strikePlan). The bass lane is a Bass part.
+export function pieceLayer(s:Score,i:number):Layer{
+  const p=pieceOf(s),part=piecePart(s,i)
+  return {degree:0,volume:part.volume,pan:part.pan,phase:0,sound:part.sound,muted:part.muted||p.soloPart!==undefined&&p.soloPart!==i}
+}
+// Variation n: how many voices sing (none in the first statement, then up to all and
+// back, a breath), how far up the chord their notes sit (0–2 tones) and whether
+// they run twice as fast (a third of the later variations, by the seed).
+export function pieceVariation(s:Score,n:number){
+  const V=pieceVoices(s),p=pieceOf(s)
+  if(!V||n<=0)return {active:0,lift:0,double:1}
+  const span=Math.max(1,2*V-2),x=(n-1)%span,active=V===1?1:1+(x<V?x:span-x)
+  const h=talkHash(p.seed,n,0x9ece)
+  return {active,lift:h%3,double:n>=2&&(h>>>4)%3===0?2:1}
+}
+// The notes of the variation voices at beat b: one chord tone each, rising from the
+// lowest voice, spread over the register, lifted by `lift` tones. A register too
+// narrow for them widens, within E2–C7.
+export function pieceRungs(s:Score,b:number,active:number,lift:number){
+  const p=pieceOf(s),{pool,tones}=chordPool(s,b+1e-6),want=active+2
+  let lo=p.low,hi=p.high,range=pool.filter(m=>m>=lo&&m<=hi&&tones.has(m%12))
+  while(range.length<want&&(hi<96||lo>40)){
+    hi=Math.min(96,hi+3);lo=Math.max(40,lo-(hi>=96?3:0))
+    range=pool.filter(m=>m>=lo&&m<=hi&&tones.has(m%12))
+  }
+  if(range.length<want)range=pool.filter(m=>m>=lo&&m<=hi)
+  const len=range.length,out:number[]=[]
+  for(let v=0;v<active;v++){
+    const at=active===1?Math.floor((len-3)/2)+lift:Math.round(v*(len-3)/(active-1))+lift
+    out.push(range[Math.max(0,Math.min(len-1,at))]??p.low+2*v)
+  }
+  return out
+}
+// Strikes a pass of voice v: its share of the rhythm every two bars, doubled in a
+// fast variation, a whole number a pass.
+export function pieceVoiceCount(s:Score,v:number,double=1){
+  const p=pieceOf(s),set=(pieceRhythms.find(r=>r.name===p.rhythm)??pieceRhythms[0]).per
+  const bars=Math.max(1,pieceBaked(pieceSource(p)).bars.length)
+  return Math.max(1,Math.round(set[v%set.length]*bars/2))*double
+}
+const pieceMemo=new Map<string,PieceScene>(),pieceMemoCap=16
+const pieceScoreMemo=new WeakMap<Score,Map<number,PieceScene>>()
+const pieceFileIds=new WeakMap<PieceScore,number>()
+let pieceFileCount=0
+export function pieceKey(s:Score){
+  const p=pieceOf(s),file=p.work==='file'&&p.file?(pieceFileIds.get(p.file)??(pieceFileIds.set(p.file,++pieceFileCount),pieceFileCount)):0
+  return JSON.stringify([p.work,file,p.path,p.voices,p.rhythm,p.low,p.high,p.seed,p.accompany,
+    s.root,s.scale,s.progression,s.voicings,s.bassOctave,s.bassOffset,!!s.scaleFollowsChord])
+}
+export function pieceScene(s:Score,n:number):PieceScene{
+  let own=pieceScoreMemo.get(s)
+  const mine=own?.get(n)
+  if(mine)return mine
+  const key=pieceKey(s)+'|'+n
+  let hit=pieceMemo.get(key)
+  if(hit)pieceMemo.delete(key)
+  else hit=buildPieceScene(s,n)
+  pieceMemo.set(key,hit)
+  while(pieceMemo.size>pieceMemoCap)pieceMemo.delete(pieceMemo.keys().next().value!)
+  if(!own)pieceScoreMemo.set(s,own=new Map())
+  if(own.size>=8)own.clear()
+  own.set(n,hit)
+  return hit
+}
+// A score note's loudness: MIDI velocity 1–127 as the Mixer's 0.3–1.1.
+const pieceLevel=(v:number)=>.3+.8*Math.max(1,Math.min(127,v))/127
+function buildPieceScene(s:Score,n:number):PieceScene{
+  const baked=pieceBaked(pieceSource(pieceOf(s))),L=baked.L,start=n*L,base=n*pieceStride
+  const strikes:PieceStrike[]=baked.notes.map((e,j)=>({i:Math.max(0,Math.min(2,e.part)),k:base+j,beat:start+e.b,midi:e.m,velocity:pieceLevel(e.v),d:e.d}))
+  const {active,lift,double}=pieceVariation(s,n),voice:PieceStrike[][]=[]
+  for(let v=0;v<active;v++){
+    const r=pieceVoiceCount(s,v,double),list:PieceStrike[]=[]
+    for(let q=0;q<r;q++){
+      const local=q*L/r,beat=start+local
+      const midi=pieceRungs(s,beat,active,lift)[v]
+      // Softer as the voice rises; a gentle swell through the pass; fuller where all meet.
+      const velocity=.5-.035*v+.1*Math.sin(Math.PI*q/r)+(q===0?.08:0)
+      list.push({i:pieceVoiceLane+v,k:base+pieceVoiceBase+v*pieceVoiceStride+q,beat,midi,velocity,d:Math.min(4,L/r),align:q===0})
+    }
+    voice.push(list)
+    strikes.push(...list)
+  }
+  strikes.sort((a,b)=>a.beat-b.beat||a.i-b.i||a.k-b.k)
+  return {n,start,L,strikes,voice,active,lift,double}
+}
+// Strikes in [from, to): every audible lane, from the passes the window touches.
+export function pieceHits(s:Score,from:number,to:number){
+  const L=pieceBeats(s),hits:{i:number;k:number;beat:number}[]=[]
+  if(!(to>from)||!(L>0))return hits
+  const audible=Array.from({length:pieceLanes},(_,i)=>pieceAudible(s,i))
+  for(let n=Math.max(0,Math.floor(from/L)-1);n*L<to;n++){
+    const list=pieceScene(s,n).strikes
+    let lo=0,hi=list.length
+    while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].beat<from-1e-9)lo=mid+1;else hi=mid}
+    for(let x=lo;x<list.length&&list[x].beat<to-1e-9;x++){
+      const e=list[x]
+      if(audible[e.i])hits.push({i:e.i,k:e.k,beat:e.beat})
+    }
+  }
+  return hits.sort((a,b)=>a.beat-b.beat||a.i-b.i)
+}
+// Gate from a note's length: the Mixer holds a note for about attack + release·gate/2
+// (MIDI out sends exactly that length), so a written length becomes its gate.
+export function pieceGate(s:Score,beats:number,bpm:number){
+  const seconds=beats*60/bpm
+  return Math.max(.05,Math.min(8,(seconds-s.attack/1000)/Math.max(.05,.5*s.release/1000)))
+}
+// The note of strike (i, k): a score note by its index, a variation strike from its pass.
+// A probe that names no strike (a layout check) gets the lane's note at that beat.
+export function pieceNote(s:Score,i:number,k:number,beat=0,bpm=s.bpm){
+  const n=Math.max(0,Math.floor(k/pieceStride)),j=k-n*pieceStride,baked=pieceBaked(pieceSource(pieceOf(s)))
+  if(j<pieceVoiceBase&&i<pieceVoiceLane){
+    const e=baked.notes[j]
+    if(e&&Math.max(0,Math.min(2,e.part))===i)return {midi:e.m,velocity:pieceLevel(e.v),gate:pieceGate(s,e.d,bpm),rogue:false}
+  }
+  if(j>=pieceVoiceBase&&i>=pieceVoiceLane){
+    const v=Math.floor((j-pieceVoiceBase)/pieceVoiceStride),q=(j-pieceVoiceBase)%pieceVoiceStride
+    const e=pieceScene(s,n).voice[v]?.[q]
+    if(e)return {midi:e.midi,velocity:e.velocity,gate:pieceGate(s,e.d,bpm),rogue:false}
+  }
+  if(i>=pieceVoiceLane){
+    const V=Math.max(1,pieceVoices(s)),v=i-pieceVoiceLane
+    return {midi:pieceRungs(s,beat,V,0)[Math.min(v,V-1)],velocity:.5,gate:1,rogue:false}
+  }
+  const local=((beat%baked.L)+baked.L)%baked.L
+  const lane=baked.notes.filter(e=>Math.max(0,Math.min(2,e.part))===i)
+  const near=lane.find(e=>e.b>=local-1e-9)??lane[0]
+  return {midi:near?.m??60,velocity:.6,gate:1,rogue:false}
+}
+// What the stage and header need at beat b: the pass, where it is, and the variation.
+export function pieceNow(s:Score,b:number){
+  const {n,start,L}=pieceAt(s,b),scene=pieceScene(s,n)
+  return {n,start,L,scene,t:b-start}
+}

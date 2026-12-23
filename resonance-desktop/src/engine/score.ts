@@ -6,6 +6,8 @@ import {talkChordWindow,talkNote,phraseBeatsOf} from './voice.ts'
 import {conversationDefaults,type Conversation} from './iris.ts'
 import {penChordWindow,penNote,penBeats} from './harmonograph.ts'
 import {harmonographDefaults,type Harmonograph} from './pendulum.ts'
+import {pieceChordWindow,pieceNote,pieceChordLength} from './pieces.ts'
+import {pieceDefaults,pieceWork,workScore,pieceHarmony,type Piece} from './piece.ts'
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
 // instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one.
@@ -100,6 +102,9 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Harmonograph (pendulum.ts, harmonograph.ts): a fourth arrangement, damped
   // pendulums drawing with pens. savedHarmonograph keeps it while another plays.
   harmonograph?:Harmonograph; savedHarmonograph?:Harmonograph
+  // Pieces (piece.ts, pieces.ts): a fifth arrangement, a piece of slow piano music
+  // with variations, played as written, or played live. savedPiece keeps it while another plays.
+  piece?:Piece; savedPiece?:Piece
   discoveryVersion?:1|2|3|4|5|6|7; ladder?:number; discoveryOptions?:import('./discovery.ts').DiscoveryOptions; slowdown?:number; currentDepth?:number; currentPeriod?:number
   // Randomize (randomize.ts): the generator version and the options it was
   // drawn with (device voice cap, kept key, sound, look or rhythm). Absent on
@@ -338,7 +343,10 @@ export const presets:Score[] = [
   betweenTheWords(),
   pendulumGarden(),
   singingSand(),
-  sunflower()
+  sunflower(),
+  groundInGMinorScene(),
+  brokenChordsScene(),
+  preludeInCScene()
 ]
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
 // ringing plate's edge, and the sand draws the patterns of the voices just struck.
@@ -538,7 +546,7 @@ export function playbackBpm(s:Score){return s.bpm*effectiveSpeed(s)}
 // harmony scene, so shapes follow the main scene's bass. Repeating groups
 // have their own clock (Advance by).
 export function chordLeader(s:Score){
-  if(s.ensemble||s.conversation||s.harmonograph)return -1
+  if(s.ensemble||s.conversation||s.harmonograph||s.piece)return -1
   let lead=-1,slowest=Infinity
   for(let i=0;i<s.count;i++){
     const l=s.layers[i]
@@ -551,6 +559,7 @@ export function chordLeader(s:Score){
 export function chordLength(s:Score){
   if(s.conversation)return phraseBeatsOf(s)
   if(s.harmonograph)return penBeats(s)
+  if(s.piece)return pieceChordLength(s)
   const p=s.ensemble,lead=chordLeader(s)
   if(lead>=0)return 1/(rate(s,lead)*turnPoints(s,lead).length)
   if(p){
@@ -564,6 +573,7 @@ export function chordLength(s:Score){
 export function chordWindow(s:Score,b:number){
   if(s.conversation)return talkChordWindow(s,b)
   if(s.harmonograph)return penChordWindow(s,b)
+  if(s.piece)return pieceChordWindow(s,b)
   const lead=chordLeader(s)
   if(lead>=0)return strikeWindow(s,lead,b)
   const p=s.ensemble,length=chordLength(s)
@@ -639,6 +649,7 @@ export function harmonyBeat(s:Score,beat:number){return s.sweepOrder?beat+1e-6:b
 export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s) {
   if(s.conversation)return talkNote(s,i,k)
   if(s.harmonograph)return penNote(s,i,k)
+  if(s.piece)return pieceNote(s,i,k,beat,playbackBpm(s))
   if(s.ensemble){
     const p=s.ensemble,scale=scales[s.scale],len=scale.length
     // Let the selected strike resolve the old chord or introduce the next one.
@@ -979,4 +990,33 @@ export function timeLabel(sec:number) {
   const parts=[Math.floor(t/60)%60,t%60]
   if(t>=3600)parts.unshift(Math.floor(t/3600))
   return parts.map(n=>String(n).padStart(2,'0')).join(':')
+}
+// Pieces (docs/plans/pieces.md): slow piano music, each after a public-domain work.
+// The scene takes the work's key, tempo and chords (one custom chord a slot, so the
+// soft pad and the variation voices follow its harmony); its own bass plays the
+// bass, so the sustained bass is off.
+function pieceSetting(name:string,work:string,piece:Partial<Piece>,changes:Partial<Score>):Score{
+  const w=pieceWork(work)!
+  return preset(name,{bpm:w.bpm,root:w.key,scale:w.scale,octave:3,sound:'Felt Piano',chaos:0,harmony:100,palette:'Dusk',
+    ...pieceHarmony(workScore(work)),chordSpan:1,bass:0,pad:14,bassSound:'Bowed bass',
+    attack:4,release:2600,space:62,delay:8,echoTime:700,feedback:18,tone:3600,ambienceLevel:60,effectsLevel:58,
+    reflections:20,roomSize:110,trail:60,glow:58,links:0,stars:26,cueSeconds:1.5,currentDepth:16,currentPeriod:90,
+    ...changes,piece:{...pieceDefaults,work,...piece}})
+}
+// Ground in G Minor: after Handel's Passacaglia, its descending-fifths ground slowed
+// to a chord a bar (42 s a statement). The first statement is the ground alone; then
+// three voices (Glass Bell, Celesta, Harp) enter one by one, 4, 3 and 2 notes every
+// two bars, a chord tone each per chord, and thin out again: a breath of variations.
+function groundInGMinorScene():Score{
+  return pieceSetting('Ground in G Minor','ground-g-minor',{voices:3,rhythm:'Gentle',low:62,high:86,seed:1},{palette:'Ember'})
+}
+// Broken Chords in C: after Bach's Prelude in C, its first eight bars as a ground in
+// the prelude's own figure, slowed to 40 BPM, with two slow descant voices above it.
+function brokenChordsScene():Score{
+  return pieceSetting('Broken Chords in C','broken-chords-c',{voices:2,rhythm:'Long notes',low:74,high:93,seed:3},{palette:'Glacier'})
+}
+// Prelude in C: bars 1–19 of the same figure as recalled, played as written at 44 BPM
+// on the Score wheel, then again. To be checked against an edition (pieces.md).
+function preludeInCScene():Score{
+  return pieceSetting('Prelude in C','prelude-c',{voices:0,path:'Play',seed:1},{palette:'Dusk'})
 }

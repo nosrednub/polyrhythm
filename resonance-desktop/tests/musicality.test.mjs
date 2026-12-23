@@ -181,6 +181,12 @@ const presetKnown={
   // second and a little under a quarter of the time silent. Its pitch checks
   // pass: no shared notes, no semitone or minor-ninth rubs.
   'Ember Dance':{perSecondMean:4.17,silence:.243},
+  // Pieces keep the harmonic rhythm of the work they are after, a chord a bar
+  // (docs/plans/pieces.md): far quicker than the calm bar's 40 s, slowed only as
+  // far as the music allows. Every other check passes.
+  'Ground in G Minor':{chordMin:5.2},
+  'Broken Chords in C':{chordMin:6},
+  'Prelude in C':{chordMin:5.5},
 }
 
 test('presets: the calm bar, or a known issue that has not got worse',t=>{
@@ -303,10 +309,11 @@ test('Shuffle v4 sweeps: mostly neighbouring voices in the first minute and arou
 test('register: presets and Shuffle v4 keep melody within E2–C7 and bass from E1',()=>{
   const check=(s,where)=>{
     // A Conversation's parts: voice, canons, ticks, root (its bass), bed and bowl. A Harmonograph's lanes: pens, bass pen (8), bed.
-    const voices=s.conversation?9:s.harmonograph?10:s.ensemble?Math.min(60,s.ensemble.notes*s.ensemble.groups*s.ensemble.copies):s.count
+    // A piece's lanes: its bass (0), inner voices, melody and four variation voices.
+    const voices=s.piece?7:s.conversation?9:s.harmonograph?10:s.ensemble?Math.min(60,s.ensemble.notes*s.ensemble.groups*s.ensemble.copies):s.count
     const beats=[0,...(s.progression??[]).map((_,c)=>(c+.5)*chordLength(s))]
     for(let i=0;i<voices;i++)for(const b of beats)for(let k=0;k<4;k++){
-      const midi=note(s,i,k,b).midi,bass=s.conversation?i===6:s.harmonograph?i===8:!s.ensemble&&s.layers[i].role==='Bass'
+      const midi=note(s,i,k,b).midi,bass=s.piece?i===0:s.conversation?i===6:s.harmonograph?i===8:!s.ensemble&&s.layers[i].role==='Bass'
       assert.ok(bass?midi>=28&&midi<=96:midi>=40&&midi<=96,`${where}: voice ${i} on ${midi}`)
     }
   }
@@ -365,8 +372,8 @@ test('presets with voice groups: every first sweep climbs, each group one band, 
 const sweepExceptions={}
 test('every preset: the first sweep climbs in each group, drawn as rising bands; timing untouched',t=>{
   assert.deepEqual(Object.keys(sweepExceptions).filter(n=>!presets.some(p=>p.name===n)),[],'exceptions name real presets')
-  // A Conversation or a Harmonograph has no lanes or sweeps: their own checks are in conversation.test.mjs and harmonograph.test.mjs.
-  for(const s of presets.filter(p=>!p.conversation&&!p.harmonograph)){
+  // A Conversation, a Harmonograph or a piece has no lanes or sweeps: their own checks are in conversation.test.mjs, harmonograph.test.mjs and pieces.test.mjs.
+  for(const s of presets.filter(p=>!p.conversation&&!p.harmonograph&&!p.piece)){
     const o=sweepOrder(s),lines=sweepRise(s,0).lines,rises=o.firstWorst>=.9&&o.lanes===1&&lines>=1
     if(sweepExceptions[s.name]){assert.ok(!rises,`${s.name} now rises: remove it from sweepExceptions`);continue}
     assert.ok(rises,`${s.name}: first sweep ${JSON.stringify(o)}, ${lines} lines`)

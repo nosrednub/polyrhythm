@@ -166,7 +166,8 @@ test('a seed a turn under every Note trigger, and the glow follows the strikes t
 test('Sunflower: a Seeds preset on every Fibonacci number from 3 to 89 that meets the calm bar and saves as it is',()=>{
   const s=sunflower
   assert.ok(s,'the preset exists')
-  assert.equal(presets.at(-1),s,'appended after the older presets')
+  // Appended after the older presets; the Pieces presets came after it.
+  assert.equal(presets[presets.findIndex(p=>p.name==='Singing Sand')+1],s,'appended after the older presets')
   assert.equal(s.view,'Seeds')
   assert.equal(s.count,8)
   assert.equal(cycleBeats(s)*60/playbackBpm(s),240,'a 4-minute cycle')
