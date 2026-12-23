@@ -40,6 +40,11 @@ canvas{display:block;width:100%;height:100%;min-height:0;touch-action:manipulati
 .timeline .rail div{height:100%;transform-origin:left;background:var(--mint)}
 .timeline .scrub i{position:absolute;top:16px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:#92f5d150;pointer-events:none}
 .timeline .scrub i.full{top:13px;height:18px;background:#f2cf8a}
+/* Unfold: a part joins (a point above the rail) or leaves (below it), and what comes next in words. */
+.timeline .scrub i:is(.joins,.leaves){top:9px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#e9b7d8}
+.timeline .scrub i.leaves{top:30px;background:none;box-shadow:inset 0 0 0 1px #e9b7d8}
+.unfoldNext{margin:-6px 5% 0;text-align:center;font-size:11px;line-height:16px;color:#c9a5bd;font-variant-numeric:tabular-nums}
+.unfoldNext:empty{display:none}
 .timeline .thumb{position:absolute;top:17px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px #92f5d170;pointer-events:none;transition:transform .15s}
 .timeline .scrub:is(:hover,:focus-visible,:active) .thumb{transform:scale(1.4)}
 footer{justify-content:center;padding:20px 0 9px}
@@ -805,6 +810,7 @@ function pieceHarmony(score           )                                         
 
 
 
+
                                                                                                                 
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
 // instruments (instruments.ts). Discovery v1-v3 pick from their own fixed lists, not this one,
@@ -945,6 +951,9 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                            
                                                                            
                                     
+                                                                                                      
+                                                            
+                
                                                                            
                                                                                   
                      
@@ -1186,7 +1195,7 @@ const presets         = [
   cornerToCorner(),
   carom(),
   mediant(),
-  evensong(),
+  evensong(),daybreak(),
   groundInGMinorScene(),
   brokenChordsScene(),
   preludeInCScene()
@@ -1395,6 +1404,21 @@ function evensong()      {
     if(i>1&&i<count)Object.assign(l,{turns:60,sound:i>2?'Glass Bell':'Singing Bowl',volume:i>2?47-i:46,pan:-40+16*(i-2)})
     else if(i===1)Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
   })
+  return s
+}
+// Daybreak (docs/alignment.md, Unfold), on Orrery: three soft notes that turn 5, 4 and 3 times in
+// 160 s, then the same three twice, three and four times as fast, each group higher.
+// - Unfold, Grow and settle over three cycles, eight minutes: a group joins with each of the first
+//   three chord changes, so the scene is whole on the V and comes home to I at the return. Then
+//   they leave one by one and it ends as it began, near silence. The weave grows and thins with them.
+// - The conductor is the opening's 4, a chord every 40 s: D flat major, I vi IV V, bass-led.
+// - Felt Piano, Harp, Glass Bell, Celesta; in each group the fastest plays lowest, so sweeps climb.
+function daybreak()      {
+  const count=12,s=orreryPiece('Daybreak',{count,seconds:160,root:1,sound:'Harp',palette:'Ember',progression:[0,5,3,4],chordSpan:1/4,
+    resonance:58,stars:30,unfold:{shape:'Grow and settle',cycles:3}},
+    [bass(1),{size:2,floor:49,top:66,kind:'chord'},{size:3,floor:58,top:76,kind:'chord'},{size:3,floor:67,top:86,kind:'chord'},{size:3,floor:77,top:96,kind:'steps'}])
+  const runs=[4,5,3,10,8,6,15,12,9,20,16,12],sounds=(['Warm Bass','Felt Piano','Harp','Glass Bell','Celesta']         ).flatMap((v,k)=>Array(k>1?3:k+1).fill(v))
+  s.layers.forEach((l,i)=>{if(i<count)Object.assign(l,{turns:runs[i],sound:sounds[i],...i?{volume:[52,46,38,30][Math.floor(i/3)],pan:Math.round(45*Math.sin(i*2.39996))}:{}})})
   return s
 }
 // Rose Window (docs/compositions/epicycles.md), on Epicycles: a chain of five arms whose tip
@@ -1713,7 +1737,13 @@ function voicedPitch(octave       ,v        ,n       ){
 // where rounding (or a starting angle stored to a millionth of a degree)
 // puts its beat a hair before it: within a millionth of a beat.
 function harmonyBeat(s      ,beat       ){return s.sweepOrder?beat+1e-6:beat}
-function note(s      ,i       ,k       ,beat=0,harmony      =s) {
+// Unfold's level scales the loudness of what plays. At 0 the part is away and never struck, so a
+// tap on it (Player.audition) sounds in full.
+function note(s      ,i       ,k       ,beat=0,harmony      =s){
+  const hit=noteOf(s,i,k,beat,harmony),level=s.unfold?unfoldLevel(s,i,beat):1
+  return level&&level<1?{...hit,velocity:hit.velocity*level}:hit
+}
+function noteOf(s      ,i       ,k       ,beat       ,harmony      ) {
   if(s.conversation)return talkNote(s,i,k)
   if(s.harmonograph)return penNote(s,i,k)
   if(s.piece)return pieceNote(s,i,k,beat,playbackBpm(s))
@@ -3275,6 +3305,13 @@ const progressionExamples                                 = [
   {name: 'Open air', text: 'Dm(add9)–B♭maj7–Fadd9–Csus4'},
   {name: 'Fifties', text: 'I–vi–IV–V7'},
 ]
+// A scene's custom chords without the one at position i.
+function withoutChord(s      ,i       ){
+  if(!s.voicings)return undefined
+  const result={...s.voicings}
+  delete result[i]
+  return Object.keys(result).length?result:undefined
+}
 
 
 
@@ -5511,7 +5548,7 @@ function artLayers(s      ){return s.stack??[artOrigin]}
 function duplicateArt(s      ,from         )         {
   // A shape layer holds voices or a pattern: a Conversation or a Harmonograph copies as its voices,
   // the conversation or harmonograph kept. Solo and lock (Layers) stay with the original.
-  const {stack,conversation,harmonograph,piece,...content}=from.content??s,{solo:_solo,lock:_lock,...layer}=from
+  const {stack,conversation,harmonograph,piece,unfold:_unfold,...content}=from.content??s,{solo:_solo,lock:_lock,...layer}=from
   if(conversation)content.savedConversation=conversation
   if(harmonograph)content.savedHarmonograph=harmonograph
   if(piece)content.savedPiece=piece
@@ -5604,6 +5641,7 @@ function soloShapes(master      ){
   const on=artLayers(master).filter(a=>{const c=a.content??master;return !a.mute&&a.level&&(a.solo||voiceSolo(c)||(c.ensemble?.soloGroup??(c.conversation??c.harmonograph??c.piece)?.soloPart)!==undefined)})
   return on.length?new Set(on.map(a=>a.id)):undefined
 }
+
 
 
 
@@ -5743,7 +5781,12 @@ function phase(s      ,i       ,b       ){
   return from+(b-start)/(knot(s,i,n+1,F)-start)*(knotAt(F,n+1)-from)
 }
                                                                     
+// Unfold: a part that is away does not strike.
 function crossings(s      ,from       ,to       )           {
+  const hits=everyCrossing(s,from,to)
+  return s.unfold?hits.filter(h=>unfoldLevel(s,h.i,h.beat)>0):hits
+}
+function everyCrossing(s      ,from       ,to       )           {
   if(s.conversation)return talkHits(s,from,to)
   if(s.harmonograph)return penHits(s,from,to)
   if(s.piece)return pieceHits(s,from,to)
@@ -6574,8 +6617,9 @@ function rotatePoints(s      ,degrees       )               {
 }
 // Strikes a second over every voice, read from crossings over one whole cycle
 // after Glide's first (exact, reunion included once), or a shorter window when
-// a cycle holds more than about 100 000 turns to search.
+// a cycle holds more than about 100 000 turns to search. Under Unfold, with every part playing.
 function strikeRate(s      ){
+  if(s.unfold)s={...s,unfold:undefined}
   const spb=60/playbackBpm(s),B=cycleBeats(s),from=s.settle?B:0
   let work=0
   for(let i=0;i<s.count;i++)work+=turns(s,i)
@@ -6658,6 +6702,191 @@ function turnPoints(s      ,i       ){
 // The transport beat at which voice i reaches phase p (whole turns plus a
 // fraction), as its strikes do: Glide, quantize, swing and microtiming included.
 function turnBeat(s      ,i       ,p       ){return beatAt(s,i,p)}
+
+
+
+
+
+// Unfold (Rhythm, Score.unfold): a scene that grows and thins out. It begins with its lowest parts,
+// the others join at moments the scene already has, all play, then they leave in reverse and it
+// comes round. A journey is a whole number of cycles, so it starts and ends as every voice returns.
+// - Everything is a function of the scene and the beat: a seek, the timeline, an offline render and
+//   the portable player agree, and every journey is the same.
+// - It only ever quietens: crossings() drops the strikes of a part that is not playing, note()
+//   scales the others by a level of at most 1, and the sustained bass and pad follow (sustain()).
+//   Turns, chords, voice count, notes and alignments are untouched.
+// - Individual voices and repeating groups in a scene of one shape. Elsewhere it waits, unused: a
+//   Conversation, a Harmonograph and a piece have phrases of their own, and shapes their own clocks.
+const unfoldShapes=['Grow','Grow and settle','One by one']         
+const unfoldLengths=[1,2,3,4,6,8,12,16]         
+                                                                         
+// Shares of the journey: the last part has joined by `full`, the first leaves from `thin`.
+const unfoldArcs                                                  ={'Grow':{full:.4,thin:.6},'Grow and settle':{full:.25,thin:.45},'One by one':{full:.45,thin:.55}}
+// Levels: a part's first and last strikes, the parts that always play and the sustained bass and pad at the ends.
+const joinLevel=.3,aloneLevel=.5,aloneBed=.25
+const near=1e-6
+// units: the parts (voices, or groups) in the order they join, the first always playing. enter and
+// leave are beats into the journey, by unit; of gives a part's unit (none: silent); fade is beats, by part; size: notes a group.
+                                                                                                                                              
+
+function unfolds(s      ){return !!s.unfold&&!s.conversation&&!s.harmonograph&&!s.piece&&(s.stack?.length??0)<2}
+
+function split   (list    ,parts       ){return Array.from({length:parts},(_,k)=>list.slice(Math.round(k*list.length/parts),Math.round((k+1)*list.length/parts))).filter(x=>x.length)}
+// Bass and low first, high last, drums at the end; voice groups join together (large ones in parts).
+function voiceUnits(s      ,single        ){
+  const still={...s,unfold:undefined,mode:'Fixed',chaos:0},order=new Map               ()
+  for(let i=0;i<s.count;i++)if(audible(s,i)&&s.layers[i].volume>0){
+    const role=s.layers[i].role
+    order.set(i,role==='Drum'?1000:note(still,i,0).midi-(role==='Bass'?1000:0))
+  }
+  const all=[...order.keys()].sort((a,b)=>order.get(a) -order.get(b) ||a-b),alone=Math.min(3,Math.max(1,all.length-2)),rest=all.slice(alone)
+  if(single)return [all.slice(0,alone),...rest.map(i=>[i])]
+  const groups=s.cleanLadder&&s.ladderGroups?.length?s.ladderGroups:undefined,bands=new Map                 ()
+  for(const i of rest){const g=groups?laneGroup(groups,i).group:0;bands.set(g,[...bands.get(g)??[],i])}
+  const part=Math.max(groups?5:3,rest.length/8),mean=(v         )=>v.reduce((a,i)=>a+order.get(i) ,0)/v.length
+  return [all.slice(0,alone),...[...bands.values()].sort((a,b)=>mean(a)-mean(b)).flatMap(v=>split(v,Math.max(1,Math.round(v.length/part))))]
+}
+// Every group plays the same phrase, in turn round the lap, so place orders them: each next group is
+// the furthest round from those before it (six groups: 1 4, 2 5, 3 6) and the phrases stay evenly spread.
+function groupUnits(s      ,single        ){
+  const p=s.ensemble ,left=Array.from({length:p.groups},(_,g)=>g).filter(g=>groupAudible(p,g)),all=left.splice(0,1)
+  const apart=(a       ,b       )=>Math.min(Math.abs(a-b),p.groups-Math.abs(a-b)),gap=(g       )=>Math.min(...all.map(x=>apart(g,x)))*p.groups+apart(g,all.at(-1) )
+  while(left.length)all.push(...left.splice(left.reduce((best,g,j)=>gap(g)>gap(left[best])?j:best,0),1))
+  const alone=all.length>3?2:1,rest=all.slice(alone)
+  return [all.slice(0,alone),...split(rest,single?rest.length:Math.ceil(rest.length/2))]
+}
+// The moments a part may join or leave at, in beats into the journey: each cycle's return, chord
+// changes (when the journey holds a whole number of them, so they come round with it), every
+// fraction p/q of a cycle at which two or more voices meet (q divides their turns), the slowest
+// voice's turns or the groups' places round the lap, and sixteenths of the cycle where nothing else is near.
+function moments(s      ,origin       ,B       ,cycles       ){
+  const out                         =[],J=B*cycles
+  const each=(n       ,cost       ,prime=false)=>{for(let k=1;k<n*cycles;k++)if(!prime||common(k,n)===1)out.push({x:k*B/n,cost})}
+  each(1,0)
+  const chords=s.progression?.length?J/chordLength(s):0
+  if(chords>=1&&chords<=2048&&Math.abs(chords-Math.round(chords))<1e-6){
+    // From the second cycle, past a Glide's first.
+    const from=origin+(s.settle?J:0)
+    for(let w=chordWindow(s,from+near),n=0;w.end<from+J-near&&n<2048;w=chordWindow(s,w.end+near),n++)out.push({x:w.end-from,cost:.05})
+  }
+  if(s.ensemble)each(s.ensemble.groups,.1)
+  else{
+    const t=Array.from({length:s.count},(_,i)=>turns(s,i))
+    if(!s.layers.some((l,i)=>i<s.count&&freeRunning(l)))for(let q=2;q<=32;q++)if(t.filter(n=>n%q===0).length>1)each(q,.1,true)
+    const slow=Math.min(...t)
+    if(slow<=64)each(slow,.25)
+  }
+  each(16,.5)
+  return out
+}
+function common(a       ,b       )       {return b?common(b,a%b):a}
+function planOf(s      )                {
+  const {shape,cycles}=s.unfold ,B=cycleBeats(s),J=B*cycles,single=shape==='One by one',p=s.ensemble
+  const units=p?groupUnits(s,single):voiceUnits(s,single),K=units.length-1
+  if(K<1)return null
+  // Start (Together, Apart) begins mid-cycle: the first parts play alone up to the next return, where the journey begins.
+  const epoch=(s.epoch??0)*B,origin=epoch+(s.start?Math.max(0,Math.ceil((startBeat(s)-epoch)/B-1e-9)):0)*B
+  const {full,thin}=unfoldArcs[shape],middle=(full+thin)/2*J,all=moments(s,origin,B,cycles)
+  // The moment nearest a target, a stronger one a little further off first, always after the last taken.
+  const pick=(target       ,gap       ,after       ,until       )=>{
+    let best                             ,least=Infinity
+    for(const m of all){
+      if(m.x<=after+near||m.x>until+near)continue
+      const cost=Math.abs(m.x-target)/gap+m.cost
+      if(cost<least-1e-9){least=cost;best=m}
+    }
+    return best
+  }
+  const enter=[0],leave=[J]
+  for(let u=1,last=0;u<=K;u++)last=enter[u]=pick(full*J*u/K,full*J/K,last,middle)?.x??last
+  for(let u=K,last=middle;u;u--)last=leave[u]=pick(J-(1-thin)*J*u/K,(1-thin)*J/K,last,J-2*near)?.x??last
+  const of         =[]
+  units.forEach((list,u)=>{for(const i of list)of[i]=u})
+  // A part rises over its first three turns, or a twelfth of the journey if that is sooner.
+  const fade=of.map((u,i)=>Math.min(p?3*B:3/rate(s,i),J/12,(leave[u]-enter[u])/2))
+  return {origin,length:J,units,enter,leave,of,fade,size:p?p.notes*p.copies:1}
+}
+// Read for every strike and every frame: kept by score, and by what it reads where copies of a
+// scene that differ elsewhere (a view asking for a voice's plain pitch) share one Unfold.
+const unfoldMemo=new WeakMap                       ()
+const unfoldShared=new WeakMap                                                          ()
+function unfoldPlan(s      )                {
+  if(!s.unfold)return null
+  const memo=unfoldMemo.get(s)
+  if(memo!==undefined)return memo
+  let plan                =null
+  if(unfolds(s)){
+    const parts=[s.layers,s.ensemble,s.progression,s.voicings,s.ladderGroups,s.targets,s.markers,s.figure]
+    const key=[s.count,s.seconds,s.cycle,s.bpm,s.baseRPM,s.epoch,s.settle,s.start,s.chordSpan,s.trigger,s.view,s.grid,s.swing,s.ladder,s.cleanLadder,s.sweepOrder,s.melodyShape,s.harmony,s.scale,s.root,s.octave,s.seed].join()
+    const held=unfoldShared.get(s.unfold)
+    if(held?.key===key&&held.parts.every((v,j)=>v===parts[j]))plan=held.plan
+    else unfoldShared.set(s.unfold,{key,parts,plan:plan=planOf(s)})
+  }
+  unfoldMemo.set(s,plan)
+  return plan
+}
+function into(p           ,b       ){const x=(b-p.origin)/p.length;return (x-Math.floor(x+near/p.length))*p.length}
+const ramp=(u       )=>u<=0?0:u>=1?1:u
+// How much of the scene has joined: 0 at the ends of the journey, 1 while every part plays.
+function grown(p           ,x       ){const K=p.units.length-1;return Math.min(ramp(x/p.enter[K]),ramp((p.length-x)/(p.length-p.leave[K])))}
+// The level of strike i (a voice, or a note of a group) at a beat: 0 while its part is away.
+function unfoldLevel(s      ,i       ,b       ){
+  const p=unfoldPlan(s)
+  if(!p)return 1
+  const part=Math.floor(i/p.size),u=p.of[part],x=into(p,b)
+  if(!u)return u===0?aloneLevel+(1-aloneLevel)*grown(p,x):1
+  if(x<p.enter[u]-near||x>p.leave[u]+near)return 0
+  return joinLevel+(1-joinLevel)*Math.min(ramp((x-p.enter[u])/p.fade[part]),ramp((p.leave[u]-x)/p.fade[part]))
+}
+// The level of the sustained bass and pad.
+function unfoldBed(s      ,b       ){
+  const p=unfoldPlan(s)
+  return p?aloneBed+(1-aloneBed)*grown(p,into(p,b)):1
+}
+// The beats in (from, to) where that level turns, fifty journeys at most (a chord held for ever).
+function unfoldBends(s      ,from       ,to       ){
+  const p=unfoldPlan(s),out         =[],K=p?p.units.length-1:0
+  if(p)for(let n=Math.floor((from-p.origin)/p.length),end=n+50;n<end&&p.origin+n*p.length<to;n++)
+    for(const x of [0,p.enter[K],p.leave[K]]){const b=p.origin+n*p.length+x;if(b>from&&b<to)out.push(b)}
+  return out
+}
+// How brightly the stage draws a part, 0 (faint, as a muted one) to 1: it lights up on its way to
+// the first strike and dims after the last. seen: a voice; seenGroup: a pattern group.
+function light(p                ,part       ,b       ){
+  const u=p?.of[part]
+  if(!p||!u)return 1
+  const x=into(p,b),f=p.fade[part]
+  return Math.min(ramp(1+(x-p.enter[u])/Math.min(f,p.enter[u])),ramp(1+(p.leave[u]-x)/Math.min(f,p.length-p.leave[u])))
+}
+function seen(s      ,i       ,b       ){return audible(s,i)?light(unfoldPlan(s),i,b):0}
+function seenGroup(s      ,g       ,b       ){return groupAudible(s.ensemble ,g)?light(unfoldPlan(s),g,b):0}
+
+// A value between what a view draws for a part that is away (or muted) and for one that plays.
+const between=(on       ,away       ,full       )=>on===1?full:away+(full-away)*on
+
+// Joins and leaves in [from, to] on the transport, those of one moment together, for the timeline.
+                                                                    
+function unfoldMarks(s      ,from       ,to       )             {
+  const p=unfoldPlan(s),out             =[]
+  if(!p)return out
+  for(let n=Math.max(0,Math.floor((from-p.origin)/p.length-near));p.origin+n*p.length<=to+near;n++)for(const joins of [true,false])p.units.forEach((list,u)=>{
+    const beat=p.origin+n*p.length+(joins?p.enter:p.leave)[u]
+    if(!u||beat<from-near||beat>to+near)return
+    const same=out.find(m=>m.joins===joins&&Math.abs(m.beat-beat)<near)
+    if(same)same.parts+=list.length;else out.push({beat,joins,parts:list.length})
+  })
+  return out.sort((a,b)=>a.beat-b.beat)
+}
+const partsNamed=(s      ,n       )=>n+(s.ensemble?' group':' voice')+(n===1?'':'s')
+function unfoldMarkText(s      ,m           ){return partsNamed(s,m.parts)+(m.joins?m.parts===1?' joins':' join':m.parts===1?' leaves':' leave')}
+// What comes next, in words, for the line under the timeline.
+function unfoldNext(s      ,b       ){
+  const p=unfoldPlan(s)
+  if(!p)return ''
+  const end=b<p.origin-near?p.origin:p.origin+(Math.floor((b-p.origin)/p.length+near/p.length)+1)*p.length
+  const next=unfoldMarks(s,b,end).find(m=>m.beat>b+near)
+  return (next?unfoldMarkText(s,next):'Begins again')+' in '+timeLabel(((next?.beat??end)-b)*60/playbackBpm(s))
+}
 
 // Rendered chord beds: seamless loops for the sustained pad and bass (Mixer.sustain). Each loop is
 // written as a spectrum and turned into sound by one inverse FFT, so every partial, slow drift and
@@ -7836,6 +8065,7 @@ function nightOrder                                           (hits    ){
 
 
 
+
 // Rendered instruments (instruments.ts) play one buffer source per strike instead of oscillators.
 // The legacy names (legacyPartials, legacyWaves) keep their oscillator patches, so old scenes sound exactly the same.
 const rendered=new Set        (renderedInstruments)
@@ -7886,7 +8116,8 @@ const bufferCost=1.5
 // midi.ts). Absent, nothing changes. `notes` false silences the strikes it hears (MIDI only),
 // `bed` false the sustained bass and pad. stop() follows a hard stop, cancel() a live edit.
                                                                                                                                                        
-                                                                                
+// level: how loud the bed starts, 0 to 1 (Unfold); absent 1.
+                                                                                              
                                                                                                                                                                       
 // The voice group of strike i: a pattern group, a Conversation part, a Harmonograph part, or a band of a voices ladder.
 function strikeGroup(s      ,i       ){
@@ -8328,18 +8559,23 @@ class Mixer {
     // chord's full crossfade, so the bed doesn't drop out for seconds.
     const late=(b-chord.start)*60/playbackBpm(s)>.2
     if(this.tap){
-      this.tap.chord({bass:chord.bass,pad:chord.pad,time:t,duration})
+      this.tap.chord({bass:chord.bass,pad:chord.pad,time:t,duration,...s.unfold?{level:unfoldBed(s,b)}:{}})
       if(!this.tap.bed)return
     }
     const fade=ring?Math.min(.06,duration/3):Math.min(late?.35:2.8,chordLength(s)*30/playbackBpm(s))
     const a=this.ctx,whole={from:t,length:duration,rise:fade}
+    // Unfold: the level at a time, and the times its straight rises and falls bend during the chord.
+    const pace=playbackBpm(s)/60,at=(x       )=>s.unfold?unfoldBed(s,b+(x-t)*pace):1
+    const bends=s.unfold?unfoldBends(s,b,b+duration*pace).map(x=>t+(x-b)/pace):[]
     // One source of the bed under its envelope, straight to the bus or through a panner.
     const play=(source                                     ,gain       ,target         ,pan                 ,{from,length,rise}=whole)=>{
       const env=a.createGain(),stereo=pan===undefined?undefined:a.createStereoPanner(),end=from+length
       env.gain.setValueAtTime(0,from)
-      env.gain.linearRampToValueAtTime(gain,from+Math.min(rise,length))
+      const up=from+Math.min(rise,length)
+      env.gain.linearRampToValueAtTime(gain*at(up),up)
+      if(!ring)for(const x of bends)if(x>up&&x<end)env.gain.linearRampToValueAtTime(gain*at(x),x)
       if(ring)env.gain.exponentialRampToValueAtTime(.00001,end)
-      else if(Number.isFinite(length))env.gain.linearRampToValueAtTime(gain,end)
+      else if(Number.isFinite(length))env.gain.linearRampToValueAtTime(gain*at(end),end)
       if(Number.isFinite(length))env.gain.linearRampToValueAtTime(0,end+fade)
       source.connect(env)
       if(stereo){stereo.pan.value=pan ;env.connect(stereo).connect(target)}
@@ -9171,7 +9407,7 @@ function usesRendered(s      )        {
 const warmSeconds=30,warmLead=10,warmLimit=4000
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
 const warmKeys=['sound','transpose','padSound','bassSound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
-  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','piece','userSounds']         
+  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','piece','unfold','userSounds']         
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 // The strikes of every playing shape in the six seconds before beat b (Player.travel): what
 // recent holds after playing up to b. Never before 0, where playback starts.
@@ -9337,7 +9573,7 @@ class Player {
     else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.piece!==s.piece||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.padSound!==s.padSound||old.transpose!==s.transpose||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
-      (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
+      (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.unfold!==s.unfold||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
       (old.layers!==s.layers&&old.layers.some((l,i)=>i<s.count&&voiceChanged(l,s.layers[i]))))
       this.retime(s.ensemble?.clock==='Timer'&&old.ensemble?.clock==='Timer'?b:b*cycleBeats(s)/cycleBeats(old),elapsed,old)
   }
@@ -9348,7 +9584,7 @@ class Player {
     const was=chordWindow(old,b),now=chordWindow(s,b)
     const keep=!!s.progression?.length&&!!old.progression?.length&&s.ensemble?.texture!=='Notes only'&&
       was.index===now.index&&was.start===now.start&&was.end===now.end&&playbackBpm(old)===playbackBpm(s)&&
-      ['progression','voicings','root','scale','octave','bassSound','padSound','transpose','bassOctave','bassOffset'].every(k=>old[k               ]===s[k               ])&&
+      ['progression','voicings','root','scale','octave','bassSound','padSound','transpose','bassOctave','bassOffset','unfold'].every(k=>old[k               ]===s[k               ])&&
       old.ensemble?.texture===s.ensemble?.texture&&this.lastChord===was.index
     this.mixer.retime(keep)
     this.elapsedAnchor=elapsed
@@ -9478,6 +9714,7 @@ class Player {
   }
   dispose(){clearTimeout(this.warmTimer);this.pause();this.mixer?.close();this.mixer=undefined}
 }
+
 
 
 
@@ -9629,37 +9866,40 @@ function drawEnsemble(c                         ,s      ,b       ,R       ,condu
   for(let i=0;i<total;i++){
     const {group,n,phase,u,period,along,at}=patternBody(p,lanes,i,b,lap)
     const v=at(u),color=pal[group%pal.length]
-    const audible=groupAudible(p,group)
-    if(!audible){
+    const on=seenGroup(s,group,b)
+    if(!on){
       if(i===selected)ring(v,radius+5,'#ffe7a9',1,1.8)
       ring(v,radius,color,.28)
       continue
     }
+    // Unfold: a strike passed or to come while the group is away does not sound.
+    const heard=(beat       )=>unfoldLevel(s,i,beat)>0?1:0
     // The last strike point passed and the next one: with several a lap, a note
     // strikes those it passes before its first lap too, after the start.
     const m=many>1?Math.floor(u*many):0,last=gateSets[m][n],next=gateSets[(m+1)%many][n]
     const age=(u-m/many)*period*seconds,until=((m+1)/many-u)*period*seconds,lead=s.cueSeconds??2
     const struck=many>1?b-(u-m/many)*period>1e-9:phase>=0
-    if(lead&&until<lead)ring(next,6+until/lead*15,color,.8*(1-until/lead))
-    if(struck&&age<1)ring(last,5+age*32,color,1-age,1.8)
+    if(lead&&until<lead)ring(next,6+until/lead*15,color,on*.8*(1-until/lead)*heard(b+until/seconds))
+    if(struck&&age<1)ring(last,5+age*32,color,on*(1-age)*heard(b-age/seconds),1.8)
     if(s.trail){
       const length=.055*s.trail/100
       c.lineJoin='round'
-      line(trailPoints(p,lanes[n],along,u,length),color,.4,radius*.72)
+      line(trailPoints(p,lanes[n],along,u,length),color,on*.4,radius*.72)
       c.lineJoin='miter'
     }
     strand.push(v)
     if(n===p.notes-1){
       // Chains show this strand even with Links at zero.
-      if(s.links||s.chains)line(strand,color,Math.max(s.links*.007,s.chains?.3:0),1.35)
+      if(s.links||s.chains)line(strand,color,on*Math.max(s.links*.007,s.chains?.3:0),1.35)
       strand=[]
     }
-    points.push({...v,color,selected:i===selected,flash:struck?Math.max(0,1-age*2):0})
+    points.push({...v,color,on,selected:i===selected,flash:struck?Math.max(0,1-age*2)*heard(b-age/seconds):0})
   }
   for(const v of points.sort((a,b)=>a.depth-b.depth)){
     const r=radius*v.scale*(1+v.flash*.69)
     if(v.selected)ring(v,r+5,'#ffe7a9',1,1.8)
-    c.globalAlpha=1
+    if(v.on<1)ring(v,r,v.color,.28*(1-v.on))
+    c.globalAlpha=v.on
     if(s.glow){
       c.shadowColor=v.color;c.shadowBlur=r*s.glow*.052
     }
@@ -11691,6 +11931,7 @@ stageViews.plate={drawn:plateDrawn,draw:(c,s,b,R,lanes,pal,flash,detail,kept,sou
 
 
 
+
 // Seeds (an Individual-voices view): a sunflower head that fills in over the cycle. Each voice
 // is a run of one golden-angle spiral (lanes.ts seedLanes), and each turn it drops its next
 // seed where it plays, so by the reunion the head is whole. Seeds glow when struck, then
@@ -11737,7 +11978,7 @@ function seedState(s      ,b       ,lanes       ,hits                           
     // Seconds since this voice's newest strike, and since its run began again (the reunion).
     const sec=(x       )=>x/rate(s,i)/spb
     const back=cycle>0?Math.exp(-sec(u+d-(l.seedShift??0))/fade):0
-    if(s.layers[i].volume>0&&audible(s,i))playing++
+    if(s.layers[i].volume>0&&seen(s,i,b))playing++
     for(let q=0;q<C;q++){
       // The first turn that drops seed q (more than one turn a seed past seedCap).
       const j=Math.ceil(q*N/C-1e-9),at=F+q
@@ -11747,7 +11988,7 @@ function seedState(s      ,b       ,lanes       ,hits                           
       if(j<=k){if(seedSounds(s,i,turn(j))){shown[at]=1;placed++;since[at]=Math.max(0,u-next)/N}}
       else if(back>.004&&seedSounds(s,i,turn(j)-N)){shown[at]=back;old[at]=1;since[at]=(u+N-next)/N}
     }
-    if(hits||k<0||!seedSounds(s,i,turn(k))||!audible(s,i))continue
+    if(hits||k<0||!seedSounds(s,i,turn(k))||!seen(s,i,b))continue
     const age=sec(u-k),force=Math.min(1,note(s,i,turn(k),b).velocity*s.layers[i].volume/65)
     if(age<4){glows.push({i,index:F+Math.floor(k*C/N+1e-9),glow:force*Math.exp(-age/1.1),age,force});ages.push({i,a:age})}
   }
@@ -11757,7 +11998,7 @@ function seedState(s      ,b       ,lanes       ,hits                           
     for(const x of hits){const was=newest.get(x.i);if(x.beat<=b+1e-9&&x.i<s.count&&(!was||was.beat<x.beat))newest.set(x.i,x)}
     for(const [i,x] of newest){
       const l=lanes[i],age=(b-x.beat)/spb
-      if(l?.seedTurns===undefined||!audible(s,i)||age>=4)continue
+      if(l?.seedTurns===undefined||!seen(s,i,b)||age>=4)continue
       const N=l.seedTurns,k=Math.min(N-1,Math.max(0,Math.floor(seedRun(l,phase(s,i,x.beat)).u+1e-9)))
       glows.push({i,index:l.seedFrom +Math.floor(k*l.seedCount /N+1e-9),glow:x.force*Math.exp(-age/1.1),age,force:x.force});ages.push({i,a:age})
     }
@@ -12000,7 +12241,7 @@ function drawSeeds(c                         ,s      ,b       ,R       ,lanes   
   for(const [key,list] of [...paths].sort((a,b)=>a[0]-b[0])){
     const i=Math.floor(key/5),step=(key%5+.5)/5,col=pal[i%pal.length]
     c.fillStyle=lanes[i].bass?pale(col,.3):col
-    c.globalAlpha=Math.min(1,.62*step*(audible(s,i)?1:.3)*(1+.35*meet))
+    c.globalAlpha=Math.min(1,.62*step*between(seen(s,i,b),.3,1)*(1+.35*meet))
     c.beginPath()
     for(const n of list){const [x,y]=at(n),r=size(n);c.moveTo(x+r,y);c.arc(x,y,r,0,tau)}
     c.fill()
@@ -12049,6 +12290,7 @@ stageViews.seeds={drawn:seedsDrawn,draw:(c,s,b,R,lanes,pal,flash,detail,kept,sou
   drawSeeds(c,s,b,R,lanes,pal,flash,cache.hits,detail)
   return cache
 }}
+
 
 
 
@@ -12269,10 +12511,14 @@ function drawOrrery(c                         ,s      ,b       ,R       ,lanes  
     if(!p){p=orreryAt(s,lanes,i,beat);v.set(j,p)}
     return p
   }
+  // Unfold: a pair weaves while both its planets play, as bright as the fainter one.
+  const woven=(q       ,beat       )=>Math.min(seen(s,pairs[q][0],beat),seen(s,pairs[q][1],beat)),now=pairs.map((_,q)=>woven(q,b))
   const oldest=lines.length?lines[0].j:0
   for(const v of kept.voices.values())if(v.size>3*samples)for(const j of v.keys())if(j<oldest||j>oldest+2*samples)v.delete(j)
   for(const l of lines){
-    const key=l.pair*steps+Math.min(steps-1,Math.floor(l.value*steps)),[x,y]=at(pairs[l.pair][0],l.j,l.beat),[p,q]=at(pairs[l.pair][1],l.j,l.beat),list=paths.get(key)
+    const value=s.unfold?l.value*woven(l.pair,l.beat):l.value
+    if(!value)continue
+    const key=l.pair*steps+Math.min(steps-1,Math.floor(value*steps)),[x,y]=at(pairs[l.pair][0],l.j,l.beat),[p,q]=at(pairs[l.pair][1],l.j,l.beat),list=paths.get(key)
     if(list)list.push(x,y,p,q);else paths.set(key,[x,y,p,q])
   }
   const thin=(1500/Math.max(1500,lines.length))**.35
@@ -12287,9 +12533,9 @@ function drawOrrery(c                         ,s      ,b       ,R       ,lanes  
   }
   // The shuttle: the line joining each woven pair right now.
   c.lineWidth=1
-  for(const [i,j] of pairs){
+  for(const [n,[i,j]] of pairs.entries()){
     const [x,y]=orreryAt(s,lanes,i,b),[p,q]=orreryAt(s,lanes,j,b)
-    c.strokeStyle=orreryTint(pal[i%pal.length],pal[j%pal.length]);c.globalAlpha=.32
+    c.strokeStyle=orreryTint(pal[i%pal.length],pal[j%pal.length]);c.globalAlpha=.32*now[n]
     c.beginPath();c.moveTo(x,y);c.lineTo(p,q);c.stroke()
   }
   // Conjunctions: the points this cycle where each woven pair lined up with the centre, on the
@@ -12297,10 +12543,11 @@ function drawOrrery(c                         ,s      ,b       ,R       ,lanes  
   let shown=0
   // Polygons for pairs that line up 3 to 12 times a cycle; the more of them, the fainter each.
   const polygon=(i       ,j       )=>{const D=Math.round(Math.abs(rate(s,i)-rate(s,j))*C);return D>=3&&D<=12}
-  const many=pairs.filter(([i,j])=>polygon(i,j)).length,shade=Math.min(1,1.6/Math.sqrt(Math.max(1,many)))
-  for(const [i,j] of pairs){
+  const many=pairs.filter(([i,j])=>polygon(i,j)).length,haze=Math.min(1,1.6/Math.sqrt(Math.max(1,many)))
+  for(const [n,[i,j]] of pairs.entries()){
     // Past 48 line-ups a cycle the points would only crowd the rim: not searched at all.
-    if(Math.abs(rate(s,i)-rate(s,j))*C>48)continue
+    if(!now[n]||Math.abs(rate(s,i)-rate(s,j))*C>48)continue
+    const shade=now[n]*haze
     const outer=Math.max(lanes[i].r,lanes[j].r),list=orreryConjunctions(s,i,j,start-1e-6,b)
     if(!list.length)continue
     const pt=(a       )                =>[outer*Math.sin(a),-outer*Math.cos(a)]
@@ -12324,7 +12571,7 @@ function drawOrrery(c                         ,s      ,b       ,R       ,lanes  
     const last=list.at(-1) ,age=(b-last.beat)/spb
     shown+=list.length
     if(age<4){
-      const glow=Math.exp(-age/1.2)*flash,[px,py]=pt(last.angle),far=outer+R*.06
+      const glow=Math.exp(-age/1.2)*flash*now[n],[px,py]=pt(last.angle),far=outer+R*.06
       c.strokeStyle='#f3d9a0';c.lineWidth=1.2;c.globalAlpha=.5*glow
       c.beginPath();c.moveTo(0,0);c.lineTo(far*Math.sin(last.angle),-far*Math.cos(last.angle));c.stroke()
       const halo=c.createRadialGradient(px,py,0,px,py,R*.07)
@@ -12353,6 +12600,7 @@ stageViews.orrery={lanes:orreryLanes,drawn:orreryDrawn,notes:orreryNotes,
     orreryRecent.set(art,cache)
     drawOrrery(c,s,b,R,lanes,pal,flash,cache.hits,detail)
   }}
+
 
 
 
@@ -12423,7 +12671,7 @@ function moireBeats(s      ,a       ,c       ){
 // eye can follow or wider than the stage, squared so the bright fringes stay narrow, and weighted by
 // the two gratings' mean strength. Returns a function of a point (stage pixels from the centre) that fills `out`
 // with each pair's glow and gives their sum. cell: the size of a cell of the field, which fringes
-// must stay wider than. weights: each grating's strength (1 at rest, more just after its voice strikes).
+// must stay wider than. weights: each grating's strength (1 at rest, more just after its voice strikes, less as Unfold brings it in; a pair fades with its fainter one).
 function moireSampler(s      ,state               ,R       ,cell       ,weights=state.map(()=>1)){
   const g=state.length,kind=s.moire?.grating??'Rings',{p,n}=moirePitch(s,R),E=R*moireReach,k=moireTau/p
   // Fringes finer than two grating spacings (and two and a half cells) fade out, whole from four (and
@@ -12471,7 +12719,7 @@ function moireSampler(s      ,state               ,R       ,cell       ,weights=
         const [fd,fs]=lineFade[a],pa=k*(x*co[a]+y*si[a]),pq=k*(x*co[q]+y*si[q])
         glow=fd*(.5+.5*Math.cos(pa-pq))*(1-fs)+fs*(.5+.5*Math.cos(pa+pq))
       }
-      glow*=glow*calm[a]*(weights[a]+weights[q])/2
+      glow*=glow*calm[a]*(weights[a]+weights[q])/2*Math.min(1,weights[a],weights[q])
       out[a]=glow;sum+=glow
     }
     return sum
@@ -12530,7 +12778,7 @@ function drawMoire(c                         ,s      ,b       ,R       ,pal     
     if(s.layers[h.i].role==='Bass')lamp=Math.max(lamp,v)
     else lift.set(h.i,Math.max(lift.get(h.i)??0,v))
   }
-  const weights=state.map(x=>1+1.6*(lift.get(x.i)??0)*flash)
+  const weights=state.map(x=>seen(s,x.i,b)*(1+1.6*(lift.get(x.i)??0)*flash))
   const breath=.5+.5*Math.cos(moireTau*b/chordLength(s))
   c.save()
   c.beginPath();c.arc(0,0,E,0,moireTau);c.clip()
@@ -12564,7 +12812,7 @@ function drawMoire(c                         ,s      ,b       ,R       ,pal     
     const turnsPerSecond=Math.abs(rate(s,x.i))*spb,move=moireTau*turnsPerSecond/60
     const step=kind==='Rings'?move*R*moireLeans.Rings:move*E
     const calm=Math.min(1,.25*(kind==='Spokes'?moireTau*E/n:p)/Math.max(1e-9,step))
-    c.globalAlpha=(.05+.22*(lift.get(x.i)??0)*flash)*calm*(.85+.15*breath)
+    c.globalAlpha=(.05+.22*(lift.get(x.i)??0)*flash)*calm*(.85+.15*breath)*seen(s,x.i,b)
     if(c.globalAlpha<.004)continue
     c.strokeStyle=pal[x.i%pal.length]
     c.beginPath()
@@ -12597,6 +12845,7 @@ stageViews.moire={notes:moireNotes,drawn:moireDrawn,
     moireRecent.set(art,cache)
     drawMoire(c,s,b,R,pal,flash,cache.hits,detail,art)
   }}
+
 
 
 
@@ -12641,7 +12890,7 @@ function drawBilliards(c                         ,s      ,b       ,R       ,lane
   const t0=typeof performance!=='undefined'?performance.now():0,spb=playbackBpm(s)/60,k=crowd(s.count)
   const at=(i       ,turn       )=>laneLocal('Billiards',lanes[i],turn,0,0,R)
   const square=(r       )=>{c.beginPath();c.moveTo(0,-r);c.lineTo(r,0);c.lineTo(0,r);c.lineTo(-r,0);c.closePath()}
-  const recent=hits.filter(x=>x.i<s.count&&audible(s,x.i)&&x.beat<=b+1e-9&&b-x.beat<4*spb)
+  const recent=hits.filter(x=>x.i<s.count&&seen(s,x.i,b)&&x.beat<=b+1e-9&&b-x.beat<4*spb)
   const lit=new Float64Array(s.count)
   for(const x of recent)lit[x.i]=Math.max(lit[x.i],Math.exp(-(b-x.beat)/spb/1.1)*(.4+.6*x.force))
   c.save();c.lineJoin='round'
@@ -12651,24 +12900,24 @@ function drawBilliards(c                         ,s      ,b       ,R       ,lane
   c.globalAlpha=.6+.3*breath;c.fillStyle=lamp;square(R*billiardsOuter);c.fill()
   const order=lanes.map((_,i)=>i).sort((x,y)=>lanes[y].r-lanes[x].r),drawn=new Set        ()
   for(const i of order){
-    const l=lanes[i],on=audible(s,i),[p,q]=l.ball ,N=p+q-1,turn=phase(s,i,b),col=pal[i%pal.length],glow=lit[i]*flash
+    const l=lanes[i],on=seen(s,i,b),[p,q]=l.ball ,N=p+q-1,turn=phase(s,i,b),col=pal[i%pal.length],glow=lit[i]*flash
     // The cushions, once a table: a gold rail with the ball's colour inside it.
     if(!drawn.has(l.r)){
       drawn.add(l.r)
       square(l.r);c.fillStyle='#f3d9a0';c.globalAlpha=Math.min(.014,.12/s.count);c.fill()
-      c.strokeStyle='#d7b675';c.lineWidth=l.bass?1.2:Math.max(.6,k);c.globalAlpha=on?.26*k+.05:.06;c.stroke()
+      c.strokeStyle='#d7b675';c.lineWidth=l.bass?1.2:Math.max(.6,k);c.globalAlpha=between(on,.06,.26*k+.05);c.stroke()
     }
     if(!on)continue
     const bends=[...traversePlaces(p,q),N],path=bends.map(v=>at(i,v))
     // The largest table shows the whole weave: the same roll from every corner, both ways.
     if(i===order[0]){
-      c.strokeStyle='#e9d3a2';c.lineWidth=.8;c.globalAlpha=.13+.1*breath+.2*glow;c.beginPath()
+      c.strokeStyle='#e9d3a2';c.lineWidth=.8;c.globalAlpha=on*(.13+.1*breath+.2*glow);c.beginPath()
       for(const sx of [-1,1])for(const sy of [-1,1])for(const flip of [0,1])
         path.forEach((v,j)=>{const x=sx*v[flip],y=sy*v[1-flip];if(j)c.lineTo(x,y);else c.moveTo(x,y)})
       c.stroke()
     }
     // Each ball's own path, faint, brighter as it strikes.
-    c.strokeStyle=col;c.lineWidth=l.bass?1.1:.9*k;c.globalAlpha=(l.bass?.1:.15*k)+.35*glow
+    c.strokeStyle=col;c.lineWidth=l.bass?1.1:.9*k;c.globalAlpha=on*((l.bass?.1:.15*k)+.35*glow)
     c.beginPath();for(const [x,y] of path)c.lineTo(x,y)
     c.stroke()
     // Where the ball has just been: its last stretch with every bend kept, fading with age.
@@ -12684,7 +12933,7 @@ function drawBilliards(c                         ,s      ,b       ,R       ,lane
     let [x,y]=at(i,stops[0])
     for(let j=1;j<stops.length;j++){
       const u=1-(turn-stops[j])/span,[x1,y1]=at(i,stops[j])
-      c.lineWidth=(l.bass?1.6:.8+2.1*u)*Math.max(.6,k);c.globalAlpha=(l.bass?.4:.72)*u**1.8
+      c.lineWidth=(l.bass?1.6:.8+2.1*u)*Math.max(.6,k);c.globalAlpha=on*(l.bass?.4:.72)*u**1.8
       c.beginPath();c.moveTo(x,y);c.lineTo(x1,y1);c.stroke()
       x=x1;y=y1
     }
@@ -12725,6 +12974,7 @@ stageViews.billiards={lanes:billiardsLanes,notes:billiardsNotes,drawn:billiardsD
   drawBilliards(c,s,b,R,lanes,pal,flash,cache.hits,detail)
   return cache
 }}
+
 
 
 
@@ -12896,14 +13146,14 @@ function drawEpicycles(c                         ,s      ,b       ,R       ,lane
   for(const i of chain){
     const l=lanes[i]
     if(!l)continue
-    const col=pal[i%pal.length],tint=l.bass?pale(col,.3):col,on=audible(s,i)
+    const col=pal[i%pal.length],tint=l.bass?pale(col,.3):col,on=seen(s,i,b)
     const [dx,dy]=epicycleArm(l.spin??1,l.r,phase(s,i,b)),x=l.cx+dx,y=l.cy+dy
     const hit=last.get(i),age=hit?(b-hit.beat)/spb:Infinity,lit=on&&hit?hit.force*Math.exp(-age/.55)*flash:0
     if(detailCaps.armCircles[detail]&&l.r>1.5){
-      c.strokeStyle=tint;c.lineWidth=(l.bass?1.1:.8)*k;c.globalAlpha=(on?l.bass?.1:.075:.03)+.12*lit
+      c.strokeStyle=tint;c.lineWidth=(l.bass?1.1:.8)*k;c.globalAlpha=between(on,.03,l.bass?.1:.075)+.12*lit
       c.beginPath();c.arc(l.cx,l.cy,l.r,0,tau);c.stroke()
     }
-    c.strokeStyle=tint;c.lineWidth=(l.bass?1.8:1.2)*k;c.globalAlpha=on?l.bass?.42:.5:.12
+    c.strokeStyle=tint;c.lineWidth=(l.bass?1.8:1.2)*k;c.globalAlpha=between(on,.12,l.bass?.42:.5)
     c.beginPath();c.moveTo(l.cx,l.cy);c.lineTo(x,y);c.stroke()
     if(lit>.01){
       flashing++
@@ -12926,6 +13176,7 @@ stageViews.epicycles={lanes:epicycleLanes,drawn:epicyclesDrawn,draw:(c,s,b,R,lan
   const k=kept                                                    ,hits=plateRecent(s,b,k?.hits,source)
   return {hits,paths:drawEpicycles(c,s,b,R,lanes,pal,flash,hits.hits,detail,k?.paths,source)}
 }}
+
 
 
 
@@ -13056,7 +13307,7 @@ function drawFarey(c                         ,s      ,b       ,R       ,pal     
     const [ex,ey]=fareyPoint(x.x,0,u,k,R),[ix,iy]=fareyPoint(x.x,1/(x.q*x.q),u,k,R),wide=Math.hypot(ix-ex,iy-ey)
     if(wide<1)continue
     drawn++
-    const col=tint(x.voices[0]),on=x.voices.some(i=>audible(s,i))?1:.3
+    const col=tint(x.voices[0]),on=between(Math.max(...x.voices.map(i=>seen(s,i,b))),.3,1)
     const n=Math.round(9+6*Math.sqrt(wide)*(k&&wide>60?2:1))
     fareyRing(c,x,1,n,u,k,R)
     // Brightest at its fraction, where the voices touch it.
@@ -13092,6 +13343,7 @@ stageViews.farey={lanes:fareyLanes,drawn:fareyDrawn,notes:fareyNotes,draw:(c,s,b
   drawFarey(c,s,b,R,pal,flash,cache.hits,detail)
   return cache
 }}
+
 
 
 
@@ -13211,7 +13463,7 @@ function drawRinging(c                         ,s      ,b       ,R       ,pal   
   for(const over of [false,true])for(const i of order){
     const bell=bellOf(s,i)
     if(!bell&&over)continue
-    const now=phase(s,i,b),speed=rate(s,i),on=audible(s,i)?1:.25,col=tint(i),w=wide(i)
+    const now=phase(s,i,b),speed=rate(s,i),on=between(seen(s,i,b),.25,1),col=tint(i),w=wide(i)
     if(bell)bells.add(i)
     for(const [from,to] of spans){
       const p0=now+from*lap*speed,p1=now+to*lap*speed
@@ -13251,13 +13503,13 @@ function drawRinging(c                         ,s      ,b       ,R       ,pal   
         const [x,y]=place(i,turn,now,speed)
         c.moveTo(x+r,y);c.arc(x,y,r,0,ringTau)
       }
-      c.fillStyle=col;c.globalAlpha=Math.min(1,light((from+to)/2)*1.25)*(audible(s,i)?1:.25);c.fill()
+      c.fillStyle=col;c.globalAlpha=Math.min(1,light((from+to)/2)*1.25)*between(seen(s,i,b),.25,1);c.fill()
     }
     // The stretch each bell is on: where it goes next, and whom it passes.
     const m=ringStretch(s,i,now)
     c.beginPath()
     for(let j=0;j<=12;j++){const x=m.u+(m.v-m.u)*j/12;c.lineTo(...place(i,x,now,speed,ringOut(strands[i],m.at(x),bell.n)))}
-    c.strokeStyle=pale(col,.6);c.lineWidth=wide(i)*1.3;c.globalAlpha=audible(s,i)?.85:.2;c.stroke()
+    c.strokeStyle=pale(col,.6);c.lineWidth=wide(i)*1.3;c.globalAlpha=between(seen(s,i,b),.2,.85);c.stroke()
   }
   // Each strike leaves its light on the strand.
   for(const h of hits){
@@ -13293,6 +13545,7 @@ stageViews.ringing={lanes:ringLanes,drawn:ringDrawn,notes:ringNotes,together:rin
   drawRinging(c,s,b,R,pal,flash,cache.hits,detail)
   return cache
 }}
+
 
 
 
@@ -13623,6 +13876,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       }
     }
     points=[]
+    // How brightly each voice is drawn: 0 muted or away (Unfold), 1 playing.
+    const lit=Array.from({length:s.count},(_,i)=>seen(s,i,b))
     // Past 30 voices: thinner, smaller, shorter trails (crowd in lanes.ts); 1 up to 30.
     const k=crowd(s.count),steps=(n       )=>trailSteps(n,s.count)
     // Bass voices take their own lanes, drawn first so the melody stays in front.
@@ -13674,14 +13929,14 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       // keep their circles: their positions set the timing.
       const slot=slots[i]??i
       const r=g?g.r:R*(circle?.radius??(.12+.88*(slot+1)/rings)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
-      const p=phase(s,i,b),a=tau*(p%1)-Math.PI/2,col=heavy?pale(pal[i%pal.length]):pal[i%pal.length],muted=!audible(s,i)
+      const p=phase(s,i,b),a=tau*(p%1)-Math.PI/2,col=heavy?pale(pal[i%pal.length]):pal[i%pal.length],on=lit[i]
       // A voice on a lane is drawn at lanePoint(), the one function its target
       // diamonds, cues, impacts and the layout tests (visual-layout.test.mjs) read.
       const drawn=g?lanePoint(viewMode,g,p,w,h,R):undefined
       const lastHit=recent[i].at(-1)
       const age=lastHit?(b-lastHit.beat)*60/bpm:Infinity
       const span=s.trail*.026
-      c.strokeStyle=col;c.lineWidth=heavy?1.5:k;c.globalAlpha=muted?.05:heavy?.22:.32*k
+      c.strokeStyle=col;c.lineWidth=heavy?1.5:k;c.globalAlpha=between(on,.05,heavy?.22:.32*k)
       let poolX=0,poolY=0
       const lane=rings>1?slot/(rings-1):.5
       const stringX=g?g.x:(lane-.5)*w*.82
@@ -13700,19 +13955,19 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       if(viewMode==='Cascade'){
         const [x,y]=landing(p)
         points[i]=drawn??[x,y]
-        c.globalAlpha=muted?.03:.14
+        c.globalAlpha=between(on,.03,.14)
         if(fresh(g,slot)){c.beginPath();c.ellipse(x,floor,heavy?40:Math.min(w*.35/s.count,27),heavy?6:4,0,0,tau);c.stroke()}
         const n=steps(36)
-        if(!muted&&span)for(let j=1;j<=n;j++){
+        if(on&&span)for(let j=1;j<=n;j++){
           const [,v]=landing(p-span*j*36/n/520)
-          c.globalAlpha=.5*(1-j/n)**2*(heavy?.6:1)
+          c.globalAlpha=on*.5*(1-j/n)**2*(heavy?.6:1)
           disk(x,v,heavy?2.8:1.8*k,col)
         }
       }else if(viewMode==='Strings'){
         const y=R*.83*Math.sin(tau*p)
         points[i]=drawn??[stringX,y]
         const amplitude=player.playing&&lastHit?Math.exp(-age*(heavy?1.4:2.4))*Math.sin(age*(heavy?16:28))*(heavy?22:Math.min(15,w/s.count*.34)):0
-        c.globalAlpha=muted?.05:(heavy?.13:.17)+Math.abs(amplitude)*.018
+        c.globalAlpha=between(on,.05,(heavy?.13:.17)+Math.abs(amplitude)*.018)
         if(heavy)c.lineWidth=2.6
         // A shared string at rest is drawn once; each voice still shakes it.
         if(amplitude||fresh(g,slot)){
@@ -13724,15 +13979,15 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
           c.stroke()
         }
         const n=steps(32)
-        if(!muted&&span)for(let j=1;j<=n;j++){
-          c.globalAlpha=.45*(1-j/n)**2*(heavy?.6:1)
+        if(on&&span)for(let j=1;j<=n;j++){
+          c.globalAlpha=on*.45*(1-j/n)**2*(heavy?.6:1)
           disk(stringX,R*.83*Math.sin(tau*p-j*32/n*span/65),heavy?2.6:1.65*k,col)
         }
       }else if(viewMode==='Lissajous'){
         const t=tau*p
         const at=curve(t)
         points[i]=drawn??at
-        c.globalAlpha=muted?.02:heavy?.1:Math.min(.26,2.8/s.count)
+        c.globalAlpha=between(on,.02,heavy?.1:Math.min(.26,2.8/s.count))
         if(fresh(g,slot)){
           c.beginPath()
           for(let j=0;j<=144;j++){
@@ -13741,11 +13996,11 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
           }
           c.stroke()
         }
-        if(!muted&&span){
+        if(on&&span){
           c.lineWidth=heavy?2.8:1.5*k
           const n=steps(24),d=24/n
           for(let j=0;j<n;j++){
-            c.globalAlpha=.8*(1-j/n)**2*(heavy?.55:1)
+            c.globalAlpha=on*.8*(1-j/n)**2*(heavy?.55:1)
             const [x,y]=curve(t-j*d*span/72),[u,v]=curve(t-(j+1)*d*span/72)
             c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
           }
@@ -13764,9 +14019,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         c.globalAlpha*=.4
         if(fresh(g,slot)){c.beginPath();c.arc(0,origin,length,Math.PI/2-reach,Math.PI/2+reach);c.stroke()}
         const n=steps(24)
-        if(!muted&&span)for(let j=1;j<=n;j++){
+        if(on&&span)for(let j=1;j<=n;j++){
           const theta=swing(tau*p-span*j*24/n/72)
-          c.globalAlpha=.48*(1-j/n)**2*(heavy?.6:1)
+          c.globalAlpha=on*.48*(1-j/n)**2*(heavy?.6:1)
           disk(length*Math.sin(theta),origin+length*Math.cos(theta),heavy?4:2.6*k,col)
         }
       }else if(viewMode==='Spokes'&&g){
@@ -13780,28 +14035,28 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         c.beginPath();c.moveTo(co*(rim-depth),si*(rim-depth));c.lineTo(co*rim,si*rim);c.stroke()
         // A faint ring where the band plays (its rim under Play point), once per shared band.
         if(fresh(g,slot)){
-          c.globalAlpha=muted?.02:heavy?.1:.07*Math.max(.6,k)
+          c.globalAlpha=between(on,.02,heavy?.1:.07*Math.max(.6,k))
           for(const mark of targetTurns(s,i)){
             c.beginPath();c.arc(0,0,Math.hypot(...laneLocal(viewMode,g,mark-sweepRate(s)*b,w,h,R)),0,tau);c.stroke()
           }
         }
         // A bass voice breathes: a ring through its body.
-        if(heavy){c.globalAlpha=muted?.03:.13;c.beginPath();c.arc(0,0,Math.hypot(drawn [0],drawn [1]),0,tau);c.stroke()}
+        if(heavy){c.globalAlpha=between(on,.03,.13);c.beginPath();c.arc(0,0,Math.hypot(drawn [0],drawn [1]),0,tau);c.stroke()}
         const n=steps(24)
-        if(!muted&&span)for(let j=1;j<=n;j++){
+        if(on&&span)for(let j=1;j<=n;j++){
           const [x,y]=laneLocal(viewMode,g,p-span*j*24/n/72,w,h,R)
-          c.globalAlpha=.48*(1-j/n)**2*(heavy?.6:1)
+          c.globalAlpha=on*.48*(1-j/n)**2*(heavy?.6:1)
           disk(x,y,heavy?4:2.4*k,col)
         }
       }else if(viewMode==='Plate'&&g){
         // The wheel, faint, its bead turning toward the plate; it plays as it touches.
         points[i]=drawn 
         const angle=(g.spoke??0)+tau*p
-        c.globalAlpha=muted?.04:heavy?.2:.3*Math.max(.6,k)
+        c.globalAlpha=between(on,.04,heavy?.2:.3*Math.max(.6,k))
         c.beginPath();c.arc(g.cx,g.cy,g.r,0,tau);c.stroke()
         const n=steps(16)
-        if(!muted&&span)for(let j=0;j<n;j++){
-          c.lineWidth=(1.6-j*16/n*.06)*(heavy?1.5:k);c.globalAlpha=.8*(1-j/n)**2*(heavy?.55:1)
+        if(on&&span)for(let j=0;j<n;j++){
+          c.lineWidth=(1.6-j*16/n*.06)*(heavy?1.5:k);c.globalAlpha=on*.8*(1-j/n)**2*(heavy?.55:1)
           c.beginPath();c.arc(g.cx,g.cy,g.r,angle-(j+1)*span*1.6/n,angle-j*span*1.6/n+.003);c.stroke()
         }
       }else if((viewMode==='Seeds'||viewMode==='Farey'||viewMode==='Ringing')&&g){
@@ -13809,9 +14064,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         // on Farey it swings in from the rim and touches it at each fraction it could play, and on Ringing it follows its strand.
         points[i]=drawn 
         const n=steps(24)
-        if(!muted&&span)for(let j=1;j<=n;j++){
+        if(on&&span)for(let j=1;j<=n;j++){
           const [x,y]=laneLocal(viewMode,g,p-span*j*24/n/72,w,h,R)
-          c.globalAlpha=.5*(1-j/n)**2*(heavy?.6:1)
+          c.globalAlpha=on*.5*(1-j/n)**2*(heavy?.6:1)
           disk(x,y,heavy?3:2*k,col)
         }
       }else if((viewMode==='Epicycles'||viewMode==='Billiards')&&g){
@@ -13832,12 +14087,12 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         points[i]=drawn??[cx+r*Math.cos(a),cy+ry*Math.sin(a)]
         if(fresh(g,slot)){c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()}
         const n=steps(24)
-        if(!muted&&span)for(let j=0;j<n;j++){
-          c.lineWidth=(1.85-j*24/n*.065)*(heavy?1.6:k);c.globalAlpha=.83*(1-j/n)**2*(heavy?.55:1)
+        if(on&&span)for(let j=0;j<n;j++){
+          c.lineWidth=(1.85-j*24/n*.065)*(heavy?1.6:k);c.globalAlpha=on*.83*(1-j/n)**2*(heavy?.55:1)
           c.beginPath();c.ellipse(cx,cy,r,ry,0,a-(j+1)*span/n,a-j*span/n+.003);c.stroke()
         }
       }
-      if(muted||!s.layers[i].volume)return
+      if(!on||!s.layers[i].volume)return
       // Map any phase, including a predicted impact, to this view's path.
       function position(turn       ){
         if(g)return laneLocal(viewMode,g,turn,w,h,R)
@@ -13866,7 +14121,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       const onward=viewMode==='Seeds'||viewMode==='Farey'||viewMode==='Ringing'
       const markers=turnPlaces(s,i,turn).map(v=>v-sweepRate(s)*b).map(v=>viewMode==='Billiards'?turn+v:onward?turn+v-Math.floor(v)+(turn+v-Math.floor(v)<p-1e-9?1:0):v)
         .map(m=>viewMode==='Ringing'&&m>=turn+1?turn+1+turnPlaces(s,i,turn+1)[0]:m)
-      c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=heavy?.4:.54
+      c.lineWidth=1.1;c.strokeStyle=col;c.globalAlpha=on*(heavy?.4:.54)
       const seen=new Set        ()
       const activeStep=playsStep(s,i,Math.floor(p+1e-9))&&sharesTurn(s,i,turn+1)
       for(const mark of activeStep?markers:[]){
@@ -13952,25 +14207,27 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         c.globalAlpha=.3-j*.046
         c.strokeStyle=pal[j%pal.length]
         for(const strand of strands){
-          c.beginPath()
-          for(const i of strand){
-            const x=points[i][0],y=R*.83*Math.sin(tau*phase(s,i,Math.max(0,b-j*s.trail*bpm/16000)))
-            c.lineTo(x,y)
-          }
-          c.stroke()
+          thread(strand,i=>[points[i][0],R*.83*Math.sin(tau*phase(s,i,Math.max(0,b-j*s.trail*bpm/16000)))])
         }
       }
     }
     // Plate: the sand joins the voices, so Links draws nothing there (a note under the dial).
     if(viewMode==='Plate'){/* no links */}
-    else if(s.links&&k<1)crowdedLinks(s.count,s.links,k,R,pal)
+    else if(s.links&&k<1)crowdedLinks(s.count,s.links,k,R,pal,s.unfold&&lit)
     else if(s.links)for(let i=0;i<s.count;i++)for(let j=0;j<i;j++){
       const [x,y]=points[i],[u,v]=points[j]
-      c.globalAlpha=.004*s.links*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))
+      c.globalAlpha=.004*s.links*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))*(s.unfold?Math.min(lit[i],lit[j]):1)
       c.lineWidth=.8;c.strokeStyle=pal[i%pal.length];c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
     }
     if(s.chains)chainLines()
     points.forEach((_,i)=>{if(!lanes?.[i].bass)planet(i)})
+    // One line through some voices. Under Unfold each stretch is as bright as the fainter voice it joins.
+    function thread(list         ,at                     ){
+      const full=c.globalAlpha,line=(part         )=>{c.beginPath();for(const i of part){const [x,y]=at(i);c.lineTo(x,y)}c.stroke()}
+      if(!s.unfold){line(list);return}
+      for(let j=1;j<list.length;j++){c.globalAlpha=full*Math.min(lit[list[j-1]],lit[list[j]]);if(c.globalAlpha)line(list.slice(j-1,j+1))}
+      c.globalAlpha=full
+    }
     // Chains (Visuals): one thin line through each voice group in lane order,
     // low to high with Low inside, under the bodies. Bass voices keep their
     // own lanes at the flanks and stay out.
@@ -13987,34 +14244,32 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         if(list.length<2)continue
         list.sort((a,b)=>place(a)-place(b)||a-b)
         c.strokeStyle=pal[g%pal.length];c.globalAlpha=.3
-        c.beginPath()
-        for(const i of list)c.lineTo(points[i][0],points[i][1])
-        c.stroke()
+        thread(list,i=>points[i])
       }
       c.lineJoin='miter'
     }
     function planet(i       ){
       const [x,y]=points[i]
-      const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)*(lanes?.[i].bass?1:k)*(viewMode==='Orrery'?1.35:1)
+      const col=pal[i%pal.length],l=s.layers[i],r=Math.max(4,Math.min(9,R*.03))*(1+l.degree*.022)*(lanes?.[i].bass?1:k)*(viewMode==='Orrery'?1.35:1),on=lit[i]
       const heavy=lanes?.[i].bass
       if(heavy){
         // Bass bodies are two and a half to three times wider, pale and
         // outlined at rest. A strike fills them with light.
-        const size=r*(2.4+.6*heavy),on=audible(s,i),tint=pale(col)
+        const size=r*(2.4+.6*heavy),tint=pale(col)
         const last=recent[i].at(-1),age=last&&player.playing?(b-last.beat)*60/bpm:Infinity
-        const lit=on&&age<1.6?(1-age/1.6)**2*flash:0
-        if(on)bloom(x,y,size*(2.2+2.4*lit),tint,s.glow*(.0018+.009*lit))
-        c.globalAlpha=on?.1+.75*lit:.05;disk(x,y,size*.64,tint)
+        const struck=on&&age<1.6?(1-age/1.6)**2*flash:0
+        if(on)bloom(x,y,size*(2.2+2.4*struck),tint,on*s.glow*(.0018+.009*struck))
+        c.globalAlpha=between(on,.05,.1+.75*struck);disk(x,y,size*.64,tint)
         c.strokeStyle=tint;c.lineWidth=1.4
-        c.globalAlpha=on?.5+.4*lit:.15;c.beginPath();c.arc(x,y,size*.64,0,tau);c.stroke()
+        c.globalAlpha=between(on,.15,.5+.4*struck);c.beginPath();c.arc(x,y,size*.64,0,tau);c.stroke()
         c.lineWidth=1
-        c.globalAlpha=on?.16+.3*lit:.05;c.beginPath();c.arc(x,y,size*.95,0,tau);c.stroke()
-        c.globalAlpha=on?.45+.5*lit:.15;disk(x,y,size*.14,'#fff4de')
+        c.globalAlpha=between(on,.05,.16+.3*struck);c.beginPath();c.arc(x,y,size*.95,0,tau);c.stroke()
+        c.globalAlpha=between(on,.15,.45+.5*struck);disk(x,y,size*.14,'#fff4de')
         c.globalAlpha=1
         return
       }
-      if(audible(s,i))bloom(x,y,r*5,col,s.glow*.006)
-      c.globalAlpha=!audible(s,i)?.25:1
+      if(on)bloom(x,y,r*5,col,on*s.glow*.006)
+      c.globalAlpha=between(on,.25,1)
       disk(x,y,r*.64,col)
       disk(x,y,r*.23,'#fff4de')
     }
@@ -14022,11 +14277,11 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
   // Links on a crowded stage: the same fade with distance, at crowd(n) of the
   // opacity, drawn as one path per colour and opacity step (four steps) rather
   // than a stroke per pair; pairs too faint to see are skipped.
-  function crowdedLinks(n       ,links       ,k       ,R       ,pal         ){
+  function crowdedLinks(n       ,links       ,k       ,R       ,pal         ,lit          ){
     const full=.004*links*k,paths=new Map                 ()
     for(let i=0;i<n;i++)for(let j=0;j<i;j++){
       const [x,y]=points[i],[u,v]=points[j]
-      const alpha=full*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))
+      const alpha=full*Math.max(0,1-Math.hypot(x-u,y-v)/(1.3*R))*(lit?Math.min(lit[i],lit[j]):1)
       if(alpha<.004)continue
       const key=i%pal.length*4+Math.min(3,Math.floor(alpha/full*4))
       let path=paths.get(key)
