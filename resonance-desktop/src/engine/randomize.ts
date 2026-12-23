@@ -7,13 +7,16 @@
 // random scene recalls, saves and shares (?r=123456&rv=1). A new generator is
 // a new version; version 1 never changes (tests/fixtures/random-v1.json).
 //
+// Version 2 (randomV2) is one of four arrangements: one set of voices, a choir whose copies part, two phrases at two
+// paces (rounds), or two lines of voices. Every note is its own, strikes leave room, and Echo is seldom behind it.
+//
 // Never drawn: the Master volume (an argument, copied through), mute, solo
 // and hidden. Loudness-like levels stay in bands so a scene is never silent
 // or harsh: Struck notes 90–180%, Ambience and Effects 20–80%, voice and
 // group volumes 40–100%, shape levels 40–90%. Stored numbers are whole or
 // rounded, so a seed builds the same scene on every device and browser.
 import {artOrigin,type ArtLayer} from './art.ts'
-import {v6Swings,v8Bass,v8Clean,v8Conduct,v8Heard,v8Line,v8Pad,v8Reach,v8Release,v8Row,v8Run,v8Voice} from './discovery.ts'
+import {v6Swings,v6Weighted,v8Backdrops,v8Bass,v8Beside,v8Clean,v8Conduct,v8Heard,v8Line,v8Pad,v8Reach,v8Release,v8Rounds,v8Row,v8Run,v8Voice} from './discovery.ts'
 import {clocks,ensembleDefaults,motions,orbitTiming,orders,paths,strikeLines,textures,type Ensemble,type GroupLayer} from './ensemble.ts'
 import {applyLook,bandSound,geometries,groupBand,soundVoices,type SoundKit} from './kits.ts'
 import {rotatePoints,withPoints} from './rhythm.ts'
@@ -404,7 +407,7 @@ export function randomV1(seed:number,volume:number,options:RandomOptions={}):Sco
 // Random v2: as wide a draw of views, scales, instruments, levels, paths and rhythm, but every voice has a note
 // of its own under every chord, and there are more of them: 12 to 30 voices, or a phrase whose copies part and meet
 // again. Notes pass the same whole-number check as Discovery v8 (v8Clean), strikes stay near the calm bar, and chords
-// last 42 seconds or more. A scene is voices, a pattern or two lines (a pattern may have a line inside it too).
+// last 42 seconds or more. A scene is voices, a choir (it may have a line inside it), rounds or two lines.
 // Never reorder or edit the lists and draws below: they are part of what an r2 number means.
 export const randomV2Voices:[number,number]=[12,30]
 const randomV2Instruments=instruments.slice(0,22)
@@ -451,9 +454,8 @@ function looksV2(s:Score,d:Draw,notes:number){
   s.currentDepth=d.int(0,80);s.currentPeriod=d.int(20,120);s.cueSeconds=d.int(0,8)/2
   const kind=d.pick(['Sway','Turn','Tumble',undefined] as const),amount=d.int(25,75),speed=d.int(20,60)
   if(kind)s.motion={kind,amount,speed}
-  const behind=d.pick(['Chord light','Chord light','Tide','Tide','Echo',undefined] as const)
-  // Echo draws the figure several times over: only one small pattern, the lightest figure.
-  if(behind)s.backdrop=behind==='Echo'&&(!s.ensemble||notes>32||s.stack)?'Tide':behind
+  const behind=v6Weighted(d.u(),v8Backdrops(!!s.ensemble&&!s.stack&&notes<=32))
+  if(behind)s.backdrop=behind
   const swell=d.pick(['Soft','Soft','Deep',undefined,undefined] as const),fade=d.pick([4,8,8,14] as const)
   if(swell){s.chordSwell=swell;s.swellFade=fade}
 }
@@ -530,11 +532,11 @@ function voicesV2(s:Score,seed:number,most:number,rhythm?:RandomRhythm,view?:Geo
 function lineV2(s:Score,seed:number,row:number[],room:number,title:string,small:boolean){
   const d=randomStream(seed,parts.stack),high=v8Reach(row).slice(0,Math.min(room,d.int(6,12)))
   if(high.length<6)return
-  const view=d.pick(randomV2Views.filter(v=>v!==s.view&&!heavyViews.includes(v))),sw=v6Swings(view),size=small?.5:d.int(40,60)/100
+  const view=d.pick(randomV2Views.filter(v=>v!==s.view&&!heavyViews.includes(v))),sw=v6Swings(view),size=small?.5:d.int(50,75)/100
   const turns=v8Run(high.length,(.4+.4*d.u())*s.seconds!/sw/high.length),own=d.pick(randomV2Instruments)
   const layer=v8Line(s,title,high,view,turns,{bass:own,low:own,arp:own,mid:own,high:own},{sx:size,sy:size})
   layer.level=d.int(60,85)
-  if(!small&&d.chance(.4)){s.stack=[{...artOrigin,x:-.5,sx:.5,sy:.5},{...layer,x:.5,sx:.5,sy:.5}]}
+  if(!small&&d.chance(.4)){s.stack=[{...artOrigin,...v8Beside[0]},{...layer,...v8Beside[1]}]}
   else s.stack=[{...artOrigin},layer]
 }
 function linesV2(s:Score,seed:number,most:number):Score|undefined{
@@ -552,7 +554,7 @@ function linesV2(s:Score,seed:number,most:number):Score|undefined{
   v8Release(s,[conductor,...turns],sw)
   return s
 }
-function patternV2(s:Score,seed:number,most:number):Score|undefined{
+function choirV2(s:Score,seed:number,most:number):Score|undefined{
   const d=randomStream(seed,parts.pattern),row=v8Row(Object.assign(s,{chaos:0}),chordsV2(s)),copies=d.int(2,4),inner=d.chance(.35)&&row.length>=14
   const picks=inner?row.slice(0,row.length-6):row,notes=Math.min(picks.length,Math.floor((most-(inner?12:0))/copies),d.int(8,20))
   if(notes<8)return
@@ -569,6 +571,16 @@ function patternV2(s:Score,seed:number,most:number):Score|undefined{
   else if(d.chance(.5))s.camera={yaw:d.int(-180,180),pitch:d.int(-55,55),zoom:d.int(80,140)}
   return s
 }
+// Two phrases, one inside the other, each on its own notes and path.
+function roundsV2(s:Score,seed:number):Score|undefined{
+  const d=randomStream(seed,parts.pattern),row=v8Row(Object.assign(s,{chaos:0}),chordsV2(s)),path=d.pick(randomV2Paths)
+  const out=v8Rounds(s,row,Math.min(d.int(6,10),row.length-7),d.int(7,13),{pair:d.u(),lap:d.int(9,16),paths:[path,d.pick(randomV2Paths.filter(p=>p!==path))],sides:d.int(3,8),
+    sounds:[d.pick(randomV2Instruments),d.pick(randomV2Instruments)],down:d.chance(.3),chord:d.int(50,90)})
+  if(!out)return
+  out.ensemble!.groupLayers![0].volume=d.int(64,80)
+  out.stack![1].level=d.int(75,100)
+  return out
+}
 export function randomV2(seed:number,volume:number,options:RandomOptions={}):Score{
   const most=Math.max(8,Math.min(maxVoices,options.most??maxVoices)),chosen=randomStream(seed,parts.arrangement).u()
   const plain=()=>{
@@ -579,7 +591,8 @@ export function randomV2(seed:number,volume:number,options:RandomOptions={}):Sco
   }
   // Two lines need a figure of their own each, so a kept look draws voices or a pattern.
   const free=!options.rhythm&&!options.look
-  const s=(options.rhythm||chosen<.45?undefined:chosen<.75||!free?patternV2(plain(),seed,most):linesV2(plain(),seed,most)??patternV2(plain(),seed,most))??voicesV2(plain(),seed,most,options.rhythm,options.look?.view)
+  const drawn=options.rhythm||chosen<.42?undefined:chosen<.61?choirV2(plain(),seed,most):free&&chosen>=.84?linesV2(plain(),seed,most)??roundsV2(plain(),seed):roundsV2(plain(),seed)
+  const s=drawn??voicesV2(plain(),seed,most,options.rhythm,options.look?.view)
   mixV2(s,randomStream(seed,parts.mix))
   looksV2(s,randomStream(seed,parts.visuals),randomSize(s))
   if(options.sound)keepSound(s,options.sound)

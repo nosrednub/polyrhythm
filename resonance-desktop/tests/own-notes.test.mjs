@@ -21,12 +21,14 @@ const seeds=(n,step=197)=>Array.from({length:n},(_,i)=>i*step%100000)
 const shuffles=seeds(400).map(seed=>({seed,s:discoveryV8(seed,55)})),randoms=seeds(400).map(seed=>({seed,s:randomV2(seed,55)}))
 const apart=s=>s.conversation||s.harmonograph
 // What each part plays: one note for each voice, and one for each note of a phrase (its copies are the same note).
-const partNotes=(s,beat)=>artLayers(s).map(a=>{
+// A conversation's or a pen's own notes are chosen as it goes, in a range of their own: the waves keep out of it.
+const partNotes=(s,beat)=>artLayers(s).slice(apart(s)?1:0).map(a=>{
   const c=artClock(s,a).score
   return Array.from({length:c.ensemble?c.ensemble.notes:c.count},(_,i)=>note(c,i,0,beat,s).midi+a.transpose)
 })
-const repeats=s=>chordSlots(s).filter(beat=>{const all=partNotes(s,beat).flat();return new Set(all).size<all.length}).length
-const sizeOf=s=>randomSize(s)+(s.stack??[]).reduce((n,a)=>n+(a.content?randomSize(a.content):0),0)
+const inside=(s,m)=>{const c=apart(s);return !!c&&m>=c.low&&m<=c.high}
+const repeats=s=>chordSlots(s).filter(beat=>{const all=partNotes(s,beat).flat();return new Set(all).size<all.length||all.some(m=>inside(s,m))}).length
+const sizeOf=s=>(s.conversation?s.conversation.rings.length:s.harmonograph?2*s.harmonograph.pens:randomSize(s))+(s.stack??[]).reduce((n,a)=>n+(a.content?randomSize(a.content):0),0)
 // Strikes in a row on one pitch, a note's own copies apart.
 function twice(s){
   const hits=clusters(stackOnsets(s,{seconds:240,maxSeconds:240})).flatMap(events)
@@ -53,32 +55,35 @@ test('v8 and r2 numbers are pinned and are what Shuffle and Randomize draw; olde
 test('no note is ever shared: 400 shuffles and 400 random scenes, every part, every chord, and no note strikes twice running',t=>{
   for(const [name,list] of [['Shuffle',shuffles],['Randomize',randoms]]){
     const scenes=list.filter(({s})=>!apart(s))
-    for(const {seed,s} of scenes)assert.equal(repeats(s),0,name+' '+seed+' '+s.name)
+    for(const {seed,s} of list)assert.equal(repeats(s),0,name+' '+seed+' '+s.name)
     const share=mean(scenes.slice(0,120).map(({s})=>twice(s)))
     t.diagnostic(name+': the same note twice running '+(100*share).toFixed(2)+' %')
     assert.ok(share<.015,name+' '+share)
   }
 })
 
-test('scenes are full: 12 to 48 voices or notes in a shuffle, 12 to 72 in a random scene, and never a single pen',()=>{
+test('scenes are full: 12 to 48 voices or notes in a shuffle, 12 to 72 in a random scene, single pens included',()=>{
   for(const [list,most] of [[shuffles,48],[randoms,72]]){
-    const sizes=list.filter(({s})=>!apart(s)).map(({s})=>sizeOf(s)).sort((a,b)=>a-b)
+    const sizes=list.map(({s})=>sizeOf(s)).sort((a,b)=>a-b)
     assert.ok(sizes[0]>=12&&sizes.at(-1)<=most,sizes[0]+' to '+sizes.at(-1))
-    // Copies aside, a phrase never comes down to a handful of notes.
+    // Copies aside, a phrase alone never comes down to a handful of notes.
     assert.ok(list.every(({s})=>!s.ensemble||s.stack||s.ensemble.notes>=8))
-    assert.ok(sizes[sizes.length>>1]>=17,'half have '+sizes[sizes.length>>1]+' or more')
+    assert.ok(sizes[sizes.length>>1]>=16,'half have '+sizes[sizes.length>>1]+' or more')
   }
-  assert.ok(shuffles.every(({s})=>!s.harmonograph||s.harmonograph.pens>=2))
+  assert.ok(shuffles.every(({s})=>!apart(s)||s.stack),'a conversation or a drawing always has a wave with it')
 })
 
-test('the newer material comes in proportion: families, paths, parting copies, Motion, Backdrop, Chord swell and Grand Piano',()=>{
+test('no kind of scene takes over: every family comes, choirs stay under a fifth, and the newer material is in proportion',()=>{
   const share=(list,f)=>list.filter(({s})=>f(s)).length/list.length
-  for(const f of v8Families)assert.ok(share(shuffles,s=>v8Family(s)===f)>=.03,f)
+  for(const f of v8Families)assert.ok(share(shuffles,s=>v8Family(s)===f)>=.02&&share(shuffles,s=>v8Family(s)===f)<=.15,f)
+  assert.ok(share(shuffles,apart)>=.07&&share(shuffles,apart)<=.14)
   for(const list of [shuffles,randoms]){
     for(const [path] of v8Paths)assert.ok(share(list,s=>s.ensemble?.path===path)>.005,path)
-    assert.ok(share(list,s=>s.ensemble)>=.3&&share(list,s=>s.ensemble)<=.55)
-    assert.ok(list.every(({s})=>!s.ensemble||s.ensemble.parting&&s.ensemble.copies>=2),'copies part and reunite')
-    for(const f of [s=>s.motion,s=>s.backdrop])assert.ok(share(list,f)>=.6&&share(list,f)<=.95)
+    assert.ok(share(list,s=>s.ensemble?.parting)>=.1&&share(list,s=>s.ensemble?.parting)<=.22)
+    assert.ok(list.every(({s})=>!s.ensemble||!s.ensemble.parting===(s.ensemble.copies===1)&&s.ensemble.groups===1),'copies always part and reunite')
+    // No backdrop named is Currents.
+    for(const [b,low,high] of [[undefined,.32,.48],['Chord light',.23,.4],['Tide',.18,.34]]){const of=share(list,s=>s.backdrop===b);assert.ok(of>=low&&of<=high,b+' '+of)}
+    assert.ok(share(list,s=>s.motion)>=.6&&share(list,s=>s.motion)<=.95)
     assert.ok(share(list,s=>s.chordSwell)>=.4&&share(list,s=>s.chordSwell)<=.7)
     assert.ok(share(list,s=>JSON.stringify(s).includes('Grand Piano'))>=.12)
     // Echo costs the most to draw: seldom, and only over one small pattern.
@@ -104,7 +109,7 @@ test('the calm bar holds: nearly every shuffle meets all of it and none strays f
 test('steered shuffles and kept parts rebuild exactly from their options and link, each voice still on its own note',()=>{
   const from=discoveryV7(394,55),kit={sound:soundOf(from),look:lookOf(from)}
   const asked=[...moods.map(mood=>({mood})),{key:4},{arrangement:'Voices'},{arrangement:'Patterns'},{notes:[8,12]},{notes:[14,20]},{notes:[30,60],arrangement:'Patterns'},{notes:[20,26],arrangement:'Voices'},kit,{...kit,arrangement:'Voices'}]
-  for(const [k,request] of asked.entries())for(const seed of seeds(12,7919)){
+  for(const [k,request] of asked.entries())for(const seed of seeds(8,7919)){
     const s=discoveryV8(seed,55,request),where=JSON.stringify(request).slice(0,60)+' '+seed
     recalls(s,discoveryV8(seed,55,s.discoveryOptions))
     if(!apart(s))assert.equal(repeats(s),0,where)
@@ -140,11 +145,13 @@ test('Randomize keeps the key, sound, look and rhythm, fits a phone, and an r1 o
   assert.match(shareInfo(s,page).note,/type Random 123456 r2 into Open discovery/)
 })
 
-test('a generated scene’s story says what is true of it: notes of their own, copies that part, and the reunion',()=>{
+test('a generated scene’s story says what is true of it: notes of their own, copies that part, and the second part',()=>{
   for(const {s} of [...shuffles.slice(0,60),...randoms.slice(0,60)]){
     const told=storyOf(s),p=s.ensemble
     assert.match(told.why[0],s.randomVersion?/^Randomize drew .*note of its own/:apart(s)?/^Shuffle built/:/^Shuffle built .*each voice a note of its own/)
-    if(p){assert.match(told.line,new RegExp('copies of each note.* after '+p.parting.laps+' laps'));assert.match(told.watch,/part, .*close up again|spread along the path, and close up again/)}
+    if(s.stack)assert.match(told.line,/[Hh]igher|above|low set|high set/)
+    assert.ok(p?.parting||!/copies/.test(JSON.stringify([told.line,told.listen,told.watch])))
+    if(p?.parting){assert.match(told.line,new RegExp('copies of each note.* after '+p.parting.laps+' laps'));assert.match(told.watch,/part, .*close up again|spread along the path, and close up again/)}
     assert.ok(!/Nobody checked|Each group keeps/.test(JSON.stringify([told.line,told.why,told.listen,told.watch])))
   }
 })

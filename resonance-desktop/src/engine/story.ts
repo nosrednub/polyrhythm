@@ -162,12 +162,25 @@ export function settings(s:Score,most=7):Setting[]{
 }
 
 // ---------------------------------------------------------------- any other scene, in plain words
+// The parts Shuffle (v8) and Randomize (r2) set beside the main one, by the layer titles they give them.
+function beside(s:Score){
+  const parts=(s.discoveryVersion===8||s.randomVersion===2?s.stack??[]:[]).filter(a=>a.content),of=(t:string)=>parts.find(a=>a.title===t)
+  const notes=(t:string)=>count(of(t)?.content?.ensemble?.notes??0,'note'),low=of('Low wave'),high=of('High wave')
+  return of('Canon')?'Three sets of voices run the same figure, each higher and slower than the last.':
+    of('Response')?'A higher set of voices starts on the other side, and lines up half a cycle later.':
+    of('Duet')||of('Upper line')?'A higher set of voices turns beside them at a pace of its own.':
+    of('Halo')?'A phrase of '+notes('Halo')+' above them goes slowly round.':
+    of('Rounds')?'A second phrase, of '+notes('Rounds')+' above the first, goes round at another pace.':
+    of('Wave')||of('Line inside')?'A small set of higher voices turns inside it.':
+    low||high?capital([low&&'a low set of voices',high&&'a high set'].filter(Boolean).join(' and '))+(low&&high?' turn with it.':' turns with it.'):''
+}
+// One phrase, once: no group or copy to compare it with.
+const lone=(s:Score)=>s.ensemble!.groups*s.ensemble!.copies===1
 function structure(s:Score){
-  const n=artLayers(s).length,meet=meeting(s)
+  const n=artLayers(s).length,meet=meeting(s),part=beside(s),on=part?' '+part:n>1?' It is the main one of '+n+' shapes.':''
   if(s.piece)return capital(pieceWork(s.piece.work)?.after.replace(/^after /,'')??'a piece of your own')+(s.piece.path?', played on the stage.':', repeated as a ground with '+count(s.piece.voices,'voice')+' improvising above it.')
-  if(s.conversation)return capital(count(s.conversation.rings.length,'ring'))+' turn at their own pace, and a voice sings when '+count(s.conversation.agree,'ring')+' or more line up.'
-  if(s.harmonograph)return capital(count(s.harmonograph.pens,'pen'))+(s.harmonograph.pens===1?' draws':' draw')+' on swinging pendulums, a new drawing every '+span(s.harmonograph.period)+'.'
-  const on=n>1?' It is the main one of '+n+' shapes.':''
+  if(s.conversation)return capital(count(s.conversation.rings.length,'ring'))+' turn at their own pace, and a voice sings when '+count(s.conversation.agree,'ring')+' or more line up.'+on
+  if(s.harmonograph)return capital(count(s.harmonograph.pens,'pen'))+(s.harmonograph.pens===1?' draws':' draw')+' on swinging pendulums, a new drawing every '+span(s.harmonograph.period)+'.'+on
   if(s.ensemble?.parting&&s.ensemble.groups===1)return 'A phrase of '+count(s.ensemble.notes,'note')+' runs round one path, '+count(s.ensemble.copies,'copy','copies')+' of each note. The copies part, and are one again after '+s.ensemble.parting.laps+' laps of '+span(s.ensemble.lap)+' at normal speed.'+on
   if(s.ensemble)return capital(count(s.ensemble.groups,'group'))+' of '+count(s.ensemble.notes,'note')+' '+(s.ensemble.groups===1?'runs':'run')+' round one path, a lap every '+span(s.ensemble.lap)+' at normal speed.'+on
   const t=voicesOf(s),lo=Math.min(...t),hi=Math.max(...t),whole=t.every(Number.isInteger)
@@ -189,6 +202,7 @@ function halfway(s:Score){
   if(s.harmonograph)return 'Each pen rings a low bell and a high one, loud as it swings out and softer as it settles.'
   if(s.piece)return 'Learn the bass first. It is the part that comes back.'
   if(s.ensemble?.parting&&s.ensemble.groups===1)return 'At a reunion every note sounds as one. Then follow a single note, and hear its copies move apart.'
+  if(s.ensemble&&lone(s))return 'Follow one note round its path, then hear how the phrase '+(s.ensemble.noteDrift?'slowly opens and closes':'moves')+' around it.'
   if(s.ensemble)return 'Follow the phrase through one group, then listen for the others repeating it.'
   // Counted from the strikes themselves: some views strike twice a turn, and steps, phases and Start move them.
   const period=meeting(s)&&alignClock(s,0).period,mid=period*1.5,quiet=s.layers.some((l,i)=>i<s.count&&(l.muted||l.solo))
@@ -219,6 +233,7 @@ export function storyOf(s:Score):SceneStory{
   return {kind:'made',line:every(structure(s)),why:[origin(s),every(harmony(s))],listen:halfway(s),
     watch:s.piece?'Every note of the piece leaves its mark as it plays.':s.conversation?'Each note adds a seed to the flower round the rings.':s.harmonograph?'The lines draw in toward the centre as the swing dies away.':
       s.ensemble?.parting&&s.ensemble.groups===1?'The copies start on top of one another, spread along the path, and close up again.':
+      s.ensemble&&lone(s)?'Every note runs its path'+(s.ensemble.noteDrift?', each a little ahead of the next':'')+'.':
       s.ensemble?'Each group keeps the shape of its phrase while the copies slide past each other.':watch[s.view??'Orbits'],tries:suggestions(s)}
 }
 // Whether the scene already has a try's change, and the settings to put back when it goes.

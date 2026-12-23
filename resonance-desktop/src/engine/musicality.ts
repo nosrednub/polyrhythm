@@ -146,7 +146,9 @@ export function stackOnsets(score:Score,w:Window={}):Onset[]{
       if(silent(s,h.i))continue
       const beat=h.beat/ratio,midi=Math.min(120,Math.max(12,note(s,h.i,h.k,beat,master).midi+art.transpose))
       const tones=chordTones(master,harmonyBeat(master,beat))
-      out.push({i:n*layerStride+h.i,written:n*layerStride+writtenOf(s,h.i),k:h.k,beat,t:beat*spb,midi,group:n*layerStride+groupOf(s,h.i),position:positionOf(s,h.i),
+      // A Conversation's or a Harmonograph's lanes keep apart from every layer's voices.
+      const lane=(i:number)=>{const own=laneOf(s,i,midi);return own===i?n*layerStride+i:-1-own}
+      out.push({i:lane(h.i),written:lane(writtenOf(s,h.i)),k:h.k,beat,t:beat*spb,midi,group:n*layerStride+groupOf(s,h.i),position:positionOf(s,h.i),
         bass:isBass(s,h.i),chord:tones?.index??0,inChord:tones?tones.pcs.has(pc(midi)):null,inScale:scaleAt(master,harmonyBeat(master,beat),inScale).has(pc(midi))})
     }
   })

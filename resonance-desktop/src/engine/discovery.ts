@@ -1182,7 +1182,7 @@ const v6Poses=[{yaw:-24,pitch:32,zoom:100},{yaw:18,pitch:26,zoom:96},{yaw:-10,pi
 export const v6Drone:LadderGroup={size:1,floor:40,top:63,kind:'spread',above:true}
 // Swinging views: arms fan out to this share of the swing.
 export const v6Fan=.8
-function v6Weighted<T>(x:number,list:readonly (readonly [T,number])[]):T{
+export function v6Weighted<T>(x:number,list:readonly (readonly [T,number])[]):T{
   let at=x*list.reduce((a,[,w])=>a+w,0)
   for(const [v,w] of list){if(at<w)return v;at-=w}
   return list[list.length-1][0]
@@ -1848,29 +1848,43 @@ function harmonographV7(s:Score,bands:V4Bands,y:V7Draws,like?:PensLike):Score{
 // shared one short ladder, so the same notes came round again in the next wave. In v8 no voice
 // repeats another's note under any chord, across the whole scene; only the copies of a Choir do,
 // and those start as one note and part on purpose (Copies part). Families:
-// - Wave: one line of voices on consecutive turns (or every other turn), the fastest lowest, so each
-//   sweep after a reunion climbs the whole register once.
+// One set of voices, low to high (voicesV8):
+// - Wave: one run of turns (or every other turn), the fastest lowest, so each sweep after a reunion climbs once.
 // - Arms: the same run cut into two to five bands, set out as arms.
-// - Two paces: the lower voices run twice, or half as fast again, as the upper ones.
-// - Duet: a low wave and, on another view, a high one above it, at another pace.
-// - Choir: one phrase of eight to twenty notes, each with two to four copies that part and meet again.
-// - Choir and wave: a choir's walk round a small wave above it. This and Duet share out one row of notes.
-// - Conversation and Harmonograph as v7 draws them (never a single pen).
+// - Two paces: the lower voices run half as fast again as the upper ones.
+// - Octaves: two or three bands on one run at 1, 2, 3 or 4 times its speed, each in its own register.
+// - Nested: a low wave spaced two or three turns apart, which lines up that many times a cycle, under a close one.
+// - Drone: two or three slow low voices on the bass's own polyrhythm, under a wave.
+// Two parts that share out one row of notes, the second above the first (pairV8, roundsV8, choirV8):
+// - Duet: a low wave and, on another view, a high one at another pace.
+// - Canon: three parts run one figure at 3:2:1 or 4:2:1, the lowest fastest, each in its own register.
+// - Response: the second starts across the figure and lines up half a cycle later.
+// - Halo: a slow phrase of upper notes goes round a small wave.
+// - Rounds: two phrases, one inside the other, at two paces, each note drifting a whole lap by the return.
+// - Choir and wave: a choir's walk round a small wave.
+// And Choir: one phrase of eight to twenty notes, each with two to four copies that part and meet again.
+// Conversation and Harmonograph as v7 draws them, over a low wave of their own notes (talkV8).
 // Voices take a Chord arpeggio (shape.ts); v8Fit picks how many, and where they sit, from the notes
 // themselves: distinct, melody within E2-C7, few pairs that would rub. It reads whole numbers only, so
 // every device makes the same choice. The bass conducts as before.
 // Motion, Backdrop and Chord swell are part of the draw. Never reorder or edit the tables and draws
 // below: they are part of what a v8 number means.
-export const v8Families=['Wave','Arms','Two paces','Duet','Choir','Choir and wave','Conversation','Harmonograph'] as const
+export const v8Families=['Wave','Arms','Two paces','Octaves','Nested','Drone','Duet','Canon','Response','Halo','Rounds','Choir','Choir and wave','Conversation','Harmonograph'] as const
 export type V8Family=typeof v8Families[number]
-const v8FamilyWeights:[V8Family,number][]=[['Wave',15],['Arms',18],['Two paces',15],['Duet',13],['Choir',11],['Choir and wave',11],['Conversation',8],['Harmonograph',9]]
+type V8Run=typeof v8Runs[number]
+type V8Pair=typeof v8Pairs[number]
+const v8Runs=['Wave','Arms','Two paces','Octaves','Nested','Drone'] as const,v8Pairs=['Duet','Canon','Response','Halo'] as const
+const v8FamilyWeights:[V8Family,number][]=[['Wave',8],['Arms',9],['Two paces',10],['Octaves',10],['Nested',9],['Drone',13],['Duet',4],['Canon',6],['Response',5],['Halo',6],['Rounds',6],['Choir',11],['Choir and wave',9],['Conversation',17],['Harmonograph',11]]
+// Where a key or a progression holds too few clear notes for a family, one of these takes its place: two parts need the fewest.
+const v8Instead:V8Family[]=['Canon','Rounds','Response','Halo','Duet']
 // Melody voices of one wave, notes of a choir's phrase, and notes in all of a choir as drawn and as asked.
 export const v8Voices:[number,number]=[12,26],v8Phrase:[number,number]=[8,20],v8Choir:[number,number]=[24,48]
 const v8Views:[Geometry,number][]=[['Orbits',4],['Pendulums',4],['Strings',3],['Cascade',2],['Ripples',2],['Spokes',3],['Lissajous',2],['Plate',1],['Seeds',2],['Orrery',2],['Moiré',1],['Farey',1]]
 const v8Seconds=[480,600,720,900,1200],v8Laps=[8,10,12,15,16,18,20,24]
 export const v8Paths:[Ensemble['path'],number][]=[['Square',4],['Rectangle',4],['Cross',4],['Circle',3],['Polygon',3],['Star',3],['Petals',3],['Pendulum',2]]
 const v8Motions:[NonNullable<Score['motion']>['kind']|undefined,number][]=[['Sway',7],['Turn',6],['Tumble',3],[undefined,4]]
-const v8Backdrops:[Score['backdrop'],number][]=[['Chord light',8],['Tide',7],['Echo',3],[undefined,4]]
+// Echo redraws the whole figure several times, so it is drawn only for one small pattern (absent is Currents).
+export const v8Backdrops=(small:boolean):[Score['backdrop'],number][]=>[[undefined,40],['Chord light',32],['Tide',26],['Echo',small?110:0]]
 const v8Swells:[Score['chordSwell'],number][]=[['Soft',8],['Deep',3],[undefined,9]]
 // v6's instruments and one more a mood, with Grand Piano.
 const v8Ensembles:Record<Mood,V4Bands[]>={
@@ -1886,11 +1900,18 @@ export function v8Family(s:Score):V8Family|undefined{
   if(s.discoveryVersion!==8)return
   if(s.conversation)return 'Conversation'
   if(s.harmonograph)return 'Harmonograph'
-  if(s.ensemble)return s.stack?'Choir and wave':'Choir'
-  if(s.stack)return 'Duet'
-  const voices=s.layers.slice(0,s.count).filter(l=>l.role!=='Bass')
+  const other=s.stack?.find(a=>a.content)?.title
+  if(s.ensemble)return other==='Rounds'?'Rounds':other?'Choir and wave':'Choir'
+  if(other)return v8Pairs.find(f=>f===other)??'Duet'
+  const voices=s.layers.slice(0,s.count).filter(l=>l.role!=='Bass'),t=voices.map(l=>l.turns!),n=t.length
   if(new Set(voices.map(l=>l.phase)).size>1)return 'Arms'
-  return voices.some((l,i)=>i&&voices[i-1].turns!-l.turns!>2)?'Two paces':'Wave'
+  if([2,3].some(G=>{
+    const k=n/G,low=Math.min(...t.filter((_,i)=>i%k===0))
+    return Number.isInteger(k)&&t.every((m,i)=>{const lead=t[i-i%k]/low;return Number.isInteger(lead)&&m===lead*(low-i%k)})
+  }))return 'Octaves'
+  if(t.some((m,i)=>i&&m>t[i-1]))return 'Drone'
+  const first=t[0]-t[1],last=t[n-2]-t[n-1]
+  return first>last?'Nested':t.some((m,i)=>i&&t[i-1]-m>2)?'Two paces':'Wave'
 }
 // One Bass voice on the chord's root and n melody voices, the fastest first (and so lowest).
 export const v8Bass:Layer={degree:0,pan:0,volume:70,phase:0,muted:false,sound:'Warm Bass',role:'Bass',bassNote:'Chord root',bassInterval:12}
@@ -1919,11 +1940,15 @@ export function v8Clean(chords:Iterable<V8Chord>){
   return rubs*32<=pairs&&near*5<=count&&bed*100<=notes*7
 }
 // The most voices up to wanted (never under least) with clean notes, and their octave.
-function v8Fit(s:Score,wanted:number,least:number){
-  for(let n=wanted;n>=least;n--)for(const octave of [2,3])if(v8Clean(v8Heard(s,n,octave)))return {n,octave}
+function v8Fit(s:Score,wanted:number,least:number,fits=(_:number)=>true){
+  for(let n=wanted;n>=least;n--)if(fits(n))for(const octave of [2,3])if(v8Clean(v8Heard(s,n,octave)))return {n,octave}
 }
+// How many times the shared run's speed each band of Octaves goes, low to high.
+const v8Speeds=[[1,2],[2,1],[1,3],[1,2,4],[4,2,1],[1,1,2],[2,1,1]]
+// Slow voices under a wave: strikes for each of the bass's.
+const v8Drones=[[[3,2],[4,3]],[[4,3,2],[5,4,3]]]
 type V8Draws={family:number;view:number;second:number;arms:number;mirror:number;step:number;pace:number;rate:number;seconds:number;wanted:number;copies:number;path:number;lead:number;by:number;laps:number;walk:number
-  spacing:number;down:number;camera:number;pose:number;chains:number;figure:number;angle:number;dynamics:number;motion:number;amount:number;speed:number;backdrop:number;swell:number;fade:number;chord:number;walked:number;walkKind:number;colour:number}
+  spacing:number;down:number;camera:number;pose:number;chains:number;figure:number;angle:number;dynamics:number;motion:number;amount:number;speed:number;backdrop:number;swell:number;fade:number;chord:number;walked:number;walkKind:number;colour:number;points:number}
 // The bass's turns: chord changes near the target length, whole progressions a cycle, each on a strike. Lengthens a cycle that would hurry them.
 export function v8Conduct(s:Score,sw:number,target:number){
   const P=s.progression!.length,least=P%sw?P*sw:P
@@ -1948,22 +1973,51 @@ export function v8Run(size:number,mean:number,step=1){
 export function v8Release(s:Score,struck:number[],sw:number){
   while(s.release>2400&&peakStrikes(struck,s.seconds!,sw,s.attack/1000+s.release/1000*v3Release.life)>v3Release.cap)s.release-=200
 }
-function voicesV8(family:'Wave'|'Arms'|'Two paces',s:Score,bands:V4Bands,x:V8Draws,notes:[number,number],look?:Geometry):Score|undefined{
+// Strikes two voices share in a cycle.
+const v8Common=(a:number,b:number):number=>b?v8Common(b,a%b):a
+function voicesV8(family:V8Run,s:Score,bands:V4Bands,x:V8Draws,notes:[number,number],look?:Geometry,rubs=false):Score|undefined{
   const view=look??v6Weighted(x.view,v8Views),sw=v6Swings(view)
   // Voices beside the bass.
   const most=Math.min(v8Voices[1],notes[1]-1),least=Math.max(6,Math.min(most,notes[0]-1)),wanted=Math.max(least,most-Math.floor(x.wanted*Math.min(11,most-least+1)))
-  const fit=v8Fit(s,wanted,least)
+  const speeds=v8Speeds[Math.floor(x.arms*v8Speeds.length)],fit=v8Fit(s,wanted,least,family==='Octaves'?n=>n%speeds.length===0:undefined)
   if(!fit)return
   const {n,octave}=fit
   s.octave=octave;s.view=view;s.seconds=v6Weighted(x.seconds,v8Seconds.map(t=>[t,1] as const))
   const conductor=v8Conduct(s,sw,60+x.chord*45),cycle=s.seconds
   // Strikes a second: more voices, a little busier; when few are asked for (an added layer, say) they strike less.
   const rate=(1.5+.5*x.rate+n/50)*Math.min(1,notes[1]/22)
-  let turns:number[],phases=Array(n).fill(0)
+  let turns:number[]=[],phases=Array(n).fill(0)
+  const heard=[...v8Heard(s,n,octave)],strikes=(family==='Octaves'?.84:1)*rate*cycle/sw,from=(sum:number,each:number)=>Math.max(2,Math.round((strikes-sum)/each))
   if(family==='Two paces'){
-    const low=Math.ceil(n/2),pace=x.pace<.5?2:1.5,mean=rate*cycle/sw/(low*pace+n-low),high=v8Run(n-low,mean)
+    const low=Math.ceil(n/2),pace=1.5,mean=rate*cycle/sw/(low*pace+n-low),high=v8Run(n-low,mean)
     turns=[...v8Run(low,Math.max(mean*pace,high[0]+3+(low-1)/2)),...high]
+  }else if(family==='Octaves'){
+    const k=n/speeds.length,all=k*speeds.reduce((a,b)=>a+b,0),N=from(all*(k-1)/2,all)
+    turns=speeds.flatMap(m=>Array.from({length:k},(_,j)=>m*(N+k-1-j)))
+  }else if(family==='Nested'){
+    const low=Math.ceil(n/2),high=n-low,gap=x.step<.5?2:3,N=from(high*(high-1)/2+low*(high-1)+gap*low*(low+1)/2,n)
+    turns=[...Array.from({length:low},(_,j)=>N+high-1+gap*(low-j)),...Array.from({length:high},(_,j)=>N+high-1-j)]
+  }else if(family==='Drone'){
+    const slow=v8Drones[x.mirror<.5?0:1][x.step<.5?0:1].map(m=>m*conductor)
+    // They strike with the bass, so each sits a fifth or more over the last, the first an octave over the bass.
+    const at=[0]
+    for(let i=1;i<=n&&at.length<=slow.length;i++)if(heard.every(c=>c.notes[i]-c.notes[at[at.length-1]]>=(at.length>1?7:12)))at.push(i)
+    // Of the nearby runs, the one whose voices least often strike with a drone two or three semitones away.
+    const mean=Math.max(slow[0]+n/2,(strikes-slow.reduce((a,b)=>a+b,0))/(n-slow.length))
+    const near=(i:number,j:number)=>heard.filter(c=>Math.abs(c.notes[i+1]-c.notes[j+1])<4).length
+    let least=Infinity
+    for(let shift=0;shift<24;shift++){
+      const wave=v8Run(n-slow.length,mean+shift),set=Array.from({length:n},(_,i)=>at.includes(i+1)?slow[at.indexOf(i+1)-1]:wave.shift()!)
+      let cost=0
+      for(let i=0;i<n;i++)for(let j=0;j<i;j++)cost+=near(i,j)*v8Common(set[i],set[j])
+      if(cost<least){least=cost;turns=set}
+    }
+    if(least>16*heard.length)return
   }else turns=v8Run(n,rate*cycle/sw/n,family==='Wave'&&x.step<.4?2:1)
+  // Fast voices that rub the pad are heard often: at most one strike in twenty.
+  if(!rubs&&20*heard.reduce((a,c)=>a+turns.reduce((n,t,i)=>n+(v8BedRub(c.notes[i+1],c.bed)?t:0),0),0)>heard.length*turns.reduce((a,b)=>a+b,0))return
+  // Voices follow their speed (Rising); bands and drones set their own order.
+  if(family==='Octaves'||family==='Drone')delete s.sweepOrder
   if(family==='Arms'){
     const G=Math.min(Math.floor(n/3),2+Math.floor(x.arms*4)),arm=v6Arms(view,G,x.mirror<.5)
     phases=turns.map((_,i)=>Math.round((arm[Math.floor(i*G/n)]%1)*360*1e6)/1e6)
@@ -1971,7 +2025,9 @@ function voicesV8(family:'Wave'|'Arms'|'Two paces',s:Score,bands:V4Bands,x:V8Dra
   const dynamics=v6Weighted(x.dynamics,[['Cycle arc',1],['Meetings',1],[undefined,1]] as const)
   s.count=n+1
   s.layers=v8Pad([{...v8Bass,sound:bands.bass,turns:conductor,changesChord:true,...dynamics?{bassDynamics:dynamics}:{}},...v8Paint(turns,phases,bands)])
-  if(view==='Pendulums'&&family==='Wave'&&x.figure<.35){s.trigger='View';s.figure={bell:[20,30,40][Math.floor(x.angle*3)]}}
+  // Two points: the strikes, the bass's too, move to both ends of the swing.
+  if(sw===2&&x.points<.25){s.trigger='Custom';s.markers=[25,75]}
+  else if(view==='Pendulums'&&family==='Wave'&&x.figure<.35){s.trigger='View';s.figure={bell:[20,30,40][Math.floor(x.angle*3)]}}
   if(x.chains<.4)s.chains=true
   v8Release(s,[conductor,...turns],sw)
   return s
@@ -2002,30 +2058,106 @@ export function v8Row(s:Score,chords:Voicing[],bass=false){
   return picks
 }
 // A line of voices from the row on a view of its own: whole octaves of the row (five steps) move into the transposition.
-export function v8Line(s:Score,title:string,row:number[],view:Geometry,turns:number[],bands:V4Bands,at:{x?:number;sx:number;sy:number}):ArtLayer{
-  const up=Math.min(2,Math.floor(row[0]/5)),{ensemble:_e,stack:_s,camera:_k,pitchLayout:_l,discoveryOptions:_o,discoveryVersion:_v,trigger:_t,figure:_f,...plain}=s
+export function v8Line(s:Score,title:string,row:number[],view:Geometry,turns:number[],bands:V4Bands,at:{x?:number;y?:number;sx:number;sy:number},phase=0):ArtLayer{
+  const up=Math.min(2,Math.floor(row[0]/5)),{ensemble:_e,stack:_s,camera:_k,pitchLayout:_l,discoveryOptions:_o,discoveryVersion:_v,trigger:_t,figure:_f,conversation:_c,harmonograph:_h,...plain}=s
   const content:Score={...plain,name:title,view,sound:bands.high,count:row.length,
-    layers:v8Pad(v8Paint(turns,turns.map(()=>0),{...bands,low:bands.mid,arp:bands.mid,mid:bands.high},row.map(k=>k-5*up)))}
+    layers:v8Pad(v8Paint(turns,turns.map(()=>phase),{...bands,low:bands.mid,arp:bands.mid,mid:bands.high},row.map(k=>k-5*up)))}
   return {...artOrigin,...at,id:1,title,content,transpose:12*up,level:75}
 }
 // The part of a row a line can name: twelve steps from its lowest whole octave (two at most).
 export const v8Reach=(row:number[])=>row.filter(k=>k-5*Math.min(2,Math.floor(row[0]/5))<=11)
 const v8Inner=v8Views.filter(([v])=>v!=='Farey'&&v!=='Moiré')
-function duetV8(s:Score,chords:Voicing[],bands:V4Bands,x:V8Draws):Score|undefined{
-  const picks=v8Row(s,chords,true),low=picks.filter(k=>k<=11).slice(0,5+Math.floor(x.wanted*4)),high=v8Reach(picks.slice(low.length)).slice(0,6+Math.floor(x.copies*6))
-  if(low.length<5||low.length+high.length<11)return
-  const view=v6Weighted(x.view,v8Inner),sw=v6Swings(view),other=v6Weighted(x.second,v8Inner.filter(([v])=>v!==view)),sw2=v6Swings(other)
+// Side by side the two figures overlap, so together they fill the stage.
+export const v8Beside=[{x:-.34,sx:.8,sy:.8},{x:.34,sx:.8,sy:.8}] as const
+function pairV8(family:V8Pair,s:Score,chords:Voicing[],bands:V4Bands,x:V8Draws):Score|undefined{
+  const picks=v8Row(s,chords,true),under=picks.filter(k=>k<=11)
+  // A canon is three parts of one size; the others are as uneven as the row allows.
+  const each=Math.min(under.length,Math.floor(picks.length/3)),low=under.slice(0,family==='Canon'?each:4+Math.floor(x.wanted*4))
+  const rest=picks.slice(low.length),high=(family==='Halo'?rest:v8Reach(rest)).slice(0,family==='Canon'?each:9+Math.floor(x.copies*5)),third=family==='Canon'?v8Reach(rest.slice(each)).slice(0,each):[]
+  if(low.length<4||low.length+high.length+third.length<11||family==='Canon'&&third.length<each)return
+  const views=family==='Response'?v8Inner.filter(([v])=>v8Round.includes(v)):v8Inner
+  const view=v6Weighted(x.view,views),sw=v6Swings(view),others=views.filter(([v])=>v!==view&&(family!=='Canon'||v6Swings(v)===sw)),other=v6Weighted(x.second,others),sw2=v6Swings(other)
   s.view=view;s.seconds=v6Weighted(x.seconds,v8Seconds.map(t=>[t,1] as const))
-  const conductor=v8Conduct(s,sw,60+x.chord*45),cycle=s.seconds,rate=.85+.25*x.rate
-  const turns=v8Run(low.length,rate*cycle/sw/low.length),upper=v8Run(high.length,rate*cycle/sw2/high.length*(x.pace<.5?1.2:.8))
+  const conductor=v8Conduct(s,sw,60+x.chord*45),cycle=s.seconds,rate=.85+.25*x.rate,k=low.length
+  // The parts of a canon go at three paces, the lowest first.
+  const lead=x.pace<.5?[3,2]:[4,2]
+  let turns=v8Run(k,rate*cycle/sw/k),upper=v8Run(high.length,rate*cycle/sw2/high.length*(x.pace<.5?1.2:.8))
+  if(family==='Canon'){
+    upper=v8Run(k,1.8*rate*cycle/sw/(lead[0]+lead[1]+1)/k)
+    turns=upper.map(t=>lead[0]*t)
+  // An odd run half a turn away meets its own line half a cycle later.
+  }else if(family==='Response')upper=v8Run(high.length,rate*cycle/sw2/high.length,2)
   const dynamics=v6Weighted(x.dynamics,[['Cycle arc',1],['Meetings',1],[undefined,1]] as const)
-  s.count=low.length+1
+  s.count=k+1
   s.layers=v8Pad([{...v8Bass,sound:bands.bass,turns:conductor,changesChord:true,...dynamics?{bassDynamics:dynamics}:{}},...v8Paint(turns,turns.map(()=>0),bands,low)])
   if(x.chains<.4)s.chains=true
-  const side=x.mirror<.5
-  s.stack=[{...artOrigin,...side?{x:-.5,sx:.5,sy:.5}:{}},v8Line(s,'Upper line',high,other,upper,bands,side?{x:.5,sx:.5,sy:.5}:{sx:.42,sy:.42})]
-  v8Release(s,[conductor,...turns,...upper.map(t=>Math.round(t*sw2/sw))],sw)
+  if(family==='Halo'){
+    // Laps that go whole into the cycle, enough for each note to drift a lap on the next.
+    const fits=[40,50,80].filter(l=>cycle%l===0&&cycle/l>=12),laps=fits[Math.floor(x.lead*fits.length)]
+    if(!laps)return
+    s.stack=[{...artOrigin,sx:.6,sy:.6},v8Orbit(s,'Halo',high.slice(0,laps/4+1),{lap:cycle/laps,laps,path:v6Weighted(x.path,v8Paths),sides:[3,5,6,8][Math.floor(x.second*4)],sound:bands.high},{sx:1,sy:1})]
+  }else{
+    const [here,there]=family==='Response'&&x.mirror<.5?[{y:-.22,sx:.84,sy:.84},{y:.22,sx:.84,sy:.84}] as const:x.mirror<.5?v8Beside:[{},{sx:.5,sy:.5}] as const
+    s.stack=[{...artOrigin,...here},v8Line(s,family,high,other,family==='Canon'?upper.map(t=>lead[1]*t):upper,bands,there,family==='Response'?180:0)]
+    if(third.length)s.stack=[{...artOrigin},{...s.stack[1],x:0,sx:.68,sy:.68},{...v8Line(s,'Second answer',third,view,upper,bands,{sx:.4,sy:.4}),id:2}]
+  }
+  v8Release(s,[conductor,...turns,...family==='Halo'?[]:upper.map(t=>Math.round(t*sw2/sw))],sw)
   return s
+}
+const v8Round:Geometry[]=['Orbits','Spokes','Seeds','Orrery','Ripples']
+interface V8Lap {lap:number;laps:number;path:Ensemble['path'];sides:number;sound:Instrument;down?:boolean}
+// One phrase of the row's notes, a note to a place, the first a lap further on than the next by the return.
+export function v8Path(row:number[],o:V8Lap):Ensemble{
+  const n=row.length,motif=row.map(k=>k+1)
+  if(o.down)motif.reverse()
+  return {...ensembleDefaults,notes:n,groups:1,copies:1,lap:o.lap,drift:0,noteDrift:(n-1)*10000/o.laps,path:o.path,sides:o.path==='Star'?Math.max(5,o.sides):o.sides,motion:'Forward',twist:0,depth:55,order:'Custom',motif,
+    clock:'Timer',interval:o.lap*Math.ceil(42/o.lap),group:1,copy:1,slot:n,texture:'Resonate',strikeLine:'Straight',spacing:100,groupLayers:{0:{sound:o.sound,volume:62}}}
+}
+export function v8Orbit(s:Score,title:string,row:number[],o:V8Lap,at:{sx:number;sy:number}):ArtLayer{
+  const {ensemble:_e,stack:_s,camera:_k,pitchLayout:_l,discoveryOptions:_o,discoveryVersion:_v,trigger:_t,figure:_f,markers:_m,...plain}=s
+  return {...artOrigin,...at,id:1,title,content:{...plain,name:title,view:'Orbits',sound:o.sound,ensemble:v8Path(row,o)},level:80}
+}
+// Laps in one return for the inner and the outer phrase, and the seconds both laps are multiples of.
+export const v8Laps2=[[50,40,4,5],[80,50,5,8],[80,40,1,2],[100,80,4,5]] as const
+// Two phrases, the low one inside: share out the row and the laps so both come home together.
+export function v8Rounds(s:Score,row:number[],inner:number,outer:number,o:{pair:number;lap:number;paths:[Ensemble['path'],Ensemble['path']];sides:number;sounds:[Instrument,Instrument];down:boolean;chord:number}):Score|undefined{
+  // Each note drifts a lap on the next, at most a quarter as many as there are laps.
+  const [a,b,u,v]=v8Laps2[Math.floor(o.pair*v8Laps2.length)],low=row.slice(0,Math.min(inner,a/4+1)),high=row.slice(low.length).slice(0,Math.min(outer,b/4+1))
+  if(low.length<6||high.length<6)return
+  const unit=Math.max(1,Math.round(o.lap/u)),part=(laps:number,m:number,j:0|1)=>({lap:unit*m,laps,path:o.paths[j],sides:o.sides,sound:o.sounds[j],down:o.down})
+  const main=v8Path(low,part(a,u,0))
+  s.ensemble={...main,interval:main.lap*Math.max(Math.ceil(42/main.lap),Math.round(o.chord/main.lap))}
+  s.bpm=60;s.seconds=main.lap*a;s.view='Orbits'
+  s.stack=[{...artOrigin,sx:.56,sy:.56},v8Orbit(s,'Rounds',high,part(b,v,1),{sx:1,sy:1})]
+  return s
+}
+function roundsV8(s:Score,chords:Voicing[],bands:V4Bands,x:V8Draws):Score|undefined{
+  const row=v8Row(s,chords),inner=Math.min(6+Math.floor(x.wanted*4),row.length-6),path=v6Weighted(x.path,v8Paths)
+  const out=v8Rounds(s,row,inner,8+Math.floor(x.copies*5),{pair:x.laps,lap:9+5*x.rate,paths:[path,v6Weighted(x.view,v8Paths.filter(([p])=>p!==path))],sides:[3,5,6,8][Math.floor(x.second*4)],sounds:[bands.arp,bands.high],down:x.down<.25,chord:50+x.chord*30})
+  if(out&&x.chains<.6)out.chains=true
+  return out
+}
+// A Conversation or a Harmonograph sings above middle C, over a low wave on the row's notes below it; a high wave
+// joins a Conversation, whose figure is small, and pens that come to fewer than twelve notes.
+function talkV8(s:Score,chords:Voicing[],make:(s:Score)=>Score,bands:V4Bands,x:V8Draws):Score|undefined{
+  const row=v8Row(s,chords),sung=chords.map((_,c)=>s.voicings![c]),at=(k:number)=>sung.map(v=>voicedPitch(2,v,k))
+  const out=make(s),c=out.conversation??out.harmonograph!
+  // The wave stands in for the bed and the struck root; the sustained bass still holds the root.
+  if(out.conversation)c.parts={...c.parts,6:{muted:true},7:{muted:true}}
+  else{c.parts={...c.parts,5:{muted:true}};out.harmonograph!.bass=false}
+  c.low=62;c.high=out.conversation?84:out.harmonograph!.pens===1?76:81
+  const under=v8Reach(row.filter(k=>Math.max(...at(k))<62)).slice(0,9),over=v8Reach(row.filter(k=>Math.min(...at(k))>c.high)).slice(0,8)
+  const own=out.conversation?out.conversation.rings.length:2*out.harmonograph!.pens
+  const lines=(out.conversation||own+under.length<12?[under,over]:[under]).filter(l=>l.length>3)
+  if(!lines.length||own+lines.flat().length<12)return
+  const period=out.seconds!,seconds=period*Math.ceil(600/period),views=v8Inner.filter(([v])=>out.conversation?v8Round.indexOf(v)>=0&&v8Round.indexOf(v)<3:v8Round.includes(v))
+  if(out.conversation)out.chains=true
+  out.stack=[{...artOrigin,...out.conversation?{sx:1.3,sy:1.3}:{}},...lines.map((line,j)=>{
+    const view=v6Weighted(j?x.second:x.view,views),a=v8Line(out,line===over?'High wave':'Low wave',line,view,v8Run(line.length,(out.conversation?.4+.15*x.rate:.25+.1*x.rate)*seconds/line.length),{...bands,mid:j?bands.high:bands.low,high:j?bands.high:bands.arp},out.conversation?{sx:j?.72:1.05,sy:j?.72:1.05}:{sx:j?.45:1,sy:j?.45:1})
+    a.content!.seconds=seconds
+    return {...a,id:j+1,level:j?60:75}
+  })]
+  return out
 }
 function choirV8(s:Score,chords:Voicing[],bands:V4Bands,x:V8Draws,notes:[number,number],wave:boolean):Score|undefined{
   const row=v8Row(s,chords),picks=wave?row.slice(0,Math.min(9,row.length-6)):row,least=wave?5:Math.min(v8Phrase[0],Math.floor(notes[1]/2))
@@ -2060,13 +2192,13 @@ function choirV8(s:Score,chords:Voicing[],bands:V4Bands,x:V8Draws,notes:[number,
   s.stack=[{...artOrigin},v8Line(s,'Wave',high,view,v8Run(high.length,.9*s.seconds/sw/high.length),bands,{sx:.5,sy:.5})]
   return s
 }
+// Voices, or notes and copies, of every layer.
+const partsOf=(s:Score)=>(s.ensemble?population(s.ensemble):s.count)+(s.stack?.reduce((n,a)=>n+(a.content?.ensemble?population(a.content.ensemble):a.content?.count??0),0)??0)
 // How it moves, what is behind it, and a swell on slow chords.
 function dressV8(s:Score,x:V8Draws):Score{
-  const kind=v6Weighted(x.motion,v8Motions),size=(s.ensemble?population(s.ensemble):s.count)+(s.stack?.reduce((n,a)=>n+(a.content?.count??0),0)??0)
+  const kind=v6Weighted(x.motion,v8Motions),size=partsOf(s)
   if(kind)s.motion={kind,amount:40+Math.floor(x.amount*21),speed:30+Math.floor(x.speed*16)}
-  let backdrop=v6Weighted(x.backdrop,v8Backdrops)
-  // Echo redraws the whole figure several times: only over one small pattern, the lightest figure.
-  if(backdrop==='Echo'&&(!s.ensemble||size>32||s.stack))backdrop='Tide'
+  const backdrop=v6Weighted(x.backdrop,v8Backdrops(!!s.ensemble&&!s.stack&&size<=32))
   if(backdrop)s.backdrop=backdrop
   const swell=v6Weighted(x.swell,v8Swells)
   if(swell){s.chordSwell=swell;s.swellFade=x.fade<.5?8:14}
@@ -2085,23 +2217,28 @@ function composeV8(seed:number,volume:number,request?:DiscoveryRequest):Score{
   const options:DiscoveryOptions={...rest,...(kept?{rhythm:kept}:{})}
   const r=generator(seed,0x8e19f4b3)
   const pool=options.mood?progressionBank.filter(p=>p.mood===options.mood):progressionBank,first=Math.floor(r.next()*pool.length)
-  const drawnRoot=r.int(0,11),root=options.key??drawnRoot
+  const drawnRoot=r.int(0,11),drawn=options.key??drawnRoot
   // Every draw, in this order, whether or not it is used.
   const d=()=>r.next(),x:V8Draws={family:d(),view:d(),second:d(),arms:d(),mirror:d(),step:d(),pace:d(),rate:d(),seconds:d(),wanted:d(),copies:d(),path:d(),lead:d(),by:d(),laps:d(),walk:d(),
-    spacing:d(),down:d(),camera:d(),pose:d(),chains:d(),figure:d(),angle:d(),dynamics:d(),motion:d(),amount:d(),speed:d(),backdrop:d(),swell:d(),fade:d(),chord:d(),walked:d(),walkKind:d(),colour:d()}
+    spacing:d(),down:d(),camera:d(),pose:d(),chains:d(),figure:d(),angle:d(),dynamics:d(),motion:d(),amount:d(),speed:d(),backdrop:d(),swell:d(),fade:d(),chord:d(),walked:d(),walkKind:d(),colour:d(),points:d()}
   const y:V7Draws={walk:d(),walkKind:d(),colour:d(),lead:d(),dynamics:d(),start:d(),points:d(),rings:d(),ringCount:d(),agree:d(),context:d(),canons:d(),spiral:d(),phrase:d(),register:d(),temperature:r.int(20,70),talkSeed:r.int(1,99999),
-    pens:(1+8*d())/9,ratios:d(),detune:d(),period:d(),strike:d(),bassPen:d(),symmetry:d(),fade:d(),penSeed:r.int(1,99999)}
+    pens:d(),ratios:d(),detune:d(),period:d(),strike:d(),bassPen:d(),symmetry:d(),fade:d(),penSeed:r.int(1,99999)}
   const bandDraw=d(),paletteDraw=d(),bedSeed=r.int(0,1e9)
   // Kits, a notes range, an arrangement: voices or patterns only.
-  const plain=!asked&&!options.sound&&!options.look&&!options.arrangement&&!kept
-  const holds=(f:V8Family)=>f==='Conversation'||f==='Harmonograph'?plain:
-    (options.arrangement==='Patterns'?f==='Choir':options.arrangement==='Voices'?f!=='Choir'&&f!=='Choir and wave':true)&&(plain||f!=='Duet'&&f!=='Choir and wave')&&
-    (!asked||(f==='Choir'?asked[1]>=6:asked[0]<=v8Voices[1]+1))
+  const own=!asked&&!options.sound&&!options.look&&!kept,plain=own&&!options.arrangement
+  const run=(f:V8Family):f is V8Run=>v8Runs.some(r=>r===f)
+  const holds=(f:V8Family)=>f==='Conversation'||f==='Harmonograph'?plain:options.arrangement==='Patterns'?f==='Choir'||f==='Rounds'&&!asked:
+    run(f)?!asked||asked[0]<=v8Voices[1]+1:
+    options.arrangement==='Voices'?own&&(f==='Duet'||f==='Canon'||f==='Response'):(plain||f==='Choir')&&(!asked||asked[1]>=6)
+  // In two parts a range of notes is met by luck, so they only stand in, when they land in it.
+  const ranged=(f:V8Family)=>!!asked&&!options.sound&&!options.look&&!kept&&v8Instead.includes(f)&&(options.arrangement==='Patterns'?f==='Rounds':options.arrangement!=='Voices'||f!=='Rounds'&&f!=='Halo')
   const allowed=v8FamilyWeights.filter(([f])=>holds(f))
   const family=options.conversation?'Conversation':options.harmonograph?'Harmonograph':allowed.length?v6Weighted(x.family,allowed):'Wave'
-  // A progression that cannot give the voices their own notes gives way to the next of its mood, and after three to another family.
-  const order:V8Family[]=[family,...(x.second<.6?['Duet','Choir','Wave'] as const:['Choir','Duet','Wave'] as const).filter(f=>f!==family&&holds(f))]
-  for(const f of order)for(let q=0;q<(f===order[order.length-1]?pool.length:3);q++){
+  // A progression that cannot give the voices their own notes gives way to the next of its mood, and after ten (three for two parts) to another family.
+  const turn=Math.floor(x.second*v8Instead.length),order:V8Family[]=[family,...[...v8Instead.slice(turn),...v8Instead.slice(0,turn),'Wave' as const,'Choir' as const].filter(f=>f!==family&&(holds(f)||ranged(f)))]
+  // Asked for one mood, or for voices alone, all of that can fail: then other keys, if the key is free, and last a little rub with the pad.
+  const keysToo=run(family)&&!kept&&!(asked&&asked[0]>v8Voices[0]+1)?[...options.key===undefined?Array.from({length:11},(_,i)=>i+1):[],0]:[],plan=[...order.map(f=>[f,drawn,false] as const),...keysToo.map(k=>['Wave' as V8Family,(drawn+k)%12,!k] as const)]
+  for(const [f,root,rubs] of plan)for(let q=0;q<(f===order[order.length-1]&&(root===drawn||rubs)?pool.length:run(f)?10:3);q++){
     const entry=pool[(first+q)%pool.length],mood=entry.mood,style=styles[mood],space=v7Space[mood]
     const ensembles=v8Ensembles[mood],colours=v6Palettes[mood],bands=ensembles[Math.floor(bandDraw*ensembles.length)]
     const make=(walk:boolean)=>{
@@ -2117,14 +2254,12 @@ function composeV8(seed:number,volume:number,request?:DiscoveryRequest):Score{
       return {s,chords:Object.values(w.voicings!)}
     }
     const walk=x.walked<.16&&!kept
-    if(family==='Conversation'||family==='Harmonograph'){
-      const {s}=make(walk)
-      return dressV8(family==='Conversation'?conversationV7(s,bands,y,options.conversation):harmonographV7(s,bands,y,options.harmonograph),x)
-    }
     if(kept){const out=keptV8(make(false).s,kept,bands);if(out)return dressV8(out,x);continue}
-    for(const w of walk&&(f==='Wave'||f==='Arms'||f==='Two paces')?[true,false]:[false]){
+    for(const w of walk&&run(f)?[true,false]:[false]){
       const {s,chords}=make(w)
-      const out=f==='Choir'||f==='Choir and wave'?choirV8(s,chords,bands,x,asked??v8Choir,f!=='Choir'):f==='Duet'?duetV8(s,chords,bands,x):voicesV8(f as 'Wave',s,bands,x,asked??[v8Voices[0]+1,v8Voices[1]+1],options.look?.view)
+      const out=run(f)?voicesV8(f,s,bands,x,asked??[v8Voices[0]+1,v8Voices[1]+1],options.look?.view,rubs):f==='Choir'||f==='Choir and wave'?choirV8(s,chords,bands,x,asked??v8Choir,f!=='Choir'):
+        f==='Rounds'?roundsV8(s,chords,bands,x):f==='Conversation'?talkV8(s,chords,s=>conversationV7(s,bands,y,options.conversation),bands,x):f==='Harmonograph'?talkV8(s,chords,s=>harmonographV7(s,bands,y,options.harmonograph),bands,x):pairV8(f,s,chords,bands,x)
+      if(out&&asked&&ranged(f)&&(partsOf(out)<asked[0]||partsOf(out)>asked[1]))continue
       if(out?.ensemble&&options.look)out.view=options.look.view
       if(out)return dressV8(out,x)
     }
