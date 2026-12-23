@@ -10046,11 +10046,11 @@ function orreryAt(s      ,lanes       ,i       ,b       )                {
   const r=lanes[i].r,a=orreryTau*phase(s,i,b)
   return [r*Math.sin(a),-r*Math.cos(a)]
 }
-// The lines shown at a beat: each one's pair (index into pairs), its sample beat and how bright it
-// is (0 to 1). Whole cycle: this cycle's lines so far, the newest brightest and the rest settled,
+// The lines shown at a beat: each one's pair (index into pairs), its place on the grid (j, counted
+// from the start of the transport's first cycle), its sample beat and how bright it is (0 to 1). Whole cycle: this cycle's lines so far, the newest brightest and the rest settled,
 // with last cycle's figure fading out after the reunion. Long and Short: the newest half or eighth
 // of a cycle, across the reunion, fading with age.
-                                                                  
+                                                                           
 function orreryLines(s      ,b       ,pairs                  ,samples       )             {
   if(!pairs.length||!samples)return []
   const C=cycleBeats(s),step=C/samples,spb=playbackBpm(s)/60,origin=b-since(s,b),u=since(s,b)
@@ -10060,7 +10060,7 @@ function orreryLines(s      ,b       ,pairs                  ,samples       )   
   const add=(from       ,to       ,value                      )=>{
     for(let j=Math.max(from,last-4*samples);j<=to;j++){
       const beat=origin+j*step,v=value(beat)
-      if(v>.004)for(let q=0;q<pairs.length;q++)out.push({pair:q,beat,value:v})
+      if(v>.004)for(let q=0;q<pairs.length;q++)out.push({pair:q,j,beat,value:v})
     }
   }
   const glow=(beat       )=>.42+.58*Math.exp(-(b-beat)/spb/lead)
@@ -10078,21 +10078,31 @@ function orreryLines(s      ,b       ,pairs                  ,samples       )   
   return out
 }
 // Conjunctions of a pair, from one beat to another: each beat its planets line up with the centre
-// (their phases differ by a whole number of turns) and the angle there. Exact for voices whose
-// phase grows evenly (no quantize, swing, shift or humanize), and close otherwise.
+// (their phases differ by a whole number of turns) and the angle there. Read from phase() itself in
+// short steps (under a quarter turn apart each), each crossing then found by halving, so Glide,
+// quantize, swing and the other warps of a voice's motion are followed exactly.
 function orreryConjunctions(s      ,a       ,c       ,from       ,to       ){
-  const out                             =[],dr=rate(s,a)-rate(s,c)
-  if(Math.abs(dr)<1e-12||to<=from)return out
-  const d0=phase(s,a,from)-phase(s,c,from),d1=d0+dr*(to-from)
-  const lo=Math.min(d0,d1),hi=Math.max(d0,d1)
-  for(let n=Math.ceil(lo-1e-9);n<=hi+1e-9&&out.length<400;n++){
-    const beat=from+(n-d0)/dr
-    if(beat<from-1e-9||beat>to+1e-9)continue
-    out.push({beat,angle:orreryTau*phase(s,a,beat)})
+  const out                             =[],dr=Math.abs(rate(s,a)-rate(s,c))
+  if(dr<1e-12||to<=from)return out
+  const d=(b       )=>phase(s,a,b)-phase(s,c,b),n=Math.max(1,Math.ceil((to-from)*dr*4))
+  let x0=from,d0=d(from)
+  for(let k=1;k<=n&&out.length<400;k++){
+    const x1=from+(to-from)*k/n,d1=d(x1),lo=Math.min(d0,d1),hi=Math.max(d0,d1)
+    // A whole number of turns between the two ends (one at the window's start counts once).
+    for(let m=Math.ceil(lo-1e-12);m<=hi+1e-12;m++){
+      let p=x0,q=x1
+      if(Math.abs(d0-m)<1e-12)q=p
+      else if(Math.abs(d1-m)<1e-12){if(k<n)continue;p=q}
+      else for(let j=0;j<40;j++){const h=(p+q)/2;if((d(h)-m)*(d0-m)>0)p=h;else q=h}
+      const beat=(p+q)/2
+      if(!out.length||beat-out[out.length-1].beat>1e-7)out.push({beat,angle:orreryTau*phase(s,a,beat)})
+    }
+    x0=x1;d0=d1
   }
-  return out.sort((x,y)=>x.beat-y.beat)
+  return out
 }
 
+const orreryPlaces=new WeakMap                                                                                ()
 // What the Orrery view drew in its last frame (the ?debug readout and the browser tests).
 const orreryDrawn={lines:0,pairs:0,conjunctions:0,frames:0,ms:0}
 
@@ -10139,10 +10149,21 @@ function drawOrrery(c                         ,s      ,b       ,R       ,lanes  
   c.globalAlpha=.55+.2*breath+.25*meet*flash;c.fillStyle=g;c.beginPath();c.arc(0,0,sun*2.4,0,orreryTau);c.fill()
   // The woven lines: one path per pair and brightness step.
   const lines=orreryLines(s,b,pairs,samples),steps=5,paths=new Map                 ()
-  const place=new Map                        ()
-  const at=(i       ,beat       )=>{const key=i+':'+beat;let p=place.get(key);if(!p)place.set(key,p=orreryAt(s,lanes,i,beat));return p}
+  // Each planet's place at each grid point, kept between frames while the scene, the stage and the
+  // grid stay the same (a settled line never moves), and dropped once a cycle has passed it by.
+  const was=orreryPlaces.get(s),kept=was&&was.R===R&&was.samples===samples?was:{R,samples,voices:new Map                                    ()}
+  if(kept!==was)orreryPlaces.set(s,kept)
+  const at=(i       ,j       ,beat       )=>{
+    let v=kept.voices.get(i)
+    if(!v)kept.voices.set(i,v=new Map())
+    let p=v.get(j)
+    if(!p){p=orreryAt(s,lanes,i,beat);v.set(j,p)}
+    return p
+  }
+  const oldest=lines.length?lines[0].j:0
+  for(const v of kept.voices.values())if(v.size>3*samples)for(const j of v.keys())if(j<oldest||j>oldest+2*samples)v.delete(j)
   for(const l of lines){
-    const key=l.pair*steps+Math.min(steps-1,Math.floor(l.value*steps)),[x,y]=at(pairs[l.pair][0],l.beat),[p,q]=at(pairs[l.pair][1],l.beat),list=paths.get(key)
+    const key=l.pair*steps+Math.min(steps-1,Math.floor(l.value*steps)),[x,y]=at(pairs[l.pair][0],l.j,l.beat),[p,q]=at(pairs[l.pair][1],l.j,l.beat),list=paths.get(key)
     if(list)list.push(x,y,p,q);else paths.set(key,[x,y,p,q])
   }
   const thin=(1500/Math.max(1500,lines.length))**.35
@@ -10169,8 +10190,10 @@ function drawOrrery(c                         ,s      ,b       ,R       ,lanes  
   const polygon=(i       ,j       )=>{const D=Math.round(Math.abs(rate(s,i)-rate(s,j))*C);return D>=3&&D<=12}
   const many=pairs.filter(([i,j])=>polygon(i,j)).length,shade=Math.min(1,1.6/Math.sqrt(Math.max(1,many)))
   for(const [i,j] of pairs){
+    // Past 48 line-ups a cycle the points would only crowd the rim: not searched at all.
+    if(Math.abs(rate(s,i)-rate(s,j))*C>48)continue
     const outer=Math.max(lanes[i].r,lanes[j].r),list=orreryConjunctions(s,i,j,start-1e-6,b)
-    if(!list.length||list.length>48)continue
+    if(!list.length)continue
     const pt=(a       )                =>[outer*Math.sin(a),-outer*Math.cos(a)]
     // Just after the reunion, last cycle's polygon, closed, fades out under the new one.
     const back=u>=C?Math.exp(-(u-Math.floor(u/C+1e-9)*C)/spb/orreryFade(s)):0
