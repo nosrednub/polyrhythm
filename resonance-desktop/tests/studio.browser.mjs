@@ -1193,7 +1193,8 @@ test('Moiré: choose it, play, the gratings interfere, Grating and Line density 
 })
 // Conversation (docs/FEATURES.md, CONVERSATION-ARRANGEMENT): the third arrangement keeps the others.
 test('Conversation: choose it, play, watch the notes said grow, and it survives a reload',async t=>{
-  const {page,click,button,score}=await studio(t,'Still Water')
+  // A scene with no Motion or Backdrop, so only the seeds light the stage.
+  const {page,click,button,score}=await studio(t,'Three against Two')
   // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
   await page.evaluate(()=>{
     window.skew=0
