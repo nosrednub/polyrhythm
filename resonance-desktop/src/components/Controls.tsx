@@ -101,7 +101,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
     Orbits:['the inner orbits','the outer orbits'],Pendulums:['the short pendulums at the top','the long outer pendulums'],
     Strings:['the strings on the left','the strings on the right'],Cascade:['the lines on the left','the lines on the right'],
     Lissajous:['the small figures','the large figures'],Ripples:['the pools near the centre','the pools further out'],
-    Spokes:['the short spokes near the centre','the long spokes near the edge']}
+    Spokes:['the short spokes near the centre','the long spokes near the edge'],Plate:['the simplest figures','the most intricate figures']}
   const [inner,outer]=grouped?['the inner lane of each group','its outer lane']:where[s.view??'Orbits']
   const layoutText=layout==='Voice order'?(grouped?'Note 1 of each phrase takes the inner lane and the last note the outer lane, whatever their pitch.':'Voices keep their numbered lanes: voice 1 is innermost, on the left or smallest.')
     :layout==='Speed order'?(grouped?'The notes of a phrase share one speed, so Speed order draws low notes inside, as Low inside does.':'Fastest voices on '+inner+', slowest on '+outer+': one wave from inside out, like a row of pendulums.')
@@ -130,6 +130,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
   const ringsText=!copies?'No voice group here repeats another at a different angle, so each keeps its own rings.'
     :view==='Ripples'?'Ripples keeps a pool for each voice, because a pool shows no phase.'
     :view==='Orbits'&&s.trigger==='Intersection'?'Path intersections keep each voice’s own circle.'
+    :view==='Plate'?(s.shareRings?'Voice groups that are copies ring the same pattern on the plate, so their strikes build one figure.':'Turn on to let voice groups that are copies ring the same pattern on the plate.')
     :s.shareRings?'Voice groups that are copies share one set of rings, so their arms turn as true rotations.'
     :'Turn on to draw voice groups that are copies on one set of rings, so their arms sit at equal distances.'
   const sharedRings=<>
@@ -432,7 +433,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked=false,fo
       {talking&&<TalkVisuals score={s} change={change}/>}
       {pens&&<PenVisuals score={s} change={change}/>}
       {!grouped&&!special&&<><strong {...section('Views')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
-        <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option>
+        <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option>
       </select></label></>}
       {!special&&<><hr/><strong {...section('Camera & depth')}>Camera & depth</strong></>}
       {special?null:grouped?<>

@@ -14,7 +14,7 @@
 // rounded, so a seed builds the same scene on every device and browser.
 import {artOrigin,type ArtLayer} from './art.ts'
 import {clocks,motions,orbitTiming,orders,paths,strikeLines,textures,type Ensemble,type GroupLayer} from './ensemble.ts'
-import {applyLook,bandSound,geometries,groupBand,validLook,validSound,type Band,type LookKit,type SoundKit} from './kits.ts'
+import {applyLook,bandSound,everyView,geometries,groupBand,validLook,validSound,type Band,type LookKit,type SoundKit} from './kits.ts'
 import {rotatePoints,withPoints} from './rhythm.ts'
 import {bassDynamicsModes,bassPatches,defaultLayer,instruments,makeScore,maxVoices,melodyShapes,palettes,pitchLayouts,scales,startChoices,type Geometry,type Instrument,type Layer,type Score} from './score.ts'
 
@@ -46,7 +46,7 @@ export function validRandomRhythm(r:unknown){
   if(!r||typeof r!=='object'||Array.isArray(r))return false
   const v=r as Record<string,unknown>
   if(!Object.keys(v).every(k=>['view','bpm','seconds','cycle','turns','phases'].includes(k)))return false
-  if(!geometries.includes(v.view as Geometry)||!randomWithin(v.bpm,12,160))return false
+  if(!everyView.includes(v.view as Geometry)||!randomWithin(v.bpm,12,160))return false
   if((v.seconds===undefined)===(v.cycle===undefined))return false
   if(v.seconds!==undefined&&!randomWithin(v.seconds,8,3600)||v.cycle!==undefined&&!randomWithin(v.cycle,8,4096))return false
   const turns=v.turns,phases=v.phases

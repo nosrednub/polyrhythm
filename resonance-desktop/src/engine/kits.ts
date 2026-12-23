@@ -19,6 +19,10 @@ type LookField=typeof lookFields[number]
 export interface SoundKit {bands:Partial<Record<Band,Instrument>>;mix:Partial<Pick<Score,SoundField>>}
 export interface LookKit {view:Geometry;fields:Partial<Pick<Score,LookField>>}
 export const geometries:Geometry[]=['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade','Spokes']
+// Every view a saved scene, a kit or a kept rhythm may name. Randomize and Discovery draw from
+// geometries above, which stays as it is so every number recalls the same scene; Plate is chosen
+// by hand (and kept by Keep look or Keep rhythm), never drawn.
+export const everyView:Geometry[]=[...geometries,'Plate']
 
 // A voice group's band from its register and kind (score.ts names them the same way).
 export function bandOf(g:LadderGroup):Band{
@@ -118,7 +122,7 @@ export function validSound(k:unknown){
   })&&kitInstrument(k.mix.sound)
 }
 export function validLook(k:unknown){
-  if(!kitPlain(k)||!kitPlain(k.fields)||Object.keys(k).length!==2||!geometries.includes(k.view as Geometry))return false
+  if(!kitPlain(k)||!kitPlain(k.fields)||Object.keys(k).length!==2||!everyView.includes(k.view as Geometry))return false
   return Object.entries(k.fields).every(([f,v])=>{
     if(f==='palette')return typeof v==='string'&&Object.hasOwn(palettes,v)
     if(f==='pitchLayout')return pitchLayouts.includes(v as typeof pitchLayouts[number])

@@ -1,6 +1,6 @@
 import {maxArtLayers} from './art.ts'
 import {moods} from './discovery.ts'
-import {validLook,validSound} from './kits.ts'
+import {everyView,validLook,validSound} from './kits.ts'
 import {isSoundRef,readSound,validSoundCopies,validSoundId,type SoundSpec} from './sounds.ts'
 import {randomVersions,validRandomOptions} from './randomize.ts'
 import {clocks,motions,orders,paths,pointBudget,population,strikeLines,textures} from './ensemble.ts'
@@ -30,7 +30,7 @@ function ranges(data:object,limits:Record<string,number[]>){
 export function validateScore(s:Score):Score{
   check(s&&typeof s.name==='string'&&s.name.length<=500&&Array.isArray(s.layers)&&Number.isInteger(s.layers.length)&&valid(s.layers.length,12,maxVoices))
   check(Number.isInteger(s.count)&&valid(s.count,2,s.layers.length)&&valid(s.bpm,12,160)&&valid(s.cycle,8,4096))
-  check(s.view===undefined||['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade','Spokes'].includes(s.view))
+  check(s.view===undefined||everyView.includes(s.view))
   check(s.trigger===undefined||['Top','Geometry','Custom','Angle','Intersection','View'].includes(s.trigger))
   // View rhythm figures (rhythm.ts viewMarkers): degrees of a turn, short of the edge.
   check(s.figure===undefined||s.figure&&typeof s.figure==='object'&&!Array.isArray(s.figure)&&
@@ -70,7 +70,7 @@ export function validateScore(s:Score):Score{
     const structured=(s.discoveryVersion===5||s.discoveryVersion===6)&&r&&typeof r==='object'&&('phases' in r||'groups' in r)
     if(structured)check(Object.keys(r).length===6&&Array.isArray(r.phases)&&r.phases.length===r.turns?.length&&r.phases.every(p=>valid(p,0,360))&&
       Array.isArray(r.groups)&&r.groups.length>=2&&r.groups.every(n=>int(n,1,30))&&r.groups.reduce((a,n)=>a+n,0)===r.turns.length)
-    check(r===undefined||r&&typeof r==='object'&&Object.keys(r).length===(structured?6:4)&&['Orbits','Pendulums','Ripples','Strings','Lissajous','Cascade','Spokes'].includes(r.view)&&
+    check(r===undefined||r&&typeof r==='object'&&Object.keys(r).length===(structured?6:4)&&everyView.includes(r.view)&&
       valid(r.bpm,12,160)&&valid(r.seconds,8,3600)&&Array.isArray(r.turns)&&r.turns.length>=2&&r.turns.length<=maxVoices&&r.turns.every(n=>int(n,1,20000)))
   }
   check(valid(s.seed,0,1e9)&&valid(s.root,0,11)&&valid(s.octave,1,6)&&valid(s.attack,1,5000)&&valid(s.release,1,20000))
