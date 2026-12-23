@@ -1383,6 +1383,8 @@ export function usesRendered(s:Score):boolean{
 // Pre-warm window: render the notes of the next 30 s of playback ahead of time, refreshed
 // 10 s before it runs out, sampling at most this many strikes per window.
 const warmSeconds=30,warmLead=10,warmLimit=4000
+// How many opening notes Play waits for on a phone, and the longest it waits (ms).
+const startNotes=12,startHold=700
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
 const warmKeys=['sound','transpose','padSound','bassSound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
   'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','piece','unfold','userSounds'] as const
@@ -1458,6 +1460,13 @@ export class Player {
     // A newer play or a pause supersedes this start, including its failure.
     try{await this.unlock(()=>{if(id===this.revision)slow?.()})}catch(e){if(id===this.revision)throw e;return}
     if(id!==this.revision||!this.mixer||this.mixer.ctx.state!=='running')return
+    // A device that never renders on a strike (a phone) has the opening notes first, for a moment at most.
+    const bank=this.mixer.bank,bps=playbackBpm(this.played)/60
+    if(!bank.syncRender&&usesRendered(this.played)){
+      this.warm(this.anchor,this.anchor+warmSeconds*bps,.3*bps,true)
+      await Promise.race([bank.ahead(startNotes),new Promise(r=>setTimeout(r,startHold))])
+      if(id!==this.revision)return
+    }
     this.playing=true
     this.seek(this.anchor,this.elapsedAnchor)
     this.timer=window.setInterval(()=>this.tick(),25)

@@ -589,6 +589,11 @@ export class InstrumentBank {
   // (a busy page gives one short slice every 250 ms). Resolves once they are done, whatever else is queued.
   soon(model:SoundModel,notes:number[],layer:number):Promise<void>{
     const keys=notes.map(midi=>{const a=this.anchor(midi);this.request(model,a,layer);return this.key(model,a,layer)})
+    return this.first(keys)
+  }
+  // The same for the first n struck notes already queued.
+  ahead(n:number){return this.first([...this.pending].filter(([,p])=>!isBed(p.model)).slice(0,n).map(([k])=>k))}
+  private first(keys:string[]):Promise<void>{
     const first=keys.flatMap(k=>{const p=this.pending.get(k);return p?[[k,p] as const]:[]})
     this.pending=new Map([...first,...this.pending])
     if(!keys.some(k=>this.waiting(k)))return Promise.resolve()
