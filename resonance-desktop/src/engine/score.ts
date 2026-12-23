@@ -349,12 +349,18 @@ function journey(name:string,count:number,seconds:number,view:Score['view']):Sco
 // Journeys: a Melody shape gives every voice its own chord tone in lane
 // order (the journey degrees repeat every eight voices), chords of 40 s or more.
 export const tidalLoom:Score=grouped({...journey('Tidal Loom',24,300,'Strings'),chordSpan:.25},[bass(2),low(2),arpeggio(9),high(11)])
+// One clean ladder for every melody voice, a note each, with no bass voices.
+const laddered=<T extends Score>(s:T,floor:number):T=>{
+  for(const l of s.layers)l.degree=0
+  return rising(Object.assign(s,{ladder:s.count,cleanLadder:true,ladderGroups:[{size:s.count,floor,top:96,kind:'steps' as const}]}))
+}
 // Low Tide: strikes at the top and middle of each swing (not four points),
-// one chord per 64 s cycle, and an open low voicing D3 A3 D4 F4 A4 D5 F5 A5.
-const lowTide:Score={...journey('Low Tide',8,64,'Pendulums'),trigger:'Geometry',cueSeconds:2.5,
+// one chord per 64 s cycle. Ten pendulums on 2 to 11 turns, the two slowest the highest.
+const lowTide:Score={...journey('Low Tide',10,64,'Pendulums'),trigger:'Geometry',cueSeconds:2.5,
   bassSound:'Bowed bass',bassOctave:-1,bass:76,targets:{Pendulums:[0,50]},chordSpan:1}
 for(const layer of lowTide.layers)layer.steps=layer.steps?.map(step=>({...step,probability:100}))
-rising(voiced(steady(lowTide),[0,2,4,5,6,8,9,10]))
+lowTide.layers.forEach((l,i)=>{l.turns=2+i})
+laddered(steady(lowTide),50)
 // Start the faster voices on smaller curves. Solve for the initial phase
 // that reaches turn one at t, then shed the offset over the first cycle.
 export const longArc:Score={...journey('Long Arc',30,3600,'Lissajous'),
@@ -362,7 +368,7 @@ export const longArc:Score={...journey('Long Arc',30,3600,'Lissajous'),
   cueSeconds:5,currentDepth:70,currentPeriod:42,trail:32,attack:70,release:10500}
 const melody=[0,2,1,4,3,1,2,0,4,5,2,3,1,0,2]
 longArc.layers.forEach((l,i)=>{
-  const turns=33-i,t=3+i*6
+  const turns=33-i,t=1+1.2*i+.0029*i**3
   Object.assign(l,{turns,phase:360*(3600-turns*t)/(3600-t),
     degree:melody[i%melody.length],sound:i%6===4?'Marimba':'Inherit',
     volume:65+(i%3)*4,steps:[{},{pitch:2},{pitch:-2},{pitch:0,velocity:80}]})
@@ -371,26 +377,27 @@ longArc.layers.forEach((l,i)=>{
 // give each voice its own note in its group, low to high by lane, E2–C7.
 grouped(longArc,[bass(2),low(2),arpeggio(9),middle(8),high(9)])
 export const presets:Score[] = [
+  // Twelve voices, 16 to 27 turns, at a pace that keeps them under three strikes a second.
   // Chaos and Harmony 85 moved voices onto each other's notes; a pentatonic
   // shape an octave up keeps the clockwork bright without low thirds.
-  preset('Celestial Clockwork',{chaos:0,octave:4,melodyShape:'Pentatonic',sweepOrder:'Rising'}),
+  preset('Celestial Clockwork',{count:12,bpm:42,chaos:0,octave:4,melodyShape:'Pentatonic',sweepOrder:'Rising'}),
   preset('Midnight Rain',{count:9,bpm:64,cycle:128,root:9,scale:'Minor pentatonic',sound:'Felt',space:65,palette:'Glacier',melodyShape:'Pentatonic',sweepOrder:'Rising'}),
   // Twelve voices meet after five minutes as before, at 60 to 71 turns
   // instead of 150 to 161 (about 2.6 strikes a second, not 6), on the tonic triad.
   voicesTurned(preset('The Great Convergence',{count:12,bpm:120,cycle:600,root:0,scale:'Major',harmony:100,chaos:0,links:50,melodyShape:'Chord arpeggio',sweepOrder:'Rising'}),60),
   voicesTurned(preset('Japanese Garden',{count:10,bpm:56,cycle:40,root:7,scale:'Pentatonic',sound:'Marimba',octave:4,melodyShape:'Pentatonic',release:1300,sweepOrder:'Rising'}),4),
-  // An open F Lydian voicing with its raised fourth (F4 A4 B4 D5 E5 G5 A5 B5),
-  // no chaos: no semitone between voices.
-  voiced(preset('Northern Lights',{bpm:52,cycle:128,root:5,scale:'Lydian',sound:'Pad',attack:340,release:4200,ellipse:24,trail:90,chaos:0,harmony:0,octave:4,sweepOrder:'Rising'}),[0,2,3,5,6,8,9,10]),
-  // Deliberately lively (about four strikes a second); the pentatonic shape
-  // replaces Bounce and chaos 28, which caused semitone and minor-ninth rubs.
-  preset('Ember Dance',{bpm:104,cycle:32,count:7,scale:'Dorian',palette:'Ember',sound:'Marimba',chaos:0,octave:4,melodyShape:'Pentatonic',sweepOrder:'Rising'}),
+  // Ten neighbouring notes of F Lydian from E4, its raised fourth among them, with no semitone
+  // between voices. A slower pace than the old eight voices keeps it to two swells a second.
+  laddered(preset('Northern Lights',{count:10,bpm:44,cycle:128,root:5,scale:'Lydian',sound:'Pad',attack:340,release:4200,ellipse:24,trail:90,chaos:0,harmony:0,octave:4}),62),
+  // The liveliest scene: ten voices, 5 to 14 turns in 32 s, just under three strikes a second. The
+  // pentatonic shape has no semitone or minor-ninth rubs.
+  voicesTurned(preset('Ember Dance',{bpm:104,cycle:56,count:10,scale:'Dorian',palette:'Ember',sound:'Marimba',chaos:0,octave:4,melodyShape:'Pentatonic',sweepOrder:'Rising'}),5),
   // Two deep voices on E2 and B2 (bass role, an octave under their degree),
   // the rest spread from E4 up to B5: no thirds low in the register.
   deepSpace(),
-  // The whole-tone scale's augmented triad, one note per voice; six voices
-  // at its own tempo instead of ten (2.5 strikes a second, not 4.7).
-  preset('Prism',{count:6,bpm:88,scale:'Whole tone',ellipse:38,links:80,harmony:40,chaos:0,octave:4,melodyShape:'Chord arpeggio',sweepOrder:'Rising'}),
+  // The whole-tone scale's augmented triad, one note per voice: ten voices, 16 to 25 turns in 87 s,
+  // three octaves of it from D3 (2.4 strikes a second).
+  preset('Prism',{count:10,bpm:44,scale:'Whole tone',ellipse:38,links:80,harmony:40,chaos:0,octave:3,melodyShape:'Chord arpeggio',sweepOrder:'Rising'}),
   openingScene,
   // Rising: the eleven-turn voice strikes most and plays lowest. On the root
   // it rubbed the B flat chord's major seventh in the pad (24 % of strikes),
@@ -766,7 +773,7 @@ function betweenTheWords():Score{
   return s
 }
 // Pendulum Garden (docs/compositions/pendulum-garden.md): a Harmonograph.
-// Three pens on damped pendulums swinging fifths and fourths, each figure
+// Four pens on damped pendulums swinging fifths and fourths, each figure
 // turning once a drawing; a pen rings its two bells (x low, y high) where it
 // crosses the centre lines, loud at the swing and soft as it settles. A slow
 // bass pen strikes each chord's bass at its six turns, a Soft Pad bed sounds at
@@ -782,7 +789,7 @@ function pendulumGarden():Score{
     attack:18,release:6000,space:78,delay:10,echoTime:800,feedback:24,tone:3400,ambienceLevel:52,effectsLevel:60,
     chorus:12,reflections:24,roomSize:115,shimmer:14,
     trail:60,glow:56,links:0,stars:24,cueSeconds:2,currentDepth:18,currentPeriod:80,
-    harmonograph:{...harmonographDefaults,seed:1}})
+    harmonograph:{...harmonographDefaults,pens:4,low:52,high:91,seed:1}})
 }
 function voicesTurned(s:Score,first:number){
   for(let i=0;i<s.count;i++)s.layers[i].turns=first+i
