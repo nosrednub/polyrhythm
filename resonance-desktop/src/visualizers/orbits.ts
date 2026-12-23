@@ -2,7 +2,7 @@ import {artClock,artLayers,artTransform} from '../engine/art.ts'
 import {drawEnsemble} from './ensemble.ts'
 import {drawConversation} from './conversation.ts'
 import {drawHarmonograph} from './harmonograph.ts'
-import {drawPieces} from './pieces.ts'
+import {stageViews} from './registry.ts'
 import {talkNow} from '../engine/voice.ts'
 import {penNow} from '../engine/harmonograph.ts'
 import {pieceNow} from '../engine/pieces.ts'
@@ -276,8 +276,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       points=[]
       return
     }
+    // A piece's views load on first use (registry.ts); until then the background alone.
     if(s.piece){
-      drawPieces(c,s,b,R,w,h,detail)
+      stageViews.pieces?.(c,s,b,R,w,h,detail)
       points=[]
       return
     }

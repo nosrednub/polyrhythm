@@ -18,6 +18,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 - [Countdowns](docs/FEATURES.md#timing-core--exact-alignments-and-countdowns) say what they count: how often the full alignment comes round, when rhythm and chords come round together, and who meets next. In a scene of several shapes, Full alignment now waits for every shape, not the main one alone.
 - [Epicycles](docs/FEATURES.md#epicycles--epicycles-view-arm-spin-and-arm-lengths): a new view where the voices are a chain of turning arms and the last arm's tip draws a figure that closes as they come home together; Arm spin and Arm lengths shape it.
 - [Rose Window and Mandala](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): built-in Epicycles scenes, a six-fold rose once a minute and an eight-fold mandala over five minutes.
+- [Seed spirals](docs/FEATURES.md#seed-spirals--seed-spirals): in Seeds, each strike lights the spiral through its seed, the bass sends a ring out, and settled seeds dim so the newest read clearest. Sunflower turns it on.
 - [Seeds](docs/FEATURES.md#views--individual-views): a new view where the voices grow a sunflower head, a seed a strike on one golden-angle spiral.
 - [Sunflower](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in Seeds scene of eight voices on Fibonacci turns.
 - [Plate](docs/FEATURES.md#views--individual-views): a new view where sand gathers on the lines of a ringing plate.

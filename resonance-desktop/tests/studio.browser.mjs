@@ -780,7 +780,7 @@ test('Plate: choose it, play, the strikes ring the plate and the sand moves, and
   assert.equal(await button('Choose Plate').getAttribute('aria-pressed'),'true')
 })
 // Seeds (docs/FEATURES.md, VIEWS): a sunflower head. Each strike drops a seed on the head.
-test('Seeds: choose it, play, the strikes drop seeds on the head, and it survives a reload',async t=>{
+test('Seeds: choose it, play, the strikes drop seeds on the head, Seed spirals lights them, and it survives a reload',async t=>{
   // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
   const {page,click,button,score}=await studio(t,'Still Water',()=>{
     window.skew=0
@@ -804,10 +804,21 @@ test('Seeds: choose it, play, the strikes drop seeds on the head, and it survive
   const before=(await seeds()).placed
   await page.evaluate(()=>{window.skew+=14})
   await page.waitForFunction(from=>window.__resonance.counters().seeds.placed>from,before)
+  // Seed spirals (Visuals): off until switched on; then each strike lights its spiral.
+  await click('Visuals')
+  assert.equal(await button('Seed spirals').getAttribute('aria-pressed'),'false')
+  assert.equal((await score()).seedSpirals,undefined)
+  await page.getByText('Turn on to light the spiral through each new seed',{exact:false}).waitFor()
+  await click('Seed spirals')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].seedSpirals===true)
+  await page.getByText('Each strike lights the spiral through its seed',{exact:false}).waitFor()
+  // Move the audio clock on half a second at a time until a strike's arm is lit.
+  await page.waitForFunction(()=>window.__resonance.counters().seeds.arms>0||void(window.skew+=.5),undefined,{polling:100})
   await click('Pause')
   await page.reload()
   await page.waitForFunction(()=>window.__resonance?.counters().seeds.frames>0)
   assert.equal((await score()).view,'Seeds')
+  assert.equal((await score()).seedSpirals,true)
   assert.equal(await button('Choose Seeds').getAttribute('aria-pressed'),'true')
 })
 

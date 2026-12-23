@@ -2,6 +2,7 @@ import {palettes,keys,chordAt,playbackBpm,type Score} from '../engine/score.ts'
 import {pieceNow,pieceScene,pieceAudible,pieceBaked,pieceSource,type PieceStrike} from '../engine/pieces.ts'
 import {pieceLanes,pieceVoiceLane} from '../engine/piece.ts'
 import {liveNotes} from '../engine/perform.ts'
+import {stageViews} from './registry.ts'
 
 // The Pieces views (docs/plans/pieces.md), each drawn from (score, beat) alone, so a
 // seek shows what playback does, with the keys played live (Perform) on top:
@@ -247,3 +248,5 @@ function pieceTimeline(c:CanvasRenderingContext2D,s:Score,b:number,R:number,w:nu
   c.globalAlpha=.6;c.strokeStyle='#f2cf8a';c.lineWidth=1.2
   c.beginPath();c.moveTo(play,top-6);c.lineTo(play,bottom+6);c.stroke()
 }
+// Registered for the stage (registry.ts): the studio loads this module when a piece opens.
+stageViews.pieces=drawPieces
