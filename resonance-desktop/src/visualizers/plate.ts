@@ -85,7 +85,8 @@ export function plateState(s:Score,b:number,lanes:Lane[],hits:PlateHit[]):PlateS
   for(const h of hits){
     if(h.beat>b||h.beat<=b-back||h.i>=s.count)continue
     const a=(b-h.beat)/spb,k=lanes[h.i]?.mode
-    if(k!==undefined)amps[k]+=h.force*(1-Math.exp(-a/.09))*Math.exp(-a/tail)
+    // Every voice is a near-equal partner in the figure: loudness shades it, and sets the glow.
+    if(k!==undefined)amps[k]+=(.5+.5*h.force)*(1-Math.exp(-a/.09))*Math.exp(-a/tail)
     if(a<age[h.i]){age[h.i]=a;force[h.i]=h.force}
     playing.add(h.i)
     if(a<4)near.push({i:h.i,a})

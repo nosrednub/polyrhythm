@@ -10,6 +10,7 @@ This file is checked by tests. `resonance-desktop/tests/features.test.mjs` (engi
 - Shuffle and Randomize: [Discovery v6](#discovery-v6--discovery-v6-many-structures-over-every-view-shuffle-default), [Randomize](#randomize--randomize), [New scene](#new-scene--new-scene-guided-creation), a guided path of six steps.
 - Layers: [the Layers panel](#layers-panel--layers-shape-layers-and-their-groups) (eye, solo, lock, order, groups).
 - Rhythm: [Points per turn](#point-presets--points-per-turn-and-rotate-points), [Points per lap](#lap-points--points-per-lap-and-rotate-points-repeating-groups), [Start Together or Apart](#start--start-together-or-apart), [View rhythm](#view-rhythm--view-rhythm-bell-bow).
+- Scenes: [Singing Sand](#preset-menu--composition-menu-and-built-in-scenes), a Plate piece.
 - Visuals: [Plate](#views--individual-views), [Spokes](#views--individual-views), [Speed order](#pitch-layout--pitch-layout), [Copies share rings](#share-rings--copies-share-rings), [Chains](#chains--chains).
 - Music: [Bass voices](#bass-voices--bass-voices-add-chord-root-changes-chord-dynamics-and-octave), [Harmony walk](#harmony-walk--harmony-walk), [Scale follows chord](#scale-follows-chord--scale-follows-chord).
 - Mix: [Space & depth](#space-depth--chorus-reflections-and-shimmer) (Chorus, Reflections, Shimmer).
@@ -224,13 +225,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PRESET-MENU · Composition menu and built-in scenes
 - where: desktop: scene rail, Composition · phone: Scene panel
-- does: Opens one of the twenty-one built-in scenes or a saved preset (★); Long Arc opens first. Pendulum Garden (a Harmonograph) is the newest, after Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
+- does: Opens one of the twenty-two built-in scenes or a saved preset (★); Long Arc opens first. Singing Sand (Plate, 14 voices) is the newest, after Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
 - controls: Composition | Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
 - test: musicality.test.mjs :: presets: the calm bar, or a known issue that has not got worse
 - test: studio.browser.mjs :: navigation remains available when moving between compositions
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: a Spokes preset of 48 voices that fits a phone and saves as it is
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: the breath conducts, a chord every ninth breath
+- test: plate.test.mjs :: Singing Sand: a Plate preset of fourteen voices on consecutive turns that meets the calm bar and saves as it is
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath: six arms of one run start and end as one star, each strike rolling round the arms
 - test: many-voices-one-breath.test.mjs :: Many Voices, One Breath scores 100 on the calm bar over its whole cycle
 

@@ -34,6 +34,7 @@ These steps use the newest tools. They work the same on a phone: the tabs are in
 9. **A bass that conducts.** In Low Tide, open Layers and press **Add bass voice**, then turn on **Changes chord**: the chord moves on each of its strikes. Try **Bass dynamics** → Cycle arc, and **Bass voice octave** → Deeper (−2) in Music.
 10. **A conversation.** Choose **Between the Words** and press Play. The header counts the notes said. In Rhythm raise **Agreement** for fewer, stronger notes; in Music raise **Temperature** for a more adventurous voice, or **Canons** for echoes.
 11. **A harmonograph.** Choose **Pendulum Garden** and press Play. Follow one pen's line: it rings its low note where it crosses the vertical line and its high note at the horizontal one. In Visuals try Line fade **Whole drawing** or **Symmetry**.
+12. **A singing plate.** Choose **Singing Sand** and press Play. Each wheel plays as it touches the plate, and the sand runs to the lines of the pattern it rings: low notes draw simple figures, high notes intricate ones. Every four minutes all fourteen meet and the plate blooms. Try **Plate** in View with any scene.
 
 The **Guide** in the header walks through these in seventeen short steps; each step opens the controls it names, with its own words for Repeating groups, a Conversation, a Harmonograph and phones.
 

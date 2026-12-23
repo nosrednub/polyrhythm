@@ -84,6 +84,7 @@ The studio ships with twenty built-in scenes (Composition, top left; Scene on ph
 - **Many Voices, One Breath**: forty-eight voices on Spokes. A slow breath at the centre sets the chords; six arms play one pendulum wave round the circle in turn, with starlight on the edge, over a 12-minute cycle ([notes](docs/compositions/many-voices-one-breath.md)).
 - **Between the Words**: a Conversation. Rings that agree make a voice, with canons echoing it; each conversation ends with a singing bowl and a held silence, then the next begins.
 - **Pendulum Garden**: a Harmonograph. Damped pendulums draw with three pens, each ringing two notes where it crosses the centre lines; every drawing turns, shrinks and settles, then the pendulums are swung again on the next chord.
+- **Singing Sand**: fourteen voices on Plate. Each is a small wheel at the edge of a ringing plate; sand gathers on the lines of the patterns just struck, simple for low notes and intricate for high ones, and blooms into one figure when the voices meet ([notes](docs/compositions/singing-sand.md)).
 - **Sixfold**: an example of repeating groups, a phrase copied around a path with gentle drift.
 - **Five · Seven · Eleven** and **Three against Two**: classic polyrhythms you can hear clearly.
 
