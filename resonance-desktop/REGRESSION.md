@@ -762,3 +762,25 @@ Asked by the user, who listens on a phone in the car.
 - **Changed: the stage runs behind the audio clock** by the output delay the browser reports, plus Sound delay. Recordings do not. On phones strikes are scheduled 0.3 s ahead (it was 0.12).
 - The stage's slow hue shift in Night is gone (it cost a filter over the canvas every frame); the slow drift stays.
 - Saved scenes are unaffected.
+
+## One home for each control (2026-12-23)
+
+Asked "Remove the second copies, and keep one home for each?", the user answered on 2026-12-23: "Yes, one home each". Steps 2, 3, 4, 8 and 9 of [the panels plan](../docs/plans/panels.md). Every setting stays, no score field changes, and saved scenes, presets, links, numbers and backups open and sound exactly as before. The old names stay as Find a tool words that open the home.
+
+| Goes | Setting | Home |
+| --- | --- | --- |
+| Reverb, Delay and Feedback in Music | `space`, `delay`, `feedback` | Mix, Effect levels |
+| Echo time and Wet filter move out of Music | `echoTime`, `tone` | Mix, Effect levels |
+| Bass root and Chord pad in Music | `bass`, `pad` | Mix, Background |
+| Sustained bass and Sustained pad under Every sound in this scene | `bassSound`, `padSound` | Music, Bass instrument and Pad instrument |
+| What the tab edits, before the Jump to links | none | The Editing line, which now names the arrangement too |
+| The line of keys under every tab | none | Help on Find a tool, and the Guide's last step |
+| Harmony in Rhythm, and Harmony under Bass & pad in Music | `harmony` | Music, Melody |
+| Strike points in Visuals: Points per turn, Rotate points, Note trigger and what each choice shows, Points per lap, Rotate lap points, and the Follow geometry button | `trigger`, `markers`, `targets`, `sweep`, `figure`, `ensemble.points` | Rhythm, Strike points. Visuals keeps one button that goes there |
+| Shape instrument in shape properties | a shape's `sound` | Music, Instrument, with the shape picked |
+| Level % in shape properties | a shape's `level` | Mix, Shape level, now shown for the main layer too |
+| Hide shape and Mute shape in shape properties | `hidden`, `mute` | The eye and speaker in Layers, now shown for a scene of one shape too |
+| Open discovery # in Shuffle options, and Recall discovery in Library | none | Library, Open discovery #, which now has Recall options |
+| Add as layer in Shuffle options | none | Layers, Add shape, Shuffled shape |
+
+- **What Harmony reaches.** With a shape picked it is that shape's own, as Rhythm's was. With the main layer picked, or in a scene of one shape, it is the scene's, as Music's was: shapes that keep no Harmony of their own follow it. Rhythm's copy, with the main layer picked, used to leave them behind. Music's copy always wrote to the scene, even with a shape picked. The home shows with chords off too.
