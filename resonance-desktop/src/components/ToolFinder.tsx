@@ -23,7 +23,7 @@ export const entries=[
   ...tools('Music','Harmony walk|Walk|Add colour|Walk length|New walk|Apply walk'),
   ...tools('Music','Same sound for the whole group|Melodic motion|Melody shape|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
-  ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume'),
+  ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume|Sound delay'),
   // MIDI (Mix → MIDI): a keyboard or controller in, notes out to a DAW. All but Connect MIDI and DAW setup show once connected.
   ...tools('Mix','Connect MIDI|MIDI input|Keyboard sound|Record chords|Play chords into scene|Add to progression|Replace progression|Undo chord|Knobs and faders|MIDI output|Note routing|Keep chord bed|MIDI clock|MIDI channels|First channel|Chord bed channel|Panic|DAW setup'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains|Detail'),
@@ -150,6 +150,7 @@ export const aliases:Record<string,string>={
   'Walk timing':'fit one cycle 24 chords spread chord clock faster','Apply walk':'write walk chords progression',
   'Scale follows chord':'melody chord scale key outside chromatic follow chords modes harmony walk','Progression text':'chord names roman numerals I IV V','Voice leading':'inversions smooth common tones',
   'Invert down':'inversion','Invert up':'inversion','Bass interval':'octave transpose',
+  'Sound delay':'late sound lag latency sync out of sync behind trails bluetooth car speaker airplay headphones picture early',
   'Master volume':'louder quieter loud quiet softer overall level gain whole scene',Volume:'louder quieter loud quiet softer level gain loudness this part',
   'Add bass voice':'new bass line low voice deep root under melody','Bass note':'root chord root bass line own pitch follow chords',
   'Changes chord':'conductor conducts leads chord changes harmony on each strike bass strike progression advance','Bass dynamics':'velocity loudness accent swell cycle arc meetings steady louder softer',

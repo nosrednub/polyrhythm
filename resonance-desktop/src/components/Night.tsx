@@ -5,16 +5,16 @@ import {useEffect,useRef,useState} from 'react'
 import type {Player} from '../engine/audio.ts'
 import type {Score} from '../engine/score.ts'
 import {nightPresets,nightTimerChoices,type NightPreset} from '../engine/night.ts'
-import {nightDefaults,nightLight,nightSession,nightVolumeCeiling,type NightOptions} from '../engine/nightScene.ts'
+import {nightDefaults,nightLight,nightSession,type NightOptions} from '../engine/nightScene.ts'
 import {audioSession,isIOS,keepAwake,type AwakeStatus} from '../mobile.ts'
 import '../night.css'
 
 const about:Record<NightPreset,string>={
-  'Screen saver':'The scene keeps playing, slower and dimmer, and drifts slowly so nothing stays put on the screen. Sound is optional.',
-  'Wind down':'Parts drop out one at a time, the pace and the light fall, and it ends on a soft bed of sound before the fade.',
-  'Sleep sounds':'Very sparse and quiet, with a near-black screen and a long fade at the end.',
+  'Screen saver':'The scene plays on exactly as it is, at the same volume, without the panels. The screen stays on.',
+  'Wind down':'Parts drop out one at a time, the pace and the light fall, and it ends on a soft bed of sound before the timer fades it out.',
+  'Sleep sounds':'Very sparse and soft, with a near-black screen. A timer ends in a long fade.',
 }
-const timerName=(m:number)=>m?m+' min':'All night (quiet)'
+const timerName=(m:number)=>m?m+' min':'All night'
 const awakeText:Record<AwakeStatus|'',string>={'':'',on:'Screen stays on',off:'Screen may turn off',
   refused:'Screen may turn off: the browser declined',unsupported:'This browser cannot keep the screen on'}
 const hideAfter=5000
@@ -96,7 +96,7 @@ export function Night({player,base,running,setRunning,close,start,stopped,say}:{
       const level=s.ended?0:s.light(now)
       if(dim.current)dim.current.style.opacity=String(1-live.current.light/100*level)
       if(face.current)face.current.style.opacity=String(.28*level)
-      const t=s.timer,text=s.ended?'Ended':t.floor?(now<t.end?'All night · settling':'All night'):now>=t.fadeStart?'Fading out':
+      const t=s.timer,text=s.ended?'Ended':t.floor?'All night':now>=t.fadeStart?'Fading out':
         'Ends in '+Math.max(1,Math.ceil((t.end-now)/60))+' min'
       if(text!==shownLeft&&left.current)left.current.textContent=shownLeft=text
       setPaused(p=>p===(!player.playing&&!s.ended)?p:!p)
@@ -139,7 +139,7 @@ export function Night({player,base,running,setRunning,close,start,stopped,say}:{
         <input type="range" aria-label="Brightness" min={nightLight.min} max={nightLight.max} value={options.light}
           onChange={e=>{live.current.light=+e.target.value;set({light:+e.target.value})}}/></label>
       {(preset!=='Screen saver'||options.sound)&&<label>Volume<output>{options.volume}</output>
-        <input type="range" aria-label="Night volume" min={0} max={nightVolumeCeiling[preset]} value={options.volume} onChange={e=>volume(+e.target.value)}/></label>}
+        <input type="range" aria-label="Night volume" min={0} max={100} value={options.volume} onChange={e=>volume(+e.target.value)}/></label>}
       <div className="nightRow">
         {ended?<button className="accent" onClick={()=>void begin(options)}>Play again</button>:
           paused&&<button className="accent" onClick={()=>void start()}>Resume</button>}

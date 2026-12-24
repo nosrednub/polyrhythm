@@ -141,11 +141,9 @@ test('a live edit keeps sounding notes and the chord bed, and cancels only notes
     assert.deepEqual(m.voices.get(o).gain.events.slice(-2).map(e=>e[0]),['hold','target'])
   }
 })
-test('Master volume comes last: it only scales, 100 is the safe most, and Night is gentler at every setting',()=>{
-  for(let v=1;v<=100;v++){
-    assert.ok(outLevel(v)>outLevel(v-1)&&outLevel(v,true)>outLevel(v-1,true),'the slider only rises')
-    assert.ok(outLevel(v,true)<outLevel(v))
-  }
+test('Master volume comes last: it only scales, 100 is the safe most, and Night leaves it alone',()=>{
+  for(let v=1;v<=100;v++)assert.ok(outLevel(v)>outLevel(v-1),'the slider only rises')
+  assert.equal(outLevel.length,1,'Night has no level of its own')
   assert.equal(outLevel(0),0)
   assert.ok(outLevel(100)<=.85)
   // The stored volumes of the built-in scenes (46 and 55) are comfortable, not faint: within 6 dB of the top.

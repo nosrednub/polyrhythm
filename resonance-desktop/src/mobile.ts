@@ -49,11 +49,10 @@ export function canFullscreen(){
 // A phone call or another app can also interrupt the context (iOS reports the
 // non-standard 'interrupted' state); the transport pauses so it does not run ahead.
 export function watchLifecycle(player:Player,paused:(message:string)=>void){
-  const touch=()=>matchMedia('(hover:none) and (pointer:coarse)').matches
   const watched=new WeakSet<AudioContext>()
   let timer=0
   function hide(){
-    if(!touch())return
+    if(!isTouch())return
     if(player.playing){player.pause();audioSession(false);paused('Paused in the background. Tap Play to continue.')}
     const ctx=player.mixer?.ctx
     clearTimeout(timer)
@@ -86,8 +85,19 @@ export function watchLifecycle(player:Player,paused:(message:string)=>void){
   }
 }
 
-// Keep the screen on while Night plays (Screen Wake Lock). The browser drops the lock whenever
-// the page is hidden, so it is asked for again each time the page comes back. Reports 'on',
+// Sound delay (Mix): what this device's speaker adds beyond what the browser reports, in ms.
+const delayKey='resonance.soundDelay'
+export const longestDelay=600
+export function readDelay(){
+  try{return Math.max(0,Math.min(longestDelay,Math.round(+(localStorage.getItem(delayKey)??0))||0))}catch{return 0}
+}
+export function writeDelay(ms:number){
+  try{if(ms)localStorage.setItem(delayKey,String(ms));else localStorage.removeItem(delayKey)}catch{/* storage is optional */}
+}
+export const isTouch=()=>matchMedia('(hover:none) and (pointer:coarse)').matches
+
+// Keep the screen on while a phone plays, or Night anywhere (Screen Wake Lock). The browser drops the lock
+// whenever the page is hidden and may refuse it, so it is asked for again when the page comes back and on each tap. Reports 'on',
 // 'off' (dropped, e.g. while hidden), 'refused' (the browser said no, e.g. low battery) or
 // 'unsupported'. Returns a function that releases the lock and stops asking.
 export type AwakeStatus='on'|'off'|'refused'|'unsupported'
@@ -110,10 +120,12 @@ export function keepAwake(report:(status:AwakeStatus)=>void){
   }
   const visible=()=>{if(document.visibilityState==='visible')void ask()}
   document.addEventListener('visibilitychange',visible)
+  document.addEventListener('pointerup',visible,true)
   void ask()
   return ()=>{
     active=false
     document.removeEventListener('visibilitychange',visible)
+    document.removeEventListener('pointerup',visible,true)
     void sentinel?.release().catch(()=>{})
     sentinel=undefined
   }

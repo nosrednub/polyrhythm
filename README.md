@@ -210,11 +210,11 @@ Mix → MIDI → **Connect MIDI** (Chrome, Edge or Firefox on a computer; Safari
 
 ## Night mode
 
-**Night mode** (top bar; ⋯ on phones) turns the open scene into a screen saver or sleep sounds without editing it:
+**Night mode** (top bar; ⋯ on phones) plays the open scene as a screen saver, or as softer sounds, without editing it or lowering your volume:
 
-- **Screen saver**: the scene keeps playing, slower and dimmer, drifting so nothing stays put.
+- **Screen saver**: the scene plays on exactly as it is, without the panels.
 - **Wind down**: parts drop out one at a time and the pace and light fall.
-- **Sleep sounds**: very sparse and quiet, with a near-black screen.
+- **Sleep sounds**: very sparse and soft, with a near-black screen.
 
 A timer fades picture and sound together, then stops. Set the volume as quiet as you can still hear it. On iPhone and iPad, sound stops when the screen locks, so keep the screen on and plug in. Resonance makes no health or sleep claims.
 

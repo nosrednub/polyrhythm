@@ -7,11 +7,11 @@ import {clearMix,type Score} from './score.ts'
 
 export interface NightOptions {
   preset:NightPreset
-  // Timer in minutes; 0 is All night (quiet).
+  // Timer in minutes; 0 is All night.
   minutes:number
-  // Master volume while Night plays, at most nightVolumeCeiling.
+  // Master volume while Night plays; starts where the listener has it.
   volume:number
-  // Picture brightness, 5-30 %.
+  // Picture brightness, 5-100 %.
   light:number
   // Warm colours (the Ember palette) and a black background.
   warm:boolean
@@ -20,14 +20,11 @@ export interface NightOptions {
   sound:boolean
   clock:boolean
 }
-// Sleep sounds keeps the volume low whatever the scene's own volume.
-export const nightVolumeCeiling:Record<NightPreset,number>={'Screen saver':100,'Wind down':70,'Sleep sounds':35}
-export const nightLight={min:5,max:30}
+export const nightLight={min:5,max:100}
 export function nightDefaults(preset:NightPreset,scene:Score):NightOptions{
-  const share={'Screen saver':.6,'Wind down':.6,'Sleep sounds':.45}[preset]
   return {preset,minutes:{'Screen saver':0,'Wind down':30,'Sleep sounds':45}[preset],
-    volume:Math.max(1,Math.round(Math.min(nightVolumeCeiling[preset],scene.volume*share))),
-    light:{'Screen saver':30,'Wind down':20,'Sleep sounds':8}[preset],
+    volume:scene.volume,
+    light:{'Screen saver':100,'Wind down':20,'Sleep sounds':8}[preset],
     warm:preset!=='Screen saver',black:preset==='Sleep sounds',sound:true,clock:preset!=='Screen saver'}
 }
 
@@ -42,22 +39,17 @@ export function soundingParts(s:Score){
   if(p)return Array.from({length:p.groups},(_,g)=>p.groupLayers?.[g]).filter(g=>!g?.muted&&g?.volume!==0).length
   return s.layers.slice(0,s.count).filter(l=>!l.muted&&l.volume>0).length
 }
-// Move a dial only in one direction: down to `most`, or up to `least`.
+// Move a dial only down, to `most`.
 function atMost(s:Score,dial:'pace'|'density',most:number,base?:Score):Score{
   return readFeel(s,base)[dial]>most?{...s,...applyFeel(s,{[dial]:most},base)}:s
 }
-function atLeast(s:Score,dial:'warmth',least:number,base?:Score):Score{
-  return readFeel(s,base)[dial]<least?{...s,...applyFeel(s,{[dial]:least},base)}:s
-}
 // The scene with the preset's gentle profile, before any descent. Resonance bloom is off and the
 // picture is calmer: capped glow, trails, stars, links and currents, and warm colours if chosen.
+// Screen saver changes nothing: the very same scene, in the Ember palette only if Warm is chosen.
 export function gentleScene(day:Score,o:NightOptions,base?:Score):Score{
-  let s:Score
-  if(o.preset==='Screen saver')s=atLeast(atMost(day,'pace',42,base),'warmth',65,base)
-  else{
-    s={...day,...applyFeel(day,{mood:'Sleep'},base)}
-    if(o.preset==='Sleep sounds')s=atMost(atMost(s,'pace',25,base),'density',12,base)
-  }
+  if(o.preset==='Screen saver')return o.warm?{...day,palette:'Ember'}:day
+  let s:Score={...day,...applyFeel(day,{mood:'Sleep'},base)}
+  if(o.preset==='Sleep sounds')s=atMost(atMost(s,'pace',25,base),'density',12,base)
   return {...s,resonance:0,glow:Math.min(s.glow,35),trail:Math.min(s.trail,45),links:Math.min(s.links,10),
     stars:Math.min(s.stars??100,25),currentDepth:Math.min(s.currentDepth??50,35),...(o.warm?{palette:'Ember'}:{}),
     // Shimmer is halved: a quieter halo. Absent stays absent.
@@ -111,11 +103,12 @@ export function nightSession(options:NightOptions,start:number,base?:Score):Nigh
   const stage=(t:number)=>count>1?windDownStage(count,start,timer.fadeStart,t):0
   return {
     preset:options.preset,sound,timer,options,
-    picture:{flash:{'Screen saver':.5,'Wind down':.3,'Sleep sounds':.2}[options.preset],fps:options.preset==='Screen saver'?30:20,black:options.black},
+    picture:{flash:{'Screen saver':1,'Wind down':.3,'Sleep sounds':.2}[options.preset],fps:options.preset==='Screen saver'?60:20,black:options.black},
     derive(day,t){
       const list=stages(day)
       count=list.length
-      return {...list[Math.min(list.length-1,stage(t))],volume:Math.min(nightVolumeCeiling[options.preset],options.volume)}
+      const s=list[Math.min(list.length-1,stage(t))]
+      return s.volume===options.volume?s:{...s,volume:options.volume}
     },
     stage(t){return stage(t)},
     light(t){

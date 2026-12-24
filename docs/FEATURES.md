@@ -1346,13 +1346,20 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: ducking shows its prerequisite, group pan shows its automatic spread and shapes share Music settings
 - test: mix.test.mjs :: mix levels are independent and simultaneous strikes duck the pad only once
 
+### SOUND-DELAY · Sound delay
+- where: desktop and phone: Mix, below the levels
+- does: The stage follows what is heard, not the audio clock: it waits for the output delay the browser reports, plus Sound delay (0–600 ms, kept on this device) for a car or Bluetooth speaker. Recordings and MIDI are not shifted.
+- find: Sound delay
+- test: sync.test.mjs :: the stage waits for the speaker: the reported delay plus Sound delay, and not before a new scene's start
+- test: studio.browser.mjs :: Sound delay holds the picture back, is remembered, and is found by plain words
+
 ### MASTER-VOLUME · Master volume
 - where: desktop: below the editor · phone: bottom of the editor panel
 - does: Overall output level. It stays where you set it when another scene opens.
 - find: Master volume
 - test: studio.browser.mjs :: Transpose lowers the whole scene, and opening a scene keeps the Master volume
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
-- test: mix.test.mjs :: Master volume comes last: it only scales, 100 is the safe most, and Night is gentler at every setting
+- test: mix.test.mjs :: Master volume comes last: it only scales, 100 is the safe most, and Night leaves it alone
 - test: studio.browser.mjs :: Loudness: no scene is faint, and none is too loud at full Master volume
 - test: engine.test.mjs :: shuffle preserves volume and isolates layers
 
@@ -1661,11 +1668,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### NIGHT · Night mode
 - where: desktop: header Night mode · phone: ⋯ → Night mode
-- does: Screen saver, Wind down or Sleep sounds over the open scene, with a timer, Warm colours, Black background, Clock and Brightness; Exit Night returns the scene unchanged.
+- does: Screen saver plays the scene exactly as it is, full screen; Wind down and Sleep sounds play a gentler version. Every preset starts at the volume the listener has, and only a timer's end fades it. With a timer, Warm colours, Black background, Clock and Brightness; Exit Night returns the scene unchanged.
 - find: Night mode
 - test: studio.browser.mjs :: Night: three presets and a timer, a dimmed picture that keeps the screen on, and leaving it changes nothing saved
 - test: studio.browser.mjs :: Night: when the timer runs out the picture goes black, sound stops, the screen is released and the scene is untouched
 - test: night.test.mjs :: leaving Night restores exactly the scene that was playing, including edits made during Night
+- test: night.test.mjs :: Screen saver plays the very same scene at the same volume, with no night sound
 - test: mobile.browser.mjs :: phone: Night opens from the tools, reveals its controls on the first tap, and leaves the stored scene identical
 
 ### NIGHT-SOUND · Night's gentle sound
@@ -1678,7 +1686,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### NIGHT-WAKE · Screen kept on and iPhone note
 - where: desktop and phone: Night sheet
-- does: Holds a wake lock while Night plays, says so when it is refused, and tells iPhone users that sound stops when the screen locks.
+- does: Holds a wake lock while a phone or tablet plays anything, and while Night plays anywhere; asks again on the next tap when it was refused or dropped. The Night sheet says so when it is refused, and tells iPhone users that sound stops when the screen locks.
+- test: mobile.browser.mjs :: phone: the screen stays on while anything plays, and may sleep once paused
 - test: studio.browser.mjs :: Night: a refused wake lock says so, and Screen saver can run silent
 - test: mobile.browser.mjs :: iPhone: the Night mode sheet says that sound stops when the screen locks
 

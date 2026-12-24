@@ -4,6 +4,9 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Screen saver](docs/FEATURES.md#night--night-mode) leaves the scene exactly as it is, at the same volume, and no Night mode lowers the volume any more.
+- [The screen stays on](docs/FEATURES.md#night-wake--screen-kept-on-and-iphone-note) while a phone or tablet plays.
+- [Sound delay](docs/FEATURES.md#sound-delay--sound-delay): the picture waits for a slow speaker, such as a car or Bluetooth, so notes sound as they strike.
 - [Shuffle and Randomize](docs/FEATURES.md#discovery-v8--discovery-v8-and-random-v2-a-note-of-its-own-for-every-voice) give every voice a note of its own, so nothing repeats inside an arpeggio, and scenes hold 12 to 48 voices or notes (Randomize up to 72). Older numbers and links open the scenes they always did.
 - [Zen](docs/FEATURES.md#zen--zen) has a way back you can see: a faint gold edge, and a small pill with Play and Exit Zen when you move the mouse or tap. A gold edge opens its side.
 - [Softer panels](docs/FEATURES.md#workspace-layout--studio-layout-and-editor-tabs): the two side panels are rounded cards beside the stage. On a phone, [swipe a panel's top bar](docs/FEATURES.md#phone-dock--phone-dock-and-panels) up to enlarge it and down to close it.

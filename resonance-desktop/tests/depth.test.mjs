@@ -183,7 +183,7 @@ test('space and depth round-trip through saved scenes, sound kits and Night',()=
   assert.ok(!validSound({...kit,mix:{...kit.mix,shimmer:200}}))
   // Night halves Shimmer and leaves a scene without it unchanged.
   for(const preset of ['Screen saver','Wind down','Sleep sounds']){
-    assert.equal(gentleScene(v,nightDefaults(preset,v)).shimmer,22)
+    assert.equal(gentleScene(v,nightDefaults(preset,v)).shimmer,preset==='Screen saver'?44:22)
     assert.ok(!('shimmer' in gentleScene(tidalLoom,nightDefaults(preset,tidalLoom))))
   }
 })

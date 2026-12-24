@@ -327,19 +327,19 @@ Mix → MIDI (Jump to MIDI). **Connect MIDI** asks the browser for MIDI (Chrome,
 
 Press **Night mode** in the top bar. Choose **Screen saver**, **Wind down** or **Sleep sounds**, a timer and the picture (Warm colours, Black background, Clock; Sound for Screen saver), then Start. Tap the screen to show Brightness, Volume and Exit Night; the controls fade after five seconds.
 
-Night plays a gentler version of the open scene and never edits it; Exit Night brings it back exactly.
+Screen saver plays the open scene exactly as it is, without the panels. Wind down and Sleep sounds play a gentler version. None of them edits the scene or lowers your volume; Exit Night brings it back exactly.
 
 | Preset | What happens | Timer | Fade |
 | --- | --- | --- | --- |
-| Screen saver | The scene keeps playing, slower and dimmer, drifting slowly against burn-in. Sound is optional. | All night (quiet) by default, or 15–90 min | 5 min |
+| Screen saver | The scene plays on as it is; the picture drifts a few pixels against burn-in. Sound is optional. | All night by default, or 15–90 min | 5 min |
 | Wind down | Parts drop out one at a time, the pace falls in two steps, the light and the tone darken, and it ends on a soft bed of sound. | 30 min by default, 15–90 min | 10 min |
-| Sleep sounds | Very sparse and quiet, with a near-black screen. | 45 min by default, 15–90 min or All night (quiet) | 20 min |
+| Sleep sounds | Very sparse and soft, with a near-black screen. | 45 min by default, 15–90 min or All night | 20 min |
 
-While Night is on, every note starts softly, very high notes drop an octave, a low-pass filter darkens the sound, Resonance's bloom is off, notes that would land together are strummed over up to 0.2 s and softened instead of accented, and only a few note starts are allowed each second. Picture and sound fade together on the audio clock; at the end playback stops, the screen goes dark and the screen is free to sleep (All night instead settles at a quiet level and keeps playing). Brightness runs from 5% to 30%. The screen stays on while Night plays (where the browser allows it; the sheet says if it can't). Set the volume as quiet as you can still hear it and keep the phone away from the pillow. On iPhone and iPad, sound stops when the screen locks: keep the screen on and plug in. Night makes no health or sleep claims.
+In Wind down and Sleep sounds, every note starts softly, very high notes drop an octave, a low-pass filter darkens the sound, Resonance's bloom is off, notes that would land together are strummed over up to 0.2 s and softened instead of accented, and only a few note starts are allowed each second. Picture and sound fade together on the audio clock; at the end playback stops, the screen goes dark and the screen is free to sleep (All night just keeps playing). Brightness runs from 5% to 100%. The screen stays on while Night plays (where the browser allows it; the sheet says if it can't). Set the volume as quiet as you can still hear it and keep the phone away from the pillow. On iPhone and iPad, sound stops when the screen locks: keep the screen on and plug in. Night makes no health or sleep claims.
 
 ## Phones and the installed app
 
-On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals). Every control is at least 44 px, help opens with a long press, and two taps on the stage toggle Zen, and a swipe down on a panel's top bar closes it. Add to Home Screen (Safari) or Install (Chrome, Edge) for a full-screen app that works offline. If audio does not start, the status line says so; tap Play again. Hover over or focus any ? for tips; on a touch screen, press and hold. On iPhone, sound stops when the screen locks. The app asks iOS to play through the ring/silent switch; that still needs confirming on real devices.
+On a phone the stage sits above one panel at a time and a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals). Every control is at least 44 px, help opens with a long press, and two taps on the stage toggle Zen, and a swipe down on a panel's top bar closes it. Add to Home Screen (Safari) or Install (Chrome, Edge) for a full-screen app that works offline. If audio does not start, the status line says so; tap Play again. Hover over or focus any ? for tips; on a touch screen, press and hold. On iPhone, sound stops when the screen locks, so a phone or tablet keeps its screen on while Resonance plays, where the browser allows it. In a car or on a Bluetooth speaker the sound can arrive after the picture: raise **Sound delay** at the bottom of Mix until they meet. The app asks iOS to play through the ring/silent switch; that still needs confirming on real devices.
 
 ## Keyboard shortcuts
 

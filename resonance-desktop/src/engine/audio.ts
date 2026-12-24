@@ -233,7 +233,7 @@ export class Mixer {
   // exactly the original one.
   night?:NightSound
   guard=new NightGuard()
-  nightChain?:{fade:GainNode;dry:GainNode;wet:GainNode;filter:BiquadFilterNode;timer?:AudioScheduledSourceNode;unwire?:ReturnType<typeof setTimeout>;until:number}
+  nightChain?:{fade:GainNode;dry:GainNode;wet:GainNode;filter:BiquadFilterNode;timer?:AudioScheduledSourceNode;on?:boolean;unwire?:ReturnType<typeof setTimeout>;until:number}
   // Space & depth (opt-in, Mix; see depth()). Chorus and Reflections listen to the notes, as the
   // resonators do, and return through Effects; Shimmer sends quiet partials at 2x and 3x of each
   // strike to the reverb alone. Each is built the first time its level is above 0: absent or 0,
@@ -391,7 +391,7 @@ export class Mixer {
     this.retimeEcho((s.echoTime??375)/1000,t)
     this.filter.frequency.setTargetAtTime(s.tone??5500,t,.06)
     this.master.gain.setTargetAtTime(muted?0:drive,t,.018)
-    if(this.volume!==s.volume){this.volume=s.volume;this.makeup.gain.setTargetAtTime(outLevel(s.volume,!!this.night),t,.018)}
+    if(this.volume!==s.volume){this.volume=s.volume;this.makeup.gain.setTargetAtTime(outLevel(s.volume),t,.018)}
     this.resonate(s,t)
     this.wet.gain.setTargetAtTime(s.space*.008,t,.035)
     this.depth(s,t)
@@ -1176,21 +1176,20 @@ export class Mixer {
     for(const g of this.strikes.values())load+=this.cost(g)
     return {budget:this.budget,load,strained:this.strained,minBudget:this.minBudget,maxBudget:this.maxBudget,late:this.health.late,device:this.device}
   }
-  // Night on (a profile, and a timer to fade by) or off (no arguments). On: build the night
-  // chain if needed, crossfade from the dry signal to the low-passed one, and schedule the
+  // Night on (a profile, a timer to fade by, or both) or off (neither). On: build the night
+  // chain if needed, crossfade from the dry signal to the low-passed one (a profile), and schedule the
   // timer's fade on the audio clock (nightLevel, the same curve the picture follows); `over`
   // runs when a stopping timer reaches silence. Off: crossfade back to exactly the dry signal
   // at unity, then restore the original connection.
   setNight(sound?:NightSound,timer?:NightTimer,over?:()=>void){
     const a=this.ctx,t=a.currentTime
     this.night=sound
-    hold(this.makeup.gain,t)
-    this.makeup.gain.setTargetAtTime(outLevel(Math.max(0,this.volume),!!sound),t,.5)
     this.guard.reset()
     let n=this.nightChain
     if(n?.timer){n.timer.onended=null;try{n.timer.stop(t)}catch{/* not started */}n.timer=undefined}
-    if(!sound){
+    if(!sound&&(!timer||timer.floor)){
       if(!n)return
+      n.on=false
       // Unity and zero exactly once settled: the snap after eight time constants is below 1e-3.
       for(const [p,v] of [[n.dry.gain,1],[n.wet.gain,0],[n.fade.gain,1]] as const){hold(p,t);p.setTargetAtTime(v,t,.25);p.setValueAtTime(v,t+2)}
       n.until=t+2.05
@@ -1199,8 +1198,10 @@ export class Mixer {
       ;(n.unwire as {unref?:()=>void}).unref?.()
       return
     }
-    this.guard.strum=sound.strum
-    this.guard.cap=sound.cap
+    if(sound){
+      this.guard.strum=sound.strum
+      this.guard.cap=sound.cap
+    }
     if(!n){
       const fade=a.createGain(),dry=a.createGain(),wet=a.createGain(),filter=a.createBiquadFilter()
       filter.type='lowpass'
@@ -1215,13 +1216,14 @@ export class Mixer {
       fade.connect(filter).connect(wet).connect(this.shaperGate)
       n=this.nightChain={fade,dry,wet,filter,until:t}
     }
+    n.on=true
     clearTimeout(n.unwire)
     n.unwire=undefined
-    for(const [p,v] of [[n.dry.gain,0],[n.wet.gain,1]] as const){hold(p,t);p.setTargetAtTime(v,t,.5);p.setValueAtTime(v,t+4)}
+    for(const [p,v] of [[n.dry.gain,sound?0:1],[n.wet.gain,sound?1:0]] as const){hold(p,t);p.setTargetAtTime(v,t,.5);p.setValueAtTime(v,t+4)}
     const f=n.filter.frequency
     f.cancelScheduledValues(t)
-    f.setValueAtTime(sound.lowpass,t)
-    if(timer&&sound.lowpassEnd&&timer.fadeStart>t+1)f.exponentialRampToValueAtTime(sound.lowpassEnd,timer.fadeStart)
+    if(sound)f.setValueAtTime(sound.lowpass,t)
+    if(timer&&sound?.lowpassEnd&&timer.fadeStart>t+1)f.exponentialRampToValueAtTime(sound.lowpassEnd,timer.fadeStart)
     const p=n.fade.gain
     hold(p,t)
     p.setTargetAtTime(1,t,.05)
@@ -1245,7 +1247,7 @@ export class Mixer {
   // Remove the night chain once its crossfade back has settled (checked on the audio clock).
   unwireNight(){
     const n=this.nightChain
-    if(!n||this.night)return
+    if(!n||n.on)return
     const now=this.ctx.currentTime
     if(now<n.until){
       n.unwire=setTimeout(()=>this.unwireNight(),Math.max(5,(n.until-now)*1000+5))
@@ -1352,10 +1354,9 @@ function envelopeLevel([,peak,level,end]:[number,number,number,number],now:numbe
   if(now>=end||level<=1e-5)return 0
   return level*(1e-5/level)**((now-peak)/(end-peak))
 }
-// The mix meets the limiter at one level (drive), and Master volume (0-100) follows it. Night's
-// slider is lower and straight, so its low settings stay gentle.
+// The mix meets the limiter at one level (drive), and Master volume (0-100) follows it.
 const drive=2.4
-export function outLevel(volume:number,night=false){return night?volume/100*.5:.85*(volume/100)**.75}
+export function outLevel(volume:number){return .85*(volume/100)**.75}
 function ceilingCurve(){
   const curve=new Float32Array(4097)
   for(let i=0;i<curve.length;i++){
@@ -1453,6 +1454,18 @@ const startNotes=12,startHold=700
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
 const warmKeys=['sound','transpose','padSound','bassSound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
   'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','piece','unfold','userSounds'] as const
+// How far ahead strikes are handed to the audio clock on a phone, so a busy moment there (a new scene,
+// a slow frame) makes no note late. Edits still take effect at once: retime cancels what has not started.
+const phoneAhead=.3
+// Seconds between a sound leaving the graph and reaching the ear, as far as the browser knows.
+export function outputDelay(ctx:{currentTime:number;baseLatency?:number;outputLatency?:number;getOutputTimestamp?:()=>{contextTime?:number;performanceTime?:number}}){
+  let late=ctx.outputLatency
+  if(late===undefined){
+    const o=ctx.getOutputTimestamp?.()
+    if(o?.performanceTime&&o.contextTime)late=ctx.currentTime-o.contextTime-(clockMs()-o.performanceTime)/1000
+  }
+  return late!==undefined&&late>0&&late<2?late:0
+}
 const clockMs=()=>typeof performance!=='undefined'?performance.now():Date.now()
 // The strikes of every playing shape in the six seconds before beat b (Player.travel): what
 // recent holds after playing up to b. Never before 0, where playback starts.
@@ -1504,6 +1517,19 @@ export class Player {
   }
   elapsed(){return this.elapsedAnchor+this.runningSeconds()}
   beat(){return this.anchor+this.runningSeconds()*playbackBpm(this.played)/60}
+  // What is being heard now: the speaker (above all a car's or a Bluetooth one) sounds the clock's
+  // notes late, so the stage follows this rather than beat(). trim is the listener's own addition, in
+  // seconds. After a seek it waits at the new place until the first sound gets there.
+  trim=0
+  private lag=0
+  private floor=-Infinity
+  heardBeat(){
+    if(!this.playing||!this.mixer||this.scrubbing)return this.beat()
+    const now=outputDelay(this.mixer.ctx)
+    this.lag=Math.abs(now-this.lag)>.08?now:this.lag+(now-this.lag)*.02
+    const bps=playbackBpm(this.played)/60
+    return Math.max(this.floor,this.anchor+(this.mixer.ctx.currentTime-this.lag-this.trim-this.origin)*bps)
+  }
   // How long a start may take before the caller hears that it is slow.
   startWait=2500
   async unlock(slow?:()=>void){
@@ -1555,7 +1581,7 @@ export class Player {
     this.mixer?.stop()
     this.lastChord=this.lastSwell=-1
     this.recent=[]
-    this.cursor=this.anchor=b
+    this.cursor=this.anchor=this.floor=b
     this.origin=(this.mixer?.ctx.currentTime??0)+.035
     if(this.playing&&this.played.air)this.mixer?.breeze(this.played.air)
     // Render the first strikes now (at most 25 ms), the rest of the window in idle time.
@@ -1644,6 +1670,7 @@ export class Player {
     this.elapsedAnchor=elapsed
     this.recent=[]
     this.cursor=this.anchor=b
+    this.floor=-Infinity
     this.origin=this.mixer.ctx.currentTime+.035
     this.lastChord=keep?now.index:-1
     if(!keep)this.lastSwell=-1
@@ -1696,7 +1723,7 @@ export class Player {
       if(!this.playing||!this.mixer)return
     }
     const a=this.mixer.ctx,s=this.played,b=this.beat(),bpm=playbackBpm(s)
-    const start=Math.max(this.cursor,b-.025*bpm/60),end=b+.12*bpm/60
+    const start=Math.max(this.cursor,b-.025*bpm/60),end=b+(this.mixer.device?.mobile?phoneAhead:.12)*bpm/60
     if(end<=start)return
     if(s.progression?.length&&s.ensemble?.texture!=='Notes only'){
       for(let at=Math.max(start,b);at<end;){

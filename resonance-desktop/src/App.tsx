@@ -19,7 +19,7 @@ import type {DiscoveryRequest} from './engine/discovery.ts'
 import {bank} from './engine/storage.ts'
 import {mountOrbits} from './visualizers/orbits.ts'
 import {editBank} from './engine/storage.ts'
-import {audioSession,watchLifecycle,canFullscreen} from './mobile.ts'
+import {audioSession,watchLifecycle,canFullscreen,isTouch,keepAwake,longestDelay,readDelay,writeDelay} from './mobile.ts'
 import {mountDebug,note} from './debug.ts'
 import {useAddress} from './address.ts'
 import type {Link,ShareInfo} from './engine/share.ts'
@@ -195,6 +195,7 @@ export default function App(){
   },[player,selected])
   const [saved,setSaved]=useState<Score[]>([])
   const [slot,choose]=useState(()=>presets.findIndex(v=>sameScene(v,baseline.current)))
+  const [soundDelay,setSoundDelay]=useState(readDelay)
   const [playing,play]=useState(false),[zen,focus]=useState(false),[mute,silence]=useState(false)
   const editing=design&&!zen
   const zenNow=useRef(zen);zenNow.current=zen
@@ -206,11 +207,15 @@ export default function App(){
   const all:Score[]=[...presets,...saved]
   const speed=score.slowdown??1
   const factors=[...new Set([speed,256,128,64,32,16,8,4,2,1,.8,1/1.5,.5,1/3,.25,.125,.0625,1/maxPlaybackSpeed])].sort((a,b)=>b-a)
+  function delaySound(ms:number){setSoundDelay(ms);writeDelay(ms);player.trim=ms/1000}
+  // A phone stays awake while it plays (Night asks for itself), since its sound stops with its screen.
+  useEffect(()=>playing&&night!=='on'&&isTouch()?keepAwake(status=>note('awake '+status)):undefined,[playing,night])
   function setSpeed(slowdown:number){
     setScore({...score,slowdown})
     say('Speed '+speedLabel(slowdown)+' · cycle '+timeLabel(cycleBeats(score)*60/playbackBpm({...score,slowdown})))
   }
   useEffect(()=>{
+    player.trim=readDelay()/1000
     const cleanup=mountOrbits(sky.current!,player,timer.current!,bar.current!,false,partial.current!,chord.current!,{every:every.current!,meet:meet.current!})
     const lifecycle=watchLifecycle(player,message=>{note('lifecycle '+message);play(false);say(message)})
     const debug=mountDebug(player,sky.current!)
@@ -888,6 +893,9 @@ export default function App(){
         player.seek(b)
         say(to+' · '+timeLabel(b*60/playbackBpm(s))+' into the scene')
       }} change={globalTab?patch=>setScore(shareScene(score,patch)):change}/>
+      {tab==='Mix'&&<><hr/><label className="slider">Sound delay<Hint name="Sound delay"/><span className="accentText">{soundDelay} ms</span>
+        <input type="range" aria-label="Sound delay" min={0} max={longestDelay} step={10} value={soundDelay} onChange={e=>delaySound(+e.target.value)}/></label>
+        <p>Hear notes after they strike, as in a car or on a Bluetooth speaker? Raise this until they meet.</p></>}
       {tab==='Mix'&&(midi?<Midi link={midi} score={score} connect={()=>void connectMidi(midi)} write={mode=>writeMidiChords(midi,mode)} say={say}/>:<><hr/><Loading label="MIDI"/></>)}
       </>}
       <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>← → · Alignments　 Shift+← · Replay<br/>Z · Zen　 F · Fullscreen　 Shift+D · Randomize　 [ ] · Panels　 Esc · Exit</p>

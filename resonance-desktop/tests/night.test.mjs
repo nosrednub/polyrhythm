@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Player,strikePlan} from '../src/engine/audio.ts'
 import {NightGuard,nightCurve,nightFadeMinutes,nightLevel,nightOrder,nightOver,nightPitch,nightPresets,nightSounds,nightTimer,nightTimerChoices} from '../src/engine/night.ts'
-import {gentleScene,nightDefaults,nightSession,nightVolumeCeiling,soundingParts,windDownEnding,windDownStages} from '../src/engine/nightScene.ts'
+import {gentleScene,nightDefaults,nightSession,soundingParts,windDownEnding,windDownStages} from '../src/engine/nightScene.ts'
 import {readFeel} from '../src/engine/macros.ts'
 import {discoveryV3} from '../src/engine/discovery.ts'
 import {longArc,makeScore,presets,tidalLoom,clearMix} from '../src/engine/score.ts'
@@ -61,9 +61,11 @@ async function night(t,score,preset='Sleep sounds',minutes=30,over={}){
   const session=nightSession(options,p.mixer.ctx.currentTime)
   return {...rec,p,m:p.mixer,session,options}
 }
+// Screen saver plays the scene as it is: only these two have a sound of their own.
+const gentlePresets=nightPresets.filter(p=>nightSounds[p])
 const oscillatorsOf=m=>[...m.strikes.values()].flat()
 
-test('the timer fades picture and sound together over 5-20 minutes, then ends silent or settles quiet',()=>{
+test('the timer fades picture and sound together over 5-20 minutes, then ends silent; All night never moves',()=>{
   assert.deepEqual(nightFadeMinutes,{'Screen saver':5,'Wind down':10,'Sleep sounds':20})
   for(const preset of nightPresets)for(const minutes of nightTimerChoices(preset)){
     const timer=nightTimer(preset,minutes,100)
@@ -75,8 +77,7 @@ test('the timer fades picture and sound together over 5-20 minutes, then ends si
       assert.equal(timer.floor,0)
     }else{
       assert.notEqual(preset,'Wind down','Wind down always ends')
-      assert.equal(fade,nightFadeMinutes[preset]*60)
-      assert.ok(timer.floor>0&&timer.floor<1)
+      assert.deepEqual([fade,timer.floor],[0,1])
     }
     let last=1
     for(let i=0;i<=400;i++){
@@ -92,7 +93,7 @@ test('the timer fades picture and sound together over 5-20 minutes, then ends si
     // The curve sent to the audio clock is the picture's curve, sampled.
     const curve=nightCurve(timer)
     assert.equal(curve.length,1025)
-    for(const i of [0,256,512,1000,1024])assert.ok(Math.abs(curve[i]-nightLevel(timer,timer.fadeStart+fade*i/1024))<1e-6)
+    if(minutes)for(const i of [0,256,512,1000,1024])assert.ok(Math.abs(curve[i]-nightLevel(timer,timer.fadeStart+fade*i/1024))<1e-6)
   }
   // Toward silence the fade is gentle at the end: -18 dB half-way, about -60 dB at 90 %.
   const timer=nightTimer('Sleep sounds',60,0),u=x=>timer.fadeStart+x*(timer.end-timer.fadeStart)
@@ -101,7 +102,7 @@ test('the timer fades picture and sound together over 5-20 minutes, then ends si
 })
 
 test('the guard strums notes that land together over 20-200 ms, ducks their sum and caps starts per second',()=>{
-  for(const preset of nightPresets){
+  for(const preset of gentlePresets){
     const {strum,cap}=nightSounds[preset]
     assert.ok(strum>=.02&&strum<=.2)
     const g=new NightGuard(strum,99)
@@ -166,7 +167,7 @@ test('Night builds the low-pass and fade between master and the shaper gate, and
   assert.deepEqual([n.dry.out,n.wet.out],[[m.shaperGate],[m.shaperGate]])
   assert.equal(n.filter.type,'lowpass')
   assert.equal(n.filter.frequency.events.find(e=>e[0]==='setValueAtTime')[1],3000)
-  assert.ok(nightSounds['Sleep sounds'].lowpass>=3000&&nightSounds['Screen saver'].lowpass<=4000)
+  assert.ok(nightSounds['Sleep sounds'].lowpass>=3000&&nightSounds['Wind down'].lowpass<=4000)
   // The fade is one curve on the audio clock ending at the timer's end.
   const curve=n.fade.gain.events.find(e=>e[0]==='setValueCurveAtTime')
   assert.ok(curve,'the fade is scheduled on the audio clock')
@@ -191,7 +192,7 @@ test('Night builds the low-pass and fade between master and the shaper gate, and
 })
 
 test('the gentle profile softens attacks, lowers very high notes, and turns Resonance bloom off',async t=>{
-  for(const preset of nightPresets){
+  for(const preset of gentlePresets){
     const score=plain({resonance:80,count:12,octave:5})
     const {p,m,session,created}=await night(t,score,preset)
     p.startNight(session)
@@ -220,12 +221,12 @@ test('the gentle profile softens attacks, lowers very high notes, and turns Reso
 
 test('through the Mixer, a 30-voice alignment rolls over the strum and keeps to the cap',async t=>{
   const score={...longArc,sound:'Felt'}
-  const {p,m,session}=await night(t,score,'Screen saver',0)
+  const {p,m,session}=await night(t,score,'Sleep sounds',0)
   p.startNight(session)
   const s=p.played
   for(let i=0;i<s.count;i++)m.trigger(s,i,0,12)
   const starts=[...m.strikes.values()].map(g=>Math.min(...g.map(o=>o.started)))
-  const {strum,cap}=nightSounds['Screen saver']
+  const {strum,cap}=nightSounds['Sleep sounds']
   assert.ok(starts.length<=cap&&starts.length>=Math.min(cap,soundingParts(s)),String(starts.length))
   assert.equal(Math.min(...starts),12)
   assert.ok(Math.max(...starts)-12>=.02&&Math.max(...starts)-12<=strum+1e-9)
@@ -239,7 +240,7 @@ test('leaving Night restores exactly the scene that was playing, including edits
       p.playing=true
       p.startNight(session)
       assert.equal(p.score,day,'the scene of record never changes')
-      assert.notEqual(p.played,day)
+      if(preset==='Screen saver')assert.equal(p.played,day);else assert.notEqual(p.played,day)
       assert.equal(JSON.stringify(day),copy)
       assert.ok(validateScore(structuredClone(p.played)))
       clock.now=20*60
@@ -255,7 +256,7 @@ test('leaving Night restores exactly the scene that was playing, including edits
       p.update(edited)
       assert.equal(p.score,edited)
       assert.equal(p.played.name,'Edited')
-      assert.notEqual(p.played,edited)
+      if(preset==='Screen saver')assert.equal(p.played,edited);else assert.notEqual(p.played,edited)
       p.stopNight()
       assert.equal(p.played,edited)
       assert.equal(JSON.stringify(day),copy)
@@ -291,14 +292,15 @@ test('the timer ends on the audio clock: playback stops once, and the next Night
   assert.equal(nano(events.at(-1)[2]+events.at(-1)[3]),next.timer.end)
 })
 
-test('All night (quiet) never stops: it settles at its quiet level and keeps playing',async t=>{
+test('All night never stops and never turns down',async t=>{
   const {clock,p,session}=await night(t,plain(),'Sleep sounds',0)
   p.playing=true
   p.startNight(session)
   clock.now=12*3600
   p.tick()
   assert.equal(p.playing,true)
-  assert.ok(Math.abs(session.light(clock.now)-session.timer.floor)<1e-12)
+  assert.equal(session.light(clock.now),1)
+  assert.equal(p.mixer.nightChain.fade.gain.events.some(e=>e[0]==='setValueCurveAtTime'),false)
 })
 
 test('Wind down drops one voice at a time, slows, then fades the notes to the pad or Air',()=>{
@@ -346,21 +348,20 @@ test('Wind down in a Conversation or a Harmonograph rests canons or pens one at 
   }
 })
 
-test('the Night scenes are slower, sparser and gentler, and Sleep sounds keeps a volume ceiling',()=>{
+test('the Night scenes are slower, sparser and gentler, and keep the volume',()=>{
   for(const scene of [plain(),tidalLoom,discoveryV3(40,55),presets.find(s=>s.ensemble)]){
     const day=readFeel(scene)
-    for(const preset of nightPresets){
+    for(const preset of gentlePresets){
+      assert.equal(nightDefaults(preset,scene).volume,scene.volume)
       const options={...nightDefaults(preset,scene),volume:100}
       const s=nightSession(options,0).derive(scene,0),feel=readFeel(s)
       assert.ok(feel.pace<=day.pace+.6,preset+' never faster')
       assert.ok(feel.density<=day.density+.6,preset+' never fuller')
       assert.equal(s.resonance,0)
       assert.ok(s.glow<=35&&s.trail<=45)
-      assert.equal(s.volume,nightVolumeCeiling[preset])
-      if(preset!=='Screen saver')assert.ok(s.attack>=80&&(s.tone??5500)<4000,preset)
+      assert.equal(s.volume,100)
+      assert.ok(s.attack>=80&&(s.tone??5500)<4000,preset)
     }
-    assert.ok(nightDefaults('Sleep sounds',{...scene,volume:100}).volume<=nightVolumeCeiling['Sleep sounds'])
-    assert.ok(nightVolumeCeiling['Sleep sounds']<nightVolumeCeiling['Wind down'])
   }
 })
 
@@ -395,7 +396,7 @@ test('notes from different shape layers that land together share one strum, low 
   const {duplicateArt,artLayers}=await import('../src/engine/art.ts')
   const base=plain({count:4})
   const layered={...base,stack:[...artLayers(base),{...duplicateArt(base,artLayers(base)[0]),id:1}]}
-  const {p,m,session,clock}=await night(t,layered,'Screen saver',0)
+  const {p,m,session,clock}=await night(t,layered,'Wind down',45)
   const seen=[]
   const trigger=m.trigger.bind(m)
   m.trigger=(s,i,k,at,b,h,art)=>{seen.push({at,art:art?.id??0,i});trigger(s,i,k,at,b,h,art)}
@@ -410,9 +411,33 @@ test('notes from different shape layers that land together share one strum, low 
   // One roll: each start later than the last, the first gap at least 20 ms, all within the strum.
   for(let j=1;j<starts.length;j++)assert.ok(starts[j]>starts[j-1],starts.join(', '))
   assert.ok(starts[1]-starts[0]>=.02-1e-9)
-  assert.ok(starts.at(-1)-starts[0]<=nightSounds['Screen saver'].strum+1e-9)
+  assert.ok(starts.at(-1)-starts[0]<=nightSounds['Wind down'].strum+1e-9)
   // Low to high across both layers.
   const pitches=[...m.strikes.values()].map(g=>Math.min(...g.map(o=>o.frequency.value)))
   const order=[...m.strikes.values()].map((g,j)=>[Math.min(...g.map(o=>o.started)),pitches[j]]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])
   for(let j=1;j<order.length;j++)assert.ok(order[j]>=order[j-1]-1e-9,order.join(', '))
+})
+
+test('Screen saver plays the very same scene at the same volume, with no night sound',async t=>{
+  for(const minutes of [0,30]){
+    const {clock,p,m,session}=await night(t,tidalLoom,'Screen saver',minutes)
+    const level=m.makeup.gain.events.length
+    p.playing=true
+    p.startNight(session)
+    clock.now=.05
+    p.tick()
+    assert.equal(p.played,tidalLoom)
+    assert.equal(m.night,undefined,'no gentle profile')
+    assert.equal(m.makeup.gain.events.length,level,'the output level is not touched')
+    assert.equal(session.picture.flash,1)
+    if(!minutes){assert.equal(m.nightChain,undefined,'nothing joins the signal');continue}
+    // With a timer only the last minutes fade; the low-pass stays silent.
+    const n=m.nightChain
+    assert.equal(n.wet.gain.events.some(e=>e[0]==='setTargetAtTime'&&e[1]!==0),false)
+    const curve=n.fade.gain.events.find(e=>e[0]==='setValueCurveAtTime')
+    assert.deepEqual([nano(curve[2]),nano(curve[2]+curve[3])],[session.timer.fadeStart,session.timer.end])
+    clock.now=session.timer.end
+    p.tick()
+    assert.equal(p.playing,false)
+  }
 })

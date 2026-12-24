@@ -127,13 +127,13 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     flash=night?.picture.flash??1
     // Frame times feed Auto, except under Night's own lower frame rate.
     if(!fixed&&stamp!==undefined){
-      detail=governor.feed(night||stamped<0?0:stamp-stamped)
+      detail=governor.feed(night&&night.picture.fps<60||stamped<0?0:stamp-stamped)
       stamped=stamp
     }
     fit()
     if(!w||!h)return
     c.globalAlpha=1;c.globalCompositeOperation='source-over'
-    const s=shown(),bpm=playbackBpm(s),b=player.beat(),R=Math.min(w,h)*.436
+    const s=shown(),bpm=playbackBpm(s),b=fixed||!player.heardBeat?player.beat():player.heardBeat(),R=Math.min(w,h)*.436
     // A Conversation counts down to its release, and counts the notes said.
     const talk=s.conversation?talkNow(s,b):undefined
     // A Harmonograph counts down to its next swing, and counts the drawings.

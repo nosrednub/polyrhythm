@@ -741,6 +741,25 @@ test('phone: Night opens from the tools, reveals its controls on the first tap, 
   await button('Pause').tap()
   await transportVisible(page,'after Night')
 })
+// The user's phone slept in the car: its sound stops with its screen, so playing keeps it on.
+test('phone: the screen stays on while anything plays, and may sleep once paused',async t=>{
+  const {page,button}=await studio(t,'phone','Low Tide')
+  await page.evaluate(()=>{
+    window.locks=[];window.refuse=true
+    Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async type=>{
+      if(window.refuse){window.refuse=false;throw new DOMException('low battery','NotAllowedError')}
+      const s={type,released:false,addEventListener(){},release:async()=>{s.released=true}}
+      window.locks.push(s);return s}}})
+  })
+  await button('Play').tap()
+  await button('Pause').waitFor()
+  await page.waitForFunction(()=>!window.refuse)
+  // Refused once: the next tap asks again.
+  await page.locator('h1').first().tap()
+  await page.waitForFunction(()=>window.locks.length===1&&!window.locks[0].released)
+  await button('Pause').tap()
+  await page.waitForFunction(()=>window.locks[0].released)
+})
 // Records presses, keys and clicks, so a failed Undo says whether its click arrived and what came before it.
 function watchTaps(){
   window.taps=[]

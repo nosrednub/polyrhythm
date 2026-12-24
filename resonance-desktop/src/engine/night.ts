@@ -21,38 +21,31 @@ export interface NightSound {
   lowpass:number
   lowpassEnd?:number
 }
-export const nightSounds:Record<NightPreset,NightSound>={
-  'Screen saver':{attack:80,ceiling:96,strum:.12,cap:10,lowpass:4000},
+// Screen saver has none: it plays the scene as it is.
+export const nightSounds:Partial<Record<NightPreset,NightSound>>={
   'Wind down':{attack:100,ceiling:91,strum:.16,cap:6,lowpass:3500,lowpassEnd:1600},
   'Sleep sounds':{attack:140,ceiling:86,strum:.2,cap:4,lowpass:3000},
 }
 // The joint fade of picture and sound at the end of the timer, in minutes.
 export const nightFadeMinutes:Record<NightPreset,number>={'Screen saver':5,'Wind down':10,'Sleep sounds':20}
-// Timer choices in minutes; 0 is "All night (quiet)" (Screen saver and Sleep sounds only).
+// Timer choices in minutes; 0 is "All night" (Screen saver and Sleep sounds only).
 export const nightMinutes=[15,30,45,60,90,0] as const
 export function nightTimerChoices(preset:NightPreset){return nightMinutes.filter(m=>m||preset!=='Wind down')}
-// Level that "All night (quiet)" settles at after its fade (about -8 dB), and keeps.
-export const nightQuietFloor=.4
 
 // A timer on the audio clock. floor 0: the level reaches silence at `end` and playback stops.
-// floor > 0: the level settles at `floor` at `end` and playback continues.
+// floor 1 (All night): the level never moves and playback continues.
 export interface NightTimer {start:number;fadeStart:number;end:number;floor:number}
 export function nightTimer(preset:NightPreset,minutes:number,start:number):NightTimer{
-  if(!minutes){
-    const fade=nightFadeMinutes[preset]*60
-    return {start,fadeStart:start,end:start+fade,floor:nightQuietFloor}
-  }
+  if(!minutes)return {start,fadeStart:start,end:start,floor:1}
   const total=minutes*60,fade=Math.min(nightFadeMinutes[preset]*60,total/2)
   return {start,fadeStart:start+total-fade,end:start+total,floor:0}
 }
-// Level of picture and sound at audio time t: 1 until the fade, then down to the floor.
-// To silence: a cubic (about -18 dB half-way, -60 dB at 90 %), so the last minutes are
-// barely there rather than a cliff. To the quiet floor: a raised cosine.
+// Level of picture and sound at audio time t: 1 until the fade, then a cubic to silence (about
+// -18 dB half-way, -60 dB at 90 %), so the last minutes are barely there rather than a cliff.
 export function nightLevel(timer:NightTimer,t:number){
   if(t<=timer.fadeStart)return 1
   if(t>=timer.end)return timer.floor
-  const u=(t-timer.fadeStart)/(timer.end-timer.fadeStart)
-  return timer.floor?timer.floor+(1-timer.floor)*(.5+.5*Math.cos(Math.PI*u)):(1-u)**3
+  return (1-(t-timer.fadeStart)/(timer.end-timer.fadeStart))**3
 }
 // The same curve sampled for AudioParam.setValueCurveAtTime over [from, end].
 export function nightCurve(timer:NightTimer,from=timer.fadeStart,points=1025){
@@ -120,7 +113,7 @@ export interface NightPicture {flash:number;fps:number;black:boolean}
 // audio time t (slower, sparser, quieter); `stage` changes whenever that result would.
 export interface NightSession {
   preset:NightPreset
-  sound:NightSound
+  sound?:NightSound
   timer:NightTimer
   picture:NightPicture
   derive(s:Score,t:number):Score

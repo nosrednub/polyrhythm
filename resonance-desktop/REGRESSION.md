@@ -751,3 +751,14 @@ Asked by the user: the randomizer repeated notes in an arpeggio, and five or six
 
 - **Changed: the Orrery's woven lines on phones and fine screens** are hairlines, each as bright as its old, wider line. Curves where many lines cross now show, as they already did on plain screens, in Clean output and in video, which draw exactly as before. Every line is still drawn. Lines that lie on top of each other add up, so a figure traced several times is brighter there. No setting or scene changes. A wider stroke outlines every crossing of thousands of lines, which cost Venus Rose most of its slowest frames.
 - **Strike-point controls and group parts load on first use** (`Markers.tsx`: Points per turn, Points per lap, View rhythm's dial and the Note trigger notes; `GroupLayers.tsx`), as Custom points did. They arrive at idle with the other panels, and offline.
+
+## Screen saver, volume and the screen (2026-12-23)
+
+Asked by the user, who listens on a phone in the car.
+
+- **Changed: Screen saver** plays the very same scene: no slower pace, warmer tone, softer picture, night sound or lower volume. Brightness starts at 100 % (it was 30 %) and Warm colours still works. The softer version it had is gone; Wind down and Sleep sounds keep theirs.
+- **Changed: volume in Night.** Every preset starts at the listener's Master volume and its slider reaches 100. The ceilings (70 and 35), the quieter Night output curve and "All night (quiet)", which settled at 40 %, are gone. A timer still ends in its fade.
+- **Changed: a phone or tablet stays awake while it plays.** Before, only Night asked for that.
+- **Changed: the stage runs behind the audio clock** by the output delay the browser reports, plus Sound delay. Recordings do not. On phones strikes are scheduled 0.3 s ahead (it was 0.12).
+- The stage's slow hue shift in Night is gone (it cost a filter over the canvas every frame); the slow drift stays.
+- Saved scenes are unaffected.
