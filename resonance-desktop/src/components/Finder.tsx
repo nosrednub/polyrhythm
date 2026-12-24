@@ -6,6 +6,7 @@ import {artLayers} from '../engine/art.ts'
 import {settled,useModule} from '../lazy.ts'
 import {loadFinder} from '../parts.tsx'
 import type {Entry} from './ToolFinder.tsx'
+import {unfold} from './Fold.tsx'
 
 export function ToolFinder({score,master,editTab,inform,showScene,showTools,showStage,wanted}:{score:Score;master:Score;editTab:(tab:string)=>void
   inform:(message:string,place?:'scene'|'tools'|'header')=>void;showScene?:()=>void
@@ -163,8 +164,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
       }
       inform(message?entry.name+' · '+message:'',phone&&(library||other)?'scene':undefined)
       if(!target)return
-      const details=target.closest('details')
-      if(details)details.open=true
+      unfold(target)
       const block=target.matches('button,summary')?target:target.closest<HTMLElement>('label,.dial,.row')??target
       const control=block.querySelector<HTMLElement>('select,input,button,[role=slider]')??target
       control.focus({preventScroll:true})

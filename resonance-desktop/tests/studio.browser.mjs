@@ -20,6 +20,7 @@ import {readSound,soundRef} from '../src/engine/sounds.ts'
 import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
 import {stress} from './stress.mjs'
+import {folded,openFolds} from './folds.mjs'
 import {Player} from '../src/engine/audio.ts'
 import {detailCaps} from '../src/visualizers/detail.ts'
 import {Lens,lensFit,motionPose} from '../src/visualizers/lens.ts'
@@ -53,6 +54,7 @@ async function studio(t,scene='Sixfold',init){
     assert.deepEqual(errors,[])
     assert.ok(!(heap>heapCeiling),'renderer JS heap '+Math.round(heap)+' MB at the end of the test')
   })
+  await openFolds(page)
   if(init)await page.addInitScript(init)
   await stress(page)
   await page.goto(server.resolvedUrls.local[0])
@@ -408,7 +410,7 @@ test('View rhythm dials on Orbits, Ripples, Cascade and Lissajous move the strik
 })
 test('every individual view, five trigger choices, typed rhythms and instrument menus are reachable',async t=>{
   const {page,click,field,score}=await studio(t,'Still Water')
-  await page.locator('summary').filter({hasText:'Rhythm'}).click()
+  await page.locator('summary').filter({hasText:/^Rhythm/}).click()
   await page.getByLabel('Turns pattern',{exact:true}).fill('5 7 11')
   await click('Apply rhythm')
   assert.deepEqual((await score()).layers.slice(0,3).map(l=>l.turns),[5,7,11])
@@ -884,7 +886,7 @@ test('Copies part: turn it on, set the reunion, save it, and turn it off again',
 // One scene for each arrangement, each its own test, so the parts (shard.mjs) share the sweep.
 for(const scene of ['Still Water','Sixfold','Between the Words','Pendulum Garden','Ground in G Minor'])
 test('Find a tool opens every entry or explains its prerequisite · '+scene,async t=>{
-  const {page,score}=await studio(t,scene),before=await score(),documented=documentedNames(),problems=[]
+  const {page,score}=await studio(t,scene,folded),before=await score(),documented=documentedNames(),problems=[]
   // Buttons in the header, scene rail and transport must be in the registry too.
   for(const name of await pageButtons(page))if(!documented.has(name))problems.push('desktop '+scene+' · button "'+name+'" is not in docs/FEATURES.md. '+
     'Add "'+name+'" to its feature: a Find a tool entry in ToolFinder.tsx and the "- find:" line (preferred), or a "- controls:" line; and a Help tip in Help.tsx.')
@@ -2362,7 +2364,7 @@ test('New scene: Escape cancels as Cancel does and Forward returns to it, but Es
   await page.waitForFunction(name=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name===name,made.name)
 })
 test('Jump to scrolls each section of the long tabs into view and says what each tab edits',async t=>{
-  const {page,click,preset,menu}=await studio(t,'Still Water')
+  const {page,click,preset,menu}=await studio(t,'Still Water',folded)
   const row=page.getByRole('group',{name:'Jump to',exact:true})
   const line=page.locator('.editScope .crumbs')
   // The Editing line says what the tab edits: the shape, then the whole scene or the arrangement.
@@ -2384,9 +2386,9 @@ test('Jump to scrolls each section of the long tabs into view and says what each
     }
   }
   await check('Music',['whole scene'],['Instruments','Key & scale','Chords','Bass & pad','Melody'])
-  await check('Mix',['whole scene'],['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
+  await check('Mix',['whole scene'],['Balance','Room for notes','Effect levels','Space & depth','MIDI'])
   await check('Rhythm',['Individual voices'],['Voices','Strike points','Cycle & tempo','Over time','Variation'])
-  await check('Parts',[],['Voice','Sound','Pitch','Steps','Timing'])
+  await check('Parts',[],['Voice','Sound','Pitch','Timing','Steps'])
   await check('Visuals',['Individual voices'],['Views','Camera & depth','Movement','Color & light','Pitch & cues'])
   await click('Music')
   await click('On')
@@ -2402,11 +2404,36 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   await check('Visuals',['Shape 2','Repeating groups'],['Path & motion','Camera & depth','Movement','Color & light','Pitch & cues'])
   // The copy is picked: Music and Mix name it and Mix opens with its own mix; Whole scene goes back.
   await check('Music',['Shape 2'],['Instruments','Key & scale','Chords','Bass & pad','Melody'])
-  await check('Mix',['Shape 2'],['Shape mix','Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
+  await check('Mix',['Shape 2'],['Shape mix','Balance','Room for notes','Effect levels','Space & depth','MIDI'])
   await click('Whole scene')
   await check('Music',['whole scene'],['Instruments','Key & scale','Chords','Bass & pad','Melody'])
   await menu('Chord sound').selectOption('Notes only')
   assert.equal(await row.getByRole('button',{name:'Jump to Bass & pad',exact:true}).count(),0)
+})
+test('A fold stays as you leave it, also after a reload; one that Find a tool or Jump to opens is not remembered',async t=>{
+  const {page,click}=await studio(t,'Still Water',folded)
+  await click('Mix')
+  const fold=page.locator('.fold').filter({hasText:'More levels'}),air=page.getByRole('slider',{name:'Air',exact:true})
+  const kept=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.folds.v1')))
+  assert.equal(await air.isVisible(),false,'closed for someone new')
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill('Air')
+  await search.press('Enter')
+  await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Air')
+  assert.equal(await air.isVisible(),true)
+  assert.deepEqual(await kept(),[])
+  await click('Music')
+  await click('Mix')
+  assert.equal(await air.isVisible(),false)
+  await click('Jump to Space & depth')
+  assert.equal(await page.getByRole('slider',{name:'Shimmer',exact:true}).isVisible(),true)
+  assert.deepEqual(await kept(),[])
+  await fold.locator('summary').click()
+  assert.deepEqual(await kept(),['More levels'])
+  await page.reload()
+  await air.waitFor()
+  await fold.locator('summary').click()
+  assert.deepEqual(await kept(),[])
 })
 test('Find a tool opens the saving tools in the scene rail without changing the scene',async t=>{
   const {page,score}=await studio(t,'Sixfold')
@@ -2867,14 +2894,14 @@ test('Orbital voices reaches 88 on a computer: raising it grows the scene, lower
   assert.equal((await score()).layers.length,60)
   // The turns pattern takes up to 88 numbers and grows the scene the same way.
   const pattern=page.getByLabel('Turns pattern',{exact:true})
-  await page.locator('summary').filter({hasText:'Rhythm'}).click()
+  await page.locator('summary').filter({hasText:/^Rhythm/}).click()
   await pattern.fill(Array.from({length:70},(_,i)=>i+5).join(' '))
   await click('Apply rhythm')
   const applied=await score()
   assert.equal(applied.count,70);assert.equal(applied.layers.length,70)
   assert.equal(applied.layers[69].turns,74)
   // Applying remounts the editor closed.
-  await page.locator('summary').filter({hasText:'Rhythm'}).click()
+  await page.locator('summary').filter({hasText:/^Rhythm/}).click()
   await pattern.fill(Array.from({length:89},(_,i)=>i+5).join(' '))
   assert.equal(await page.getByRole('button',{name:'Apply rhythm',exact:true}).isDisabled(),true)
   // Add stays available up to 88.

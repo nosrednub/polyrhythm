@@ -14,6 +14,7 @@ import {fresh,alignClock,alignMarks,stepAlignment} from '../src/engine/rhythm.ts
 import {latestVersion} from '../src/engine/share.ts'
 import {sweepFinder,documentedDisabled,findNote} from './feature-registry.mjs'
 import {stress} from './stress.mjs'
+import {folded,openFolds} from './folds.mjs'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
@@ -39,6 +40,7 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
     if(end&&!end.touch)errors.push('touch emulation dropped during the test · '+JSON.stringify(end))
     await context.close();assert.deepEqual(errors,[])
   })
+  await openFolds(page)
   if(init)await page.addInitScript(init)
   await page.exposeFunction('touchLost',()=>holdTouch(context,page).catch(()=>{}))
   await page.addInitScript(watchPointer)
@@ -228,7 +230,7 @@ test('phone: Pitch layout and Melody shape are reachable and saved',async t=>{
   assert.equal((await score()).pitchLayout,'Voice order')
 })
 test('phone: Jump to is one line that scrolls sideways, and each link brings its section into view',async t=>{
-  const {page,panel,button}=await studio(t,'phone','Sixfold')
+  const {page,panel,button}=await studio(t,'phone','Sixfold',undefined,folded)
   await panel('Music')
   const row=page.getByRole('group',{name:'Jump to',exact:true})
   assert.ok((await row.boundingBox()).height<60,'one line')
@@ -510,7 +512,7 @@ test('find a tool with the on-screen keyboard opens the right panel',async t=>{
 // One scene for each arrangement, each its own test, so the parts (shard.mjs) share the sweep.
 for(const scene of ['Still Water','Sixfold','Between the Words','Pendulum Garden','Ground in G Minor'])
 test('phone: Find a tool opens every entry or explains its prerequisite · '+scene,async t=>{
-  const {page,score}=await studio(t,'phone',scene),before=await score()
+  const {page,score}=await studio(t,'phone',scene,undefined,folded),before=await score()
   const problems=await sweepFinder(page,{place:'in the Scene panel',disabled:documentedDisabled(),where:'phone '+scene})
   assert.deepEqual(await score(),before,'Find a tool changed '+scene)
   if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))

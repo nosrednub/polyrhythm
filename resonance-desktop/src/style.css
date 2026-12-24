@@ -90,6 +90,10 @@ button:disabled{opacity:.45;cursor:default}
 input[type=text]{display:block;padding:10px 12px;width:100%;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:#182232;color:inherit;font:inherit}
 details{border:1px solid var(--line);padding:12px;border-radius:12px;margin:16px 0;background:#ffffff02}
 summary{color:var(--mint);cursor:pointer;font-size:13px}
+/* A tab's less used settings (Fold.tsx): the name, then what is inside. */
+.fold>summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold>summary small{margin-left:8px;color:var(--dim);font-size:12px;letter-spacing:0;text-transform:none;font-weight:400}
+.fold>:nth-child(2){margin-top:14px}
 .zen{background:#070d18}
 /* Zen's way back (ZenBar.tsx). Only its buttons take a press, and the pill's only while it shows. */
 .zenBar{position:fixed;inset:0;z-index:3;pointer-events:none;touch-action:none}

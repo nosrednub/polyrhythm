@@ -8,6 +8,7 @@ import {customSeconds} from '../engine/library.ts'
 import {RhythmEditor} from './RhythmEditor.tsx'
 import {Dial,OwnMark,type Own} from './Dial.tsx'
 import {Pattern} from './Pattern.tsx'
+import {Fold} from './Fold.tsx'
 import {editLayers,addBass,type Edit} from '../engine/layers.ts'
 import {cycleBeats,figureStart,maxTurns,turns,rate,freeRunning,startPlan,armsReturn} from '../engine/rhythm.ts'
 import {useEffect,useState} from 'react'
@@ -174,9 +175,9 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
   // Each tab's sections in the order they appear.
   const jumps:Record<string,string[]>={
     Music:['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...pens?['Harmonograph sound']:[],...piecing?['Piece sound']:[],...bass||!grouped&&!special?['Bass & pad']:[],'Melody'],
-    Mix:[...sh?['Shape mix']:[],'Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'],
+    Mix:[...sh?['Shape mix']:[],'Balance','Room for notes','Effect levels','Space & depth','MIDI'],
     Rhythm:talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:piecing?['The piece','Your recording','Variations']:grouped?['Strike points',...stacked?[]:['Over time']]:['Voices','Strike points','Cycle & tempo',...stacked?[]:['Over time'],'Variation'],
-    Parts:talking?['Conversation parts']:pens?['Pens']:piecing?['Piece parts']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing'],
+    Parts:talking?['Conversation parts']:pens?['Pens']:piecing?['Piece parts']:grouped?[]:['Voice','Sound','Pitch','Timing','Steps'],
     Visuals:[...talking?['Conversation view']:pens?['Harmonograph view']:piecing?['Piece drawing']:[grouped?'Path & motion':'Views','Camera & depth'],'Movement','Color & light','Pitch & cues']}
   return <>
     {jumps[tab]&&<Jump sections={jumps[tab]}/>}
@@ -260,7 +261,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
           </button>)}</div>
       </details>
       {unfolding}
-      <hr/><strong {...section('Variation')}>Timing & variation</strong>
+      <Fold name="More rhythm" holds="Quantize, Swing, Chaos" at="Variation">
       <label>Quantize to beat<Hint name="Quantize to beat"/><select value={s.grid??0} onChange={e=>change({grid:+e.target.value})}>
         <option value={0}>Off</option>
         {[2,3,4,5,7,8,11,16].map(n=><option key={n} value={1/n}>1/{n} beat</option>)}
@@ -271,6 +272,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         :'Each strike snaps to the grid, then swing delays alternate strikes. Motion follows the notes. Full reunions stay exact on the cycle boundary.'}</p>}
       <div className="dials">{dial('chaos','Chaos',0)}</div>
       {shaped&&<p>Melody shape is {s.melodyShape} (Music): Chaos only varies loudness.</p>}
+      </Fold>
     </>}
     {tab==='Mix'&&<>
       {sh&&<>
@@ -298,31 +300,30 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         {dial('ambienceLevel','Ambience',clearMix.ambienceLevel)}
         {dial('effectsLevel','Effects',clearMix.effectsLevel)}
         {main&&<Dial label="Shape level" value={main.level} min={0} max={150} unit="%" set={main.set}/>}
-      </div>
-      <p>Ambience controls bass, chord pad and Air. Effects controls the reverb, echo, chorus, reflections and shimmer returns.{main&&(stacked?' Shape level is '+stacked+'’s own fader.':' Shape level is this shape’s fader, for when you add another.')}</p>
-      <hr/><strong {...section('Body & bloom')}>Resonance{whole}</strong>
-      <div className="dials">{dial('resonance','Resonance',0)}</div>
-      <p>Adds low body under each note, low strings in the key that ring in sympathy, and a deep bloom when many notes land together. It also softens ducking and limiting. 0% is the original sound.</p>
-      <hr/><strong {...section('Room for notes')}>Make room for each note{whole}</strong>
-      <div className="dials">
-        {dial('duckDepth','Ducking',clearMix.duckDepth,0,15,' dB',1,!s.progression?.length)}
-        {dial('duckRecovery','Recovery',clearMix.duckRecovery,100,2500,' ms',25,!s.progression?.length)}
-      </div>
-      <p>{s.progression?.length?'Each strike briefly lowers the ambience. Set Ducking to 0 dB to keep the background steady.':'Ducking works with Chord progression on. Turn it on in Music to make room for each note. Air stays steady without it.'}</p>
-      <hr/><strong {...section('Background')}>Background levels{whole}</strong>
-      <div className="dials">{dial('air','Air',0)}
+        {dial('resonance','Resonance',0)}{dial('space','Reverb',46)}
         {!!s.progression?.length&&s.ensemble?.texture!=='Notes only'&&<>{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}</>}
       </div>
       {!s.progression?.length?<p>Enable Chord progression in Music to hear the sustained bass and pad.</p>:
         s.ensemble?.texture==='Notes only'&&<p>Choose a chord sound in Music to hear bass and pad.</p>}
-      <hr/><strong {...section('Effect levels')}>Effects levels{whole}</strong>
-      <div className="dials">{dial('space','Reverb',46)}{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}
+      <p>Ambience controls bass, chord pad and Air. Effects controls the reverb, echo, chorus, reflections and shimmer returns.{main&&(stacked?' Shape level is '+stacked+'’s own fader.':' Shape level is this shape’s fader, for when you add another.')}</p>
+      <Fold name="More levels" holds="Ducking, Recovery, Air" at="Room for notes">
+      <div className="dials">
+        {dial('duckDepth','Ducking',clearMix.duckDepth,0,15,' dB',1,!s.progression?.length)}
+        {dial('duckRecovery','Recovery',clearMix.duckRecovery,100,2500,' ms',25,!s.progression?.length)}
+        {dial('air','Air',0)}
+      </div>
+      <p>{s.progression?.length?'Each strike briefly lowers the ambience. Set Ducking to 0 dB to keep the background steady.':'Ducking works with Chord progression on. Turn it on in Music to make room for each note. Air stays steady without it.'}</p>
+      </Fold>
+      <Fold name="Echo & space" holds="Delay, Chorus, Reflections, Shimmer">
+      <strong {...section('Effect levels')}>Effects levels{whole}</strong>
+      <div className="dials">{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}
         {dial('echoTime','Echo time',375,50,1600,' ms',5)}{dial('tone','Wet filter',5500,300,10000,' Hz',50)}</div>
       <hr/><strong {...section('Space & depth')}>Space & depth{whole}</strong>
       <div className="dials">{dial('chorus','Chorus',0)}
         <Dial label="Chorus rate" value={s.chorusRate??.25} min={.05} max={1} step={.05} unit=" Hz" format={v=>v.toFixed(2)} set={v=>change({chorusRate:Math.round(v*100)/100})}/>
         {dial('reflections','Reflections',0)}{dial('roomSize','Room size',100,50,150)}{dial('shimmer','Shimmer',0)}</div>
       <p>Chorus adds slow, slightly detuned copies of the notes, panned apart, for width. Reflections adds the first echoes of a room before the reverb; Room size spaces them. Shimmer adds a soft halo an octave and a twelfth above each note, heard only in the reverb, so it needs Reverb above 0. All three return through Effects. 0% is the original sound.</p>
+      </Fold>
       <p>Drag up or down to adjust. Save as preset keeps your mix with this scene.</p>
     </>}
     {tab==='Music'&&<>
@@ -338,20 +339,22 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         <div className="row"><button className="resetOwn" disabled={!owned(['sound','overlay'])&&!sh.art.transpose} onClick={()=>sh.reset(['sound','overlay'],['transpose'])}>Reset sound to scene</button></div>
       </>}
       <p className="instrumentUse">{instrumentUseText(sh?.content??s)}</p>
-      <SoundsOverview score={s} change={change} picked={sh?.art.id??0}/>
+      <Fold name="All sounds" holds="Every part’s own instrument"><SoundsOverview score={s} change={change} picked={sh?.art.id??0}/></Fold>
       <SoundDesigner score={s} change={change} shape={sh}/>
       <hr/><strong {...section('Key & scale')}>Key & scale{whole}</strong>
-      <div className="pair"><label>Transpose<Hint name="Transpose"/><select value={s.transpose??0} onChange={e=>change({transpose:+e.target.value||undefined})}>
-        {[...new Set([...transposes,s.transpose??0])].sort((a,b)=>b-a).map(n=><option key={n} value={n}>{transposeName(n)}</option>)}</select></label>
-        <label>Tuning<Hint name="Tuning"/><select value={s.tuning??440} onChange={e=>change({tuning:+e.target.value===440?undefined:+e.target.value})}>
-          {tunings.map(n=><option key={n} value={n}>{'A = '+n+({440:' · standard',432:' · lower',444:' · higher'})[n]}</option>)}</select></label></div>
-      <div className="pair">{field('root','Key',keys.map((_,j)=>j),keys)}{field('octave','Base octave',[2,3,4,5])}</div>
-      {!s.piece&&<label>Octave range<Hint name="Octave range"/><select value={s.octaveRange??0} onChange={e=>change({octaveRange:(+e.target.value||undefined) as Score['octaveRange']})}>
-        {octaveRanges.map((n,i)=><option key={n} value={i}>{n}</option>)}</select></label>}
+      <div className="pair">{field('root','Key',keys.map((_,j)=>j),keys)}<label>Transpose<Hint name="Transpose"/><select value={s.transpose??0} onChange={e=>change({transpose:+e.target.value||undefined})}>
+        {[...new Set([...transposes,s.transpose??0])].sort((a,b)=>b-a).map(n=><option key={n} value={n}>{transposeName(n)}</option>)}</select></label></div>
       <label>Scale<Hint name="Scale"/><select value={s.scale} onChange={e=>{
         const scale=e.target.value
         change({scale,progression:s.progression?.map(n=>n%scales[scale].length),savedProgression:s.savedProgression?.map(n=>n%scales[scale].length)})
       }}>{Object.keys(scales).map(v=><option key={v}>{v}</option>)}</select></label>
+      <Fold name="More pitch" holds={s.piece?'Tuning, Base octave':'Tuning, Base octave, Octave range'}>
+      <div className="pair"><label>Tuning<Hint name="Tuning"/><select value={s.tuning??440} onChange={e=>change({tuning:+e.target.value===440?undefined:+e.target.value})}>
+          {tunings.map(n=><option key={n} value={n}>{'A = '+n+({440:' · standard',432:' · lower',444:' · higher'})[n]}</option>)}</select></label>
+        {field('octave','Base octave',[2,3,4,5])}</div>
+      {!s.piece&&<label>Octave range<Hint name="Octave range"/><select value={s.octaveRange??0} onChange={e=>change({octaveRange:(+e.target.value||undefined) as Score['octaveRange']})}>
+        {octaveRanges.map((n,i)=><option key={n} value={i}>{n}</option>)}</select></label>}
+      </Fold>
       <hr/><div className="row" {...section('Chords')}><strong>Chord progression{whole}<Hint name="Chord progression"/></strong>
         <button aria-pressed={!!s.progression} onClick={()=>change(s.progression
           ?{savedProgression:s.progression,progression:undefined}
@@ -384,7 +387,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       {talking&&<TalkMusic score={s} change={change}/>}
       {pens&&<PenMusic score={s} change={change}/>}
       {piecing&&<PieceMusic score={s} change={change}/>}
-      {(bass||!grouped&&!special)&&<><hr/><strong {...section('Bass & pad')}>Bass & pad{whole}</strong></>}
+      {(bass||!grouped&&!special)&&<Fold name="Bass & pad" holds={bass?'Instruments, octaves, Chord swell':'Bass voice octave'} at="Bass & pad">
       {!grouped&&!special&&<>
         <label>Bass voice octave<Hint name="Bass voice octave"/><select value={s.bassVoiceOctave??0} onChange={e=>change({bassVoiceOctave:+e.target.value||undefined})}>
           <option value={1}>Upper (+1)</option><option value={0}>Original</option><option value={-1}>Deep (−1)</option><option value={-2}>Deeper (−2)</option>
@@ -410,6 +413,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
           {s.chordSwell&&<label>Swell fade<Hint name="Swell fade"/><select value={s.swellFade??8} onChange={e=>change({swellFade:+e.target.value===8?undefined:+e.target.value})}>
             {swellFades.map((n,j)=><option key={n} value={n}>{['Short','Medium','Long'][j]+' · '+n+' s'}</option>)}</select></label>}
         </div></>}
+      </Fold>}
       <hr/><strong {...section('Melody')}>Melody & envelope{sh&&' · '+sh.title}</strong>
       {(sh?!sh.content.ensemble:!s.ensemble&&!special||s.stack?.some(v=>v.content&&!v.content.ensemble))&&<label>Melodic motion<OwnMark state={sh?.state('mode')}/><Hint name="Melodic motion"/>
         <select value={own('mode')} onChange={e=>setOwn({mode:e.target.value as Score['mode']})}>
@@ -449,7 +453,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       <label {...section('Sound')}>Part instrument<Hint name="Part instrument"/><InstrumentSelect label="Part instrument" value={l.sound} first="Inherit" inherit={s.sound} set={v=>layer({sound:v as Layer['sound']})}/></label>
       {slider('Volume',l.volume,0,100,volume=>layer({volume}))}
       {slider('Stereo pan',l.pan,-100,100,pan=>layer({pan}))}
-      <hr/><strong {...section('Pitch')}>Name & pitch</strong>
+      <Fold name="More voice" holds="Name, Role, Scale degree, Turns" at="Pitch">
       <label>Voice name<Hint name="Voice name"/><input aria-label="Voice name" type="text" maxLength={48} placeholder={'Voice '+(i+1)} value={l.name??''} onChange={e=>layer({name:e.target.value})}/></label>
       <label>Role<Hint name="Role"/><select value={l.role??'Melody'} onChange={e=>layer({role:e.target.value as Layer['role']})}>
         <option>Melody</option><option>Bass</option><option>Drum</option>
@@ -473,10 +477,6 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       {l.role==='Drum'&&<p>Drum sweeps down to the selected pitch with a short decay. Scale degree sets its tuning.</p>}
       {slider('Scale degree index',l.degree,0,11,degree=>layer({degree}),'')}
       {shaped&&l.role!=='Bass'&&l.role!=='Drum'&&<p>Melody shape ({s.melodyShape}) sets this voice’s pitch from its place among the voices. Scale degree index and Pitch shift apply with As composed.</p>}
-      <hr/><div {...section('Steps')}>
-        {s.trigger==='Custom'&&<Markers key={'markers'+i} score={s} voice={i} update={markers=>layer({markers})}/>}
-        <Pattern key={i} steps={l.steps} set={steps=>layer({steps})}/>
-      </div>
       <hr/><strong {...section('Timing')}>Voice timing</strong>
       <label>Turns per cycle <Hint name="Turns per cycle"/><span className="accentText">{(rate(s,i)*playbackBpm(s)).toFixed(2)} RPM</span>
         <input type="number" min={1} max={maxTurns(s)} key={i+'-'+turns(s,i)+'-'+cycleBeats(s)}
@@ -490,6 +490,13 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       {l.turns===undefined?<p>Automatic · one extra turn per successive orbit</p>:
         <button onClick={()=>layer({turns:undefined})}>Use automatic speed</button>}
       {l.turns && l.turns>maxTurns(s)?<p>Limited to 180 RPM for this cycle. Saved turns: {l.turns}.</p>:null}
+      {slider('Start phase',Math.min(359,Math.round(l.phase)),0,359,phase=>layer({phase}),'°')}
+      <p>Use zero phase on every voice for exact alignment.</p>
+      </Fold>
+      <div {...section('Steps')}>
+        {s.trigger==='Custom'&&<Markers key={'markers'+i} score={s} voice={i} update={markers=>layer({markers})}/>}
+        <Pattern key={i} steps={l.steps} set={steps=>layer({steps})}/>
+      </div>
       <details>
         <summary>Free timing · {freeRunning(l)?'On':'Off'}</summary>
         <label>Speed ratio<Hint name="Speed ratio"/><select value={l.multiplier??1} onChange={e=>layer({multiplier:+e.target.value})}>
@@ -506,8 +513,6 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         {slider('Humanize',l.humanize??0,0,100,humanize=>layer({humanize}),' ms')}
         <p>Shift moves each strike. Humanize adds a repeatable variation. Motion follows the notes and shared downbeats stay fixed in exact mode.</p>
       </details>
-      {slider('Start phase',Math.min(359,Math.round(l.phase)),0,359,phase=>layer({phase}),'°')}
-      <p>Use zero phase on every voice for exact alignment.</p>
     </>}
     {tab==='Visuals'&&<>
       {talking&&<TalkVisuals score={s} change={change}/>}
@@ -528,13 +533,15 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         <div className="row"><button aria-pressed={!!s.figureAhead} onClick={()=>change({figureAhead:s.figureAhead?undefined:true})}>Whole figure</button></div>
         <p>{s.figureAhead?'The whole figure shows faintly from the start, and the pen traces it.':'Turn on Whole figure to see the coming figure faintly from the start.'} {s.armSpin==='Alternate'?'Every other arm turns backwards, which folds the figure into stars and petals.':'Every arm turns the same way.'} The tip of the last arm draws the figure; it closes as the voices come home together. Trail sets how long the drawing stays bright. Only the drawing moves.</p>
       </>}
+      </>}
+      {!special&&<Fold name="More view" holds={grouped?'2D and 3D camera':'Seed spirals, Orbit flattening'} at="Camera & depth">
       {/* Seed spirals: drawing only, the Seeds view. */}
+      {!grouped&&<>
       <div className="row"><button aria-pressed={!!s.seedSpirals} onClick={()=>change({seedSpirals:s.seedSpirals?undefined:true})}>Seed spirals</button></div>
       <p>{s.view!=='Seeds'?'Seed spirals lights the spirals of the Seeds view. Choose Seeds to see it.'
         :s.seedSpirals?'Each strike lights the spiral through its seed, the bass sends a ring out from the centre, and settled seeds dim, so the newest read clearest. The whole head lights again when the voices meet.'
         :'Turn on to light the spiral through each new seed, send a ring out with each bass note, and dim settled seeds so the newest read clearest.'} Only the drawing changes.</p></>}
-      {!special&&<><hr/><strong {...section('Camera & depth')}>Camera & depth</strong></>}
-      {special?null:grouped?<>
+      {grouped?<>
         <div className="pair">
           <button aria-pressed={!s.camera} onClick={()=>change({camera:undefined})}>2D</button>
           <button aria-pressed={!!s.camera} onClick={()=>change({camera:s.camera??homeCamera})}>3D</button>
@@ -555,13 +562,15 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
           :<p>{s.trigger==='Intersection'?'Path intersections keep the orbits round, so Orbit flattening is off.':'Choose Orbits to flatten the rings with Orbit flattening.'}</p>}
         <p>A full 3D camera with tilt, turn and zoom is in Repeating groups (<ShapesPlace/>).</p>
       </>}
+      </Fold>}
       <hr/><strong {...section('Movement')}>Movement & background{sh&&' · whole scene'}</strong><MotionOptions score={s} change={change}/>
       <hr/><strong {...section('Color & light')}>Color & light{sh&&' · '+sh.title}</strong>
       {sh?<p className="shapeOwn">{sh.title} looks like the scene unless it keeps its own: a gold dot <OwnMark state="own"/> marks an own setting, and Reset look to scene gives back all of them, with Pitch layout, Copies share rings and Cue lead further down. Its view, path, camera and strike points are always its own.</p>:followed}
       {field('palette','Palette',Object.keys(palettes))}
       <div className="dials">{ownDial('trail','Trail',65)}{ownDial('glow','Bloom',72)}{ownDial('links','Links',20)}</div>
-      <div className="row"><span><button aria-pressed={!!s.chains} onClick={()=>change({chains:s.chains?undefined:true})}>Chains</button><OwnMark state={sh?.state('chains')}/></span>
-        {sh&&<button className="resetOwn" disabled={!owned(shapeLook)} onClick={()=>sh.reset(shapeLook)}>Reset look to scene</button>}</div>
+      {sh&&<div className="row"><button className="resetOwn" disabled={!owned(shapeLook)} onClick={()=>sh.reset(shapeLook)}>Reset look to scene</button></div>}
+      <Fold name="More light" holds="Chains, Star field, Bass currents, Detail">
+      <div className="row"><span><button aria-pressed={!!s.chains} onClick={()=>change({chains:s.chains?undefined:true})}>Chains</button><OwnMark state={sh?.state('chains')}/></span></div>
       <p>{talking?'Chains joins the last dozen notes in the order they were said. Links sets how bright the lattice path is.':piecing?'Trail and Chains are not used by a piece. Bloom lights each note as it sounds.':pens?'Chains joins the pen tips, inner to outer. Links joins two pens when they strike together. Trail keeps the strike rings longer and Bloom lights the pen tips.':grouped?'Chains shows each group’s strand, the line Links draws, even with Links at zero.':s.view==='Plate'?'Chains threads each voice group’s wheels round the plate, low notes to high. On Plate the sand joins the voices, so Links draws nothing.':'Chains threads each voice group on one thin line, low notes to high.'}</p>
       {sh&&<><hr/><strong>Background · whole scene</strong></>}
       {slider('Star field',s.stars??100,0,100,stars=>change({stars}))}
@@ -570,7 +579,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         {detailModes.map(m=><option key={m}>{m}</option>)}
       </select></label>
       <p>How much the stage draws, on this device. Auto draws less while the picture can't keep up and more again when it can. Light draws fewer currents, stars, reflections and threads, dims older seeds sooner and draws the Harmonograph's lines with fewer points.</p>
-      <hr/><strong {...section('Pitch & cues')}>Pitch layout & cues</strong>
+      </Fold>
+      <Fold name="Pitch & cues" holds="Pitch layout, Cue lead" at="Pitch & cues">
       {!special&&<div className="row"><button onClick={()=>{setTab('Rhythm');void reveal('Strike points')}}>Strike points are in Rhythm ›</button></div>}
       {talking?<p>The cloud of the next note’s possible pitches appears Cue lead seconds before it sounds, each as bright as it is likely. Pitch layout puts low candidates nearer the iris (Low inside) or further out (High inside).</p>
       :piecing?<p>The notes still to come in this turn wait faintly ahead of the hand. Pitch layout draws low notes inside (Low inside) or outside (High inside) on the Score wheel.</p>
@@ -582,6 +592,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       {!grouped&&!special&&sharedRings}
       {slider('Cue lead',s.cueSeconds??2,0,6,cueSeconds=>change({cueSeconds}),' s',.5,sh?.state('cueSeconds'))}
       <p>{special?'':grouped?s.camera?'Drag the 3D stage to rotate it. ':'':'Click a point to audition its voice. '}Use Zen for an unobstructed view.</p>
+      </Fold>
     </>}
   </>
 }

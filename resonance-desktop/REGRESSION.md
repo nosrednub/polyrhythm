@@ -769,9 +769,9 @@ Asked "Remove the second copies, and keep one home for each?", the user answered
 
 | Goes | Setting | Home |
 | --- | --- | --- |
-| Reverb, Delay and Feedback in Music | `space`, `delay`, `feedback` | Mix, Effect levels |
-| Echo time and Wet filter move out of Music | `echoTime`, `tone` | Mix, Effect levels |
-| Bass root and Chord pad in Music | `bass`, `pad` | Mix, Background |
+| Reverb, Delay and Feedback in Music | `space`, `delay`, `feedback` | Mix: Reverb in Mix balance, Delay and Feedback in Echo & space |
+| Echo time and Wet filter move out of Music | `echoTime`, `tone` | Mix, Echo & space |
+| Bass root and Chord pad in Music | `bass`, `pad` | Mix, Mix balance |
 | Sustained bass and Sustained pad under Every sound in this scene | `bassSound`, `padSound` | Music, Bass instrument and Pad instrument |
 | What the tab edits, before the Jump to links | none | The Editing line, which now names the arrangement too |
 | The line of keys under every tab | none | Help on Find a tool, and the Guide's last step |
@@ -784,3 +784,12 @@ Asked "Remove the second copies, and keep one home for each?", the user answered
 | Add as layer in Shuffle options | none | Layers, Add shape, Shuffled shape |
 
 - **What Harmony reaches.** With a shape picked it is that shape's own, as Rhythm's was. With the main layer picked, or in a scene of one shape, it is the scene's, as Music's was: shapes that keep no Harmony of their own follow it. Rhythm's copy, with the main layer picked, used to leave them behind. Music's copy always wrote to the scene, even with a shape picked. The home shows with chords off too.
+
+## Shorter tabs (2026-12-23)
+
+Asked for "easier ways to help the user manage the settings in this application without so much scrolling or sprawl... I don't want to lose features". Steps 6 and 7 of the panels plan. Nothing is removed: controls keep their names, settings and tabs.
+
+- The less used settings of Rhythm, Parts, Music, Mix and Visuals are inside folds (FOLDS in FEATURES.md), closed until opened. Find a tool and Jump to open them.
+- Order within a tab: Resonance, Reverb, Bass root and Chord pad stand with the Mix balance dials; Key is beside Transpose; Start phase is with Turns per cycle.
+- Feel shows three dials a row. The sentence under each dial and under Mood was the same as its "?" tip, which keeps it.
+- Browser tests start with the folds open (`tests/folds.mjs`), except the Find a tool sweeps, Jump to and the test of the folds.

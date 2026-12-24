@@ -109,6 +109,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Find a tool shows a hidden side panel to open its control, in Individual voices and Repeating groups
 - test: mobile.browser.mjs :: phone: the side panel tabs are hidden and a stored hidden panel changes nothing
 
+### FOLDS · Less used settings, folded
+- where: desktop and phone: Rhythm, Parts, Music, Mix and Visuals
+- does: The settings used most stand first in each tab; the rest are under lines named for them, with what is inside beside the name: More rhythm (Quantize, Swing, Chaos; in Repeating groups Copies part, Restore drift, Lock speeds), More voice (name, role, scale degree, turns), More pitch, Bass & pad and All sounds (Music), More levels and Echo & space (Mix), More view, More light and Pitch & cues (Visuals). Closed at first, then as you leave them, in this browser (`resonance.folds.v1`, never in the scene). Find a tool and Jump to open the fold a control is in, and that is not remembered.
+- test: studio.browser.mjs :: A fold stays as you leave it, also after a reload; one that Find a tool or Jump to opens is not remembered
+
 ### TAB-MAP · Jump to row and tab scope
 - where: desktop: top of Rhythm, Parts, Music, Mix and Visuals · phone: the same, one line that scrolls sideways
 - does: Scrolls the tab to each of its sections (the Editing line says what the tab edits); the Bass & pad link shows only while that section does (chords on, not Notes only).
@@ -1230,7 +1235,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Chord swell, Swell fade and Tuning are chosen in Music, undone and kept through reload
 
 ### ECHO · Echo time and wet filter
-- where: desktop and phone: Mix → Effect levels, beside Reverb and Delay (in Music until 2026-12-23)
+- where: desktop and phone: Mix → Echo & space, beside Delay (in Music until 2026-12-23)
 - does: Sets the echo delay and how dark the effects return is.
 - find: Echo time | Wet filter
 - test: clicks.test.mjs :: an echo time change ducks the delay output and jumps rather than glides
@@ -1284,7 +1289,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
 
 ### SPACE-DEPTH · Chorus, Reflections and Shimmer
-- where: desktop and phone: Mix, Space & depth
+- where: desktop and phone: Mix → Echo & space, under Space & depth
 - does: Opt-in depth for every scene, each 0–100% and off by default (absent or 0 builds nothing and sounds exactly as before). Chorus: three slow, detuned doublings of the notes (9–25 ms, panned apart) for width, with Chorus rate (0.05–1 Hz). Reflections: eight decaying early reflections 7–67 ms after each note, alternately left and right and slightly darkened, with Room size (50–150%) spacing them. Shimmer: quiet partials an octave and a twelfth above each strike (its own 2nd and 3rd harmonics), with a slow attack, into the reverb alone; Night halves it. All three return through Effects; live edits glide, and a new Room size dips the taps and jumps while silent.
 - find: Chorus | Chorus rate | Reflections | Room size | Shimmer
 - test: depth.test.mjs :: chorus, reflections and shimmer absent or at 0 build no nodes and leave the original graph
@@ -1579,7 +1584,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: ensemble.test.mjs :: new patterns start with a straight strike line, older saved patterns keep the curve
 
 ### CAMERA · 2D and 3D camera
-- where: desktop: Visuals → Camera & depth and a drag on the stage · phone: Visuals → Camera & depth and a one-finger drag
+- where: desktop: Visuals → More view and a drag on the stage · phone: Visuals → More view and a one-finger drag
 - does: Shows group paths head on or as a 3D scene. In 3D, Camera tilt and Camera turn read and write the same camera as a drag on the stage; Zoom, 3D depth and Reset camera. In 2D a note says to switch to 3D. No new score fields: scenes without a camera stay 2D.
 - find: 2D | 3D | Camera tilt | Camera turn | Zoom | 3D depth | Reset camera
 - test: studio.browser.mjs :: Camera tilt and Camera turn move the same camera as a drag on the stage; 2D and older scenes keep theirs
