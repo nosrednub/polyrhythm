@@ -166,6 +166,7 @@ test('Daybreak: bass, piano and harp first, then a group with each new chord in 
     assert.equal(a.score,100)
   }
   assert.equal(analyze(daybreak).seconds,320)
+  assert.deepEqual([daybreak.orrery,daybreak.backdrop],[{weave:'Neighbours',fade:'Rays only'},'Moon'],'clear rays, by the user’s choice')
   // Eight pitches of the melody in the first twenty seconds, and more once the others join.
   const b=20*playbackBpm(daybreak)/60,heard=from=>crossings(daybreak,from,from+b).filter(h=>h.i)
   assert.ok(new Set(heard(0).map(h=>note(daybreak,h.i,h.k,h.beat).midi)).size>=8)

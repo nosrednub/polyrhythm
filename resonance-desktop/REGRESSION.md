@@ -825,6 +825,10 @@ Asked for by the user. [Notes](../docs/compositions/christmas.md).
 - **Star over Bethlehem.** The user found the trailing lines like spider webs and the dots and straight lines on the rim without meaning. Weave fade goes from Short to the new Rays only, `orrery.marks` is Off, and Motion from Turn to Closer look (40). Its sound is unchanged.
 - **New optional fields** `piece.rounds` and `orrery.marks`, and new choices Snowfall and Rays only. Absent, everything plays and draws as before; Shuffle, Randomize and New scene never choose them. A saved copy of either scene keeps the look it was saved with.
 
+## Daybreak: clear rays and the Moon (2026-12-24)
+
+The user asked about Daybreak's many lines, saw a comparison and chose the clear version. Weave fade goes from Whole cycle to Rays only, and Backdrop from Chord light to Moon. Weave (Neighbours), Motion (Turn), notes, rhythm and sound are unchanged. A saved copy keeps the look it was saved with; Weave fade: Whole cycle with Backdrop: Chord light brings the old picture back.
+
 ## Headphones (2026-12-23)
 
 - **Asked for by the user:** a binaural option for headphones. It is a device setting like Sound delay, so scenes, links and backups do not carry it, and Off (the default) builds no audio nodes and sounds as before.

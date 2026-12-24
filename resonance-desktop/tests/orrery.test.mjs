@@ -213,7 +213,7 @@ test('Unravel: each pair winds its own figure once, then takes it up from the fi
       const shown=orreryLines(s,C*(4+k/30),pairs,samples);most=Math.max(most,shown.length)
       if(k%20===7)assert.deepEqual(orreryLines(s,C*(4+k/30),pairs,samples),shown)
     }
-    const was=orreryLines({...s,orrery:{...base.orrery}},C*(5-1e-6),pairs,samples).length
+    const was=orreryLines({...s,orrery:{...base.orrery,fade:undefined}},C*(5-1e-6),pairs,samples).length
     assert.ok(most<was*(s.name==='Daybreak'?.25:.55),s.name+' '+most+' of '+was)
     // Nothing is drawn that the scene has not woven yet.
     assert.ok(orreryLines(s,C*.1,pairs,samples).every(l=>l.beat>=0&&l.beat<=C*.1))

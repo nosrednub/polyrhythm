@@ -5,7 +5,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 ## State
 
 - `main` is live at https://nosrednub.com/resonance/. Check the latest run with `gh run list`.
-- Forty-six built-in scenes (the last six are a Christmas group; Silent Night grows and returns over five rounds on the Snowfall view, and Star over Bethlehem uses Rays only, Line-up marks off and Closer look) and fifteen Individual-voices views.
+- Forty-six built-in scenes (the last six are a Christmas group; Silent Night grows and returns over five rounds on the Snowfall view, and Star over Bethlehem uses Rays only, Line-up marks off and Closer look; Daybreak uses Rays only with the Moon) and fifteen Individual-voices views.
 - Five arrangements: Individual voices, Repeating groups, Conversation, Harmonograph and Pieces.
 - First download: about 675 KB, close to a 680 KB budget (`tests/bundle.test.mjs`).
   - Every view beyond Orbits' own loads on first use through `src/visualizers/registry.ts` (loaders in `src/parts.tsx`); the portable player bundles them statically.

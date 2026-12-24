@@ -296,7 +296,7 @@ export const stories:Record<string,Story>={
     reason:'A sunrise: piano and harp over a deep bass, then glass, then the highest bells, until all {voices} voices shine and fade again. {journey} in all.',
     why:'Light does not arrive all at once. Four groups of four all turn in the same proportion, 5 to 4 to 3 to 2, and differ only in speed: the piano is the fastest and the celesta the slowest. So every group fits the ones before it exactly. The first two are there from the start, and each of the others arrives with a new chord.',
     listen:'Felt piano and harp first. The glass joins after {chord}, the celesta one chord later. They leave one group at a time, and it ends as softly as it began.',
-    watch:'The lines between the voices thicken with the sound and thin out again. Voices still waiting are drawn faint.',
+    watch:'A line lights as its voice plays, then fades with the note, so no old lines pile up. Voices still waiting are drawn faint. Behind them a moon goes round, and fills the ring as each chord arrives.',
     tries:[put('Unfold',{unfold:undefined},'Let the sun be up already','All {voices} voices from the first note.'),
       put('Unfold',{unfold:{shape:'One by one',cycles:4}},'Bring them in one at a time','A slower dawn, voice by voice.'),
       speed(2,'Rise twice as fast','The whole arc in half the time.')]},

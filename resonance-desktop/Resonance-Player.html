@@ -1441,10 +1441,10 @@ const firstScene=presets.find(p=>p.name==='Three Choirs')
 // Scenes whose chord changes are marked by a swell, and how long it fades (s): chosen by measured level (REGRESSION.md, Chord swell in built-in scenes).
 for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom','Deep',14],['Evensong','Deep',14],['Singing Sand','Deep',8],['Long Arc','Deep',14],['Sixfold','Soft',8],
   ['Quiet Symmetry','Soft',14],['Silk','Soft',14],['Three Choirs','Soft',14],['Cloister','Soft',14],['Fountain','Soft',14],['Shchedryk','Soft',8],['Veni Emmanuel','Soft',14],['In the Bleak Midwinter','Soft',14],['Star over Bethlehem','Deep',14]]         )Object.assign(presets.find(p=>p.name===name) ,{chordSwell,swellFade})
-// How each built-in scene moves (S Sway, T Turn, U Tumble, C Closer look) and what is behind it (C Chord light, E Echo, T Tide), in the
+// How each built-in scene moves (S Sway, T Turn, U Tumble, C Closer look) and what is behind it (C Chord light, E Echo, T Tide, M Moon), in the
 // list's order; reasons in REGRESSION.md, Motion and backdrops in built-in scenes.
-'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TC TC SC ST S- S- S- -- SC TC TT -- CT'.split(' ').forEach((v,i)=>{
-  const p=presets[i],kind=motionKinds['STUC'.indexOf(v[0])],backdrop=backdropKinds['CET'.indexOf(v[1])]
+'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TM TC SC ST S- S- S- -- SC TC TT -- CT'.split(' ').forEach((v,i)=>{
+  const p=presets[i],kind=motionKinds['STUC'.indexOf(v[0])],backdrop=backdropKinds['CETM'.indexOf(v[1])]
   if(kind)p.motion={kind,amount:kind==='Sway'?50:kind==='Closer look'?40:60,speed:40}
   if(backdrop)p.backdrop=backdrop
 })
@@ -1617,12 +1617,12 @@ function evensong()      {
 // 8, 4, 3 and 2 times over: Felt Piano, Harp, Glass Bell, Celesta.
 // - Unfold, Grow and settle over two cycles, 5 min 20 s: bass, piano and harp begin (Begins with Half),
 //   and the other two join at 40 and 80 s, each with a new chord. Then they leave and it ends as it
-//   began. The weave grows and thins with them.
+//   began. The rays (Rays only) grow and thin with them.
 // - The conductor turns 4 times, a chord every 40 s: D flat major, I vi IV V, bass-led.
 // - In each group the fastest plays lowest, so sweeps climb.
 function daybreak()      {
   const s=orreryPiece('Daybreak',{count:1,seconds:160,root:1,sound:'Harp',palette:'Ember',progression:[0,5,3,4],chordSpan:1/4,
-    resonance:58,stars:30,unfold:{shape:'Grow and settle',cycles:2,begins:'Half'}},[bass(1)])
+    resonance:58,stars:30,unfold:{shape:'Grow and settle',cycles:2,begins:'Half'},orrery:{weave:'Neighbours',fade:'Rays only'}},[bass(1)])
   s.layers[0].turns=4
   const part=(n       )=>[5*n,4*n,3*n,2*n]
   return waves(s,[part(8),'Felt Piano',74,48,72],[part(4),'Harp',66,71,95,'chord'],[part(3),'Glass Bell',58,77,96,'chord'],[part(2),'Celesta',52,79,96,'chord'])
