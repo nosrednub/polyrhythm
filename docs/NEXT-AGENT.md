@@ -15,6 +15,12 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 
 From the user's big review (they use the app through the day as a calming measure): louder, more movement, more notes, a purpose for every background, a story for every scene, simpler panels.
 
+- **Discovery v8 and Random v2** (`composeV8` in `discovery.ts`, `randomV2` in `randomize.ts`): every voice has a note of its own (`tests/own-notes.test.mjs`), and scenes hold 12 or more. **Both are frozen**: any change to a generator, a table or a draw is a new version.
+  - v8 has fifteen families and falls back through `v8Instead`, then Wave, then Choir. Its Conversations are judged for calm over 600 s.
+  - r2 has four arrangements: voices 41 %, two phrases 22 %, two lines 19 %, choirs 17.5 %. Numbers saved before open as `r1`.
+  - A scale holds only 16–18 clear notes between E2 and C7, so two parts together stop there. A generator that builds a stack must give its layers the scene's look (`layerLooks`).
+- **Fuller scenes, Richer and Simpler** (`src/engine/richer.ts`, optional `levels` and `level`): twenty-seven built-in scenes open with more notes. `waves()` and `laddered()` in `score.ts` build them; the old settings are in REGRESSION.md and `earlierScene(name)` in `tests/presets-0.10.mjs`. Three Choirs (`firstScene`) opens only when the browser has nothing stored. Unfold has Begins with; Epicycles has Whole figure.
+  - Limits: Ringing stays one band, and Moiré stops at six gratings.
 - **Motion, Hold still and Backdrop** (`src/visualizers/lens.ts`, `backdrop.ts`, `body.ts`): `Lens` stands in for the canvas context, so a view needs nothing special to move, but every canvas member it uses must exist on `Lens` (`tests/motion.test.mjs`). New moving notes use `drawBody`. The Lake moves its own eye (`lakeEye`) and paints its own sky. Echo costs the most to draw (8–16 ms in software on a desktop): keep it to a few scenes. Which scene has what is one table by list order under `presets` in `score.ts`: a new scene in the middle of the list needs its entry there.
 - **Stories and Share** (`src/engine/stories.ts`, `story.ts`, `src/components/Story.tsx`, `src/address.ts`): every built-in scene needs a story, and `tests/stories.test.mjs` checks its numbers. The address bar holds the open scene. Its mark in `history.state` names the address it was made for, since a reload can cross a rewrite.
 - **Chorus groups** (`ensemble.parting`, [docs/compositions/chorus.md](compositions/chorus.md)): copies that part and reunite; Square, Rectangle and Cross paths; Three Choirs, Cloister and Fountain. `cycleBeats()` is the reunion, `lapBeats()` one lap.
@@ -85,9 +91,8 @@ From the user's big review (they use the app through the day as a calming measur
   - Unfold: its names and three shapes, start levels (half, 30 %, bed 25 %), groups joining farthest round the lap first, hidden for stacked shapes and phrased arrangements, Partial alignment counting voices that are away;
   - takes and held-chord names use the keys as pressed, whatever Transpose says.
 - **Panels:** the user asked for no duplicates, organic, fun and easy to hide. Steps 1, 11, 12 and 13 of [docs/plans/panels.md](plans/panels.md) are built: Zen's pill and gold edges (`ZenBar.tsx`, loads on first use), soft cards, the phone sheet's swipe. The other steps remove, fold or rename controls and wait for their yes (part 6 of the plan).
-- **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant, Evensong, Daybreak, the Grand Piano, the chord swells or the chorus scenes. They are only measured.
+- **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant, Evensong, Daybreak, the Grand Piano, the chord swells, the chorus scenes, the fuller openings, or Shuffle v8 and Random v2. They are only measured.
 - **Repository size:** `Resonance-Player.html` is generated and committed on every change; untracking it would stop most of the growth. Whether the legacy `resonance/` folder can go is also the user's call.
-- **Shuffle and New scene:** Discovery v8 would bring Plate, Seeds, Epicycles, Orrery, Moiré, Billiards, Farey, Ringing and Pieces into Shuffle. Older numbers must stay recallable.
 - **Pieces:**
   - the first switch to Pieces overwrites the scene's key, tempo and chords (Undo restores them);
   - the scores are reachable only through Rhythm → Piece;
@@ -111,8 +116,9 @@ From the user's big review (they use the app through the day as a calming measur
    - more views whose math makes their own rhythm;
    - more composed pieces ([docs/compositions/](compositions/));
    - more of the arrangement timeline (ROADMAP M5): Unfold for stacked shapes, and whether Partial alignment should skip voices that are not playing yet.
-6. **Phone frame cost** of Farey with many voices, of Ringing with 60 or more, and of Unfold (unmeasured).
-7. **Accessibility and contrast pass,** plus phone polish.
+6. **Phone frame cost** of dense Harmonographs with Symmetry (Shuffle #133 v8: about 40 ms, once a second, when `drawHarmonograph` redraws its sheet; one copy drawn once and laid down turned would do), of Farey with many voices, of Ringing with 60 or more, and of Unfold (unmeasured).
+7. **README screenshots** are older than the fuller scenes, and none shows Three Choirs.
+8. **Accessibility and contrast pass,** plus phone polish.
 
 ## How the work runs
 
