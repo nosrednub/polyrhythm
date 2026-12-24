@@ -5,6 +5,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 ## Unreleased (2026-12-23)
 
 - [Orbit path](docs/FEATURES.md#orbit-path--orbit-path): on Orbits, the voices can travel squares, rectangles or crosses in place of circles. The sound stays the same.
+- [Harmonograph](docs/FEATURES.md#harmonograph-view--the-harmonograph-view): drawings with Symmetry or Whole drawing no longer stutter as their lines settle.
 - [Shuffle and Randomize](docs/FEATURES.md#discovery-v8--discovery-v8-and-random-v2-a-note-of-its-own-for-every-voice) give every voice a note of its own, so nothing repeats inside an arpeggio, and scenes hold 12 to 48 voices or notes (Randomize up to 72). Older numbers and links open the scenes they always did.
 - [Zen](docs/FEATURES.md#zen--zen) has a way back you can see: a faint gold edge, and a small pill with Play and Exit Zen when you move the mouse or tap. A gold edge opens its side.
 - [Softer panels](docs/FEATURES.md#workspace-layout--studio-layout-and-editor-tabs): the two side panels are rounded cards beside the stage. On a phone, [swipe a panel's top bar](docs/FEATURES.md#phone-dock--phone-dock-and-panels) up to enlarge it and down to close it.

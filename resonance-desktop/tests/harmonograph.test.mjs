@@ -210,3 +210,38 @@ test('Harmonograph: every harmony walk plays in its own chords and keeps the cal
     for(let n=0;n<3;n++)assert.equal(chordAt(s,n*D+1e-6).index,n)
   }
 })
+test('Harmonograph: Symmetry’s sheet is drawn over the frames before it shows, and a seek draws the same one',async()=>{
+  const {sceneOf}=await import('../src/engine/share.ts'),s=sceneOf({kind:'discovery',seed:133,version:8},55)
+  assert.equal(s.harmonograph.symmetry,6)
+  // A canvas that keeps the strokes drawn since its size was last set; drawn counts every stroke on a sheet.
+  let drawn=0
+  const canvas=sheet=>{
+    const ink=[],ctx=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='getTransform'?()=>({a:2,b:0}):(...a)=>{
+      if(k==='stroke'){ink.push([t.at,t.lineWidth,t.strokeStyle,t.globalAlpha].join());if(sheet)drawn++}
+      if(k==='moveTo')t.at=a.join()
+      if(k==='drawImage')t.sheet=[...a[0].ink]
+      return {addColorStop(){}}
+    },set:(t,k,v)=>{t[k]=v;return true}})
+    return {ink,getContext:()=>ctx,set width(_){ink.length=0},height:0}
+  }
+  const before=globalThis.document
+  globalThis.document={createElement:canvas}
+  try{
+    const stage=canvas('').getContext('2d'),frame=(draw,seconds,detail=0)=>{draw(stage,s,seconds*s.bpm/60,300,800,700,detail);return stage.sheet}
+    const {drawHarmonograph:play}=await import('../src/visualizers/harmonograph.ts?play'),{drawHarmonograph:seek}=await import('../src/visualizers/harmonograph.ts?seek')
+    // A minute in, thirty frames a second: each frame draws a small part of the 6 copies' sheet.
+    let most=0,shown
+    frame(play,60)
+    for(let j=1;j<=75;j++){
+      const was=drawn
+      shown=frame(play,60+j/30)
+      most=Math.max(most,drawn-was)
+    }
+    assert.ok(shown.length>100&&most>0&&most<shown.length/10,most+' of '+shown.length)
+    assert.deepEqual(shown,frame(seek,62.5))
+    // Detail stepping down keeps the sheets already drawn or begun; those after have fewer points.
+    assert.deepEqual(frame(play,62.6,3),shown)
+    frame(play,63.1,3)
+    assert.ok(frame(play,64.1,3).length<shown.length)
+  }finally{globalThis.document=before}
+})

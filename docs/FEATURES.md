@@ -239,6 +239,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - where: desktop: stage, and Visuals (Harmonograph view) · phone: stage and Visuals panel
 - does: Draws each pen's line, fine and luminous, fading with age (Line fade: Short, Long, Whole drawing) at its Line width; Symmetry draws 2, 3 or 6 rotated copies; Show rig shows each pen's two pendulums and the bass pen at the foot of the stage. A strike rings at the pen and lights the centre line it crossed; two pens striking together bloom. Cue lead closes a ring where each pen will strike next, Pitch layout puts the low pens inside or outside, Chains joins the pen tips, Links joins pens that strike together, Trail holds the strike rings, Bloom lights the tips.
 - find: Show rig | Line fade | Line width | Symmetry
+- test: harmonograph.test.mjs :: Harmonograph: Symmetry’s sheet is drawn over the frames before it shows, and a seek draws the same one
 - test: studio.browser.mjs :: Harmonograph: choose it, play, see lines drawn and strikes, and it survives a reload
 - test: studio.browser.mjs :: Harmonograph: its controls change the drawing and the strikes, and Find a tool knows them
 
