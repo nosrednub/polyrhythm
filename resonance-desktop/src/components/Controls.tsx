@@ -17,7 +17,7 @@ import {instrumentUseText} from '../engine/inherit.ts'
 import {swells,swellFades} from '../engine/swell.ts'
 import {octaveRanges,transposes,transposeName,tunings,chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentSelect,PadSelect} from './InstrumentOptions.tsx'
-import {Jump,section} from './Jump.tsx'
+import {Jump,reveal,section} from './Jump.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
 import {hasCopies,speedMatchesPitch} from '../visualizers/lanes.ts'
 import {detailModes,detailSetting,writeDetail,type DetailMode} from '../visualizers/detail.ts'
@@ -92,22 +92,6 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       set={v=>setOwn({[key]:v})}/>
   }
   const cycles=[16,32,64,128,256,480,512,600,1024]
-  const strikePoints=<>
-      <PointPresets score={s} change={change}/>
-      <label>Note trigger<Hint name="Note trigger"/><select value={s.trigger??'Top'} onChange={e=>change(triggerPatch(s,e.target.value as Score['trigger']))}>
-        <option value="Top">Play point</option><option value="Geometry">Follow geometry</option><option value="Custom">Custom points</option>
-        <option value="Angle">Angular coincidence</option>
-        <option value="Intersection">Path intersections</option><option value="View">View rhythm</option>
-      </select></label>
-      <TriggerText score={s}/>
-      {s.trigger==='Geometry'&&<GeometryTargets score={s} change={change}/>}
-      {s.trigger==='View'&&<ViewFigure score={s} change={change}/>}
-      {s.trigger==='Custom'&&<>
-        <Markers score={s} update={markers=>change({markers})}/>
-        {slider('Point motion',s.sweep??0,0,6,sweep=>change({sweep}),' turns / cycle')}
-        {s.layers.some(l=>l.markers)&&<button onClick={()=>change({layers:s.layers.map(l=>({...l,markers:undefined}))})}>Clear voice overrides</button>}
-      </>}
-  </>
   const grouped=!!s.ensemble
   // Conversation (Conversation.tsx): the third arrangement, with its own panels.
   const talking=!!s.conversation
@@ -191,7 +175,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
     Mix:[...sh?['Shape mix']:[],'Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'],
     Rhythm:talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:piecing?['The piece','Your recording','Variations']:grouped?['Strike points',...stacked?[]:['Over time']]:['Voices','Strike points','Cycle & tempo',...stacked?[]:['Over time'],'Variation'],
     Parts:talking?['Conversation parts']:pens?['Pens']:piecing?['Piece parts']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing'],
-    Visuals:[...talking?['Conversation view']:pens?['Harmonograph view']:piecing?['Piece drawing']:[grouped?'Path & motion':'Views','Camera & depth'],'Movement','Color & light','Strike points']}
+    Visuals:[...talking?['Conversation view']:pens?['Harmonograph view']:piecing?['Piece drawing']:[grouped?'Path & motion':'Views','Camera & depth'],'Movement','Color & light','Pitch & cues']}
   return <>
     {jumps[tab]&&<Jump sections={jumps[tab]}/>}
     {s.ensemble&&tab==='Parts'&&<GroupLayers pattern={s.ensemble} inherit={s.sound} change={change} focus={focus} named={namePart}/>}
@@ -210,7 +194,20 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       {s.count>2&&s.layers[s.count-1].role==='Bass'&&<p>Lowering Orbital voices hides the last voice first, here a Bass voice. Density in Feel keeps it.</p>}
       {cap<maxVoices&&<p>Up to {cap} voices on this device{s.count>cap?' (this scene has more, and keeps them)':''}: more can stutter on a phone.</p>}
       <hr/><strong {...section('Strike points')}>Strike points</strong>
-      {strikePoints}
+      <PointPresets score={s} change={change}/>
+      <label>Note trigger<Hint name="Note trigger"/><select value={s.trigger??'Top'} onChange={e=>change(triggerPatch(s,e.target.value as Score['trigger']))}>
+        <option value="Top">Play point</option><option value="Geometry">Follow geometry</option><option value="Custom">Custom points</option>
+        <option value="Angle">Angular coincidence</option>
+        <option value="Intersection">Path intersections</option><option value="View">View rhythm</option>
+      </select></label>
+      <TriggerText score={s}/>
+      {s.trigger==='Geometry'&&<GeometryTargets score={s} change={change}/>}
+      {s.trigger==='View'&&<ViewFigure score={s} change={change}/>}
+      {s.trigger==='Custom'&&<>
+        <Markers score={s} update={markers=>change({markers})}/>
+        {slider('Point motion',s.sweep??0,0,6,sweep=>change({sweep}),' turns / cycle')}
+        {s.layers.some(l=>l.markers)&&<button onClick={()=>change({layers:s.layers.map(l=>({...l,markers:undefined}))})}>Clear voice overrides</button>}
+      </>}
       {s.trigger&&s.trigger!=='Top'&&<p>Steps advance per turn. Alignment timers track phase, independently of strikes.</p>}
       <hr/><strong {...section('Cycle & tempo')}>Cycle & tempo</strong>
       {s.seconds&&s.layers.slice(0,s.count).every(l=>l.turns!==undefined)
@@ -570,15 +567,12 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         {detailModes.map(m=><option key={m}>{m}</option>)}
       </select></label>
       <p>How much the stage draws, on this device. Auto draws less while the picture can't keep up and more again when it can. Light draws fewer currents, stars, reflections and threads, dims older seeds sooner and draws the Harmonograph's lines with fewer points.</p>
-      <hr/><strong {...section('Strike points')}>Strike points & pitch layout</strong>
+      <hr/><strong {...section('Pitch & cues')}>Pitch layout & cues</strong>
+      {!special&&<div className="row"><button onClick={()=>{setTab('Rhythm');void reveal('Strike points')}}>Strike points are in Rhythm ›</button></div>}
       {talking?<p>The cloud of the next note’s possible pitches appears Cue lead seconds before it sounds, each as bright as it is likely. Pitch layout puts low candidates nearer the iris (Low inside) or further out (High inside).</p>
       :piecing?<p>The notes still to come in this turn wait faintly ahead of the hand. Pitch layout draws low notes inside (Low inside) or outside (High inside) on the Score wheel.</p>
       :pens?<p>A ring closes on the centre line where each pen will next strike, Cue lead seconds before. Pitch layout draws the low pens inside (Low inside) or outside (High inside); Voice order and Speed order keep the pens in number order, low inside.</p>
-      :grouped?<><LapPoints score={s} change={change}/>
-        <p>Each note plays when it reaches a diamond. Change the spacing and drift in Rhythm, or choose a chord cue in Music.</p></>:<>
-        {strikePoints}
-        {s.trigger!=='Geometry'&&<button onClick={()=>change({trigger:'Geometry'})}>Follow geometry</button>}
-      </>}
+      :grouped&&<p>Each note plays when it reaches a diamond. Change the spacing and drift in Rhythm, or choose a chord cue in Music.</p>}
       {special?<label>Pitch layout<Hint name="Pitch layout"/><select value={layout} onChange={e=>change({pitchLayout:e.target.value as Score['pitchLayout']})}>
         {pitchLayouts.map(v=><option key={v} value={v}>{{'Low inside':'Low inside → high outside','High inside':'High inside → low outside','Voice order':'Voice order','Speed order':'Speed order · fastest inside'}[v]}</option>)}
       </select></label>:pitchLayout}

@@ -148,7 +148,7 @@ export default function App(){
     // Start belongs to the transport, so the whole scene keeps it.
     for(const key of ['stars','currentPeriod','currentDepth','motion','backdrop','start'] as const)
       if(key in patch)(shared as Record<string,unknown>)[key]=patch[key]
-    // A shared setting changed here (Harmony in Rhythm, Shape instrument) becomes the shape's own.
+    // A shared setting changed here (Harmony, Instrument) becomes the shape's own.
     setScore({...editShape(score,layer.id,patch),...shared})
   }
   // The picked shape's own sound, mix and look (Music, Mix, Visuals, and its marks elsewhere); the main layer is the scene.

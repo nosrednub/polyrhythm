@@ -4,9 +4,9 @@ import {settled} from '../lazy.ts'
 // Mark a section heading as a Jump to target. Labels never equal a Find a tool entry or a tab name.
 export const section=(label:string)=>({'data-section':label})
 
-// The editor scrolls in its own panel on phones and in the page column on desktop: move the
+// Also Visuals' button to the strike points in Rhythm. The editor scrolls in its own panel on phones and in the page column on desktop: move the
 // nearest scrolling box so the section's heading sits at its top.
-async function reveal(label:string){
+export async function reveal(label:string){
   const find=()=>document.querySelector<HTMLElement>('aside [data-section="'+label+'"]')
   // A section in a part still loading (MIDI) is shown once it has drawn.
   if(!find())await settled(()=>document.querySelector('aside'),()=>!!find())
