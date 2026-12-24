@@ -147,6 +147,7 @@ test('Pendulum Garden is pinned: its first drawing never changes',()=>{
   // Today's fourth pen joins them: the ratios and swings of the first three are the same.
   const now=penDrawing({...piece.harmonograph},0),was=penDrawing({...earlierScene('Pendulum Garden').harmonograph},0)
   assert.deepEqual(now.pens.slice(0,3),was.pens.slice(0,3))
+  assert.equal(now.pens.length,4)
 })
 test('Harmonograph: the drawing cache is bounded',()=>{
   for(let n=0;n<200;n++)penScene(piece,n)

@@ -385,7 +385,7 @@ export const unavailable:Record<string,string[]>={
   'Reset mix to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
   'Reset look to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
   // Feel: nothing left to add, or nothing added yet.
-  Richer:['Slow the scene with Pace to make room, or press Simpler.','Slow the scene with Pace to make room, or press Simpler.'],Simpler:['Press Richer first.','Press Richer first.'],
+  Richer:['Every part is playing, or the scene is full: slow Pace to make room.','Every part is playing, or the scene is full: slow Pace to make room.'],Simpler:['Press Richer first.','Press Richer first.'],
   // The header: Undo and Redo before anything has been edited or undone.
   Undo:['Make an edit first.','Make an edit first.'],Redo:['Available after Undo.','Available after Undo.'],
   // Feel's Drift dial, disabled where timing must stay exact: [Conversation; Harmonograph; a piece].

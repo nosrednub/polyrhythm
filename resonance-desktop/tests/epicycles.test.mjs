@@ -224,6 +224,7 @@ test('Whole figure shows all of the coming figure faintly, only when it closes, 
 test('Epicycles is saved and validated, never drawn by Randomize, Discovery or New scene, and Keep look and Keep rhythm from it recall exactly',()=>{
   assert.ok(!geometries.includes('Epicycles')&&everyView.includes('Epicycles')&&!makeViews.includes('Epicycles'))
   const s=arms(recallDiscovery(76,55,5),{armSpin:'Alternate',armLengths:'Golden'})
+  s.figureAhead=true
   assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(s)))),JSON.stringify(s))
   assert.throws(()=>validateScore({...structuredClone(s),view:'Epicycle'}))
   assert.throws(()=>validateScore({...structuredClone(s),armSpin:'Backwards'}))
@@ -247,10 +248,10 @@ test('Epicycles is saved and validated, never drawn by Randomize, Discovery or N
   // Backups and whole-scene share links carry the options.
   const own={...s,name:'My arms'}
   const copy=parseBackup(JSON.stringify({format:'resonance-v1',current:own,favorites:[],recent:[own],saved:[]}))
-  assert.deepEqual([copy.current.armSpin,copy.current.armLengths,copy.recent[0].armSpin],['Alternate','Golden','Alternate'])
+  assert.deepEqual([copy.current.armSpin,copy.current.armLengths,copy.current.figureAhead,copy.recent[0].armSpin],['Alternate','Golden',true,'Alternate'])
   const url=new URL(shareInfo(own,'https://example.test/resonance/').url),read=readLink(url.search,url.hash)
   const back=sceneOf(read.link,60)
-  assert.deepEqual([back.view,back.armSpin,back.armLengths],['Epicycles','Alternate','Golden'])
+  assert.deepEqual([back.view,back.armSpin,back.armLengths,back.figureAhead],['Epicycles','Alternate','Golden',true])
   // Pitch layout still decides the chain: High inside puts the high notes on the long arms.
   const high=arms({...roseWindow,pitchLayout:'High inside'}),chain=laneChain(high).filter(i=>high.layers[i].role!=='Bass')
   chain.forEach((i,k)=>assert.ok(!k||basePitch(high,i)<basePitch(high,chain[k-1])))

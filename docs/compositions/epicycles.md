@@ -92,5 +92,6 @@ Both score 100. Check with `node scripts/musicality.mjs preset "Rose Window"` an
 | The chain at a beat (joints, lengths, spins) | `epicycleLanes()`, `epicycleChain()`, `epicycleLengths()`, `epicycleSpin()` in `resonance-desktop/src/visualizers/epicycles.ts`; `laneLocal('Epicycles', …)` in `lanes.ts` |
 | The pen's figure, the fade at the return, the flashing arms | `epicycleBlock()`, `epicyclePen()`, `drawEpicycles()` in `epicycles.ts` |
 | Arm spin and Arm lengths | `armSpin`, `armLengths` on the score; Visuals → View |
+| Whole figure: the coming figure shown faintly from the first beat, on in both pieces | `figureAhead` on the score; Visuals → View |
 | The pieces | `roseWindow()` and `mandala()` in `resonance-desktop/src/engine/score.ts` |
 | Tests | `resonance-desktop/tests/epicycles.test.mjs` |
