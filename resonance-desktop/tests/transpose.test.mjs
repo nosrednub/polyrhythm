@@ -1,7 +1,7 @@
 // Transpose (docs/FEATURES.md, TRANSPOSE): the whole scene up or down where it sounds.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {presets,heard,heardBed,chordAt,transposes} from '../src/engine/score.ts'
+import {presets,heard,heardBed,chordAt,transposes,transposeName} from '../src/engine/score.ts'
 import {strikePlan} from '../src/engine/audio.ts'
 import {validateScore} from '../src/engine/library.ts'
 
@@ -25,4 +25,27 @@ test('Transpose moves every struck note and keeps the low end clear',()=>{
   assert.throws(()=>validateScore({...structuredClone(presets[0]),transpose:-30}))
   assert.throws(()=>validateScore({...structuredClone(presets[0]),transpose:1.5}))
   assert.equal(heard(presets[0],60),60)
+})
+
+test('Octave range spreads the notes, keeps their names, order and distinctness, and leaves bass and pieces alone',()=>{
+  const plain=presets.find(p=>!p.piece),all=Array.from({length:57},(_,i)=>40+i)
+  const span=a=>Math.max(...a)-Math.min(...a)
+  assert.deepEqual(all.map(m=>heard(plain,m)),all,'absent, nothing moves')
+  for(const octaveRange of [1,2]){
+    const s=validateScore({...structuredClone(plain),octaveRange}),out=all.map(m=>heard(s,m))
+    assert.equal(span(out),span(all)+12*octaveRange)
+    for(let i=0;i<all.length;i++){
+      assert.equal(Math.abs(out[i]-all[i])%12,0,'the same note name')
+      if(i)assert.ok(out[i]>out[i-1],'low to high, none doubled')
+      assert.equal(heard(s,all[i],true),all[i],'bass voices stay')
+    }
+    assert.ok(Math.min(...out)>=21&&Math.max(...out)<=108)
+    const piece={...presets.find(p=>p.piece),octaveRange}
+    assert.deepEqual(all.map(m=>heard(piece,m)),all,'a piece is played as written')
+  }
+  assert.throws(()=>validateScore({...structuredClone(plain),octaveRange:3}))
+})
+test('Transpose offers a half tone and a whole tone each way',()=>{
+  for(const n of [1,2,-1,-2])assert.ok(transposes.includes(n))
+  assert.deepEqual([1,-2].map(transposeName),['Up a half tone','Down a whole tone'])
 })

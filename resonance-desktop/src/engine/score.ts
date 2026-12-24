@@ -121,7 +121,7 @@ export interface Level {of:'voices'|'ensemble'|'conversation'|'harmonograph'|'pi
 export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   stack?:ArtLayer[];voicings?:Record<number,Voicing>;bassOffset?:number
   // Transpose: semitones added to everything that sounds (heard, heardBed), after every other pitch setting.
-  transpose?:number
+  transpose?:number;octaveRange?:1|2
   // Tuning: the A above middle C in Hz (tunings); absent 440. Note numbers never change.
   tuning?:number
   // Chord swell (swell.ts): absent is off; swellFade in seconds, absent 8.
@@ -911,15 +911,21 @@ function strikeWindow(s:Score,i:number,b:number){
 // transposing instrument's score does. A struck note moves by all of it, but one
 // taken under C2 (A0 in a piece, whose left hand is written) comes back by octaves, never above where it was. The sustained
 // bass and pad, and Bass voices, take the new key at the nearest octave, so the low end stays clear.
-export const transposes=[12,7,5,4,0,-4,-5,-7,-12,-16,-19,-24] as const
+export const transposes=[12,7,5,4,2,1,0,-1,-2,-4,-5,-7,-12,-16,-19,-24] as const
 export const tunings=[440,432,444] as const
 export function transposeName(n:number){
-  const names:Record<number,string>={0:'As written',4:'a 3rd',5:'a 4th',7:'a 5th',12:'an octave',16:'an octave and a 3rd',19:'an octave and a 5th',24:'two octaves'}
+  const names:Record<number,string>={0:'As written',1:'a half tone',2:'a whole tone',4:'a 3rd',5:'a 4th',7:'a 5th',12:'an octave',16:'an octave and a 3rd',19:'an octave and a 5th',24:'two octaves'}
   return n?(n>0?'Up ':'Down ')+(names[Math.abs(n)]??Math.abs(n)+' semitones'):names[0]
 }
 function lifted(to:number,low:number,most=Infinity){while(to<low&&to+12<=most)to+=12;return to}
 const nearShift=(n:number)=>((n+7)%12+12)%12-7
+// Octave range (Music): the struck notes over one or two more octaves. Those under middle C sound an octave
+// lower, and at Two those from the C above it an octave higher. Every note keeps its name and its place in
+// the order from low to high, so chords, phrases and own notes hold. A piece is played as written.
+export const octaveRanges=['As written','One octave wider','Two octaves wider'] as const
+const widened=(s:Score,midi:number)=>!s.octaveRange||s.piece?midi:midi<60?Math.max(21,midi-12):s.octaveRange>1&&midi>=72?Math.min(108,midi+12):midi
 export function heard(s:Score,midi:number,bass=false){
+  if(!bass)midi=widened(s,midi)
   const n=s.transpose??0
   return !n?midi:bass?lifted(midi+nearShift(n),Math.min(28,midi)):Math.min(108,lifted(midi+n,s.piece?21:36,midi))
 }

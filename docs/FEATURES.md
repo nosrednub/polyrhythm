@@ -1095,8 +1095,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SOUND-DESIGNER · Sound designer
 - where: desktop: Music, under Instrument and Second voice (until a sound is saved or chosen, a line under the actions says why Update, Duplicate, Rename, Delete, Use as instrument and Export are off) · phone: the Music sheet · both: Design a sound… at the end of every instrument menu opens it, starting from that menu's sound
-- does: Shapes a rendered instrument or an original sound (Base sound lists Rendered instruments, then Original sounds: Glass, Felt, Marimba, Pad, Sine, Triangle, Square, Saw, rendered from the same oscillators at their own level; Design a sound… from an original sound starts from that patch) into a sound of your own with twelve dials and an exciter, heard on a two-octave keyboard (click, tap lower for louder, or type Z–M and Q–U) or as a chord in the scene's key; at neutral dials it sounds exactly like its base. Renders one note at a time on demand, within the bank's memory budget.
-- find: Sound designer | Base sound | Brightness | Overtones | Stretch | Ring time | High fade | Swell | Hardness | Body | Detune | Tail | Touch | Sound level | Exciter | Keyboard | Play chord | Reset dials
+- does: Shapes a rendered instrument or an original sound (Base sound lists Rendered instruments, then Original sounds: Glass, Felt, Marimba, Pad, Sine, Triangle, Square, Saw, rendered from the same oscillators at their own level; Design a sound… from an original sound starts from that patch) into a sound of your own with twelve dials and an exciter, heard on a keyboard of two octaves (Keys shown: Two octaves, Four octaves or All 88 keys, A0 to C8, scrolling sideways; click, tap lower for louder, or type Z–M and Q–U) or as a chord in the scene's key; at neutral dials it sounds exactly like its base. Renders one note at a time on demand, within the bank's memory budget.
+- find: Sound designer | Base sound | Brightness | Overtones | Stretch | Ring time | High fade | Swell | Hardness | Body | Detune | Tail | Touch | Sound level | Exciter | Keyboard | Keys shown | Play chord | Reset dials
 - test: sounds.test.mjs :: neutral parameters render every base exactly, and a user sound renders the same samples every time
 - test: sound-quality.test.mjs :: the original patches as designer bases: the same oscillators, rendered, at the oscillators' own level
 - test: sounds.test.mjs :: each sound parameter moves the render the way its name says
@@ -1134,10 +1134,17 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### TRANSPOSE · Transpose the whole scene
 - where: desktop and phone: Music (Key & scale)
-- does: Moves everything that sounds up or down together, from an octave up to two octaves down, by 3rds, 4ths and 5ths: every shape, arrangement and piece, and MIDI out. The sustained bass, pad and Bass voices take the new key at the nearest octave. Key and chord names keep the written key; Tonality shows the shift.
+- does: Moves everything that sounds up or down together, from an octave up to two octaves down, by half and whole tones, 3rds, 4ths and 5ths: every shape, arrangement and piece, and MIDI out. The sustained bass, pad and Bass voices take the new key at the nearest octave. Key and chord names keep the written key; Tonality shows the shift.
 - find: Transpose
 - test: transpose.test.mjs :: Transpose moves every struck note and keeps the low end clear
 - test: studio.browser.mjs :: Transpose lowers the whole scene, and opening a scene keeps the Master volume
+
+### OCTAVE-RANGE · Octave range
+- where: desktop and phone: Music (Key & scale) · hidden for a piece, which plays as written
+- does: As written (absent), One or Two octaves wider (`octaveRange`): struck notes under middle C sound an octave lower, and at Two those from the C above it an octave higher. Names, order and own notes hold; Bass voices, the sustained bass and the pad stay. Base octave goes from 2 to 5.
+- find: Octave range
+- test: transpose.test.mjs :: Octave range spreads the notes, keeps their names, order and distinctness, and leaves bass and pieces alone
+- test: transpose.test.mjs :: Transpose moves every struck note and keeps the low end clear
 
 ### TUNING · Tuning
 - where: desktop and phone: Music (Key & scale), beside Transpose

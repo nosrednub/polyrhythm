@@ -1,5 +1,5 @@
 // Sound designer (Music): shape a rendered instrument or an original patch into a sound of your own, hear
-// it on a two-octave keyboard, and keep it in this browser, in files and in backups. Saved
+// it on a keyboard of two octaves, four or all 88 keys, and keep it in this browser, in files and in backups. Saved
 // sounds appear in every instrument menu; a scene keeps a copy of each sound it plays.
 import {useContext,useEffect,useRef,useState} from 'react'
 import {keys,scales,type Score} from '../engine/score.ts'
@@ -19,7 +19,9 @@ const nameOf=(text:string)=>Array.from(text.trim()).slice(0,soundNameLimit).join
 // Tracker layout: the bottom row plays the lower octave, the top row the upper, i the top C.
 const keyMap='zsxdcvgbhnjmq2w3er5t6y7ui'
 const black=[1,3,6,8,10]
-const kept={open:false,picked:'',draft:fresh('Glass Bell')}
+// Keys shown: octaves around the computer keys' two; 7 stands for the whole piano, A0 to C8.
+const spans:[string,number][]=[['Two octaves',2],['Four octaves',4],['All 88 keys',7]]
+const kept={open:false,picked:'',span:2,draft:fresh('Glass Bell')}
 // shape: the shape picked in Layers, whose instrument Use as instrument sets.
 export function SoundDesigner({score:s,change,shape}:{score:Score;change:(patch:Partial<Score>)=>void;shape?:ShapeView}){
   const hub=useContext(SoundsContext),target=shape?.content??s
@@ -30,7 +32,8 @@ export function SoundDesigner({score:s,change,shape}:{score:Score;change:(patch:
   const [open,setOpen]=useState(kept.open)
   const [picked,pick]=useState(kept.picked)
   const [draft,setDraft]=useState<SoundSpec>(kept.draft)
-  useEffect(()=>{Object.assign(kept,{open,picked,draft})},[open,picked,draft])
+  const [span,widen]=useState(kept.span)
+  useEffect(()=>{Object.assign(kept,{open,picked,draft,span})},[open,picked,draft,span])
   const [status,say]=useState('')
   const [played,count]=useState(0)
   const [down,press]=useState<number[]>([])
@@ -58,6 +61,15 @@ export function SoundDesigner({score:s,change,shape}:{score:Score;change:(patch:
     requestAnimationFrame(()=>{box.current?.scrollIntoView({block:'start'});box.current?.querySelector('summary')?.focus({preventScroll:true})})
   },[hub.request.n])
   const low=bassInstruments.includes(draft.base)?24:48
+  // The keys drawn, as steps from low (a computer key's step), and the white keys before each.
+  const first=span===7?21:Math.max(21,low-12*(span/2-1)),last=span===7?108:first+12*span
+  const strikes=Array.from({length:last-first+1},(_,j)=>first+j-low),sharpAt=(i:number)=>black.includes((low+i)%12)
+  const whites=(i:number)=>strikes.filter(j=>j<i&&!sharpAt(j)).length
+  // A wider keyboard scrolls to the computer keys' own octaves.
+  useEffect(()=>{
+    const el=strip.current,key=el?.querySelector<HTMLElement>('[data-low]')
+    if(el&&key)el.scrollLeft=key.offsetLeft-el.offsetLeft
+  },[span,low,open])
   function set(patch:Partial<SoundSpec['params']>){setDraft(d=>cleanSound({...d,params:{...d.params,...patch}}))}
   async function play(notes:number[],velocity=.75,spread=0){
     const n=await hub.preview(cleanSound(draft),notes,velocity,spread)
@@ -177,18 +189,18 @@ export function SoundDesigner({score:s,change,shape}:{score:Score;change:(patch:
     <label>Exciter<Hint name="Exciter"/><select value={exciter} onChange={e=>set({exciter:(e.target.value||undefined) as SoundExciter|undefined})}>
       <option value="">As built</option>{soundExciters.map(v=><option key={v}>{v}</option>)}
     </select></label>
+    <label>Keys shown<Hint name="Keys shown"/><select value={span} onChange={e=>widen(+e.target.value)}>{spans.map(([n,v])=><option key={v} value={v}>{n}</option>)}</select></label>
     {/* One block, so Find a tool's Keyboard lands on the first key. */}
     <div className="row keyBlock">
     <div className="keyRow"><span>Keyboard<Hint name="Keyboard"/></span><small>{keys[0]}{Math.floor(low/12)-1}–{keys[0]}{Math.floor(low/12)+1} · keys Z–M, Q–U</small></div>
     <div className="keyStrip" ref={strip} role="group" aria-label="Keyboard" data-played={played} onKeyDown={keyDown} onKeyUp={keyUp}>
-      <div className="keys">{Array.from({length:25},(_,i)=>{
-        const sharp=black.includes(i%12),white=Array.from({length:i},(_,j)=>j).filter(j=>!black.includes(j%12)).length
-        const name=keys[i%12]+(Math.floor((low+i)/12)-1)
-        return <button key={i} className={(sharp?'black':'white')+(down.includes(i)?' down':'')} aria-label={name}
+      <div className="keys" style={{'--keys':2*whites(last+1-low)} as React.CSSProperties}>{strikes.map(i=>{
+        const sharp=sharpAt(i),white=whites(i),name=keys[(low+i)%12]+(Math.floor((low+i)/12)-1)
+        return <button key={i} data-low={i?undefined:''} className={(sharp?'black':'white')+(down.includes(i)?' down':'')} aria-label={name}
           style={{gridColumn:(sharp?2*white:2*white+1)+' / span 2'}}
           onPointerDown={e=>{lastDown.current=e.pointerType;if(e.pointerType!=='touch'){e.preventDefault();e.currentTarget.focus({preventScroll:true});strike(i,e)}}}
           onClick={e=>{if(lastDown.current==='mouse'||lastDown.current==='pen'){lastDown.current='';return}lastDown.current='';strike(i,e.detail?e:undefined)}}>
-          {!sharp&&i%12===0?<small>{name}</small>:null}</button>
+          {(low+i)%12===0?<small>{name}</small>:null}</button>
       })}</div>
     </div>
     </div>

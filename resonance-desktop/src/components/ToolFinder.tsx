@@ -19,7 +19,7 @@ export const entries=[
   ...tools('Parts','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Add|Duplicate|Remove|Inward|Outward','Individual voices'),
   ...tools('Parts','Add bass voice|Bass note|Changes chord|Bass dynamics','Individual voices'),
   ...tools('Parts','Group part|Auto spread','Repeating groups'),
-  ...tools('Music','Jump to|Instrument|Listen to sounds|Sounds overview|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Pad instrument|Bass octave|Bass tuning|Chord swell|Swell fade|Transpose|Tuning|Key|Base octave|Scale|Blend|Attack|Release'),
+  ...tools('Music','Jump to|Instrument|Listen to sounds|Sounds overview|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Pad instrument|Bass octave|Bass tuning|Chord swell|Swell fade|Transpose|Tuning|Key|Base octave|Octave range|Scale|Blend|Attack|Release'),
   ...tools('Music','Harmony walk|Walk|Add colour|Walk length|New walk|Apply walk'),
   ...tools('Music','Same sound for the whole group|Melodic motion|Melody shape|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
@@ -77,7 +77,7 @@ export const entries=[
   ...tools('Visuals','Reset look to scene'),
   // Sound designer (Music, under the instruments): user sounds, their dials, keyboard and files.
   // Last, so Save as preset and Export backup rank first for 'save as' and 'export'.
-  ...tools('Music','Sound designer|Your sounds|Base sound|Brightness|Overtones|Stretch|Ring time|High fade|Swell|Hardness|Body|Detune|Tail|Touch|Sound level|Exciter|Keyboard|Play chord|Reset dials|Save as new sound|Update sound|Duplicate sound|Rename sound|Delete sound|Use as instrument|Export sound|Import sound')
+  ...tools('Music','Sound designer|Your sounds|Base sound|Brightness|Overtones|Stretch|Ring time|High fade|Swell|Hardness|Body|Detune|Tail|Touch|Sound level|Exciter|Keyboard|Keys shown|Play chord|Reset dials|Save as new sound|Update sound|Duplicate sound|Rename sound|Delete sound|Use as instrument|Export sound|Import sound')
 ]
 // Plain words for a whole tab, searched with each of its entries. Parts was the Layers tab.
 export const tabWords:Record<string,string>={Parts:'layers layer tab'}
@@ -116,7 +116,7 @@ export const aliases:Record<string,string>={
   'Hardness':'mallet hammer harder softer strike','Body':'sympathetic strings resonant box wood warmth',
   'Detune':'chorus unison spread thick wide','Tail':'release damper fade after','Touch':'velocity dynamics sensitivity strength',
   'Sound level':'volume gain loudness trim decibels','Exciter':'strike pluck bow hammer finger excitation',
-  'Keyboard':'piano keys audition play hear try listen test computer keys','Play chord':'audition hear chord test listen',
+  'Keys shown':'more octaves in view wider bigger larger keyboard range 88 piano keys','Keyboard':'piano keys audition play hear try listen test computer keys','Play chord':'audition hear chord test listen',
   'Save as new sound':'save patch keep my sound','Update sound':'save changes overwrite patch','Export sound':'download file share patch json',
   'Import sound':'upload load open file patch json','Delete sound':'remove trash patch','Rename sound':'name title patch',
   'Duplicate sound':'copy clone variation patch','Use as instrument':'apply choose set main instrument all parts every part whole scene inherit',
@@ -215,7 +215,7 @@ export const aliases:Record<string,string>={
   'Import backup':'import upload restore file backup load',
   'Groups':'add group more groups fewer groups remove group','Zoom':'camera 3D closer farther magnify','3D depth':'depth camera perspective folds distance','Camera tilt':'tilt angle perspective pitch up down above overhead view from above camera 3D',
   'Camera turn':'turn rotate spin yaw angle around orbit camera 3D',
-  'Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Transpose':'too high piercing shrill sharp notes lower deeper down up octave third fourth fifth interval pitch whole scene everything','Key':'tonic home note root transpose minor major',
+  'Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Octave range':'more octaves wider bigger larger range register spread span low high notes','Transpose':'half tone whole tone half step whole step semitone too high piercing shrill sharp notes lower deeper down up octave third fourth fifth interval pitch whole scene everything','Key':'tonic home note root transpose minor major',
   'Tuning':'432 440 444 528 hz hertz solfeggio healing frequency frequencies concert pitch a4 tune lower higher','Chord swell':'chord change bass hit deep boom bloom shimmer swell rise fade magical accent breathe',
   'Swell fade':'chord swell length long short decay fade time',
   'Pad instrument':'chord pad bed sound strings string section choir voices reed organ harmonium glass harmonica warm rendered sustain sustained held drone background chords',
@@ -298,6 +298,7 @@ export const prerequisites:Record<string,[string,string]>={
   'Bass note':['Role','Select Bass as the voice role.'],'Changes chord':['Role','Select Bass as the voice role.'],'Bass dynamics':['Role','Select Bass as the voice role.'],
   'Recall options':['Discovery number','Open a scene shuffled with Shuffle options first.'],
   Rename:['Saved scenes','Choose a saved preset or favorite first.'],Delete:['Saved scenes','Choose a saved preset or favorite first.'],
+  'Octave range':['Transpose','A piece keeps the octaves it was written in. Transpose moves it as a whole.'],
   'Repeat layout':['Shapes','Set Shapes to two or more.'],
   Lean:['Motion','Choose Sway, Turn or Tumble.'],'Motion speed':['Motion','Choose Sway, Turn or Tumble.'],'Hold still':['Motion','Choose Sway, Turn or Tumble.'],
   Unfold:['Jump to','For a scene of one shape, in Individual voices or Repeating groups. The others come and go in their own phrases.'],

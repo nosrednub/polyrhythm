@@ -109,9 +109,9 @@ try{
     console.table(rows.map(r=>({sound:r.sound,midi:r.midi,db400:db(r.base400/r.osc400),db1500:db(r.base1500/r.osc1500),oscHz:Math.round(r.oscCentroid),baseHz:Math.round(r.baseCentroid),fallbacks:r.fallbacks})))
   }
   if(args.includes('--scenes')){
-    // --scenes [all, or name,name; #24680 or '#24680 v7' is a Shuffle number, 'random 123' or 'random 123 r1' a Randomize one] [--seconds N] [--from N] [--volume N]
+    // --scenes [all, or name,name; #24680 or '#24680 v7' is a Shuffle number, 'random 123' or 'random 123 r1' a Randomize one] [--seconds N] [--from N] [--volume N] [--edit '{"octaveRange":2}']
     const which=value('scenes','all'),names=which==='all'||which.startsWith('--')?await page.evaluate(()=>window.sceneNames):which.split(',')
-    const o={seconds:+value('seconds','30'),from:+value('from','0'),...args.includes('--volume')?{volume:+value('volume')}:{}},rows=[]
+    const o={seconds:+value('seconds','30'),from:+value('from','0'),...args.includes('--volume')?{volume:+value('volume')}:{},edit:JSON.parse(value('edit','{}'))},rows=[]
     // Each page renders on its own thread, so a few at once share the machine's cores.
     await Promise.all(Array.from({length:Math.min(6,names.length)},async()=>{
       const own=await browser.newPage()
