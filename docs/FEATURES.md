@@ -124,7 +124,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### ARRANGEMENT · Individual voices, Repeating groups, Conversation, Harmonograph and Pieces
 - where: desktop: scene rail shape palette · phone: Scene panel
-- does: Switches a scene between independent voices (eight views), repeated phrase groups (eight paths), a Conversation (the Iris tile), a Harmonograph (the Rosette tile) and Pieces (the Wheel tile); each arrangement keeps its own edits. Only the main layer can be a Conversation, a Harmonograph or a piece; a shape duplicated from one plays its voices. The first time a scene becomes a piece it takes the piece's key, tempo and chords (Undo restores the scene's own).
+- does: Switches a scene between independent voices (eight views), repeated phrase groups (eight paths), a Conversation (the Iris tile), a Harmonograph (the Rosette tile) and Pieces (the Wheel tile); each arrangement keeps its own edits, and the line under Individual voices and Repeating groups says what each is for and that switching sets the other aside. Only the main layer can be a Conversation, a Harmonograph or a piece; a shape duplicated from one plays its voices. The first time a scene becomes a piece it takes the piece's key, tempo and chords (Undo restores the scene's own).
 - controls: Individual voices | Repeating groups | Conversation | Harmonograph | Pieces | Choose Wheel
 - test: studio.browser.mjs :: palette opens the requested editor and preserves both arrangements across all shapes
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
@@ -325,8 +325,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live
 
 ### PRESET-MENU · Composition menu and built-in scenes
-- where: desktop: scene rail, Composition · phone: Scene panel
-- does: Opens one of the forty built-in scenes or a saved preset (★); Three Choirs opens first when nothing is stored. The newest are three Pieces (Ground in G Minor, Broken Chords in C and Prelude in C), after Three Choirs, Cloister and Fountain (Repeating groups with Copies part: 60, 60 and 64 notes; a circle that opens, a square court, and high notes in the middle falling outward), Daybreak (Orrery with Unfold beginning with half: bass, piano and harp, then glass and celesta with a new chord each, up to seventeen voices, over 5 min 20 s), Evensong (Ringing: Plain Bob on eight bells, 112 rows in eight minutes, a chord a lead), Mediant (Farey: twenty-two voices on 23 to 2 turns, each fraction of the cycle sounded once), Corner to Corner (Billiards: ten balls at 2:3 on 10 down to 1 circuits) and Carom (Billiards: eight balls at 3:4 and 2:5 over a Drawbar Organ), Silk (Moiré: thirteen voices on 20 down to 8 turns over a Drawbar Organ, six of them turning ring gratings) and Rosette (Moiré with Spokes: one wave of twelve notes, Harp, Vibraphone and Celesta, on 26 down to 9 turns), Venus Rose (Orrery: Mercury, Venus and Earth at 33, 13 and 8 turns and nine voices that share their five-fold symmetry, over a bass that strikes at each conjunction, the pentagram of Venus), Resonant Chain (Orrery: the seven planets of TRAPPIST-1 at 24, 15, 9, 6, 4, 3 and 2 turns, and three voices that begin the chain again), Rose Window (Epicycles, 9 arms drawing a six-fold rose once a minute) and Mandala (Epicycles, 12 golden arms drawing an eight-fold mandala over five minutes), Sunflower (Seeds with Seed spirals, 12 voices on every Fibonacci number from 3 to 89 and four Lucas numbers), Singing Sand (Plate, 17 voices), Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
+- where: desktop: scene rail, Open a scene · phone: Scene panel
+- does: Opens one of the forty built-in scenes or one of your own (★, listed first under Your saved scenes); Three Choirs opens first when nothing is stored. The newest are three Pieces (Ground in G Minor, Broken Chords in C and Prelude in C), after Three Choirs, Cloister and Fountain (Repeating groups with Copies part: 60, 60 and 64 notes; a circle that opens, a square court, and high notes in the middle falling outward), Daybreak (Orrery with Unfold beginning with half: bass, piano and harp, then glass and celesta with a new chord each, up to seventeen voices, over 5 min 20 s), Evensong (Ringing: Plain Bob on eight bells, 112 rows in eight minutes, a chord a lead), Mediant (Farey: twenty-two voices on 23 to 2 turns, each fraction of the cycle sounded once), Corner to Corner (Billiards: ten balls at 2:3 on 10 down to 1 circuits) and Carom (Billiards: eight balls at 3:4 and 2:5 over a Drawbar Organ), Silk (Moiré: thirteen voices on 20 down to 8 turns over a Drawbar Organ, six of them turning ring gratings) and Rosette (Moiré with Spokes: one wave of twelve notes, Harp, Vibraphone and Celesta, on 26 down to 9 turns), Venus Rose (Orrery: Mercury, Venus and Earth at 33, 13 and 8 turns and nine voices that share their five-fold symmetry, over a bass that strikes at each conjunction, the pentagram of Venus), Resonant Chain (Orrery: the seven planets of TRAPPIST-1 at 24, 15, 9, 6, 4, 3 and 2 turns, and three voices that begin the chain again), Rose Window (Epicycles, 9 arms drawing a six-fold rose once a minute) and Mandala (Epicycles, 12 golden arms drawing an eight-fold mandala over five minutes), Sunflower (Seeds with Seed spirals, 12 voices on every Fibonacci number from 3 to 89 and four Lucas numbers), Singing Sand (Plate, 17 voices), Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
 - find: Composition
 - controls: Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
@@ -748,9 +748,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: shape handles, editable points, repetition and layer order survive undo and reload
 
 ### SAVE-PRESET · Save as preset and Reset preset
-- where: desktop: scene rail, bottom · phone: Scene panel
-- does: Saves a named copy into Composition; Reset preset discards unsaved changes.
+- where: desktop: scene rail, under Open a scene · phone: Scene panel, same place
+- does: Save this scene (called Save as preset until 2026-12-23) keeps a named copy, first in Open a scene; Reset preset discards unsaved changes.
 - find: Reset preset | Save as preset
+- controls: Save this scene
 - test: studio.browser.mjs :: Find a tool opens the saving tools in the scene rail without changing the scene
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
 - test: library.test.mjs :: custom duration and preset names are clamped to what a saved scene accepts
@@ -1034,9 +1035,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 
 ### VOICE-EDIT · Add, duplicate, remove and reorder voices
-- where: desktop and phone: Parts (Individual voices): Add, Duplicate, Remove and Add bass voice in one row above the voice grid, so adding voices never moves them; Inward, Outward and Clear solos below it
+- where: desktop and phone: Parts (Individual voices): Add voice, Duplicate, Remove and Add bass voice in one row above the voice grid, so adding voices never moves them; Inward, Outward and Clear solos below it
 - does: Adds, duplicates or removes a voice and moves it inward or outward. Add puts a new melody voice after the others on a note none of them plays, within E2–C7 under every chord: the next one up from the highest where the chords allow, else the nearest unused note. It takes the next speed of the scene's run, so the voices still meet, and every other voice keeps its note. On a clean voice ladder the new notes form voice groups that never share a note; without a voice ladder or sweep order, past the twelve scale degrees, Add sets the new voice's pattern Pitch shift. With no unused note left, Add takes the note the fewest voices share (never the last one's), or on a voice ladder continues as raising Orbital voices does. Under a Melody shape the shape places the new note. Duplicate stays an exact copy of the selected voice.
-- find: Add | Duplicate | Remove | Inward | Outward
+- find: Add voice | Duplicate | Remove | Inward | Outward
 - test: add-voice.test.mjs :: Add gives each new voice a note no melody voice plays, the next one up, and keeps every other note
 - test: add-voice.test.mjs :: Add continues the speed run, so the voices still meet on whole turns
 - test: add-voice.test.mjs :: Resonant Chain: five Adds climb from its top note in steps, each on its own note
@@ -1046,11 +1047,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: many-voices.test.mjs :: Add and Duplicate reach 88 voices; the turns pattern can set them all
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 
-### GROUP-LAYERS · Group parts and auto spread
+### GROUP-LAYERS · Group parts, Add group and auto spread
 - where: desktop and phone: Parts (Repeating groups)
-- does: Chooses the group to edit; Auto spread restores the automatic stereo placement.
-- find: Group part | Auto spread
+- does: Add group, first, adds one and opens it (as Groups in Rhythm does), and Notes in the phrase goes to its counts in Rhythm. Chooses the group to edit; Auto spread restores the automatic stereo placement.
+- find: Add group | Group part | Auto spread
 - controls: Reset group
+- test: studio.browser.mjs :: Parts shows what a voice plays, changes it to a chosen note, and adds a group in Repeating groups
 - test: shared.test.mjs :: an unset group pan keeps the automatic spread, and a set pan places the group
 - test: studio.browser.mjs :: ducking shows its prerequisite, group pan shows its automatic spread and shapes share Music settings
 
@@ -1137,6 +1139,21 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - find: Key | Base octave | Scale
 - test: clicks.test.mjs :: a key change silences the sympathetic strings, retunes them while silent, then restores them
 - test: layout.test.mjs :: shaped pitches stay in the scale, the pentatonic subset or the chord
+
+### KEY-PANEL · Key and pitch, under the stage
+- where: desktop and phone: the key in the row under the stage ("D Minor ▾", Tonality)
+- does: Opens a small panel with the Key and Transpose as steps down or up of an octave, a whole tone or a half tone, the present shift in words, and Back to as written. The steps add up, within two octaves either way. It writes the same settings as Key and Transpose in Music, for the whole scene, whatever shape is picked.
+- find: Key and pitch
+- test: transpose.test.mjs :: Key and pitch: every sum of its steps in range is valid, named in words, and survives a backup and a link
+- test: studio.browser.mjs :: Key and pitch, under the stage, moves the key and the whole scene in steps, and stops at two octaves
+- test: mobile.browser.mjs :: phone: Key and pitch opens from the key under the stage and fits the screen
+
+### VOICE-NOTE · The note a voice plays
+- where: desktop and phone: Parts (Individual voices), Plays, beside the voice's Solo and Mute
+- does: Names the note the picked voice plays as the scene starts (A4), with chords, Transpose and Octave range in it, and changes that voice alone to another. It writes Scale degree index, a Bass voice's Bass interval, or the Pitch shift of its steps for a note the scale degree cannot reach (one step if it has none); a Drum shows its tuning in Hz. While a Melody shape sets every note it is shown but off, and says so.
+- find: Voice note
+- test: voice-note.test.mjs :: Plays names what is heard, and each choice changes that voice alone to the note it names
+- test: studio.browser.mjs :: Parts shows what a voice plays, changes it to a chosen note, and adds a group in Repeating groups
 
 ### TRANSPOSE · Transpose the whole scene
 - where: desktop and phone: Music (Key & scale)

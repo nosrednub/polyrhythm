@@ -9,7 +9,7 @@ import {RhythmEditor} from './RhythmEditor.tsx'
 import {Dial,OwnMark,type Own} from './Dial.tsx'
 import {Pattern} from './Pattern.tsx'
 import {Fold} from './Fold.tsx'
-import {editLayers,addBass,type Edit} from '../engine/layers.ts'
+import {editLayers,addBass,voiceNotes,type Edit} from '../engine/layers.ts'
 import {cycleBeats,figureStart,maxTurns,turns,rate,freeRunning,startPlan,armsReturn} from '../engine/rhythm.ts'
 import {useEffect,useState} from 'react'
 import {groupStart} from '../engine/stack.ts'
@@ -83,7 +83,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         change({layers:result.layers,count:result.count,...(result.ladderGroups?{ladderGroups:result.ladderGroups}:{})})
         select(result.index)
       }
-    }}>{action}</button>
+    }}>{action==='Add'?'Add voice':action}</button>
   }
   function dial(key:keyof Score,label:string,fallback:number,min=0,max=100,unit='%',step=1,disabled=false){
     return <Dial label={label} value={Number(s[key]??fallback)} min={min} max={max} unit={unit} step={step} disabled={disabled}
@@ -102,7 +102,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
   const pens=!!s.harmonograph
   // Pieces (Pieces.tsx): the fifth arrangement.
   const piecing=!!s.piece,special=talking||pens||piecing
-  const midi=note(s,i,0).midi
+  const plays=tab==='Parts'&&!grouped&&!special?voiceNotes(s,i):undefined
+  const noteName=(n:number)=>l.role==='Drum'?Math.round(44*2**(n/12))+' Hz':keys[n%12]+(Math.floor(n/12)-1)
   const shaped=!grouped&&!!s.melodyShape&&s.melodyShape!=='As composed'
   const layout=s.pitchLayout??'Low inside'
   const span=spanChoice(s.chordSpan??.5,[1/64,1/32,1/16,.125,.25,.5,1],'cycle')
@@ -180,8 +181,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
     Parts:talking?['Conversation parts']:pens?['Pens']:piecing?['Piece parts']:grouped?[]:['Voice','Sound','Pitch','Timing','Steps'],
     Visuals:[...talking?['Conversation view']:pens?['Harmonograph view']:piecing?['Piece drawing']:[grouped?'Path & motion':'Views','Camera & depth'],'Movement','Color & light','Pitch & cues']}
   return <>
-    {jumps[tab]&&<Jump sections={jumps[tab]}/>}
-    {s.ensemble&&tab==='Parts'&&<GroupLayers pattern={s.ensemble} inherit={s.sound} change={change} focus={focus} named={namePart}/>}
+    {!!jumps[tab]?.length&&<Jump sections={jumps[tab]}/>}
+    {s.ensemble&&tab==='Parts'&&<GroupLayers pattern={s.ensemble} inherit={s.sound} change={change} focus={focus} named={namePart} rhythm={()=>setTab('Rhythm')}/>}
     {grouped&&(tab==='Rhythm'||tab==='Visuals')&&<Builder tab={tab} score={s} change={change}/>}
     {talking&&tab==='Rhythm'&&<TalkRhythm score={s} change={change}/>}
     {talking&&tab==='Parts'&&<TalkParts score={s} change={change} focus={focus} named={namePart}/>}
@@ -324,7 +325,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         {dial('reflections','Reflections',0)}{dial('roomSize','Room size',100,50,150)}{dial('shimmer','Shimmer',0)}</div>
       <p>Chorus adds slow, slightly detuned copies of the notes, panned apart, for width. Reflections adds the first echoes of a room before the reverb; Room size spaces them. Shimmer adds a soft halo an octave and a twelfth above each note, heard only in the reverb, so it needs Reverb above 0. All three return through Effects. 0% is the original sound.</p>
       </Fold>
-      <p>Drag up or down to adjust. Save as preset keeps your mix with this scene.</p>
+      <p>Drag up or down to adjust. Save this scene keeps your mix with it.</p>
     </>}
     {tab==='Music'&&<>
       {sh?<p className="shapeOwn">{sh.title} plays the scene’s sound unless it keeps its own: a gold dot <OwnMark state="own"/> marks an own setting, and Reset to scene follows the scene again. Key, scale, chords and bass are the whole scene’s, so every shape stays in tune.</p>
@@ -447,9 +448,13 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         {edit('Inward',i===0)}{edit('Outward',i===s.count-1)}
         <button disabled={!s.layers.some(v=>v.solo)} onClick={()=>change({layers:s.layers.map(v=>({...v,solo:false}))})}>Clear solos</button>
       </div>
-      <div className="row"><strong>Voice {i+1} · {l.role==='Drum'?Math.round(44*2**(l.degree/12))+' Hz':keys[midi%12]+(Math.floor(midi/12)-1)}</strong>
+      <div className="row"><strong>Voice {i+1}</strong>
         <button aria-pressed={!!l.solo} onClick={()=>layer({solo:!l.solo,muted:false})}>Solo</button>
         <button onClick={()=>layer({muted:!l.muted,solo:false})}>{l.muted?'Unmute':'Mute'}</button></div>
+      {plays&&<><label className="voiceNote">Plays<Hint name="Voice note"/><select aria-label="Voice note" disabled={!plays.choices.length} value={plays.now}
+        onChange={e=>change({layers:plays.choices.find(c=>c.to===+e.target.value)!.layers})}>
+        {[...plays.choices.map(c=>c.to),plays.now].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{noteName(n)}</option>)}</select></label>
+        {!plays.choices.length&&<p>Melody shape ({s.melodyShape}) sets every voice’s note. Choose As composed under Melody in Music to pick each one here.</p>}</>}
       <label {...section('Sound')}>Part instrument<Hint name="Part instrument"/><InstrumentSelect label="Part instrument" value={l.sound} first="Inherit" inherit={s.sound} set={v=>layer({sound:v as Layer['sound']})}/></label>
       {slider('Volume',l.volume,0,100,volume=>layer({volume}))}
       {slider('Stereo pan',l.pan,-100,100,pan=>layer({pan}))}

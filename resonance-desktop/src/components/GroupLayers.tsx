@@ -1,11 +1,11 @@
 import {useEffect,useState} from 'react'
 import {type Score} from '../engine/score.ts'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
-import {type GroupLayer,type Ensemble} from '../engine/ensemble.ts'
+import {pointBudget,population,type GroupLayer,type Ensemble} from '../engine/ensemble.ts'
 import {Hint} from './Hint.tsx'
 import {Dial} from './Dial.tsx'
 
-export function GroupLayers({pattern:p,inherit,change,focus,named}:{pattern:Ensemble;inherit?:string;change:(patch:Partial<Score>)=>void;focus?:{group:number;n:number};named?:(part:string)=>void}){
+export function GroupLayers({pattern:p,inherit,change,focus,named,rhythm}:{rhythm:()=>void;pattern:Ensemble;inherit?:string;change:(patch:Partial<Score>)=>void;focus?:{group:number;n:number};named?:(part:string)=>void}){
   // A group picked in Layers (scene rail) opens here.
   const [selected,select]=useState(focus?.group??0)
   useEffect(()=>{if(focus)select(focus.group)},[focus?.n])
@@ -18,6 +18,11 @@ export function GroupLayers({pattern:p,inherit,change,focus,named}:{pattern:Ense
     change({ensemble:{...p,soloGroup,groupLayers:{...p.groupLayers,[group]:{...layer,...values}}}})
   }
   return <div className="groupLayers">
+    <div className="pair">
+      <button data-tool="Add group" disabled={p.groups>=Math.floor(pointBudget*p.groups/population(p))} onClick={()=>{change({ensemble:{...p,groups:p.groups+1}});select(p.groups)}}>Add group</button>
+      <button onClick={rhythm}>Notes in the phrase ›</button>
+    </div>
+    <p>{p.groups} {p.groups>1?'groups':'group'} of {p.notes} {p.notes>1?'notes':'note'}{p.copies>1?', in '+p.copies+' copies':''}. Copies and notes are set in Rhythm.</p>
     <label>Group part<Hint name="Group part"/>
       <select aria-label="Group part" value={group} onChange={e=>select(+e.target.value)}>
         {Array.from({length:p.groups},(_,i)=><option key={i} value={i}>

@@ -4,6 +4,9 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- **[Key and pitch](docs/FEATURES.md#key-panel--key-and-pitch-under-the-stage).** Press the key under the stage to change it, or to drop or raise the whole scene by a half tone, a whole tone or an octave.
+- **[The note a voice plays](docs/FEATURES.md#voice-note--the-note-a-voice-plays)** is named in Parts, and you choose another there. Add voice, and Add group in Repeating groups, stand at the top.
+- **Open a scene and Save this scene** are together at the top left, with your own scenes first. The lines under Individual voices and Repeating groups say what each is for.
 - **Shorter tabs.** The settings used most stand first, and the rest are [folded under one line each](docs/FEATURES.md#folds--less-used-settings-folded), which says what is inside and stays as you leave it. Feel fits one screen.
 - **One home for each control.** Settings that stood in two places now stand in one, and Find a tool still knows the old names. Reverb, Delay, Feedback, [Echo time and Wet filter](docs/FEATURES.md#echo--echo-time-and-wet-filter), Bass root and Chord pad are in Mix. The keys are listed in the Guide. See [REGRESSION.md](resonance-desktop/REGRESSION.md) for the whole list.
 - [Screen saver](docs/FEATURES.md#night--night-mode) leaves the scene exactly as it is, at the same volume, and no Night mode lowers the volume any more.

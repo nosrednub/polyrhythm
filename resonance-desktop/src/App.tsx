@@ -42,7 +42,7 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveUp,livePedal,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Guide,Handles,HoldStill,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ZenBar,loadCreate,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
+import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ZenBar,loadCreate,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -406,7 +406,7 @@ export default function App(){
     if(name&&name!==player.score.name)setScore({...player.score,name})
     settleMaker()
     editTab('Feel')
-    say('Made '+player.score.name+'. Everything stays editable in the tabs; Favorite or Save as preset keeps it.')
+    say('Made '+player.score.name+'. Everything stays editable in the tabs; Favorite or Save this scene keeps it.')
   }
   function cancelMaker(){
     setMaking(null)
@@ -625,6 +625,7 @@ export default function App(){
   // Share: the share sheet or a copied link, and the panel that shows it (OpenDiscovery.tsx). Its link is
   // for the scene it was made from: another scene closes it.
   const [shared,setShared]=useState<ShareInfo|null>(null)
+  const [pitch,setPitch]=useState(false),closePitch=useCallback(()=>setPitch(false),[])
   const unshare=useCallback(()=>setShared(null),[])
   useEffect(unshare,[score,unshare])
   function share(){
@@ -774,21 +775,21 @@ export default function App(){
     <div className="sceneRail">
       <SheetBar title="Scene" tall={tall} expand={expand} close={()=>openSheet('')}/>
       <div className="scenePicker">
-      <label className="composition"><small>Composition<Hint name="Composition"/></small>
+      <label className="composition"><small>Open a scene<Hint name="Composition"/></small>
       <select aria-label="Preset" value={slot} onChange={e=>load(+e.target.value)}>
         {slot<0&&<option value={-1}>{score.name}</option>}
-        {all.map((s,i)=><option key={i} value={i}>{i>=presets.length?'★ ':''}{s.name}</option>)}
+        {/* Your own first; the values stay places in the whole list. */}
+        {!!saved.length&&<optgroup label="Your saved scenes">{saved.map((s,i)=><option key={i} value={presets.length+i}>★ {s.name}</option>)}</optgroup>}
+        <optgroup label="Built-in scenes">{presets.map((s,i)=><option key={i} value={i}>{s.name}</option>)}</optgroup>
       </select></label>
+      <div className="row saveActions"><button className="accent" data-tool="Save as preset" onClick={save}>Save this scene</button>
+        <button onClick={()=>setScore(baseline.current,true)}>Reset preset</button></div>
       <Library score={score} saved={saved} open={openScene} openLink={openLink} recent={recent} updateRecent={updateRecent} restore={restore} say={say} editPreset={editPreset} retitle={retitle}/>
       </div>
       <div className="artRail">
         <LayersPanel score={score} selected={layer.id} playing={playing} beat={()=>player.beat()} pick={pickLayer} editing={design}
           commit={(next,message)=>{setScore(next);say(message)}} edit={on=>edit(on||design&&!propertiesShown())} draw={startDrawing} shuffled={addLayer}/>
         <ShapePalette score={active} change={change} talk={!layer.content} inspect={()=>{if(!design)editTab('Visuals',false)}}/>
-      </div>
-      <div className="saveActions">
-      <div className="row"><button onClick={()=>setScore(baseline.current,true)}>Reset preset</button>
-      <button className="accent" onClick={save}>Save as preset</button></div>
       </div>
     </div>
     <section>
@@ -849,7 +850,9 @@ export default function App(){
           <small>{score.piece?(score.piece.path==='Play'?'Starts again':'Next ground'):score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?score.ensemble.parting?'Copies reunite':'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small><em ref={every}/></div>
         <div data-help={returns&&'Partial alignment'} onClick={openHint}><span ref={partial}/>{returns&&<Hint name="Partial alignment"/>}
           <small>{score.piece?(score.piece.path==='Play'?'Time through':'Variation'):score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small><em ref={meet}/></div>
-        <div>{keys[score.root]} {score.scale}<small>Tonality{score.transpose?' · '+transposeName(score.transpose).toLowerCase():''}</small></div>
+        <div className="keyBox"><button className="keyButton" data-tool="Key and pitch" aria-haspopup="dialog" aria-expanded={pitch} title="Change the key, or move the whole scene up or down" onClick={e=>{if(e.detail<2)setPitch(!pitch)}}>
+          {keys[score.root]} {score.scale} <span aria-hidden="true">▾</span><small>Tonality{score.transpose?' · '+transposeName(score.transpose).toLowerCase():''}</small></button>
+          {pitch&&<KeyPanel score={score} change={patch=>setScore(shareScene(score,patch))} close={closePitch}/>}</div>
       </div>
       <Timeline player={player} score={score} bar={bar} say={say} blocked={()=>nightOn.current}/>
       <footer>

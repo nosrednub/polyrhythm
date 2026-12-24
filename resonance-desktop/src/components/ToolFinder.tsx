@@ -16,9 +16,9 @@ export const entries=[
   ...tools('Rhythm','Unfold|Unfold length|Begins with'),
   ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Copies part|Laps apart|Laps to reunion|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift|Points per lap|Rotate lap points','Repeating groups'),
   ...tools('Parts','Part instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
-  ...tools('Parts','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Add|Duplicate|Remove|Inward|Outward','Individual voices'),
+  ...tools('Parts','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Voice note|Add voice|Duplicate|Remove|Inward|Outward','Individual voices'),
   ...tools('Parts','Add bass voice|Bass note|Changes chord|Bass dynamics','Individual voices'),
-  ...tools('Parts','Group part|Auto spread','Repeating groups'),
+  ...tools('Parts','Add group|Group part|Auto spread','Repeating groups'),
   ...tools('Music','Jump to|Instrument|Listen to sounds|Sounds overview|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Pad instrument|Bass octave|Bass tuning|Chord swell|Swell fade|Transpose|Tuning|Key|Base octave|Octave range|Scale|Blend|Attack|Release'),
   ...tools('Music','Harmony walk|Walk|Add colour|Walk length|New walk|Apply walk'),
   ...tools('Music','Same sound for the whole group|Melodic motion|Melody shape|Harmony|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
@@ -60,7 +60,7 @@ export const entries=[
   // Fullscreen are also behind ⋯ from 981 to 1359 px wide).
   ...tools('Shuffle','Undo|Redo|Share|Guide|Night mode|Zen|Fullscreen|Record|Clean output'),
   // Above and below the stage: the transport and the playback speed.
-  ...tools('Stage','Play|Restart|Previous composition|Next composition|Mute all|Speed|About this scene'),
+  ...tools('Stage','Play|Restart|Previous composition|Next composition|Mute all|Speed|About this scene|Key and pitch'),
   // The timeline between the countdowns and the transport (Timeline.tsx).
   ...tools('Stage','Timeline|Previous alignment|Next alignment|Replay|Alignment glow'),
   // The Composition menu, at the top of the scene rail (the Scene panel on phones).
@@ -102,7 +102,7 @@ export const aliases:Record<string,string>={
   'Mute all':'mute unmute silence quiet sound off output everything transport',
   Speed:'playback speed faster slower double half tempo time stretch slow motion menu',
   'About this scene':'story description describe explain why reason meaning purpose learn what is this what to listen for watch for try this settings used book info information about composition',
-  Composition:'preset presets built in scenes scene list menu choose scene open scene compositions examples',
+  Composition:'open a scene preset presets built in scenes scene list menu choose scene open scene compositions examples',
   // Renamed 2026-12-22 (Layers tab → Parts): the old names still find them.
   'Part instrument':'layer instrument sound for this voice group part pen alone inherit bass organ drone sustain held sub strings','Group part':'group layer pick group which group edit group',
   'Sound designer':'sound design synth synthesizer patch timbre make a sound instrument editor design my own custom new instrument tone bells pads',
@@ -165,7 +165,8 @@ export const aliases:Record<string,string>={
   'Starting positions':'alignment offsets phases',
   'Start':'together apart begin beginning playhead line up lined up converge converging separate separating come together spread out watch meet first',
   'Jump to together':'skip seek playhead line up lined up meet reunion convergence now','Jump to apart':'skip seek playhead spread out scattered separated now','Fine drift':'free timing offset','Shift':'microtiming',
-  'Add':'voice layer new voice more voices next note','Remove':'voice layer','Role':'bass drum drums percussion melody','Travel':'reverse alternate ease',
+  'Voice note':'change note pitch plays which note name this voice different note','Add group':'groups more new group','Key and pitch':'key tonality transpose drop lower raise half tone whole tone semitone octave down up change key whole scene',
+  'Add voice':'add voice layer new voice more voices next note','Remove':'voice layer','Role':'bass drum drums percussion melody','Travel':'reverse alternate ease',
   'Turns pattern':'custom rhythm ratios randomize','Pattern length':'step pattern rests accent',
   'Note trigger':'strike points geometry angular coincidence intersections play point view rhythm',
   'Bell angle':'view rhythm pendulum bell lilt long short swing figure','Bow angle':'view rhythm strings bow slant lilt figure',
@@ -211,7 +212,7 @@ export const aliases:Record<string,string>={
   'Panic':'midi panic all notes off stuck notes stop hanging','DAW setup':'midi daw logic bitwig ableton vst au iac driver loopmidi windows mac how to setup help',
   'Saved scenes':'presets favorites manage save export keep store','Rename':'preset favorite name title','Delete':'preset favorite remove',
   'Lap seconds':'speed duration tempo','Jump to':'sections contents overview map navigate scroll where find top whole scene this shape',
-  'Save as preset':'save keep store name my scene preset copy','Reset preset':'revert discard undo changes original reload',
+  'Save as preset':'save this scene keep store name my scene preset copy','Reset preset':'revert discard undo changes original reload',
   'Favorite':'star save keep bookmark like snapshot','Export backup':'export download file save backup json move device',
   'Import backup':'import upload restore file backup load',
   'Groups':'add group more groups fewer groups remove group','Zoom':'camera 3D closer farther magnify','3D depth':'depth camera perspective folds distance','Camera tilt':'tilt angle perspective pitch up down above overhead view from above camera 3D',
@@ -378,6 +379,7 @@ export const unavailable:Record<string,string[]>={
   'Reset dials':['Turn a dial first.','Turn a dial first.'],
   'Send back':['Add another shape layer first.','Select a shape in front of the back one.'],
   'Bring forward':['Add another shape layer first.','Select a shape behind the front one.'],
+  'Voice note':['Choose As composed in Melody shape, in Music, first.','Choose As composed in Melody shape, in Music, first.'],
   'Delete shape':['Add another shape layer first.','The main shape stays. Select another shape.'],
   'Clear solos':['Solo a voice first.','Solo a group first.'],
   // A shape's Reset to scene buttons: off while nothing differs from the scene.

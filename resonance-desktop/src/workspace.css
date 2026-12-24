@@ -20,7 +20,7 @@
 .workspace .stats{font-size:16px}
 .workspace section>[role=status]{padding-bottom:12px}
 .workspace .sceneRail,.workspace aside{background:#10161e;min-width:0;min-height:0;padding:0}
-.sceneRail{display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-right:1px solid var(--line)}
+.sceneRail{display:grid;grid-template-rows:auto minmax(0,1fr);border-right:1px solid var(--line)}
 .scenePicker{padding:20px 15px 9px;border-bottom:1px solid var(--line);position:relative;z-index:2}
 .scenePicker select{font-size:13px;margin-top:8px}
 .scenePicker>.composition{display:block;margin:0;font-size:inherit}
@@ -44,8 +44,7 @@
 .shapes svg{width:100%;height:clamp(28px,4.4vh,48px);color:#95c3c7}
 .shapes button[aria-pressed=true],.shapes button:hover{color:#f3d7aa;border-color:#d9c09a85;background:#d9c09a12}
 .shapes button[aria-pressed=true] svg,.shapes button:hover svg{color:inherit}
-.saveActions{border-top:1px solid var(--line);padding:14px}
-.saveActions .row{gap:6px}
+.saveActions{gap:6px;margin-top:8px}
 .saveActions button{min-height:38px;padding:7px 4px;font-size:12px;flex:1}
 .saveActions .accent{flex:1.2}
 .workspace:not(.zen) aside{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
@@ -76,7 +75,6 @@
   .shapePalette p{margin:2px 0 6px}
   .scenePicker{padding-block:12px 5px}
   .shapes button{min-height:53px}
-  .saveActions{padding:10px}
 }
 @media(max-width:1150px){
   .workspace .heading{flex-wrap:wrap}

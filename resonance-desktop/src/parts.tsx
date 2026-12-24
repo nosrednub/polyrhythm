@@ -25,6 +25,8 @@ export const loadSharing=once(()=>import('./components/OpenDiscovery.tsx'))
 export const SharePanel=part(loadSharing,m=>m.SharePanel,()=>null)
 // Zen's glows and pill. Exit Zen shows at once, whatever is still loading.
 export const ZenBar=part(once(()=>import('./components/ZenBar.tsx')),m=>m.ZenBar,p=><div className="zenBar awake"><div className="zenPill"><button className="exit" onClick={p.exit}>Exit Zen</button></div></div>)
+// Key and pitch, from the key readout under the stage.
+export const KeyPanel=part(once(()=>import('./components/KeyPanel.tsx')),m=>m.KeyPanel,p=><Pending className="panel keyPanel" label="Key and pitch" dialog="Key and pitch" close={p.close} outside/>)
 // The scene's story: the line beside its name, and the panel.
 const story=once(()=>import('./components/Story.tsx'))
 export const StoryLine=part(story,m=>m.StoryLine,()=>null)

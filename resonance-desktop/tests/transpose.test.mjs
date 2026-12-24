@@ -3,7 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {presets,heard,heardBed,chordAt,transposes,transposeName} from '../src/engine/score.ts'
 import {strikePlan} from '../src/engine/audio.ts'
-import {validateScore} from '../src/engine/library.ts'
+import {readBackup,validateScore} from '../src/engine/library.ts'
+import {readTyped,sceneOf,shareInfo} from '../src/engine/share.ts'
 
 test('Transpose moves every struck note and keeps the low end clear',()=>{
   for(const s of presets)for(const n of transposes){
@@ -48,4 +49,16 @@ test('Octave range spreads the notes, keeps their names, order and distinctness,
 test('Transpose offers a half tone and a whole tone each way',()=>{
   for(const n of [1,2,-1,-2])assert.ok(transposes.includes(n))
   assert.deepEqual([1,-2].map(transposeName),['Up a half tone','Down a whole tone'])
+})
+
+test('Key and pitch: every sum of its steps in range is valid, named in words, and survives a backup and a link',()=>{
+  const s=presets.find(p=>p.name==='Low Tide'),names=new Set()
+  for(let n=-24;n<=24;n++){
+    const t={...structuredClone(s),transpose:n||undefined}
+    names.add(transposeName(n))
+    assert.equal(readBackup(JSON.stringify({format:'resonance-v1',current:t,favorites:[],saved:[],recent:[]})).current.transpose,n||undefined)
+    assert.equal(sceneOf(readTyped(shareInfo(t,'https://a.b/').url,8).link,s.volume).transpose,n||undefined,String(n))
+  }
+  assert.equal(names.size,49,'no two shifts share a name')
+  assert.deepEqual([-1,-3,-14].map(transposeName),['Down a half tone','Down 3 half tones','Down an octave and a whole tone'])
 })

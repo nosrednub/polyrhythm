@@ -121,13 +121,13 @@ export function ShapePalette({score:s,change,inspect,talk=true}:{score:Score;cha
   const talking=!!s.conversation,pens=!!s.harmonograph,piecing=!!s.piece
   return <div className="shapePalette" role="group" aria-label="Arrangement">
     <button className="family" aria-pressed={!s.ensemble&&!talking&&!pens&&!piecing} onClick={()=>individual()}>Individual voices</button>
-    <p>Independent speeds and triggers</p>
+    <p>For voices that each turn at a speed of their own. Switching here sets your groups aside and keeps them.</p>
     <div className="shapes">
       {views.map(v=><button key={v} aria-label={'Choose '+v} aria-pressed={!s.ensemble&&!talking&&!pens&&!piecing&&v===(s.view??'Orbits')} onClick={()=>individual(v)}>
         <Glyph name={v}/>{v}</button>)}
     </div>
     <button className="family" aria-pressed={!!s.ensemble} onClick={()=>repeated()}>Repeating groups</button>
-    <p>Phrase copies, drift and 3D paths</p>
+    <p>For one phrase in copies that drift apart and meet. Switching here sets your voices aside and keeps them.</p>
     <div className="shapes">
       {paths.map(path=><button key={path} aria-label={'Choose '+path} aria-pressed={s.ensemble?.path===path} onClick={()=>repeated(path)}>
         <Glyph name={path}/>{path}</button>)}

@@ -298,11 +298,12 @@ test('drift, path, camera, mix, chord clocks and speed survive a saved preset re
   await click('Pause')
   const saved={...await score(),name:'Test pattern'}
   page.once('dialog',d=>d.accept(saved.name))
-  await click('Save as preset')
+  await click('Save this scene')
   await page.locator('h1').filter({hasText:saved.name}).waitFor()
   await preset('Low Tide')
   await page.reload()
   await preset('★ Test pattern')
+  assert.deepEqual(await menu('Preset').locator('optgroup').evaluateAll(g=>g.map(x=>x.label)),['Your saved scenes','Built-in scenes'])
   assert.deepEqual(await score(),saved)
   assert.equal(await button('Repeating groups').getAttribute('aria-pressed'),'true')
 })
@@ -568,7 +569,7 @@ test('palette opens the requested editor and preserves both arrangements across 
   for(const [width,height] of [[1280,720],[1440,900],[1920,1080]]){
     await page.setViewportSize({width,height})
     await page.locator('.inspector').evaluate(el=>el.scrollTop=el.scrollHeight)
-    for(const name of ['Play','Save as preset','Reset preset','Visuals']){
+    for(const name of ['Play','Save this scene','Reset preset','Visuals']){
       const box=await button(name).boundingBox()
       assert.ok(box.y>=0&&box.y+box.height<=height,name+' off screen')
     }
@@ -1518,11 +1519,11 @@ test('saved presets and favorites can be renamed and deleted, and the changes su
   assert.equal(await page.locator('.library details').getAttribute('open'),'')
   await click('Favorite')
   page.once('dialog',d=>d.accept('First'))
-  await click('Save as preset')
+  await click('Save this scene')
   await page.locator('h1').filter({hasText:'First'}).waitFor()
   await preset('Low Tide')
   page.once('dialog',d=>d.accept('Second'))
-  await click('Save as preset')
+  await click('Save this scene')
   await page.locator('h1').filter({hasText:'Second'}).waitFor()
   await click('Favorite')
   await page.locator('.library summary').click()
@@ -1931,7 +1932,7 @@ export async function fakeWakeLock(page,refuse=false){
 test('Night: three presets and a timer, a dimmed picture that keeps the screen on, and leaving it changes nothing saved',async t=>{
   const {page,click,button,preset}=await studio(t,'Long Arc')
   page.once('dialog',d=>d.accept('Evening'))
-  await click('Save as preset')
+  await click('Save this scene')
   await page.locator('h1').filter({hasText:'Evening'}).waitFor()
   await click('Favorite')
   const before=await stored(page)
@@ -2409,6 +2410,56 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   await check('Music',['whole scene'],['Instruments','Key & scale','Chords','Bass & pad','Melody'])
   await menu('Chord sound').selectOption('Notes only')
   assert.equal(await row.getByRole('button',{name:'Jump to Bass & pad',exact:true}).count(),0)
+})
+test('Key and pitch, under the stage, moves the key and the whole scene in steps, and stops at two octaves',async t=>{
+  const {page,click,button,menu,score}=await studio(t,'Still Water')
+  const key=page.locator('.keyButton'),panel=page.getByRole('dialog',{name:'Key and pitch'}),shift=async()=>(await score()).transpose
+  const stored=n=>page.waitForFunction(n=>(JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].transpose??0)===n,n)
+  const before=await score()
+  await key.click()
+  await menu('Scene key').selectOption({label:'G'})
+  assert.equal((await score()).root,7)
+  assert.match(await key.textContent(),/^G /)
+  let now=0
+  for(const [name,by] of [['Down an octave',-12],['Down a whole tone',-2],['Down a half tone',-1],['Up a half tone',1],['Up a whole tone',2],['Up an octave',12],['Up a half tone',1]]){
+    await click(name);await stored(now+=by)
+  }
+  assert.match(await panel.textContent(),/Up a half tone/)
+  await click('Up an octave');await stored(13)
+  assert.equal(await button('Up an octave').isDisabled(),true)
+  assert.equal(await button('Down an octave').isDisabled(),false)
+  // Music shows the same shift: one setting, two places to reach it.
+  assert.match(await key.textContent(),/octave/)
+  await click('Back to as written');await stored(0)
+  assert.equal(await shift(),undefined)
+  await menu('Scene key').selectOption(String(before.root))
+  assert.deepEqual(await score(),before)
+  await page.keyboard.press('Escape')
+  await panel.waitFor({state:'detached'})
+})
+test('Parts shows what a voice plays, changes it to a chosen note, and adds a group in Repeating groups',async t=>{
+  const {page,click,button,menu,preset,score}=await studio(t,'Long Arc')
+  await click('Parts')
+  const notes=menu('Voice note'),before=await score()
+  const from=await notes.locator('option:checked').textContent(),to=(await notes.locator('option').allTextContents()).find(n=>n!==from)
+  assert.match(from,/^[A-G]♯?\d$/)
+  await notes.selectOption({label:to})
+  assert.equal(await notes.locator('option:checked').textContent(),to)
+  const after=await score()
+  assert.notDeepEqual(after.layers,before.layers)
+  assert.deepEqual({...after,layers:0},{...before,layers:0})
+  // Add voice is in view without a scroll.
+  const box=await button('Add voice').boundingBox()
+  assert.ok(box.y+box.height<940,'Add voice is off screen')
+  await preset('Low Tide')
+  await click('Repeating groups')
+  await click('Parts')
+  const {groups}=(await score()).ensemble
+  await click('Add group')
+  await page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].ensemble.groups===n,groups+1)
+  assert.equal(await menu('Group part').inputValue(),String(groups))
+  await click('Notes in the phrase ›')
+  assert.equal(await button('Rhythm').getAttribute('aria-pressed'),'true')
 })
 test('A fold stays as you leave it, also after a reload; one that Find a tool or Jump to opens is not remembered',async t=>{
   const {page,click}=await studio(t,'Still Water',folded)
@@ -2906,11 +2957,11 @@ test('Orbital voices reaches 88 on a computer: raising it grows the scene, lower
   assert.equal(await page.getByRole('button',{name:'Apply rhythm',exact:true}).isDisabled(),true)
   // Add stays available up to 88.
   await click('Parts')
-  assert.equal(await page.getByRole('button',{name:'Add',exact:true}).isDisabled(),false)
+  assert.equal(await page.getByRole('button',{name:'Add voice',exact:true}).isDisabled(),false)
   await click('Rhythm')
   await voices.fill('88')
   await click('Parts')
-  assert.equal(await page.getByRole('button',{name:'Add',exact:true}).isDisabled(),true)
+  assert.equal(await page.getByRole('button',{name:'Add voice',exact:true}).isDisabled(),true)
   assert.equal((await score()).layers.length,88)
   await click('Play')
   await page.waitForTimeout(600)
@@ -2923,7 +2974,7 @@ test('Orbital voices reaches 88 on a computer: raising it grows the scene, lower
 test('Add stays put above the voice grid: repeated clicks at one spot each add a voice on a new note',async t=>{
   const {page,click,score}=await studio(t,'Resonant Chain')
   await click('Parts')
-  const add=page.getByRole('button',{name:'Add',exact:true})
+  const add=page.getByRole('button',{name:'Add voice',exact:true})
   await add.scrollIntoViewIfNeeded()
   const box=await add.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
   // Where it is laid out (a pressed button shrinks a little: :active).

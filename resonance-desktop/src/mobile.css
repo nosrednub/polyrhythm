@@ -99,7 +99,6 @@
   .sheetBar .grip[aria-expanded=true] i{background:var(--mint)}
   .sceneRail .artRail{min-height:auto;flex:none}
   .sceneRail .shapePalette{overflow:visible}
-  .sceneRail .saveActions{position:sticky;bottom:0;margin-top:auto;background:#10161e;z-index:2}
   .libraryBody{position:static;width:auto;max-width:none;max-height:none;margin-top:6px;box-shadow:none}
   .scenePicker .library summary{max-width:none}
   .inspector{padding:16px 14px}

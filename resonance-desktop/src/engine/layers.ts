@@ -1,6 +1,25 @@
-import {defaultLayer,maxVoices,withVoices,playbackBpm,chordLength,note,laneGroup,type LadderGroup,type Score,type Step} from './score.ts'
+import {heard,defaultLayer,maxVoices,withVoices,playbackBpm,chordLength,note,laneGroup,type Layer,type LadderGroup,type Score,type Step} from './score.ts'
 import {cycleBeats,turns,maxTurns,turnPoints} from './rhythm.ts'
 
+// A voice's note (Parts): what it plays as the scene starts, and the notes its own setting can give it, low
+// to high, each with the change that does it: the scale degree, or a Bass voice's interval. A Drum's are
+// its degrees. No choices while a Melody shape sets the note.
+export function voiceNotes(s:Score,i:number):{now:number;choices:{to:number;layers:Layer[]}[]}{
+  const {role}=s.layers[i],bass=role==='Bass'
+  const plays=(t:Score)=>role==='Drum'?t.layers[i].degree:heard(t,note(t,i,0).midi,bass)
+  const values:Partial<Layer>[]=bass?Array.from({length:37},(_,n)=>({bassInterval:n-24})):Array.from({length:12},(_,degree)=>({degree}))
+  const now=plays(s),tried=(j:number)=>values.map(v=>{const layers=s.layers.map((l,k)=>k===j?{...l,...v}:l);return {to:plays({...s,layers}),layers}})
+  if(!bass&&role!=='Drum'&&s.melodyShape&&s.melodyShape!=='As composed')return {now,choices:[]}
+  let all=tried(i)
+  // Under a sweep order the voice plays the note composed for another voice, by speed: that one's degree sets it.
+  if(!bass&&s.sweepOrder&&!s.ladder)for(let j=0;j<s.count&&all.every(c=>c.to===now);j++)if(j!==i)all=tried(j)
+  // Notes the degree cannot reach, such as below a ladder's top voice: its steps move instead, one step if it has none.
+  if(!bass)for(let n=-12;n<=12;n++){
+    const steps=(s.layers[i].steps??[{}]).map(step=>({...step,pitch:(step.pitch??0)+n}))
+    if(n&&steps.length&&steps.every(step=>Math.abs(step.pitch)<=12)){const layers=s.layers.map((l,k)=>k===i?{...l,steps}:l);all.push({to:plays({...s,layers}),layers})}
+  }
+  return {now,choices:all.filter((c,k)=>c.to!==now&&all.findIndex(v=>v.to===c.to)===k).sort((a,b)=>a.to-b.to)}
+}
 export type Edit='Add'|'Duplicate'|'Remove'|'Inward'|'Outward'
 // Add and Duplicate reach maxVoices. Duplicate copies the voice exactly; past
 // the stored layers it grows the scene the way raising Orbital voices does

@@ -915,7 +915,8 @@ export const transposes=[12,7,5,4,2,1,0,-1,-2,-4,-5,-7,-12,-16,-19,-24] as const
 export const tunings=[440,432,444] as const
 export function transposeName(n:number){
   const names:Record<number,string>={0:'As written',1:'a half tone',2:'a whole tone',4:'a 3rd',5:'a 4th',7:'a 5th',12:'an octave',16:'an octave and a 3rd',19:'an octave and a 5th',24:'two octaves'}
-  return n?(n>0?'Up ':'Down ')+(names[Math.abs(n)]??Math.abs(n)+' semitones'):names[0]
+  const far=Math.abs(n),words=names[far]??(far>12?'an octave and '+(names[far-12]??far-12+' half tones'):far+' half tones')
+  return n?(n>0?'Up ':'Down ')+words:names[0]
 }
 function lifted(to:number,low:number,most=Infinity){while(to<low&&to+12<=most)to+=12;return to}
 const nearShift=(n:number)=>((n+7)%12+12)%12-7

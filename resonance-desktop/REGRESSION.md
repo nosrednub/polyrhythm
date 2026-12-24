@@ -793,3 +793,12 @@ Asked for "easier ways to help the user manage the settings in this application 
 - Order within a tab: Resonance, Reverb, Bass root and Chord pad stand with the Mix balance dials; Key is beside Transpose; Start phase is with Turns per cycle.
 - Feel shows three dials a row. The sentence under each dial and under Mood was the same as its "?" tip, which keeps it.
 - Browser tests start with the folds open (`tests/folds.mjs`), except the Find a tool sweeps, Jump to and the test of the folds.
+
+## Key, notes, and opening and saving scenes (2026-12-23)
+
+The user could not find where to change keys or drop the notes by a half tone, whole tone or octave, change one voice's note, add voices, or load and save a preset.
+
+- **New ways in, same settings.** Key and pitch (under the stage) writes `root` and `transpose`; Plays (Parts) writes `degree` or `bassInterval`; Add group writes `ensemble.groups`. No new score field.
+- **Changed wording.** Composition's heading reads Open a scene, Save as preset reads Save this scene, and Add in Parts reads Add voice. Find a tool keeps the old names.
+- **Moved.** Save this scene and Reset preset are under Open a scene (they were at the foot of the rail). Your saved scenes come first in the list, under a heading of their own.
+- A shift outside Transpose's list, such as three half tones, reads "Down 3 half tones" (it was "3 semitones"), and one past an octave "Down an octave and a half tone".

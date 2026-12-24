@@ -965,7 +965,7 @@ test('phone: Orbital voices offers up to 48 voices and says why',async t=>{
   // 48 voice buttons in Parts stay touch-sized and nothing scrolls sideways; Add is off at the cap.
   await panel('Parts')
   assert.equal(await page.locator('.voices button').count(),48)
-  assert.equal(await page.getByRole('button',{name:'Add',exact:true}).isDisabled(),true)
+  assert.equal(await page.getByRole('button',{name:'Add voice',exact:true}).isDisabled(),true)
   await audit(page,'phone 48 voices Layers')
 })
 
@@ -974,7 +974,7 @@ test('phone: Orbital voices offers up to 48 voices and says why',async t=>{
 test('phone: Add stays put above the voice grid, and each tap at one spot adds a voice',async t=>{
   const {page,panel,poke,score}=await studio(t,'phone','Singing Sand')
   await panel('Parts')
-  const add=page.getByRole('button',{name:'Add',exact:true})
+  const add=page.getByRole('button',{name:'Add voice',exact:true})
   await add.scrollIntoViewIfNeeded()
   const box=await add.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
   // Where it is laid out (a pressed button shrinks a little: :active).
@@ -1406,4 +1406,19 @@ test('phone: Hold still sits on the stage while the scene has Motion, and a tap 
   await panel('Visuals')
   await motion.selectOption('Still')
   await hold.waitFor({state:'detached'})
+})
+
+test('phone: Key and pitch opens from the key under the stage and fits the screen',async t=>{
+  const {page,tap,score}=await studio(t,'phone','Still Water')
+  const sheet=page.locator('.dock button[aria-pressed="true"]')
+  if(await sheet.count())await sheet.first().tap()
+  await page.locator('.keyButton').tap()
+  const panel=page.getByRole('dialog',{name:'Key and pitch'}),box=await panel.boundingBox(),{width,height}=page.viewportSize()
+  assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,JSON.stringify(box))
+  await audit(page,'phone Key and pitch')
+  await tap('Down a whole tone')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].transpose===-2)
+  assert.equal((await score()).transpose,-2)
+  await tap('Close key and pitch')
+  await panel.waitFor({state:'detached'})
 })

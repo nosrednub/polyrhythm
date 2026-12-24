@@ -64,6 +64,11 @@ export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(pat
         }}/>
       <p>Enter degrees 1–28, separated by spaces. The phrase repeats to fill Notes.</p>
     </label>}
+    <div className="dials">
+      <Dial label="Spacing" min={parting?0:10} max={100} unit="%" value={p.spacing??100} set={spacing=>patch({spacing})}/>
+      {drifting('noteDrift','Note drift')}
+      {drifting('drift','Group drift')}
+    </div>
     <Fold name="More rhythm" holds="Copies part, Restore drift, Lock speeds">
     <label>Copies part<Hint name="Copies part"/><select aria-label="Copies part" value={parting?.lead??'Off'} onChange={e=>part(e.target.value)}>
       <option value="Off">Off · one after another round the lap</option>
@@ -77,11 +82,6 @@ export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(pat
     <p>{p.notes>1?'Note drift fans out each phrase. ':'Add notes for note drift. '}{p.groups>1?'Group drift shifts whole groups.':'Add groups for group drift.'}</p>
     <p>About {(p.lap/effectiveSpeed(s)/total*(parting?p.copies:1)*(p.spacing??100)/100).toFixed(2)} s between notes within a copy before drift.</p>
     </Fold>
-    <div className="dials">
-      <Dial label="Spacing" min={parting?0:10} max={100} unit="%" value={p.spacing??100} set={spacing=>patch({spacing})}/>
-      {drifting('noteDrift','Note drift')}
-      {drifting('drift','Group drift')}
-    </div>
     {effectiveSpeed(s)<1/(s.slowdown??1)&&<p role="alert">Dense pattern · running at {effectiveSpeed(s).toFixed(2)}× to keep audio and motion together. Increase Lap seconds or reduce the note count to reach the selected speed.</p>}
     </>}
     {tab==='Visuals'&&<>

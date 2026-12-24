@@ -235,7 +235,7 @@ The scheduler polls every 25 ms and queues 120 ms ahead on the audio clock. A de
 3. Compare **Resonate**, **Sustain** and **Notes only** under Chord sound. For just the moving notes and a soft background, choose Notes only and turn **Mix → Air** up to 30%. Air is filtered stereo noise. Ambience controls its level along with bass and pad.
 4. In **Rhythm**, set **Copies** to 2 and **Spacing** to 50%. Each group now plays two phrases with a pause between them. Note drift fans out each phrase. Group drift shifts whole groups. Lock speeds sets both to zero. Restore drift sets them to 7% and 5% respectively, including on older saved patterns. These are percentages of the base lap speed. Sixfold returns to its starting spacing after 100 laps at these settings. Set **Note order** to Custom and enter **1 3 5 8 7 5 3 2**. Edit the progression in Music with Add chord and Remove last. To hear the copies as one chorus that separates and returns, set **Copies part** to Evenly: **Laps apart** and **Laps to reunion** set how far and how slowly.
 5. In **Visuals**, try **Petals**, **Sides** 5, **Travel** Alternate and **3D**. Drag the stage to orbit, or use **Camera tilt** and **Camera turn** under More view. Reset camera restores angle and zoom. Switch to 2D to see the paths head on.
-6. Use **Save as preset** for a reusable copy and **Library → Export backup** to keep it outside the browser. Switch between **Individual voices** and **Repeating groups** to compare arrangements. Save before switching compositions or shuffling.
+6. Use **Save this scene** for a reusable copy and **Library → Export backup** to keep it outside the browser. Switch between **Individual voices** and **Repeating groups** to compare arrangements. Save before switching compositions or shuffling.
 
 Each repeating layer has a path and motif. Groups × copies × notes supports up to 2,048 points. Dense combinations reduce effective playback speed to keep nominal throughput within 96 strikes per second and show a notice in Rhythm. The mixer's polyphony budget adapts to the device and retires the quietest sounding note first. Progressions hold up to 1,024 entries. A custom chord holds up to 24 tones. Camera movement uses perspective projection and depth sorting on the canvas. It is available in Visuals for repeating groups.
 
@@ -278,7 +278,7 @@ Open Step pattern to choose 1–16 steps. One revolution advances one step. A da
 4. For several drawings sharing one rhythm, set **Shapes** to 6, **Width %** and **Height %** to 24, **Scale %** to 100 and layout to Ring. Try Offset with Step X and Step Y for rows, or reduce Scale and increase Turn for nested figures.
 5. In **Music → Custom chords**, choose a position, any chromatic root and the semitone intervals you want. Set the suffix to maj9 and enter **0 4 7 11 14**. Apply chord updates the voicing. The suffix is only a label. The shared bass follows the chosen root with separate octave and tuning controls. Choosing a scale degree for that position clears its override.
 6. For individual voices choose **Parts → Role → Bass**. Bass interval starts at −12 semitones. Try −7 or 0. For a held bass, set its Part instrument to Drawbar Organ, Low Strings or Breath Sub. The melodic engine retains its MIDI range of 24 through 108 before shape transposition.
-7. Use the undo and redo arrows or Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z. History keeps 50 edits in the current session. Loading a scene or resetting clears history. Use Save as preset for a named copy and Library → Export backup to keep it outside the browser.
+7. Use the undo and redo arrows or Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z. History keeps 50 edits in the current session. Loading a scene or resetting clears history. Use Save this scene for a named copy and Library → Export backup to keep it outside the browser.
 
 Current bounds are 88 voices per layer (48 on phones), 12 musical layers, 16 visual instances per layer and 128 vertices per closed path. Dense combinations can be expensive. Shape order controls front-to-back compositing. 3D projection applies inside repeating groups. Edit their vertices in 2D. Individual voice templates keep their original motion equations and accept frame transforms. The portable player has playback controls only.
 
@@ -310,9 +310,9 @@ In Library, type 1234 into Open discovery # and press Open: *Discovery 1234 · C
 
 ### Presets, favorites and backups
 
-Save as preset and Reset preset are at the bottom left. Reset discards unsaved changes. The master volume control stays below the right editor. Library contains favorites, discovery recall and backup controls.
+**Open a scene**, at the top left, lists your saved scenes first, then the built-in ones; **Save this scene** and Reset preset are under it. Reset discards unsaved changes. The master volume control stays below the right editor. Library contains favorites, discovery recall and backup controls.
 
-Your last scene is remembered in this browser and reopens, paused, on your next visit. **Save as preset** stores a named copy in the Composition list; presets and favorites can be renamed and deleted. **Favorite** (the star) keeps a full snapshot, edits included. Library → **Export backup** downloads a file with the current scene, saved presets, favorites, recent discoveries and your sounds; **Import backup** merges it back. Everything lives in this browser for this site, so export a backup before clearing browser data.
+Your last scene is remembered in this browser and reopens, paused, on your next visit. **Save this scene** stores a named copy at the top of Open a scene; saved scenes and favorites can be renamed and deleted. **Favorite** (the star) keeps a full snapshot, edits included. Library → **Export backup** downloads a file with the current scene, saved presets, favorites, recent discoveries and your sounds; **Import backup** merges it back. Everything lives in this browser for this site, so export a backup before clearing browser data.
 
 ## MIDI and DAWs
 
@@ -455,7 +455,7 @@ Earlier scenes including Still Water remain under Composition. At 0.6.0 the limi
 
 ## Listening test for 0.5.0
 
-1. In Composition select Still Water. Click Reset preset, then Play. Eight orbits make 2 to 9 turns in 48 seconds. Listen for the low root and sustained pad beneath the separate felt and glass notes.
+1. In Open a scene select Still Water. Click Reset preset, then Play. Eight orbits make 2 to 9 turns in 48 seconds. Listen for the low root and sustained pad beneath the separate felt and glass notes.
 2. Open Music. Switch Change chord to Every eighth cycle. Click ↺ to restart. Watch the chord label above the title and listen for Dm at the start, B♭ at 6 seconds, F at 12, C at 18 and Dm again at 24. The changing wash of light follows the bass. Every half cycle gives the original 24 seconds per chord.
 3. Drag Bass root down to zero and back to 64%. Repeat with Chord pad at 55%. Blend moves individual strikes from the primary instrument at 0% to the second at 100%. Changes to Blend apply on the next strike. Home and End on a focused dial set its extremes.
 4. For a longer echo, turn Delay to 50% and Feedback to 65%. Reduce Wet filter to 1000 Hz for darker reflections. Reset preset restores the mix. Effects can ring after pausing.

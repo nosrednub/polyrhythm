@@ -161,6 +161,8 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 - **Note trigger** (Rhythm) sets where notes sound: the play point, each view's own targets, points you place, voices passing each other, paths crossing, or **View rhythm**, a rhythm from the view's own shape (Bell, Bow, Gate tilt, Wavefront, Terraces, Breath or Knot).
 - **Points per turn** adds evenly spaced strike points on every path, such as both sides of each figure; repeating groups have **Points per lap**. Every scene still returns exactly.
 - **Start** can begin **Together**, to watch the voices separate, or **Apart**, to watch them come together.
+- **A voice's note** (Parts): **Plays A4** names what the picked voice plays; choose another note there. **Add voice** is at the top.
+- **Key and pitch**: press the key under the stage to change it, or to move the whole scene down or up by a half tone, a whole tone or an octave.
 - **Add bass voice** (Parts) adds a slow bass on each chord's root; turn on **Changes chord** and the chords move on its strikes.
 - Up to **88 voices** on a computer (48 on a phone), one per key of a piano.
 
@@ -193,7 +195,7 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 
 - **Share**, in the header, makes a link to the open scene: a discovery's number (`?d=1234&v=7`), a built-in's name (`?p=low-tide`), or any other scene whole, edits and your sounds included. The address bar always holds the same link. On a phone Share opens the share sheet.
 - **Open discovery #** (at the top of Library) opens a number or a pasted link.
-- Your last scene reopens next time. **Save as preset** keeps a named copy, **Favorite** keeps a snapshot, and Library → **Export backup** saves everything to a file.
+- Your last scene reopens next time. **Save this scene**, under Open a scene, keeps a named copy, **Favorite** keeps a snapshot, and Library → **Export backup** saves everything to a file.
 
 ![The Share panel with a link to Discovery 1234](docs/screenshots/share.jpg)
 *Share over Discovery 1234 · Lamplighter, recalled as v5: the link is copied and always shown. Anyone can also type 1234 with v5 into Open discovery #.*
