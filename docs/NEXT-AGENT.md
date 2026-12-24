@@ -5,9 +5,9 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 ## State
 
 - `main` is live at https://nosrednub.com/resonance/. Check the latest run with `gh run list`.
-- Forty built-in scenes and fifteen Individual-voices views.
+- Forty-six built-in scenes (the last six are a Christmas group) and fifteen Individual-voices views.
 - Five arrangements: Individual voices, Repeating groups, Conversation, Harmonograph and Pieces.
-- First download: about 662 KB, on a 680 KB budget (`tests/bundle.test.mjs`).
+- First download: about 675 KB, close to a 680 KB budget (`tests/bundle.test.mjs`).
   - Every view beyond Orbits' own loads on first use through `src/visualizers/registry.ts` (loaders in `src/parts.tsx`); the portable player bundles them statically.
   - Any new view or panel must load on first use. Don't raise the budget: look for one small import that pulls in a whole module, as the calm limits did.
 
@@ -27,6 +27,11 @@ From the user's big review (they use the app through the day as a calming measur
 - **Chord swell and Tuning** (`src/engine/swell.ts`): `swellGlow` also lights the stage. Tuning is a taste, not a remedy: [docs/sound-and-wellbeing.md](sound-and-wellbeing.md) has the evidence, and nothing in the app claims a benefit.
 - **Pieces:** Grand Piano (synthesised), Pedal, Phrasing and the Lake view.
 - **Timeline drag:** fixed. A first drag left a text selection, and Linux Chrome turned the next press into a native drag.
+- **In the car:** Screen saver changes nothing in the scene or its volume, no Night mode lowers the volume, a phone stays awake while playing, and the stage follows `player.heardBeat()` (reported output delay plus Sound delay). Not tried on a real phone.
+- **Octave range** (`octaveRange`, `widened` in `score.ts`), half and whole tones in Transpose, and Keys shown in the Sound designer.
+- **Orbit path** (`orbitPath`; `orbitShape()` in `rhythm.ts` decides when it applies, geometry in `lanes.ts`). Harmonograph sheets are drawn ahead, so #133 v8 no longer stutters. Use `scripts/frames.mjs --speed=1` to see once-a-second stutters: the default 8x hides them.
+- **Moon, When a run comes home (`chordRuns`), Closer look and Unravel:** options in existing menus. Never append to `clocks`: Randomize draws from it. An hour of simulated play a scene shows no growing memory; real canvas memory and switching scenes many times are unmeasured.
+- **Six Christmas scenes** ([docs/compositions/christmas.md](compositions/christmas.md)): tunes in `carols.ts`; `Layer.written` keeps a tune's note while the chords move. Nobody has listened to them yet.
 - **Transpose** (`transpose`, `heard` in `src/engine/score.ts`): lowers or raises every pitch as it sounds, so chords, saved notes and the calm bar are untouched. Asked for because high notes could be piercing.
 - **Volume:** opening a scene keeps the Master volume, and the output chain was rebuilt: `outLevel` in `src/engine/audio.ts`, about 14 dB louder at volume 55, never above −9 LUFS (loudest 3 s) or .85 peak at 100. Measure any scene with `node scripts/mixer.mjs --scenes "Name,#123"`.
 - **▶ on a pad** renders its notes ahead of the queue (`InstrumentBank.soon`): idle slices alone took seconds a note on a busy, slow page.
@@ -116,7 +121,7 @@ From the user's big review (they use the app through the day as a calming measur
    - more views whose math makes their own rhythm;
    - more composed pieces ([docs/compositions/](compositions/));
    - more of the arrangement timeline (ROADMAP M5): Unfold for stacked shapes, and whether Partial alignment should skip voices that are not playing yet.
-6. **Phone frame cost** of Venus Rose (10–12 ms median: what remains is the Echo backdrop's copy of the figure; a path with thousands of crossings must stay at one device pixel wide or less, or it is very slow to stroke), of dense Harmonographs with Symmetry (Shuffle #133 v8: about 40 ms, once a second, when `drawHarmonograph` redraws its sheet; one copy drawn once and laid down turned would do), of Farey with many voices, of Ringing with 60 or more, and of Unfold (unmeasured).
+6. **Phone frame cost** of Venus Rose (10–12 ms median: what remains is the Echo backdrop's copy of the figure; a path with thousands of crossings must stay at one device pixel wide or less, or it is very slow to stroke), of dense Harmonographs with Symmetry, of Farey with many voices, of Ringing with 60 or more, and of Unfold (unmeasured).
 7. **README screenshots** are older than the fuller scenes, and none shows Three Choirs.
 8. **Accessibility and contrast pass,** plus phone polish.
 
