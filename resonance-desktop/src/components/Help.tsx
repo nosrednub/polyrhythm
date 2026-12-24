@@ -252,7 +252,7 @@ const tips:Record<string,string>={
   'Change chord':'Choose the fraction of a cycle each chord lasts. Shorter fractions move the bass and pad more often. Or let it wait until a run comes home: as the slowest voice strikes, or the last note of a phrase, so every note has played before the harmony moves.',
   'Bass root':'Level of the low sustained pitch beneath the melody. Zero removes it.',
   'Chord pad':'Level of the sustained, slowly crossfading chord behind individual strikes.',
-  Key:'The home pitch of the scale and chord sequence.',
+  Key:'The home note you hear. Choose another and the whole scene moves to it, tune, chords and bass. Where the notes are written out, as in a carol or a piece, Transpose shows how far it moved.',
   'Tuning':'Slightly lower or higher tuning for everything you hear. Some people like it. No tuning has been shown to heal. A = 444 puts the C above middle C at 528 Hz. MIDI out sends the same notes, so set the same tuning in the other instrument.',
   'Transpose':'Move everything you hear up or down together: every shape, part and piece. Too high or piercing? Try Down a 5th or Down an octave. The sustained bass and pad take the new key but stay in their own range, so the low end stays clear. Key and chord names keep the written key.',
   'Octave range':'Spread the same notes over one or two more octaves: low notes go lower, and at Two high notes go higher. Chords and the order of the notes stay the same. If the top is too bright, use Transpose to bring everything down.',

@@ -954,6 +954,16 @@ export function heard(s:Score,midi:number,bass=false){
   const n=s.transpose??0
   return !n?midi:bass?lifted(midi+nearShift(n),Math.min(28,midi)):Math.min(108,lifted(midi+n,s.piece?21:36,midi))
 }
+// The key a scene sounds in, and the change that takes it to another. Where the scale gives every note that is a new
+// home note. Written notes and chords (a piece, a tune, edited chords) stay where they are written, so there the whole
+// scene moves instead, by the nearest way, as Transpose does.
+export const heardKey=(s:Score)=>(((s.root+(s.transpose??0))%12)+12)%12
+export function toKey(s:Score,key:number):Partial<Score>{
+  const now=s.transpose??0
+  if(!s.piece&&!Object.keys(s.voicings??{}).length)return {root:(((key-now)%12)+12)%12}
+  const up=(key-heardKey(s)+12)%12,to=[up,up-12].map(d=>now+d).filter(n=>Math.abs(n)<=24).sort((a,b)=>Math.abs(a-now)-Math.abs(b-now)||Math.abs(a)-Math.abs(b))[0]
+  return {transpose:to||undefined}
+}
 export function heardBed<T extends {bass:number;pad:number[]}>(s:Score,chord:T):T{
   const n=nearShift(s.transpose??0)
   return n?{...chord,bass:lifted(chord.bass+n,Math.min(28,chord.bass)),pad:chord.pad.map(m=>lifted(m+n,Math.min(41,m)))}:chord

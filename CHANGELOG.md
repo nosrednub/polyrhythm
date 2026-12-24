@@ -4,6 +4,8 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- **Key works in every scene.** Changing the [key](docs/FEATURES.md#key-panel--key-and-pitch-under-the-stage) did nothing in scenes with written notes or chords, such as Silent Night. Now the tune, chords and bass all move, and the key you see is the key you hear.
+- The pictures in [Layers](docs/FEATURES.md#layers-panel--layers-shape-layers-and-their-groups) stand still, which saves work while a scene plays.
 - **[Key and pitch](docs/FEATURES.md#key-panel--key-and-pitch-under-the-stage).** Press the key under the stage to change it, or to drop or raise the whole scene by a half tone, a whole tone or an octave.
 - **[The note a voice plays](docs/FEATURES.md#voice-note--the-note-a-voice-plays)** is named in Parts, and you choose another there. Add voice, and Add group in Repeating groups, stand at the top.
 - **Open a scene and Save this scene** are together at the top left, with your own scenes first. The lines under Individual voices and Repeating groups say what each is for.

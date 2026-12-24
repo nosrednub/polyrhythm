@@ -14,7 +14,7 @@ import {groupStart} from '../engine/stack.ts'
 import {shapeLook,type ArtLayer,type ShapeOwnKey} from '../engine/art.ts'
 import {instrumentUseText} from '../engine/inherit.ts'
 import {swells,swellFades} from '../engine/swell.ts'
-import {octaveRanges,transposes,transposeName,tunings,chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+import {heardKey,octaveRanges,transposes,transposeName,tunings,chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,toKey,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentSelect,PadSelect} from './InstrumentOptions.tsx'
 import {Jump,reveal,section} from './Jump.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
@@ -345,7 +345,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       <Fold name="All sounds" holds="Every part’s own instrument"><SoundsOverview score={s} change={change} picked={sh?.art.id??0}/></Fold>
       <SoundDesigner score={s} change={change} shape={sh}/>
       <hr/><strong {...section('Key & scale')}>Key & scale{whole}</strong>
-      <div className="pair">{field('root','Key',keys.map((_,j)=>j),keys)}<label>Transpose<Hint name="Transpose"/><select value={s.transpose??0} onChange={e=>change({transpose:+e.target.value||undefined})}>
+      <div className="pair"><label>Key<Hint name="Key"/><select value={heardKey(s)} onChange={e=>change(toKey(s,+e.target.value))}>{keys.map((k,j)=><option key={k} value={j}>{k}</option>)}</select></label><label>Transpose<Hint name="Transpose"/><select value={s.transpose??0} onChange={e=>change({transpose:+e.target.value||undefined})}>
         {[...new Set([...transposes,s.transpose??0])].sort((a,b)=>b-a).map(n=><option key={n} value={n}>{transposeName(n)}</option>)}</select></label></div>
       <label>Scale<Hint name="Scale"/><select value={s.scale} onChange={e=>{
         const scale=e.target.value

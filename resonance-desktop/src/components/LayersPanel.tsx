@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type PointerEvent as ReactPointer} from 'react'
+import {useRef,useState,type PointerEvent as ReactPointer} from 'react'
 import {artClock,artLayers,duplicateArt,maxArtLayers,type ArtLayer} from '../engine/art.ts'
 import {palettes,type Score} from '../engine/score.ts'
 import {cycleBeats,lapBeats,phase} from '../engine/rhythm.ts'
@@ -14,24 +14,16 @@ import {AddShapes,shapedAs,type NewShape} from './ShapePalette.tsx'
 // rows. Selecting a row makes the editor edit that layer. Add shape, Duplicate, Delete and the
 // order live here; Edit shows the selected layer's frame on the stage and its properties in
 // the editor. Expanded rows are kept here only, never in the scene.
-type Props={score:Score;selected:number;playing:boolean;beat:()=>number;editing:boolean
+type Props={score:Score;selected:number;editing:boolean
   pick:(id:number,group?:number,quiet?:boolean)=>void;commit:(next:Score,message:string)=>void
   edit:(on:boolean)=>void;draw:()=>void;shuffled:()=>void}
-export function LayersPanel({score,selected,playing,beat,editing,pick,commit,edit,draw,shuffled}:Props){
+export function LayersPanel({score,selected,editing,pick,commit,edit,draw,shuffled}:Props){
   const stack=artLayers(score),rows=[...stack].reverse(),n=stack.length,full=n>=maxArtLayers
   const adder=useRef<HTMLDetailsElement>(null)
   const [open,setOpen]=useState<number[]>([])
   const [renaming,rename]=useState<number|null>(null)
   const [drag,setDrag]=useState<{id:number;y:number;row:number;moved:boolean}|null>(null)
   const list=useRef<HTMLOListElement>(null),dragged=useRef(false)
-  // Live thumbnails: a few redraws a second while playing.
-  const [,refresh]=useState(0)
-  useEffect(()=>{
-    if(!playing)return
-    const timer=setInterval(()=>{if(!document.hidden)refresh(v=>v+1)},250)
-    return ()=>clearInterval(timer)
-  },[playing])
-  const b=beat()
   const toggle=(id:number)=>setOpen(o=>o.includes(id)?o.filter(v=>v!==id):[...o,id])
   const own=(a:ArtLayer)=>a.content??score
   function content(id:number,patch:Partial<Score>):Score{
@@ -128,13 +120,13 @@ export function LayersPanel({score,selected,playing,beat,editing,pick,commit,edi
         <div className="layerHead">
           {groups.length>1?<button className="layerCaret" data-tool={on?'Layer groups':undefined} aria-expanded={expanded} aria-label={(expanded?'Hide groups of ':'Show groups of ')+a.title}
             onClick={()=>toggle(a.id)}><span aria-hidden="true">{expanded?'▾':'▸'}</span></button>:<span className="layerCaret"/>}
-          {single?<span className="layerGrip"><Thumb master={score} art={a} beat={b}/></span>:<button className="layerGrip" data-tool={on?'Layer order':undefined} aria-label={'Move '+a.title+' · arrow keys'}
+          {single?<span className="layerGrip"><Thumb master={score} art={a}/></span>:<button className="layerGrip" data-tool={on?'Layer order':undefined} aria-label={'Move '+a.title+' · arrow keys'}
             onPointerDown={e=>down(e,a,row)} onPointerMove={over} onPointerUp={()=>up(a,row)} onPointerCancel={()=>setDrag(null)}
             onClick={()=>{if(!dragged.current)pick(a.id);dragged.current=false}}
             onKeyDown={e=>{
               if(e.key==='ArrowUp'&&row>0){e.preventDefault();move(a,row-1)}
               if(e.key==='ArrowDown'&&row<n-1){e.preventDefault();move(a,row+1)}
-            }}><Thumb master={score} art={a} beat={b}/></button>}
+            }}><Thumb master={score} art={a}/></button>}
           {renaming===a.id?<input className="layerRename" type="text" aria-label={'Name of '+a.title} maxLength={40} defaultValue={a.title} autoFocus
             onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){e.currentTarget.value=a.title;e.currentTarget.blur()}}}
             onBlur={e=>{const title=e.target.value.trim()||a.title;rename(null);if(title!==a.title)restack(setLayer(score,a.id,{title}),'Renamed '+a.title+' to '+title)}}/>
@@ -176,10 +168,10 @@ function LockIcon({locked}:{locked:boolean}){
   return <svg className="lockIcon" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7.2" width="9" height="6.6" rx="1.2"/>
     <path d={locked?'M5.6 7.2V5.2a2.4 2.4 0 0 1 4.8 0v2':'M5.6 7.2V5.2a2.4 2.4 0 0 1 4.8 0'} transform={locked?undefined:'translate(2.6 -.8)'}/></svg>
 }
-// A small live picture of one layer, in its own frame: rings and planets for voices
+// A small still picture of one layer, a little way into the scene so its voices stand apart, in its own frame: rings and planets for voices
 // (rods for Pendulums, lines for Strings and Cascade), the path and a dot per group for patterns.
-function Thumb({master,art,beat}:{master:Score;art:ArtLayer;beat:number}){
-  const {score:s,ratio}=artClock(master,art),b=beat*ratio
+function Thumb({master,art}:{master:Score;art:ArtLayer}){
+  const {score:s,ratio}=artClock(master,art),b=cycleBeats(master)*.07*ratio
   const colors=palettes[s.palette]??palettes[Object.keys(palettes)[0]]
   const color=(i:number)=>colors[i%colors.length]
   const p=s.ensemble

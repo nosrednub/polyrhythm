@@ -2475,7 +2475,7 @@ test('Jump to scrolls each section of the long tabs into view and says what each
   assert.equal(await row.getByRole('button',{name:'Jump to Bass & pad',exact:true}).count(),0)
 })
 test('Key and pitch, under the stage, moves the key and the whole scene in steps, and stops at two octaves',async t=>{
-  const {page,click,button,menu,score}=await studio(t,'Still Water')
+  const {page,click,button,menu,preset,score}=await studio(t,'Still Water')
   const key=page.locator('.keyButton'),panel=page.getByRole('dialog',{name:'Key and pitch'}),shift=async()=>(await score()).transpose
   const stored=n=>page.waitForFunction(n=>(JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].transpose??0)===n,n)
   const before=await score()
@@ -2500,6 +2500,12 @@ test('Key and pitch, under the stage, moves the key and the whole scene in steps
   assert.equal(await shift(),undefined)
   await menu('Scene key').selectOption(String(before.root))
   assert.deepEqual(await score(),before)
+  // A carol's notes are written out: there the key moves the whole scene, and Music names the same key.
+  await preset('Silent Night')
+  if(!await panel.count())await key.click()
+  await menu('Scene key').selectOption({label:'C'});await stored(2)
+  assert.match(await key.textContent(),/^C .*Up a whole tone/i)
+  assert.equal(await page.locator('label').filter({has:page.locator('[data-help="Key"]')}).locator('select option:checked').textContent(),'C')
   await page.keyboard.press('Escape')
   await panel.waitFor({state:'detached'})
 })

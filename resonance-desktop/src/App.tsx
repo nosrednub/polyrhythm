@@ -12,7 +12,7 @@ import {Controls,type ShapeView} from './components/Controls.tsx'
 import {EditScope} from './components/EditScope.tsx'
 import {Feel,editorTabs,savedTab,rememberTab} from './components/Feel.tsx'
 import {Player,AudioStartError} from './engine/audio.ts'
-import {speedLabel,maxPlaybackSpeed,firstScene,playbackBpm,timeLabel,keys,presets,christmasFrom,chordWindow,voicingName,transposeName,type Score} from './engine/score.ts'
+import {heardKey,speedLabel,maxPlaybackSpeed,firstScene,playbackBpm,timeLabel,keys,presets,christmasFrom,chordWindow,voicingName,transposeName,type Score} from './engine/score.ts'
 import type {ShuffleSettings} from './engine/shuffle.ts'
 import {canGo,go as travelTrail,keptScenes,leave,restoreTrail,type Visit} from './engine/history.ts'
 import type {DiscoveryRequest} from './engine/discovery.ts'
@@ -788,7 +788,7 @@ export default function App(){
       <Library score={score} saved={saved} open={openScene} openLink={openLink} recent={recent} updateRecent={updateRecent} restore={restore} say={say} editPreset={editPreset} retitle={retitle}/>
       </div>
       <div className="artRail">
-        <LayersPanel score={score} selected={layer.id} playing={playing} beat={()=>player.beat()} pick={pickLayer} editing={design}
+        <LayersPanel score={score} selected={layer.id} pick={pickLayer} editing={design}
           commit={(next,message)=>{setScore(next);say(message)}} edit={on=>edit(on||design&&!propertiesShown())} draw={startDrawing} shuffled={addLayer}/>
         <ShapePalette score={active} change={change} talk={!layer.content} inspect={()=>{if(!design)editTab('Visuals',false)}}/>
       </div>
@@ -852,7 +852,7 @@ export default function App(){
         <div data-help={returns&&'Partial alignment'} onClick={openHint}><span ref={partial}/>{returns&&<Hint name="Partial alignment"/>}
           <small>{score.piece?(score.piece.path==='Play'?'Time through':'Variation'):score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small><em ref={meet}/></div>
         <div className="keyBox"><button className="keyButton" data-tool="Key and pitch" aria-haspopup="dialog" aria-expanded={pitch} title="Change the key, or move the whole scene up or down" onClick={e=>{if(e.detail<2)setPitch(!pitch)}}>
-          {keys[score.root]} {score.scale} <span aria-hidden="true">▾</span><small>Tonality{score.transpose?' · '+transposeName(score.transpose).toLowerCase():''}</small></button>
+          {keys[heardKey(score)]} {score.scale} <span aria-hidden="true">▾</span><small>Tonality{score.transpose?' · '+transposeName(score.transpose).toLowerCase():''}</small></button>
           {pitch&&<KeyPanel score={score} change={patch=>setScore(shareScene(score,patch))} close={closePitch}/>}</div>
       </div>
       <Timeline player={player} score={score} bar={bar} say={say} blocked={()=>nightOn.current}/>

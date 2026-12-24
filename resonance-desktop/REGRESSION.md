@@ -812,3 +812,9 @@ Asked for by the user. [Notes](../docs/compositions/christmas.md).
 - **Two new works in Pieces**, Silent Night and Greensleeves. They carry `season`, and New scene leaves them out of what it draws, so its seeds give the same pieces as before. Shuffle and Randomize are unchanged.
 - **Motion and backdrops:** Silent Night Sway; Shchedryk Sway + Chord light; Veni Emmanuel Turn + Chord light; Greensleeves and Star over Bethlehem Turn + Tide. In the Bleak Midwinter has neither: a turning plate costs a phone too much, and its frost already moves.
 - **Chord swell:** Soft in Shchedryk, Veni Emmanuel and In the Bleak Midwinter; Deep in Star over Bethlehem. The pieces go without, as their chords change every few seconds.
+
+## Key moves every scene, and still Layers pictures (2026-12-23)
+
+- **Key.** The user found that changing the key did nothing. `root` moves only notes taken from the scale: pieces, written tunes and custom chords (`voicings`) stayed put, in part or whole. The two Key menus now go through `toKey`: scenes with a piece or custom chords change `transpose`, by the nearest way, and all others change `root` as before. No new field and no change to what `root` means, so saved scenes, links and Discovery numbers play as they did.
+- **What the key names.** The key under the stage and both menus show the key heard, `root` plus `transpose`. They used to show `root` alone.
+- **Layers pictures no longer move.** Asked for by the user: the movement added nothing and cost four redraws a second. Each is drawn once, a little way into the cycle. Nothing saved is affected.
