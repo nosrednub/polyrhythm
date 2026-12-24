@@ -452,6 +452,8 @@ export const palettePairs:Record<string,string[]>={Dusk:['Nebula','Aurora','Liqu
 function layerLooks(s:Score,palette:string){
   for(const {content:c} of s.stack??[])if(c){
     c.palette=palette;c.trail=s.trail;c.glow=s.glow;c.links=s.links;c.cueSeconds=s.cueSeconds
+    // Only from Keep look: no number draws it.
+    if(s.orbitPath)c.orbitPath=s.orbitPath
     if(s.chains)c.chains=true;else delete c.chains
   }
 }

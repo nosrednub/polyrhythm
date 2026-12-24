@@ -1,4 +1,4 @@
-import {ensembleDefaults} from '../engine/ensemble.ts'
+import {ensembleDefaults,straightPaths} from '../engine/ensemble.ts'
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
 import {artTransform,artLayers,duplicateArt,maxArtLayers,type ArtLayer} from '../engine/art.ts'
 import {type Score} from '../engine/score.ts'
@@ -47,7 +47,7 @@ export function ArtEditor(props:EditProps&{back:()=>void}){
   }
   function convert(){
     if(!p)return
-    const n=p.path==='Polygon'?p.sides:p.path==='Star'?p.sides*2:p.path==='Petals'?p.sides*4:['Square','Rectangle','Cross'].includes(p.path)?32:16
+    const n=p.path==='Polygon'?p.sides:p.path==='Star'?p.sides*2:p.path==='Petals'?p.sides*4:(straightPaths as readonly string[]).includes(p.path)?32:16
     anchors(Array.from({length:n},(_,i)=>outline(p,i/n) as [number,number]))
   }
   return <div className="artEditor">

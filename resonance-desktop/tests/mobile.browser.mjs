@@ -168,7 +168,7 @@ test(device+': every editor and the desktop control inventory are reachable by t
   await tools('Rhythm',['Turns pattern','Orbital voices','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos'])
   await tools('Music',[...instruments,'Melodic motion','Melody shape','Change chord'])
   await tools('Mix',mix)
-  await tools('Visuals',[...visual,'View','Orbit flattening'])
+  await tools('Visuals',[...visual,'View','Orbit path','Orbit flattening'])
   await preset('Long Arc')
   await audit(page,device+' Scene')
   await transportVisible(page,device+' Scene')

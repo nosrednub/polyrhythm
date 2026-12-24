@@ -36,7 +36,7 @@ const sided:Partial<Record<Ensemble['path'],(u:number)=>XY>>={
   Rectangle:rounded([[1.16,-.72],[1.16,.72],[-1.16,.72],[-1.16,-.72]],.2),
   Cross:rounded([[arm,-1],[arm,-arm],[1,-arm],[1,arm],[arm,arm],[arm,1],[-arm,1],[-arm,arm],[-1,arm],[-1,-arm],[-arm,-arm],[-arm,-1]],.14)
 }
-export function outline(p:Ensemble,u:number){
+export function outline(p:Pick<Ensemble,'path'|'sides'|'anchors'>,u:number){
   if(p.anchors){
     const vertices=p.anchors,step=(u-Math.floor(u))*vertices.length
     const j=Math.floor(step),f=step-j

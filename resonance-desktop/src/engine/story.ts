@@ -3,7 +3,7 @@
 import {artLayers} from './art.ts'
 import {phraseDefault} from './iris.ts'
 import {pieceWork} from './piece.ts'
-import {alignClock,chordLoop,crossings,slopeFamilies,ringMethods,turns} from './rhythm.ts'
+import {alignClock,chordLoop,crossings,orbitShape,slopeFamilies,ringMethods,turns} from './rhythm.ts'
 import {chordAt,chordLeader,chordLength,keys,octaveRanges,makeScore,playbackBpm,presets,speedLabel,withVoices,type Score} from './score.ts'
 import {canonicalJson} from './sceneLink.ts'
 import {opens} from './share.ts'
@@ -88,6 +88,7 @@ function voiceRows(s:Score):Row[]{
     [4.5,'Whole figure',s.view==='Epicycles'&&!!s.figureAhead&&'On','The whole figure waits faintly, and the pen traces it.'],
     [6.8,'Seed spirals',s.view==='Seeds'&&s.seedSpirals&&'On','Light follows each spiral through the newest seed, so you can see the counting.'],
     [6.6,'Copies share rings',s.shareRings&&'On','Voices with equal speeds share a path, so copies turn as one figure.'],
+    [6.4,'Orbit path',orbitShape(s),'The orbits have straight sides and soft corners. The timing is that of circles.'],
     [5,'Chains',s.chains&&'On','A line through each group shows its shape as one thread.'],
     [7.2,'Changes chord',lead>=0&&(s.layers[lead].name||'Voice '+(lead+1)),'This bass voice brings each new chord as it strikes, so the bass always leads.'],
     [7,'Change chord',lead<0&&chordsOf(s)>1&&'Every '+span(seconds(s,chordLength(s))),'Slow chords give the pattern time to be heard in each one.'],

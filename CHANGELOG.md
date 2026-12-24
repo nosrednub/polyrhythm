@@ -9,6 +9,8 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 - **Open a scene and Save this scene** are together at the top left, with your own scenes first. The lines under Individual voices and Repeating groups say what each is for.
 - **Shorter tabs.** The settings used most stand first, and the rest are [folded under one line each](docs/FEATURES.md#folds--less-used-settings-folded), which says what is inside and stays as you leave it. Feel fits one screen.
 - **One home for each control.** Settings that stood in two places now stand in one, and Find a tool still knows the old names. Reverb, Delay, Feedback, [Echo time and Wet filter](docs/FEATURES.md#echo--echo-time-and-wet-filter), Bass root and Chord pad are in Mix. The keys are listed in the Guide. See [REGRESSION.md](resonance-desktop/REGRESSION.md) for the whole list.
+- [Orbit path](docs/FEATURES.md#orbit-path--orbit-path): on Orbits, the voices can travel squares, rectangles or crosses in place of circles. The sound stays the same.
+- [Harmonograph](docs/FEATURES.md#harmonograph-view--the-harmonograph-view): drawings with Symmetry or Whole drawing no longer stutter as their lines settle.
 - [Screen saver](docs/FEATURES.md#night--night-mode) leaves the scene exactly as it is, at the same volume, and no Night mode lowers the volume any more.
 - [The screen stays on](docs/FEATURES.md#night-wake--screen-kept-on-and-iphone-note) while a phone or tablet plays.
 - [Sound delay](docs/FEATURES.md#sound-delay--sound-delay): the picture waits for a slow speaker, such as a car or Bluetooth, so notes sound as they strike.

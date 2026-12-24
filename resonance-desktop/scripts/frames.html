@@ -18,21 +18,21 @@ import {crossings} from '/src/engine/rhythm.ts'
 
 // A stand-in player: the transport runs in real time at `speed`, strikes come from the
 // same crossings the audio scheduler would play, so impacts and countdowns draw as in the app.
-function fakePlayer(score,speed){
-  const t0=performance.now()
-  const p={score,played:score,playing:true,recent:[],night:undefined,last:0,
+function fakePlayer(score,speed,from){
+  const t0=performance.now()-from*1000/speed
+  const p={score,played:score,playing:true,recent:[],night:undefined,last:from*playbackBpm(score)/60,
     beat(){return (performance.now()-t0)/1000*playbackBpm(score)/60*speed},
     elapsed(){return (performance.now()-t0)/1000*speed},
     audition:async()=>{}}
   return p
 }
 // Time every frame callback of the renderer: rAF is wrapped so the drawing itself is measured.
-window.measure=async function({scene='Long Arc',view,voices,frames=180,speed=8,trigger,spirals,motion,backdrop}){
+window.measure=async function({scene='Long Arc',view,voices,frames=180,speed=8,from=0,trigger,spirals,motion,backdrop,path}){
   const base=scene==='Long Arc'?longArc:presets.find(p=>p.name===scene)??sceneOf(readTyped(scene,latestVersion).link,55)
-  const s={...base,...(voices?withVoices(base,voices):{}),...(view?{view}:{}),...(trigger?{trigger}:{}),...(spirals?{seedSpirals:true}:{}),...(motion?{motion:{kind:motion,amount:60,speed:40}}:{}),...(backdrop?{backdrop}:{})}
+  const s={...base,...(voices?withVoices(base,voices):{}),...(view?{view}:{}),...(trigger?{trigger}:{}),...(spirals?{seedSpirals:true}:{}),...(motion?{motion:{kind:motion,amount:60,speed:40}}:{}),...(backdrop?{backdrop}:{}),...(path?{orbitPath:path}:{})}
   const canvas=document.getElementById('stage')
   const fresh=canvas.cloneNode();canvas.replaceWith(fresh)
-  const player=fakePlayer(s,speed)
+  const player=fakePlayer(s,speed,from)
   const times=[],stamps=[]
   const raf=window.requestAnimationFrame.bind(window)
   let done

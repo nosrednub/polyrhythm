@@ -529,7 +529,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   await tools('Rhythm',['Turns pattern','Orbital voices','Rotate points','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos'])
   await tools('Music',[...instruments,'Melodic motion','Melody shape','Harmony','Change chord'])
   await tools('Mix',mix)
-  await tools('Visuals',[...visual,'View','Orbit flattening'])
+  await tools('Visuals',[...visual,'View','Orbit path','Orbit flattening'])
   await preset('Long Arc')
   await tools('Parts',['Voice name','Part instrument','Role','Volume','Stereo pan','Scale degree index','Start phase','Turns per cycle','Speed ratio','Fine drift','Shift','Humanize','Pattern length','Pitch shift','Probability','Velocity','Gate'])
   await preset('Sixfold')
@@ -833,6 +833,35 @@ test('Chains switches on in Visuals in both arrangements and is kept through rel
   assert.equal(await button('Chains').getAttribute('aria-pressed'),'true')
   await click('Chains')
   await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].chains===undefined)
+})
+test('Orbit path squares the orbits, steps aside for Path intersections and is kept through reload',async t=>{
+  const {page,click,field}=await studio(t,'Still Water')
+  const path=()=>page.waitForFunction(want=>(JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].orbitPath??'Circle')===want,want,{timeout:5000})
+  let want='Square'
+  await click('Visuals')
+  await field('View').selectOption('Orbits')
+  assert.equal(await field('Orbit path').inputValue(),'Circle')
+  await field('Orbit path').selectOption('Square')
+  await path()
+  await click('Undo');want='Circle'
+  await path()
+  await click('Redo');want='Square'
+  await path()
+  await page.reload()
+  await click('Visuals')
+  assert.equal(await field('Orbit path').inputValue(),'Square')
+  // Path intersections keep their circles, and the path waits for another trigger.
+  await click('Rhythm')
+  await field('Note trigger').selectOption('Intersection')
+  await click('Visuals')
+  await page.getByText('Path intersections keep the orbits round, so Orbit path and Orbit flattening are off.').waitFor()
+  assert.equal(await field('Orbit path').count(),0)
+  await click('Rhythm')
+  await field('Note trigger').selectOption('Top')
+  await click('Visuals')
+  assert.equal(await field('Orbit path').inputValue(),'Square')
+  await field('Orbit path').selectOption('Circle');want='Circle'
+  await path()
 })
 test('finder opens advanced controls and explains inactive options without changing a scene',async t=>{
   const {page,button,click,score}=await studio(t,'Low Tide')
@@ -2231,7 +2260,7 @@ test('Find a tool knows plain words for camera angles, colours, groups, saving a
   const search=page.getByRole('searchbox',{name:'Find a tool'})
   // The names each word must reach; other results may rank above them.
   const words={tilt:['Camera tilt','3D','Orbit flattening'],perspective:['3D','Orbit flattening'],angle:['3D','Orbit flattening'],sparser:['Density'],
-    'add group':['Groups'],'more groups':['Groups'],theme:['Palette'],save:['Saved scenes'],export:['Saved scenes'],ellipse:['Orbit flattening'],
+    'add group':['Groups'],'more groups':['Groups'],theme:['Palette'],save:['Saved scenes'],export:['Saved scenes'],ellipse:['Orbit flattening'],square:['Orbit path'],
     camera:['3D','Zoom'],glow:['Bloom'],tonic:['Key'],major:['Scale']}
   for(const [word,names] of Object.entries(words)){
     await search.fill(word)
@@ -2532,7 +2561,7 @@ test('Camera tilt and Camera turn move the same camera as a drag on the stage; 2
   const {page,click,score,preset}=await studio(t,'Long Arc')
   await click('Visuals')
   const aside=page.locator('aside')
-  assert.match(await aside.innerText(),/Choose Orbits to flatten the rings/)
+  assert.match(await aside.innerText(),/Choose Orbits to change the rings with Orbit path and Orbit flattening/)
   assert.match(await aside.innerText(),/full 3D camera with tilt, turn and zoom is in Repeating groups/)
   await preset('Sixfold')
   await click('Visuals')
@@ -5785,26 +5814,29 @@ test('Pieces: its controls change the music and the drawing, a MIDI file opens, 
   for(const view of ['Plate','Seeds']){await field('Piece view').selectOption(view);await stored(`${read}.piece.view==='${view}'`)}
   await field('Piece view').selectOption('Score wheel')
   await stored(`${read}.piece.view===undefined`)
-  // A keyboard: each key held is drawn in white, and sounds here unless Your playing is Silent.
+  // A keyboard: each key held draws a pale arc that grows until it is let go (counted here, not the
+  // flash of its strike, which a slow machine can miss), and sounds here unless Your playing is Silent.
   const white=()=>{
     const c=document.querySelector('canvas'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data
     let n=0
-    for(let i=0;i<d.length;i+=4)if(d[i]>235&&d[i+1]>225&&d[i+2]>190)n++
+    for(let i=0;i<d.length;i+=4)if(d[i]>135&&d[i+1]>135&&d[i+2]>125)n++
     return n
   }
   await connectMidi(page,click)
-  const before=await page.evaluate(white)
+  const drawn=before=>page.waitForFunction(`(${white})()>${before+150}`,undefined,{timeout:15000})
+  let before=await page.evaluate(white)
   const made=await page.evaluate(()=>window.made)
   await page.evaluate(()=>{__midi.play([0x90,60,100],performance.now());__midi.play([0x90,64,90],performance.now())})
-  await page.waitForFunction(`(${white})()>${before+20}`,undefined,{timeout:5000})
+  await drawn(before)
   await page.waitForFunction(n=>window.made>n,made)
   await page.evaluate(()=>{__midi.play([0x80,60,0],performance.now());__midi.play([0x80,64,0],performance.now())})
   await click('Music')
   await field('Your playing').selectOption('Silent')
   await stored(`${read}.piece.hands==='Silent'`)
+  before=await page.evaluate(white)
   const quiet=await page.evaluate(()=>window.made)
   await page.evaluate(()=>__midi.play([0x90,67,100],performance.now()))
-  await page.waitForFunction(`(${white})()>${before+20}`,undefined,{timeout:5000})
+  await drawn(before)
   assert.equal(await page.evaluate(()=>window.made),quiet,'a silent key makes no sound here')
   await page.evaluate(()=>__midi.play([0x80,67,0],performance.now()))
   // Plain words find the controls.
