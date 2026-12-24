@@ -1452,7 +1452,7 @@ const warmSeconds=30,warmLead=10,warmLimit=4000
 // How many opening notes Play waits for on a phone, and the longest it waits (ms).
 const startNotes=12,startHold=700
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
-const warmKeys=['sound','transpose','padSound','bassSound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
+const warmKeys=['sound','transpose','octaveRange','padSound','bassSound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
   'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','piece','unfold','userSounds'] as const
 // How far ahead strikes are handed to the audio clock on a phone, so a busy moment there (a new scene,
 // a slow frame) makes no note late. Edits still take effect at once: retime cancels what has not started.

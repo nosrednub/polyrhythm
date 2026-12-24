@@ -4,7 +4,7 @@ import {artLayers} from './art.ts'
 import {phraseDefault} from './iris.ts'
 import {pieceWork} from './piece.ts'
 import {alignClock,chordLoop,crossings,slopeFamilies,ringMethods,turns} from './rhythm.ts'
-import {chordAt,chordLeader,chordLength,keys,makeScore,playbackBpm,presets,speedLabel,withVoices,type Score} from './score.ts'
+import {chordAt,chordLeader,chordLength,keys,octaveRanges,makeScore,playbackBpm,presets,speedLabel,withVoices,type Score} from './score.ts'
 import {canonicalJson} from './sceneLink.ts'
 import {opens} from './share.ts'
 import {sceneSound,isSoundRef} from './sounds.ts'
@@ -153,7 +153,8 @@ export function settings(s:Score,most=7):Setting[]{
     [away('attack',150)?7.3:0,'Attack',s.attack+' ms','A slow start turns a strike into a swell.'],
     [away('release',900)?s.release<plain.release?7.3:3:0,'Release',s.release/1000+' s',s.release<plain.release?'Short notes leave silence between them.':'Long notes overlap and blend.'],
     [away('space',25)?5.2:0,'Reverb',s.space+' %','How large the room sounds.'],
-    [s.transpose?6:0,'Transpose',s.transpose&&s.transpose+' semitones','The whole scene, moved up or down.']]
+    [s.transpose?6:0,'Transpose',s.transpose&&s.transpose+' semitones','The whole scene, moved up or down.'],
+    [s.octaveRange?6:0,'Octave range',s.octaveRange&&octaveRanges[s.octaveRange],'The same notes, spread over more octaves.']]
   // Sound first; how the picture moves and what is behind it always close the list. The Lake paints its own sky.
   const seen:Row[]=[
     [1,'Motion',s.motion?.kind,s.piece?.view==='Lake'?'Your place on the shore drifts slowly from side to side.':'The whole figure moves in space, in step with the scene, so each meeting looks the same.'],

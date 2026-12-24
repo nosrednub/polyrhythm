@@ -1134,10 +1134,17 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### TRANSPOSE · Transpose the whole scene
 - where: desktop and phone: Music (Key & scale)
-- does: Moves everything that sounds up or down together, from an octave up to two octaves down, by 3rds, 4ths and 5ths: every shape, arrangement and piece, and MIDI out. The sustained bass, pad and Bass voices take the new key at the nearest octave. Key and chord names keep the written key; Tonality shows the shift.
+- does: Moves everything that sounds up or down together, from an octave up to two octaves down, by half and whole tones, 3rds, 4ths and 5ths: every shape, arrangement and piece, and MIDI out. The sustained bass, pad and Bass voices take the new key at the nearest octave. Key and chord names keep the written key; Tonality shows the shift.
 - find: Transpose
 - test: transpose.test.mjs :: Transpose moves every struck note and keeps the low end clear
 - test: studio.browser.mjs :: Transpose lowers the whole scene, and opening a scene keeps the Master volume
+
+### OCTAVE-RANGE · Octave range
+- where: desktop and phone: Music (Key & scale) · hidden for a piece, which plays as written
+- does: As written (absent), One or Two octaves wider (`octaveRange`): struck notes under middle C sound an octave lower, and at Two those from the C above it an octave higher. Names, order and own notes hold; Bass voices, the sustained bass and the pad stay. Base octave goes from 2 to 5.
+- find: Octave range
+- test: transpose.test.mjs :: Octave range spreads the notes, keeps their names, order and distinctness, and leaves bass and pieces alone
+- test: transpose.test.mjs :: Transpose moves every struck note and keeps the low end clear
 
 ### TUNING · Tuning
 - where: desktop and phone: Music (Key & scale), beside Transpose

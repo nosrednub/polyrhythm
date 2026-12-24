@@ -15,7 +15,7 @@ import {groupStart} from '../engine/stack.ts'
 import {shapeLook,type ArtLayer,type ShapeOwnKey} from '../engine/art.ts'
 import {instrumentUseText} from '../engine/inherit.ts'
 import {swells,swellFades} from '../engine/swell.ts'
-import {transposes,transposeName,tunings,chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
+import {octaveRanges,transposes,transposeName,tunings,chordLeader,bassNotes,bassDynamicsModes,startChoices,pitchLayouts,melodyShapes,voicingName,playbackBpm,clearMix,originalMix,bassPatches,withVoices,maxVoices,keys,chordAt,chordLength,scales,palettes,timeLabel,note,type Layer,type Score} from '../engine/score.ts'
 import {InstrumentSelect,PadSelect} from './InstrumentOptions.tsx'
 import {Jump,section} from './Jump.tsx'
 import {voiceCap,detectDevice} from '../engine/audio.ts'
@@ -345,7 +345,9 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         {[...new Set([...transposes,s.transpose??0])].sort((a,b)=>b-a).map(n=><option key={n} value={n}>{transposeName(n)}</option>)}</select></label>
         <label>Tuning<Hint name="Tuning"/><select value={s.tuning??440} onChange={e=>change({tuning:+e.target.value===440?undefined:+e.target.value})}>
           {tunings.map(n=><option key={n} value={n}>{'A = '+n+({440:' · standard',432:' · lower',444:' · higher'})[n]}</option>)}</select></label></div>
-      <div className="pair">{field('root','Key',keys.map((_,j)=>j),keys)}{field('octave','Base octave',[2,3,4])}</div>
+      <div className="pair">{field('root','Key',keys.map((_,j)=>j),keys)}{field('octave','Base octave',[2,3,4,5])}</div>
+      {!s.piece&&<label>Octave range<Hint name="Octave range"/><select value={s.octaveRange??0} onChange={e=>change({octaveRange:(+e.target.value||undefined) as Score['octaveRange']})}>
+        {octaveRanges.map((n,i)=><option key={n} value={i}>{n}</option>)}</select></label>}
       <label>Scale<Hint name="Scale"/><select value={s.scale} onChange={e=>{
         const scale=e.target.value
         change({scale,progression:s.progression?.map(n=>n%scales[scale].length),savedProgression:s.savedProgression?.map(n=>n%scales[scale].length)})
