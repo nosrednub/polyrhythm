@@ -1142,7 +1142,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: layout.test.mjs :: shaped pitches stay in the scale, the pentatonic subset or the chord
 
 ### KEY-PANEL · Key and pitch, under the stage
-- where: desktop and phone: the key in the row under the stage ("D Minor ▾", Tonality)
+- where: desktop and phone: the key in the row under the stage ("D Minor ▾", Tonality). A phone held sideways has no such row, so Find a tool opens Transpose in Music there.
 - does: Opens a small panel with the Key and Transpose as steps down or up of an octave, a whole tone or a half tone, the present shift in words, and Back to as written. The steps add up, within two octaves either way. It writes the same settings as Key and Transpose in Music, for the whole scene, whatever shape is picked.
 - find: Key and pitch
 - test: transpose.test.mjs :: Key and pitch: every sum of its steps in range is valid, named in words, and survives a backup and a link

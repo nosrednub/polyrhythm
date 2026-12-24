@@ -1421,4 +1421,13 @@ test('phone: Key and pitch opens from the key under the stage and fits the scree
   assert.equal((await score()).transpose,-2)
   await tap('Close key and pitch')
   await panel.waitFor({state:'detached'})
+  // A small phone scrolls it; one held sideways has no readouts, so Find a tool opens Transpose in Music.
+  await page.setViewportSize({width:320,height:568})
+  await page.locator('.keyButton').tap()
+  assert.ok((await panel.boundingBox()).y>=0,'cut off at the top')
+  await tap('Close key and pitch')
+  await page.setViewportSize({width:844,height:390})
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill('Key and pitch');await search.press('Enter')
+  await page.waitForFunction(()=>document.activeElement?.closest('label')?.querySelector('[data-help="Transpose"]'))
 })

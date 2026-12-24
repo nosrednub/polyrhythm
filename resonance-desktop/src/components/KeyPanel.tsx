@@ -22,6 +22,6 @@ export function KeyPanel({score,change,close}:{score:Score;change:(patch:Partial
     {[['Down',-1] as const,['Up',1] as const].map(([way,by])=><div key={way} className="pitchSteps">{steps.map(([n,name])=>
       <button key={n} disabled={Math.abs(now+n*by)>24} onClick={()=>change({transpose:now+n*by||undefined})}>{way} {name}</button>)}</div>)}
     <button disabled={!now} onClick={()=>change({transpose:undefined})}>Back to as written</button>
-    <p>Transpose moves every note, the chords and the bass together. Key moves the home note of the scale. Scale, tuning and octaves are in Music.</p>
+    <p>Transpose moves the chords and bass too. Scale, tuning and octaves are in Music.</p>
   </div>
 }

@@ -29,7 +29,7 @@
 .scenePicker .library .star{border:none;background:transparent;padding:6px 0}
 .scenePicker .library details[open]{padding:0;border:0}
 .scenePicker .library details[open] summary:before{content:'▾'}
-.libraryBody{position:absolute;left:0;top:100%;width:320px;max-height:calc(100dvh - 212px);overflow:auto;background:#151e29;
+.libraryBody{position:absolute;left:0;top:100%;width:320px;max-height:calc(100dvh - 258px);overflow:auto;background:#151e29;
   border:1px solid #39434e;border-radius:10px;padding:0 18px;box-shadow:0 20px 50px #0008}
 .shapePalette,.inspector{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3a4652 transparent}
 .shapePalette{padding:0 13px 14px}

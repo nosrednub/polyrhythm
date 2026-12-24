@@ -2527,7 +2527,7 @@ test('Find a tool opens the saving tools in the scene rail without changing the 
     await search.press('Enter')
     await page.waitForFunction(name=>{
       const a=document.activeElement
-      return !!a?.closest('.sceneRail')&&(a.textContent.trim()===name||a.getAttribute('aria-label')===name)
+      return !!a?.closest('.sceneRail')&&(a.textContent.trim()===name||a.getAttribute('aria-label')===name||a.dataset.tool===name)
     },name)
   }
   assert.equal(await page.locator('.library details').evaluate(d=>d.open),true,'the Library opened for the backup tools')
