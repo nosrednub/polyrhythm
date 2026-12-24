@@ -1,6 +1,6 @@
 import {playbackBpm,audible,chordLength,type Score} from '../engine/score.ts'
 import {seen} from '../engine/unfold.ts'
-import {phase,rate,cycleBeats,since} from '../engine/rhythm.ts'
+import {phase,rate,cycleBeats,since,gcd} from '../engine/rhythm.ts'
 import {bassWeights,laneOrder,ringSlots,crowd,type Lane} from './lanes.ts'
 import {stageViews} from './registry.ts'
 import {plateRecent,type PlateCache} from './plate.ts'
@@ -100,6 +100,16 @@ export function orreryPlan(s:Score,lanes:Lane[],detail=0){
 // to 12 s. Long and Short keep the newest half or eighth of a cycle instead, fading with age.
 export function orreryFade(s:Score){return Math.min(12,Math.max(3,cycleBeats(s)*60/playbackBpm(s)/12))}
 export function orreryWindow(s:Score){const f=s.orrery?.fade??'Whole cycle';return f==='Long'?.5:f==='Short'?.125:1}
+// Unravel: the beats a pair takes to wind its own figure. Turns that share a factor go over the same
+// figure that many times a cycle, so the pair winds it once in a whole share of the cycle, of 20 s or more.
+export function orreryLoop(s:Score,i:number,j:number){
+  const C=cycleBeats(s),a=rate(s,i)*C,b=rate(s,j)*C,whole=(v:number)=>Math.abs(v-Math.round(v))<1e-6
+  if(!whole(a)||!whole(b))return C
+  const g=gcd(Math.round(a),Math.round(b)),most=C*60/playbackBpm(s)/20
+  let n=g
+  while(n>1&&(g%n||n>most))n--
+  return C/n
+}
 function orreryAt(s:Score,lanes:Lane[],i:number,b:number):[number,number]{
   const r=lanes[i].r,a=orreryTau*phase(s,i,b)
   return [r*Math.sin(a),-r*Math.cos(a)]
@@ -107,7 +117,8 @@ function orreryAt(s:Score,lanes:Lane[],i:number,b:number):[number,number]{
 // The lines shown at a beat: each one's pair (index into pairs), its place on the grid (j, counted
 // from the start of the transport's first cycle), its sample beat and how bright it is (0 to 1). Whole cycle: this cycle's lines so far, the newest brightest and the rest settled,
 // with last cycle's figure fading out after the reunion. Long and Short: the newest half or eighth
-// of a cycle, across the reunion, fading with age.
+// of a cycle, across the reunion, fading with age. Unravel: the pairs take turns. Each winds its figure
+// once, then the line joining it goes over the same way again and takes up each line as it passes, from the first.
 export interface OrreryLine {pair:number;j:number;beat:number;value:number}
 export function orreryLines(s:Score,b:number,pairs:[number,number][],samples:number):OrreryLine[]{
   if(!pairs.length||!samples)return []
@@ -115,14 +126,22 @@ export function orreryLines(s:Score,b:number,pairs:[number,number][],samples:num
   const window=orreryWindow(s),lead=Math.max(1.5,C/spb/40),out:OrreryLine[]=[]
   // The grid is fixed to the cycle: line j of a cycle at the same beat every cycle.
   const last=Math.floor(u/step+1e-9)
-  const add=(from:number,to:number,value:(beat:number)=>number)=>{
+  const add=(from:number,to:number,value:(beat:number)=>number,only?:number)=>{
     for(let j=Math.max(from,last-4*samples);j<=to;j++){
       const beat=origin+j*step,v=value(beat)
-      if(v>.004)for(let q=0;q<pairs.length;q++)out.push({pair:q,j,beat,value:v})
+      if(v>.004)for(let q=only??0;q<(only===undefined?pairs.length:only+1);q++)out.push({pair:q,j,beat,value:v})
     }
   }
   const glow=(beat:number)=>.42+.58*Math.exp(-(b-beat)/spb/lead)
-  if(window===1){
+  if(s.orrery?.fade==='Unravel')for(let q=0;q<pairs.length;q++){
+    // A visit: the pair winds for D beats from its turn, and a line goes D after it was drawn. The visits start
+    // evenly through the cycle, inside first; a figure as long as the cycle takes two cycles to come and go.
+    const D=orreryLoop(s,...pairs[q]),every=2*D>C+1e-9?2*C:C,turn=q/pairs.length*every,m=Math.floor((u-turn)/every+1e-9),soft=Math.min(4,Math.max(1,D/spb/12))
+    const grid=(x:number)=>Math.max(0,Math.ceil(x/step-1e-9))
+    for(const from of [turn+(m-1)*every,turn+m*every])add(grid(from),Math.min(last,grid(from+D)-1),beat=>
+      (.26+.74*Math.exp(-(b-beat)/spb/lead))*Math.min(1,Math.exp(-(b-beat-D)/spb/soft)),q)
+  }
+  else if(window===1){
     const m=Math.floor(u/C+1e-9),first=m*samples
     add(first,last,glow)
     if(m>0){
@@ -163,6 +182,8 @@ export function orreryConjunctions(s:Score,a:number,c:number,from:number,to:numb
 // The widest line, in device pixels, drawn as a hairline; larger pictures keep a true width.
 const orreryHair=2
 const orreryPlaces=new WeakMap<Score,{R:number;samples:number;voices:Map<number,Map<number,[number,number]>>}>()
+// How many places are kept for a scene (tests/memory.test.mjs).
+export function orreryKept(s:Score){let n=0;for(const v of orreryPlaces.get(s)?.voices.values()??[])n+=v.size;return n}
 // What the Orrery view drew in its last frame (the ?debug readout and the browser tests).
 export const orreryDrawn={lines:0,pairs:0,conjunctions:0,frames:0,ms:0}
 
@@ -222,7 +243,7 @@ export function drawOrrery(c:CanvasRenderingContext2D,s:Score,b:number,R:number,
   }
   // Unfold: a pair weaves while both its planets play, as bright as the fainter one.
   const woven=(q:number,beat:number)=>Math.min(seen(s,pairs[q][0],beat),seen(s,pairs[q][1],beat)),now=pairs.map((_,q)=>woven(q,b))
-  const oldest=lines.length?lines[0].j:0
+  const oldest=lines.reduce((m,l)=>Math.min(m,l.j),Infinity)
   for(const v of kept.voices.values())if(v.size>3*samples)for(const j of v.keys())if(j<oldest||j>oldest+2*samples)v.delete(j)
   for(const l of lines){
     const value=s.unfold?l.value*woven(l.pair,l.beat):l.value

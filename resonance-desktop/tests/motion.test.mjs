@@ -8,7 +8,7 @@ import {presets,motionKinds,backdropKinds,chordAt,chordLength} from '../src/engi
 import {validateScore} from '../src/engine/library.ts'
 import {lookOf,validLook} from '../src/engine/kits.ts'
 import {packScene,unpackScene} from '../src/engine/sceneLink.ts'
-import {Lens,flatPose,lensFit,motionPose,motionRound} from '../src/visualizers/lens.ts'
+import {Lens,flatPose,isFlat,lensFit,motionPose,motionRound} from '../src/visualizers/lens.ts'
 import {chordLight,echoSpread,tideTurns} from '../src/visualizers/backdrop.ts'
 import {holdStill} from '../src/visualizers/detail.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
@@ -43,6 +43,38 @@ test('every scene’s motion comes round with its reunions, slowly, and never sh
   }
   const rest=moving(preset('Still Water'),'Turn',{speed:0})
   assert.deepEqual(poseAt(rest,10),poseAt(rest,900),'speed 0 rests')
+})
+
+test('Closer look comes near and draws back at each reunion, keeps the strike points in the picture and lines thin',()=>{
+  for(const p of [preset('Daybreak'),preset('Venus Rose'),preset('Silk'),preset('Celestial Clockwork'),preset('Tidal Loom'),preset('Sixfold')])for(const amount of [60,100]){
+    const s=moving(p,'Closer look',{amount}),clock=clockAt(s,0),round=motionRound(s,clock),top=1+1.25*amount/100
+    if(clock.exact){
+      assert.ok(isFlat(poseAt(s,0)),p.name)
+      assert.ok(near(poseAt(s,Math.ceil(clock.period/round)*Math.max(round,clock.period)),flatPose,1e-4),p.name+' drawn back')
+    }
+    assert.ok(Math.abs(poseAt(s,round/2).near-top)<1e-9,p.name)
+    let was=1
+    for(let j=0;j<=200;j++){
+      const q=poseAt(s,round*j/200)
+      assert.ok(q.near>=1&&q.near<=top+1e-9&&Math.abs(q.near-was)<.05,p.name+' eases')
+      was=q.near
+      if(p.ensemble||!['Orbits','Orrery','Moiré'].includes(p.view??'Orbits'))continue
+      for(const [w,h] of [[1200,800],[390,700]]){
+        const R=Math.min(w,h)*.436,lens=new Lens({},R,q)
+        for(const y of [-.15,-.5,-.93]){const [X,Y]=lens.point(0,y*R);assert.ok(Math.abs(X)<w/2&&Math.abs(Y)<h/2,p.name+' '+y+' '+j)}
+      }
+    }
+  }
+  // As it starts to come near nothing jumps: the drawing just before and just after is the same, 3D groups included.
+  for(const p of [{...preset('Sixfold'),camera:{yaw:25,pitch:36,zoom:118}},preset('Daybreak')]){
+    const s=moving(p,'Closer look'),round=motionRound(s,clockAt(s,0)),discs=b=>frame(s,b).filter(c=>c[0]==='arc').map(c=>[c[1],c[2]]),a=discs(round*.0419),b=discs(round*.0421)
+    let jump=0
+    a.forEach(([x,y],i)=>{if(a.length===b.length&&b[i])jump=Math.max(jump,Math.hypot(x-b[i][0],y-b[i][1]))})
+    assert.ok(a.length===b.length&&jump<2.5,p.name+' '+a.length+' '+b.length+' '+jump)
+  }
+  const s=moving(preset('Venus Rose'),'Closer look',{speed:0});assert.ok(poseAt(s,0).near>1.7,'speed 0 stays near')
+  const c={beginPath(){},moveTo(){},lineTo(){},stroke(){}},lens=new Lens(c,R,{...flatPose,near:2})
+  lens.lineWidth=.5;lens.beginPath();lens.moveTo(0,0);lens.lineTo(R,0);lens.stroke();assert.equal(c.lineWidth,.5)
 })
 
 test('the lens has every canvas member the views use',()=>{
@@ -123,6 +155,11 @@ test('Motion and Backdrop are saved, shared and kept in a look, and bad values a
     assert.deepEqual(validateScore(JSON.parse(JSON.stringify(s))),s)
     const open=unpackScene(packScene(s),s.volume);assert.deepEqual([open.motion,open.backdrop],[s.motion,backdrop])
     const look=lookOf(s);assert.deepEqual([look.fields.motion,look.fields.backdrop],[s.motion,backdrop]);assert.ok(validLook(look))
+  }
+  for(const kind of motionKinds){
+    const s={...preset('Daybreak'),motion:{kind,amount:60,speed:40},orrery:{fade:'Unravel'}},open=unpackScene(packScene(s),s.volume)
+    assert.deepEqual([open.motion,open.orrery],[s.motion,s.orrery],kind);assert.deepEqual(validateScore(structuredClone(s)).motion,s.motion)
+    assert.deepEqual(lookOf(s).fields.motion,s.motion);assert.ok(validLook(lookOf(s)),kind)
   }
   for(const motion of [{kind:'Spin',amount:50,speed:50},{kind:'Turn',amount:101,speed:50},{kind:'Turn',amount:50},{kind:'Turn',amount:50,speed:-1},'Turn'])
     assert.throws(()=>validateScore({...base,motion}))

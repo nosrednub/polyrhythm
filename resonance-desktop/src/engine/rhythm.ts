@@ -35,7 +35,7 @@ export function rate(s:Score,i:number){
   const speed=turns(s,i)/cycleBeats(s)*(l.multiplier??1)*(1+(l.drift??0)/10000)
   return Math.min(speed,180/s.bpm)
 }
-function gcd(a:number,b:number):number{return b?gcd(b,a%b):a}
+export function gcd(a:number,b:number):number{return b?gcd(b,a%b):a}
 // Freeze, Glide and Realign start a layer's own cycle at epoch, counted in
 // cycles of its clock, so the transport and other layers keep their place.
 export function since(s:Score,b:number){return s.epoch?b-s.epoch*cycleBeats(s):b}

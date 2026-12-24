@@ -26,8 +26,8 @@ export function HarmonyWalk({score:s,change}:{score:Score;change:(patch:Partial<
   const timing=(s.conversation?'One chord a phrase: '+each+' The last chord of each conversation holds through its release.':
     s.harmonograph?'One chord a drawing: '+each:
     s.ensemble?'Chords follow Advance by, below: '+(held?'Hold keeps the first chord.':each):
-    fitted?'All '+chords.length+' chords fit one cycle: each lasts '+timeLabel(seconds)+'.'+(lead>=0?' Fitting turns Changes chord off, so the clock leads again.':'')
-      :lead>=0?'Chords change on each strike of '+(s.layers[lead].name||'voice '+(lead+1))+', every '+timeLabel(seconds)+'.'
+    fitted?'All '+chords.length+' chords fit one cycle: each lasts '+timeLabel(seconds)+'.'+(chordLeader({...s,chordRuns:undefined})>=0?' Fitting turns Changes chord off, so the clock leads again.':'')
+      :s.chordRuns?'Chords change as the runs come home, every '+timeLabel(seconds)+'.':lead>=0?'Chords change on each strike of '+(s.layers[lead].name||'voice '+(lead+1))+', every '+timeLabel(seconds)+'.'
       :'Chords follow Change chord: '+each)+
     (seconds<40&&!held?' That is shorter than the 40 s the calm bar likes.':'')
   return <details>

@@ -2,7 +2,7 @@ import {clocks,driftLimit,ensembleDefaults,motions,orders,partingLeads,paths,poi
 import {effectiveSpeed,timeLabel,type Score} from '../engine/score.ts'
 import {Hint} from './Hint.tsx'
 import {Dial} from './Dial.tsx'
-import {spanChoice} from './Progression.tsx'
+import {RunOptions,chordClock,spanChoice} from './Progression.tsx'
 import {Fold} from './Fold.tsx'
 
 export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(patch:Partial<Score>)=>void}){
@@ -104,11 +104,13 @@ export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(pat
         <p>Follow the gold ring to its diamond. {p.strikePitch==='Incoming'?'That note opens the new chord.':'That note finishes the old chord. The next notes use the new chord.'}</p>
       </>}
       {p.clock==='Timer'&&count('interval','Timer seconds',3600)}
-      {p.clock==='Cycle'&&<label>Change chord<Hint name="Change chord"/><select value={laps.value}
-        onChange={e=>change({chordSpan:+e.target.value})}>
+      {p.clock==='Cycle'&&<label>Change chord<Hint name="Change chord"/><select value={s.chordRuns?'run'+s.chordRuns:laps.value}
+        onChange={e=>change(chordClock(e.target.value))}>
         {laps.extra&&<option value={laps.value}>{laps.name?laps.name+' · ':''}{timeLabel(p.lap/effectiveSpeed(s)*laps.value)}</option>}
         {[1,2,4,8,16,32,64].map(n=><option key={n} value={1/n}>{n===1?'Full lap':'1/'+n+' lap'} · {timeLabel(p.lap/effectiveSpeed(s)/n)}</option>)}
+        <RunOptions score={s}/>
       </select></label>}
+      {p.clock==='Cycle'&&s.chordRuns&&<p>A run is one lap: the chord changes as the last note of the last group lands.</p>}
       {p.clock==='Hold'&&<p>The first chord stays in place. Your progression is preserved.</p>}
     </>}
   </div>

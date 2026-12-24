@@ -16,7 +16,7 @@ import {lookOf,validLook,geometries,everyView} from '../src/engine/kits.ts'
 import {validRandomRhythm} from '../src/engine/randomize.ts'
 import {makeViews} from '../src/engine/create.ts'
 import {lanePoint,laneOrder,basePitch} from '../src/visualizers/lanes.ts'
-import {orreryLineCaps,orreryLanes,keplerSizes,orreryOuter,orreryPairs,orreryPlan,orreryLines,orreryConjunctions,orreryFade,orreryTogether,drawOrrery} from '../src/visualizers/orrery.ts'
+import {orreryLineCaps,orreryLanes,keplerSizes,orreryOuter,orreryPairs,orreryPlan,orreryLines,orreryConjunctions,orreryFade,orreryLoop,orreryTogether,drawOrrery} from '../src/visualizers/orrery.ts'
 import {plateHits} from '../src/visualizers/plate.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
 import {detailCaps} from '../src/visualizers/detail.ts'
@@ -175,6 +175,35 @@ test('Weave pairs, the line budget at every Detail level, and the fade',()=>{
   assert.deepEqual([3,1,0,2].map(j=>key(beats[j])),[3,1,0,2].map(j=>direct[j]))
 })
 
+test('Unravel: each pair winds its own figure once, then takes it up from the first line as it passes',()=>{
+  const day=presets.find(p=>p.name==='Daybreak')
+  for(const base of [day,venus,chain]){
+    const s=orrery({...base,orrery:{...base.orrery,fade:'Unravel'}}),lanes=orreryLanes(s,w,h,R),{pairs,samples}=orreryPlan(s,lanes),C=cycleBeats(s),spb=playbackBpm(s)/60
+    let most=0
+    for(const [q,[i,j]] of pairs.entries()){
+      const D=orreryLoop(s,i,j),n=C/D,whole=x=>Math.abs(x-Math.round(x))<1e-6
+      assert.ok(whole(n)&&whole(rate(s,i)*D)&&whole(rate(s,j)*D)&&(n===1||D/spb>=20-1e-6),s.name+' the figure closes')
+      const every=2*D>C+1e-9?2*C:C,from=q/pairs.length*every+2*every,step=C/samples,at=u=>orreryLines(s,from+u*D,pairs,samples).filter(l=>l.pair===q&&l.beat>=from-1e-9)
+      const half=at(.5),full=at(1-1e-6),taking=at(1.5),gone=at(2-1e-6)
+      assert.ok(Math.abs(half.length-D/step/2)<=1&&Math.abs(full.length-D/step)<=1,s.name+' wound once')
+      // Halfway back, the first half is fading or gone and the second half is whole; the shuttle is on the line it takes up.
+      const settled=taking.filter(l=>l.value>.255)
+      assert.ok(settled[0].beat>=from+D/2-step&&Math.abs(settled.length-D/step/2)<=2,s.name+' taken up')
+      const l=full[full.length>>1]
+      for(const v of [i,j]){const turn=phase(s,v,l.beat+D)-phase(s,v,l.beat);assert.ok(whole(turn),s.name+' retraces')}
+      assert.ok(gone.filter(l=>l.value>.255).length<=1,s.name+' all taken up')
+    }
+    for(let k=0;k<60;k++){
+      const shown=orreryLines(s,C*(4+k/30),pairs,samples);most=Math.max(most,shown.length)
+      if(k%20===7)assert.deepEqual(orreryLines(s,C*(4+k/30),pairs,samples),shown)
+    }
+    const was=orreryLines({...s,orrery:{...base.orrery}},C*(5-1e-6),pairs,samples).length
+    assert.ok(most<was*(s.name==='Daybreak'?.25:.55),s.name+' '+most+' of '+was)
+    // Nothing is drawn that the scene has not woven yet.
+    assert.ok(orreryLines(s,C*.1,pairs,samples).every(l=>l.beat>=0&&l.beat<=C*.1))
+  }
+})
+
 test('the star flares when the voices meet, and only then',()=>{
   for(const base of [venus,chain,presets[0]]){
     const s=orrery(base),C=cycleBeats(s),spb=playbackBpm(s)/60,hits=plateHits(s,0,2*C)
@@ -285,7 +314,7 @@ test('Orrery is saved and validated, never drawn by Randomize, Discovery or New 
   assert.ok(!geometries.includes('Orrery')&&everyView.includes('Orrery')&&!makeViews.includes('Orrery'))
   const s=orrery(recallDiscovery(76,55,5))
   assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(s)))),JSON.stringify(s))
-  for(const orreryOptions of [{weave:'All pairs'},{fade:'Short'},{weave:'Off',fade:'Long'},{}]){
+  for(const orreryOptions of [{weave:'All pairs'},{fade:'Short'},{fade:'Unravel'},{weave:'Off',fade:'Long'},{}]){
     const t={...s,orrery:orreryOptions}
     assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(t)))),JSON.stringify(t))
   }

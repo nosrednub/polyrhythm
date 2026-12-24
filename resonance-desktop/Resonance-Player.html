@@ -959,7 +959,7 @@ function makeScore(name       ) {
 // Orrery (Visuals): which planets the woven lines join, and how long the lines stay. Absent:
 // Neighbours and Whole cycle. Drawing only.
 const orreryWeaves=['Neighbours','All pairs','With the outermost','Off']         
-const orreryFades=['Whole cycle','Long','Short']         
+const orreryFades=['Whole cycle','Long','Short','Unravel']         
 // Moiré (Visuals): each voice's grating and how fine it is. Absent: Rings and Medium. Drawing only.
 const moireGratings=['Rings','Spokes','Lines']         
 const moireDensities=['Medium','Fine','Coarse']         
@@ -994,8 +994,8 @@ const bassPatches={
   'String section':[.22,.12,.07,.046,.03,.019,.012,.008],
   'Reed organ':[.24,.1,.045,.04,.012,0,0,.009]
 }
-const motionKinds=['Sway','Turn','Tumble']         
-const backdropKinds=['Chord light','Echo','Tide']         
+const motionKinds=['Sway','Turn','Tumble','Closer look']         
+const backdropKinds=['Chord light','Echo','Tide','Moon']         
 const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
 // A level added by Richer (richer.ts, Feel), for Simpler to take away: the voices and voice group marked
@@ -1025,6 +1025,9 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                        
                                                                            
                                                                                                 
+                                                                                                            
+                                                                                                                                    
+                   
                                                                                       
                                              
                
@@ -1741,28 +1744,37 @@ function playbackBpm(s      ){return s.bpm*effectiveSpeed(s)}
 // shown Bass voices with changesChord, the slowest leads (fewest strikes a
 // cycle; the lowest voice of equals); the others add nothing. Read from the
 // harmony scene, so shapes follow the main scene's bass. Repeating groups
-// have their own clock (Advance by).
+// have their own clock (Advance by). With chordRuns the slowest melody voice leads instead.
 function chordLeader(s      ){
   if(s.ensemble||s.conversation||s.harmonograph||s.piece)return -1
   let lead=-1,slowest=Infinity
   for(let i=0;i<s.count;i++){
     const l=s.layers[i]
-    if(!l?.changesChord||l.role!=='Bass')continue
+    if(s.chordRuns?l.role==='Bass'||l.role==='Drum':!l?.changesChord||l.role!=='Bass')continue
     const pace=rate(s,i)*turnPoints(s,i).length
     if(pace<slowest-1e-12){slowest=pace;lead=i}
   }
   return lead
 }
+// Repeating groups, by runs: the last note of the last group (of the copies that stay together, the first
+// under Copies part), whose strike ends the phrase once a lap.
+function phraseEnd(s      ){
+  const p=s.ensemble
+  return p&&s.chordRuns&&p.clock==='Cycle'?orbitTiming(p,population(p)-1-(p.parting?(p.copies-1)*p.notes:0),p.lap*s.bpm/60):undefined
+}
+// The strikes before the first change: n runs, the first of them at least half its length.
+const runsIn=(n       ,first       ,period       )=>first<period/2-1e-9?n:n-1
 function chordLength(s      ){
   if(s.conversation)return phraseBeatsOf(s)
   if(s.harmonograph)return penBeats(s)
   if(s.piece)return pieceChordLength(s)
   const p=s.ensemble,lead=chordLeader(s)
-  if(lead>=0)return 1/(rate(s,lead)*turnPoints(s,lead).length)
+  if(lead>=0)return (s.chordRuns??1)/(rate(s,lead)*turnPoints(s,lead).length)
   if(p){
     if(p.clock==='Timer')return p.interval*s.bpm/60
     if(p.clock==='Strike')return orbitTiming(p,conductor(p),p.lap*s.bpm/60).period
-    return p.lap*s.bpm/60*(s.chordSpan??.5)
+    const run=phraseEnd(s)
+    return run?run.period*s.chordRuns :p.lap*s.bpm/60*(s.chordSpan??.5)
   }
   return (s.seconds?s.seconds*s.bpm/60:s.cycle)*(s.chordSpan??.5)
 }
@@ -1773,9 +1785,9 @@ function chordWindow(s      ,b       ){
   if(s.piece)return pieceChordWindow(s,b)
   const lead=chordLeader(s)
   if(lead>=0)return strikeWindow(s,lead,b)
-  const p=s.ensemble,length=chordLength(s)
+  const p=s.ensemble,length=chordLength(s),run=phraseEnd(s)
   if(p?.clock==='Hold')return {index:0,start:0,end:Infinity,position:0}
-  const first=p?.clock==='Strike'?orbitTiming(p,conductor(p),p.lap*s.bpm/60).first:length
+  const first=p?.clock==='Strike'?orbitTiming(p,conductor(p),p.lap*s.bpm/60).first:run?run.first+runsIn(s.chordRuns ,run.first,run.period)*run.period:length
   let index=Math.max(0,1+Math.floor((b-first)/length+1e-12))
   if(first+index*length<=b)index++
   const start=index?first+(index-1)*length:0,end=first+index*length
@@ -1784,13 +1796,15 @@ function chordWindow(s      ,b       ){
 // A chord for each strike of voice i: chord 0 from the start to its first
 // strike after it, chord n from its nth strike to the next. Counted from its
 // phase, so a seek lands on the same chord as playback. A strike within a
-// billionth of a turn of a boundary plays the new chord.
+// billionth of a turn of a boundary plays the new chord. With chordRuns, a chord for each so many strikes.
 function strikeWindow(s      ,i       ,b       ){
   const F=turnPoints(s,i),n=F.length
   const count=(x       )=>{const k=Math.floor(x+1e-9),r=x-k;let c=k*n;for(const f of F)if(f<=r+1e-9)c++;return c}
   const point=(q       )=>{const k=Math.floor(q/n);return k+F[q-k*n]}
-  const zero=count(phase(s,i,0)),index=Math.max(0,count(phase(s,i,Math.max(0,b)))-zero)
-  const start=index?turnBeat(s,i,point(zero+index-1)):0,end=turnBeat(s,i,point(zero+index))
+  const zero=count(phase(s,i,0)),strike=(q       )=>turnBeat(s,i,point(zero+q)),runs=s.chordRuns??1
+  const first=s.chordRuns?runsIn(runs,strike(0),1/(rate(s,i)*n)):0
+  const index=Math.max(0,Math.floor((count(phase(s,i,Math.max(0,b)))-zero-first-1)/runs)+1)
+  const start=index?strike(first+(index-1)*runs):0,end=strike(first+index*runs)
   return {index,start,end,position:index+Math.max(0,b-start)/(end-start)}
 }
 // Transpose (Music): the whole scene up or down. Editors and chord names keep the written key, as a
@@ -1868,7 +1882,7 @@ function voicedPitch(octave       ,v        ,n       ){
 // on strikes: a strike that lands on the change plays the new chord, even
 // where rounding (or a starting angle stored to a millionth of a degree)
 // puts its beat a hair before it: within a millionth of a beat.
-function harmonyBeat(s      ,beat       ){return s.sweepOrder?beat+1e-6:beat}
+function harmonyBeat(s      ,beat       ){return s.sweepOrder||s.chordRuns?beat+1e-6:beat}
 // Unfold's level scales the loudness of what plays. At 0 the part is away and never struck, so a
 // tap on it (Player.audition) sounds in full.
 function note(s      ,i       ,k       ,beat=0,harmony      =s){
@@ -1882,7 +1896,7 @@ function noteOf(s      ,i       ,k       ,beat       ,harmony      )            
   if(s.ensemble){
     const p=s.ensemble,scale=scales[s.scale],len=scale.length
     // Let the selected strike resolve the old chord or introduce the next one.
-    const chord=chordAt(harmony,Math.max(0,beat-(harmony===s&&p.clock==='Strike'&&p.strikePitch!=='Incoming'&&i===conductor(p)?1e-6:0)))
+    const chord=chordAt(harmony,Math.max(0,beat-(harmony===s&&p.clock==='Strike'&&p.strikePitch!=='Incoming'&&i===conductor(p)?1e-6:harmony.chordRuns?-1e-6:0)))
     const n=motifDegree(p,i,len),degree=n+chord.degree
     const midi=chord.custom?voicedPitch(s.octave,chord.custom,n):12*(s.octave+1)+s.root+scale[degree%len]+12*Math.floor(degree/len)
     return {midi:Math.max(24,Math.min(108,midi)),velocity:i%p.notes===0?.86:.7,gate:1,rogue:false}
@@ -3898,14 +3912,14 @@ function applyWalk(s      ,kind         ,colour           ='Triads',steps       
   // groups already play each custom chord's own tones.
   const patch               ={progression:chords.map(t=>degreeOf(t.root,s.root,s.scale)),voicings,savedProgression:undefined,...s.ensemble?{}:{scaleFollowsChord:true}}
   if(!fit||s.ensemble)return patch
-  return {...patch,chordSpan:Math.max(1/64,1/chords.length),...chordLeader(s)>=0?{layers:clockLayers(s)}:{}}
+  return {...patch,chordSpan:Math.max(1/64,1/chords.length),chordRuns:undefined,...chordLeader({...s,chordRuns:undefined})>=0?{layers:clockLayers(s)}:{}}
 }
 const clockLayers=(s      )=>s.layers.map(v=>v.changesChord?{...v,changesChord:undefined}:v)
 // Seconds each chord of an n-chord walk lasts: on the scene's own clock (or
 // its Changes chord bass), or fitted into one cycle.
 function walkChordSeconds(s      ,n       ,fit=false){
   if(!fit||s.ensemble)return chordLength(s)*60/playbackBpm(s)
-  return chordLength({...s,layers:clockLayers(s),chordSpan:Math.max(1/64,1/n)})*60/playbackBpm(s)
+  return chordLength({...s,chordRuns:undefined,layers:clockLayers(s),chordSpan:Math.max(1/64,1/n)})*60/playbackBpm(s)
 }
 // Seconds the first n chords take from the start, window by window, as playback moves them: a
 // Conversation holds the last chord of each conversation through its release, and Repeating
@@ -7529,7 +7543,7 @@ function unfoldPlan(s      )                {
   let plan                =null
   if(unfolds(s)){
     const parts=[s.layers,s.ensemble,s.progression,s.voicings,s.ladderGroups,s.targets,s.markers,s.figure]
-    const key=[s.count,s.seconds,s.cycle,s.bpm,s.baseRPM,s.epoch,s.settle,s.start,s.chordSpan,s.trigger,s.view,s.grid,s.swing,s.ladder,s.cleanLadder,s.sweepOrder,s.melodyShape,s.harmony,s.scale,s.root,s.octave,s.seed].join()
+    const key=[s.count,s.seconds,s.cycle,s.bpm,s.baseRPM,s.epoch,s.settle,s.start,s.chordSpan,s.chordRuns,s.trigger,s.view,s.grid,s.swing,s.ladder,s.cleanLadder,s.sweepOrder,s.melodyShape,s.harmony,s.scale,s.root,s.octave,s.seed].join()
     const held=unfoldShared.get(s.unfold)
     if(held?.key===key&&held.parts.every((v,j)=>v===parts[j]))plan=held.plan
     else unfoldShared.set(s.unfold,{key,parts,plan:plan=planOf(s)})
@@ -10501,7 +10515,7 @@ class Player {
       ;(this.warmTimer                     ).unref?.()
     }
     if(restart||old.start!==s.start)this.seek()
-    else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.piece!==s.piece||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.padSound!==s.padSound||old.transpose!==s.transpose||old.tuning!==s.tuning||old.chordSwell!==s.chordSwell||old.swellFade!==s.swellFade||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||
+    else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.piece!==s.piece||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.padSound!==s.padSound||old.transpose!==s.transpose||old.tuning!==s.tuning||old.chordSwell!==s.chordSwell||old.swellFade!==s.swellFade||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||old.chordRuns!==s.chordRuns||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
       (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.unfold!==s.unfold||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
@@ -11153,9 +11167,10 @@ function viewsReady(s      ){
 // The pose is a function of the scene and the beat alone, and comes round with the reunions.
 
 // spin: round the figure's own axis; yaw and pitch: the lean, radians; bowl: the sheet's depth, a share of R.
-                                                                       
-const flatPose     ={spin:0,yaw:0,pitch:0,bowl:0}
-const isFlat=(p     )=>Math.abs(p.yaw)+Math.abs(p.pitch)+Math.abs(p.bowl)<1e-4&&Math.abs(Math.sin(p.spin/2))<1e-4
+// near: how many times larger than the whole stage; x and y: the point then in the middle, shares of R.
+                                                                                                     
+const flatPose     ={spin:0,yaw:0,pitch:0,bowl:0,near:1,x:0,y:0}
+const isFlat=(p     )=>Math.abs(p.yaw)+Math.abs(p.pitch)+Math.abs(p.bowl)+Math.abs(p.near-1)<1e-4&&Math.abs(Math.sin(p.spin/2))<1e-4
 const lensTau=2*Math.PI
 // The beats one round of the motion takes: a whole share of the time between reunions, or a whole number
 // of them when they come quickly, near 80 s at speed 40 and never under about half a minute. 0: stopped.
@@ -11175,20 +11190,32 @@ function motionShare(s      ,clock           ,b       )       {
   const u=(b-from)/round
   return u-Math.floor(u)
 }
+// Closer look comes nearer, so fine lines part; a line keeps its width as the space between lines grows.
 // Sway faces the front at each reunion and swings to both sides in a slow figure of eight; Turn leans back and
 // goes once round; Tumble leans every way in turn as it rolls the other way. Never far enough to be seen edge on.
 function motionPose(s      ,clock           ,b       )     {
   const m=s.motion
   if(!m)return flatPose
   const a=lensTau*motionShare(s,clock,b),k=m.amount/100,bowl=.42*k
-  return m.kind==='Sway'?{spin:0,yaw:.62*k*Math.sin(a),pitch:.36*k*Math.sin(2*a),bowl}:
+  if(m.kind==='Closer look'){
+    // Out at the reunion, close from a third to two thirds of the round, along the notes as it goes. At speed 0 it stays close.
+    const u=motionRound(s,clock)?a/lensTau:.5,v=Math.max(0,Math.min(1,(.5-Math.abs(u-.5)-.04)/.3)),e=v*v*(3-2*v),near=1+1.25*k*e
+    const [y,side]=lensPlace(s)
+    return {...flatPose,near,x:side*Math.sin(a)*(1-1/near),y:y*(1-1/near)}
+  }
+  return {...flatPose,...m.kind==='Sway'?{spin:0,yaw:.62*k*Math.sin(a),pitch:.36*k*Math.sin(2*a),bowl}:
     m.kind==='Turn'?{spin:a,yaw:0,pitch:1.02*k,bowl}:
-    {spin:-a,yaw:.78*k*Math.sin(a),pitch:.78*k*Math.cos(a),bowl}
+    {spin:-a,yaw:.78*k*Math.sin(a),pitch:.78*k*Math.cos(a),bowl}}
+}
+// Closer look: where the notes strike, by view: the height the camera leans to and how far it goes to each side.
+function lensPlace(s      )                {
+  const view=s.ensemble||s.conversation||s.harmonograph||s.piece?'':s.view??'Orbits'
+  return ['Orbits','Orrery','Moiré'].includes(view)?[-1.02,.6]:['Pendulums','Strings','Cascade','Lissajous','Ripples'].includes(view)?[view==='Cascade'?.8:0,1.35]:[0,1]
 }
 // From one pose to another (a setting changed, Hold still): u 0 to 1, by the shorter way round.
 function blendPose(a     ,b     ,u       )     {
   const e=u*u*(3-2*u),mix=(x       ,y       )=>x+(y-x)*e,d=b.spin-a.spin
-  return {spin:a.spin+(d-lensTau*Math.round(d/lensTau))*e,yaw:mix(a.yaw,b.yaw),pitch:mix(a.pitch,b.pitch),bowl:mix(a.bowl,b.bowl)}
+  return {spin:a.spin+(d-lensTau*Math.round(d/lensTau))*e,yaw:mix(a.yaw,b.yaw),pitch:mix(a.pitch,b.pitch),bowl:mix(a.bowl,b.bowl),near:mix(a.near,b.near),x:mix(a.x,b.x),y:mix(a.y,b.y)}
 }
 
 // Views as wide as the stage draw smaller as they turn on their side, so nothing leaves it.
@@ -11243,8 +11270,9 @@ class Lens {
   // fine: whether a long line dims along its length as it recedes, or all at once (Light).
           fine        
           fit       
+          flat        
   constructor(c                         ,R       ,pose     ,fine=true,fit=1){
-    this.c=c;this.R=R;this.pose=pose;this.fine=fine;this.fit=fit
+    this.c=c;this.R=R;this.pose=pose;this.fine=fine;this.fit=fit;this.flat=Math.abs(pose.bowl)+Math.abs(pose.yaw)+Math.abs(pose.pitch)<1e-4
     const {spin,yaw,pitch}=pose,cs=Math.cos(spin),ss=Math.sin(spin),cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
     // Spin, then yaw about the upright, then pitch: the top leans away as pitch grows.
     this.r=[cy*cs,-cy*ss,sy, cp*ss+sp*sy*cs,cp*cs-sp*sy*ss,-sp*cy, sp*ss-cp*sy*cs,sp*cs+cp*sy*ss,cp*cy]
@@ -11254,8 +11282,8 @@ class Lens {
   point(x       ,y       ,lift        )                              {
     const [a,b,c,d,e,f,g,h,i]=this.r,t=Math.hypot(x,y)/this.R
     const z=lift??this.pose.bowl*this.R*(Math.sqrt(t*t+.12)-.8)
-    const depth=g*x+h*y+i*z,k=this.fit*this.far/(this.far-Math.min(depth,this.far*.6))
-    return [(a*x+b*y+c*z)*k,(d*x+e*y+f*z)*k,depth,k]
+    const depth=g*x+h*y+i*z,k=this.fit*this.far/(this.far-Math.min(depth,this.far*.6))*this.pose.near
+    return [(a*x+b*y+c*z)*k-this.pose.x*this.pose.near*this.R,(d*x+e*y+f*z)*k-this.pose.y*this.pose.near*this.R,depth,k]
   }
   // Nearer a little brighter, farther dimmer.
           light(depth       ){const u=depth/this.R;return Math.max(.42,Math.min(1.25,1+u*(u<0?.62:.35)))}
@@ -11289,7 +11317,7 @@ class Lens {
   lineTo(x       ,y       ){
     const from=this.last
     // A long line bends with the sheet.
-    if(from&&this.pen){
+    if(from&&this.pen&&!this.flat){
       const n=Math.min(24,Math.floor(Math.hypot(x-from[0],y-from[1])*this.zoom/(.11*this.R)))
       for(let j=1;j<n;j++)this.push(this.spot(from[0]+(x-from[0])*j/n,from[1]+(y-from[1])*j/n))
     }
@@ -11357,7 +11385,7 @@ class Lens {
     for(const run of this.runs){
       if(run.kind==='dot')continue
       const d=run.kind==='disc'?this.circle(run):undefined,closed=run.kind==='line'&&run.closed
-      if(d&&!d.points){c.moveTo(d.x+d.r,d.y);c.arc(d.x,d.y,d.r,0,lensTau);sum+=d.z;scale+=d.k;n++;continue}
+      if(d&&!d.points){c.moveTo(d.x+d.r,d.y);c.arc(d.x,d.y,d.r,0,lensTau);sum+=d.z;scale+=d.k/this.pose.near;n++;continue}
       const p=d?.points??(run                     ).points
       let low=Infinity,high=-Infinity
       for(let j=2;j<p.length;j+=4){if(p[j]<low)low=p[j];if(p[j]>high)high=p[j]}
@@ -11456,7 +11484,8 @@ function follow(){
     if(key!==poseKey){from=stamp?posed:undefined;eased=stamp;poseKey=key;ease=1500+1500*Math.abs(Math.sin((want.spin-posed.spin)/2))}
     if(stamp-eased>=ease)from=undefined
     posed=from?blendPose(from,want,(stamp-eased)/ease):want
-    return isFlat(posed)?undefined:new Lens(c,Math.min(w,h)*.436,posed,fine,lensFit(s,posed,w,h))
+    // Closer look keeps its lens while it is drawn back, so nothing jumps as it starts to come near.
+    return isFlat(posed)&&m?.kind!=='Closer look'?undefined:new Lens(c,Math.min(w,h)*.436,posed,fine,lensFit(s,posed,w,h))
   }
 }
 // Registered for the stage (registry.ts): the studio loads this module when a scene first moves.
@@ -11468,14 +11497,17 @@ stageViews.lens={follow}
 
 
 
+
 // Backdrop (Visuals, Score.backdrop): a background with a job, drawn from the scene itself in place of
-// the bass currents and chord lights. All three are functions of the scene and the beat (seconds only
+// the bass currents and chord lights. All are functions of the scene and the beat (seconds only
 // waves the curtains), stay behind the figure and well under its brightness.
 // - Chord light: a curtain of light for each note of the chord playing. A note keeps its place and its
 //   colour, so what two chords share stays lit while the rest changes over with the chord.
 // - Echo: larger, fainter copies of the figure recede behind it after each reunion and come home into it at the next.
 // - Tide: a line of water for each voice. The lines run apart as the voices do and close into one at the
 //   reunion, as the water comes to its height.
+// - Moon: a moon goes round the figure once a chord. It comes in from the far side, waxing, and fills the
+//   ring that waits round the figure exactly as the chord changes; the light of the change opens from there.
 const backTau=2*Math.PI
 // Notes a fifth apart are neighbours in colour, so near chords look near.
 const noteLight=(pc       )=>'hsl('+((pc*7%12)*30+200)%360+' 46% 58%'
@@ -11551,11 +11583,78 @@ function tideLines(c                         ,s      ,b       ,R       ,w       
     c.lineTo(w,h);c.lineTo(0,h);c.fillStyle=water;c.globalAlpha=.035+.03*high;c.fill()
   })
 }
+// The moon's journey at a beat: from one arrival to the next, in beats, and its number. It arrives at a chord
+// change; where chords pass in under moonLeast seconds, at every second, fourth, eighth or sixteenth of them. With no
+// change to come (one chord, or Advance by Hold), at the reunions. Undefined where nothing comes round (Free).
+const moonLeast=16
+let moonKept                                                   
+function moonTrip(s      ,b       ,clock           )                                           {
+  if(moonKept?.s===s&&b>=moonKept.from&&b<moonKept.to)return moonKept
+  const spb=60/playbackBpm(s),w=chordWindow(s,b)
+  if((s.progression?.length??0)<2||!Number.isFinite(w.end)){
+    if(!clock.exact)return undefined
+    const many=Math.ceil(moonLeast/(clock.period*spb)-1e-9),lap=Math.round((b-clock.lap)/clock.period),n=Math.floor(lap/many),from=b-clock.lap-(lap-n*many)*clock.period
+    return {from,to:from+many*clock.period,n}
+  }
+  let many=1
+  while(many<16&&many*chordLength(s)*spb<moonLeast)many*=2
+  const n=Math.floor(w.index/many)
+  let first=w,last=w
+  while(first.index>n*many)first=chordWindow(s,first.start-1e-6)
+  while(last.index<(n+1)*many-1)last=chordWindow(s,last.end+1e-6)
+  // A short first chord (Advance by Strike) finds the moon already on its way.
+  moonKept={s,from:n?first.start:Math.min(0,last.end-many*chordLength(s)),to:last.end,n}
+  return moonKept
+}
+// Where the moon is u of the way through its journey, in stage radii from the centre: near is 1 in the ring and 0 at the
+// far side, size its radius beside the ring's, full how much of its face is lit, side the side the light is on.
+function moonPlace(u       ){
+  const a=backTau*u,near=(1+Math.cos(a))/2,size=1/(1+2.4*(1-near))
+  return {x:2.9*Math.sin(a)*size,y:-.62*(1-near),size,near,full:near,side:u<.5?-1:1}
+}
+const moonRing=1.06
+function moonRise(c                         ,s      ,b       ,R       ,w       ,h       ,clock           ){
+  const pal=palettes[s.palette],trip=moonTrip(s,b,clock),ring=R*moonRing,spb=60/playbackBpm(s)
+  c.translate(w/2,h/2)
+  c.globalCompositeOperation='screen'
+  const circle=(r       )=>{c.beginPath();c.arc(0,0,r,0,backTau)}
+  c.strokeStyle='#d8c59c';c.lineWidth=1;c.globalAlpha=.16;circle(ring);c.stroke()
+  if(!trip)return
+  const {from,to,n}=trip,u=(b-from)/(to-from),since=(b-from)*spb,left=(to-b)*spb
+  // It brings the coming chord's colour; the last one's leaves with it, and they change over in the dark of the far side.
+  const old=pal[n%pal.length],next=pal[(n+1)%pal.length],p=moonPlace(u),col=u<.5?old:next
+  // Held still, it stays in the ring and only waxes and wanes.
+  const [x,y,size]=holdStill.on?[0,0,1]:[p.x*R,p.y*R,p.size],r=ring*size
+  // The light of the change: it gathers as the moon slides home, opens from the ring's edge, and fades with the swell.
+  const fade=Math.min(s.swellFade??8,.6*(to-from)*spb),x1=Math.min(1,since/.5)
+  const lit=n>0&&since<fade?(.4+.6*x1*x1*(3-2*x1))*(1-since/fade)**2:left<2.5?.4*(1-left/2.5)**2:0
+  if(lit>.01){
+    const open=n>0&&since<fade?since/fade:0,out=ring*(1.35+.75*open),g=c.createRadialGradient(0,0,ring*.72,0,0,out),hue=n>0&&since<fade?old:next
+    g.addColorStop(0,hue+'00');g.addColorStop((ring*.28)/(out-ring*.72),hue+'99');g.addColorStop(1,hue+'00')
+    c.fillStyle=g;c.globalAlpha=.3*lit;circle(out);c.fill()
+    c.strokeStyle='#fff1cf';c.lineWidth=1.6;c.globalAlpha=.55*lit;circle(ring);c.stroke()
+    c.lineWidth=1;c.globalAlpha=.3*lit*(1-open);circle(ring*(1+.5*Math.sqrt(open)));c.stroke()
+  }
+  c.translate(x,y)
+  // Its dark face, just there; then the lit part, round as a ball, from the shadow's line to the bright edge.
+  const face=c.createRadialGradient(0,0,r*.86,0,0,r*1.12)
+  face.addColorStop(0,'#8fa3c4aa');face.addColorStop(.5,'#8fa3c4ff');face.addColorStop(.54,col+'66');face.addColorStop(1,col+'00')
+  c.fillStyle=face;c.globalAlpha=.05+.03*p.near;circle(r*1.12);c.fill()
+  // Full, it is lit alike all over, so the light changes sides unseen as it passes the ring.
+  const k=2*p.full-1,whole=p.full**6,shine=.17+.1*(1-p.near)+.05*lit
+  c.scale(p.side,1)
+  c.beginPath();c.arc(0,0,r,-Math.PI/2,Math.PI/2);c.ellipse(0,0,Math.abs(k)*r,r,0,Math.PI/2,-Math.PI/2,k<0)
+  const g=c.createLinearGradient(-k*r,0,r,0)
+  g.addColorStop(0,col+'18');g.addColorStop(.45,col+'70');g.addColorStop(.85,col+'c0');g.addColorStop(1,'#fff1cfee')
+  c.fillStyle=g;c.globalAlpha=shine*(1-whole);c.fill()
+  c.fillStyle=col;c.globalAlpha=shine*.6*whole;circle(r);c.fill()
+}
 // Registered for the stage (registry.ts): the studio loads this module when a scene first has a backdrop.
 stageViews.backdrop=(c,s,b,R,w,h,clock,seconds,detail,figure)=>{
   c.save()
   if(s.backdrop==='Echo'){if(figure)figureEchoes(c,w,h,clock,detail,figure)}
   else if(s.backdrop==='Tide')tideLines(c,s,b,R,w,h,clock,seconds,detail)
+  else if(s.backdrop==='Moon')moonRise(c,s,b,R,w,h,clock)
   else chordCurtains(c,s,b,w,h,seconds,detail)
   c.restore()
 }
@@ -14163,6 +14262,16 @@ function orreryPlan(s      ,lanes       ,detail=0){
 // to 12 s. Long and Short keep the newest half or eighth of a cycle instead, fading with age.
 function orreryFade(s      ){return Math.min(12,Math.max(3,cycleBeats(s)*60/playbackBpm(s)/12))}
 function orreryWindow(s      ){const f=s.orrery?.fade??'Whole cycle';return f==='Long'?.5:f==='Short'?.125:1}
+// Unravel: the beats a pair takes to wind its own figure. Turns that share a factor go over the same
+// figure that many times a cycle, so the pair winds it once in a whole share of the cycle, of 20 s or more.
+function orreryLoop(s      ,i       ,j       ){
+  const C=cycleBeats(s),a=rate(s,i)*C,b=rate(s,j)*C,whole=(v       )=>Math.abs(v-Math.round(v))<1e-6
+  if(!whole(a)||!whole(b))return C
+  const g=gcd(Math.round(a),Math.round(b)),most=C*60/playbackBpm(s)/20
+  let n=g
+  while(n>1&&(g%n||n>most))n--
+  return C/n
+}
 function orreryAt(s      ,lanes       ,i       ,b       )                {
   const r=lanes[i].r,a=orreryTau*phase(s,i,b)
   return [r*Math.sin(a),-r*Math.cos(a)]
@@ -14170,7 +14279,8 @@ function orreryAt(s      ,lanes       ,i       ,b       )                {
 // The lines shown at a beat: each one's pair (index into pairs), its place on the grid (j, counted
 // from the start of the transport's first cycle), its sample beat and how bright it is (0 to 1). Whole cycle: this cycle's lines so far, the newest brightest and the rest settled,
 // with last cycle's figure fading out after the reunion. Long and Short: the newest half or eighth
-// of a cycle, across the reunion, fading with age.
+// of a cycle, across the reunion, fading with age. Unravel: the pairs take turns. Each winds its figure
+// once, then the line joining it goes over the same way again and takes up each line as it passes, from the first.
                                                                            
 function orreryLines(s      ,b       ,pairs                  ,samples       )             {
   if(!pairs.length||!samples)return []
@@ -14178,14 +14288,22 @@ function orreryLines(s      ,b       ,pairs                  ,samples       )   
   const window=orreryWindow(s),lead=Math.max(1.5,C/spb/40),out             =[]
   // The grid is fixed to the cycle: line j of a cycle at the same beat every cycle.
   const last=Math.floor(u/step+1e-9)
-  const add=(from       ,to       ,value                      )=>{
+  const add=(from       ,to       ,value                      ,only        )=>{
     for(let j=Math.max(from,last-4*samples);j<=to;j++){
       const beat=origin+j*step,v=value(beat)
-      if(v>.004)for(let q=0;q<pairs.length;q++)out.push({pair:q,j,beat,value:v})
+      if(v>.004)for(let q=only??0;q<(only===undefined?pairs.length:only+1);q++)out.push({pair:q,j,beat,value:v})
     }
   }
   const glow=(beat       )=>.42+.58*Math.exp(-(b-beat)/spb/lead)
-  if(window===1){
+  if(s.orrery?.fade==='Unravel')for(let q=0;q<pairs.length;q++){
+    // A visit: the pair winds for D beats from its turn, and a line goes D after it was drawn. The visits start
+    // evenly through the cycle, inside first; a figure as long as the cycle takes two cycles to come and go.
+    const D=orreryLoop(s,...pairs[q]),every=2*D>C+1e-9?2*C:C,turn=q/pairs.length*every,m=Math.floor((u-turn)/every+1e-9),soft=Math.min(4,Math.max(1,D/spb/12))
+    const grid=(x       )=>Math.max(0,Math.ceil(x/step-1e-9))
+    for(const from of [turn+(m-1)*every,turn+m*every])add(grid(from),Math.min(last,grid(from+D)-1),beat=>
+      (.26+.74*Math.exp(-(b-beat)/spb/lead))*Math.min(1,Math.exp(-(b-beat-D)/spb/soft)),q)
+  }
+  else if(window===1){
     const m=Math.floor(u/C+1e-9),first=m*samples
     add(first,last,glow)
     if(m>0){
@@ -14226,6 +14344,8 @@ function orreryConjunctions(s      ,a       ,c       ,from       ,to       ){
 // The widest line, in device pixels, drawn as a hairline; larger pictures keep a true width.
 const orreryHair=2
 const orreryPlaces=new WeakMap                                                                                ()
+// How many places are kept for a scene (tests/memory.test.mjs).
+function orreryKept(s      ){let n=0;for(const v of orreryPlaces.get(s)?.voices.values()??[])n+=v.size;return n}
 // What the Orrery view drew in its last frame (the ?debug readout and the browser tests).
 const orreryDrawn={lines:0,pairs:0,conjunctions:0,frames:0,ms:0}
 
@@ -14285,7 +14405,7 @@ function drawOrrery(c                         ,s      ,b       ,R       ,lanes  
   }
   // Unfold: a pair weaves while both its planets play, as bright as the fainter one.
   const woven=(q       ,beat       )=>Math.min(seen(s,pairs[q][0],beat),seen(s,pairs[q][1],beat)),now=pairs.map((_,q)=>woven(q,b))
-  const oldest=lines.length?lines[0].j:0
+  const oldest=lines.reduce((m,l)=>Math.min(m,l.j),Infinity)
   for(const v of kept.voices.values())if(v.size>3*samples)for(const j of v.keys())if(j<oldest||j>oldest+2*samples)v.delete(j)
   for(const l of lines){
     const value=s.unfold?l.value*woven(l.pair,l.beat):l.value

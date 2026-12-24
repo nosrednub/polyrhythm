@@ -9,6 +9,10 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 - **Open a scene and Save this scene** are together at the top left, with your own scenes first. The lines under Individual voices and Repeating groups say what each is for.
 - **Shorter tabs.** The settings used most stand first, and the rest are [folded under one line each](docs/FEATURES.md#folds--less-used-settings-folded), which says what is inside and stays as you leave it. Feel fits one screen.
 - **One home for each control.** Settings that stood in two places now stand in one, and Find a tool still knows the old names. Reverb, Delay, Feedback, [Echo time and Wet filter](docs/FEATURES.md#echo--echo-time-and-wet-filter), Bass root and Chord pad are in Mix. The keys are listed in the Guide. See [REGRESSION.md](resonance-desktop/REGRESSION.md) for the whole list.
+- [Moon](docs/FEATURES.md#backdrop--backdrop), a new Backdrop: a moon goes round the figure and fills the ring behind it exactly as the chord changes, and the light opens from there.
+- [Change chord when a run comes home](docs/FEATURES.md#chord-clocks--when-the-chord-changes): the harmony can wait until every voice, or a whole phrase, has played. In the Change chord menu.
+- [Closer look](docs/FEATURES.md#motion--motion-and-hold-still), a new Motion: the view comes slowly nearer, so you can see between fine lines, and draws back as the voices meet.
+- [Unravel](docs/FEATURES.md#orrery-weave--weave-and-weave-fade-orrery), a new Weave fade for the Orrery: pairs take turns, and each figure is wound once and then taken up from its first line, so a busy scene stays clear.
 - [Orbit path](docs/FEATURES.md#orbit-path--orbit-path): on Orbits, the voices can travel squares, rectangles or crosses in place of circles. The sound stays the same.
 - [Harmonograph](docs/FEATURES.md#harmonograph-view--the-harmonograph-view): drawings with Symmetry or Whole drawing no longer stutter as their lines settle.
 - [Screen saver](docs/FEATURES.md#night--night-mode) leaves the scene exactly as it is, at the same volume, and no Night mode lowers the volume any more.
