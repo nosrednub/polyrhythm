@@ -224,8 +224,10 @@ canvas.spatial:active{cursor:grabbing}
                              
                                                                        
  
+// Straight sides, soft corners and one steady pace: a group's path, or a voice's orbit (Score.orbitPath).
+const straightPaths=['Square','Rectangle','Cross']         
 // Append only: Randomize v1 draws from the first five.
-const paths=['Circle','Polygon','Star','Petals','Pendulum','Square','Rectangle','Cross']         
+const paths=['Circle','Polygon','Star','Petals','Pendulum',...straightPaths]         
 const motions=['Forward','Reverse','Alternate','Ease']         
 const orders=['Ascending','Descending','Up and down','Broken chord','Custom']         
 const clocks=['Cycle','Timer','Strike','Hold']         
@@ -1053,6 +1055,9 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                            
                                                                                   
                      
+                                                                                                            
+                                                                                       
+                                         
                                                                          
                                                           
                  
@@ -3580,12 +3585,13 @@ function applyProgression(s      ,text       ,smooth        )                   
 
 
 
+
 // Register bands, low to high, as in a v4 scene (v4Groups in discovery.ts).
 const bands=['bass','low','arp','mid','high']         
                                      
 const soundFields=['sound','overlay','blend','bassSound','padSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
   'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery','chorus','chorusRate','reflections','roomSize','shimmer','chordSwell','swellFade']         
-const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains','armSpin','armLengths','figureAhead','seedSpirals','motion','backdrop']         
+const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','orbitPath','chains','armSpin','armLengths','figureAhead','seedSpirals','motion','backdrop']         
                                           
                                         
                                                                                                       
@@ -3731,6 +3737,7 @@ function validLook(k        ){
     if(f==='shareRings'||f==='chains'||f==='seedSpirals'||f==='figureAhead')return typeof v==='boolean'
     if(f==='motion')return validMotion(v)
     if(f==='backdrop')return backdropKinds.includes(v                                )
+    if(f==='orbitPath')return straightPaths.includes(v                                )
     if(f==='armSpin')return v==='Alternate'
     if(f==='armLengths')return v==='Golden'
     const r=lookRanges[f             ]
@@ -6922,6 +6929,8 @@ function startBeat(s      ){
 // Interpolate within one turn using precisely the same endpoints as phase().
 function beatAt(s      ,i       ,p       ){return until(s,localBeat(s,i,p))}
 
+// The straight-sided path a scene's orbits follow, if any. Path intersections keep their circles, which set their timing.
+function orbitShape(s      ){return (s.view??'Orbits')==='Orbits'&&s.trigger!=='Intersection'&&!s.ensemble?s.orbitPath:undefined}
 function pathCircle(s      ,i       ){
   const a=2*Math.PI*i/s.count
   return {x:.34*Math.cos(a),y:.34*Math.sin(a),radius:.62}
@@ -10706,7 +10715,7 @@ const sided                                                 ={
   Rectangle:rounded([[1.16,-.72],[1.16,.72],[-1.16,.72],[-1.16,-.72]],.2),
   Cross:rounded([[arm,-1],[arm,-arm],[1,-arm],[1,arm],[arm,arm],[arm,1],[-arm,1],[-arm,arm],[-1,arm],[-1,-arm],[-arm,-arm],[-arm,-1]],.14)
 }
-function outline(p         ,u       ){
+function outline(p                                        ,u       ){
   if(p.anchors){
     const vertices=p.anchors,step=(u-Math.floor(u))*vertices.length
     const j=Math.floor(step),f=step-j
@@ -11133,6 +11142,8 @@ function viewsReady(s      ){
 
 
 
+
+
 // Motion (Visuals, Score.motion): the whole figure sways, turns or tumbles in space, in every view.
 // The stage (orbits.ts) hands the views a Lens in place of the canvas context while the pose is not
 // flat. The views draw as they always do, on a flat sheet; the lens curves the sheet into a shallow
@@ -11188,7 +11199,12 @@ function lensFit(s      ,pose     ,w       ,h       )       {
   // The sheet's lift at that side, and how much larger the side turned toward the eye is drawn.
   const sy=Math.abs(Math.sin(pose.yaw)),z=pose.bowl*R*(Math.sqrt((wide/R)**2+.12)-.8)
   const near=1/(1-Math.min(.5,(x*sy+y*Math.abs(Math.sin(pose.pitch))*.5+z)/(3.4*R)))
-  return Math.min(1,w*.485/((x*Math.cos(pose.yaw)+z*sy)*near),h*.49/(y*Math.cos(pose.pitch)*near))
+  const fit=Math.min(1,w*.485/((x*Math.cos(pose.yaw)+z*sy)*near),h*.49/(y*Math.cos(pose.pitch)*near)),path=orbitShape(s)
+  if(!path)return fit
+  // A straight-sided path (Orbit path) makes room for its corners while it is turned from square on,
+  // at one size for most of a round, so it does not pulse as each corner passes.
+  const u=Math.min(1,Math.abs(pose.spin-lensTau*Math.round(pose.spin/lensTau))/.4)
+  return fit/(1+(trackCorner(path,w,R)-1)*u*u*(3-2*u))
 }
                                                        
 // A path is runs of projected points (x, y, depth, scale), whole circles and small squares, which stay flat to the eye.
@@ -11944,12 +11960,22 @@ function fillInk(ink       ,upTo       ){
   ink.filled=Math.max(ink.filled,want+1)
 }
 const penHasPath=typeof Path2D!=='undefined'
-// The layer Symmetry draws the lines into once, reused while the stage keeps its size.
-let penSheetCanvas                            ,penSheetKey=''
-function penSheet(side       ){
-  if(!penSheetCanvas)penSheetCanvas=document.createElement('canvas')
-  if(penSheetCanvas.width!==side){penSheetCanvas.width=side;penSheetCanvas.height=side;penSheetKey=''}
-  return penSheetCanvas
+// Sheets the settled lines are drawn into (Symmetry, Whole drawing): for each size on screen the one
+// showing and the next. The next is drawn a few strokes a frame while the other shows, so no frame draws
+// a whole sheet; a seek, or a setting changed, draws its sheet at once. line: the points it was drawn from;
+// work: the strokes still to draw.
+                                                                                                                      
+const penSheets=new Map                   ()
+function penPair(size       ){
+  const pair=penSheets.get(size)??Array.from({length:2},()         =>({canvas:document.createElement('canvas'),key:'',done:0,strokes:0}))
+  // The last used size goes last; the stage and a recording of it keep a pair each.
+  penSheets.delete(size);penSheets.set(size,pair)
+  for(const old of penSheets.keys()){if(penSheets.size<3)break;penSheets.delete(old)}
+  return pair
+}
+// Draw on until this share of a sheet's strokes is done.
+function inkSheet(sheet         ,share       ){
+  while(sheet.work&&sheet.done<share*sheet.strokes){if(sheet.work.next().done)sheet.work=undefined;sheet.done++}
 }
 // One stretch of a pen's line, points j0…j1, in the pen's own units (the
 // caller scales them), so a cached chunk serves at any stage size.
@@ -11991,15 +12017,16 @@ function drawHarmonograph(c                         ,s      ,b       ,R       ,w
   c.beginPath();c.moveTo(-reach,0);c.lineTo(reach,0);c.moveTo(0,-reach);c.lineTo(0,reach);c.stroke()
   // 2. The lines: this drawing, and the last one fading for a few seconds after the swing.
   // With Symmetry or the Whole drawing (many strokes), the settled lines, every copy of
-  // them, are drawn into a sheet once a second (twice with shorter lines) and laid down in
-  // one go; only the newest stretch, and the last drawing as it fades after a swing, are drawn every frame.
+  // them, are laid down from a sheet, a new one every second (twice with shorter lines);
+  // only the newest stretch, and the last drawing as it fades after a swing, are drawn every frame.
   const m=c.getTransform(),scale=Math.hypot(m.a,m.b)||1,side=Math.ceil(2*R*1.02*scale)
   const cached=copies>1||fade==='Whole drawing',every=fade==='Whole drawing'?1:.5,settled=cached?Math.floor(t/every)*every:0
   c.lineJoin='round';c.lineCap='round'
   // Points first…last of one drawing's lines, as bright as their age at `at`, in every copy.
-  const lines=(ink                         ,line       ,at       ,dim       ,first       ,last       ,tip        )=>{
+  // One stroke a step, so a sheet can be drawn over several frames.
+  function* strokes(ink                         ,line       ,at       ,dim       ,first       ,last       ,tip        )                {
     if(last<=first)return
-    for(let copy=0;copy<copies;copy++)line.scene.drawing.pens.forEach((_,p)=>{
+    for(let copy=0;copy<copies;copy++)for(let p=0;p<line.scene.drawing.pens.length;p++){
       const A=size(p)
       ink.save();ink.rotate(penTau*copy/copies);ink.scale(A,-A)
       ink.strokeStyle=colour(p);ink.lineWidth=width/A
@@ -12012,6 +12039,7 @@ function drawHarmonograph(c                         ,s      ,b       ,R       ,w
         if(alpha<.01||z<=a)continue
         ink.globalAlpha=alpha
         penStretch(ink,line,p,a,z)
+        yield
       }
       // The last stretch up to the pen itself.
       if(tip){
@@ -12019,8 +12047,9 @@ function drawHarmonograph(c                         ,s      ,b       ,R       ,w
         ink.globalAlpha=.8*shared;ink.beginPath();ink.moveTo(line.xy[p][2*j],line.xy[p][2*j+1]);ink.lineTo(x,y);ink.stroke()
       }
       ink.restore()
-    })
+    }
   }
+  const lines=(...of                           )=>{for(const _ of strokes(...of));}
   const range=(line       ,at       )=>{
     const head=at/line.step
     fillInk(line,Math.ceil(head))
@@ -12028,23 +12057,30 @@ function drawHarmonograph(c                         ,s      ,b       ,R       ,w
   }
   c.globalCompositeOperation='lighter'
   const most=detailCaps.penPoints[Math.max(0,Math.min(detailCaps.penPoints.length-1,Math.round(detail)))]
-  const current=penInk(scene,most),[first,last]=range(current,t)
-  let live=first
+  let current=penInk(scene,most),live=0
   if(cached){
-    const [from,to]=range(current,settled),sheet=penSheet(side)
-    const key=[scene.n,settled,side,scale,copies,fade,width,s.palette,high,P,R,most,penKey(s)].join('|')
-    if(penSheetKey!==key){
-      penSheetKey=key
-      const g=sheet.getContext('2d') 
-      g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,side,side);g.setTransform(scale,0,0,scale,side/2,side/2)
+    const pair=penPair(side),ink=current,look=[scene.n,scale,copies,fade,width,s.palette,high,P,R,penKey(s)].join('|')
+    // Whether a sheet holds the lines as they are at `at`. When Detail lowers the points it will do until the next.
+    const holds=(sheet         ,at       )=>sheet.key===at+'|'+look&&!!sheet.line&&sheet.line.count>=ink.count
+    const start=(sheet         ,at       )=>{
+      if(holds(sheet,at))return
+      const [from,to]=range(ink,at),g=sheet.canvas.getContext('2d') 
+      // Setting the size also clears the canvas and any state a half-drawn sheet left.
+      sheet.canvas.width=sheet.canvas.height=side
+      g.setTransform(scale,0,0,scale,side/2,side/2)
       g.globalCompositeOperation='lighter';g.lineJoin='round';g.lineCap='round'
-      lines(g,current,settled,1,from,to,false)
+      Object.assign(sheet,{key:at+'|'+look,line:ink,done:0,strokes:copies*P*(Math.floor(to/penChunk)-Math.floor(from/penChunk)+1),work:strokes(g,ink,at,1,from,to,false)})
     }
+    if(holds(pair[1],settled))pair.reverse()
+    start(pair[0],settled);inkSheet(pair[0],Infinity)
     c.globalAlpha=1
-    c.drawImage(sheet,-side/2/scale,-side/2/scale,side/scale,side/scale)
-    live=Math.max(first,to)
+    c.drawImage(pair[0].canvas,-side/2/scale,-side/2/scale,side/scale,side/scale)
+    current=pair[0].line ;live=range(current,settled)[1]
+    // The next sheet, a little ahead of its time.
+    if(settled+every<D){start(pair[1],settled+every);inkSheet(pair[1],(t-settled)/every*1.1)}
   }
-  lines(c,current,t,1,live,last,true)
+  const [first,last]=range(current,t)
+  lines(c,current,t,1,Math.max(first,live),last,true)
   if(now.n>0&&t<3){
     const before=penInk(penScene(s,now.n-1),most),[a,z]=range(before,before.scene.drawing.D)
     lines(c,before,before.scene.drawing.D,1-t/3,a,z,false)
@@ -12857,6 +12893,7 @@ stageViews.pieces=drawPieces
 
 
 
+
 // Bass voices get their own lane in every individual-voices view: larger,
 // drawn behind the melody, away from the melody's strike line. Lanes only
 // move drawing. Timing never reads them, so the drawn strike point is
@@ -12872,6 +12909,8 @@ stageViews.pieces=drawPieces
               
                               
                                         
+                                                                                    
+                 
                                                           
                             
                                                                           
@@ -12905,6 +12944,42 @@ stageViews.pieces=drawPieces
                                                                                                
                                     
  
+
+                                                     
+// Orbit path: every voice walks the same outline at its own size, the share of its turn done being the
+// share of the way round. So a strike at a share of a turn is drawn there, half a turn is the opposite
+// side, and voices at equal shares line up on one ray from the centre, as on circles.
+                                                                
+function trackPoint(l      ,turn       )                {
+  const [x,y]=outline({path:l.path,sides:4},turn)
+  return [l.cx+l.r*x,l.cy+l.ry*y]
+}
+// The size to draw it: smaller where its side (Rectangle is wider than it is tall) would come nearer
+// the stage's edge than a circle does.
+const trackSize=(path                    ,w       ,R       )=>path?Math.min(1,(w/2/R-.14)/outline({path,sides:4},.25)[0]):1
+// Where an outline bends: the share of the way round, and the point. Its sides need none.
+const trackBends=new Map                                    ()
+function bendsOf(path          ){
+  let bends=trackBends.get(path)
+  if(!bends){
+    const n=240,at=(j       )=>outline({path,sides:4},j/n)
+    bends=Array.from({length:n},(_,j)=>j).filter(j=>{
+      const [a,b,c]=[at(j-1),at(j),at(j+1)]
+      return Math.abs((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))>1e-9
+    }).map(j=>[j/n,...at(j)                   ])
+    trackBends.set(path,bends)
+  }
+  return bends
+}
+// How far from the centre its corners reach, a circle being 1 (Motion makes room for them).
+const trackCorner=(path          ,w       ,R       )=>trackSize(path,w,R)*Math.max(...bendsOf(path).map(([,x,y])=>Math.hypot(x,y)))
+// A stretch of the outline between two turns (its guide, a trail).
+function traceTrack(c                         ,l      ,from       ,to       ){
+  const bends=bendsOf(l.path)
+  c.beginPath();c.moveTo(...trackPoint(l,from))
+  for(let lap=Math.floor(from);lap<to;lap++)for(const [u,x,y] of bends)if(lap+u>from&&lap+u<to)c.lineTo(l.cx+l.r*x,l.cy+l.ry*y)
+  c.lineTo(...trackPoint(l,to));c.stroke()
+}
 
 const clamp=(v       ,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
 
@@ -13120,6 +13195,8 @@ function voiceLanes(s      ,view         ,w       ,h       ,R       )           
     l.poolRadius=R*.064*(1.6+weight)
     lanes[i]=l
   })
+  const path=view==='Orbits'?orbitShape(s):undefined,size=trackSize(path,w,R)
+  if(path)for(const l of lanes)Object.assign(l,{path,r:l.r*size,ry:l.ry*size})
   // Intersection meetings lie on the original path circles, so those stay.
   if(view==='Orbits'&&s.trigger==='Intersection')for(let i=0;i<n;i++){
     const circle=pathCircle(s,i)
@@ -13180,7 +13257,7 @@ function laneLocal(view         ,l     ,turn       ,w       ,h       ,R       ) 
       const theta=Math.sin(t)*l.swing
       return [l.length*Math.sin(theta),-R*.97+l.length*Math.cos(theta)]
     }
-    default:return [l.cx+l.r*Math.sin(t),l.cy-l.ry*Math.cos(t)]
+    default:return l.path?trackPoint(l         ,turn):[l.cx+l.r*Math.sin(t),l.cy-l.ry*Math.cos(t)]
   }
 }
 // Where a voice on this lane is drawn at a phase, on the stage.
@@ -15646,6 +15723,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     if(plate&&lanes)plateCaches.set(art,plate.draw(c,s,b,R,lanes,pal,flash,detail,plateCaches.get(art),shown()))
     // Without bass lanes each voice takes the original lane of its slot.
     const slots=lanes?[]:voiceSlots(s)
+    // Orbit path: the outline the orbits follow in place of circles.
+    const path=viewMode==='Orbits'?orbitShape(s):undefined,size=trackSize(path,w,R)
     // Lanes drawn: one per voice, fewer when copies share rings.
     const rings=s.shareRings&&slots.length?Math.max(0,...slots)+1:s.count
     // With shared rings a lane's path is stroked once, by its first voice.
@@ -15674,7 +15753,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       // The original lanes, filled in pitch-layout order. Path intersections
       // keep their circles: their positions set the timing.
       const slot=slots[i]??i
-      const r=g?g.r:R*(circle?.radius??(.12+.88*(slot+1)/rings)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
+      const r=g?g.r:R*size*(circle?.radius??(.12+.88*(slot+1)/rings)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
+      const track                =path&&{path,cx,cy,r,ry}
       const p=phase(s,i,b),a=tau*(p%1)-Math.PI/2,col=heavy?pale(pal[i%pal.length]):pal[i%pal.length],on=lit[i]
       // A voice on a lane is drawn at lanePoint(), the one function its target
       // diamonds, cues, impacts and the layout tests (visual-layout.test.mjs) read.
@@ -15830,12 +15910,13 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         c.beginPath();c.arc(poolX,poolY,g?g.poolRadius:R*.064*k,0,tau);c.stroke()
         if(heavy){c.globalAlpha*=.4;c.beginPath();c.arc(poolX,poolY,g .poolRadius*1.5,0,tau);c.stroke()}
       }else{
-        points[i]=drawn??[cx+r*Math.cos(a),cy+ry*Math.sin(a)]
-        if(fresh(g,slot)){c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()}
+        points[i]=drawn??(track?trackPoint(track,p):[cx+r*Math.cos(a),cy+ry*Math.sin(a)])
+        if(fresh(g,slot)){if(track)traceTrack(c,track,0,1);else{c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()}}
         const n=steps(24)
         if(on&&span)for(let j=0;j<n;j++){
           c.lineWidth=(1.85-j*24/n*.065)*(heavy?1.6:k);c.globalAlpha=on*.83*(1-j/n)**2*(heavy?.55:1)
-          c.beginPath();c.ellipse(cx,cy,r,ry,0,a-(j+1)*span/n,a-j*span/n+.003);c.stroke()
+          if(track)traceTrack(c,track,p-(j+1)*span/n/tau,p-(j*span/n-.003)/tau)
+          else{c.beginPath();c.ellipse(cx,cy,r,ry,0,a-(j+1)*span/n,a-j*span/n+.003);c.stroke()}
         }
       }
       if(!on||!s.layers[i].volume)return
@@ -15852,7 +15933,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
             const length=R*(.36+1.54*(slot+1)/rings),theta=Math.sin(t)*.85
             return [length*Math.sin(theta),-R*.97+length*Math.cos(theta)]
           }
-          default:return [cx+r*Math.sin(t),cy-ry*Math.cos(t)]
+          default:return track?trackPoint(track,turn):[cx+r*Math.sin(t),cy-ry*Math.cos(t)]
         }
       }
       function diamond(x       ,y       ,radius       ){

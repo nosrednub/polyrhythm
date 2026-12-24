@@ -4,6 +4,8 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Orbit path](docs/FEATURES.md#orbit-path--orbit-path): on Orbits, the voices can travel squares, rectangles or crosses in place of circles. The sound stays the same.
+- [Harmonograph](docs/FEATURES.md#harmonograph-view--the-harmonograph-view): drawings with Symmetry or Whole drawing no longer stutter as their lines settle.
 - [Screen saver](docs/FEATURES.md#night--night-mode) leaves the scene exactly as it is, at the same volume, and no Night mode lowers the volume any more.
 - [The screen stays on](docs/FEATURES.md#night-wake--screen-kept-on-and-iphone-note) while a phone or tablet plays.
 - [Sound delay](docs/FEATURES.md#sound-delay--sound-delay): the picture waits for a slow speaker, such as a car or Bluetooth, so notes sound as they strike.

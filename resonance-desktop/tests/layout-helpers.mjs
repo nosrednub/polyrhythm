@@ -1,5 +1,7 @@
 // Helpers shared by the drawing tests (visual-layout.test.mjs for v5,
 // discovery-v6.test.mjs): stage sizes and how a drawn point or lane is read.
+import {mountOrbits} from '../src/visualizers/orbits.ts'
+
 // Stage canvases: desktop at 1400×900, phone 390×844 with no sheet and with the Feel sheet.
 export const stages=[[812,612],[390,539],[390,197]]
 export const round=(x,d=3)=>Math.round(x*10**d)/10**d+0
@@ -26,4 +28,21 @@ export function reach(view,lane,R){
     case 'Spokes':return lane.rim
     default:return Math.hypot(...lane.pool)
   }
+}
+// One still frame through a recording canvas, 1200 × 800, as many-voices.test.mjs draws.
+export function still(s,beat=0){
+  const calls=[]
+  const ctx=new Proxy({},{get(target,key){
+    if(key in target)return target[key]
+    return (...args)=>{calls.push({key,args,stroke:target.strokeStyle,alpha:target.globalAlpha,join:target.lineJoin});return {addColorStop(){}}}
+  },set(target,key,value){target[key]=value;return true}})
+  const canvas={width:1200,height:800,getContext:()=>ctx}
+  const element=()=>({textContent:'',title:'',style:{}})
+  const player={score:s,beat:()=>beat,recent:[],playing:false,elapsed:()=>0,audition:async()=>{}}
+  const saved=[globalThis.requestAnimationFrame,globalThis.cancelAnimationFrame,globalThis.ResizeObserver]
+  globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{}
+  globalThis.ResizeObserver=class{observe(){}disconnect(){}}
+  try{mountOrbits(canvas,player,element(),element(),true)()}
+  finally{[globalThis.requestAnimationFrame,globalThis.cancelAnimationFrame,globalThis.ResizeObserver]=saved}
+  return calls
 }

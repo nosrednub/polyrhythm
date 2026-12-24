@@ -1,6 +1,8 @@
 import type {Score} from '../engine/score.ts'
 import type {AlignClock} from '../engine/rhythm.ts'
 import {playbackBpm} from '../engine/score.ts'
+import {orbitShape} from '../engine/rhythm.ts'
+import {trackCorner} from './lanes.ts'
 import {holdStill} from './detail.ts'
 import {stageViews} from './registry.ts'
 
@@ -59,7 +61,12 @@ export function lensFit(s:Score,pose:Pose,w:number,h:number):number{
   // The sheet's lift at that side, and how much larger the side turned toward the eye is drawn.
   const sy=Math.abs(Math.sin(pose.yaw)),z=pose.bowl*R*(Math.sqrt((wide/R)**2+.12)-.8)
   const near=1/(1-Math.min(.5,(x*sy+y*Math.abs(Math.sin(pose.pitch))*.5+z)/(3.4*R)))
-  return Math.min(1,w*.485/((x*Math.cos(pose.yaw)+z*sy)*near),h*.49/(y*Math.cos(pose.pitch)*near))
+  const fit=Math.min(1,w*.485/((x*Math.cos(pose.yaw)+z*sy)*near),h*.49/(y*Math.cos(pose.pitch)*near)),path=orbitShape(s)
+  if(!path)return fit
+  // A straight-sided path (Orbit path) makes room for its corners while it is turned from square on,
+  // at one size for most of a round, so it does not pulse as each corner passes.
+  const u=Math.min(1,Math.abs(pose.spin-lensTau*Math.round(pose.spin/lensTau))/.4)
+  return fit/(1+(trackCorner(path,w,R)-1)*u*u*(3-2*u))
 }
 type Matrix=[number,number,number,number,number,number]
 // A path is runs of projected points (x, y, depth, scale), whole circles and small squares, which stay flat to the eye.

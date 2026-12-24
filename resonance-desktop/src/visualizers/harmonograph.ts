@@ -42,12 +42,22 @@ function fillInk(ink:PenInk,upTo:number){
   ink.filled=Math.max(ink.filled,want+1)
 }
 const penHasPath=typeof Path2D!=='undefined'
-// The layer Symmetry draws the lines into once, reused while the stage keeps its size.
-let penSheetCanvas:HTMLCanvasElement|undefined,penSheetKey=''
-function penSheet(side:number){
-  if(!penSheetCanvas)penSheetCanvas=document.createElement('canvas')
-  if(penSheetCanvas.width!==side){penSheetCanvas.width=side;penSheetCanvas.height=side;penSheetKey=''}
-  return penSheetCanvas
+// Sheets the settled lines are drawn into (Symmetry, Whole drawing): for each size on screen the one
+// showing and the next. The next is drawn a few strokes a frame while the other shows, so no frame draws
+// a whole sheet; a seek, or a setting changed, draws its sheet at once. line: the points it was drawn from;
+// work: the strokes still to draw.
+interface PenSheet {canvas:HTMLCanvasElement;key:string;line?:PenInk;work?:Generator<void>;done:number;strokes:number}
+const penSheets=new Map<number,PenSheet[]>()
+function penPair(size:number){
+  const pair=penSheets.get(size)??Array.from({length:2},():PenSheet=>({canvas:document.createElement('canvas'),key:'',done:0,strokes:0}))
+  // The last used size goes last; the stage and a recording of it keep a pair each.
+  penSheets.delete(size);penSheets.set(size,pair)
+  for(const old of penSheets.keys()){if(penSheets.size<3)break;penSheets.delete(old)}
+  return pair
+}
+// Draw on until this share of a sheet's strokes is done.
+function inkSheet(sheet:PenSheet,share:number){
+  while(sheet.work&&sheet.done<share*sheet.strokes){if(sheet.work.next().done)sheet.work=undefined;sheet.done++}
 }
 // One stretch of a pen's line, points j0…j1, in the pen's own units (the
 // caller scales them), so a cached chunk serves at any stage size.
@@ -89,15 +99,16 @@ export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:n
   c.beginPath();c.moveTo(-reach,0);c.lineTo(reach,0);c.moveTo(0,-reach);c.lineTo(0,reach);c.stroke()
   // 2. The lines: this drawing, and the last one fading for a few seconds after the swing.
   // With Symmetry or the Whole drawing (many strokes), the settled lines, every copy of
-  // them, are drawn into a sheet once a second (twice with shorter lines) and laid down in
-  // one go; only the newest stretch, and the last drawing as it fades after a swing, are drawn every frame.
+  // them, are laid down from a sheet, a new one every second (twice with shorter lines);
+  // only the newest stretch, and the last drawing as it fades after a swing, are drawn every frame.
   const m=c.getTransform(),scale=Math.hypot(m.a,m.b)||1,side=Math.ceil(2*R*1.02*scale)
   const cached=copies>1||fade==='Whole drawing',every=fade==='Whole drawing'?1:.5,settled=cached?Math.floor(t/every)*every:0
   c.lineJoin='round';c.lineCap='round'
   // Points first…last of one drawing's lines, as bright as their age at `at`, in every copy.
-  const lines=(ink:CanvasRenderingContext2D,line:PenInk,at:number,dim:number,first:number,last:number,tip:boolean)=>{
+  // One stroke a step, so a sheet can be drawn over several frames.
+  function* strokes(ink:CanvasRenderingContext2D,line:PenInk,at:number,dim:number,first:number,last:number,tip:boolean):Generator<void>{
     if(last<=first)return
-    for(let copy=0;copy<copies;copy++)line.scene.drawing.pens.forEach((_,p)=>{
+    for(let copy=0;copy<copies;copy++)for(let p=0;p<line.scene.drawing.pens.length;p++){
       const A=size(p)
       ink.save();ink.rotate(penTau*copy/copies);ink.scale(A,-A)
       ink.strokeStyle=colour(p);ink.lineWidth=width/A
@@ -110,6 +121,7 @@ export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:n
         if(alpha<.01||z<=a)continue
         ink.globalAlpha=alpha
         penStretch(ink,line,p,a,z)
+        yield
       }
       // The last stretch up to the pen itself.
       if(tip){
@@ -117,8 +129,9 @@ export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:n
         ink.globalAlpha=.8*shared;ink.beginPath();ink.moveTo(line.xy[p][2*j],line.xy[p][2*j+1]);ink.lineTo(x,y);ink.stroke()
       }
       ink.restore()
-    })
+    }
   }
+  const lines=(...of:Parameters<typeof strokes>)=>{for(const _ of strokes(...of));}
   const range=(line:PenInk,at:number)=>{
     const head=at/line.step
     fillInk(line,Math.ceil(head))
@@ -126,23 +139,30 @@ export function drawHarmonograph(c:CanvasRenderingContext2D,s:Score,b:number,R:n
   }
   c.globalCompositeOperation='lighter'
   const most=detailCaps.penPoints[Math.max(0,Math.min(detailCaps.penPoints.length-1,Math.round(detail)))]
-  const current=penInk(scene,most),[first,last]=range(current,t)
-  let live=first
+  let current=penInk(scene,most),live=0
   if(cached){
-    const [from,to]=range(current,settled),sheet=penSheet(side)
-    const key=[scene.n,settled,side,scale,copies,fade,width,s.palette,high,P,R,most,penKey(s)].join('|')
-    if(penSheetKey!==key){
-      penSheetKey=key
-      const g=sheet.getContext('2d')!
-      g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,side,side);g.setTransform(scale,0,0,scale,side/2,side/2)
+    const pair=penPair(side),ink=current,look=[scene.n,scale,copies,fade,width,s.palette,high,P,R,penKey(s)].join('|')
+    // Whether a sheet holds the lines as they are at `at`. When Detail lowers the points it will do until the next.
+    const holds=(sheet:PenSheet,at:number)=>sheet.key===at+'|'+look&&!!sheet.line&&sheet.line.count>=ink.count
+    const start=(sheet:PenSheet,at:number)=>{
+      if(holds(sheet,at))return
+      const [from,to]=range(ink,at),g=sheet.canvas.getContext('2d')!
+      // Setting the size also clears the canvas and any state a half-drawn sheet left.
+      sheet.canvas.width=sheet.canvas.height=side
+      g.setTransform(scale,0,0,scale,side/2,side/2)
       g.globalCompositeOperation='lighter';g.lineJoin='round';g.lineCap='round'
-      lines(g,current,settled,1,from,to,false)
+      Object.assign(sheet,{key:at+'|'+look,line:ink,done:0,strokes:copies*P*(Math.floor(to/penChunk)-Math.floor(from/penChunk)+1),work:strokes(g,ink,at,1,from,to,false)})
     }
+    if(holds(pair[1],settled))pair.reverse()
+    start(pair[0],settled);inkSheet(pair[0],Infinity)
     c.globalAlpha=1
-    c.drawImage(sheet,-side/2/scale,-side/2/scale,side/scale,side/scale)
-    live=Math.max(first,to)
+    c.drawImage(pair[0].canvas,-side/2/scale,-side/2/scale,side/scale,side/scale)
+    current=pair[0].line!;live=range(current,settled)[1]
+    // The next sheet, a little ahead of its time.
+    if(settled+every<D){start(pair[1],settled+every);inkSheet(pair[1],(t-settled)/every*1.1)}
   }
-  lines(c,current,t,1,live,last,true)
+  const [first,last]=range(current,t)
+  lines(c,current,t,1,Math.max(first,live),last,true)
   if(now.n>0&&t<3){
     const before=penInk(penScene(s,now.n-1),most),[a,z]=range(before,before.scene.drawing.D)
     lines(c,before,before.scene.drawing.D,1-t/3,a,z,false)

@@ -589,6 +589,8 @@ export function startBeat(s:Score){
 // Interpolate within one turn using precisely the same endpoints as phase().
 function beatAt(s:Score,i:number,p:number){return until(s,localBeat(s,i,p))}
 
+// The straight-sided path a scene's orbits follow, if any. Path intersections keep their circles, which set their timing.
+export function orbitShape(s:Score){return (s.view??'Orbits')==='Orbits'&&s.trigger!=='Intersection'&&!s.ensemble?s.orbitPath:undefined}
 export function pathCircle(s:Score,i:number){
   const a=2*Math.PI*i/s.count
   return {x:.34*Math.cos(a),y:.34*Math.sin(a),radius:.62}

@@ -1,5 +1,5 @@
 import {useMemo} from 'react'
-import {figureDefaults,knotRatios,slopeFamilies,pointCounts,pointLayout,pointsNow,withPoints,rotatePoints,strikeRate,ringMethods,ringBand} from '../engine/rhythm.ts'
+import {orbitShape,figureDefaults,knotRatios,slopeFamilies,pointCounts,pointLayout,pointsNow,withPoints,rotatePoints,strikeRate,ringMethods,ringBand} from '../engine/rhythm.ts'
 import {calm} from '../engine/calm.ts'
 import type {Score} from '../engine/score.ts'
 import {gateCount,lapPointCounts} from '../engine/ensemble.ts'
@@ -135,7 +135,7 @@ export function PointPresets({score:s,change}:{score:Score;change:(patch:Partial
     <div className="choices">{pointCounts.map(n=><button key={n} aria-pressed={count===n} data-help="Points per turn"
       onClick={()=>change(withPoints(s,n))}>{pointNames[n-1]}</button>)}</div>
     <div className="dials"><Dial label="Rotate points" min={0} max={359} unit="°" value={Math.round(degrees)%360} set={v=>change(rotatePoints(s,v))}/></div>
-    <p>{pointPlaces[s.view??'Orbits']??pointPlaces.Orbits} {count===null&&s.trigger==='Custom'?'These are your own points; Rotate points turns them all. ':''}
+    <p>{lapPlaces[orbitShape(s)??'']??pointPlaces[s.view??'Orbits']??pointPlaces.Orbits} {count===null&&s.trigger==='Custom'?'These are your own points; Rotate points turns them all. ':''}
       {offPlay?'No point sits on the play point, so voices that line up there strike one after another, fastest first. ':''}
       About {perSecond(rate)}{Math.abs(rate-plain)>1e-6?' (Play point: '+perSecond(plain)+')':''}.
       {rate>calm.perSecondMean?' Livelier than the calm bar of '+calm.perSecondMean+' a second.':''}</p>

@@ -521,7 +521,7 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   await tools('Rhythm',['Turns pattern','Orbital voices','Rotate points','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
   await tools('Music',[...instruments,'Melodic motion','Melody shape','Change chord'])
   await tools('Mix',mix)
-  await tools('Visuals',[...visual,'View','Orbit flattening'])
+  await tools('Visuals',[...visual,'View','Orbit path','Orbit flattening'])
   await preset('Long Arc')
   await tools('Parts',['Voice name','Part instrument','Role','Volume','Stereo pan','Scale degree index','Start phase','Turns per cycle','Speed ratio','Fine drift','Shift','Humanize','Pattern length','Pitch shift','Probability','Velocity','Gate'])
   await preset('Sixfold')
@@ -825,6 +825,35 @@ test('Chains switches on in Visuals in both arrangements and is kept through rel
   assert.equal(await button('Chains').getAttribute('aria-pressed'),'true')
   await click('Chains')
   await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].chains===undefined)
+})
+test('Orbit path squares the orbits, steps aside for Path intersections and is kept through reload',async t=>{
+  const {page,click,field}=await studio(t,'Still Water')
+  const path=()=>page.waitForFunction(want=>(JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].orbitPath??'Circle')===want,want,{timeout:5000})
+  let want='Square'
+  await click('Visuals')
+  await field('View').selectOption('Orbits')
+  assert.equal(await field('Orbit path').inputValue(),'Circle')
+  await field('Orbit path').selectOption('Square')
+  await path()
+  await click('Undo');want='Circle'
+  await path()
+  await click('Redo');want='Square'
+  await path()
+  await page.reload()
+  await click('Visuals')
+  assert.equal(await field('Orbit path').inputValue(),'Square')
+  // Path intersections keep their circles, and the path waits for another trigger.
+  await click('Rhythm')
+  await field('Note trigger').selectOption('Intersection')
+  await click('Visuals')
+  await page.getByText('Path intersections keep the orbits round, so Orbit path and Orbit flattening are off.').waitFor()
+  assert.equal(await field('Orbit path').count(),0)
+  await click('Rhythm')
+  await field('Note trigger').selectOption('Top')
+  await click('Visuals')
+  assert.equal(await field('Orbit path').inputValue(),'Square')
+  await field('Orbit path').selectOption('Circle');want='Circle'
+  await path()
 })
 test('finder opens advanced controls and explains inactive options without changing a scene',async t=>{
   const {page,button,click,score}=await studio(t,'Low Tide')
@@ -2221,7 +2250,7 @@ test('Find a tool knows plain words for camera angles, colours, groups, saving a
   const search=page.getByRole('searchbox',{name:'Find a tool'})
   // The names each word must reach; other results may rank above them.
   const words={tilt:['Camera tilt','3D','Orbit flattening'],perspective:['3D','Orbit flattening'],angle:['3D','Orbit flattening'],sparser:['Density'],
-    'add group':['Groups'],'more groups':['Groups'],theme:['Palette'],save:['Saved scenes'],export:['Saved scenes'],ellipse:['Orbit flattening'],
+    'add group':['Groups'],'more groups':['Groups'],theme:['Palette'],save:['Saved scenes'],export:['Saved scenes'],ellipse:['Orbit flattening'],square:['Orbit path'],
     camera:['3D','Zoom'],glow:['Bloom'],tonic:['Key'],major:['Scale']}
   for(const [word,names] of Object.entries(words)){
     await search.fill(word)
@@ -2445,7 +2474,7 @@ test('Camera tilt and Camera turn move the same camera as a drag on the stage; 2
   const {page,click,score,preset}=await studio(t,'Long Arc')
   await click('Visuals')
   const aside=page.locator('aside')
-  assert.match(await aside.innerText(),/Choose Orbits to flatten the rings/)
+  assert.match(await aside.innerText(),/Choose Orbits to change the rings with Orbit path and Orbit flattening/)
   assert.match(await aside.innerText(),/full 3D camera with tilt, turn and zoom is in Repeating groups/)
   await preset('Sixfold')
   await click('Visuals')

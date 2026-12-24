@@ -1,4 +1,4 @@
-import {ensembleRate,population,ensembleDefaults,conductor,orbitTiming,motifDegree,homeCamera,gateCount,type Ensemble} from './ensemble.ts'
+import {ensembleRate,population,ensembleDefaults,conductor,orbitTiming,motifDegree,homeCamera,gateCount,type Ensemble,type straightPaths} from './ensemble.ts'
 import type {ArtLayer} from './art.ts'
 import {shapedPitch,shapedVoices} from './shape.ts'
 import {turns,rate,phase,turnPoints,turnBeat,returnBeats,cycleBeats,since} from './rhythm.ts'
@@ -172,6 +172,9 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Copies share rings (Visuals): voice groups that are copies draw on one
   // block of lanes (ringSlots in lanes.ts). Drawing only; absent draws as before.
   shareRings?:boolean
+  // Orbit path (Visuals): the shape each voice travels on Orbits. A turn's share is a share of the outline,
+  // so timing never reads it (orbitShape in rhythm.ts). Drawing only; absent: circles.
+  orbitPath?:typeof straightPaths[number]
   // Chains (Visuals): a thin line through each voice group, or a pattern
   // group's strand. Drawing only; absent draws as before.
   chains?:boolean

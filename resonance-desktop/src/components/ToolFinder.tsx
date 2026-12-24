@@ -27,7 +27,7 @@ export const entries=[
   // MIDI (Mix → MIDI): a keyboard or controller in, notes out to a DAW. All but Connect MIDI and DAW setup show once connected.
   ...tools('Mix','Connect MIDI|MIDI input|Keyboard sound|Record chords|Play chords into scene|Add to progression|Replace progression|Undo chord|Knobs and faders|MIDI output|Note routing|Keep chord bed|MIDI clock|MIDI channels|First channel|Chord bed channel|Panic|DAW setup'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains|Detail'),
-  ...tools('Visuals','View|Orbit flattening|Copies share rings|Arm spin|Arm lengths|Whole figure|Seed spirals','Individual voices'),
+  ...tools('Visuals','View|Orbit path|Orbit flattening|Copies share rings|Arm spin|Arm lengths|Whole figure|Seed spirals','Individual voices'),
   ...tools('Visuals','Motion|Lean|Motion speed|Hold still|Backdrop'),
   ...tools('Visuals','Weave|Weave fade','Individual voices'),
   ...tools('Visuals','Grating|Line density','Individual voices'),
@@ -215,7 +215,7 @@ export const aliases:Record<string,string>={
   'Import backup':'import upload restore file backup load',
   'Groups':'add group more groups fewer groups remove group','Zoom':'camera 3D closer farther magnify','3D depth':'depth camera perspective folds distance','Camera tilt':'tilt angle perspective pitch up down above overhead view from above camera 3D',
   'Camera turn':'turn rotate spin yaw angle around orbit camera 3D',
-  'Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Octave range':'more octaves wider bigger larger range register spread span low high notes','Transpose':'half tone whole tone half step whole step semitone too high piercing shrill sharp notes lower deeper down up octave third fourth fifth interval pitch whole scene everything','Key':'tonic home note root transpose minor major',
+  'Orbit path':'square rectangle cross box straight sides corners round circle shape of the orbits rings track route voices travel','Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Octave range':'more octaves wider bigger larger range register spread span low high notes','Transpose':'half tone whole tone half step whole step semitone too high piercing shrill sharp notes lower deeper down up octave third fourth fifth interval pitch whole scene everything','Key':'tonic home note root transpose minor major',
   'Tuning':'432 440 444 528 hz hertz solfeggio healing frequency frequencies concert pitch a4 tune lower higher','Chord swell':'chord change bass hit deep boom bloom shimmer swell rise fade magical accent breathe',
   'Swell fade':'chord swell length long short decay fade time',
   'Pad instrument':'chord pad bed sound strings string section choir voices reed organ harmonium glass harmonica warm rendered sustain sustained held drone background chords',
@@ -328,7 +328,7 @@ export const prerequisites:Record<string,[string,string]>={
   'Bass instrument':['Chord sound','Choose Sustain or Resonate.'],'Pad instrument':['Chord sound','Choose Sustain or Resonate.'],'Bass octave':['Chord sound','Choose Sustain or Resonate.'],
   'Reset camera':['3D','Switch to 3D.'],Zoom:['3D','Switch to 3D.'],'3D depth':['3D','Switch to 3D.'],
   'Camera tilt':['3D','Switch to 3D.'],'Camera turn':['3D','Switch to 3D.'],
-  Sides:['Path','Choose Polygon, Star or Petals.'],'Laps apart':['Copies part','Choose how the copies part.'],'Laps to reunion':['Copies part','Choose how the copies part.'],Weave:['View','Choose Orrery.'],Grating:['View','Choose Moiré.'],'Line density':['View','Choose Moiré.'],'Weave fade':['View','Choose Orrery.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
+  Sides:['Path','Choose Polygon, Star or Petals.'],'Laps apart':['Copies part','Choose how the copies part.'],'Laps to reunion':['Copies part','Choose how the copies part.'],Weave:['View','Choose Orrery.'],Grating:['View','Choose Moiré.'],'Line density':['View','Choose Moiré.'],'Weave fade':['View','Choose Orrery.'],'Orbit path':['View','Choose Orbits and a trigger other than Path intersections.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
   Mute:['Unmute','This part is already muted.'],
   // Layers shows rows from two shape layers; with one it is a single line with Add layer.
   'Layer visibility':['Layers panel','Add another layer first.'],'Solo layer':['Layers panel','Add another layer first.'],'Mute layer':['Layers panel','Add another layer first.'],

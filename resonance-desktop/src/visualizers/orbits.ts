@@ -6,11 +6,11 @@ import {penNow} from '../engine/harmonograph.ts'
 import {pieceNow} from '../engine/pieces.ts'
 import {population} from '../engine/ensemble.ts'
 import {playbackBpm,chordAt,chordLength,palettes,randomAt,timeLabel,note,playsStep} from '../engine/score.ts'
-import {crossings,sharesTurn,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,phase,turnPlaces,alignClock,pieceReturn} from '../engine/rhythm.ts'
+import {crossings,orbitShape,sharesTurn,targetTurns,sweepRate,type Crossing,pathCircle,heardMeeting,phase,turnPlaces,alignClock,pieceReturn} from '../engine/rhythm.ts'
 import {seen,between} from '../engine/unfold.ts'
 import {swellGlow} from '../engine/swell.ts'
 import type {Player} from '../engine/audio.ts'
-import {voiceLanes,spokeLanes,plateLanes,seedLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,type Lane} from './lanes.ts'
+import {voiceLanes,spokeLanes,plateLanes,seedLanes,voiceSlots,voiceGroup,laneLocal,lanePoint,applyFrame,pale,crowd,trailSteps,trackPoint,trackSize,traceTrack,type Lane,type Track} from './lanes.ts'
 import {drawBody} from './body.ts'
 import {DetailGovernor,detailCaps,alignGlow,holdStill} from './detail.ts'
 
@@ -386,6 +386,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     if(plate&&lanes)plateCaches.set(art,plate.draw(c,s,b,R,lanes,pal,flash,detail,plateCaches.get(art),shown()))
     // Without bass lanes each voice takes the original lane of its slot.
     const slots=lanes?[]:voiceSlots(s)
+    // Orbit path: the outline the orbits follow in place of circles.
+    const path=viewMode==='Orbits'?orbitShape(s):undefined,size=trackSize(path,w,R)
     // Lanes drawn: one per voice, fewer when copies share rings.
     const rings=s.shareRings&&slots.length?Math.max(0,...slots)+1:s.count
     // With shared rings a lane's path is stroked once, by its first voice.
@@ -414,7 +416,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       // The original lanes, filled in pitch-layout order. Path intersections
       // keep their circles: their positions set the timing.
       const slot=slots[i]??i
-      const r=g?g.r:R*(circle?.radius??(.12+.88*(slot+1)/rings)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
+      const r=g?g.r:R*size*(circle?.radius??(.12+.88*(slot+1)/rings)),ry=g?g.ry:circle?r:r*(1-s.ellipse/100)
+      const track:Track|undefined=path&&{path,cx,cy,r,ry}
       const p=phase(s,i,b),a=tau*(p%1)-Math.PI/2,col=heavy?pale(pal[i%pal.length]):pal[i%pal.length],on=lit[i]
       // A voice on a lane is drawn at lanePoint(), the one function its target
       // diamonds, cues, impacts and the layout tests (visual-layout.test.mjs) read.
@@ -570,12 +573,13 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         c.beginPath();c.arc(poolX,poolY,g?g.poolRadius:R*.064*k,0,tau);c.stroke()
         if(heavy){c.globalAlpha*=.4;c.beginPath();c.arc(poolX,poolY,g!.poolRadius*1.5,0,tau);c.stroke()}
       }else{
-        points[i]=drawn??[cx+r*Math.cos(a),cy+ry*Math.sin(a)]
-        if(fresh(g,slot)){c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()}
+        points[i]=drawn??(track?trackPoint(track,p):[cx+r*Math.cos(a),cy+ry*Math.sin(a)])
+        if(fresh(g,slot)){if(track)traceTrack(c,track,0,1);else{c.beginPath();c.ellipse(cx,cy,r,ry,0,0,tau);c.stroke()}}
         const n=steps(24)
         if(on&&span)for(let j=0;j<n;j++){
           c.lineWidth=(1.85-j*24/n*.065)*(heavy?1.6:k);c.globalAlpha=on*.83*(1-j/n)**2*(heavy?.55:1)
-          c.beginPath();c.ellipse(cx,cy,r,ry,0,a-(j+1)*span/n,a-j*span/n+.003);c.stroke()
+          if(track)traceTrack(c,track,p-(j+1)*span/n/tau,p-(j*span/n-.003)/tau)
+          else{c.beginPath();c.ellipse(cx,cy,r,ry,0,a-(j+1)*span/n,a-j*span/n+.003);c.stroke()}
         }
       }
       if(!on||!s.layers[i].volume)return
@@ -592,7 +596,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
             const length=R*(.36+1.54*(slot+1)/rings),theta=Math.sin(t)*.85
             return [length*Math.sin(theta),-R*.97+length*Math.cos(theta)]
           }
-          default:return [cx+r*Math.sin(t),cy-ry*Math.cos(t)]
+          default:return track?trackPoint(track,turn):[cx+r*Math.sin(t),cy-ry*Math.cos(t)]
         }
       }
       function diamond(x:number,y:number,radius:number){

@@ -182,6 +182,8 @@ Open Long Arc. In Mix press Deep resonance, then Play. When the notes align, lis
 
 ## Rhythm
 
+**Square orbits.** On Orbits, Orbit path in Visuals sends every voice round a Square, Rectangle or Cross. The sound and timing stay the same.
+
 **88 voices.** Choose Long Arc, then Orbits on the left. In Rhythm set **Orbital voices** to 88 and press Play. Low notes are on the inner orbits and the bass on its own outer lane. Phones offer up to 48.
 
 - **Orbital voices** (Rhythm) goes from 2 to 88 on computers and to 48 on phones. Raising it past the voices a scene stores adds new ones that continue its top voice; lowering it hides voices without erasing them. Past 30 voices a Melody shape or voice ladder plays in groups: every voice has its own note within its group, and groups may share notes. Past 30 voices the stage draws thinner rings and shorter trails, and the voice balance falls so an 88-voice alignment is no louder than 30.
