@@ -1238,10 +1238,16 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### CHORD-CLOCKS · When the chord changes
 - where: desktop and phone: Music
-- does: Voices: Change chord sets how much of a cycle each chord lasts; a span outside the list (a discovery's bass clock) shows as its own selected entry, e.g. "Every 1/12 cycle · on each bass strike". With a Bass voice set to Changes chord (BASS-VOICES) it shows "On each strike of ‹voice›" and choosing a span returns to the clock. Groups: Advance by Strike, Hold, Timer or Cycle; Chord sound Resonate, Sustain or Notes only; Strike pitch picks the chord that supplies the cue note.
+- does: Voices: Change chord sets how much of a cycle each chord lasts; a span outside the list (a discovery's bass clock) shows as its own selected entry, e.g. "Every 1/12 cycle · on each bass strike". With a Bass voice set to Changes chord (BASS-VOICES) it shows "On each strike of ‹voice›" and choosing a span returns to the clock. When a run comes home changes the chord every so many runs: a run is over as the slowest melody voice strikes (every voice has played by then), or, for groups on Cycle, as the last note of the last group lands. The menu offers the counts that make a chord of 40 s to 3 minutes; a first chord under half a run is given one more. Stored as `chordRuns` (1 to 64); absent, as before. A Conversation, a Harmonograph and a piece already change on a moment of their own, so they have no such choice. Groups: Advance by Strike, Hold, Timer or Cycle; Chord sound Resonate, Sustain or Notes only; Strike pitch picks the chord that supplies the cue note.
 - find: Change chord | Advance by | Chord sound | Strike pitch | Timer seconds
 - controls: Group | Copy | Note
 - test: ensemble.test.mjs :: hold, interval, lap and silent chord changes are independent
+- test: chord-runs.test.mjs :: a chord by runs changes exactly as the slowest voice comes home, on a strike it already has, wherever you seek
+- test: chord-runs.test.mjs :: by the first change every voice has played, and a strike on the change sounds the new chord
+- test: chord-runs.test.mjs :: repeating groups change as the last note of the phrase lands, and other clocks keep their own time
+- test: chord-runs.test.mjs :: runs are saved, shared and refused when they make no sense; a clock or a fitted walk takes them away
+- test: chord-runs.test.mjs :: scenes whose chords wait for the runs keep the calm bar
+- test: studio.browser.mjs :: Change chord waits for the runs in voices and groups, the Moon is chosen, and both survive a reload
 - test: ensemble.test.mjs :: selected group, copy and slot drive harmony for a virtual hour despite drift
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
 
@@ -1446,9 +1452,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### BACKDROP · Backdrop
 - where: desktop and phone: Visuals → Movement & background
-- does: What the background draws, for the whole scene: Currents (the bass currents and harmony waves), Chord light (a soft curtain for each note of the chord, in the note's own place and colour, crossing over as the chord pad does, so notes two chords share stay lit), Echo (larger, fainter copies of the figure drift out behind it after each reunion and come home at the next) or Tide (a line of water for each voice; the water rises and the lines close into one at full alignment). Bass currents rest while another is chosen; the pools of chord colour stay, softer. Fewer folds, copies and steps at Light.
+- does: What the background draws, for the whole scene: Currents (the bass currents and harmony waves), Chord light (a soft curtain for each note of the chord, in the note's own place and colour, crossing over as the chord pad does, so notes two chords share stay lit), Echo (larger, fainter copies of the figure drift out behind it after each reunion and come home at the next), Tide (a line of water for each voice; the water rises and the lines close into one at full alignment) or Moon (a moon goes round the figure once a chord, waxing as it comes, and fills the ring that waits behind the figure exactly as the chord changes, in every arrangement and on every chord clock; the light opens from there and fades with Swell fade; it carries the coming chord's colour. Chords under 16 s bring it every second, fourth, eighth or sixteenth change; with one chord, or Advance by Hold, it comes at full alignment, and with free timing only the ring shows. Hold still keeps it in the ring, waxing and waning. The Lake paints its own sky). Bass currents rest while another is chosen; the pools of chord colour stay, softer. Fewer folds, copies and steps at Light.
 - find: Backdrop
 - test: motion.test.mjs :: backdrops follow the scene: notes two chords share stay lit, echoes come home and the tide closes at a reunion
+- test: chord-runs.test.mjs :: the moon is in its ring exactly at the change in every arrangement, after a seek as after playing
 - test: studio.browser.mjs :: Motion: a click finds each voice where the turned figure draws it, Hold still stops the figure alone, and Backdrop is kept
 
 ### BACKGROUND · Bass currents and Pass time

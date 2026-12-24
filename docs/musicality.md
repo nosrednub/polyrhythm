@@ -382,6 +382,10 @@ Options on any Individual-voices scene (Layers and Music; `tests/bass-voices.tes
 
 Measured: Long Arc with a chord-changing bass added keeps every check (its 64-turn bass changes chord every 56 s, as before). Low Tide's slowest possible bass strikes twice a turn on Pendulums, so its chords last 32 s and the shortest-chord check flags it, as Music says. Over the same two chords its other checks match the scene on its own clock; the second chord, B♭, rubbed Low Tide's older melody against the pad (23 % bed rubs) either way, which the default one-cycle window never reaches.
 
+## Chords by runs
+
+Change chord → When a run comes home (`chordRuns`; `tests/chord-runs.test.mjs`) changes the chord as the slowest melody voice strikes for the nth time, by when every voice has played. It uses the strikes of `strikeWindow`, as Changes chord does, so every change is a whole number of turns and a seek lands on it. Repeating groups on Cycle count the last note of the last group, once a lap. The menu offers only counts that keep a chord between 40 s and 3 minutes, or one run where that is longer. A count that divides the slowest voice's strikes in a cycle also changes on every full alignment; any other comes back to it after a few cycles.
+
 ## Harmony walk
 
 Music → Harmony walk (`src/engine/walk.ts`; `tests/walk.test.mjs`) writes a neo-Riemannian walk into the progression and custom chords, the data Write progression writes. P (C ↔ Cm), L (C ↔ Em) and R (C ↔ Am) each keep two notes and move one by a semitone or whole tone, and each undoes itself. Walks: Hexatonic (PLPLPL), Octatonic (RPRPRPRP), Every chord once (LR twelve times, all 24 major and minor triads) and a seeded Free walk (an even length of six or more, closed, never undoing the step before, the last step included).

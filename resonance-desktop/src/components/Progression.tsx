@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {keys,type Score} from '../engine/score.ts'
+import {chordLength,keys,playbackBpm,timeLabel,type Score} from '../engine/score.ts'
 import {parseProgression,progressionExamples,voiceLead} from '../engine/chords.ts'
 import {progressionText,applyProgression} from '../engine/progression.ts'
 import {Hint} from './Hint.tsx'
@@ -13,6 +13,17 @@ export function spanChoice(span:number,listed:number[],unit:string){
   const name=Math.abs(1/span-n)<1e-9?'1/'+n+' '+unit:Math.abs(span-m)<1e-9?m+' '+unit+'s':undefined
   return {value:span,extra:true,name}
 }
+
+// Change chord, When a run comes home (Score.chordRuns), for voices and repeating groups: the runs that make a chord
+// of 40 s to three minutes, one run where it is longer than that, and the scene's own.
+const runCounts=[1,2,3,4,6,8,12,16,24,32,48,64]
+export function RunOptions({score:s}:{score:Score}){
+  const one=chordLength({...s,chordRuns:1})*60/playbackBpm(s),fit=runCounts.filter(n=>n*one>=40-1e-6&&n*one<=180).slice(0,5)
+  const list=[...new Set([...fit.length?fit:[one<40?64:1],...s.chordRuns?[s.chordRuns]:[]])].sort((a,b)=>a-b)
+  return <optgroup label="When a run comes home">{list.map(n=><option key={n} value={'run'+n}>Every {n>1?n+' runs':'run'} · {timeLabel(n*one)}</option>)}</optgroup>
+}
+// What a choice of Change chord writes: a number of runs, or a share of the cycle.
+export function chordClock(value:string):Partial<Score>{return value.startsWith('run')?{chordRuns:+value.slice(3)}:{chordSpan:+value,chordRuns:undefined}}
 
 export function Progression({score:s,change}:{score:Score;change:(patch:Partial<Score>)=>void}){
   const current=progressionText(s)

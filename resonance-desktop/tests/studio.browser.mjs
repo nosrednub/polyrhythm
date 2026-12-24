@@ -1714,7 +1714,7 @@ test('Discovery 76 shows its bass chord clock and counts down to its arms and ne
   const chord=field('Change chord')
   assert.equal(await chord.inputValue(),String(1/12))
   assert.equal(await chord.locator('option:checked').innerText(),'Every 1/12 cycle · on each bass strike')
-  assert.equal(await chord.locator('option').count(),8)
+  assert.equal(await chord.locator(':scope>option').count(),8)
   const readout=label=>page.locator('.stats div').filter({has:page.locator('small',{hasText:new RegExp('^'+label+'$')})}).locator('span:not(.hint)')
   assert.ok(await button('Play').isVisible())
   // Stopped at the start: the arms return after the 24-minute cycle, and the
@@ -1725,7 +1725,35 @@ test('Discovery 76 shows its bass chord clock and counts down to its arms and ne
   // Another listed span replaces the extra entry.
   await chord.selectOption({label:'Every quarter cycle'})
   assert.equal((await score()).chordSpan,.25)
-  assert.equal(await chord.locator('option').count(),7)
+  assert.equal(await chord.locator(':scope>option').count(),7)
+})
+test('Change chord waits for the runs in voices and groups, the Moon is chosen, and both survive a reload',async t=>{
+  const {page,click,field,score,preset}=await studio(t,'Silk')
+  const stored=test=>page.waitForFunction(new Function('return ('+test+')(JSON.parse(localStorage.getItem("resonance.library.v1.last"))[0])'))
+  await click('Music')
+  const chord=field('Change chord')
+  // Eight turns in four minutes: a run each 30 s, so a chord of a minute is two.
+  await chord.selectOption({label:'Every 2 runs · 01:00'})
+  await stored('s=>s.chordRuns===2')
+  assert.match(await page.locator('aside').innerText(),/A run is over as voice 15, the slowest, comes home/)
+  await click('Visuals')
+  await field('Backdrop').selectOption('Moon')
+  await stored('s=>s.backdrop==="Moon"')
+  const kept=await score()
+  await page.reload()
+  await click('Music')
+  assert.equal(await chord.inputValue(),'run2')
+  assert.deepEqual(await score(),kept)
+  // Its bass can lead again, or the clock.
+  await chord.selectOption({label:'On each strike of voice 1'})
+  await stored('s=>!("chordRuns" in s)&&s.layers[0].changesChord')
+  await chord.selectOption('run2');await chord.selectOption({label:'Every quarter cycle'})
+  await stored('s=>!("chordRuns" in s)&&!s.layers[0].changesChord')
+  await preset('Cloister')
+  await click('Music')
+  await field('Change chord').selectOption({label:'Every 2 runs · 01:36'})
+  await stored('s=>s.chordRuns===2')
+  assert.match(await page.locator('aside').innerText(),/A run is one lap/)
 })
 // Bass voices (docs/FEATURES.md, BASS-VOICES): any scene can add one, and its strikes can change the chord.
 test('a bass voice added to Low Tide changes the chord on its strikes',async t=>{

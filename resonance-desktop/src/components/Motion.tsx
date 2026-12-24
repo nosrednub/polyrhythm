@@ -11,7 +11,8 @@ type Kind=NonNullable<Score['motion']>['kind']
 const motionText:Record<Kind,string>={Sway:'swings gently to each side and faces you as the voices meet',Turn:'leans back and turns once round',Tumble:'leans every way in turn as it rolls'}
 const backdropText={'Chord light':'A curtain of light for each note of the chord. Notes two chords share stay lit; the others change over with the chord.',
   Echo:'Faint copies of the figure drift out behind it and come home as the voices meet.',
-  Tide:'A line of water for each voice. The water rises and the lines close into one as the voices meet.'}
+  Tide:'A line of water for each voice. The water rises and the lines close into one as the voices meet.',
+  Moon:'A moon goes round the figure and fills the ring behind it as the chord changes, and the light opens from there. Quick chords bring it every few changes; with a single chord it comes as the voices meet.'}
 export function HoldStill({stage}:{stage?:boolean}){
   const on=useSyncExternalStore(watchStill,()=>holdStill.on)
   return <button className={stage?'holdStill':undefined} aria-pressed={on} title={stage?'Less movement, same music':undefined} onClick={()=>writeStill(!on)}>Hold still</button>

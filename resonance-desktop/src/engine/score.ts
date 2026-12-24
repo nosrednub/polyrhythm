@@ -112,7 +112,7 @@ export const bassPatches={
   'Reed organ':[.24,.1,.045,.04,.012,0,0,.009]
 }
 export const motionKinds=['Sway','Turn','Tumble'] as const
-export const backdropKinds=['Chord light','Echo','Tide'] as const
+export const backdropKinds=['Chord light','Echo','Tide','Moon'] as const
 export const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
 // A level added by Richer (richer.ts, Feel), for Simpler to take away: the voices and voice group marked
@@ -142,6 +142,9 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // every other scene.
   randomVersion?:1|2; randomOptions?:import('./randomize.ts').RandomOptions
   savedProgression?:number[];progression?:number[]; chordSpan?:number; bass?:number; pad?:number
+  // Change chord, When a run comes home (Music): how many runs a chord lasts, 1 to 64. A run is over as the
+  // slowest melody voice strikes, or as the last note of the last group does (Advance by Cycle). Absent: chordSpan or a bass voice.
+  chordRuns?:number
   overlay?:Instrument; blend?:number; feedback?:number; tone?:number; echoTime?:number
   targets?:Partial<Record<Geometry,number[]>>
   epoch?:number
@@ -855,28 +858,37 @@ export function playbackBpm(s:Score){return s.bpm*effectiveSpeed(s)}
 // shown Bass voices with changesChord, the slowest leads (fewest strikes a
 // cycle; the lowest voice of equals); the others add nothing. Read from the
 // harmony scene, so shapes follow the main scene's bass. Repeating groups
-// have their own clock (Advance by).
+// have their own clock (Advance by). With chordRuns the slowest melody voice leads instead.
 export function chordLeader(s:Score){
   if(s.ensemble||s.conversation||s.harmonograph||s.piece)return -1
   let lead=-1,slowest=Infinity
   for(let i=0;i<s.count;i++){
     const l=s.layers[i]
-    if(!l?.changesChord||l.role!=='Bass')continue
+    if(s.chordRuns?l.role==='Bass'||l.role==='Drum':!l?.changesChord||l.role!=='Bass')continue
     const pace=rate(s,i)*turnPoints(s,i).length
     if(pace<slowest-1e-12){slowest=pace;lead=i}
   }
   return lead
 }
+// Repeating groups, by runs: the last note of the last group (of the copies that stay together, the first
+// under Copies part), whose strike ends the phrase once a lap.
+function phraseEnd(s:Score){
+  const p=s.ensemble
+  return p&&s.chordRuns&&p.clock==='Cycle'?orbitTiming(p,population(p)-1-(p.parting?(p.copies-1)*p.notes:0),p.lap*s.bpm/60):undefined
+}
+// The strikes before the first change: n runs, the first of them at least half its length.
+const runsIn=(n:number,first:number,period:number)=>first<period/2-1e-9?n:n-1
 export function chordLength(s:Score){
   if(s.conversation)return phraseBeatsOf(s)
   if(s.harmonograph)return penBeats(s)
   if(s.piece)return pieceChordLength(s)
   const p=s.ensemble,lead=chordLeader(s)
-  if(lead>=0)return 1/(rate(s,lead)*turnPoints(s,lead).length)
+  if(lead>=0)return (s.chordRuns??1)/(rate(s,lead)*turnPoints(s,lead).length)
   if(p){
     if(p.clock==='Timer')return p.interval*s.bpm/60
     if(p.clock==='Strike')return orbitTiming(p,conductor(p),p.lap*s.bpm/60).period
-    return p.lap*s.bpm/60*(s.chordSpan??.5)
+    const run=phraseEnd(s)
+    return run?run.period*s.chordRuns!:p.lap*s.bpm/60*(s.chordSpan??.5)
   }
   return (s.seconds?s.seconds*s.bpm/60:s.cycle)*(s.chordSpan??.5)
 }
@@ -887,9 +899,9 @@ export function chordWindow(s:Score,b:number){
   if(s.piece)return pieceChordWindow(s,b)
   const lead=chordLeader(s)
   if(lead>=0)return strikeWindow(s,lead,b)
-  const p=s.ensemble,length=chordLength(s)
+  const p=s.ensemble,length=chordLength(s),run=phraseEnd(s)
   if(p?.clock==='Hold')return {index:0,start:0,end:Infinity,position:0}
-  const first=p?.clock==='Strike'?orbitTiming(p,conductor(p),p.lap*s.bpm/60).first:length
+  const first=p?.clock==='Strike'?orbitTiming(p,conductor(p),p.lap*s.bpm/60).first:run?run.first+runsIn(s.chordRuns!,run.first,run.period)*run.period:length
   let index=Math.max(0,1+Math.floor((b-first)/length+1e-12))
   if(first+index*length<=b)index++
   const start=index?first+(index-1)*length:0,end=first+index*length
@@ -898,13 +910,15 @@ export function chordWindow(s:Score,b:number){
 // A chord for each strike of voice i: chord 0 from the start to its first
 // strike after it, chord n from its nth strike to the next. Counted from its
 // phase, so a seek lands on the same chord as playback. A strike within a
-// billionth of a turn of a boundary plays the new chord.
+// billionth of a turn of a boundary plays the new chord. With chordRuns, a chord for each so many strikes.
 function strikeWindow(s:Score,i:number,b:number){
   const F=turnPoints(s,i),n=F.length
   const count=(x:number)=>{const k=Math.floor(x+1e-9),r=x-k;let c=k*n;for(const f of F)if(f<=r+1e-9)c++;return c}
   const point=(q:number)=>{const k=Math.floor(q/n);return k+F[q-k*n]}
-  const zero=count(phase(s,i,0)),index=Math.max(0,count(phase(s,i,Math.max(0,b)))-zero)
-  const start=index?turnBeat(s,i,point(zero+index-1)):0,end=turnBeat(s,i,point(zero+index))
+  const zero=count(phase(s,i,0)),strike=(q:number)=>turnBeat(s,i,point(zero+q)),runs=s.chordRuns??1
+  const first=s.chordRuns?runsIn(runs,strike(0),1/(rate(s,i)*n)):0
+  const index=Math.max(0,Math.floor((count(phase(s,i,Math.max(0,b)))-zero-first-1)/runs)+1)
+  const start=index?strike(first+(index-1)*runs):0,end=strike(first+index*runs)
   return {index,start,end,position:index+Math.max(0,b-start)/(end-start)}
 }
 // Transpose (Music): the whole scene up or down. Editors and chord names keep the written key, as a
@@ -976,7 +990,7 @@ export function voicedPitch(octave:number,v:Voicing,n:number){
 // on strikes: a strike that lands on the change plays the new chord, even
 // where rounding (or a starting angle stored to a millionth of a degree)
 // puts its beat a hair before it: within a millionth of a beat.
-export function harmonyBeat(s:Score,beat:number){return s.sweepOrder?beat+1e-6:beat}
+export function harmonyBeat(s:Score,beat:number){return s.sweepOrder||s.chordRuns?beat+1e-6:beat}
 // Unfold's level scales the loudness of what plays. At 0 the part is away and never struck, so a
 // tap on it (Player.audition) sounds in full.
 export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s){
@@ -990,7 +1004,7 @@ function noteOf(s:Score,i:number,k:number,beat:number,harmony:Score):{midi:numbe
   if(s.ensemble){
     const p=s.ensemble,scale=scales[s.scale],len=scale.length
     // Let the selected strike resolve the old chord or introduce the next one.
-    const chord=chordAt(harmony,Math.max(0,beat-(harmony===s&&p.clock==='Strike'&&p.strikePitch!=='Incoming'&&i===conductor(p)?1e-6:0)))
+    const chord=chordAt(harmony,Math.max(0,beat-(harmony===s&&p.clock==='Strike'&&p.strikePitch!=='Incoming'&&i===conductor(p)?1e-6:harmony.chordRuns?-1e-6:0)))
     const n=motifDegree(p,i,len),degree=n+chord.degree
     const midi=chord.custom?voicedPitch(s.octave,chord.custom,n):12*(s.octave+1)+s.root+scale[degree%len]+12*Math.floor(degree/len)
     return {midi:Math.max(24,Math.min(108,midi)),velocity:i%p.notes===0?.86:.7,gate:1,rogue:false}

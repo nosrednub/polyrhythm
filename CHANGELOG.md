@@ -4,6 +4,8 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Moon](docs/FEATURES.md#backdrop--backdrop), a new Backdrop: a moon goes round the figure and fills the ring behind it exactly as the chord changes, and the light opens from there.
+- [Change chord when a run comes home](docs/FEATURES.md#chord-clocks--when-the-chord-changes): the harmony can wait until every voice, or a whole phrase, has played. In the Change chord menu.
 - [Shuffle and Randomize](docs/FEATURES.md#discovery-v8--discovery-v8-and-random-v2-a-note-of-its-own-for-every-voice) give every voice a note of its own, so nothing repeats inside an arpeggio, and scenes hold 12 to 48 voices or notes (Randomize up to 72). Older numbers and links open the scenes they always did.
 - [Zen](docs/FEATURES.md#zen--zen) has a way back you can see: a faint gold edge, and a small pill with Play and Exit Zen when you move the mouse or tap. A gold edge opens its side.
 - [Softer panels](docs/FEATURES.md#workspace-layout--studio-layout-and-editor-tabs): the two side panels are rounded cards beside the stage. On a phone, [swipe a panel's top bar](docs/FEATURES.md#phone-dock--phone-dock-and-panels) up to enlarge it and down to close it.
