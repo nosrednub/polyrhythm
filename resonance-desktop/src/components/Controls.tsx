@@ -1,5 +1,5 @@
 import {withoutChord} from '../engine/chords.ts'
-import {Progression,spanChoice} from './Progression.tsx'
+import {Progression,RunOptions,chordClock,spanChoice} from './Progression.tsx'
 // Loaded on first use (parts.tsx).
 import {Builder,HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,MotionOptions,UnfoldOptions,Markers,GeometryTargets,GroupLayers,ViewFigure,PointPresets,LapPoints,TriggerText,Voicings,SoundsOverview} from '../parts.tsx'
 import {homeCamera,straightPaths} from '../engine/ensemble.ts'
@@ -126,8 +126,10 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
   const bassClock=span.extra&&s.layers.some((v,j)=>j<s.count&&v.role==='Bass'&&!freeRunning(v)&&Math.abs(turns(s,j)*swings*span.value-1)<1e-9)
   // Changes chord (Parts): a Bass voice whose strikes move the chords.
   const leader=chordLeader(s),chordSeconds=chordLength(s)*60/playbackBpm(s)
+  // By runs (chordRuns) the slowest melody voice leads instead; bassLeader is the voice that would lead without them.
+  const bassLeader=s.chordRuns?chordLeader({...s,chordRuns:undefined}):leader
   const leaders=s.layers.filter((v,j)=>j<s.count&&v.role==='Bass'&&v.changesChord).length
-  const leaderText=leader<0?'':(s.layers[leader].name||'Voice '+(leader+1))+' changes the chord on each strike, every '+timeLabel(chordSeconds)+'.'+
+  const leaderText=leader<0?'':s.chordRuns?'A run is over as '+(s.layers[leader].name||'voice '+(leader+1))+', the slowest, comes home: by then every voice has played. The chord changes there, every '+timeLabel(chordSeconds)+'.':(s.layers[leader].name||'Voice '+(leader+1))+' changes the chord on each strike, every '+timeLabel(chordSeconds)+'.'+
     (leaders>1?' It is the slowest of the voices set to Changes chord, so it leads and the others add nothing.':'')+
     (chordSeconds<40?' That is faster than the calm bar likes (40 s or longer): slow it in Parts for calmer harmony.':'')
   const where:Record<string,[string,string]>={
@@ -375,12 +377,13 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         {!grouped&&!special&&<><div className="row"><button aria-pressed={!!s.scaleFollowsChord} onClick={()=>change({scaleFollowsChord:s.scaleFollowsChord?undefined:true})}>Scale follows chord</button></div>
           <p>{s.scaleFollowsChord?'Melody voices take each custom chord’s own scale, so they follow chords outside the key (Harmony walk).':'Melody voices keep the key’s scale under custom chords.'}</p></>}
         {talking?<p>The chord moves each time every ring agrees: one chord a phrase, the last held through the release.</p>:pens?<p>The chord moves each time the pendulums are swung again: one chord a drawing.</p>:piecing?<p>The chords are the piece’s own, in its rhythm (a chord a bar): edit them here and the soft pad and the variation voices follow; the written notes stay as written.</p>:s.ensemble?<Builder tab={tab} score={s} change={change}/>:<><label>Change chord <Hint name="Change chord"/><span className="accentText">every {timeLabel(chordSeconds)}</span>
-          <select value={leader<0?span.value:'leader'} onChange={e=>{if(e.target.value!=='leader')change({chordSpan:+e.target.value,...leader<0?{}:{layers:s.layers.map(v=>v.changesChord?{...v,changesChord:undefined}:v)}})}}>
-            {leader>=0&&<option value="leader">On each strike of {s.layers[leader].name||'voice '+(leader+1)}</option>}
-            {span.extra&&<option value={span.value}>Every {span.name??timeLabel(chordLength({...s,layers:s.layers.map(v=>({...v,changesChord:undefined}))})*60/playbackBpm(s))}{bassClock?' · on each bass strike':''}</option>}
+          <select value={s.chordRuns?'run'+s.chordRuns:leader<0?span.value:'leader'} onChange={e=>{const v=e.target.value;change(v==='leader'?{chordRuns:undefined}:{...chordClock(v),...bassLeader<0||v.startsWith('run')?{}:{layers:s.layers.map(v=>v.changesChord?{...v,changesChord:undefined}:v)}})}}>
+            {bassLeader>=0&&<option value="leader">On each strike of {s.layers[bassLeader].name||'voice '+(bassLeader+1)}</option>}
+            {span.extra&&<option value={span.value}>Every {span.name??timeLabel(chordLength({...s,chordRuns:undefined,layers:s.layers.map(v=>({...v,changesChord:undefined}))})*60/playbackBpm(s))}{bassClock?' · on each bass strike':''}</option>}
             <option value={1/64}>Every 1/64 cycle</option><option value={1/32}>Every 1/32 cycle</option><option value={1/16}>Every 1/16 cycle</option>
             <option value={.125}>Every eighth cycle</option><option value={.25}>Every quarter cycle</option>
             <option value={.5}>Every half cycle</option><option value={1}>Every full cycle</option>
+            <RunOptions score={s}/>
           </select></label>{leader>=0&&<p>{leaderText} Choose a span to change chords on the clock again.</p>}</>}
       </>}
       {talking&&<TalkMusic score={s} change={change}/>}
@@ -469,7 +472,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         <div className="row"><button aria-pressed={!!l.changesChord} onClick={()=>layer({changesChord:l.changesChord?undefined:true})}>Changes chord</button><Hint name="Changes chord"/></div>
         <p>{!s.progression?.length?'Each strike of this voice moves to the next chord. Turn on Chord progression in Music to hear the chords.'
           :!l.changesChord?'Off: chords follow Change chord in Music. On: each strike of this voice moves to the next chord, so a chord lasts from one strike to the next.'
-          :leader===i?leaderText:'Another Bass voice is slower, so it leads the chords and this one adds nothing.'}</p>
+          :s.chordRuns?'Change chord in Music waits for the runs, so this voice moves no chords for now.':leader===i?leaderText:'Another Bass voice is slower, so it leads the chords and this one adds nothing.'}</p>
         <label>Bass dynamics<Hint name="Bass dynamics"/><select value={l.bassDynamics??'Steady'} onChange={e=>layer({bassDynamics:e.target.value==='Steady'?undefined:e.target.value as Layer['bassDynamics']})}>
           <option>Steady</option>{bassDynamicsModes.map(v=><option key={v}>{v}</option>)}
         </select></label>

@@ -151,14 +151,14 @@ export function applyWalk(s:Score,kind:WalkKind,colour:WalkColour='Triads',steps
   // groups already play each custom chord's own tones.
   const patch:Partial<Score>={progression:chords.map(t=>degreeOf(t.root,s.root,s.scale)),voicings,savedProgression:undefined,...s.ensemble?{}:{scaleFollowsChord:true}}
   if(!fit||s.ensemble)return patch
-  return {...patch,chordSpan:Math.max(1/64,1/chords.length),...chordLeader(s)>=0?{layers:clockLayers(s)}:{}}
+  return {...patch,chordSpan:Math.max(1/64,1/chords.length),chordRuns:undefined,...chordLeader({...s,chordRuns:undefined})>=0?{layers:clockLayers(s)}:{}}
 }
 const clockLayers=(s:Score)=>s.layers.map(v=>v.changesChord?{...v,changesChord:undefined}:v)
 // Seconds each chord of an n-chord walk lasts: on the scene's own clock (or
 // its Changes chord bass), or fitted into one cycle.
 export function walkChordSeconds(s:Score,n:number,fit=false){
   if(!fit||s.ensemble)return chordLength(s)*60/playbackBpm(s)
-  return chordLength({...s,layers:clockLayers(s),chordSpan:Math.max(1/64,1/n)})*60/playbackBpm(s)
+  return chordLength({...s,chordRuns:undefined,layers:clockLayers(s),chordSpan:Math.max(1/64,1/n)})*60/playbackBpm(s)
 }
 // Seconds the first n chords take from the start, window by window, as playback moves them: a
 // Conversation holds the last chord of each conversation through its release, and Repeating

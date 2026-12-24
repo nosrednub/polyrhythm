@@ -18,6 +18,6 @@ export function OrreryOptions({score:s,change}:{score:Score;change:(patch:Partia
     <label>Weave fade<Hint name="Weave fade"/><select value={s.orrery?.fade??'Whole cycle'} onChange={e=>set({fade:e.target.value as typeof orreryFades[number]})}>
       {orreryFades.map(v=><option key={v}>{v}</option>)}
     </select></label>
-    <p>Faint lines join the planets as they move. Two planets weave as many petals as the difference in their turns, divided by any factor the turns share (13 and 8 give five), and the figure closes at the full alignment. Conjunctions glow; choose Angular coincidence in Note trigger to make them strike.</p>
+    <p>Faint lines join the planets as they move. Two planets weave as many petals as the difference in their turns, divided by any factor the turns share (13 and 8 give five), and the figure closes at the full alignment. {s.orrery?.fade==='Unravel'&&'With Unravel the pairs take turns: each winds its figure once, then takes it up again from the first line. '}Conjunctions glow; choose Angular coincidence in Note trigger to make them strike.</p>
   </>
 }

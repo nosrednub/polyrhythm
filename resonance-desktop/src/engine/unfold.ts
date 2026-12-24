@@ -124,7 +124,7 @@ export function unfoldPlan(s:Score):UnfoldPlan|null{
   let plan:UnfoldPlan|null=null
   if(unfolds(s)){
     const parts=[s.layers,s.ensemble,s.progression,s.voicings,s.ladderGroups,s.targets,s.markers,s.figure]
-    const key=[s.count,s.seconds,s.cycle,s.bpm,s.baseRPM,s.epoch,s.settle,s.start,s.chordSpan,s.trigger,s.view,s.grid,s.swing,s.ladder,s.cleanLadder,s.sweepOrder,s.melodyShape,s.harmony,s.scale,s.root,s.octave,s.seed].join()
+    const key=[s.count,s.seconds,s.cycle,s.bpm,s.baseRPM,s.epoch,s.settle,s.start,s.chordSpan,s.chordRuns,s.trigger,s.view,s.grid,s.swing,s.ladder,s.cleanLadder,s.sweepOrder,s.melodyShape,s.harmony,s.scale,s.root,s.octave,s.seed].join()
     const held=unfoldShared.get(s.unfold)
     if(held?.key===key&&held.parts.every((v,j)=>v===parts[j]))plan=held.plan
     else unfoldShared.set(s.unfold,{key,parts,plan:plan=planOf(s)})

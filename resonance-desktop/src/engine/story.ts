@@ -63,7 +63,7 @@ const watch:Record<string,string>={...viewWhy,Orbits:'The dots leave the top tog
 const scaleWhy:Record<string,string>={Lydian:'Major with its fourth note raised: open and floating.','Whole tone':'Equal steps, so no note feels like home.',
   Dorian:'Minor with a brighter sixth note.',Pentatonic:'Five notes with no close neighbours, so any two sound well together.','Minor pentatonic':'Five notes with no close neighbours, so any two sound well together.',
   Major:'Bright and settled.',Minor:'Darker and more inward.'}
-const backdropWhy={'Chord light':'A curtain of light for each note of the chord. What two chords share stays lit.',Echo:'Faint copies of the figure drift away and come home at each meeting.',Tide:'A line of water for each voice. They close into one at each meeting.'}
+const backdropWhy={'Chord light':'A curtain of light for each note of the chord. What two chords share stays lit.',Echo:'Faint copies of the figure drift away and come home at each meeting.',Tide:'A line of water for each voice. They close into one at each meeting.',Moon:'A moon goes round the figure and brings each new chord as it fills the ring.'}
 type Row=[number,string,string|number|false|undefined,string]
 function voiceRows(s:Score):Row[]{
   const t=voicesOf(s),sorted=[...new Set(t)].sort((a,b)=>a-b),f=s.figure??{},lead=chordLeader(s),still=s.seconds??0
@@ -90,8 +90,8 @@ function voiceRows(s:Score):Row[]{
     [6.6,'Copies share rings',s.shareRings&&'On','Voices with equal speeds share a path, so copies turn as one figure.'],
     [6.4,'Orbit path',orbitShape(s),'The orbits have straight sides and soft corners. The timing is that of circles.'],
     [5,'Chains',s.chains&&'On','A line through each group shows its shape as one thread.'],
-    [7.2,'Changes chord',lead>=0&&(s.layers[lead].name||'Voice '+(lead+1)),'This bass voice brings each new chord as it strikes, so the bass always leads.'],
-    [7,'Change chord',lead<0&&chordsOf(s)>1&&'Every '+span(seconds(s,chordLength(s))),'Slow chords give the pattern time to be heard in each one.'],
+    [7.2,'Changes chord',lead>=0&&!s.chordRuns&&(s.layers[lead].name||'Voice '+(lead+1)),'This bass voice brings each new chord as it strikes, so the bass always leads.'],
+    [7,'Change chord',(lead<0||s.chordRuns)&&chordsOf(s)>1&&'Every '+span(seconds(s,chordLength(s))),s.chordRuns?'Each chord waits for the slowest voice, so it changes as a run comes home.':'Slow chords give the pattern time to be heard in each one.'],
     [6,'Melody shape',s.melodyShape&&s.melodyShape!=='As composed'&&s.melodyShape,'Every voice keeps a note of its own, in order, so each run climbs.'],
     [3,'Starting positions',s.start&&s.start,'Where in the cycle the music begins.']]
 }
@@ -158,7 +158,7 @@ export function settings(s:Score,most=7):Setting[]{
     [s.octaveRange?6:0,'Octave range',s.octaveRange&&octaveRanges[s.octaveRange],'The same notes, spread over more octaves.']]
   // Sound first; how the picture moves and what is behind it always close the list. The Lake paints its own sky.
   const seen:Row[]=[
-    [1,'Motion',s.motion?.kind,s.piece?.view==='Lake'?'Your place on the shore drifts slowly from side to side.':'The whole figure moves in space, in step with the scene, so each meeting looks the same.'],
+    [1,'Motion',s.motion?.kind,s.piece?.view==='Lake'?'Your place on the shore drifts slowly from side to side.':s.motion?.kind==='Closer look'?'The view comes nearer so its lines come apart, and draws back as the voices meet.':'The whole figure moves in space, in step with the scene, so each meeting looks the same.'],
     [1,'Backdrop',s.piece?.view!=='Lake'&&s.backdrop,s.backdrop?backdropWhy[s.backdrop]:'']]
   const list=(rows:Row[],most:number)=>rows.filter(([w,,v])=>w>0&&v!==undefined&&v!==false&&v!==''&&v!==0).sort((a,b)=>b[0]-a[0]).slice(0,most).map(([,name,value,why])=>({name,value:capital(every(String(value))),why}))
   return [...list(rows,most),...list(seen,2)]
