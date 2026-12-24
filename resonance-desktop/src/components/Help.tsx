@@ -427,7 +427,7 @@ const tips:Record<string,string>={
   Mood:'Set Depth, Space and Warmth to a mood in one tap. A mood is highlighted when the scene is close to it. Sleep only moves toward calm. Undo restores the scene.',
   Orbits:'Show each voice as a ring around the centre. A note plays as each planet passes its strike point.',Music:'Shape chords, instruments, bass, pad and effects.',
   Parts:'Edit one part: a voice, a group, a Conversation part or a pen. Its sound, level and solo, and for a voice its pitch, steps and timing. Shape layers are in Layers, in the scene rail.',Visuals:'Change the geometry, color and light.',
-  'Voice note':'The note this voice plays as the scene starts, chords and Transpose included. Choose another here: it changes this voice alone. While a scene’s chords move, the note moves with them. For a Bass voice this sets Bass interval, for the others Scale degree index.',
+  'Voice note':'The note this voice plays as the scene starts, chords and Transpose included. Choose another here: it changes this voice alone. While a scene’s chords move, the note moves with them. For a Bass voice this sets Bass interval, for the others Scale degree index, or Pitch shift in Steps for a note the degree cannot reach.',
   'Add group':'Add another group to the pattern, as Groups in Rhythm does, and open it here.',
   'Key and pitch':'Change the key, or move the whole scene down or up by a half tone, a whole tone or an octave. The same settings as Key and Transpose in Music.',
   'Add voice':'Add a voice after the others, on a note no voice plays yet: the next one up where the chords allow.',Duplicate:'Copy this voice and its pattern into the next slot.',

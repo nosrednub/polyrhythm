@@ -2488,6 +2488,9 @@ test('Key and pitch, under the stage, moves the key and the whole scene in steps
   assert.equal(await button('Up an octave').isDisabled(),true)
   assert.equal(await button('Down an octave').isDisabled(),false)
   // Music shows the same shift: one setting, two places to reach it.
+  await click('Music')
+  assert.equal(await page.locator('label').filter({has:page.locator('[data-help="Transpose"]')}).locator('select option:checked').textContent(),'Up an octave and a half tone')
+  await key.click()
   assert.match(await key.textContent(),/octave/)
   await click('Back to as written');await stored(0)
   assert.equal(await shift(),undefined)

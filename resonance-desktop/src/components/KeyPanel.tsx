@@ -3,7 +3,7 @@ import {keys,transposeName,type Score} from '../engine/score.ts'
 
 // The key readout under the stage, opened: the home note, and the whole scene up or down in plain steps.
 // It writes the same root and transpose as Music, Key & scale.
-const steps=[[12,'an octave'],[2,'a whole tone'],[1,'a half tone']] as const
+const steps=[-12,-2,-1,12,2,1]
 export function KeyPanel({score,change,close}:{score:Score;change:(patch:Partial<Score>)=>void;close:()=>void}){
   const panel=useRef<HTMLDivElement>(null),now=score.transpose??0
   useEffect(()=>{
@@ -19,8 +19,7 @@ export function KeyPanel({score,change,close}:{score:Score;change:(patch:Partial
     <label>Key<select aria-label="Scene key" value={score.root} onChange={e=>change({root:+e.target.value})}>
       {keys.map((k,i)=><option key={k} value={i}>{k}</option>)}</select></label>
     <div className="row"><span>Transpose</span><output>{transposeName(now)}</output></div>
-    {[['Down',-1] as const,['Up',1] as const].map(([way,by])=><div key={way} className="pitchSteps">{steps.map(([n,name])=>
-      <button key={n} disabled={Math.abs(now+n*by)>24} onClick={()=>change({transpose:now+n*by||undefined})}>{way} {name}</button>)}</div>)}
+    <div className="pitchSteps">{steps.map(n=><button key={n} disabled={Math.abs(now+n)>24} onClick={()=>change({transpose:now+n||undefined})}>{transposeName(n)}</button>)}</div>
     <button disabled={!now} onClick={()=>change({transpose:undefined})}>Back to as written</button>
     <p>Transpose moves the chords and bass too. Scale, tuning and octaves are in Music.</p>
   </div>
