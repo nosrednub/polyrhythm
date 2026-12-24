@@ -69,6 +69,9 @@ export const Markers=part(points,m=>m.Markers),GeometryTargets=part(points,m=>m.
 // Points per turn and per lap, View rhythm's dial and what each Note trigger does (Strike points).
 const strikes=once(()=>import('./components/Markers.tsx'))
 export const PointPresets=part(strikes,m=>m.PointPresets),LapPoints=part(strikes,m=>m.LapPoints),ViewFigure=part(strikes,m=>m.ViewFigure),TriggerText=part(strikes,m=>m.TriggerText)
+// Turns pattern (Rhythm) and Step pattern (Parts), each in its own fold.
+export const RhythmEditor=part(once(()=>import('./components/RhythmEditor.tsx')),m=>m.RhythmEditor)
+export const Pattern=part(once(()=>import('./components/Pattern.tsx')),m=>m.Pattern)
 // Repeating groups' own parts (Parts).
 export const GroupLayers=part(once(()=>import('./components/GroupLayers.tsx')),m=>m.GroupLayers)
 // Unfold and its length (Rhythm, Over time).
