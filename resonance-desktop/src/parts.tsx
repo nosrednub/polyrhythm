@@ -64,6 +64,11 @@ export const Voicings=part(once(()=>import('./components/Voicings.tsx')),m=>m.Vo
 // Custom points and Follow geometry's targets, by Note trigger.
 const points=once(()=>import('./components/Points.tsx'))
 export const Markers=part(points,m=>m.Markers),GeometryTargets=part(points,m=>m.GeometryTargets)
+// Points per turn and per lap, View rhythm's dial and what each Note trigger does (Strike points).
+const strikes=once(()=>import('./components/Markers.tsx'))
+export const PointPresets=part(strikes,m=>m.PointPresets),LapPoints=part(strikes,m=>m.LapPoints),ViewFigure=part(strikes,m=>m.ViewFigure),TriggerText=part(strikes,m=>m.TriggerText)
+// Repeating groups' own parts (Parts).
+export const GroupLayers=part(once(()=>import('./components/GroupLayers.tsx')),m=>m.GroupLayers)
 // Unfold and its length (Rhythm, Over time).
 export const UnfoldOptions=part(once(()=>import('./components/Unfold.tsx')),m=>m.UnfoldOptions)
 // Motion, its Hold still button on the stage, and Backdrop (Visuals, Movement & background).

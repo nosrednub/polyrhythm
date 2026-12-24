@@ -223,6 +223,30 @@ test('Orrery draws every line it plans, and every frame is finite at 88 voices',
   }
 })
 
+test('the weave is drawn in hairlines on a fine screen, as bright as before, and the same after a seek',()=>{
+  const s=orrery(venus),lanes=orreryLanes(s,w,h,R),b=cycleBeats(s)*.43,{pairs}=orreryPlan(s,lanes)
+  // The weave's strokes: the first of the frame, one path of many lines each, with its width and brightness.
+  const weave=(px,scene=s,...beats)=>{
+    const strokes=[];let lines=0
+    const ctx=new Proxy({getTransform:()=>({a:px,b:0}),beginPath(){lines=0},lineTo(){lines++},stroke(){if(lines>20)strokes.push([lines,ctx.lineWidth*px,ctx.globalAlpha])}},{
+      get:(t,k)=>k in t?t[k]:()=>({addColorStop(){}}),set:(t,k,v)=>{t[k]=v;return true}})
+    for(const at of beats){strokes.length=0;drawOrrery(ctx,scene,at,R,lanes,['#ffffff','#ff0000'],1)}
+    return strokes
+  }
+  const plain=weave(1,s,b),fine=weave(2,s,b),large=weave(6,s,b)
+  assert.ok(plain.length>=pairs.length&&fine.length===plain.length&&large.length===plain.length)
+  fine.forEach(([lines,width,alpha],j)=>{
+    assert.equal(lines,plain[j][0],'every line is still drawn')
+    // At one device pixel or less the canvas takes its quick path (a wider stroke outlines every crossing).
+    assert.ok(width<=1,'a hairline: '+width)
+    assert.ok(Math.abs(width*alpha-plain[j][1]*2*plain[j][2])<1e-9,'the light a line gives is kept')
+  })
+  // A very large picture keeps the line's true width.
+  large.forEach(([,width],j)=>assert.ok(Math.abs(width-plain[j][1]*6)<1e-9))
+  // Playing up to a beat, or coming back to it, draws what a seek there draws.
+  assert.deepEqual(weave(2,structuredClone(s),b*.4,b*.99,b*1.2,b),weave(2,structuredClone(s),b))
+})
+
 test('Venus Rose and Resonant Chain: Orrery pieces on real orbital ratios that meet the calm bar and save as they are',()=>{
   assert.ok(venus&&chain,'the presets exist')
   // Appended after the older presets (other pieces may follow them).

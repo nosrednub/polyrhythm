@@ -746,3 +746,8 @@ Asked by the user: the randomizer repeated notes in an arpeggio, and five or six
 - **Steering.** A large Voices range in a low key may give fewer voices than asked, never doubles. A range starting above 27 still copies a wave, as v5 did.
 - **Validation** accepts `discoveryVersion` 8 and `randomVersion` 2. Older builds refuse such scenes in a backup, as they refuse any newer version.
 - **Tests that moved.** Tests of `surprise`, Shuffle, More like this and the version list now expect v8; an invalid version is 9. The random v1 tests ask for version 1. discovery-v7 no longer claims the default. The browser tests expect v8, `rv=2` and the new status.
+
+## The Orrery's weave on fine screens, and a smaller first download (2026-12-23)
+
+- **Changed: the Orrery's woven lines on phones and fine screens** are hairlines, each as bright as its old, wider line. Curves where many lines cross now show, as they already did on plain screens, in Clean output and in video, which draw exactly as before. Every line is still drawn. Lines that lie on top of each other add up, so a figure traced several times is brighter there. No setting or scene changes. A wider stroke outlines every crossing of thousands of lines, which cost Venus Rose most of its slowest frames.
+- **Strike-point controls and group parts load on first use** (`Markers.tsx`: Points per turn, Points per lap, View rhythm's dial and the Note trigger notes; `GroupLayers.tsx`), as Custom points did. They arrive at idle with the other panels, and offline.

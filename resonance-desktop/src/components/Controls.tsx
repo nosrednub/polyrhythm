@@ -1,17 +1,15 @@
 import {withoutChord} from '../engine/chords.ts'
 import {Progression,spanChoice} from './Progression.tsx'
 // Loaded on first use (parts.tsx).
-import {Builder,HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,MotionOptions,UnfoldOptions,Markers,GeometryTargets,Voicings,SoundsOverview} from '../parts.tsx'
-import {GroupLayers} from './GroupLayers.tsx'
+import {Builder,HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,MotionOptions,UnfoldOptions,Markers,GeometryTargets,GroupLayers,ViewFigure,PointPresets,LapPoints,TriggerText,Voicings,SoundsOverview} from '../parts.tsx'
 import {homeCamera} from '../engine/ensemble.ts'
-import {ViewFigure,PointPresets,LapPoints,triggerText,triggerPatch} from './Markers.tsx'
 import {Hint,ShapesPlace} from './Hint.tsx'
 import {customSeconds} from '../engine/library.ts'
 import {RhythmEditor} from './RhythmEditor.tsx'
 import {Dial,OwnMark,type Own} from './Dial.tsx'
 import {Pattern} from './Pattern.tsx'
 import {editLayers,addBass,type Edit} from '../engine/layers.ts'
-import {cycleBeats,maxTurns,turns,rate,freeRunning,startPlan,armsReturn} from '../engine/rhythm.ts'
+import {cycleBeats,figureStart,maxTurns,turns,rate,freeRunning,startPlan,armsReturn} from '../engine/rhythm.ts'
 import {useEffect,useState} from 'react'
 import {groupStart} from '../engine/stack.ts'
 import {shapeLook,type ArtLayer,type ShapeOwnKey} from '../engine/art.ts'
@@ -24,6 +22,11 @@ import {voiceCap,detectDevice} from '../engine/audio.ts'
 import {hasCopies,speedMatchesPitch} from '../visualizers/lanes.ts'
 import {detailModes,detailSetting,writeDetail,type DetailMode} from '../visualizers/detail.ts'
 
+// Choosing View rhythm seeds the once-a-turn figures (absent, they keep the
+// plain gate, so scenes saved before them sound as before).
+function triggerPatch(s:Score,trigger:Score['trigger']):Partial<Score>{
+  return trigger==='View'?{trigger,figure:{...figureStart,...s.figure}}:{trigger}
+}
 // The shape picked in Layers (App): its own settings over the scene's, its mix, and Reset to scene.
 // set's keep marks settings as the shape's own even when their value is the scene's.
 export type ShapeView={title:string;content:Score;art:ArtLayer;state:(key:ShapeOwnKey)=>Own
@@ -96,7 +99,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         <option value="Angle">Angular coincidence</option>
         <option value="Intersection">Path intersections</option><option value="View">View rhythm</option>
       </select></label>
-      <p>{triggerText(s)}</p>
+      <TriggerText score={s}/>
       {s.trigger==='Geometry'&&<GeometryTargets score={s} change={change}/>}
       {s.trigger==='View'&&<ViewFigure score={s} change={change}/>}
       {s.trigger==='Custom'&&<>

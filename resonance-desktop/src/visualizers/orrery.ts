@@ -160,6 +160,8 @@ export function orreryConjunctions(s:Score,a:number,c:number,from:number,to:numb
   return out
 }
 
+// The widest line, in device pixels, drawn as a hairline; larger pictures keep a true width.
+const orreryHair=2
 const orreryPlaces=new WeakMap<Score,{R:number;samples:number;voices:Map<number,Map<number,[number,number]>>}>()
 // What the Orrery view drew in its last frame (the ?debug readout and the browser tests).
 export const orreryDrawn={lines:0,pairs:0,conjunctions:0,frames:0,ms:0}
@@ -229,11 +231,15 @@ export function drawOrrery(c:CanvasRenderingContext2D,s:Score,b:number,R:number,
     if(list)list.push(x,y,p,q);else paths.set(key,[x,y,p,q])
   }
   const thin=(1500/Math.max(1500,lines.length))**.35
-  c.lineWidth=.6*thin+.2
+  // A stroke over one device pixel wide outlines every crossing of thousands of lines, many times the
+  // cost of a hairline. On a fine screen a line is a hairline, brighter by the width it gives up.
+  const wide=.6*thin+.2,t=c.getTransform?.(),px=Math.hypot(t?.a,t?.b)*wide,fine=px>.9&&px<=orreryHair
+  c.lineWidth=fine?wide*.9/px:wide
+  const ink=thin*(fine?px/.9:1)
   for(const [key,list] of [...paths].sort((x,y)=>x[0]-y[0])){
     const [i,j]=pairs[Math.floor(key/steps)],v=(key%steps+.5)/steps
     c.strokeStyle=orreryTint(pal[i%pal.length],pal[j%pal.length])
-    c.globalAlpha=Math.min(1,(.035+.45*v*v)*(1+.8*meet*flash)*thin)
+    c.globalAlpha=Math.min(1,(.035+.45*v*v)*(1+.8*meet*flash)*ink)
     c.beginPath()
     for(let k=0;k<list.length;k+=4){c.moveTo(list[k],list[k+1]);c.lineTo(list[k+2],list[k+3])}
     c.stroke()

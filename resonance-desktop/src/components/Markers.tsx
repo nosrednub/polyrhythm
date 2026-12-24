@@ -1,5 +1,5 @@
 import {useMemo} from 'react'
-import {figureDefaults,figureStart,knotRatios,slopeFamilies,pointCounts,pointLayout,pointsNow,withPoints,rotatePoints,strikeRate,ringMethods,ringBand} from '../engine/rhythm.ts'
+import {figureDefaults,knotRatios,slopeFamilies,pointCounts,pointLayout,pointsNow,withPoints,rotatePoints,strikeRate,ringMethods,ringBand} from '../engine/rhythm.ts'
 import {calm} from '../engine/calm.ts'
 import type {Score} from '../engine/score.ts'
 import {gateCount,lapPointCounts} from '../engine/ensemble.ts'
@@ -7,7 +7,9 @@ import {Hint} from './Hint.tsx'
 import {Dial} from './Dial.tsx'
 import {stageViews} from '../visualizers/registry.ts'
 
-export function triggerText(s:Score){
+// Loaded on first use (parts.tsx), so its wording stays out of the first download.
+export function TriggerText({score}:{score:Score}){return <p>{triggerText(score)}</p>}
+function triggerText(s:Score){
   if((s.view==='Pendulums'||s.view==='Strings')&&(!s.trigger||s.trigger==='Top'))return 'Both trips across the center play a note. Choose Follow geometry to add or remove edges.'
   if(s.trigger==='View'){
     const f=s.figure,moves=' Changing a voice’s turns, or the voice count, can move the others in its group.',bass=' Bass voices keep the plain gate.'
@@ -70,11 +72,6 @@ export function triggerText(s:Score){
 
 // Knot gaps in turns: one long, the rest short (3: 5/3, 2/3, 2/3).
 function knotGaps(a:number){return [a+a-1+'/'+a,...Array(a-1).fill(a-1+'/'+a)].join(', ')}
-// Choosing View rhythm seeds the once-a-turn figures (absent, they keep the
-// plain gate, so scenes saved before them sound as before).
-export function triggerPatch(s:Score,trigger:Score['trigger']):Partial<Score>{
-  return trigger==='View'?{trigger,figure:{...figureStart,...s.figure}}:{trigger}
-}
 // View rhythm: each view's one figure dial, in degrees of a turn, or its choices (0 is the plain gate).
 const figureDials={Pendulums:['bell','Bell angle',80],Strings:['bow','Bow angle',80],Orbits:['tilt','Gate tilt',90],
   Ripples:['wave','Wavefront',90],Cascade:['terraces','Terraces',90],Spokes:['breath','Breath',180]} as const

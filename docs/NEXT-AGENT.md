@@ -7,7 +7,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 - `main` is live at https://nosrednub.com/resonance/. Check the latest run with `gh run list`.
 - Forty built-in scenes and fifteen Individual-voices views.
 - Five arrangements: Individual voices, Repeating groups, Conversation, Harmonograph and Pieces.
-- First download: right at its 680 KB budget (`tests/bundle.test.mjs`).
+- First download: about 662 KB, on a 680 KB budget (`tests/bundle.test.mjs`).
   - Every view beyond Orbits' own loads on first use through `src/visualizers/registry.ts` (loaders in `src/parts.tsx`); the portable player bundles them statically.
   - Any new view or panel must load on first use. Don't raise the budget: look for one small import that pulls in a whole module, as the calm limits did.
 
@@ -116,7 +116,7 @@ From the user's big review (they use the app through the day as a calming measur
    - more views whose math makes their own rhythm;
    - more composed pieces ([docs/compositions/](compositions/));
    - more of the arrangement timeline (ROADMAP M5): Unfold for stacked shapes, and whether Partial alignment should skip voices that are not playing yet.
-6. **Phone frame cost** of dense Harmonographs with Symmetry (Shuffle #133 v8: about 40 ms, once a second, when `drawHarmonograph` redraws its sheet; one copy drawn once and laid down turned would do), of Farey with many voices, of Ringing with 60 or more, and of Unfold (unmeasured).
+6. **Phone frame cost** of Venus Rose (10–12 ms median: what remains is the Echo backdrop's copy of the figure; a path with thousands of crossings must stay at one device pixel wide or less, or it is very slow to stroke), of dense Harmonographs with Symmetry (Shuffle #133 v8: about 40 ms, once a second, when `drawHarmonograph` redraws its sheet; one copy drawn once and laid down turned would do), of Farey with many voices, of Ringing with 60 or more, and of Unfold (unmeasured).
 7. **README screenshots** are older than the fuller scenes, and none shows Three Choirs.
 8. **Accessibility and contrast pass,** plus phone polish.
 
