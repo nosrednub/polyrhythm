@@ -688,6 +688,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: own-notes.test.mjs :: no note is ever shared: 400 shuffles and 400 random scenes, every part, every chord, and no note strikes twice running
 - test: own-notes.test.mjs :: scenes are full: 12 to 48 voices or notes in a shuffle, 12 to 72 in a random scene, single pens included
 - test: own-notes.test.mjs :: no kind of scene takes over: every family comes, choirs stay under a fifth, and the newer material is in proportion
+- test: own-notes.test.mjs :: a second part takes the scene’s look: its palette or one that goes with it, never the default by accident
 - test: own-notes.test.mjs :: the calm bar holds: nearly every shuffle meets all of it and none strays far; random scenes stay close
 - test: own-notes.test.mjs :: steered shuffles and kept parts rebuild exactly from their options and link, each voice still on its own note
 - test: own-notes.test.mjs :: a generated scene’s story says what is true of it: notes of their own, copies that part, and the second part

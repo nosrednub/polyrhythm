@@ -445,12 +445,23 @@ function mixV2(s:Score,d:Draw){
   s.notesLevel=d.int(130,162);s.bass=d.int(45,78);s.pad=d.int(20,55)
   s.resonance=d.int(15,75);s.feedback=d.int(0,50);s.delay=d.int(0,45)
 }
+// Beside each palette, those that open on another hue: a phrase draws in its palette's first colour.
+export const palettePairs:Record<string,string[]>={Dusk:['Nebula','Aurora','Liquid'],Nebula:['Circuits','Liquid','Ember'],Circuits:['Nebula','Liquid','Dusk'],Liquid:['Ember','Nebula','Circuits'],
+  Aurora:['Ember','Nebula','Dusk'],Ember:['Liquid','Nebula','Aurora'],Glacier:['Ember','Circuits','Nebula']}
+// The other layers take the scene's look, as built or kept, with its palette or one beside it.
+function layerLooks(s:Score,palette:string){
+  for(const {content:c} of s.stack??[])if(c){
+    c.palette=palette;c.trail=s.trail;c.glow=s.glow;c.links=s.links;c.cueSeconds=s.cueSeconds
+    if(s.chains)c.chains=true;else delete c.chains
+  }
+}
 function looksV2(s:Score,d:Draw,notes:number){
   s.palette=d.pick(Object.keys(palettes).slice(0,7))
   s.trail=d.int(10,90);s.glow=d.int(15,85);s.links=d.int(0,80);s.stars=d.int(0,70)
   const layout=d.pick(pitchLayouts.slice(0,2))
   if(layout!=='Low inside')s.pitchLayout=layout
-  if(d.chance(.4))s.chains=true
+  // Two thin phrases read as shapes once a line joins their notes.
+  if(d.chance(s.ensemble&&!s.ensemble.parting?.85:.4))s.chains=true
   s.currentDepth=d.int(0,80);s.currentPeriod=d.int(20,120);s.cueSeconds=d.int(0,8)/2
   const kind=d.pick(['Sway','Turn','Tumble',undefined] as const),amount=d.int(25,75),speed=d.int(20,60)
   if(kind)s.motion={kind,amount,speed}
@@ -458,6 +469,8 @@ function looksV2(s:Score,d:Draw,notes:number){
   if(behind)s.backdrop=behind
   const swell=d.pick(['Soft','Soft','Deep',undefined,undefined] as const),fade=d.pick([4,8,8,14] as const)
   if(swell){s.chordSwell=swell;s.swellFade=fade}
+  const beside=d.pick(palettePairs[s.palette])
+  layerLooks(s,d.chance(s.ensemble&&!s.ensemble.parting?.8:.5)?beside:s.palette)
 }
 // Each voice's level, pan and instrument, lowest voice first.
 function paintV2(d:Draw,turns:number[],phases:number[],degrees?:number[]):Layer[]{
@@ -510,13 +523,15 @@ function voicesV2(s:Score,seed:number,most:number,rhythm?:RandomRhythm,view?:Geo
   s.bpm=60;s.seconds=d.log(240,1500)
   const conductor=v8Conduct(s,per,d.int(60,120)),cycle=s.seconds
   const style=d.pick(['Run','Run','Skips','Any','Two paces','Round'] as const),rate=.8+1.5*d.u(),mean=rate*cycle/per/n
-  let turns=v8Run(n,mean,style==='Skips'?2:1)
+  // Pendulums a turn apart swing as one bunch for minutes of a long cycle: more turns apart, they fan out soon.
+  const gap=s.view==='Pendulums'?Math.max(2,Math.ceil(cycle/400)):1
+  let turns=v8Run(n,mean,style==='Skips'?Math.max(2,gap):gap)
   if(style==='Any'){
     const least=Math.max(2,Math.round(mean*.5)),top=Math.max(least+n+2,Math.round(1.5*mean)),set=new Set<number>()
     while(set.size<n)set.add(d.int(least,top))
     turns=[...set].sort((a,b)=>b-a)
   }else if(style==='Round')turns=Array(n).fill(Math.max(2,Math.round(mean)))
-  else if(style==='Two paces')turns=[...v8Run(Math.ceil(n/2),mean*1.4),...v8Run(Math.floor(n/2),mean*.6)].sort((a,b)=>b-a)
+  else if(style==='Two paces')turns=[...v8Run(Math.ceil(n/2),mean*1.4,gap),...v8Run(Math.floor(n/2),mean*.6,gap)].sort((a,b)=>b-a)
   // Arms: the run cut into bands set round the figure. A round always is one, a voice to an arm.
   const arms=d.chance(.4)?d.int(2,5):1,spread=turns.map((_,i)=>style==='Round'?Math.round(3600*i/n)/10:Math.round(3600*Math.floor(i*arms/n)/arms)/10)
   s.count=n+1
@@ -532,7 +547,7 @@ function voicesV2(s:Score,seed:number,most:number,rhythm?:RandomRhythm,view?:Geo
 const randomV2Lines=randomV2Views.filter(v=>!heavyViews.includes(v)&&v!=='Ripples')
 // A line of voices on a view of its own, on the notes of the row above the scene's own.
 function lineV2(s:Score,seed:number,row:number[],room:number,title:string,small:boolean){
-  const d=randomStream(seed,parts.stack),high=v8Reach(row).slice(0,Math.min(room,d.int(6,12)))
+  const d=randomStream(seed,parts.stack),high=v8Reach(row).slice(0,Math.min(room,d.int(8,12)))
   if(high.length<6)return
   const view=d.pick(randomV2Lines.filter(v=>v!==s.view)),sw=v6Swings(view),size=small?.5:d.int(75,100)/100
   const turns=v8Run(high.length,(.4+.4*d.u())*s.seconds!/sw/high.length),own=d.pick(randomV2Instruments)
@@ -544,9 +559,10 @@ function lineV2(s:Score,seed:number,row:number[],room:number,title:string,small:
 function linesV2(s:Score,seed:number,most:number):Score|undefined{
   const d=randomStream(seed,parts.rhythm),paint=randomStream(seed,parts.layers)
   s.chaos=0
-  const row=v8Row(s,chordsV2(s),true),low=row.filter(k=>k<=11).slice(0,d.int(6,9))
-  if(low.length<5||v8Reach(row.slice(low.length)).length<7)return
-  s.view=d.pick(randomV2Lines)
+  const row=v8Row(s,chordsV2(s),true),low=row.filter(k=>k<=11).slice(0,d.int(7,10))
+  if(low.length<4||v8Reach(row.slice(low.length)).length<6)return
+  // Four to six threads or strings alone draw little: those views go to the longer line.
+  s.view=d.pick(randomV2Lines.filter(v=>v!=='Strings'&&v!=='Cascade'))
   const sw=v6Swings(s.view)
   s.bpm=60;s.seconds=d.log(300,1500)
   const conductor=v8Conduct(s,sw,d.int(60,120)),turns=v8Run(low.length,(.6+.6*d.u())*s.seconds/sw/low.length,d.chance(.3)?2:1)
@@ -576,11 +592,17 @@ function choirV2(s:Score,seed:number,most:number):Score|undefined{
 // Two phrases, one inside the other, each on its own notes and path.
 function roundsV2(s:Score,seed:number):Score|undefined{
   const d=randomStream(seed,parts.pattern),row=v8Row(Object.assign(s,{chaos:0}),chordsV2(s)),path=d.pick(randomV2Paths)
-  const out=v8Rounds(s,row,Math.min(d.int(6,10),row.length-7),d.int(7,13),{pair:d.u(),lap:d.int(9,16),paths:[path,d.pick(randomV2Paths.filter(p=>p!==path))],sides:d.int(3,8),
+  // The whole row, 16 to 18 clear notes, shared out about evenly.
+  const out=v8Rounds(s,row,(row.length>>1)+d.int(-1,1),row.length,{pair:d.u(),lap:d.int(8,13),paths:[path,d.pick(randomV2Paths.filter(p=>p!==path))],sides:d.int(3,8),
     sounds:[d.pick(randomV2Instruments),d.pick(randomV2Instruments)],down:d.chance(.3),chord:d.int(50,90)})
   if(!out)return
   out.ensemble!.groupLayers![0].volume=d.int(64,80)
-  out.stack![1].level=d.int(75,100)
+  const [first,other]=out.stack!,p=other.content!.ensemble!,place=d.pick(['Inside','Beside','Over','Crossed'] as const)
+  other.level=d.int(75,100)
+  if(place==='Beside'){Object.assign(first,v8Beside[0]);Object.assign(other,v8Beside[1])}
+  else if(place==='Over'){Object.assign(first,{y:.22,sx:.84,sy:.84});Object.assign(other,{y:-.22,sx:.84,sy:.84})}
+  else if(place==='Crossed'){Object.assign(first,{sx:.9,sy:.9});Object.assign(other,{angle:d.pick([30,45,90])})}
+  p.sides=d.int(5,9);p.depth=d.int(25,90);out.ensemble!.depth=d.int(25,90)
   return out
 }
 export function randomV2(seed:number,volume:number,options:RandomOptions={}):Score{
@@ -593,12 +615,12 @@ export function randomV2(seed:number,volume:number,options:RandomOptions={}):Sco
   }
   // Two lines need a figure of their own each, so a kept look draws voices or a pattern.
   const free=!options.rhythm&&!options.look
-  const drawn=options.rhythm||chosen<.42?undefined:chosen<.61?choirV2(plain(),seed,most):free&&chosen>=.84?linesV2(plain(),seed,most)??roundsV2(plain(),seed):roundsV2(plain(),seed)
+  const drawn=options.rhythm||chosen<.42?undefined:chosen<.605?choirV2(plain(),seed,most):free&&chosen>=.805?linesV2(plain(),seed,most):roundsV2(plain(),seed)
   const s=drawn??voicesV2(plain(),seed,most,options.rhythm,options.look?.view)
   mixV2(s,randomStream(seed,parts.mix))
   looksV2(s,randomStream(seed,parts.visuals),randomSize(s))
   if(options.sound)keepSound(s,options.sound)
-  if(options.look){Object.assign(s,applyLook(s,options.look));s.ellipse=0}
+  if(options.look){Object.assign(s,applyLook(s,options.look));s.ellipse=0;layerLooks(s,s.palette)}
   return finishRandom(s,2,most,options)
 }
 // The version and the options a scene stores.

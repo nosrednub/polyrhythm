@@ -327,14 +327,16 @@ Measured over 1,000 seeds each:
 
 | | Shuffle v8 | Random v2 |
 | --- | --- | --- |
-| Voices or notes: smallest, median, largest | 12, 16, 48 | 12, 17, 72 |
-| Choirs whose copies part | 15 % | 18 % |
+| Voices or notes: smallest, median, largest | 12, 16, 48 | 13, 17, 72 |
+| Choirs whose copies part | 15 % | 17 % |
 | Conversations and Harmonographs | 10 % | none |
 | Backdrop: Currents, Chord light, Tide, Echo | 39, 33, 27, 2 % | 42, 30, 25, 3 % |
 | Notes shared by two voices | none | none |
 | Same note twice running, copies counted as one | 0.00 % | 0.01 % |
 | Meets every calm check | 99 % | 92 % |
 | Lowest score | 95 | 92 |
+
+**Random v2's kinds:** voices 41 %, two phrases 22 %, two lines 19 %, choirs 17 %. Two phrases share out a whole row of clear notes, 16 to 18 of them. That is the most two parts can hold between E2 and C7: a sixth note of the key in each octave usually brings a semitone, low neighbours turn muddy, and notes a semitone from the chord bed are left out. The second part draws in the scene's palette or one that opens on another hue.
 
 Random v2 misses are mostly roughness between voices (up to 0.85 against 0.8) and a few bed rubs.
 

@@ -2138,7 +2138,7 @@ export function v8Rounds(s:Score,row:number[],inner:number,outer:number,o:{pair:
 function roundsV8(s:Score,chords:Voicing[],bands:V4Bands,x:V8Draws):Score|undefined{
   const row=v8Row(s,chords),inner=Math.min(6+Math.floor(x.wanted*4),row.length-6),path=v6Weighted(x.path,v8Paths)
   const out=v8Rounds(s,row,inner,8+Math.floor(x.copies*5),{pair:x.laps,lap:9+5*x.rate,paths:[path,v6Weighted(x.view,v8Paths.filter(([p])=>p!==path))],sides:[3,5,6,8][Math.floor(x.second*4)],sounds:[bands.arp,bands.high],down:x.down<.25,chord:50+x.chord*30})
-  if(out&&x.chains<.6)out.chains=true
+  if(out&&x.chains<.6)out.chains=out.stack![1].content!.chains=true
   return out
 }
 // A Conversation or a Harmonograph sings above middle C, over a low wave on the row's notes below it; a high wave

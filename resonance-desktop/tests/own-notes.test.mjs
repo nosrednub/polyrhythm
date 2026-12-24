@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {note} from '../src/engine/score.ts'
 import {discoveryV7,discoveryV8,recallDiscovery,surprise,v8Families,v8Family,v8Paths,moods} from '../src/engine/discovery.ts'
-import {randomV1,randomV2,recallRandom,randomSize} from '../src/engine/randomize.ts'
+import {palettePairs,randomV1,randomV2,recallRandom,randomSize} from '../src/engine/randomize.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {artClock,artLayers} from '../src/engine/art.ts'
 import {analyze,chordSlots,clusters,events,stackOnsets} from '../src/engine/musicality.ts'
@@ -89,6 +89,24 @@ test('no kind of scene takes over: every family comes, choirs stay under a fifth
     // Echo costs the most to draw: seldom, and only over one small pattern.
     assert.ok(share(list,s=>s.backdrop==='Echo')<=.05&&list.every(({s})=>s.backdrop!=='Echo'||s.ensemble&&!s.stack&&sizeOf(s)<=32))
   }
+})
+
+test('a second part takes the scene’s look: its palette or one that goes with it, never the default by accident',()=>{
+  for(const list of [shuffles,randoms]){
+    const parts=list.flatMap(({seed,s})=>(s.stack??[]).filter(a=>a.content).map(a=>({seed,s,c:a.content})))
+    for(const {seed,s,c} of parts){
+      assert.ok(c.palette===s.palette||s.randomVersion&&palettePairs[s.palette].includes(c.palette),seed+' '+s.palette+' '+c.palette)
+      for(const k of ['trail','glow','links'])assert.equal(c[k],s[k],seed+' '+k)
+      assert.equal(!!c.chains,!!s.chains,seed+' chains')
+    }
+    assert.ok(parts.filter(({s,c})=>c.palette==='Aurora'&&s.palette!=='Aurora').length<.25*parts.length)
+  }
+  // A kept look covers every part.
+  const look=lookOf(discoveryV7(394,55))
+  for(const seed of seeds(40))for(const a of randomV2(seed,55,{look}).stack??[])if(a.content)assert.equal(a.content.palette,look.fields.palette)
+  const phrases=randoms.filter(({s})=>s.ensemble&&!s.ensemble.parting)
+  assert.ok(phrases.length>=.15*randoms.length&&phrases.length<=.25*randoms.length,phrases.length+' of two phrases')
+  assert.ok(phrases.every(({s})=>s.ensemble.notes>=7&&s.ensemble.notes+s.stack[1].content.ensemble.notes>=15))
 })
 
 test('the calm bar holds: nearly every shuffle meets all of it and none strays far; random scenes stay close',t=>{
