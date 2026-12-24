@@ -183,6 +183,8 @@ const presetKnown={
   'Ground in G Minor':{chordMin:5},
   'Broken Chords in C':{chordMin:5.8},
   'Prelude in C':{chordMin:5.3},
+  'Silent Night':{chordMin:5},
+  'Greensleeves':{chordMin:5},
 }
 
 test('presets: the calm bar, or a known issue that has not got worse',t=>{
@@ -338,7 +340,7 @@ test('Shuffle v5, 200 seeds: the whole calm bar over the whole cycle, no pad rub
 // one band of lanes rising outward. Bars: first sweep ≥ 0.9 rising in every
 // group, lanes 1, for presets with voice groups and for Shuffle (v5).
 // Heard with every part playing: under Unfold (Daybreak) a group may join between line-ups.
-const swept=presets.map(p=>({...p,unfold:undefined})),grouped=swept.filter(p=>p.ladderGroups?.length)
+const swept=presets.map(p=>({...p,unfold:undefined})),grouped=swept.filter(p=>p.ladderGroups?.length&&!p.layers.some(l=>l.written))
 test('checker: sweep order reads a rising, a falling and an interleaved line',()=>{
   const s=presets.find(p=>p.name==='Quiet Symmetry')
   assert.equal(sweepRise(s,0).worst,1)
@@ -350,8 +352,9 @@ test('checker: sweep order reads a rising, a falling and an interleaved line',()
 })
 test('presets with voice groups: every first sweep climbs, each group one band, timing untouched',t=>{
   // Sunflower (2026-12-22) made it 7: two bass voices, a chord group and a steps group;
-  // Rose Window and Mandala (2026-12-23) made it 9, Venus Rose and Resonant Chain 11, Silk and Rosette 13, Corner to Corner and Carom 15, Mediant 16, Evensong 17, Daybreak 18, Northern Lights and Low Tide (a ladder of ten each) 20.
-  assert.equal(grouped.length,20)
+  // Rose Window and Mandala (2026-12-23) made it 9, Venus Rose and Resonant Chain 11, Silk and Rosette 13, Corner to Corner and Carom 15, Mediant 16, Evensong 17, Daybreak 18, Northern Lights and Low Tide (a ladder of ten each) 20, Star over Bethlehem 21.
+  // Scenes with a written tune are left out: a tune is not a sweep (sweepExceptions).
+  assert.equal(grouped.length,21)
   for(const s of grouped){
     const o=sweepOrder(s)
     assert.ok(o.first>=.9&&o.firstWorst>=.9,s.name+' '+JSON.stringify(o))
@@ -367,7 +370,8 @@ test('presets with voice groups: every first sweep climbs, each group one band, 
 })
 // Every built-in preset's first sweep climbs in every group, inside to
 // outside. An exception needs a reason here and in docs/musicality.md.
-const sweepExceptions={Fountain:'falls on purpose: high notes in the middle, each phrase running outward from them'}
+const sweepExceptions={Fountain:'falls on purpose: high notes in the middle, each phrase running outward from them',
+  ...Object.fromEntries(['Shchedryk','Veni Emmanuel','In the Bleak Midwinter'].map(n=>[n,'plays a written tune, whose notes come in the tune’s order (christmas.test.mjs)']))}
 test('every preset: the first sweep climbs in each group, drawn as rising bands; timing untouched',t=>{
   assert.deepEqual(Object.keys(sweepExceptions).filter(n=>!presets.some(p=>p.name===n)),[],'exceptions name real presets')
   // A Conversation, a Harmonograph or a piece has no lanes or sweeps: their own checks are in conversation.test.mjs, harmonograph.test.mjs and pieces.test.mjs.

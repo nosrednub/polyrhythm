@@ -239,6 +239,7 @@ export function validateScore(s:Score):Score{
     check(l.sound==='Inherit'||validInstrument(l.sound))
     check(l.name===undefined||typeof l.name==='string')
     check(l.changesChord===undefined||typeof l.changesChord==='boolean')
+    check(l.written===undefined||l.written===true)
     check(l.bassNote===undefined||bassNotes.includes(l.bassNote))
     check(l.bassDynamics===undefined||bassDynamicsModes.includes(l.bassDynamics))
     ranges(l,{level:[1,99],bassInterval:[-36,24],turns:[1,20000],multiplier:[1/11,11],drift:[-200,200],shift:[-100,100],humanize:[0,100]})

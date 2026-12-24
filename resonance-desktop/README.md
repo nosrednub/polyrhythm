@@ -37,7 +37,7 @@ The long tabs (Rhythm, Parts, Music, Mix, Visuals) open with a **Jump to** row: 
 
 ## Scenes and arrangements
 
-The studio has forty built-in scenes under **Composition** (top left; the Scene panel on phones). Every scene is one of five arrangements, chosen on the left: **Individual voices** (fifteen views), **Repeating groups** (eight paths), **Conversation** (the Iris tile), **Harmonograph** (the Rosette tile) and **Pieces** (the Wheel tile).
+The studio has forty-six built-in scenes under **Composition** (top left; the Scene panel on phones). Every scene is one of five arrangements, chosen on the left: **Individual voices** (fifteen views), **Repeating groups** (eight paths), **Conversation** (the Iris tile), **Harmonograph** (the Rosette tile) and **Pieces** (the Wheel tile).
 
 Choose a composition on the left. Click a shape to open its Visuals controls. For individual voices, the trigger editor is in Rhythm, under Strike points, and a button in Visuals goes there. For repeating groups, use Visuals to set travel and camera, Rhythm to shape the phrase and Music to choose the chord cue. Click an arrangement heading to return to its last shape without leaving the current editor.
 

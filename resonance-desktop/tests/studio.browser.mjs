@@ -121,6 +121,8 @@ test('disabling and restoring harmony keeps the edited sequence',async t=>{
 test('navigation remains available when moving between compositions',async t=>{
   const {page,preset}=await studio(t,'Low Tide')
   const tabs=()=>page.locator('nav button').allTextContents()
+  // The Christmas scenes are a group of their own, last of the built-ins.
+  assert.deepEqual(await page.getByRole('combobox',{name:'Preset',exact:true}).evaluate(m=>[...m.children].slice(-1).map(g=>[g.label,g.children.length,g.children[0].textContent])),[['Christmas',6,'Silent Night']])
   const original=await tabs()
   await preset('Sixfold')
   assert.deepEqual(await tabs(),original)
@@ -303,7 +305,7 @@ test('drift, path, camera, mix, chord clocks and speed survive a saved preset re
   await preset('Low Tide')
   await page.reload()
   await preset('★ Test pattern')
-  assert.deepEqual(await menu('Preset').locator('optgroup').evaluateAll(g=>g.map(x=>x.label)),['Your saved scenes','Built-in scenes'])
+  assert.deepEqual(await menu('Preset').locator('optgroup').evaluateAll(g=>g.map(x=>x.label)),['Your saved scenes','Built-in scenes','Christmas'])
   assert.deepEqual(await score(),saved)
   assert.equal(await button('Repeating groups').getAttribute('aria-pressed'),'true')
 })

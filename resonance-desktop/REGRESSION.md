@@ -802,3 +802,13 @@ The user could not find where to change keys or drop the notes by a half tone, w
 - **Changed wording.** Composition's heading reads Open a scene, Save as preset reads Save this scene, and Add in Parts reads Add voice. Find a tool keeps the old names.
 - **Moved.** Save this scene and Reset preset are under Open a scene (they were at the foot of the rail). Your saved scenes come first in the list, under a heading of their own.
 - A shift outside Transpose's list, such as three half tones, reads "Down 3 half tones" (it was "3 semitones"), and one past an octave "Down an octave and a half tone".
+
+## Six Christmas scenes (2026-12-23)
+
+Asked for by the user. [Notes](../docs/compositions/christmas.md).
+
+- **Added at the end of the built-in list**, so no scene changes place, and shown as a Christmas group in Composition. The forty before them are unchanged.
+- **New optional layer field `written`:** the voice keeps its scale note whatever the chord or voice ladder says. Absent, every scene plays as before. Choosing a Melody shape replaces it, and Add gives the new voice a note of its own, not a tune's. Older builds ignore the field and play the scale note as part of the harmony.
+- **Two new works in Pieces**, Silent Night and Greensleeves. They carry `season`, and New scene leaves them out of what it draws, so its seeds give the same pieces as before. Shuffle and Randomize are unchanged.
+- **Motion and backdrops:** Silent Night Sway; Shchedryk Sway + Chord light; Veni Emmanuel Turn + Chord light; Greensleeves and Star over Bethlehem Turn + Tide. In the Bleak Midwinter has neither: a turning plate costs a phone too much, and its frost already moves.
+- **Chord swell:** Soft in Shchedryk, Veni Emmanuel and In the Bleak Midwinter; Deep in Star over Bethlehem. The pieces go without, as their chords change every few seconds.

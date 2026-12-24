@@ -12,7 +12,7 @@ import {Controls,type ShapeView} from './components/Controls.tsx'
 import {EditScope} from './components/EditScope.tsx'
 import {Feel,editorTabs,savedTab,rememberTab} from './components/Feel.tsx'
 import {Player,AudioStartError} from './engine/audio.ts'
-import {speedLabel,maxPlaybackSpeed,firstScene,playbackBpm,timeLabel,keys,presets,chordWindow,voicingName,transposeName,type Score} from './engine/score.ts'
+import {speedLabel,maxPlaybackSpeed,firstScene,playbackBpm,timeLabel,keys,presets,christmasFrom,chordWindow,voicingName,transposeName,type Score} from './engine/score.ts'
 import type {ShuffleSettings} from './engine/shuffle.ts'
 import {canGo,go as travelTrail,keptScenes,leave,restoreTrail,type Visit} from './engine/history.ts'
 import type {DiscoveryRequest} from './engine/discovery.ts'
@@ -780,7 +780,8 @@ export default function App(){
         {slot<0&&<option value={-1}>{score.name}</option>}
         {/* Your own first; the values stay places in the whole list. */}
         {!!saved.length&&<optgroup label="Your saved scenes">{saved.map((s,i)=><option key={i} value={presets.length+i}>★ {s.name}</option>)}</optgroup>}
-        <optgroup label="Built-in scenes">{presets.map((s,i)=><option key={i} value={i}>{s.name}</option>)}</optgroup>
+        <optgroup label="Built-in scenes">{presets.slice(0,christmasFrom).map((s,i)=><option key={i} value={i}>{s.name}</option>)}</optgroup>
+        <optgroup label="Christmas">{presets.slice(christmasFrom).map((s,i)=><option key={i} value={christmasFrom+i}>{s.name}</option>)}</optgroup>
       </select></label>
       <div className="row saveActions"><button className="accent" data-tool="Save as preset" onClick={save}>Save this scene</button>
         <button onClick={()=>setScore(baseline.current,true)}>Reset preset</button></div>
