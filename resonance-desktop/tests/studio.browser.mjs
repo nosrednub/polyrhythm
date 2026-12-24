@@ -1626,11 +1626,13 @@ test('Freeze on a shape layer keeps the transport running for the whole scene',a
   await page.getByText('Starting positions',{exact:true}).click()
   await click('Spread evenly')
   await page.locator('footer .play').click()
-  await page.waitForTimeout(1500)
+  // The lap's fill in the timeline under the stage: well on its way before Freeze, and no further back after it.
+  const progress=()=>page.locator('.timeline .rail div').evaluate(e=>+/scaleX\(([^)]+)\)/.exec(e.style.transform)[1])
+  await page.waitForFunction(()=>+/scaleX\(([^)]+)\)/.exec(document.querySelector('.timeline .rail div').style.transform)?.[1]>.008)
+  const before=await progress()
   await click('Freeze')
-  // The lap's fill in the timeline under the stage.
-  const progress=await page.locator('.timeline .rail div').evaluate(e=>+/scaleX\(([^)]+)\)/.exec(e.style.transform)[1])
-  assert.ok(progress>.008,'transport restarted at '+progress)
+  const after=await progress()
+  assert.ok(after>=before,'transport went back from '+before+' to '+after)
   const s=await score()
   assert.equal(s.epoch,undefined)
   assert.ok(s.stack[1].content.epoch>0)
