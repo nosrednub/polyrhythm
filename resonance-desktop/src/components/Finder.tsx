@@ -1,6 +1,7 @@
 // Find a tool (header search, /): the field, its ranked results and what a result opens. The index
 // it searches is ToolFinder.tsx.
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {flushSync} from 'react-dom'
 import type {Score} from '../engine/score.ts'
 import {artLayers} from '../engine/art.ts'
 import {settled,useModule} from '../lazy.ts'
@@ -92,8 +93,9 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
         inform('')
         const target=locate()
         if(!target)return
-        // A phone held sideways has no room for the readouts: Music holds the same settings.
-        if(entry.name==='Key and pitch'&&!target.getClientRects().length)return open(data!.entries.find(e=>e.name==='Transpose')!)
+        // A phone held sideways has no room for the readouts: Music holds the same settings. Drawn at once
+        // (flushSync), as after a key press, so reach looks in Music and not in the tab before it.
+        if(entry.name==='Key and pitch'&&!target.getClientRects().length)return flushSync(()=>open(data!.entries.find(e=>e.name==='Transpose')!))
         target.focus({preventScroll:true})
         target.scrollIntoView({block:'nearest'})
         target.animate([{backgroundColor:'#d9c09a44'},{backgroundColor:'transparent'}],{duration:1350})

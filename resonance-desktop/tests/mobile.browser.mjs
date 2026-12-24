@@ -133,6 +133,8 @@ async function transportVisible(page,where){
 }
 // Each named control is shown in the open panel, can be scrolled to and is not covered.
 async function reachable(page,names,where){
+  // Some editors load on first use.
+  await page.waitForFunction(()=>!document.querySelector('aside [data-loading]'))
   const missing=await page.locator('aside').evaluate((aside,names)=>{
     for(const d of aside.querySelectorAll('details:not(.library details)'))d.open=true
     const out=[]
