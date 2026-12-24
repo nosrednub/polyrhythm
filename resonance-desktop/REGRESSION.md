@@ -732,3 +732,8 @@ The parts of [the panels plan](../docs/plans/panels.md) that remove nothing (ste
 - **New: a gold edge opens its side**, even one hidden before Zen, and leaves the other as it was.
 - **Changed: on a phone the Editing line** is in the panel's top bar, which gives the tab one more line. The scene's name is left out while a shape is picked.
 - **Fixed:** the open Library lies over the stage's own buttons.
+
+## The Orrery's weave on fine screens, and a smaller first download (2026-12-23)
+
+- **Changed: the Orrery's woven lines on phones and fine screens** are hairlines, each as bright as its old, wider line. Curves where many lines cross now show, as they already did on plain screens, in Clean output and in video, which draw exactly as before. Every line is still drawn. Lines that lie on top of each other add up, so a figure traced several times is brighter there. No setting or scene changes. A wider stroke outlines every crossing of thousands of lines, which cost Venus Rose most of its slowest frames.
+- **Strike-point controls and group parts load on first use** (`Markers.tsx`: Points per turn, Points per lap, View rhythm's dial and the Note trigger notes; `GroupLayers.tsx`), as Custom points did. They arrive at idle with the other panels, and offline.
