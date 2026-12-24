@@ -100,7 +100,7 @@ const tips:Record<string,string>={
   'Reset pen':'Return this part to its own instrument, level and pan.',
   'Show rig':'Show each pen’s two pendulums, faint at the foot of the stage, swinging as they draw.',
   'Pieces':'Slow piano music after public-domain works: voices improvise variations over a repeating ground, a piece plays as written, or your MIDI keyboard drives the stage. The first time, it brings the piece’s key, tempo and chords; Undo restores yours.',
-  'Piece':'Which piece: a ground after Handel, broken chords after Bach or a slow waltz after Satie (each brings its key, tempo and chords), or a public-domain score played as written: Satie, Bach, Chopin, Schumann, Liszt, Beethoven or Tchaikovsky.',
+  'Piece':'Which piece: a ground after Handel, broken chords after Bach, a slow waltz after Satie, Silent Night or Greensleeves (each brings its key, tempo and chords), or a public-domain score played as written: Satie, Bach, Chopin, Schumann, Liszt, Beethoven or Tchaikovsky.',
   'Piece path':'Variations: voices sing over the repeating ground. Play as written: the piece alone. Perform: your MIDI keyboard drives the stage, with the ground under it or not.',
   'Open MIDI file':'Open a standard MIDI file (.mid) from this device and play it as written. Nothing is uploaded. Use a piece you own or a public-domain one.',
   'Record what I play':'Record your MIDI keyboard, with its timing, touch and pedal, for up to 20 minutes. Press again to stop. It goes on while you use other editors.',

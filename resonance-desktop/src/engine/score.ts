@@ -1402,14 +1402,18 @@ function writtenVoices(s:Score,list:(Partial<Layer>&{midi:number})[],move=0){
 function openChords(...list:[root:number,label:string,pad:number[],bass?:number][]):Partial<Score>{
   return {progression:list.map(()=>0),chordSpan:1/list.length,voicings:Object.fromEntries(list.map(([root,label,pad,bass],n)=>[n,{root,label,tones:pad.map(m=>m-48-root),...bass===undefined?{}:{bass}}]))}
 }
+// Silent Night: the carol as a ground (carols.ts), its snow in eights and fives, on the Lake.
 function silentNight():Score{
   return pieceSetting('Silent Night','silent-night',{voices:3,rhythm:'Fives',low:74,high:89,seed:4,
     parts:{0:{sound:'Low Strings',volume:62},1:{sound:'Celesta',volume:46,pan:0},2:{sound:'Grand Piano',volume:70,pan:0},3:{sound:'Harp'},4:{sound:'Glass Bell'},5:{sound:'Vibraphone'}}},{palette:'Glacier'})
 }
+// Greensleeves: the tune as a ground (carols.ts), a harp four and then five to its six, on Seeds.
 function greensleeves():Score{
   return pieceSetting('Greensleeves','greensleeves',{voices:2,rhythm:'Long notes',low:71,high:88,seed:2,view:'Seeds',
     parts:{0:{sound:'Low Strings'},1:{sound:'Harp',volume:60},2:{sound:'Felt Piano',volume:72,pan:0},3:{sound:'Glass Bell'},4:{sound:'Vibraphone'}}},{palette:'Circuits'})
 }
+// Shchedryk, on Pendulums: the four-note figure is two against three, the top note at both passes of the middle (point 0),
+// the lower two once each at the end of their swing (point 25). Five sets of three, all home every 192 s.
 function shchedryk():Score{
   const s=orreryPiece('Shchedryk',{view:'Pendulums',trigger:'Custom',markers:[25],count:1,seconds:192,root:7,scale:'Minor',sound:'Glass Bell',palette:'Aurora',
     resonance:50,stars:30,...openChords([7,'m',[55,62,67]],[5,'6/9',[53,60,67]],[3,'maj7',[51,55,62]],[0,'m9',[55,60,62]])},[bass(1)])
@@ -1419,14 +1423,16 @@ function shchedryk():Score{
   cell(58,12,'Harp',44);cell(63,9,'Vibraphone',42);cell(70,64,'Glass Bell',48);cell(75,15,'Celesta',38);cell(82,28,'Celesta',32)
   return s
 }
+// Veni Emmanuel, on Orbits: two choirs, each a music box, on 8 and 7 turns: a canon that parts and closes every 8 minutes.
 function veniEmmanuel():Score{
   const s=orreryPiece('Veni Emmanuel',{view:'Orbits',trigger:'Custom',markers:[0],count:1,seconds:480,root:2,scale:'Minor',octave:4,sound:'Felt Piano',palette:'Ember',
-    bassSound:'Pipe organ',resonance:50,stars:20,padSound:'Soft choir',...openChords([2,'m',[50,57,62]],[0,'sus2',[50,55,60]],[10,'add9',[50,60,65]],[5,'sus2',[53,55,60]],[7,'7sus',[50,53,60]],[2,'m',[50,53,62]],[10,'6',[50,55,65]],[9,'7sus',[50,55,57]])},[bass(1)])
+    bassSound:'Pipe organ',resonance:50,stars:20,...openChords([2,'m',[50,57,62]],[0,'sus2',[50,55,60]],[10,'add9',[50,60,65]],[5,'sus2',[53,55,60]],[7,'7sus',[50,53,60]],[2,'m',[50,53,62]],[10,'6',[50,55,65]],[9,'7sus',[50,55,57]])},[bass(1)])
   Object.assign(s.layers[0],{turns:8,sound:'Drawbar Organ'})
   musicBox(s,tunes.veni,'Low Strings',44,{turns:8},-7,15)
   musicBox(s,tunes.veni,'Vibraphone',42,{turns:7},0,-15)
   return waves(s,[[17,16,15,14,13,12],'Glass Bell',34,76])
 }
+// In the Bleak Midwinter, on Plate: the tune on 5 turns, heard alone on the first and in sixths on the fourth (steps rest the others), among nine bells.
 function bleakMidwinter():Score{
   const rest={rest:true}
   const s=orreryPiece('In the Bleak Midwinter',{view:'Plate',trigger:'Custom',markers:[0],count:1,seconds:240,root:5,sound:'Glass Bell',palette:'Glacier',
@@ -1435,12 +1441,13 @@ function bleakMidwinter():Score{
   musicBox(s,tunes.cranham,'Felt Piano',50,{turns:5,steps:[{},rest,rest,{},rest]})
   return waves(s,[[32,31,29,28,26,25,23,22,20],['Celesta','Glass Bell'],36,72])
 }
+// Star over Bethlehem, on Orrery: the star (Singing Bowl) and the conductor turn once a cycle and strike at six stations, a chord each.
 function starOverBethlehem():Score{
   const s=orreryPiece('Star over Bethlehem',{trigger:'Custom',markers:[0],count:1,seconds:288,root:4,sound:'Harp',palette:'Dusk',progression:[0,5,3,1,2,4],chordSpan:1/6,
     resonance:58,stars:60,orrery:{weave:'With the outermost',fade:'Short'}},[bass(1)])
   const stations=[0,1,2,3,4,5].map(n=>+(n*100/6).toFixed(6))
   Object.assign(s.layers[0],{turns:1,markers:stations})
-  waves(s,[Array.from({length:12},(_,k)=>31-k),['Harp','Vibraphone','Glass Bell'],46],[[16,15,14,13,1],['Celesta','Celesta','Celesta','Celesta','Singing Bowl'],38,83])
-  Object.assign(s.layers[17],{markers:stations,volume:46,pan:0})
+  waves(s,[Array.from({length:12},(_,k)=>31-k),['Harp','Vibraphone','Glass Bell'],46],[[16,15,14,13,1],['Celesta','Celesta','Celesta','Celesta','Singing Bowl'],38,76])
+  Object.assign(s.layers[17],{markers:stations,volume:42,pan:0})
   return s
 }

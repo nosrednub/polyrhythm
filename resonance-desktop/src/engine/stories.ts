@@ -370,7 +370,7 @@ export const stories:Record<string,Story>={
     listen:'Low strings and vibraphone start the tune together. The gap grows with every verse until each choir sings against the other’s half, then it closes. An organ holds a new chord every {chord}, chosen so that old and new phrases can sound over it.',
     watch:'Two curved arms, one for each choir. Every ring is one note of the tune, and its marks are the places where that note is sung. The arms turn away from each other and come back.',
     tries:[put('Chains',{chains:true},'Thread each choir together','A thin line runs through the notes of each choir, so the two arms stand out.'),
-      put('Reverb',{space:95},'Move to a larger church','The echoes of one phrase reach into the next.'),
+      put('Pad instrument',{padSound:'Soft choir'},'Bring in a real choir','The held chord becomes soft voices on a slowly changing vowel.'),
       speed(2,'Hear it twice as fast','The canon parts and closes in half the time.')]},
   'Greensleeves':{
     reason:'The tune of What Child Is This, rocked by a harp that climbs in fours, then in fives, against its six.',
