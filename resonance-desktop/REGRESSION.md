@@ -740,7 +740,7 @@ Asked by the user: the randomizer repeated notes in an arpeggio, and five or six
 - **Shuffle default changes from v7 to v8, and Randomize from random v1 to v2.** Both are new generators. Every older number, link, saved scene and fixture is unchanged.
 - **Every v7 family stays in new shuffles.** Octaves, Nested, Canon, Response, Drone and Halo are rebuilt so each voice has a note of its own: a canon's followers and an answer sit in higher registers, and octave bands hold the next notes of the chord. Two points · both sides and single-pen Harmonographs are now rare (about 2 and 1 in a hundred shuffles).
 - **Conversations and Harmonographs** come with waves of voices, and their chord bed rests.
-- **What goes from Randomize:** scenes of 2 to 11 voices, up to 24 strikes a second, three shapes, drums and Angular coincidence or Path intersections. Every setting is still in its tab, and random v1 numbers and links (`rv=1`) still open.
+- **What goes from Randomize:** scenes of 2 to 11 voices, up to 24 strikes a second, three shapes, drums and Angular coincidence or Path intersections. Every setting is still in its tab, and random v1 numbers and links (`rv=1`) still open. The user was told and chose to leave it so (2026-12-23).
 - **Random numbers have a version.** A number typed without one opens v2; add `r1` for an older one ("Random 123456 r1").
 - **Status text** after Randomize now ends "Random: drawn by chance". It said "not checked for calm", which is no longer true.
 - **Steering.** A large Voices range in a low key may give fewer voices than asked, never doubles. A range starting above 27 still copies a wave, as v5 did.
