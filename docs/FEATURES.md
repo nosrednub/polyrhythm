@@ -933,10 +933,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: grid.test.mjs :: swing delays alternate strikes after the grid and keeps first starting angles
 
 ### CHAOS-HARMONY · Chaos and Harmony
-- where: desktop and phone: Rhythm
-- does: Chaos adds unexpected scale steps and velocity changes; Harmony favours stacked thirds and in-scale notes.
+- where: desktop and phone: Chaos in Rhythm, Harmony in Music → Melody (its one home since 2026-12-23), with chords on or off
+- does: Chaos adds unexpected scale steps and velocity changes; Harmony favours stacked thirds and in-scale notes. With a shape picked Harmony is that shape's own (gold dot, Reset melody to scene); otherwise it is the scene's, and shapes without their own follow it.
 - find: Chaos | Harmony
 - test: engine.test.mjs :: fully harmonic notes are repeatable and in scale
+- test: studio.browser.mjs :: Harmony has one home in Music: the scene's reaches the shapes that follow, a picked shape keeps its own, and it shows with chords off
 
 ## Rhythm (Repeating groups)
 
@@ -1653,7 +1654,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: shape-own.test.mjs :: a shape’s pan moves its voices and its effects send splits its notes between dry and wet
 - test: studio.browser.mjs :: Shape sound and mix: Halo keeps its own Music and Mix settings, marked and named, through reload, Undo, a backup and a share link, and Reset follows the scene again
 - test: studio.browser.mjs :: Every sound in this scene: a row per group, part, pen and shape; one menu re-voices a whole voice group
-- test: studio.browser.mjs :: Shape sound and mix: Harmony set in Rhythm on a voices shape is its own, marked there, and Reset melody to scene follows the scene again
+- test: studio.browser.mjs :: Harmony has one home in Music: the scene's reaches the shapes that follow, a picked shape keeps its own, and it shows with chords off
 - test: mobile.browser.mjs :: phone: a picked shape shows its own Music, Mix and Visuals in the sheet, the Editing line names it above the scroll, and Whole scene goes back
 
 ### EDIT-SCOPE · Editing line and Whole scene

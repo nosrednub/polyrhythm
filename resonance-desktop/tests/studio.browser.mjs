@@ -518,8 +518,8 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
   const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout','Motion','Backdrop']
   const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
   await tools('Feel',feel)
-  await tools('Rhythm',['Turns pattern','Orbital voices','Rotate points','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
-  await tools('Music',[...instruments,'Melodic motion','Melody shape','Change chord'])
+  await tools('Rhythm',['Turns pattern','Orbital voices','Rotate points','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos'])
+  await tools('Music',[...instruments,'Melodic motion','Melody shape','Harmony','Change chord'])
   await tools('Mix',mix)
   await tools('Visuals',[...visual,'View','Orbit flattening'])
   await preset('Long Arc')
@@ -4073,7 +4073,7 @@ test('Shape sound and mix: Halo keeps its own Music and Mix settings, marked and
   }
   assert.deepEqual(await score(),edited)
 })
-test('Shape sound and mix: Harmony set in Rhythm on a voices shape is its own, marked there, and Reset melody to scene follows the scene again',async t=>{
+test('Harmony has one home in Music: the scene\'s reaches the shapes that follow, a picked shape keeps its own, and it shows with chords off',async t=>{
   const {page,click,button,score}=await studio(t,'Long Arc')
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
   const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
@@ -4082,15 +4082,22 @@ test('Shape sound and mix: Harmony set in Rhythm on a voices shape is its own, m
   await stored(`${read}.stack?.length===2`)
   await click('Rhythm')
   await page.locator('.editScope').filter({hasText:'Shape 2'}).waitFor()
-  await page.getByRole('slider',{name:'Harmony',exact:true}).press('ArrowDown')
+  const harmony=page.getByRole('slider',{name:'Harmony',exact:true})
+  assert.equal(await harmony.count(),0)
+  await click('Music')
+  await harmony.press('ArrowDown')
   await stored(`${read}.stack[1].own?.join()==='harmony'&&${read}.stack[1].content.harmony<${read}.harmony`)
   await page.locator('.dial').filter({has:page.locator('[data-help="Harmony"]')}).locator('.ownMark.own').waitFor()
-  await click('Music')
   await click('Reset melody to scene')
   await stored(`!('own' in ${read}.stack[1])&&${read}.stack[1].content.harmony===${read}.harmony`)
   assert.equal(await button('Reset melody to scene').isDisabled(),true)
-  const s=await score()
-  assert.equal(s.stack[1].content.harmony,s.harmony)
+  // The scene's Harmony reaches the shape that follows it, with chords off as with chords on.
+  await click('Whole scene')
+  await click('On')
+  await stored(`!${read}.progression`)
+  await harmony.press('Home')
+  await stored(`${read}.harmony===0&&${read}.stack[1].content.harmony===0`)
+  assert.ok(!('own' in (await score()).stack[1]))
 })
 test('Shape look and Use as instrument: a shape keeps its own Palette and sound, the scene’s Trail reaches it, and Reset look follows the scene again',async t=>{
   const {page,click,button,score,field}=await studio(t,'Long Arc')

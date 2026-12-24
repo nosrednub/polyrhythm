@@ -33,7 +33,7 @@ export type ShapeView={title:string;content:Score;art:ArtLayer;state:(key:ShapeO
   set:(patch:Partial<Score>,keep?:ShapeOwnKey[])=>void;setArt:(patch:Partial<ArtLayer>)=>void;reset:(keys:readonly ShapeOwnKey[],art?:('pan'|'send'|'transpose')[])=>void}
 // Shape octave (Music): the shape's transpose in whole octaves.
 const octaveShifts=[-24,-12,0,12,24]
-// Reset melody to scene: these, and Harmony (set in Rhythm, where its dot shows).
+// Reset melody to scene: these.
 const melodyKeys:ShapeOwnKey[]=['mode','melodyShape','attack','release','blend','harmony']
 export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,shape,named}:{
   // The picked layer's name, in a scene of several shapes.
@@ -87,7 +87,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       set={v=>change({[key]:v})}/>
   }
   // A dial the picked shape can keep as its own.
-  function ownDial(key:'attack'|'release'|'blend'|'trail'|'glow'|'links',label:string,fallback:number,min=0,max=100,unit='%',step=1){
+  function ownDial(key:'attack'|'release'|'blend'|'harmony'|'trail'|'glow'|'links',label:string,fallback:number,min=0,max=100,unit='%',step=1){
     return <Dial label={label} value={Number(own(key)??fallback)} min={min} max={max} unit={unit} step={step} own={sh?.state(key)}
       set={v=>setOwn({[key]:v})}/>
   }
@@ -270,8 +270,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       {!!(s.grid||s.swing)&&<p>{s.trigger==='Angle'?'Meetings snap to the grid and both voices sound together. Swing delays alternate grid steps, so choose a grid to hear it.'
         :s.trigger==='Custom'&&s.sweep?'Moving points keep exact encounters. Quantize and swing shift each turn of the motion, so notes can fall between grid steps.'
         :'Each strike snaps to the grid, then swing delays alternate strikes. Motion follows the notes. Full reunions stay exact on the cycle boundary.'}</p>}
-      <div className="dials">{dial('chaos','Chaos',0)}<Dial label="Harmony" value={s.harmony??100} min={0} max={100} unit="%" own={shape?.state('harmony')} set={harmony=>change({harmony})}/></div>
-      {shaped&&<p>Melody shape is {s.melodyShape} (Music): Chaos only varies loudness and Harmony does not change pitch.</p>}
+      <div className="dials">{dial('chaos','Chaos',0)}</div>
+      {shaped&&<p>Melody shape is {s.melodyShape} (Music): Chaos only varies loudness.</p>}
     </>}
     {tab==='Mix'&&<>
       {sh&&<>
@@ -409,8 +409,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
             <option>Off</option>{swells.map(v=><option key={v}>{v}</option>)}</select></label>
           {s.chordSwell&&<label>Swell fade<Hint name="Swell fade"/><select value={s.swellFade??8} onChange={e=>change({swellFade:+e.target.value===8?undefined:+e.target.value})}>
             {swellFades.map((n,j)=><option key={n} value={n}>{['Short','Medium','Long'][j]+' · '+n+' s'}</option>)}</select></label>}
-        </div>
-        {!s.ensemble&&!special&&<div className="dials">{dial('harmony','Harmony',85)}</div>}</>}
+        </div></>}
       <hr/><strong {...section('Melody')}>Melody & envelope{sh&&' · '+sh.title}</strong>
       {(sh?!sh.content.ensemble:!s.ensemble&&!special||s.stack?.some(v=>v.content&&!v.content.ensemble))&&<label>Melodic motion<OwnMark state={sh?.state('mode')}/><Hint name="Melodic motion"/>
         <select value={own('mode')} onChange={e=>setOwn({mode:e.target.value as Score['mode']})}>
@@ -421,7 +420,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         </select></label>
         <p>{shapeText[own('melodyShape')??'As composed']}{(own('melodyShape')??'As composed')!=='As composed'&&' Voice 1 is lowest, and each voice gets its own note while the range allows. Melodic motion moves all voices together, keeping their order. Chaos, Harmony, Scale degree index and pattern Pitch shift do not change pitch while a shape is on. Bass and Drum voices keep their own pitches.'}</p>
       </>}
-      <div className="dials">{ownDial('attack','Attack',8,3,900,' ms')}{ownDial('release','Release',2300,150,12000,' ms')}{own('overlay')&&ownDial('blend','Blend',30)}</div>
+      <div className="dials">{ownDial('attack','Attack',8,3,900,' ms')}{ownDial('release','Release',2300,150,12000,' ms')}{own('overlay')&&ownDial('blend','Blend',30)}
+        {(sh?!sh.content.ensemble:!s.ensemble&&!special)&&ownDial('harmony','Harmony',85)}</div>
       {sh&&<div className="row"><button className="resetOwn" disabled={!owned(melodyKeys)} onClick={()=>sh.reset(melodyKeys)}>Reset melody to scene</button></div>}
     </>}
     {!grouped&&!special&&tab==='Parts'&&<>
@@ -507,7 +507,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         <p>Shift moves each strike. Humanize adds a repeatable variation. Motion follows the notes and shared downbeats stay fixed in exact mode.</p>
       </details>
       {slider('Start phase',Math.min(359,Math.round(l.phase)),0,359,phase=>layer({phase}),'°')}
-      <p>Use zero phase on every voice for exact alignment. Harmony favors stacked thirds.</p>
+      <p>Use zero phase on every voice for exact alignment.</p>
     </>}
     {tab==='Visuals'&&<>
       {talking&&<TalkVisuals score={s} change={change}/>}

@@ -12,7 +12,7 @@ export const entries=[
   // Shape properties (Edit shapes on, in the editor): the layer picked in Layers.
   ...tools('Design','Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Shape instrument|Semitones|Level %'),
   ...tools('Library','Saved scenes|Rename|Delete'),
-  ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Points per turn|Rotate points|Trigger points|Point motion|View triggers|Bell angle|Bow angle|Gate tilt|Wavefront|Terraces|Breath|Figure ratio|Slope|Voices per fraction|Method|Ring together|Master tempo|Cycle length|Duration in seconds|Start|Jump to together|Jump to apart|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos|Harmony','Individual voices'),
+  ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Points per turn|Rotate points|Trigger points|Point motion|View triggers|Bell angle|Bow angle|Gate tilt|Wavefront|Terraces|Breath|Figure ratio|Slope|Voices per fraction|Method|Ring together|Master tempo|Cycle length|Duration in seconds|Start|Jump to together|Jump to apart|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos','Individual voices'),
   ...tools('Rhythm','Unfold|Unfold length|Begins with'),
   ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Copies part|Laps apart|Laps to reunion|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift|Points per lap|Rotate lap points','Repeating groups'),
   ...tools('Parts','Part instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
@@ -21,7 +21,7 @@ export const entries=[
   ...tools('Parts','Group part|Auto spread','Repeating groups'),
   ...tools('Music','Jump to|Instrument|Listen to sounds|Sounds overview|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Pad instrument|Bass octave|Bass tuning|Chord swell|Swell fade|Transpose|Tuning|Key|Base octave|Octave range|Scale|Blend|Attack|Release'),
   ...tools('Music','Harmony walk|Walk|Add colour|Walk length|New walk|Apply walk'),
-  ...tools('Music','Same sound for the whole group|Melodic motion|Melody shape|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
+  ...tools('Music','Same sound for the whole group|Melodic motion|Melody shape|Harmony|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Echo time|Wet filter|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume|Sound delay'),
   // MIDI (Mix → MIDI): a keyboard or controller in, notes out to a DAW. All but Connect MIDI and DAW setup show once connected.
@@ -188,6 +188,7 @@ export const aliases:Record<string,string>={
   'Copies share rings':'symmetry symmetric even arms equal radius same lanes rods strings copied groups lopsided staircase rotations line up',
   'Seed spirals':'sunflower seeds spiral arms parastichy fibonacci glow light pulse wave ring dim fade newest growth front alive',
   'Pitch layout':'low notes inside high notes outside order lanes pitch position inner outer pendulum length left right speed order fastest slowest rod order rods wave descending high in the middle centre',
+  Harmony:'thirds stacked in scale out of scale consonant dissonant rhythm',
   'Melody shape':'scale steps chord arpeggio pentatonic ordered notes logical order distinct pitches jumping random',
   'Bass currents':'background animation','Air':'noise texture',
   'Scene panel':'hide show collapse expand left sidebar side panel rail composition library shapes palette wider stage more room bigger swipe sheet',
@@ -342,6 +343,7 @@ export const prerequisites:Record<string,[string,string]>={
   // A pattern shape picked in Layers has no melody of its own: Whole scene edits the scene's.
   'Melodic motion':['Whole scene','This shape is a pattern, so it has no melodic motion. Whole scene edits the scene’s.'],
   'Melody shape':['Whole scene','This shape is a pattern, so it has no melody shape. Whole scene edits the scene’s.'],
+  'Harmony':['Whole scene','This shape is a pattern, so its phrases set its notes. Whole scene edits the scene’s Harmony.'],
   'Shape level':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
   'Shape pan':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
   'Effects send':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],

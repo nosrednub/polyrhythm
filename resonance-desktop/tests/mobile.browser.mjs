@@ -163,7 +163,7 @@ test(device+': every editor and the desktop control inventory are reachable by t
     await audit(page,device+' '+tab)
   }
   await tools('Feel',feel)
-  await tools('Rhythm',['Turns pattern','Orbital voices','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
+  await tools('Rhythm',['Turns pattern','Orbital voices','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos'])
   await tools('Music',[...instruments,'Melodic motion','Melody shape','Change chord'])
   await tools('Mix',mix)
   await tools('Visuals',[...visual,'View','Orbit flattening'])
