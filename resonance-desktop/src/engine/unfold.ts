@@ -1,6 +1,7 @@
 import {note,audible,chordWindow,chordLength,laneGroup,playbackBpm,timeLabel,type Score} from './score.ts'
-import {cycleBeats,turns,rate,freeRunning,startBeat} from './rhythm.ts'
+import {cycleBeats,turns,rate,freeRunning,startBeat,alignClock} from './rhythm.ts'
 import {groupAudible} from './ensemble.ts'
+import {artLayers,artClock,soloShapes,type ArtLayer} from './art.ts'
 
 // Unfold (Rhythm, Score.unfold): a scene that grows and thins out. It begins with its lowest parts,
 // the others join at moments the scene already has, all play, then they leave in reverse and it
@@ -10,11 +11,16 @@ import {groupAudible} from './ensemble.ts'
 // - It only ever quietens: crossings() drops the strikes of a part that is not playing, note()
 //   scales the others by a level of at most 1, and the sustained bass and pad follow (sustain()).
 //   Turns, chords, voice count, notes and alignments are untouched.
-// - Individual voices and repeating groups in a scene of one shape. Elsewhere it waits, unused: a
-//   Conversation, a Harmonograph and a piece have phrases of their own, and shapes their own clocks.
+// - Individual voices and repeating groups. A Conversation, a Harmonograph and a piece have phrases of
+//   their own, and leave it unused.
+// - Several shapes share one journey once Score.unfoldStack is set; a scene from before it plays whole.
+//   One plan is made on the main clock, and artClock() hands each shape its own part of it, on that
+//   shape's clock, so strikes, notes and drawing read it as they do in a scene of one shape.
 export const unfoldShapes=['Grow','Grow and settle','One by one'] as const
 export const unfoldLengths=[1,2,3,4,6,8,12,16] as const
 export const unfoldStarts=['A few','A third','Half'] as const
+// In turn: each shape's parts after the shape before it. Together: every shape grows at once.
+export const unfoldOrders=['In turn','Together'] as const
 // begins: how much plays from the first beat and is left at the end. Absent: A few, the three lowest voices or two groups.
 export interface Unfold {shape:typeof unfoldShapes[number];cycles:number;begins?:typeof unfoldStarts[number]}
 // Shares of the journey: the last part has joined by `full`, the first leaves from `thin`.
@@ -24,9 +30,14 @@ const joinLevel=.5,aloneLevel=.9,aloneBed=.7
 const near=1e-6
 // units: the parts (voices, or groups) in the order they join, the first always playing. enter and
 // leave are beats into the journey, by unit; of gives a part's unit (none: silent); fade is beats, by part; size: notes a group.
-export interface UnfoldPlan {origin:number;length:number;units:number[][];enter:number[];leave:number[];of:number[];fade:number[];size:number}
+export interface UnfoldPlan {origin:number;length:number;units:number[][];enter:number[];leave:number[];of:number[];fade:number[];size:number;shapes?:Map<number,Unfold>}
 
-export function unfolds(s:Score){return !!s.unfold&&!s.conversation&&!s.harmonograph&&!s.piece&&(s.stack?.length??0)<2}
+export function unfolds(s:Score){return !!s.unfold&&!s.conversation&&!s.harmonograph&&!s.piece&&(!several(s)||!!s.unfoldStack)}
+export const several=(s:Score)=>(s.stack?.length??0)>1
+// A new list of shapes. A scene that unfolds goes on doing so when it gets its second shape.
+export function withStack(s:Score,stack:ArtLayer[]):Score{
+  return {...s,stack,...stack.length>1&&!several(s)&&!s.unfoldStack&&unfolds(s)?{unfoldStack:'In turn' as const}:{}}
+}
 
 function split<T>(list:T[],parts:number){return Array.from({length:parts},(_,k)=>list.slice(Math.round(k*list.length/parts),Math.round((k+1)*list.length/parts))).filter(x=>x.length)}
 // How many of n parts begin: `few`, or a share of them rounded up. At least one is left to join.
@@ -87,13 +98,37 @@ function moments(s:Score,origin:number,B:number,cycles:number){
   return out
 }
 function common(a:number,b:number):number{return b?common(b,a%b):a}
+// One round of the journey, in beats. Several shapes: from one full alignment to the next, in whole
+// cycles of the main shape, or that cycle alone when they meet more than eight minutes apart, or never.
+export function unfoldRound(s:Score){
+  const C=cycleBeats(s),clock=several(s)?alignClock(s,0):undefined
+  if(clock?.exact&&clock.all)for(let k=1;k<=8;k++){
+    const m=k*clock.period/C
+    if(m*C*60/playbackBpm(s)>480+1e-6)break
+    if(Math.abs(m-Math.round(m))<1e-6)return Math.round(m)*C
+  }
+  return C
+}
+// The parts of several shapes in one order. A part's number holds its shape's place in the list.
+const shapeStride=1000
+function mergeUnits(lists:number[][][],order:Score['unfoldStack']){
+  const all=lists.map((units,n)=>units.map(list=>list.map(i=>n*shapeStride+i)))
+  if(order==='In turn')return all.flat()
+  const K=Math.max(...all.map(u=>u.length-1)),out:number[][]=Array.from({length:K+1},()=>[])
+  for(const units of all)units.forEach((list,u)=>out[u&&Math.round(u*K/(units.length-1))].push(...list))
+  return out
+}
 function planOf(s:Score):UnfoldPlan|null{
-  const {shape,cycles}=s.unfold!,B=cycleBeats(s),J=B*cycles,single=shape==='One by one',p=s.ensemble
-  const units=p?groupUnits(s,single):voiceUnits(s,single),K=units.length-1
+  const {shape,cycles}=s.unfold!,C=cycleBeats(s),B=unfoldRound(s),J=B*cycles,single=shape==='One by one'
+  const solos=several(s)?soloShapes(s):undefined
+  const shapes=several(s)?artLayers(s).filter(a=>!a.mute&&a.level&&(!solos||solos.has(a.id))).map(a=>({id:a.id,...artClock(s,a)})):[{id:0,score:s,ratio:1}]
+  const lists=shapes.map(({score})=>{const v={...score,unfold:s.unfold};return (v.ensemble?groupUnits(v,single):voiceUnits(v,single)).filter(u=>u.length)})
+  const units=several(s)?mergeUnits(lists,s.unfoldStack).filter(u=>u.length):lists[0],K=units.length-1
   if(K<1)return null
   // Start (Together, Apart) begins mid-cycle: the first parts play alone up to the next return, where the journey begins.
-  const epoch=(s.epoch??0)*B,origin=epoch+(s.start?Math.max(0,Math.ceil((startBeat(s)-epoch)/B-1e-9)):0)*B
-  const {full,thin}=unfoldArcs[shape],middle=(full+thin)/2*J,all=moments(s,origin,B,cycles)
+  const epoch=B===C?(s.epoch??0)*C:-alignClock(s,0).lap,begins=s.start?startBeat(s):0
+  const origin=epoch+(s.start||B!==C?Math.max(0,Math.ceil((begins-epoch)/B-1e-9)):0)*B
+  const {full,thin}=unfoldArcs[shape],middle=(full+thin)/2*J,all=moments(s,origin,C,Math.round(J/C))
   // The moment nearest a target, a stronger one a little further off first, always after the last taken.
   const pick=(target:number,gap:number,after:number,until:number)=>{
     let best:typeof all[number]|undefined,least=Infinity
@@ -107,24 +142,42 @@ function planOf(s:Score):UnfoldPlan|null{
   const enter=[0],leave=[J]
   for(let u=1,last=0;u<=K;u++)last=enter[u]=pick(full*J*u/K,full*J/K,last,middle)?.x??last
   for(let u=K,last=middle;u;u--)last=leave[u]=pick(J-(1-thin)*J*u/K,(1-thin)*J/K,last,J-2*near)?.x??last
-  const of:number[]=[]
-  units.forEach((list,u)=>{for(const i of list)of[i]=u})
-  // A part rises over its first three turns, or a twelfth of the journey if that is sooner.
-  const fade=of.map((u,i)=>Math.min(p?3*B:3/rate(s,i),J/12,(leave[u]-enter[u])/2))
-  return {origin,length:J,units,enter,leave,of,fade,size:p?p.notes*p.copies:1}
+  // Each shape's part of the plan, on its own clock. A silent main shape has no parts, only the bed.
+  const plan=(n:number):UnfoldPlan=>{
+    const {score,ratio:r}=shapes[n]??{score:s,ratio:1},p=score.ensemble,of:number[]=[]
+    units.forEach((list,u)=>{for(const i of list)if(Math.floor(i/shapeStride)===n)of[i%shapeStride]=u})
+    // A part rises over its first three turns, or a twelfth of the journey if that is sooner.
+    const fade=of.map((u,i)=>Math.min(p?3*cycleBeats(score):3/rate(score,i),J*r/12,(leave[u]-enter[u])*r/2))
+    return {origin:origin*r,length:J*r,units,enter:enter.map(x=>x*r),leave:leave.map(x=>x*r),of,fade,size:p?p.notes*p.copies:1}
+  }
+  const main=plan(shapes.findIndex(a=>!a.id))
+  if(several(s))main.shapes=new Map(shapes.flatMap(({id},n)=>{
+    if(!id)return []
+    const own={...s.unfold!}
+    unfoldGiven.set(own,plan(n))
+    return [[id,own] as const]
+  }))
+  return main
 }
+// What a shape's score carries in place of the scene's Unfold (artClock): its own part of the plan. Never saved.
+const unfoldGiven=new WeakMap<Unfold,UnfoldPlan>()
+export function shapeUnfold(s:Score,id:number){return s.unfold&&s.unfoldStack?unfoldPlan(s)?.shapes?.get(id):undefined}
 // Read for every strike and every frame: kept by score, and by what it reads where copies of a
 // scene that differ elsewhere (a view asking for a voice's plain pitch) share one Unfold.
 const unfoldMemo=new WeakMap<Score,UnfoldPlan|null>()
 const unfoldShared=new WeakMap<Unfold,{key:string;parts:unknown[];plan:UnfoldPlan|null}>()
 export function unfoldPlan(s:Score):UnfoldPlan|null{
   if(!s.unfold)return null
+  const given=unfoldGiven.get(s.unfold)
+  if(given)return given
   const memo=unfoldMemo.get(s)
   if(memo!==undefined)return memo
   let plan:UnfoldPlan|null=null
   if(unfolds(s)){
-    const parts=[s.layers,s.ensemble,s.progression,s.voicings,s.ladderGroups,s.targets,s.markers,s.figure]
-    const key=[s.count,s.seconds,s.cycle,s.bpm,s.baseRPM,s.epoch,s.settle,s.start,s.chordSpan,s.chordRuns,s.trigger,s.view,s.grid,s.swing,s.ladder,s.cleanLadder,s.sweepOrder,s.melodyShape,s.harmony,s.scale,s.root,s.octave,s.seed].join()
+    // Planning reads the shapes' clocks (artClock), which ask for this plan: none yet.
+    unfoldMemo.set(s,null)
+    const parts=[s.layers,s.ensemble,s.progression,s.voicings,s.ladderGroups,s.targets,s.markers,s.figure,s.stack]
+    const key=[s.count,s.seconds,s.cycle,s.bpm,s.baseRPM,s.epoch,s.settle,s.start,s.chordSpan,s.chordRuns,s.trigger,s.view,s.grid,s.swing,s.ladder,s.cleanLadder,s.sweepOrder,s.melodyShape,s.harmony,s.scale,s.root,s.octave,s.seed,s.slowdown,s.unfoldStack].join()
     const held=unfoldShared.get(s.unfold)
     if(held?.key===key&&held.parts.every((v,j)=>v===parts[j]))plan=held.plan
     else unfoldShared.set(s.unfold,{key,parts,plan:plan=planOf(s)})
@@ -184,7 +237,7 @@ export function unfoldMarks(s:Score,from:number,to:number):UnfoldMark[]{
   })
   return out.sort((a,b)=>a.beat-b.beat)
 }
-export const partsNamed=(s:Score,n:number)=>n+(s.ensemble?' group':' voice')+(n===1?'':'s')
+export const partsNamed=(s:Score,n:number)=>n+(several(s)?' part':s.ensemble?' group':' voice')+(n===1?'':'s')
 export function unfoldMarkText(s:Score,m:UnfoldMark){return partsNamed(s,m.parts)+(m.joins?m.parts===1?' joins':' join':m.parts===1?' leaves':' leave')}
 // What comes next, in words, for the line under the timeline.
 export function unfoldNext(s:Score,b:number){

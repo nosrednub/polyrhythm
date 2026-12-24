@@ -40,7 +40,7 @@ From the user's big review (they use the app through the day as a calming measur
 - **Per-layer Visuals:** a shape can keep its own palette, trail, bloom and other look settings (`shareScene`, `shapeKeys` in `src/engine/art.ts`), and Sound designer offers "Use as instrument" for the picked shape.
 - **Billiards** (`src/visualizers/billiards.ts`, [docs/compositions/billiards.md](compositions/billiards.md)): View rhythm Slope (`figure.slope`); scenes Corner to Corner and Carom.
 - **Farey** (`src/visualizers/farey.ts`, [docs/compositions/farey.md](compositions/farey.md)): a circle for each strike fraction of the cycle; View rhythm Voices per fraction (`figure.share`); scene Mediant.
-- **Unfold** (`src/engine/unfold.ts`, `src/components/Unfold.tsx`, Rhythm → Over time): the first slice of ROADMAP M5. Parts join on the scene's own moments, then leave in reverse, over whole cycles; scene Daybreak. Strike levels go through `note()` and `crossings()`, drawing through `seen()` and `between()`: a new view should use those two for brightness, not `audible()`.
+- **Unfold** (`src/engine/unfold.ts`, `src/components/Unfold.tsx`, Rhythm → Over time): the first slice of ROADMAP M5. Parts join on the scene's own moments, then leave in reverse, over whole cycles; scene Daybreak. Several shapes share one plan on the main clock (`unfoldStack`); `artClock()` gives each shape its part of it, so nothing else needs to know. Strike levels go through `note()` and `crossings()`, drawing through `seen()` and `between()`: a new view should use those two for brightness, not `audible()`.
 - **Ringing** (`src/visualizers/ringing.ts`, [docs/compositions/ringing.md](compositions/ringing.md)): change ringing as a closed braid; View rhythm Method (`figure.method`: Plain hunt, Plain Bob) and Ring together; scene Evensong. Rounds climb from low to high (ringers descend), and Partial alignment counts leads rather than rows.
 - **Every sound in this scene** has a section per shape, the picked one open, and S on each row (the solo of Parts and Layers). The countdowns have a ? that works by tap and keyboard.
 - **Pieces:** a Wheel tile in New scene (`src/engine/pieceScene.ts`), and the Plate and Seeds piece views. Orrery was left out on purpose.
@@ -95,7 +95,7 @@ From the user's big review (they use the app through the day as a calming measur
   - Density in Conversation and Harmonograph;
   - a soloed Conversation, Harmonograph or piece part rests the other shapes, as voice and group solos did (`soloShapes`);
   - Ringing: rounds climb from low to high, Partial alignment counts leads, Ring together changes speeds, and Plain Bob on many voices can take hours to come round;
-  - Unfold: its names and three shapes, start levels (half, 30 %, bed 25 %), groups joining farthest round the lap first, hidden for stacked shapes and phrased arrangements, Partial alignment counting voices that are away;
+  - Unfold: its names and three shapes, start levels (half, 30 %, bed 25 %), groups joining farthest round the lap first, hidden for phrased arrangements, In turn as the first choice for several shapes, eight minutes as the longest round, Partial alignment counting voices that are away;
   - takes and held-chord names use the keys as pressed, whatever Transpose says.
 - **Panels:** the user approved one home for each control (2026-12-23). Built: steps 1–4, 6–9 and 11–13 of [docs/plans/panels.md](plans/panels.md), the key popover, the voice's note, Open a scene and Save this scene. Steps 10 and 14–17 and question 9 still wait for a yes. Left over: phone Rhythm for Individual voices is 8 screens, Pieces' Rhythm and MIDI are not folded, and the README pictures of the scene panel are old.
 - **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant, Evensong, Daybreak, the Grand Piano, the chord swells, the chorus scenes, the fuller openings, or Shuffle v8 and Random v2. They are only measured.
@@ -122,7 +122,7 @@ From the user's big review (they use the app through the day as a calming measur
 5. **Creative:**
    - more views whose math makes their own rhythm;
    - more composed pieces ([docs/compositions/](compositions/));
-   - more of the arrangement timeline (ROADMAP M5): Unfold for stacked shapes, and whether Partial alignment should skip voices that are not playing yet.
+   - more of the arrangement timeline (ROADMAP M5), and whether Partial alignment should skip voices that are not playing yet.
 6. **Phone frame cost** of Venus Rose (10–12 ms median: what remains is the Echo backdrop's copy of the figure; a path with thousands of crossings must stay at one device pixel wide or less, or it is very slow to stroke), of dense Harmonographs with Symmetry, of Farey with many voices, of Ringing with 60 or more, and of Unfold (unmeasured).
 7. **README screenshots** are older than the fuller scenes, and none shows Three Choirs.
 8. **Accessibility and contrast pass,** plus phone polish.

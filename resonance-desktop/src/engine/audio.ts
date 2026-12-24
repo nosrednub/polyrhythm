@@ -1458,7 +1458,7 @@ const warmSeconds=30,warmLead=10,warmLimit=4000
 const startNotes=12,startHold=700
 // Edits that change which rendered notes sound (sounds, voices, pitch) without always rescheduling.
 const warmKeys=['sound','transpose','octaveRange','padSound','bassSound','overlay','blend','resonance','layers','ensemble','stack','count','octave','root','scale','mode','harmony','chaos',
-  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','piece','unfold','userSounds'] as const
+  'melodyShape','seed','ladder','sweepOrder','progression','voicings','bassOffset','bassVoiceOctave','scaleFollowsChord','conversation','harmonograph','piece','unfold','unfoldStack','userSounds'] as const
 // How far ahead strikes are handed to the audio clock on a phone, so a busy moment there (a new scene,
 // a slow frame) makes no note late. Edits still take effect at once: retime cancels what has not started.
 const phoneAhead=.3
@@ -1674,7 +1674,7 @@ export class Player {
     else if(old.conversation!==s.conversation||old.harmonograph!==s.harmonograph||old.piece!==s.piece||old.voicings!==s.voicings||old.bassOffset!==s.bassOffset||ensembleAudioChanged(old.ensemble,s.ensemble)||old.slowdown!==s.slowdown||old.bassSound!==s.bassSound||old.padSound!==s.padSound||old.transpose!==s.transpose||old.tuning!==s.tuning||old.chordSwell!==s.chordSwell||old.swellFade!==s.swellFade||old.bassOctave!==s.bassOctave||old.targets!==s.targets||old.progression!==s.progression||old.chordSpan!==s.chordSpan||old.chordRuns!==s.chordRuns||
       (!!s.progression&&(old.root!==s.root||old.scale!==s.scale))||cycleBeats(old)!==cycleBeats(s)||old.bpm!==s.bpm||old.count!==s.count||
       old.trigger!==s.trigger||old.markers!==s.markers||old.sweep!==s.sweep||old.figure!==s.figure||
-      (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.unfold!==s.unfold||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
+      (old.view!==s.view&&(s.trigger==='Geometry'||s.trigger==='View'||retraces(old)||retraces(s)))||(s.trigger==='View'&&old.ladderGroups!==s.ladderGroups)||old.grid!==s.grid||old.settle!==s.settle||old.unfold!==s.unfold||old.unfoldStack!==s.unfoldStack||old.baseRPM!==s.baseRPM||old.swing!==s.swing||
       (old.layers!==s.layers&&old.layers.some((l,i)=>i<s.count&&voiceChanged(l,s.layers[i]))))
       this.retime(s.ensemble?.clock==='Timer'&&old.ensemble?.clock==='Timer'?b:b*lapBeats(s)/lapBeats(old),elapsed,old)
   }
@@ -1685,7 +1685,7 @@ export class Player {
     const was=chordWindow(old,b),now=chordWindow(s,b)
     const keep=!!s.progression?.length&&!!old.progression?.length&&s.ensemble?.texture!=='Notes only'&&
       was.index===now.index&&was.start===now.start&&was.end===now.end&&playbackBpm(old)===playbackBpm(s)&&
-      ['progression','voicings','root','scale','octave','bassSound','padSound','transpose','tuning','chordSwell','swellFade','bassOctave','bassOffset','unfold'].every(k=>old[k as keyof Score]===s[k as keyof Score])&&
+      ['progression','voicings','root','scale','octave','bassSound','padSound','transpose','tuning','chordSwell','swellFade','bassOctave','bassOffset','unfold','unfoldStack'].every(k=>old[k as keyof Score]===s[k as keyof Score])&&
       old.ensemble?.texture===s.ensemble?.texture&&this.lastChord===was.index
     this.mixer.retime(keep)
     this.elapsedAnchor=elapsed

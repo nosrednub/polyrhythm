@@ -1,4 +1,5 @@
 import {effectiveSpeed,type Score} from './score.ts'
+import {shapeUnfold} from './unfold.ts'
 
 // The original score remains the conductor. Other layers own a snapshot
 // of the shape, voices and rhythm, never a nested document.
@@ -23,7 +24,7 @@ export function artLayers(s:Score){return s.stack??[artOrigin]}
 export function duplicateArt(s:Score,from:ArtLayer):ArtLayer{
   // A shape layer holds voices or a pattern: a Conversation or a Harmonograph copies as its voices,
   // the conversation or harmonograph kept. Solo and lock (Layers) stay with the original.
-  const {stack,conversation,harmonograph,piece,unfold:_unfold,...content}=from.content??s,{solo:_solo,lock:_lock,...layer}=from
+  const {stack,conversation,harmonograph,piece,unfold:_unfold,unfoldStack:_order,...content}=from.content??s,{solo:_solo,lock:_lock,...layer}=from
   if(conversation)content.savedConversation=conversation
   if(harmonograph)content.savedHarmonograph=harmonograph
   if(piece)content.savedPiece=piece
@@ -42,8 +43,8 @@ export function artTransform(layer:ArtLayer,j:number){
 }
 export function artClock(master:Score,layer:ArtLayer){
   if(!layer.content)return {score:master,ratio:1}
-  const source=layer.content
-  const score={...source,slowdown:1/(effectiveSpeed(master)*layer.rate),
+  const source=layer.content,unfold=shapeUnfold(master,layer.id)
+  const score:Score={...source,...unfold?{unfold}:{},slowdown:1/(effectiveSpeed(master)*layer.rate),
     scale:master.scale,root:master.root,octave:master.octave,progression:master.progression,
     duckDepth:master.duckDepth,duckRecovery:master.duckRecovery,
     notesLevel:master.notesLevel,resonance:master.resonance}

@@ -175,6 +175,8 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Unfold (Rhythm, unfold.ts): the scene begins with a few parts, the others join, then leave again,
   // over whole cycles. Absent: every part plays throughout.
   unfold?:Unfold
+  // How the parts of several shapes join. Absent: Unfold waits in a scene of several shapes, which plays whole.
+  unfoldStack?:'In turn'|'Together'
   levels?:Level[]
   // Copies share rings (Visuals): voice groups that are copies draw on one
   // block of lanes (ringSlots in lanes.ts). Drawing only; absent draws as before.

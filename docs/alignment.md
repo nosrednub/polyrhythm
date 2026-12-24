@@ -29,7 +29,7 @@ So yes: it is the time until every voice is back at its starting point. Some thi
 
 **Partial alignment** counts down to the next time two or more voices strike together, and the line under it names them: "voices 2 & 5", or "6 voices meet". None means no partial meeting before the next full alignment. A dash means it can't be worked out: some voices run free, or quantize, swing or humanize move the strikes.
 
-**Unfold** (Rhythm) does not change any of this. Its length is a whole number of cycles, so each journey begins and ends on a full alignment, and a journey of four cycles passes three more on the way. The countdowns and light ticks count every voice as it turns, playing or not. Dots on the timeline mark where voices join (above the line) and leave (below it).
+**Unfold** (Rhythm) does not change any of this. Its length is a whole number of cycles, so each journey begins and ends on a full alignment, and a journey of four cycles passes three more on the way. With several shapes a round is one full alignment of them all, or one cycle of the main shape when they meet more than eight minutes apart. The countdowns and light ticks count every voice as it turns, playing or not. Dots on the timeline mark where voices join (above the line) and leave (below it).
 
 ## Is it correct? What was checked
 

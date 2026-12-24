@@ -8,7 +8,7 @@ import {calm} from './calm.ts'
 import {note,chordAt,chordWindow,chordLength,playbackBpm,scales,expandScore,lowIntervalLimits,laneGroup,ladderLane,harmonyBeat,chordMode,type Score} from './score.ts'
 import {shapeGroup} from './shape.ts'
 import {crossings,cycleBeats} from './rhythm.ts'
-import {unfolds} from './unfold.ts'
+import {unfolds,unfoldRound} from './unfold.ts'
 import {population} from './ensemble.ts'
 import {artClock,artLayers} from './art.ts'
 import {laneOrder,basePitch} from '../visualizers/lanes.ts'
@@ -56,7 +56,7 @@ function penLaneList(s:Score){
 }
 export function windowBeats(s:Score,w:Window={}){
   const cycle=cycleBeats(s)*secondsPerBeat(s)
-  const wanted=w.seconds??(w.cycles??(unfolds(s)?s.unfold!.cycles:1))*cycle
+  const wanted=w.seconds??(w.cycles===undefined&&unfolds(s)?s.unfold!.cycles*unfoldRound(s)*secondsPerBeat(s):(w.cycles??1)*cycle)
   return Math.min(wanted,w.maxSeconds??maxWindowSeconds)/secondsPerBeat(s)
 }
 function hasBed(s:Score){return !!s.progression?.length&&s.ensemble?.texture!=='Notes only'}

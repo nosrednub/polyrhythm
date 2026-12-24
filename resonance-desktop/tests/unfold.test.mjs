@@ -2,13 +2,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {presets,note,playbackBpm,chordWindow} from '../src/engine/score.ts'
-import {crossings,cycleBeats,turns,returnBeats,strikeRate} from '../src/engine/rhythm.ts'
-import {unfoldPlan,unfoldLevel,unfoldBed,unfoldBends,unfoldMarks,unfoldNext,unfoldShapes,unfoldStarts,unfolds,seen} from '../src/engine/unfold.ts'
-import {artOrigin,duplicateArt} from '../src/engine/art.ts'
+import {alignClock,crossings,cycleBeats,turns,returnBeats,strikeRate} from '../src/engine/rhythm.ts'
+import {unfoldRound,withStack,unfoldPlan,unfoldLevel,unfoldBed,unfoldBends,unfoldMarks,unfoldNext,unfoldShapes,unfoldStarts,unfolds,seen} from '../src/engine/unfold.ts'
+import {artOrigin,duplicateArt,artClock,artLayers} from '../src/engine/art.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {packScene,unpackScene} from '../src/engine/sceneLink.ts'
 import {analyze} from '../src/engine/musicality.ts'
 import {Mixer} from '../src/engine/audio.ts'
+import {recallDiscovery} from '../src/engine/discovery.ts'
 
 const named=n=>presets.find(p=>p.name===n),daybreak=named('Daybreak')
 const plain=s=>({...s,unfold:undefined}),fold=(s,shape='Grow',cycles=2)=>({...s,unfold:{shape,cycles}})
@@ -173,4 +174,82 @@ test('Daybreak: bass, piano and harp first, then a group with each new chord in 
   assert.ok(heard(4*b).length>1.3*heard(0).length)
   const end=crossings(daybreak,p.leave[1]+1,p.length-1e-6)
   assert.ok(end.length&&end.every(h=>h.i<9&&note(daybreak,h.i,h.k,h.beat).velocity<.99*note(plain(daybreak),h.i,h.k,h.beat).velocity))
+})
+
+// Shuffled scenes of several shapes (Discovery v8): waves over orbits, a halo and rounds in groups, canon with an answer.
+const shaped=[4,5,9,11,12,14,15,16].map(n=>recallDiscovery(n,55,8))
+const join=(s,order='In turn',shape='Grow',cycles=2)=>({...s,unfold:{shape,cycles},unfoldStack:order})
+// Every strike of every sounding shape, on the main clock.
+const heardIn=(s,from,to)=>artLayers(s).filter(a=>!a.mute&&a.level).flatMap(a=>{
+  const {score,ratio}=artClock(s,a)
+  return crossings(score,from*ratio,to*ratio).map(h=>({key:a.id+'|'+h.i+'|'+(h.beat/ratio).toFixed(5),id:a.id,i:h.i,beat:h.beat/ratio,velocity:note(score,h.i,h.k,h.beat/ratio,s).velocity,midi:note(score,h.i,h.k,h.beat/ratio,s).midi}))
+})
+
+test('Several shapes: parts of every shape share one journey, which only takes strikes away or softens them, every round alike',()=>{
+  for(const base of shaped)for(const order of ['In turn','Together'])for(const shape of ['Grow','One by one']){
+    const s=join(base,order,shape),p=unfoldPlan(s),where=base.name+' '+order+' '+shape
+    if(!p){assert.equal(order,'Together',where);continue}
+    assert.equal(p.length,2*unfoldRound(s),where)
+    const from=p.origin,to=from+p.length,all=new Map(heardIn(base,from,to-1e-3).map(h=>[h.key,h])),hits=heardIn(s,from,to-1e-3),K=p.units.length-1
+    assert.ok(hits.length&&hits.length<all.size,where)
+    for(const h of hits){
+      const full=all.get(h.key)
+      assert.ok(full&&h.midi===full.midi&&h.velocity>0&&h.velocity<=full.velocity+1e-12,where+' '+h.key)
+    }
+    // Full in the middle: every strike of the whole scene.
+    const mid=(p.enter[K]+p.leave[K])/2+from,span=Math.min(8,(p.leave[K]-p.enter[K])/4)
+    assert.equal(heardIn(s,mid-span,mid+span).length,heardIn(base,mid-span,mid+span).length,where)
+    // Counted by place in the round, not by a strike on its very edge.
+    const again=heardIn(s,from+.5+p.length,to-.5+p.length).length
+    assert.equal(again,heardIn(s,from+.5,to-.5).length,where+' comes round')
+    // The timeline names every part that joins.
+    assert.equal(unfoldMarks(s,from,to-1e-3).filter(m=>m.joins).reduce((n,m)=>n+m.parts,0),p.units.slice(1).flat().length,where)
+    assert.match(unfoldNext(s,from),/^\d+ parts? joins? in /,where)
+  }
+})
+
+test('Several shapes: In turn waits for the shape before, Together grows them all, and a silent shape takes no part',()=>{
+  const s=join(shaped[0]),first=(v,id)=>Math.min(...heardIn(v,0,unfoldPlan(v).length).filter(h=>h.id===id).map(h=>h.beat))
+  const p=unfoldPlan(s),other=s.stack[1].id,mainLast=Math.max(...p.of.map(u=>p.enter[u]))
+  assert.ok(first(s,other)>=mainLast-1e-6&&mainLast>0)
+  const both=join(shaped[0],'Together')
+  assert.ok(first(both,other)<first(s,other)/2)
+  assert.ok(unfoldPlan(both).units[0].some(n=>n>=1000)&&unfoldPlan(both).units[0].some(n=>n<1000))
+  // A shape that is away is drawn faint; one that is only seen, not heard, is drawn as ever.
+  const shapeAt=v=>artClock(v,v.stack[1]).score
+  assert.equal(seen(shapeAt(s),0,0),0)
+  const mute=(v,on)=>({...v,stack:v.stack.map((a,j)=>j===on?{...a,mute:true}:a)})
+  assert.ok(unfoldPlan(mute(s,1)).units.flat().every(n=>n<1000))
+  assert.equal(shapeAt(mute(s,1)).unfold,undefined)
+  // With the main shape silent the next one begins.
+  assert.ok(heardIn(mute(s,0),0,p.length/8).length)
+  // Two single phrases grow In turn only.
+  assert.ok(unfoldPlan(join(shaped[5])))
+})
+
+test('Several shapes: a round is a full alignment, unless the shapes meet too far apart',()=>{
+  // Rounds: the shapes meet every five laps of the main one.
+  const rounds=shaped[5]
+  assert.ok(near(unfoldRound(rounds),alignClock(rounds,0).period)&&near(unfoldRound(rounds)/cycleBeats(rounds),5))
+  const never={...rounds,stack:rounds.stack.map(a=>a.id?{...a,rate:.7071}:a)}
+  assert.equal(unfoldRound(never),cycleBeats(never))
+  assert.ok(unfoldPlan(join(never)))
+})
+
+test('Several shapes: scenes saved before play whole, a second shape keeps Unfold going, and nothing is stored in a shape',()=>{
+  const before=base=>heardIn(base,0,40).map(h=>h.key+h.velocity)
+  for(const base of shaped){
+    const s={...base,unfold:{shape:'Grow',cycles:2}}
+    assert.ok(!unfolds(s)&&unfoldPlan(s)===null)
+    assert.deepEqual(before(s),before(base),base.name)
+    const saved=validateScore(JSON.parse(JSON.stringify(join(base))))
+    assert.ok(saved.stack.every(a=>!a.content?.unfold))
+    assert.equal(unpackScene(packScene(saved),saved.volume).unfoldStack,'In turn')
+  }
+  for(const bad of ['Turn','',null,1])assert.throws(()=>validateScore({...structuredClone(daybreak),unfoldStack:bad}),String(bad))
+  const two=[artOrigin,duplicateArt(daybreak,artOrigin)],s=withStack(daybreak,two)
+  assert.ok(unfolds(s)&&s.unfoldStack==='In turn'&&!two[1].content.unfoldStack)
+  assert.equal(withStack(plain(daybreak),two).unfoldStack,undefined)
+  assert.equal(withStack({...daybreak,stack:two},[...two,{...two[1],id:2}]).unfoldStack,undefined,'an older scene stays whole')
+  assert.equal(duplicateArt(s,artOrigin).content.unfoldStack,undefined)
 })

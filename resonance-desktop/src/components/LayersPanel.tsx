@@ -1,4 +1,5 @@
 import {useRef,useState,type PointerEvent as ReactPointer} from 'react'
+import {withStack} from '../engine/unfold.ts'
 import {artClock,artLayers,duplicateArt,maxArtLayers,type ArtLayer} from '../engine/art.ts'
 import {palettes,type Score} from '../engine/score.ts'
 import {cycleBeats,lapBeats,phase} from '../engine/rhythm.ts'
@@ -30,7 +31,7 @@ export function LayersPanel({score,selected,editing,pick,commit,edit,draw,shuffl
     const a=stack.find(v=>v.id===id)!
     return a.content?{...score,stack:stack.map(v=>v.id===id?{...v,content:{...a.content!,...patch}}:v)}:{...score,...patch}
   }
-  const restack=(next:ArtLayer[],message:string)=>commit({...score,stack:next},message)
+  const restack=(next:ArtLayer[],message:string)=>commit(withStack(score,next),message)
   function move(a:ArtLayer,row:number,grip=true){
     const next=moveLayer(score,a.id,row)
     if(!next)return

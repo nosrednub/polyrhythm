@@ -829,6 +829,14 @@ Asked for by the user. [Notes](../docs/compositions/christmas.md).
 
 The user asked about Daybreak's many lines, saw a comparison and chose the clear version. Weave fade goes from Whole cycle to Rays only, and Backdrop from Chord light to Moon. Weave (Neighbours), Motion (Turn), notes, rhythm and sound are unchanged. A saved copy keeps the look it was saved with; Weave fade: Whole cycle with Backdrop: Chord light brings the old picture back.
 
+## Unfold for several shapes (2026-12-24)
+
+Asked for by the user.
+
+- **New optional field** `unfoldStack` (Shapes join: In turn or Together). Without it a scene of several shapes plays whole, as before, even with `unfold` stored, and the control reads Off. Older versions ignore the field and play the scene whole.
+- **Changed:** adding or duplicating a shape in a scene that unfolds sets In turn, so it goes on unfolding. It used to stop.
+- Scenes of one shape, their plans and every fixture are unchanged. Shuffle, Randomize and New scene never set it. A shape's stored content never holds `unfold` or `unfoldStack`.
+
 ## Headphones (2026-12-23)
 
 - **Asked for by the user:** a binaural option for headphones. It is a device setting like Sound delay, so scenes, links and backups do not carry it, and Off (the default) builds no audio nodes and sounds as before.

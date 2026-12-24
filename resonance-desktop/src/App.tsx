@@ -1,4 +1,5 @@
 import {ToolFinder} from './components/Finder.tsx'
+import {withStack} from './engine/unfold.ts'
 import {artLayers,shareScene,editShape,resetShape,shapeSetting,shapeApart,type ArtLayer} from './engine/art.ts'
 import {ShapePalette} from './components/ShapePalette.tsx'
 import {readScenes,writeScenes,uniqueScenes,sceneName,nameLimit,skippedScenes} from './engine/library.ts'
@@ -138,7 +139,7 @@ export default function App(){
   function update(stack:ArtLayer[]){
     const locked=lockedBy(artLayers(score),stack)
     if(locked){inform(lockedText(locked));return}
-    setScore({...score,stack})
+    setScore(withStack(score,stack))
   }
   function change(patch:Partial<Score>){
     if(layer.lock){inform(lockedText(layer));return}
@@ -148,6 +149,8 @@ export default function App(){
     // Start belongs to the transport, so the whole scene keeps it.
     for(const key of ['stars','currentPeriod','currentDepth','motion','backdrop','start'] as const)
       if(key in patch)(shared as Record<string,unknown>)[key]=patch[key]
+    // Unfold is the scene's alone: a shape never stores one.
+    if('unfold' in patch||'unfoldStack' in patch){setScore({...score,...patch});return}
     // A shared setting changed here (Harmony, Instrument) becomes the shape's own.
     setScore({...editShape(score,layer.id,patch),...shared})
   }
@@ -600,7 +603,7 @@ export default function App(){
     if(!kit)return later(loadShuffle,'addLayer')
     if(!kit.canAddLayer(score)){say('This scene already holds 12 shape layers.');return}
     const {scene}=kit.buildShuffle(kit.randomSeed(),score.volume,kit.layerRequest(score,settings(kit)))
-    const next=kit.addAsLayer(score,scene)
+    const next=withStack(score,kit.addAsLayer(score,scene).stack!)
     setScore(next)
     say('Added '+next.stack!.at(-1)!.title+' as shape layer '+next.stack!.length+' · in this scene’s key and chords. Undo removes it.')
   }
@@ -891,7 +894,7 @@ export default function App(){
       {layer.lock&&tab!=='Feel'&&(!globalTab||!!layer.content)&&<p className="lockedLayer">{layer.title} is locked, so its settings stay as they are. Unlock it in Layers to edit it. {layer.content?'Feel and scene-wide edits still reach what it does not keep as its own.':'Feel, Music and Mix still reach it.'}</p>}
       {step>=0&&<Guide kind={editorScore.piece?'piece':editorScore.conversation?'talk':editorScore.harmonograph?'pens':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>}
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareScene(from,patch))}/>}
-      <Controls key={layer.id} focus={groupFocus} shape={shape} main={layer.content?undefined:{level:layer.level,set:level=>setArt({level})}} named={namePart} tab={tab} setTab={editTab} score={editorScore} stacked={score.stack&&score.stack.length>1?layer.title:undefined} timing={action=>{
+      <Controls key={layer.id} focus={groupFocus} shape={shape} main={layer.content?undefined:{level:layer.level,set:level=>setArt({level})}} named={namePart} tab={tab} setTab={editTab} score={editorScore} scene={score} stacked={score.stack&&score.stack.length>1?layer.title:undefined} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.
         if(layer.lock){inform(lockedText(layer));return}
         const beat=player.beat()*active.bpm/score.bpm*layer.rate,grid=active.grid

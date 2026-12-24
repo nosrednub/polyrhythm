@@ -34,9 +34,9 @@ export type ShapeView={title:string;content:Score;art:ArtLayer;state:(key:ShapeO
 const octaveShifts=[-24,-12,0,12,24]
 // Reset melody to scene: these.
 const melodyKeys:ShapeOwnKey[]=['mode','melodyShape','attack','release','blend','harmony']
-export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,shape,main,named}:{
+export function Controls({score:s,scene=s,change,timing,jump,tab,setTab,stacked,focus,shape,main,named}:{
   // The picked layer's name, in a scene of several shapes.
-  stacked?:string;focus?:{group:number;n:number};tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;jump?:(to:typeof startChoices[number])=>void;change:(patch:Partial<Score>)=>void
+  stacked?:string;focus?:{group:number;n:number};tab:string;setTab:(t:string)=>void;score:Score;scene?:Score;timing:(action:'freeze'|'glide'|'align')=>void;jump?:(to:typeof startChoices[number])=>void;change:(patch:Partial<Score>)=>void
   // The main layer's own fader (Mix), when no other shape is picked.
   main?:{level:number;set:(level:number)=>void}
   shape?:ShapeView;named?:(part:string|undefined)=>void}){
@@ -148,8 +148,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       :at?'Together is '+clock(at)+' in: every voice in one line. '
       :'Together is the start of the cycle: every voice in one line. ')+
       'Apart is '+clock(plan.lead)+' before they '+meet+', when they are spread most evenly. Restart returns to your choice; only where playback starts changes.'
-  // Unfold (Unfold.tsx): a scene of one shape, voices or groups.
-  const unfolding=special||stacked||tab!=='Rhythm'?null:<><hr/><strong {...section('Over time')}>Over time</strong><UnfoldOptions score={s} change={change}/></>
+  // Unfold (Unfold.tsx): the whole scene's, whichever shape is picked; its main shape plays voices or groups.
+  const phrased=!!(scene.conversation||scene.harmonograph||scene.piece),unfolding=phrased||tab!=='Rhythm'?null:<><hr/><strong {...section('Over time')}>Over time</strong>{stacked&&<p>For the whole scene, every shape together.</p>}<UnfoldOptions score={scene} change={change}/></>
   // Copies share rings: drawing only, Individual voices.
   const view=s.view??'Orbits',copies=!grouped&&!special&&hasCopies(s)
   const ringsText=!copies?'No voice group here repeats another at a different angle, so each keeps its own rings.'
@@ -179,7 +179,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
   const jumps:Record<string,string[]>={
     Music:['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...pens?['Harmonograph sound']:[],...piecing?['Piece sound']:[],...bass||!grouped&&!special?['Bass & pad']:[],'Melody'],
     Mix:[...sh?['Shape mix']:[],'Balance','Room for notes','Effect levels','Space & depth','MIDI'],
-    Rhythm:talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:piecing?['The piece','Your recording','Variations']:grouped?['Strike points',...stacked?[]:['Over time']]:['Voices','Strike points','Cycle & tempo',...stacked?[]:['Over time'],'Variation'],
+    Rhythm:talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:piecing?['The piece','Your recording','Variations']:grouped?['Strike points',...phrased?[]:['Over time']]:['Voices','Strike points','Cycle & tempo',...phrased?[]:['Over time'],'Variation'],
     Parts:talking?['Conversation parts']:pens?['Pens']:piecing?['Piece parts']:grouped?[]:['Voice','Sound','Pitch','Timing','Steps'],
     Visuals:[...talking?['Conversation view']:pens?['Harmonograph view']:piecing?['Piece drawing']:[grouped?'Path & motion':'Views','Camera & depth'],'Movement','Color & light','Pitch & cues']}
   return <>
