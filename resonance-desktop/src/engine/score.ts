@@ -1021,9 +1021,9 @@ export function voicedPitch(octave:number,v:Voicing,n:number){
 // puts its beat a hair before it: within a millionth of a beat.
 export function harmonyBeat(s:Score,beat:number){return s.sweepOrder||s.chordRuns?beat+1e-6:beat}
 // Unfold's level scales the loudness of what plays. At 0 the part is away and never struck, so a
-// tap on it (Player.audition) sounds in full.
+// tap on it (Player.audition) sounds in full. A shape played in another scene's harmony is given that scene's beat.
 export function note(s:Score,i:number,k:number,beat=0,harmony:Score=s){
-  const hit=noteOf(s,i,k,beat,harmony),level=s.unfold?unfoldLevel(s,i,beat):1
+  const hit=noteOf(s,i,k,beat,harmony),level=s.unfold?unfoldLevel(s,i,beat,harmony!==s):1
   return level&&level<1?{...hit,velocity:hit.velocity*level}:hit
 }
 function noteOf(s:Score,i:number,k:number,beat:number,harmony:Score):{midi:number;velocity:number;gate:number;rogue:boolean;damp?:number;open?:boolean} {

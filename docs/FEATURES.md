@@ -924,6 +924,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: unfold.test.mjs :: Unfold on the timeline: its marks and what comes next, in words
 - test: unfold.test.mjs :: Several shapes: parts of every shape share one journey, which only takes strikes away or softens them, every round alike
 - test: unfold.test.mjs :: Several shapes: In turn waits for the shape before, Together grows them all, and a silent shape takes no part
+- test: unfold.test.mjs :: Several shapes: a shape on a clock of its own fades at its own strikes, and a seek plays what playing through does
 - test: unfold.test.mjs :: Several shapes: a round is a full alignment, unless the shapes meet too far apart
 - test: unfold.test.mjs :: Several shapes: scenes saved before play whole, a second shape keeps Unfold going, and nothing is stored in a shape
 - test: studio.browser.mjs :: Unfold with several shapes: Shapes join, the same journey whichever shape is picked, saved, undone and off again

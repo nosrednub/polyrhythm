@@ -2005,9 +2005,9 @@ function voicedPitch(octave       ,v        ,n       ){
 // puts its beat a hair before it: within a millionth of a beat.
 function harmonyBeat(s      ,beat       ){return s.sweepOrder||s.chordRuns?beat+1e-6:beat}
 // Unfold's level scales the loudness of what plays. At 0 the part is away and never struck, so a
-// tap on it (Player.audition) sounds in full.
+// tap on it (Player.audition) sounds in full. A shape played in another scene's harmony is given that scene's beat.
 function note(s      ,i       ,k       ,beat=0,harmony      =s){
-  const hit=noteOf(s,i,k,beat,harmony),level=s.unfold?unfoldLevel(s,i,beat):1
+  const hit=noteOf(s,i,k,beat,harmony),level=s.unfold?unfoldLevel(s,i,beat,harmony!==s):1
   return level&&level<1?{...hit,velocity:hit.velocity*level}:hit
 }
 function noteOf(s      ,i       ,k       ,beat       ,harmony      )                                                                                    {
@@ -7675,7 +7675,7 @@ const joinLevel=.5,aloneLevel=.9,aloneBed=.7
 const near=1e-6
 // units: the parts (voices, or groups) in the order they join, the first always playing. enter and
 // leave are beats into the journey, by unit; of gives a part's unit (none: silent); fade is beats, by part; size: notes a group.
-                                                                                                                                                                         
+                                                                                                                                                                                      
 
 function unfolds(s      ){return !!s.unfold&&!s.conversation&&!s.harmonograph&&!s.piece&&(!several(s)||!!s.unfoldStack)}
 const several=(s      )=>(s.stack?.length??0)>1
@@ -7793,7 +7793,7 @@ function planOf(s      )                {
     units.forEach((list,u)=>{for(const i of list)if(Math.floor(i/shapeStride)===n)of[i%shapeStride]=u})
     // A part rises over its first three turns, or a twelfth of the journey if that is sooner.
     const fade=of.map((u,i)=>Math.min(p?3*cycleBeats(score):3/rate(score,i),J*r/12,(leave[u]-enter[u])*r/2))
-    return {origin:origin*r,length:J*r,units,enter:enter.map(x=>x*r),leave:leave.map(x=>x*r),of,fade,size:p?p.notes*p.copies:1}
+    return {origin:origin*r,length:J*r,units,enter:enter.map(x=>x*r),leave:leave.map(x=>x*r),of,fade,size:p?p.notes*p.copies:1,ratio:r}
   }
   const main=plan(shapes.findIndex(a=>!a.id))
   if(several(s))main.shapes=new Map(shapes.flatMap(({id},n)=>{
@@ -7835,10 +7835,11 @@ const ramp=(u       )=>u<=0?0:u>=1?1:u
 // How much of the scene has joined: 0 at the ends of the journey, 1 while every part plays.
 function grown(p           ,x       ){const K=p.units.length-1;return Math.min(ramp(x/p.enter[K]),ramp((p.length-x)/(p.length-p.leave[K])))}
 // The level of strike i (a voice, or a note of a group) at a beat: 0 while its part is away.
-function unfoldLevel(s      ,i       ,b       ){
+// main: the beat is the scene's, not the shape's own.
+function unfoldLevel(s      ,i       ,b       ,main=false){
   const p=unfoldPlan(s)
   if(!p)return 1
-  const part=Math.floor(i/p.size),u=p.of[part],x=into(p,b)
+  const part=Math.floor(i/p.size),u=p.of[part],x=into(p,main?b*p.ratio:b)
   if(!u)return u===0?aloneLevel+(1-aloneLevel)*grown(p,x):1
   if(x<p.enter[u]-near||x>p.leave[u]+near)return 0
   return joinLevel+(1-joinLevel)*Math.min(ramp((x-p.enter[u])/p.fade[part]),ramp((p.leave[u]-x)/p.fade[part]))

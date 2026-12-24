@@ -253,3 +253,22 @@ test('Several shapes: scenes saved before play whole, a second shape keeps Unfol
   assert.equal(withStack({...daybreak,stack:two},[...two,{...two[1],id:2}]).unfoldStack,undefined,'an older scene stays whole')
   assert.equal(duplicateArt(s,artOrigin).content.unfoldStack,undefined)
 })
+
+test('Several shapes: a shape on a clock of its own fades at its own strikes, and a seek plays what playing through does',()=>{
+  for(const base of shaped.slice(0,4))for(const rate of [.5,1.5]){
+    const slow={...base,stack:base.stack.map(a=>a.id?{...a,rate}:a)},s=join(slow),p=unfoldPlan(s)
+    let faded=0
+    for(const [j,a] of s.stack.entries()){
+      const {score,ratio}=artClock(s,a),whole=artClock(slow,slow.stack[j]).score
+      if(a.id)assert.ok(near(ratio,rate),base.name+' '+ratio)
+      for(const h of crossings(score,p.origin*ratio,(p.origin+p.length)*ratio-1e-3)){
+        const level=unfoldLevel(score,h.i,h.beat),beat=h.beat/ratio,full=note(whole,h.i,h.k,beat,slow).velocity
+        assert.ok(near(note(score,h.i,h.k,beat,s).velocity,full*level),base.name+' '+rate+' '+h.i+' '+h.beat)
+        if(a.id&&level<1)faded++
+      }
+    }
+    assert.ok(faded,'some strikes of the shape are rising or falling')
+    const at=p.origin+p.length*.37,span=p.length*.1
+    assert.deepEqual(heardIn(s,at,at+span).map(h=>h.key),heardIn(s,p.origin,at+span).filter(h=>h.beat>=at-1e-9).map(h=>h.key))
+  }
+})
