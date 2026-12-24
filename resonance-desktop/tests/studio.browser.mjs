@@ -1359,11 +1359,11 @@ test('Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter 
   // A shape layer can be hidden and muted.
   await click('Edit shapes')
   await click('Duplicate shape')
-  await click('Hide shape')
-  await click('Mute shape')
+  await click('Hide Shape 2')
+  await click('Mute Shape 2')
   const layer=(await score()).stack.at(-1)
   assert.deepEqual([layer.hidden,layer.mute],[true,true])
-  assert.ok(await button('Show shape').isVisible()&&await button('Unmute shape').isVisible())
+  assert.ok(await button('Show Shape 2').isVisible()&&await button('Unmute Shape 2').isVisible())
   // ?debug shows the on-device readout.
   await page.goto(server.resolvedUrls.local[0]+'?debug')
   await page.getByLabel('Debug').filter({hasText:'ctx'}).waitFor()
@@ -4148,12 +4148,20 @@ test('Layers: voice and pattern groups open as rows that select, solo and mute a
   const {page,click,button,score,preset}=await studio(t)
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
   const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
-  // Sixfold has one layer: a single line, and its pattern groups behind one button.
+  // Sixfold has one layer: one row, with the eye, the speaker and the lock, and its pattern groups behind the arrow.
   assert.match(await page.locator('.layersTop').innerText(),/1 layer/)
-  assert.equal(await page.locator('.layerRows').count(),0)
+  assert.equal(await page.locator('.layerRows>li').count(),1)
+  assert.equal(await page.locator('.layerSolo').count(),0)
   const sixfold=await score()
-  await page.locator('.layersGroups').click()
-  const groups=page.locator('.layersPanel>.groupRows>li')
+  await click('Hide Main')
+  await stored(`${read}.stack[0].hidden===true&&!${read}.stack[0].mute`)
+  await click('Mute Main')
+  await stored(`${read}.stack[0].mute===true`)
+  await button('Undo').click();await button('Undo').click()
+  await stored(`!${read}.stack?.[0].hidden`)
+  assert.deepEqual(await score(),sixfold)
+  await button('Show groups of Main').click()
+  const groups=page.locator('.layerRows .groupRows>li')
   assert.equal(await groups.count(),sixfold.ensemble.groups)
   await button('Solo Group 2 in Main').click()
   await stored(`${read}.ensemble.soloGroup===1`)
@@ -4188,8 +4196,8 @@ test('Layers: voice and pattern groups open as rows that select, solo and mute a
   // A Conversation's parts are its groups: Ticks opens in Parts.
   await preset('Between the Words')
   // The main layer's rows stay open from Sixfold.
-  assert.equal(await page.locator('.layersGroups').getAttribute('aria-expanded'),'true')
-  const parts=await page.locator('.layersPanel>.groupRows .groupName').allInnerTexts()
+  assert.equal(await button('Hide groups of Main').getAttribute('aria-expanded'),'true')
+  const parts=await page.locator('.layerRows .groupRows .groupName').allInnerTexts()
   assert.deepEqual([parts[0],...parts.slice(-4)],['Voice','Ticks','Root','Bed','Bowl'])
   await button('Select Ticks in Main').click()
   assert.equal(await button('Parts').getAttribute('aria-pressed'),'true')
@@ -4236,16 +4244,16 @@ test('Edit shapes: 14184 picks Halo in Layers and edits only its properties on t
   await title('Main')
   await page.locator('[data-layer="1"] .layerName').click()
   await title('Halo')
-  // Hide and Mute, apart, in the properties.
-  await click('Hide shape')
+  // Hide and Mute, apart, in the row.
+  await click('Hide Halo')
   await stored(`${read}.stack[1].hidden===true&&!${read}.stack[1].mute`)
   // The row agrees: the eye is closed and the speaker still on.
   assert.deepEqual([await button('Show Halo').getAttribute('aria-pressed'),await button('Mute Halo').getAttribute('aria-pressed')],['true','false'])
-  await click('Show shape')
-  await click('Mute shape')
+  await click('Show Halo')
+  await click('Mute Halo')
   await stored(`${read}.stack[1].mute===true&&!${read}.stack[1].hidden`)
   assert.deepEqual([await button('Hide Halo').getAttribute('aria-pressed'),await button('Unmute Halo').getAttribute('aria-pressed')],['false','true'])
-  await click('Unmute shape')
+  await click('Unmute Halo')
   await stored(`!${read}.stack[1].mute`)
   // Send back and Bring forward, under the list.
   await click('Send back')
@@ -4398,8 +4406,8 @@ test('Harmonograph: its controls change the drawing and the strikes, and Find a 
   const h=await pen()
   assert.deepEqual([h.rig,h.fade,h.symmetry,h.width],[false,'Whole drawing',6,2])
   // The pens are child rows of the layer in Layers, with S and M.
-  await page.locator('.layersGroups').click()
-  const rows=await page.locator('.layersPanel>.groupRows .groupName').allInnerTexts()
+  await click('Show groups of Main')
+  const rows=await page.locator('.layerRows .groupRows .groupName').allInnerTexts()
   assert.deepEqual(rows,['Pen 1','Pen 2','Bed'])
   await button('Mute Pen 2 in Main').click()
   await stored(`${read}.parts[1].muted===true`)
@@ -5145,7 +5153,7 @@ test('Every sound in this scene: a row per group, part, pen and shape; one menu 
   assert.equal(await page.getByRole('combobox',{name:'Same sound for Arpeggio',exact:true}).inputValue(),'Mixed')
   await overview.locator('.soundGroup').nth(2).getByRole('button',{name:'All inherit',exact:true}).click()
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].layers.slice(4,13).every(l=>l.sound==='Inherit'))
-  // A second shape gets its own row (its Shape instrument).
+  // A second shape gets its own row (its Instrument).
   await page.getByRole('button',{name:'Duplicate shape',exact:true}).click()
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].stack?.length===2)
   const shape=(await score()).stack.find(a=>a.id)

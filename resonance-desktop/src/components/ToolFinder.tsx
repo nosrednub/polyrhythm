@@ -10,7 +10,7 @@ function tools(tab:string,names:string,family?:Family):Entry[]{
 export const entries=[
   ...tools('Feel','Richer|Simpler|Pace|Density|Feel depth|Space|Warmth|Drift|Mood'),
   // Shape properties (Edit shapes on, in the editor): the layer picked in Layers.
-  ...tools('Design','Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Shape instrument|Semitones|Level %'),
+  ...tools('Design','Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Semitones'),
   ...tools('Library','Saved scenes|Rename|Delete'),
   ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Points per turn|Rotate points|Trigger points|Point motion|View triggers|Bell angle|Bow angle|Gate tilt|Wavefront|Terraces|Breath|Figure ratio|Slope|Voices per fraction|Method|Ring together|Master tempo|Cycle length|Duration in seconds|Start|Jump to together|Jump to apart|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos','Individual voices'),
   ...tools('Rhythm','Unfold|Unfold length|Begins with'),
@@ -220,14 +220,14 @@ export const aliases:Record<string,string>={
   'Tuning':'432 440 444 528 hz hertz solfeggio healing frequency frequencies concert pitch a4 tune lower higher','Chord swell':'chord change bass hit deep boom bloom shimmer swell rise fade magical accent breathe',
   'Swell fade':'chord swell length long short decay fade time',
   'Pad instrument':'chord pad bed sound strings string section choir voices reed organ harmonium glass harmonica warm rendered sustain sustained held drone background chords',
-  'Bass instrument':'sustained bass bed drone organ drawbar pipe organ sustain held sub bowed strings low strings tone under chords','Scale':'mode major minor dorian key','Instrument':'sound timbre piano tone voice inherit change switch pick choose instruments organ drawbar drone sustain sustained held hold sub breath breathy bowed strings cello','Star field':'stars sky','Detail':'quality performance slow lag laggy stutter smooth battery fast lighter simpler less busy cluttered too much clutter seeds threads frame rate fps','Bloom':'glow light','Trail':'tails streaks fade',
+  'Bass instrument':'sustained bass bed drone organ drawbar pipe organ sustain held sub bowed strings low strings tone under chords','Scale':'mode major minor dorian key','Instrument':'shape instrument layer sound timbre piano tone voice inherit change switch pick choose instruments organ drawbar drone sustain sustained held hold sub breath breathy bowed strings cello','Star field':'stars sky','Detail':'quality performance slow lag laggy stutter smooth battery fast lighter simpler less busy cluttered too much clutter seeds threads frame rate fps','Bloom':'glow light','Trail':'tails streaks fade',
   'Discovery number':'shuffle seed recall',
   'Shape octave':'layer octave shape register higher lower up down transpose own sound per layer per shape',
   'Reset sound to scene':'inherit follow scene instrument layer shape revert override default own sound',
   'Reset melody to scene':'inherit follow scene envelope attack release motion layer shape revert override',
   'Editing':'what am i editing which layer shape selected current picked breadcrumb scope where am i',
   'Whole scene':'back to scene stop editing shape layer main everything all layers composition deselect',
-  'Shape level':'layer volume shape volume fader loudness quieter louder per layer',
+  'Shape level':'level % layer volume shape volume fader loudness quieter louder per layer',
   'Shape pan':'layer pan shape stereo left right balance place per layer',
   'Effects send':'reverb send wet dry echo amount layer shape per layer space distance',
   'Reset mix to scene':'inherit follow scene pan send layer shape revert override centre center',
@@ -331,9 +331,8 @@ export const prerequisites:Record<string,[string,string]>={
   'Camera tilt':['3D','Switch to 3D.'],'Camera turn':['3D','Switch to 3D.'],
   Sides:['Path','Choose Polygon, Star or Petals.'],'Laps apart':['Copies part','Choose how the copies part.'],'Laps to reunion':['Copies part','Choose how the copies part.'],Weave:['View','Choose Orrery.'],Grating:['View','Choose Moiré.'],'Line density':['View','Choose Moiré.'],'Weave fade':['View','Choose Orrery.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
   Mute:['Unmute','This part is already muted.'],
-  // Layers shows rows from two shape layers; with one it is a single line with Add layer.
-  'Layer visibility':['Layers panel','Add another layer first.'],'Solo layer':['Layers panel','Add another layer first.'],'Mute layer':['Layers panel','Add another layer first.'],
-  'Lock layer':['Layers panel','Add another layer first.'],'Layer order':['Layers panel','Add another layer first.'],
+  // With one shape layer its row has no solo and no order.
+  'Solo layer':['Layers panel','Add another layer first.'],'Layer order':['Layers panel','Add another layer first.'],
   'Layer groups':['Layers panel','Shown when a layer has voice groups, pattern groups, Conversation parts or Harmonograph pens.'],
   // A shape's own sound and mix show while a shape is picked in Layers; Editing's ? says so.
   'Shape octave':['Editing','Pick a shape in Layers first. Music then shows its own settings.'],
@@ -344,7 +343,6 @@ export const prerequisites:Record<string,[string,string]>={
   'Melodic motion':['Whole scene','This shape is a pattern, so it has no melodic motion. Whole scene edits the scene’s.'],
   'Melody shape':['Whole scene','This shape is a pattern, so it has no melody shape. Whole scene edits the scene’s.'],
   'Harmony':['Whole scene','This shape is a pattern, so its phrases set its notes. Whole scene edits the scene’s Harmony.'],
-  'Shape level':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
   'Shape pan':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
   'Effects send':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
   'Reset mix to scene':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],

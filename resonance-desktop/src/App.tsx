@@ -142,7 +142,7 @@ export default function App(){
   }
   function change(patch:Partial<Score>){
     if(layer.lock){inform(lockedText(layer));return}
-    // The main layer is the scene: its look (Visuals) and instrument (Shape instrument) reach the shapes that follow it.
+    // The main layer is the scene: its look (Visuals) reaches the shapes that follow it.
     if(!layer.content){setScore(shareScene(score,patch,shapeApart));return}
     const shared:Partial<Score>={}
     // Start belongs to the transport, so the whole scene keeps it.
@@ -151,15 +151,16 @@ export default function App(){
     // A shared setting changed here (Harmony, Instrument) becomes the shape's own.
     setScore({...editShape(score,layer.id,patch),...shared})
   }
+  const setArt=(patch:Partial<ArtLayer>)=>update(artLayers(score).map(v=>{
+    if(v.id!==layer.id)return v
+    const next={...v,...patch}
+    for(const k of ['pan','send'] as const)if(next[k]===undefined)delete next[k]
+    return next
+  }))
   // The picked shape's own sound, mix and look (Music, Mix, Visuals, and its marks elsewhere); the main layer is the scene.
   const shape:ShapeView|undefined=layer.content&&{title:layer.title,content:layer.content,art:layer,state:key=>shapeSetting(score,layer,key),
     set:(patch,keep)=>{if(layer.lock)inform(lockedText(layer));else setScore(editShape(score,layer.id,patch,keep))},
-    setArt:patch=>update(artLayers(score).map(v=>{
-      if(v.id!==layer.id)return v
-      const next={...v,...patch}
-      for(const k of ['pan','send'] as const)if(next[k]===undefined)delete next[k]
-      return next
-    })),
+    setArt,
     reset:(keys,art)=>{if(layer.lock)inform(lockedText(layer));else{setScore(resetShape(score,layer.id,keys,art));say(layer.title+' follows the scene again · Undo restores its own')}}}
   // Editing (above every tab): the scene, the picked shape and the part open in Parts.
   const [part,namePart]=useState<string>()
@@ -879,7 +880,7 @@ export default function App(){
       {layer.lock&&tab!=='Feel'&&(!globalTab||!!layer.content)&&<p className="lockedLayer">{layer.title} is locked, so its settings stay as they are. Unlock it in Layers to edit it. {layer.content?'Feel and scene-wide edits still reach what it does not keep as its own.':'Feel, Music and Mix still reach it.'}</p>}
       {step>=0&&<Guide kind={editorScore.piece?'piece':editorScore.conversation?'talk':editorScore.harmonograph?'pens':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>}
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareScene(from,patch))}/>}
-      <Controls key={layer.id} focus={groupFocus} shape={shape} named={namePart} tab={tab} setTab={editTab} score={editorScore} stacked={score.stack&&score.stack.length>1?layer.title:undefined} timing={action=>{
+      <Controls key={layer.id} focus={groupFocus} shape={shape} main={layer.content?undefined:{level:layer.level,set:level=>setArt({level})}} named={namePart} tab={tab} setTab={editTab} score={editorScore} stacked={score.stack&&score.stack.length>1?layer.title:undefined} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.
         if(layer.lock){inform(lockedText(layer));return}
         const beat=player.beat()*active.bpm/score.bpm*layer.rate,grid=active.grid

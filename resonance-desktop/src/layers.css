@@ -25,7 +25,6 @@
 .addTiles.shapes svg{height:22px}
 .addShape p{font-size:11.5px;margin:6px 0 0;color:#f0d5b0}
 .layersPanel:has(.addShape[open]){max-height:min(72%,560px)}
-.layersPanel .layersGroups{display:flex;align-items:center;gap:6px;width:100%;margin-top:8px;min-height:28px;padding:4px 8px;font-size:12px;border-radius:8px;text-align:left;color:var(--dim)}
 .layerRows{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}
 .layerRows>li{border:1px solid transparent;border-radius:9px}
 .layerRows>li.on{background:#d9c09a10;border-color:#d9c09a40}
@@ -38,6 +37,7 @@
 .layersPanel :is(.layerHead,.groupRows) button:hover{background:#ffffff0c}
 .layerCaret{width:14px;flex:none;align-self:stretch;display:grid;place-items:center;font-size:10px;color:var(--dim)}
 .layersPanel .layerGrip{width:32px;height:32px;flex:none;cursor:grab;touch-action:none;background:#0a1017;border:1px solid #ffffff16;border-radius:7px}
+.layersPanel span.layerGrip{cursor:default}
 .layerRows>li.dragging .layerGrip{cursor:grabbing}
 .layerGrip svg{width:100%;height:100%;display:block}
 .layerGrip :is(.track,.rod){fill:none;stroke:#ffffff2e;stroke-width:.05}
@@ -58,7 +58,6 @@
 .layersPanel .groupMute[aria-pressed=true]{color:#f0a49a}
 .layerName .lockIcon{width:11px;height:11px;flex:none;color:#f2d6ac}
 .groupRows{list-style:none;margin:2px 0 6px;padding:0 0 0 20px;display:flex;flex-direction:column;gap:1px}
-.layersPanel>.groupRows{padding-left:8px}
 .groupRows li{display:flex;align-items:center;gap:3px}
 .groupRows li.muted .groupName{opacity:.5}
 .layersPanel .groupName{flex:1;min-width:0;text-align:left;font-size:11.5px;display:flex;align-items:center;gap:7px;padding:3px 6px;
@@ -73,7 +72,7 @@
   .layerCaret{width:44px}
   .layersPanel .layerGrip{width:44px;height:44px}
   .layersPanel :is(.layerEye,.layerMute,.layerSolo,.layerLock,.groupSolo,.groupMute){width:44px;height:44px;font-size:13px}
-  .layerTools button,.layersPanel .layersGroups,.layersPanel .layersEdit,.addShape>summary,.addWays button{font-size:13px}
+  .layerTools button,.layersPanel .layersEdit,.addShape>summary,.addWays button{font-size:13px}
   @container (max-width:340px){
     .layerHead{flex-wrap:wrap;row-gap:0}
     .layersPanel .layerName,.layerRename{flex:1 0 calc(100% - 100px)}

@@ -120,25 +120,21 @@ export function LayersPanel({score,selected,playing,beat,editing,pick,commit,edi
       <AddShapes disabled={full} add={addShape}/>
       {full&&<p>This scene already holds 12 shape layers.</p>}
     </details>
-    {single?groupsOf(main).length>1&&<>
-      <button className="layersGroups" data-tool="Layer groups" aria-label="Layer groups" title={groupsOf(main).length+' groups · '+describeLayer(score)}
-        aria-expanded={open.includes(main.id)} onClick={()=>toggle(main.id)}>
-        <span aria-hidden="true">{open.includes(main.id)?'▾':'▸'}</span> {groupsOf(main).length} groups · {describeLayer(score)}</button>
-      {open.includes(main.id)&&groupRows(main)}</>
-    :<ol className="layerRows" ref={list}>{rows.map((a,row)=>{
+    {/* One layer has its row too, without the two that compare layers: solo and order. */}
+    <ol className="layerRows" ref={list}>{rows.map((a,row)=>{
       const on=a.id===selected,visible=layerVisible(a),groups=groupsOf(a),expanded=open.includes(a.id)
       const target=drag?.moved&&drag.row===row&&drag.id!==a.id
       return <li key={a.id} data-layer={a.id} className={(on?'on ':'')+(visible?'':'off ')+(a.mute?'silent ':'')+(target?'drop '+(stack.findIndex(v=>v.id===drag!.id)>stack.indexOf(a)?'below':'above'):'')+(drag?.moved&&drag.id===a.id?' dragging':'')}>
         <div className="layerHead">
           {groups.length>1?<button className="layerCaret" data-tool={on?'Layer groups':undefined} aria-expanded={expanded} aria-label={(expanded?'Hide groups of ':'Show groups of ')+a.title}
             onClick={()=>toggle(a.id)}><span aria-hidden="true">{expanded?'▾':'▸'}</span></button>:<span className="layerCaret"/>}
-          <button className="layerGrip" data-tool={on?'Layer order':undefined} aria-label={'Move '+a.title+' · arrow keys'}
+          {single?<span className="layerGrip"><Thumb master={score} art={a} beat={b}/></span>:<button className="layerGrip" data-tool={on?'Layer order':undefined} aria-label={'Move '+a.title+' · arrow keys'}
             onPointerDown={e=>down(e,a,row)} onPointerMove={over} onPointerUp={()=>up(a,row)} onPointerCancel={()=>setDrag(null)}
             onClick={()=>{if(!dragged.current)pick(a.id);dragged.current=false}}
             onKeyDown={e=>{
               if(e.key==='ArrowUp'&&row>0){e.preventDefault();move(a,row-1)}
               if(e.key==='ArrowDown'&&row<n-1){e.preventDefault();move(a,row+1)}
-            }}><Thumb master={score} art={a} beat={b}/></button>
+            }}><Thumb master={score} art={a} beat={b}/></button>}
           {renaming===a.id?<input className="layerRename" type="text" aria-label={'Name of '+a.title} maxLength={40} defaultValue={a.title} autoFocus
             onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){e.currentTarget.value=a.title;e.currentTarget.blur()}}}
             onBlur={e=>{const title=e.target.value.trim()||a.title;rename(null);if(title!==a.title)restack(setLayer(score,a.id,{title}),'Renamed '+a.title+' to '+title)}}/>
@@ -149,13 +145,13 @@ export function LayersPanel({score,selected,playing,beat,editing,pick,commit,edi
             onClick={()=>restack(toggleEye(score,a.id),visible?'Hidden · '+a.title+(a.mute?'':' · still playing'):'Shown · '+a.title)}><EyeIcon open={visible}/></button>
           <button className="layerMute" data-tool={on?'Mute layer':undefined} aria-pressed={!!a.mute} aria-label={(a.mute?'Unmute ':'Mute ')+a.title}
             onClick={()=>restack(toggleMute(score,a.id),(a.mute?'Unmuted · ':'Muted · ')+a.title)}><SpeakerIcon on={!a.mute}/></button>
-          <button className="layerSolo" data-tool={on?'Solo layer':undefined} aria-pressed={!!a.solo} aria-label={'Solo '+a.title}
-            onClick={()=>restack(setLayer(score,a.id,{solo:!a.solo,...!a.solo&&a.mute?{mute:false}:{}}),(a.solo?'Solo off · ':'Solo · ')+a.title)}>S</button>
+          {!single&&<button className="layerSolo" data-tool={on?'Solo layer':undefined} aria-pressed={!!a.solo} aria-label={'Solo '+a.title}
+            onClick={()=>restack(setLayer(score,a.id,{solo:!a.solo,...!a.solo&&a.mute?{mute:false}:{}}),(a.solo?'Solo off · ':'Solo · ')+a.title)}>S</button>}
           <button className="layerLock" data-tool={on?'Lock layer':undefined} aria-pressed={!!a.lock} aria-label={(a.lock?'Unlock ':'Lock ')+a.title}
             onClick={()=>restack(setLayer(score,a.id,{lock:!a.lock}),(a.lock?'Unlocked ':'Locked ')+a.title)}><LockIcon locked={!!a.lock}/></button>
         </div>
         {expanded&&groupRows(a)}
-      </li>})}</ol>}
+      </li>})}</ol>
     {/* The selected layer's tools. With one layer only Duplicate shape is on; the others say what they need. */}
     <div className="layerTools">
       <button disabled={full} onClick={()=>duplicate(current)}>Duplicate shape</button>

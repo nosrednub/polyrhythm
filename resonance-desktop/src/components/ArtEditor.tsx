@@ -1,12 +1,10 @@
 import {ensembleDefaults} from '../engine/ensemble.ts'
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
-import {artTransform,artLayers,duplicateArt,maxArtLayers,shapeSetting,type ArtLayer} from '../engine/art.ts'
+import {artTransform,artLayers,duplicateArt,maxArtLayers,type ArtLayer} from '../engine/art.ts'
 import {type Score} from '../engine/score.ts'
-import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {outline} from '../visualizers/ensemble.ts'
 import {holdStill} from '../visualizers/detail.ts'
 import {Hint,ShapesPlace} from './Hint.tsx'
-import {OwnMark} from './Dial.tsx'
 
 // The figure faces the front while its flat handles, or a path being drawn, are on the stage (Motion, lens.ts).
 function useFront(){useEffect(()=>{holdStill.editing=true;return ()=>{holdStill.editing=false}},[])}
@@ -61,8 +59,6 @@ export function ArtEditor(props:EditProps&{back:()=>void}){
       onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
       onBlur={e=>{const title=e.target.value.trim()||l.title;e.target.value=title;if(title!==l.title)patch({title})}}/></label>
     <div className="artActions">
-      <button aria-pressed={l.hidden} onClick={()=>patch({hidden:!l.hidden})}>{l.hidden?'Show shape':'Hide shape'}</button>
-      <button aria-pressed={l.mute} onClick={()=>patch({mute:!l.mute})}>{l.mute?'Unmute shape':'Mute shape'}</button>
       <button onClick={()=>patch({sx:1,sy:1,x:0,y:0,angle:0,radial:false})}>Fit to stage</button>
     </div>
     <hr/><strong>Transform</strong>
@@ -84,9 +80,8 @@ export function ArtEditor(props:EditProps&{back:()=>void}){
     </select></label>}
     {l.repeats>1&&(l.radial?num('radius','Radius %',0,150,100):<div className="pair">{num('dx','Step X %',-200,200,100)}{num('dy','Step Y %',-200,200,100)}</div>)}
     <hr/><strong>Layer sound</strong>
-    <label>Shape instrument<OwnMark state={shapeSetting(props.score,l,'sound')}/><Hint name="Shape instrument"/><InstrumentSelect label="Shape instrument" value={source.sound} set={v=>change({sound:v as Score['sound']})}/></label>
-    <div className="pair">{num('level','Level %',0,150)}{num('transpose','Semitones',-36,36)}{!!l.id&&num('rate','Rate ×',.0625,8)}</div>
-    <p>{l.id?'Changing it keeps it as this shape’s own; a part with its own sound still plays that.':'The main layer’s instrument is the scene’s: shapes without their own follow it. The main layer also sets the clock.'}</p>
+    <div className="pair">{num('transpose','Semitones',-36,36)}{!!l.id&&num('rate','Rate ×',.0625,8)}</div>
+    <p>Its instrument is in Music and its Shape level in Mix. The eye and the speaker beside it in Layers hide and mute it.{l.id?'':' The main layer also sets the clock.'}</p>
   </div>
 }
 

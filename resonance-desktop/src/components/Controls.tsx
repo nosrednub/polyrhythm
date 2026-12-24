@@ -35,9 +35,11 @@ export type ShapeView={title:string;content:Score;art:ArtLayer;state:(key:ShapeO
 const octaveShifts=[-24,-12,0,12,24]
 // Reset melody to scene: these.
 const melodyKeys:ShapeOwnKey[]=['mode','melodyShape','attack','release','blend','harmony']
-export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,shape,named}:{
+export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,shape,main,named}:{
   // The picked layer's name, in a scene of several shapes.
   stacked?:string;focus?:{group:number;n:number};tab:string;setTab:(t:string)=>void;score:Score;timing:(action:'freeze'|'glide'|'align')=>void;jump?:(to:typeof startChoices[number])=>void;change:(patch:Partial<Score>)=>void
+  // The main layer's own fader (Mix), when no other shape is picked.
+  main?:{level:number;set:(level:number)=>void}
   shape?:ShapeView;named?:(part:string|undefined)=>void}){
   // A voice group picked in Layers (scene rail) selects its first voice.
   const [selected,select]=useState(()=>focus&&!s.ensemble&&!s.conversation&&!s.harmonograph?groupStart(s,focus.group):0)
@@ -280,7 +282,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
           <Dial label="Effects send" value={sh.art.send??100} min={0} max={200} unit="%" own={sh.art.send!==undefined?'own':undefined}
             set={send=>sh.setArt({send:send===100?undefined:send})}/>
         </div>
-        <p>Shape level is this shape’s fader (Level % in its properties). Shape pan moves all its voices left or right. Effects send is how much of it reaches the reverb and echo below: 100% as the rest of the scene, 0% dry (no chorus or reflections either), 200% twice the reverb and echo. Shimmer stays the scene’s.</p>
+        <p>Shape level is this shape’s fader against the other shapes. Shape pan moves all its voices left or right. Effects send is how much of it reaches the reverb and echo below: 100% as the rest of the scene, 0% dry (no chorus or reflections either), 200% twice the reverb and echo. Shimmer stays the scene’s.</p>
         <div className="row"><button className="resetOwn" disabled={sh.art.pan===undefined&&sh.art.send===undefined} onClick={()=>sh.reset([],['pan','send'])}>Reset mix to scene</button></div>
         <hr/>
       </>}
@@ -295,8 +297,9 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         {dial('notesLevel','Struck notes',clearMix.notesLevel,0,200)}
         {dial('ambienceLevel','Ambience',clearMix.ambienceLevel)}
         {dial('effectsLevel','Effects',clearMix.effectsLevel)}
+        {main&&<Dial label="Shape level" value={main.level} min={0} max={150} unit="%" set={main.set}/>}
       </div>
-      <p>Ambience controls bass, chord pad and Air. Effects controls the reverb, echo, chorus, reflections and shimmer returns.</p>
+      <p>Ambience controls bass, chord pad and Air. Effects controls the reverb, echo, chorus, reflections and shimmer returns.{main&&(stacked?' Shape level is '+stacked+'’s own fader.':' Shape level is this shape’s fader, for when you add another.')}</p>
       <hr/><strong {...section('Body & bloom')}>Resonance{whole}</strong>
       <div className="dials">{dial('resonance','Resonance',0)}</div>
       <p>Adds low body under each note, low strings in the key that ring in sympathy, and a deep bloom when many notes land together. It also softens ducking and limiting. 0% is the original sound.</p>
