@@ -558,6 +558,35 @@ test('play pauses cleanly when the phone hides the page',async t=>{
   await button('Play').waitFor()
   assert.match(await page.locator('section [role=status]').innerText(),/background/)
 })
+test('a phone that hides the page while Play is still starting stays silent, and a mouse connecting does not stop the pause',async t=>{
+  const {page,tap,button}=await studio(t)
+  const hide=on=>page.evaluate(on=>{
+    Object.defineProperty(document,'hidden',{configurable:true,get:()=>on})
+    document.dispatchEvent(new Event('visibilitychange'))
+  },on)
+  // The context starts when the test says so.
+  await page.evaluate(()=>{
+    const gate=new Promise(open=>window.openAudio=open)
+    window.AudioContext=class extends AudioContext{
+      get state(){return window.audioOpen?super.state:'suspended'}
+      async resume(){await gate;return super.resume()}
+    }
+  })
+  const status=page.locator('section [role=status]')
+  await tap('Play')
+  await status.filter({hasText:'Starting audio'}).waitFor()
+  await hide(true)
+  await status.filter({hasText:'Paused in the background'}).waitFor()
+  await page.evaluate(async()=>{window.audioOpen=true;window.openAudio();await new Promise(r=>setTimeout(r,1000))})
+  assert.equal(await button('Pause').count(),0,'it does not start behind the user')
+  await hide(false)
+  await tap('Play')
+  await button('Pause').waitFor()
+  // The device no longer says it is a touch screen: it still pauses, as at the last tap.
+  await page.evaluate(()=>{const real=window.matchMedia.bind(window);window.matchMedia=q=>q==='(hover:none) and (pointer:coarse)'?{matches:false}:real(q)})
+  await hide(true)
+  await button('Play').waitFor()
+})
 // iOS Safari can leave resume() pending for good. Play must say so and try again on the next tap.
 test('Play reports audio that does not start, and the next tap starts it',async t=>{
   const {page,tap,button}=await studio(t)

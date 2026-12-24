@@ -1773,6 +1773,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - where: phone
 - does: Pauses cleanly when the page is hidden, plays through the iOS silent switch where allowed, and keeps the stage sharp through rotation and context resets.
 - test: mobile.browser.mjs :: play pauses cleanly when the phone hides the page
+- test: mobile.browser.mjs :: a phone that hides the page while Play is still starting stays silent, and a mouse connecting does not stop the pause
 - test: mobile.browser.mjs :: the stage canvas keeps its size and scale through reflows, rotation and a context reset
 
 ### PWA · Install and offline

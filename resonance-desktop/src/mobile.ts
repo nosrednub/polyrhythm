@@ -50,10 +50,11 @@ export function canFullscreen(){
 // non-standard 'interrupted' state); the transport pauses so it does not run ahead.
 export function watchLifecycle(player:Player,paused:(message:string)=>void){
   const watched=new WeakSet<AudioContext>()
-  let timer=0
+  // As it was at the last tap too: a tablet stops reporting touch when a mouse connects.
+  let timer=0,touch=isTouch()
   function hide(){
-    if(!isTouch())return
-    if(player.playing){player.pause();audioSession(false);paused('Paused in the background. Tap Play to continue.')}
+    if(!touch&&!isTouch())return
+    if(player.playing||player.starting){player.pause();audioSession(false);paused('Paused in the background. Tap Play to continue.')}
     const ctx=player.mixer?.ctx
     clearTimeout(timer)
     timer=window.setTimeout(()=>{if(document.hidden&&ctx?.state==='running'&&!player.playing)void ctx.suspend().catch(()=>{})},400)
@@ -73,7 +74,7 @@ export function watchLifecycle(player:Player,paused:(message:string)=>void){
   }
   const visibility=()=>{if(document.hidden)hide();else watch()}
   // The mixer is created by the first Play, so start watching it after any tap.
-  const tapped=()=>setTimeout(watch,0)
+  const tapped=()=>{touch=isTouch();setTimeout(watch,0)}
   document.addEventListener('visibilitychange',visibility)
   window.addEventListener('pagehide',hide)
   document.addEventListener('click',tapped,true)

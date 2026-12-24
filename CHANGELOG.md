@@ -4,6 +4,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Hiding the page](docs/FEATURES.md#phone-lifecycle--background-pause-audio-session-and-canvas) on a phone just after Play no longer lets the sound start behind you, and a tablet still pauses after a mouse connects.
 - [Six Christmas scenes](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes), under Christmas at the end of Composition: Silent Night, Shchedryk, Veni Emmanuel, Greensleeves, In the Bleak Midwinter and Star over Bethlehem ([notes](docs/compositions/christmas.md)).
 - [Moon](docs/FEATURES.md#backdrop--backdrop), a new Backdrop: a moon goes round the figure and fills the ring behind it exactly as the chord changes, and the light opens from there.
 - [Change chord when a run comes home](docs/FEATURES.md#chord-clocks--when-the-chord-changes): the harmony can wait until every voice, or a whole phrase, has played. In the Change chord menu.

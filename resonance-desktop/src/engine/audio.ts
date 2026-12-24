@@ -1496,6 +1496,8 @@ export class Player {
   warmedTo=-Infinity
   private warmTimer?:ReturnType<typeof setTimeout>
   playing=false
+  // A start on its way: the context or the opening notes are not ready yet. A pause ends it.
+  starting=false
   muted=false
   elapsedAnchor=0
   anchor=0
@@ -1550,6 +1552,10 @@ export class Player {
   async play(slow?:()=>void){
     if(this.playing)return
     const id=++this.revision
+    this.starting=true
+    try{await this.begin(id,slow)}finally{if(id===this.revision)this.starting=false}
+  }
+  private async begin(id:number,slow?:()=>void){
     // A newer play or a pause supersedes this start, including its failure.
     try{await this.unlock(()=>{if(id===this.revision)slow?.()})}catch(e){if(id===this.revision)throw e;return}
     if(id!==this.revision||!this.mixer||this.mixer.ctx.state!=='running')return
@@ -1570,7 +1576,7 @@ export class Player {
     this.elapsedAnchor=this.elapsed()
     this.anchor=this.beat()
     this.scrubbing=false
-    this.playing=false
+    this.playing=this.starting=false
     clearInterval(this.timer)
     this.mixer?.stop()
   }
