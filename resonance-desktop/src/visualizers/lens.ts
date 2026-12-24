@@ -13,9 +13,10 @@ import {stageViews} from './registry.ts'
 // The pose is a function of the scene and the beat alone, and comes round with the reunions.
 
 // spin: round the figure's own axis; yaw and pitch: the lean, radians; bowl: the sheet's depth, a share of R.
-export interface Pose {spin:number;yaw:number;pitch:number;bowl:number}
-export const flatPose:Pose={spin:0,yaw:0,pitch:0,bowl:0}
-export const isFlat=(p:Pose)=>Math.abs(p.yaw)+Math.abs(p.pitch)+Math.abs(p.bowl)<1e-4&&Math.abs(Math.sin(p.spin/2))<1e-4
+// near: how many times larger than the whole stage; x and y: the point then in the middle, shares of R.
+export interface Pose {spin:number;yaw:number;pitch:number;bowl:number;near:number;x:number;y:number}
+export const flatPose:Pose={spin:0,yaw:0,pitch:0,bowl:0,near:1,x:0,y:0}
+export const isFlat=(p:Pose)=>Math.abs(p.yaw)+Math.abs(p.pitch)+Math.abs(p.bowl)+Math.abs(p.near-1)<1e-4&&Math.abs(Math.sin(p.spin/2))<1e-4
 const lensTau=2*Math.PI
 // The beats one round of the motion takes: a whole share of the time between reunions, or a whole number
 // of them when they come quickly, near 80 s at speed 40 and never under about half a minute. 0: stopped.
@@ -35,20 +36,32 @@ export function motionShare(s:Score,clock:AlignClock,b:number):number{
   const u=(b-from)/round
   return u-Math.floor(u)
 }
+// Closer look comes nearer, so fine lines part; a line keeps its width as the space between lines grows.
 // Sway faces the front at each reunion and swings to both sides in a slow figure of eight; Turn leans back and
 // goes once round; Tumble leans every way in turn as it rolls the other way. Never far enough to be seen edge on.
 export function motionPose(s:Score,clock:AlignClock,b:number):Pose{
   const m=s.motion
   if(!m)return flatPose
   const a=lensTau*motionShare(s,clock,b),k=m.amount/100,bowl=.42*k
-  return m.kind==='Sway'?{spin:0,yaw:.62*k*Math.sin(a),pitch:.36*k*Math.sin(2*a),bowl}:
+  if(m.kind==='Closer look'){
+    // Out at the reunion, close from a third to two thirds of the round, along the notes as it goes. At speed 0 it stays close.
+    const u=motionRound(s,clock)?a/lensTau:.5,v=Math.max(0,Math.min(1,(.5-Math.abs(u-.5)-.04)/.3)),e=v*v*(3-2*v),near=1+1.25*k*e
+    const [y,side]=lensPlace(s)
+    return {...flatPose,near,x:side*Math.sin(a)*(1-1/near),y:y*(1-1/near)}
+  }
+  return {...flatPose,...m.kind==='Sway'?{spin:0,yaw:.62*k*Math.sin(a),pitch:.36*k*Math.sin(2*a),bowl}:
     m.kind==='Turn'?{spin:a,yaw:0,pitch:1.02*k,bowl}:
-    {spin:-a,yaw:.78*k*Math.sin(a),pitch:.78*k*Math.cos(a),bowl}
+    {spin:-a,yaw:.78*k*Math.sin(a),pitch:.78*k*Math.cos(a),bowl}}
+}
+// Closer look: where the notes strike, by view: the height the camera leans to and how far it goes to each side.
+function lensPlace(s:Score):[number,number]{
+  const view=s.ensemble||s.conversation||s.harmonograph||s.piece?'':s.view??'Orbits'
+  return ['Orbits','Orrery','Moiré'].includes(view)?[-1.02,.6]:['Pendulums','Strings','Cascade','Lissajous','Ripples'].includes(view)?[view==='Cascade'?.8:0,1.35]:[0,1]
 }
 // From one pose to another (a setting changed, Hold still): u 0 to 1, by the shorter way round.
 export function blendPose(a:Pose,b:Pose,u:number):Pose{
   const e=u*u*(3-2*u),mix=(x:number,y:number)=>x+(y-x)*e,d=b.spin-a.spin
-  return {spin:a.spin+(d-lensTau*Math.round(d/lensTau))*e,yaw:mix(a.yaw,b.yaw),pitch:mix(a.pitch,b.pitch),bowl:mix(a.bowl,b.bowl)}
+  return {spin:a.spin+(d-lensTau*Math.round(d/lensTau))*e,yaw:mix(a.yaw,b.yaw),pitch:mix(a.pitch,b.pitch),bowl:mix(a.bowl,b.bowl),near:mix(a.near,b.near),x:mix(a.x,b.x),y:mix(a.y,b.y)}
 }
 
 // Views as wide as the stage draw smaller as they turn on their side, so nothing leaves it.
@@ -98,8 +111,9 @@ export class Lens {
   // fine: whether a long line dims along its length as it recedes, or all at once (Light).
   private fine:boolean
   private fit:number
+  private flat:boolean
   constructor(c:CanvasRenderingContext2D,R:number,pose:Pose,fine=true,fit=1){
-    this.c=c;this.R=R;this.pose=pose;this.fine=fine;this.fit=fit
+    this.c=c;this.R=R;this.pose=pose;this.fine=fine;this.fit=fit;this.flat=Math.abs(pose.bowl)+Math.abs(pose.yaw)+Math.abs(pose.pitch)<1e-4
     const {spin,yaw,pitch}=pose,cs=Math.cos(spin),ss=Math.sin(spin),cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
     // Spin, then yaw about the upright, then pitch: the top leans away as pitch grows.
     this.r=[cy*cs,-cy*ss,sy, cp*ss+sp*sy*cs,cp*cs-sp*sy*ss,-sp*cy, sp*ss-cp*sy*cs,sp*cs+cp*sy*ss,cp*cy]
@@ -109,8 +123,8 @@ export class Lens {
   point(x:number,y:number,lift?:number):[number,number,number,number]{
     const [a,b,c,d,e,f,g,h,i]=this.r,t=Math.hypot(x,y)/this.R
     const z=lift??this.pose.bowl*this.R*(Math.sqrt(t*t+.12)-.8)
-    const depth=g*x+h*y+i*z,k=this.fit*this.far/(this.far-Math.min(depth,this.far*.6))
-    return [(a*x+b*y+c*z)*k,(d*x+e*y+f*z)*k,depth,k]
+    const depth=g*x+h*y+i*z,k=this.fit*this.far/(this.far-Math.min(depth,this.far*.6))*this.pose.near
+    return [(a*x+b*y+c*z)*k-this.pose.x*this.pose.near*this.R,(d*x+e*y+f*z)*k-this.pose.y*this.pose.near*this.R,depth,k]
   }
   // Nearer a little brighter, farther dimmer.
   private light(depth:number){const u=depth/this.R;return Math.max(.42,Math.min(1.25,1+u*(u<0?.62:.35)))}
@@ -144,7 +158,7 @@ export class Lens {
   lineTo(x:number,y:number){
     const from=this.last
     // A long line bends with the sheet.
-    if(from&&this.pen){
+    if(from&&this.pen&&!this.flat){
       const n=Math.min(24,Math.floor(Math.hypot(x-from[0],y-from[1])*this.zoom/(.11*this.R)))
       for(let j=1;j<n;j++)this.push(this.spot(from[0]+(x-from[0])*j/n,from[1]+(y-from[1])*j/n))
     }
@@ -212,7 +226,7 @@ export class Lens {
     for(const run of this.runs){
       if(run.kind==='dot')continue
       const d=run.kind==='disc'?this.circle(run):undefined,closed=run.kind==='line'&&run.closed
-      if(d&&!d.points){c.moveTo(d.x+d.r,d.y);c.arc(d.x,d.y,d.r,0,lensTau);sum+=d.z;scale+=d.k;n++;continue}
+      if(d&&!d.points){c.moveTo(d.x+d.r,d.y);c.arc(d.x,d.y,d.r,0,lensTau);sum+=d.z;scale+=d.k/this.pose.near;n++;continue}
       const p=d?.points??(run as {points:number[]}).points
       let low=Infinity,high=-Infinity
       for(let j=2;j<p.length;j+=4){if(p[j]<low)low=p[j];if(p[j]>high)high=p[j]}
@@ -311,7 +325,8 @@ function follow(){
     if(key!==poseKey){from=stamp?posed:undefined;eased=stamp;poseKey=key;ease=1500+1500*Math.abs(Math.sin((want.spin-posed.spin)/2))}
     if(stamp-eased>=ease)from=undefined
     posed=from?blendPose(from,want,(stamp-eased)/ease):want
-    return isFlat(posed)?undefined:new Lens(c,Math.min(w,h)*.436,posed,fine,lensFit(s,posed,w,h))
+    // Closer look keeps its lens while it is drawn back, so nothing jumps as it starts to come near.
+    return isFlat(posed)&&m?.kind!=='Closer look'?undefined:new Lens(c,Math.min(w,h)*.436,posed,fine,lensFit(s,posed,w,h))
   }
 }
 // Registered for the stage (registry.ts): the studio loads this module when a scene first moves.

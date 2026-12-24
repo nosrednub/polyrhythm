@@ -4,10 +4,11 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Player} from '../src/engine/audio.ts'
-import {presets,longArc,playbackBpm} from '../src/engine/score.ts'
+import {presets,longArc,playbackBpm,orreryFades} from '../src/engine/score.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {talkConversation,talkHits,talkNow,talkClockOf,talkCacheSize,talkCacheStats,talkCacheLimit,talkMemoLimit} from '../src/engine/voice.ts'
 import {drawConversation,conversationDrawn} from '../src/visualizers/conversation.ts'
+import {drawOrrery,orreryLanes,orreryPlan,orreryKept,orreryDrawn} from '../src/visualizers/orrery.ts'
 import {DetailGovernor,detailCaps,detailLevels} from '../src/visualizers/detail.ts'
 
 const between=presets.find(s=>s.name==='Between the Words')
@@ -42,6 +43,18 @@ test('two Conversation shape layers play straight through without rebuilding eac
   const builds=talkCacheStats.builds-before
   assert.ok(builds<=8,'built '+builds+' conversations for three played in each of two layers')
   assert.ok(talkCacheSize().memo<=talkMemoLimit)
+})
+
+test('an hour of the Orrery keeps no more lines or places than its first cycles, on every Weave fade',()=>{
+  const c=new Proxy({},{get:(t,k)=>k in t?t[k]:()=>({addColorStop(){}}),set:(t,k,v)=>{t[k]=v;return true}})
+  for(const name of ['Daybreak','Venus Rose'])for(const fade of orreryFades){
+    const base=presets.find(s=>s.name===name),s=own(base,{orrery:{...base.orrery,fade}}),bpm=playbackBpm(s),R=300,lanes=orreryLanes(s,800,700,R),{pairs,samples}=orreryPlan(s,lanes)
+    const melody=new Set(pairs.flat()).size
+    for(let t=0;t<=3600;t+=8){
+      drawOrrery(c,s,t*bpm/60,R,lanes,['#ffffff'],1)
+      assert.ok(orreryDrawn.lines<=2*samples*pairs.length&&orreryKept(s)<=(3*samples+800)*melody,name+' '+fade+' '+t+' '+orreryKept(s))
+    }
+  }
 })
 
 // A fake AudioContext on a virtual clock whose sources end, as real ones do, once the clock

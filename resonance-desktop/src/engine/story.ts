@@ -156,7 +156,7 @@ export function settings(s:Score,most=7):Setting[]{
     [s.transpose?6:0,'Transpose',s.transpose&&s.transpose+' semitones','The whole scene, moved up or down.']]
   // Sound first; how the picture moves and what is behind it always close the list. The Lake paints its own sky.
   const seen:Row[]=[
-    [1,'Motion',s.motion?.kind,s.piece?.view==='Lake'?'Your place on the shore drifts slowly from side to side.':'The whole figure moves in space, in step with the scene, so each meeting looks the same.'],
+    [1,'Motion',s.motion?.kind,s.piece?.view==='Lake'?'Your place on the shore drifts slowly from side to side.':s.motion?.kind==='Closer look'?'The view comes nearer so its lines come apart, and draws back as the voices meet.':'The whole figure moves in space, in step with the scene, so each meeting looks the same.'],
     [1,'Backdrop',s.piece?.view!=='Lake'&&s.backdrop,s.backdrop?backdropWhy[s.backdrop]:'']]
   const list=(rows:Row[],most:number)=>rows.filter(([w,,v])=>w>0&&v!==undefined&&v!==false&&v!==''&&v!==0).sort((a,b)=>b[0]-a[0]).slice(0,most).map(([,name,value,why])=>({name,value:capital(every(String(value))),why}))
   return [...list(rows,most),...list(seen,2)]

@@ -76,7 +76,7 @@ export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Casca
 // Orrery (Visuals): which planets the woven lines join, and how long the lines stay. Absent:
 // Neighbours and Whole cycle. Drawing only.
 export const orreryWeaves=['Neighbours','All pairs','With the outermost','Off'] as const
-export const orreryFades=['Whole cycle','Long','Short'] as const
+export const orreryFades=['Whole cycle','Long','Short','Unravel'] as const
 // Moiré (Visuals): each voice's grating and how fine it is. Absent: Rings and Medium. Drawing only.
 export const moireGratings=['Rings','Spokes','Lines'] as const
 export const moireDensities=['Medium','Fine','Coarse'] as const
@@ -111,7 +111,7 @@ export const bassPatches={
   'String section':[.22,.12,.07,.046,.03,.019,.012,.008],
   'Reed organ':[.24,.1,.045,.04,.012,0,0,.009]
 }
-export const motionKinds=['Sway','Turn','Tumble'] as const
+export const motionKinds=['Sway','Turn','Tumble','Closer look'] as const
 export const backdropKinds=['Chord light','Echo','Tide','Moon'] as const
 export const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
