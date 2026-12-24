@@ -77,7 +77,7 @@ export const entries=[
   ...tools('Visuals','Reset look to scene'),
   // Sound designer (Music, under the instruments): user sounds, their dials, keyboard and files.
   // Last, so Save as preset and Export backup rank first for 'save as' and 'export'.
-  ...tools('Music','Sound designer|Your sounds|Base sound|Brightness|Overtones|Stretch|Ring time|High fade|Swell|Hardness|Body|Detune|Tail|Touch|Sound level|Exciter|Keyboard|Play chord|Reset dials|Save as new sound|Update sound|Duplicate sound|Rename sound|Delete sound|Use as instrument|Export sound|Import sound')
+  ...tools('Music','Sound designer|Your sounds|Base sound|Brightness|Overtones|Stretch|Ring time|High fade|Swell|Hardness|Body|Detune|Tail|Touch|Sound level|Exciter|Keyboard|Keys shown|Play chord|Reset dials|Save as new sound|Update sound|Duplicate sound|Rename sound|Delete sound|Use as instrument|Export sound|Import sound')
 ]
 // Plain words for a whole tab, searched with each of its entries. Parts was the Layers tab.
 export const tabWords:Record<string,string>={Parts:'layers layer tab'}
@@ -116,7 +116,7 @@ export const aliases:Record<string,string>={
   'Hardness':'mallet hammer harder softer strike','Body':'sympathetic strings resonant box wood warmth',
   'Detune':'chorus unison spread thick wide','Tail':'release damper fade after','Touch':'velocity dynamics sensitivity strength',
   'Sound level':'volume gain loudness trim decibels','Exciter':'strike pluck bow hammer finger excitation',
-  'Keyboard':'piano keys audition play hear try listen test computer keys','Play chord':'audition hear chord test listen',
+  'Keys shown':'more octaves in view wider bigger larger keyboard range 88 piano keys','Keyboard':'piano keys audition play hear try listen test computer keys','Play chord':'audition hear chord test listen',
   'Save as new sound':'save patch keep my sound','Update sound':'save changes overwrite patch','Export sound':'download file share patch json',
   'Import sound':'upload load open file patch json','Delete sound':'remove trash patch','Rename sound':'name title patch',
   'Duplicate sound':'copy clone variation patch','Use as instrument':'apply choose set main instrument all parts every part whole scene inherit',

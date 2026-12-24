@@ -7,6 +7,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 - [Screen saver](docs/FEATURES.md#night--night-mode) leaves the scene exactly as it is, at the same volume, and no Night mode lowers the volume any more.
 - [The screen stays on](docs/FEATURES.md#night-wake--screen-kept-on-and-iphone-note) while a phone or tablet plays.
 - [Sound delay](docs/FEATURES.md#sound-delay--sound-delay): the picture waits for a slow speaker, such as a car or Bluetooth, so notes sound as they strike.
+- [Keys shown](docs/FEATURES.md#sound-designer--sound-designer): the Sound designer's keyboard can show four octaves or all 88 keys.
 - [Octave range](docs/FEATURES.md#octave-range--octave-range): in Music, spread a scene's notes over one or two more octaves. [Transpose](docs/FEATURES.md#transpose--transpose-the-whole-scene) moves by a half or whole tone too.
 - [Shuffle and Randomize](docs/FEATURES.md#discovery-v8--discovery-v8-and-random-v2-a-note-of-its-own-for-every-voice) give every voice a note of its own, so nothing repeats inside an arpeggio, and scenes hold 12 to 48 voices or notes (Randomize up to 72). Older numbers and links open the scenes they always did.
 - [Zen](docs/FEATURES.md#zen--zen) has a way back you can see: a faint gold edge, and a small pill with Play and Exit Zen when you move the mouse or tap. A gold edge opens its side.

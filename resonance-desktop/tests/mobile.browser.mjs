@@ -1342,6 +1342,12 @@ test('phone: the Sound designer opens in the Music sheet and its keyboard keys a
   await page.locator('.keyStrip[data-played="1"]').waitFor({timeout:8000})
   await page.getByRole('button',{name:'Play chord',exact:true}).tap()
   await page.locator('.keyStrip[data-played="5"]').waitFor({timeout:8000})
+  // Keys shown: every one of the 88 keys is as easy to tap, and only the strip scrolls.
+  await page.locator('label').filter({has:page.locator('[data-help="Keys shown"]')}).locator('select').selectOption('All 88 keys')
+  const wide=await page.locator('.keyStrip button').evaluateAll(keys=>keys.map(k=>[k.offsetWidth,k.offsetHeight]))
+  assert.equal(wide.length,88)
+  assert.ok(wide.every(([w,h])=>w>=44&&h>=44),JSON.stringify(wide))
+  assert.ok(await page.evaluate(()=>document.scrollingElement.scrollWidth<=innerWidth))
 })
 // Listen to sounds on a phone (SOUND-AUDITION): the list is a sheet with 44 px rows; ▶ on a row
 // plays it without choosing, and a tap on its name chooses it.

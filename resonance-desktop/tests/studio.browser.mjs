@@ -4666,6 +4666,23 @@ test('Sound designer: Design a sound… opens it from an instrument menu; a dial
   await page.locator('.keyStrip button[aria-label="C3"]:focus').waitFor()
   await page.keyboard.press('q')
   await played(page,8)
+  // Keys shown: more octaves in view, down to the piano's lowest and highest keys; computer keys stay put.
+  const drawn=()=>page.locator('.keyStrip button').evaluateAll(b=>[b.length,b[0].ariaLabel,b.at(-1).ariaLabel])
+  assert.deepEqual(await drawn(),[25,'C3','C5'])
+  await field('Keys shown').selectOption('Four octaves')
+  assert.deepEqual(await drawn(),[49,'C2','C6'])
+  await field('Keys shown').selectOption('All 88 keys')
+  assert.deepEqual(await drawn(),[88,'A0','C8'])
+  assert.equal(await page.locator('.keyStrip .white').count(),52)
+  assert.ok(await page.locator('.keyStrip').evaluate(s=>s.scrollLeft>0&&document.scrollingElement.scrollWidth<=innerWidth),'it opens on the computer keys')
+  for(const [n,name] of ['A0','C8'].entries()){
+    await page.getByRole('button',{name,exact:true}).click()
+    await played(page,9+n)
+    assert.match(await page.locator('.soundStatus').innerText(),RegExp('Playing '+name))
+  }
+  await page.keyboard.press('z')
+  await played(page,11)
+  assert.match(await page.locator('.soundStatus').innerText(),/Playing C3/)
   await click('Reset dials')
   assert.equal(await page.getByRole('slider',{name:'Brightness',exact:true}).getAttribute('aria-valuenow'),'0')
   assert.equal(await field('Exciter').inputValue(),'')

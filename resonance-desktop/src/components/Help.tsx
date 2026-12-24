@@ -286,6 +286,7 @@ const tips:Record<string,string>={
   Touch:'How much the strength of a strike changes the brightness. 0% sounds the same at every strength.',
   'Sound level':'Makes this sound louder or softer than its base, in decibels.',
   Exciter:'What sets the sound going: as built, a struck hammer, a plucking finger, or a bow with no click and a slow start.',
+  'Keys shown':'Show two octaves, four, or all 88 keys of a piano. The strip scrolls sideways. The computer keys stay on the two octaves named above it.',
   Keyboard:'Play the sound: click or tap a key (lower on the key is louder), or type Z to M and Q to U while the keyboard has focus.',
   'Play chord':'Plays a rising chord in this scene’s key and scale with the current dials.',
   'Reset dials':'Puts every dial back to the base sound.',
