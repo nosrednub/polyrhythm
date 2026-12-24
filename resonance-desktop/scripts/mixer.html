@@ -10,6 +10,7 @@
 <pre id="out">Run node scripts/mixer.mjs</pre>
 <script type="module">
 import {Mixer,Player,outLevel,trims,strikePlan,strikeNotes,devicePolyphony,detectDevice,soundTail,bedLoops} from '/src/engine/audio.ts'
+import {Space} from '/src/engine/headphones.ts'
 import {recallDiscovery} from '/src/engine/discovery.ts'
 import {latestVersion,readTyped,sceneOf} from '/src/engine/share.ts'
 import {playbackBpm,presets,makeScore,longArc,note,instruments,withVoices} from '/src/engine/score.ts'
@@ -458,10 +459,12 @@ function loudness(buf,small=false){
 }
 // A whole scene through the real Player and Mixer, faster than it plays: loudness, the peak and the
 // limiter's deepest and mean reduction, from `from` seconds into it.
-window.scene=async function(name,{seconds=30,from=0,volume,edit}={}){
+window.scene=async function(name,{seconds=30,from=0,volume,edit,headphones}={}){
   const base=typeof name!=='string'?name:presets.find(p=>p.name===name)??sceneOf(readTyped(name,latestVersion).link,55)
   const s=fresh({...base,...volume===undefined?{}:{volume},...edit}),m=offlineMixer(seconds),p=new Player(s),ctx=m.ctx
   const start=p.anchor+from*playbackBpm(s)/60
+  // Offline there is no wait for the browser's table of directions, so the test tone is skipped.
+  if(headphones){m.space=new Space(ctx);m.space.ready=true}
   p.mixer=m;p.playing=true;m.minBudget=m.budget=2000;m.pulse=undefined
   m.mix(s,false);await m.bank.drain();p.seek(start)
   const cut=[]

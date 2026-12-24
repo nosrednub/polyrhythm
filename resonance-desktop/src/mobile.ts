@@ -95,6 +95,12 @@ export function readDelay(){
 export function writeDelay(ms:number){
   try{if(ms)localStorage.setItem(delayKey,String(ms));else localStorage.removeItem(delayKey)}catch{/* storage is optional */}
 }
+// Headphones (Mix): each note from its own direction (engine/headphones.ts). Kept on the device, as it suits headphones and not a car.
+const headphonesKey='resonance.headphones'
+export function readHeadphones(){try{return localStorage.getItem(headphonesKey)==='on'}catch{return false}}
+export function writeHeadphones(on:boolean){
+  try{if(on)localStorage.setItem(headphonesKey,'on');else localStorage.removeItem(headphonesKey)}catch{/* storage is optional */}
+}
 export const isTouch=()=>matchMedia('(hover:none) and (pointer:coarse)').matches
 
 // Keep the screen on while a phone plays, or Night anywhere (Screen Wake Lock). The browser drops the lock

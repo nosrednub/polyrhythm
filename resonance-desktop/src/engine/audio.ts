@@ -12,6 +12,7 @@ import {InstrumentBank,playNote,hold,playCurve,layerFor,defaultBudgetBytes,rende
 import {isBed,tonesLoudness,type BedSound} from './beds.ts'
 import {isSoundRef,missingSoundBase,sceneSound,soundKey,soundModel,type SoundSpec} from './sounds.ts'
 import {NightGuard,nightCurve,nightOrder,nightOver,nightPitch,type NightSession,type NightSound,type NightTimer} from './night.ts'
+import type {Space} from './headphones.ts'
 
 // Rendered instruments (instruments.ts) play one buffer source per strike instead of oscillators.
 // The legacy names (legacyPartials, legacyWaves) keep their oscillator patches, so old scenes sound exactly the same.
@@ -861,6 +862,8 @@ export class Mixer {
     }
     return route.input
   }
+  // Headphones (headphones.ts), once switched on: where each strike comes from.
+  space?:Space
   // The notes level of the scene (mix()), which the effects sends follow.
   notesLevel=0
   trigger(s:Score,i:number,k:number,t:number,b=0,harmony=s,art?:ArtLayer){
@@ -889,8 +892,9 @@ export class Mixer {
     // A shape's pan moves every voice in it (ArtLayer.pan); absent, each voice's own pan.
     // A piano's keys sit left to right across the stage, low to high.
     const piano=!!main&&!!modelOf(main).damp,place=l.pan+(art?.pan??0)+(piano?midi-62:0)
-    pan.pan.value=Math.max(-1,Math.min(1,place/100))
-    pan.connect(this.shapeRoute(art))
+    const out=this.shapeRoute(art),spaced=this.space?.route(out,place,midi)
+    pan.pan.value=spaced?0:Math.max(-1,Math.min(1,place/100))
+    pan.connect(spaced??out)
     const patch=(instrument:string,level:number):Part[]=>
       (legacyPartials[instrument]??[[1,legacyWaves[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
         ({ratio,amp:amp*level,length,instrument}))
@@ -1104,6 +1108,7 @@ export class Mixer {
         p.setTargetAtTime(1,end+.002,.004)
       }
     }
+    this.space?.cut(end)
     this.silent=end
     this.reopened=end+.032
     for(const h of this.hands)h.stop(end)
@@ -1512,6 +1517,15 @@ export class Player {
   // MIDI out (midi.ts): the listener every Mixer of this player reports its strikes to.
   tap?:StrikeTap
   setTap(tap?:StrikeTap){this.tap=tap;if(this.mixer)this.mixer.tap=tap}
+  // Headphones: what makes a Space for this player's Mixer, or undefined for stereo. Strikes already sounding keep their place.
+  headphones?:(ctx:BaseAudioContext)=>Space|undefined
+  setHeadphones(make?:(ctx:BaseAudioContext)=>Space|undefined){this.headphones=make;this.place()}
+  private place(){
+    const m=this.mixer
+    if(!m)return
+    if(this.headphones)m.space??=this.headphones(m.ctx)
+    if(m.space)m.space.on=!!this.headphones
+  }
   // The transport waits at the scene's Start (rhythm.ts startBeat; 0 unless Start is set).
   constructor(s:Score){this.scene=this.played=s;this.cursor=this.anchor=startBeat(s);this.elapsedAnchor=this.anchor*60/playbackBpm(s)}
   runningSeconds(){
@@ -1541,6 +1555,7 @@ export class Player {
     if(!this.mixer){
       this.mixer=new Mixer()
       this.mixer.tap=this.tap
+      this.place()
       if(this.night)this.mixer.setNight(this.night.sound,this.night.timer,()=>this.endNight())
     }
     const mixer=this.mixer

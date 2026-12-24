@@ -4,6 +4,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- **[Headphones](docs/FEATURES.md#headphones--headphones)**, in Mix: binaural sound, with each note coming from its own place around your head. This device remembers it; turn it off for speakers and the car.
 - **Key works in every scene.** Changing the [key](docs/FEATURES.md#key-panel--key-and-pitch-under-the-stage) did nothing in scenes with written notes or chords, such as Silent Night. Now the tune, chords and bass all move, and the key you see is the key you hear.
 - **Silent Night** begins with the tune alone, gathers every part, and returns to the tune, over five rounds. Its new view, [Snowfall](docs/FEATURES.md#pieces-view--lake-snowfall-score-wheel-ground-clock-timeline-plate-and-seeds), draws notes as snowflakes in quiet colours under a star that grows with the music, and lays the rounds one under another so you can see what changes. [Rounds](docs/FEATURES.md#pieces-rhythm--piece-piece-path-open-midi-file-piece-tempo-and-the-variations) gives any piece the same arc.
 - **Star over Bethlehem** is clear: a ray lights as its note plays and none stays behind, the edge shows only the star's six stops, and the view comes nearer and draws back. [Rays only and Line-up marks](docs/FEATURES.md#orrery-weave--weave-weave-fade-and-line-up-marks-orrery) do the same for any Orrery scene.

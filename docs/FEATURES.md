@@ -1394,6 +1394,15 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: ducking shows its prerequisite, group pan shows its automatic spread and shapes share Music settings
 - test: mix.test.mjs :: mix levels are independent and simultaneous strikes duck the pad only once
 
+### HEADPHONES · Headphones
+- where: desktop and phone: Mix, below the levels
+- does: Binaural sound for headphones and earbuds. Each strike comes from a direction on an arc in front of the listener, ear to ear, taken from its pan (a piano's from its key), through the browser's HRTF panner; notes under C3 stay in the middle. The panner's own colour is evened out, so a scene keeps about its stereo balance and level. Kept on this device, never in a scene. Off builds nothing. A browser that cannot do it, or is not ready yet, plays in stereo. Recordings sound as you hear them. The chord bed, echo and hand-played notes stay in stereo. It does not follow head movement.
+- find: Headphones
+- test: headphones.test.mjs :: Off builds nothing, and strikes stay in stereo until the test tone comes through
+- test: headphones.test.mjs :: each strike goes to a shared direction from its pan, bass stays in the middle, and Off returns to stereo
+- test: headphones.test.mjs :: a hard stop shuts what is still in the panners, and the next strike gets new ones
+- test: studio.browser.mjs :: Headphones gives notes a direction, is remembered on the device, and is found by plain words
+
 ### SOUND-DELAY · Sound delay
 - where: desktop and phone: Mix, below the levels
 - does: The stage follows what is heard, not the audio clock: it waits for the output delay the browser reports, plus Sound delay (0–600 ms, kept on this device) for a car or Bluetooth speaker. Recordings and MIDI are not shifted.

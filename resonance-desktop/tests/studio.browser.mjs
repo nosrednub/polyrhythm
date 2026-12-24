@@ -2062,6 +2062,32 @@ test('Night: three presets and a timer, a dimmed picture that keeps the screen o
   await click('Pause')
   await preset('Sixfold')
 })
+test('Headphones gives notes a direction, is remembered on the device, and is found by plain words',async t=>{
+  const {page,click}=await studio(t,'Low Tide')
+  await page.addInitScript(()=>{
+    window.panners=[]
+    const make=BaseAudioContext.prototype.createPanner
+    BaseAudioContext.prototype.createPanner=function(){const p=make.call(this);window.panners.push(p);return p}
+  })
+  await page.reload()
+  await click('Play')
+  await page.locator('button[aria-label=Pause],button:text-is("Pause")').first().waitFor()
+  assert.equal(await page.evaluate(()=>window.panners.length),0,'Off builds no panner')
+  const search=page.getByRole('searchbox',{name:'Find a tool'}),button=page.getByRole('button',{name:'Headphones',exact:true})
+  await search.fill('airpods')
+  await page.locator('.results button').filter({hasText:'Headphones'}).first().waitFor()
+  await search.press('Enter')
+  await button.waitFor()
+  const before=await stored(page)
+  if(await button.getAttribute('aria-pressed')!=='true')await button.click()
+  await page.waitForFunction(()=>new Set(window.panners.filter(p=>p.panningModel==='HRTF').map(p=>p.positionX.value)).size>2)
+  assert.equal((await stored(page)).last,before.last,'it belongs to the device, not the scene')
+  await page.reload()
+  await click('Mix')
+  await page.waitForFunction(()=>[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.textContent==='Headphones'))
+  await button.click()
+  await page.waitForFunction(()=>localStorage.getItem('resonance.headphones')===null)
+})
 test('Sound delay holds the picture back, is remembered, and is found by plain words',async t=>{
   const {page,click}=await studio(t,'Low Tide')
   await click('Mix')

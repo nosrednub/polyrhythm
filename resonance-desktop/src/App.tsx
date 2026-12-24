@@ -19,7 +19,7 @@ import type {DiscoveryRequest} from './engine/discovery.ts'
 import {bank} from './engine/storage.ts'
 import {mountOrbits} from './visualizers/orbits.ts'
 import {editBank} from './engine/storage.ts'
-import {audioSession,watchLifecycle,canFullscreen,isTouch,keepAwake,longestDelay,readDelay,writeDelay} from './mobile.ts'
+import {audioSession,watchLifecycle,canFullscreen,isTouch,keepAwake,longestDelay,readDelay,readHeadphones,writeDelay,writeHeadphones} from './mobile.ts'
 import {mountDebug,note} from './debug.ts'
 import {useAddress} from './address.ts'
 import type {Link,ShareInfo} from './engine/share.ts'
@@ -42,7 +42,7 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveUp,livePedal,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ZenBar,loadCreate,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
+import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ZenBar,loadCreate,loadHeadphones,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -196,7 +196,7 @@ export default function App(){
   },[player,selected])
   const [saved,setSaved]=useState<Score[]>([])
   const [slot,choose]=useState(()=>presets.findIndex(v=>sameScene(v,baseline.current)))
-  const [soundDelay,setSoundDelay]=useState(readDelay)
+  const [soundDelay,setSoundDelay]=useState(readDelay),[headphones,setHeadphones]=useState(readHeadphones)
   const [playing,play]=useState(false),[zen,focus]=useState(false),[mute,silence]=useState(false)
   const editing=design&&!zen
   const zenNow=useRef(zen);zenNow.current=zen
@@ -209,6 +209,13 @@ export default function App(){
   const speed=score.slowdown??1
   const factors=[...new Set([speed,256,128,64,32,16,8,4,2,1,.8,1/1.5,.5,1/3,.25,.125,.0625,1/maxPlaybackSpeed])].sort((a,b)=>b-a)
   function delaySound(ms:number){setSoundDelay(ms);writeDelay(ms);player.trim=ms/1000}
+  useEffect(()=>{
+    writeHeadphones(headphones)
+    if(!headphones)return player.setHeadphones()
+    let on=true
+    loadHeadphones().then(m=>{if(on)player.setHeadphones(m.makeSpace)},()=>say('Headphones could not load. Check the connection and switch it on again.'))
+    return ()=>{on=false}
+  },[headphones,player])
   // A phone stays awake while it plays (Night asks for itself), since its sound stops with its screen.
   useEffect(()=>playing&&night!=='on'&&isTouch()?keepAwake(status=>note('awake '+status)):undefined,[playing,night])
   function setSpeed(slowdown:number){
@@ -898,7 +905,9 @@ export default function App(){
         player.seek(b)
         say(to+' · '+timeLabel(b*60/playbackBpm(s))+' into the scene')
       }} change={globalTab?patch=>setScore(shareScene(score,patch)):change}/>
-      {tab==='Mix'&&<><hr/><label className="slider">Sound delay<Hint name="Sound delay"/><span className="accentText">{soundDelay} ms</span>
+      {tab==='Mix'&&<><hr/><div className="row"><button aria-pressed={headphones} onClick={()=>setHeadphones(!headphones)}>Headphones</button><Hint name="Headphones"/></div>
+        <p>Each note comes from its own place around your head. Turn it off for speakers and the car.</p>
+        <label className="slider">Sound delay<Hint name="Sound delay"/><span className="accentText">{soundDelay} ms</span>
         <input type="range" aria-label="Sound delay" min={0} max={longestDelay} step={10} value={soundDelay} onChange={e=>delaySound(+e.target.value)}/></label>
         <p>Hear notes after they strike, as in a car or on a Bluetooth speaker? Raise this until they meet.</p></>}
       {tab==='Mix'&&(midi?<Midi link={midi} score={score} connect={()=>void connectMidi(midi)} write={mode=>writeMidiChords(midi,mode)} say={say}/>:<><hr/><Loading label="MIDI"/></>)}

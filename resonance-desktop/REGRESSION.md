@@ -824,3 +824,8 @@ Asked for by the user. [Notes](../docs/compositions/christmas.md).
 - **Silent Night.** The user found the Lake's bright falling lines out of keeping ("falling piano rolls", "falling stars") and asked for muted colours, snow, a way to see what differs between rounds, and simple to complex to simple. It now has the new Piece view Snowfall, the Dusk palette in place of Glacier, no Motion, and `rounds: 'Grow and return'`. Tune, bass, harmony, tempo and instruments are unchanged. The Lake stays for every other piece.
 - **Star over Bethlehem.** The user found the trailing lines like spider webs and the dots and straight lines on the rim without meaning. Weave fade goes from Short to the new Rays only, `orrery.marks` is Off, and Motion from Turn to Closer look (40). Its sound is unchanged.
 - **New optional fields** `piece.rounds` and `orrery.marks`, and new choices Snowfall and Rays only. Absent, everything plays and draws as before; Shuffle, Randomize and New scene never choose them. A saved copy of either scene keeps the look it was saved with.
+
+## Headphones (2026-12-23)
+
+- **Asked for by the user:** a binaural option for headphones. It is a device setting like Sound delay, so scenes, links and backups do not carry it, and Off (the default) builds no audio nodes and sounds as before.
+- **Limits.** This places notes in space; it is not binaural beats, and nothing claims a benefit. Web pages get no head tracking. In the four scenes measured at the final settings, loudness is within about 1 dB of stereo. Not yet heard on real earbuds or tried on an iPhone.

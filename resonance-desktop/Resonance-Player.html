@@ -9100,6 +9100,7 @@ function nightOrder                                           (hits    ){
 
 
 
+                                          
 
 // Rendered instruments (instruments.ts) play one buffer source per strike instead of oscillators.
 // The legacy names (legacyPartials, legacyWaves) keep their oscillator patches, so old scenes sound exactly the same.
@@ -9949,6 +9950,8 @@ class Mixer {
     }
     return route.input
   }
+  // Headphones (headphones.ts), once switched on: where each strike comes from.
+  space       
   // The notes level of the scene (mix()), which the effects sends follow.
   notesLevel=0
   trigger(s      ,i       ,k       ,t       ,b=0,harmony=s,art          ){
@@ -9977,8 +9980,9 @@ class Mixer {
     // A shape's pan moves every voice in it (ArtLayer.pan); absent, each voice's own pan.
     // A piano's keys sit left to right across the stage, low to high.
     const piano=!!main&&!!modelOf(main).damp,place=l.pan+(art?.pan??0)+(piano?midi-62:0)
-    pan.pan.value=Math.max(-1,Math.min(1,place/100))
-    pan.connect(this.shapeRoute(art))
+    const out=this.shapeRoute(art),spaced=this.space?.route(out,place,midi)
+    pan.pan.value=spaced?0:Math.max(-1,Math.min(1,place/100))
+    pan.connect(spaced??out)
     const patch=(instrument       ,level       )       =>
       (legacyPartials[instrument]??[[1,legacyWaves[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
         ({ratio,amp:amp*level,length,instrument}))
@@ -10192,6 +10196,7 @@ class Mixer {
         p.setTargetAtTime(1,end+.002,.004)
       }
     }
+    this.space?.cut(end)
     this.silent=end
     this.reopened=end+.032
     for(const h of this.hands)h.stop(end)
@@ -10600,6 +10605,15 @@ class Player {
   // MIDI out (midi.ts): the listener every Mixer of this player reports its strikes to.
   tap           
   setTap(tap           ){this.tap=tap;if(this.mixer)this.mixer.tap=tap}
+  // Headphones: what makes a Space for this player's Mixer, or undefined for stereo. Strikes already sounding keep their place.
+  headphones                                         
+  setHeadphones(make                                         ){this.headphones=make;this.place()}
+          place(){
+    const m=this.mixer
+    if(!m)return
+    if(this.headphones)m.space??=this.headphones(m.ctx)
+    if(m.space)m.space.on=!!this.headphones
+  }
   // The transport waits at the scene's Start (rhythm.ts startBeat; 0 unless Start is set).
   constructor(s      ){this.scene=this.played=s;this.cursor=this.anchor=startBeat(s);this.elapsedAnchor=this.anchor*60/playbackBpm(s)}
   runningSeconds(){
@@ -10629,6 +10643,7 @@ class Player {
     if(!this.mixer){
       this.mixer=new Mixer()
       this.mixer.tap=this.tap
+      this.place()
       if(this.night)this.mixer.setNight(this.night.sound,this.night.timer,()=>this.endNight())
     }
     const mixer=this.mixer
