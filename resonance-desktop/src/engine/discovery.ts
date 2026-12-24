@@ -2069,6 +2069,8 @@ export function v8Line(s:Score,title:string,row:number[],view:Geometry,turns:num
 // The part of a row a line can name: twelve steps from its lowest whole octave (two at most).
 export const v8Reach=(row:number[])=>row.filter(k=>k-5*Math.min(2,Math.floor(row[0]/5))<=11)
 const v8Inner=v8Views.filter(([v])=>v!=='Farey'&&v!=='Moiré')
+// Behind a second part, a few drops or falling notes leave the stage nearly bare.
+const v8Under=v8Inner.filter(([v])=>v!=='Ripples'&&v!=='Cascade')
 // Side by side the two figures overlap, so together they fill the stage.
 export const v8Beside=[{x:-.34,sx:.8,sy:.8},{x:.34,sx:.8,sy:.8}] as const
 function pairV8(family:V8Pair,s:Score,chords:Voicing[],bands:V4Bands,x:V8Draws):Score|undefined{
@@ -2077,7 +2079,7 @@ function pairV8(family:V8Pair,s:Score,chords:Voicing[],bands:V4Bands,x:V8Draws):
   const each=Math.min(under.length,Math.floor(picks.length/3)),low=under.slice(0,family==='Canon'?each:4+Math.floor(x.wanted*4))
   const rest=picks.slice(low.length),high=(family==='Halo'?rest:v8Reach(rest)).slice(0,family==='Canon'?each:9+Math.floor(x.copies*5)),third=family==='Canon'?v8Reach(rest.slice(each)).slice(0,each):[]
   if(low.length<4||low.length+high.length+third.length<11||family==='Canon'&&third.length<each)return
-  const views=family==='Response'?v8Inner.filter(([v])=>v8Round.includes(v)):v8Inner
+  const views=family==='Response'?v8Inner.filter(([v])=>v8Round.includes(v)):v8Under
   const view=v6Weighted(x.view,views),sw=v6Swings(view),others=views.filter(([v])=>v!==view&&(family!=='Canon'||v6Swings(v)===sw)),other=v6Weighted(x.second,others),sw2=v6Swings(other)
   s.view=view;s.seconds=v6Weighted(x.seconds,v8Seconds.map(t=>[t,1] as const))
   const conductor=v8Conduct(s,sw,60+x.chord*45),cycle=s.seconds,rate=.85+.25*x.rate,k=low.length
@@ -2144,15 +2146,16 @@ function roundsV8(s:Score,chords:Voicing[],bands:V4Bands,x:V8Draws):Score|undefi
 function talkV8(s:Score,chords:Voicing[],make:(s:Score)=>Score,bands:V4Bands,x:V8Draws,alone=false):Score|undefined{
   const row=v8Row(s,chords),sung=chords.map((_,c)=>s.voicings![c]),at=(k:number)=>sung.map(v=>voicedPitch(2,v,k))
   const out=make(s),c=out.conversation??out.harmonograph!
+  const low=62,top=out.conversation?84:out.harmonograph!.pens===1?76:81
+  const under=v8Reach(row.filter(k=>Math.max(...at(k))<low)).slice(0,9),over=v8Reach(row.filter(k=>Math.min(...at(k))>top)).slice(0,8)
+  const own=out.conversation?out.conversation.rings.length:2*out.harmonograph!.pens
+  const lines=(out.conversation||own+under.length<12?[under,over]:[under]).filter(l=>l.length>3)
+  // Asked for by kind (More like this), it comes as v7 draws it where no wave fits.
+  if(!lines.length||own+lines.flat().length<12)return alone?out:undefined
   // The wave stands in for the bed and the struck root; the sustained bass still holds the root.
   if(out.conversation)c.parts={...c.parts,6:{muted:true},7:{muted:true}}
   else{c.parts={...c.parts,5:{muted:true}};out.harmonograph!.bass=false}
-  c.low=62;c.high=out.conversation?84:out.harmonograph!.pens===1?76:81
-  const under=v8Reach(row.filter(k=>Math.max(...at(k))<62)).slice(0,9),over=v8Reach(row.filter(k=>Math.min(...at(k))>c.high)).slice(0,8)
-  const own=out.conversation?out.conversation.rings.length:2*out.harmonograph!.pens
-  const lines=(out.conversation||own+under.length<12?[under,over]:[under]).filter(l=>l.length>3)
-  // Asked for by kind (More like this), it comes without a wave where none fits.
-  if(!alone&&(!lines.length||own+lines.flat().length<12))return
+  c.low=low;c.high=top
   const period=out.seconds!,seconds=period*Math.ceil(600/period),views=v8Inner.filter(([v])=>out.conversation?v8Round.indexOf(v)>=0&&v8Round.indexOf(v)<3:v8Round.includes(v))
   if(out.conversation)out.chains=true
   out.stack=[{...artOrigin,...out.conversation?{sx:1.3,sy:1.3}:{}},...lines.map((line,j)=>{
