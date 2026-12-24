@@ -186,11 +186,28 @@ export function pieceLayer(s:Score,i:number):Layer{
   const p=pieceOf(s),part=piecePart(s,i)
   return {degree:0,volume:part.volume,pan:part.pan,phase:0,sound:part.sound,muted:part.muted||p.soloPart!==undefined&&p.soloPart!==i}
 }
+// Grow and return: over five rounds of the ground the tune begins alone, the bass joins it, then the inner notes, then
+// the voices one by one; in the middle round they run twice as fast; then all leave in reverse, so the tune ends as it
+// began. The level of lane i at beat b, 0 to 1; 1 throughout when the voices go by turns.
+export const pieceRounds=5
+const arcs=(p:Piece)=>p.rounds==='Grow and return'&&p.path===undefined
+export function pieceArc(s:Score,i:number,b:number){
+  if(i===2||!arcs(pieceOf(s)))return 1
+  const from=Math.abs(b/pieceBeats(s)%pieceRounds-pieceRounds/2),reach=i===0?2.17:i===1?1.83:1.5-.3*(i-pieceVoiceLane),u=Math.max(0,Math.min(1,(reach-from)/.15))
+  return u*u*(3-2*u)
+}
+// The variation voices heard at beat b, and how full the whole piece is there, 0 (the tune alone) to 1.
+export const pieceSinging=(s:Score,b:number)=>{const n=pieceNow(s,b).scene.active;return Array.from({length:n},(_,v)=>pieceArc(s,pieceVoiceLane+v,b)).filter(x=>x>0).length}
+export function pieceFullness(s:Score,b:number){
+  const V=pieceVoices(s),lanes=[0,1,...Array.from({length:V},(_,v)=>pieceVoiceLane+v)],n=pieceNow(s,b).scene.active
+  return lanes.reduce((sum,i)=>sum+(i<pieceVoiceLane+n?pieceArc(s,i,b):0),0)/lanes.length
+}
 // Variation n: how many voices sing (none in the first statement, then up to all and
 // back, a breath), how far up the chord their notes sit (0–2 tones) and whether
 // they run twice as fast (a third of the later variations, by the seed).
 export function pieceVariation(s:Score,n:number){
   const V=pieceVoices(s),p=pieceOf(s)
+  if(arcs(p)){const at=n%pieceRounds;return V&&at&&at<4?{active:V,lift:talkHash(p.seed,n,0x9ece)%3,double:at===2?2:1}:{active:0,lift:0,double:1}}
   if(!V||n<=0)return {active:0,lift:0,double:1}
   const span=Math.max(1,2*V-2),x=(n-1)%span,active=V===1?1:1+(x<V?x:span-x)
   const h=talkHash(p.seed,n,0x9ece)
@@ -227,7 +244,7 @@ const pieceFileIds=new WeakMap<PieceScore,number>()
 let pieceFileCount=0
 export function pieceKey(s:Score){
   const p=pieceOf(s),file=p.work==='file'&&p.file?(pieceFileIds.get(p.file)??(pieceFileIds.set(p.file,++pieceFileCount),pieceFileCount)):0
-  return JSON.stringify([p.work,file,p.path,p.voices,p.rhythm,p.low,p.high,p.seed,p.accompany,p.pedal,p.phrasing,
+  return JSON.stringify([p.work,file,p.path,p.voices,p.rhythm,p.low,p.high,p.seed,p.accompany,p.pedal,p.phrasing,p.rounds,
     s.root,s.scale,s.progression,s.voicings,s.bassOctave,s.bassOffset,!!s.scaleFollowsChord])
 }
 export function pieceScene(s:Score,n:number):PieceScene{
@@ -249,7 +266,7 @@ export function pieceScene(s:Score,n:number):PieceScene{
 const pieceLevel=(v:number)=>.3+.8*Math.max(1,Math.min(127,v))/127
 function buildPieceScene(s:Score,n:number):PieceScene{
   const baked=pieceBaked(pieceSource(pieceOf(s))),L=baked.L,start=n*L,base=n*pieceStride,pedal=piecePedal(pieceOf(s)),{score}=baked,own=(score as PhrasedScore).breaths
-  const strikes:PieceStrike[]=baked.notes.map((e,j)=>({i:Math.max(0,Math.min(2,e.part)),k:base+j,beat:start+e.b,midi:e.m,velocity:pieceLevel(e.v),d:e.d,ring:pedal?.rings[j]??e.d}))
+  const strikes:PieceStrike[]=baked.notes.map((e,j)=>({i:Math.max(0,Math.min(2,e.part)),k:base+j,beat:start+e.b,midi:e.m,velocity:pieceLevel(e.v)*pieceArc(s,Math.max(0,Math.min(2,e.part)),start+e.b),d:e.d,ring:pedal?.rings[j]??e.d}))
   const {active,lift,double}=pieceVariation(s,n),voice:PieceStrike[][]=[]
   for(let v=0;v<active;v++){
     const r=pieceVoiceCount(s,v,double),list:PieceStrike[]=[]
@@ -257,7 +274,7 @@ function buildPieceScene(s:Score,n:number):PieceScene{
       const local=own?baked.at(q*score.length/r):q*L/r,beat=start+local
       const midi=pieceRungs(s,beat,active,lift)[v]
       // Softer as the voice rises; a gentle swell through the pass; fuller where all meet.
-      const velocity=.5-.035*v+.1*Math.sin(Math.PI*q/r)+(q===0?.08:0)
+      const velocity=(.5-.035*v+.1*Math.sin(Math.PI*q/r)+(q===0?.08:0))*pieceArc(s,pieceVoiceLane+v,beat)
       const d=Math.min(4,L/r),up=pedal?.down.find(([,to])=>to>local+2*pedalLift)?.[1]
       list.push({i:pieceVoiceLane+v,k:base+pieceVoiceBase+v*pieceVoiceStride+q,beat,midi,velocity,d,ring:up===undefined?d:up-local,align:q===0})
     }
@@ -265,7 +282,7 @@ function buildPieceScene(s:Score,n:number):PieceScene{
     strikes.push(...list)
   }
   strikes.sort((a,b)=>a.beat-b.beat||a.i-b.i||a.k-b.k)
-  return {n,start,L,strikes,voice,active,lift,double}
+  return {n,start,L,strikes:strikes.filter(e=>e.velocity>.02),voice,active,lift,double}
 }
 // Strikes in [from, to): every audible lane, from the passes the window touches.
 export const pieceHits=(s:Score,from:number,to:number)=>
@@ -284,7 +301,7 @@ export function pieceNote(s:Score,i:number,k:number,beat=0,bpm=s.bpm){
   const n=Math.max(0,Math.floor(k/pieceStride)),j=k-n*pieceStride,baked=pieceBaked(pieceSource(pieceOf(s))),pedal=piecePedal(pieceOf(s)),held=pedal?{damp:.15,open:true}:{}
   if(j<pieceVoiceBase&&i<pieceVoiceLane){
     const e=baked.notes[j]
-    if(e&&Math.max(0,Math.min(2,e.part))===i)return {midi:e.m,velocity:pieceLevel(e.v),gate:pieceGate(s,pedal?.rings[j]??e.d,bpm),rogue:false,...held}
+    if(e&&Math.max(0,Math.min(2,e.part))===i)return {midi:e.m,velocity:pieceLevel(e.v)*pieceArc(s,i,n*baked.L+e.b),gate:pieceGate(s,pedal?.rings[j]??e.d,bpm),rogue:false,...held}
   }
   if(j>=pieceVoiceBase&&i>=pieceVoiceLane){
     const v=Math.floor((j-pieceVoiceBase)/pieceVoiceStride),q=(j-pieceVoiceBase)%pieceVoiceStride

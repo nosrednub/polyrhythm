@@ -349,11 +349,11 @@ export const stories:Record<string,Story>={
       piece('Piece path',{path:undefined,voices:3},'Let voices join in','From the second time round, variations sing over the piece from its own chords.'),
       piece('Piece view',{view:'Score wheel'},'Put it on a wheel','Each bar is one turn, and the shape shifts by a note at a time.')]},
   'Silent Night':{
-    reason:'The carol on a piano, very slowly, with its own harmony underneath and notes that fall past it like snow.',
-    why:'Franz Gruber wrote the tune in 1818, in three gentle beats to a bar. Here celesta notes come down across it in fives and eights, so tune and snow keep drifting apart and landing together. The chords are the carol’s own, once through every {meet}.',
-    listen:'The first round is the tune, its low strings and the snow. Then harp, glass and vibraphone join one at a time from the same chords, and leave again.',
-    watch:'Each note is a light that comes down onto a night lake. The snow falls through the middle, and the hills behind are the bars played so far.',
-    tries:[piece('Variation voices',{voices:0},'Leave the carol and its snow','No other voices join.'),
+    reason:'The carol on a piano, very slowly. It begins alone, a whole night of notes gathers round it, and then it is alone again.',
+    why:'Franz Gruber wrote the tune in 1818, in three gentle beats to a bar. It comes round every {meet}, and five rounds make one arc: nothing but the tune, then more and more, then nothing but the tune. The quiet birth in the carol stands at both ends, and all it came to mean is in the middle.',
+    listen:'Low strings join the tune first, then celesta in fives and eights, like snow. Harp, glass and vibraphone follow one by one. In the third round they sing twice as fast, with the tune still slow beneath them. Then they leave in reverse.',
+    watch:'Each note is a snowflake that settles as it sounds, the tune in gold. The star over them grows with the music and sinks back. Below lie the five rounds, one under another: the gold marks never move, and everything round them does.',
+    tries:[piece('Rounds',{rounds:undefined},'Let the voices take turns','The bass and the snow stay throughout, and the voices come and go by the round.'),
       put('Transpose',{transpose:-5},'Sing it lower','The whole carol a 4th down, darker and closer.'),
       piece('Piece view',{view:'Ground clock'},'See the harmony turn','A hand steps from chord to chord round the circle of fifths.')],facts:[1818]},
   'Shchedryk':{
@@ -392,8 +392,8 @@ export const stories:Record<string,Story>={
     reason:'One great star goes round once while sixteen smaller lights hurry beneath it. Where it stands, the harmony changes.',
     why:'The outermost light turns just once in {meet} and passes 6 stations on the way. The chord does not change because time is up: it changes because the star has arrived. Below it the faster voices spread apart, then gather, until all stand in line under the star.',
     listen:'A singing bowl and a deep note mark each station, with a wide swell. Harp, vibraphone and glass run upward after the great meeting, then thin to single notes. Near the end the runs return.',
-    watch:'Rays join the star to every other light. They cross and open while the voices are scattered, and close into one beam at the meeting.',
+    watch:'A ray joins the star to every other light, and brightens as that light plays. The 6 small diamonds on the outer circle are the star’s stops. The view comes slowly nearer and draws back as all the rays close into one beam.',
     tries:[{label:'Begin with the lights apart',then:'The piece starts shortly before a great meeting, so you hear the gathering first.',tool:'Start',set:()=>({start:'Apart'})},
-      put('Weave',{orrery:{weave:'Neighbours',fade:'Short'}},'Join each light to its neighbour','The rays become a chain that winds up and unwinds.'),
+      put('Weave',{orrery:{weave:'Neighbours',fade:'Rays only',marks:'Off'}},'Join each light to its neighbour','The rays become a chain that winds up and unwinds.'),
       put('Chord swell',{chordSwell:'Soft'},'Make the arrivals gentler','The swell at each station is lighter.')]}
 }

@@ -69,7 +69,7 @@ export function blendPose(a:Pose,b:Pose,u:number):Pose{
 // Views as wide as the stage draw smaller as they turn on their side, so nothing leaves it.
 export function lensFit(s:Score,pose:Pose,w:number,h:number):number{
   const R=Math.min(w,h)*.436,own=!s.ensemble&&!s.conversation&&!s.harmonograph
-  const wide=own&&(s.piece?s.piece.view==='Timeline':['Strings','Cascade','Lissajous','Ripples'].includes(s.view??''))?Math.max(R,w*.45):own&&s.view==='Pendulums'?Math.max(R,Math.min(w*.45,1.4*R)):R
+  const wide=own&&(s.piece?['Timeline','Snowfall'].includes(s.piece.view??''):['Strings','Cascade','Lissajous','Ripples'].includes(s.view??''))?Math.max(R,w*.45):own&&s.view==='Pendulums'?Math.max(R,Math.min(w*.45,1.4*R)):R
   const co=Math.abs(Math.cos(pose.spin)),si=Math.abs(Math.sin(pose.spin)),x=wide*co+R*si*.6,y=wide*si*.85+R*co*.6
   // The sheet's lift at that side, and how much larger the side turned toward the eye is drawn.
   const sy=Math.abs(Math.sin(pose.yaw)),z=pose.bowl*R*(Math.sqrt((wide/R)**2+.12)-.8)

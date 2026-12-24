@@ -829,7 +829,7 @@ function greensleevesGround(){
 const pieceNoteCap=20000,pieceBeatCap=20000,pieceTempoCap=512
 
 // ---------------------------------------------------------------- the scene's settings
-const pieceViews=['Score wheel','Ground clock','Timeline','Plate','Seeds','Lake']         
+const pieceViews=['Score wheel','Ground clock','Timeline','Plate','Seeds','Lake','Snowfall']         
 // The sustain pedal: lifted and pressed again just after each change of harmony, or as the file has it.
 const piecePedals=['Off','Harmony','Played']         
 // Variation rhythms: strikes every two bars for voices 1 to 4, the lowest voice fastest.
@@ -871,6 +871,8 @@ const piecePartDefaults                      =[
                                    
                                                                           
                        
+                                                                                                           
+                           
  
 const pieceNames=(p      )=>p.chordNames??p.path==='Perform'
 // What a new piece starts with. A scene saved without these fields keeps the sound and look it had (piecePartDefaults, Score wheel, no pedal).
@@ -1062,7 +1064,7 @@ function makeScore(name       ) {
 // Orrery (Visuals): which planets the woven lines join, and how long the lines stay. Absent:
 // Neighbours and Whole cycle. Drawing only.
 const orreryWeaves=['Neighbours','All pairs','With the outermost','Off']         
-const orreryFades=['Whole cycle','Long','Short','Unravel']         
+const orreryFades=['Whole cycle','Long','Short','Unravel','Rays only']         
 // Moiré (Visuals): each voice's grating and how fine it is. Absent: Rings and Medium. Drawing only.
 const moireGratings=['Rings','Spokes','Lines']         
 const moireDensities=['Medium','Fine','Coarse']         
@@ -1208,7 +1210,7 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                                                                                                                                                                                               
                             
                                                                                                                         
-                                                                               
+                                                                                            
                                                                                                                               
                                                                                        
                                                                                                                                                                            
@@ -1439,11 +1441,11 @@ const firstScene=presets.find(p=>p.name==='Three Choirs')
 // Scenes whose chord changes are marked by a swell, and how long it fades (s): chosen by measured level (REGRESSION.md, Chord swell in built-in scenes).
 for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom','Deep',14],['Evensong','Deep',14],['Singing Sand','Deep',8],['Long Arc','Deep',14],['Sixfold','Soft',8],
   ['Quiet Symmetry','Soft',14],['Silk','Soft',14],['Three Choirs','Soft',14],['Cloister','Soft',14],['Fountain','Soft',14],['Shchedryk','Soft',8],['Veni Emmanuel','Soft',14],['In the Bleak Midwinter','Soft',14],['Star over Bethlehem','Deep',14]]         )Object.assign(presets.find(p=>p.name===name) ,{chordSwell,swellFade})
-// How each built-in scene moves (S Sway, T Turn, U Tumble) and what is behind it (C Chord light, E Echo, T Tide), in the
+// How each built-in scene moves (S Sway, T Turn, U Tumble, C Closer look) and what is behind it (C Chord light, E Echo, T Tide), in the
 // list's order; reasons in REGRESSION.md, Motion and backdrops in built-in scenes.
-'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TC TC SC ST S- S- S- S- SC TC TT -- TT'.split(' ').forEach((v,i)=>{
-  const p=presets[i],kind=motionKinds['STU'.indexOf(v[0])],backdrop=backdropKinds['CET'.indexOf(v[1])]
-  if(kind)p.motion={kind,amount:kind==='Sway'?50:60,speed:40}
+'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TC TC SC ST S- S- S- -- SC TC TT -- CT'.split(' ').forEach((v,i)=>{
+  const p=presets[i],kind=motionKinds['STUC'.indexOf(v[0])],backdrop=backdropKinds['CET'.indexOf(v[1])]
+  if(kind)p.motion={kind,amount:kind==='Sway'?50:kind==='Closer look'?40:60,speed:40}
   if(backdrop)p.backdrop=backdrop
 })
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
@@ -2418,10 +2420,10 @@ function writtenVoices(s      ,list                                 ,move=0){
 function openChords(...list                                                       )               {
   return {progression:list.map(()=>0),chordSpan:1/list.length,voicings:Object.fromEntries(list.map(([root,label,pad,bass],n)=>[n,{root,label,tones:pad.map(m=>m-48-root),...bass===undefined?{}:{bass}}]))}
 }
-// Silent Night: the carol as a ground (carols.ts), its snow in eights and fives, on the Lake.
+// Silent Night: the carol as a ground (carols.ts), its snow in eights and fives, growing from the tune alone and back over five rounds, on Snowfall.
 function silentNight()      {
-  return pieceSetting('Silent Night','silent-night',{voices:3,rhythm:'Fives',low:74,high:89,seed:4,
-    parts:{0:{sound:'Low Strings',volume:62},1:{sound:'Celesta',volume:46,pan:0},2:{sound:'Grand Piano',volume:70,pan:0},3:{sound:'Harp'},4:{sound:'Glass Bell'},5:{sound:'Vibraphone'}}},{palette:'Glacier'})
+  return pieceSetting('Silent Night','silent-night',{voices:3,rhythm:'Fives',low:74,high:89,seed:4,view:'Snowfall',rounds:'Grow and return',
+    parts:{0:{sound:'Low Strings',volume:62},1:{sound:'Celesta',volume:46,pan:0},2:{sound:'Grand Piano',volume:70,pan:0},3:{sound:'Harp'},4:{sound:'Glass Bell'},5:{sound:'Vibraphone'}}},{palette:'Dusk'})
 }
 // Greensleeves: the tune as a ground (carols.ts), a harp four and then five to its six, on Seeds.
 function greensleeves()      {
@@ -2460,7 +2462,7 @@ function bleakMidwinter()      {
 // Star over Bethlehem, on Orrery: the star (Singing Bowl) and the conductor turn once a cycle and strike at six stations, a chord each.
 function starOverBethlehem()      {
   const s=orreryPiece('Star over Bethlehem',{trigger:'Custom',markers:[0],count:1,seconds:288,root:4,sound:'Harp',palette:'Dusk',progression:[0,5,3,1,2,4],chordSpan:1/6,
-    resonance:58,stars:60,orrery:{weave:'With the outermost',fade:'Short'}},[bass(1)])
+    resonance:58,stars:60,orrery:{weave:'With the outermost',fade:'Rays only',marks:'Off'}},[bass(1)])
   const stations=[0,1,2,3,4,5].map(n=>+(n*100/6).toFixed(6))
   Object.assign(s.layers[0],{turns:1,markers:stations})
   waves(s,[Array.from({length:12},(_,k)=>31-k),['Harp','Vibraphone','Glass Bell'],46],[[16,15,14,13,1],['Celesta','Celesta','Celesta','Celesta','Singing Bowl'],38,76])
@@ -3091,11 +3093,28 @@ function pieceLayer(s      ,i       )      {
   const p=pieceOf(s),part=piecePart(s,i)
   return {degree:0,volume:part.volume,pan:part.pan,phase:0,sound:part.sound,muted:part.muted||p.soloPart!==undefined&&p.soloPart!==i}
 }
+// Grow and return: over five rounds of the ground the tune begins alone, the bass joins it, then the inner notes, then
+// the voices one by one; in the middle round they run twice as fast; then all leave in reverse, so the tune ends as it
+// began. The level of lane i at beat b, 0 to 1; 1 throughout when the voices go by turns.
+const pieceRounds=5
+const arcs=(p      )=>p.rounds==='Grow and return'&&p.path===undefined
+function pieceArc(s      ,i       ,b       ){
+  if(i===2||!arcs(pieceOf(s)))return 1
+  const from=Math.abs(b/pieceBeats(s)%pieceRounds-pieceRounds/2),reach=i===0?2.17:i===1?1.83:1.5-.3*(i-pieceVoiceLane),u=Math.max(0,Math.min(1,(reach-from)/.15))
+  return u*u*(3-2*u)
+}
+// The variation voices heard at beat b, and how full the whole piece is there, 0 (the tune alone) to 1.
+const pieceSinging=(s      ,b       )=>{const n=pieceNow(s,b).scene.active;return Array.from({length:n},(_,v)=>pieceArc(s,pieceVoiceLane+v,b)).filter(x=>x>0).length}
+function pieceFullness(s      ,b       ){
+  const V=pieceVoices(s),lanes=[0,1,...Array.from({length:V},(_,v)=>pieceVoiceLane+v)],n=pieceNow(s,b).scene.active
+  return lanes.reduce((sum,i)=>sum+(i<pieceVoiceLane+n?pieceArc(s,i,b):0),0)/lanes.length
+}
 // Variation n: how many voices sing (none in the first statement, then up to all and
 // back, a breath), how far up the chord their notes sit (0–2 tones) and whether
 // they run twice as fast (a third of the later variations, by the seed).
 function pieceVariation(s      ,n       ){
   const V=pieceVoices(s),p=pieceOf(s)
+  if(arcs(p)){const at=n%pieceRounds;return V&&at&&at<4?{active:V,lift:talkHash(p.seed,n,0x9ece)%3,double:at===2?2:1}:{active:0,lift:0,double:1}}
   if(!V||n<=0)return {active:0,lift:0,double:1}
   const span=Math.max(1,2*V-2),x=(n-1)%span,active=V===1?1:1+(x<V?x:span-x)
   const h=talkHash(p.seed,n,0x9ece)
@@ -3132,7 +3151,7 @@ const pieceFileIds=new WeakMap                   ()
 let pieceFileCount=0
 function pieceKey(s      ){
   const p=pieceOf(s),file=p.work==='file'&&p.file?(pieceFileIds.get(p.file)??(pieceFileIds.set(p.file,++pieceFileCount),pieceFileCount)):0
-  return JSON.stringify([p.work,file,p.path,p.voices,p.rhythm,p.low,p.high,p.seed,p.accompany,p.pedal,p.phrasing,
+  return JSON.stringify([p.work,file,p.path,p.voices,p.rhythm,p.low,p.high,p.seed,p.accompany,p.pedal,p.phrasing,p.rounds,
     s.root,s.scale,s.progression,s.voicings,s.bassOctave,s.bassOffset,!!s.scaleFollowsChord])
 }
 function pieceScene(s      ,n       )           {
@@ -3154,7 +3173,7 @@ function pieceScene(s      ,n       )           {
 const pieceLevel=(v       )=>.3+.8*Math.max(1,Math.min(127,v))/127
 function buildPieceScene(s      ,n       )           {
   const baked=pieceBaked(pieceSource(pieceOf(s))),L=baked.L,start=n*L,base=n*pieceStride,pedal=piecePedal(pieceOf(s)),{score}=baked,own=(score                ).breaths
-  const strikes              =baked.notes.map((e,j)=>({i:Math.max(0,Math.min(2,e.part)),k:base+j,beat:start+e.b,midi:e.m,velocity:pieceLevel(e.v),d:e.d,ring:pedal?.rings[j]??e.d}))
+  const strikes              =baked.notes.map((e,j)=>({i:Math.max(0,Math.min(2,e.part)),k:base+j,beat:start+e.b,midi:e.m,velocity:pieceLevel(e.v)*pieceArc(s,Math.max(0,Math.min(2,e.part)),start+e.b),d:e.d,ring:pedal?.rings[j]??e.d}))
   const {active,lift,double}=pieceVariation(s,n),voice                =[]
   for(let v=0;v<active;v++){
     const r=pieceVoiceCount(s,v,double),list              =[]
@@ -3162,7 +3181,7 @@ function buildPieceScene(s      ,n       )           {
       const local=own?baked.at(q*score.length/r):q*L/r,beat=start+local
       const midi=pieceRungs(s,beat,active,lift)[v]
       // Softer as the voice rises; a gentle swell through the pass; fuller where all meet.
-      const velocity=.5-.035*v+.1*Math.sin(Math.PI*q/r)+(q===0?.08:0)
+      const velocity=(.5-.035*v+.1*Math.sin(Math.PI*q/r)+(q===0?.08:0))*pieceArc(s,pieceVoiceLane+v,beat)
       const d=Math.min(4,L/r),up=pedal?.down.find(([,to])=>to>local+2*pedalLift)?.[1]
       list.push({i:pieceVoiceLane+v,k:base+pieceVoiceBase+v*pieceVoiceStride+q,beat,midi,velocity,d,ring:up===undefined?d:up-local,align:q===0})
     }
@@ -3170,7 +3189,7 @@ function buildPieceScene(s      ,n       )           {
     strikes.push(...list)
   }
   strikes.sort((a,b)=>a.beat-b.beat||a.i-b.i||a.k-b.k)
-  return {n,start,L,strikes,voice,active,lift,double}
+  return {n,start,L,strikes:strikes.filter(e=>e.velocity>.02),voice,active,lift,double}
 }
 // Strikes in [from, to): every audible lane, from the passes the window touches.
 const pieceHits=(s      ,from       ,to       )=>
@@ -3189,7 +3208,7 @@ function pieceNote(s      ,i       ,k       ,beat=0,bpm=s.bpm){
   const n=Math.max(0,Math.floor(k/pieceStride)),j=k-n*pieceStride,baked=pieceBaked(pieceSource(pieceOf(s))),pedal=piecePedal(pieceOf(s)),held=pedal?{damp:.15,open:true}:{}
   if(j<pieceVoiceBase&&i<pieceVoiceLane){
     const e=baked.notes[j]
-    if(e&&Math.max(0,Math.min(2,e.part))===i)return {midi:e.m,velocity:pieceLevel(e.v),gate:pieceGate(s,pedal?.rings[j]??e.d,bpm),rogue:false,...held}
+    if(e&&Math.max(0,Math.min(2,e.part))===i)return {midi:e.m,velocity:pieceLevel(e.v)*pieceArc(s,i,n*baked.L+e.b),gate:pieceGate(s,pedal?.rings[j]??e.d,bpm),rogue:false,...held}
   }
   if(j>=pieceVoiceBase&&i>=pieceVoiceLane){
     const v=Math.floor((j-pieceVoiceBase)/pieceVoiceStride),q=(j-pieceVoiceBase)%pieceVoiceStride
@@ -11431,7 +11450,7 @@ function blendPose(a     ,b     ,u       )     {
 // Views as wide as the stage draw smaller as they turn on their side, so nothing leaves it.
 function lensFit(s      ,pose     ,w       ,h       )       {
   const R=Math.min(w,h)*.436,own=!s.ensemble&&!s.conversation&&!s.harmonograph
-  const wide=own&&(s.piece?s.piece.view==='Timeline':['Strings','Cascade','Lissajous','Ripples'].includes(s.view??''))?Math.max(R,w*.45):own&&s.view==='Pendulums'?Math.max(R,Math.min(w*.45,1.4*R)):R
+  const wide=own&&(s.piece?['Timeline','Snowfall'].includes(s.piece.view??''):['Strings','Cascade','Lissajous','Ripples'].includes(s.view??''))?Math.max(R,w*.45):own&&s.view==='Pendulums'?Math.max(R,Math.min(w*.45,1.4*R)):R
   const co=Math.abs(Math.cos(pose.spin)),si=Math.abs(Math.sin(pose.spin)),x=wide*co+R*si*.6,y=wide*si*.85+R*co*.6
   // The sheet's lift at that side, and how much larger the side turned toward the eye is drawn.
   const sy=Math.abs(Math.sin(pose.yaw)),z=pose.bowl*R*(Math.sqrt((wide/R)**2+.12)-.8)
@@ -12802,6 +12821,141 @@ function lakeRidge(s      ,n       ,j       ,points       ,lo       ,hi       ,b
 
 
 
+                                       
+
+// Snowfall: the piece as a quiet night of snow. Every note is a flake that drifts down to its own place on the ground,
+// low notes left and high notes right, and settles there on its beat. One star stands over it, small while the tune is
+// alone and fullest when every part sings; a thread of light joins it to each note as it lands, and the notes of one
+// harmony are joined to each other. Under the ground each round of the piece is a furrow, one below the other from its
+// first beat to its last. The tune is the same gold marks in each, so what differs between two rounds is easy to see.
+const snowTau=Math.PI*2
+const snowEase=(x       )=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u)}
+function snowGlow(c                         ,x       ,y       ,r       ,col       ,alpha       ){
+  if(alpha<.01||r<=0)return
+  const g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,col);g.addColorStop(.3,col+'55');g.addColorStop(1,col+'00')
+  c.globalAlpha=Math.min(1,alpha);c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,snowTau);c.fill()
+}
+// A six-armed flake, its branches set by the note's name, so the same note is always the same flake. flat: 1 upright, less as it lies down.
+function snowFlake(c                         ,x       ,y       ,r       ,turn       ,midi       ,flat=1,plain=false){
+  const name=(midi%12+12)%12,near=.34+.05*(name%4),far=near+.24+.04*(name%3),barb=.2+.03*(name%5)
+  c.beginPath()
+  for(let q=0;q<6;q++){
+    const a=turn+q*snowTau/6,ux=Math.cos(a),uy=Math.sin(a)
+    c.moveTo(x,y);c.lineTo(x+ux*r,y+uy*r*flat)
+    if(!plain)for(const [at,len] of [[near,barb],[far,barb*.7]])for(const side of [-1,1]){
+      const v=a+side*snowTau/6,px=x+ux*r*at,py=y+uy*r*at*flat
+      c.moveTo(px,py);c.lineTo(px+Math.cos(v)*r*len,py+Math.sin(v)*r*len*flat)
+    }
+  }
+  c.stroke()
+}
+// The rounds shown, as furrows: the five of one arc, or the five of this stretch.
+const snowRounds=(n       )=>Array.from({length:pieceRounds},(_,j)=>n-n%pieceRounds+j)
+
+function drawSnowfall(c                         ,s      ,b       ,w       ,h       ,detail       ,{notes,cols:given,live,span:[lo,hi]}                                                                                           ){
+  const cols=[...given.map((col,i)=>i===2?'#f0d8a4':i?col:'#c9b48a'),live],spb=60/playbackBpm(s),shine=(s.glow??72)/72,t=holdStill.on?0:b*spb,now=pieceNow(s,b),full=pieceFullness(s,b)
+  const tall=h>w,wide=Math.min(w*.86,h*1.5),big=Math.min(w,h),unit=Math.max(4,Math.min(wide/(hi-lo+1)*1.1,big*.022)),ground=h*(tall?.17:.16),sky=-h*.5
+  const X=(m       )=>((m-lo)/(hi-lo)-.5)*wide
+  // The snow lies in soft drifts, a little deeper while the piece is full.
+  const lie=(x       )=>{const u=x/w;return ground-h*(.012+.022*full)*(1+.6*Math.sin(u*5.1+1)+.35*Math.sin(u*11.7+2.3))}
+  // The star, and its place over the ground.
+  const sx=0,sy=-h*(tall?.33:.36),star=big*(.02+.05*snowEase(full)),pulse=1+.05*Math.sin(t*.5)
+  snowGlow(c,sx,sy,star*7,'#f3e2b8',(.16+.3*full)*shine)
+  // Quiet snow behind, more of it as more parts sing.
+  c.fillStyle='#dfe6f2'
+  const loose=[130,90,50,24][detail]
+  for(let n=0;n<loose;n++){
+    const u=(n*.6180339887)%1,v=(n*.7548776662)%1,on=snowEase((.12+.88*full-n/loose)*6)
+    if(!on)continue
+    const drop=(v+t*(.009+.008*u))%1,x=((u+.012*Math.sin(t*.22+n))%1-.5)*w*1.04,y=sky+drop*(ground-sky)
+    c.globalAlpha=(.1+.2*((n*.3819)%1))*on*Math.min(1,drop*8,(1-drop)*8)
+    c.beginPath();c.arc(x,y,.7+1.1*((n*.2371)%1),0,snowTau);c.fill()
+  }
+  // The ground.
+  const steps=[60,48,36,24][detail],bank=c.createLinearGradient(0,ground-h*.06,0,h/2)
+  bank.addColorStop(0,'#8ea2bd3a');bank.addColorStop(.3,'#51627c30');bank.addColorStop(1,'#1c263600')
+  c.globalAlpha=1;c.fillStyle=bank;c.beginPath();c.moveTo(-w*.75,h*.85)
+  for(let q=0;q<=steps;q++){const x=(q/steps-.5)*w*1.5;c.lineTo(x,lie(x))}
+  c.lineTo(w*.75,h*.85);c.closePath();c.fill()
+  c.globalAlpha=.3;c.strokeStyle='#cfdaea';c.lineWidth=1;c.beginPath()
+  for(let q=0;q<=steps;q++){const x=(q/steps-.5)*w*1.5;if(q)c.lineTo(x,lie(x));else c.moveTo(x,lie(x))}
+  c.stroke()
+  const ahead=7/spb,all=notes(b-9/spb,b+ahead),chord=chordAt(s,b)
+  c.lineCap='round'
+  // The star's points: four, the lowest longest, and four more between them as the parts join.
+  c.strokeStyle='#f7e9c6'
+  for(let q=0;q<8;q++){
+    const on=q%4===0?1:q%2?snowEase((full-.35)*3):.5+.5*full,a=-Math.PI/2+q*snowTau/8
+    if(!on)continue
+    const len=star*pulse*(q===4?2.6:q%4===0?1.7:q%2?.9:1.4)*(.5+.5*on)
+    c.globalAlpha=(.35+.4*full)*on;c.lineWidth=q%4?1:1.4
+    c.beginPath();c.moveTo(sx,sy);c.lineTo(sx+Math.cos(a)*len,sy+Math.sin(a)*len);c.stroke()
+  }
+  c.globalAlpha=.95;c.fillStyle='#fff6e2';c.beginPath();c.arc(sx,sy,star*.16+1.2,0,snowTau);c.fill()
+  // On the ground: each note where it settled, fading as its sound does, and a thread to the star as it lands.
+  const ringing           =[]
+  for(const e of all){
+    const since=(b-e.beat)*spb
+    if(since<0)continue
+    const left=(b-e.beat-e.ring)*spb,held=Math.exp(-since/(e.i===0?5:3))*(left>0?Math.max(0,1-left/.6):1)
+    if(held<.03)continue
+    const x=X(e.midi),y=lie(x),col=cols[e.i],r=unit*(e.i===2?1.05:e.i===0?1.25:.8),hot=Math.exp(-since/.7)
+    ringing.push(e)
+    c.globalAlpha=.24*Math.exp(-since/.9)*shine;c.strokeStyle=col;c.lineWidth=1;c.beginPath();c.moveTo(sx,sy);c.lineTo(x,y);c.stroke()
+    snowGlow(c,x,y,r*(2.4+1.6*hot),col,(.22*held+.4*hot*(.5+.5*e.velocity))*shine)
+    c.globalAlpha=.85*held;c.strokeStyle=col;c.lineWidth=1.2;snowFlake(c,x,y,r,e.midi,e.midi,.42,detail>2)
+    c.globalAlpha=.9*hot;c.fillStyle='#fff6e2';c.beginPath();c.arc(x,y,r*.22+hot,0,snowTau);c.fill()
+  }
+  // The harmony, its places joined from low to high.
+  const joined=[...new Map(ringing.filter(e=>e.beat>=chord.start-1e-6).sort((x,y)=>x.midi-y.midi).map(e=>[e.midi,e])).values()]
+  if(joined.length>1){
+    c.globalAlpha=.34;c.strokeStyle='#d8dfeb';c.lineWidth=1;c.beginPath()
+    joined.forEach((e,j)=>{const x=X(e.midi);if(j)c.lineTo(x,lie(x));else c.moveTo(x,lie(x))});c.stroke()
+  }
+  // Coming: each flake drifts down, turning, and clearer as it nears its place.
+  const path=(e         )                =>{
+    const u=Math.max(0,Math.min(1,(e.beat-b)/ahead)),from=((e.beat*7.13+e.midi*.6180339887+e.i*.37)%1+1)%1-.5
+    // Each comes in from a side of its own and swings as it falls, so no two follow one line.
+    const x=X(e.midi),sway=wide*(.3*from*u+.03*u**.5*Math.sin((e.beat-b)*spb*1.1+from*9))
+    return [x+sway,lie(x)-(ground-sky)*1.03*u**1.12]
+  }
+  const tune=all.filter(e=>!e.live&&e.i===2&&e.beat>b)
+  if(tune.length>1){
+    c.globalAlpha=.22;c.strokeStyle=cols[2];c.lineWidth=1;c.beginPath()
+    tune.forEach((e,j)=>{const [x,y]=path(e);if(j)c.lineTo(x,y);else c.moveTo(x,y)});c.stroke()
+  }
+  for(const e of all){
+    const until=(e.beat-b)*spb
+    if(e.live||until<=0)continue
+    const near=1-until/7,[x,y]=path(e),r=unit*(e.i===2?1.05:e.i===0?1.25:.8)*(.62+.38*near),shade=(.35+.65*Math.min(1,e.velocity*1.7))*snowEase(near*5)
+    snowGlow(c,x,y,r*2.2,cols[e.i],(.08+.14*near)*shade*shine)
+    c.globalAlpha=(.4+.5*near)*shade;c.strokeStyle=cols[e.i];c.lineWidth=e.i===2?1.3:1
+    snowFlake(c,x,y,r,e.midi+(holdStill.on?0:until*.25*(e.midi%2?1:-1)),e.midi,1-.58*snowEase((near-.88)/.12),detail>2)
+  }
+  // The rounds. Every note of a round is a mark, left to right in time and low to high, the tune in gold.
+  const field=ground+h*.085,room=(h*.46-field)/pieceRounds,L=now.L,place=(at       )=>(at-.5)*wide,size=Math.max(1.2,Math.min(2.2,big*.0022)),here=place((b-now.start)/L)
+  c.font=Math.max(9,Math.round(big*.013))+'px system-ui,sans-serif';c.textAlign='right';c.textBaseline='middle'
+  for(const [j,n] of snowRounds(now.n).entries()){
+    const y=field+room*(j+.5),on=n===now.n,done=n<now.n,scene=pieceScene(s,n)
+    c.globalAlpha=on?.75:.3;c.fillStyle='#e6d9bb';c.fillText(String(n+1),-wide/2-size*5,y)
+    c.globalAlpha=on?.2:.09;c.strokeStyle='#cfdaea';c.lineWidth=1;c.beginPath();c.moveTo(-wide/2,y+room*.36);c.lineTo(wide/2,y+room*.36);c.stroke()
+    for(const e of scene.strikes){
+      if(!pieceAudible(s,e.i)||detail>2&&e.i>2&&e.k%2)continue
+      const x=place((e.beat-scene.start)/L),past=e.beat<=b,hot=past?Math.exp(-(b-e.beat)*spb/.8):0
+      c.globalAlpha=Math.min(1,(e.i===2?1:.72)*(on?past?.8:.34:done?.42:.2)*(.5+e.velocity)+hot*.5);c.fillStyle=cols[e.i]
+      const d=size*(e.i===2?1.5:1)*(1+hot);c.fillRect(x-d/2,y+room*(.32-.62*(e.midi-lo)/(hi-lo))-d/2,d,d)
+    }
+  }
+  // Now, across every round, so the same moment of each can be compared.
+  c.globalAlpha=.3;c.strokeStyle='#f2cf8a';c.lineWidth=1;c.beginPath();c.moveTo(here,field);c.lineTo(here,field+room*pieceRounds);c.stroke()
+  c.globalAlpha=1
+}
+
+
+
+
+
 
 
 
@@ -12923,21 +13077,22 @@ function drawPieces(c                         ,s      ,b       ,R       ,w      
   const view=s.piece .view??'Score wheel'
   c.save()
   if(view==='Ground clock')groundClock(c,s,b,R)
-  else if(view==='Lake'){
+  else if(view==='Lake'||view==='Snowfall'){
     const bpm=playbackBpm(s),cols=pieceColours(s),[first]=artLayers(s).filter(a=>!a.hidden)
     let W=w,H=h
     c.save()
     // It fills the stage. Moved, turned, resized or over other shapes, it is a round window instead, so nothing is covered.
     if(first&&(first.id||first.repeats>1||first.x||first.y||first.angle||first.sx!==1||first.sy!==1)){W=H=R*2.3;c.beginPath();c.arc(0,0,R*1.15,0,wheelTau);c.clip()}
-    drawLake(c,s,b,W,H,detail,{cols,live:liveColour,span:pieceSpan(s),notes:(from,to)=>[...pieceStrikes(s,from,to),...liveStrikes(b,bpm,from).map(e=>({...e,i:cols.length,ring:e.d,live:true}))]})
+    ;(view==='Lake'?drawLake:drawSnowfall)(c,s,b,W,H,detail,{cols,live:liveColour,span:pieceSpan(s),notes:(from,to)=>[...pieceStrikes(s,from,to),...liveStrikes(b,bpm,from).map(e=>({...e,i:cols.length,ring:e.d,live:true}))]})
     c.restore()
   }
   else if(view==='Timeline')pieceTimeline(c,s,b,R,w,h)
   else if(view==='Plate')piecePlate(c,s,b,R,detail)
   else if(view==='Seeds')pieceSeeds(c,s,b,R,detail)
   else scoreWheel(c,s,b,R,detail)
-  if(pieceNames(s.piece ))nameChord(c,R,w,h,view==='Timeline'||view==='Lake')
-  pedalMark(c,s,b,R,w,h)
+  if(pieceNames(s.piece ))nameChord(c,R,w,h,['Timeline','Lake','Snowfall'].includes(view))
+  // On Snowfall the rounds stand where the pedal's mark would.
+  if(view!=='Snowfall')pedalMark(c,s,b,R,w,h)
   c.restore()
   c.globalAlpha=1
 }
@@ -13043,6 +13198,7 @@ function groundClock(c                         ,s      ,b       ,R       ){
     c.globalAlpha=.12;c.strokeStyle=col;c.lineWidth=1
     c.beginPath();c.arc(0,0,r,0,wheelTau);c.stroke()
     for(const e of list){
+      if(!e.velocity)continue
       const a=-Math.PI/2+wheelTau*(e.beat-now.start)/L,age=(b-e.beat)*spb,hit=age>=0&&age<1.2
       c.globalAlpha=hit?.9*(1-age/1.2)+.25:.25;c.fillStyle=hit?'#fff3dc':col
       c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r,hit?2.6:1.5,0,wheelTau);c.fill()
@@ -14505,6 +14661,8 @@ function orreryLines(s      ,b       ,pairs                  ,samples       )   
     }
   }
   const glow=(beat       )=>.42+.58*Math.exp(-(b-beat)/spb/lead)
+  // Rays only: just the lines that join the planets now (drawOrrery).
+  if(s.orrery?.fade==='Rays only')return out
   if(s.orrery?.fade==='Unravel')for(let q=0;q<pairs.length;q++){
     // A visit: the pair winds for D beats from its turn, and a line goes D after it was drawn. The visits start
     // evenly through the cycle, inside first; a figure as long as the cycle takes two cycles to come and go.
@@ -14638,10 +14796,14 @@ function drawOrrery(c                         ,s      ,b       ,R       ,lanes  
     c.stroke()
   }
   // The shuttle: the line joining each woven pair right now.
+  // Rays only: a line is faint until one of its planets plays, then lights and fades with the note.
+  const rays=s.orrery?.fade==='Rays only',struck=new Map               ()
+  if(rays)for(const h of hits??[])if(h.beat<=b+1e-9)struck.set(h.i,Math.max(struck.get(h.i)??-Infinity,h.beat))
   c.lineWidth=1
   for(const [n,[i,j]] of pairs.entries()){
     const [x,y]=orreryAt(s,lanes,i,b),[p,q]=orreryAt(s,lanes,j,b)
-    c.strokeStyle=orreryTint(pal[i%pal.length],pal[j%pal.length]);c.globalAlpha=.32*now[n]
+    c.strokeStyle=orreryTint(pal[i%pal.length],pal[j%pal.length]);const lit=rays?Math.exp(-(b-Math.max(struck.get(i)??-Infinity,s.orrery?.weave==='With the outermost'?-Infinity:struck.get(j)??-Infinity))/spb/1.6):0
+    c.lineWidth=1+.9*lit;c.globalAlpha=(rays?.13+.62*lit:.32)*now[n]
     c.beginPath();c.moveTo(x,y);c.lineTo(p,q);c.stroke()
   }
   // Conjunctions: the points this cycle where each woven pair lined up with the centre, on the
@@ -14650,7 +14812,7 @@ function drawOrrery(c                         ,s      ,b       ,R       ,lanes  
   // Polygons for pairs that line up 3 to 12 times a cycle; the more of them, the fainter each.
   const polygon=(i       ,j       )=>{const D=Math.round(Math.abs(rate(s,i)-rate(s,j))*C);return D>=3&&D<=12}
   const many=pairs.filter(([i,j])=>polygon(i,j)).length,haze=Math.min(1,1.6/Math.sqrt(Math.max(1,many)))
-  for(const [n,[i,j]] of pairs.entries()){
+  if(s.orrery?.marks!=='Off')for(const [n,[i,j]] of pairs.entries()){
     // Past 48 line-ups a cycle the points would only crowd the rim: not searched at all.
     if(!now[n]||Math.abs(rate(s,i)-rate(s,j))*C>48)continue
     const shade=now[n]*haze
@@ -15827,9 +15989,9 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       if(partial.textContent!==value)partial.textContent=value
       partial.title='Conversation '+(talk.n+1)+' · seed '+talk.talk.seed
     }else if(partial&&ground){
-      const value=s.piece .path==='Play'?String(ground.n+1):ground.n?String(ground.n):'Ground'
+      const p=s.piece ,arc=p.rounds&&!p.path?ground.n%5+1+' of 5':'',value=arc||p.path==='Play'?arc||String(ground.n+1):ground.n?String(ground.n):'Ground'
       if(partial.textContent!==value)partial.textContent=value
-      partial.title=s.piece .path==='Play'?'Time through '+(ground.n+1):ground.n?'Variation '+ground.n+' · '+ground.scene.active+' voices':'The ground alone'
+      partial.title=arc?'Round '+arc:p.path==='Play'?'Time through '+(ground.n+1):ground.n?'Variation '+ground.n+' · '+ground.scene.active+' voices':'The ground alone'
     }else if(partial&&pen){
       const value=String(pen.n+1)
       if(partial.textContent!==value)partial.textContent=value

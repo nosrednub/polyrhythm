@@ -29,7 +29,7 @@ export const entries=[
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains|Detail'),
   ...tools('Visuals','View|Orbit path|Orbit flattening|Copies share rings|Arm spin|Arm lengths|Whole figure|Seed spirals','Individual voices'),
   ...tools('Visuals','Motion|Lean|Motion speed|Hold still|Backdrop'),
-  ...tools('Visuals','Weave|Weave fade','Individual voices'),
+  ...tools('Visuals','Weave|Weave fade|Line-up marks','Individual voices'),
   ...tools('Visuals','Grating|Line density','Individual voices'),
   ...tools('Visuals','Path|Travel|Sides|Twist|Strike line|2D|3D|Camera tilt|Camera turn|Zoom|3D depth|Reset camera','Repeating groups'),
   // Conversation (Conversation.tsx): the iris, the voice, its parts and its view.
@@ -43,7 +43,7 @@ export const entries=[
   ...tools('Parts','Harmonograph part|Reset pen','Harmonograph'),
   ...tools('Visuals','Show rig|Line fade|Line width|Symmetry','Harmonograph'),
   // Pieces (Pieces.tsx): the piece, its path and variations, its sound, its parts and its drawing.
-  ...tools('Rhythm','Piece|Piece path|Open MIDI file|Record what I play|Take|Keep as piece|Export MIDI file|Piece tempo|Variation voices|Variation rhythm|New variations','Pieces'),
+  ...tools('Rhythm','Piece|Piece path|Open MIDI file|Record what I play|Take|Keep as piece|Export MIDI file|Piece tempo|Variation voices|Variation rhythm|Rounds|New variations','Pieces'),
   ...tools('Music','Variation register|Pedal|Phrasing|Accompaniment|Your playing','Pieces'),
   ...tools('Parts','Piece part|Reset piece part','Pieces'),
   ...tools('Visuals','Piece view|Name held chords|Rings shown','Pieces'),
@@ -259,7 +259,7 @@ export const aliases:Record<string,string>={
   'Show rig':'rig pendulums rods physics machine show hide harmonograph',
   'Line fade':'trail fade lines how long paper whole drawing short long harmonograph',
   'Weave':'orrery lines string art rose petals pentagram venus pairs neighbours all pairs outermost spirograph threads planets',
-  'Grating':'moire moiré interference rings spokes lines pattern fringes silk watered optical illusion overlap ripple','Line density':'moire moiré grating fine coarse spacing how many lines thinner thicker','Weave fade':'orrery lines how long fade trail whole cycle short long rose unravel unwind remove old lines clear muddy too many lines',
+  'Grating':'moire moiré interference rings spokes lines pattern fringes silk watered optical illusion overlap ripple','Line density':'moire moiré grating fine coarse spacing how many lines thinner thicker','Line-up marks':'orrery dots around the edge circle rim straight lines conjunction points polygon hide','Weave fade':'orrery rays only spider web lines how long fade trail whole cycle short long rose unravel unwind remove old lines clear muddy too many lines',
   'Line width':'thickness thin thick lines stroke pen width harmonograph',
   'Symmetry':'kaleidoscope copies rotate mirror mandala rotated harmonograph',
   // Pieces: slow piano music after public-domain works, a MIDI file, or a keyboard played live.
@@ -274,6 +274,7 @@ export const aliases:Record<string,string>={
   'Piece tempo':'tempo bpm speed slower faster piece piano',
   'Variation voices':'variations improvise improvisation voices over the ground descant counterpoint how many more fewer',
   'Variation rhythm':'polyrhythm rhythm how often notes every two bars faster slower variations',
+  Rounds:'simple to complex build up grow and return arc verse loop repeat start simple alone fewer more voices over time',
   'New variations':'reroll new seed different variations again another',
   'Variation register':'range high low octave variation voices pitch where they sing',
   'Pedal':'sustain pedal damper hold ring legato ped sustained piano foot cc64 as played follow the harmony',
@@ -282,7 +283,7 @@ export const aliases:Record<string,string>={
   'Your playing':'pianoteq vst daw silent mute my keyboard thru local off live perform sound another app plays',
   'Piece part':'bass inner melody left hand right hand voice part pieces instrument',
   'Reset piece part':'default part sound level pan piece',
-  'Piece view':'lake night water falling lights hills moon score wheel ground clock timeline piano roll spiral tree rings circle of fifths plate sand cymatics seeds sunflower petals',
+  'Piece view':'snow snowfall snowflakes winter star lake night water falling lights hills moon score wheel ground clock timeline piano roll spiral tree rings circle of fifths plate sand cymatics seeds sunflower petals',
   'Rings shown':'rings turns history how many tree rings past grounds',
   'Open discovery':'open discovery number recall discovery shuffle enter type paste link shared url address id code seed recall go to another browser friend',
   'Share':'share link url address send copy friend another browser device phone discovery number version edited scene whole scene send my edits send my sounds',
@@ -329,7 +330,7 @@ export const prerequisites:Record<string,[string,string]>={
   'Bass instrument':['Chord sound','Choose Sustain or Resonate.'],'Pad instrument':['Chord sound','Choose Sustain or Resonate.'],'Bass octave':['Chord sound','Choose Sustain or Resonate.'],
   'Reset camera':['3D','Switch to 3D.'],Zoom:['3D','Switch to 3D.'],'3D depth':['3D','Switch to 3D.'],
   'Camera tilt':['3D','Switch to 3D.'],'Camera turn':['3D','Switch to 3D.'],
-  Sides:['Path','Choose Polygon, Star or Petals.'],'Laps apart':['Copies part','Choose how the copies part.'],'Laps to reunion':['Copies part','Choose how the copies part.'],Weave:['View','Choose Orrery.'],Grating:['View','Choose Moiré.'],'Line density':['View','Choose Moiré.'],'Weave fade':['View','Choose Orrery.'],'Orbit path':['View','Choose Orbits and a trigger other than Path intersections.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
+  Sides:['Path','Choose Polygon, Star or Petals.'],'Laps apart':['Copies part','Choose how the copies part.'],'Laps to reunion':['Copies part','Choose how the copies part.'],Weave:['View','Choose Orrery.'],Grating:['View','Choose Moiré.'],'Line density':['View','Choose Moiré.'],'Weave fade':['View','Choose Orrery.'],'Line-up marks':['View','Choose Orrery.'],'Orbit path':['View','Choose Orbits and a trigger other than Path intersections.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
   Mute:['Unmute','This part is already muted.'],
   // With one shape layer its row has no solo and no order.
   'Solo layer':['Layers panel','Add another layer first.'],'Layer order':['Layers panel','Add another layer first.'],

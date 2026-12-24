@@ -8,7 +8,7 @@ import {readFileSync} from 'node:fs'
 import {presets,chordAt,chordWindow,chordLength,note,playbackBpm} from '../src/engine/score.ts'
 import {crossings,cycleBeats} from '../src/engine/rhythm.ts'
 import {pieceWork,pieceWorks,workScore,pieceDefaults,pieceRhythms,pieceVoiceLane,pieceParts,pieceNoteCap} from '../src/engine/piece.ts'
-import {piecePart,pieceSource,piecePedal,pedalAt,pieceBeats,pieceScene,pieceHits,pieceVariation,pieceVoiceCount,pieceClock,pieceBaked,pieceStride,pieceVoices,pieceGate} from '../src/engine/pieces.ts'
+import {piecePart,pieceSource,piecePedal,pedalAt,pieceBeats,pieceScene,pieceHits,pieceVariation,pieceVoiceCount,pieceClock,pieceBaked,pieceStride,pieceVoices,pieceGate,pieceArc,pieceFullness,pieceRounds} from '../src/engine/pieces.ts'
 import {analyze,secondsPerBeat} from '../src/engine/musicality.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {readSmf,writeSmf,SmfError} from '../src/engine/smf.ts'
@@ -537,4 +537,50 @@ test('Held chords are named exactly or not at all, once the keys settle, and nev
   assert.deepEqual([{path:'Perform'},{path:'Perform',chordNames:false},{},{chordNames:true}].map(wrote),[true,false,false,true])
   assert.equal(validateScore(structuredClone(withPiece(ground,{chordNames:true}))).piece.chordNames,true)
   clear()
+})
+test('Grow and return: the tune alone, every part in the middle round, and the tune alone again, the same after a seek',()=>{
+  for(const s of [presets.find(p=>p.name==='Silent Night'),withPiece(played[0],{rounds:'Grow and return'})]){
+    const L=pieceBeats(s),parts=(from,to)=>[...new Set(pieceHits(s,from,to).map(h=>h.i))].sort()
+    validateScore(structuredClone(s))
+    for(const turn of [0,pieceRounds]){
+      assert.deepEqual(parts((turn+.01)*L,(turn+.32)*L),s.name==='Silent Night'?[2]:[],s.name+' begins with the tune alone')
+      assert.deepEqual(parts((turn+4.7)*L,(turn+5)*L-1e-3),s.name==='Silent Night'?[2]:[],'and ends so')
+      const all=parts((turn+2)*L,(turn+3)*L)
+      assert.ok([0,1,3,4,5].every(i=>all.includes(i)),'every part in the middle')
+    }
+    // Parts join in order, stay until the middle, and leave in reverse; the tune never changes.
+    for(const i of [0,1,3,4,5]){
+      const at=Array.from({length:51},(_,j)=>pieceArc(s,i,j/10*L))
+      for(let j=1;j<=25;j++)assert.ok(at[j]>=at[j-1]&&Math.abs(at[j]-at[50-j])<1e-9)
+      assert.equal(at[25],1)
+    }
+    assert.ok(pieceFullness(s,.1*L)===0&&pieceFullness(s,2.5*L)===1)
+    const tune=n=>pieceScene(s,n).strikes.filter(e=>e.i===2).map(e=>[round(e.beat-n*L),e.midi,e.velocity])
+    assert.deepEqual(tune(2),tune(0))
+    // What is struck is what is drawn, softer while a part joins.
+    for(const e of pieceScene(s,1).strikes)assert.ok(Math.abs(note(s,e.i,e.k,e.beat).velocity-e.velocity)<1e-9)
+    const {rounds,...rest}=s.piece,plain={...s,piece:rest}
+    assert.equal(pieceArc(plain,3,.1*L),1);assert.equal(pieceVariation(plain,4).active,2)
+    // Played as written there is nothing to grow.
+    assert.equal(pieceArc(withPiece(s,{path:'Play'}),0,0),1)
+  }
+})
+test('Snowfall: the same picture after a seek, nothing undefined, less to draw in Light, and the tune marks the same places in every round',()=>{
+  const carol=presets.find(p=>p.name==='Silent Night'),L=pieceBeats(carol)
+  const draw=(s,b,detail=0,w=1200,h=800)=>{
+    const log=[],stops={addColorStop:(...a)=>log.push(['stop',...a])}
+    const c=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>{log.push([k,...a]);return k.startsWith('create')?stops:undefined},set:(o,k,v)=>{o[k]=v;log.push([k,typeof v==='object'?'':v]);return true}})
+    drawPieces(c,s,b,300,w,h,detail)
+    return log
+  }
+  for(const s of [carol,withPiece(played[0],{view:'Snowfall'}),withPiece(played[2],{view:'Snowfall'})])for(const b of [0,17.3,2.4*pieceBeats(s)])for(const [w,h] of [[1200,800],[390,700]]){
+    const full=draw(s,b,0,w,h)
+    assert.deepEqual(draw(structuredClone(s),b,0,w,h),full)
+    assert.ok(full.every(l=>l.every(v=>v!==undefined&&!Number.isNaN(v)&&!/NaN|undefined/.test(v))),s.name+' at '+b)
+    assert.ok(draw(s,b,3,w,h).length<full.length)
+  }
+  // The marks of the tune, by round: the same places from left to right, whichever rounds are full.
+  const marks=(()=>{let col='';const rows={};for(const [k,...a] of draw(carol,2.5*L)){if(k==='fillStyle')col=a[0];if(k==='fillRect'&&col==='#f0d8a4'){const x=a[0]+a[2]/2,y=Math.floor((a[1]+a[3]/2)/((800*.46-800*(.16+.085))/5)*1-(800*(.16+.085))/((800*.46-800*(.16+.085))/5));(rows[y]??=[]).push(Math.round(x))}}return Object.values(rows)})()
+  assert.equal(marks.length,5)
+  for(const row of marks)assert.deepEqual(row,marks[0])
 })

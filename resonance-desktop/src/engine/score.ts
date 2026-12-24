@@ -80,7 +80,7 @@ export type Geometry='Orbits'|'Pendulums'|'Ripples'|'Strings'|'Lissajous'|'Casca
 // Orrery (Visuals): which planets the woven lines join, and how long the lines stay. Absent:
 // Neighbours and Whole cycle. Drawing only.
 export const orreryWeaves=['Neighbours','All pairs','With the outermost','Off'] as const
-export const orreryFades=['Whole cycle','Long','Short','Unravel'] as const
+export const orreryFades=['Whole cycle','Long','Short','Unravel','Rays only'] as const
 // Moiré (Visuals): each voice's grating and how fine it is. Absent: Rings and Medium. Drawing only.
 export const moireGratings=['Rings','Spokes','Lines'] as const
 export const moireDensities=['Medium','Fine','Coarse'] as const
@@ -226,7 +226,7 @@ export type Score = ReturnType<typeof makeScore> & Partial<typeof clearMix> & {
   // Scale follows chord (Music, individual voices): each custom chord brings its own scale (chordMode), so melody voices and a voice ladder's tensions follow chords that leave the key (Harmony walk). Absent: the scene's scale, as before.
   scaleFollowsChord?:boolean
   // Orrery (Visuals, on the Orrery view): the weave's pairs and fade (orreryWeaves, orreryFades). Absent: the defaults.
-  orrery?:{weave?:typeof orreryWeaves[number];fade?:typeof orreryFades[number]}
+  orrery?:{weave?:typeof orreryWeaves[number];fade?:typeof orreryFades[number];marks?:'Off'}
   // Moiré (Visuals, on the Moiré view): the gratings' kind and density (moireGratings, moireDensities). Absent: the defaults.
   moire?:{grating?:typeof moireGratings[number];density?:typeof moireDensities[number]}
   trigger?:'Geometry'|'Custom'|'Top'|'Angle'|'Intersection'|'View';seconds?:number;baseRPM?:number;swing?:number;grid?:number;settle?:boolean;view?:Geometry;stars?:number}
@@ -457,11 +457,11 @@ export const firstScene=presets.find(p=>p.name==='Three Choirs')!
 // Scenes whose chord changes are marked by a swell, and how long it fades (s): chosen by measured level (REGRESSION.md, Chord swell in built-in scenes).
 for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom','Deep',14],['Evensong','Deep',14],['Singing Sand','Deep',8],['Long Arc','Deep',14],['Sixfold','Soft',8],
   ['Quiet Symmetry','Soft',14],['Silk','Soft',14],['Three Choirs','Soft',14],['Cloister','Soft',14],['Fountain','Soft',14],['Shchedryk','Soft',8],['Veni Emmanuel','Soft',14],['In the Bleak Midwinter','Soft',14],['Star over Bethlehem','Deep',14]] as const)Object.assign(presets.find(p=>p.name===name)!,{chordSwell,swellFade})
-// How each built-in scene moves (S Sway, T Turn, U Tumble) and what is behind it (C Chord light, E Echo, T Tide), in the
+// How each built-in scene moves (S Sway, T Turn, U Tumble, C Closer look) and what is behind it (C Chord light, E Echo, T Tide), in the
 // list's order; reasons in REGRESSION.md, Motion and backdrops in built-in scenes.
-'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TC TC SC ST S- S- S- S- SC TC TT -- TT'.split(' ').forEach((v,i)=>{
-  const p=presets[i],kind=motionKinds['STU'.indexOf(v[0])],backdrop=backdropKinds['CET'.indexOf(v[1])]
-  if(kind)p.motion={kind,amount:kind==='Sway'?50:60,speed:40}
+'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TC TC SC ST S- S- S- -- SC TC TT -- CT'.split(' ').forEach((v,i)=>{
+  const p=presets[i],kind=motionKinds['STUC'.indexOf(v[0])],backdrop=backdropKinds['CET'.indexOf(v[1])]
+  if(kind)p.motion={kind,amount:kind==='Sway'?50:kind==='Closer look'?40:60,speed:40}
   if(backdrop)p.backdrop=backdrop
 })
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
@@ -1436,10 +1436,10 @@ function writtenVoices(s:Score,list:(Partial<Layer>&{midi:number})[],move=0){
 function openChords(...list:[root:number,label:string,pad:number[],bass?:number][]):Partial<Score>{
   return {progression:list.map(()=>0),chordSpan:1/list.length,voicings:Object.fromEntries(list.map(([root,label,pad,bass],n)=>[n,{root,label,tones:pad.map(m=>m-48-root),...bass===undefined?{}:{bass}}]))}
 }
-// Silent Night: the carol as a ground (carols.ts), its snow in eights and fives, on the Lake.
+// Silent Night: the carol as a ground (carols.ts), its snow in eights and fives, growing from the tune alone and back over five rounds, on Snowfall.
 function silentNight():Score{
-  return pieceSetting('Silent Night','silent-night',{voices:3,rhythm:'Fives',low:74,high:89,seed:4,
-    parts:{0:{sound:'Low Strings',volume:62},1:{sound:'Celesta',volume:46,pan:0},2:{sound:'Grand Piano',volume:70,pan:0},3:{sound:'Harp'},4:{sound:'Glass Bell'},5:{sound:'Vibraphone'}}},{palette:'Glacier'})
+  return pieceSetting('Silent Night','silent-night',{voices:3,rhythm:'Fives',low:74,high:89,seed:4,view:'Snowfall',rounds:'Grow and return',
+    parts:{0:{sound:'Low Strings',volume:62},1:{sound:'Celesta',volume:46,pan:0},2:{sound:'Grand Piano',volume:70,pan:0},3:{sound:'Harp'},4:{sound:'Glass Bell'},5:{sound:'Vibraphone'}}},{palette:'Dusk'})
 }
 // Greensleeves: the tune as a ground (carols.ts), a harp four and then five to its six, on Seeds.
 function greensleeves():Score{
@@ -1478,7 +1478,7 @@ function bleakMidwinter():Score{
 // Star over Bethlehem, on Orrery: the star (Singing Bowl) and the conductor turn once a cycle and strike at six stations, a chord each.
 function starOverBethlehem():Score{
   const s=orreryPiece('Star over Bethlehem',{trigger:'Custom',markers:[0],count:1,seconds:288,root:4,sound:'Harp',palette:'Dusk',progression:[0,5,3,1,2,4],chordSpan:1/6,
-    resonance:58,stars:60,orrery:{weave:'With the outermost',fade:'Short'}},[bass(1)])
+    resonance:58,stars:60,orrery:{weave:'With the outermost',fade:'Rays only',marks:'Off'}},[bass(1)])
   const stations=[0,1,2,3,4,5].map(n=>+(n*100/6).toFixed(6))
   Object.assign(s.layers[0],{turns:1,markers:stations})
   waves(s,[Array.from({length:12},(_,k)=>31-k),['Harp','Vibraphone','Glass Bell'],46],[[16,15,14,13,1],['Celesta','Celesta','Celesta','Celesta','Singing Bowl'],38,76])

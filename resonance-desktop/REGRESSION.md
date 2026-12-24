@@ -818,3 +818,9 @@ Asked for by the user. [Notes](../docs/compositions/christmas.md).
 - **Key.** The user found that changing the key did nothing. `root` moves only notes taken from the scale: pieces, written tunes and custom chords (`voicings`) stayed put, in part or whole. The two Key menus now go through `toKey`: scenes with a piece or custom chords change `transpose`, by the nearest way, and all others change `root` as before. No new field and no change to what `root` means, so saved scenes, links and Discovery numbers play as they did.
 - **What the key names.** The key under the stage and both menus show the key heard, `root` plus `transpose`. They used to show `root` alone.
 - **Layers pictures no longer move.** Asked for by the user: the movement added nothing and cost four redraws a second. Each is drawn once, a little way into the cycle. Nothing saved is affected.
+
+## Silent Night and Star over Bethlehem, after the user listened (2026-12-23)
+
+- **Silent Night.** The user found the Lake's bright falling lines out of keeping ("falling piano rolls", "falling stars") and asked for muted colours, snow, a way to see what differs between rounds, and simple to complex to simple. It now has the new Piece view Snowfall, the Dusk palette in place of Glacier, no Motion, and `rounds: 'Grow and return'`. Tune, bass, harmony, tempo and instruments are unchanged. The Lake stays for every other piece.
+- **Star over Bethlehem.** The user found the trailing lines like spider webs and the dots and straight lines on the rim without meaning. Weave fade goes from Short to the new Rays only, `orrery.marks` is Off, and Motion from Turn to Closer look (40). Its sound is unchanged.
+- **New optional fields** `piece.rounds` and `orrery.marks`, and new choices Snowfall and Rays only. Absent, everything plays and draws as before; Shuffle, Randomize and New scene never choose them. A saved copy of either scene keeps the look it was saved with.

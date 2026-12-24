@@ -160,9 +160,9 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       if(partial.textContent!==value)partial.textContent=value
       partial.title='Conversation '+(talk.n+1)+' · seed '+talk.talk.seed
     }else if(partial&&ground){
-      const value=s.piece!.path==='Play'?String(ground.n+1):ground.n?String(ground.n):'Ground'
+      const p=s.piece!,arc=p.rounds&&!p.path?ground.n%5+1+' of 5':'',value=arc||p.path==='Play'?arc||String(ground.n+1):ground.n?String(ground.n):'Ground'
       if(partial.textContent!==value)partial.textContent=value
-      partial.title=s.piece!.path==='Play'?'Time through '+(ground.n+1):ground.n?'Variation '+ground.n+' · '+ground.scene.active+' voices':'The ground alone'
+      partial.title=arc?'Round '+arc:p.path==='Play'?'Time through '+(ground.n+1):ground.n?'Variation '+ground.n+' · '+ground.scene.active+' voices':'The ground alone'
     }else if(partial&&pen){
       const value=String(pen.n+1)
       if(partial.textContent!==value)partial.textContent=value

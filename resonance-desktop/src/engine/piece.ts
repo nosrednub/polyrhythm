@@ -39,7 +39,7 @@ export interface PieceScore {
 export const pieceNoteCap=20000,pieceBeatCap=20000,pieceTempoCap=512
 
 // ---------------------------------------------------------------- the scene's settings
-export const pieceViews=['Score wheel','Ground clock','Timeline','Plate','Seeds','Lake'] as const
+export const pieceViews=['Score wheel','Ground clock','Timeline','Plate','Seeds','Lake','Snowfall'] as const
 // The sustain pedal: lifted and pressed again just after each change of harmony, or as the file has it.
 export const piecePedals=['Off','Harmony','Played'] as const
 // Variation rhythms: strikes every two bars for voices 1 to 4, the lowest voice fastest.
@@ -81,6 +81,8 @@ export interface Piece {
   pedal?:typeof piecePedals[number]
   // Phrases swell and ease at their cadences (pieces.ts); absent, steady.
   phrasing?:'Breathing'
+  // How the variations grow from round to round (pieces.ts pieceArc); absent, voices come and go by turns.
+  rounds?:'Grow and return'
 }
 export const pieceNames=(p:Piece)=>p.chordNames??p.path==='Perform'
 // What a new piece starts with. A scene saved without these fields keeps the sound and look it had (piecePartDefaults, Score wheel, no pedal).

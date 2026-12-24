@@ -73,7 +73,7 @@ export function validateScore(s:Score):Score{
   check(s.motion===undefined||validMotion(s.motion))
   check(s.backdrop===undefined||backdropKinds.includes(s.backdrop))
   // Orrery's Weave and Weave fade, and Moiré's Grating and Density: each key known, each value one of its choices.
-  check(choices(s.orrery,{weave:orreryWeaves,fade:orreryFades}))
+  check(choices(s.orrery,{weave:orreryWeaves,fade:orreryFades,marks:['Off']}))
   check(choices(s.moire,{grating:moireGratings,density:moireDensities}))
   check(s.armSpin===undefined||s.armSpin==='Alternate')
   check(s.armLengths===undefined||s.armLengths==='Golden')
@@ -184,12 +184,12 @@ export function validateScore(s:Score):Score{
   // Pieces (piece.ts), playing or kept while another arrangement plays; an imported file within its caps.
   for(const c of [s.piece,s.savedPiece]){
     if(c===undefined)continue
-    check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['work','path','voices','rhythm','low','high','seed','accompany','hands','chordNames','view','rings','file','fileName','parts','soloPart','pedal','phrasing'].includes(k)))
+    check(c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['work','path','voices','rhythm','low','high','seed','accompany','hands','chordNames','view','rings','file','fileName','parts','soloPart','pedal','phrasing','rounds'].includes(k)))
     check((c.work==='file'||pieceWorks.some(w=>w.id===c.work))&&(c.path===undefined||(c.path==='Play'||c.path==='Perform')))
     check(whole(c.voices,0,maxPieceVoices)&&pieceRhythms.some(r=>r.name===c.rhythm)&&whole(c.low,40,96)&&whole(c.high,c.low+7,96)&&whole(c.seed,0,1e9))
     check((c.accompany===undefined||c.accompany===false)&&(c.hands===undefined||c.hands==='Silent')&&(c.chordNames===undefined||typeof c.chordNames==='boolean'))
     check((c.view===undefined||pieceViews.includes(c.view))&&(c.rings===undefined||whole(c.rings,1,12)))
-    check((c.pedal===undefined||piecePedals.includes(c.pedal))&&(c.phrasing===undefined||c.phrasing==='Breathing'))
+    check((c.pedal===undefined||piecePedals.includes(c.pedal))&&(c.phrasing===undefined||c.phrasing==='Breathing')&&(c.rounds===undefined||c.rounds==='Grow and return'))
     check(c.fileName===undefined||typeof c.fileName==='string'&&c.fileName.length<=200)
     if(c.file!==undefined)validPieceScore(c.file)
     check(c.soloPart===undefined||whole(c.soloPart,0,pieceParts.length-1))

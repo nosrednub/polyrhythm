@@ -175,6 +175,22 @@ test('Weave pairs, the line budget at every Detail level, and the fade',()=>{
   assert.deepEqual([3,1,0,2].map(j=>key(beats[j])),[3,1,0,2].map(j=>direct[j]))
 })
 
+test('Rays only keeps no line and lights each ray as its planet plays; Line-up marks off leaves the rim clear',()=>{
+  const star=presets.find(p=>p.name==='Star over Bethlehem'),C=cycleBeats(star),spb=playbackBpm(star)/60
+  const lanes=orreryLanes(star,w,h,R),{pairs,samples}=orreryPlan(star,lanes)
+  assert.equal(pairs.length,16)
+  assert.deepEqual(orreryLines(star,C*.7,pairs,samples),[])
+  const [i]=pairs[4],b=C*.7,rays=hits=>{
+    const log=[],stops={addColorStop(){}};let from
+    const c=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>{if(k==='moveTo')from=a;if(k==='lineTo')log.push([o.globalAlpha,...from,...a].map(x=>Math.round(x*1e6)/1e6));return k.startsWith('create')?stops:undefined},set:(o,k,v)=>{o[k]=v;return true}})
+    drawOrrery(c,star,b,R,lanes,['#ffffff'],1,hits)
+    return log
+  }
+  const still=rays([]),lit=rays([{i,beat:b-.1*spb}])
+  assert.equal(still.length,16,'one line a pair, and none on the rim')
+  assert.deepEqual(lit.map(l=>l[0]>still[0][0]*2),pairs.map((_,q)=>q===4),'only the ray of the planet that played is lit')
+  assert.ok(rays([{i,beat:b-12*spb}]).every((l,q)=>Math.abs(l[0]-still[q][0])<1e-3),'and it fades')
+})
 test('Unravel: each pair winds its own figure once, then takes it up from the first line as it passes',()=>{
   const day=presets.find(p=>p.name==='Daybreak')
   for(const base of [day,venus,chain]){
@@ -314,7 +330,7 @@ test('Orrery is saved and validated, never drawn by Randomize, Discovery or New 
   assert.ok(!geometries.includes('Orrery')&&everyView.includes('Orrery')&&!makeViews.includes('Orrery'))
   const s=orrery(recallDiscovery(76,55,5))
   assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(s)))),JSON.stringify(s))
-  for(const orreryOptions of [{weave:'All pairs'},{fade:'Short'},{fade:'Unravel'},{weave:'Off',fade:'Long'},{}]){
+  for(const orreryOptions of [{weave:'All pairs'},{fade:'Short'},{fade:'Unravel'},{fade:'Rays only',marks:'Off'},{weave:'Off',fade:'Long'},{}]){
     const t={...s,orrery:orreryOptions}
     assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(t)))),JSON.stringify(t))
   }

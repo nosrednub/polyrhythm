@@ -19,7 +19,7 @@ const steps:Step[]=[
     group:'Try Petals under Path, then 3D: drag the stage or turn Camera tilt and Camera turn. Reset camera puts it back.',
     talk:'Each note is a seed on the spiral: Spiral angle turns it, Attention threads link each note to earlier ones and Lattice shows the harmony map behind the iris.',
     pens:'Each pen draws one line you can follow. Line fade sets how long it stays, Symmetry draws rotated copies, and Show rig shows the pendulums at the foot of the stage.',
-    piece:'Piece view draws the Lake, where each note is a light coming down to its place on the water, the Score wheel, where each ground is a ring inside the last, the Ground clock, a Timeline, a Plate of sand or a head of Seeds. Rings shown sets how many grounds stay.'},
+    piece:'Piece view draws the Lake, where each note is a light coming down to its place on the water, Snowfall, where each note is a snowflake under a star, the Score wheel, where each ground is a ring inside the last, the Ground clock, a Timeline, a Plate of sand or a head of Seeds. Rings shown sets how many grounds stay.'},
   {title:'Place strike points',text:'A diamond marks a strike, and its ring shrinks as the note comes. Points per turn, under Strike points, adds points, and View rhythm in Note trigger gives each view a rhythm of its own.',
     group:'Each note plays at its diamond, and a closing ring predicts it. Under Strike points, Points per lap adds points, such as both ends of the Pendulum path, and Rotate points moves them.',
     talk:'The voice sings where rings cross the line together. Agreement sets how many rings must agree, and Rings how many turn.',

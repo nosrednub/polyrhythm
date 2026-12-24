@@ -70,6 +70,11 @@ export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?
     <label>Variation rhythm<Hint name="Variation rhythm"/><select value={p.rhythm} onChange={e=>edit(s,change,{rhythm:e.target.value})}>
       {pieceRhythms.map(r=><option key={r.name} value={r.name}>{r.name} · {r.per.join(', ')} every two bars</option>)}
     </select></label>
+    <label>Rounds<Hint name="Rounds"/><select value={p.rounds??''} disabled={p.path!==undefined} onChange={e=>edit(s,change,{rounds:e.target.value?'Grow and return':undefined})}>
+      <option value="">Voices take turns</option>
+      <option>Grow and return</option>
+    </select></label>
+    {p.rounds&&<p>Over five rounds the tune begins alone. The bass, the inner notes and the voices join one by one, and the middle round is the fullest. Then they leave again, until the tune is alone.</p>}
     <div className="row"><button onClick={()=>edit(s,change,{seed:(p.seed+1)%1e9})}>New variations</button><Hint name="New variations"/></div>
     <p>{!chords?'Variation voices need chords, and this score has none.':p.path==='Play'?'Variation voices rest while the piece plays as written.':voices
       ?'Each voice sings one chord tone per chord, the lowest voice fastest, a whole number of notes a ground, so they all meet again at its downbeat. New variations changes which tones and which variations run twice as fast; the ground never changes.'
@@ -138,6 +143,7 @@ export function PieceMusic({score:s,change}:{score:Score;change:Change}){
 }
 const viewText:Record<typeof pieceViews[number],string>={
   Lake:'Lights come down out of the night to their places on the water and land on their beats. The hills across the lake are the bars played so far, and the sky takes the colour of the harmony.',
+  Snowfall:'Every note is a snowflake that settles on its beat, the tune in gold. The star over them grows as more parts sing. The furrows below are five rounds of the piece, one under the other: the tune makes the same marks in each, so you can see what changes.',
   'Score wheel':'A turn is one ground (or one bar of a piece played as written). Pitch is the radius, low inside; each note lights as it sounds and sinks slowly inward, so the repetitions stack like tree rings.',
   'Ground clock':'The twelve keys round a circle of fifths. The gold hand is the bass, stepping chord to chord; each variation voice is a ring whose dot goes round once a ground, so all meet at the top.',
   Timeline:'A piano roll moving past a gold playhead: low notes at the bottom, each ground’s downbeat a gold line.',

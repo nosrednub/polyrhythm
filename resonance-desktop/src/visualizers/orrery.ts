@@ -133,6 +133,8 @@ export function orreryLines(s:Score,b:number,pairs:[number,number][],samples:num
     }
   }
   const glow=(beat:number)=>.42+.58*Math.exp(-(b-beat)/spb/lead)
+  // Rays only: just the lines that join the planets now (drawOrrery).
+  if(s.orrery?.fade==='Rays only')return out
   if(s.orrery?.fade==='Unravel')for(let q=0;q<pairs.length;q++){
     // A visit: the pair winds for D beats from its turn, and a line goes D after it was drawn. The visits start
     // evenly through the cycle, inside first; a figure as long as the cycle takes two cycles to come and go.
@@ -266,10 +268,14 @@ export function drawOrrery(c:CanvasRenderingContext2D,s:Score,b:number,R:number,
     c.stroke()
   }
   // The shuttle: the line joining each woven pair right now.
+  // Rays only: a line is faint until one of its planets plays, then lights and fades with the note.
+  const rays=s.orrery?.fade==='Rays only',struck=new Map<number,number>()
+  if(rays)for(const h of hits??[])if(h.beat<=b+1e-9)struck.set(h.i,Math.max(struck.get(h.i)??-Infinity,h.beat))
   c.lineWidth=1
   for(const [n,[i,j]] of pairs.entries()){
     const [x,y]=orreryAt(s,lanes,i,b),[p,q]=orreryAt(s,lanes,j,b)
-    c.strokeStyle=orreryTint(pal[i%pal.length],pal[j%pal.length]);c.globalAlpha=.32*now[n]
+    c.strokeStyle=orreryTint(pal[i%pal.length],pal[j%pal.length]);const lit=rays?Math.exp(-(b-Math.max(struck.get(i)??-Infinity,s.orrery?.weave==='With the outermost'?-Infinity:struck.get(j)??-Infinity))/spb/1.6):0
+    c.lineWidth=1+.9*lit;c.globalAlpha=(rays?.13+.62*lit:.32)*now[n]
     c.beginPath();c.moveTo(x,y);c.lineTo(p,q);c.stroke()
   }
   // Conjunctions: the points this cycle where each woven pair lined up with the centre, on the
@@ -278,7 +284,7 @@ export function drawOrrery(c:CanvasRenderingContext2D,s:Score,b:number,R:number,
   // Polygons for pairs that line up 3 to 12 times a cycle; the more of them, the fainter each.
   const polygon=(i:number,j:number)=>{const D=Math.round(Math.abs(rate(s,i)-rate(s,j))*C);return D>=3&&D<=12}
   const many=pairs.filter(([i,j])=>polygon(i,j)).length,haze=Math.min(1,1.6/Math.sqrt(Math.max(1,many)))
-  for(const [n,[i,j]] of pairs.entries()){
+  if(s.orrery?.marks!=='Off')for(const [n,[i,j]] of pairs.entries()){
     // Past 48 line-ups a cycle the points would only crowd the rim: not searched at all.
     if(!now[n]||Math.abs(rate(s,i)-rate(s,j))*C>48)continue
     const shade=now[n]*haze

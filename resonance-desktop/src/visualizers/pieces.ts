@@ -8,6 +8,7 @@ import {liveNotes,liveHeld} from '../engine/perform.ts'
 import {plateModes,plateTail,drawPlate,type PlateHit} from './plate.ts'
 import {drawSeeds,type SeedState} from './seeds.ts'
 import {drawLake} from './lake.ts'
+import {drawSnowfall} from './snowfall.ts'
 import {seedHead,seedCap,type Lane} from './lanes.ts'
 import {stageViews} from './registry.ts'
 
@@ -122,21 +123,22 @@ export function drawPieces(c:CanvasRenderingContext2D,s:Score,b:number,R:number,
   const view=s.piece!.view??'Score wheel'
   c.save()
   if(view==='Ground clock')groundClock(c,s,b,R)
-  else if(view==='Lake'){
+  else if(view==='Lake'||view==='Snowfall'){
     const bpm=playbackBpm(s),cols=pieceColours(s),[first]=artLayers(s).filter(a=>!a.hidden)
     let W=w,H=h
     c.save()
     // It fills the stage. Moved, turned, resized or over other shapes, it is a round window instead, so nothing is covered.
     if(first&&(first.id||first.repeats>1||first.x||first.y||first.angle||first.sx!==1||first.sy!==1)){W=H=R*2.3;c.beginPath();c.arc(0,0,R*1.15,0,wheelTau);c.clip()}
-    drawLake(c,s,b,W,H,detail,{cols,live:liveColour,span:pieceSpan(s),notes:(from,to)=>[...pieceStrikes(s,from,to),...liveStrikes(b,bpm,from).map(e=>({...e,i:cols.length,ring:e.d,live:true}))]})
+    ;(view==='Lake'?drawLake:drawSnowfall)(c,s,b,W,H,detail,{cols,live:liveColour,span:pieceSpan(s),notes:(from,to)=>[...pieceStrikes(s,from,to),...liveStrikes(b,bpm,from).map(e=>({...e,i:cols.length,ring:e.d,live:true}))]})
     c.restore()
   }
   else if(view==='Timeline')pieceTimeline(c,s,b,R,w,h)
   else if(view==='Plate')piecePlate(c,s,b,R,detail)
   else if(view==='Seeds')pieceSeeds(c,s,b,R,detail)
   else scoreWheel(c,s,b,R,detail)
-  if(pieceNames(s.piece!))nameChord(c,R,w,h,view==='Timeline'||view==='Lake')
-  pedalMark(c,s,b,R,w,h)
+  if(pieceNames(s.piece!))nameChord(c,R,w,h,['Timeline','Lake','Snowfall'].includes(view))
+  // On Snowfall the rounds stand where the pedal's mark would.
+  if(view!=='Snowfall')pedalMark(c,s,b,R,w,h)
   c.restore()
   c.globalAlpha=1
 }
@@ -242,6 +244,7 @@ function groundClock(c:CanvasRenderingContext2D,s:Score,b:number,R:number){
     c.globalAlpha=.12;c.strokeStyle=col;c.lineWidth=1
     c.beginPath();c.arc(0,0,r,0,wheelTau);c.stroke()
     for(const e of list){
+      if(!e.velocity)continue
       const a=-Math.PI/2+wheelTau*(e.beat-now.start)/L,age=(b-e.beat)*spb,hit=age>=0&&age<1.2
       c.globalAlpha=hit?.9*(1-age/1.2)+.25:.25;c.fillStyle=hit?'#fff3dc':col
       c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r,hit?2.6:1.5,0,wheelTau);c.fill()

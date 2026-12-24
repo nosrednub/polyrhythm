@@ -1096,6 +1096,9 @@ test('Orrery: choose it, play, the planets weave, Weave and Weave fade are kept,
   assert.deepEqual((await score()).orrery,{weave:'All pairs',fade:'Short'})
   await field('Weave fade').selectOption('Unravel')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].orrery?.fade==='Unravel')
+  await click('Line-up marks')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].orrery?.marks==='Off')
+  await click('Line-up marks')
   // Back to the defaults stores nothing.
   await field('Weave').selectOption('Neighbours')
   await field('Weave fade').selectOption('Whole cycle')
@@ -5776,8 +5779,8 @@ test('Pieces: choose it, play, see the Lake draw, and it survives a reload',asyn
   await page.waitForFunction(()=>[...document.querySelectorAll('small')].find(x=>x.textContent==='Variation')?.previousElementSibling?.textContent==='1')
   await click('Pause')
   await page.reload()
-  await stored(()=>!!JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].piece)
-  assert.equal(await button('Pieces').getAttribute('aria-pressed'),'true')
+  await page.waitForFunction(()=>[...document.querySelectorAll('button[aria-pressed=true]')].some(x=>x.textContent.trim().startsWith('Pieces')||x.getAttribute('aria-label')==='Pieces'))
+  assert.ok((await score()).piece)
   // Back to Individual voices: the voices as they were, the piece kept for later.
   await click('Individual voices')
   const away=await score()
@@ -5810,6 +5813,10 @@ test('Pieces: its controls change the music and the drawing, a MIDI file opens, 
   await field('Variation rhythm').selectOption('Fives')
   await click('New variations')
   await stored(`${read}.piece.rhythm==='Fives'&&${read}.piece.seed===2`)
+  await field('Rounds').selectOption('Grow and return')
+  await stored(`${read}.piece.rounds==='Grow and return'`)
+  await field('Rounds').selectOption('Voices take turns')
+  await stored(`${read}.piece.rounds===undefined`)
   await field('Piece').selectOption('broken-chords-c')
   await stored(`${read}.piece.work==='broken-chords-c'&&${read}.root===0&&${read}.bpm===40`)
   // A public-domain score plays as written: it loads when chosen and is kept in the scene.

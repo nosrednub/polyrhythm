@@ -135,10 +135,11 @@ function pieceRows(s:Score):Row[]{
     [9.5,'Piece path',p.path==='Play'?'Play as written':p.path??'Variations',sings?'The piece repeats as a ground, and new voices improvise above it.':p.path==='Play'?'Only the written notes.':'Your keyboard plays over it.'],
     [9,'Variation voices',sings&&count(p.voices,'voice'),'How many voices improvise. Each always sings a note of the chord.'],
     [8.5,'Variation rhythm',sings&&p.voices>0&&p.rhythm,'How often each voice sings. The counts differ, so the voices make a polyrhythm that ends with the ground.'],
+    [8.6,'Rounds',sings&&p.rounds,'The tune begins alone, every part joins, and the tune ends alone, over five rounds.'],
     [8.4,'Pedal',p.pedal&&p.pedal!=='Off'&&(p.pedal==='Played'?'As played':'Follow the harmony'),'Each chord rings until the next one comes, and the two never blur.'],
     [7.6,'Phrasing',p.phrasing,'The notes swell and ease in phrases, as a player would shape them.'],
     [7.5,'Piece tempo',s.bpm+' beats a minute','Slow enough to hear each chord open.'],
-    [7,'Piece view',p.view??'Score wheel',p.view==='Lake'?'Each note is a light coming down to a lake, and the hills behind are the bars so far.':'How the notes are drawn.']]
+    [7,'Piece view',p.view??'Score wheel',p.view==='Lake'?'Each note is a light coming down to a lake, and the hills behind are the bars so far.':p.view==='Snowfall'?'Each note is a snowflake that settles on its beat. The furrows below are the rounds, one under another.':'How the notes are drawn.']]
 }
 export function settings(s:Score,most=7):Setting[]{
   const plain=makeScore(''),family=s.piece?pieceRows(s):s.conversation?talkRows(s):s.harmonograph?penRows(s):s.ensemble?patternRows(s):voiceRows(s)
