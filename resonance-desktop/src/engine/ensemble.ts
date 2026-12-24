@@ -3,8 +3,10 @@ import type {Instrument} from './score.ts'
 export interface GroupLayer {
   sound?:Instrument|'Inherit';volume?:number;pan?:number;muted?:boolean
 }
+// Straight sides, soft corners and one steady pace: a group's path, or a voice's orbit (Score.orbitPath).
+export const straightPaths=['Square','Rectangle','Cross'] as const
 // Append only: Randomize v1 draws from the first five.
-export const paths=['Circle','Polygon','Star','Petals','Pendulum','Square','Rectangle','Cross'] as const
+export const paths=['Circle','Polygon','Star','Petals','Pendulum',...straightPaths] as const
 export const motions=['Forward','Reverse','Alternate','Ease'] as const
 export const orders=['Ascending','Descending','Up and down','Broken chord','Custom'] as const
 export const clocks=['Cycle','Timer','Strike','Hold'] as const

@@ -12,8 +12,7 @@ import {population,pathGate} from '../src/engine/ensemble.ts'
 import {note} from '../src/engine/score.ts'
 import {voiceLanes,voiceSlots,lanePoint,basePitch,hasCopies,speedMatchesPitch} from '../src/visualizers/lanes.ts'
 import {ensembleLanes,noteSlots,patternBody,trailPoints} from '../src/visualizers/ensemble.ts'
-import {mountOrbits} from '../src/visualizers/orbits.ts'
-import {stages,round,bandsOf,measure,wrap,allViews,reach} from './layout-helpers.mjs'
+import {stages,round,bandsOf,measure,wrap,allViews,reach,still} from './layout-helpers.mjs'
 
 const seeds=n=>Array.from({length:n},(_,i)=>i*389%100000)
 const all=seeds(240).map(seed=>({seed,s:discoveryV5(seed,55)}))
@@ -249,23 +248,7 @@ test('Pitch layout absent or Low inside draws exactly as before Speed order exis
   }
 })
 
-// Chains (Visuals): one still frame through a recording canvas, as many-voices.test.mjs draws.
-function still(s,beat=0){
-  const calls=[]
-  const ctx=new Proxy({},{get(target,key){
-    if(key in target)return target[key]
-    return (...args)=>{calls.push({key,args,stroke:target.strokeStyle,alpha:target.globalAlpha,join:target.lineJoin});return {addColorStop(){}}}
-  },set(target,key,value){target[key]=value;return true}})
-  const canvas={width:1200,height:800,getContext:()=>ctx}
-  const element=()=>({textContent:'',title:'',style:{}})
-  const player={score:s,beat:()=>beat,recent:[],playing:false,elapsed:()=>0,audition:async()=>{}}
-  const saved=[globalThis.requestAnimationFrame,globalThis.cancelAnimationFrame,globalThis.ResizeObserver]
-  globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{}
-  globalThis.ResizeObserver=class{observe(){}disconnect(){}}
-  try{mountOrbits(canvas,player,element(),element(),true)()}
-  finally{[globalThis.requestAnimationFrame,globalThis.cancelAnimationFrame,globalThis.ResizeObserver]=saved}
-  return calls
-}
+// Chains (Visuals).
 // The calls Chains adds: the frame with it on is the frame without it plus one
 // block (the same calls before and after it; the bodies after it only fill).
 function added(off,on){

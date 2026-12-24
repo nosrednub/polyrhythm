@@ -3,7 +3,7 @@
 // percentile in ms. A frame at 60 fps has 16.7 ms in all, shared with the audio scheduler and the
 // browser's own compositing, so drawing should stay well under half of that.
 //   node scripts/frames.mjs [--desktop] [--phone] [--view=Plate]   (default: both, every view)
-//     --motion=Turn --backdrop=Echo turns those on; --scene='Pendulum Garden' measures one preset as it is; so do '#123 v8' and 'random 123'.
+//     --motion=Turn --backdrop=Echo --path=Square turns those on; --scene='Pendulum Garden' measures one preset as it is; so do '#123 v8' and 'random 123'.
 // Set BROWSER_PATH to run a Chromium build (the headless shell) instead of installed Chrome.
 // desktop: 1440 x 900 at device pixel ratio 2. phone: 390 x 844 at DPR 3 (the renderer caps its
 // backing store at DPR 2) with the CPU slowed 4x through the DevTools protocol, roughly a
@@ -17,7 +17,7 @@ const all=!args.some(a=>a==='--desktop'||a==='--phone')
 const want=name=>all||args.includes('--'+name)
 const value=name=>args.find(a=>a.startsWith('--'+name+'='))?.slice(name.length+3)
 const only=args.find(a=>a.startsWith('--view='))?.slice(7)
-const look={motion:value('motion'),backdrop:value('backdrop')},one=value('scene')
+const look={motion:value('motion'),backdrop:value('backdrop'),path:value('path')},one=value('scene')
 const server=await createServer({root:join(import.meta.dirname,'..'),server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
 await server.listen()
 const browser=await launchBrowser()

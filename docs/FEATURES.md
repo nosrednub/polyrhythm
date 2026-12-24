@@ -1424,6 +1424,18 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Detail: Light draws a lighter Between the Words and stays on this device, not in the scene
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
 
+### ORBIT-PATH · Orbit path
+- where: desktop and phone: Visuals, under View (Individual voices on Orbits)
+- does: The shape every voice travels on Orbits: Circle (the default), or Square, Rectangle and Cross, the outlines Repeating groups use. Each turn is walked at one steady pace from the middle of the top side, so half a turn is the opposite side and voices at equal shares of a turn stand on one ray from the centre. Only the drawing changes: strikes, notes and timing are those of circles under every Note trigger. Rings, trails, strike points, cue rings, Links, Chains, Orbit flattening, Copies share rings and Motion follow the path. Hidden under Path intersections, whose circles set the timing, and on other views. Kept by Keep look; a shape layer has its own; Shuffle and Randomize never draw it.
+- find: Orbit path
+- test: orbit-path.test.mjs :: Orbit path: every strike is drawn at its marked place, on the path, under every trigger
+- test: orbit-path.test.mjs :: Orbit path: voices that meet at one angle stand on one ray from the centre
+- test: orbit-path.test.mjs :: Orbit path changes the drawing alone: strikes are the same, and without it circles are drawn
+- test: orbit-path.test.mjs :: Orbit path stays on the stage, also as Motion turns it
+- test: orbit-path.test.mjs :: Orbit path is saved, validated, shared, kept in a look and by Richer, and is a shape’s own
+- test: orbit-path.test.mjs :: Orbit path is chosen by hand: no built-in scene, Shuffle or Randomize number has one
+- test: studio.browser.mjs :: Orbit path squares the orbits, steps aside for Path intersections and is kept through reload
+
 ### CHAINS · Chains
 - where: desktop and phone: Visuals → Color & light (both arrangements)
 - does: A switch, off by default: Individual voices thread each voice group (the melody as one group without voice groups) on one thin, faint line in the group's colour, in lane order, low to high with Low inside, under the bodies (on Plate, through the group's wheels round the plate); Bass voices stay out. Repeating groups show each group's strand, the line Links draws, even with Links at zero. Saved with the scene and carried by Keep look; only the drawing moves.

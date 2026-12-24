@@ -4,7 +4,7 @@ import {moodNames as moods} from './moods.ts'
 import {everyView,validLook,validMotion,validSound} from './kits.ts'
 import {isSoundRef,readSound,validSoundCopies,validSoundId,type SoundSpec} from './sounds.ts'
 import {randomVersions,validRandomOptions} from './randomOptions.ts'
-import {clocks,motions,orders,paths,partingLeads,driftLimit,pointBudget,population,strikeLines,textures} from './ensemble.ts'
+import {clocks,motions,orders,paths,partingLeads,driftLimit,pointBudget,population,straightPaths,strikeLines,textures} from './ensemble.ts'
 import {contextLengths,threadModes,talkParts,minRings,maxRings,maxRingTurns,ringFamilies} from './iris.ts'
 import {penParts,maxPens,ratioSets,strikeModes,lineFades,penSymmetries} from './pendulum.ts'
 import {pieceWorks,pieceParts,pieceViews,pieceRhythms,maxPieceVoices,piecePedals,pieceNoteCap,pieceBeatCap,pieceTempoCap,type PieceScore} from './piece.ts'
@@ -68,6 +68,7 @@ export function validateScore(s:Score):Score{
   check(s.scaleFollowsChord===undefined||typeof s.scaleFollowsChord==='boolean')
   check(s.start===undefined||startChoices.includes(s.start))
   check(choices(s.unfold,{shape:unfoldShapes,cycles:unfoldLengths,begins:unfoldStarts})&&(s.unfold===undefined||s.unfold.shape!==undefined&&s.unfold.cycles!==undefined))
+  check(s.orbitPath===undefined||straightPaths.includes(s.orbitPath))
   check(s.chains===undefined||typeof s.chains==='boolean')
   check(s.motion===undefined||validMotion(s.motion))
   check(s.backdrop===undefined||backdropKinds.includes(s.backdrop))

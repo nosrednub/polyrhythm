@@ -1,5 +1,6 @@
 import {note,baseVoices,laneGroup,ladderLane,type Score,type Geometry} from '../engine/score.ts'
-import {rate,pathCircle,phase,turns} from '../engine/rhythm.ts'
+import {rate,pathCircle,orbitShape,phase,turns} from '../engine/rhythm.ts'
+import {outline} from './ensemble.ts'
 
 // Bass voices get their own lane in every individual-voices view: larger,
 // drawn behind the melody, away from the melody's strike line. Lanes only
@@ -16,6 +17,8 @@ export interface Lane {
   frame?:Frame
   // Orbits: centre and radii.
   cx:number;cy:number;r:number;ry:number
+  // Orbits with an Orbit path: the outline its voices walk in place of the ellipse.
+  path?:OrbitPath
   // Pendulums: rod length and swing amplitude in radians.
   length:number;swing:number
   // Strings and Cascade: the vertical line, and where Cascade drops land.
@@ -48,6 +51,42 @@ export interface Lane {
   ball?:[number,number]
   // Farey and Ringing (fareyLanes, ringLanes, built at a beat): where the voice is at a phase.
   at?:(turn:number)=>[number,number]
+}
+
+export type OrbitPath=NonNullable<Score['orbitPath']>
+// Orbit path: every voice walks the same outline at its own size, the share of its turn done being the
+// share of the way round. So a strike at a share of a turn is drawn there, half a turn is the opposite
+// side, and voices at equal shares line up on one ray from the centre, as on circles.
+export type Track=Pick<Lane,'cx'|'cy'|'r'|'ry'>&{path:OrbitPath}
+export function trackPoint(l:Track,turn:number):[number,number]{
+  const [x,y]=outline({path:l.path,sides:4},turn)
+  return [l.cx+l.r*x,l.cy+l.ry*y]
+}
+// The size to draw it: smaller where its side (Rectangle is wider than it is tall) would come nearer
+// the stage's edge than a circle does.
+export const trackSize=(path:OrbitPath|undefined,w:number,R:number)=>path?Math.min(1,(w/2/R-.14)/outline({path,sides:4},.25)[0]):1
+// Where an outline bends: the share of the way round, and the point. Its sides need none.
+const trackBends=new Map<OrbitPath,[number,number,number][]>()
+function bendsOf(path:OrbitPath){
+  let bends=trackBends.get(path)
+  if(!bends){
+    const n=240,at=(j:number)=>outline({path,sides:4},j/n)
+    bends=Array.from({length:n},(_,j)=>j).filter(j=>{
+      const [a,b,c]=[at(j-1),at(j),at(j+1)]
+      return Math.abs((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))>1e-9
+    }).map(j=>[j/n,...at(j) as [number,number]])
+    trackBends.set(path,bends)
+  }
+  return bends
+}
+// How far from the centre its corners reach, a circle being 1 (Motion makes room for them).
+export const trackCorner=(path:OrbitPath,w:number,R:number)=>trackSize(path,w,R)*Math.max(...bendsOf(path).map(([,x,y])=>Math.hypot(x,y)))
+// A stretch of the outline between two turns (its guide, a trail).
+export function traceTrack(c:CanvasRenderingContext2D,l:Track,from:number,to:number){
+  const bends=bendsOf(l.path)
+  c.beginPath();c.moveTo(...trackPoint(l,from))
+  for(let lap=Math.floor(from);lap<to;lap++)for(const [u,x,y] of bends)if(lap+u>from&&lap+u<to)c.lineTo(l.cx+l.r*x,l.cy+l.ry*y)
+  c.lineTo(...trackPoint(l,to));c.stroke()
 }
 
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -264,6 +303,8 @@ export function voiceLanes(s:Score,view:Geometry,w:number,h:number,R:number):Lan
     l.poolRadius=R*.064*(1.6+weight)
     lanes[i]=l
   })
+  const path=view==='Orbits'?orbitShape(s):undefined,size=trackSize(path,w,R)
+  if(path)for(const l of lanes)Object.assign(l,{path,r:l.r*size,ry:l.ry*size})
   // Intersection meetings lie on the original path circles, so those stay.
   if(view==='Orbits'&&s.trigger==='Intersection')for(let i=0;i<n;i++){
     const circle=pathCircle(s,i)
@@ -324,7 +365,7 @@ export function laneLocal(view:Geometry,l:Lane,turn:number,w:number,h:number,R:n
       const theta=Math.sin(t)*l.swing
       return [l.length*Math.sin(theta),-R*.97+l.length*Math.cos(theta)]
     }
-    default:return [l.cx+l.r*Math.sin(t),l.cy-l.ry*Math.cos(t)]
+    default:return l.path?trackPoint(l as Track,turn):[l.cx+l.r*Math.sin(t),l.cy-l.ry*Math.cos(t)]
   }
 }
 // Where a voice on this lane is drawn at a phase, on the stage.

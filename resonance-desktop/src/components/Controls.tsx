@@ -2,7 +2,7 @@ import {withoutChord} from '../engine/chords.ts'
 import {Progression,spanChoice} from './Progression.tsx'
 // Loaded on first use (parts.tsx).
 import {Builder,HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,MotionOptions,UnfoldOptions,Markers,GeometryTargets,GroupLayers,ViewFigure,PointPresets,LapPoints,TriggerText,Voicings,SoundsOverview} from '../parts.tsx'
-import {homeCamera} from '../engine/ensemble.ts'
+import {homeCamera,straightPaths} from '../engine/ensemble.ts'
 import {Hint,ShapesPlace} from './Hint.tsx'
 import {customSeconds} from '../engine/library.ts'
 import {RhythmEditor} from './RhythmEditor.tsx'
@@ -111,6 +111,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
   const grouped=!!s.ensemble
   // Conversation (Conversation.tsx): the third arrangement, with its own panels.
   const talking=!!s.conversation
+  // Whether the voices ride orbits a path or a flattening can reshape.
+  const orbiting=(s.view??'Orbits')==='Orbits'&&s.trigger!=='Intersection'
   // Harmonograph (Harmonograph.tsx): the fourth arrangement. special: either of the two.
   const pens=!!s.harmonograph
   // Pieces (Pieces.tsx): the fifth arrangement.
@@ -518,6 +520,9 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       {!grouped&&!special&&<><strong {...section('Views')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
         <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option><option>Seeds</option><option>Epicycles</option><option>Orrery</option><option>Moiré</option><option>Billiards</option><option>Farey</option><option>Ringing</option>
       </select></label>
+      {orbiting&&<><label>Orbit path<Hint name="Orbit path"/><select value={s.orbitPath??'Circle'} onChange={e=>change({orbitPath:straightPaths.find(p=>p===e.target.value)})}>
+        {['Circle',...straightPaths].map(p=><option key={p}>{p}</option>)}
+      </select></label><p>The shape every voice travels. Only the drawing changes.</p></>}
       {s.view==='Orrery'&&<OrreryOptions score={s} change={change}/>}
       {s.view==='Moiré'&&<MoireOptions score={s} change={change}/>}
       {view==='Epicycles'&&<>
@@ -553,8 +558,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
           </div>
         </>:<p>Switch to 3D to tilt, turn and zoom the camera and give the paths depth.</p>}
       </>:<>
-        {s.trigger!=='Intersection'&&(!s.view||s.view==='Orbits')?<>{range('ellipse','Orbit flattening',0,50)}<p>Orbit flattening tilts the rings into ellipses.</p></>
-          :<p>{s.trigger==='Intersection'?'Path intersections keep the orbits round, so Orbit flattening is off.':'Choose Orbits to flatten the rings with Orbit flattening.'}</p>}
+        {orbiting?<>{range('ellipse','Orbit flattening',0,50)}<p>Orbit flattening tilts the rings into ellipses.</p></>
+          :<p>{s.trigger==='Intersection'?'Path intersections keep the orbits round, so Orbit path and Orbit flattening are off.':'Choose Orbits to change the rings with Orbit path and Orbit flattening.'}</p>}
         <p>A full 3D camera with tilt, turn and zoom is in Repeating groups (<ShapesPlace/>).</p>
       </>}
       <hr/><strong {...section('Movement')}>Movement & background{sh&&' · whole scene'}</strong><MotionOptions score={s} change={change}/>

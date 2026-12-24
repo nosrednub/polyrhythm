@@ -27,9 +27,9 @@ function fakePlayer(score,speed){
   return p
 }
 // Time every frame callback of the renderer: rAF is wrapped so the drawing itself is measured.
-window.measure=async function({scene='Long Arc',view,voices,frames=180,speed=8,trigger,spirals,motion,backdrop}){
+window.measure=async function({scene='Long Arc',view,voices,frames=180,speed=8,trigger,spirals,motion,backdrop,path}){
   const base=scene==='Long Arc'?longArc:presets.find(p=>p.name===scene)??sceneOf(readTyped(scene,latestVersion).link,55)
-  const s={...base,...(voices?withVoices(base,voices):{}),...(view?{view}:{}),...(trigger?{trigger}:{}),...(spirals?{seedSpirals:true}:{}),...(motion?{motion:{kind:motion,amount:60,speed:40}}:{}),...(backdrop?{backdrop}:{})}
+  const s={...base,...(voices?withVoices(base,voices):{}),...(view?{view}:{}),...(trigger?{trigger}:{}),...(spirals?{seedSpirals:true}:{}),...(motion?{motion:{kind:motion,amount:60,speed:40}}:{}),...(backdrop?{backdrop}:{}),...(path?{orbitPath:path}:{})}
   const canvas=document.getElementById('stage')
   const fresh=canvas.cloneNode();canvas.replaceWith(fresh)
   const player=fakePlayer(s,speed)
