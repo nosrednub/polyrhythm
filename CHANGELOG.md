@@ -4,6 +4,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- [Six Christmas scenes](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes), under Christmas at the end of Composition: Silent Night, Shchedryk, Veni Emmanuel, Greensleeves, In the Bleak Midwinter and Star over Bethlehem ([notes](docs/compositions/christmas.md)).
 - [Moon](docs/FEATURES.md#backdrop--backdrop), a new Backdrop: a moon goes round the figure and fills the ring behind it exactly as the chord changes, and the light opens from there.
 - [Change chord when a run comes home](docs/FEATURES.md#chord-clocks--when-the-chord-changes): the harmony can wait until every voice, or a whole phrase, has played. In the Change chord menu.
 - [Closer look](docs/FEATURES.md#motion--motion-and-hold-still), a new Motion: the view comes slowly nearer, so you can see between fine lines, and draws back as the voices meet.

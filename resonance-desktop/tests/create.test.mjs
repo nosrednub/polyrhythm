@@ -252,7 +252,7 @@ test('New scene: Wheel plays a piece: the one chosen or one drawn, with its own 
   assert.deepEqual([arrangementOf('Wheel'),voiceRange('Pieces')],['Pieces',[0,4]])
   // Left open: every ground and figure comes up, one to three voices above the written bass, and over seven minutes only the works' own quick chords miss the calm bar.
   const drawn=Array.from({length:40},(_,seed)=>make({},seed))
-  assert.deepEqual(new Set(drawn.map(r=>r.scene.piece.work)),new Set(pieceWorks.map(w=>w.id)))
+  assert.deepEqual(new Set(drawn.map(r=>r.scene.piece.work)),new Set(pieceWorks.filter(w=>!w.season).map(w=>w.id)))
   for(const {scene,fails} of drawn){
     const w=pieceWorks.find(w=>w.id===scene.piece.work)
     assert.deepEqual([scene.root,scene.scale,scene.bpm,scene.piece.path??'Variations',scene.volume],[w.key,w.scale,w.bpm,w.path,48])

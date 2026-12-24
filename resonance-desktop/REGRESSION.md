@@ -762,3 +762,13 @@ Asked by the user, who listens on a phone in the car.
 - **Changed: the stage runs behind the audio clock** by the output delay the browser reports, plus Sound delay. Recordings do not. On phones strikes are scheduled 0.3 s ahead (it was 0.12).
 - The stage's slow hue shift in Night is gone (it cost a filter over the canvas every frame); the slow drift stays.
 - Saved scenes are unaffected.
+
+## Six Christmas scenes (2026-12-23)
+
+Asked for by the user. [Notes](../docs/compositions/christmas.md).
+
+- **Added at the end of the built-in list**, so no scene changes place, and shown as a Christmas group in Composition. The forty before them are unchanged.
+- **New optional layer field `written`:** the voice keeps its scale note whatever the chord or voice ladder says. Absent, every scene plays as before. Choosing a Melody shape replaces it, and Add gives the new voice a note of its own, not a tune's. Older builds ignore the field and play the scale note as part of the harmony.
+- **Two new works in Pieces**, Silent Night and Greensleeves. They carry `season`, and New scene leaves them out of what it draws, so its seeds give the same pieces as before. Shuffle and Randomize are unchanged.
+- **Motion and backdrops:** Silent Night Sway; Shchedryk Sway + Chord light; Veni Emmanuel Turn + Chord light; Greensleeves and Star over Bethlehem Turn + Tide. In the Bleak Midwinter has neither: a turning plate costs a phone too much, and its frost already moves.
+- **Chord swell:** Soft in Shchedryk, Veni Emmanuel and In the Bleak Midwinter; Deep in Star over Bethlehem. The pieces go without, as their chords change every few seconds.
