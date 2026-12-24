@@ -8,6 +8,7 @@ import {penChordWindow,penNote,penBeats} from './harmonograph.ts'
 import {harmonographDefaults,type Harmonograph} from './pendulum.ts'
 import {pieceChordWindow,pieceNote,pieceChordLength} from './pieces.ts'
 import {unfoldLevel,type Unfold} from './unfold.ts'
+import {readTune,tunes} from './carols.ts'
 import {pieceDefaults,pieceWork,workScore,pieceHarmony,type Piece} from './piece.ts'
 export interface Voicing {root:number;tones:number[];label:string;bass?:number /*slash-chord bass pitch class*/}
 // Append only: the first eight are the legacy oscillator patches; the rest are rendered
@@ -51,6 +52,9 @@ export interface Layer {
   changesChord?:boolean; bassNote?:typeof bassNotes[number]; bassDynamics?:typeof bassDynamicsModes[number]
   name?:string; solo?:boolean; multiplier?:number; drift?:number; steps?:Step[]
 
+  // Written (carols.ts): a tune's voice keeps its scale note whatever the chord or voice ladder says,
+  // so a tune holds while the harmony moves under it; choosing a Melody shape replaces it. Absent: as before.
+  written?:true
   // The Richer level that added this voice (Level.id).
   level?:number
   turns?:number; degree:number; pan:number; volume:number; phase:number; muted:boolean; sound:Instrument|'Inherit'
@@ -262,7 +266,7 @@ function waves(s:Score,...list:Wave[]):Score{
     s.ladderGroups!.push({size:turns.length,floor,top,kind})
     turns.forEach((n,j)=>{
       const i=s.count++,sounds=[sound].flat()
-      Object.assign(s.layers[i]??=defaultLayer(i),{turns:n,sound:sounds[Math.floor(j*sounds.length/turns.length)],volume:volume-j,pan:Math.round(50*Math.sin(j*2.39996))})
+      Object.assign(s.layers[i]??={...defaultLayer(i),degree:0},{turns:n,sound:sounds[Math.floor(j*sounds.length/turns.length)],volume:volume-j,pan:Math.round(50*Math.sin(j*2.39996))})
     })
   }
   return Object.assign(s,{ladder:s.count})
@@ -293,8 +297,8 @@ export function withVoices(s:Score,count:number):Partial<Score>&{count:number}{
       if(top){
         l.volume=top.volume;l.sound=top.sound
         // On a voice ladder the degree moves a voice along it: keep the top voice's.
-        if(s.ladder)l.degree=top.degree
-        if(top.steps)l.steps=structuredClone(top.steps)
+        if(s.ladder)l.degree=top.written?0:top.degree
+        if(top.steps&&!top.written)l.steps=structuredClone(top.steps)
         if(top.markers)l.markers=[...top.markers]
         if(top.humanize!==undefined)l.humanize=top.humanize
         if(top.shift!==undefined)l.shift=top.shift
@@ -437,16 +441,19 @@ export const presets:Score[] = [
   evensong(),daybreak(),threeChoirs(),cloister(),fountain(),
   groundInGMinorScene(),
   brokenChordsScene(),
-  preludeInCScene()
+  preludeInCScene(),
+  // Christmas (docs/compositions/christmas.md), last in the list and a group of its own in the menu (christmasFrom).
+  silentNight(),shchedryk(),veniEmmanuel(),greensleeves(),bleakMidwinter(),starOverBethlehem()
 ]
+export const christmasFrom=presets.length-6
 // What someone new meets: sixty notes from the first seconds, light to draw (README.md).
 export const firstScene=presets.find(p=>p.name==='Three Choirs')!
 // Scenes whose chord changes are marked by a swell, and how long it fades (s): chosen by measured level (REGRESSION.md, Chord swell in built-in scenes).
 for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom','Deep',14],['Evensong','Deep',14],['Singing Sand','Deep',8],['Long Arc','Deep',14],['Sixfold','Soft',8],
-  ['Quiet Symmetry','Soft',14],['Silk','Soft',14],['Three Choirs','Soft',14],['Cloister','Soft',14],['Fountain','Soft',14]] as const)Object.assign(presets.find(p=>p.name===name)!,{chordSwell,swellFade})
+  ['Quiet Symmetry','Soft',14],['Silk','Soft',14],['Three Choirs','Soft',14],['Cloister','Soft',14],['Fountain','Soft',14],['Shchedryk','Soft',8],['Veni Emmanuel','Soft',14],['In the Bleak Midwinter','Soft',14],['Star over Bethlehem','Deep',14]] as const)Object.assign(presets.find(p=>p.name===name)!,{chordSwell,swellFade})
 // How each built-in scene moves (S Sway, T Turn, U Tumble) and what is behind it (C Chord light, E Echo, T Tide), in the
 // list's order; reasons in REGRESSION.md, Motion and backdrops in built-in scenes.
-'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TC TC SC ST S- S- S-'.split(' ').forEach((v,i)=>{
+'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TC TC SC ST S- S- S- S- SC TC TT TC TT'.split(' ').forEach((v,i)=>{
   const p=presets[i],kind=motionKinds['STU'.indexOf(v[0])],backdrop=backdropKinds['CET'.indexOf(v[1])]
   if(kind)p.motion={kind,amount:kind==='Sway'?50:60,speed:40}
   if(backdrop)p.backdrop=backdrop
@@ -1000,9 +1007,14 @@ function noteOf(s:Score,i:number,k:number,beat:number,harmony:Score):{midi:numbe
   const melody=s.sweepOrder&&!s.ladder?shapedVoices(s):undefined,src=melody?melody[sweepRank(s,melody,i)]??i:i
   const d=s.layers[src].degree, scale=scales[s.scale], len=scale.length
   const noise=(j:number)=>randomAt(s.seed,k*139+i*23+j)
+  const shape=s.melodyShape&&s.melodyShape!=='As composed'
+  if(s.layers[i].written&&!shape){
+    const step=stepAt(s,i,k),n=s.layers[i].degree+(step?.pitch??0),of=((n%len)+len)%len
+    return {midi:Math.max(24,Math.min(108,12*(s.octave+1)+s.root+scale[of]+12*Math.floor(n/len))),velocity:.72*(step?.velocity??100)/100,gate:(step?.gate??100)/100,rogue:false}
+  }
   // A Melody shape replaces the pitch of melody voices only; the rest of
   // this function is the original As composed path.
-  const shaped=s.melodyShape&&s.melodyShape!=='As composed'?shapedPitch(s,i,beat,harmony):undefined
+  const shaped=shape?shapedPitch(s,i,beat,harmony):undefined
   if(shaped!==undefined){
     const step=stepAt(s,i,k)
     return {midi:shaped,velocity:(.67+noise(5)*(.1+s.chaos*.002))*(step?.velocity??100)/100*(step?.accent?1.35:1),gate:(step?.gate??100)/100,rogue:false}
@@ -1356,4 +1368,79 @@ function brokenChordsScene():Score{
 // on the Lake, then again. To be checked against an edition (pieces.md).
 function preludeInCScene():Score{
   return pieceSetting('Prelude in C','prelude-c',{voices:0,path:'Play',seed:1},{palette:'Dusk'})
+}
+// ---------------------------------------------------------------- Christmas (docs/compositions/christmas.md)
+// A tune as a music box: a voice for each of its notes, all turning together once through the tune, each
+// striking where its note falls, so the strike points round the rings are the tune written out. A voice
+// holds eight points; a note heard more often gets another in a second group. bend: each ring, points and
+// all, is turned this much further than the one inside it, so the voices stand in an arm, not a bar.
+function musicBox(s:Score,text:string,sound:Instrument,volume:number,own:Partial<Layer>&{turns:number},move=0,bend=0):Score{
+  const list=readTune(text),length=list.at(-1)![0]+list.at(-1)![1],at=new Map<number,number[]>()
+  for(const [b,,midi] of list)at.set(midi,[...at.get(midi)??[],b])
+  let ring=0
+  for(let from=0;;from+=8){
+    const notes=[...at].filter(([,b])=>b.length>from).sort((x,y)=>x[0]-y[0])
+    if(!notes.length)return s
+    writtenVoices(s,notes.map(([midi,b])=>{
+      const turned=((ring++*bend)%360+360)%360
+      return {...own,midi,phase:turned,markers:b.slice(from,from+8).map(x=>+((100*x/length+turned/3.6)%100).toFixed(6)),sound,volume}
+    }),move)
+  }
+}
+// Voices on written notes, low to high: a voice group of its own. move: scale steps up.
+function writtenVoices(s:Score,list:(Partial<Layer>&{midi:number})[],move=0){
+  s.ladderGroups!.push({size:list.length,floor:Math.round(list[0].midi+12*move/7),top:96,kind:'steps'})
+  const scale=scales[s.scale],base=12*(s.octave+1)+s.root
+  list.forEach(({midi,...own},j)=>{
+    const i=s.count++,n=midi-base,up=scale.indexOf(((n%12)+12)%12)+scale.length*Math.floor(n/12)+move,degree=Math.max(0,Math.min(11,up))
+    Object.assign(s.layers[i]??=defaultLayer(i),{pan:Math.round(44*Math.sin(j*2.39996))},own,{degree,written:true},
+      degree===up?{}:{steps:(own.steps??[{}]).map(v=>({...v,pitch:up-degree}))})
+  })
+  s.ladder=s.count
+}
+// Chords for a scene with a written tune: the bass, then the pad's own notes (MIDI), left open where the tune would rub them.
+function openChords(...list:[root:number,label:string,pad:number[],bass?:number][]):Partial<Score>{
+  return {progression:list.map(()=>0),chordSpan:1/list.length,voicings:Object.fromEntries(list.map(([root,label,pad,bass],n)=>[n,{root,label,tones:pad.map(m=>m-48-root),...bass===undefined?{}:{bass}}]))}
+}
+function silentNight():Score{
+  return pieceSetting('Silent Night','silent-night',{voices:3,rhythm:'Fives',low:74,high:89,seed:4,
+    parts:{0:{sound:'Low Strings',volume:62},1:{sound:'Celesta',volume:46,pan:0},2:{sound:'Grand Piano',volume:70,pan:0},3:{sound:'Harp'},4:{sound:'Glass Bell'},5:{sound:'Vibraphone'}}},{palette:'Glacier'})
+}
+function greensleeves():Score{
+  return pieceSetting('Greensleeves','greensleeves',{voices:2,rhythm:'Long notes',low:71,high:88,seed:2,view:'Seeds',
+    parts:{0:{sound:'Low Strings'},1:{sound:'Harp',volume:60},2:{sound:'Felt Piano',volume:72,pan:0},3:{sound:'Glass Bell'},4:{sound:'Vibraphone'}}},{palette:'Circuits'})
+}
+function shchedryk():Score{
+  const s=orreryPiece('Shchedryk',{view:'Pendulums',trigger:'Custom',markers:[25],count:1,seconds:192,root:7,scale:'Minor',sound:'Glass Bell',palette:'Aurora',
+    resonance:50,stars:30,...openChords([7,'m',[55,62,67]],[5,'6/9',[53,60,67]],[3,'maj7',[51,55,62]],[0,'m9',[55,60,62]])},[bass(1)])
+  Object.assign(s.layers[0],{turns:4,phase:90})
+  const cell=(top:number,turns:number,sound:Instrument,volume:number)=>writtenVoices(s,[
+    {midi:top-3,turns,phase:210,sound,volume},{midi:top-1,turns,phase:330,sound,volume},{midi:top,turns,phase:0,markers:[0],sound,volume}])
+  cell(58,12,'Harp',44);cell(63,9,'Vibraphone',42);cell(70,64,'Glass Bell',48);cell(75,15,'Celesta',38);cell(82,28,'Celesta',32)
+  return s
+}
+function veniEmmanuel():Score{
+  const s=orreryPiece('Veni Emmanuel',{view:'Orbits',trigger:'Custom',markers:[0],count:1,seconds:480,root:2,scale:'Minor',octave:4,sound:'Felt Piano',palette:'Ember',
+    bassSound:'Pipe organ',resonance:50,stars:20,padSound:'Soft choir',...openChords([2,'m',[50,57,62]],[0,'sus2',[50,55,60]],[10,'add9',[50,60,65]],[5,'sus2',[53,55,60]],[7,'7sus',[50,53,60]],[2,'m',[50,53,62]],[10,'6',[50,55,65]],[9,'7sus',[50,55,57]])},[bass(1)])
+  Object.assign(s.layers[0],{turns:8,sound:'Drawbar Organ'})
+  musicBox(s,tunes.veni,'Low Strings',44,{turns:8},-7,15)
+  musicBox(s,tunes.veni,'Vibraphone',42,{turns:7},0,-15)
+  return waves(s,[[17,16,15,14,13,12],'Glass Bell',34,76])
+}
+function bleakMidwinter():Score{
+  const rest={rest:true}
+  const s=orreryPiece('In the Bleak Midwinter',{view:'Plate',trigger:'Custom',markers:[0],count:1,seconds:240,root:5,sound:'Glass Bell',palette:'Glacier',
+    resonance:55,stars:30,...openChords([5,'6/9',[53,55,60,62]],[10,'maj9',[50,53,60]],[7,'m11',[50,53,58,60]],[2,'m7',[53,57,60]],[0,'9sus',[50,53,58]])},[bass(1)])
+  musicBox(s,tunes.cranham,'Harp',38,{turns:5,steps:[rest,rest,rest,{},rest]},-5)
+  musicBox(s,tunes.cranham,'Felt Piano',50,{turns:5,steps:[{},rest,rest,{},rest]})
+  return waves(s,[[32,31,29,28,26,25,23,22,20],['Celesta','Glass Bell'],36,72])
+}
+function starOverBethlehem():Score{
+  const s=orreryPiece('Star over Bethlehem',{trigger:'Custom',markers:[0],count:1,seconds:288,root:4,sound:'Harp',palette:'Dusk',progression:[0,5,3,1,2,4],chordSpan:1/6,
+    resonance:58,stars:60,orrery:{weave:'With the outermost',fade:'Short'}},[bass(1)])
+  const stations=[0,1,2,3,4,5].map(n=>+(n*100/6).toFixed(6))
+  Object.assign(s.layers[0],{turns:1,markers:stations})
+  waves(s,[Array.from({length:12},(_,k)=>31-k),['Harp','Vibraphone','Glass Bell'],46],[[16,15,14,13,1],['Celesta','Celesta','Celesta','Celesta','Singing Bowl'],38,83])
+  Object.assign(s.layers[17],{markers:stations,volume:46,pan:0})
+  return s
 }

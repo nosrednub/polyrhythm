@@ -30,7 +30,7 @@ Lost? Press **/** and type what you want, such as "slower", "bass" or "camera". 
 
 ## Scenes and arrangements
 
-The studio has forty built-in scenes (Composition, top left; Scene on phones). A few to start with:
+The studio has forty-six built-in scenes (Composition, top left; Scene on phones). A few to start with:
 
 - **Long Arc**: thirty voices on Lissajous curves that separate and meet again over one hour.
 - **Still Water**: eight orbits making 2 to 9 turns in 48 seconds, over a low root and a soft pad.
@@ -50,6 +50,7 @@ The studio has forty built-in scenes (Composition, top left; Scene on phones). A
 - **Silk** and **Rosette**: gratings on Moiré. Each voice turns a fine grating, and where two overlap their interference draws huge, slow fans and swirls that open and close as often as the voices' turns differ, and clear when they meet ([notes](docs/compositions/moire.md)).
 - **Corner to Corner** and **Carom**: balls on Billiards. Each rolls round its own table and plays the cushions it meets, two against three or three against four, and all come home to the top corner together ([notes](docs/compositions/billiards.md)).
 - **Ground in G Minor**, **Broken Chords in C** and **Prelude in C**: Pieces. Slow piano music after Handel's Passacaglia and Bach's Prelude in C, with voices improvising variations over the ground, or the prelude played as written ([notes](docs/plans/pieces.md)).
+- **Christmas**, a group of six at the end of the list: Silent Night, Shchedryk, Veni Emmanuel, Greensleeves, In the Bleak Midwinter and Star over Bethlehem. Carols and an original, each with its tune or its star at the heart of a polyrhythm ([notes](docs/compositions/christmas.md)).
 - **Sixfold**: repeating groups, a phrase copied around a path with gentle drift.
 - **Five · Seven · Eleven** and **Three against Two**: classic polyrhythms you can hear clearly.
 

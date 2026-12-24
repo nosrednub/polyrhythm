@@ -12,7 +12,7 @@ import {Controls,type ShapeView} from './components/Controls.tsx'
 import {EditScope} from './components/EditScope.tsx'
 import {Feel,editorTabs,savedTab,rememberTab} from './components/Feel.tsx'
 import {Player,AudioStartError} from './engine/audio.ts'
-import {speedLabel,maxPlaybackSpeed,firstScene,playbackBpm,timeLabel,keys,presets,chordWindow,voicingName,transposeName,type Score} from './engine/score.ts'
+import {speedLabel,maxPlaybackSpeed,firstScene,playbackBpm,timeLabel,keys,presets,christmasFrom,chordWindow,voicingName,transposeName,type Score} from './engine/score.ts'
 import type {ShuffleSettings} from './engine/shuffle.ts'
 import {canGo,go as travelTrail,keptScenes,leave,restoreTrail,type Visit} from './engine/history.ts'
 import type {DiscoveryRequest} from './engine/discovery.ts'
@@ -771,7 +771,9 @@ export default function App(){
       <label className="composition"><small>Composition<Hint name="Composition"/></small>
       <select aria-label="Preset" value={slot} onChange={e=>load(+e.target.value)}>
         {slot<0&&<option value={-1}>{score.name}</option>}
-        {all.map((s,i)=><option key={i} value={i}>{i>=presets.length?'★ ':''}{s.name}</option>)}
+        {presets.slice(0,christmasFrom).map((s,i)=><option key={i} value={i}>{s.name}</option>)}
+        <optgroup label="Christmas">{presets.slice(christmasFrom).map((s,i)=><option key={i} value={christmasFrom+i}>{s.name}</option>)}</optgroup>
+        {saved.map((s,i)=><option key={i} value={presets.length+i}>★ {s.name}</option>)}
       </select></label>
       <Library score={score} saved={saved} open={openScene} openLink={openLink} recent={recent} updateRecent={updateRecent} restore={restore} say={say} editPreset={editPreset} retitle={retitle}/>
       </div>

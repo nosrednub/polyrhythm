@@ -1,4 +1,5 @@
 import type {Instrument,Voicing} from './score.ts'
+import {silentNightGround,greensleevesGround} from './carols.ts'
 
 // Pieces (docs/plans/pieces.md): a scene kind of its own, like Conversation and
 // Harmonograph, for slow, intentional piano music. Three paths:
@@ -92,7 +93,8 @@ export const pieceDefaults:Piece={work:'ground-g-minor',voices:3,rhythm:'Gentle'
 // is the harmony as commonly taught, labelled 'after', and docs/plans/pieces.md
 // lists exactly what is encoded and what needs checking against a public-domain
 // source before it can be called 'as written'.
-export interface PieceWork {id:string;title:string;after:string;note:string;key:number;scale:string;bpm:number;path:'Variations'|'Play';score:()=>PieceScore;phrases?:number[]}
+export interface PieceWork {id:string;title:string;after:string;note:string;key:number;scale:string;bpm:number;path:'Variations'|'Play';score:()=>PieceScore;phrases?:number[];season?:'Christmas'}
+// season: New scene draws a seasonal work only when it is asked for.
 // phrases: the bar each phrase starts at, for Phrasing; absent, every four bars.
 // A chord over its bass from the actual notes: the bed plays the upper notes (pad
 // = 48 + root + tone), the bass is the lowest note's pitch class when it is not the root.
@@ -166,7 +168,11 @@ export const pieceWorks:PieceWork[]=[
   {id:'slow-waltz-d',title:'Slow Waltz in D',after:'after Satie’s Gymnopédie No. 1',note:'G major 7 and D major 7 in 3/4: bass on one, a soft chord on two.',
     key:2,scale:'Major',bpm:60,path:'Variations',score:slowWaltz},
   {id:'prelude-c',title:'Prelude in C',after:'after Bach’s Prelude in C (BWV 846), bars 1–19',note:'Bars 1–19, to the first cadence on C, in Bach’s figure and notes (checked against a public-domain edition), slowed to 44 BPM, then again.',
-    key:0,scale:'Major',bpm:44,path:'Play',score:()=>brokenChords(19,'Prelude in C',44),phrases:[0,4,11,15]}
+    key:0,scale:'Major',bpm:44,path:'Play',score:()=>brokenChords(19,'Prelude in C',44),phrases:[0,4,11,15]},
+  {id:'silent-night',title:'Silent Night',after:'after Gruber (1818)',note:'The carol in B♭, very slow, with five and eight falling notes every four bars.',
+    key:10,scale:'Major',bpm:34,path:'Variations',score:silentNightGround,season:'Christmas'},
+  {id:'greensleeves',title:'Greensleeves',after:'after the English tune (1580)',note:'What Child Is This, in E minor: the tune over its old ground, a chord a bar.',
+    key:4,scale:'Minor',bpm:70,path:'Variations',score:greensleevesGround,season:'Christmas'}
 ]
 const workMemo=new Map<string,PieceScore>()
 export function pieceWork(id:string){return pieceWorks.find(w=>w.id===id)}

@@ -751,3 +751,13 @@ Asked by the user: the randomizer repeated notes in an arpeggio, and five or six
 
 - **Changed: the Orrery's woven lines on phones and fine screens** are hairlines, each as bright as its old, wider line. Curves where many lines cross now show, as they already did on plain screens, in Clean output and in video, which draw exactly as before. Every line is still drawn. Lines that lie on top of each other add up, so a figure traced several times is brighter there. No setting or scene changes. A wider stroke outlines every crossing of thousands of lines, which cost Venus Rose most of its slowest frames.
 - **Strike-point controls and group parts load on first use** (`Markers.tsx`: Points per turn, Points per lap, View rhythm's dial and the Note trigger notes; `GroupLayers.tsx`), as Custom points did. They arrive at idle with the other panels, and offline.
+
+## Six Christmas scenes (2026-12-23)
+
+Asked for by the user. [Notes](../docs/compositions/christmas.md).
+
+- **Added at the end of the built-in list**, so no scene changes place, and shown as a Christmas group in Composition. The forty before them are unchanged.
+- **New optional layer field `written`:** the voice keeps its scale note whatever the chord or voice ladder says. Absent, every scene plays as before. Choosing a Melody shape replaces it, and Add gives the new voice a note of its own, not a tune's. Older builds ignore the field and play the scale note as part of the harmony.
+- **Two new works in Pieces**, Silent Night and Greensleeves. They carry `season`, and New scene leaves them out of what it draws, so its seeds give the same pieces as before. Shuffle and Randomize are unchanged.
+- **Motion and backdrops:** Silent Night Sway; Shchedryk Sway + Chord light; Veni Emmanuel and Greensleeves Turn + Chord light and Turn + Tide; In the Bleak Midwinter Turn + Chord light; Star over Bethlehem Turn + Tide.
+- **Chord swell:** Soft in Shchedryk, Veni Emmanuel and In the Bleak Midwinter; Deep in Star over Bethlehem. The pieces go without, as their chords change every few seconds.

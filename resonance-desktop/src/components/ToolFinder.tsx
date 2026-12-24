@@ -102,7 +102,7 @@ export const aliases:Record<string,string>={
   'Mute all':'mute unmute silence quiet sound off output everything transport',
   Speed:'playback speed faster slower double half tempo time stretch slow motion menu',
   'About this scene':'story description describe explain why reason meaning purpose learn what is this what to listen for watch for try this settings used book info information about composition',
-  Composition:'preset presets built in scenes scene list menu choose scene open scene compositions examples',
+  Composition:'preset presets built in scenes scene list menu choose scene open scene compositions examples christmas carol carols holiday advent silent night greensleeves emmanuel shchedryk bells bethlehem winter',
   // Renamed 2026-12-22 (Layers tab → Parts): the old names still find them.
   'Part instrument':'layer instrument sound for this voice group part pen alone inherit bass organ drone sustain held sub strings','Group part':'group layer pick group which group edit group',
   'Sound designer':'sound design synth synthesizer patch timbre make a sound instrument editor design my own custom new instrument tone bells pads',

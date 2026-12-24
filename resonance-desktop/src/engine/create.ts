@@ -182,7 +182,7 @@ function harmonograph(seed:number,volume:number,c:MakeChoices):Score{
 function pieceScene(seed:number,volume:number,c:MakeChoices):Score{
   const s:Score={...structuredClone(presets.find(p=>p.name==='Ground in G Minor')!),seed,volume}
   const draw=<T,>(list:T[],at:number)=>list[Math.floor(randomAt(seed,at)*list.length)]
-  const id=c.piece?.id??draw(pieceWorks,1).id,work=pieceWork(id)
+  const id=c.piece?.id??draw(pieceWorks.filter(w=>!w.season),1).id,work=pieceWork(id)
   const register=pieceRegisters.find(([name])=>name===c.register)??draw(pieceRegisters.filter(([name])=>!name.startsWith('Low')),4)
   const p={...s.piece!,low:register[1],high:register[2],seed:seed%1e9}
   if(!work&&!c.piece?.score)throw new Error('This score is not loaded')
