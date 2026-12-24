@@ -20,6 +20,7 @@ import {readSound,soundRef} from '../src/engine/sounds.ts'
 import {walk,homeTriad,triadName} from '../src/engine/walk.ts'
 import {sweepFinder,documentedDisabled,documentedNames,pageButtons,findNote} from './feature-registry.mjs'
 import {stress} from './stress.mjs'
+import {folded,openFolds} from './folds.mjs'
 import {Player} from '../src/engine/audio.ts'
 import {detailCaps} from '../src/visualizers/detail.ts'
 import {Lens,lensFit,motionPose} from '../src/visualizers/lens.ts'
@@ -53,6 +54,7 @@ async function studio(t,scene='Sixfold',init){
     assert.deepEqual(errors,[])
     assert.ok(!(heap>heapCeiling),'renderer JS heap '+Math.round(heap)+' MB at the end of the test')
   })
+  await openFolds(page)
   if(init)await page.addInitScript(init)
   await stress(page)
   await page.goto(server.resolvedUrls.local[0])
@@ -298,11 +300,12 @@ test('drift, path, camera, mix, chord clocks and speed survive a saved preset re
   await click('Pause')
   const saved={...await score(),name:'Test pattern'}
   page.once('dialog',d=>d.accept(saved.name))
-  await click('Save as preset')
+  await click('Save this scene')
   await page.locator('h1').filter({hasText:saved.name}).waitFor()
   await preset('Low Tide')
   await page.reload()
   await preset('★ Test pattern')
+  assert.deepEqual(await menu('Preset').locator('optgroup').evaluateAll(g=>g.map(x=>x.label)),['Your saved scenes','Built-in scenes','Christmas'])
   assert.deepEqual(await score(),saved)
   assert.equal(await button('Repeating groups').getAttribute('aria-pressed'),'true')
 })
@@ -315,11 +318,14 @@ test('View rhythm shows the Bell and Bow dials and stores the figure',async t=>{
   assert.equal(await page.getByRole('slider',{name:'Gate tilt'}).getAttribute('aria-valuenow'),String(figureStart.tilt))
   await click('Visuals')
   await field('View').selectOption('Pendulums')
+  await click('Rhythm')
   const bell=page.getByRole('slider',{name:'Bell angle'})
   assert.equal(await bell.getAttribute('aria-valuenow'),'30')
   await bell.press('ArrowUp')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.bell===31)
+  await click('Visuals')
   await field('View').selectOption('Strings')
+  await click('Rhythm')
   const bow=page.getByRole('slider',{name:'Bow angle'})
   assert.equal(await bow.getAttribute('aria-valuenow'),'60')
   await bow.press('Home')
@@ -375,9 +381,9 @@ test('View rhythm dials on Orbits, Ripples, Cascade and Lissajous move the strik
   const strikes=s=>crossings(s,0,cycleBeats(s)*1.3).map(h=>h.i+':'+h.beat.toFixed(6)).join()
   await field('Note trigger').selectOption('View')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.knot===3)
-  await click('Visuals')
+  const see=async view=>{await click('Visuals');await field('View').selectOption(view);await click('Rhythm')}
   for(const [view,label,key] of [['Orbits','Gate tilt','tilt'],['Ripples','Wavefront','wave'],['Cascade','Terraces','terraces']]){
-    await field('View').selectOption(view)
+    await see(view)
     const dial=page.getByRole('slider',{name:label})
     assert.equal(await dial.getAttribute('aria-valuenow'),String(figureStart[key]))
     await dial.press('ArrowUp')
@@ -386,7 +392,7 @@ test('View rhythm dials on Orbits, Ripples, Cascade and Lissajous move the strik
     assert.equal(s.view,view)
     assert.notEqual(strikes(s),strikes({...s,trigger:'Top'}),view+': the figure moves the strikes')
   }
-  await field('View').selectOption('Lissajous')
+  await see('Lissajous')
   const ratio=page.locator('.choices [data-help="Figure ratio"]')
   assert.equal(await ratio.count(),5)
   assert.equal(await ratio.filter({hasText:'3:2'}).getAttribute('aria-pressed'),'true')
@@ -407,7 +413,7 @@ test('View rhythm dials on Orbits, Ripples, Cascade and Lissajous move the strik
 })
 test('every individual view, five trigger choices, typed rhythms and instrument menus are reachable',async t=>{
   const {page,click,field,score}=await studio(t,'Still Water')
-  await page.locator('summary').filter({hasText:'Rhythm'}).click()
+  await page.locator('summary').filter({hasText:/^Rhythm/}).click()
   await page.getByLabel('Turns pattern',{exact:true}).fill('5 7 11')
   await click('Apply rhythm')
   assert.deepEqual((await score()).layers.slice(0,3).map(l=>l.turns),[5,7,11])
@@ -445,12 +451,14 @@ test('backup restores the opened pattern, favorites and numbered discovery after
   const favorite=await score()
   await page.locator('.library summary').click()
   await field('Favorites').locator('option').filter({hasText:'Sixfold · Star'}).waitFor({state:'attached'})
-  await page.locator('.library input[type=number]').fill('15316')
+  await page.locator('.library input[aria-label="Open discovery number"]').fill('15316')
   // 15316 is a v1 number; v2 is the default for new shuffles.
   await menu('Discovery version').selectOption('1')
-  await click('Recall discovery')
+  await click('Open')
   const discovery=await score()
   assert.equal(discovery.name,'Discovery 15316')
+  // Opening a number closed the Library.
+  await page.locator('.library summary').click()
   await field('Favorites').selectOption('0')
   await click('Parts')
   await menu('Part instrument').selectOption('Glass')
@@ -515,13 +523,13 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
     })
     assert.deepEqual(expected.filter(name=>!actual.includes(name)),[],tab+' missing controls')
   }
-  const instruments=['Transpose','Tuning','Chord swell','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
-  const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
+  const instruments=['Transpose','Tuning','Chord swell','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release']
+  const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Echo time','Wet filter','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
   const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout','Motion','Backdrop']
   const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
   await tools('Feel',feel)
-  await tools('Rhythm',['Turns pattern','Orbital voices','Rotate points','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
-  await tools('Music',[...instruments,'Melodic motion','Melody shape','Change chord'])
+  await tools('Rhythm',['Turns pattern','Orbital voices','Rotate points','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos'])
+  await tools('Music',[...instruments,'Melodic motion','Melody shape','Harmony','Change chord'])
   await tools('Mix',mix)
   await tools('Visuals',[...visual,'View','Orbit path','Orbit flattening'])
   await preset('Long Arc')
@@ -563,7 +571,7 @@ test('palette opens the requested editor and preserves both arrangements across 
   for(const [width,height] of [[1280,720],[1440,900],[1920,1080]]){
     await page.setViewportSize({width,height})
     await page.locator('.inspector').evaluate(el=>el.scrollTop=el.scrollHeight)
-    for(const name of ['Play','Save as preset','Reset preset','Visuals']){
+    for(const name of ['Play','Save this scene','Reset preset','Visuals']){
       const box=await button(name).boundingBox()
       assert.ok(box.y>=0&&box.y+box.height<=height,name+' off screen')
     }
@@ -910,7 +918,7 @@ test('Copies part: turn it on, set the reunion, save it, and turn it off again',
 // One scene for each arrangement, each its own test, so the parts (shard.mjs) share the sweep.
 for(const scene of ['Still Water','Sixfold','Between the Words','Pendulum Garden','Ground in G Minor'])
 test('Find a tool opens every entry or explains its prerequisite · '+scene,async t=>{
-  const {page,score}=await studio(t,scene),before=await score(),documented=documentedNames(),problems=[]
+  const {page,score}=await studio(t,scene,folded),before=await score(),documented=documentedNames(),problems=[]
   // Buttons in the header, scene rail and transport must be in the registry too.
   for(const name of await pageButtons(page))if(!documented.has(name))problems.push('desktop '+scene+' · button "'+name+'" is not in docs/FEATURES.md. '+
     'Add "'+name+'" to its feature: a Find a tool entry in ToolFinder.tsx and the "- find:" line (preferred), or a "- controls:" line; and a Help tip in Help.tsx.')
@@ -1389,26 +1397,28 @@ test('Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter 
   // A shape layer can be hidden and muted.
   await click('Edit shapes')
   await click('Duplicate shape')
-  await click('Hide shape')
-  await click('Mute shape')
+  await click('Hide Shape 2')
+  await click('Mute Shape 2')
   const layer=(await score()).stack.at(-1)
   assert.deepEqual([layer.hidden,layer.mute],[true,true])
-  assert.ok(await button('Show shape').isVisible()&&await button('Unmute shape').isVisible())
+  assert.ok(await button('Show Shape 2').isVisible()&&await button('Unmute Shape 2').isVisible())
   // ?debug shows the on-device readout.
   await page.goto(server.resolvedUrls.local[0]+'?debug')
   await page.getByLabel('Debug').filter({hasText:'ctx'}).waitFor()
 })
-test('the shape editor exposes the same strike settings as Rhythm',async t=>{
-  const {click,field,button,score}=await studio(t,'Low Tide')
+test('strike points have one home in Rhythm, and Visuals leads there',async t=>{
+  const {page,click,field,button,score}=await studio(t,'Low Tide')
   await click('Choose Pendulums')
+  assert.equal(await field('Note trigger').count(),0)
+  await click('Strike points are in Rhythm ›')
+  assert.equal(await button('Rhythm').getAttribute('aria-pressed'),'true')
+  // The section is brought into view.
+  await page.waitForFunction(()=>{const el=document.querySelector('aside [data-section="Strike points"]'),box=el?.closest('.inspector');return el&&Math.abs(el.getBoundingClientRect().top-box.getBoundingClientRect().top-8)<3})
   await click('Left edge')
   await field('Note trigger').selectOption('Custom')
   await click('+ Point')
-  await click('Rhythm')
   assert.deepEqual((await score()).markers,[0,50])
-  assert.equal(await field('Note trigger').inputValue(),'Custom')
-  await click('Visuals')
-  await click('Follow geometry')
+  await field('Note trigger').selectOption('Geometry')
   assert.equal(await button('Left edge').getAttribute('aria-pressed'),'true')
   assert.equal(await button('Center').getAttribute('aria-pressed'),'true')
 })
@@ -1542,11 +1552,11 @@ test('saved presets and favorites can be renamed and deleted, and the changes su
   assert.equal(await page.locator('.library details').getAttribute('open'),'')
   await click('Favorite')
   page.once('dialog',d=>d.accept('First'))
-  await click('Save as preset')
+  await click('Save this scene')
   await page.locator('h1').filter({hasText:'First'}).waitFor()
   await preset('Low Tide')
   page.once('dialog',d=>d.accept('Second'))
-  await click('Save as preset')
+  await click('Save this scene')
   await page.locator('h1').filter({hasText:'Second'}).waitFor()
   await click('Favorite')
   await page.locator('.library summary').click()
@@ -1651,26 +1661,26 @@ test('Shuffle builds a v8 discovery that survives reload, and Recall rebuilds v8
   assert.deepEqual(await score(),shuffled)
   await library()
   await field('Recent discoveries').locator('option').filter({hasText:shuffled.name}).waitFor({state:'attached'})
-  await page.locator('.library input[type=number]').fill(number)
+  await page.locator('.library input[aria-label="Open discovery number"]').fill(number)
   assert.equal(await menu('Discovery version').inputValue(),'8')
-  await click('Recall discovery')
+  await click('Open')
   assert.deepEqual(await score(),shuffled)
   await library()
-  await page.locator('.library input[type=number]').fill('15316')
+  await page.locator('.library input[aria-label="Open discovery number"]').fill('15316')
   await menu('Discovery version').selectOption('1')
-  await click('Recall discovery')
+  await click('Open')
   const old=await score()
   assert.equal(old.name,'Discovery 15316')
   assert.equal(old.discoveryVersion,1)
   await library()
   await menu('Discovery version').selectOption('2')
-  await click('Recall discovery')
+  await click('Open')
   const second=await score()
   assert.match(second.name,/^Discovery 15316 · /)
   assert.equal(second.discoveryVersion,2)
   await library()
   await menu('Discovery version').selectOption('3')
-  await click('Recall discovery')
+  await click('Open')
   const fresh=await score()
   assert.match(fresh.name,/^Discovery 15316 · /)
   assert.equal(fresh.discoveryVersion,3)
@@ -1679,31 +1689,31 @@ test('Shuffle builds a v8 discovery that survives reload, and Recall rebuilds v8
   if(!fresh.ensemble)assert.equal(fresh.layers[0].role,'Bass')
   await library()
   await menu('Discovery version').selectOption('4')
-  await click('Recall discovery')
+  await click('Open')
   const current=await score()
   assert.match(current.name,/^Discovery 15316 · /)
   assert.equal(current.discoveryVersion,4)
   assert.ok(current.ensemble||current.cleanLadder&&current.layers[0].role==='Bass')
   await library()
   await menu('Discovery version').selectOption('5')
-  await click('Recall discovery')
+  await click('Open')
   const latest=await score()
   assert.match(latest.name,/^Discovery 15316 · /)
   assert.equal(latest.discoveryVersion,5)
   assert.ok(latest.ensemble||latest.cleanLadder&&latest.sweepOrder==='Rising'&&latest.layers[0].role==='Bass')
   await library()
   await menu('Discovery version').selectOption('6')
-  await click('Recall discovery')
+  await click('Open')
   const sixth=await score()
   assert.match(sixth.name,/^Discovery 15316 · /)
   assert.equal(sixth.discoveryVersion,6)
   await library()
   await menu('Discovery version').selectOption('7')
-  await click('Recall discovery')
+  await click('Open')
   assert.equal((await score()).discoveryVersion,7)
   await library()
   await menu('Discovery version').selectOption('8')
-  await click('Recall discovery')
+  await click('Open')
   const newest=await score()
   assert.match(newest.name,/^Discovery 15316 · /)
   assert.equal(newest.discoveryVersion,8)
@@ -1740,9 +1750,9 @@ test('finder opens the library at the discovery version',async t=>{
 test('Discovery 76 shows its bass chord clock and counts down to its arms and next meeting',async t=>{
   const {page,click,button,menu,field,score}=await studio(t)
   await page.locator('.library summary').click()
-  await page.locator('.library input[type=number]').fill('76')
+  await page.locator('.library input[aria-label="Open discovery number"]').fill('76')
   await menu('Discovery version').selectOption('5')
-  await click('Recall discovery')
+  await click('Open')
   assert.match((await score()).name,/^Discovery 76 · /)
   // The conducting bass strikes 12 times a cycle, so each chord lasts 1/12.
   await click('Music')
@@ -1985,7 +1995,7 @@ export async function fakeWakeLock(page,refuse=false){
 test('Night: three presets and a timer, a dimmed picture that keeps the screen on, and leaving it changes nothing saved',async t=>{
   const {page,click,button,preset}=await studio(t,'Long Arc')
   page.once('dialog',d=>d.accept('Evening'))
-  await click('Save as preset')
+  await click('Save this scene')
   await page.locator('h1').filter({hasText:'Evening'}).waitFor()
   await click('Favorite')
   const before=await stored(page)
@@ -2418,11 +2428,13 @@ test('New scene: Escape cancels as Cancel does and Forward returns to it, but Es
   await page.waitForFunction(name=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name===name,made.name)
 })
 test('Jump to scrolls each section of the long tabs into view and says what each tab edits',async t=>{
-  const {page,click,preset,menu}=await studio(t,'Still Water')
+  const {page,click,preset,menu}=await studio(t,'Still Water',folded)
   const row=page.getByRole('group',{name:'Jump to',exact:true})
+  const line=page.locator('.editScope .crumbs')
+  // The Editing line says what the tab edits: the shape, then the whole scene or the arrangement.
   async function check(tab,scope,labels){
     await click(tab)
-    assert.equal(await row.locator('small').textContent(),scope,tab+' scope')
+    assert.deepEqual((await line.locator('.crumb').allTextContents()).slice(1,1+scope.length),scope,tab+' scope')
     // Sections in a part that loads on first use (MIDI) once it has drawn.
     for(const label of labels)await page.locator('aside [data-section="'+label+'"]').first().waitFor({state:'attached'})
     assert.deepEqual(await row.getByRole('button').evaluateAll(list=>list.map(b=>b.textContent)),labels,tab+' sections')
@@ -2437,30 +2449,108 @@ test('Jump to scrolls each section of the long tabs into view and says what each
       },label)
     }
   }
-  await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
-  await check('Mix','Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
-  await check('Rhythm','Individual voices',['Voices','Strike points','Cycle & tempo','Over time','Variation'])
-  await check('Parts','Individual voices',['Voice','Sound','Pitch','Steps','Timing'])
-  await check('Visuals','Individual voices',['Views','Camera & depth','Movement','Color & light','Strike points'])
+  await check('Music',['whole scene'],['Instruments','Key & scale','Chords','Bass & pad','Melody'])
+  await check('Mix',['whole scene'],['Balance','Room for notes','Effect levels','Space & depth','MIDI'])
+  await check('Rhythm',['Individual voices'],['Voices','Strike points','Cycle & tempo','Over time','Variation'])
+  await check('Parts',[],['Voice','Sound','Pitch','Timing','Steps'])
+  await check('Visuals',['Individual voices'],['Views','Camera & depth','Movement','Color & light','Pitch & cues'])
   await click('Music')
   await click('On')
   // Without chords Bass & pad keeps Bass voice octave (Individual voices); the sustained bass and pad go.
-  await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
+  await check('Music',['whole scene'],['Instruments','Key & scale','Chords','Bass & pad','Melody'])
   assert.equal(await page.locator('aside [data-help="Bass octave"]').count(),0)
   assert.equal(await page.locator('aside [data-help="Bass voice octave"]').count(),1)
   await preset('Sixfold')
-  await check('Visuals','Repeating groups',['Path & motion','Camera & depth','Movement','Color & light','Strike points'])
-  await check('Rhythm','Repeating groups',['Strike points','Over time'])
+  await check('Visuals',['Repeating groups'],['Path & motion','Camera & depth','Movement','Color & light','Pitch & cues'])
+  await check('Rhythm',['Repeating groups'],['Strike points','Over time'])
   await click('Edit shapes')
   await click('Duplicate shape')
-  await check('Visuals','Shape 2 · Repeating groups',['Path & motion','Camera & depth','Movement','Color & light','Strike points'])
+  await check('Visuals',['Shape 2','Repeating groups'],['Path & motion','Camera & depth','Movement','Color & light','Pitch & cues'])
   // The copy is picked: Music and Mix name it and Mix opens with its own mix; Whole scene goes back.
-  await check('Music','Shape 2',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
-  await check('Mix','Shape 2',['Shape mix','Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
+  await check('Music',['Shape 2'],['Instruments','Key & scale','Chords','Bass & pad','Melody'])
+  await check('Mix',['Shape 2'],['Shape mix','Balance','Room for notes','Effect levels','Space & depth','MIDI'])
   await click('Whole scene')
-  await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
+  await check('Music',['whole scene'],['Instruments','Key & scale','Chords','Bass & pad','Melody'])
   await menu('Chord sound').selectOption('Notes only')
   assert.equal(await row.getByRole('button',{name:'Jump to Bass & pad',exact:true}).count(),0)
+})
+test('Key and pitch, under the stage, moves the key and the whole scene in steps, and stops at two octaves',async t=>{
+  const {page,click,button,menu,score}=await studio(t,'Still Water')
+  const key=page.locator('.keyButton'),panel=page.getByRole('dialog',{name:'Key and pitch'}),shift=async()=>(await score()).transpose
+  const stored=n=>page.waitForFunction(n=>(JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].transpose??0)===n,n)
+  const before=await score()
+  await key.click()
+  await menu('Scene key').selectOption({label:'G'})
+  assert.equal((await score()).root,7)
+  assert.match(await key.textContent(),/^G /)
+  let now=0
+  for(const [name,by] of [['Down an octave',-12],['Down a whole tone',-2],['Down a half tone',-1],['Up a half tone',1],['Up a whole tone',2],['Up an octave',12],['Up a half tone',1]]){
+    await click(name);await stored(now+=by)
+  }
+  assert.match(await panel.textContent(),/Up a half tone/)
+  await click('Up an octave');await stored(13)
+  assert.equal(await button('Up an octave').isDisabled(),true)
+  assert.equal(await button('Down an octave').isDisabled(),false)
+  // Music shows the same shift: one setting, two places to reach it.
+  await click('Music')
+  assert.equal(await page.locator('label').filter({has:page.locator('[data-help="Transpose"]')}).locator('select option:checked').textContent(),'Up an octave and a half tone')
+  await key.click()
+  assert.match(await key.textContent(),/octave/)
+  await click('Back to as written');await stored(0)
+  assert.equal(await shift(),undefined)
+  await menu('Scene key').selectOption(String(before.root))
+  assert.deepEqual(await score(),before)
+  await page.keyboard.press('Escape')
+  await panel.waitFor({state:'detached'})
+})
+test('Parts shows what a voice plays, changes it to a chosen note, and adds a group in Repeating groups',async t=>{
+  const {page,click,button,menu,preset,score}=await studio(t,'Long Arc')
+  await click('Parts')
+  const notes=menu('Voice note'),before=await score()
+  const from=await notes.locator('option:checked').textContent(),to=(await notes.locator('option').allTextContents()).find(n=>n!==from)
+  assert.match(from,/^[A-G]♯?\d$/)
+  await notes.selectOption({label:to})
+  assert.equal(await notes.locator('option:checked').textContent(),to)
+  const after=await score()
+  assert.notDeepEqual(after.layers,before.layers)
+  assert.deepEqual({...after,layers:0},{...before,layers:0})
+  // Add voice is in view without a scroll.
+  const box=await button('Add voice').boundingBox()
+  assert.ok(box.y+box.height<940,'Add voice is off screen')
+  await preset('Low Tide')
+  await click('Repeating groups')
+  await click('Parts')
+  const {groups}=(await score()).ensemble
+  await click('Add group')
+  await page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].ensemble.groups===n,groups+1)
+  assert.equal(await menu('Group part').inputValue(),String(groups))
+  await click('Notes in the phrase ›')
+  assert.equal(await button('Rhythm').getAttribute('aria-pressed'),'true')
+})
+test('A fold stays as you leave it, also after a reload; one that Find a tool or Jump to opens is not remembered',async t=>{
+  const {page,click}=await studio(t,'Still Water',folded)
+  await click('Mix')
+  const fold=page.locator('.fold').filter({hasText:'More levels'}),air=page.getByRole('slider',{name:'Air',exact:true})
+  const kept=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.folds.v1')))
+  assert.equal(await air.isVisible(),false,'closed for someone new')
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill('Air')
+  await search.press('Enter')
+  await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Air')
+  assert.equal(await air.isVisible(),true)
+  assert.deepEqual(await kept(),[])
+  await click('Music')
+  await click('Mix')
+  assert.equal(await air.isVisible(),false)
+  await click('Jump to Space & depth')
+  assert.equal(await page.getByRole('slider',{name:'Shimmer',exact:true}).isVisible(),true)
+  assert.deepEqual(await kept(),[])
+  await fold.locator('summary').click()
+  assert.deepEqual(await kept(),['More levels'])
+  await page.reload()
+  await air.waitFor()
+  await fold.locator('summary').click()
+  assert.deepEqual(await kept(),[])
 })
 test('Find a tool opens the saving tools in the scene rail without changing the scene',async t=>{
   const {page,score}=await studio(t,'Sixfold')
@@ -2474,7 +2564,7 @@ test('Find a tool opens the saving tools in the scene rail without changing the 
     await search.press('Enter')
     await page.waitForFunction(name=>{
       const a=document.activeElement
-      return !!a?.closest('.sceneRail')&&(a.textContent.trim()===name||a.getAttribute('aria-label')===name)
+      return !!a?.closest('.sceneRail')&&(a.textContent.trim()===name||a.getAttribute('aria-label')===name||a.dataset.tool===name)
     },name)
   }
   assert.equal(await page.locator('.library details').evaluate(d=>d.open),true,'the Library opened for the backup tools')
@@ -2548,7 +2638,6 @@ test('Camera tilt and Camera turn move the same camera as a drag on the stage; 2
 // at 0° is Play point again.
 test('Long Arc: Two points · both sides and Rotate points put strikes on the left and survive a reload',async t=>{
   const {page,click,button,score}=await studio(t,'Long Arc')
-  await click('Visuals')
   const stored=check=>page.waitForFunction(check,undefined,{polling:50})
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
   assert.equal(await button('One point').getAttribute('aria-pressed'),'true')
@@ -2572,7 +2661,7 @@ test('Long Arc: Two points · both sides and Rotate points put strikes on the le
   for(const h of list.filter(h=>s.layers[h.i].role!=='Bass'))
     assert.ok(laneLocal('Lissajous',lanes[h.i],phase(s,h.i,h.beat),1200,800,300)[0]<=1e-9,'voice '+h.i)
   await page.reload()
-  await click('Visuals')
+  await click('Rhythm')
   assert.equal(await button('One point').getAttribute('aria-pressed'),'true')
   assert.equal(await page.locator('aside').getByRole('slider',{name:'Rotate points',exact:true}).getAttribute('aria-valuenow'),'180')
   // Edit points… opens the detailed editor on the same points.
@@ -2591,7 +2680,6 @@ test('14184: Layers picks the Halo pendulum, Two points · both sides strikes at
   const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
   await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
   await stored(`${read}.name.startsWith('Discovery 14184')`)
-  await click('Visuals')
   // The main layer (Orbits) is edited first; Layers lists the front layer first.
   const rows=page.locator('.layerRows .layerName')
   assert.deepEqual(await rows.evaluateAll(list=>list.map(b=>b.innerText.replace(/\s+/g,' ').trim())),['Halo Pendulum path · 12 notes','Main Orbits · 13 voices'])
@@ -2600,7 +2688,7 @@ test('14184: Layers picks the Halo pendulum, Two points · both sides strikes at
   await page.locator('[data-layer="1"] .layerName:focus').waitFor()
   assert.equal(await button('Points per lap').count()+await page.locator('aside [data-help="Points per lap"]').count(),0)
   await rows.filter({hasText:'Halo'}).click()
-  await page.getByText('Halo · Repeating groups').waitFor()
+  await page.locator('.editScope').filter({hasText:'Repeating groups'}).waitFor()
   assert.equal(await button('One point').getAttribute('aria-pressed'),'true')
   assert.match(await page.locator('aside').innerText(),/0° is the left end of the swing/)
   await click('Two points · both sides')
@@ -2613,9 +2701,9 @@ test('14184: Layers picks the Halo pendulum, Two points · both sides strikes at
   const sides=new Set(crossings(content,B,2*B).map(h=>{const b=patternBody(p,lanes,h.i,h.beat,B);return Math.sign(Math.round(b.at(b.u).x*1e6))}))
   assert.deepEqual([...sides].sort(),[-1,1])
   await page.reload()
-  await click('Visuals')
+  await click('Rhythm')
   await page.locator('.layerRows .layerName').filter({hasText:'Halo'}).click()
-  await page.getByText('Halo · Repeating groups').waitFor()
+  await page.locator('.editScope').filter({hasText:'Repeating groups'}).waitFor()
   assert.equal(await button('Two points · both sides').getAttribute('aria-pressed'),'true')
   // Back to one point stores neither field.
   await click('One point')
@@ -2714,7 +2802,19 @@ test('Night: when the timer runs out the picture goes black, sound stops, the sc
   await page.locator('.nightControls').getByRole('button',{name:'Exit Night'}).click()
   assert.deepEqual(await stored(page),before)
 })
-// Shuffle options, scene history, More like this and Add as layer.
+// One home for each control (REGRESSION.md, 2026-12-23): the names of the removed copies still find it.
+test('Find a tool knows the old names of controls that moved, and opens their one home',async t=>{
+  const {page}=await studio(t)
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  for(const [old,home] of [['shape instrument','Instrument'],['level %','Shape level'],['hide shape','Layer visibility'],['mute shape','Mute layer'],
+    ['sustained bass','Bass instrument'],['sustained pad','Pad instrument'],['add as layer','Shuffled shape'],['discovery number','Open discovery'],
+    ['recall discovery','Open discovery'],['keyboard shortcuts','Guide']]){
+    await search.fill(old)
+    await page.waitForFunction(home=>[...document.querySelectorAll('.results button')].slice(0,3).some(b=>b.firstChild?.textContent?.trim()===home),home,{timeout:5000})
+      .catch(async()=>assert.fail('"'+old+'" should offer '+home+' in the first three; found '+(await page.locator('.results button').allInnerTexts()).join(' / ')))
+  }
+})
+// Shuffle options, scene history, More like this and Shuffled shape.
 function shufflePanel(page){
   const panel=page.locator('.shufflePanel')
   const chip=(name,group)=>(group?panel.getByRole('group',{name:group,exact:true}):panel).getByRole('button',{name,exact:true})
@@ -2747,9 +2847,9 @@ test('Shuffle options steer every shuffle, persist through reload, and a steered
   assert.deepEqual(await score(),steered)
   // Library recalls the number with the options the scene stores.
   await page.locator('.library summary').click()
-  await page.locator('.library input[type=number]').fill(String(steered.seed))
+  await page.locator('.library input[aria-label="Open discovery number"]').fill(String(steered.seed))
   await page.getByRole('combobox',{name:'Recall options',exact:true}).selectOption('scene')
-  await click('Recall discovery')
+  await click('Open')
   assert.deepEqual(await score(),steered)
   await click('Shuffle options')
   assert.equal(await pressed('Night'),true)
@@ -2860,21 +2960,20 @@ test('More like this from Between the Words gives another Conversation that reca
   const exact=await page.evaluate(async s=>(await import('/src/engine/share.ts')).linkFor(s).exact,next)
   assert.equal(exact,true,'its link rebuilds it exactly')
 })
-test('Add as layer stacks a quieter shuffled shape on the scene, plays, and Undo removes it',async t=>{
+test('Shuffled shape stacks a quieter shuffled shape on the scene, plays, and Undo removes it',async t=>{
   const {page,click,button,score,shuffle}=await studio(t)
-  const {chip}=shufflePanel(page)
+  const add=async()=>{await page.locator('.addShape summary').click();await click('Shuffled shape')}
   await shuffle()
   const main=await score()
   // A v6 shuffle may already hold a second shape layer of its own.
   const own=main.stack?.length??1
-  await click('Shuffle options')
-  await chip('Add as layer').click()
+  await add()
   const one=await score()
   assert.equal(one.stack.length,own+1)
   assert.equal(one.name,main.name,'the open scene stays open')
   const layer=one.stack[own]
   assert.ok(layer.content&&layer.level<100&&layer.sx<1,JSON.stringify({level:layer.level,sx:layer.sx}))
-  await chip('Add as layer').click()
+  await add()
   assert.equal((await score()).stack.length,own+2)
   assert.match(await page.locator('.layersTop').innerText(),new RegExp((own+2)+' layers'))
   assert.match(await page.locator('section [role=status]').innerText(),new RegExp('shape layer '+(own+2)))
@@ -2887,10 +2986,10 @@ test('Add as layer stacks a quieter shuffled shape on the scene, plays, and Undo
   await page.reload()
   assert.equal((await score()).stack.length,own+1,'a stacked scene is stored whole')
 })
-test('Find a tool reaches Shuffle options, scene Back and Add as layer',async t=>{
+test('Find a tool reaches Shuffle options, scene Back and Shuffled shape',async t=>{
   const {page}=await studio(t)
   const search=page.getByRole('searchbox',{name:'Find a tool'})
-  for(const [q,tool] of [['more like this','More like this'],['keep key','Keep key'],['add layer','Add as layer'],['back','Back']]){
+  for(const [q,tool] of [['more like this','More like this'],['keep key','Keep key'],['add as layer','Shuffled shape'],['back','Back']]){
     await search.fill(q)
     await search.press('Enter')
     await page.locator('[data-tool="'+tool+'"]:focus').waitFor()
@@ -2912,23 +3011,23 @@ test('Orbital voices reaches 88 on a computer: raising it grows the scene, lower
   assert.equal((await score()).layers.length,60)
   // The turns pattern takes up to 88 numbers and grows the scene the same way.
   const pattern=page.getByLabel('Turns pattern',{exact:true})
-  await page.locator('summary').filter({hasText:'Rhythm'}).click()
+  await page.locator('summary').filter({hasText:/^Rhythm/}).click()
   await pattern.fill(Array.from({length:70},(_,i)=>i+5).join(' '))
   await click('Apply rhythm')
   const applied=await score()
   assert.equal(applied.count,70);assert.equal(applied.layers.length,70)
   assert.equal(applied.layers[69].turns,74)
   // Applying remounts the editor closed.
-  await page.locator('summary').filter({hasText:'Rhythm'}).click()
+  await page.locator('summary').filter({hasText:/^Rhythm/}).click()
   await pattern.fill(Array.from({length:89},(_,i)=>i+5).join(' '))
   assert.equal(await page.getByRole('button',{name:'Apply rhythm',exact:true}).isDisabled(),true)
   // Add stays available up to 88.
   await click('Parts')
-  assert.equal(await page.getByRole('button',{name:'Add',exact:true}).isDisabled(),false)
+  assert.equal(await page.getByRole('button',{name:'Add voice',exact:true}).isDisabled(),false)
   await click('Rhythm')
   await voices.fill('88')
   await click('Parts')
-  assert.equal(await page.getByRole('button',{name:'Add',exact:true}).isDisabled(),true)
+  assert.equal(await page.getByRole('button',{name:'Add voice',exact:true}).isDisabled(),true)
   assert.equal((await score()).layers.length,88)
   await click('Play')
   await page.waitForTimeout(600)
@@ -2941,7 +3040,7 @@ test('Orbital voices reaches 88 on a computer: raising it grows the scene, lower
 test('Add stays put above the voice grid: repeated clicks at one spot each add a voice on a new note',async t=>{
   const {page,click,score}=await studio(t,'Resonant Chain')
   await click('Parts')
-  const add=page.getByRole('button',{name:'Add',exact:true})
+  const add=page.getByRole('button',{name:'Add voice',exact:true})
   await add.scrollIntoViewIfNeeded()
   const box=await add.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
   // Where it is laid out (a pressed button shrinks a little: :active).
@@ -3160,12 +3259,12 @@ test('a bad link says why and keeps the last scene; Open discovery takes a numbe
     await page.waitForURL(shown)
     assert.deepEqual(await score(),before)
   }
-  // Shuffle options: number and version.
-  await click('Shuffle options')
-  const panel=page.locator('.shufflePanel')
+  // Library: number and version.
+  await page.locator('.library summary').click()
+  const panel=page.locator('.library')
   await panel.getByRole('textbox',{name:'Open discovery number'}).fill('31')
-  assert.equal(await panel.getByRole('combobox',{name:'Open discovery version'}).inputValue(),String(latestVersion))
-  await panel.getByRole('combobox',{name:'Open discovery version'}).selectOption('2')
+  assert.equal(await panel.getByRole('combobox',{name:'Discovery version'}).inputValue(),String(latestVersion))
+  await panel.getByRole('combobox',{name:'Discovery version'}).selectOption('2')
   await panel.getByRole('button',{name:'Open',exact:true}).click()
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery 31 '))
   assert.deepEqual(await score(),recalled(31,before.volume,2))
@@ -4134,7 +4233,7 @@ test('Shape sound and mix: Halo keeps its own Music and Mix settings, marked and
   }
   assert.deepEqual(await score(),edited)
 })
-test('Shape sound and mix: Harmony set in Rhythm on a voices shape is its own, marked there, and Reset melody to scene follows the scene again',async t=>{
+test('Harmony has one home in Music: the scene\'s reaches the shapes that follow, a picked shape keeps its own, and it shows with chords off',async t=>{
   const {page,click,button,score}=await studio(t,'Long Arc')
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
   const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
@@ -4143,15 +4242,22 @@ test('Shape sound and mix: Harmony set in Rhythm on a voices shape is its own, m
   await stored(`${read}.stack?.length===2`)
   await click('Rhythm')
   await page.locator('.editScope').filter({hasText:'Shape 2'}).waitFor()
-  await page.getByRole('slider',{name:'Harmony',exact:true}).press('ArrowDown')
+  const harmony=page.getByRole('slider',{name:'Harmony',exact:true})
+  assert.equal(await harmony.count(),0)
+  await click('Music')
+  await harmony.press('ArrowDown')
   await stored(`${read}.stack[1].own?.join()==='harmony'&&${read}.stack[1].content.harmony<${read}.harmony`)
   await page.locator('.dial').filter({has:page.locator('[data-help="Harmony"]')}).locator('.ownMark.own').waitFor()
-  await click('Music')
   await click('Reset melody to scene')
   await stored(`!('own' in ${read}.stack[1])&&${read}.stack[1].content.harmony===${read}.harmony`)
   assert.equal(await button('Reset melody to scene').isDisabled(),true)
-  const s=await score()
-  assert.equal(s.stack[1].content.harmony,s.harmony)
+  // The scene's Harmony reaches the shape that follows it, with chords off as with chords on.
+  await click('Whole scene')
+  await click('On')
+  await stored(`!${read}.progression`)
+  await harmony.press('Home')
+  await stored(`${read}.harmony===0&&${read}.stack[1].content.harmony===0`)
+  assert.ok(!('own' in (await score()).stack[1]))
 })
 test('Shape look and Use as instrument: a shape keeps its own Palette and sound, the scene’s Trail reaches it, and Reset look follows the scene again',async t=>{
   const {page,click,button,score,field}=await studio(t,'Long Arc')
@@ -4199,12 +4305,20 @@ test('Layers: voice and pattern groups open as rows that select, solo and mute a
   const {page,click,button,score,preset}=await studio(t)
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
   const stored=check=>page.waitForFunction(check,undefined,{polling:50,timeout:5000})
-  // Sixfold has one layer: a single line, and its pattern groups behind one button.
+  // Sixfold has one layer: one row, with the eye, the speaker and the lock, and its pattern groups behind the arrow.
   assert.match(await page.locator('.layersTop').innerText(),/1 layer/)
-  assert.equal(await page.locator('.layerRows').count(),0)
+  assert.equal(await page.locator('.layerRows>li').count(),1)
+  assert.equal(await page.locator('.layerSolo').count(),0)
   const sixfold=await score()
-  await page.locator('.layersGroups').click()
-  const groups=page.locator('.layersPanel>.groupRows>li')
+  await click('Hide Main')
+  await stored(`${read}.stack[0].hidden===true&&!${read}.stack[0].mute`)
+  await click('Mute Main')
+  await stored(`${read}.stack[0].mute===true`)
+  await button('Undo').click();await button('Undo').click()
+  await stored(`!${read}.stack?.[0].hidden`)
+  assert.deepEqual(await score(),sixfold)
+  await button('Show groups of Main').click()
+  const groups=page.locator('.layerRows .groupRows>li')
   assert.equal(await groups.count(),sixfold.ensemble.groups)
   await button('Solo Group 2 in Main').click()
   await stored(`${read}.ensemble.soloGroup===1`)
@@ -4239,8 +4353,8 @@ test('Layers: voice and pattern groups open as rows that select, solo and mute a
   // A Conversation's parts are its groups: Ticks opens in Parts.
   await preset('Between the Words')
   // The main layer's rows stay open from Sixfold.
-  assert.equal(await page.locator('.layersGroups').getAttribute('aria-expanded'),'true')
-  const parts=await page.locator('.layersPanel>.groupRows .groupName').allInnerTexts()
+  assert.equal(await button('Hide groups of Main').getAttribute('aria-expanded'),'true')
+  const parts=await page.locator('.layerRows .groupRows .groupName').allInnerTexts()
   assert.deepEqual([parts[0],...parts.slice(-4)],['Voice','Ticks','Root','Bed','Bowl'])
   await button('Select Ticks in Main').click()
   assert.equal(await button('Parts').getAttribute('aria-pressed'),'true')
@@ -4287,16 +4401,16 @@ test('Edit shapes: 14184 picks Halo in Layers and edits only its properties on t
   await title('Main')
   await page.locator('[data-layer="1"] .layerName').click()
   await title('Halo')
-  // Hide and Mute, apart, in the properties.
-  await click('Hide shape')
+  // Hide and Mute, apart, in the row.
+  await click('Hide Halo')
   await stored(`${read}.stack[1].hidden===true&&!${read}.stack[1].mute`)
   // The row agrees: the eye is closed and the speaker still on.
   assert.deepEqual([await button('Show Halo').getAttribute('aria-pressed'),await button('Mute Halo').getAttribute('aria-pressed')],['true','false'])
-  await click('Show shape')
-  await click('Mute shape')
+  await click('Show Halo')
+  await click('Mute Halo')
   await stored(`${read}.stack[1].mute===true&&!${read}.stack[1].hidden`)
   assert.deepEqual([await button('Hide Halo').getAttribute('aria-pressed'),await button('Unmute Halo').getAttribute('aria-pressed')],['false','true'])
-  await click('Unmute shape')
+  await click('Unmute Halo')
   await stored(`!${read}.stack[1].mute`)
   // Send back and Bring forward, under the list.
   await click('Send back')
@@ -4449,8 +4563,8 @@ test('Harmonograph: its controls change the drawing and the strikes, and Find a 
   const h=await pen()
   assert.deepEqual([h.rig,h.fade,h.symmetry,h.width],[false,'Whole drawing',6,2])
   // The pens are child rows of the layer in Layers, with S and M.
-  await page.locator('.layersGroups').click()
-  const rows=await page.locator('.layersPanel>.groupRows .groupName').allInnerTexts()
+  await click('Show groups of Main')
+  const rows=await page.locator('.layerRows .groupRows .groupName').allInnerTexts()
   assert.deepEqual(rows,['Pen 1','Pen 2','Bed'])
   await button('Mute Pen 2 in Main').click()
   await stored(`${read}.parts[1].muted===true`)
@@ -5062,8 +5176,7 @@ test('Pad instrument: a rendered pad is chosen in Music, heard with ▶, kept th
   await page.reload()
   await click('Music')
   assert.equal(await field('Pad instrument').inputValue(),'Soft choir')
-  // Every sound in this scene shows the same choice.
-  await page.getByRole('combobox',{name:'Sustained pad',exact:true}).selectOption('Pure tones')
+  await field('Pad instrument').selectOption('Pure tones')
   await saved(undefined)
   assert.ok(!('padSound' in await score()))
 })
@@ -5205,7 +5318,7 @@ test('Every sound in this scene: a row per group, part, pen and shape; one menu 
   assert.equal(await page.getByRole('combobox',{name:'Same sound for Arpeggio',exact:true}).inputValue(),'Mixed')
   await overview.locator('.soundGroup').nth(2).getByRole('button',{name:'All inherit',exact:true}).click()
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].layers.slice(4,13).every(l=>l.sound==='Inherit'))
-  // A second shape gets its own row (its Shape instrument).
+  // A second shape gets its own row (its Instrument).
   await page.getByRole('button',{name:'Duplicate shape',exact:true}).click()
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].stack?.length===2)
   const shape=(await score()).stack.find(a=>a.id)
@@ -5220,9 +5333,10 @@ test('Every sound in this scene: a row per group, part, pen and shape; one menu 
   await page.getByRole('button',{name:'Listen and choose · Part instrument',exact:true}).click()
   assert.match(await page.getByRole('listbox',{name:'Part instrument',exact:true}).getByRole('option',{name:/^Inherit/}).innerText(),/plays Glass Bell/)
   await page.keyboard.press('Escape')
-  // The sustained bass has its own row, with its own patches.
+  // The sustained bass has one home, with its own patches.
   await click('Music')
-  await page.getByRole('combobox',{name:'Sustained bass',exact:true}).selectOption('Bowed bass')
+  assert.equal((await names()).filter(n=>/^Sustained/.test(n)).length,0)
+  await page.locator('label').filter({has:page.locator('[data-help="Bass instrument"]')}).locator('select').selectOption('Bowed bass')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].bassSound==='Bowed bass')
   // Repeating groups: a row per group, written as Group part writes it.
   await preset('Sixfold')
@@ -5342,7 +5456,7 @@ test('panels that load on first use open and render: Sound designer, Harmony wal
   await page.getByRole('dialog',{name:'Night mode'}).getByRole('button',{name:'Wind down',exact:true}).waitFor()
   await click('Night mode')
   await button('Shuffle options').click()
-  await page.locator('.shufflePanel').getByRole('textbox',{name:'Open discovery number'}).waitFor()
+  await page.locator('.shufflePanel').getByRole('button',{name:'Shuffle now'}).waitFor()
   await button('Shuffle options').click()
   await page.locator('.library summary').filter({hasText:/^Library \(\d+\)$/}).waitFor()
   await button('New scene').click()

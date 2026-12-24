@@ -1,17 +1,14 @@
 import {useEffect,useRef} from 'react'
 import {moods} from '../engine/discovery.ts'
-import {maxArtLayers} from '../engine/art.ts'
 import {arrangements,customised,fewestNotes,lendsRhythm,mostNotes,shuffleDefaults,type ShuffleSettings} from '../engine/shuffle.ts'
 import {keys,maxVoices,type Score} from '../engine/score.ts'
 import {Hint} from './Hint.tsx'
-import {OpenDiscovery} from './OpenDiscovery.tsx'
-import type {Link} from '../engine/share.ts'
 
 // Shuffle options: steer the next Shuffle and keep parts of the open scene.
 // Shuffle itself stays one tap; this panel only changes what it builds.
-export function ShufflePanel({settings,change,score,layers,shuffle,more,addLayer,openLink,say,close}:{
-  settings:ShuffleSettings;change:(s:ShuffleSettings)=>void;score:Score;layers:number
-  shuffle:()=>void;more:()=>void;addLayer:()=>void;openLink:(link:Link)=>void;say:(message:string)=>void;close:()=>void
+export function ShufflePanel({settings,change,score,shuffle,more,close}:{
+  settings:ShuffleSettings;change:(s:ShuffleSettings)=>void;score:Score
+  shuffle:()=>void;more:()=>void;close:()=>void
 }){
   const panel=useRef<HTMLDivElement>(null)
   useEffect(()=>{
@@ -32,8 +29,6 @@ export function ShufflePanel({settings,change,score,layers,shuffle,more,addLayer
   return <div className="panel shufflePanel" ref={panel} role="dialog" aria-label="Shuffle options">
     <div className="row"><strong>Shuffle options</strong><button aria-label="Close shuffle options" onClick={close}>×</button></div>
     <p>Shuffle uses these every time, and they are kept in this browser. Each new scene stores them: Library recalls its number with them.</p>
-    <OpenDiscovery openLink={openLink} say={say}/>
-    <p>Type a number from a Discovery title, or paste a link someone shared. Share, beside Favorite, sends this scene.</p>
     <small>Mood<Hint name="Shuffle mood"/></small>
     <div className="chips shuffleMoods" role="group" aria-label="Mood" data-tool="Shuffle mood">
       {(['Any',...moods] as const).map(m=><button key={m} aria-pressed={settings.mood===m} onClick={()=>set({mood:m})}>{m}</button>)}
@@ -64,10 +59,7 @@ export function ShufflePanel({settings,change,score,layers,shuffle,more,addLayer
     </div>
     <p>More like this keeps this scene’s mood, arrangement, key and size, with a new number. A Conversation or Harmonograph stays one.</p>
     <div className="row shuffleActions">
-      <button data-tool="Add as layer" disabled={layers>=maxArtLayers} onClick={addLayer}>Add as layer</button>
       <button disabled={!customised(settings)} onClick={()=>change({...shuffleDefaults,notes:[...shuffleDefaults.notes]})}>Reset options</button>
     </div>
-    <p>{layers>=maxArtLayers?'This scene has '+maxArtLayers+' shape layers, the most it can hold.':
-      'Add as layer shuffles a lighter scene and stacks it on this one as shape layer '+(layers+1)+' of '+maxArtLayers+': smaller, off-centre, slower and quieter, in this scene’s key and chords so it stays in tune. Undo removes it.'}</p>
   </div>
 }

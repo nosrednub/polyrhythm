@@ -29,6 +29,19 @@ canvas{display:block;width:100%;height:100%;min-height:0;touch-action:manipulati
 /* Under a countdown: how often it comes round, or who meets next (orbits.ts). */
 .stats em{display:block;font-style:normal;font-size:10px;color:#8698b2;margin:-14px 4px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stats em:empty{display:none}
+/* The key readout opens Key and pitch (KeyPanel.tsx). */
+.keyBox{position:relative}
+.stats .keyButton{width:100%;padding:0;min-height:0;border:0;background:none;color:var(--mint);font:inherit;line-height:inherit;letter-spacing:inherit}
+.keyButton>span{font-size:.75em}
+.keyBox>.keyPanel{left:auto;right:0;top:auto;bottom:calc(100% + 6px);width:320px;max-height:calc(100dvh - 228px);overflow-y:auto;z-index:8;text-align:left;font-size:14px}
+.keyPanel output{float:none;color:var(--mint)}
+.keyPanel .row{justify-content:space-between;margin:10px 0}
+.keyPanel>button{width:100%}
+.pitchSteps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.keyPanel button{font-size:13px;min-height:44px;padding:6px}
+.keyPanel p{font-size:12px;line-height:1.5;color:var(--dim)}
+.voiceNote{display:flex;align-items:center;gap:8px}
+.voiceNote select{flex:1;margin:0;color:var(--mint)}
 /* A countdown's ? sits after its number, out of the flow so nothing moves; a tap anywhere on the countdown opens it. */
 .stats .hint{position:absolute;margin:2px 0 0 5px}
 /* The timeline (Timeline.tsx): Previous alignment, Replay, the lap with its ticks, Next alignment, Alignment glow. */
@@ -93,6 +106,10 @@ button:disabled{opacity:.45;cursor:default}
 input[type=text]{display:block;padding:10px 12px;width:100%;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:#182232;color:inherit;font:inherit}
 details{border:1px solid var(--line);padding:12px;border-radius:12px;margin:16px 0;background:#ffffff02}
 summary{color:var(--mint);cursor:pointer;font-size:13px}
+/* A tab's less used settings (Fold.tsx): the name, then what is inside. */
+.fold>summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold>summary small{display:inline;margin-left:8px;color:var(--dim);font-size:12px;letter-spacing:0;text-transform:none;font-weight:400}
+.fold>:nth-child(2){margin-top:14px}
 .zen{background:#070d18}
 /* Zen's way back (ZenBar.tsx). Only its buttons take a press, and the pill's only while it shows. */
 .zenBar{position:fixed;inset:0;z-index:3;pointer-events:none;touch-action:none}
@@ -117,7 +134,7 @@ summary{color:var(--mint);cursor:pointer;font-size:13px}
   .zenBar>i{display:block;left:calc(50% - 46px);bottom:calc(9px + env(safe-area-inset-bottom));width:92px;height:3px}
 }
 @media(prefers-reduced-motion:reduce){.zenBar *,.zenBar ::before{transition:none!important}}
-.shortcuts{margin-top:22px;text-align:center}
+.shortcuts{margin:12px 0 0;font-size:11px;text-align:center}
 header{position:relative;z-index:4}
 .speedGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
 .speedGrid button{padding:8px;font-size:12px;min-width:0;text-align:left;font-variant-numeric:tabular-nums;color:var(--mint)}
@@ -1904,7 +1921,8 @@ const transposes=[12,7,5,4,2,1,0,-1,-2,-4,-5,-7,-12,-16,-19,-24]
 const tunings=[440,432,444]         
 function transposeName(n       ){
   const names                      ={0:'As written',1:'a half tone',2:'a whole tone',4:'a 3rd',5:'a 4th',7:'a 5th',12:'an octave',16:'an octave and a 3rd',19:'an octave and a 5th',24:'two octaves'}
-  return n?(n>0?'Up ':'Down ')+(names[Math.abs(n)]??Math.abs(n)+' semitones'):names[0]
+  const far=Math.abs(n),words=names[far]??(far>12?'an octave and '+(names[far-12]??far-12+' half tones'):far+' half tones')
+  return n?(n>0?'Up ':'Down ')+words:names[0]
 }
 function lifted(to       ,low       ,most=Infinity){while(to<low&&to+12<=most)to+=12;return to}
 const nearShift=(n       )=>((n+7)%12+12)%12-7
@@ -6461,7 +6479,7 @@ function artClock(master      ,layer         ){
   return {score,ratio:score.bpm*effectiveSpeed(score)/(master.bpm*effectiveSpeed(master))}
 }
 // Settings a shape follows from the scene unless it keeps its own (ArtLayer.own). A scene-wide edit
-// copies them into every shape that does not. Harmony set in Rhythm is the shape's own.
+// copies them into every shape that does not. Harmony set with the shape picked is its own.
 const sharedMusic=['overlay','blend','attack','release','mode','harmony','melodyShape']         
 // The instrument and the look were each shape's before they were shared, so one that differs from the
 // scene's is the shape's own, listed or not (older scenes, also those that already list Music settings).

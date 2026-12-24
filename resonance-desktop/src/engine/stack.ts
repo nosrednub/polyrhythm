@@ -120,8 +120,8 @@ export function muteGroup(c:Score,group:number):Partial<Score>{
   const on=!g.muted
   return {layers:c.layers.map((v,j)=>j>=g.first&&j<g.first+g.size?{...v,muted:on,...on?{solo:false}:{}}:v)}
 }
-// The eye: shown or hidden, the drawing only (Hide shape). The speaker beside it mutes the
-// strikes (Mute shape). Until 2026-12-22 the eye did both, so an older scene's eye-off layer
+// The eye: shown or hidden, the drawing only (Layer visibility). The speaker beside it mutes the
+// strikes (Mute layer). Until 2026-12-22 the eye did both, so an older scene's eye-off layer
 // is hidden and muted, and the speaker turns its sound back on.
 export const layerVisible=(a:ArtLayer)=>!a.hidden
 export function setLayer(s:Score,id:number,values:Partial<ArtLayer>):ArtLayer[]{

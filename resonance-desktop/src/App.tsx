@@ -42,7 +42,7 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveUp,livePedal,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Guide,Handles,HoldStill,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ZenBar,loadCreate,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
+import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ZenBar,loadCreate,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -142,24 +142,25 @@ export default function App(){
   }
   function change(patch:Partial<Score>){
     if(layer.lock){inform(lockedText(layer));return}
-    // The main layer is the scene: its look (Visuals) and instrument (Shape instrument) reach the shapes that follow it.
+    // The main layer is the scene: its look (Visuals) reaches the shapes that follow it.
     if(!layer.content){setScore(shareScene(score,patch,shapeApart));return}
     const shared:Partial<Score>={}
     // Start belongs to the transport, so the whole scene keeps it.
     for(const key of ['stars','currentPeriod','currentDepth','motion','backdrop','start'] as const)
       if(key in patch)(shared as Record<string,unknown>)[key]=patch[key]
-    // A shared setting changed here (Harmony in Rhythm, Shape instrument) becomes the shape's own.
+    // A shared setting changed here (Harmony, Instrument) becomes the shape's own.
     setScore({...editShape(score,layer.id,patch),...shared})
   }
+  const setArt=(patch:Partial<ArtLayer>)=>update(artLayers(score).map(v=>{
+    if(v.id!==layer.id)return v
+    const next={...v,...patch}
+    for(const k of ['pan','send'] as const)if(next[k]===undefined)delete next[k]
+    return next
+  }))
   // The picked shape's own sound, mix and look (Music, Mix, Visuals, and its marks elsewhere); the main layer is the scene.
   const shape:ShapeView|undefined=layer.content&&{title:layer.title,content:layer.content,art:layer,state:key=>shapeSetting(score,layer,key),
     set:(patch,keep)=>{if(layer.lock)inform(lockedText(layer));else setScore(editShape(score,layer.id,patch,keep))},
-    setArt:patch=>update(artLayers(score).map(v=>{
-      if(v.id!==layer.id)return v
-      const next={...v,...patch}
-      for(const k of ['pan','send'] as const)if(next[k]===undefined)delete next[k]
-      return next
-    })),
+    setArt,
     reset:(keys,art)=>{if(layer.lock)inform(lockedText(layer));else{setScore(resetShape(score,layer.id,keys,art));say(layer.title+' follows the scene again · Undo restores its own')}}}
   // Editing (above every tab): the scene, the picked shape and the part open in Parts.
   const [part,namePart]=useState<string>()
@@ -323,7 +324,7 @@ export default function App(){
     if(!writeScenes('last',[s,target.baseline]))say('Recovery unavailable. Export a backup before closing.')
     else say((by<0?'Back to ':'Forward to ')+s.name)
   }
-  // Shuffle, Randomize, Add as layer and New scene need engines that load on first use (parts.tsx).
+  // Shuffle, Randomize, Shuffled shape and New scene need engines that load on first use (parts.tsx).
   // Until one arrives the action waits for it, then runs as it would have (the latest version of it).
   // A second press while it waits does not queue a second run.
   const waiting=useRef(new Set<string>())
@@ -405,7 +406,7 @@ export default function App(){
     if(name&&name!==player.score.name)setScore({...player.score,name})
     settleMaker()
     editTab('Feel')
-    say('Made '+player.score.name+'. Everything stays editable in the tabs; Favorite or Save as preset keeps it.')
+    say('Made '+player.score.name+'. Everything stays editable in the tabs; Favorite or Save this scene keeps it.')
   }
   function cancelMaker(){
     setMaking(null)
@@ -624,6 +625,7 @@ export default function App(){
   // Share: the share sheet or a copied link, and the panel that shows it (OpenDiscovery.tsx). Its link is
   // for the scene it was made from: another scene closes it.
   const [shared,setShared]=useState<ShareInfo|null>(null)
+  const [pitch,setPitch]=useState(false),closePitch=useCallback(()=>setPitch(false),[])
   const unshare=useCallback(()=>setShared(null),[])
   useEffect(unshare,[score,unshare])
   function share(){
@@ -734,7 +736,7 @@ export default function App(){
   // What the open tab edits: above the tab on desktop, in the sheet's top bar on phones.
   const scope=!design&&<EditScope scene={score.name} shape={!score.stack?undefined:tab==='Feel'||!layer.content&&globalTab?undefined:layer.title} locked={!!layer.lock}
     whole={tab!=='Feel'&&!!layer.content?()=>{select(0);focusGroup(undefined);inform('');say('Editing the whole scene')}:undefined}
-    scope={tab==='Feel'||globalTab&&!layer.content?'whole scene':undefined} part={tab==='Parts'?part:undefined} open={()=>edit(true)}/>
+    scope={tab==='Feel'||globalTab&&!layer.content?'whole scene':globalTab||tab==='Parts'?undefined:arrangementOf(active)} part={tab==='Parts'?part:undefined} open={()=>edit(true)}/>
   return <SoundsContext.Provider value={sounds}><main onPointerDownCapture={press} onPointerMoveCapture={lift} onPointerUpCapture={lift} onPointerCancelCapture={lift} className={(zen?'workspace zen':'workspace')+(sheet||story?' sheet-'+(sheet||'story')+(tall?' sheet-full':''):'')+(tools?' tools-open':'')+(night==='on'?' nightMode':'')+(hidden.scene?' rail-hidden':'')+(hidden.editor?' editor-hidden':'')}>
     <Tooltips/>
     <header ref={head}><strong><b>◎</b> Resonance</strong>
@@ -751,8 +753,8 @@ export default function App(){
         {/* A double click opens Shuffle options and Night mode once: its second press never closes them (perhaps still loading). */}
         <button className="shuffleCaret" data-tool="Shuffle options" aria-label="Shuffle options" aria-expanded={options} onClick={e=>{if(e.detail<2)showOptions(!options)}}>
           <span aria-hidden="true">▾</span><span className="stepWord"> Options</span></button>
-        {options&&(shuffleKit?<ShufflePanel settings={settings(shuffleKit)} change={steer} score={score} layers={artLayers(score).length}
-          shuffle={shuffle} more={moreLikeThis} addLayer={addLayer} openLink={link=>{openLink(link);showOptions(false)}} say={say} close={closeOptions}/>:
+        {options&&(shuffleKit?<ShufflePanel settings={settings(shuffleKit)} change={steer} score={score}
+          shuffle={shuffle} more={moreLikeThis} close={closeOptions}/>:
           <Pending className="panel shufflePanel" label="Shuffle options" close={closeOptions} outside/>)}
       </div>
       <button className="sceneStep" data-tool="Forward" aria-label="Forward to next scene" disabled={!canGo(trail.current,1)} onClick={()=>revisit(1)}><span className="stepWord">Forward </span><span aria-hidden="true">→</span></button>
@@ -773,23 +775,22 @@ export default function App(){
     <div className="sceneRail">
       <SheetBar title="Scene" tall={tall} expand={expand} close={()=>openSheet('')}/>
       <div className="scenePicker">
-      <label className="composition"><small>Composition<Hint name="Composition"/></small>
+      <label className="composition"><small>Open a scene<Hint name="Composition"/></small>
       <select aria-label="Preset" value={slot} onChange={e=>load(+e.target.value)}>
         {slot<0&&<option value={-1}>{score.name}</option>}
-        {presets.slice(0,christmasFrom).map((s,i)=><option key={i} value={i}>{s.name}</option>)}
+        {/* Your own first; the values stay places in the whole list. */}
+        {!!saved.length&&<optgroup label="Your saved scenes">{saved.map((s,i)=><option key={i} value={presets.length+i}>★ {s.name}</option>)}</optgroup>}
+        <optgroup label="Built-in scenes">{presets.slice(0,christmasFrom).map((s,i)=><option key={i} value={i}>{s.name}</option>)}</optgroup>
         <optgroup label="Christmas">{presets.slice(christmasFrom).map((s,i)=><option key={i} value={christmasFrom+i}>{s.name}</option>)}</optgroup>
-        {saved.map((s,i)=><option key={i} value={presets.length+i}>★ {s.name}</option>)}
       </select></label>
+      <div className="row saveActions"><button className="accent" data-tool="Save as preset" onClick={save}>Save this scene</button>
+        <button onClick={()=>setScore(baseline.current,true)}>Reset preset</button></div>
       <Library score={score} saved={saved} open={openScene} openLink={openLink} recent={recent} updateRecent={updateRecent} restore={restore} say={say} editPreset={editPreset} retitle={retitle}/>
       </div>
       <div className="artRail">
         <LayersPanel score={score} selected={layer.id} playing={playing} beat={()=>player.beat()} pick={pickLayer} editing={design}
           commit={(next,message)=>{setScore(next);say(message)}} edit={on=>edit(on||design&&!propertiesShown())} draw={startDrawing} shuffled={addLayer}/>
         <ShapePalette score={active} change={change} talk={!layer.content} inspect={()=>{if(!design)editTab('Visuals',false)}}/>
-      </div>
-      <div className="saveActions">
-      <div className="row"><button onClick={()=>setScore(baseline.current,true)}>Reset preset</button>
-      <button className="accent" onClick={save}>Save as preset</button></div>
       </div>
     </div>
     <section>
@@ -850,7 +851,9 @@ export default function App(){
           <small>{score.piece?(score.piece.path==='Play'?'Starts again':'Next ground'):score.conversation?'Conversation ends':score.harmonograph?'Next swing':score.ensemble?score.ensemble.parting?'Copies reunite':'Base lap':armsReturn(score)?'Arms return':'Full alignment'}</small><em ref={every}/></div>
         <div data-help={returns&&'Partial alignment'} onClick={openHint}><span ref={partial}/>{returns&&<Hint name="Partial alignment"/>}
           <small>{score.piece?(score.piece.path==='Play'?'Time through':'Variation'):score.conversation?'Notes said':score.harmonograph?'Drawing':score.ensemble?(score.stack?.length&&score.stack.length>1?'Main notes':'Moving notes'):'Partial alignment'}</small><em ref={meet}/></div>
-        <div>{keys[score.root]} {score.scale}<small>Tonality{score.transpose?' · '+transposeName(score.transpose).toLowerCase():''}</small></div>
+        <div className="keyBox"><button className="keyButton" data-tool="Key and pitch" aria-haspopup="dialog" aria-expanded={pitch} title="Change the key, or move the whole scene up or down" onClick={e=>{if(e.detail<2)setPitch(!pitch)}}>
+          {keys[score.root]} {score.scale} <span aria-hidden="true">▾</span><small>Tonality{score.transpose?' · '+transposeName(score.transpose).toLowerCase():''}</small></button>
+          {pitch&&<KeyPanel score={score} change={patch=>setScore(shareScene(score,patch))} close={closePitch}/>}</div>
       </div>
       <Timeline player={player} score={score} bar={bar} say={say} blocked={()=>nightOn.current}/>
       <footer>
@@ -881,7 +884,7 @@ export default function App(){
       {layer.lock&&tab!=='Feel'&&(!globalTab||!!layer.content)&&<p className="lockedLayer">{layer.title} is locked, so its settings stay as they are. Unlock it in Layers to edit it. {layer.content?'Feel and scene-wide edits still reach what it does not keep as its own.':'Feel, Music and Mix still reach it.'}</p>}
       {step>=0&&<Guide kind={editorScore.piece?'piece':editorScore.conversation?'talk':editorScore.harmonograph?'pens':editorScore.ensemble?'groups':'voices'} step={step} go={go}/>}
       {tab==='Feel'&&<Feel score={score} base={baseline.current} say={say} apply={(from,patch)=>setScore(shareScene(from,patch))}/>}
-      <Controls key={layer.id} focus={groupFocus} shape={shape} named={namePart} tab={tab} setTab={editTab} score={editorScore} stacked={score.stack&&score.stack.length>1?layer.title:undefined} timing={action=>{
+      <Controls key={layer.id} focus={groupFocus} shape={shape} main={layer.content?undefined:{level:layer.level,set:level=>setArt({level})}} named={namePart} tab={tab} setTab={editTab} score={editorScore} stacked={score.stack&&score.stack.length>1?layer.title:undefined} timing={action=>{
         // Restart only this layer's cycle. The transport, chords and other shapes keep their place.
         if(layer.lock){inform(lockedText(layer));return}
         const beat=player.beat()*active.bpm/score.bpm*layer.rate,grid=active.grid
@@ -900,7 +903,6 @@ export default function App(){
         <p>Hear notes after they strike, as in a car or on a Bluetooth speaker? Raise this until they meet.</p></>}
       {tab==='Mix'&&(midi?<Midi link={midi} score={score} connect={()=>void connectMidi(midi)} write={mode=>writeMidiChords(midi,mode)} say={say}/>:<><hr/><Loading label="MIDI"/></>)}
       </>}
-      <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>← → · Alignments　 Shift+← · Replay<br/>Z · Zen　 F · Fullscreen　 Shift+D · Randomize　 [ ] · Panels　 Esc · Exit</p>
       </div>
       </div></>}
       <label className="master">Master volume<Hint name="Master volume"/><output>{score.volume}%</output>
@@ -920,6 +922,8 @@ export default function App(){
       open={side=>{focus(false);showPanel(side)}}/>}
   </main></SoundsContext.Provider>
 }
+// Rhythm and Visuals edit one arrangement: the Editing line names it.
+const arrangementOf=(s:Score)=>s.piece?'Pieces':s.conversation?'Conversation':s.harmonograph?'Harmonograph':s.ensemble?'Repeating groups':'Individual voices'
 function watchWidth(tell:()=>void){
   const m=matchMedia('(min-width:981px)')
   m.addEventListener('change',tell)

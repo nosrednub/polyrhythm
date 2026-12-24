@@ -1,13 +1,12 @@
 import {useEffect,useRef,useState} from 'react'
 import {speedLabel,type Score} from '../engine/score.ts'
-import {discoveryVersions,recallDiscovery,type DiscoveryVersion} from '../engine/discovery.ts'
 import {nameLimit,readBackup,readScenes,sceneName,setAside,uniqueScenes,unreadableScenes,writeScenes} from '../engine/library.ts'
 import {download} from '../engine/capture.ts'
 import {mergeSounds,savedSounds} from '../engine/soundLibrary.ts'
 import {newSoundId} from '../engine/sounds.ts'
 import {Hint} from './Hint.tsx'
 import {OpenDiscovery} from './OpenDiscovery.tsx'
-import {latestVersion,versionLabel,type Link} from '../engine/share.ts'
+import type {Link} from '../engine/share.ts'
 // What a listed scene is: a Conversation, a Harmonograph, a pattern's path or a view.
 const kindName=(v:Score)=>v.piece?'Pieces':v.conversation?'Conversation':v.harmonograph?'Harmonograph':v.ensemble?.path??v.view??'Orbits'
 
@@ -33,16 +32,6 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
   const list=pick[0]==='p'?saved:favorites
   const picked=pick?list.findIndex(v=>JSON.stringify(v)===pick.slice(1)):-1
   const chosen=list[picked]
-  const [seed,enter]=useState('')
-  const [version,choose]=useState<DiscoveryVersion>(latestVersion)
-  // A steered shuffle stores its options: its number with them rebuilds it exactly.
-  const [steered,steer]=useState(false)
-  const own=score.discoveryOptions
-  // A v5 or newer kept rhythm's starting angles and groups mean nothing to v3 or v4.
-  // A Conversation or Harmonograph asked by More like this needs v7 or newer.
-  const {conversation:_talk,harmonograph:_pens,...older}=own??{},kept=own&&version<7?older:own
-  const plain=kept?.rhythm&&version<5?{...kept,rhythm:{view:kept.rhythm.view,bpm:kept.rhythm.bpm,seconds:kept.rhythm.seconds,turns:kept.rhythm.turns}}:kept
-  const stored=kept&&Object.keys(kept).length>0&&(version===3&&!kept.sound&&!kept.look||version>=4)?plain:undefined
   const file=useRef<HTMLInputElement>(null)
   const index=favorites.findIndex(s=>JSON.stringify(s)===JSON.stringify(score))
   function store(list:Score[]){
@@ -103,7 +92,8 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
     <details ref={library}>
       <summary>Library ({favorites.length})</summary>
       <div className="libraryBody">
-      <OpenDiscovery openLink={link=>{library.current!.open=false;openLink(link)}} say={say}/>
+      <OpenDiscovery score={score} openLink={link=>{library.current!.open=false;openLink(link)}} say={say}/>
+      <p>The number is in a Discovery title; you can also paste a link. Shuffle uses v8: choose an older version for an older number. Favorite a scene to keep its edits. This browser remembers your last scene.</p>
       <label>Favorites<Hint name="Favorites"/><select value="" onChange={e=>open(favorites[+e.target.value])}>
         <option disabled value="">Choose a saved favorite</option>
         {favorites.map((v,i)=><option key={i} value={i}>{v.name} · {kindName(v)} · {speedLabel(v.slowdown)} · #{favorites.length-i}</option>)}
@@ -112,18 +102,6 @@ export function Library({score,saved,open,openLink,recent,updateRecent,say,resto
         <option disabled value="">Last 20 shuffles</option>
         {recent.map((v,i)=><option key={i} value={i}>{v.name} · {kindName(v)}</option>)}
       </select></label>
-      <form onSubmit={e=>{e.preventDefault();open(recallDiscovery(Number(seed),score.volume,version,steered&&stored?stored:undefined))}}>
-        <label>Discovery number<Hint name="Discovery number"/><input required type="number" min={0} max={99999} value={seed} onChange={e=>enter(e.target.value)}/></label>
-        <label>Version<Hint name="Discovery version"/><select aria-label="Discovery version" value={version} onChange={e=>choose(Number(e.target.value) as DiscoveryVersion)}>
-          {discoveryVersions.map(v=><option key={v} value={v}>{versionLabel(v)}</option>)}
-        </select></label>
-        {stored&&<label>Options<Hint name="Recall options"/><select aria-label="Recall options" value={steered?'scene':'plain'} onChange={e=>steer(e.target.value==='scene')}>
-          <option value="plain">Plain number</option>
-          <option value="scene">With this scene’s shuffle options</option>
-        </select></label>}
-        <button>Recall discovery</button>
-      </form>
-      <p>Shuffle uses v8. Choose v7, v6, v5, v4, v3, v2 or v1 to recall a number from an older version. Favorite the current version to keep edits. This browser remembers your last scene.</p>
       <div className="row">
         <button onClick={backup}>Export backup</button>
         <button onClick={()=>file.current?.click()}>Import backup</button>

@@ -14,6 +14,7 @@ import {fresh,alignClock,alignMarks,stepAlignment} from '../src/engine/rhythm.ts
 import {latestVersion} from '../src/engine/share.ts'
 import {sweepFinder,documentedDisabled,findNote} from './feature-registry.mjs'
 import {stress} from './stress.mjs'
+import {folded,openFolds} from './folds.mjs'
 let server,browser
 before(async()=>{
   server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
@@ -39,6 +40,7 @@ async function studio(t,device='phone',scene='Sixfold',userAgent,init){
     if(end&&!end.touch)errors.push('touch emulation dropped during the test · '+JSON.stringify(end))
     await context.close();assert.deepEqual(errors,[])
   })
+  await openFolds(page)
   if(init)await page.addInitScript(init)
   await page.exposeFunction('touchLost',()=>holdTouch(context,page).catch(()=>{}))
   await page.addInitScript(watchPointer)
@@ -131,6 +133,8 @@ async function transportVisible(page,where){
 }
 // Each named control is shown in the open panel, can be scrolled to and is not covered.
 async function reachable(page,names,where){
+  // Some editors load on first use.
+  await page.waitForFunction(()=>!document.querySelector('aside [data-loading]'))
   const missing=await page.locator('aside').evaluate((aside,names)=>{
     for(const d of aside.querySelectorAll('details:not(.library details)'))d.open=true
     const out=[]
@@ -148,8 +152,8 @@ async function reachable(page,names,where){
   assert.deepEqual(missing,[],where)
 }
 
-const instruments=['Transpose','Tuning','Chord swell','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
-const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
+const instruments=['Transpose','Tuning','Chord swell','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release']
+const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Echo time','Wet filter','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
 const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
 const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
 for(const device of Object.keys(devices))
@@ -163,7 +167,7 @@ test(device+': every editor and the desktop control inventory are reachable by t
     await audit(page,device+' '+tab)
   }
   await tools('Feel',feel)
-  await tools('Rhythm',['Turns pattern','Orbital voices','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos','Harmony'])
+  await tools('Rhythm',['Turns pattern','Orbital voices','Note trigger','Cycle length','Duration in seconds','Target base speed','Quantize to beat','Swing','Chaos'])
   await tools('Music',[...instruments,'Melodic motion','Melody shape','Change chord'])
   await tools('Mix',mix)
   await tools('Visuals',[...visual,'View','Orbit path','Orbit flattening'])
@@ -228,13 +232,13 @@ test('phone: Pitch layout and Melody shape are reachable and saved',async t=>{
   assert.equal((await score()).pitchLayout,'Voice order')
 })
 test('phone: Jump to is one line that scrolls sideways, and each link brings its section into view',async t=>{
-  const {page,panel,button}=await studio(t,'phone','Sixfold')
+  const {page,panel,button}=await studio(t,'phone','Sixfold',undefined,folded)
   await panel('Music')
   const row=page.getByRole('group',{name:'Jump to',exact:true})
   assert.ok((await row.boundingBox()).height<60,'one line')
   assert.ok(await row.evaluate(el=>el.scrollWidth>el.clientWidth),'the row scrolls sideways inside itself')
   await audit(page,'phone Jump to')
-  for(const label of ['Echo','Key & scale','Chords','Instruments']){
+  for(const label of ['Melody','Key & scale','Chords','Instruments']){
     await button('Jump to '+label).tap()
     await page.waitForFunction(label=>{
       const el=document.querySelector('aside [data-section="'+label+'"]'),box=el.closest('.inspector')
@@ -503,14 +507,14 @@ test('find a tool with the on-screen keyboard opens the right panel',async t=>{
   await page.keyboard.type('Discovery number')
   await page.keyboard.press('Enter')
   assert.equal(await button('Scene').getAttribute('aria-pressed'),'true')
-  await page.getByRole('spinbutton').waitFor()
+  await page.getByRole('textbox',{name:'Open discovery number'}).waitFor()
   await audit(page,'library open')
 })
 // Every Find a tool entry on a phone (docs/FEATURES.md, Find a tool), without changing the scene.
 // One scene for each arrangement, each its own test, so the parts (shard.mjs) share the sweep.
 for(const scene of ['Still Water','Sixfold','Between the Words','Pendulum Garden','Ground in G Minor'])
 test('phone: Find a tool opens every entry or explains its prerequisite · '+scene,async t=>{
-  const {page,score}=await studio(t,'phone',scene),before=await score()
+  const {page,score}=await studio(t,'phone',scene,undefined,folded),before=await score()
   const problems=await sweepFinder(page,{place:'in the Scene panel',disabled:documentedDisabled(),where:'phone '+scene})
   assert.deepEqual(await score(),before,'Find a tool changed '+scene)
   if(problems.length)assert.fail('Find a tool entries that no longer open their control:\n  '+problems.join('\n  '))
@@ -908,8 +912,8 @@ test('iPhone: the Night mode sheet says that sound stops when the screen locks',
   assert.match(await sheet.innerText(),/sound stops when the screen locks\. Keep the screen on \(Night dims it\) and plug in/)
   await audit(page,'iPhone Night sheet')
 })
-test('phone: Shuffle options, Back, Forward and Add as layer work by touch from the tools, and fit the screen',async t=>{
-  const {page,tap,score}=await studio(t)
+test('phone: Shuffle options, Back, Forward and Shuffled shape work by touch from the tools, and fit the screen',async t=>{
+  const {page,tap,score,panel:openPanel}=await studio(t)
   const panel=page.locator('.shufflePanel')
   const chip=name=>panel.getByRole('button',{name,exact:true})
   const before=await score()
@@ -931,10 +935,12 @@ test('phone: Shuffle options, Back, Forward and Add as layer work by touch from 
   const like=await score()
   assert.deepEqual([like.discoveryOptions.mood,like.root,!!like.ensemble],['Night',shuffled.root,!!shuffled.ensemble])
   // One more shape than the scene had: some shuffles come with two or three.
-  await chip('Add as layer').tap()
+  await tap('Close shuffle options')
+  await openPanel('Scene')
+  await page.locator('.addShape summary').tap()
+  await tap('Shuffled shape')
   const shapes=(like.stack?.length??1)+1
   assert.equal((await score()).stack.length,shapes)
-  await tap('Close shuffle options')
   await tap('Play')
   await page.waitForFunction(()=>document.querySelector('section [role=status]').textContent==='Playing')
   await page.waitForTimeout(400)
@@ -990,7 +996,7 @@ test('phone: Orbital voices offers up to 48 voices and says why',async t=>{
   // 48 voice buttons in Parts stay touch-sized and nothing scrolls sideways; Add is off at the cap.
   await panel('Parts')
   assert.equal(await page.locator('.voices button').count(),48)
-  assert.equal(await page.getByRole('button',{name:'Add',exact:true}).isDisabled(),true)
+  assert.equal(await page.getByRole('button',{name:'Add voice',exact:true}).isDisabled(),true)
   await audit(page,'phone 48 voices Layers')
 })
 
@@ -999,7 +1005,7 @@ test('phone: Orbital voices offers up to 48 voices and says why',async t=>{
 test('phone: Add stays put above the voice grid, and each tap at one spot adds a voice',async t=>{
   const {page,panel,poke,score}=await studio(t,'phone','Singing Sand')
   await panel('Parts')
-  const add=page.getByRole('button',{name:'Add',exact:true})
+  const add=page.getByRole('button',{name:'Add voice',exact:true})
   await add.scrollIntoViewIfNeeded()
   const box=await add.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
   // Where it is laid out (a pressed button shrinks a little: :active).
@@ -1431,4 +1437,28 @@ test('phone: Hold still sits on the stage while the scene has Motion, and a tap 
   await panel('Visuals')
   await motion.selectOption('Still')
   await hold.waitFor({state:'detached'})
+})
+
+test('phone: Key and pitch opens from the key under the stage and fits the screen',async t=>{
+  const {page,tap,score}=await studio(t,'phone','Still Water')
+  const sheet=page.locator('.dock button[aria-pressed="true"]')
+  if(await sheet.count())await sheet.first().tap()
+  await page.locator('.keyButton').tap()
+  const panel=page.getByRole('dialog',{name:'Key and pitch'}),box=await panel.boundingBox(),{width,height}=page.viewportSize()
+  assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,JSON.stringify(box))
+  await audit(page,'phone Key and pitch')
+  await tap('Down a whole tone')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].transpose===-2)
+  assert.equal((await score()).transpose,-2)
+  await tap('Close key and pitch')
+  await panel.waitFor({state:'detached'})
+  // A small phone scrolls it; one held sideways has no readouts, so Find a tool opens Transpose in Music.
+  await page.setViewportSize({width:320,height:568})
+  await page.locator('.keyButton').tap()
+  assert.ok((await panel.boundingBox()).y>=0,'cut off at the top')
+  await tap('Close key and pitch')
+  await page.setViewportSize({width:844,height:390})
+  const search=page.getByRole('searchbox',{name:'Find a tool'})
+  await search.fill('Key and pitch');await search.press('Enter')
+  await page.waitForFunction(()=>document.activeElement?.closest('label')?.querySelector('[data-help="Transpose"]'))
 })

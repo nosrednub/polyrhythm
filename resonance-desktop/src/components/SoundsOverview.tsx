@@ -2,7 +2,7 @@
 // list, each with the same menu and ▶ list as everywhere else, and S to hear it alone, so the whole
 // scene can be re-voiced in one place. Individual voices: a menu per voice group sets every voice in it
 // (Same sound for the whole group), with each voice inside. Repeating groups, Conversation, Harmonograph
-// and Pieces: a menu per group, part or pen. Then the sustained bass and pad, which are the scene's.
+// and Pieces: a menu per group, part or pen. The held chord's bass and pad are set under Bass & pad.
 // Several shapes: a heading each, front first as in Layers, the picked one open; a shape's list starts
 // with its own Instrument. Each row writes what the menu it mirrors writes, to its own shape only, and
 // S is the solo of Parts and Layers.
@@ -12,9 +12,9 @@ import {layerGroups,setLayer,soloGroup,soloVoices} from '../engine/stack.ts'
 import {talkPartDefaults} from '../engine/iris.ts'
 import {penPartDefaults} from '../engine/pendulum.ts'
 import {piecePartDefaults} from '../engine/piece.ts'
-import {bassPatches,type Layer,type Score} from '../engine/score.ts'
+import {type Layer,type Score} from '../engine/score.ts'
 import {useContext} from 'react'
-import {InstrumentSelect,PadSelect,SoundsContext,nameOf} from './InstrumentOptions.tsx'
+import {InstrumentSelect,SoundsContext,nameOf} from './InstrumentOptions.tsx'
 import {Hint} from './Hint.tsx'
 import {OwnMark} from './Dial.tsx'
 
@@ -83,12 +83,7 @@ export function SoundsOverview({score:s,change,picked}:{score:Score;change:(patc
           set={v=>change({stack:editShape(s,a.id,{sound:v as Score['sound']}).stack})}/></label></div>}
       {rows(a)}
     </details>):main&&rows(main)}
-    {!!s.progression&&s.ensemble?.texture!=='Notes only'&&<>{several&&<small className="soundOwner">Whole scene</small>}
-      <div className="soundLine"><label className="soundRow"><span>Sustained bass</span>
-        <select aria-label="Sustained bass" value={s.bassSound??'Pure sine'} onChange={e=>change({bassSound:e.target.value as Score['bassSound']})}>
-          {Object.keys(bassPatches).map(v=><option key={v}>{v}</option>)}</select></label></div>
-      <div className="soundLine"><label className="soundRow"><span>Sustained pad</span><PadSelect label="Sustained pad" value={s.padSound} set={padSound=>change({padSound})}/></label></div></>}
     <p>{several?(stack.some(a=>a.lock)?'A locked shape keeps its sounds: unlock it in Layers to change them. ':'')+'Inherit plays the shape’s Instrument; in '+main?.title+', the scene’s ('+nameOf(s.sound,hub)+').'
-      :(main?.lock?'The main layer is locked: unlock it in Layers to change these. ':'')+'Inherit plays the Instrument above.'} ▶ plays each sound as you move through the list. S plays that part alone.</p>
+      :(main?.lock?'The main layer is locked: unlock it in Layers to change these. ':'')+'Inherit plays the Instrument above.'} ▶ plays each sound as you move through the list. S plays that part alone.{!!s.progression&&s.ensemble?.texture!=='Notes only'&&' The held chord has its own: Bass instrument and Pad instrument, under Bass & pad.'}</p>
   </div>
 }

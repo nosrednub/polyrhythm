@@ -13,7 +13,7 @@ import {alignGlow,writeAlignGlow} from '../visualizers/detail.ts'
 // `bar` is the lap's fill, which the stage (orbits.ts) also moves every frame.
 export const replaySeconds=10
 // Its controls, which a phone in portrait hides while a panel is open (Find a tool closes the panel for them).
-export const timelineTools=['Previous alignment','Replay','Timeline','Next alignment','Alignment glow']
+export const timelineTools=['Key and pitch','Previous alignment','Replay','Timeline','Next alignment','Alignment glow']
 // After a press this soon after a moment, Previous alignment goes to the one before it.
 const graceSeconds=1.5
 type Tick={x:number;kind?:'full'|'joins'|'leaves';title:string}

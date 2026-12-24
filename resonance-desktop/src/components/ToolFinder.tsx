@@ -10,20 +10,20 @@ function tools(tab:string,names:string,family?:Family):Entry[]{
 export const entries=[
   ...tools('Feel','Richer|Simpler|Pace|Density|Feel depth|Space|Warmth|Drift|Mood'),
   // Shape properties (Edit shapes on, in the editor): the layer picked in Layers.
-  ...tools('Design','Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Shape instrument|Semitones|Level %'),
+  ...tools('Design','Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Semitones'),
   ...tools('Library','Saved scenes|Rename|Delete'),
-  ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Points per turn|Rotate points|Trigger points|Point motion|View triggers|Bell angle|Bow angle|Gate tilt|Wavefront|Terraces|Breath|Figure ratio|Slope|Voices per fraction|Method|Ring together|Master tempo|Cycle length|Duration in seconds|Start|Jump to together|Jump to apart|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos|Harmony','Individual voices'),
+  ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Points per turn|Rotate points|Trigger points|Point motion|View triggers|Bell angle|Bow angle|Gate tilt|Wavefront|Terraces|Breath|Figure ratio|Slope|Voices per fraction|Method|Ring together|Master tempo|Cycle length|Duration in seconds|Start|Jump to together|Jump to apart|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos','Individual voices'),
   ...tools('Rhythm','Unfold|Unfold length|Begins with'),
   ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Copies part|Laps apart|Laps to reunion|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift|Points per lap|Rotate lap points','Repeating groups'),
   ...tools('Parts','Part instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
-  ...tools('Parts','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Add|Duplicate|Remove|Inward|Outward','Individual voices'),
+  ...tools('Parts','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Voice note|Add voice|Duplicate|Remove|Inward|Outward','Individual voices'),
   ...tools('Parts','Add bass voice|Bass note|Changes chord|Bass dynamics','Individual voices'),
-  ...tools('Parts','Group part|Auto spread','Repeating groups'),
-  ...tools('Music','Jump to|Instrument|Listen to sounds|Sounds overview|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Pad instrument|Bass octave|Bass tuning|Chord swell|Swell fade|Transpose|Tuning|Key|Base octave|Octave range|Scale|Blend|Attack|Release|Echo time|Wet filter'),
+  ...tools('Parts','Add group|Group part|Auto spread','Repeating groups'),
+  ...tools('Music','Jump to|Instrument|Listen to sounds|Sounds overview|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Pad instrument|Bass octave|Bass tuning|Chord swell|Swell fade|Transpose|Tuning|Key|Base octave|Octave range|Scale|Blend|Attack|Release'),
   ...tools('Music','Harmony walk|Walk|Add colour|Walk length|New walk|Apply walk'),
-  ...tools('Music','Same sound for the whole group|Melodic motion|Melody shape|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
+  ...tools('Music','Same sound for the whole group|Melodic motion|Melody shape|Harmony|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
-  ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume|Sound delay'),
+  ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Echo time|Wet filter|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume|Sound delay'),
   // MIDI (Mix → MIDI): a keyboard or controller in, notes out to a DAW. All but Connect MIDI and DAW setup show once connected.
   ...tools('Mix','Connect MIDI|MIDI input|Keyboard sound|Record chords|Play chords into scene|Add to progression|Replace progression|Undo chord|Knobs and faders|MIDI output|Note routing|Keep chord bed|MIDI clock|MIDI channels|First channel|Chord bed channel|Panic|DAW setup'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains|Detail'),
@@ -47,20 +47,20 @@ export const entries=[
   ...tools('Music','Variation register|Pedal|Phrasing|Accompaniment|Your playing','Pieces'),
   ...tools('Parts','Piece part|Reset piece part','Pieces'),
   ...tools('Visuals','Piece view|Name held chords|Rings shown','Pieces'),
-  ...tools('Library','Open discovery|Discovery number|Discovery version|Recall discovery|Recall options'),
+  ...tools('Library','Open discovery|Discovery version|Recall options'),
   // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
   ...tools('Scene','Save as preset|Reset preset|Favorite|Export backup|Import backup'),
   // The header: Shuffle, its options panel and scene history.
   // Hide or show the side panels: tabs at the stage corners on desktop, the dock on phones.
   ...tools('Panels','Scene panel|Editor panel'),
-  ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer'),
+  ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this'),
   // Randomize, beside Shuffle: a scene drawn from every setting.
   ...tools('Shuffle','Randomize scene'),
   // The rest of the header: Undo and Redo, then the tools behind ⋯ on phones (New scene to
   // Fullscreen are also behind ⋯ from 981 to 1359 px wide).
   ...tools('Shuffle','Undo|Redo|Share|Guide|Night mode|Zen|Fullscreen|Record|Clean output'),
   // Above and below the stage: the transport and the playback speed.
-  ...tools('Stage','Play|Restart|Previous composition|Next composition|Mute all|Speed|About this scene'),
+  ...tools('Stage','Play|Restart|Previous composition|Next composition|Mute all|Speed|About this scene|Key and pitch'),
   // The timeline between the countdowns and the transport (Timeline.tsx).
   ...tools('Stage','Timeline|Previous alignment|Next alignment|Replay|Alignment glow'),
   // The Composition menu, at the top of the scene rail (the Scene panel on phones).
@@ -70,7 +70,7 @@ export const entries=[
   // Layers, in the scene rail (the Scene panel on phones): pick, show, mute, solo, lock and order shape layers and their groups.
   ...tools('Scene','Layers panel|Layer visibility|Mute layer|Solo layer|Lock layer|Layer order|Layer groups'),
   // Its header and tools: Edit shapes, Add shape (Draw path inside), and the selected layer's Duplicate, Delete and order.
-  ...tools('Scene','Edit shapes|Add shape|Draw path|Duplicate shape|Delete shape|Send back|Bring forward'),
+  ...tools('Scene','Edit shapes|Add shape|Draw path|Shuffled shape|Duplicate shape|Delete shape|Send back|Bring forward'),
   // A shape picked in Layers: its own sound (Music), mix (Mix) and look (Visuals), and Whole scene above every tab.
   ...tools('Music','Editing|Shape octave|Reset sound to scene|Reset melody to scene|Whole scene'),
   ...tools('Mix','Shape level|Shape pan|Effects send|Reset mix to scene'),
@@ -86,7 +86,7 @@ export const header=new Set(['Back','Forward','Shuffle options','Randomize scene
 export const aliases:Record<string,string>={
   // The header and the transport.
   Undo:'step back revert last edit mistake take back ctrl z cmd z',Redo:'again step forward reapply ctrl shift z',
-  Guide:'tour tutorial help walkthrough intro introduction learn how to start steps studio guide',
+  Guide:'tour tutorial help walkthrough intro introduction learn how to start steps studio guide keyboard shortcuts keys hotkeys',
   'Night mode':'night sleep timer screen saver wind down bedtime dim dark sleep sounds rest',
   Zen:'focus distraction free hide panels everything stage only minimal clean view gold edge glow pill',Fullscreen:'full screen whole screen maximize maximise bigger projector',
   Record:'record video export video capture webm movie film audio recording screen recording save video',
@@ -102,7 +102,7 @@ export const aliases:Record<string,string>={
   'Mute all':'mute unmute silence quiet sound off output everything transport',
   Speed:'playback speed faster slower double half tempo time stretch slow motion menu',
   'About this scene':'story description describe explain why reason meaning purpose learn what is this what to listen for watch for try this settings used book info information about composition',
-  Composition:'preset presets built in scenes scene list menu choose scene open scene compositions examples christmas carol carols holiday advent silent night greensleeves emmanuel shchedryk bells bethlehem winter',
+  Composition:'open a scene preset presets built in scenes scene list menu choose scene open scene compositions examples christmas carol carols holiday advent silent night greensleeves emmanuel shchedryk bells bethlehem winter',
   // Renamed 2026-12-22 (Layers tab → Parts): the old names still find them.
   'Part instrument':'layer instrument sound for this voice group part pen alone inherit bass organ drone sustain held sub strings','Group part':'group layer pick group which group edit group',
   'Sound designer':'sound design synth synthesizer patch timbre make a sound instrument editor design my own custom new instrument tone bells pads',
@@ -165,7 +165,8 @@ export const aliases:Record<string,string>={
   'Starting positions':'alignment offsets phases',
   'Start':'together apart begin beginning playhead line up lined up converge converging separate separating come together spread out watch meet first',
   'Jump to together':'skip seek playhead line up lined up meet reunion convergence now','Jump to apart':'skip seek playhead spread out scattered separated now','Fine drift':'free timing offset','Shift':'microtiming',
-  'Add':'voice layer new voice more voices next note','Remove':'voice layer','Role':'bass drum drums percussion melody','Travel':'reverse alternate ease',
+  'Voice note':'change note pitch plays which note name this voice different note','Add group':'groups more new group','Key and pitch':'key tonality transpose drop lower raise half tone whole tone semitone octave down up change key whole scene',
+  'Add voice':'add voice layer new voice more voices next note','Remove':'voice layer','Role':'bass drum drums percussion melody','Travel':'reverse alternate ease',
   'Turns pattern':'custom rhythm ratios randomize','Pattern length':'step pattern rests accent',
   'Note trigger':'strike points geometry angular coincidence intersections play point view rhythm',
   'Bell angle':'view rhythm pendulum bell lilt long short swing figure','Bow angle':'view rhythm strings bow slant lilt figure',
@@ -188,6 +189,7 @@ export const aliases:Record<string,string>={
   'Copies share rings':'symmetry symmetric even arms equal radius same lanes rods strings copied groups lopsided staircase rotations line up',
   'Seed spirals':'sunflower seeds spiral arms parastichy fibonacci glow light pulse wave ring dim fade newest growth front alive',
   'Pitch layout':'low notes inside high notes outside order lanes pitch position inner outer pendulum length left right speed order fastest slowest rod order rods wave descending high in the middle centre',
+  Harmony:'thirds stacked in scale out of scale consonant dissonant rhythm',
   'Melody shape':'scale steps chord arpeggio pentatonic ordered notes logical order distinct pitches jumping random',
   'Bass currents':'background animation','Air':'noise texture',
   'Scene panel':'hide show collapse expand left sidebar side panel rail composition library shapes palette wider stage more room bigger swipe sheet',
@@ -210,7 +212,7 @@ export const aliases:Record<string,string>={
   'Panic':'midi panic all notes off stuck notes stop hanging','DAW setup':'midi daw logic bitwig ableton vst au iac driver loopmidi windows mac how to setup help',
   'Saved scenes':'presets favorites manage save export keep store','Rename':'preset favorite name title','Delete':'preset favorite remove',
   'Lap seconds':'speed duration tempo','Jump to':'sections contents overview map navigate scroll where find top whole scene this shape',
-  'Save as preset':'save keep store name my scene preset copy','Reset preset':'revert discard undo changes original reload',
+  'Save as preset':'save this scene keep store name my scene preset copy','Reset preset':'revert discard undo changes original reload',
   'Favorite':'star save keep bookmark like snapshot','Export backup':'export download file save backup json move device',
   'Import backup':'import upload restore file backup load',
   'Groups':'add group more groups fewer groups remove group','Zoom':'camera 3D closer farther magnify','3D depth':'depth camera perspective folds distance','Camera tilt':'tilt angle perspective pitch up down above overhead view from above camera 3D',
@@ -219,14 +221,13 @@ export const aliases:Record<string,string>={
   'Tuning':'432 440 444 528 hz hertz solfeggio healing frequency frequencies concert pitch a4 tune lower higher','Change chord':'when harmony moves run runs arpeggio complete comes home slowest voice lap how long a chord lasts','Chord swell':'chord change bass hit deep boom bloom shimmer swell rise fade magical accent breathe',
   'Swell fade':'chord swell length long short decay fade time',
   'Pad instrument':'chord pad bed sound strings string section choir voices reed organ harmonium glass harmonica warm rendered sustain sustained held drone background chords',
-  'Bass instrument':'sustained bass bed drone organ drawbar pipe organ sustain held sub bowed strings low strings tone under chords','Scale':'mode major minor dorian key','Instrument':'sound timbre piano tone voice inherit change switch pick choose instruments organ drawbar drone sustain sustained held hold sub breath breathy bowed strings cello','Star field':'stars sky','Detail':'quality performance slow lag laggy stutter smooth battery fast lighter simpler less busy cluttered too much clutter seeds threads frame rate fps','Bloom':'glow light','Trail':'tails streaks fade',
-  'Discovery number':'shuffle seed recall',
+  'Bass instrument':'sustained bass bed drone organ drawbar pipe organ sustain held sub bowed strings low strings tone under chords','Scale':'mode major minor dorian key','Instrument':'shape instrument layer sound timbre piano tone voice inherit change switch pick choose instruments organ drawbar drone sustain sustained held hold sub breath breathy bowed strings cello','Star field':'stars sky','Detail':'quality performance slow lag laggy stutter smooth battery fast lighter simpler less busy cluttered too much clutter seeds threads frame rate fps','Bloom':'glow light','Trail':'tails streaks fade',
   'Shape octave':'layer octave shape register higher lower up down transpose own sound per layer per shape',
   'Reset sound to scene':'inherit follow scene instrument layer shape revert override default own sound',
   'Reset melody to scene':'inherit follow scene envelope attack release motion layer shape revert override',
   'Editing':'what am i editing which layer shape selected current picked breadcrumb scope where am i',
   'Whole scene':'back to scene stop editing shape layer main everything all layers composition deselect',
-  'Shape level':'layer volume shape volume fader loudness quieter louder per layer',
+  'Shape level':'level % layer volume shape volume fader loudness quieter louder per layer',
   'Shape pan':'layer pan shape stereo left right balance place per layer',
   'Effects send':'reverb send wet dry echo amount layer shape per layer space distance',
   'Reset mix to scene':'inherit follow scene pan send layer shape revert override centre center',
@@ -283,20 +284,20 @@ export const aliases:Record<string,string>={
   'Reset piece part':'default part sound level pan piece',
   'Piece view':'lake night water falling lights hills moon score wheel ground clock timeline piano roll spiral tree rings circle of fifths plate sand cymatics seeds sunflower petals',
   'Rings shown':'rings turns history how many tree rings past grounds',
-  'Open discovery':'open discovery number enter type paste link shared url address id code seed recall go to another browser friend',
+  'Open discovery':'open discovery number recall discovery shuffle enter type paste link shared url address id code seed recall go to another browser friend',
   'Share':'share link url address send copy friend another browser device phone discovery number version edited scene whole scene send my edits send my sounds',
   'Back':'previous scene go back history lost scene return undo shuffle before last scene','Forward':'next scene history redo shuffle',
   'Shuffle options':'steer shuffle settings choose mood keep random new scene','Shuffle mood':'shuffle dawn night tide glass ember cathedral character',
   'Arrangement':'shuffle voices patterns groups repeating individual','Notes range':'shuffle how many notes voices fewer more size density count',
   'Keep key':'shuffle same key tonic home note root','Keep sound':'shuffle same instruments mix sound resonance',
   'Keep look':'shuffle same view palette colours colors visuals light','Keep rhythm':'shuffle same speeds turns cycle timing tempo',
-  'More like this':'similar shuffle variation same mood another one same kind conversation harmonograph rings pens','Add as layer':'add layer stack shuffle combine layered sounds shape layer second scene','Discovery version':'v1 v2 v3 v4 v5 v6 v7 generator older shuffle number recall structure family conversation harmonograph walk','Recall discovery':'shuffle seed number','Recall options':'shuffle options steered rebuild recall mood kept','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
+  'More like this':'similar shuffle variation same mood another one same kind conversation harmonograph rings pens','Shuffled shape':'add as layer add layer stack shuffle combine layered sounds shape layer second scene','Discovery version':'v1 v2 v3 v4 v5 v6 v7 generator older shuffle number recall structure family conversation harmonograph walk','Recall options':'shuffle options steered rebuild recall mood kept','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
 }
 export const prerequisites:Record<string,[string,string]>={
   'Walk length':['Walk','Choose Free walk.'],'New walk':['Walk','Choose Free walk.'],
   'Bass interval':['Role','Select Bass as the voice role.'],
   'Bass note':['Role','Select Bass as the voice role.'],'Changes chord':['Role','Select Bass as the voice role.'],'Bass dynamics':['Role','Select Bass as the voice role.'],
-  'Recall options':['Discovery number','Open a scene shuffled with Shuffle options first.'],
+  'Recall options':['Open discovery','Open a scene shuffled with Shuffle options first.'],
   Rename:['Saved scenes','Choose a saved preset or favorite first.'],Delete:['Saved scenes','Choose a saved preset or favorite first.'],
   'Octave range':['Transpose','A piece keeps the octaves it was written in. Transpose moves it as a whole.'],
   'Repeat layout':['Shapes','Set Shapes to two or more.'],
@@ -330,9 +331,8 @@ export const prerequisites:Record<string,[string,string]>={
   'Camera tilt':['3D','Switch to 3D.'],'Camera turn':['3D','Switch to 3D.'],
   Sides:['Path','Choose Polygon, Star or Petals.'],'Laps apart':['Copies part','Choose how the copies part.'],'Laps to reunion':['Copies part','Choose how the copies part.'],Weave:['View','Choose Orrery.'],Grating:['View','Choose Moiré.'],'Line density':['View','Choose Moiré.'],'Weave fade':['View','Choose Orrery.'],'Orbit path':['View','Choose Orbits and a trigger other than Path intersections.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
   Mute:['Unmute','This part is already muted.'],
-  // Layers shows rows from two shape layers; with one it is a single line with Add layer.
-  'Layer visibility':['Layers panel','Add another layer first.'],'Solo layer':['Layers panel','Add another layer first.'],'Mute layer':['Layers panel','Add another layer first.'],
-  'Lock layer':['Layers panel','Add another layer first.'],'Layer order':['Layers panel','Add another layer first.'],
+  // With one shape layer its row has no solo and no order.
+  'Solo layer':['Layers panel','Add another layer first.'],'Layer order':['Layers panel','Add another layer first.'],
   'Layer groups':['Layers panel','Shown when a layer has voice groups, pattern groups, Conversation parts or Harmonograph pens.'],
   // A shape's own sound and mix show while a shape is picked in Layers; Editing's ? says so.
   'Shape octave':['Editing','Pick a shape in Layers first. Music then shows its own settings.'],
@@ -342,7 +342,7 @@ export const prerequisites:Record<string,[string,string]>={
   // A pattern shape picked in Layers has no melody of its own: Whole scene edits the scene's.
   'Melodic motion':['Whole scene','This shape is a pattern, so it has no melodic motion. Whole scene edits the scene’s.'],
   'Melody shape':['Whole scene','This shape is a pattern, so it has no melody shape. Whole scene edits the scene’s.'],
-  'Shape level':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
+  'Harmony':['Whole scene','This shape is a pattern, so its phrases set its notes. Whole scene edits the scene’s Harmony.'],
   'Shape pan':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
   'Effects send':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
   'Reset mix to scene':['Editing','Pick a shape in Layers first. Mix then shows its own mix.'],
@@ -379,6 +379,7 @@ export const unavailable:Record<string,string[]>={
   'Reset dials':['Turn a dial first.','Turn a dial first.'],
   'Send back':['Add another shape layer first.','Select a shape in front of the back one.'],
   'Bring forward':['Add another shape layer first.','Select a shape behind the front one.'],
+  'Voice note':['Choose As composed in Melody shape, in Music, first.','Choose As composed in Melody shape, in Music, first.'],
   'Delete shape':['Add another shape layer first.','The main shape stays. Select another shape.'],
   'Clear solos':['Solo a voice first.','Solo a group first.'],
   // A shape's Reset to scene buttons: off while nothing differs from the scene.

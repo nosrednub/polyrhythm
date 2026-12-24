@@ -73,8 +73,8 @@ export function InstrumentSelect({value,set,first,firstLabel,firstPlays,label,in
 // Pad instrument (Music): the chord pad's pure tones, or a rendered loop (beds.ts). Pure tones is the absent value.
 const padChoices:Choice[]=[{value:'Pure tones',name:'Pure tones',note:'soft, plain',as:'Sine'},
   ...bedSounds.map((v,i)=>({value:v,name:v,note:['bowed, warm','breathy, a slow vowel','soft harmonium','clear, rubbed glass'][i]}))]
-export function PadSelect({value,set,label='Pad instrument'}:{value?:BedSound;set:(v?:BedSound)=>void;label?:string}){
-  const now=value??'Pure tones',pick=(v:string)=>set(bedSounds.find(x=>x===v))
+export function PadSelect({value,set}:{value?:BedSound;set:(v?:BedSound)=>void}){
+  const now=value??'Pure tones',label='Pad instrument',pick=(v:string)=>set(bedSounds.find(x=>x===v))
   return <Listen label={label} value={now} groups={[{name:'',choices:padChoices}]} pick={pick}>
     <select aria-label={label} value={now} onChange={e=>pick(e.target.value)}>{padChoices.map(c=><option key={c.value}>{c.value}</option>)}</select>
   </Listen>

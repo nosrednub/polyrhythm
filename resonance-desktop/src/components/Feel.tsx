@@ -73,7 +73,6 @@ export function Feel({score,base,apply,say}:{score:Score;base:Score;say:(message
   const end=()=>{gesture.current=null}
   return <div className="feel">
     <Richer score={score} apply={apply} say={say}/>
-    <p>Six dials change the whole scene at once. The other tabs keep every detailed control.</p>
     {score.stack?.some(v=>v.id)&&<p>Feel shapes the main layer and the shared mix. Pace moves every shape, and Warmth’s attack and tail reach every shape too.</p>}
     <div className="feelDials">{feelDials.map(dial=>{
       const info=feelInfo[dial]
@@ -84,14 +83,12 @@ export function Feel({score,base,apply,say}:{score:Score;base:Score;say:(message
         <div className="feelEnds" aria-hidden="true"><span>{info.low}</span><span>{info.high}</span></div>
         <output>{status[dial].readout}</output>
         {needs(dial)}
-        <p>{info.caption}</p>
       </div>})}</div>
     <hr/>
     <div className="row"><strong>Mood<Hint name="Mood"/></strong>
       <span className="accentText">{close?'Feels like '+feel.mood:''}</span></div>
     <div className="moods">{feelMoodNames.map(name=>
       <button key={name} aria-pressed={close&&feel.mood===name} onClick={()=>mood(name)}>{name}</button>)}</div>
-    <p>A mood sets Depth, Space and Warmth together. Sleep only moves toward calm: slower, sparser, lighter, more spacious and warmer.</p>
   </div>
 }
 function Needs({text,fix,act}:{text:string;fix?:string;act?:()=>void}){

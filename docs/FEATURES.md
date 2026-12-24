@@ -109,9 +109,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Find a tool shows a hidden side panel to open its control, in Individual voices and Repeating groups
 - test: mobile.browser.mjs :: phone: the side panel tabs are hidden and a stored hidden panel changes nothing
 
+### FOLDS · Less used settings, folded
+- where: desktop and phone: Rhythm, Parts, Music, Mix and Visuals
+- does: The settings used most stand first in each tab; the rest are under lines named for them, with what is inside beside the name: More rhythm (Quantize, Swing, Chaos; in Repeating groups Copies part, Restore drift, Lock speeds), More voice (name, role, scale degree, turns), More pitch, Bass & pad and All sounds (Music), More levels and Echo & space (Mix), More view, More light and Pitch & cues (Visuals). Closed at first, then as you leave them, in this browser (`resonance.folds.v1`, never in the scene). Find a tool and Jump to open the fold a control is in, and that is not remembered.
+- test: studio.browser.mjs :: A fold stays as you leave it, also after a reload; one that Find a tool or Jump to opens is not remembered
+
 ### TAB-MAP · Jump to row and tab scope
 - where: desktop: top of Rhythm, Parts, Music, Mix and Visuals · phone: the same, one line that scrolls sideways
-- does: Says what the tab edits (Whole scene, or Individual voices / Repeating groups, "This shape" with several shape layers) and scrolls the tab to each of its sections; the Bass & pad link shows only while that section does (chords on, not Notes only).
+- does: Scrolls the tab to each of its sections (the Editing line says what the tab edits); the Bass & pad link shows only while that section does (chords on, not Notes only).
 - find: Jump to
 - test: studio.browser.mjs :: Jump to scrolls each section of the long tabs into view and says what each tab edits
 - test: studio.browser.mjs :: Jump to a section still loading scrolls to it once it has drawn
@@ -119,7 +124,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### ARRANGEMENT · Individual voices, Repeating groups, Conversation, Harmonograph and Pieces
 - where: desktop: scene rail shape palette · phone: Scene panel
-- does: Switches a scene between independent voices (eight views), repeated phrase groups (eight paths), a Conversation (the Iris tile), a Harmonograph (the Rosette tile) and Pieces (the Wheel tile); each arrangement keeps its own edits. Only the main layer can be a Conversation, a Harmonograph or a piece; a shape duplicated from one plays its voices. The first time a scene becomes a piece it takes the piece's key, tempo and chords (Undo restores the scene's own).
+- does: Switches a scene between independent voices (eight views), repeated phrase groups (eight paths), a Conversation (the Iris tile), a Harmonograph (the Rosette tile) and Pieces (the Wheel tile); each arrangement keeps its own edits, and the line under Individual voices and Repeating groups says what each is for and that switching sets the other aside. Only the main layer can be a Conversation, a Harmonograph or a piece; a shape duplicated from one plays its voices. The first time a scene becomes a piece it takes the piece's key, tempo and chords (Undo restores the scene's own).
 - controls: Individual voices | Repeating groups | Conversation | Harmonograph | Pieces | Choose Wheel
 - test: studio.browser.mjs :: palette opens the requested editor and preserves both arrangements across all shapes
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
@@ -321,8 +326,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Pieces: its controls change the music and the drawing, a MIDI file opens, and the keyboard draws live
 
 ### PRESET-MENU · Composition menu and built-in scenes
-- where: desktop: scene rail, Composition · phone: Scene panel
-- does: Opens one of the forty-six built-in scenes or a saved preset (★); Three Choirs opens first when nothing is stored. The newest are six under **Christmas**, last before your own ([notes](compositions/christmas.md)): Silent Night and Greensleeves (Pieces), Shchedryk (Pendulums), Veni Emmanuel (Orbits), In the Bleak Midwinter (Plate) and Star over Bethlehem (Orrery). Before them come three Pieces (Ground in G Minor, Broken Chords in C and Prelude in C), after Three Choirs, Cloister and Fountain (Repeating groups with Copies part: 60, 60 and 64 notes; a circle that opens, a square court, and high notes in the middle falling outward), Daybreak (Orrery with Unfold beginning with half: bass, piano and harp, then glass and celesta with a new chord each, up to seventeen voices, over 5 min 20 s), Evensong (Ringing: Plain Bob on eight bells, 112 rows in eight minutes, a chord a lead), Mediant (Farey: twenty-two voices on 23 to 2 turns, each fraction of the cycle sounded once), Corner to Corner (Billiards: ten balls at 2:3 on 10 down to 1 circuits) and Carom (Billiards: eight balls at 3:4 and 2:5 over a Drawbar Organ), Silk (Moiré: thirteen voices on 20 down to 8 turns over a Drawbar Organ, six of them turning ring gratings) and Rosette (Moiré with Spokes: one wave of twelve notes, Harp, Vibraphone and Celesta, on 26 down to 9 turns), Venus Rose (Orrery: Mercury, Venus and Earth at 33, 13 and 8 turns and nine voices that share their five-fold symmetry, over a bass that strikes at each conjunction, the pentagram of Venus), Resonant Chain (Orrery: the seven planets of TRAPPIST-1 at 24, 15, 9, 6, 4, 3 and 2 turns, and three voices that begin the chain again), Rose Window (Epicycles, 9 arms drawing a six-fold rose once a minute) and Mandala (Epicycles, 12 golden arms drawing an eight-fold mandala over five minutes), Sunflower (Seeds with Seed spirals, 12 voices on every Fibonacci number from 3 to 89 and four Lucas numbers), Singing Sand (Plate, 17 voices), Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
+- where: desktop: scene rail, Open a scene · phone: Scene panel
+- does: Opens one of the forty-six built-in scenes or one of your own (★, listed first under Your saved scenes); Three Choirs opens first when nothing is stored. The newest are six under **Christmas**, last in the list ([notes](compositions/christmas.md)): Silent Night and Greensleeves (Pieces), Shchedryk (Pendulums), Veni Emmanuel (Orbits), In the Bleak Midwinter (Plate) and Star over Bethlehem (Orrery). Before them come three Pieces (Ground in G Minor, Broken Chords in C and Prelude in C), after Three Choirs, Cloister and Fountain (Repeating groups with Copies part: 60, 60 and 64 notes; a circle that opens, a square court, and high notes in the middle falling outward), Daybreak (Orrery with Unfold beginning with half: bass, piano and harp, then glass and celesta with a new chord each, up to seventeen voices, over 5 min 20 s), Evensong (Ringing: Plain Bob on eight bells, 112 rows in eight minutes, a chord a lead), Mediant (Farey: twenty-two voices on 23 to 2 turns, each fraction of the cycle sounded once), Corner to Corner (Billiards: ten balls at 2:3 on 10 down to 1 circuits) and Carom (Billiards: eight balls at 3:4 and 2:5 over a Drawbar Organ), Silk (Moiré: thirteen voices on 20 down to 8 turns over a Drawbar Organ, six of them turning ring gratings) and Rosette (Moiré with Spokes: one wave of twelve notes, Harp, Vibraphone and Celesta, on 26 down to 9 turns), Venus Rose (Orrery: Mercury, Venus and Earth at 33, 13 and 8 turns and nine voices that share their five-fold symmetry, over a bass that strikes at each conjunction, the pentagram of Venus), Resonant Chain (Orrery: the seven planets of TRAPPIST-1 at 24, 15, 9, 6, 4, 3 and 2 turns, and three voices that begin the chain again), Rose Window (Epicycles, 9 arms drawing a six-fold rose once a minute) and Mandala (Epicycles, 12 golden arms drawing an eight-fold mandala over five minutes), Sunflower (Seeds with Seed spirals, 12 voices on every Fibonacci number from 3 to 89 and four Lucas numbers), Singing Sand (Plate, 17 voices), Pendulum Garden (a Harmonograph), Between the Words (a Conversation) and Many Voices, One Breath (Spokes, 48 voices).
 - find: Composition
 - controls: Preset
 - test: engine.test.mjs :: every preset converges at the specified beat
@@ -362,7 +367,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: a dial drag stays one undo step when a key is pressed during it
 
 ### SHORTCUTS · Keyboard shortcuts
-- where: desktop: Space, R, M, Z, F, Shift+D, [, ], Escape, / (listed under the editor)
+- where: desktop: Space, R, M, Z, F, Shift+D, [, ], Escape, / (listed in the Guide's first and last steps)
 - does: Play/pause, restart, mute, Zen, fullscreen, Randomize (Shift+D; D alone until 2026-12-22, so one stray key never replaces the scene), hide or show the scene rail ([) and the editor (]), exit, and focus Find a tool. Escape leaves one thing at a time: drawing or Zen, then whatever is open on top (a tip, Shuffle options, the recorder, the Library), then New scene (as Cancel), then the ⋯ tools; never while typing in a field.
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: studio.browser.mjs :: finder opens advanced controls and explains inactive options without changing a scene
@@ -559,8 +564,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - controls: Keep from this scene | Shuffle now | Close shuffle options | Fewest notes | Most notes | Reset options
 - test: shuffle.test.mjs :: every option and Keep toggle is stored on the scene and recalls exactly
 - test: studio.browser.mjs :: Shuffle options steer every shuffle, persist through reload, and a steered scene recalls exactly
-- test: mobile.browser.mjs :: phone: Shuffle options, Back, Forward and Add as layer work by touch from the tools, and fit the screen
-- test: studio.browser.mjs :: Find a tool reaches Shuffle options, scene Back and Add as layer
+- test: mobile.browser.mjs :: phone: Shuffle options, Back, Forward and Shuffled shape work by touch from the tools, and fit the screen
+- test: studio.browser.mjs :: Find a tool reaches Shuffle options, scene Back and Shuffled shape
 
 ### STORY · About this scene
 - where: the book button beside the scene's name; on desktop its one or two sentences are shown beside it, when the name leaves room (a discovery's number moves from the title to the tag to make some)
@@ -607,7 +612,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: a shared link opens its scene over the last one, and Share uses the share sheet
 
 ### OPEN-DISCOVERY · Open discovery #
-- where: desktop: top of Library and Shuffle options · phone: Scene panel → Library, ⋯ → Options
+- where: desktop: top of Library · phone: Scene panel → Library
 - does: Opens a discovery by number and version (newest by default), a random scene typed as Random 123456, or a pasted share link — the way to open a shared number inside the installed app.
 - find: Open discovery
 - controls: Open
@@ -635,12 +640,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: More like this keeps the mood, arrangement, key and size of the open scene
 - test: studio.browser.mjs :: More like this from Between the Words gives another Conversation that recalls from its link
 
-### SHUFFLE-LAYER · Add as layer
-- where: desktop and phone: Shuffle options
+### SHUFFLE-LAYER · Shuffled shape (was Add as layer)
+- where: desktop and phone: Layers → Add shape
 - does: Shuffles a lighter scene and stacks it as a quieter shape layer in the same key and chords; Undo removes it.
-- find: Add as layer
+- find: Shuffled shape
 - test: shuffle.test.mjs :: Add as layer stacks a lighter, quieter shape that plays in the main scene's harmony
-- test: studio.browser.mjs :: Add as layer stacks a quieter shuffled shape on the scene, plays, and Undo removes it
+- test: studio.browser.mjs :: Shuffled shape stacks a quieter shuffled shape on the scene, plays, and Undo removes it
 
 ### SCENE-HISTORY · Back and Forward between scenes
 - where: desktop: ← and → beside Shuffle · phone: ⋯ tools
@@ -652,9 +657,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Back and Forward return scenes as they were left, with their undo steps, and survive a reload
 
 ### DISCOVERY-RECALL · Discovery number recall
-- where: desktop: Library (scene rail) · phone: Scene panel → Library
+- where: Open discovery # at the top of Library (the one form since 2026-12-23)
 - does: Rebuilds any discovery from its number and Version (v8 default, v7, v6, v5, v4, v3, v2, v1), optionally with the open scene's stored shuffle options.
-- find: Discovery number | Discovery version | Recall discovery | Recall options
+- find: Discovery version | Recall options
 - test: studio.browser.mjs :: Shuffle builds a v8 discovery that survives reload, and Recall rebuilds v8, v7, v6, v5, v4, v3, v2 and v1 numbers
 - test: studio.browser.mjs :: finder opens the library at the discovery version
 - test: discovery-v4.test.mjs :: v4 numbers are pinned: a v4 number recalls the same scene forever
@@ -751,9 +756,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: shape handles, editable points, repetition and layer order survive undo and reload
 
 ### SAVE-PRESET · Save as preset and Reset preset
-- where: desktop: scene rail, bottom · phone: Scene panel
-- does: Saves a named copy into Composition; Reset preset discards unsaved changes.
+- where: desktop: scene rail, under Open a scene · phone: Scene panel, same place
+- does: Save this scene (called Save as preset until 2026-12-23) keeps a named copy, first in Open a scene; Reset preset discards unsaved changes.
 - find: Reset preset | Save as preset
+- controls: Save this scene
 - test: studio.browser.mjs :: Find a tool opens the saving tools in the scene rail without changing the scene
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
 - test: library.test.mjs :: custom duration and preset names are clamped to what a saved scene accepts
@@ -806,7 +812,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: engine.test.mjs :: custom counts reveal earlier reunions and respect phase and speed limits
 
 ### NOTE-TRIGGER · Note trigger
-- where: desktop: Rhythm and Visuals · phone: same panels
+- where: desktop and phone: Rhythm → Strike points (its one home since 2026-12-23; Visuals has a button that goes there)
 - does: Play point, Follow geometry, Custom points, Angular coincidence, Path intersections or View rhythm decide where notes sound.
 - find: Note trigger
 - test: studio.browser.mjs :: every individual view, five trigger choices, typed rhythms and instrument menus are reachable
@@ -823,7 +829,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter and the debug readout respond
 
 ### POINT-PRESETS · Points per turn and Rotate points
-- where: desktop and phone: Rhythm and Visuals, top of Strike points (every trigger)
+- where: desktop and phone: Rhythm, top of Strike points (every trigger)
 - does: One point, Two points · both sides, Three points or Four points evenly round each turn for every voice (bass included), and a Rotate points dial (0–359°) that turns them along every path, such as Long Arc's point to the left; shows the strikes a second and notes when that is livelier than the calm bar. Written as Custom points; One point at 0° is Play point. Edit points… opens the Custom points editor.
 - find: Points per turn | Rotate points
 - controls: Edit points
@@ -836,7 +842,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Long Arc: Two points · both sides and Rotate points put strikes on the left and survive a reload
 
 ### LAP-POINTS · Points per lap and Rotate points (Repeating groups)
-- where: desktop and phone: Rhythm → Strike points and Visuals → Strike points & pitch layout (Repeating groups)
+- where: desktop and phone: Rhythm → Strike points (Repeating groups)
 - does: One point, Two points · both sides, Three points or Four points evenly spaced in each note's lap, and Every corner on a polygon, star or drawn path of 5 to 24 corners; every note strikes at each point it passes, so on the Pendulum path Two points strikes at both ends of the swing. A Rotate points dial (0–359°) moves the points along the path. Points are whole divisions of the lap, so every note still returns once a lap; each point is drawn as its own gold line of diamonds where it sounds. Shows the strikes a second and notes when that is livelier than the calm bar, and whether the points sit on corners. Stored as optional `ensemble.gates` and `ensemble.gateRotate`; absent is the single strike point as before.
 - find: Points per lap | Rotate lap points
 - controls: Every corner
@@ -859,7 +865,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: view-rhythms.test.mjs :: under Follow geometry Orbits matches Ripples and Pendulums matches Strings unless a scene stores its own targets
 
 ### VIEW-RHYTHM · View rhythm (Bell, Bow, Gate tilt, Wavefront, Terraces, Breath, Knot, Slope, Voices per fraction, Method)
-- where: desktop and phone: Rhythm and Visuals, Note trigger = View rhythm (one dial per view; Figure ratio buttons on Lissajous, Slope on Billiards, Voices per fraction on Farey, Method and Ring together on Ringing)
+- where: desktop and phone: Rhythm, Note trigger = View rhythm (one dial per view; Figure ratio buttons on Lissajous, Slope on Billiards, Voices per fraction on Farey, Method and Ring together on Ringing)
 - does: Gives each view a rhythm from its own shape at Play point's density. Pendulums: a long-short bell lilt; Strings: a bow lilt that grows from the fastest to the slowest voice of each group (both two strikes a turn). Once a turn: Orbits' Gate tilt rolls a line-up evenly by speed, Ripples' Wavefront rolls it quickening outward, Cascade's Terraces land each voice group as one chord, group by group, Spokes' Breath plays every voice at one ring on the way in, and Lissajous' Knot (Figure ratio 2:1 to 5:4) walks each voice through a cell of long and short gaps. Billiards' Slope (2:3, 3:4, 3:5 or 4:5) strikes every cushion a ball meets, p against q and a corner once, over p + q − 1 turns. Farey's Voices per fraction (All, 1, 2 or 3; saved as `figure.share`) keeps the play point and chooses who plays: where several voices meet at a fraction of the cycle, only the slowest 1, 2 or 3 of them sound, and a voice that would be left with nothing keeps every turn. Ringing's Method (Off, Plain hunt or Plain Bob; saved as `figure.method`) is change ringing: voices with the same turns and start angle are a band, each turn is one row, every bell once and then a rest, and between rows neighbours swap, until the bells come round after 2n rows (Plain hunt) or 2n(n − 1) (Plain Bob, four bells or more); a voice alone at its speed keeps the play point. Ring together gives every melody voice the same turns and start, and Plain hunt if Method is Off. Bass voices keep the plain gate; Plate keeps the play point. Choosing View rhythm sets Gate tilt, Wavefront and Terraces to 45°, Breath to 90°, Figure ratio to 3:2, Slope to 2:3, Voices per fraction to 1 and Method to Plain hunt; scenes saved without those fields keep the play point on those views. Diamonds, cue rings and Spokes' rings sit where the figure strikes; Partial and Full alignment count to the first strike after a line-up, and the Full alignment of Knot, Slope and Method to the figure's return. Under Method, Partial counts the band's leads (the first bell leading again), not its rows.
 - find: Bell angle | Bow angle | Gate tilt | Wavefront | Terraces | Breath | Figure ratio | Slope | Voices per fraction | Method | Ring together
 - test: billiards.test.mjs :: Slope: every cushion once, p against q, as many strikes as turns, also with quantize, swing and Glide
@@ -941,10 +947,11 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: grid.test.mjs :: swing delays alternate strikes after the grid and keeps first starting angles
 
 ### CHAOS-HARMONY · Chaos and Harmony
-- where: desktop and phone: Rhythm
-- does: Chaos adds unexpected scale steps and velocity changes; Harmony favours stacked thirds and in-scale notes.
+- where: desktop and phone: Chaos in Rhythm, Harmony in Music → Melody (its one home since 2026-12-23), with chords on or off
+- does: Chaos adds unexpected scale steps and velocity changes; Harmony favours stacked thirds and in-scale notes. With a shape picked Harmony is that shape's own (gold dot, Reset melody to scene); otherwise it is the scene's, and shapes without their own follow it.
 - find: Chaos | Harmony
 - test: engine.test.mjs :: fully harmonic notes are repeatable and in scale
+- test: studio.browser.mjs :: Harmony has one home in Music: the scene's reaches the shapes that follow, a picked shape keeps its own, and it shows with chords off
 
 ## Rhythm (Repeating groups)
 
@@ -985,7 +992,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - does: Chooses which point of a drawn outline plays and moves the chord cue.
 - controls: Strike vertex
 - test: art.test.mjs :: a new strike vertex moves both the audible strike and the conductor across travel directions
-- test: studio.browser.mjs :: the shape editor exposes the same strike settings as Rhythm
+- test: studio.browser.mjs :: strike points have one home in Rhythm, and Visuals leads there
 
 ## Parts
 
@@ -1036,9 +1043,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 
 ### VOICE-EDIT · Add, duplicate, remove and reorder voices
-- where: desktop and phone: Parts (Individual voices): Add, Duplicate, Remove and Add bass voice in one row above the voice grid, so adding voices never moves them; Inward, Outward and Clear solos below it
+- where: desktop and phone: Parts (Individual voices): Add voice, Duplicate, Remove and Add bass voice in one row above the voice grid, so adding voices never moves them; Inward, Outward and Clear solos below it
 - does: Adds, duplicates or removes a voice and moves it inward or outward. Add puts a new melody voice after the others on a note none of them plays, within E2–C7 under every chord: the next one up from the highest where the chords allow, else the nearest unused note. It takes the next speed of the scene's run, so the voices still meet, and every other voice keeps its note. On a clean voice ladder the new notes form voice groups that never share a note; without a voice ladder or sweep order, past the twelve scale degrees, Add sets the new voice's pattern Pitch shift. With no unused note left, Add takes the note the fewest voices share (never the last one's), or on a voice ladder continues as raising Orbital voices does. Under a Melody shape the shape places the new note. Duplicate stays an exact copy of the selected voice.
-- find: Add | Duplicate | Remove | Inward | Outward
+- find: Add voice | Duplicate | Remove | Inward | Outward
 - test: add-voice.test.mjs :: Add gives each new voice a note no melody voice plays, the next one up, and keeps every other note
 - test: add-voice.test.mjs :: Add continues the speed run, so the voices still meet on whole turns
 - test: add-voice.test.mjs :: Resonant Chain: five Adds climb from its top note in steps, each on its own note
@@ -1048,11 +1055,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: many-voices.test.mjs :: Add and Duplicate reach 88 voices; the turns pattern can set them all
 - test: studio.browser.mjs :: view targets, custom markers and individual step edits survive group editing
 
-### GROUP-LAYERS · Group parts and auto spread
+### GROUP-LAYERS · Group parts, Add group and auto spread
 - where: desktop and phone: Parts (Repeating groups)
-- does: Chooses the group to edit; Auto spread restores the automatic stereo placement.
-- find: Group part | Auto spread
+- does: Add group, first, adds one and opens it (as Groups in Rhythm does), and Notes in the phrase goes to its counts in Rhythm. Chooses the group to edit; Auto spread restores the automatic stereo placement.
+- find: Add group | Group part | Auto spread
 - controls: Reset group
+- test: studio.browser.mjs :: Parts shows what a voice plays, changes it to a chosen note, and adds a group in Repeating groups
 - test: shared.test.mjs :: an unset group pan keeps the automatic spread, and a set pan places the group
 - test: studio.browser.mjs :: ducking shows its prerequisite, group pan shows its automatic spread and shapes share Music settings
 
@@ -1081,7 +1089,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: rendered instruments play from a cold bank (no strike-time renders, every other key)
 
 ### SOUND-AUDITION · Listen before choosing
-- where: desktop and phone: ▶ beside every instrument menu (Instrument, Second voice, Part instrument for voices, groups and Conversation parts, Shape instrument, and each row of Every sound in this scene)
+- where: desktop and phone: ▶ beside every instrument menu (Instrument, Second voice, Part instrument for voices, groups and Conversation parts, and each row of Every sound in this scene)
 - does: Opens the menu's sounds as a list, grouped by family with a few words on each (Felt Piano · warm, soft attack). Moving to a sound plays the chord playing now, rolled up from its bass, quietly and briefly; each preview stops the last. Arrow keys, Home, End, Page keys and typing a name move; Enter or a tap on the name chooses; Escape keeps the sound you had. On phones ▶ on a row plays it without choosing. Inherit plays what it inherits; your sounds play their own design. The menu beside ▶ still works on its own.
 - find: Listen to sounds
 - test: audition.test.mjs :: every built-in sound is in exactly one family, with a few words on how it sounds
@@ -1095,7 +1103,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SOUNDS-OVERVIEW · Every sound in this scene
 - where: desktop: Music, under Instrument and Second voice · phone: the Music sheet
-- does: Lists every part of the scene with its sound and the same menu and ▶: in Individual voices a row per voice group (Same sound for the whole group sets every voice in it; its voices fold out below, and All inherit clears them), in Repeating groups a row per group, in Conversation a row per part, in Harmonograph a row per pen, the bass pen and the bed (`harmonograph.parts`, each showing its real sound), then Sustained bass and Sustained pad (the Bass instrument and Pad instrument, when the chord bed plays) under Whole scene when there are several shapes. S beside a row plays that part alone in the running scene: the Solo of Parts and Layers, so shapes without a solo rest, and a muted shape sounds again. With several shapes each has a heading with its name, its sounds and any solo, mute or lock, front first as in Layers; the picked shape's is open and any other opens in place. A shape's list starts with its own Instrument (gold dot when it differs from the scene). Each row writes what the menu it mirrors writes, to its own shape only, so saved scenes are unchanged; a locked shape's menus are disabled, its S still works.
+- does: Lists every part of the scene with its sound and the same menu and ▶: in Individual voices a row per voice group (Same sound for the whole group sets every voice in it; its voices fold out below, and All inherit clears them), in Repeating groups a row per group, in Conversation a row per part, in Harmonograph a row per pen, the bass pen and the bed (`harmonograph.parts`, each showing its real sound). The held chord's own sounds are Bass instrument and Pad instrument, under Bass & pad. S beside a row plays that part alone in the running scene: the Solo of Parts and Layers, so shapes without a solo rest, and a muted shape sounds again. With several shapes each has a heading with its name, its sounds and any solo, mute or lock, front first as in Layers; the picked shape's is open and any other opens in place. A shape's list starts with its own Instrument (gold dot when it differs from the scene). Each row writes what the menu it mirrors writes, to its own shape only, so saved scenes are unchanged; a locked shape's menus are disabled, its S still works.
 - find: Sounds overview | Same sound for the whole group
 - test: studio.browser.mjs :: Every sound in this scene: a row per group, part, pen and shape; one menu re-voices a whole voice group
 - test: studio.browser.mjs :: Every sound in this scene follows the picked shape, changes and solos only that shape, and survives Undo, reload, a backup and a link
@@ -1115,7 +1123,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### USER-SOUNDS · Your sounds in every instrument menu
 - where: desktop and phone: Music → Sound designer (Your sounds and the buttons under the keyboard); every instrument menu (the Your sounds group)
-- does: Saves, updates, duplicates, renames and deletes your sounds in this browser (up to 64). Each one is in every instrument menu: Instrument, Second voice, Part instrument (voices, groups and Conversation parts) and Shape instrument. A scene keeps a copy of every sound it plays, so it plays the same after the sound is deleted, after Update (other scenes keep their copy) and in another browser; the menu then marks it "this scene only". Keep sound and share links carry a user sound as its base instrument. The sustained Bass instrument (the chord bed) keeps its own organ-style patches; for a held bass voice, choose Drawbar Organ, Low Strings or Breath Sub. Use as instrument makes the picked sound the Instrument of the layer its button names ("· Halo" with that shape picked, where it becomes the shape's own; "· whole scene" otherwise in a scene of several shapes) and asks where it plays: All parts (every part set to Inherit, one Undo step; Drum voices and Ticks keep their own) or Only parts set to Inherit (disabled, with "No part is set to Inherit.", when none is).
+- does: Saves, updates, duplicates, renames and deletes your sounds in this browser (up to 64). Each one is in every instrument menu: Instrument, Second voice, and Part instrument (voices, groups and Conversation parts). A scene keeps a copy of every sound it plays, so it plays the same after the sound is deleted, after Update (other scenes keep their copy) and in another browser; the menu then marks it "this scene only". Keep sound and share links carry a user sound as its base instrument. The sustained Bass instrument (the chord bed) keeps its own organ-style patches; for a held bass voice, choose Drawbar Organ, Low Strings or Breath Sub. Use as instrument makes the picked sound the Instrument of the layer its button names ("· Halo" with that shape picked, where it becomes the shape's own; "· whole scene" otherwise in a scene of several shapes) and asks where it plays: All parts (every part set to Inherit, one Undo step; Drum voices and Ticks keep their own) or Only parts set to Inherit (disabled, with "No part is set to Inherit.", when none is).
 - find: Your sounds | Save as new sound | Update sound | Duplicate sound | Rename sound | Delete sound | Use as instrument
 - test: inherit.test.mjs :: Use as instrument: All parts makes every part play it, in every arrangement, as one patch
 - test: inherit.test.mjs :: Use as instrument: Only parts set to Inherit changes Instrument alone
@@ -1139,6 +1147,21 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - find: Key | Base octave | Scale
 - test: clicks.test.mjs :: a key change silences the sympathetic strings, retunes them while silent, then restores them
 - test: layout.test.mjs :: shaped pitches stay in the scale, the pentatonic subset or the chord
+
+### KEY-PANEL · Key and pitch, under the stage
+- where: desktop and phone: the key in the row under the stage ("D Minor ▾", Tonality). A phone held sideways has no such row, so Find a tool opens Transpose in Music there.
+- does: Opens a small panel with the Key and Transpose as steps down or up of an octave, a whole tone or a half tone, the present shift in words, and Back to as written. The steps add up, within two octaves either way. It writes the same settings as Key and Transpose in Music, for the whole scene, whatever shape is picked.
+- find: Key and pitch
+- test: transpose.test.mjs :: Key and pitch: every sum of its steps in range is valid, named in words, and survives a backup and a link
+- test: studio.browser.mjs :: Key and pitch, under the stage, moves the key and the whole scene in steps, and stops at two octaves
+- test: mobile.browser.mjs :: phone: Key and pitch opens from the key under the stage and fits the screen
+
+### VOICE-NOTE · The note a voice plays
+- where: desktop and phone: Parts (Individual voices), Plays, beside the voice's Solo and Mute
+- does: Names the note the picked voice plays as the scene starts (A4), with chords, Transpose and Octave range in it, and changes that voice alone to another. It writes Scale degree index, a Bass voice's Bass interval, or the Pitch shift of its steps for a note the scale degree cannot reach (one step if it has none); a Drum shows its tuning in Hz. While a Melody shape sets every note it is shown but off, and says so.
+- find: Voice note
+- test: voice-note.test.mjs :: Plays names what is heard, and each choice changes that voice alone to the note it names
+- test: studio.browser.mjs :: Parts shows what a voice plays, changes it to a chosen note, and adds a group in Repeating groups
 
 ### TRANSPOSE · Transpose the whole scene
 - where: desktop and phone: Music (Key & scale)
@@ -1218,7 +1241,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: every individual view, five trigger choices, typed rhythms and instrument menus are reachable
 
 ### PAD · Pad instrument
-- where: desktop and phone: Music → Bass & pad, under Bass instrument; Every sound in this scene (Sustained pad)
+- where: desktop and phone: Music → Bass & pad, under Bass instrument
 - does: The sound of the held chord (`padSound`): Pure tones (absent, the original oscillators), String section, Soft choir, Reed organ or Glass harmonica. Each is a seamless rendered loop of about 11 s, as loud as the pure tones (A-weighted), prepared in idle time; a chord whose loops are not ready starts on the pure tones and crossfades within the chord. A note held into the next chord carries on in phase. ▶ plays each choice. Keep sound carries it.
 - find: Pad instrument
 - test: sound-quality.test.mjs :: the chord beds loop without a seam, in tune, and move slowly at the level they report
@@ -1237,7 +1260,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Chord swell, Swell fade and Tuning are chosen in Music, undone and kept through reload
 
 ### ECHO · Echo time and wet filter
-- where: desktop and phone: Music
+- where: desktop and phone: Mix → Echo & space, beside Delay (in Music until 2026-12-23)
 - does: Sets the echo delay and how dark the effects return is.
 - find: Echo time | Wet filter
 - test: clicks.test.mjs :: an echo time change ducks the delay output and jumps rather than glides
@@ -1297,7 +1320,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: desktop tool inventory keeps the core editors and advanced settings reachable
 
 ### SPACE-DEPTH · Chorus, Reflections and Shimmer
-- where: desktop and phone: Mix, Space & depth
+- where: desktop and phone: Mix → Echo & space, under Space & depth
 - does: Opt-in depth for every scene, each 0–100% and off by default (absent or 0 builds nothing and sounds exactly as before). Chorus: three slow, detuned doublings of the notes (9–25 ms, panned apart) for width, with Chorus rate (0.05–1 Hz). Reflections: eight decaying early reflections 7–67 ms after each note, alternately left and right and slightly darkened, with Room size (50–150%) spacing them. Shimmer: quiet partials an octave and a twelfth above each strike (its own 2nd and 3rd harmonics), with a slow attack, into the reverb alone; Night halves it. All three return through Effects; live edits glide, and a new Room size dips the taps and jumps while silent.
 - find: Chorus | Chorus rate | Reflections | Room size | Shimmer
 - test: depth.test.mjs :: chorus, reflections and shimmer absent or at 0 build no nodes and leave the original graph
@@ -1608,7 +1631,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: ensemble.test.mjs :: new patterns start with a straight strike line, older saved patterns keep the curve
 
 ### CAMERA · 2D and 3D camera
-- where: desktop: Visuals → Camera & depth and a drag on the stage · phone: Visuals → Camera & depth and a one-finger drag
+- where: desktop: Visuals → More view and a drag on the stage · phone: Visuals → More view and a one-finger drag
 - does: Shows group paths head on or as a 3D scene. In 3D, Camera tilt and Camera turn read and write the same camera as a drag on the stage; Zoom, 3D depth and Reset camera. In 2D a note says to switch to 3D. No new score fields: scenes without a camera stay 2D.
 - find: 2D | 3D | Camera tilt | Camera turn | Zoom | 3D depth | Reset camera
 - test: studio.browser.mjs :: Camera tilt and Camera turn move the same camera as a drag on the stage; 2D and older scenes keep theirs
@@ -1625,9 +1648,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### LAYERS-PANEL · Layers (shape layers and their groups)
 - where: desktop: scene rail, under Composition, above the shape palette · phone: Scene panel, same place
-- does: The one list of the scene's shape layers, front first, like layers in an image editor: a live thumbnail, the name ("Halo · Pendulum path · 12 notes"; double-click or F2 renames) and an eye (shows or hides the drawing only; a hidden layer still plays), a speaker (mutes or unmutes its strikes; the row stays bright), Solo (any solo silences the layers without one; bass and pad carry on; a solo unmutes a muted layer) and a lock (Rhythm, Parts, Visuals, the shape properties, the shape palette and the stage refuse edits to it with a note; the eye, the speaker, Solo, group S and M, order and name still work, and Feel and scene-wide edits (Music, Mix, the look in Visuals) still reach what it does not keep as its own). A hidden row is dimmed. Until 2026-12-22 the eye hid and muted at once; an older scene's eye-off layer opens hidden and muted. Selecting a row makes Rhythm, Parts, Music, Mix, Visuals and the shape properties edit that layer (in Music and Mix its own sound and mix, SHAPE-OWN; from Feel the editor opens Rhythm), and the Editing line at the top of the editor names it ("Halo · locked", EDIT-SCOPE). Drag a thumbnail, or focus it and press the up and down arrows, to change the drawing order. The arrow opens the layer's voice groups (Bass, Low, Arpeggio, Middle, High), pattern groups, Conversation parts (Voice, Canons, Ticks, Root, Bed, Bowl) or Harmonograph pens as indented rows: selecting one opens it in Parts, and S and M solo or mute it. The header holds Edit shapes (SHAPE-LAYERS). Add shape, under the header, opens in place: Draw path (SHAPE-DRAW), Shuffled shape (a shuffled layer in this scene's key, as Add as layer does) and a tile per view and path; a tile adds a copy of the selected layer drawn as that shape, just in front of it, selects it and opens its properties. Under the rows, the selected layer's tools: Duplicate shape copies it just in front of it and selects the copy; Delete shape removes it (not the main layer, not while locked); Send back and Bring forward move it one row. With one layer the list is a single line ("1 layer") plus the groups, and only Duplicate shape is on; a line under the tools says why (also when the selected shape is already in front or at the back), the off buttons say it on hover, and Find a tool says what each needs. Every change is one Undo step. Solo and lock are stored with the layer only while on (`solo`, `lock`); scenes without them play exactly as before. Expanded rows and the open Add shape are not saved.
+- does: The one list of the scene's shape layers, front first, like layers in an image editor: a live thumbnail, the name ("Halo · Pendulum path · 12 notes"; double-click or F2 renames) and an eye (shows or hides the drawing only; a hidden layer still plays), a speaker (mutes or unmutes its strikes; the row stays bright), Solo (any solo silences the layers without one; bass and pad carry on; a solo unmutes a muted layer) and a lock (Rhythm, Parts, Visuals, the shape properties, the shape palette and the stage refuse edits to it with a note; the eye, the speaker, Solo, group S and M, order and name still work, and Feel and scene-wide edits (Music, Mix, the look in Visuals) still reach what it does not keep as its own). A hidden row is dimmed. Until 2026-12-22 the eye hid and muted at once; an older scene's eye-off layer opens hidden and muted. Selecting a row makes Rhythm, Parts, Music, Mix, Visuals and the shape properties edit that layer (in Music and Mix its own sound and mix, SHAPE-OWN; from Feel the editor opens Rhythm), and the Editing line at the top of the editor names it ("Halo · locked", EDIT-SCOPE). Drag a thumbnail, or focus it and press the up and down arrows, to change the drawing order. The arrow opens the layer's voice groups (Bass, Low, Arpeggio, Middle, High), pattern groups, Conversation parts (Voice, Canons, Ticks, Root, Bed, Bowl) or Harmonograph pens as indented rows: selecting one opens it in Parts, and S and M solo or mute it. The header holds Edit shapes (SHAPE-LAYERS). Add shape, under the header, opens in place: Draw path (SHAPE-DRAW), Shuffled shape (a shuffled layer in this scene's key) and a tile per view and path; a tile adds a copy of the selected layer drawn as that shape, just in front of it, selects it and opens its properties. Under the rows, the selected layer's tools: Duplicate shape copies it just in front of it and selects the copy; Delete shape removes it (not the main layer, not while locked); Send back and Bring forward move it one row. With one layer its row has no Solo and no order, and only Duplicate shape is on; a line under the tools says why (also when the selected shape is already in front or at the back), the off buttons say it on hover, and Find a tool says what each needs. Every change is one Undo step. Solo and lock are stored with the layer only while on (`solo`, `lock`); scenes without them play exactly as before. Expanded rows and the open Add shape are not saved.
 - find: Layers panel | Layer visibility | Mute layer | Solo layer | Lock layer | Layer order | Layer groups | Edit shapes | Add shape | Duplicate shape | Delete shape | Send back | Bring forward
-- controls: Shuffled shape
 - test: studio.browser.mjs :: Layers: 14184 shows two rows, picks the pendulum, hides, mutes, solos, reorders and locks it, and Undo restores each step
 - test: studio.browser.mjs :: Layers: voice and pattern groups open as rows that select, solo and mute a group, and a one-layer scene shows Add shape
 - test: studio.browser.mjs :: Edit shapes: 14184 picks Halo in Layers and edits only its properties on the right; Add shape, Draw path, order, Hide, Mute and Undo work from the left
@@ -1639,7 +1661,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SHAPE-LAYERS · Shape layers
 - where: desktop: Edit shapes in the Layers header (scene rail) turns on the stage handles and shows the selected layer's properties in the editor, titled "Shape · Halo" · phone: Scene panel → Layers → Edit shapes opens the editor sheet with them; "← Layers" (Back to Layers) returns to the list with editing still on; a Done editing chip on the stage ends it, and closing the panel ends it too, so a drag on the stage never moves a shape out of sight
-- does: Each shape layer is an independent musical layer (up to twelve) to move, resize, rotate, name, hide or mute; Fit to stage resets it. The properties hold only the selected layer: Layer name, Hide shape, Mute shape, Fit to stage, Transform (Width %, Height %, Angle °, and the frame's handles on the stage), path points, Visual repeats and Layer sound. Picking, adding, ordering and deleting layers happen in Layers (LAYERS-PANEL). Rhythm, Parts, Music, Mix and Visuals edit the same selected layer; the Editing line at the top of the editor names it, and the name there opens the properties. Find a tool opens the scene rail too when it opens a shape property, so the list is beside them.
+- does: Each shape layer is an independent musical layer (up to twelve) to move, resize, rotate and name; Fit to stage resets it. The properties hold only the selected layer: Layer name, Fit to stage, Transform (Width %, Height %, Angle °, and the frame's handles on the stage), path points, Visual repeats and Layer sound. Picking, adding, ordering and deleting layers happen in Layers (LAYERS-PANEL). Rhythm, Parts, Music, Mix and Visuals edit the same selected layer; the Editing line at the top of the editor names it, and the name there opens the properties. Find a tool opens the scene rail too when it opens a shape property, so the list is beside them.
 - find: Fit to stage | Layer name | Width % | Height % | Angle °
 - controls: Rate × | Back to Layers | Done editing
 - test: studio.browser.mjs :: shape handles, editable points, repetition and layer order survive undo and reload
@@ -1664,15 +1686,15 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: art.test.mjs :: radial repeats are evenly distributed around the layer center
 - test: studio.browser.mjs :: draw a new gate and path from a voice scene, then make a ring of visual repeats
 
-### SHAPE-SOUND · Shape instrument, transpose and level
+### SHAPE-SOUND · Semitones and rate of a shape
 - where: desktop and phone: shape properties (Edit shapes)
-- does: Gives a shape layer its own instrument, semitone offset and level. Shape instrument is the same setting as Instrument in Music with the shape picked: set here, it becomes the shape's own (SHAPE-OWN); Semitones is Shape octave's offset and Level % is Shape level.
-- find: Shape instrument | Semitones | Level %
+- does: Moves a shape layer by semitones (Shape octave's offset, one at a time) and, for shapes after the main one, sets its Rate ×. Its instrument is Instrument in Music with the shape picked, and its level is Shape level in Mix (SHAPE-OWN).
+- find: Semitones
 - test: art.test.mjs :: bass offsets, chromatic chords, pad, arpeggio and shared bass follow the edited pitches
 
 ### SHAPE-OWN · A shape's own sound, mix and look
 - where: desktop and phone: pick a shape in Layers, then Music, Mix or Visuals (the editor sheet on phones)
-- does: With a shape picked, Music and Mix show that shape's settings, each the scene's unless the shape keeps its own. Music: Instrument, Second voice, Shape octave (its transpose in whole octaves), Melodic motion and Melody shape (voices), Attack, Release and Blend; a gold dot marks a setting the shape keeps, a hollow one a value an older scene's shape still has that the next scene-wide edit replaces. Changing one makes it the shape's own (Harmony in Rhythm and Shape instrument too). Key, scale, chords, bass, echo and the rest stay the whole scene's, headed "· whole scene", so every shape stays in tune. Reset sound to scene (Instrument, Second voice, Shape octave) and Reset melody to scene (Melodic motion, Melody shape, Attack, Release, Blend and Harmony) follow the scene again. Mix opens with the shape's own mix: Shape level (its fader, Level %), Shape pan (added to each voice's pan) and Effects send (how much of it reaches the reverb and echo: 100% as the scene, 0% dry with no chorus or reflections either, 200% twice the reverb and echo; Shimmer stays the scene's); Reset mix to scene centres the pan and sends as the scene. With the main layer picked (Whole scene), Music edits reach every shape except what a shape keeps. Stored on the layer only while set (`own`, `pan`, `send`): a scene without them sounds exactly as before. Before 2026-12-23 Music always edited the main layer and every shape copied it except the instrument (REGRESSION.md); an older shape whose instrument differs keeps it as its own. Every change is one Undo step; all of it survives reload, backups, share links and Duplicate shape. A locked shape refuses its own settings with a note. With a pattern shape picked, Find a tool sends Melodic motion and Melody shape to Whole scene. Shape instrument on the main layer is the scene's Instrument and reaches the shapes that follow it. Visuals works the same way for the look: Palette, Trail, Bloom, Links, Chains, Pitch layout, Copies share rings and Cue lead follow the scene until the shape has its own, Reset look to scene gives them back, and a shape that already looked different keeps its look. Its view and view options, path, camera and strike points are always the shape's own; Star field, Bass currents and Pass time are the whole scene's ("Background · whole scene"), and Detail is the device's.
+- does: With a shape picked, Music and Mix show that shape's settings, each the scene's unless the shape keeps its own. Music: Instrument, Second voice, Shape octave (its transpose in whole octaves), Melodic motion, Melody shape and Harmony (voices), Attack, Release and Blend; a gold dot marks a setting the shape keeps, a hollow one a value an older scene's shape still has that the next scene-wide edit replaces. Changing one makes it the shape's own. Key, scale, chords, bass, echo and the rest stay the whole scene's, headed "· whole scene", so every shape stays in tune. Reset sound to scene (Instrument, Second voice, Shape octave) and Reset melody to scene (Melodic motion, Melody shape, Attack, Release, Blend and Harmony) follow the scene again. Mix opens with the shape's own mix: Shape level (its fader; the main layer's own is among the Balance dials), Shape pan (added to each voice's pan) and Effects send (how much of it reaches the reverb and echo: 100% as the scene, 0% dry with no chorus or reflections either, 200% twice the reverb and echo; Shimmer stays the scene's); Reset mix to scene centres the pan and sends as the scene. With the main layer picked (Whole scene), Music edits reach every shape except what a shape keeps. Stored on the layer only while set (`own`, `pan`, `send`): a scene without them sounds exactly as before. Before 2026-12-23 Music always edited the main layer and every shape copied it except the instrument (REGRESSION.md); an older shape whose instrument differs keeps it as its own. Every change is one Undo step; all of it survives reload, backups, share links and Duplicate shape. A locked shape refuses its own settings with a note. With a pattern shape picked, Find a tool sends Melodic motion, Melody shape and Harmony to Whole scene. Visuals works the same way for the look: Palette, Trail, Bloom, Links, Chains, Pitch layout, Copies share rings and Cue lead follow the scene until the shape has its own, Reset look to scene gives them back, and a shape that already looked different keeps its look. Its view and view options, path, camera and strike points are always the shape's own; Star field, Bass currents and Pass time are the whole scene's ("Background · whole scene"), and Detail is the device's.
 - find: Shape octave | Reset sound to scene | Reset melody to scene | Shape level | Shape pan | Effects send | Reset mix to scene | Reset look to scene
 - test: shape-own.test.mjs :: a shape follows the scene until it keeps its own setting, and Reset follows the scene again
 - test: shape-own.test.mjs :: older scenes: a different instrument stays the shape’s own, other differences follow the next scene edit
@@ -1683,12 +1705,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: shape-own.test.mjs :: a shape’s pan moves its voices and its effects send splits its notes between dry and wet
 - test: studio.browser.mjs :: Shape sound and mix: Halo keeps its own Music and Mix settings, marked and named, through reload, Undo, a backup and a share link, and Reset follows the scene again
 - test: studio.browser.mjs :: Every sound in this scene: a row per group, part, pen and shape; one menu re-voices a whole voice group
-- test: studio.browser.mjs :: Shape sound and mix: Harmony set in Rhythm on a voices shape is its own, marked there, and Reset melody to scene follows the scene again
+- test: studio.browser.mjs :: Harmony has one home in Music: the scene's reaches the shapes that follow, a picked shape keeps its own, and it shows with chords off
 - test: mobile.browser.mjs :: phone: a picked shape shows its own Music, Mix and Visuals in the sheet, the Editing line names it above the scroll, and Whole scene goes back
 
 ### EDIT-SCOPE · Editing line and Whole scene
 - where: desktop: the top of the editor panel, above every tab · phone: in the sheet's top bar, after the tab's name; it stays in sight while the tab scrolls. With a shape picked it leaves out the scene's name, which is above the stage
-- does: Says what the open tab edits: the scene's name, then the shape picked in Layers (in a scene of several shapes; "· locked" when locked), or "whole scene" (Feel, and Music and Mix with the main layer), then the voice, voice group, group, Conversation part or pen open in Parts. The shape's name opens its properties (Edit shapes). Whole scene, shown while a shape is picked, picks the main layer again. Long names end in … and show whole on hover; the scene's name gives way first. Replaces the "Editing · Halo ↗" button of 2026-12-22, which showed only in scenes with shapes.
+- does: Says what the open tab edits: the scene's name, then the shape picked in Layers (in a scene of several shapes; "· locked" when locked), or "whole scene" (Feel, and Music and Mix with the main layer), its arrangement, such as Repeating groups, in Rhythm and Visuals, then the voice, voice group, group, Conversation part or pen open in Parts. The shape's name opens its properties (Edit shapes). Whole scene, shown while a shape is picked, picks the main layer again. Long names end in … and show whole on hover; the scene's name gives way first. Replaces the "Editing · Halo ↗" button of 2026-12-22, which showed only in scenes with shapes.
 - find: Editing | Whole scene
 - test: studio.browser.mjs :: Shape sound and mix: Halo keeps its own Music and Mix settings, marked and named, through reload, Undo, a backup and a share link, and Reset follows the scene again
 - test: studio.browser.mjs :: Layers: 14184 shows two rows, picks the pendulum, hides, mutes, solos, reorders and locks it, and Undo restores each step
@@ -1696,9 +1718,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: the Layers list in the Scene panel picks a layer and fits touch targets
 
 ### SHAPE-HIDE-MUTE · Hide and mute a shape
-- where: desktop and phone: shape properties (Edit shapes), under Layer name; in Layers the eye does Hide shape and the speaker Mute shape
+- where: desktop and phone: Layers, the eye and the speaker in each shape's row, also in a scene of one shape (their one home since 2026-12-23)
 - does: Hides a drawing while its music plays, or silences new strikes while it moves.
-- controls: Hide shape | Show shape | Mute shape | Unmute shape
 - test: studio.browser.mjs :: Previous and Next, fullscreen, Clean output, Hide and Mute shape, Scatter and the debug readout respond
 
 ## Night mode
@@ -1759,7 +1780,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - where: phone: ⋯ in the header · desktop from 981 to 1359 px: ⋯ at the end of the header, a popover with New scene, Randomize, Clean output, Record, Night mode, Zen and Fullscreen (a press outside or Escape closes it)
 - does: Holds Guide, Back, Shuffle, Options, Randomize, Forward, Clean output, Record, Night mode, Zen and Fullscreen.
 - controls: More tools
-- test: mobile.browser.mjs :: phone: Shuffle options, Back, Forward and Add as layer work by touch from the tools, and fit the screen
+- test: mobile.browser.mjs :: phone: Shuffle options, Back, Forward and Shuffled shape work by touch from the tools, and fit the screen
 - test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
 - test: studio.browser.mjs :: the header stays one line at 1000, 1150, 1280, 1360 and 1440 px; Find a tool keeps its width and the extra tools move behind ⋯
 

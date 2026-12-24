@@ -3,6 +3,7 @@ import {effectiveSpeed,timeLabel,type Score} from '../engine/score.ts'
 import {Hint} from './Hint.tsx'
 import {Dial} from './Dial.tsx'
 import {RunOptions,chordClock,spanChoice} from './Progression.tsx'
+import {Fold} from './Fold.tsx'
 
 export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(patch:Partial<Score>)=>void}){
   const p=s.ensemble
@@ -63,22 +64,24 @@ export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(pat
         }}/>
       <p>Enter degrees 1–28, separated by spaces. The phrase repeats to fill Notes.</p>
     </label>}
-    <label>Copies part<Hint name="Copies part"/><select aria-label="Copies part" value={parting?.lead??'Off'} onChange={e=>part(e.target.value)}>
-      <option value="Off">Off · one after another round the lap</option>
-      {partingLeads.map(v=><option key={v} value={v}>{v==='Evenly'?'Evenly · every note alike':v}</option>)}</select></label>
-    {parting&&<><div className="pair">{own('by','Laps apart',12,1)}{own('laps','Laps to reunion',120,2)}</div>
-      <p>{p.copies>1?'Copies start as one, part, and are one again every '+timeLabel(p.lap*parting.laps/effectiveSpeed(s))+'.':'Raise Copies to 2 or more to hear them part.'}</p></>}
     <div className="dials">
       <Dial label="Spacing" min={parting?0:10} max={100} unit="%" value={p.spacing??100} set={spacing=>patch({spacing})}/>
       {drifting('noteDrift','Note drift')}
       {drifting('drift','Group drift')}
     </div>
+    <Fold name="More rhythm" holds="Copies part, Restore drift, Lock speeds">
+    <label>Copies part<Hint name="Copies part"/><select aria-label="Copies part" value={parting?.lead??'Off'} onChange={e=>part(e.target.value)}>
+      <option value="Off">Off · one after another round the lap</option>
+      {partingLeads.map(v=><option key={v} value={v}>{v==='Evenly'?'Evenly · every note alike':v}</option>)}</select></label>
+    {parting&&<><div className="pair">{own('by','Laps apart',12,1)}{own('laps','Laps to reunion',120,2)}</div>
+      <p>{p.copies>1?'Copies start as one, part, and are one again every '+timeLabel(p.lap*parting.laps/effectiveSpeed(s))+'.':'Raise Copies to 2 or more to hear them part.'}</p></>}
     <div className="pair">
       <button onClick={()=>patch({...(p.unlocked??{noteDrift:ensembleDefaults.noteDrift,drift:ensembleDefaults.drift}),unlocked:undefined})}>Restore drift</button>
       <button disabled={!p.noteDrift&&!p.drift} onClick={()=>patch({unlocked:{noteDrift:p.noteDrift??0,drift:p.drift},noteDrift:0,drift:0})}>Lock speeds</button>
     </div>
     <p>{p.notes>1?'Note drift fans out each phrase. ':'Add notes for note drift. '}{p.groups>1?'Group drift shifts whole groups.':'Add groups for group drift.'}</p>
     <p>About {(p.lap/effectiveSpeed(s)/total*(parting?p.copies:1)*(p.spacing??100)/100).toFixed(2)} s between notes within a copy before drift.</p>
+    </Fold>
     {effectiveSpeed(s)<1/(s.slowdown??1)&&<p role="alert">Dense pattern · running at {effectiveSpeed(s).toFixed(2)}× to keep audio and motion together. Increase Lap seconds or reduce the note count to reach the selected speed.</p>}
     </>}
     {tab==='Visuals'&&<>

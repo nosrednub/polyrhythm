@@ -31,13 +31,13 @@ export type FeelMood=typeof feelMoodNames[number]
 export type FeelChange=Partial<Feel>&{mood?:FeelMood}
 
 // Plain words for the UI. Captions say what moves, not how.
-export const feelInfo:Record<FeelDial,{label:string;low:string;high:string;caption:string}>={
-  pace:{label:'Pace',low:'Slower',high:'Faster',caption:'How fast everything moves. Every voice keeps its exact meetings.'},
-  density:{label:'Density',low:'Sparse',high:'Full',caption:'How many parts play. The highest, fastest parts rest first; the bass stays. Conversation: canons. Harmonograph: pens.'},
-  depth:{label:'Depth',low:'Light',high:'Deep',caption:'Body underneath: Resonance bloom, bass and pad. Deepest settings drop the bass an octave.'},
-  space:{label:'Space',low:'Close',high:'Vast',caption:'Room size and echoes.'},
-  warmth:{label:'Warmth',low:'Clear',high:'Warm',caption:'Softer note starts, longer tails and darker echoes.'},
-  drift:{label:'Drift',low:'Exact',high:'Loose',caption:'Voices: notes loosen slightly in time. Patterns: phrases spread apart. Gentle only; pitches never change. Not in a Conversation or a Harmonograph, where timing is exact.'},
+export const feelInfo:Record<FeelDial,{label:string;low:string;high:string}>={
+  pace:{label:'Pace',low:'Slower',high:'Faster'},
+  density:{label:'Density',low:'Sparse',high:'Full'},
+  depth:{label:'Depth',low:'Light',high:'Deep'},
+  space:{label:'Space',low:'Close',high:'Vast'},
+  warmth:{label:'Warmth',low:'Clear',high:'Warm'},
+  drift:{label:'Drift',low:'Exact',high:'Loose'},
 }
 
 // Fallbacks mirror audio.ts, so an unset field reads as what is heard.

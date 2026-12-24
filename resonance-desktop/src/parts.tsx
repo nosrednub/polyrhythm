@@ -25,6 +25,8 @@ export const loadSharing=once(()=>import('./components/OpenDiscovery.tsx'))
 export const SharePanel=part(loadSharing,m=>m.SharePanel,()=>null)
 // Zen's glows and pill. Exit Zen shows at once, whatever is still loading.
 export const ZenBar=part(once(()=>import('./components/ZenBar.tsx')),m=>m.ZenBar,p=><div className="zenBar awake"><div className="zenPill"><button className="exit" onClick={p.exit}>Exit Zen</button></div></div>)
+// Key and pitch, from the key readout under the stage.
+export const KeyPanel=part(once(()=>import('./components/KeyPanel.tsx')),m=>m.KeyPanel,p=><Pending className="panel keyPanel" label="Key and pitch" dialog="Key and pitch" close={p.close} outside/>)
 // The scene's story: the line beside its name, and the panel.
 const story=once(()=>import('./components/Story.tsx'))
 export const StoryLine=part(story,m=>m.StoryLine,()=>null)
@@ -67,6 +69,9 @@ export const Markers=part(points,m=>m.Markers),GeometryTargets=part(points,m=>m.
 // Points per turn and per lap, View rhythm's dial and what each Note trigger does (Strike points).
 const strikes=once(()=>import('./components/Markers.tsx'))
 export const PointPresets=part(strikes,m=>m.PointPresets),LapPoints=part(strikes,m=>m.LapPoints),ViewFigure=part(strikes,m=>m.ViewFigure),TriggerText=part(strikes,m=>m.TriggerText)
+// Turns pattern (Rhythm) and Step pattern (Parts), each in its own fold.
+export const RhythmEditor=part(once(()=>import('./components/RhythmEditor.tsx')),m=>m.RhythmEditor)
+export const Pattern=part(once(()=>import('./components/Pattern.tsx')),m=>m.Pattern)
 // Repeating groups' own parts (Parts).
 export const GroupLayers=part(once(()=>import('./components/GroupLayers.tsx')),m=>m.GroupLayers)
 // Unfold and its length (Rhythm, Over time).

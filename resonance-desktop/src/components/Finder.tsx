@@ -1,11 +1,13 @@
 // Find a tool (header search, /): the field, its ranked results and what a result opens. The index
 // it searches is ToolFinder.tsx.
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {flushSync} from 'react-dom'
 import type {Score} from '../engine/score.ts'
 import {artLayers} from '../engine/art.ts'
 import {settled,useModule} from '../lazy.ts'
 import {loadFinder} from '../parts.tsx'
 import type {Entry} from './ToolFinder.tsx'
+import {unfold} from './Fold.tsx'
 
 export function ToolFinder({score,master,editTab,inform,showScene,showTools,showStage,wanted}:{score:Score;master:Score;editTab:(tab:string)=>void
   inform:(message:string,place?:'scene'|'tools'|'header')=>void;showScene?:()=>void
@@ -91,6 +93,9 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
         inform('')
         const target=locate()
         if(!target)return
+        // A phone held sideways has no room for the readouts: Music holds the same settings. Drawn at once
+        // (flushSync), as after a key press, so reach looks in Music and not in the tab before it.
+        if(entry.name==='Key and pitch'&&!target.getClientRects().length)return flushSync(()=>open(data!.entries.find(e=>e.name==='Transpose')!))
         target.focus({preventScroll:true})
         target.scrollIntoView({block:'nearest'})
         target.animate([{backgroundColor:'#d9c09a44'},{backgroundColor:'transparent'}],{duration:1350})
@@ -163,8 +168,7 @@ export function ToolFinder({score,master,editTab,inform,showScene,showTools,show
       }
       inform(message?entry.name+' · '+message:'',phone&&(library||other)?'scene':undefined)
       if(!target)return
-      const details=target.closest('details')
-      if(details)details.open=true
+      unfold(target)
       const block=target.matches('button,summary')?target:target.closest<HTMLElement>('label,.dial,.row')??target
       const control=block.querySelector<HTMLElement>('select,input,button,[role=slider]')??target
       control.focus({preventScroll:true})

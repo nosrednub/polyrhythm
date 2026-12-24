@@ -270,7 +270,8 @@ export function documentedNames(){
 export async function pageButtons(page){
   return page.evaluate(()=>[...new Set([...document.querySelectorAll('header button,.sceneRail button,.pace button,section footer button')]
     .filter(b=>!b.closest('.shapes'))
-    .map(b=>(b.getAttribute('aria-label')??b.textContent??'').trim()).filter(Boolean))])
+    // A layer's row names its layer (Hide Main): its tool name is what the registry holds.
+    .map(b=>(b.closest('.layerRows')?b.dataset.tool??'':b.getAttribute('aria-label')??b.textContent??'').trim()).filter(Boolean))])
 }
 // Every disabled: exception documented in docs/FEATURES.md.
 export const documentedDisabled=()=>Object.assign({},...features().map(f=>f.disabled))

@@ -50,7 +50,7 @@ export function artClock(master:Score,layer:ArtLayer){
   return {score,ratio:score.bpm*effectiveSpeed(score)/(master.bpm*effectiveSpeed(master))}
 }
 // Settings a shape follows from the scene unless it keeps its own (ArtLayer.own). A scene-wide edit
-// copies them into every shape that does not. Harmony set in Rhythm is the shape's own.
+// copies them into every shape that does not. Harmony set with the shape picked is its own.
 export const sharedMusic=['overlay','blend','attack','release','mode','harmony','melodyShape'] as const
 // The instrument and the look were each shape's before they were shared, so one that differs from the
 // scene's is the shape's own, listed or not (older scenes, also those that already list Music settings).

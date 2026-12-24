@@ -293,7 +293,7 @@ test('moods are the Discovery moods plus Sleep, as feel vectors',()=>{
   for(const name of feelMoodNames)for(const [k,v] of Object.entries(feelMoods[name])){
     assert.ok(feelDials.includes(k)&&v>=0&&v<=100,name+' '+k)
   }
-  for(const k of feelDials)assert.ok(feelInfo[k].label&&feelInfo[k].caption)
+  for(const k of feelDials)assert.ok(feelInfo[k].label&&feelInfo[k].low)
   const sleep=feelMoods.Sleep,others=moods.map(m=>feelMoods[m])
   // The Discovery moods colour a scene; they never change its speed, parts or timing.
   assert.ok(others.every(m=>m.pace===undefined&&m.density===undefined&&m.drift===undefined))

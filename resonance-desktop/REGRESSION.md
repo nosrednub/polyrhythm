@@ -763,6 +763,46 @@ Asked by the user, who listens on a phone in the car.
 - The stage's slow hue shift in Night is gone (it cost a filter over the canvas every frame); the slow drift stays.
 - Saved scenes are unaffected.
 
+## One home for each control (2026-12-23)
+
+Asked "Remove the second copies, and keep one home for each?", the user answered on 2026-12-23: "Yes, one home each". Steps 2, 3, 4, 8 and 9 of [the panels plan](../docs/plans/panels.md). Every setting stays, no score field changes, and saved scenes, presets, links, numbers and backups open and sound exactly as before. The old names stay as Find a tool words that open the home.
+
+| Goes | Setting | Home |
+| --- | --- | --- |
+| Reverb, Delay and Feedback in Music | `space`, `delay`, `feedback` | Mix: Reverb in Mix balance, Delay and Feedback in Echo & space |
+| Echo time and Wet filter move out of Music | `echoTime`, `tone` | Mix, Echo & space |
+| Bass root and Chord pad in Music | `bass`, `pad` | Mix, Mix balance |
+| Sustained bass and Sustained pad under Every sound in this scene | `bassSound`, `padSound` | Music, Bass instrument and Pad instrument |
+| What the tab edits, before the Jump to links | none | The Editing line, which now names the arrangement too |
+| The line of keys under every tab | none | Help on Find a tool, and the Guide's last step |
+| Harmony in Rhythm, and Harmony under Bass & pad in Music | `harmony` | Music, Melody |
+| Strike points in Visuals: Points per turn, Rotate points, Note trigger and what each choice shows, Points per lap, Rotate lap points, and the Follow geometry button | `trigger`, `markers`, `targets`, `sweep`, `figure`, `ensemble.points` | Rhythm, Strike points. Visuals keeps one button that goes there |
+| Shape instrument in shape properties | a shape's `sound` | Music, Instrument, with the shape picked |
+| Level % in shape properties | a shape's `level` | Mix, Shape level, now shown for the main layer too |
+| Hide shape and Mute shape in shape properties | `hidden`, `mute` | The eye and speaker in Layers, now shown for a scene of one shape too |
+| Open discovery # in Shuffle options, and Recall discovery in Library | none | Library, Open discovery #, which now has Recall options |
+| Add as layer in Shuffle options | none | Layers, Add shape, Shuffled shape |
+
+- **What Harmony reaches.** With a shape picked it is that shape's own, as Rhythm's was. With the main layer picked, or in a scene of one shape, it is the scene's, as Music's was: shapes that keep no Harmony of their own follow it. Rhythm's copy, with the main layer picked, used to leave them behind. Music's copy always wrote to the scene, even with a shape picked. The home shows with chords off too.
+
+## Shorter tabs (2026-12-23)
+
+Asked for "easier ways to help the user manage the settings in this application without so much scrolling or sprawl... I don't want to lose features". Steps 6 and 7 of the panels plan. Nothing is removed: controls keep their names, settings and tabs.
+
+- The less used settings of Rhythm, Parts, Music, Mix and Visuals are inside folds (FOLDS in FEATURES.md), closed until opened. Find a tool and Jump to open them.
+- Order within a tab: Resonance, Reverb, Bass root and Chord pad stand with the Mix balance dials; Key is beside Transpose; Start phase is with Turns per cycle.
+- Feel shows three dials a row. The sentence under each dial and under Mood was the same as its "?" tip, which keeps it.
+- Browser tests start with the folds open (`tests/folds.mjs`), except the Find a tool sweeps, Jump to and the test of the folds.
+
+## Key, notes, and opening and saving scenes (2026-12-23)
+
+The user could not find where to change keys or drop the notes by a half tone, whole tone or octave, change one voice's note, add voices, or load and save a preset.
+
+- **New ways in, same settings.** Key and pitch (under the stage) writes `root` and `transpose`; Plays (Parts) writes `degree`, `bassInterval` or, for a note the degree cannot reach, `steps`; Add group writes `ensemble.groups`. No new score field.
+- **Changed wording.** Composition's heading reads Open a scene, Save as preset reads Save this scene, and Add in Parts reads Add voice. Find a tool keeps the old names.
+- **Moved.** Save this scene and Reset preset are under Open a scene (they were at the foot of the rail). Your saved scenes come first in the list, under a heading of their own.
+- A shift outside Transpose's list, such as three half tones, reads "Down 3 half tones" (it was "3 semitones"), and one past an octave "Down an octave and a half tone".
+
 ## Six Christmas scenes (2026-12-23)
 
 Asked for by the user. [Notes](../docs/compositions/christmas.md).
