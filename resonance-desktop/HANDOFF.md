@@ -38,7 +38,7 @@ The earlier 64 engine tests passed, including a virtual hour with an off-center 
 
 ## Listening and test guidance
 
-Use the README listening test for exact menu paths, parameters, expected changes and timing. Include a short, specific test guide in each user-facing handoff. Keep examples in Composition. Prioritize slow intentional movement, chord development, layered sounds and rotary controls. Long Arc is the initial scene unless a local session is restored. Still Water is preserved. Maintain the Guide and contextual tips when adding controls. In Chrome, the accelerated 15-second offline render had continuous signal across one-second windows and a peak below clipping. This does not assess musical quality by ear.
+Use the README listening test for exact menu paths, parameters, expected changes and timing. Include a short, specific test guide in each user-facing handoff. Keep examples in Composition. Prioritize slow intentional movement, chord development, layered sounds and rotary controls. Three Choirs is the initial scene (`firstScene` in score.ts) unless a local session is restored. Still Water is preserved. Maintain the Guide and contextual tips when adding controls. In Chrome, the accelerated 15-second offline render had continuous signal across one-second windows and a peak below clipping. This does not assess musical quality by ear.
 
 ## Reproducibility and speed
 

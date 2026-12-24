@@ -23,7 +23,7 @@ function lanes(s){
 }
 
 test('the line under Instrument counts the parts that really play it',()=>{
-  assert.equal(instrumentUseText(scene('Low Tide')),'Plays in 4 of 8 voices.')
+  assert.equal(instrumentUseText(scene('Low Tide')),'Plays in 6 of 10 voices.')
   assert.equal(instrumentUseText(scene('Sixfold')),'Plays in all 6 groups.')
   // Every Conversation part and every pen has its own sound; Ticks that inherit are a tock.
   for(const name of ['Between the Words','Pendulum Garden'])

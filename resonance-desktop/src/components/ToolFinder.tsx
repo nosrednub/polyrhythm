@@ -8,12 +8,12 @@ function tools(tab:string,names:string,family?:Family):Entry[]{
 // Names correspond to the help anchors on controls. Inactive options lead
 // to their prerequisite without committing a change to the score.
 export const entries=[
-  ...tools('Feel','Pace|Density|Feel depth|Space|Warmth|Drift|Mood'),
+  ...tools('Feel','Richer|Simpler|Pace|Density|Feel depth|Space|Warmth|Drift|Mood'),
   // Shape properties (Edit shapes on, in the editor): the layer picked in Layers.
   ...tools('Design','Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Shape instrument|Semitones|Level %'),
   ...tools('Library','Saved scenes|Rename|Delete'),
   ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Points per turn|Rotate points|Trigger points|Point motion|View triggers|Bell angle|Bow angle|Gate tilt|Wavefront|Terraces|Breath|Figure ratio|Slope|Voices per fraction|Method|Ring together|Master tempo|Cycle length|Duration in seconds|Start|Jump to together|Jump to apart|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos|Harmony','Individual voices'),
-  ...tools('Rhythm','Unfold|Unfold length'),
+  ...tools('Rhythm','Unfold|Unfold length|Begins with'),
   ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Copies part|Laps apart|Laps to reunion|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift|Points per lap|Rotate lap points','Repeating groups'),
   ...tools('Parts','Part instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
   ...tools('Parts','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Add|Duplicate|Remove|Inward|Outward','Individual voices'),
@@ -27,7 +27,7 @@ export const entries=[
   // MIDI (Mix → MIDI): a keyboard or controller in, notes out to a DAW. All but Connect MIDI and DAW setup show once connected.
   ...tools('Mix','Connect MIDI|MIDI input|Keyboard sound|Record chords|Play chords into scene|Add to progression|Replace progression|Undo chord|Knobs and faders|MIDI output|Note routing|Keep chord bed|MIDI clock|MIDI channels|First channel|Chord bed channel|Panic|DAW setup'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains|Detail'),
-  ...tools('Visuals','View|Orbit flattening|Copies share rings|Arm spin|Arm lengths|Seed spirals','Individual voices'),
+  ...tools('Visuals','View|Orbit flattening|Copies share rings|Arm spin|Arm lengths|Whole figure|Seed spirals','Individual voices'),
   ...tools('Visuals','Motion|Lean|Motion speed|Hold still|Backdrop'),
   ...tools('Visuals','Weave|Weave fade','Individual voices'),
   ...tools('Visuals','Grating|Line density','Individual voices'),
@@ -129,6 +129,8 @@ export const aliases:Record<string,string>={
   'New scene':'create wizard guided guide me step by step start fresh make build compose blank begin new simulation design my own choose everything walk through rosette harmonograph iris conversation plate cymatics sand piece piano wheel variations score',
   'Randomize scene':'random randomise randomize everything surprise dice roll wild chaos any settings all tabs new scene unchecked',
   'Pace':'slower faster slow down speed up tempo calmer quicker',
+  'Richer':'more notes add notes complexity complex layers level add level thicker denser fuller busier more voices more groups build up',
+  'Simpler':'remove notes complexity layers level take away thinner thin out sparser less busy',
   'Density':'fewer notes more notes less busy sparse sparser thinner thin out full fuller simpler calmer voices parts canons pens',
   'Feel depth':'deep deeper body bass low lower heavier weight resonance pad',
   'Space':'reverb echo room hall vast spacious wet bigger',
@@ -158,6 +160,7 @@ export const aliases:Record<string,string>={
   Backdrop:'background aurora chord light curtains echo tide water waves horizon behind scenery',
   Unfold:'arrangement over time grow build bloom enter entries join joining fade in out thin out settle one by one arc journey intro outro begin quietly start with few voices',
   'Unfold length':'arrangement journey length how long cycles laps grow duration',
+  'Begins with':'unfold opening intro start fuller more notes at first how many voices groups begin third half few end outro',
   'Starting positions':'alignment offsets phases',
   'Start':'together apart begin beginning playhead line up lined up converge converging separate separating come together spread out watch meet first',
   'Jump to together':'skip seek playhead line up lined up meet reunion convergence now','Jump to apart':'skip seek playhead spread out scattered separated now','Fine drift':'free timing offset','Shift':'microtiming',
@@ -193,6 +196,7 @@ export const aliases:Record<string,string>={
   'Shimmer':'halo octave fifth twelfth sparkle ambient heavenly angelic overtones','Auto spread':'stereo pan automatic width','Palette':'colour color colours colors theme scheme hue background',
   'Path':'polygon circle star petal pendulum square rectangle cross box corners straight sides','View':'orbits strings cascade pendulums ripples lissajous spokes starburst radial rays arms plate chladni cymatics sand vibrating square figures nodal lines seeds sunflower phyllotaxis golden angle fibonacci spiral flower head epicycles fourier arms chain spirograph drawing pen rose mandala orrery planets solar system kepler venus earth trappist resonance conjunction moire moiré interference gratings fringes silk optical billiards pool snooker table ball cushion bounce carom farey ford circles fractions gasket lace number theory mediant ringing change ringing bells church tower braid weave permutation plain bob hunt evensong',
   'Arm spin':'epicycles arms direction backwards reverse counter rotate alternate forward clockwise anticlockwise star petals fourier',
+  'Whole figure':'epicycles preview outline complete finished ahead faint ghost coming drawing fill stage',
   'Arm lengths':'epicycles arms size length falloff harmonic golden ratio phi fourier reach',
   'Connect MIDI':'midi keyboard controller piano keys plug in device usb web midi connect daw logic bitwig ableton vst au iac',
   'MIDI input':'midi keyboard controller device port in input piano keys','Keyboard sound':'midi keyboard play by hand instrument sound piano keys try sounds',
@@ -296,7 +300,7 @@ export const prerequisites:Record<string,[string,string]>={
   'Repeat layout':['Shapes','Set Shapes to two or more.'],
   Lean:['Motion','Choose Sway, Turn or Tumble.'],'Motion speed':['Motion','Choose Sway, Turn or Tumble.'],'Hold still':['Motion','Choose Sway, Turn or Tumble.'],
   Unfold:['Jump to','For a scene of one shape, in Individual voices or Repeating groups. The others come and go in their own phrases.'],
-  'Unfold length':['Unfold','Choose how it unfolds first.'],
+  'Unfold length':['Unfold','Choose how it unfolds first.'],'Begins with':['Unfold','Choose how it unfolds first.'],
   Freeze:['Starting positions','Freeze becomes available after changing drift, speed ratio or starting positions.'],
   Glide:['Starting positions','Glide becomes available after changing drift, speed ratio or starting positions.'],
   Realign:['Starting positions','The voices already have aligned starting positions.'],
@@ -312,7 +316,7 @@ export const prerequisites:Record<string,[string,string]>={
   'Voices per fraction':['Note trigger','Choose View rhythm on the Farey view.'],
   Method:['Note trigger','Choose View rhythm on the Ringing view.'],
   'Ring together':['Note trigger','Choose View rhythm on the Ringing view.'],
-  'Arm spin':['View','Choose Epicycles.'],'Arm lengths':['View','Choose Epicycles.'],
+  'Arm spin':['View','Choose Epicycles.'],'Arm lengths':['View','Choose Epicycles.'],'Whole figure':['View','Choose Epicycles.'],
   'Master tempo':['Cycle length','For fixed turns use Speed above the stage, or choose a beat count.'],
   'Scale degrees':['Note order','Choose Custom.'],Blend:['Second voice','Select a second instrument.'],
   'Pitch shift':['Pattern length','Set a pattern length.'],Probability:['Pattern length','Set a pattern length.'],
@@ -380,6 +384,8 @@ export const unavailable:Record<string,string[]>={
   'Reset melody to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
   'Reset mix to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
   'Reset look to scene':['Nothing here differs from the scene.','Nothing here differs from the scene.'],
+  // Feel: nothing left to add, or nothing added yet.
+  Richer:['Every part is playing, or the scene is full: slow Pace to make room.','Every part is playing, or the scene is full: slow Pace to make room.'],Simpler:['Press Richer first.','Press Richer first.'],
   // The header: Undo and Redo before anything has been edited or undone.
   Undo:['Make an edit first.','Make an edit first.'],Redo:['Available after Undo.','Available after Undo.'],
   // Feel's Drift dial, disabled where timing must stay exact: [Conversation; Harmonograph; a piece].

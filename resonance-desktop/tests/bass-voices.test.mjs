@@ -11,6 +11,7 @@ import {applyFeel,feelStatus} from '../src/engine/macros.ts'
 import {analyze} from '../src/engine/musicality.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {models,renderNote} from '../src/engine/instruments.ts'
+import {earlierScene} from './presets-0.10.mjs'
 
 const preset=name=>structuredClone(presets.find(p=>p.name===name))
 const melodyOf=s=>Array.from({length:s.count},(_,i)=>i).filter(i=>s.layers[i].role!=='Bass'&&s.layers[i].role!=='Drum')
@@ -138,7 +139,7 @@ test('Changes chord: the slowest Bass voice leads; other roles and repeating gro
 })
 
 test('Bass dynamics are deterministic, seekable, never louder than Steady, and Steady is unchanged',()=>{
-  const base=preset('Low Tide')
+  const base=earlierScene('Low Tide')
   const {score:s,i}=withBass(base,{turns:4})
   const C=cycleBeats(s),R=returnBeats(s,0)
   const steady=crossings(s,0,2*C).filter(h=>h.i===i)
@@ -161,7 +162,7 @@ test('Bass dynamics are deterministic, seekable, never louder than Steady, and S
       for(let j=1;j<first.length;j++)assert.ok(first[j]>first[j-1],'swells toward the return')
       assert.ok(first[0]<.7,'soft just after the meeting')
     }else{
-      // Half way, Low Tide's eight voices stand in two lines of four.
+      // Half way, the eight voices Low Tide had stand in two lines of four.
       assert.ok(Math.abs(at(R/2)-(.6+.3*Math.sqrt(3/7)))<1e-9,'a partial meeting is accented by its size')
       const alone=hits.filter(h=>Math.abs(level(h)-.6)<1e-9)
       assert.ok(alone.length>0,'strikes that land alone are softest')

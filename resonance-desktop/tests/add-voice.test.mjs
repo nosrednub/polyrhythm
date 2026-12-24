@@ -123,23 +123,23 @@ test('Add continues the speed run, so the voices still meet on whole turns',()=>
   }
 })
 
-test('Singing Sand: six Adds climb from its top note in steps, each on its own note',()=>{
-  let s=presets.find(p=>p.name==='Singing Sand')
+test('Resonant Chain: five Adds climb from its top note in steps, each on its own note',()=>{
+  let s=presets.find(p=>p.name==='Resonant Chain')
   const start=pitches(s,0),notes=[]
-  for(let k=0;k<6;k++){
+  for(let k=0;k<5;k++){
     const before=pitches(s,0)
     s=add(s)
     notes.push(compare(before,pitches(s,0)).left[0])
   }
   assert.ok(notes.every((n,j)=>n>(j?notes[j-1]:Math.max(...start))&&n<=96),notes.join(' '))
-  assert.equal(new Set([...start,...notes]).size,new Set(start).size+6)
+  assert.equal(new Set([...start,...notes]).size,new Set(start).size+5)
   // The new voices sit in one voice group above the others, up to C7.
   const last=s.ladderGroups.at(-1)
-  assert.deepEqual({...last,floor:undefined},{size:6,floor:undefined,top:96,kind:'steps',above:true})
+  assert.deepEqual({...last,floor:undefined},{size:5,floor:undefined,top:96,kind:'steps',above:true})
 })
 
 test('Add after Remove or Add bass voice still finds a new note; Duplicate stays an exact copy',()=>{
-  for(const base of [presets.find(p=>p.name==='Singing Sand'),presets.find(p=>p.name==='Northern Lights'),recallDiscovery(11,55,7)]){
+  for(const base of [presets.find(p=>p.name==='Resonant Chain'),presets.find(p=>p.name==='Northern Lights'),recallDiscovery(11,55,7)]){
     let s=add(base)
     s=apply(s,editLayers(s,3,'Remove'))
     let before=pitches(s,0),next=add(s),{kept,left}=compare(before,pitches(next,0))

@@ -9,6 +9,11 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 - [Softer panels](docs/FEATURES.md#workspace-layout--studio-layout-and-editor-tabs): the two side panels are rounded cards beside the stage. On a phone, [swipe a panel's top bar](docs/FEATURES.md#phone-dock--phone-dock-and-panels) up to enlarge it and down to close it.
 - [About this scene](docs/FEATURES.md#story--about-this-scene): why each scene exists, in a line beside its name and a panel behind the book button, with what to listen and watch for, changes to try and put back, and the settings that make it work.
 - [Share](docs/FEATURES.md#share-link--share-and-the-address-bar) is in the header on every screen, and the address bar always holds the open scene: copy it to share what you see.
+- [Richer and Simpler](docs/FEATURES.md#richer--richer-and-simpler): two buttons at the top of Feel. Richer adds one level of notes to any scene and says what comes next; Simpler takes the last one away.
+- [Fuller built-in scenes](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): seventeen scenes start with more voices, notes and instruments. Your saved copies keep the notes they had.
+- [Fuller openings](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): Three Choirs is the first scene a newcomer meets. Long Arc sounds eight notes in its first twenty seconds and still takes its hour. Celestial Clockwork, Northern Lights, Ember Dance, Prism, Low Tide and Pendulum Garden have more voices. Daybreak is clearly heard from the first second.
+- [Begins with](docs/FEATURES.md#unfold--unfold-voices-join-stay-and-leave): an Unfold scene can begin and end with a third or half of its voices instead of a few.
+- [Whole figure](docs/FEATURES.md#epicycles--epicycles-view-arm-spin-arm-lengths-and-whole-figure): Epicycles can show the coming figure faintly from the start, for the pen to trace.
 - [Motion](docs/FEATURES.md#motion--motion-and-hold-still): let the whole figure sway, turn or tumble in space, in every view, in step with the scene. Hold still, on the stage, stops the figure while the music plays.
 - [Backdrop](docs/FEATURES.md#backdrop--backdrop): backgrounds drawn from the scene. Chord light, Echo and Tide.
 - Notes stand out more in every view: a clear edge, a pale heart and a bloom on each strike, over quieter lines.
@@ -21,7 +26,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 - [Chord swell](docs/FEATURES.md#chord-swell--chord-swell): in Music, mark each chord change with a deep note, a bloom of the new chord and a little shimmer, which fade and leave room.
 - [Tuning](docs/FEATURES.md#tuning--tuning): in Music, A = 440, 432 or 444.
 - [Unfold](docs/FEATURES.md#unfold--unfold-voices-join-stay-and-leave): in Rhythm, let a scene begin with a few low voices, grow as the others join on its own chord changes and meetings, then thin out and come round. The timeline marks each moment and says what comes next.
-- [Daybreak](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in scene that uses it. Three soft notes grow into twelve voices and fade back over eight minutes.
+- [Daybreak](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): a built-in scene that uses it. Piano and harp over a bass grow into seventeen voices and fade back.
 - [Every sound in this scene](docs/FEATURES.md#sounds-overview--every-sound-in-this-scene) follows the shape picked in Layers, lists every other shape under its own heading, and has an S on each row to hear that part alone.
 - [Countdown tips](docs/FEATURES.md#timing-core--exact-alignments-and-countdowns) open with a tap or the keyboard, and show "with chords" and every voice that meets on a phone too.
 - [Transpose](docs/FEATURES.md#transpose--transpose-the-whole-scene): lower (or raise) everything you hear by a 3rd, 4th, 5th or octave.

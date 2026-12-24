@@ -26,7 +26,7 @@ import {plateKeys} from '../scripts/view-plate-golden.mjs'
 const golden=JSON.parse(readFileSync(new URL('./fixtures/view-plate.json',import.meta.url),'utf8'))
 const [w,h]=[1200,800],R=Math.min(w,h)*.436
 // On Epicycles with exactly these options (a preset's own are replaced).
-const arms=(s,patch={})=>{const out={...s,view:'Epicycles',...patch};if(!patch.armSpin)delete out.armSpin;if(!patch.armLengths)delete out.armLengths;return out}
+const arms=(s,patch={})=>{const out={...s,view:'Epicycles',...patch};if(!patch.armSpin)delete out.armSpin;if(!patch.armLengths)delete out.armLengths;delete out.figureAhead;return out}
 const roseWindow=presets.find(p=>p.name==='Rose Window'),mandala=presets.find(p=>p.name==='Mandala')
 const options=[{},{armSpin:'Alternate'},{armLengths:'Golden'},{armSpin:'Alternate',armLengths:'Golden'}]
 const scenes=()=>[presets[0],longArc,presets.find(p=>p.name==='Tidal Loom'),presets.find(p=>p.name==='Sunflower'),roseWindow,mandala,recallDiscovery(76,55,5),recallDiscovery(11,55,6),recallDiscovery(31337,55,6)]
@@ -100,7 +100,7 @@ test('the pen draws a finite Fourier series that closes exactly at the return',(
 })
 
 test('Rose Window and Mandala: Epicycles presets whose figures have six- and eight-fold symmetry, meet the calm bar and save as they are',()=>{
-  for(const [s,fold,rates,seconds,count] of [[roseWindow,6,[1,-11,7,-17,13],60,5],[mandala,8,[1,-7,25,-23,17,-39,33,-31],300,8]]){
+  for(const [s,fold,rates,seconds,count] of [[roseWindow,6,[1,-11,7,-17,13,-29,25,-23,19],60,9],[mandala,8,[1,-7,25,-23,17,-39,33,-31,57,-55,49,-47],300,12]]){
     assert.ok(s,'the preset exists')
     assert.equal(s.view,'Epicycles')
     assert.equal(s.count,count)
@@ -158,7 +158,7 @@ function frame(s,b){
 }
 
 test('the drawing: the figure so far, the finished figure fading after the return, arms that flash as they strike',()=>{
-  const s=mandala,lanes=b=>epicycleLanes(s,w,h,R,b),c=cycleBeats(s),spb=playbackBpm(s)/60,pal=['#ffffff','#ff0000']
+  const s={...mandala,count:8,figureAhead:undefined},lanes=b=>epicycleLanes(s,w,h,R,b),c=cycleBeats(s),spb=playbackBpm(s)/60,pal=['#ffffff','#ff0000']
   const draw=(b,detail=0,hits=plateHits(s,Math.max(0,b-8*spb),b))=>{const r=recorder();drawEpicycles(r.ctx,s,b,R,lanes(b),pal,1,hits,detail);return {...r,drawn:{...epicyclesDrawn}}}
   // The figure grows with the cycle: points drawn follow the share of the period gone.
   const n=detailCaps.armPoints[0],early=draw(c*.2).drawn.points,late=draw(c*.8).drawn.points
@@ -195,9 +195,36 @@ test('the drawing: the figure so far, the finished figure fading after the retur
   }
 })
 
+test('Whole figure shows all of the coming figure faintly, only when it closes, and leaves the rest of the drawing alone',()=>{
+  assert.equal(roseWindow.figureAhead,true);assert.equal(mandala.figureAhead,true)
+  const draw=(s,b)=>{const r=recorder();drawEpicycles(r.ctx,s,b,R,epicycleLanes(s,w,h,R,b),['#ffffff'],1,[]);return {...r,drawn:{...epicyclesDrawn}}}
+  const key=q=>JSON.stringify([q.key,q.args]),n=detailCaps.armPoints[0]
+  for(const base of [roseWindow,mandala]){
+    const b=cycleBeats(base)*.02,on=draw(base,b),off=draw({...base,figureAhead:undefined},b)
+    assert.deepEqual([on.drawn.ahead,off.drawn.ahead,on.drawn.points===off.drawn.points],[true,false,true])
+    // One line of the whole path more, and nothing else changes.
+    assert.equal(on.calls.length-off.calls.length,n+3)
+    const from=on.calls.findIndex((q,i)=>!off.calls[i]||key(q)!==key(off.calls[i]))
+    assert.ok(from>=0)
+    // It reaches as far out as the finished figure from the first seconds, on every side.
+    const pts=on.calls.filter(q=>q.key==='lineTo').map(q=>q.args)
+    const far=side=>Math.max(...pts.map(side))/(R*epicycleReach)
+    assert.ok([p=>-p[1],p=>p[1],p=>p[0],p=>-p[0]].every(side=>far(side)>.8),base.name)
+  }
+  // Drift never closes: nothing is promised.
+  const drift={...roseWindow,layers:roseWindow.layers.map((l,i)=>i===3?{...l,drift:7}:l)}
+  assert.equal(epicyclePeriod(drift,5).closed,false)
+  assert.equal(draw(drift,5).drawn.ahead,false)
+  assert.throws(()=>validateScore({...structuredClone(roseWindow),figureAhead:'yes'}))
+  const look=lookOf(roseWindow)
+  assert.equal(look.fields.figureAhead,true)
+  assert.ok(validLook(look)&&!validLook({...look,fields:{...look.fields,figureAhead:1}}))
+})
+
 test('Epicycles is saved and validated, never drawn by Randomize, Discovery or New scene, and Keep look and Keep rhythm from it recall exactly',()=>{
   assert.ok(!geometries.includes('Epicycles')&&everyView.includes('Epicycles')&&!makeViews.includes('Epicycles'))
   const s=arms(recallDiscovery(76,55,5),{armSpin:'Alternate',armLengths:'Golden'})
+  s.figureAhead=true
   assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(s)))),JSON.stringify(s))
   assert.throws(()=>validateScore({...structuredClone(s),view:'Epicycle'}))
   assert.throws(()=>validateScore({...structuredClone(s),armSpin:'Backwards'}))
@@ -221,10 +248,10 @@ test('Epicycles is saved and validated, never drawn by Randomize, Discovery or N
   // Backups and whole-scene share links carry the options.
   const own={...s,name:'My arms'}
   const copy=parseBackup(JSON.stringify({format:'resonance-v1',current:own,favorites:[],recent:[own],saved:[]}))
-  assert.deepEqual([copy.current.armSpin,copy.current.armLengths,copy.recent[0].armSpin],['Alternate','Golden','Alternate'])
+  assert.deepEqual([copy.current.armSpin,copy.current.armLengths,copy.current.figureAhead,copy.recent[0].armSpin],['Alternate','Golden',true,'Alternate'])
   const url=new URL(shareInfo(own,'https://example.test/resonance/').url),read=readLink(url.search,url.hash)
   const back=sceneOf(read.link,60)
-  assert.deepEqual([back.view,back.armSpin,back.armLengths],['Epicycles','Alternate','Golden'])
+  assert.deepEqual([back.view,back.armSpin,back.armLengths,back.figureAhead],['Epicycles','Alternate','Golden',true])
   // Pitch layout still decides the chain: High inside puts the high notes on the long arms.
   const high=arms({...roseWindow,pitchLayout:'High inside'}),chain=laneChain(high).filter(i=>high.layers[i].role!=='Bass')
   chain.forEach((i,k)=>assert.ok(!k||basePitch(high,i)<basePitch(high,chain[k-1])))

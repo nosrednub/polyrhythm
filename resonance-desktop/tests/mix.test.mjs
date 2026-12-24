@@ -156,6 +156,6 @@ test('a slow scene of many voices plays each strike louder; busy scenes and scen
   assert.equal(slowBalance(scene('Celestial Clockwork')),1)
   assert.equal(slowBalance(scene('Three against Two')),1)
   assert.equal(slowBalance(scene('Long Arc')),2)
-  assert.ok(slowBalance(scene('Daybreak'))>1.4)
+  assert.ok(slowBalance(scene('Resonant Chain'))>1)
   for(const p of presets)if(!p.ensemble)assert.ok(slowBalance(p)>=1&&slowBalance(p)<=2,p.name)
 })

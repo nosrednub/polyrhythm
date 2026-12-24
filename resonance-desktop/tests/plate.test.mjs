@@ -182,23 +182,23 @@ test('the plate blooms when the voices meet, and only then',()=>{
   }
 })
 
-test('Singing Sand: a Plate preset of fourteen voices on consecutive turns that meets the calm bar and saves as it is',()=>{
+test('Singing Sand: a Plate preset of seventeen voices on consecutive turns that meets the calm bar and saves as it is',()=>{
   const s=presets.find(p=>p.name==='Singing Sand')
   assert.ok(s,'the preset exists')
   // Appended after the older presets: just after Pendulum Garden (newer pieces follow it).
   assert.equal(presets.indexOf(s),presets.findIndex(p=>p.name==='Pendulum Garden')+1,'appended after the older presets')
   assert.equal(s.view,'Plate')
-  assert.equal(s.count,14)
-  // Two bass voices, then twelve on consecutive turns, the fastest lowest.
+  assert.equal(s.count,17)
+  // Two bass voices, then fifteen on consecutive turns, the fastest lowest.
   const melody=s.layers.slice(2,s.count)
-  assert.deepEqual(melody.map(l=>l.turns),Array.from({length:12},(_,k)=>24-k))
+  assert.deepEqual(melody.map(l=>l.turns),Array.from({length:15},(_,k)=>27-k))
   assert.ok(s.layers.slice(0,2).every(l=>l.role==='Bass'))
   const pitch=melody.map((_,k)=>basePitch(s,k+2))
-  assert.ok(pitch.slice(0,6).every((p,k)=>!k||p>pitch[k-1])&&pitch.slice(6).every((p,k)=>!k||p>pitch[k+5]),JSON.stringify(pitch))
-  assert.ok(melody.every(l=>['Vibraphone','Glass Bell'].includes(l.sound))&&s.shimmer>0)
-  // The modes: bass (0,2) and (1,3), the melody the first family's next twelve, so every figure is mirrored.
+  assert.ok(pitch.every((p,k)=>!k||p>pitch[k-1]),JSON.stringify(pitch))
+  assert.ok(melody.every(l=>['Vibraphone','Harp','Glass Bell'].includes(l.sound))&&s.shimmer>0)
+  // The modes: bass (0,2) and (1,3), the melody the first family's next fifteen, so every figure is mirrored.
   const lanes=plateLanes(s,w,h,R)
-  assert.deepEqual(lanes.map(l=>l.mode).sort((a,b)=>a-b),Array.from({length:14},(_,k)=>k))
+  assert.deepEqual(lanes.map(l=>l.mode).sort((a,b)=>a-b),Array.from({length:17},(_,k)=>k))
   const r=analyze(s)
   assert.equal(r.score,100,JSON.stringify(r.flags))
   assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(s)))),JSON.stringify(s))

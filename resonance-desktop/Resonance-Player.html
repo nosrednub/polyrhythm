@@ -932,6 +932,8 @@ const palettes                          = {
                                                                                                            
                                                                                
 
+                                                       
+               
                                                                                                                   
  
 // The most voices a scene may hold: one per key of a piano. A scene stores
@@ -994,6 +996,9 @@ const motionKinds=['Sway','Turn','Tumble']
 const backdropKinds=['Chord light','Echo','Tide']         
 const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
+// A level added by Richer (richer.ts, Feel), for Simpler to take away: the voices and voice group marked
+// with its id, or the settings it changed and what they were (null: absent). Never heard or drawn.
+                                                                                                                                        
                                                                                
                                                                        
                                                                                                              
@@ -1012,11 +1017,11 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                                    
                                                                                                  
                                  
-                                                                                                                                                                             
+                                                                                                                                                                               
                                                                            
                                                                               
                        
-                                                                         
+                                                                           
                                                                                                 
                                                                                       
                                              
@@ -1044,6 +1049,7 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                                                       
                                                             
                 
+                 
                                                                            
                                                                                   
                      
@@ -1054,6 +1060,8 @@ const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0
                                                                                                
                                                           
                                             
+                                                                                                          
+                      
                                                                                            
                                                                                       
                                           
@@ -1127,8 +1135,21 @@ function grouped(s      ,groups              ){
   delete s.melodyShape
   return Object.assign(s,{ladder:s.count,cleanLadder:true,ladderGroups:groups,sweepOrder:'Rising'         })
 }
-// Chords last one cycle (48 s) instead of half.
-const openingScene=rising(voiced({...slowScene('Still Water',48,[2,3,4,5]),chordSpan:1},[0,2,4,5]))
+// Waves of voices added to a grouped scene, each a voice group of its own: whole turns, one sound or several shared
+// out in order, and a level that falls outward. The usual wave is one run up the whole register, a note a voice.
+                                                                                                                          
+function waves(s      ,...list       )      {
+  for(const [turns,sound,volume,floor=48,top=96,kind='steps'] of list){
+    s.ladderGroups .push({size:turns.length,floor,top,kind})
+    turns.forEach((n,j)=>{
+      const i=s.count++,sounds=[sound].flat()
+      Object.assign(s.layers[i]??=defaultLayer(i),{turns:n,sound:sounds[Math.floor(j*sounds.length/turns.length)],volume:volume-j,pan:Math.round(50*Math.sin(j*2.39996))})
+    })
+  }
+  return Object.assign(s,{ladder:s.count})
+}
+// Chords last one cycle (48 s) instead of half. Eight voices on 2 to 9 turns, about a strike a second, over an open voicing, D3 to A5.
+const openingScene=rising(voiced({...slowScene('Still Water',48,[2,3,4,5,6,7,8,9]),chordSpan:1},[0,2,4,5,6,8,9,10]))
 // Set the voice count. Lowering it hides the higher voices and keeps their
 // layers; raising it within the stored layers shows them again, unchanged.
 // Only raising it past the stored layers adds new ones: each starts from
@@ -1211,12 +1232,19 @@ function journey(name       ,count       ,seconds       ,view              )    
 // Journeys: a Melody shape gives every voice its own chord tone in lane
 // order (the journey degrees repeat every eight voices), chords of 40 s or more.
 const tidalLoom      =grouped({...journey('Tidal Loom',24,300,'Strings'),chordSpan:.25},[bass(2),low(2),arpeggio(9),high(11)])
+// One clean ladder for every melody voice, a note each, with no bass voices.
+const laddered=                 (s  ,floor       )  =>{
+  for(const l of s.layers)l.degree=0
+  return rising(Object.assign(s,{ladder:s.count,cleanLadder:true,ladderGroups:[{size:s.count,floor,top:96,kind:'steps'         }]}))
+}
 // Low Tide: strikes at the top and middle of each swing (not four points),
-// one chord per 64 s cycle, and an open low voicing D3 A3 D4 F4 A4 D5 F5 A5.
-const lowTide      ={...journey('Low Tide',8,64,'Pendulums'),trigger:'Geometry',cueSeconds:2.5,
+// one chord per 64 s cycle. Ten pendulums on 2 to 11 turns, the two slowest the highest.
+const lowTide      ={...journey('Low Tide',10,64,'Pendulums'),trigger:'Geometry',cueSeconds:2.5,
   bassSound:'Bowed bass',bassOctave:-1,bass:76,targets:{Pendulums:[0,50]},chordSpan:1}
 for(const layer of lowTide.layers)layer.steps=layer.steps?.map(step=>({...step,probability:100}))
-rising(voiced(steady(lowTide),[0,2,4,5,6,8,9,10]))
+lowTide.layers.forEach((l,i)=>{l.turns=2+i})
+laddered(steady(lowTide),50)
+// Voices enter a second or so apart, each gap longer than the last, all in by 107 s.
 // Start the faster voices on smaller curves. Solve for the initial phase
 // that reaches turn one at t, then shed the offset over the first cycle.
 const longArc      ={...journey('Long Arc',30,3600,'Lissajous'),
@@ -1224,7 +1252,7 @@ const longArc      ={...journey('Long Arc',30,3600,'Lissajous'),
   cueSeconds:5,currentDepth:70,currentPeriod:42,trail:32,attack:70,release:10500}
 const melody=[0,2,1,4,3,1,2,0,4,5,2,3,1,0,2]
 longArc.layers.forEach((l,i)=>{
-  const turns=33-i,t=3+i*6
+  const turns=33-i,t=1+1.2*i+.0029*i**3
   Object.assign(l,{turns,phase:360*(3600-turns*t)/(3600-t),
     degree:melody[i%melody.length],sound:i%6===4?'Marimba':'Inherit',
     volume:65+(i%3)*4,steps:[{},{pitch:2},{pitch:-2},{pitch:0,velocity:80}]})
@@ -1233,31 +1261,33 @@ longArc.layers.forEach((l,i)=>{
 // give each voice its own note in its group, low to high by lane, E2–C7.
 grouped(longArc,[bass(2),low(2),arpeggio(9),middle(8),high(9)])
 const presets         = [
+  // Twelve voices, 16 to 27 turns, at a pace that keeps them under three strikes a second.
   // Chaos and Harmony 85 moved voices onto each other's notes; a pentatonic
   // shape an octave up keeps the clockwork bright without low thirds.
-  preset('Celestial Clockwork',{chaos:0,octave:4,melodyShape:'Pentatonic',sweepOrder:'Rising'}),
+  preset('Celestial Clockwork',{count:12,bpm:42,chaos:0,octave:4,melodyShape:'Pentatonic',sweepOrder:'Rising'}),
   preset('Midnight Rain',{count:9,bpm:64,cycle:128,root:9,scale:'Minor pentatonic',sound:'Felt',space:65,palette:'Glacier',melodyShape:'Pentatonic',sweepOrder:'Rising'}),
   // Twelve voices meet after five minutes as before, at 60 to 71 turns
   // instead of 150 to 161 (about 2.6 strikes a second, not 6), on the tonic triad.
   voicesTurned(preset('The Great Convergence',{count:12,bpm:120,cycle:600,root:0,scale:'Major',harmony:100,chaos:0,links:50,melodyShape:'Chord arpeggio',sweepOrder:'Rising'}),60),
-  preset('Japanese Garden',{count:6,bpm:56,cycle:32,root:7,scale:'Pentatonic',sound:'Marimba',octave:4,melodyShape:'Pentatonic',release:1300,sweepOrder:'Rising'}),
-  // An open F Lydian voicing with its raised fourth (F4 A4 B4 D5 E5 G5 A5 B5),
-  // no chaos: no semitone between voices.
-  voiced(preset('Northern Lights',{bpm:52,cycle:128,root:5,scale:'Lydian',sound:'Pad',attack:340,release:4200,ellipse:24,trail:90,chaos:0,harmony:0,octave:4,sweepOrder:'Rising'}),[0,2,3,5,6,8,9,10]),
-  // Deliberately lively (about four strikes a second); the pentatonic shape
-  // replaces Bounce and chaos 28, which caused semitone and minor-ninth rubs.
-  preset('Ember Dance',{bpm:104,cycle:32,count:7,scale:'Dorian',palette:'Ember',sound:'Marimba',chaos:0,octave:4,melodyShape:'Pentatonic',sweepOrder:'Rising'}),
+  voicesTurned(preset('Japanese Garden',{count:10,bpm:56,cycle:40,root:7,scale:'Pentatonic',sound:'Marimba',octave:4,melodyShape:'Pentatonic',release:1300,sweepOrder:'Rising'}),4),
+  // Ten neighbouring notes of F Lydian from E4, its raised fourth among them, with no semitone
+  // between voices. A slower pace than the old eight voices keeps it to two swells a second.
+  laddered(preset('Northern Lights',{count:10,bpm:44,cycle:128,root:5,scale:'Lydian',sound:'Pad',attack:340,release:4200,ellipse:24,trail:90,chaos:0,harmony:0,octave:4}),62),
+  // The liveliest scene: ten voices, 5 to 14 turns in 32 s, just under three strikes a second. The
+  // pentatonic shape has no semitone or minor-ninth rubs.
+  voicesTurned(preset('Ember Dance',{bpm:104,cycle:56,count:10,scale:'Dorian',palette:'Ember',sound:'Marimba',chaos:0,octave:4,melodyShape:'Pentatonic',sweepOrder:'Rising'}),5),
   // Two deep voices on E2 and B2 (bass role, an octave under their degree),
-  // the rest spread as D4 G4 B4: no thirds low in the register.
+  // the rest spread from E4 up to B5: no thirds low in the register.
   deepSpace(),
-  // The whole-tone scale's augmented triad, one note per voice; six voices
-  // at its own tempo instead of ten (2.5 strikes a second, not 4.7).
-  preset('Prism',{count:6,bpm:88,scale:'Whole tone',ellipse:38,links:80,harmony:40,chaos:0,octave:4,melodyShape:'Chord arpeggio',sweepOrder:'Rising'}),
+  // The whole-tone scale's augmented triad, one note per voice: ten voices, 16 to 25 turns in 87 s,
+  // three octaves of it from D3 (2.4 strikes a second).
+  preset('Prism',{count:10,bpm:44,scale:'Whole tone',ellipse:38,links:80,harmony:40,chaos:0,octave:3,melodyShape:'Chord arpeggio',sweepOrder:'Rising'}),
   openingScene,
   // Rising: the eleven-turn voice strikes most and plays lowest. On the root
   // it rubbed the B flat chord's major seventh in the pad (24 % of strikes),
-  // so the voices take fifth, tenth and twelfth (A3 F4 A4); the bass keeps the root.
-  rising(voiced(slowScene('Five · Seven · Eleven',120,[5,7,11]),[2,5,6])),
+  // so the voices take fifth, tenth and up from there (A3 F4 A4 …); the bass keeps the root. The next five
+  // primes follow the three of the name: no two voices strike together before the return.
+  rising(voiced(slowScene('Five · Seven · Eleven',120,[5,7,11,13,17,19,23,29]),[2,5,6,7,8,9,10,11])),
   voiced({...slowScene('Three against Two',60,[3,2]),chordSpan:1},[0,2]),
   tidalLoom,
   grouped(journey('Quiet Symmetry',30,600,'Lissajous'),[bass(2),low(2),arpeggio(9),middle(8),high(9)]),
@@ -1290,12 +1320,14 @@ const presets         = [
   brokenChordsScene(),
   preludeInCScene()
 ]
+// What someone new meets: sixty notes from the first seconds, light to draw (README.md).
+const firstScene=presets.find(p=>p.name==='Three Choirs') 
 // Scenes whose chord changes are marked by a swell, and how long it fades (s): chosen by measured level (REGRESSION.md, Chord swell in built-in scenes).
 for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom','Deep',14],['Evensong','Deep',14],['Singing Sand','Deep',8],['Long Arc','Deep',14],['Sixfold','Soft',8],
   ['Quiet Symmetry','Soft',14],['Silk','Soft',14],['Three Choirs','Soft',14],['Cloister','Soft',14],['Fountain','Soft',14]]         )Object.assign(presets.find(p=>p.name===name) ,{chordSwell,swellFade})
 // How each built-in scene moves (S Sway, T Turn, U Tumble) and what is behind it (C Chord light, E Echo, T Tide), in the
 // list's order; reasons in REGRESSION.md, Motion and backdrops in built-in scenes.
-'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- U- T- UC TC TC TC SC ST S- S- S-'.split(' ').forEach((v,i)=>{
+'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TC TC SC ST S- S- S-'.split(' ').forEach((v,i)=>{
   const p=presets[i],kind=motionKinds['STU'.indexOf(v[0])],backdrop=backdropKinds['CET'.indexOf(v[1])]
   if(kind)p.motion={kind,amount:kind==='Sway'?50:60,speed:40}
   if(backdrop)p.backdrop=backdrop
@@ -1304,58 +1336,45 @@ for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom'
 // ringing plate's edge, and the sand draws the patterns of the voices just struck.
 // - Two bass voices: the conductor (6 turns a 4-minute cycle) changes the chord on each
 //   strike, every 40 s; the breath (12 turns) strikes twice a chord.
-// - Twelve voices on consecutive turns, 24 down to 13, the fastest lowest, so every sweep
-//   after a reunion climbs: six Vibraphone chord tones, six Glass Bell steps above them.
-// - D major, I vi IV V I vi, bass-led, 40 s a chord; about one strike a second, so between
+// - Fifteen voices on consecutive turns, 27 down to 13, the fastest lowest, so every sweep
+//   after a reunion climbs, a note a voice: Vibraphone, Harp, then Glass Bell.
+// - D major, I vi IV V I vi, bass-led, 40 s a chord; about 1.3 strikes a second, so between
 //   alignments one voice at a time leads the figure. Shimmer for the plate's ring.
 function singingSand()      {
-  const count=14
-  const s=grouped(preset('Singing Sand',{view:'Plate',count,seconds:240,bpm:30,root:2,scale:'Major',octave:3,
+  const s=grouped(preset('Singing Sand',{view:'Plate',count:2,seconds:240,bpm:30,root:2,scale:'Major',octave:3,
     sound:'Glass Bell',blend:0,chaos:0,harmony:100,palette:'Dusk',progression:[0,5,3,4,0,5],chordSpan:1/6,
     bassSound:'Bowed bass',bassOctave:-1,bass:56,pad:40,resonance:60,air:8,
     attack:30,release:3600,space:80,delay:14,echoTime:700,feedback:26,tone:3200,ambienceLevel:55,effectsLevel:60,
     chorus:10,reflections:24,roomSize:120,shimmer:30,
     trail:50,glow:44,links:0,stars:24,cueSeconds:2.5,currentDepth:28,currentPeriod:60,pitchLayout:'Low inside',
     layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
-    [bass(2),arpeggio(6),high(6)])
-  s.layers.forEach((l,i)=>{
-    if(i===0)return Object.assign(l,{turns:6,sound:'Warm Bass',volume:64,pan:0,changesChord:true})
-    if(i===1)return Object.assign(l,{turns:12,sound:'Soft Pad',volume:50,pan:0})
-    if(i>=count)return
-    const k=i-2
-    Object.assign(l,{turns:24-k,sound:k<6?'Vibraphone':'Glass Bell',volume:(k<6?46:40)-k%6,pan:Math.round(55*Math.sin(k*2.39996))})
-  })
-  return s
+    [bass(2)])
+  Object.assign(s.layers[0],{turns:6,sound:'Warm Bass',volume:64,pan:0,changesChord:true})
+  Object.assign(s.layers[1],{turns:12,sound:'Soft Pad',volume:50,pan:0})
+  return waves(s,[Array.from({length:15},(_,k)=>27-k),['Vibraphone','Harp','Glass Bell'],46])
 }
 // Sunflower (docs/compositions/sunflower.md), on Seeds: the voices grow a sunflower head,
 // each dropping a seed a golden angle round from its last, and the head is whole at the reunion.
 // - Every Fibonacci number from 3 to 89, once: neighbours turn near the golden ratio, yet
-//   every count is whole, so all eight meet exactly once a cycle, and 228 seeds fill the head.
+//   every count is whole. Four Lucas numbers, 11 to 47, fill the gaps: 333 seeds, whole once a cycle.
 // - The conductor (Warm Bass, 3 turns a 4-minute cycle) changes the chord on each strike,
 //   every 80 s; the breath (Soft Pad, 5 turns) sits inside the head with it.
-// - Harp takes chord tones on 21, 13 and 8 turns; Celesta steps above on 89, 55 and 34. In
+// - Harp on 21, 13 and 8 turns, Glass Bell on 47, 29, 18 and 11, Celesta on 89, 55 and 34. In
 //   each group the fastest plays lowest, so every sweep after a reunion climbs.
-// - F major, I vi IV, bass-led: the IV falls home to I at each reunion. About one strike a
+// - F major, I vi IV, bass-led: the IV falls home to I at each reunion. About 1.4 strikes a
 //   second, so between meetings one seed falls at a time.
 function sunflower()      {
-  const count=8
-  const s=grouped(preset('Sunflower',{view:'Seeds',count,seconds:240,bpm:30,root:5,scale:'Major',octave:3,
+  const s=grouped(preset('Sunflower',{view:'Seeds',count:2,seconds:240,bpm:30,root:5,scale:'Major',octave:3,
     sound:'Harp',blend:0,chaos:0,harmony:100,palette:'Ember',progression:[0,5,3],chordSpan:1/3,
     bassSound:'Bowed bass',bassOctave:-1,bass:52,pad:42,resonance:55,air:10,
     attack:20,release:4200,space:76,delay:16,echoTime:750,feedback:28,tone:3000,ambienceLevel:55,effectsLevel:58,
     chorus:12,reflections:22,roomSize:110,shimmer:18,
     trail:46,glow:46,links:0,stars:18,cueSeconds:2.5,currentDepth:26,currentPeriod:60,pitchLayout:'Low inside',seedSpirals:true,
     layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
-    [bass(2),arpeggio(3),{size:3,floor:72,top:96,kind:'steps'}])
-  const runs=[3,5,21,13,8,89,55,34]
-  s.layers.forEach((l,i)=>{
-    if(i===0)return Object.assign(l,{turns:3,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
-    if(i===1)return Object.assign(l,{turns:5,sound:'Soft Pad',volume:46,pan:0})
-    if(i>=count)return
-    const k=i-2,harp=k<3
-    Object.assign(l,{turns:runs[i],sound:harp?'Harp':'Celesta',volume:harp?46+2*k:30+4*(k-3),pan:Math.round(50*Math.sin(k*2.39996))})
-  })
-  return s
+    [bass(2)])
+  Object.assign(s.layers[0],{turns:3,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
+  Object.assign(s.layers[1],{turns:5,sound:'Soft Pad',volume:46,pan:0})
+  return waves(s,[[21,13,8],'Harp',48,52,65],[[47,29,18,11],'Glass Bell',38,66,77],[[89,55,34],'Celesta',32,78,96,'chord'])
 }
 // What the Orrery, Moiré and Billiards pieces share (each may override any of it): a 4-minute cycle at 30 bpm in a major key, five chords a cycle
 // led by a Bowed bass, calm and clear (no chaos), one long, spacious mix and the same light.
@@ -1375,151 +1394,122 @@ function orreryPiece(name       ,own               ,groups              )      {
 // - The conductor (Warm Bass, 5 turns) strikes at each inferior conjunction (every 48 s, Venus's
 //   584-day synodic period) and changes the chord there; the breath (Soft Pad, 10 turns) adds the
 //   superior conjunctions between them, when Venus passes behind the Sun.
-// - Mercury (33 turns, an 88-day year), Venus (13) and Earth (8), the fastest lowest, as Kepler puts
-//   the fastest innermost: Celesta, Glass Bell and Singing Bowl, chord tones over the bass. Mercury,
-//   the pulse, is a group of its own (D3 to E4), so after each reunion Venus and Earth climb.
+// - Venus (13) and Earth (8) are Singing Bowls at the top; Mercury (33 turns, an 88-day year) is a Celesta
+//   in a run of ten below them, 63 down to 18 by fives. Each count is a multiple of five from Earth's, so
+//   every line to Earth has five-fold petals too. The fastest plays lowest and innermost.
 // - D major, I IV vi ii V: the V falls home to I at each reunion, 48 s a chord.
-// - Weave With the outermost: lines from Earth to Venus (the rose) and to Mercury (a fine lace).
+// - Weave With the outermost: lines from Earth to Venus (the rose) and to each of the ten (a lace of roses).
 function venusRose()      {
-  const count=5
-  const s=orreryPiece('Venus Rose',{count,root:2,sound:'Glass Bell',palette:'Dusk',progression:[0,3,5,1,4],resonance:58,
-    stars:34,orrery:{weave:'With the outermost'}},
-    [bass(2),{size:1,floor:50,top:64,kind:'chord'},{size:2,floor:64,top:88,kind:'chord'}])
-  const planets=[[33,'Celesta',44],[13,'Glass Bell',46],[8,'Singing Bowl',42]]         
-  s.layers.forEach((l,i)=>{
-    if(!i)return
-    if(i===1)return Object.assign(l,{turns:10,sound:'Soft Pad',volume:44,pan:0})
-    if(i>=count)return
-    const [turns,sound,volume]=planets[i-2]
-    Object.assign(l,{turns,sound,volume,pan:[-30,20,0][i-2]})
-  })
-  return s
+  const s=orreryPiece('Venus Rose',{count:2,root:2,sound:'Glass Bell',palette:'Dusk',progression:[0,3,5,1,4],resonance:58,
+    stars:34,orrery:{weave:'With the outermost'}},[bass(2)])
+  Object.assign(s.layers[1],{turns:10,sound:'Soft Pad',volume:44,pan:0})
+  return waves(s,[[63,58,53,48,43,38,33,28,23,18],['Harp','Celesta','Glass Bell'],46],[[13,8],'Singing Bowl',42,84])
 }
 // Resonant Chain (docs/compositions/orrery.md), on Orrery: the seven planets of TRAPPIST-1, whose
 // neighbours' periods lie close to 8:5, 5:3, 3:2, 3:2, 4:3 and 3:2. Here those ratios are exact:
-// 24, 15, 9, 6, 4, 3 and 2 turns a 4-minute cycle, so the chain meets once a cycle.
+// 24, 15, 9, 6, 4, 3 and 2 turns a 4-minute cycle, so the chain meets once a cycle. Three voices
+// further in, 96, 60 and 36 turns, begin the same ratios again (8:5, 5:3, 3:2).
 // - The star (Warm Bass, 5 turns) changes the chord every 48 s; its breath (Soft Pad) rings once a
 //   cycle, at the reunion.
-// - The planets take chord tones, rising from b to h: Harp for b, c, d and e (24 to 6 turns), Glass
-//   Bell for f, g and h (4, 3, 2). The fastest plays lowest, so the orbits sit where Kepler puts
-//   them, low notes inside.
+// - One run up the register, a note a voice: Vibraphone, Harp, then Glass Bell for f, g and h.
+//   The fastest plays lowest, low notes inside.
 // - E flat major, I vi ii IV V, bass-led, 48 s a chord.
 function resonantChain()      {
-  const count=9
-  const s=orreryPiece('Resonant Chain',{count,root:3,sound:'Harp',palette:'Ember',progression:[0,5,1,3,4],resonance:56,stars:26},
-    [bass(2),arpeggio(7)])
-  const chain=[24,15,9,6,4,3,2]
-  s.layers.forEach((l,i)=>{
-    if(!i)return
-    if(i===1)return Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
-    if(i>=count)return
-    const k=i-2,harp=k<4
-    Object.assign(l,{turns:chain[k],sound:harp?'Harp':'Glass Bell',volume:harp?44+2*k:34+3*(k-4),pan:Math.round(45*Math.sin(k*2.39996))})
-  })
-  return s
+  const s=orreryPiece('Resonant Chain',{count:2,root:3,sound:'Harp',palette:'Ember',progression:[0,5,1,3,4],resonance:56,stars:26},[bass(2)])
+  Object.assign(s.layers[1],{turns:1,sound:'Soft Pad',volume:46,pan:0})
+  return waves(s,[[96,60,36,24,15,9,6,4,3,2],['Vibraphone','Harp','Glass Bell'],46])
 }
-// Silk (docs/compositions/moire.md), on Moiré: four Glass Bell voices on 11, 10, 9 and 8 turns of a
-// 4-minute cycle, each turning a ring grating. Neighbours differ by one turn, so each pair's moiré
-// opens into a fan of rays and clears once a cycle: huge, slow petals.
+// Silk (docs/compositions/moire.md), on Moiré: thirteen voices on 20 down to 8 turns of a 4-minute cycle,
+// Harp, Vibraphone and Glass Bell. Six of them, spread through the register, turn ring gratings, two or
+// three turns apart, so each pair's moiré opens and clears two or three times a cycle: huge, slow petals.
 // - A Drawbar Organ conducts on 4 turns, a chord a minute; Low Strings breathe on 12, three times a chord,
 //   over a Low strings bed.
 // - B flat major, I vi IV V, bass-led; the fastest plays lowest, so every sweep climbs.
 function silk()      {
-  const count=6,s=orreryPiece('Silk',{view:'Moiré',count,root:10,sound:'Glass Bell',palette:'Dusk',progression:[0,5,3,4],chordSpan:1/4,
-    bassSound:'Low strings',resonance:60,stars:20},[bass(2),arpeggio(4)])
-  s.layers.forEach((l,i)=>{
-    if(i<count)Object.assign(l,i?i<2?{turns:12,sound:'Low Strings',volume:44,pan:0}:{turns:13-i,sound:'Glass Bell',volume:40+2*i,pan:Math.round(40*Math.sin(i*2.39996))}
-      :{turns:4,sound:'Drawbar Organ'})
-  })
-  return s
+  const s=orreryPiece('Silk',{view:'Moiré',count:2,root:10,sound:'Glass Bell',palette:'Dusk',progression:[0,5,3,4],chordSpan:1/4,
+    bassSound:'Low strings',resonance:60,stars:20},[bass(2)])
+  Object.assign(s.layers[0],{turns:4,sound:'Drawbar Organ'})
+  Object.assign(s.layers[1],{turns:12,sound:'Low Strings',volume:44,pan:0})
+  return waves(s,[Array.from({length:13},(_,k)=>20-k),['Harp','Vibraphone','Glass Bell'],48])
 }
-// Rosette (docs/compositions/moire.md), on Moiré with Spokes: one wave of six on 16, 15, 13, 12, 10 and 9
-// turns, the fastest lowest, on six chord tones: Vibraphone for the inner three, Celesta outside. Neighbours differ
-// by one or two turns, so their arcs open once or twice a cycle, and the whole figure once.
+// Rosette (docs/compositions/moire.md), on Moiré with Spokes: one wave of twelve from 26 down to 9 turns
+// a 4-minute cycle, the fastest lowest: Harp, Vibraphone, Celesta. The six gratings are three or five
+// turns apart, so their arcs open three or five times a cycle, and the whole figure once.
 // - A Warm Bass conducts on 5 turns, a chord every 48 s; a Soft Pad rings once a cycle, at the reunion.
 // - A flat major, I vi ii IV V, bass-led.
 function rosette()      {
-  const count=8,s=orreryPiece('Rosette',{view:'Moiré',count,root:8,sound:'Vibraphone',palette:'Nebula',progression:[0,5,1,3,4],
-    resonance:56,stars:24,moire:{grating:'Spokes'}},[bass(2),arpeggio(6)])
-  s.layers.forEach((l,i)=>{
-    if(i===1)Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
-    else if(i&&i<count){const k=i-2,v=k<3;Object.assign(l,{turns:[16,15,13,12,10,9][k],sound:v?'Vibraphone':'Celesta',volume:v?46-k:34-(k-3),pan:Math.round(45*Math.sin(k*2.39996))})}
-  })
-  return s
+  const s=orreryPiece('Rosette',{view:'Moiré',count:2,root:8,sound:'Vibraphone',palette:'Nebula',progression:[0,5,1,3,4],
+    resonance:56,stars:24,moire:{grating:'Spokes'}},[bass(2)])
+  Object.assign(s.layers[1],{turns:1,sound:'Soft Pad',volume:46,pan:0})
+  return waves(s,[[26,25,23,22,20,19,16,15,13,12,10,9],['Harp','Vibraphone','Celesta'],48,52])
 }
-// Corner to Corner (docs/compositions/billiards.md), on Billiards: six balls at 2:3, every other one
-// mirrored, each a circuit fewer than the one inside it: 8 down to 3 circuits of 8 turns in 4 minutes.
-// - The lap has two against three in it six times over, at six speeds; all are home once, at the reunion.
+// Corner to Corner (docs/compositions/billiards.md), on Billiards: ten balls at 2:3, every other one
+// mirrored, each a circuit fewer than the one inside it: 10 down to 1 circuits of 8 turns in 4 minutes.
+// - The lap has two against three in it ten times over, at ten speeds; all are home once, at the reunion.
 // - A Warm Bass conducts on 6 turns, a chord every 40 s; a Soft Pad breathes on 12.
-// - E major, I vi IV I ii V, bass-led: Vibraphone chord tones inside, Glass Bell steps outside.
+// - E major, I vi IV I ii V, bass-led: one run up the register, Vibraphone, Harp, then Glass Bell.
 function cornerToCorner()      {
   return billiardsPiece('Corner to Corner',{root:4,sound:'Vibraphone',palette:'Aurora',progression:[0,5,3,0,1,4],chordSpan:1/6,resonance:58,stars:18,figure:{slope:5}},
-    [6,12],[64,56,48,40,32,24],['Vibraphone','Glass Bell'],3)
+    [6,12],['Warm Bass','Soft Pad'],[[80,72,64,56,48,40,32,24,16,8],['Vibraphone','Harp','Glass Bell'],46])
 }
-// Carom (docs/compositions/billiards.md), on Billiards: four balls at 3:4 and 2:5, on 6, 5, 4 and 3
-// circuits of 12 turns: slower, wider, the two cross-rhythms side by side.
+// Carom (docs/compositions/billiards.md), on Billiards: eight balls at 3:4 and 2:5, on 9, 8, 6, 5, 4, 3, 2
+// and 1 circuits of 12 turns: slower, wider, the two cross-rhythms side by side.
 // - A Drawbar Organ conducts on 4 turns, a chord a minute; Low Strings breathe on 12.
-// - G major, I iii IV V, bass-led: Harp inside, Celesta outside.
+// - G major, I iii IV V, bass-led: Harp inside, Vibraphone and Celesta outside.
 function carom()      {
   return billiardsPiece('Carom',{root:7,sound:'Harp',palette:'Ember',progression:[0,2,3,4],chordSpan:1/4,bassSound:'Low strings',resonance:54,stars:26,figure:{slope:7}},
-    [4,12],[72,60,48,36],['Harp','Celesta'],2,['Drawbar Organ','Low Strings'])
+    [4,12],['Drawbar Organ','Low Strings'],[[108,96,72,60],'Harp',44,52,69],[[48,36,24,12],['Vibraphone','Celesta'],40,70,96,'chord'])
 }
 // Both: two bass voices, then a ball for each of runs, the first `inner` of them on sounds[0].
-function billiardsPiece(name       ,own               ,low                ,runs         ,sounds                        ,inner       ,lows                        =['Warm Bass','Soft Pad'])      {
-  const s=orreryPiece(name,{view:'Billiards',trigger:'View',count:2+runs.length,...own},[bass(2),arpeggio(runs.length)])
-  s.layers.forEach((l,i)=>{
-    if(i<2)Object.assign(l,{turns:low[i],sound:lows[i],volume:i?42:60,pan:0})
-    else if(i<s.count){const k=i-2,deep=k<inner;Object.assign(l,{turns:runs[k],sound:sounds[deep?0:1],volume:deep?46-k:36-(k-inner),pan:Math.round(45*Math.sin(k*2.39996))})}
-  })
-  return s
+function billiardsPiece(name       ,own               ,low                ,lows                        ,...list       )      {
+  const s=orreryPiece(name,{view:'Billiards',trigger:'View',count:2,...own},[bass(2)])
+  low.forEach((turns,i)=>Object.assign(s.layers[i],{turns,sound:lows[i],volume:i?42:60,pan:0}))
+  return waves(s,...list)
 }
-// Mediant (docs/compositions/farey.md), on Farey: twelve voices on 13 to 2 turns of a 160 s
+// Mediant (docs/compositions/farey.md), on Farey: twenty-two voices on 23 to 2 turns of a 160 s
 // cycle share out its fractions, one voice each, so voice n plays φ(n) times a cycle and the strikes
-// run through the Farey sequence F13. Each strike's circle touches the last one's, and the cycle
+// run through the Farey sequence F23. Each strike's circle touches the last one's, and the cycle
 // reads the same backwards from halfway.
-// - The fastest plays lowest, so each cycle opens 1/13, 1/12, 1/11: a rising line that broadens, and
-//   the last bars bring it back down. Harp on 13 to 8 turns, Glass Bell on 7 to 2.
+// - Three groups, each with the fastest lowest, so each cycle opens with three rising lines that broaden:
+//   Celesta on 23 to 19 turns, Vibraphone on 18 to 14, then Harp and Glass Bell on 13 to 2. The last bars
+//   bring them back down.
 // - The conductor on 4 turns changes the chord on the quarters, 40 s each: E major, I iii IV V, the
 //   iii being the mediant. A Soft Pad rings at the reunion.
 function mediant()      {
-  const count=14,s=orreryPiece('Mediant',{view:'Farey',trigger:'View',figure:{share:1},count,seconds:160,root:4,sound:'Harp',palette:'Aurora',
-    progression:[0,2,3,4],chordSpan:1/4,resonance:58,stars:14,trail:26,glow:40},[bass(2),{size:12,floor:48,top:96,kind:'steps'}])
-  s.layers.forEach((l,i)=>{
-    if(i>=count)return
-    const harp=i<8
-    Object.assign(l,i>1?{turns:15-i,sound:harp?'Harp':'Glass Bell',volume:harp?44+i:50-i,pan:Math.round(45*Math.sin(i*2.39996))}:{turns:i?1:4,...i?{sound:'Soft Pad',volume:46,pan:0}:{}})
-  })
-  return s
+  const s=orreryPiece('Mediant',{view:'Farey',trigger:'View',figure:{share:1},count:2,seconds:160,root:4,sound:'Harp',palette:'Aurora',
+    progression:[0,2,3,4],chordSpan:1/4,resonance:58,stars:14,trail:26,glow:40},[bass(2)])
+  s.layers[0].turns=4
+  Object.assign(s.layers[1],{turns:1,sound:'Soft Pad',volume:46,pan:0})
+  return waves(s,[Array.from({length:12},(_,k)=>13-k),['Harp','Glass Bell'],46],[[18,17,16,15,14],'Vibraphone',38,67],[[23,22,21,20,19],'Celesta',30,76,96,'chord'])
 }
-// Evensong (docs/compositions/ringing.md), on Ringing: Plain Bob on six bells, 60 rows in six minutes,
+// Evensong (docs/compositions/ringing.md), on Ringing: Plain Bob on eight bells, 112 rows in eight minutes,
 // and no row comes twice before the bells come round.
-// - A row takes 6 s, a bell every 6/7 s and one rest. Six neighbouring steps, 64 to 76 or so, low to high in rounds.
-//   The first bell, a Singing Bowl, plain hunts out and back; the five Glass Bells also dodge.
-// - Each time the first bell leads again, every 12 rows, a Warm Bass changes the chord: F major, I vi ii IV V, 72 s
-//   each. A Soft Pad rings as the bells come round.
+// - A row takes 4.3 s, a bell every half second or so and one rest. Eight neighbouring steps from C4, low to high in
+//   rounds. The first bell, a Singing Bowl, plain hunts out and back; three Glass Bells and four of Celesta also dodge.
+// - Each time the first bell leads again, every 16 rows, a Warm Bass changes the chord: F major, I vi iii IV I ii V,
+//   69 s each. A Soft Pad rings as the bells come round.
 function evensong()      {
-  const count=8,s=orreryPiece('Evensong',{view:'Ringing',trigger:'View',figure:{method:2},count,seconds:360,root:5,sound:'Glass Bell',palette:'Ember',
-    progression:[0,5,1,3,4],resonance:58,stars:18,trail:30,glow:42},[bass(2),{size:6,floor:60,top:84,kind:'steps'}])
-  s.layers.forEach((l,i)=>{
-    if(i>1&&i<count)Object.assign(l,{turns:60,sound:i>2?'Glass Bell':'Singing Bowl',volume:i>2?47-i:46,pan:-40+16*(i-2)})
-    else if(i===1)Object.assign(l,{turns:1,sound:'Soft Pad',volume:46,pan:0})
-  })
+  const s=orreryPiece('Evensong',{view:'Ringing',trigger:'View',figure:{method:2},count:2,seconds:480,root:5,sound:'Glass Bell',palette:'Ember',
+    progression:[0,5,2,3,0,1,4],chordSpan:1/7,resonance:58,stars:18,trail:30,glow:42},[bass(2)])
+  s.layers[0].turns=7
+  Object.assign(s.layers[1],{turns:1,sound:'Soft Pad',volume:46,pan:0})
+  waves(s,[Array        (8).fill(112),['Glass Bell','Celesta'],48,57,86])
+  s.layers[2].sound='Singing Bowl'
   return s
 }
-// Daybreak (docs/alignment.md, Unfold), on Orrery: three soft notes that turn 5, 4 and 3 times in
-// 160 s, then the same three twice, three and four times as fast, each group higher.
-// - Unfold, Grow and settle over three cycles, eight minutes: a group joins with each of the first
-//   three chord changes, so the scene is whole on the V and comes home to I at the return. Then
-//   they leave one by one and it ends as it began, near silence. The weave grows and thins with them.
-// - The conductor is the opening's 4, a chord every 40 s: D flat major, I vi IV V, bass-led.
-// - Felt Piano, Harp, Glass Bell, Celesta; in each group the fastest plays lowest, so sweeps climb.
+// Daybreak (docs/alignment.md, Unfold), on Orrery: four groups of four voices, all at 5:4:3:2 and
+// 8, 4, 3 and 2 times over: Felt Piano, Harp, Glass Bell, Celesta.
+// - Unfold, Grow and settle over two cycles, 5 min 20 s: bass, piano and harp begin (Begins with Half),
+//   and the other two join at 40 and 80 s, each with a new chord. Then they leave and it ends as it
+//   began. The weave grows and thins with them.
+// - The conductor turns 4 times, a chord every 40 s: D flat major, I vi IV V, bass-led.
+// - In each group the fastest plays lowest, so sweeps climb.
 function daybreak()      {
-  const count=12,s=orreryPiece('Daybreak',{count,seconds:160,root:1,sound:'Harp',palette:'Ember',progression:[0,5,3,4],chordSpan:1/4,
-    resonance:58,stars:30,unfold:{shape:'Grow and settle',cycles:3}},
-    [bass(1),{size:2,floor:49,top:66,kind:'chord'},{size:3,floor:58,top:76,kind:'chord'},{size:3,floor:67,top:86,kind:'chord'},{size:3,floor:77,top:96,kind:'steps'}])
-  const runs=[4,5,3,10,8,6,15,12,9,20,16,12],sounds=(['Warm Bass','Felt Piano','Harp','Glass Bell','Celesta']         ).flatMap((v,k)=>Array(k>1?3:k+1).fill(v))
-  s.layers.forEach((l,i)=>{if(i<count)Object.assign(l,{turns:runs[i],sound:sounds[i],...i?{volume:[52,46,38,30][Math.floor(i/3)],pan:Math.round(45*Math.sin(i*2.39996))}:{}})})
-  return s
+  const s=orreryPiece('Daybreak',{count:1,seconds:160,root:1,sound:'Harp',palette:'Ember',progression:[0,5,3,4],chordSpan:1/4,
+    resonance:58,stars:30,unfold:{shape:'Grow and settle',cycles:2,begins:'Half'}},[bass(1)])
+  s.layers[0].turns=4
+  const part=(n       )=>[5*n,4*n,3*n,2*n]
+  return waves(s,[part(8),'Felt Piano',74,48,72],[part(4),'Harp',66,71,95,'chord'],[part(3),'Glass Bell',58,77,96,'chord'],[part(2),'Celesta',52,79,96,'chord'])
 }
 // Copies that part and meet again (Parting, ensemble.ts; docs/compositions/chorus.md): twenty notes, three
 // or four copies of each on one path. Every chord is five notes with no semitone, laid out from E, so a
@@ -1563,61 +1553,47 @@ function fountain()      {
     {path:'Circle',depth:40,copies:4,notes:16,slot:16,lap:30,spacing:50,motif:openClimb().slice(0,16).reverse(),clock:'Timer',interval:60,parting:{lead:'Evenly',by:1,laps:16}},
     {sound:'Celesta',palette:'Glacier',pitchLayout:'High inside',camera:{yaw:0,pitch:36,zoom:118}})
 }
-// Rose Window (docs/compositions/epicycles.md), on Epicycles: a chain of five arms whose tip
+// Rose Window (docs/compositions/epicycles.md), on Epicycles: a chain of nine arms whose tip
 // draws a six-fold rose, closing once a minute as the voices come home together.
-// - Arm spin Alternate gives the arms signed rates 1, −11, 7, −17, 13 turns a cycle, every one
-//   one more than a multiple of 6, so the figure has six-fold symmetry.
+// - Arm spin Alternate gives the arms signed rates 1, −11, 7, −17, 13, −29, 25, −23 and 19 turns a cycle, every
+//   one one more than a multiple of 6, so the figure has six-fold symmetry.
 // - The conductor (Warm Bass, 1 turn) is the longest arm and changes the chord at each reunion:
 //   A major, I vi IV V, one chord a minute.
-// - Harp chord tones on 11 and 7 turns, Glass Bell steps above on 17 and 13; in each group the
-//   fastest plays lowest, so every sweep after a reunion climbs. About 0.8 strikes a second.
+// - Harp chord tones on 11 and 7 turns, Glass Bell above on 17 and 13, Celesta on 29, 25, 23 and 19;
+//   in each group the fastest plays lowest, so every sweep after a reunion climbs. About 2.4 strikes a second.
 function roseWindow()      {
-  const count=5
-  const s=grouped(preset('Rose Window',{view:'Epicycles',armSpin:'Alternate',count,seconds:60,bpm:30,root:9,scale:'Major',octave:3,
+  const s=grouped(preset('Rose Window',{view:'Epicycles',armSpin:'Alternate',figureAhead:true,count:1,seconds:60,bpm:30,root:9,scale:'Major',octave:3,
     sound:'Harp',blend:0,chaos:0,harmony:100,palette:'Aurora',progression:[0,5,3,4],chordSpan:1,
     bassSound:'Pipe organ',bassOctave:-1,bass:50,pad:44,resonance:55,air:10,
     attack:20,release:4200,space:78,delay:16,echoTime:750,feedback:28,tone:3000,ambienceLevel:55,effectsLevel:58,
     chorus:12,reflections:26,roomSize:120,shimmer:24,
     trail:55,glow:40,links:0,stars:16,cueSeconds:1.5,currentDepth:24,currentPeriod:60,pitchLayout:'Low inside',
     layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
-    [bass(1),arpeggio(2),{size:2,floor:69,top:96,kind:'steps'}])
-  const runs=[1,11,7,17,13]
-  s.layers.forEach((l,i)=>{
-    if(i===0)return Object.assign(l,{turns:1,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
-    if(i>=count)return
-    const k=i-1,harp=k<2
-    Object.assign(l,{turns:runs[i],sound:harp?'Harp':'Glass Bell',volume:harp?48-2*k:38-2*(k-2),pan:Math.round(45*Math.sin(k*2.39996))})
-  })
-  return s
+    [bass(1)])
+  Object.assign(s.layers[0],{turns:1,sound:'Warm Bass',volume:62,pan:0,changesChord:true})
+  return waves(s,[[11,7],'Harp',48,55,64,'chord'],[[17,13],'Glass Bell',40,65,74],[[29,25,23,19],'Celesta',34,74])
 }
-// Mandala (docs/compositions/epicycles.md), on Epicycles: eight golden arms draw an eight-fold
+// Mandala (docs/compositions/epicycles.md), on Epicycles: twelve golden arms draw an eight-fold
 // mandala over a five-minute cycle, finished as the voices come home together.
-// - Arm spin Alternate and Arm lengths Golden: signed rates 1, −7, 25, −23, 17, −39, 33, −31,
-//   every one one more than a multiple of 8, so the figure has eight-fold symmetry.
+// - Arm spin Alternate and Arm lengths Golden: signed rates 1, −7, 25, −23, 17, −39, 33, −31, 57,
+//   −55, 49 and −47, every one one more than a multiple of 8, so the figure has eight-fold symmetry.
 // - The breath (Soft Pad, 1 turn) is the longest arm and sounds once a cycle, at the reunion;
 //   the conductor (Warm Bass, 7 turns) changes the chord every 43 s: G major, I vi iii IV I ii V,
 //   so the V falls home to I at each reunion.
-// - Vibraphone chord tones on 25, 23 and 17 turns, Singing Bowl steps above on 39, 33 and 31;
-//   in each group the fastest plays lowest. About 0.6 strikes a second.
+// - Vibraphone chord tones on 25, 23 and 17 turns, Singing Bowl above on 39, 33 and 31, Celesta on 57,
+//   55, 49 and 47; in each group the fastest plays lowest. About 1.3 strikes a second.
 function mandala()      {
-  const count=8
-  const s=grouped(preset('Mandala',{view:'Epicycles',armSpin:'Alternate',armLengths:'Golden',count,seconds:300,bpm:30,root:7,scale:'Major',octave:3,
+  const s=grouped(preset('Mandala',{view:'Epicycles',armSpin:'Alternate',armLengths:'Golden',figureAhead:true,count:2,seconds:300,bpm:30,root:7,scale:'Major',octave:3,
     sound:'Vibraphone',blend:0,chaos:0,harmony:100,palette:'Nebula',progression:[0,5,2,3,0,1,4],chordSpan:1/7,
     bassSound:'Bowed bass',bassOctave:-1,bass:52,pad:46,resonance:58,air:10,
     attack:24,release:4600,space:80,delay:15,echoTime:800,feedback:28,tone:2900,ambienceLevel:56,effectsLevel:58,
     chorus:12,reflections:24,roomSize:125,shimmer:26,
     trail:60,glow:40,links:0,stars:14,cueSeconds:1.5,currentDepth:22,currentPeriod:72,pitchLayout:'Low inside',
     layers:Array.from({length:30},(_,i)=>defaultLayer(i))}),
-    [bass(2),arpeggio(3),{size:3,floor:72,top:96,kind:'steps'}])
-  const runs=[1,7,25,23,17,39,33,31]
-  s.layers.forEach((l,i)=>{
-    if(i===0)return Object.assign(l,{turns:1,sound:'Soft Pad',volume:50,pan:0})
-    if(i===1)return Object.assign(l,{turns:7,sound:'Warm Bass',volume:60,pan:0,changesChord:true})
-    if(i>=count)return
-    const k=i-2,vibes=k<3
-    Object.assign(l,{turns:runs[i],sound:vibes?'Vibraphone':'Singing Bowl',volume:vibes?46-k:34-2*(k-3),pan:Math.round(50*Math.sin(k*2.39996))})
-  })
-  return s
+    [bass(2)])
+  Object.assign(s.layers[0],{turns:1,sound:'Soft Pad',volume:50,pan:0})
+  Object.assign(s.layers[1],{turns:7,sound:'Warm Bass',volume:60,pan:0,changesChord:true})
+  return waves(s,[[25,23,17],'Vibraphone',46,54,67,'chord'],[[39,33,31],'Singing Bowl',38,68,81],[[57,55,49,47],'Celesta',32,77])
 }
 // Many Voices, One Breath (docs/compositions/many-voices-one-breath.md), on
 // Spokes: a slow breath at the centre, six arms of six voices, and starlight.
@@ -1683,7 +1659,7 @@ function betweenTheWords()      {
   return s
 }
 // Pendulum Garden (docs/compositions/pendulum-garden.md): a Harmonograph.
-// Three pens on damped pendulums swinging fifths and fourths, each figure
+// Four pens on damped pendulums swinging fifths and fourths, each figure
 // turning once a drawing; a pen rings its two bells (x low, y high) where it
 // crosses the centre lines, loud at the swing and soft as it settles. A slow
 // bass pen strikes each chord's bass at its six turns, a Soft Pad bed sounds at
@@ -1699,16 +1675,18 @@ function pendulumGarden()      {
     attack:18,release:6000,space:78,delay:10,echoTime:800,feedback:24,tone:3400,ambienceLevel:52,effectsLevel:60,
     chorus:12,reflections:24,roomSize:115,shimmer:14,
     trail:60,glow:56,links:0,stars:24,cueSeconds:2,currentDepth:18,currentPeriod:80,
-    harmonograph:{...harmonographDefaults,seed:1}})
+    harmonograph:{...harmonographDefaults,pens:4,low:52,high:91,seed:1}})
 }
 function voicesTurned(s      ,first       ){
   for(let i=0;i<s.count;i++)s.layers[i].turns=first+i
   return s
 }
 function deepSpace(){
-  const s=preset('Deep Space',{count:5,bpm:42,octave:3,cycle:256,root:4,sound:'Sine',space:80,delay:42,release:5000,palette:'Glacier',chaos:0,harmony:0,sweepOrder:'Rising'})
-  for(const i of [0,1])Object.assign(s.layers[i],{role:'Bass',bassInterval:-12})
-  return voiced(s,[0,4,6,9,11])
+  const s=preset('Deep Space',{count:10,bpm:42,octave:4,cycle:256,root:4,sound:'Sine',space:80,delay:42,release:5000,palette:'Glacier',chaos:0,harmony:0,sweepOrder:'Rising'})
+  for(const i of [0,1])Object.assign(s.layers[i],{role:'Bass',bassInterval:-24})
+  // Ten neighbouring speeds, 59 to 68 turns, the two basses in the middle of them.
+  ;[64,65,59,60,61,62,63,66,67,68].forEach((n,i)=>{s.layers[i].turns=n})
+  return voiced(s,[0,4,0,2,4,6,7,8,10,11])
 }
 // Shuffle uses Discovery v3 (discovery.ts); v1 and v2 stay for recall. Keep v1 choices in fixed order. Adding presets or sounds must not change
 // an existing discovery number. Store the complete score for edited copies.
@@ -2124,7 +2102,7 @@ function ladderRungs(pcs         ,bass       ,root       ,scalePcs         ,size
 // (consecutive chord tones from the floor up: an arpeggio). With above, a
 // group starts over the highest note of the groups before it. A group short
 // of notes gets fewer rungs; generators check that every chord fills them.
-                                                                                                                             
+                                                                                                                                           
 const ladderGroupKinds=['spread','steps','chord']         
 const groupMemo=new Map                   ()
 function groupRungs(pool         ,chordPcs         ,groups              ){
@@ -3601,7 +3579,7 @@ const bands=['bass','low','arp','mid','high']
                                      
 const soundFields=['sound','overlay','blend','bassSound','padSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
   'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery','chorus','chorusRate','reflections','roomSize','shimmer','chordSwell','swellFade']         
-const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains','armSpin','armLengths','seedSpirals','motion','backdrop']         
+const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','chains','armSpin','armLengths','figureAhead','seedSpirals','motion','backdrop']         
                                           
                                         
                                                                                                       
@@ -3693,8 +3671,19 @@ function applySound(s      ,kit         )      {
       const x=kitPick(kit,bandOf(groups[laneGroup(groups,i).group]))
       return x?{...l,sound:x}:l
     })
-  }
+  }else soundVoices(out,kit)
   return out
+}
+// Voices without voice groups take a kit by register, in voice order: the bass only a bass, the rest in quarters, low to high.
+function soundVoices(s      ,kit         ){
+  const melody=s.layers.slice(0,s.count).map((l,i)=>({l,i})).filter(v=>v.l.role!=='Bass')
+  const order       =['low','arp','mid','high']
+  s.layers=s.layers.map((l,i)=>{
+    if(i>=s.count)return l
+    const band     =l.role==='Bass'?'bass':order[Math.min(3,Math.floor(melody.findIndex(v=>v.i===i)*4/Math.max(1,melody.length)))]
+    const x=kitPick(kit,band)
+    return x?{...l,sound:x}:l
+  })
 }
 function applyLook(s      ,kit        )      {
   // The view is already in place: discoveryV4 takes it as an input.
@@ -3733,7 +3722,7 @@ function validLook(k        ){
   return Object.entries(k.fields).every(([f,v])=>{
     if(f==='palette')return typeof v==='string'&&Object.hasOwn(palettes,v)
     if(f==='pitchLayout')return pitchLayouts.includes(v                               )
-    if(f==='shareRings'||f==='chains'||f==='seedSpirals')return typeof v==='boolean'
+    if(f==='shareRings'||f==='chains'||f==='seedSpirals'||f==='figureAhead')return typeof v==='boolean'
     if(f==='motion')return validMotion(v)
     if(f==='backdrop')return backdropKinds.includes(v                                )
     if(f==='armSpin')return v==='Alternate'
@@ -5764,13 +5753,457 @@ function harmonographV7(s      ,bands        ,y        ,like          )      {
   if(c.bass&&!v7Chords(out,c.period).every(q=>q.bass))c.parts={...parts,5:{muted:true}}
   return out
 }
-const discoveryVersions=[7,6,5,4,3,2,1]         
+// Discovery v8: a note of its own for every voice. v4 to v7 filled their scenes with waves that
+// shared one short ladder, so the same notes came round again in the next wave. In v8 no voice
+// repeats another's note under any chord, across the whole scene; only the copies of a Choir do,
+// and those start as one note and part on purpose (Copies part). Families:
+// One set of voices, low to high (voicesV8):
+// - Wave: one run of turns (or every other turn), the fastest lowest, so each sweep after a reunion climbs once.
+// - Arms: the same run cut into two to five bands, set out as arms.
+// - Two paces: the lower voices run half as fast again as the upper ones.
+// - Octaves: two or three bands on one run at 1, 2, 3 or 4 times its speed, each in its own register.
+// - Nested: a low wave spaced two or three turns apart, which lines up that many times a cycle, under a close one.
+// - Drone: two or three slow low voices on the bass's own polyrhythm, under a wave.
+// Two parts that share out one row of notes, the second above the first (pairV8, roundsV8, choirV8):
+// - Duet: a low wave and, on another view, a high one at another pace.
+// - Canon: three parts run one figure at 3:2:1 or 4:2:1, the lowest fastest, each in its own register.
+// - Response: the second starts across the figure and lines up half a cycle later.
+// - Halo: a slow phrase of upper notes goes round a small wave.
+// - Rounds: two phrases, one inside the other, at two paces, each note drifting a whole lap by the return.
+// - Choir and wave: a choir's walk round a small wave.
+// And Choir: one phrase of eight to twenty notes, each with two to four copies that part and meet again.
+// Conversation and Harmonograph as v7 draws them, over a low wave of their own notes (talkV8).
+// Voices take a Chord arpeggio (shape.ts); v8Fit picks how many, and where they sit, from the notes
+// themselves: distinct, melody within E2-C7, few pairs that would rub. It reads whole numbers only, so
+// every device makes the same choice. The bass conducts as before.
+// Motion, Backdrop and Chord swell are part of the draw. Never reorder or edit the tables and draws
+// below: they are part of what a v8 number means.
+const v8Families=['Wave','Arms','Two paces','Octaves','Nested','Drone','Duet','Canon','Response','Halo','Rounds','Choir','Choir and wave','Conversation','Harmonograph']         
+                                              
+                                
+                                  
+const v8Runs=['Wave','Arms','Two paces','Octaves','Nested','Drone']         ,v8Pairs=['Duet','Canon','Response','Halo']         
+const v8FamilyWeights                    =[['Wave',8],['Arms',9],['Two paces',10],['Octaves',10],['Nested',9],['Drone',13],['Duet',4],['Canon',6],['Response',5],['Halo',6],['Rounds',6],['Choir',11],['Choir and wave',9],['Conversation',17],['Harmonograph',11]]
+// Where a key or a progression holds too few clear notes for a family, one of these takes its place: two parts need the fewest.
+const v8Instead           =['Canon','Rounds','Response','Halo','Duet']
+// Melody voices of one wave, notes of a choir's phrase, and notes in all of a choir as drawn and as asked.
+const v8Voices                =[12,26],v8Phrase                =[8,20],v8Choir                =[24,48]
+const v8Views                    =[['Orbits',4],['Pendulums',4],['Strings',3],['Cascade',2],['Ripples',2],['Spokes',3],['Lissajous',2],['Plate',1],['Seeds',2],['Orrery',2],['Moiré',1],['Farey',1]]
+const v8Seconds=[480,600,720,900,1200],v8Laps=[8,10,12,15,16,18,20,24]
+const v8Paths                            =[['Square',4],['Rectangle',4],['Cross',4],['Circle',3],['Polygon',3],['Star',3],['Petals',3],['Pendulum',2]]
+const v8Motions                                                          =[['Sway',7],['Turn',6],['Tumble',3],[undefined,4]]
+// Echo redraws the whole figure several times, so it is drawn only for one small pattern (absent is Currents).
+const v8Backdrops=(small        )                             =>[[undefined,40],['Chord light',32],['Tide',26],['Echo',small?110:0]]
+const v8Swells                               =[['Soft',8],['Deep',3],[undefined,9]]
+// v6's instruments and one more a mood, with Grand Piano.
+const v8Ensembles                       ={
+  Dawn:[...v6Ensembles.Dawn,{bass:'Warm Bass',low:'Grand Piano',arp:'Grand Piano',mid:'Harp',high:'Celesta'}],
+  Night:[...v6Ensembles.Night,{bass:'Warm Bass',low:'Grand Piano',arp:'Grand Piano',mid:'Felt Piano',high:'Glass Bell'}],
+  Tide:[...v6Ensembles.Tide,{bass:'Warm Bass',low:'Grand Piano',arp:'Harp',mid:'Grand Piano',high:'Vibraphone'}],
+  Glass:[...v6Ensembles.Glass,{bass:'Soft Pad',low:'Grand Piano',arp:'Vibraphone',mid:'Grand Piano',high:'Glass Bell'}],
+  Ember:[...v6Ensembles.Ember,{bass:'Warm Bass',low:'Grand Piano',arp:'Grand Piano',mid:'Wood Marimba',high:'Kalimba'}],
+  Cathedral:[...v6Ensembles.Cathedral,{bass:'Soft Pad',low:'Grand Piano',arp:'Grand Piano',mid:'Singing Bowl',high:'Celesta'}],
+}
+// The family a v8 scene was built as, read from its structure.
+function v8Family(s      )                   {
+  if(s.discoveryVersion!==8)return
+  if(s.conversation)return 'Conversation'
+  if(s.harmonograph)return 'Harmonograph'
+  const other=s.stack?.find(a=>a.content)?.title
+  if(s.ensemble)return other==='Rounds'?'Rounds':other?'Choir and wave':'Choir'
+  if(other)return v8Pairs.find(f=>f===other)??'Duet'
+  const voices=s.layers.slice(0,s.count).filter(l=>l.role!=='Bass'),t=voices.map(l=>l.turns ),n=t.length
+  if(new Set(voices.map(l=>l.phase)).size>1)return 'Arms'
+  if([2,3].some(G=>{
+    const k=n/G,low=Math.min(...t.filter((_,i)=>i%k===0))
+    return Number.isInteger(k)&&t.every((m,i)=>{const lead=t[i-i%k]/low;return Number.isInteger(lead)&&m===lead*(low-i%k)})
+  }))return 'Octaves'
+  if(t.some((m,i)=>i&&m>t[i-1]))return 'Drone'
+  const first=t[0]-t[1],last=t[n-2]-t[n-1]
+  return first>last?'Nested':t.some((m,i)=>i&&t[i-1]-m>2)?'Two paces':'Wave'
+}
+// One Bass voice on the chord's root and n melody voices, the fastest first (and so lowest).
+const v8Bass      ={degree:0,pan:0,volume:70,phase:0,muted:false,sound:'Warm Bass',role:'Bass',bassNote:'Chord root',bassInterval:12}
+const v8Voice=(turns       ,degree=0)      =>({degree,pan:0,volume:50,phase:0,muted:false,sound:'Inherit',turns})
+                                                      
+// What n voices play under each chord, and the chord's own bass and pad.
+function* v8Heard(s      ,n       ,octave       )                   {
+  const P=s.progression .length,probe      ={...s,octave,bpm:60,seconds:60*P,chordSpan:1/P,count:n+1,layers:[{...v8Bass,turns:1},...Array.from({length:n},(_,i)=>v8Voice(n+1-i))]}
+  for(let c=0;c<P;c++){
+    const beat=60*c+30,chord=chordAt(probe,beat)
+    yield {bed:[chord.bass,...chord.pad],notes:probe.layers.map((_,i)=>note(probe,i,0,beat).midi)}
+  }
+}
+const v8Rub=(a       ,b       )=>{const lo=Math.min(a,b),gap=Math.abs(a-b);return gap===1||gap===13||gap>0&&gap<12&&lo<Math.max(lowIntervalLimits[gap],roughLimits[gap])}
+const v8BedRub=(n       ,bed         )=>bed.some(b=>Math.abs(n-b)===1||Math.abs(n-b)===13)
+// Distinct notes, the bass from E1 and the melody within E2-C7 under every chord; at most 3 % of all pairs rub
+// (a whole step below F#3 at one chord in five, never the home chord), and 7 % of notes the pad.
+function v8Clean(chords                  ){
+  let pairs=0,rubs=0,near=0,notes=0,bed=0,count=0
+  for(const c of chords){
+    const n=c.notes
+    if(count++===1&&near)return false
+    if(new Set(n).size<n.length||n[0]<28||n.slice(1).some(m=>m<40||m>96))return false
+    n.forEach((m,i)=>{notes++;if(v8BedRub(m,c.bed))bed++;for(let j=0;j<i;j++){pairs++;if(v8Rub(m,n[j])){rubs++;if(m-n[j]<3&&n[j]<54)near++}}})
+  }
+  return rubs*32<=pairs&&near*5<=count&&bed*100<=notes*7
+}
+// The most voices up to wanted (never under least) with clean notes, and their octave.
+function v8Fit(s      ,wanted       ,least       ,fits=(_       )=>true){
+  for(let n=wanted;n>=least;n--)if(fits(n))for(const octave of [2,3])if(v8Clean(v8Heard(s,n,octave)))return {n,octave}
+}
+// How many times the shared run's speed each band of Octaves goes, low to high.
+const v8Speeds=[[1,2],[2,1],[1,3],[1,2,4],[4,2,1],[1,1,2],[2,1,1]]
+// Slow voices under a wave: strikes for each of the bass's.
+const v8Drones=[[[3,2],[4,3]],[[4,3,2],[5,4,3]]]
+                                                                                                                                                                                                                        
+                                                                                                                                                                                                                                                                         
+// The bass's turns: chord changes near the target length, whole progressions a cycle, each on a strike. Lengthens a cycle that would hurry them.
+function v8Conduct(s      ,sw       ,target       ){
+  const P=s.progression .length,least=P%sw?P*sw:P
+  s.seconds=Math.max(s.seconds ,least*42)
+  let E=least
+  for(let e=least;s.seconds/e>=42;e+=least)if(Math.abs(s.seconds/e-target)<Math.abs(s.seconds/E-target))E=e
+  s.chordSpan=1/E
+  return E/sw
+}
+function v8Paint(turns         ,phases         ,bands        ,degrees          )        {
+  const n=turns.length,sound=[bands.low,bands.arp,bands.mid,bands.high]
+  return turns.map((t,i)=>({...v8Voice(t,degrees?.[i]),phase:phases[i],pan:Math.round(58*Math.sin((i+1)*2.39996))||0,volume:Math.round(58-10*i/Math.max(1,n-1)),sound:sound[Math.min(3,Math.floor(i*4/n))]}))
+}
+const v8Pad=(layers        )=>[...layers,...Array.from({length:Math.max(0,baseVoices-layers.length)},(_,j)=>defaultLayer(layers.length+j))]
+// A run of size voices round a mean turn count, the fastest first; every other turn when step is 2 (an odd run).
+function v8Run(size       ,mean       ,step=1){
+  let a=Math.max(2,Math.round(mean-step*(size-1)/2))
+  if(step===2&&a%2===0)a++
+  return Array.from({length:size},(_,i)=>a+step*(size-1-i))
+}
+// Shorter tails where strikes would pile up.
+function v8Release(s      ,struck         ,sw       ){
+  while(s.release>2400&&peakStrikes(struck,s.seconds ,sw,s.attack/1000+s.release/1000*v3Release.life)>v3Release.cap)s.release-=200
+}
+// Strikes two voices share in a cycle.
+const v8Common=(a       ,b       )       =>b?v8Common(b,a%b):a
+function voicesV8(family      ,s      ,bands        ,x        ,notes                ,look          ,rubs=false)                {
+  const view=look??v6Weighted(x.view,v8Views),sw=v6Swings(view)
+  // Voices beside the bass.
+  const most=Math.min(v8Voices[1],notes[1]-1),least=Math.max(6,Math.min(most,notes[0]-1)),wanted=Math.max(least,most-Math.floor(x.wanted*Math.min(11,most-least+1)))
+  const speeds=v8Speeds[Math.floor(x.arms*v8Speeds.length)],fit=v8Fit(s,wanted,least,family==='Octaves'?n=>n%speeds.length===0:undefined)
+  if(!fit)return
+  const {n,octave}=fit
+  s.octave=octave;s.view=view;s.seconds=v6Weighted(x.seconds,v8Seconds.map(t=>[t,1]         ))
+  const conductor=v8Conduct(s,sw,60+x.chord*45),cycle=s.seconds
+  // Strikes a second: more voices, a little busier; when few are asked for (an added layer, say) they strike less.
+  const rate=(1.5+.5*x.rate+n/50)*Math.min(1,notes[1]/22)
+  let turns         =[],phases=Array(n).fill(0)
+  const heard=[...v8Heard(s,n,octave)],strikes=(family==='Octaves'?.84:1)*rate*cycle/sw,from=(sum       ,each       )=>Math.max(2,Math.round((strikes-sum)/each))
+  if(family==='Two paces'){
+    const low=Math.ceil(n/2),pace=1.5,mean=rate*cycle/sw/(low*pace+n-low),high=v8Run(n-low,mean)
+    turns=[...v8Run(low,Math.max(mean*pace,high[0]+3+(low-1)/2)),...high]
+  }else if(family==='Octaves'){
+    const k=n/speeds.length,all=k*speeds.reduce((a,b)=>a+b,0),N=from(all*(k-1)/2,all)
+    turns=speeds.flatMap(m=>Array.from({length:k},(_,j)=>m*(N+k-1-j)))
+  }else if(family==='Nested'){
+    const low=Math.ceil(n/2),high=n-low,gap=x.step<.5?2:3,N=from(high*(high-1)/2+low*(high-1)+gap*low*(low+1)/2,n)
+    turns=[...Array.from({length:low},(_,j)=>N+high-1+gap*(low-j)),...Array.from({length:high},(_,j)=>N+high-1-j)]
+  }else if(family==='Drone'){
+    const slow=v8Drones[x.mirror<.5?0:1][x.step<.5?0:1].map(m=>m*conductor)
+    // They strike with the bass, so each sits a fifth or more over the last, the first an octave over the bass.
+    const at=[0]
+    for(let i=1;i<=n&&at.length<=slow.length;i++)if(heard.every(c=>c.notes[i]-c.notes[at[at.length-1]]>=(at.length>1?7:12)))at.push(i)
+    // Of the nearby runs, the one whose voices least often strike with a drone two or three semitones away.
+    const mean=Math.max(slow[0]+n/2,(strikes-slow.reduce((a,b)=>a+b,0))/(n-slow.length))
+    const near=(i       ,j       )=>heard.filter(c=>Math.abs(c.notes[i+1]-c.notes[j+1])<4).length
+    let least=Infinity
+    for(let shift=0;shift<24;shift++){
+      const wave=v8Run(n-slow.length,mean+shift),set=Array.from({length:n},(_,i)=>at.includes(i+1)?slow[at.indexOf(i+1)-1]:wave.shift() )
+      let cost=0
+      for(let i=0;i<n;i++)for(let j=0;j<i;j++)cost+=near(i,j)*v8Common(set[i],set[j])
+      if(cost<least){least=cost;turns=set}
+    }
+    if(least>16*heard.length)return
+  }else turns=v8Run(n,rate*cycle/sw/n,family==='Wave'&&x.step<.4?2:1)
+  // Fast voices that rub the pad are heard often: at most one strike in twenty.
+  if(!rubs&&20*heard.reduce((a,c)=>a+turns.reduce((n,t,i)=>n+(v8BedRub(c.notes[i+1],c.bed)?t:0),0),0)>heard.length*turns.reduce((a,b)=>a+b,0))return
+  // Voices follow their speed (Rising); bands and drones set their own order.
+  if(family==='Octaves'||family==='Drone')delete s.sweepOrder
+  if(family==='Arms'){
+    const G=Math.min(Math.floor(n/3),2+Math.floor(x.arms*4)),arm=v6Arms(view,G,x.mirror<.5)
+    phases=turns.map((_,i)=>Math.round((arm[Math.floor(i*G/n)]%1)*360*1e6)/1e6)
+  }
+  const dynamics=v6Weighted(x.dynamics,[['Cycle arc',1],['Meetings',1],[undefined,1]]         )
+  s.count=n+1
+  s.layers=v8Pad([{...v8Bass,sound:bands.bass,turns:conductor,changesChord:true,...dynamics?{bassDynamics:dynamics}:{}},...v8Paint(turns,phases,bands)])
+  // Two points: the strikes, the bass's too, move to both ends of the swing.
+  if(sw===2&&x.points<.25){s.trigger='Custom';s.markers=[25,75]}
+  else if(view==='Pendulums'&&family==='Wave'&&x.figure<.35){s.trigger='View';s.figure={bell:[20,30,40][Math.floor(x.angle*3)]}}
+  if(x.chains<.4)s.chains=true
+  v8Release(s,[conductor,...turns],sw)
+  return s
+}
+// A choir's chords: five notes with no semitone between them (a pentatonic set) over the chord's own bass, so every octave
+// is alike and a long phrase climbs evenly. The set that holds the most of the chord and of the key wins.
+function v8Chorus(v        ,scalePcs         )        {
+  const own=new Set(v.tones.map(p=>pitchClass(v.root+p))),bass=v.bass??v.root
+  let best         =[],most=-Infinity
+  for(let tonic=0;tonic<12;tonic++){
+    const set=[0,2,4,7,9].map(n=>(tonic+n)%12)
+    const score=set.reduce((a,p)=>a+(own.has(p)?p===v.root%12?4:3:0)+(scalePcs.includes(p)?1:-3)-(pitchClass(p-bass)===1?6:0),0)
+    if(score>most){most=score;best=set}
+  }
+  return {...v,tones:best.map(p=>4+(p+8)%12-v.root).sort((a,b)=>a-b)}
+}
+// One row of notes for two parts to share: the steps of every chord that are clear under all of them, wide apart below and
+// neighbours above, from E2 up (and clear of a bass voice). Sets the scene's chords. A step is a chord tone, so voices name it by degree.
+function v8Row(s      ,chords          ,bass=false){
+  const scalePcs=scales[s.scale].map(n=>(s.root+n)%12),sung=chords.map(v=>v8Chorus(v,scalePcs))
+  s.voicings=Object.fromEntries(sung.map((v,i)=>[i,v]));s.octave=2;s.harmony=0
+  delete s.scaleFollowsChord;delete s.melodyShape;delete s.sweepOrder
+  const heard=Array.from(v8Heard(s,1,2)),picks         =[]
+  for(let k=0;k<28;k++)if(sung.every((v,c)=>{
+    const m=voicedPitch(2,v,k),lo=picks.length?voicedPitch(2,v,picks[picks.length-1]):m-12
+    return m>=40&&m<=96&&!v8BedRub(m,heard[c].bed)&&!v8Rub(m,lo)&&(!bass||m-heard[c].notes[0]>=5&&!v8Rub(m,heard[c].notes[0]))
+  }))picks.push(k)
+  return picks
+}
+// A part's own copy of the Master volume is never heard: one value, so the listener's volume changes nothing else.
+const v8PartVolume={volume:55}
+// A line of voices from the row on a view of its own: whole octaves of the row (five steps) move into the transposition.
+function v8Line(s      ,title       ,row         ,view         ,turns         ,bands        ,at                                          ,phase=0)         {
+  const up=Math.min(2,Math.floor(row[0]/5)),{ensemble:_e,stack:_s,camera:_k,pitchLayout:_l,discoveryOptions:_o,discoveryVersion:_v,trigger:_t,figure:_f,conversation:_c,harmonograph:_h,...plain}=s
+  const content      ={...plain,...v8PartVolume,name:title,view,sound:bands.high,count:row.length,
+    layers:v8Pad(v8Paint(turns,turns.map(()=>phase),{...bands,low:bands.mid,arp:bands.mid,mid:bands.high},row.map(k=>k-5*up)))}
+  return {...artOrigin,...at,id:1,title,content,transpose:12*up,level:75}
+}
+// The part of a row a line can name: twelve steps from its lowest whole octave (two at most).
+const v8Reach=(row         )=>row.filter(k=>k-5*Math.min(2,Math.floor(row[0]/5))<=11)
+const v8Inner=v8Views.filter(([v])=>v!=='Farey'&&v!=='Moiré')
+// Behind a second part, a few drops or falling notes leave the stage nearly bare.
+const v8Under=v8Inner.filter(([v])=>v!=='Ripples'&&v!=='Cascade')
+// Side by side the two figures overlap, so together they fill the stage.
+const v8Beside=[{x:-.34,sx:.8,sy:.8},{x:.34,sx:.8,sy:.8}]         
+function pairV8(family       ,s      ,chords          ,bands        ,x        )                {
+  const picks=v8Row(s,chords,true),under=picks.filter(k=>k<=11)
+  // A canon is three parts of one size; the others are as uneven as the row allows.
+  const each=Math.min(under.length,Math.floor(picks.length/3)),low=under.slice(0,family==='Canon'?each:4+Math.floor(x.wanted*4))
+  const rest=picks.slice(low.length),high=(family==='Halo'?rest:v8Reach(rest)).slice(0,family==='Canon'?each:9+Math.floor(x.copies*5)),third=family==='Canon'?v8Reach(rest.slice(each)).slice(0,each):[]
+  if(low.length<4||low.length+high.length+third.length<11||family==='Canon'&&third.length<each)return
+  const views=family==='Response'?v8Inner.filter(([v])=>v8Round.includes(v)):v8Under
+  const view=v6Weighted(x.view,views),sw=v6Swings(view),others=views.filter(([v])=>v!==view&&(family!=='Canon'||v6Swings(v)===sw)),other=v6Weighted(x.second,others),sw2=v6Swings(other)
+  s.view=view;s.seconds=v6Weighted(x.seconds,v8Seconds.map(t=>[t,1]         ))
+  const conductor=v8Conduct(s,sw,60+x.chord*45),cycle=s.seconds,rate=.85+.25*x.rate,k=low.length
+  // The parts of a canon go at three paces, the lowest first.
+  const lead=x.pace<.5?[3,2]:[4,2]
+  let turns=v8Run(k,rate*cycle/sw/k),upper=v8Run(high.length,rate*cycle/sw2/high.length*(x.pace<.5?1.2:.8))
+  if(family==='Canon'){
+    upper=v8Run(k,1.8*rate*cycle/sw/(lead[0]+lead[1]+1)/k)
+    turns=upper.map(t=>lead[0]*t)
+  // An odd run half a turn away meets its own line half a cycle later.
+  }else if(family==='Response')upper=v8Run(high.length,rate*cycle/sw2/high.length,2)
+  const dynamics=v6Weighted(x.dynamics,[['Cycle arc',1],['Meetings',1],[undefined,1]]         )
+  s.count=k+1
+  s.layers=v8Pad([{...v8Bass,sound:bands.bass,turns:conductor,changesChord:true,...dynamics?{bassDynamics:dynamics}:{}},...v8Paint(turns,turns.map(()=>0),bands,low)])
+  if(x.chains<.4)s.chains=true
+  if(family==='Halo'){
+    // Laps that go whole into the cycle, enough for each note to drift a lap on the next.
+    const fits=[40,50,80].filter(l=>cycle%l===0&&cycle/l>=12),laps=fits[Math.floor(x.lead*fits.length)]
+    if(!laps)return
+    s.stack=[{...artOrigin,sx:.6,sy:.6},v8Orbit(s,'Halo',high.slice(0,laps/4+1),{lap:cycle/laps,laps,path:v6Weighted(x.path,v8Paths),sides:[3,5,6,8][Math.floor(x.second*4)],sound:bands.high},{sx:1,sy:1})]
+  }else{
+    const [here,there]=family==='Response'&&x.mirror<.5?[{y:-.22,sx:.84,sy:.84},{y:.22,sx:.84,sy:.84}]         :x.mirror<.5?v8Beside:[{},{sx:.7,sy:.7}]         
+    s.stack=[{...artOrigin,...here},v8Line(s,family,high,other,family==='Canon'?upper.map(t=>lead[1]*t):upper,bands,there,family==='Response'?180:0)]
+    if(third.length)s.stack=[{...artOrigin},{...s.stack[1],x:0,sx:.68,sy:.68},{...v8Line(s,'Second answer',third,view,upper,bands,{sx:.4,sy:.4}),id:2}]
+  }
+  v8Release(s,[conductor,...turns,...family==='Halo'?[]:upper.map(t=>Math.round(t*sw2/sw))],sw)
+  return s
+}
+const v8Round           =['Orbits','Spokes','Seeds','Orrery','Ripples']
+                                                                                                          
+// One phrase of the row's notes, a note to a place, the first a lap further on than the next by the return.
+function v8Path(row         ,o      )         {
+  const n=row.length,motif=row.map(k=>k+1)
+  if(o.down)motif.reverse()
+  return {...ensembleDefaults,notes:n,groups:1,copies:1,lap:o.lap,drift:0,noteDrift:(n-1)*10000/o.laps,path:o.path,sides:o.path==='Star'?Math.max(5,o.sides):o.sides,motion:'Forward',twist:0,depth:55,order:'Custom',motif,
+    clock:'Timer',interval:o.lap*Math.ceil(42/o.lap),group:1,copy:1,slot:n,texture:'Resonate',strikeLine:'Straight',spacing:100,groupLayers:{0:{sound:o.sound,volume:62}}}
+}
+function v8Orbit(s      ,title       ,row         ,o      ,at                      )         {
+  const {ensemble:_e,stack:_s,camera:_k,pitchLayout:_l,discoveryOptions:_o,discoveryVersion:_v,trigger:_t,figure:_f,markers:_m,...plain}=s
+  return {...artOrigin,...at,id:1,title,content:{...plain,...v8PartVolume,name:title,view:'Orbits',sound:o.sound,ensemble:v8Path(row,o)},level:80}
+}
+// Laps in one return for the inner and the outer phrase, and the seconds both laps are multiples of.
+const v8Laps2=[[50,40,4,5],[80,50,5,8],[80,40,1,2],[100,80,4,5]]         
+// Two phrases, the low one inside: share out the row and the laps so both come home together.
+function v8Rounds(s      ,row         ,inner       ,outer       ,o                                                                                                                                         )                {
+  // Each note drifts a lap on the next, at most a quarter as many as there are laps.
+  const [a,b,u,v]=v8Laps2[Math.floor(o.pair*v8Laps2.length)],low=row.slice(0,Math.min(inner,a/4+1)),high=row.slice(low.length).slice(0,Math.min(outer,b/4+1))
+  if(low.length<6||high.length<6)return
+  const unit=Math.max(1,Math.round(o.lap/u)),part=(laps       ,m       ,j    )=>({lap:unit*m,laps,path:o.paths[j],sides:o.sides,sound:o.sounds[j],down:o.down})
+  const main=v8Path(low,part(a,u,0))
+  s.ensemble={...main,interval:main.lap*Math.max(Math.ceil(42/main.lap),Math.round(o.chord/main.lap))}
+  s.bpm=60;s.seconds=main.lap*a;s.view='Orbits'
+  s.stack=[{...artOrigin,sx:.56,sy:.56},v8Orbit(s,'Rounds',high,part(b,v,1),{sx:1,sy:1})]
+  return s
+}
+function roundsV8(s      ,chords          ,bands        ,x        )                {
+  const row=v8Row(s,chords),inner=Math.min(6+Math.floor(x.wanted*4),row.length-6),path=v6Weighted(x.path,v8Paths)
+  const out=v8Rounds(s,row,inner,8+Math.floor(x.copies*5),{pair:x.laps,lap:9+5*x.rate,paths:[path,v6Weighted(x.view,v8Paths.filter(([p])=>p!==path))],sides:[3,5,6,8][Math.floor(x.second*4)],sounds:[bands.arp,bands.high],down:x.down<.25,chord:50+x.chord*30})
+  if(out&&x.chains<.6)out.chains=true
+  return out
+}
+// A Conversation or a Harmonograph sings above middle C, over a low wave on the row's notes below it; a high wave
+// joins a Conversation, whose figure is small, and pens that come to fewer than twelve notes.
+function talkV8(s      ,chords          ,make                 ,bands        ,x        ,alone=false)                {
+  const row=v8Row(s,chords),sung=chords.map((_,c)=>s.voicings [c]),at=(k       )=>sung.map(v=>voicedPitch(2,v,k))
+  const out=make(s),c=out.conversation??out.harmonograph 
+  const low=62,top=out.conversation?84:out.harmonograph .pens===1?76:81
+  const under=v8Reach(row.filter(k=>Math.max(...at(k))<low)).slice(0,9),over=v8Reach(row.filter(k=>Math.min(...at(k))>top)).slice(0,8)
+  const own=out.conversation?out.conversation.rings.length:2*out.harmonograph .pens
+  const lines=(out.conversation||own+under.length<12?[under,over]:[under]).filter(l=>l.length>3)
+  // Asked for by kind (More like this), it comes as v7 draws it where no wave fits.
+  if(!lines.length||own+lines.flat().length<12)return alone?out:undefined
+  // The wave stands in for the bed and the struck root; the sustained bass still holds the root.
+  if(out.conversation)c.parts={...c.parts,6:{muted:true},7:{muted:true}}
+  else{c.parts={...c.parts,5:{muted:true}};out.harmonograph .bass=false}
+  c.low=low;c.high=top
+  const period=out.seconds ,seconds=period*Math.ceil(600/period),views=v8Inner.filter(([v])=>out.conversation?v8Round.indexOf(v)>=0&&v8Round.indexOf(v)<3:v8Round.includes(v))
+  if(out.conversation)out.chains=true
+  out.stack=[{...artOrigin,...out.conversation?{sx:1.3,sy:1.3}:{}},...lines.map((line,j)=>{
+    const view=v6Weighted(j?x.second:x.view,views),a=v8Line(out,line===over?'High wave':'Low wave',line,view,v8Run(line.length,(out.conversation?.4+.15*x.rate:.25+.1*x.rate)*seconds/line.length),{...bands,mid:j?bands.high:bands.low,high:j?bands.high:bands.arp},out.conversation?{sx:j?.72:1.05,sy:j?.72:1.05}:{sx:j?.45:1,sy:j?.45:1})
+    a.content .seconds=seconds
+    return {...a,id:j+1,level:j?60:75}
+  })]
+  return out
+}
+function choirV8(s      ,chords          ,bands        ,x        ,notes                ,wave        )                {
+  const row=v8Row(s,chords),picks=wave?row.slice(0,Math.min(9,row.length-6)):row,least=wave?5:Math.min(v8Phrase[0],Math.floor(notes[1]/2))
+  if(picks.length<least)return
+  // Copies and phrase: the pair nearest the notes wanted.
+  const [lo,hi]=notes,want=lo+Math.floor(x.wanted*(hi-lo+1)),drawn=2+Math.floor(x.copies*3)
+  let n=0,copies=0,cost=Infinity
+  for(const C of [2,3,4])for(let k=least;k<=Math.min(v8Phrase[1],picks.length);k++){
+    const total=k*C,c=(total<lo||total>hi?100:0)+Math.abs(total-want)+4*Math.abs(C-drawn)+(k<10?2:0)
+    if(c<cost){cost=c;n=k;copies=C}
+  }
+  if(!n||cost>=100&&!wave)return
+  const down=x.down<.25,motif=picks.slice(0,n).map(k=>k+1)
+  if(down)motif.reverse()
+  // Walking: every note at one pace. Otherwise each note makes a turn less than the one before it between reunions.
+  const laps=v8Laps[Math.floor(x.laps*v8Laps.length)],walking=x.walk<.45,lead=walking?0:Math.min(25000,Math.round((n-1)/laps*10000)),mean=1+lead/20000
+  const lap=Math.max(24,Math.min(75,Math.round(n*copies*mean/(1.3+.7*x.rate)/Math.min(1,(hi+8)/32))))
+  const path=v6Weighted(x.path,v8Paths),chordLaps=Math.max(1,Math.round((50+x.chord*30)/lap))
+  s.ensemble={...ensembleDefaults,notes:n,groups:1,copies,lap,drift:0,noteDrift:lead,path,sides:path==='Star'?[5,6,7,8][Math.floor(x.second*4)]:[3,5,6,8][Math.floor(x.second*4)],
+    motion:'Forward',twist:0,depth:55,order:'Custom',motif,clock:'Timer',interval:lap*Math.max(chordLaps,Math.ceil(42/lap)),group:1,copy:1,slot:n,texture:'Resonate',strikeLine:'Straight',spacing:walking?100:[30,50,75,100][Math.floor(x.spacing*4)],
+    parting:{lead:walking?'Evenly':(['Evenly','Low notes first','High notes first']         )[Math.floor(x.lead*3)],by:1+Math.floor(x.by*2),laps},
+    groupLayers:{0:{sound:bands.arp,volume:62}}}
+  s.bpm=60;s.seconds=lap*laps;s.view='Orbits'
+  if(down)s.pitchLayout='High inside'
+  if(x.camera<.5&&!wave)s.camera={...v6Poses[Math.floor(x.pose*v6Poses.length)]}
+  if(x.chains<.6)s.chains=true
+  if(!wave){s.overlay=bands.high===bands.arp?bands.mid:bands.high;s.blend=18+Math.floor(x.angle*16);return s}
+  // The wave inside takes the row's next notes up.
+  const high=v8Reach(row.slice(n)).slice(0,6+Math.floor(x.arms*5))
+  if(high.length<6)return
+  const view=v6Weighted(x.view,v8Inner),sw=v6Swings(view)
+  s.stack=[{...artOrigin},v8Line(s,'Wave',high,view,v8Run(high.length,.9*s.seconds/sw/high.length),bands,{sx:.5,sy:.5})]
+  return s
+}
+// Voices, or notes and copies, of every layer.
+const partsOf=(s      )=>(s.ensemble?population(s.ensemble):s.count)+(s.stack?.reduce((n,a)=>n+(a.content?.ensemble?population(a.content.ensemble):a.content?.count??0),0)??0)
+// How it moves, what is behind it, and a swell on slow chords.
+function dressV8(s      ,x        )      {
+  // Six lines or more, pens by symmetry, stay flat: turning them redraws every line on every frame.
+  const lines=(s.harmonograph?.pens??0)*(s.harmonograph?.symmetry??1),kind=lines<6?v6Weighted(x.motion,v8Motions):undefined,size=partsOf(s)
+  if(kind)s.motion={kind,amount:40+Math.floor(x.amount*21),speed:30+Math.floor(x.speed*16)}
+  const backdrop=v6Weighted(x.backdrop,v8Backdrops(!!s.ensemble&&!s.stack&&size<=32))
+  if(backdrop)s.backdrop=backdrop
+  const swell=v6Weighted(x.swell,v8Swells)
+  if(swell){s.chordSwell=swell;s.swellFade=x.fade<.5?8:14}
+  return s
+}
+function discoveryV8(seed       ,volume       ,request                  )      {
+  const s=composeV8(seed,volume,request),o=s.discoveryOptions
+  if(!o?.sound&&!o?.look)return s
+  const looked=o.look?applyLook(s,o.look):s
+  return o.sound?applySound(looked,o.sound):looked
+}
+function composeV8(seed       ,volume       ,request                  )      {
+  if(!Number.isInteger(seed)||seed<0||seed>99999)throw Error('Use a whole number from 0 to 99999.')
+  const {keepRhythmFrom,...rest}=request??{}
+  const kept=keepRhythmFrom?structureOf(keepRhythmFrom):rest.rhythm,asked=rest.notes
+  const options                 ={...rest,...(kept?{rhythm:kept}:{})}
+  const r=generator(seed,0x8e19f4b3)
+  const pool=options.mood?progressionBank.filter(p=>p.mood===options.mood):progressionBank,first=Math.floor(r.next()*pool.length)
+  const drawnRoot=r.int(0,11),drawn=options.key??drawnRoot
+  // Every draw, in this order, whether or not it is used.
+  const d=()=>r.next(),x        ={family:d(),view:d(),second:d(),arms:d(),mirror:d(),step:d(),pace:d(),rate:d(),seconds:d(),wanted:d(),copies:d(),path:d(),lead:d(),by:d(),laps:d(),walk:d(),
+    spacing:d(),down:d(),camera:d(),pose:d(),chains:d(),figure:d(),angle:d(),dynamics:d(),motion:d(),amount:d(),speed:d(),backdrop:d(),swell:d(),fade:d(),chord:d(),walked:d(),walkKind:d(),colour:d(),points:d()}
+  const y        ={walk:d(),walkKind:d(),colour:d(),lead:d(),dynamics:d(),start:d(),points:d(),rings:d(),ringCount:d(),agree:d(),context:d(),canons:d(),spiral:d(),phrase:d(),register:d(),temperature:r.int(20,70),talkSeed:r.int(1,99999),
+    pens:d(),ratios:d(),detune:d(),period:d(),strike:d(),bassPen:d(),symmetry:d(),fade:d(),penSeed:r.int(1,99999)}
+  const bandDraw=d(),paletteDraw=d(),bedSeed=r.int(0,1e9)
+  // Kits, a notes range, an arrangement: voices or patterns only.
+  const own=!asked&&!options.sound&&!options.look&&!kept,plain=own&&!options.arrangement
+  const run=(f         )           =>v8Runs.some(r=>r===f)
+  const holds=(f         )=>f==='Conversation'||f==='Harmonograph'?plain:options.arrangement==='Patterns'?f==='Choir'||f==='Rounds'&&!asked:
+    run(f)?!asked||asked[0]<=v8Voices[1]+1:
+    options.arrangement==='Voices'?own&&(f==='Duet'||f==='Canon'||f==='Response'):(plain||f==='Choir')&&(!asked||asked[1]>=6)
+  // In two parts a range of notes is met by luck, so they only stand in, when they land in it; never for an added layer (8 to 14).
+  const ranged=(f         )=>!!asked&&asked[0]>=v8Voices[0]&&!options.sound&&!options.look&&!kept&&v8Instead.includes(f)&&(options.arrangement==='Patterns'?f==='Rounds':options.arrangement!=='Voices'||f!=='Rounds'&&f!=='Halo')
+  const allowed=v8FamilyWeights.filter(([f])=>holds(f))
+  const family=options.conversation?'Conversation':options.harmonograph?'Harmonograph':allowed.length?v6Weighted(x.family,allowed):'Wave'
+  // A progression that cannot give the voices their own notes gives way to the next of its mood, and after ten (three for two parts) to another family.
+  const turn=Math.floor(x.second*v8Instead.length),asks=!!(options.conversation||options.harmonograph),order           =[family,...asks?[]:[...v8Instead.slice(turn),...v8Instead.slice(0,turn),'Wave'         ,'Choir'         ].filter(f=>f!==family&&(holds(f)||ranged(f)))]
+  // Asked for one mood, or for voices alone, all of that can fail: then other keys, if the key is free, and last a little rub with the pad.
+  const keysToo=run(family)&&!kept&&!(asked&&asked[0]>v8Voices[0]+1)?[...options.key===undefined?Array.from({length:11},(_,i)=>i+1):[],0]:[],plan=[...order.map(f=>[f,drawn,false]         ),...asks?[[family,drawn,true]         ]:[],...keysToo.map(k=>['Wave'            ,(drawn+k)%12,!k]         )]
+  for(const [f,root,last] of plan)for(let q=0;q<(f===order[order.length-1]&&(root===drawn||last)?pool.length:run(f)?10:3);q++){
+    const entry=pool[(first+q)%pool.length],mood=entry.mood,style=styles[mood],space=v7Space[mood]
+    const ensembles=v8Ensembles[mood],colours=v6Palettes[mood],bands=ensembles[Math.floor(bandDraw*ensembles.length)]
+    const make=(walk        )=>{
+      const g=generator(bedSeed,0x51c3)
+      const s      ={...makeScore('Discovery '+seed+' · '+entry.name),discoveryVersion:8,seed,volume,root,scale:entry.mode,sound:bands.arp,view:'Orbits',palette:colours[Math.floor(paletteDraw*colours.length)],
+        ...calmBed(g,style,entry.chromatic),
+        chorus:g.int(...space.chorus),chorusRate:g.int(...space.rate)/100,reflections:g.int(...space.reflections),roomSize:g.int(...space.room),shimmer:g.int(...space.shimmer),
+        melodyShape:'Chord arpeggio',pitchLayout:'Low inside',sweepOrder:'Rising'}
+      if(Object.keys(options).length)s.discoveryOptions=options
+      if(!walk)return {s,chords:settleHarmony(s,entry,root)}
+      const kind=v7Kinds[x.walkKind<.5?0:1],w=applyWalk(s,kind,v7Colours[Math.floor(x.colour*v7Colours.length)],undefined,seed)
+      s.progression=w.progression;s.voicings=w.voicings;s.name+=' · '+kind+' walk';s.scaleFollowsChord=true
+      return {s,chords:Object.values(w.voicings )}
+    }
+    const walk=x.walked<.16&&!kept
+    if(kept){const out=keptV8(make(false).s,kept,bands);if(out)return dressV8(out,x);continue}
+    for(const w of walk&&run(f)?[true,false]:[false]){
+      const {s,chords}=make(w)
+      const out=run(f)?voicesV8(f,s,bands,x,asked??[v8Voices[0]+1,v8Voices[1]+1],options.look?.view,last):f==='Choir'||f==='Choir and wave'?choirV8(s,chords,bands,x,asked??v8Choir,f!=='Choir'):
+        f==='Rounds'?roundsV8(s,chords,bands,x):f==='Conversation'?talkV8(s,chords,s=>conversationV7(s,bands,y,options.conversation),bands,x,last):f==='Harmonograph'?talkV8(s,chords,s=>harmonographV7(s,bands,y,options.harmonograph),bands,x,last):pairV8(f,s,chords,bands,x)
+      if(out&&asked&&ranged(f)&&(partsOf(out)<asked[0]||partsOf(out)>asked[1]))continue
+      if(out?.ensemble&&options.look)out.view=options.look.view
+      if(out)return dressV8(out,x)
+    }
+  }
+  // Voices that asked for a few more notes than can all differ get as many as can; past that, v5 to v7's copies of a wave.
+  if(!kept&&asked&&asked[0]>v8Voices[0]+1&&asked[0]<=v8Voices[1]+1)return {...composeV8(seed,volume,{...options,notes:[v8Voices[0]+1,asked[1]]}),discoveryOptions:options}
+  return {...composeV5(seed,volume,request),discoveryVersion:8}
+}
+// Keep rhythm: the other scene's turns and starting angles, its slowest voice the bass, each voice a note of its own.
+function keptV8(s      ,kept                ,bands        )                {
+  const voices=kept.turns.map((t,i)=>({t,phase:kept.phases?.[i]??0})).sort((a,b)=>b.t-a.t),low=voices.pop(),n=voices.length
+  if(!low||n<1||n>v8Voices[1])return
+  const fit=v8Fit(s,n,n)
+  if(!fit)return
+  s.octave=fit.octave;s.view=kept.view;s.bpm=kept.bpm;s.seconds=kept.seconds;s.count=n+1
+  const P=s.progression .length,E=Math.max(1,Math.floor(kept.seconds/60))
+  s.chordSpan=Math.max(1/64,1/(E>=P?E-E%P:E))
+  s.layers=v8Pad([{...v8Bass,sound:bands.bass,turns:low.t,phase:low.phase},...v8Paint(voices.map(v=>v.t),voices.map(v=>v.phase),bands)])
+  v8Release(s,kept.turns,v6Swings(s.view))
+  return s
+}
+const discoveryVersions=[8,7,6,5,4,3,2,1]         
                                                              
-function recallDiscovery(seed       ,volume       ,version                 =7,options                  )      {
-  return version===1?discovery(seed,volume):version===2?discoveryV2(seed,volume):version===3?discoveryV3(seed,volume,options):version===4?discoveryV4(seed,volume,options):version===5?discoveryV5(seed,volume,options):version===6?discoveryV6(seed,volume,options):discoveryV7(seed,volume,options)
+function recallDiscovery(seed       ,volume       ,version                 =8,options                  )      {
+  return version===1?discovery(seed,volume):version===2?discoveryV2(seed,volume):version===3?discoveryV3(seed,volume,options):version===4?discoveryV4(seed,volume,options):version===5?discoveryV5(seed,volume,options):version===6?discoveryV6(seed,volume,options):version===7?discoveryV7(seed,volume,options):discoveryV8(seed,volume,options)
 }
 function surprise(volume       )      {
-  return discoveryV7(Math.floor(Math.random()*100000),volume)
+  return discoveryV8(Math.floor(Math.random()*100000),volume)
 }
 
 
@@ -6416,7 +6849,7 @@ function returnLead(s      ){
 //   narrowest: the voices spread most evenly. Of equal moments the latest,
 //   so they gather soonest after it. n voices one turn apart (a pendulum
 //   wave) spread evenly at k/n of the period, so Apart is 1/n of the period
-//   before they meet: Low Tide's 8 voices 8 s before the 64 s return, Long
+//   before they meet: Low Tide's 10 voices 6.4 s before the 64 s return, Long
 //   Arc's 28 about 2 minutes before the hour.
 // Unavailable (null) without an exact return (free timing, expressive timing
 // with offsets), for repeating groups and for scenes of several shapes, whose
@@ -6971,7 +7404,9 @@ function turnBeat(s      ,i       ,p       ){return beatAt(s,i,p)}
 //   Conversation, a Harmonograph and a piece have phrases of their own, and shapes their own clocks.
 const unfoldShapes=['Grow','Grow and settle','One by one']         
 const unfoldLengths=[1,2,3,4,6,8,12,16]         
-                                                                         
+const unfoldStarts=['A few','A third','Half']         
+// begins: how much plays from the first beat and is left at the end. Absent: A few, the three lowest voices or two groups.
+                                                                                                             
 // Shares of the journey: the last part has joined by `full`, the first leaves from `thin`.
 const unfoldArcs                                                  ={'Grow':{full:.4,thin:.6},'Grow and settle':{full:.25,thin:.45},'One by one':{full:.45,thin:.55}}
 // Levels: a part's first and last strikes, the parts that always play and the sustained bass and pad at the ends.
@@ -6984,6 +7419,11 @@ const near=1e-6
 function unfolds(s      ){return !!s.unfold&&!s.conversation&&!s.harmonograph&&!s.piece&&(s.stack?.length??0)<2}
 
 function split   (list    ,parts       ){return Array.from({length:parts},(_,k)=>list.slice(Math.round(k*list.length/parts),Math.round((k+1)*list.length/parts))).filter(x=>x.length)}
+// How many of n parts begin: `few`, or a share of them rounded up. At least one is left to join.
+function begin(s      ,n       ,few       ){
+  const j=unfoldStarts.indexOf(s.unfold .begins??'A few')
+  return j?Math.min(Math.max(1,n-1),Math.max(few,Math.ceil(n/(4-j)))):few
+}
 // Bass and low first, high last, drums at the end; voice groups join together (large ones in parts).
 function voiceUnits(s      ,single        ){
   const still={...s,unfold:undefined,mode:'Fixed',chaos:0},order=new Map               ()
@@ -6991,12 +7431,17 @@ function voiceUnits(s      ,single        ){
     const role=s.layers[i].role
     order.set(i,role==='Drum'?1000:note(still,i,0).midi-(role==='Bass'?1000:0))
   }
-  const all=[...order.keys()].sort((a,b)=>order.get(a) -order.get(b) ||a-b),alone=Math.min(3,Math.max(1,all.length-2)),rest=all.slice(alone)
+  const mean=(v         )=>v.reduce((a,i)=>a+order.get(i) ,0)/v.length
+  const groups=s.cleanLadder&&s.ladderGroups?.length?s.ladderGroups:undefined,band=(i       )=>groups?laneGroup(groups,i).group:0
+  const byBand=(list         )=>{const m=new Map                 ();for(const i of list)m.set(band(i),[...m.get(band(i))??[],i]);return [...m.values()].sort((a,b)=>mean(a)-mean(b))}
+  let all=[...order.keys()].sort((a,b)=>order.get(a) -order.get(b) ||a-b)
+  const few=Math.min(3,Math.max(1,all.length-2)),alone=begin(s,all.length,few)
+  // A third or half: whole voice groups first, the lowest group before the next.
+  if(alone>few)all=byBand(all).flat()
+  const rest=all.slice(alone)
   if(single)return [all.slice(0,alone),...rest.map(i=>[i])]
-  const groups=s.cleanLadder&&s.ladderGroups?.length?s.ladderGroups:undefined,bands=new Map                 ()
-  for(const i of rest){const g=groups?laneGroup(groups,i).group:0;bands.set(g,[...bands.get(g)??[],i])}
-  const part=Math.max(groups?5:3,rest.length/8),mean=(v         )=>v.reduce((a,i)=>a+order.get(i) ,0)/v.length
-  return [all.slice(0,alone),...[...bands.values()].sort((a,b)=>mean(a)-mean(b)).flatMap(v=>split(v,Math.max(1,Math.round(v.length/part))))]
+  const part=Math.max(groups?5:3,rest.length/8)
+  return [all.slice(0,alone),...byBand(rest).flatMap(v=>split(v,Math.max(1,Math.round(v.length/part))))]
 }
 // Every group plays the same phrase, in turn round the lap, so place orders them: each next group is
 // the furthest round from those before it (six groups: 1 4, 2 5, 3 6) and the phrases stay evenly spread.
@@ -7004,7 +7449,7 @@ function groupUnits(s      ,single        ){
   const p=s.ensemble ,left=Array.from({length:p.groups},(_,g)=>g).filter(g=>groupAudible(p,g)),all=left.splice(0,1)
   const apart=(a       ,b       )=>Math.min(Math.abs(a-b),p.groups-Math.abs(a-b)),gap=(g       )=>Math.min(...all.map(x=>apart(g,x)))*p.groups+apart(g,all.at(-1) )
   while(left.length)all.push(...left.splice(left.reduce((best,g,j)=>gap(g)>gap(left[best])?j:best,0),1))
-  const alone=all.length>3?2:1,rest=all.slice(alone)
+  const alone=begin(s,all.length,all.length>3?2:1),rest=all.slice(alone)
   return [all.slice(0,alone),...split(rest,single?rest.length:Math.ceil(rest.length/2))]
 }
 // The moments a part may join or leave at, in beats into the journey: each cycle's return, chord
@@ -14215,12 +14660,16 @@ stageViews.billiards={lanes:billiardsLanes,notes:billiardsNotes,drawn:billiardsD
 // Every voice turns a whole number of times a cycle, so the pen's path closes exactly at the
 // return the Full alignment readout counts to, the drawing completing as the voices come home.
 // Then the finished figure lights up, breathes out and fades while the next one starts.
+// Whole figure (figureAhead) shows all of the coming figure faintly from the first beat, for the
+// pen to trace; a path that never closes has no whole to show.
 // Everything here is a pure function of the scene and the beat: seeking, recording and
 // captures draw the same frame. Drawing only.
 
 // The arms' lengths sum to this share of the stage's radius.
 const epicycleReach=.92
 const epicycleGold='#ebc57e'
+// How brightly Whole figure shows the part still to come.
+const epicycleAhead=.32
 const epicyclePhi=(1+Math.sqrt(5))/2
 // Arm j's length as a share of the reach: Harmonic 1/(j+1) or Golden 1/φ^j, summing to 1.
 function epicycleLengths(s      ,n       ){
@@ -14288,7 +14737,7 @@ function epicycleShade(s      ,age       ){
 // Paths kept between frames: each period's pen path, sampled once (a few blocks at most).
                                                                                           
 // What the Epicycles view drew in its last frame (the ?debug readout and the browser tests).
-const epicyclesDrawn={arms:0,points:0,period:0,closed:false,flashing:0,frames:0,ms:0}
+const epicyclesDrawn={arms:0,points:0,period:0,closed:false,ahead:false,flashing:0,frames:0,ms:0}
 
 // Draw the figure and the arms on a stage centred at the origin with radius R: the finished
 // figure fading after the return, the figure so far (older parts dimmer), the pen, each arm's
@@ -14334,6 +14783,15 @@ function drawEpicycles(c                         ,s      ,b       ,R       ,lane
       c.lineWidth=1.25*k;c.globalAlpha=.8*left;c.stroke();points+=n+1
       c.globalCompositeOperation='source-over'
     }
+  }
+  // Whole figure: all of this period's path, faint, under the part already drawn.
+  const ahead=!!s.figureAhead&&closed
+  if(ahead){
+    const path=block(m)
+    c.globalCompositeOperation='lighter';c.strokeStyle=epicycleGold;c.lineWidth=k;c.globalAlpha=epicycleAhead
+    c.beginPath()
+    for(let q=0;q<=n;q++)c.lineTo(path[2*q]*reach,path[2*q+1]*reach)
+    c.stroke()
   }
   // The figure so far, older parts dimmer, in sixteen steps of brightness. A figure that never
   // closes keeps the last period of its path, rolling on.
@@ -14388,7 +14846,7 @@ function drawEpicycles(c                         ,s      ,b       ,R       ,lane
     }
   }
   c.restore()
-  Object.assign(epicyclesDrawn,{arms:chain.length,points,period,closed,flashing,frames:epicyclesDrawn.frames+1,
+  Object.assign(epicyclesDrawn,{arms:chain.length,points,period,closed,ahead,flashing,frames:epicyclesDrawn.frames+1,
     ms:typeof performance!=='undefined'?performance.now()-t0:0})
   return kept
 }

@@ -6,8 +6,8 @@ import {ShapesPlace} from './Hint.tsx'
 type Step={title:string;text:string;group?:string;talk?:string;pens?:string;piece?:string}
 const onlyVoices='Individual voices {shapes}'
 const steps:Step[]=[
-  {title:'Start with sound',text:'Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene, or tap a Mood such as Night; Undo steps back.{panels}',
-    group:'Press Play and choose a shape {shapes}. {drag}: Density rests whole groups and Drift spreads the phrases apart; Undo steps back.{panels}'},
+  {title:'Start with sound',text:'Press Play below the stage and pick a shape {shapes}. {drag} to change the whole scene, tap a Mood such as Night, or press Richer to add a layer of notes; Undo steps back.{panels}',
+    group:'Press Play and choose a shape {shapes}. {drag} to change the whole scene; Drift spreads the phrases apart. Richer adds copies, notes or groups; Undo steps back.{panels}'},
   {title:'Set the pace',text:'Faster, Slower and the Speed menu above the stage set the pace, as Pace in Feel does. The timeline under the stage goes back to any meeting: drag it, or press ⏮ and ⏭.'},
   {title:'Shuffle or make a scene',text:'Shuffle{tools} builds a calm new scene, steered by {shuffle}, and Randomize draws every setting by chance. New scene walks you through six choices, from motion to colour, and Back returns to the scene you left. The book beside a scene’s name tells its story: why it exists, and changes to try.'},
   {title:'Hear one part',text:'Parts edits one part at a time: choose a numbered voice and press Solo, or open Step pattern to shape its turns. Clear solos brings the whole scene back.',
@@ -25,8 +25,8 @@ const steps:Step[]=[
     talk:'The voice sings where rings cross the line together. Agreement sets how many rings must agree, and Rings how many turn.',
     pens:'A pen strikes where it crosses a centre line. Strike at can choose the turns instead, and Ratios which intervals the pendulums swing.',
     piece:'Variation voices sing over the ground, a chord tone each, and Variation rhythm sets how often. They all meet again at each ground’s downbeat.'},
-  {title:'Start together or apart',text:'Start, under Cycle & tempo, can begin Together to watch the voices separate, or Apart to watch them come together. Jump to together and Jump to apart go there now. Unfold begins with a few low voices and lets the others join, then leave.',
-    group:'Unfold begins with a group or two and lets the others join, then leave. Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.',
+  {title:'Start together or apart',text:'Start, under Cycle & tempo, can begin Together to watch the voices separate, or Apart to watch them come together. Jump to together and Jump to apart go there now. Unfold begins with a few low voices, or a third or half of them, and lets the others join, then leave.',
+    group:'Unfold begins with a group or two, or a third or half of them, and lets the others join, then leave. Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.',
     pens:'Start belongs to '+onlyVoices+': in Rhythm it can begin Together to watch the voices separate, or Apart to watch them come together.',
     piece:'Start belongs to '+onlyVoices+'. A piece starts at its ground: Piece path chooses Variations, Play as written, or Perform from a MIDI keyboard. Record what I play turns your playing into a piece.'},
   {title:'Build a pattern',text:'Choose Repeating groups {shapes}, change Copies to repeat the phrase, let them drift apart and meet again with Copies part, and compare Lock speeds with Restore drift. Each arrangement keeps its own edits.'},

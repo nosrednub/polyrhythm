@@ -88,29 +88,30 @@ The fine lines are drawn faintly on top, in each voice's colour, so you can see 
 
 The slow, meditative piece. Its name is the fabric: moiré silk is pressed so that its own threads draw this kind of watered pattern.
 
-- **Four Glass Bell voices** on 11, 10, 9 and 8 turns of a 4-minute cycle, the fastest lowest. Every neighbouring pair differs by one turn.
-  - Each pair's fan opens and closes once a cycle.
-  - In the first seconds after the reunion a single huge soft petal opens from the centre.
-  - It splits into a fan of rays, the rays multiply toward the middle of the cycle, then gather back into one petal and clear as the voices meet.
+- **Thirteen voices** on 20 down to 8 turns of a 4-minute cycle, the fastest lowest: Harp, Vibraphone, then Glass Bell, a note each up the register.
+  - Six of them carry gratings, on 20, 18, 15, 13, 10 and 8 turns, so each neighbouring pair's fan opens and closes two or three times a cycle.
+  - In the first seconds after the reunion huge soft petals open from the centre.
+  - They split into rays that multiply and gather again, and all clear as the voices meet.
+  - On Lines these gratings part too fast for a glow except near the reunion, so only the fine lines show. Four voices on 11, 10, 9 and 8 turns bring the glow back.
 - **The bass.**
   - A Drawbar Organ on 4 turns conducts: it changes the chord every minute.
   - Low Strings on 12 turns breathe three times a chord, over a Low strings chord bed.
 - **Harmony.** B♭ major, I vi IV V, 60 s a chord, bass-led. The V falls home to I at each reunion.
-- **Pace.** 54 strikes in four minutes, about one every four and a half seconds; 96 % of quarter-seconds are silent.
+- **Pace.** 198 strikes in four minutes, about 0.8 a second.
 - **Sweeps.** The fastest plays lowest, so every sweep after a reunion climbs.
 
 ## Rosette
 
 The richer piece, on **Spokes**.
 
-- **One wave of six voices** on 16, 15, 13, 12, 10 and 9 turns, the fastest lowest.
-  - They take six chord tones, rising outward: Vibraphone for the inner three, Celesta for the outer three.
-  - Neighbouring pairs differ by one and two turns, so some arcs open once a cycle and some twice.
+- **One wave of twelve voices** on 26, 25, 23, 22, 20, 19, 16, 15, 13, 12, 10 and 9 turns, the fastest lowest.
+  - They rise outward a note each: Harp, Vibraphone, then Celesta.
+  - Six carry gratings, on 26, 23, 20, 15, 12 and 9 turns, so arcs open three or five times a cycle.
   - Their swirls cross and part, and the whole figure returns once a cycle.
-  - After each reunion the strikes climb from the innermost voice to the outermost, across both instruments.
+  - After each reunion the strikes climb from the innermost voice to the outermost, across all three instruments.
 - **The bass.** A Warm Bass on 5 turns changes the chord every 48 s, and a Soft Pad rings once a cycle, at the reunion.
 - **Harmony.** A♭ major, I vi ii IV V, bass-led.
-- **Pace.** 81 strikes in four minutes, about one every 3 s.
+- **Pace.** 216 strikes in four minutes, about 0.9 a second.
 
 ## Calm bar
 

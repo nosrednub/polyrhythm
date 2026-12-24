@@ -54,21 +54,21 @@ test('Together is where the voices gather closest: one line, each rotated copy i
     assert.ok(Math.abs(nextStart(s,b+.01,'Together')-b-plan.period)<1e-9,name)
     assert.equal(nextStart(s,b,'Together'),b)
   }
-  // Spread evenly (Starting positions) puts Low Tide's voices 45° apart: they start spread
-  // and meet in one line, opposite the strike line, 7/8 of the way through the cycle.
-  const spread={...lowTide,layers:lowTide.layers.map((l,i)=>i<lowTide.count?{...l,phase:i*45}:l)},plan=startPlan(spread)
+  // Spread evenly (Starting positions) puts Low Tide's voices 36° apart: they start spread
+  // and meet in one line, four fifths round, 9/10 of the way through the cycle.
+  const spread={...lowTide,layers:lowTide.layers.map((l,i)=>i<lowTide.count?{...l,phase:i*36}:l)},plan=startPlan(spread)
   const b=nextStart(spread,0,'Together')
   assert.equal(plan.line,true)
-  assert.ok(Math.abs(b-cycleBeats(spread)*7/8)<1e-6,String(b))
-  for(let i=0;i<spread.count;i++)assert.ok(apart(phase(spread,i,b),.5)<1e-6,'voice '+i)
-  // Apart is 1/8 of the cycle before that meeting.
-  assert.ok(Math.abs(nextStart(spread,0,'Apart')-cycleBeats(spread)*3/4)<1e-6)
-  assert.ok(Math.abs(plan.lead-cycleBeats(spread)/8)<1e-6)
+  assert.ok(Math.abs(b-cycleBeats(spread)*9/10)<1e-6,String(b))
+  for(let i=0;i<spread.count;i++)assert.ok(apart(phase(spread,i,b),.8)<1e-6,'voice '+i)
+  // Apart is 1/10 of the cycle before that meeting.
+  assert.ok(Math.abs(nextStart(spread,0,'Apart')-cycleBeats(spread)*8/10)<1e-6)
+  assert.ok(Math.abs(plan.lead-cycleBeats(spread)/10)<1e-6)
 })
 
 test('Apart is the most even spread before the voices meet: 1/n of the return before it for a pendulum wave',()=>{
   // n voices one turn apart spread evenly at k/n of the period; Apart is the last, (n−1)/n.
-  for(const [name,s,n] of [['Low Tide',lowTide,8],['Long Arc',longArc,28],['v5 76',v76,27]]){
+  for(const [name,s,n] of [['Low Tide',lowTide,10],['Long Arc',longArc,28],['v5 76',v76,27]]){
     const plan=startPlan(s),b=nextStart(s,0,'Apart'),t=nextStart(s,0,'Together')
     assert.equal(melody(s).length,n,name)
     assert.ok(Math.abs(plan.apart/plan.period-(n-1)/n)<1e-6,name+' '+plan.apart/plan.period)
@@ -80,9 +80,9 @@ test('Apart is the most even spread before the voices meet: 1/n of the return be
     // They meet 1/n of the period later.
     assert.ok(Math.abs(nextStart(s,b,'Together')-b-plan.period/n)<1e-6,name)
   }
-  // Low Tide: 8 s before its 64 s return; Long Arc about two minutes before the hour.
+  // Low Tide: 6.4 s before its 64 s return; Long Arc about two minutes before the hour.
   const seconds=(s,b)=>b*60/(s.bpm/(s.slowdown??1))
-  assert.equal(Math.round(seconds(lowTide,nextStart(lowTide,0,'Apart'))),56)
+  assert.equal(Math.round(seconds(lowTide,nextStart(lowTide,0,'Apart'))*10),576)
   assert.equal(Math.round(seconds(longArc,startPlan(longArc).lead)),129)
   // Elsewhere no moment between one Together and the next is spread more evenly.
   for(const [name,s] of [...named,['v5 13207',recallDiscovery(13207,55,5)],...presets.filter(p=>!p.ensemble).map(p=>[p.name,p])]){

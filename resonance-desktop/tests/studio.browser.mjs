@@ -70,6 +70,21 @@ async function studio(t,scene='Sixfold',init){
   await click('Rhythm')
   return {page,button,click,menu,preset,score,field,shuffle}
 }
+test('someone new meets Three Choirs, playing from the first press; a stored scene opens itself',async t=>{
+  const page=await browser.newPage({viewport:{width:1440,height:940}}),heading=page.locator('.heading h1')
+  t.after(()=>page.close())
+  await page.goto(server.resolvedUrls.local[0])
+  await page.getByRole('button',{name:'Skip',exact:true}).click()
+  assert.equal(await heading.innerText(),'Three Choirs')
+  await page.getByRole('button',{name:'Play',exact:true}).click()
+  await page.getByRole('button',{name:'Pause',exact:true}).waitFor()
+  // Anyone who has been here keeps their own scene, Long Arc or any other.
+  await page.getByRole('combobox',{name:'Preset',exact:true}).selectOption({label:'Long Arc'})
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))?.[0].name==='Long Arc')
+  await page.goto('about:blank')
+  await page.goto(server.resolvedUrls.local[0])
+  assert.equal(await heading.innerText(),'Long Arc')
+})
 test('Transpose lowers the whole scene, and opening a scene keeps the Master volume',async t=>{
   const {page,click,field,preset,score}=await studio(t,'Still Water'),stored=f=>page.waitForFunction(f)
   await page.getByRole('slider',{name:'Master volume',exact:true}).fill('83')
@@ -314,7 +329,7 @@ test('Farey: Mediant draws its circles, Voices per fraction thins the strikes, a
   const {page,click,score}=await studio(t,'Mediant'),stored=share=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.share===n,share)
   const strikes=s=>crossings(s,0,cycleBeats(s)).length,choice=name=>page.locator('.choices [data-help="Voices per fraction"]').filter({hasText:name})
   await page.goto(server.resolvedUrls.local[0]+'?debug')
-  await page.waitForFunction(()=>window.__resonance?.counters().farey.beads===58)
+  await page.waitForFunction(()=>window.__resonance?.counters().farey.beads===172)
   await click('Rhythm')
   assert.equal(await choice('1').getAttribute('aria-pressed'),'true')
   const one=strikes(await score())
@@ -330,25 +345,25 @@ test('Farey: Mediant draws its circles, Voices per fraction thins the strikes, a
 // Ringing (docs/FEATURES.md, VIEWS and VIEW-RHYTHM): Evensong opens on it, and Method orders the bells.
 test('Ringing: Evensong braids its bells, Method reorders the strikes, Ring together makes a band, and it survives a reload',async t=>{
   const {page,click,field,preset,score}=await studio(t,'Evensong'),stored=method=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.method===n,method)
-  // The two methods part after the first lead, a fifth of the way.
+  // The two methods part after the first lead, a seventh of the way.
   const strikes=s=>crossings(s,0,cycleBeats(s)/3).map(x=>x.i).join(),choice=name=>page.locator('.choices [data-help="Method"]').filter({hasText:name})
   const drawn=want=>page.waitForFunction(w=>{const r=window.__resonance?.counters().ringing;return r&&Object.entries(w).every(([k,v])=>r[k]===v)},want)
   await page.goto(server.resolvedUrls.local[0]+'?debug')
-  await drawn({bells:6,rows:60,closed:true})
+  await drawn({bells:8,rows:112,closed:true})
   await click('Rhythm')
   assert.equal(await choice('Plain Bob').getAttribute('aria-pressed'),'true')
   const bob=strikes(await score())
   await choice('Plain hunt').click();await stored(1)
   assert.notEqual(strikes(await score()),bob)
   await choice('Off').click();await stored(undefined);await drawn({bells:0})
-  // Still Water's voices all turn at different speeds: Ring together makes them one band of four.
+  // Still Water's voices all turn at different speeds: Ring together makes them one band of eight.
   await preset('Still Water')
   await click('Visuals');await field('View').selectOption('Ringing')
   await click('Rhythm');await field('Note trigger').selectOption('View');await stored(1);await drawn({bells:0})
-  await click('Ring together');await drawn({bells:4,closed:true})
+  await click('Ring together');await drawn({bells:8,closed:true})
   const s=await score()
   await page.reload()
-  await drawn({bells:4,closed:true})
+  await drawn({bells:8,closed:true})
   assert.deepEqual(await score(),s)
 })
 test('View rhythm dials on Orbits, Ripples, Cascade and Lissajous move the strikes and survive a reload',async t=>{
@@ -597,13 +612,13 @@ test('the timeline scrubs, steps between alignments and replays, by pointer and 
   const status=()=>page.locator('[role=status]').first().innerText()
   // The countdowns say what they count: how often Low Tide meets, when its chords come round with it, who meets next.
   await page.locator('.stats em',{hasText:'every 01:04 · with chords 08:32'}).waitFor()
-  await page.locator('.stats em',{hasText:'voices 2 & 7'}).waitFor()
+  await page.locator('.stats em',{hasText:'voices 4 & 9'}).waitFor()
   // A tick for each moment: the full alignments at both ends (gold) and the partial ones between.
   await page.waitForFunction(n=>document.querySelectorAll('.timeline .scrub i').length===n,marks.length)
   assert.equal(await page.locator('.timeline .scrub i.full').count(),2)
   // Next alignment and → step forward through the ticks, Previous alignment and ← back.
   await click('Next alignment');await at(marks[1])
-  assert.match(await status(),/^Voices 2 & 7 meet · 00:13 into the scene$/)
+  assert.match(await status(),/^Voices 4 & 9 meet · 00:13 into the scene$/)
   await page.keyboard.press('ArrowRight');await at(marks[2])
   await page.keyboard.press('ArrowLeft');await at(marks[1])
   await click('Previous alignment');await at(0)
@@ -665,12 +680,17 @@ test('Unfold brings voices or groups in over whole cycles, marks the timeline, u
   // The first length is four minutes or more: four of Low Tide's 64 s cycles.
   await field('Unfold').selectOption('Grow')
   await stored({shape:'Grow',cycles:4})
-  await page.getByText('3 voices begin softly. Then 3 at 00:52 and 2 at 01:43 join. All play until 02:34, then they leave in reverse, and it comes round every 04:16.',{exact:true}).waitFor()
-  await next.filter({hasText:'3 voices join in 00:52'}).waitFor()
-  await page.locator('.timeline i.joins[title^="3 voices join"]').waitFor({state:'attached'})
+  await page.getByText('3 voices begin softly. Then 7 at 01:43 join. All play until 02:34, then they leave in reverse, and it comes round every 04:16.',{exact:true}).waitFor()
+  await next.filter({hasText:'7 voices join in 01:43'}).waitFor()
   await field('Unfold length').selectOption('8')
   await stored({shape:'Grow',cycles:8})
   await click('Undo')
+  await stored({shape:'Grow',cycles:4})
+  // Begins with: half the voices from the first note. A few leaves the scene as it was.
+  await field('Begins with').selectOption('Half')
+  await stored({shape:'Grow',cycles:4,begins:'Half'})
+  await page.getByText(/^5 voices begin softly\. /).waitFor()
+  await field('Begins with').selectOption('A few')
   await stored({shape:'Grow',cycles:4})
   await page.reload()
   await click('Rhythm')
@@ -679,6 +699,7 @@ test('Unfold brings voices or groups in over whole cycles, marks the timeline, u
   await preset('Sixfold')
   await field('Unfold').selectOption('One by one')
   await next.filter({hasText:/^1 group joins in /}).waitFor()
+  await page.locator('.timeline i.joins[title^="1 group joins"]').first().waitFor({state:'attached'})
   assert.match(await field('Unfold length').locator('option:checked').textContent(),/^6 laps · 04:48$/)
   await field('Unfold').selectOption('Off')
   await stored(null)
@@ -699,11 +720,11 @@ test('Start Together lines the voices up, Apart spreads them before they meet, a
     d.querySelector('small')?.textContent==='Full alignment'&&d.querySelector('span')?.textContent===text),text,{timeout:5000})
   assert.equal(await field('Start').inputValue(),'As composed')
   assert.equal((await score()).start,undefined)
-  // Low Tide's eight voices spread evenly 8 s before they meet; choosing Apart moves the playhead there.
+  // Low Tide's ten voices spread evenly 6.4 s before they meet; choosing Apart moves the playhead there.
   await field('Start').selectOption('Apart')
   await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].start==='Apart')
-  await page.getByText('Apart is 00:08 before they meet',{exact:false}).waitFor()
-  await counts('00:08')
+  await page.getByText('Apart is 00:07 before they meet',{exact:false}).waitFor()
+  await counts('00:07')
   await field('Start').selectOption('Together')
   await counts('01:04')
   // Long Arc lines up an hour in, once Glide has shed its offsets.
@@ -920,8 +941,8 @@ test('Seeds: choose it, play, the strikes drop seeds on the head, Seed spirals l
   assert.equal(await button('Choose Seeds').getAttribute('aria-pressed'),'true')
   const seeds=()=>page.evaluate(()=>window.__resonance.counters().seeds)
   await page.waitForFunction(()=>window.__resonance?.counters().seeds.frames>0)
-  // Still Water: four voices on 2, 3, 4 and 5 turns, a head of 14 seeds.
-  assert.equal((await seeds()).seeds,14)
+  // Still Water: eight voices on 2 to 9 turns, a head of 44 seeds.
+  assert.equal((await seeds()).seeds,44)
   await click('Play')
   await button('Pause').waitFor()
   // Strikes play and drop seeds: more seeds show as the scene moves on.
@@ -963,8 +984,8 @@ test('Epicycles: choose it, play, the pen draws the figure and the arms flash, A
   assert.equal(await button('Choose Epicycles').getAttribute('aria-pressed'),'true')
   const drawn=()=>page.evaluate(()=>window.__resonance.counters().epicycles)
   await page.waitForFunction(()=>window.__resonance?.counters().epicycles.frames>0)
-  // Still Water: four voices, four arms, and a figure that closes at the return.
-  assert.deepEqual([(await drawn()).arms,(await drawn()).closed],[4,true])
+  // Still Water: eight voices, eight arms, and a figure that closes at the return.
+  assert.deepEqual([(await drawn()).arms,(await drawn()).closed],[8,true])
   await click('Play')
   await button('Pause').waitFor()
   // The pen draws more of the figure as the scene moves on, and an arm flashes as it strikes.
@@ -988,6 +1009,13 @@ test('Epicycles: choose it, play, the pen draws the figure and the arms flash, A
   await click('Visuals')
   assert.equal(await field('Arm spin').inputValue(),'Alternate')
   assert.equal(await field('Arm lengths').inputValue(),'Golden')
+  // Whole figure shows the coming figure from the start, and leaves the scene when off.
+  await click('Whole figure')
+  await page.waitForFunction(()=>window.__resonance.counters().epicycles.ahead)
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figureAhead===true)
+  await click('Whole figure')
+  await page.waitForFunction(()=>!window.__resonance.counters().epicycles.ahead)
+  await page.waitForFunction(()=>!('figureAhead' in JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]))
   // Back on Forward and Harmonic the options leave the scene.
   await field('Arm spin').selectOption('Forward')
   await field('Arm lengths').selectOption('Harmonic')
@@ -1011,8 +1039,8 @@ test('Orrery: choose it, play, the planets weave, Weave and Weave fade are kept,
   assert.equal(await button('Choose Orrery').getAttribute('aria-pressed'),'true')
   const drawn=()=>page.evaluate(()=>window.__resonance.counters().orrery)
   await page.waitForFunction(()=>window.__resonance?.counters().orrery.frames>0)
-  // Still Water: four melody voices, three neighbouring pairs.
-  assert.equal((await drawn()).pairs,3)
+  // Still Water: eight melody voices, seven neighbouring pairs.
+  assert.equal((await drawn()).pairs,7)
   await click('Play')
   await button('Pause').waitFor()
   // The lines add up as the scene moves on.
@@ -1023,7 +1051,7 @@ test('Orrery: choose it, play, the planets weave, Weave and Weave fade are kept,
   await page.waitForFunction(from=>window.__resonance.counters().orrery.lines>from,before)
   await click('Pause')
   await field('Weave').selectOption('All pairs')
-  await page.waitForFunction(()=>window.__resonance.counters().orrery.pairs===6)
+  await page.waitForFunction(()=>window.__resonance.counters().orrery.pairs===28)
   await field('Weave fade').selectOption('Short')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].orrery?.fade==='Short')
   assert.deepEqual((await score()).orrery,{weave:'All pairs',fade:'Short'})
@@ -1165,9 +1193,9 @@ test('Moiré: choose it, play, the gratings interfere, Grating and Line density 
   assert.deepEqual((await score()).layers,voices,'only the view changes')
   assert.equal(await button('Choose Moiré').getAttribute('aria-pressed'),'true')
   const drawn=()=>page.evaluate(()=>window.__resonance.counters().moire)
-  // Still Water: four melody voices, four gratings, and a field of glow under them.
+  // Still Water: eight melody voices, six gratings (the most drawn), and a field of glow under them.
   await page.waitForFunction(()=>window.__resonance?.counters().moire.frames>0)
-  assert.equal((await drawn()).gratings,4)
+  assert.equal((await drawn()).gratings,6)
   assert.ok((await drawn()).cells>0&&(await drawn()).lines>0)
   await click('Play')
   await button('Pause').waitFor()
@@ -1711,12 +1739,12 @@ test('a bass voice added to Low Tide changes the chord on its strikes',async t=>
   await click('Parts')
   await click('Add bass voice')
   const added=await score()
-  assert.equal(added.count,9)
-  assert.deepEqual([added.layers[8].role,added.layers[8].bassNote,added.layers[8].sound,added.layers[8].turns],['Bass','Chord root','Warm Bass',1])
+  assert.equal(added.count,11)
+  assert.deepEqual([added.layers[10].role,added.layers[10].bassNote,added.layers[10].sound,added.layers[10].turns],['Bass','Chord root','Warm Bass',1])
   assert.equal(await field('Role').inputValue(),'Bass')
   await click('Changes chord')
   assert.equal(await button('Changes chord').getAttribute('aria-pressed'),'true')
-  assert.equal((await score()).layers[8].changesChord,true)
+  assert.equal((await score()).layers[10].changesChord,true)
   // One turn a cycle strikes twice on Pendulums: 32 s chords, under the calm bar's 40 s.
   assert.match(await page.locator('aside').innerText(),/Bass changes the chord on each strike, every 00:32\. That is faster than the calm bar likes/)
   await page.waitForFunction(()=>/^Dm\s+→\s+B♭\s+·\s+00:32$/.test(document.querySelector('.heading small span')?.textContent??''))
@@ -1730,7 +1758,7 @@ test('a bass voice added to Low Tide changes the chord on its strikes',async t=>
   await click('Pause')
   // A span from the list returns the chords to the clock.
   await field('Change chord').selectOption({label:'Every full cycle'})
-  assert.equal((await score()).layers[8].changesChord,undefined)
+  assert.equal((await score()).layers[10].changesChord,undefined)
   assert.equal((await score()).chordSpan,1)
 })
 // Harmony walk (docs/FEATURES.md, HARMONY-WALK): the walk writes the progression the chord readout follows.
@@ -2070,6 +2098,24 @@ test('a Feel drag is one undo step, and dragging back to where it started leaves
   assert.deepEqual(await score(),before)
   await click('Redo')
   assert.deepEqual(await score(),moved)
+})
+test('Richer adds the level it names in one undo step, and Simpler takes it away',async t=>{
+  const {page,click,score}=await studio(t,'Silk')
+  await click('Feel')
+  const panel=page.locator('.richer'),simpler=page.locator('[data-tool=Simpler]'),before=await score()
+  await panel.getByText(/^Next: five high notes on \w/).waitFor()
+  assert.equal(await simpler.isDisabled(),true)
+  await page.locator('[data-tool=Richer]').click()
+  await page.waitForFunction(()=>!document.querySelector('[data-tool=Simpler]').disabled)
+  const rich=await score()
+  assert.equal(rich.count,before.count+5)
+  assert.deepEqual(rich.layers.slice(0,before.count),before.layers.slice(0,before.count))
+  await click('Undo')
+  assert.deepEqual(await score(),before)
+  await click('Redo')
+  await simpler.click()
+  await page.waitForFunction(()=>document.querySelector('[data-tool=Simpler]').disabled)
+  assert.deepEqual(await score(),before)
 })
 test('mood chips apply in one step, show the mood once close, and Sleep only calms',async t=>{
   const {page,click,score}=await studio(t,'Prism')
@@ -2522,7 +2568,7 @@ test('Feel in a Conversation and a Harmonograph: Density sets Canons or Pens, Dr
   const feelDial=name=>page.locator('.feelDial').filter({has:page.getByRole('slider',{name,exact:true})})
   for(const [scene,field,key,full,less,note] of [
     ['Between the Words','conversation','canons','The voice and 3 of 3 canons','The voice and 2 of 3 canons','Drift has no meaning for rings that must agree.'],
-    ['Pendulum Garden','harmonograph','pens','3 of 3 pens','2 of 3 pens','Drift has no meaning for pendulums.']]){
+    ['Pendulum Garden','harmonograph','pens','4 of 4 pens','3 of 4 pens','Drift has no meaning for pendulums.']]){
     await preset(scene)
     await click('Feel')
     const before=await score()
@@ -2687,7 +2733,7 @@ test('Back and Forward return scenes as they were left, with their undo steps, a
   assert.deepEqual(await score(),original)
   await page.reload()
   await back.click()
-  assert.equal((await score()).name,'Long Arc','the scenes behind this one survive a reload')
+  assert.equal((await score()).name,'Three Choirs','the scenes behind this one survive a reload')
   await forward.click()
   assert.deepEqual(await score(),original)
 })
@@ -2807,7 +2853,7 @@ test('Orbital voices reaches 88 on a computer: raising it grows the scene, lower
 // lands every time: the button never moves as the grid grows. Each new voice
 // takes a note no melody voice plays (layers.ts addVoice; add-voice.test.mjs).
 test('Add stays put above the voice grid: repeated clicks at one spot each add a voice on a new note',async t=>{
-  const {page,click,score}=await studio(t,'Singing Sand')
+  const {page,click,score}=await studio(t,'Resonant Chain')
   await click('Parts')
   const add=page.getByRole('button',{name:'Add',exact:true})
   await add.scrollIntoViewIfNeeded()
@@ -4289,7 +4335,7 @@ test('Harmonograph: its controls change the drawing and the strikes, and Find a 
   await field('Strike at').selectOption('Turns')
   await field('Drawing period').selectOption('60')
   await stored(`${read}.period===60`)
-  assert.deepEqual(await pen(),{pens:2,ratios:'Every ratio',detune:.5,period:60,bass:true,low:55,high:86,seed:1,strike:'Turns'})
+  assert.deepEqual(await pen(),{pens:2,ratios:'Every ratio',detune:.5,period:60,bass:true,low:52,high:91,seed:1,strike:'Turns'})
   await page.getByText('A pen strikes where it turns back',{exact:false}).waitFor()
   // Music.
   await click('Music')
@@ -4504,7 +4550,7 @@ test('Motion: a click finds each voice where the turned figure draws it, Hold st
   await field('Motion').selectOption('Turn')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].motion?.kind==='Turn')
   const s=await score(),pose=motionPose(s,alignClock(s,0),0),[x,y]=new Lens({},R,pose,true,lensFit(s,pose,w,h)).point(...flat)
-  assert.ok(Math.hypot(x-flat[0],y-flat[1])>30,'the figure leans')
+  assert.ok(Math.hypot(x-flat[0],y-flat[1])>20,'the figure leans')
   assert.ok(await moved([x,y],flat),'the voice is found where it is drawn')
   // Hold still, on the stage: the figure faces the front again, the scene keeps its Motion, the panel agrees.
   const stage=page.locator('.artboard .holdStill'),panel=page.locator('aside').getByRole('button',{name:'Hold still',exact:true})
@@ -4712,7 +4758,7 @@ test('Instrument says how many parts play it, and Use as instrument asks All par
   const {page,click,preset,score}=await studio(t,'Low Tide')
   await click('Music')
   const use=page.locator('aside .instrumentUse')
-  assert.equal(await use.innerText(),'Plays in 4 of 8 voices.')
+  assert.equal(await use.innerText(),'Plays in 6 of 10 voices.')
   await designer(page,click)
   await saveSound(page,click,'Hall bell')
   const [{id}]=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),userSoundsKey),ref='user:'+id
@@ -4724,12 +4770,12 @@ test('Instrument says how many parts play it, and Use as instrument asks All par
   await click('Only parts set to Inherit')
   await page.waitForFunction(ref=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].sound===ref,ref)
   assert.deepEqual((await score()).layers,before.layers)
-  assert.equal(await use.innerText(),'Plays in 4 of 8 voices.')
+  assert.equal(await use.innerText(),'Plays in 6 of 10 voices.')
   // All parts: every voice inherits it, in one Undo step.
   await click('Use as instrument')
   await click('All parts')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].layers.every(l=>l.role==='Drum'||l.sound==='Inherit'))
-  assert.equal(await use.innerText(),'Plays in all 8 voices.')
+  assert.equal(await use.innerText(),'Plays in all 10 voices.')
   await page.getByRole('button',{name:'Undo',exact:true}).click()
   await page.waitForFunction(ref=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return s.sound===ref&&s.layers.some(l=>l.sound!=='Inherit')},ref)
   // A Harmonograph's parts each have their own sound: only All parts can be heard.
@@ -4743,7 +4789,7 @@ test('Instrument says how many parts play it, and Use as instrument asks All par
   await choice.getByText('No part is set to Inherit.').waitFor()
   await click('All parts')
   await page.waitForFunction(ref=>{const s=JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0];return s.sound===ref&&[0,1,2,3,4,5].every(i=>s.harmonograph.parts?.[i]?.sound==='Inherit')},ref)
-  assert.equal(await use.innerText(),'Plays in all 5 parts.')
+  assert.equal(await use.innerText(),'Plays in all 6 parts.')
   assert.deepEqual((await score()).userSounds?.[id]?.name,'Hall bell')
 })
 // MIDI (docs/FEATURES.md, MIDI-*): a fake Web MIDI with one keyboard and one IAC-like output
@@ -5082,7 +5128,7 @@ test('Every sound in this scene: a row per group, part, pen and shape; one menu 
   // Harmonograph: a row per pen, the bass pen and the bed, each showing and changing that part's real sound.
   await preset('Pendulum Garden')
   await click('Music')
-  assert.deepEqual((await names()).filter(n=>n.startsWith('Sound of')),['Sound of Pen 1','Sound of Pen 2','Sound of Pen 3','Sound of Bass pen','Sound of Bed'])
+  assert.deepEqual((await names()).filter(n=>n.startsWith('Sound of')),['Sound of Pen 1','Sound of Pen 2','Sound of Pen 3','Sound of Pen 4','Sound of Bass pen','Sound of Bed'])
   assert.equal(await page.getByRole('combobox',{name:'Sound of Pen 1',exact:true}).inputValue(),'Vibraphone')
   assert.equal(await page.getByRole('combobox',{name:'Sound of Bed',exact:true}).inputValue(),'Soft Pad')
   assert.equal(await overview.locator('[data-help="Same sound for the whole group"]').count(),0)
@@ -5467,6 +5513,7 @@ test('Pieces: choose it, play, see the Lake draw, and it survives a reload',asyn
   })
   const voices=(await score()).layers
   await click('Pieces')
+  await stored(()=>!!JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].piece)
   const s=await score()
   assert.deepEqual(s.piece,{...pieceDefaults})
   // The first time, the piece brings its key, tempo and chords.

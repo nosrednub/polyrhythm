@@ -74,8 +74,8 @@ test('Orrery lanes: concentric orbits sized by Kepler’s law, the bass inside, 
       assert.ok(Math.abs(px)<1e-6*R&&Math.abs(py+lanes[x.i].r)<1e-6*R,where)
     }
   }
-  // The built-in pieces play fastest lowest, so every orbit is exactly where Kepler puts it.
-  for(const s of [venus,chain]){
+  // The pieces play fastest lowest, so with a few planets every orbit is exactly where Kepler puts it.
+  for(const s of [{...venus,layers:[...venus.layers.slice(0,2),venus.layers[8],...venus.layers.slice(12)],count:5,ladderGroups:venus.ladderGroups.map((g,k)=>k===1?{...g,size:1}:g)},{...chain,count:9}]){
     const lanes=orreryLanes(s,w,h,R),tune=[...lanes.keys()].filter(i=>!lanes[i].bass)
     const slowest=Math.min(...tune.map(i=>turns(s,i)))
     for(const i of tune)assert.ok(Math.abs(lanes[i].r-R*orreryOuter*(slowest/turns(s,i))**(2/3))<1e-9,s.name)
@@ -133,7 +133,7 @@ test('Weave pairs, the line budget at every Detail level, and the fade',()=>{
   const s=orrery(chain),lanes=orreryLanes(s,w,h,R)
   const order=[...lanes.keys()].filter(i=>!lanes[i].bass).sort((a,b)=>lanes[a].r-lanes[b].r)
   assert.deepEqual(orreryPairs(s,lanes),order.slice(1).map((i,k)=>[order[k],i]))
-  assert.equal(orreryPairs(s,lanes,'All pairs').length,21)
+  assert.equal(orreryPairs(s,lanes,'All pairs').length,45)
   assert.deepEqual(orreryPairs(s,lanes,'With the outermost'),order.slice(0,-1).map(i=>[i,order.at(-1)]))
   assert.deepEqual(orreryPairs(s,lanes,'Off'),[])
   // Silent voices and bass voices never weave.
@@ -242,15 +242,18 @@ test('Venus Rose and Resonant Chain: Orrery pieces on real orbital ratios that m
       midi.forEach((m,k)=>assert.ok(!k||m>midi[k-1],s.name+' '+f+' '+midi))
     }
   }
-  // Venus Rose: Mercury, Venus and Earth at 33, 13 and 8 turns over the 5- and 10-turn bass.
-  assert.equal(venus.count,5)
-  assert.deepEqual(venus.layers.slice(0,5).map(l=>l.turns),[5,10,33,13,8])
+  // Venus Rose: Mercury, Venus and Earth at 33, 13 and 8 turns over the 5- and 10-turn bass, and nine
+  // more voices a multiple of five from them, so every line to Earth keeps the five petals.
+  assert.equal(venus.count,14)
+  assert.deepEqual(venus.layers.slice(0,14).map(l=>l.turns),[5,10,63,58,53,48,43,38,33,28,23,18,13,8])
+  assert.ok(venus.layers.slice(2,14).every(l=>(l.turns-8)%5===0))
   assert.deepEqual(venus.orrery,{weave:'With the outermost'})
-  // Resonant Chain: TRAPPIST-1 b to h at 24, 15, 9, 6, 4, 3 and 2 turns: 8:5, 5:3, 3:2, 3:2, 4:3, 3:2.
-  assert.equal(chain.count,9)
-  const t=chain.layers.slice(2,9).map(l=>l.turns)
-  assert.deepEqual(t,[24,15,9,6,4,3,2])
-  assert.deepEqual(t.slice(1).map((n,k)=>t[k]/n),[8/5,5/3,3/2,3/2,4/3,3/2])
+  // Resonant Chain: TRAPPIST-1 b to h at 24, 15, 9, 6, 4, 3 and 2 turns: 8:5, 5:3, 3:2, 3:2, 4:3, 3:2,
+  // and three voices inside them that begin the chain once more.
+  assert.equal(chain.count,12)
+  const t=chain.layers.slice(2,12).map(l=>l.turns)
+  assert.deepEqual(t,[96,60,36,24,15,9,6,4,3,2])
+  assert.deepEqual(t.slice(1).map((n,k)=>t[k]/n),[8/5,5/3,3/2,8/5,5/3,3/2,3/2,4/3,3/2])
   assert.equal(chain.orrery,undefined)
 })
 

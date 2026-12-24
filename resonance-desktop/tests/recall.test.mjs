@@ -1,9 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {discovery,longArc,playbackBpm,presets,timeLabel} from '../src/engine/score.ts'
+import {discovery,longArc as today,note,playbackBpm,presets,timeLabel} from '../src/engine/score.ts'
 import {cycleBeats,crossings,phase} from '../src/engine/rhythm.ts'
 import {Player} from '../src/engine/audio.ts'
 import {parseBackup,uniqueScenes} from '../src/engine/library.ts'
+import {earlierScene} from './presets-0.10.mjs'
+
+// The clock checks count on its entries six seconds apart, which saved copies keep.
+const longArc=earlierScene('Long Arc')
 
 test('Discovery v1 numbers reconstruct the scene independently of previous shuffles',()=>{
   const a=discovery(15316,42)
@@ -26,7 +30,18 @@ test('backups preserve full edited scenes and reject damaged scores',()=>{
     assert.throws(()=>parseBackup(JSON.stringify({...data,current:{...scene,...patch}})))
   }
 })
-test('Long Arc starts with single notes and converges after one hour',()=>{
+test('Long Arc opens quickly, every voice in within two minutes, and converges after one hour',()=>{
+  const s=today,f=60/playbackBpm(s),early=crossings(s,0,20/f)
+  assert.ok(early.length>=10&&early[0].beat*f<=1+1e-9)
+  assert.ok(new Set(early.map(({i,k,beat})=>note(s,i,k,beat).midi)).size>=8,'eight pitches in twenty seconds')
+  // One at a time, in order, each a little later than the last; then all thirty are in.
+  const first=Array.from({length:s.count},(_,i)=>crossings(s,0,120/f).find(h=>h.i===i).beat*f)
+  first.forEach((t,j)=>assert.ok(!j||t-first[j-1]>1.1))
+  assert.ok(first.at(-1)<110)
+  assert.equal(crossings(s,cycleBeats(s),cycleBeats(s)+.001).length,30)
+  assert.deepEqual(s.layers.map(l=>l.turns),longArc.layers.map(l=>l.turns),'the same hour as before')
+})
+test('Long Arc as it was starts with single notes and converges after one hour',()=>{
   const s=longArc
   const hits=crossings(s,0,115*playbackBpm(s)/60)
   assert.equal(hits.length,19)

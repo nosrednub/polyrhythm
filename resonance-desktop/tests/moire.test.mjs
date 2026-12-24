@@ -25,6 +25,8 @@ const golden=JSON.parse(readFileSync(new URL('./fixtures/view-plate.json',import
 const [w,h]=[1200,800],R=Math.min(w,h)*.436
 const moire=(s,grating)=>({...s,view:'Moiré',...grating?{moire:{grating}}:{}})
 const silk=presets.find(p=>p.name==='Silk'),rosette=presets.find(p=>p.name==='Rosette')
+// Four of Silk's voices, slow and a turn apart: the plainest moiré.
+const four={...silk,count:6,layers:silk.layers.map((l,i)=>i>1&&i<6?{...l,turns:13-i}:l)}
 const kinds=['Rings','Spokes','Lines']
 // Two melody voices alone, at 13 and 8 turns.
 const pair=moire({...structuredClone(presets.find(p=>p.name==='Still Water')),count:2})
@@ -62,8 +64,8 @@ test('Moiré gratings: melody voices that sound, inside out, capped by Detail wi
     }
   }
   // Silent voices carry no grating.
-  const hush=moire({...silk,layers:silk.layers.map((l,i)=>i===3?{...l,volume:0}:l)})
-  assert.ok(!moireVoices(hush).includes(3)&&moireVoices(silk).includes(3))
+  const hush=moire({...silk,layers:silk.layers.map((l,i)=>i===2?{...l,volume:0}:l)})
+  assert.ok(!moireVoices(hush).includes(2)&&moireVoices(silk).includes(2))
   // Each grating leans toward its voice: Rings and Spokes centred a little way out at the voice's
   // angle, which is its phase; Lines turn about the centre.
   for(const grating of kinds){
@@ -114,7 +116,7 @@ test('the moiré returns as often as two voices’ turns differ, and all of it a
 
 test('the moiré clears as the voices meet and blooms between: slow shapes, never finer than its cells',()=>{
   for(const grating of kinds){
-    const s=moire(silk,grating),C=cycleBeats(s),N=moireCells[0]
+    const s=moire(four,grating),C=cycleBeats(s),N=moireCells[0]
     const field=b=>moireField(s,moireState(s,b,R),R,N,Array.from({length:5},()=>[255,255,255]),[1,1,1,1])
     const lit=data=>{let n=0;for(let j=0;j<data.length;j+=4)if(data[j]>24)n++;return n/(N*N)}
     // At the reunion every grating coincides: nothing glows.
@@ -158,7 +160,7 @@ function frame(s,b){
 }
 
 test('a strike brightens its voice’s grating for a moment; fast voices and fast playback fade the glow and the lines, never flickering',()=>{
-  const s=moire(silk,'Lines'),pal=['#ff0000','#00ff00','#0000ff','#ffff00','#00ffff','#ff00ff'],C=cycleBeats(s),spb=playbackBpm(s)/60
+  const s=moire(four,'Lines'),pal=['#ff0000','#00ff00','#0000ff','#ffff00','#00ffff','#ff00ff'],C=cycleBeats(s),spb=playbackBpm(s)/60
   const hit=crossings(s,C*.3,C).find(x=>s.layers[x.i].role!=='Bass'),col=pal[hit.i%pal.length]
   const alpha=(b,hits,score=s)=>{const {ctx,calls}=recorder();drawMoire(ctx,score,b,R,pal,1,hits);return calls.find(c=>c.key==='stroke'&&c.style===col)?.alpha??0}
   const at=hit.beat+.1*spb,rest=alpha(at,[])
@@ -171,7 +173,7 @@ test('a strike brightens its voice’s grating for a moment; fast voices and fas
   // any speed, on slow and fast scenes alike; at 8 times the speed it rests.
   const N=moireCells[0],white=Array(8).fill([255,255,255]),ones=Array(8).fill(1)
   const field=(t,b)=>moireField(t,moireState(t,b,R),R,N,white,ones)
-  for(const [base,grating] of [[silk],[rosette],[silk,'Lines'],[silk,'Spokes'],[rosette,'Rings'],[presets.find(p=>p.name==='The Great Convergence')]]){
+  for(const [base,grating] of [[silk],[rosette],[four,'Lines'],[silk,'Spokes'],[rosette,'Rings'],[presets.find(p=>p.name==='The Great Convergence')]]){
     for(const speed of [1,2,8,32]){
       const t=moire({...base,slowdown:1/speed},grating),C=cycleBeats(t),frame=playbackBpm(t)/3600
       let lit=0
@@ -220,21 +222,21 @@ test('Silk and Rosette: Moiré pieces that meet the calm bar and save as they ar
       const midi=out.map(i=>note(s,i,1,cycleBeats(s)*f).midi)
       midi.forEach((m,k)=>assert.ok(!k||m>midi[k-1],s.name+' '+f+' '+midi))
     }
-    // Every grating has a neighbour whose turns differ a little: slow beats.
+    // The gratings, inner to outer: neighbours' turns differ a little, so their shapes move slowly.
     const v=moireVoices(s)
-    assert.equal(v.length,s.count-2)
-    assert.ok(v.slice(1).every((i,k)=>moireBeats(s,v[k],i)>=1&&moireBeats(s,v[k],i)<=2),s.name)
+    assert.equal(v.length,6)
+    assert.ok(v.slice(1).every((i,k)=>moireBeats(s,v[k],i)>=1&&moireBeats(s,v[k],i)<=5),s.name)
   }
-  // Silk: four Glass Bell voices on 11, 10, 9 and 8 turns over a Drawbar Organ conductor: each pair beats once a cycle.
-  assert.equal(silk.count,6)
-  assert.deepEqual(silk.layers.slice(0,6).map(l=>l.turns),[4,12,11,10,9,8])
-  assert.deepEqual(silk.layers.slice(0,6).map(l=>l.sound),['Drawbar Organ','Low Strings','Glass Bell','Glass Bell','Glass Bell','Glass Bell'])
+  // Silk: thirteen voices on 20 down to 8 turns over a Drawbar Organ conductor, each a turn from the next.
+  assert.equal(silk.count,15)
+  assert.deepEqual(silk.layers.slice(0,15).map(l=>l.turns),[4,12,...Array.from({length:13},(_,k)=>20-k)])
+  assert.deepEqual([...new Set(silk.layers.slice(0,15).map(l=>l.sound))],['Drawbar Organ','Low Strings','Harp','Vibraphone','Glass Bell'])
   assert.equal(silk.moire,undefined)
-  // Rosette: one wave of six over two instruments, 16 down to 9, on Spokes.
-  assert.equal(rosette.count,8)
-  assert.deepEqual(rosette.layers.slice(2,8).map(l=>l.turns),[16,15,13,12,10,9])
+  // Rosette: one wave of twelve over three instruments, 26 down to 9, on Spokes.
+  assert.equal(rosette.count,14)
+  assert.deepEqual(rosette.layers.slice(2,14).map(l=>l.turns),[26,25,23,22,20,19,16,15,13,12,10,9])
   assert.deepEqual(rosette.moire,{grating:'Spokes'})
-  assert.ok(basePitch(rosette,2)<basePitch(rosette,7))
+  assert.ok(basePitch(rosette,2)<basePitch(rosette,13))
 })
 
 test('Moiré is saved and validated, never drawn by Randomize, Discovery or New scene, and Keep look and Keep rhythm from it recall exactly',()=>{

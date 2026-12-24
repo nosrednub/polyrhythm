@@ -522,7 +522,7 @@ export function returnLead(s:Score){
 //   narrowest: the voices spread most evenly. Of equal moments the latest,
 //   so they gather soonest after it. n voices one turn apart (a pendulum
 //   wave) spread evenly at k/n of the period, so Apart is 1/n of the period
-//   before they meet: Low Tide's 8 voices 8 s before the 64 s return, Long
+//   before they meet: Low Tide's 10 voices 6.4 s before the 64 s return, Long
 //   Arc's 28 about 2 minutes before the hour.
 // Unavailable (null) without an exact return (free timing, expressive timing
 // with offsets), for repeating groups and for scenes of several shapes, whose

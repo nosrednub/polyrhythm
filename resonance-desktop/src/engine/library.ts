@@ -11,7 +11,7 @@ import {pieceWorks,pieceParts,pieceViews,pieceRhythms,maxPieceVoices,piecePedals
 import {slopeFamilies} from './rhythm.ts'
 import {swells,swellFades} from './swell.ts'
 import {backdropKinds,maxPlaybackSpeed,maxVoices,bassPatches,expandScore,instruments,palettes,scales,pitchLayouts,melodyShapes,startChoices,orreryWeaves,orreryFades,tunings,moireGratings,moireDensities,ladderGroupKinds,bassNotes,bassDynamicsModes,type BuiltInInstrument,type Score} from './score.ts'
-import {unfoldLengths,unfoldShapes} from './unfold.ts'
+import {unfoldLengths,unfoldShapes,unfoldStarts} from './unfold.ts'
 
 const prefix='resonance.library.v1.'
 const valid=(v:unknown,min=0,max=100)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
@@ -67,7 +67,7 @@ export function validateScore(s:Score):Score{
   check(s.shareRings===undefined||typeof s.shareRings==='boolean')
   check(s.scaleFollowsChord===undefined||typeof s.scaleFollowsChord==='boolean')
   check(s.start===undefined||startChoices.includes(s.start))
-  check(choices(s.unfold,{shape:unfoldShapes,cycles:unfoldLengths})&&(s.unfold===undefined||s.unfold.shape!==undefined&&s.unfold.cycles!==undefined))
+  check(choices(s.unfold,{shape:unfoldShapes,cycles:unfoldLengths,begins:unfoldStarts})&&(s.unfold===undefined||s.unfold.shape!==undefined&&s.unfold.cycles!==undefined))
   check(s.chains===undefined||typeof s.chains==='boolean')
   check(s.motion===undefined||validMotion(s.motion))
   check(s.backdrop===undefined||backdropKinds.includes(s.backdrop))
@@ -76,6 +76,7 @@ export function validateScore(s:Score):Score{
   check(choices(s.moire,{grating:moireGratings,density:moireDensities}))
   check(s.armSpin===undefined||s.armSpin==='Alternate')
   check(s.armLengths===undefined||s.armLengths==='Golden')
+  check(s.figureAhead===undefined||typeof s.figureAhead==='boolean')
   check(s.seedSpirals===undefined||typeof s.seedSpirals==='boolean')
   check(s.melodyShape===undefined||melodyShapes.includes(s.melodyShape))
   check(s.discoveryVersion===undefined||[1,2,3,4,5,6,7,8].includes(s.discoveryVersion))
@@ -87,8 +88,10 @@ export function validateScore(s:Score):Score{
   check(s.sweeps===undefined||Number.isInteger(s.sweeps)&&valid(s.sweeps,1,8))
   check(s.ladderGroups===undefined||Array.isArray(s.ladderGroups)&&s.ladderGroups.length>=1&&s.ladderGroups.length<=maxVoices&&s.ladderGroups.every(g=>
     g&&typeof g==='object'&&Number.isInteger(g.size)&&valid(g.size,1,30)&&valid(g.floor,0,127)&&valid(g.top,g.floor,127)&&
-    ladderGroupKinds.includes(g.kind)&&(g.above===undefined||typeof g.above==='boolean')&&(g.copy===undefined||g.copy===true)&&
-    Object.keys(g).every(k=>['size','floor','top','kind','above','copy'].includes(k))))
+    ladderGroupKinds.includes(g.kind)&&(g.above===undefined||typeof g.above==='boolean')&&(g.copy===undefined||g.copy===true)&&(g.level===undefined||whole(g.level,1,99))&&
+    Object.keys(g).every(k=>['size','floor','top','kind','above','copy','level'].includes(k))))
+  check(s.levels===undefined||Array.isArray(s.levels)&&s.levels.length<=32&&s.levels.every(l=>l&&typeof l==='object'&&['voices','ensemble','conversation','harmonograph','piece'].includes(l.of)&&
+    typeof l.what==='string'&&l.what.length<=80&&(l.id===undefined||whole(l.id,1,99))&&(l.was===undefined||!!l.was&&typeof l.was==='object')))
   check(s.ladder===undefined||Number.isInteger(s.ladder)&&valid(s.ladder,2,maxVoices))
   const o=s.discoveryOptions,version=s.discoveryVersion??0,int=(n:unknown,min:number,max:number)=>Number.isInteger(n)&&valid(n,min,max)
   if(o!==undefined){
@@ -236,7 +239,7 @@ export function validateScore(s:Score):Score{
     check(l.changesChord===undefined||typeof l.changesChord==='boolean')
     check(l.bassNote===undefined||bassNotes.includes(l.bassNote))
     check(l.bassDynamics===undefined||bassDynamicsModes.includes(l.bassDynamics))
-    ranges(l,{bassInterval:[-36,24],turns:[1,20000],multiplier:[1/11,11],drift:[-200,200],shift:[-100,100],humanize:[0,100]})
+    ranges(l,{level:[1,99],bassInterval:[-36,24],turns:[1,20000],multiplier:[1/11,11],drift:[-200,200],shift:[-100,100],humanize:[0,100]})
     markers(l.markers)
     if(l.steps){
       check(Array.isArray(l.steps)&&l.steps.length<=16)

@@ -58,25 +58,25 @@ test('Ringing strikes exactly as Orbits under every Note trigger, with Method of
   assert.deepEqual(on.filter(x=>!melodic(evensong,x.i)),off.filter(x=>!melodic(evensong,x.i)))
 })
 
-test('Evensong: sixty rows, one strike at a time, no row twice, through quantize and swing, round exactly with the cycle',()=>{
+test('Evensong: a hundred and twelve rows, one strike at a time, no row twice, through quantize and swing, round exactly with the cycle',()=>{
   const C=cycleBeats(evensong)
   for(const patch of [{},{grid:.25},{swing:30},{grid:.25,swing:30}]){
     const s={...evensong,...patch},rows=rowsOf(s,0,C-1e-6),order=rows.map(r=>r.join())
-    assert.equal(rows.length,60);assert.equal(new Set(order).size,60)
-    rows.forEach((row,k)=>assert.deepEqual(row,[2,3,4,5,6,7].sort((a,b)=>bellPlace(bellOf(s,a),k)-bellPlace(bellOf(s,b),k)),JSON.stringify(patch)+' row '+k))
+    assert.equal(rows.length,112);assert.equal(new Set(order).size,112)
+    rows.forEach((row,k)=>assert.deepEqual(row,[2,3,4,5,6,7,8,9].sort((a,b)=>bellPlace(bellOf(s,a),k)-bellPlace(bellOf(s,b),k)),JSON.stringify(patch)+' row '+k))
     assert.equal(rowsOf(s,C,2*C-1e-6).map(r=>r.join()).join(' '),order.join(' '))
   }
   const beats=crossings(evensong,0,C).filter(x=>melodic(evensong,x.i)).map(x=>x.beat)
-  assert.ok(beats.every((b,j)=>!j||b-beats[j-1]>C/420-1e-6))
+  assert.ok(beats.every((b,j)=>!j||b-beats[j-1]>C/1008-1e-6))
   // Coming round is the full alignment; the ticks before it are where the first bell leads and the chord changes.
   assert.equal(figureReturn(evensong),C);assert.equal(returnLead(evensong),0)
   assert.ok(Math.abs(alignClock(evensong,C-1).lap-(C-1))<1e-9)
-  assert.deepEqual(alignMarks(evensong,0,C).map(m=>[+(m.beat/C*5).toFixed(6),m.full]),[[0,true],[1,false],[2,false],[3,false],[4,false],[5,true]])
-  assert.ok(Math.abs(heardMeeting(evensong,1).beat-C/5)<1e-9)
+  assert.deepEqual(alignMarks(evensong,0,C).map(m=>[+(m.beat/C*7).toFixed(6),m.full]),[[0,true],...[1,2,3,4,5,6].map(k=>[k,false]),[7,true]])
+  assert.ok(Math.abs(heardMeeting(evensong,1).beat-C/7)<1e-9)
   assert.equal(analyze(evensong).score,100)
   // Rounds climb, within the melody's range.
-  for(let j=0;j<5;j++){
-    const pitch=[2,3,4,5,6,7].map(i=>note(evensong,i,0,(j+.1)*C/5).midi)
+  for(let j=0;j<7;j++){
+    const pitch=[2,3,4,5,6,7,8,9].map(i=>note(evensong,i,0,(j+.1)*C/7).midi)
     assert.ok(pitch.every((m,k)=>m>=40&&m<=96&&(!k||m>pitch[k-1])),String(pitch))
   }
 })

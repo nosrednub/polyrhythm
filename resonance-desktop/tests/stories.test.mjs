@@ -77,18 +77,22 @@ test('stories say only what their scene holds: numbers, notes, and no claims',()
 test('what the stories claim beyond numbers holds in the score',()=>{
   // At halfway, the even counts strike and the odd ones are opposite.
   const even=name=>{const s=preset(name);return s.layers.slice(0,s.count).filter((_,i)=>turns(s,i)%2===0).length}
-  assert.deepEqual(['Celestial Clockwork','Ember Dance','Japanese Garden','Still Water','Sunflower'].map(even),[4,4,3,2,2])
+  assert.deepEqual(['Celestial Clockwork','Ember Dance','Japanese Garden','Still Water','Sunflower'].map(even),[6,5,5,4,3])
   // Five, seven and eleven: no strike is shared before the end.
   const lone=preset('Five · Seven · Eleven'),end=alignClock(lone,0).period,hits=crossings(lone,.01,end-.01).map(c=>c.beat)
   assert.ok(hits.every((b,i)=>!i||b-hits[i-1]>.01))
-  // Long Arc's voices enter six seconds apart.
-  const arc=preset('Long Arc'),first=crossings(arc,0,40*arc.bpm/60).map(c=>Math.round(c.beat*60/arc.bpm))
-  assert.deepEqual(first,[3,9,15,21,27,33,39])
-  // Evensong: sixty rows of six bells, no two alike.
-  const bells=preset('Evensong'),T=alignClock(bells,0).period,rows=new Map()
-  for(const c of crossings(bells,0,T-.001))if(c.i>1){const r=Math.floor(c.beat/(T/60)+1e-6);rows.set(r,(rows.get(r)??'')+c.i)}
-  assert.equal(rows.size,60);assert.equal(new Set(rows.values()).size,60)
-  assert.equal(rows.get(0),'234567','the first row climbs')
+  // Long Arc's voices enter one after another, each gap longer than the last, until all thirty are in.
+  const arc=preset('Long Arc'),in30=Array.from({length:30},(_,i)=>crossings(arc,0,120*arc.bpm/60).find(c=>c.i===i).beat*60/arc.bpm)
+  const gaps=in30.slice(1).map((t,i)=>t-in30[i])
+  assert.ok(gaps.every((g,i)=>g>1&&(!i||g>gaps[i-1])),gaps.join())
+  // Evensong: a hundred and twelve rows of eight bells, no two alike.
+  const bells=preset('Evensong'),T=alignClock(bells,0).period,strikes=crossings(bells,0,T-.001)
+  for(const [from,to,n] of [[2,10,112]]){
+    const rows=new Map()
+    for(const c of strikes)if(c.i>=from&&c.i<to){const r=Math.floor(c.beat/(T/n)+1e-6);rows.set(r,[...rows.get(r)??[],c.i])}
+    assert.equal(rows.size,n);assert.equal(new Set([...rows.values()].map(r=>r.join())).size,n)
+    assert.deepEqual(rows.get(0),rows.get(0).toSorted((a,b)=>a-b),'the first row climbs')
+  }
   // Copies that part: Cloister's stand a third apart after four laps and two pass at halfway; Fountain's stand a quarter apart.
   const spread=(name,laps)=>{const e=preset(name).ensemble,t=partingTurns(e);return Array.from({length:e.copies},(_,c)=>((t[c*e.notes]*laps/e.parting.laps%1+1)%1).toFixed(3)).sort()}
   assert.deepEqual(spread('Cloister',4),['0.000','0.333','0.667']);assert.deepEqual(spread('Cloister',6),['0.000','0.500','0.500'])
@@ -126,7 +130,7 @@ test('an edited built-in keeps its story and says it is yours; other scenes are 
   const s=preset('Low Tide'),mine=storyOf({...s,bpm:30})
   assert.equal(storyOf({...s,volume:12}).kind,'built-in','the volume is the listener’s')
   assert.equal(mine.kind,'changed')
-  assert.match(mine.line,/^Your version\. Eight voices turn 4 to 11 times a cycle on Pendulums, and all come together every 64 seconds\.$/)
+  assert.match(mine.line,/^Your version\. Ten voices turn 2 to 11 times a cycle on Pendulums, and all come together every 64 seconds\.$/)
   assert.equal(mine.why[0],stories['Low Tide'].reason)
   const own=storyOf({...s,name:'Evening'})
   assert.equal(own.kind,'made')

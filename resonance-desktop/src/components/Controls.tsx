@@ -524,7 +524,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
         <label>Arm lengths<Hint name="Arm lengths"/><select value={s.armLengths??'Harmonic'} onChange={e=>change({armLengths:e.target.value==='Golden'?'Golden':undefined})}>
           <option value="Harmonic">Harmonic · 1, 1/2, 1/3…</option><option value="Golden">Golden · each 1/φ of the last</option>
         </select></label>
-        <p>{s.armSpin==='Alternate'?'Every other arm turns backwards, which folds the figure into stars and petals.':'Every arm turns the same way.'} The tip of the last arm draws the figure; it closes as the voices come home together. Trail sets how long the drawing stays bright. Only the drawing moves.</p>
+        <div className="row"><button aria-pressed={!!s.figureAhead} onClick={()=>change({figureAhead:s.figureAhead?undefined:true})}>Whole figure</button></div>
+        <p>{s.figureAhead?'The whole figure shows faintly from the start, and the pen traces it.':'Turn on Whole figure to see the coming figure faintly from the start.'} {s.armSpin==='Alternate'?'Every other arm turns backwards, which folds the figure into stars and petals.':'Every arm turns the same way.'} The tip of the last arm draws the figure; it closes as the voices come home together. Trail sets how long the drawing stays bright. Only the drawing moves.</p>
       </>}
       {/* Seed spirals: drawing only, the Seeds view. */}
       <div className="row"><button aria-pressed={!!s.seedSpirals} onClick={()=>change({seedSpirals:s.seedSpirals?undefined:true})}>Seed spirals</button></div>

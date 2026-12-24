@@ -9,19 +9,19 @@ A smaller portable player with the built-in scenes works as a single offline HTM
 Sound starts after your first click or tap. Start with your device volume low. The studio works on phones, tablets and computers; to install it, choose Share → Add to Home Screen in Safari, or Install in Chrome or Edge. Installed, it opens full screen and works offline.
 
 ![Long Arc: thirty voices on Lissajous curves, a few seconds into a one-hour cycle](docs/screenshots/long-arc.jpg)
-*Long Arc, the scene that opens first: thirty voices on Lissajous curves, here at 4×. Each voice sounds when its ring closes around a diamond on the strike line, and all thirty meet again at the end of the hour. Feel, on the right, is the first tab.*
+*Long Arc: thirty voices on Lissajous curves, here at 4×. Each voice sounds when its ring closes around a diamond on the strike line, and all thirty meet again at the end of the hour. Feel, on the right, is the first tab.*
 
 What's new is in [CHANGELOG.md](CHANGELOG.md). Every feature, with the tests that protect it, is in [docs/FEATURES.md](docs/FEATURES.md). The detailed user guide is [resonance-desktop/README.md](resonance-desktop/README.md).
 
 ## Try these first
 
-1. **Hear the meetings.** Press Play on Long Arc. Watch the rings close on the diamonds. Set Speed to 4× to hear it develop faster.
+1. **Hear the meetings.** Press Play on Three Choirs, the scene that opens first. Three copies of one phrase begin as a single chorus, slowly part and come back together. Then choose Long Arc, and watch its rings close on the diamonds.
 2. **Change the feel.** On the Feel tab, tap a Mood such as Glass, then turn Density down and back up. Undo goes back one step.
 3. **Shuffle.** Press Shuffle for a calm new scene. Press ▾ beside it, pick a mood such as Tide and press Shuffle now. Like it? Press More like this. ← goes back.
 4. **Make a scene.** Press New scene and choose how it moves, its voices, how they meet, its harmony, its sounds and its colours, one step at a time.
 5. **Watch sand sing.** Choose Singing Sand under Composition: sand gathers on the lines of a ringing plate.
 6. **Hear a conversation.** Choose Between the Words. In Rhythm, raise Agreement for fewer, stronger notes.
-7. **Follow a pen.** Choose Pendulum Garden: three pens on swinging pendulums ring where they cross the centre lines.
+7. **Follow a pen.** Choose Pendulum Garden: four pens on swinging pendulums ring where they cross the centre lines.
 8. **Pick a sound by ear.** In Music, press ▶ beside Instrument and move through the list to hear each sound. Sound designer, further down, makes one of your own.
 9. **Share it.** Edit a scene and press Share. The link opens it, edits included, in any browser.
 10. **Try Night mode.** Press Night mode (⋯ on phones), choose Wind down and press Start. Exit Night returns your scene unchanged.
@@ -33,19 +33,19 @@ Lost? Press **/** and type what you want, such as "slower", "bass" or "camera". 
 The studio has forty built-in scenes (Composition, top left; Scene on phones). A few to start with:
 
 - **Long Arc**: thirty voices on Lissajous curves that separate and meet again over one hour.
-- **Still Water**: four orbits making 2, 3, 4 and 5 turns in 48 seconds, over a low root and a soft pad.
+- **Still Water**: eight orbits making 2 to 9 turns in 48 seconds, over a low root and a soft pad.
 - **Tidal Loom**: twenty-four strings over five minutes.
 - **Low Tide**, **First Rain** and **Crossing Light**: pendulums, falling drops and moving targets.
 - **Many Voices, One Breath**: forty-eight voices on Spokes, six arms of one pendulum wave round a slow breath ([notes](docs/compositions/many-voices-one-breath.md)).
 - **Between the Words**: a Conversation. Rings that agree make a voice, with canons echoing it.
-- **Pendulum Garden**: a Harmonograph. Damped pendulums draw with three pens; each drawing is one chord.
-- **Singing Sand**: fourteen voices on Plate. Sand gathers on the lines of the patterns just struck and blooms into one figure when the voices meet ([notes](docs/compositions/singing-sand.md)).
-- **Sunflower**: eight voices on Seeds, on every Fibonacci number from 3 to 89. Each strike drops a seed a golden angle round from the last, and the sunflower head is whole when the voices meet ([notes](docs/compositions/sunflower.md)).
+- **Pendulum Garden**: a Harmonograph. Damped pendulums draw with four pens; each drawing is one chord.
+- **Singing Sand**: seventeen voices on Plate. Sand gathers on the lines of the patterns just struck and blooms into one figure when the voices meet ([notes](docs/compositions/singing-sand.md)).
+- **Sunflower**: twelve voices on Seeds, on every Fibonacci number from 3 to 89 and four Lucas numbers between them. Each strike drops a seed a golden angle round from the last, and the sunflower head is whole when the voices meet ([notes](docs/compositions/sunflower.md)).
 - **Rose Window** and **Mandala**: chains of turning arms on Epicycles. The last arm's tip draws a six-fold rose once a minute, or an eight-fold mandala over five, and the figure closes exactly as the voices come home together ([notes](docs/compositions/epicycles.md)).
-- **Venus Rose** and **Resonant Chain**: planets on Orrery. Venus orbits 13 times while Earth orbits 8, so the line between them weaves a five-petal rose and their conjunctions trace a pentagram; Resonant Chain plays the seven planets of TRAPPIST-1 on their chain of ratios ([notes](docs/compositions/orrery.md)).
-- **Mediant**: arithmetic on Farey. The rim is one cycle, and every strike is a fraction of it with its own circle. Twelve voices share the fractions out, one voice each ([notes](docs/compositions/farey.md)).
-- **Evensong**: change ringing on Ringing. Six bells ring sixty orders, neighbours swapping between rows, and no order comes twice before they come round ([notes](docs/compositions/ringing.md)).
-- **Daybreak**: a scene that unfolds on Orrery. Three soft notes begin alone, the same three join twice, three and four times as fast, and the weave grows with them, then thins to near silence over eight minutes.
+- **Venus Rose** and **Resonant Chain**: planets on Orrery. Venus orbits 13 times while Earth orbits 8, so the line between them weaves a five-petal rose and their conjunctions trace a pentagram; Resonant Chain plays the seven planets of TRAPPIST-1 on their chain of ratios, and three voices that begin it again ([notes](docs/compositions/orrery.md)).
+- **Mediant**: arithmetic on Farey. The rim is one cycle, and every strike is a fraction of it with its own circle. Twenty-two voices share the fractions out, one voice each ([notes](docs/compositions/farey.md)).
+- **Evensong**: change ringing on Ringing. Eight bells ring 112 orders, neighbours swapping between rows, and no order comes twice before they come round ([notes](docs/compositions/ringing.md)).
+- **Daybreak**: a scene that unfolds on Orrery. Bass, piano and harp begin, glass and then celesta join with a new chord each until seventeen voices play, and the weave grows with them, then thins again, over 5 minutes 20 seconds.
 - **Three Choirs**, **Cloister** and **Fountain**: repeating groups whose copies start as one great chorus, part, and return as one. Sixty notes opening on a circle, sixty walking a square court, and sixty-four falling outward from high notes in the middle ([notes](docs/compositions/chorus.md)).
 - **Silk** and **Rosette**: gratings on Moiré. Each voice turns a fine grating, and where two overlap their interference draws huge, slow fans and swirls that open and close as often as the voices' turns differ, and clear when they meet ([notes](docs/compositions/moire.md)).
 - **Corner to Corner** and **Carom**: balls on Billiards. Each rolls round its own table and plays the cushions it meets, two against three or three against four, and all come home to the top corner together ([notes](docs/compositions/billiards.md)).
@@ -65,13 +65,13 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 *Singing Sand on Plate, just after the opening meeting. Each voice is a small wheel at the edge of the plate. As it touches, the plate rings in that voice's pattern, and the sand runs to the pattern's still lines.*
 
 ![Sunflower on the Seeds view](docs/screenshots/sunflower.jpg)
-*Sunflower on Seeds, 26 seconds before the reunion. Each strike has dropped a seed a golden angle round from the last, low notes near the centre and high notes near the rim. When all eight voices meet, the head is whole.*
+*Sunflower on Seeds, 26 seconds before the reunion. Each strike has dropped a seed a golden angle round from the last, low notes near the centre and high notes near the rim. When all the voices meet, the head is whole. The picture shows the scene before it had twelve voices.*
 
 ![Mandala on the Epicycles view](docs/screenshots/mandala.jpg)
-*Mandala on Epicycles, 4 seconds before the reunion. Eight arms turn on the joints of the arms inside them, and the last arm's tip has drawn nearly all of an eight-fold figure. As the voices come home together, the figure closes and lights up whole.*
+*Mandala on Epicycles, 4 seconds before the reunion, drawn with eight of its twelve arms. They turn on the joints of the arms inside them, and the last arm's tip has drawn nearly all of an eight-fold figure. As the voices come home together, the figure closes and lights up whole.*
 
 ![Venus Rose on the Orrery view](docs/screenshots/venus-rose.jpg)
-*Venus Rose on Orrery, half a minute before the reunion. Faint lines join Earth to Venus and Mercury as they move. The five points where Venus and Earth lined up with the Sun are joined in turn, the pentagram of Venus, and the figure closes when all the planets meet.*
+*Venus Rose on Orrery, half a minute before the reunion. Faint lines join Earth to Venus and Mercury as they move (the scene now weaves nine more voices inside them). The five points where Venus and Earth lined up with the Sun are joined in turn, the pentagram of Venus, and the figure closes when all the planets meet.*
 
 ![Mediant on the Farey view](docs/screenshots/mediant.jpg)
 *Mediant on Farey, two thirds of the way round. The rim is the whole cycle, and a circle stands over each fraction where a voice strikes: the heart over the full alignment, then 1/2, then 1/3 and 2/3. Circles the hand has passed stay lit. All the voices ride the hand and touch the rim as they play.*
@@ -80,7 +80,7 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 *Evensong on Ringing, two thirds of the way round. Each strand is a bell and each bead a strike, first place innermost. Neighbours cross as they swap, and the heavier strand is the first bell, hunting out and back. The braid closes at the top as the bells come round.*
 
 ![Silk on the Moiré view](docs/screenshots/silk.jpg)
-*Silk on Moiré, 48 seconds into its four-minute cycle. Each of the four voices turns a fine ring grating, centred a little toward it; where neighbouring gratings overlap, their interference glows as fans of soft rays. The fans open as the voices drift apart and close again as they meet.*
+*Silk on Moiré, 48 seconds into its four-minute cycle. Four voices each turn a fine ring grating (the scene now has six), centred a little toward it; where neighbouring gratings overlap, their interference glows as fans of soft rays. The fans open as the voices drift apart and close again as they meet.*
 
 ![Carom on the Billiards view](docs/screenshots/carom.jpg)
 *Carom on Billiards. Each ball rolls round its own table, low notes inside, and plays each cushion as it meets it. The gold lines are the whole weave of the largest table's slope. All the balls come home to the top corner together.*

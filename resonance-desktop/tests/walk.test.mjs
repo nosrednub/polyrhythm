@@ -210,15 +210,11 @@ test('Hexatonic and Octatonic pass the calm bar on Long Arc and Low Tide',()=>{
 // Every other walk and colour, reported honestly as ceilings (as in
 // musicality.test.mjs): a value may improve, never get worse. Not listed:
 // passes. Sevenths and ninths hold a semitone between octaves (a maj7 under
-// the root, a ninth under a minor third), which Low Tide's open melody strikes
-// against the pad. Long Arc's Every chord once reaches E and E minor, where its
+// the root, a ninth under a minor third), which Low Tide's older open voicing struck
+// against the pad; its clean ladder passes every walk and colour. Long Arc's Every chord once reaches E and E minor, where its
 // voice ladder has one note for the two-voice low group, as a written E has.
 test('Every chord once, Free walk and colours on Long Arc and Low Tide stay within their recorded calm-bar results',()=>{
   const known={
-    'Low Tide|Hexatonic|Sevenths':{bedRubClusters:.119},'Low Tide|Octatonic|Sevenths':{bedRubClusters:.125},
-    'Low Tide|Every chord once|Sevenths':{bedRubClusters:.107},'Low Tide|Free walk|Sevenths':{bedRubClusters:.107},
-    'Low Tide|Hexatonic|Ninths':{bedRubClusters:.234},'Low Tide|Octatonic|Ninths':{bedRubClusters:.247},
-    'Low Tide|Every chord once|Ninths':{bedRubClusters:.225},'Low Tide|Free walk|Ninths':{bedRubClusters:.25},
     'Long Arc|Every chord once|Triads':{duplicateVoices:2,sharedPitchVoices:.067,order:0},
     'Long Arc|Every chord once|Sevenths':{duplicateVoices:2,sharedPitchVoices:.067,order:0},'Long Arc|Every chord once|Ninths':{duplicateVoices:2,sharedPitchVoices:.067,order:0},
   }

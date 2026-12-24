@@ -88,9 +88,8 @@ To compare, use these controls:
 Pendulum Garden over six drawings (576 s):
 
 - calm bar 100;
-- 1.72 strikes a second;
-- 66 % of quarter seconds silent;
-- roughness p95 0.55;
+- 2.27 strikes a second (1.72 with the three pens it had before 2026-12-23);
+- roughness p95 0.53;
 - no semitone or bed rub;
 - nothing outside the harmony;
 - chords of 96 s.

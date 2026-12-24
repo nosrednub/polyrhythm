@@ -12,8 +12,8 @@ Two woven planets in **conjunction**, lined up on the same side of the star, mak
 
 - **Orbit sizes.** Kepler's third law: the square of a period is proportional to the cube of the orbit's size, so size grows as period^⅔. A voice that turns n times a cycle has period 1/n and size (1/n)^⅔.
   - The sizes are worked out from the melody's speeds and handed out smallest first in lane order, so low notes always sit inside.
-  - Where the fastest voices play lowest, as in both pieces, every orbit sits exactly where Kepler puts it: Venus at 0.7234 of Earth's orbit (the real ratio is 0.7233).
-  - Speeds very far apart are evened out, so the innermost orbit is at least 0.15 of the outermost.
+  - Where the fastest voices play lowest, as in both pieces, the orbits keep Kepler's order: Venus sits at 0.72 of Earth's orbit, as in the sky.
+  - Speeds very far apart are evened out, so the innermost orbit is at least 0.15 of the outermost and none crowd together.
   - Bass voices circle close to the star, the way a star wobbles round its system's centre of mass.
 - **The weave.** Each pair is sampled on a fixed grid of the cycle: 72 lines a turn of its faster planet, between 360 and 1440 a cycle, always a multiple of 60, so figures of 2, 3, 4, 5, 6, 10, 12, 15 or 20 petals come out exactly symmetric.
   - The newest lines are brightest, and the rest settle to a faint gold.
@@ -41,10 +41,11 @@ Two woven planets in **conjunction**, lined up on the same side of the star, mak
 - **The bass marks the conjunctions.**
   - The conductor (Warm Bass, 5 turns) strikes at every inferior conjunction, every 48 s, the same moments the pentagram gains a point. It changes the chord there.
   - The breath (Soft Pad, 10 turns) adds the superior conjunctions between them, when Venus passes behind the Sun.
-- **The planets.** Mercury on Celesta (D3 to E4), a quiet pulse in a voice group of its own. Venus on Glass Bell and Earth on Singing Bowl above it. They are chord tones over the bass, the fastest lowest, so each orbit sits where Kepler puts it and pitch rises outward.
+- **The planets.** Venus and Earth on Singing Bowl, the two top notes. Mercury on Celesta, inside a run of ten.
+- **The run.** Nine more voices that are not planets join Mercury on 63 down to 18 turns, five apart: Harp, Celesta, Glass Bell, one note each up the register. Every count is a multiple of five from Earth's 8, so each line to Earth has the same five-fold symmetry as the rose. The fastest is lowest and innermost.
 - **Harmony.** D major, I IV vi ii V, 48 s a chord. The V falls home to I at every reunion, as the pentagram closes.
-- **Weave.** With the outermost: Earth to Venus weaves the rose, and Earth to Mercury a fine lace of 25 points round it.
-- **Pace.** 69 strikes in four minutes, about one every 3.5 s.
+- **Weave.** With the outermost: Earth to Venus weaves the rose, and Earth to the others finer roses inside it.
+- **Pace.** 441 strikes in four minutes, about 1.8 a second.
 
 ## Resonant Chain
 
@@ -57,11 +58,12 @@ Two woven planets in **conjunction**, lined up on the same side of the star, mak
 ### The score
 
 - **The chain made exact.** b to h turn 24, 15, 9, 6, 4, 3 and 2 times a cycle. Each neighbour pair is exactly 8:5, 5:3, 3:2, 3:2, 4:3 or 3:2, so the whole chain meets once a cycle. The real system only nearly repeats.
-- **Kepler holds too.** The model's orbit sizes, relative to h, are 0.19, 0.26, 0.37, 0.48, 0.63 and 0.76 for b to g. The measured semi-major axes give 0.19, 0.26, 0.36, 0.47, 0.62 and 0.76.
+- **The chain again.** Three voices further in, on 96, 60 and 36 turns, repeat its first ratios: 8:5, 5:3, then 3:2 into b. They are not planets.
+- **Kepler holds too.** For the seven planets alone the sizes, relative to h, are 0.19, 0.26, 0.37, 0.48, 0.63 and 0.76 for b to g, and the measured semi-major axes give 0.19, 0.26, 0.36, 0.47, 0.62 and 0.76. With the three inner voices the view evens the orbits out a little to make room.
 - **The star.** Warm Bass on 5 turns changes the chord every 48 s, and a Soft Pad rings once a cycle, at the reunion.
-- **The planets.** Chord tones, b lowest and h highest: Harp for b, c, d and e, Glass Bell for f, g and h.
+- **The planets.** One run up the register, b lowest and h highest: Vibraphone for the three inner voices and b, Harp for c, d and e, Glass Bell for f, g and h.
 - **Harmony.** E♭ major, I vi ii IV V, 48 s a chord.
-- **Weave.** Neighbours: six nested loops (3, 2 and four single-petal figures), cardioid-like curves that glow as they cross.
+- **Weave.** Neighbours: nested loops, cardioid-like curves that glow as they cross.
 
 ## Not built: the Galilean moons
 

@@ -64,9 +64,9 @@ test('every Full alignment the stage counts to is a true meeting: each voice bac
     // Realign and Freeze: back where the retime left them; Glide: all in one line at the cycle's end.
     for(let i=0;i<s.count;i++)assert.ok(same(phase(s,i,z),action==='glide'?0:phase(s,i,B*.37)),action+': voice '+(i+1)+' back where the retime left it')
   }
-  // Start Apart: playback starts 8 s before Low Tide meets, and the count reads 8 s.
+  // Start Apart: playback starts a tenth of the cycle, 6.4 s, before Low Tide's ten voices meet, and the count reads it.
   const tide={...named('Low Tide'),start:'Apart'},b=startBeat(tide)
-  assert.ok(Math.abs((zero(tide,b)-b)*60/playbackBpm(tide)-8)<1e-9)
+  assert.ok(Math.abs((zero(tide,b)-b)*60/playbackBpm(tide)-6.4)<1e-9)
   // A common factor brings the return sooner than the cycle: 16, 18 … 26 turns return twice a cycle.
   const twice={...garden,layers:garden.layers.map((l,i)=>({...l,turns:16+2*i}))}
   assert.equal(cycleBeats(twice)/alignClock(twice,0).period,2)
@@ -171,15 +171,17 @@ test('scrubbing holds the transport silent, then plays on from the place let go 
   assert.equal(heard.length,before)
   assert.equal(stops.n,stopped+1)
   assert.ok(Math.abs(p.beat()-(100+30*Math.sin(119/9)))<1e-9,'the stage shows the place held')
-  // Let go at 150 beats (the chord of 144 to 192): playing resumes there.
-  p.scrub(150);p.release()
+  // Let go at 151 beats (the chord of 144 to 192): playing resumes there.
+  p.scrub(151);p.release()
   const resumed=heard.length,t0=ctx.currentTime
   run(t0+6)
-  const after=heard.slice(resumed),window=crossings(s,150,p.cursor)
-  assert.ok(after.length>0&&after.every(h=>h.b>=150-1e-9),'nothing from before the place let go')
-  assert.deepEqual(after.map(h=>[h.i,h.k]),window.map(h=>[h.i,h.k]),'every strike from there, once')
-  assert.equal(beds.at(-1),150)
-  assert.equal(p.lastChord,chordWindow(s,150).index)
+  const after=heard.slice(resumed),window=crossings(s,151,p.cursor)
+  assert.ok(after.length>0&&after.every(h=>h.b>=151-1e-9),'nothing from before the place let go')
+  // Voices that strike together may be listed in any order.
+  const listed=l=>l.map(h=>h.i+' '+h.k).sort()
+  assert.deepEqual(listed(after),listed(window),'every strike from there, once')
+  assert.equal(beds.at(-1),151)
+  assert.equal(p.lastChord,chordWindow(s,151).index)
   // A pause in the middle of a drag stays at the place held.
   p.scrub(60);ctx.currentTime+=2;p.pause()
   assert.equal(p.beat(),60)

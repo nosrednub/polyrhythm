@@ -8,6 +8,7 @@ import {writeFileSync} from 'node:fs'
 import {presets} from '../src/engine/score.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {crossings,cycleBeats} from '../src/engine/rhythm.ts'
+import {earlierScene} from '../tests/presets-0.10.mjs'
 export const views=['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples']
 export const triggers=['Top','Geometry','Custom','Angle','Intersection']
 const preset=name=>{
@@ -15,13 +16,13 @@ const preset=name=>{
   if(!s)throw Error('No built-in preset named '+name)
   return s
 }
-// Today's built-in presets (the 0.10 copies are pinned in layout-crossings.json),
+// Long Arc and Low Tide as they were before they opened fuller, two of today's built-in presets (the 0.10 copies are pinned in layout-crossings.json),
 // plus Discovery v5 and v4 numbers. Repeating groups ignore view and trigger.
 export function viewScenes(){
   return [
-    ['Long Arc',preset('Long Arc')],
+    ['Long Arc',earlierScene('Long Arc')],
     ['Sixfold',preset('Sixfold')],
-    ['Low Tide',preset('Low Tide')],
+    ['Low Tide',earlierScene('Low Tide')],
     ['Crossing Light',preset('Crossing Light')],
     ['v5/76',recallDiscovery(76,55,5)],
     ['v5/69739',recallDiscovery(69739,55,5)],
