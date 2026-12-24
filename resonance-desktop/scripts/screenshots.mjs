@@ -400,13 +400,13 @@ try{
       local,
       // Panels that load on first use show a placeholder until they arrive.
       settled:()=>page.waitForFunction(()=>!document.querySelector('[data-loading]')),
-      // Library → Discovery number → Version → Recall discovery.
+      // Library → Open discovery # → Version → Open.
       async recall(number,version){
         const library=page.locator('.library summary')
         await library.click()
-        await page.locator('.library input[type=number]').fill(String(number))
+        await page.locator('.library input[aria-label="Open discovery number"]').fill(String(number))
         await page.getByRole('combobox',{name:'Discovery version',exact:true}).selectOption(String(version))
-        await button('Recall discovery').click()
+        await button('Open').click()
         await page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last')??'[{}]')[0]?.name?.startsWith('Discovery '+n+' '),number)
         if(await page.locator('.library details').evaluate(d=>d.open))await library.click()
       },

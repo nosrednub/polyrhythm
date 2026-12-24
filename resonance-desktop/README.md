@@ -69,7 +69,7 @@ Choose **Individual voices** for independent rhythms and triggers or **Repeating
 
 ### Shuffle options
 
-Press the **▾** next to Shuffle. Choose a **Mood** (Any, Dawn, Night, Tide, Glass, Ember or Cathedral), an **Arrangement** (Voices · own speeds or Patterns · repeated phrase) and a **Notes** range, and press **Shuffle now**. **Keep key**, **Keep sound**, **Keep look** and **Keep rhythm** carry parts of the open scene into the next one. **More like this** keeps the mood, arrangement, key and size with a new number. **Add as layer** stacks a lighter shuffle on this scene as a shape layer, in the same key and chords; Undo removes it. **←** and **→** step through the last 30 scenes you opened, edits included. The options are kept in this browser and stored on each new scene, so Library recalls its number with them.
+Press the **▾** next to Shuffle. Choose a **Mood** (Any, Dawn, Night, Tide, Glass, Ember or Cathedral), an **Arrangement** (Voices · own speeds or Patterns · repeated phrase) and a **Notes** range, and press **Shuffle now**. **Keep key**, **Keep sound**, **Keep look** and **Keep rhythm** carry parts of the open scene into the next one. **More like this** keeps the mood, arrangement, key and size with a new number. To stack a lighter shuffle on this scene as a shape layer, in the same key and chords, use **Shuffled shape** in Layers → Add shape; Undo removes it. **←** and **→** step through the last 30 scenes you opened, edits included. The options are kept in this browser and stored on each new scene, so Library recalls its number with them.
 
 ### Shuffle · Discovery v8
 
@@ -300,13 +300,13 @@ The address bar always holds the open scene. Copy it at any time to share what y
 - Any other scene goes whole, after `#sv=1&s=` (compressed, usually 1,000 to 4,000 characters): its settings, name, shape, voice and sound names, your sounds, and any notes played or opened in it. It never holds your volume, a file's name or anything about you, and what follows `#` is not sent to the web server.
 - Past 7,000 characters Share says the link is very long, because some chat apps cut such links. If one does not open, use Library → Export backup and send the file.
 
-**Open discovery #**, at the top of Library and in Shuffle options, takes a number with its version, *Random 123456* or a pasted link. That is how to open a link inside the installed app, which has no address bar.
+**Open discovery #**, at the top of Library, takes a number with its version, *Random 123456* or a pasted link. That is how to open a link inside the installed app, which has no address bar.
 
 How it works: src/address.ts rewrites the address in place (`history.replaceState`), so the browser's history gains nothing. A link is read by src/engine/share.ts, checked with the score validator and opened over the last scene; a link to the scene already open changes nothing. A bad, damaged or newer link says why and keeps the last scene. Whole scenes are canonical JSON, deflated (src/engine/deflate.ts) and written as base64url (src/engine/sceneLink.ts). tests/fixtures/scene-link-v1.json and scene-names.json pin links that must keep opening.
 
 ### Recall a number
 
-In Library, type 1234 into Discovery number and press Recall discovery: *Discovery 1234 · Clear Water Lens*, a Conversation. Version is v8; choose v7, v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v7 1234 is *Moth Orbit*, v5 1234 is *Lamplighter*, v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** in the header, or copy the address (`?d=1234&v=8`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
+In Library, type 1234 into Open discovery # and press Open: *Discovery 1234 · Clear Water Lens*, a Conversation. Version is v8; choose v7, v6, v5, v4, v3, v2 or v1 to recall a number from an older version exactly (v7 1234 is *Moth Orbit*, v5 1234 is *Lamplighter*, v4 1234 is *Undertow*). The same number and version open the same scene in any browser. To send one, press **Share** in the header, or copy the address (`?d=1234&v=8`; a link without `v` opens v5, as it did before v6), or give the number and version to type into **Open discovery #** at the top of Library.
 
 ### Presets, favorites and backups
 
@@ -425,7 +425,7 @@ The sections below were written for each release and are kept for reference. The
 2. Above the stage, click Slower to halve motion, trigger frequency and chord progression speed. The first spacing of about a second becomes two seconds at 1/2×. Faster doubles the pace up to 32×. The menu covers 1/256× through 32×, including 1.25× and 1.5×. Long Arc takes 15 minutes at 4×. Changes preserve position but reschedule audio and can interrupt held notes. Sound pitch, envelope and cue lengths stay in real time. Master tempo is hidden when fixed turn counts and a timed cycle make it ineffective.
 3. Under Visuals, try Bass currents at 80 and Pass time at 20 seconds. The large shapes move in playback seconds, pause with transport and change color and shape with the bass root. Zero intensity hides them.
 4. Shuffle now opens at 1/4×. Click Favorite to store a full copy with edits. Shuffle again, open Library and choose the favorite. A filled star removes that specific snapshot. Recent discoveries keeps up to 20 entries.
-5. Enter a number such as 15316 in Library → Discovery number and click Recall discovery. Numbers generated starting in v0.8 reproduce the original arrangement at your current master volume. Previously the seed controlled only some choices, so an older number alone cannot recreate a pre-v0.8 shuffle.
+5. Enter a number such as 15316 in Library → Open discovery #, choose its version and click Open. Numbers generated starting in v0.8 reproduce the original arrangement at your current master volume. Previously the seed controlled only some choices, so an older number alone cannot recreate a pre-v0.8 shuffle.
 6. Reloading the same address restores the last edited scene paused at the beginning. This is browser-local storage. Export backup downloads the current score, saved presets, favorites and recent discoveries. Import backup merges the saved copies and restores the backed-up current scene. Keep the exported file outside browser storage.
 
 ## Compare mixes · 0.7.1

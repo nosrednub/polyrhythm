@@ -503,7 +503,7 @@ test('find a tool with the on-screen keyboard opens the right panel',async t=>{
   await page.keyboard.type('Discovery number')
   await page.keyboard.press('Enter')
   assert.equal(await button('Scene').getAttribute('aria-pressed'),'true')
-  await page.getByRole('spinbutton').waitFor()
+  await page.getByRole('textbox',{name:'Open discovery number'}).waitFor()
   await audit(page,'library open')
 })
 // Every Find a tool entry on a phone (docs/FEATURES.md, Find a tool), without changing the scene.
@@ -879,8 +879,8 @@ test('iPhone: the Night mode sheet says that sound stops when the screen locks',
   assert.match(await sheet.innerText(),/sound stops when the screen locks\. Keep the screen on \(Night dims it\) and plug in/)
   await audit(page,'iPhone Night sheet')
 })
-test('phone: Shuffle options, Back, Forward and Add as layer work by touch from the tools, and fit the screen',async t=>{
-  const {page,tap,score}=await studio(t)
+test('phone: Shuffle options, Back, Forward and Shuffled shape work by touch from the tools, and fit the screen',async t=>{
+  const {page,tap,score,panel:openPanel}=await studio(t)
   const panel=page.locator('.shufflePanel')
   const chip=name=>panel.getByRole('button',{name,exact:true})
   const before=await score()
@@ -902,10 +902,12 @@ test('phone: Shuffle options, Back, Forward and Add as layer work by touch from 
   const like=await score()
   assert.deepEqual([like.discoveryOptions.mood,like.root,!!like.ensemble],['Night',shuffled.root,!!shuffled.ensemble])
   // One more shape than the scene had: some shuffles come with two or three.
-  await chip('Add as layer').tap()
+  await tap('Close shuffle options')
+  await openPanel('Scene')
+  await page.locator('.addShape summary').tap()
+  await tap('Shuffled shape')
   const shapes=(like.stack?.length??1)+1
   assert.equal((await score()).stack.length,shapes)
-  await tap('Close shuffle options')
   await tap('Play')
   await page.waitForFunction(()=>document.querySelector('section [role=status]').textContent==='Playing')
   await page.waitForTimeout(400)

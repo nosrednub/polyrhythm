@@ -116,7 +116,7 @@ export function LayersPanel({score,selected,playing,beat,editing,pick,commit,edi
     <details className="addShape" ref={adder}><summary>Add shape</summary>
       <div className="row addWays">
         <button disabled={full} onClick={()=>{close();draw()}}>Draw path</button>
-        <button disabled={full} onClick={()=>{close();shuffled()}}>Shuffled shape</button></div>
+        <button data-tool="Shuffled shape" disabled={full} onClick={()=>{close();shuffled()}}>Shuffled shape</button></div>
       <AddShapes disabled={full} add={addShape}/>
       {full&&<p>This scene already holds 12 shape layers.</p>}
     </details>

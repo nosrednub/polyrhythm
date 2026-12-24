@@ -551,8 +551,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - controls: Keep from this scene | Shuffle now | Close shuffle options | Fewest notes | Most notes | Reset options
 - test: shuffle.test.mjs :: every option and Keep toggle is stored on the scene and recalls exactly
 - test: studio.browser.mjs :: Shuffle options steer every shuffle, persist through reload, and a steered scene recalls exactly
-- test: mobile.browser.mjs :: phone: Shuffle options, Back, Forward and Add as layer work by touch from the tools, and fit the screen
-- test: studio.browser.mjs :: Find a tool reaches Shuffle options, scene Back and Add as layer
+- test: mobile.browser.mjs :: phone: Shuffle options, Back, Forward and Shuffled shape work by touch from the tools, and fit the screen
+- test: studio.browser.mjs :: Find a tool reaches Shuffle options, scene Back and Shuffled shape
 
 ### STORY · About this scene
 - where: the book button beside the scene's name; on desktop its one or two sentences are shown beside it, when the name leaves room (a discovery's number moves from the title to the tag to make some)
@@ -599,7 +599,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: a shared link opens its scene over the last one, and Share uses the share sheet
 
 ### OPEN-DISCOVERY · Open discovery #
-- where: desktop: top of Library and Shuffle options · phone: Scene panel → Library, ⋯ → Options
+- where: desktop: top of Library · phone: Scene panel → Library
 - does: Opens a discovery by number and version (newest by default), a random scene typed as Random 123456, or a pasted share link — the way to open a shared number inside the installed app.
 - find: Open discovery
 - controls: Open
@@ -627,12 +627,12 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: More like this keeps the mood, arrangement, key and size of the open scene
 - test: studio.browser.mjs :: More like this from Between the Words gives another Conversation that recalls from its link
 
-### SHUFFLE-LAYER · Add as layer
-- where: desktop and phone: Shuffle options
+### SHUFFLE-LAYER · Shuffled shape (was Add as layer)
+- where: desktop and phone: Layers → Add shape
 - does: Shuffles a lighter scene and stacks it as a quieter shape layer in the same key and chords; Undo removes it.
-- find: Add as layer
+- find: Shuffled shape
 - test: shuffle.test.mjs :: Add as layer stacks a lighter, quieter shape that plays in the main scene's harmony
-- test: studio.browser.mjs :: Add as layer stacks a quieter shuffled shape on the scene, plays, and Undo removes it
+- test: studio.browser.mjs :: Shuffled shape stacks a quieter shuffled shape on the scene, plays, and Undo removes it
 
 ### SCENE-HISTORY · Back and Forward between scenes
 - where: desktop: ← and → beside Shuffle · phone: ⋯ tools
@@ -644,9 +644,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Back and Forward return scenes as they were left, with their undo steps, and survive a reload
 
 ### DISCOVERY-RECALL · Discovery number recall
-- where: desktop: Library (scene rail) · phone: Scene panel → Library
+- where: Open discovery # at the top of Library (the one form since 2026-12-23)
 - does: Rebuilds any discovery from its number and Version (v8 default, v7, v6, v5, v4, v3, v2, v1), optionally with the open scene's stored shuffle options.
-- find: Discovery number | Discovery version | Recall discovery | Recall options
+- find: Discovery version | Recall options
 - test: studio.browser.mjs :: Shuffle builds a v8 discovery that survives reload, and Recall rebuilds v8, v7, v6, v5, v4, v3, v2 and v1 numbers
 - test: studio.browser.mjs :: finder opens the library at the discovery version
 - test: discovery-v4.test.mjs :: v4 numbers are pinned: a v4 number recalls the same scene forever
@@ -1596,9 +1596,8 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### LAYERS-PANEL · Layers (shape layers and their groups)
 - where: desktop: scene rail, under Composition, above the shape palette · phone: Scene panel, same place
-- does: The one list of the scene's shape layers, front first, like layers in an image editor: a live thumbnail, the name ("Halo · Pendulum path · 12 notes"; double-click or F2 renames) and an eye (shows or hides the drawing only; a hidden layer still plays), a speaker (mutes or unmutes its strikes; the row stays bright), Solo (any solo silences the layers without one; bass and pad carry on; a solo unmutes a muted layer) and a lock (Rhythm, Parts, Visuals, the shape properties, the shape palette and the stage refuse edits to it with a note; the eye, the speaker, Solo, group S and M, order and name still work, and Feel and scene-wide edits (Music, Mix, the look in Visuals) still reach what it does not keep as its own). A hidden row is dimmed. Until 2026-12-22 the eye hid and muted at once; an older scene's eye-off layer opens hidden and muted. Selecting a row makes Rhythm, Parts, Music, Mix, Visuals and the shape properties edit that layer (in Music and Mix its own sound and mix, SHAPE-OWN; from Feel the editor opens Rhythm), and the Editing line at the top of the editor names it ("Halo · locked", EDIT-SCOPE). Drag a thumbnail, or focus it and press the up and down arrows, to change the drawing order. The arrow opens the layer's voice groups (Bass, Low, Arpeggio, Middle, High), pattern groups, Conversation parts (Voice, Canons, Ticks, Root, Bed, Bowl) or Harmonograph pens as indented rows: selecting one opens it in Parts, and S and M solo or mute it. The header holds Edit shapes (SHAPE-LAYERS). Add shape, under the header, opens in place: Draw path (SHAPE-DRAW), Shuffled shape (a shuffled layer in this scene's key, as Add as layer does) and a tile per view and path; a tile adds a copy of the selected layer drawn as that shape, just in front of it, selects it and opens its properties. Under the rows, the selected layer's tools: Duplicate shape copies it just in front of it and selects the copy; Delete shape removes it (not the main layer, not while locked); Send back and Bring forward move it one row. With one layer its row has no Solo and no order, and only Duplicate shape is on; a line under the tools says why (also when the selected shape is already in front or at the back), the off buttons say it on hover, and Find a tool says what each needs. Every change is one Undo step. Solo and lock are stored with the layer only while on (`solo`, `lock`); scenes without them play exactly as before. Expanded rows and the open Add shape are not saved.
+- does: The one list of the scene's shape layers, front first, like layers in an image editor: a live thumbnail, the name ("Halo · Pendulum path · 12 notes"; double-click or F2 renames) and an eye (shows or hides the drawing only; a hidden layer still plays), a speaker (mutes or unmutes its strikes; the row stays bright), Solo (any solo silences the layers without one; bass and pad carry on; a solo unmutes a muted layer) and a lock (Rhythm, Parts, Visuals, the shape properties, the shape palette and the stage refuse edits to it with a note; the eye, the speaker, Solo, group S and M, order and name still work, and Feel and scene-wide edits (Music, Mix, the look in Visuals) still reach what it does not keep as its own). A hidden row is dimmed. Until 2026-12-22 the eye hid and muted at once; an older scene's eye-off layer opens hidden and muted. Selecting a row makes Rhythm, Parts, Music, Mix, Visuals and the shape properties edit that layer (in Music and Mix its own sound and mix, SHAPE-OWN; from Feel the editor opens Rhythm), and the Editing line at the top of the editor names it ("Halo · locked", EDIT-SCOPE). Drag a thumbnail, or focus it and press the up and down arrows, to change the drawing order. The arrow opens the layer's voice groups (Bass, Low, Arpeggio, Middle, High), pattern groups, Conversation parts (Voice, Canons, Ticks, Root, Bed, Bowl) or Harmonograph pens as indented rows: selecting one opens it in Parts, and S and M solo or mute it. The header holds Edit shapes (SHAPE-LAYERS). Add shape, under the header, opens in place: Draw path (SHAPE-DRAW), Shuffled shape (a shuffled layer in this scene's key) and a tile per view and path; a tile adds a copy of the selected layer drawn as that shape, just in front of it, selects it and opens its properties. Under the rows, the selected layer's tools: Duplicate shape copies it just in front of it and selects the copy; Delete shape removes it (not the main layer, not while locked); Send back and Bring forward move it one row. With one layer its row has no Solo and no order, and only Duplicate shape is on; a line under the tools says why (also when the selected shape is already in front or at the back), the off buttons say it on hover, and Find a tool says what each needs. Every change is one Undo step. Solo and lock are stored with the layer only while on (`solo`, `lock`); scenes without them play exactly as before. Expanded rows and the open Add shape are not saved.
 - find: Layers panel | Layer visibility | Mute layer | Solo layer | Lock layer | Layer order | Layer groups | Edit shapes | Add shape | Duplicate shape | Delete shape | Send back | Bring forward
-- controls: Shuffled shape
 - test: studio.browser.mjs :: Layers: 14184 shows two rows, picks the pendulum, hides, mutes, solos, reorders and locks it, and Undo restores each step
 - test: studio.browser.mjs :: Layers: voice and pattern groups open as rows that select, solo and mute a group, and a one-layer scene shows Add shape
 - test: studio.browser.mjs :: Edit shapes: 14184 picks Halo in Layers and edits only its properties on the right; Add shape, Draw path, order, Hide, Mute and Undo work from the left
@@ -1729,7 +1728,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - where: phone: ⋯ in the header · desktop from 981 to 1359 px: ⋯ at the end of the header, a popover with New scene, Randomize, Clean output, Record, Night mode, Zen and Fullscreen (a press outside or Escape closes it)
 - does: Holds Guide, Back, Shuffle, Options, Randomize, Forward, Clean output, Record, Night mode, Zen and Fullscreen.
 - controls: More tools
-- test: mobile.browser.mjs :: phone: Shuffle options, Back, Forward and Add as layer work by touch from the tools, and fit the screen
+- test: mobile.browser.mjs :: phone: Shuffle options, Back, Forward and Shuffled shape work by touch from the tools, and fit the screen
 - test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
 - test: studio.browser.mjs :: the header stays one line at 1000, 1150, 1280, 1360 and 1440 px; Find a tool keeps its width and the extra tools move behind ⋯
 

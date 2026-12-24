@@ -47,13 +47,13 @@ export const entries=[
   ...tools('Music','Variation register|Pedal|Phrasing|Accompaniment|Your playing','Pieces'),
   ...tools('Parts','Piece part|Reset piece part','Pieces'),
   ...tools('Visuals','Piece view|Name held chords|Rings shown','Pieces'),
-  ...tools('Library','Open discovery|Discovery number|Discovery version|Recall discovery|Recall options'),
+  ...tools('Library','Open discovery|Discovery version|Recall options'),
   // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
   ...tools('Scene','Save as preset|Reset preset|Favorite|Export backup|Import backup'),
   // The header: Shuffle, its options panel and scene history.
   // Hide or show the side panels: tabs at the stage corners on desktop, the dock on phones.
   ...tools('Panels','Scene panel|Editor panel'),
-  ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this|Add as layer'),
+  ...tools('Shuffle','Back|Forward|Shuffle options|Shuffle mood|Arrangement|Notes range|Keep key|Keep sound|Keep look|Keep rhythm|More like this'),
   // Randomize, beside Shuffle: a scene drawn from every setting.
   ...tools('Shuffle','Randomize scene'),
   // The rest of the header: Undo and Redo, then the tools behind ⋯ on phones (New scene to
@@ -70,7 +70,7 @@ export const entries=[
   // Layers, in the scene rail (the Scene panel on phones): pick, show, mute, solo, lock and order shape layers and their groups.
   ...tools('Scene','Layers panel|Layer visibility|Mute layer|Solo layer|Lock layer|Layer order|Layer groups'),
   // Its header and tools: Edit shapes, Add shape (Draw path inside), and the selected layer's Duplicate, Delete and order.
-  ...tools('Scene','Edit shapes|Add shape|Draw path|Duplicate shape|Delete shape|Send back|Bring forward'),
+  ...tools('Scene','Edit shapes|Add shape|Draw path|Shuffled shape|Duplicate shape|Delete shape|Send back|Bring forward'),
   // A shape picked in Layers: its own sound (Music), mix (Mix) and look (Visuals), and Whole scene above every tab.
   ...tools('Music','Editing|Shape octave|Reset sound to scene|Reset melody to scene|Whole scene'),
   ...tools('Mix','Shape level|Shape pan|Effects send|Reset mix to scene'),
@@ -221,7 +221,6 @@ export const aliases:Record<string,string>={
   'Swell fade':'chord swell length long short decay fade time',
   'Pad instrument':'chord pad bed sound strings string section choir voices reed organ harmonium glass harmonica warm rendered sustain sustained held drone background chords',
   'Bass instrument':'sustained bass bed drone organ drawbar pipe organ sustain held sub bowed strings low strings tone under chords','Scale':'mode major minor dorian key','Instrument':'shape instrument layer sound timbre piano tone voice inherit change switch pick choose instruments organ drawbar drone sustain sustained held hold sub breath breathy bowed strings cello','Star field':'stars sky','Detail':'quality performance slow lag laggy stutter smooth battery fast lighter simpler less busy cluttered too much clutter seeds threads frame rate fps','Bloom':'glow light','Trail':'tails streaks fade',
-  'Discovery number':'shuffle seed recall',
   'Shape octave':'layer octave shape register higher lower up down transpose own sound per layer per shape',
   'Reset sound to scene':'inherit follow scene instrument layer shape revert override default own sound',
   'Reset melody to scene':'inherit follow scene envelope attack release motion layer shape revert override',
@@ -284,20 +283,20 @@ export const aliases:Record<string,string>={
   'Reset piece part':'default part sound level pan piece',
   'Piece view':'lake night water falling lights hills moon score wheel ground clock timeline piano roll spiral tree rings circle of fifths plate sand cymatics seeds sunflower petals',
   'Rings shown':'rings turns history how many tree rings past grounds',
-  'Open discovery':'open discovery number enter type paste link shared url address id code seed recall go to another browser friend',
+  'Open discovery':'open discovery number recall discovery shuffle enter type paste link shared url address id code seed recall go to another browser friend',
   'Share':'share link url address send copy friend another browser device phone discovery number version edited scene whole scene send my edits send my sounds',
   'Back':'previous scene go back history lost scene return undo shuffle before last scene','Forward':'next scene history redo shuffle',
   'Shuffle options':'steer shuffle settings choose mood keep random new scene','Shuffle mood':'shuffle dawn night tide glass ember cathedral character',
   'Arrangement':'shuffle voices patterns groups repeating individual','Notes range':'shuffle how many notes voices fewer more size density count',
   'Keep key':'shuffle same key tonic home note root','Keep sound':'shuffle same instruments mix sound resonance',
   'Keep look':'shuffle same view palette colours colors visuals light','Keep rhythm':'shuffle same speeds turns cycle timing tempo',
-  'More like this':'similar shuffle variation same mood another one same kind conversation harmonograph rings pens','Add as layer':'add layer stack shuffle combine layered sounds shape layer second scene','Discovery version':'v1 v2 v3 v4 v5 v6 v7 generator older shuffle number recall structure family conversation harmonograph walk','Recall discovery':'shuffle seed number','Recall options':'shuffle options steered rebuild recall mood kept','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
+  'More like this':'similar shuffle variation same mood another one same kind conversation harmonograph rings pens','Shuffled shape':'add as layer add layer stack shuffle combine layered sounds shape layer second scene','Discovery version':'v1 v2 v3 v4 v5 v6 v7 generator older shuffle number recall structure family conversation harmonograph walk','Recall options':'shuffle options steered rebuild recall mood kept','Cycle length':'speed duration','Group drift':'separation','Note drift':'separation'
 }
 export const prerequisites:Record<string,[string,string]>={
   'Walk length':['Walk','Choose Free walk.'],'New walk':['Walk','Choose Free walk.'],
   'Bass interval':['Role','Select Bass as the voice role.'],
   'Bass note':['Role','Select Bass as the voice role.'],'Changes chord':['Role','Select Bass as the voice role.'],'Bass dynamics':['Role','Select Bass as the voice role.'],
-  'Recall options':['Discovery number','Open a scene shuffled with Shuffle options first.'],
+  'Recall options':['Open discovery','Open a scene shuffled with Shuffle options first.'],
   Rename:['Saved scenes','Choose a saved preset or favorite first.'],Delete:['Saved scenes','Choose a saved preset or favorite first.'],
   'Octave range':['Transpose','A piece keeps the octaves it was written in. Transpose moves it as a whole.'],
   'Repeat layout':['Shapes','Set Shapes to two or more.'],

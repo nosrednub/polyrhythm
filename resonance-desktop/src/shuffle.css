@@ -25,7 +25,7 @@
   .shufflePanel{position:fixed;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));width:auto;max-height:calc(100dvh - 150px)}
 }
 
-/* Share (in the header) and Open discovery # (top of Library and in Shuffle options). */
+/* Share (in the header) and Open discovery # (top of Library). */
 .library .libraryActions{position:absolute;right:0;top:0;display:flex;align-items:center;gap:2px}
 .library .libraryActions .star{position:static}
 /* A little apart from the rest of the row: the one tool that is about someone else. */
@@ -40,13 +40,12 @@
 .sharePanel .shareActions button{flex:1;width:auto;padding:8px 10px;font-size:13px;min-height:36px}
 .sharePanel p{font-size:12px;line-height:1.5;color:var(--dim);margin:10px 0 0}
 .openDiscovery{margin:12px 0 4px}
-.openDiscovery label{display:block}
+.openDiscovery label{display:block;margin-top:8px}
 .openDiscovery input{display:block;width:100%;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#0b1118;color:inherit;font:inherit;font-size:14px;min-height:36px}
-.openDiscovery .openRow{display:flex;gap:6px;margin-top:6px}
-.openDiscovery .openRow select{flex:1;min-width:0;margin:0}
+.openDiscovery .openRow{display:flex;align-items:end;gap:6px}
+.openDiscovery .openRow label{flex:1;min-width:0}
+.openDiscovery .openRow select{width:100%;margin:6px 0 0}
 .openDiscovery .openRow button{flex:none;width:auto;padding:7px 16px;min-height:36px}
-.shufflePanel .openDiscovery{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0 10px;margin-bottom:0}
-.shufflePanel .openDiscovery label{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--dim);font-weight:600}
 .titleLine{display:flex;align-items:baseline;gap:10px;min-width:0}
 .titleLine h1{min-width:0}
 .heading .versionTag{flex:none;font-size:12px;letter-spacing:.4px;padding:1px 8px;border:1px solid #d9c09a66;border-radius:10px;color:#f2d6ac;cursor:default}

@@ -1,28 +1,44 @@
 import {useEffect,useRef,useState} from 'react'
-import {discoveryVersions,type DiscoveryVersion} from '../engine/discovery.ts'
+import {discoveryVersions,type DiscoveryOptions,type DiscoveryVersion} from '../engine/discovery.ts'
 import {latestVersion,readTyped,shareInfo,versionLabel,type Link,type ShareInfo} from '../engine/share.ts'
 import type {Score} from '../engine/score.ts'
 import {Hint} from './Hint.tsx'
 
+// The shuffle options the open scene stores, as this version of the generator takes them.
+function storedFor(own:DiscoveryOptions|undefined,version:DiscoveryVersion):DiscoveryOptions|undefined{
+  // A v5 or newer kept rhythm's starting angles and groups mean nothing to v3 or v4.
+  // A Conversation or Harmonograph asked by More like this needs v7 or newer.
+  const {conversation:_talk,harmonograph:_pens,...older}=own??{},kept=own&&version<7?older:own
+  if(!kept||!Object.keys(kept).length||version<3||version===3&&(kept.sound||kept.look))return undefined
+  return kept.rhythm&&version<5?{...kept,rhythm:{view:kept.rhythm.view,bpm:kept.rhythm.bpm,seconds:kept.rhythm.seconds,turns:kept.rhythm.turns}}:kept
+}
 // Open discovery #: a number (with its version) or a pasted share link. An
 // installed app has no address bar, so a link someone sent can be pasted here.
-export function OpenDiscovery({openLink,say}:{openLink:(link:Link)=>void;say:(message:string)=>void}){
+export function OpenDiscovery({score,openLink,say}:{score:Score;openLink:(link:Link)=>void;say:(message:string)=>void}){
   const [text,setText]=useState(''),[version,choose]=useState<DiscoveryVersion>(latestVersion)
+  // A steered shuffle stores its options: its number with them rebuilds it exactly.
+  const [steered,steer]=useState(false)
+  const stored=storedFor(score.discoveryOptions,version)
   return <form className="openDiscovery" data-tool="Open discovery" onSubmit={e=>{
     e.preventDefault()
     const read=readTyped(text,version)
     if('error' in read){say(read.error);return}
-    openLink(read.link)
+    const {link}=read
+    openLink(steered&&link.kind==='discovery'&&!link.options&&link.version===version&&stored?{...link,options:stored}:link)
   }}>
     <label>Open discovery #<Hint name="Open discovery"/>
       <input type="text" inputMode="numeric" autoComplete="off" spellCheck={false} aria-label="Open discovery number"
         placeholder="Number or link" value={text} onChange={e=>setText(e.target.value)}/></label>
     <div className="openRow">
-      <select aria-label="Open discovery version" value={version} onChange={e=>choose(Number(e.target.value) as DiscoveryVersion)}>
+      <label>Version<Hint name="Discovery version"/><select aria-label="Discovery version" value={version} onChange={e=>choose(Number(e.target.value) as DiscoveryVersion)}>
         {discoveryVersions.map(v=><option key={v} value={v}>{versionLabel(v)}</option>)}
-      </select>
+      </select></label>
       <button disabled={!text.trim()}>Open</button>
     </div>
+    {stored&&<label>Options<Hint name="Recall options"/><select aria-label="Recall options" value={steered?'scene':'plain'} onChange={e=>steer(e.target.value==='scene')}>
+      <option value="plain">Plain number</option>
+      <option value="scene">With this scene’s shuffle options</option>
+    </select></label>}
   </form>
 }
 

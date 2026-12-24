@@ -324,7 +324,7 @@ export default function App(){
     if(!writeScenes('last',[s,target.baseline]))say('Recovery unavailable. Export a backup before closing.')
     else say((by<0?'Back to ':'Forward to ')+s.name)
   }
-  // Shuffle, Randomize, Add as layer and New scene need engines that load on first use (parts.tsx).
+  // Shuffle, Randomize, Shuffled shape and New scene need engines that load on first use (parts.tsx).
   // Until one arrives the action waits for it, then runs as it would have (the latest version of it).
   // A second press while it waits does not queue a second run.
   const waiting=useRef(new Set<string>())
@@ -752,8 +752,8 @@ export default function App(){
         {/* A double click opens Shuffle options and Night mode once: its second press never closes them (perhaps still loading). */}
         <button className="shuffleCaret" data-tool="Shuffle options" aria-label="Shuffle options" aria-expanded={options} onClick={e=>{if(e.detail<2)showOptions(!options)}}>
           <span aria-hidden="true">▾</span><span className="stepWord"> Options</span></button>
-        {options&&(shuffleKit?<ShufflePanel settings={settings(shuffleKit)} change={steer} score={score} layers={artLayers(score).length}
-          shuffle={shuffle} more={moreLikeThis} addLayer={addLayer} openLink={link=>{openLink(link);showOptions(false)}} say={say} close={closeOptions}/>:
+        {options&&(shuffleKit?<ShufflePanel settings={settings(shuffleKit)} change={steer} score={score}
+          shuffle={shuffle} more={moreLikeThis} close={closeOptions}/>:
           <Pending className="panel shufflePanel" label="Shuffle options" close={closeOptions} outside/>)}
       </div>
       <button className="sceneStep" data-tool="Forward" aria-label="Forward to next scene" disabled={!canGo(trail.current,1)} onClick={()=>revisit(1)}><span className="stepWord">Forward </span><span aria-hidden="true">→</span></button>

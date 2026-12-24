@@ -106,11 +106,11 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 ## Shuffle, Randomize and New scene
 
 - **Shuffle** builds a calm new scene from a discovery number. It uses **Discovery v8**: every voice has a note of its own, 12 to 48 of them. It draws one of fifteen kinds of scene (waves, arms, octaves, canons, answers, rounds, choirs whose copies part and meet, a Conversation or a Harmonograph among them) and a view or path for it. Each keeps low notes inside and high notes outside, and returns exactly.
-- **Shuffle options** (▾ beside Shuffle) choose the mood, arrangement and number of notes, and what to keep from this scene. **More like this** gives a new number of the same kind; **Add as layer** stacks a lighter shuffle on this scene.
+- **Shuffle options** (▾ beside Shuffle) choose the mood, arrangement and number of notes, and what to keep from this scene. **More like this** gives a new number of the same kind. **Shuffled shape**, in Layers under Add shape, stacks a lighter shuffle on this scene.
 - **← and →** step through the last 30 scenes you opened, edits included.
 - **Randomize** (beside Shuffle, or Shift+D) draws a scene by chance, from a wider range than Shuffle. Every voice still has a note of its own.
 - **New scene** walks you through six steps while the stage plays: how it moves (a view, a path, Iris, Rosette or a piece), voices and symmetry, how they meet, harmony, sounds and colour and light. Each choice is one Undo step; Finish keeps it as a normal scene.
-- A discovery number and its version open the same scene in any browser. Library → Discovery number recalls one; Version is v8 by default, and v1 to v7 still recall exactly.
+- A discovery number and its version open the same scene in any browser. Library → Open discovery # opens one; Version is v8 by default, and v1 to v7 still recall exactly.
 
 ![A Discovery v7 shuffle on Spokes](docs/screenshots/shuffle-v7.jpg)
 *Discovery 1576 · First Light, a v7 shuffle on Spokes, a view v6 never drew: an Octaves scene of twenty-five voices, waves at whole multiples of one speed, low notes near the centre.*
@@ -192,7 +192,7 @@ Every scene is one of five arrangements, chosen on the left. Each keeps its own 
 ## Sharing and saving
 
 - **Share**, in the header, makes a link to the open scene: a discovery's number (`?d=1234&v=7`), a built-in's name (`?p=low-tide`), or any other scene whole, edits and your sounds included. The address bar always holds the same link. On a phone Share opens the share sheet.
-- **Open discovery #** (Library, or Shuffle options) opens a number or a pasted link.
+- **Open discovery #** (at the top of Library) opens a number or a pasted link.
 - Your last scene reopens next time. **Save as preset** keeps a named copy, **Favorite** keeps a snapshot, and Library → **Export backup** saves everything to a file.
 
 ![The Share panel with a link to Discovery 1234](docs/screenshots/share.jpg)
