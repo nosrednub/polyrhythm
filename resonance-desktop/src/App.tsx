@@ -734,7 +734,7 @@ export default function App(){
   // What the open tab edits: above the tab on desktop, in the sheet's top bar on phones.
   const scope=!design&&<EditScope scene={score.name} shape={!score.stack?undefined:tab==='Feel'||!layer.content&&globalTab?undefined:layer.title} locked={!!layer.lock}
     whole={tab!=='Feel'&&!!layer.content?()=>{select(0);focusGroup(undefined);inform('');say('Editing the whole scene')}:undefined}
-    scope={tab==='Feel'||globalTab&&!layer.content?'whole scene':undefined} part={tab==='Parts'?part:undefined} open={()=>edit(true)}/>
+    scope={tab==='Feel'||globalTab&&!layer.content?'whole scene':globalTab||tab==='Parts'?undefined:arrangementOf(active)} part={tab==='Parts'?part:undefined} open={()=>edit(true)}/>
   return <SoundsContext.Provider value={sounds}><main onPointerDownCapture={press} onPointerMoveCapture={lift} onPointerUpCapture={lift} onPointerCancelCapture={lift} className={(zen?'workspace zen':'workspace')+(sheet||story?' sheet-'+(sheet||'story')+(tall?' sheet-full':''):'')+(tools?' tools-open':'')+(night==='on'?' nightMode':'')+(hidden.scene?' rail-hidden':'')+(hidden.editor?' editor-hidden':'')}>
     <Tooltips/>
     <header ref={head}><strong><b>◎</b> Resonance</strong>
@@ -898,7 +898,6 @@ export default function App(){
         <p>Hear notes after they strike, as in a car or on a Bluetooth speaker? Raise this until they meet.</p></>}
       {tab==='Mix'&&(midi?<Midi link={midi} score={score} connect={()=>void connectMidi(midi)} write={mode=>writeMidiChords(midi,mode)} say={say}/>:<><hr/><Loading label="MIDI"/></>)}
       </>}
-      <p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>← → · Alignments　 Shift+← · Replay<br/>Z · Zen　 F · Fullscreen　 Shift+D · Randomize　 [ ] · Panels　 Esc · Exit</p>
       </div>
       </div></>}
       <label className="master">Master volume<Hint name="Master volume"/><output>{score.volume}%</output>
@@ -918,6 +917,8 @@ export default function App(){
       open={side=>{focus(false);showPanel(side)}}/>}
   </main></SoundsContext.Provider>
 }
+// Rhythm and Visuals edit one arrangement: the Editing line names it.
+const arrangementOf=(s:Score)=>s.piece?'Pieces':s.conversation?'Conversation':s.harmonograph?'Harmonograph':s.ensemble?'Repeating groups':'Individual voices'
 function watchWidth(tell:()=>void){
   const m=matchMedia('(min-width:981px)')
   m.addEventListener('change',tell)

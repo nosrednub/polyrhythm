@@ -88,5 +88,7 @@ export function Guide({step,go,kind}:{kind:'voices'|'groups'|'talk'|'pens'|'piec
     <strong>{s.title}</strong><p>{words(text)}</p>
     <div className="row guideNav"><button disabled={!step} onClick={()=>go(step-1)}>Back</button>
       <button className="accent" onClick={()=>go(step===steps.length-1?-1:step+1)}>{step===steps.length-1?'Finish':'Continue'}</button></div>
+    {/* The keys, once: at the start and the end of the tour. */}
+    {(!step||step===steps.length-1)&&<p className="shortcuts">Space · Play / pause　 R · Restart　 M · Mute<br/>← → · Alignments　 Shift+← · Replay<br/>Z · Zen　 F · Fullscreen　 Shift+D · Randomize　 [ ] · Panels　 Esc · Exit</p>}
   </div>
 }

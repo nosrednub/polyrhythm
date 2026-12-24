@@ -4,6 +4,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- **One home for each control.** Settings that stood in two places now stand in one, and Find a tool still knows the old names. Reverb, Delay, Feedback, [Echo time and Wet filter](docs/FEATURES.md#echo--echo-time-and-wet-filter), Bass root and Chord pad are in Mix. The keys are listed in the Guide. See [REGRESSION.md](resonance-desktop/REGRESSION.md) for the whole list.
 - [Screen saver](docs/FEATURES.md#night--night-mode) leaves the scene exactly as it is, at the same volume, and no Night mode lowers the volume any more.
 - [The screen stays on](docs/FEATURES.md#night-wake--screen-kept-on-and-iphone-note) while a phone or tablet plays.
 - [Sound delay](docs/FEATURES.md#sound-delay--sound-delay): the picture waits for a slow speaker, such as a car or Bluetooth, so notes sound as they strike.

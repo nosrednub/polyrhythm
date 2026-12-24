@@ -181,20 +181,19 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
     'Scale steps':'From the lowest voice up, each voice plays the next note of the scale.',
     'Chord arpeggio':'From the lowest voice up, each voice plays the next tone of the current chord. On a chord change each voice moves to a nearby tone.',
     'Pentatonic':'From the lowest voice up, each voice plays the next note of the scale’s pentatonic set, so no two neighbours are a semitone apart.'}
-  // What each tab edits, and its sections in the order they appear.
-  const arrangement=(stacked?stacked+' · ':'')+(talking?'Conversation':pens?'Harmonograph':piecing?'Pieces':grouped?'Repeating groups':'Individual voices')
   const bass=!!s.progression&&s.ensemble?.texture!=='Notes only'
   const basses=grouped||special?0:s.layers.filter((v,j)=>j<s.count&&v.role==='Bass').length
   // Bass voice octave: whether one octave lower would change any Bass voice's first note.
   const lowest=tab==='Music'&&basses>0&&s.layers.every((v,j)=>j>=s.count||v.role!=='Bass'||note({...s,bassVoiceOctave:(s.bassVoiceOctave??0)-1},j,0).midi===note(s,j,0).midi)
-  const jumps:Record<string,[string,string[]]>={
-    Music:[sh?sh.title:'Whole scene',['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...pens?['Harmonograph sound']:[],...piecing?['Piece sound']:[],...bass||!grouped&&!special?['Bass & pad']:[],'Melody','Echo']],
-    Mix:[sh?sh.title:'Whole scene',[...sh?['Shape mix']:[],'Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI']],
-    Rhythm:[arrangement,talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:piecing?['The piece','Your recording','Variations']:grouped?['Strike points',...stacked?[]:['Over time']]:['Voices','Strike points','Cycle & tempo',...stacked?[]:['Over time'],'Variation']],
-    Parts:[arrangement,talking?['Conversation parts']:pens?['Pens']:piecing?['Piece parts']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing']],
-    Visuals:[arrangement,[...talking?['Conversation view']:pens?['Harmonograph view']:piecing?['Piece drawing']:[grouped?'Path & motion':'Views','Camera & depth'],'Movement','Color & light','Strike points']]}
+  // Each tab's sections in the order they appear.
+  const jumps:Record<string,string[]>={
+    Music:['Instruments','Key & scale','Chords',...talking?['Conversation voice']:[],...pens?['Harmonograph sound']:[],...piecing?['Piece sound']:[],...bass||!grouped&&!special?['Bass & pad']:[],'Melody'],
+    Mix:[...sh?['Shape mix']:[],'Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'],
+    Rhythm:talking?['Iris','Conversations']:pens?['Pendulums','Drawings']:piecing?['The piece','Your recording','Variations']:grouped?['Strike points',...stacked?[]:['Over time']]:['Voices','Strike points','Cycle & tempo',...stacked?[]:['Over time'],'Variation'],
+    Parts:talking?['Conversation parts']:pens?['Pens']:piecing?['Piece parts']:grouped?[]:['Voice','Sound','Pitch','Steps','Timing'],
+    Visuals:[...talking?['Conversation view']:pens?['Harmonograph view']:piecing?['Piece drawing']:[grouped?'Path & motion':'Views','Camera & depth'],'Movement','Color & light','Strike points']}
   return <>
-    {jumps[tab]&&<Jump scope={jumps[tab][0]} sections={jumps[tab][1]}/>}
+    {jumps[tab]&&<Jump sections={jumps[tab]}/>}
     {s.ensemble&&tab==='Parts'&&<GroupLayers pattern={s.ensemble} inherit={s.sound} change={change} focus={focus} named={namePart}/>}
     {grouped&&(tab==='Rhythm'||tab==='Visuals')&&<Builder tab={tab} score={s} change={change}/>}
     {talking&&tab==='Rhythm'&&<TalkRhythm score={s} change={change}/>}
@@ -317,7 +316,8 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       {!s.progression?.length?<p>Enable Chord progression in Music to hear the sustained bass and pad.</p>:
         s.ensemble?.texture==='Notes only'&&<p>Choose a chord sound in Music to hear bass and pad.</p>}
       <hr/><strong {...section('Effect levels')}>Effects levels{whole}</strong>
-      <div className="dials">{dial('space','Reverb',46)}{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}</div>
+      <div className="dials">{dial('space','Reverb',46)}{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}
+        {dial('echoTime','Echo time',375,50,1600,' ms',5)}{dial('tone','Wet filter',5500,300,10000,' Hz',50)}</div>
       <hr/><strong {...section('Space & depth')}>Space & depth{whole}</strong>
       <div className="dials">{dial('chorus','Chorus',0)}
         <Dial label="Chorus rate" value={s.chorusRate??.25} min={.05} max={1} step={.05} unit=" Hz" format={v=>v.toFixed(2)} set={v=>change({chorusRate:Math.round(v*100)/100})}/>
@@ -326,7 +326,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       <p>Drag up or down to adjust. Save as preset keeps your mix with this scene.</p>
     </>}
     {tab==='Music'&&<>
-      {sh?<p className="shapeOwn">{sh.title} plays the scene’s sound unless it keeps its own: a gold dot <OwnMark state="own"/> marks an own setting, and Reset to scene follows the scene again. Key, scale, chords, bass and echo are the whole scene’s, so every shape stays in tune.</p>
+      {sh?<p className="shapeOwn">{sh.title} plays the scene’s sound unless it keeps its own: a gold dot <OwnMark state="own"/> marks an own setting, and Reset to scene follows the scene again. Key, scale, chords and bass are the whole scene’s, so every shape stays in tune.</p>
         :followed}
       <strong {...section('Instruments')}>Note instruments{sh&&' · '+sh.title}</strong>
       <div className="pair"><label>Instrument<OwnMark state={sh?.state('sound')}/><Hint name="Instrument"/><InstrumentSelect label="Instrument" value={own('sound')} set={v=>setOwn({sound:v as Score['sound']})}/></label>
@@ -408,7 +408,7 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
           {s.chordSwell&&<label>Swell fade<Hint name="Swell fade"/><select value={s.swellFade??8} onChange={e=>change({swellFade:+e.target.value===8?undefined:+e.target.value})}>
             {swellFades.map((n,j)=><option key={n} value={n}>{['Short','Medium','Long'][j]+' · '+n+' s'}</option>)}</select></label>}
         </div>
-        <div className="dials">{dial('bass','Bass root',55)}{dial('pad','Chord pad',48)}{!s.ensemble&&!special&&dial('harmony','Harmony',85)}</div></>}
+        {!s.ensemble&&!special&&<div className="dials">{dial('harmony','Harmony',85)}</div>}</>}
       <hr/><strong {...section('Melody')}>Melody & envelope{sh&&' · '+sh.title}</strong>
       {(sh?!sh.content.ensemble:!s.ensemble&&!special||s.stack?.some(v=>v.content&&!v.content.ensemble))&&<label>Melodic motion<OwnMark state={sh?.state('mode')}/><Hint name="Melodic motion"/>
         <select value={own('mode')} onChange={e=>setOwn({mode:e.target.value as Score['mode']})}>
@@ -421,10 +421,6 @@ export function Controls({score:s,change,timing,jump,tab,setTab,stacked,focus,sh
       </>}
       <div className="dials">{ownDial('attack','Attack',8,3,900,' ms')}{ownDial('release','Release',2300,150,12000,' ms')}{own('overlay')&&ownDial('blend','Blend',30)}</div>
       {sh&&<div className="row"><button className="resetOwn" disabled={!owned(melodyKeys)} onClick={()=>sh.reset(melodyKeys)}>Reset melody to scene</button></div>}
-      <hr/><strong {...section('Echo')}>Space & echo{whole}</strong>
-      <div className="dials">{dial('space','Reverb',46)}{dial('delay','Delay',18)}{dial('feedback','Feedback',34,0,82)}
-      {dial('echoTime','Echo time',375,50,1600,' ms',5)}{dial('tone','Wet filter',5500,300,10000,' Hz',50)}</div>
-      <p>Drag a dial up or down, or focus it and use the arrow keys.</p>
     </>}
     {!grouped&&!special&&tab==='Parts'&&<>
       <strong {...section('Voice')}>Edit a voice</strong>

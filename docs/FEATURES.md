@@ -111,7 +111,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### TAB-MAP · Jump to row and tab scope
 - where: desktop: top of Rhythm, Parts, Music, Mix and Visuals · phone: the same, one line that scrolls sideways
-- does: Says what the tab edits (Whole scene, or Individual voices / Repeating groups, "This shape" with several shape layers) and scrolls the tab to each of its sections; the Bass & pad link shows only while that section does (chords on, not Notes only).
+- does: Scrolls the tab to each of its sections (the Editing line says what the tab edits); the Bass & pad link shows only while that section does (chords on, not Notes only).
 - find: Jump to
 - test: studio.browser.mjs :: Jump to scrolls each section of the long tabs into view and says what each tab edits
 - test: studio.browser.mjs :: Jump to a section still loading scrolls to it once it has drawn
@@ -354,7 +354,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: a dial drag stays one undo step when a key is pressed during it
 
 ### SHORTCUTS · Keyboard shortcuts
-- where: desktop: Space, R, M, Z, F, Shift+D, [, ], Escape, / (listed under the editor)
+- where: desktop: Space, R, M, Z, F, Shift+D, [, ], Escape, / (listed in the Guide's first and last steps)
 - does: Play/pause, restart, mute, Zen, fullscreen, Randomize (Shift+D; D alone until 2026-12-22, so one stray key never replaces the scene), hide or show the scene rail ([) and the editor (]), exit, and focus Find a tool. Escape leaves one thing at a time: drawing or Zen, then whatever is open on top (a tip, Shuffle options, the recorder, the Library), then New scene (as Cancel), then the ⋯ tools; never while typing in a field.
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: studio.browser.mjs :: finder opens advanced controls and explains inactive options without changing a scene
@@ -1087,7 +1087,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SOUNDS-OVERVIEW · Every sound in this scene
 - where: desktop: Music, under Instrument and Second voice · phone: the Music sheet
-- does: Lists every part of the scene with its sound and the same menu and ▶: in Individual voices a row per voice group (Same sound for the whole group sets every voice in it; its voices fold out below, and All inherit clears them), in Repeating groups a row per group, in Conversation a row per part, in Harmonograph a row per pen, the bass pen and the bed (`harmonograph.parts`, each showing its real sound), then Sustained bass and Sustained pad (the Bass instrument and Pad instrument, when the chord bed plays) under Whole scene when there are several shapes. S beside a row plays that part alone in the running scene: the Solo of Parts and Layers, so shapes without a solo rest, and a muted shape sounds again. With several shapes each has a heading with its name, its sounds and any solo, mute or lock, front first as in Layers; the picked shape's is open and any other opens in place. A shape's list starts with its own Instrument (gold dot when it differs from the scene). Each row writes what the menu it mirrors writes, to its own shape only, so saved scenes are unchanged; a locked shape's menus are disabled, its S still works.
+- does: Lists every part of the scene with its sound and the same menu and ▶: in Individual voices a row per voice group (Same sound for the whole group sets every voice in it; its voices fold out below, and All inherit clears them), in Repeating groups a row per group, in Conversation a row per part, in Harmonograph a row per pen, the bass pen and the bed (`harmonograph.parts`, each showing its real sound). The held chord's own sounds are Bass instrument and Pad instrument, under Bass & pad. S beside a row plays that part alone in the running scene: the Solo of Parts and Layers, so shapes without a solo rest, and a muted shape sounds again. With several shapes each has a heading with its name, its sounds and any solo, mute or lock, front first as in Layers; the picked shape's is open and any other opens in place. A shape's list starts with its own Instrument (gold dot when it differs from the scene). Each row writes what the menu it mirrors writes, to its own shape only, so saved scenes are unchanged; a locked shape's menus are disabled, its S still works.
 - find: Sounds overview | Same sound for the whole group
 - test: studio.browser.mjs :: Every sound in this scene: a row per group, part, pen and shape; one menu re-voices a whole voice group
 - test: studio.browser.mjs :: Every sound in this scene follows the picked shape, changes and solos only that shape, and survives Undo, reload, a backup and a link
@@ -1203,7 +1203,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: every individual view, five trigger choices, typed rhythms and instrument menus are reachable
 
 ### PAD · Pad instrument
-- where: desktop and phone: Music → Bass & pad, under Bass instrument; Every sound in this scene (Sustained pad)
+- where: desktop and phone: Music → Bass & pad, under Bass instrument
 - does: The sound of the held chord (`padSound`): Pure tones (absent, the original oscillators), String section, Soft choir, Reed organ or Glass harmonica. Each is a seamless rendered loop of about 11 s, as loud as the pure tones (A-weighted), prepared in idle time; a chord whose loops are not ready starts on the pure tones and crossfades within the chord. A note held into the next chord carries on in phase. ▶ plays each choice. Keep sound carries it.
 - find: Pad instrument
 - test: sound-quality.test.mjs :: the chord beds loop without a seam, in tune, and move slowly at the level they report
@@ -1222,7 +1222,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Chord swell, Swell fade and Tuning are chosen in Music, undone and kept through reload
 
 ### ECHO · Echo time and wet filter
-- where: desktop and phone: Music
+- where: desktop and phone: Mix → Effect levels, beside Reverb and Delay (in Music until 2026-12-23)
 - does: Sets the echo delay and how dark the effects return is.
 - find: Echo time | Wet filter
 - test: clicks.test.mjs :: an echo time change ducks the delay output and jumps rather than glides
@@ -1651,7 +1651,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### EDIT-SCOPE · Editing line and Whole scene
 - where: desktop: the top of the editor panel, above every tab · phone: in the sheet's top bar, after the tab's name; it stays in sight while the tab scrolls. With a shape picked it leaves out the scene's name, which is above the stage
-- does: Says what the open tab edits: the scene's name, then the shape picked in Layers (in a scene of several shapes; "· locked" when locked), or "whole scene" (Feel, and Music and Mix with the main layer), then the voice, voice group, group, Conversation part or pen open in Parts. The shape's name opens its properties (Edit shapes). Whole scene, shown while a shape is picked, picks the main layer again. Long names end in … and show whole on hover; the scene's name gives way first. Replaces the "Editing · Halo ↗" button of 2026-12-22, which showed only in scenes with shapes.
+- does: Says what the open tab edits: the scene's name, then the shape picked in Layers (in a scene of several shapes; "· locked" when locked), or "whole scene" (Feel, and Music and Mix with the main layer), its arrangement, such as Repeating groups, in Rhythm and Visuals, then the voice, voice group, group, Conversation part or pen open in Parts. The shape's name opens its properties (Edit shapes). Whole scene, shown while a shape is picked, picks the main layer again. Long names end in … and show whole on hover; the scene's name gives way first. Replaces the "Editing · Halo ↗" button of 2026-12-22, which showed only in scenes with shapes.
 - find: Editing | Whole scene
 - test: studio.browser.mjs :: Shape sound and mix: Halo keeps its own Music and Mix settings, marked and named, through reload, Undo, a backup and a share link, and Reset follows the scene again
 - test: studio.browser.mjs :: Layers: 14184 shows two rows, picks the pendulum, hides, mutes, solos, reorders and locks it, and Undo restores each step

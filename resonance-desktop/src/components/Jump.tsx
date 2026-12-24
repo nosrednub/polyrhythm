@@ -19,10 +19,9 @@ async function reveal(label:string){
   else window.scrollBy(0,top-8)
 }
 
-// A row of section links at the top of a long tab, led by what the tab edits.
-export function Jump({scope,sections}:{scope:string;sections:string[]}){
+// A row of section links at the top of a long tab.
+export function Jump({sections}:{sections:string[]}){
   return <div className="jump" role="group" aria-label="Jump to">
-    <small>{scope}</small>
     {sections.map(label=><button key={label} aria-label={'Jump to '+label} onClick={()=>void reveal(label)}>{label}</button>)}
     <Hint name="Jump to"/>
   </div>

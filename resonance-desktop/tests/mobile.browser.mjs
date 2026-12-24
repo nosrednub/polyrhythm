@@ -148,8 +148,8 @@ async function reachable(page,names,where){
   assert.deepEqual(missing,[],where)
 }
 
-const instruments=['Transpose','Tuning','Chord swell','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
-const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
+const instruments=['Transpose','Tuning','Chord swell','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release']
+const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Echo time','Wet filter','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
 const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout']
 const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
 for(const device of Object.keys(devices))
@@ -234,7 +234,7 @@ test('phone: Jump to is one line that scrolls sideways, and each link brings its
   assert.ok((await row.boundingBox()).height<60,'one line')
   assert.ok(await row.evaluate(el=>el.scrollWidth>el.clientWidth),'the row scrolls sideways inside itself')
   await audit(page,'phone Jump to')
-  for(const label of ['Echo','Key & scale','Chords','Instruments']){
+  for(const label of ['Melody','Key & scale','Chords','Instruments']){
     await button('Jump to '+label).tap()
     await page.waitForFunction(label=>{
       const el=document.querySelector('aside [data-section="'+label+'"]'),box=el.closest('.inspector')

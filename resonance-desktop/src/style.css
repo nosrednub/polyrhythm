@@ -114,7 +114,7 @@ summary{color:var(--mint);cursor:pointer;font-size:13px}
   .zenBar>i{display:block;left:calc(50% - 46px);bottom:calc(9px + env(safe-area-inset-bottom));width:92px;height:3px}
 }
 @media(prefers-reduced-motion:reduce){.zenBar *,.zenBar ::before{transition:none!important}}
-.shortcuts{margin-top:22px;text-align:center}
+.shortcuts{margin:12px 0 0;font-size:11px;text-align:center}
 header{position:relative;z-index:4}
 .speedGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
 .speedGrid button{padding:8px;font-size:12px;min-width:0;text-align:left;font-variant-numeric:tabular-nums;color:var(--mint)}

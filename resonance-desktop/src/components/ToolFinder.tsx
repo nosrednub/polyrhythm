@@ -19,11 +19,11 @@ export const entries=[
   ...tools('Parts','Role|Bass interval|Voice name|Scale degree index|Turns per cycle|Start phase|Speed ratio|Fine drift|Shift|Humanize|Pattern length|Pitch shift|Probability|Velocity|Gate|Rest|Accent|Add|Duplicate|Remove|Inward|Outward','Individual voices'),
   ...tools('Parts','Add bass voice|Bass note|Changes chord|Bass dynamics','Individual voices'),
   ...tools('Parts','Group part|Auto spread','Repeating groups'),
-  ...tools('Music','Jump to|Instrument|Listen to sounds|Sounds overview|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Pad instrument|Bass octave|Bass tuning|Chord swell|Swell fade|Transpose|Tuning|Key|Base octave|Scale|Blend|Attack|Release|Echo time|Wet filter'),
+  ...tools('Music','Jump to|Instrument|Listen to sounds|Sounds overview|Second voice|Chord progression|Write progression|Progression text|Examples|Voice leading|Apply progression|Chord position|Chord root|Chord intervals|Invert down|Invert up|Suffix|Add chord|Remove last|Bass instrument|Pad instrument|Bass octave|Bass tuning|Chord swell|Swell fade|Transpose|Tuning|Key|Base octave|Scale|Blend|Attack|Release'),
   ...tools('Music','Harmony walk|Walk|Add colour|Walk length|New walk|Apply walk'),
   ...tools('Music','Same sound for the whole group|Melodic motion|Melody shape|Change chord|Bass voice octave|Walk timing|Scale follows chord','Individual voices'),
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
-  ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume|Sound delay'),
+  ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Echo time|Wet filter|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume|Sound delay'),
   // MIDI (Mix → MIDI): a keyboard or controller in, notes out to a DAW. All but Connect MIDI and DAW setup show once connected.
   ...tools('Mix','Connect MIDI|MIDI input|Keyboard sound|Record chords|Play chords into scene|Add to progression|Replace progression|Undo chord|Knobs and faders|MIDI output|Note routing|Keep chord bed|MIDI clock|MIDI channels|First channel|Chord bed channel|Panic|DAW setup'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains|Detail'),
@@ -86,7 +86,7 @@ export const header=new Set(['Back','Forward','Shuffle options','Randomize scene
 export const aliases:Record<string,string>={
   // The header and the transport.
   Undo:'step back revert last edit mistake take back ctrl z cmd z',Redo:'again step forward reapply ctrl shift z',
-  Guide:'tour tutorial help walkthrough intro introduction learn how to start steps studio guide',
+  Guide:'tour tutorial help walkthrough intro introduction learn how to start steps studio guide keyboard shortcuts keys hotkeys',
   'Night mode':'night sleep timer screen saver wind down bedtime dim dark sleep sounds rest',
   Zen:'focus distraction free hide panels everything stage only minimal clean view gold edge glow pill',Fullscreen:'full screen whole screen maximize maximise bigger projector',
   Record:'record video export video capture webm movie film audio recording screen recording save video',

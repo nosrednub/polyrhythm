@@ -29,7 +29,7 @@ const tips:Record<string,string>={
   'Level %':'Level of this shape’s individual strikes.',
   'Shape instrument':'Default sound for voices that inherit this layer’s instrument. The same as Instrument in Music with this shape picked: set here, it becomes the shape’s own.',
   // A shape picked in Layers: its own sound and mix (Music, Mix) and what the editor edits.
-  Editing:'What this tab edits: the scene, the shape picked in Layers and the voice, group or part open in Parts. Click the shape’s name for its properties; Whole scene goes back to the scene. With a shape picked, Music, Mix and Visuals show its own settings: a gold dot marks one it keeps, the rest follow the scene.',
+  Editing:'What this tab edits: the scene, the shape picked in Layers, whether it holds voices or groups, and the voice, group or part open in Parts. Click the shape’s name for its properties; Whole scene goes back to the scene. With a shape picked, Music, Mix and Visuals show its own settings: a gold dot marks one it keeps, the rest follow the scene.',
   'Whole scene':'Stop editing the shape picked in Layers and edit the scene again. Music, Mix and the look in Visuals then set what every shape follows, unless it keeps its own.',
   'Shape octave':'Move this shape up or down by octaves against the scene. Key, scale and chords stay the scene’s, so it stays in tune. Semitones in its properties sets other steps.',
   'Reset sound to scene':'Give this shape the scene’s Instrument and Second voice again, at the scene’s octave. It then follows them when they change.',
@@ -416,7 +416,7 @@ const tips:Record<string,string>={
   'Close output':'Close the separate visualization window.', '● Record':'Open the experimental recording controls.',
   'Done editing':'Turn Edit shapes off: the frame and its handles leave the stage, so a drag on the stage no longer moves the shape. Closing the panel does the same.',
   'Night mode':'Screen saver, Wind down or Sleep sounds over this scene, with a timer. Exit Night returns the scene as it was.',
-  'Jump to':'Scroll this tab to a section. The first words say what the tab edits: the whole scene, or the voices or groups of this shape.',
+  'Jump to':'Scroll this tab to a section. The Editing line above says what the tab edits.',
   'Reset preset':'Reload the selected composition and discard unsaved edits.',
   'Save as preset':'Save a named copy in this browser on this local address.',
   Feel:'Change the whole scene with six plain dials and a row of moods. Every other tab keeps the detailed controls.',

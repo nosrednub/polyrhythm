@@ -513,8 +513,8 @@ test('desktop tool inventory keeps the core editors and advanced settings reacha
     })
     assert.deepEqual(expected.filter(name=>!actual.includes(name)),[],tab+' missing controls')
   }
-  const instruments=['Transpose','Tuning','Chord swell','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release','Echo time','Wet filter']
-  const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
+  const instruments=['Transpose','Tuning','Chord swell','Key','Base octave','Scale','Instrument','Second voice','Bass instrument','Pad instrument','Bass octave','Blend','Attack','Release']
+  const mix=['Struck notes','Ambience','Effects','Ducking','Recovery','Air','Bass root','Chord pad','Reverb','Delay','Feedback','Echo time','Wet filter','Chorus','Chorus rate','Reflections','Room size','Shimmer','Master volume']
   const visual=['Palette','Star field','Trail','Bloom','Links','Cue lead','Bass currents','Pass time','Detail','Pitch layout','Motion','Backdrop']
   const feel=['Pace','Density','Feel depth','Space','Warmth','Drift']
   await tools('Feel',feel)
@@ -2357,9 +2357,11 @@ test('New scene: Escape cancels as Cancel does and Forward returns to it, but Es
 test('Jump to scrolls each section of the long tabs into view and says what each tab edits',async t=>{
   const {page,click,preset,menu}=await studio(t,'Still Water')
   const row=page.getByRole('group',{name:'Jump to',exact:true})
+  const line=page.locator('.editScope .crumbs')
+  // The Editing line says what the tab edits: the shape, then the whole scene or the arrangement.
   async function check(tab,scope,labels){
     await click(tab)
-    assert.equal(await row.locator('small').textContent(),scope,tab+' scope')
+    assert.deepEqual((await line.locator('.crumb').allTextContents()).slice(1,1+scope.length),scope,tab+' scope')
     // Sections in a part that loads on first use (MIDI) once it has drawn.
     for(const label of labels)await page.locator('aside [data-section="'+label+'"]').first().waitFor({state:'attached'})
     assert.deepEqual(await row.getByRole('button').evaluateAll(list=>list.map(b=>b.textContent)),labels,tab+' sections')
@@ -2374,28 +2376,28 @@ test('Jump to scrolls each section of the long tabs into view and says what each
       },label)
     }
   }
-  await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
-  await check('Mix','Whole scene',['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
-  await check('Rhythm','Individual voices',['Voices','Strike points','Cycle & tempo','Over time','Variation'])
-  await check('Parts','Individual voices',['Voice','Sound','Pitch','Steps','Timing'])
-  await check('Visuals','Individual voices',['Views','Camera & depth','Movement','Color & light','Strike points'])
+  await check('Music',['whole scene'],['Instruments','Key & scale','Chords','Bass & pad','Melody'])
+  await check('Mix',['whole scene'],['Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
+  await check('Rhythm',['Individual voices'],['Voices','Strike points','Cycle & tempo','Over time','Variation'])
+  await check('Parts',[],['Voice','Sound','Pitch','Steps','Timing'])
+  await check('Visuals',['Individual voices'],['Views','Camera & depth','Movement','Color & light','Strike points'])
   await click('Music')
   await click('On')
   // Without chords Bass & pad keeps Bass voice octave (Individual voices); the sustained bass and pad go.
-  await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
+  await check('Music',['whole scene'],['Instruments','Key & scale','Chords','Bass & pad','Melody'])
   assert.equal(await page.locator('aside [data-help="Bass octave"]').count(),0)
   assert.equal(await page.locator('aside [data-help="Bass voice octave"]').count(),1)
   await preset('Sixfold')
-  await check('Visuals','Repeating groups',['Path & motion','Camera & depth','Movement','Color & light','Strike points'])
-  await check('Rhythm','Repeating groups',['Strike points','Over time'])
+  await check('Visuals',['Repeating groups'],['Path & motion','Camera & depth','Movement','Color & light','Strike points'])
+  await check('Rhythm',['Repeating groups'],['Strike points','Over time'])
   await click('Edit shapes')
   await click('Duplicate shape')
-  await check('Visuals','Shape 2 · Repeating groups',['Path & motion','Camera & depth','Movement','Color & light','Strike points'])
+  await check('Visuals',['Shape 2','Repeating groups'],['Path & motion','Camera & depth','Movement','Color & light','Strike points'])
   // The copy is picked: Music and Mix name it and Mix opens with its own mix; Whole scene goes back.
-  await check('Music','Shape 2',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
-  await check('Mix','Shape 2',['Shape mix','Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
+  await check('Music',['Shape 2'],['Instruments','Key & scale','Chords','Bass & pad','Melody'])
+  await check('Mix',['Shape 2'],['Shape mix','Balance','Body & bloom','Room for notes','Background','Effect levels','Space & depth','MIDI'])
   await click('Whole scene')
-  await check('Music','Whole scene',['Instruments','Key & scale','Chords','Bass & pad','Melody','Echo'])
+  await check('Music',['whole scene'],['Instruments','Key & scale','Chords','Bass & pad','Melody'])
   await menu('Chord sound').selectOption('Notes only')
   assert.equal(await row.getByRole('button',{name:'Jump to Bass & pad',exact:true}).count(),0)
 })
@@ -4974,8 +4976,7 @@ test('Pad instrument: a rendered pad is chosen in Music, heard with ▶, kept th
   await page.reload()
   await click('Music')
   assert.equal(await field('Pad instrument').inputValue(),'Soft choir')
-  // Every sound in this scene shows the same choice.
-  await page.getByRole('combobox',{name:'Sustained pad',exact:true}).selectOption('Pure tones')
+  await field('Pad instrument').selectOption('Pure tones')
   await saved(undefined)
   assert.ok(!('padSound' in await score()))
 })
@@ -5132,9 +5133,10 @@ test('Every sound in this scene: a row per group, part, pen and shape; one menu 
   await page.getByRole('button',{name:'Listen and choose · Part instrument',exact:true}).click()
   assert.match(await page.getByRole('listbox',{name:'Part instrument',exact:true}).getByRole('option',{name:/^Inherit/}).innerText(),/plays Glass Bell/)
   await page.keyboard.press('Escape')
-  // The sustained bass has its own row, with its own patches.
+  // The sustained bass has one home, with its own patches.
   await click('Music')
-  await page.getByRole('combobox',{name:'Sustained bass',exact:true}).selectOption('Bowed bass')
+  assert.equal((await names()).filter(n=>/^Sustained/.test(n)).length,0)
+  await page.locator('label').filter({has:page.locator('[data-help="Bass instrument"]')}).locator('select').selectOption('Bowed bass')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].bassSound==='Bowed bass')
   // Repeating groups: a row per group, written as Group part writes it.
   await preset('Sixfold')
