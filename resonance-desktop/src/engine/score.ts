@@ -453,7 +453,7 @@ for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom'
   ['Quiet Symmetry','Soft',14],['Silk','Soft',14],['Three Choirs','Soft',14],['Cloister','Soft',14],['Fountain','Soft',14],['Shchedryk','Soft',8],['Veni Emmanuel','Soft',14],['In the Bleak Midwinter','Soft',14],['Star over Bethlehem','Deep',14]] as const)Object.assign(presets.find(p=>p.name===name)!,{chordSwell,swellFade})
 // How each built-in scene moves (S Sway, T Turn, U Tumble) and what is behind it (C Chord light, E Echo, T Tide), in the
 // list's order; reasons in REGRESSION.md, Motion and backdrops in built-in scenes.
-'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TC TC SC ST S- S- S- S- SC TC TT TC TT'.split(' ').forEach((v,i)=>{
+'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TC TC SC ST S- S- S- S- SC TC TT -- TT'.split(' ').forEach((v,i)=>{
   const p=presets[i],kind=motionKinds['STU'.indexOf(v[0])],backdrop=backdropKinds['CET'.indexOf(v[1])]
   if(kind)p.motion={kind,amount:kind==='Sway'?50:60,speed:40}
   if(backdrop)p.backdrop=backdrop
