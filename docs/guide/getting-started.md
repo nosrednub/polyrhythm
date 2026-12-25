@@ -38,22 +38,22 @@ On a phone the stage is on top and one row of buttons at the bottom opens one pa
 ## Play, pause and move about
 
 - **Play** or **Pause**: the button under the stage, or `Space`.
-- **↺** starts the scene again. **‹** and **›** open the scene before or after it in the list. **Mute** silences everything.
+- **↺** starts the scene again. **‹** and **›** open the previous or next scene in the list. **Mute** silences everything.
 - **Slower** and **Faster**, above the stage, change how fast time passes, from 1/256× to 32×. The pitch of the notes stays the same.
-- **The timeline**, under the stage, is one lap, from one full alignment to the next. A gold tick is a full alignment and a light tick a partial one. Drag along it, or press **⏮** and **⏭** to jump from tick to tick. **↶10** goes back ten seconds, and **◎** glows when every voice meets. None of these change the scene.
+- **The timeline**, under the stage, is one lap, from one full alignment to the next. A gold tick is a full alignment and a light tick a partial one. Drag along it, or press **⏮** (Previous alignment) and **⏭** (Next alignment) to jump from tick to tick. **↶10** (Replay) goes back ten seconds, and **◎** (Alignment glow) draws a soft ring as every voice meets. None of these change the scene.
 
 ## Read the countdowns
 
 - **Full alignment** counts down to the moment every voice is back where it started, all together.
 - **Partial alignment** counts down to the next moment some of them meet, and names them.
 - Some scenes say **Arms return**, **Copies reunite** or **Next ground** instead. It is the same idea: the moment the scene comes home.
-- A dash means the next meeting cannot be worked out, usually because a voice has a free speed.
+- **Free** means the voices have no exact meeting, because one of them has a free speed. **None** means nobody meets before the next full alignment. A dash means the next partial meeting cannot be worked out.
 
 [docs/alignment.md](../alignment.md) describes what the meeting looks and sounds like in each view.
 
 ## Find any control
 
-<a href="../screenshots/find-a-tool.jpg"><img src="../screenshots/find-a-tool.jpg" width="560" alt="The Find a tool box with the word softer typed and a list of matching controls"></a><br><sub>Type what you want in your own words.</sub>
+<a href="../screenshots/find-a-tool.jpg"><img src="../screenshots/find-a-tool.jpg" width="560" alt="The Find a tool box with the word bass typed and a list of matching controls"></a><br><sub>Type what you want in your own words.</sub>
 
 Press `/` or click **Find a tool**, and type what you want: *slower*, *bass*, *camera*, *too loud*. Choose a result and Resonance opens the right tab and points at the control. If something has to be switched on first, it says so. Searching never changes the music. This manual uses the same names, so you can type any name in **bold** here.
 

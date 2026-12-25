@@ -37,6 +37,8 @@ These change the scene you have. The moods in [Shuffle options](shuffle.md#steer
 
 Each dial moves several settings in the other tabs. To set one alone, go to [Rhythm](rhythm.md), [Mix](mix.md) or [Sounds](sounds.md).
 
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
+
 ---
 
 Previous: [Shuffle, Randomize and New scene](shuffle.md) · [Contents](../../README.md#the-manual) · Next: [The scene library](scene-library.md)

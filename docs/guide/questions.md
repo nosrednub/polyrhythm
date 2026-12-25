@@ -47,7 +47,7 @@ Press `/` and type it. If it says something has to be on first, do that. It may 
 
 Its help text says why. Common cases: **Plays** while a **Melody shape** is on, and anything in a locked shape.
 
-## The countdown shows a dash
+## The countdown says Free, or shows a dash
 
 One of the voices has a free speed. In Rhythm press **Freeze**, **Glide** or **Realign**. See [Loosen or tighten the timing](rhythm.md#loosen-or-tighten-the-timing).
 
@@ -71,9 +71,9 @@ Some chat apps cut long links. Ask for an exported backup file instead. A damage
 
 Use Chrome, Edge or Firefox on a computer. Safari, iPhone and iPad have no MIDI. If you said no when the browser asked, allow MIDI for the site in the browser's settings. See [MIDI](midi.md).
 
-## I want to report a problem
+## Something is wrong on my phone, and I want to show someone
 
-Say which device and browser you use, and send the scene with **Share**. On a phone, opening the studio with `?debug` at the end of the address shows technical details that help: take a picture of them.
+Add `?debug` to the end of the address and open it. A small box shows technical details about sound and picture that help a developer. Take a screenshot of it, and send the scene with **Share**.
 
 ## Does Resonance do anything for my health?
 

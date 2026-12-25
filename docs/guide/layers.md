@@ -8,8 +8,8 @@ A scene can hold up to twelve shapes, one on top of another, each with its own r
 
 <table>
 <tr>
-<td valign="top"><a href="../screenshots/layers.jpg"><img src="../screenshots/layers.jpg" width="220" alt="The Layers list with two shapes, the front one open to show its groups"></a><br><sub>Layers, with two shapes.</sub></td>
-<td valign="top"><a href="../screenshots/edit-shapes.jpg"><img src="../screenshots/edit-shapes.jpg" width="480" alt="A shape being moved on the stage, with its frame and its settings on the right"></a><br><sub>Edit, with a frame round the shape.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/layers.jpg"><img src="../screenshots/layers.jpg" width="220" alt="The Layers list with two shapes, the front one open to show its groups"></a><br><sub>Layers, with two shapes.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/edit-shapes.jpg"><img src="../screenshots/edit-shapes.jpg" width="480" alt="A shape being moved on the stage, with its frame and its settings on the right"></a><br><sub>Edit, with a frame round the shape.</sub></td>
 </tr>
 </table>
 
@@ -28,7 +28,8 @@ In each row, the eye hides the picture, the speaker silences the sound, **S** pl
 1. In Layers, press **Edit**. In Find a tool it is **Edit shapes**.
 2. Drag inside the dashed frame to move it. Drag a corner to size it; hold `Shift` to keep its proportions. Drag the round handle to turn it.
 3. Or type **Width %**, **Height %** and **Angle °** on the right.
-4. Press **Edit** again, or **Done editing** on a phone.
+4. **Fit to stage** puts it back to its full size, in the middle. **Layer name** renames it.
+5. Press **Edit** again, or **Done editing** on a phone.
 
 ## Repeat a shape
 
@@ -56,6 +57,8 @@ To change it, use **Edit path points**. Drag a point, press a small middle handl
 ## Limits
 
 Twelve shapes, 88 voices in each (48 on a phone), sixteen copies of a shape, and 128 points in a path. Many dense shapes together can be slow.
+
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
 
 ---
 

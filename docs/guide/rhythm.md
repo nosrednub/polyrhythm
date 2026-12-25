@@ -8,8 +8,8 @@ When notes play: how many voices there are, how fast each turns, where it plays,
 
 <table>
 <tr>
-<td valign="top"><a href="../screenshots/rhythm.jpg"><img src="../screenshots/rhythm.jpg" width="300" alt="The Rhythm tab for a scene of individual voices"></a><br><sub>Rhythm for individual voices.</sub></td>
-<td valign="top"><a href="../screenshots/groups-rhythm.jpg"><img src="../screenshots/groups-rhythm.jpg" width="300" alt="The Rhythm tab for repeating groups"></a><br><sub>Rhythm for repeating groups.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/rhythm.jpg"><img src="../screenshots/rhythm.jpg" width="300" alt="The Rhythm tab for a scene of individual voices"></a><br><sub>Rhythm for individual voices.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/groups-rhythm.jpg"><img src="../screenshots/groups-rhythm.jpg" width="300" alt="The Rhythm tab for repeating groups"></a><br><sub>Rhythm for repeating groups.</sub></td>
 </tr>
 </table>
 
@@ -42,7 +42,7 @@ Whole numbers always come home together at the end of the cycle.
 <a href="../screenshots/strike-points.jpg"><img src="../screenshots/strike-points.jpg" width="320" alt="Strike points in Rhythm, with Points per turn, Rotate points and Note trigger"></a><br><sub>Strike points, in Rhythm.</sub>
 
 - **Points per turn:** one, two (one on each side), three or four notes each turn. **Rotate points** moves them round.
-- **Edit points…** opens the points themselves, to drag or add to.
+- **Edit points…** opens the points themselves, to drag or add to. **Point motion** there moves them slowly past the voices, as in Crossing Light.
 - **Note trigger** changes the rule:
 
 | Note trigger | A voice plays |
@@ -68,9 +68,11 @@ Whole numbers always come home together at the end of the cycle.
 
 **Unfold** (Rhythm, Over time) makes a scene grow while it plays.
 
-- **Grow:** starts with a few low parts, then more join.
-- **Grow and settle:** they join, stay, then leave again.
-- **One by one:** each part has a turn.
+It begins with a few low parts. The others join as chords change and voices meet, and later leave again.
+
+- **Grow:** they join, stay a while, and leave.
+- **Grow and settle:** they join soon and leave slowly.
+- **One by one:** one voice or group at a time.
 - **Unfold length:** how many cycles one round takes. **Begins with:** a few, a third or half of the parts.
 - **Shapes join:** in a scene of several shapes, **In turn** or **Together**.
 
@@ -102,6 +104,8 @@ These are for individual voices.
 - **Freeze**, **Glide** and **Realign** deal with free speeds: stop drifting where they are, return over one cycle, or go back at once.
 
 One voice's own speed, steps and timing are in [Parts](parts.md).
+
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
 
 ---
 

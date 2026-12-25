@@ -42,6 +42,8 @@ Sound stops when the screen locks, so leave the screen on. Night dims it. Plug t
 
 Night mode is a way to listen. It makes no claims about health or sleep.
 
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
+
 ---
 
 Previous: [MIDI, Pianoteq and music programs](midi.md) · [Contents](../../README.md#the-manual) · Next: [On a phone and offline](phone.md)

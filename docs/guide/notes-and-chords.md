@@ -4,7 +4,7 @@
 
 Which notes play: the key, how high the scene sits, the scale, and the chords that move underneath.
 
-**Where:** the **Music** tab. The key is also under the stage, for example **D Minor ▾**.
+**Where:** the **Music** tab, in the bottom row on a phone. The key is also under the stage on both, for example **D Minor ▾**.
 
 ## Change the key, or move everything lower or higher
 
@@ -53,7 +53,7 @@ To choose one voice's note, see [Plays](parts.md#choose-the-note-a-voice-plays) 
 Open **Harmony walk**, under Write progression. It writes chords that change one note at a time.
 
 - **Hexatonic** has 6 chords, **Octatonic** 8, and **Every chord once** all 24 major and minor chords. **Free walk** wanders for as long as **Walk length** says.
-- **Add colour** adds sevenths or ninths. **New walk** draws another. **Apply walk** uses it.
+- **Add colour** adds sevenths or ninths. **New walk** draws another. **Apply walk** uses it. **Walk timing** keeps the chords changing as they do now, or fits the whole walk to one cycle.
 
 With **Scale follows chord** on, the tune uses each chord's own scale.
 
@@ -81,11 +81,13 @@ Open **Custom chords**. Choose the **Chord position**, a **Chord root**, and typ
 Open **Bass & pad** in Music.
 
 - **Bass instrument:** pure sine, sub, bowed, pipe organ, drawbar organ, strings or reed organ.
-- **Bass octave** moves the held bass, and **Bass voice octave** the bass voices.
+- **Bass octave** moves the held bass, **Bass tuning** shifts it by half tones, and **Bass voice octave** the bass voices.
 - **Pad instrument:** pure tones, strings, soft choir, reed organ or glass harmonica.
 - **Chord swell** lifts the pad as each chord arrives, **Soft** or **Deep**, over the time in **Swell fade**.
 
 How loud they are is in [Mix](mix.md).
+
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
 
 ---
 

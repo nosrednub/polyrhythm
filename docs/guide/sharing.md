@@ -4,12 +4,14 @@
 
 Send a scene to someone, record it as a video or sound file, or show it on another screen.
 
+**Where:** the header. On a phone, Share is the arrow beside **⋯**, and Record and Clean output are behind **⋯**.
+
 ## Share a scene
 
 <table>
 <tr>
-<td valign="top"><a href="../screenshots/share.jpg"><img src="../screenshots/share.jpg" width="340" alt="The Share panel with a link"></a><br><sub>Share, on a computer.</sub></td>
-<td valign="top"><a href="../screenshots/record.jpg"><img src="../screenshots/record.jpg" width="340" alt="The Record panel with size, frame rate and stop time"></a><br><sub>Record.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/share.jpg"><img src="../screenshots/share.jpg" width="340" alt="The Share panel with a link"></a><br><sub>Share, on a computer.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/record.jpg"><img src="../screenshots/record.jpg" width="340" alt="The Record panel with size, frame rate and stop time"></a><br><sub>Record.</sub></td>
 </tr>
 </table>
 
@@ -47,6 +49,8 @@ You never need to write these yourself, but this is how to read one.
 | `?d=1234&v=8` | Shuffle number 1234, version 8. With no `v`, version 5 |
 | `?r=123456&rv=2` | A Randomize scene |
 | `#sv=1&s=…` | Any other scene, whole |
+
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
 
 ---
 

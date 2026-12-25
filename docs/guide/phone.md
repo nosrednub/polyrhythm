@@ -6,12 +6,12 @@ The same studio, with one panel at a time. This page covers finding things on a 
 
 <table>
 <tr>
-<td valign="top"><a href="../screenshots/phone-stage.jpg"><img src="../screenshots/phone-stage.jpg" width="200" alt="Resonance on a phone: the stage with countdowns and Play"></a><br><sub><b>The stage.</b></sub></td>
-<td valign="top"><a href="../screenshots/phone-feel.jpg"><img src="../screenshots/phone-feel.jpg" width="200" alt="The Feel panel open under the stage on a phone"></a><br><sub><b>A panel</b>, opened from the bottom row.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/phone-stage.jpg"><img src="../screenshots/phone-stage.jpg" width="200" alt="Resonance on a phone: the stage with countdowns and Play"></a><br><sub><b>The stage.</b></sub></td>
+<td valign="top" width="50%"><a href="../screenshots/phone-feel.jpg"><img src="../screenshots/phone-feel.jpg" width="200" alt="The Feel panel open under the stage on a phone"></a><br><sub><b>A panel</b>, opened from the bottom row.</sub></td>
 </tr>
 <tr>
-<td valign="top"><a href="../screenshots/phone-scene.jpg"><img src="../screenshots/phone-scene.jpg" width="200" alt="The Scene panel on a phone with Open a scene and Save this scene"></a><br><sub><b>Scene:</b> your scenes and Layers.</sub></td>
-<td valign="top"><a href="../screenshots/phone-tools.jpg"><img src="../screenshots/phone-tools.jpg" width="200" alt="The tools behind the three dots on a phone"></a><br><sub><b>⋯</b> has the other tools.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/phone-scene.jpg"><img src="../screenshots/phone-scene.jpg" width="200" alt="The Scene panel on a phone with Open a scene and Save this scene"></a><br><sub><b>Scene:</b> your scenes and Layers.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/phone-tools.jpg"><img src="../screenshots/phone-tools.jpg" width="200" alt="The tools behind the three dots on a phone"></a><br><sub><b>⋯</b> has the other tools.</sub></td>
 </tr>
 </table>
 
@@ -47,6 +47,8 @@ There is also a [small player](https://nosrednub.com/resonance/player.html): one
 - Resonance keeps the screen on while it plays, where the browser allows it. On an iPhone the sound stops when the screen locks.
 - A call or another app can take the sound. If the line under Play says so, tap **Play** again.
 - In the car, see [Notes come late](questions.md#notes-come-late-in-the-car-or-on-bluetooth).
+
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
 
 ---
 

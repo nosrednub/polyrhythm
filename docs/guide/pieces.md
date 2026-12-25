@@ -4,15 +4,15 @@
 
 Piano music in Resonance: listen to a piece, let voices improvise over it, open a MIDI file, or play and record your own.
 
-**Where:** choose a piano piece from **Open a scene**, or press **Wheel** on the left in any scene. The settings are in **Rhythm**, **Music** and **Visuals**.
+**Where:** choose a piano piece from **Open a scene**, or press **Wheel** on the left in any scene. The settings are in **Rhythm**, **Music** and **Visuals**, in the bottom row on a phone. The shapes are in **Scene** there.
 
 Pressing Wheel in another scene changes its key, tempo and chords to the piece's. Undo brings them back.
 
 <table>
 <tr>
-<td valign="top"><a href="../screenshots/piece-lake.jpg"><img src="../screenshots/piece-lake.jpg" width="260" alt="The Lake: lights coming down on dark water with hills behind"></a><br><sub><b>Lake.</b> Each note comes down as a light.</sub></td>
-<td valign="top"><a href="../screenshots/scene-silent-night.jpg"><img src="../screenshots/scene-silent-night.jpg" width="260" alt="Snowfall: snowflakes settling in rows under a star"></a><br><sub><b>Snowfall.</b> Each note is a flake that settles.</sub></td>
-<td valign="top"><a href="../screenshots/piece-wheel.jpg"><img src="../screenshots/piece-wheel.jpg" width="260" alt="Score wheel: the notes of a piece round a spiral"></a><br><sub><b>Score wheel.</b> The score wound into a spiral.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/piece-lake.jpg"><img src="../screenshots/piece-lake.jpg" width="260" alt="The Lake: lights coming down on dark water with hills behind"></a><br><sub><b>Lake.</b> Each note comes down as a light.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/scene-silent-night.jpg"><img src="../screenshots/scene-silent-night.jpg" width="260" alt="Snowfall: snowflakes settling in rows under a star"></a><br><sub><b>Snowfall.</b> Each note is a flake that settles.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/piece-wheel.jpg"><img src="../screenshots/piece-wheel.jpg" width="260" alt="Score wheel: the notes of a piece round a spiral"></a><br><sub><b>Score wheel.</b> The score wound into a spiral.</sub></td>
 </tr>
 </table>
 
@@ -68,6 +68,8 @@ In Rhythm, press **Open MIDI file** and choose a `.mid` file from your device. I
 3. **Keep as piece** makes it the scene's piece. **Export MIDI file** saves it to your device.
 
 Takes that you do not keep are gone when you close the page. Playing live and recording have been tested with a simulated keyboard, not yet with a real one.
+
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
 
 ---
 

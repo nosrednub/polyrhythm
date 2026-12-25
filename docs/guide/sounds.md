@@ -4,7 +4,7 @@
 
 Choose what the notes sound like, hear a sound before you pick it, and make your own.
 
-**Where:** the top of the **Music** tab.
+**Where:** the top of the **Music** tab, in the bottom row on a phone.
 
 ## Choose the instrument
 
@@ -23,8 +23,8 @@ All are made in the browser, not recorded. [docs/instruments.md](../../resonance
 
 <table>
 <tr>
-<td valign="top"><a href="../screenshots/listen.jpg"><img src="../screenshots/listen.jpg" width="300" alt="The list of sounds beside Instrument, grouped by family"></a><br><sub>▶ beside Instrument.</sub></td>
-<td valign="top"><a href="../screenshots/all-sounds.jpg"><img src="../screenshots/all-sounds.jpg" width="300" alt="All sounds in Music, with a row for each part"></a><br><sub>All sounds, opened.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/listen.jpg"><img src="../screenshots/listen.jpg" width="300" alt="The list of sounds beside Instrument, grouped by family"></a><br><sub>▶ beside Instrument.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/all-sounds.jpg"><img src="../screenshots/all-sounds.jpg" width="300" alt="All sounds in Music, with a row for each part"></a><br><sub>All sounds, opened.</sub></td>
 </tr>
 </table>
 
@@ -32,7 +32,7 @@ Press **▶** beside any instrument menu. Move through the list with the arrow k
 
 ## Change every sound in one place
 
-Open **All sounds** in Music. It lists every part with its sound, a **▶** to try others and **S** to hear it alone. In Find a tool it is **Every sound in this scene**.
+Open **All sounds** in Music. It lists every part with its sound, a **▶** to try others and **S** to hear it alone. A group of voices has one menu for all of them; open it to change one voice. In Find a tool it is **Every sound in this scene**.
 
 ## Make your own sound
 
@@ -40,7 +40,7 @@ Open **All sounds** in Music. It lists every part with its sound, a **▶** to t
 
 1. In **Music**, open **Sound designer**, or choose **Design a sound…** in any instrument menu.
 2. Choose a **Base sound** to start from.
-3. Turn the dials. **Brightness** and **Ring time** change the most. Others are Overtones, Stretch, High fade, Swell, Hardness, Body, Detune, Tail, Touch and Sound level.
+3. Turn the dials. **Brightness** and **Ring time** change the most. Others are Overtones, Stretch, High fade, Swell, Hardness, Body, Detune, Tail, Touch, Sound level and Exciter.
 4. Play it on the keyboard on the screen, or with the keys `Z` to `M` and `Q` to `U`. **Play chord** plays the chord you are hearing. **Keys shown** goes up to all 88.
 5. Press **Save as new sound** and name it.
 
@@ -53,6 +53,8 @@ It joins every instrument menu. **Use as instrument** puts it straight into the 
 ## Change how notes start and end
 
 **Melody & envelope** in Music has **Attack** (how gently a note starts), **Release** (how long it fades). **Harmony**, beside them, makes the voices favour notes a third apart. For softer notes everywhere at once, turn up **Warmth** in [Feel](feel.md).
+
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
 
 ---
 

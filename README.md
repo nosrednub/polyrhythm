@@ -12,7 +12,7 @@ Resonance makes slow, patterned music you can watch. Each voice moves on its own
 2. **Choose.** Pick another scene from **Open a scene** at the top left (**Scene** on a phone), or press **Shuffle** for a new one.
 3. **Change it.** On the **Feel** tab, turn a dial or press **Richer**. **Undo** takes back any change.
 
-Looking for something? Press `/` in the app and type what you want, such as *softer* or *bass*.
+Looking for something? Press `/` in the app and type what you want, such as *bass* or *camera*.
 
 ## The manual
 

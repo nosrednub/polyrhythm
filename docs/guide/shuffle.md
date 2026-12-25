@@ -4,7 +4,7 @@
 
 Three ways to make a scene from nothing. **Shuffle** gives a calm one at a press. **Randomize** takes more chances. **New scene** asks you six questions.
 
-**Where:** the header. On a phone they are behind **⋯**, except Shuffle options, which reads **Options** there.
+**Where:** the header. On a phone they are behind **⋯**, where Shuffle options is called **Options**.
 
 | | You get | Good for |
 | --- | --- | --- |
@@ -14,8 +14,8 @@ Three ways to make a scene from nothing. **Shuffle** gives a calm one at a press
 
 <table>
 <tr>
-<td valign="top"><a href="../screenshots/shuffle.jpg"><img src="../screenshots/shuffle.jpg" width="400" alt="A shuffled scene playing in the studio"></a><br><sub>Discovery 1234, a shuffled scene.</sub></td>
-<td valign="top"><a href="../screenshots/randomize.jpg"><img src="../screenshots/randomize.jpg" width="400" alt="The stage of a scene made by Randomize"></a><br><sub>A Randomize scene.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/shuffle.jpg"><img src="../screenshots/shuffle.jpg" width="400" alt="A shuffled scene playing in the studio"></a><br><sub>Discovery 1234, a shuffled scene.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/randomize.jpg"><img src="../screenshots/randomize.jpg" width="400" alt="The stage of a scene made by Randomize"></a><br><sub>A Randomize scene.</sub></td>
 </tr>
 </table>
 
@@ -87,6 +87,8 @@ Press **New scene**. The scene plays while you choose, and each choice is heard 
 6. **Colour and light.**
 
 **Skip** leaves a step to chance, **Back** and **Next** move between steps, and Undo works as usual. The badge says whether the scene is Calm or Lively. **Finish** keeps it as an ordinary scene; press [Save this scene](scenes.md#save-a-scene) if you want it in your list. **Cancel** returns to the scene you had.
+
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
 
 ---
 

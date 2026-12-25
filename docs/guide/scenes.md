@@ -10,8 +10,8 @@ A scene is everything you see and hear: the shapes, notes, sounds, chords, mix a
 
 <table>
 <tr>
-<td valign="top"><a href="../screenshots/open-a-scene.jpg"><img src="../screenshots/open-a-scene.jpg" width="300" alt="The left side with Open a scene, Save this scene, Library, Layers and the shapes"></a><br><sub>The left side of the studio.</sub></td>
-<td valign="top"><a href="../screenshots/library.jpg"><img src="../screenshots/library.jpg" width="300" alt="The Library, open, with Open discovery number, Favorites and Recent discoveries"></a><br><sub>Library, opened.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/open-a-scene.jpg"><img src="../screenshots/open-a-scene.jpg" width="300" alt="The left side with Open a scene, Save this scene, Library, Layers and the shapes"></a><br><sub>The left side of the studio.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/library.jpg"><img src="../screenshots/library.jpg" width="300" alt="The Library, open, with Open discovery number, Favorites and Recent discoveries"></a><br><sub>Library, opened.</sub></td>
 </tr>
 </table>
 
@@ -65,11 +65,15 @@ Everything you save lives in this browser, on this device. Clearing the browser'
 - **Library → Export backup** downloads one file with your current scene, saved scenes, favorites, recent discoveries and sounds.
 - **Library → Import backup** adds a backup file to what is already there, on this or another computer.
 
+If a saved scene can no longer be read, it is set aside, never deleted, and Resonance says so. It is still in your backups.
+
 To send one scene to somebody, use [Share](sharing.md) instead.
 
 ## Open a scene by number
 
-Every shuffle has a number. In **Library**, type it in **Open discovery #**, choose its **Version** and press **Open**. The same number and version make the same scene in any browser. You can also paste a Resonance link there, or type *Random 123456* for a Randomize scene. **Recent discoveries** keeps your last twenty.
+Every shuffle has a number. In **Library**, type it in **Open discovery #**, choose its **Version** and press **Open**. The same number and version make the same scene in any browser. If the open scene was shuffled with choices of its own, an **Options** menu there lets you use them too. You can also paste a Resonance link there, or type *Random 123456* for a Randomize scene. **Recent discoveries** keeps your last twenty.
+
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
 
 ---
 

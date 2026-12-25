@@ -70,7 +70,7 @@ const shots={
     await ui.scene('Low Tide')
     await ui.play(3)
     await ui.page.keyboard.press('/')
-    await ui.page.keyboard.type('softer')
+    await ui.page.keyboard.type('bass')
     await ui.page.locator('.results').first().waitFor()
   }},
   'about-scene':{clip:'.story',async go(ui){

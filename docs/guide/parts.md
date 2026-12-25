@@ -4,7 +4,7 @@
 
 Edit one voice, group or pen: its note, sound, loudness and timing.
 
-**Where:** the **Parts** tab. Choose the part at the top, then change it below. The **Editing** line says which one you have. Less used settings are under **More voice**.
+**Where:** the **Parts** tab, in the bottom row on a phone. Choose the part at the top, then change it below. The **Editing** line says which one you have. Less used settings are under **More voice**.
 
 ## Add, copy or remove a voice
 
@@ -38,7 +38,9 @@ Drawbar Organ, Low Strings and Breath Sub hold their note, so they suit a bass. 
 
 Under **More voice**, **Turns per cycle** sets a whole number of turns. **Use automatic speed** goes back. A voice can turn 180 times a minute at most.
 
-**Free timing** gives a voice a speed that is not a whole number (**Speed ratio**, **Fine drift**). It then no longer comes home exactly, so the countdown shows a dash. **Reset timing** ends it. **Microtiming** moves a voice slightly early or late (**Shift**) or a little at random (**Humanize**).
+**Start phase** sets where on its path the voice begins. **Voice name** is yours to choose.
+
+**Free timing** gives a voice a speed that is not a whole number (**Speed ratio**, **Fine drift**). It then no longer comes home exactly, so **Full alignment** shows **Free**. **Reset timing** ends it. **Microtiming** moves a voice slightly early or late (**Shift**) or a little at random (**Humanize**).
 
 ## Give a voice a pattern of steps
 
@@ -47,6 +49,8 @@ Open **Step pattern**. Choose 1 to 16 steps; each turn plays the next one. A ste
 ## Conversation, Harmonograph and Pieces
 
 Parts lists what they have: the voice and its canons, the pens, or the piano, its ground and the voices above. Each has a sound, a level, Solo and Mute.
+
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
 
 ---
 

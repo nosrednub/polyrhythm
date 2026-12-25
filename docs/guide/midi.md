@@ -97,6 +97,8 @@ Turn on **MIDI clock** and set the other program to follow an external clock.
 - **Notes sound twice:** set Note routing to MIDI only, or turn off the sound in one of them.
 - **Sound delay** does not move notes sent out over MIDI.
 
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
+
 ---
 
 Previous: [Pieces and playing live](pieces.md) · [Contents](../../README.md#the-manual) · Next: [Night mode and screen saver](night-mode.md)

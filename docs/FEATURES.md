@@ -2047,7 +2047,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 ## Guard tests
 
 - `tests/features.test.mjs` (engine suite, also on GitHub before every deploy) checks this file against the source:
-  - unique IDs, and no fewer features (94) or Find a tool entries (177) than today;
+  - unique IDs, and no fewer features or Find a tool entries than the floors set in the test;
   - every feature has where, does and at least one test, every listed test exists in its file, and every test file is listed by some feature;
   - every Find a tool entry appears on one `find:` line, every `find:` name is a live entry, and aliases, prerequisites and `unavailable` notes name live entries;
   - every entry has a Help tip (or a `tip:` line), and every Help tip key, literal `<Hint name>` and `data-tool` in `src/` is documented.

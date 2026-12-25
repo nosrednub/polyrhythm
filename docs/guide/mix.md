@@ -4,12 +4,12 @@
 
 How loud each layer of sound is, how much room and echo there is, and settings for your headphones or speaker.
 
-**Where:** the **Mix** tab. **Master volume** is at the foot of the editor in every tab, and at the foot of each panel on a phone.
+**Where:** the **Mix** tab, in the bottom row on a phone. **Master volume** is at the foot of the editor in every tab, and at the foot of each panel on a phone.
 
 <table>
 <tr>
-<td valign="top"><a href="../screenshots/mix.jpg"><img src="../screenshots/mix.jpg" width="300" alt="The Mix tab with its four presets and the level dials"></a><br><sub>Mix, from the top.</sub></td>
-<td valign="top"><a href="../screenshots/headphones.jpg"><img src="../screenshots/headphones.jpg" width="300" alt="Headphones and Sound delay, further down in Mix"></a><br><sub>Headphones and Sound delay.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/mix.jpg"><img src="../screenshots/mix.jpg" width="300" alt="The Mix tab with its four presets and the level dials"></a><br><sub>Mix, from the top.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/headphones.jpg"><img src="../screenshots/headphones.jpg" width="300" alt="Headphones and Sound delay, further down in Mix"></a><br><sub>Headphones and Sound delay.</sub></td>
 </tr>
 </table>
 
@@ -60,6 +60,8 @@ In a scene of several shapes, pick one in **Layers** and Mix starts with that sh
 ## MIDI
 
 The MIDI settings are further down this tab. They have [their own page](midi.md).
+
+*To find any control named here, press `/` or use **Find a tool**, and type its name.*
 
 ---
 
