@@ -37,8 +37,10 @@ canvas{display:block;width:100%;height:100%;min-height:0;touch-action:manipulati
 .keyPanel output{float:none;color:var(--mint)}
 .keyPanel .row{justify-content:space-between;margin:10px 0}
 .keyPanel>button{width:100%}
-.pitchSteps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.pitchSteps{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:8px}
+.pitchSteps span{grid-column:1/-1;font-size:12px;color:var(--dim)}
 .keyPanel button{font-size:13px;min-height:44px;padding:6px}
+.pitchSteps button{min-width:0;padding:4px 2px;line-height:1.25}
 .keyPanel p{font-size:12px;line-height:1.5;color:var(--dim)}
 .voiceNote{display:flex;align-items:center;gap:8px}
 .voiceNote select{flex:1;margin:0;color:var(--mint)}
@@ -110,6 +112,12 @@ summary{color:var(--mint);cursor:pointer;font-size:13px}
 .fold>summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fold>summary small{display:inline;margin-left:8px;color:var(--dim);font-size:12px;letter-spacing:0;text-transform:none;font-weight:400}
 .fold>:nth-child(2){margin-top:14px}
+/* A whole section: on desktop a heading that folds, under a line. */
+@media(min-width:981px){
+  .fold.main{border-width:1px 0 0;border-radius:0;padding:18px 0 0;margin:18px 0;background:none}
+  .fold.main>summary{color:inherit;font-size:16px;font-weight:600}
+  .fold.main[open]>summary small{display:none}
+}
 .zen{background:#070d18}
 /* Zen's way back (ZenBar.tsx). Only its buttons take a press, and the pill's only while it shows. */
 .zenBar{position:fixed;inset:0;z-index:3;pointer-events:none;touch-action:none}
@@ -15961,6 +15969,7 @@ stageViews.ringing={lanes:ringLanes,drawn:ringDrawn,notes:ringNotes,together:rin
 }}
 
 
+                                         
 
 
 
@@ -15978,7 +15987,8 @@ stageViews.ringing={lanes:ringLanes,drawn:ringDrawn,notes:ringNotes,together:rin
 
 // every and meet (the studio's readouts): how often the full alignment comes round, and who meets next.
 function mountOrbits(canvas                  ,player       ,timer            ,progress            ,fixed=false,partial             ,chordLabel             ,
-  lines                                        ){
+  // missed: a click no voice took, and how to draw one shape alone on another canvas (pick.ts).
+  lines                                        ,missed                                                         ){
   const view=canvas.ownerDocument?.defaultView
   const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
   const screen=canvas.getContext('2d') ,tau=2*Math.PI
@@ -16065,7 +16075,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
   }
   // Cache a short window of the same events the audio scheduler will consume.
   const forecasts=new Map                                                                              ()
-  let auditionPoints           =[]
+  let auditionPoints           =[],paint           =()=>{}
   // Motion (lens.ts): turns this canvas's figure, once a scene here has moved.
   let turning                                         
   // Plate, Seeds, Epicycles and Billiards: what each layer's view keeps between frames on this canvas (its
@@ -16206,8 +16216,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     const plain=c
     c.save();c.translate(w/2,h/2)
     const moves=!lake&&(s.motion||turning)?stageView('lens'):undefined
-    const lens=moves&&(turning??=moves.follow())(c,s,w,h,clock,b,detail<2,fixed?0:stamp??0)
-    if(lens)c=lens                                       
+    const aim=()=>{const l=moves&&(turning??=moves.follow())(c,s,w,h,clock,b,detail<2,fixed?0:stamp??0);if(l)c=l                                       ;return l}
+    const lens=aim()
     auditionPoints=[]
     const stack=artLayers(s)
     // Forecasts of shape layers no longer in the scene go, with the scene they hold.
@@ -16215,8 +16225,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
     if(plateCaches.size>stack.length)for(const key of plateCaches.keys())if(!stack.some(a=>a.id===key))plateCaches.delete(key)
     if(seedCaches.size>stack.length)for(const key of seedCaches.keys())if(!stack.some(a=>a.id===key))seedCaches.delete(key)
     if(armCaches.size>stack.length)for(const key of armCaches.keys())if(!stack.some(a=>a.id===key))armCaches.delete(key)
-    for(const art of stack){
-      if(art.hidden)continue
+    const shape=(art         )=>{
       const layer=artClock(s,art)
       for(let j=art.repeats-1;j>=0;j--){
         const tr=artTransform(art,j)
@@ -16235,6 +16244,8 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
         }
       }
     }
+    for(const art of stack)if(!art.hidden)shape(art)
+    paint=(to,id)=>{const on=c;c=to;aim();stack.filter(a=>a.id===id).forEach(shape);c=on}
     c=plain
     c.restore()
     if(echo&&sheet){
@@ -16753,6 +16764,7 @@ function mountOrbits(canvas                  ,player       ,timer            ,pr
       if(d<=best){best=d;i=j;layer=art}
     })
     if(i>=0)void player.audition(i,layer).catch(()=>{timer.textContent='Audio blocked'})
+    else missed?.(e,e.offsetX-w/2,e.offsetY-h/2,paint)
   }
   draw()
   return ()=>{if(view)view.cancelAnimationFrame(id);else cancelAnimationFrame(id);resize.disconnect();canvas.onclick=null}
