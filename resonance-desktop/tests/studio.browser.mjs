@@ -998,6 +998,29 @@ test('Plate: choose it, play, the strikes ring the plate and the sand moves, and
   assert.equal(await button('Choose Plate').getAttribute('aria-pressed'),'true')
 })
 // Seeds (docs/FEATURES.md, VIEWS): a sunflower head. Each strike drops a seed on the head.
+test('Part slowly respaces the voices, says when they meet and is one Undo; Great table shows on Billiards alone',async t=>{
+  const {page,click,button,score}=await studio(t,'Low Tide')
+  const before=await score()
+  await click('Rhythm')
+  await page.getByText('Leave together as one line and part slowly: 50 to 59 turns each cycle, a new wave every 01:00. The voices meet again after 09:00.',{exact:false}).waitFor()
+  await button('Part slowly').click()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].seconds===540)
+  assert.deepEqual((await score()).layers.slice(0,10).map(l=>l.turns).sort((a,b)=>a-b),Array.from({length:10},(_,i)=>50+i))
+  await page.getByText('These voices already part slowly',{exact:false}).waitFor()
+  assert.ok(await button('Part slowly').isDisabled())
+  await click('Undo')
+  await page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].seconds===n,before.seconds)
+  assert.deepEqual(await score(),before)
+  await click('Visuals')
+  assert.equal(await button('Great table').count(),0)
+  await click('Choose Billiards')
+  await page.getByText('Great table needs a Bass voice: add one in Parts.').waitFor()
+  await button('Great table').click()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].greatTable===true)
+  await button('Great table').click()
+  await page.waitForFunction(()=>!('greatTable' in JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]))
+})
+
 test('Seeds: choose it, play, the strikes drop seeds on the head, Seed spirals lights them, and it survives a reload',async t=>{
   // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
   const {page,click,button,score}=await studio(t,'Still Water',()=>{

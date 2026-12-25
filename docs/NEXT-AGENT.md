@@ -5,7 +5,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 ## State
 
 - `main` is live at https://nosrednub.com/resonance/. Check the latest run with `gh run list`.
-- Forty-six built-in scenes (the last six are a Christmas group; Silent Night grows and returns over five rounds on the Snowfall view, and Star over Bethlehem uses Rays only, Line-up marks off and Closer look; Daybreak uses Rays only with the Moon) and fifteen Individual-voices views.
+- Forty-seven built-in scenes (the last six are a Christmas group; Silent Night grows and returns over five rounds on the Snowfall view, and Star over Bethlehem uses Rays only, Line-up marks off and Closer look; Daybreak uses Rays only with the Moon) and fifteen Individual-voices views.
 - Five arrangements: Individual voices, Repeating groups, Conversation, Harmonograph and Pieces.
 - First download: about 675 KB, close to a 680 KB budget (`tests/bundle.test.mjs`).
   - Every view beyond Orbits' own loads on first use through `src/visualizers/registry.ts` (loaders in `src/parts.tsx`); the portable player bundles them statically.
@@ -35,6 +35,7 @@ From the user's big review (they use the app through the day as a calming measur
 - **Panels:** new browser tests start with folds open (`tests/folds.mjs`); pass `folded` to start as a newcomer. Adding height above the Library means changing `max-height` of `.libraryBody` in `workspace.css`, or the first click on Favorite can miss.
 - **Six Christmas scenes** ([docs/compositions/christmas.md](compositions/christmas.md)): tunes in `carols.ts`; `Layer.written` keeps a tune's note while the chords move. Nobody has listened to them yet.
 - **Transpose** (`transpose`, `heard` in `src/engine/score.ts`): lowers or raises every pitch as it sounds, so chords, saved notes and the calm bar are untouched. Asked for because high notes could be piercing.
+- **Slow Parting, Part slowly and Great table** (`src/engine/partSlowly.ts`, `greatTable`, [REGRESSION.md](../resonance-desktop/REGRESSION.md)): Low Tide stays as it was. First Rain keeps its clocked chords: waiting for its runs rubs the pad past the calm bar. Rosette, Silk and Ember Dance have no backdrop on purpose. Nobody has listened to these yet.
 - **Volume:** opening a scene keeps the Master volume, and the output chain was rebuilt: `outLevel` in `src/engine/audio.ts`, about 14 dB louder at volume 55, never above −9 LUFS (loudest 3 s) or .85 peak at 100. Measure any scene with `node scripts/mixer.mjs --scenes "Name,#123"`.
 - **▶ on a pad** renders its notes ahead of the queue (`InstrumentBank.soon`): idle slices alone took seconds a note on a busy, slow page.
 - **Per-layer Visuals:** a shape can keep its own palette, trail, bloom and other look settings (`shareScene`, `shapeKeys` in `src/engine/art.ts`), and Sound designer offers "Use as instrument" for the picked shape.

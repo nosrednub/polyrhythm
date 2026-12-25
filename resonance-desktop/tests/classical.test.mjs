@@ -33,7 +33,7 @@ test('Classical piano: every public-domain score is a finished scene on the Gran
   assert.ok(views.every((v,i)=>v!==views[i+1]||scenes[i].palette!==scenes[i+1].palette),'neighbours look different')
 })
 test('Classical piano stays out of the built-ins and of New scene, and no name or address is used twice',()=>{
-  assert.equal(presets.length,46);assert.ok(!pieceWorks.some(w=>libraryScores.some(x=>x.id===w.id)))
+  assert.equal(presets.length,47);assert.ok(!pieceWorks.some(w=>libraryScores.some(x=>x.id===w.id)))
   const slugs=[...presets.map(p=>p.name),...classical.map(x=>x.title)].map(nameSlug)
   assert.equal(new Set(slugs).size,slugs.length)
 })

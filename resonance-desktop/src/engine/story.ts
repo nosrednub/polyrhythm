@@ -88,6 +88,7 @@ function voiceRows(s:Score):Row[]{
     [7,'Arm spin',s.view==='Epicycles'&&(s.armSpin??'Forward'),'Which way the arms turn. Every other arm backwards folds the line into petals.'],
     [5.5,'Arm lengths',s.view==='Epicycles'&&(s.armLengths??'Harmonic'),'How much smaller each arm is than the one before it. It changes the petals, not the timing.'],
     [4.5,'Whole figure',s.view==='Epicycles'&&!!s.figureAhead&&'On','The whole figure waits faintly, and the pen traces it.'],
+    [6.8,'Great table',s.view==='Billiards'&&s.greatTable&&'On','The bass that brings the chords rolls round the whole stage and lands as it strikes.'],
     [6.8,'Seed spirals',s.view==='Seeds'&&s.seedSpirals&&'On','Light follows each spiral through the newest seed, so you can see the counting.'],
     [6.6,'Copies share rings',s.shareRings&&'On','Voices with equal speeds share a path, so copies turn as one figure.'],
     [6.4,'Orbit path',orbitShape(s),'The orbits have straight sides and soft corners. The timing is that of circles.'],

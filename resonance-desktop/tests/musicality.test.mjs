@@ -352,9 +352,9 @@ test('checker: sweep order reads a rising, a falling and an interleaved line',()
 })
 test('presets with voice groups: every first sweep climbs, each group one band, timing untouched',t=>{
   // Sunflower (2026-12-22) made it 7: two bass voices, a chord group and a steps group;
-  // Rose Window and Mandala (2026-12-23) made it 9, Venus Rose and Resonant Chain 11, Silk and Rosette 13, Corner to Corner and Carom 15, Mediant 16, Evensong 17, Daybreak 18, Northern Lights and Low Tide (a ladder of ten each) 20, Star over Bethlehem 21.
+  // Rose Window and Mandala (2026-12-23) made it 9, Venus Rose and Resonant Chain 11, Silk and Rosette 13, Corner to Corner and Carom 15, Mediant 16, Evensong 17, Daybreak 18, Northern Lights and Low Tide (a ladder of ten each) 20, Star over Bethlehem 21, Slow Parting (a ladder of thirteen) 22.
   // Scenes with a written tune are left out: a tune is not a sweep (sweepExceptions).
-  assert.equal(grouped.length,21)
+  assert.equal(grouped.length,22)
   for(const s of grouped){
     const o=sweepOrder(s)
     assert.ok(o.first>=.9&&o.firstWorst>=.9,s.name+' '+JSON.stringify(o))
