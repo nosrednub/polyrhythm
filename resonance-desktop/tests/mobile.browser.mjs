@@ -501,12 +501,19 @@ test('phone: a panel\'s top bar pulls it taller, to the whole screen, back and c
   await touch('touchEnd')
   assert.equal(await page.locator('aside').evaluate(el=>el.style.translate),'')
   assert.ok(await page.locator('aside').isVisible())
+  // Fails only on CI so far: say what the browser made of the tap, and whether a second one works.
+  await page.evaluate(()=>{window.seen=[];for(const k of ['pointerdown','pointerup','pointercancel','touchstart','touchend','touchcancel','click'])
+    addEventListener(k,e=>window.seen.push(Math.round(performance.now())+' '+k+' '+Math.round(e.clientY??0)+' '+(e.target.getAttribute?.('aria-label')||e.target.textContent||e.target.nodeName).slice(0,20)),true)})
   await drag(bar.locator('.grip'),0,240)
   await page.locator('aside').waitFor({state:'hidden'})
   // A finger's pause: Chrome takes a tap that lands while a swipe is settling as a fling stop.
   await page.waitForTimeout(500)
   await panel('Scene')
-  await page.locator('.sceneRail').waitFor()
+  await page.locator('.sceneRail').waitFor({timeout:4000}).catch(async()=>{
+    const state=()=>page.evaluate(()=>[document.querySelector('.workspace').className,window.seen.splice(0).join(', ')].join(' | ')),first=await state()
+    await button('Scene').tap();await page.waitForTimeout(500)
+    assert.fail('the Scene panel did not open: '+first+' · second tap: '+await state())
+  })
   await drag(page.locator('.sceneRail .sheetBar strong'),0,70)
   await page.locator('.sceneRail').waitFor({state:'hidden'})
 })
