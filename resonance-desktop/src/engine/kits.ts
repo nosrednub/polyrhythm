@@ -19,7 +19,7 @@ export const bands=['bass','low','arp','mid','high'] as const
 export type Band=typeof bands[number]
 export const soundFields=['sound','overlay','blend','bassSound','padSound','resonance','air','bass','pad','space','delay','echoTime','feedback','tone',
   'notesLevel','ambienceLevel','effectsLevel','duckDepth','duckRecovery','chorus','chorusRate','reflections','roomSize','shimmer','chordSwell','swellFade'] as const
-export const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','orbitPath','chains','armSpin','armLengths','figureAhead','seedSpirals','motion','backdrop'] as const
+export const lookFields=['palette','trail','glow','links','stars','ellipse','currentDepth','currentPeriod','pitchLayout','cueSeconds','shareRings','orbitPath','chains','armSpin','armLengths','figureAhead','seedSpirals','greatTable','motion','backdrop'] as const
 type SoundField=typeof soundFields[number]
 type LookField=typeof lookFields[number]
 export interface SoundKit {bands:Partial<Record<Band,Instrument>>;mix:Partial<Pick<Score,SoundField>>}
@@ -162,7 +162,7 @@ export function validLook(k:unknown){
   return Object.entries(k.fields).every(([f,v])=>{
     if(f==='palette')return typeof v==='string'&&Object.hasOwn(palettes,v)
     if(f==='pitchLayout')return pitchLayouts.includes(v as typeof pitchLayouts[number])
-    if(f==='shareRings'||f==='chains'||f==='seedSpirals'||f==='figureAhead')return typeof v==='boolean'
+    if(f==='shareRings'||f==='chains'||f==='seedSpirals'||f==='greatTable'||f==='figureAhead')return typeof v==='boolean'
     if(f==='motion')return validMotion(v)
     if(f==='backdrop')return backdropKinds.includes(v as typeof backdropKinds[number])
     if(f==='orbitPath')return straightPaths.includes(v as typeof straightPaths[number])

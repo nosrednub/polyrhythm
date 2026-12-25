@@ -164,7 +164,8 @@ function conversation(seed:number,volume:number,c:MakeChoices):Score{
 // key and harmony, with as many pens as asked (three by default); the pace
 // sets the drawing's length, one chord each.
 function harmonograph(seed:number,volume:number,c:MakeChoices):Score{
-  const piece=garden()
+  // The template without the built-in's Backdrop: a new scene starts plain.
+  const {backdrop:_,...piece}=garden()
   const pool=progressionBank.filter(p=>c.progression?p.name===c.progression:!c.mood||p.mood===c.mood)
   const entry=pool[Math.floor(randomAt(seed,1)*pool.length)]??progressionBank[0]
   const root=c.key??Math.floor(randomAt(seed,2)*12)

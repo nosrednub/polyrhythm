@@ -12,7 +12,7 @@ export const entries=[
   // Shape properties (Edit shapes on, in the editor): the layer picked in Layers.
   ...tools('Design','Fit to stage|Layer name|Width %|Height %|Angle °|Shapes|Scale %|Turn °|Repeat layout|Semitones'),
   ...tools('Library','Saved scenes|Rename|Delete'),
-  ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Points per turn|Rotate points|Trigger points|Point motion|View triggers|Bell angle|Bow angle|Gate tilt|Wavefront|Terraces|Breath|Figure ratio|Slope|Voices per fraction|Method|Ring together|Master tempo|Cycle length|Duration in seconds|Start|Jump to together|Jump to apart|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos','Individual voices'),
+  ...tools('Rhythm','Orbital voices|Turns pattern|Note trigger|Points per turn|Rotate points|Trigger points|Point motion|View triggers|Bell angle|Bow angle|Gate tilt|Wavefront|Terraces|Breath|Figure ratio|Slope|Voices per fraction|Method|Ring together|Master tempo|Cycle length|Duration in seconds|Start|Part slowly|Jump to together|Jump to apart|Starting positions|Spread evenly|Zero phases|Freeze|Glide|Realign|Randomize|Target base speed|Quantize to beat|Swing|Chaos','Individual voices'),
   ...tools('Rhythm','Unfold|Shapes join|Unfold length|Begins with'),
   ...tools('Rhythm','Groups|Notes|Copies|Lap seconds|Note order|Copies part|Laps apart|Laps to reunion|Scale degrees|Spacing|Note drift|Group drift|Lock speeds|Restore drift|Points per lap|Rotate lap points','Repeating groups'),
   ...tools('Parts','Part instrument|Solo|Clear solos|Mute|Volume|Stereo pan'),
@@ -27,7 +27,7 @@ export const entries=[
   // MIDI (Mix → MIDI): a keyboard or controller in, notes out to a DAW. All but Connect MIDI and DAW setup show once connected.
   ...tools('Mix','Connect MIDI|MIDI input|Keyboard sound|Record chords|Play chords into scene|Add to progression|Replace progression|Undo chord|Knobs and faders|MIDI output|Note routing|Keep chord bed|MIDI clock|MIDI channels|First channel|Chord bed channel|Panic|DAW setup'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains|Detail'),
-  ...tools('Visuals','View|Orbit path|Orbit flattening|Copies share rings|Arm spin|Arm lengths|Whole figure|Seed spirals','Individual voices'),
+  ...tools('Visuals','View|Orbit path|Orbit flattening|Copies share rings|Arm spin|Arm lengths|Whole figure|Seed spirals|Great table','Individual voices'),
   ...tools('Visuals','Motion|Lean|Motion speed|Hold still|Backdrop'),
   ...tools('Visuals','Weave|Weave fade|Line-up marks','Individual voices'),
   ...tools('Visuals','Grating|Line density','Individual voices'),
@@ -166,6 +166,7 @@ export const aliases:Record<string,string>={
   'Begins with':'unfold opening intro start fuller more notes at first how many voices groups begin third half few end outro',
   'Starting positions':'alignment offsets phases',
   'Start':'together apart begin beginning playhead line up lined up converge converging separate separating come together spread out watch meet first',
+  'Part slowly':'separate slowly drift apart gradually pendulum wave slow parting subtly different speed close turns neighbours unison respace open meet again',
   'Jump to together':'skip seek playhead line up lined up meet reunion convergence now','Jump to apart':'skip seek playhead spread out scattered separated now','Fine drift':'free timing offset','Shift':'microtiming',
   'Voice note':'change note pitch plays which note name this voice different note','Add group':'groups more new group','Key and pitch':'key tonality transpose drop lower raise half tone whole tone semitone octave down up change key whole scene',
   'Add voice':'add voice layer new voice more voices next note','Remove':'voice layer','Role':'bass drum drums percussion melody','Travel':'reverse alternate ease',
@@ -189,6 +190,7 @@ export const aliases:Record<string,string>={
   'Chains':'chain strand necklace thread string together join connect line through group spiral',
   'Copies part':'chorus unison together separate split drift apart reunite unity same note stacked three copies choir','Laps apart':'how far part separate chorus copies','Laps to reunion':'how slowly fast part reunite unity chorus copies come back together',
   'Copies share rings':'symmetry symmetric even arms equal radius same lanes rods strings copied groups lopsided staircase rotations line up',
+  'Great table':'billiards big large outer ball deep bass chord change fill stage edge rail unused space border',
   'Seed spirals':'sunflower seeds spiral arms parastichy fibonacci glow light pulse wave ring dim fade newest growth front alive',
   'Pitch layout':'low notes inside high notes outside order lanes pitch position inner outer pendulum length left right speed order fastest slowest rod order rods wave descending high in the middle centre',
   Harmony:'thirds stacked in scale out of scale consonant dissonant rhythm',
@@ -333,7 +335,7 @@ export const prerequisites:Record<string,[string,string]>={
   'Bass instrument':['Chord sound','Choose Sustain or Resonate.'],'Pad instrument':['Chord sound','Choose Sustain or Resonate.'],'Bass octave':['Chord sound','Choose Sustain or Resonate.'],
   'Reset camera':['3D','Switch to 3D.'],Zoom:['3D','Switch to 3D.'],'3D depth':['3D','Switch to 3D.'],
   'Camera tilt':['3D','Switch to 3D.'],'Camera turn':['3D','Switch to 3D.'],
-  Sides:['Path','Choose Polygon, Star or Petals.'],'Laps apart':['Copies part','Choose how the copies part.'],'Laps to reunion':['Copies part','Choose how the copies part.'],Weave:['View','Choose Orrery.'],Grating:['View','Choose Moiré.'],'Line density':['View','Choose Moiré.'],'Weave fade':['View','Choose Orrery.'],'Line-up marks':['View','Choose Orrery.'],'Orbit path':['View','Choose Orbits and a trigger other than Path intersections.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
+  Sides:['Path','Choose Polygon, Star or Petals.'],'Laps apart':['Copies part','Choose how the copies part.'],'Laps to reunion':['Copies part','Choose how the copies part.'],Weave:['View','Choose Orrery.'],'Great table':['View','Choose Billiards.'],Grating:['View','Choose Moiré.'],'Line density':['View','Choose Moiré.'],'Weave fade':['View','Choose Orrery.'],'Line-up marks':['View','Choose Orrery.'],'Orbit path':['View','Choose Orbits and a trigger other than Path intersections.'],'Orbit flattening':['View','Choose Orbits and a trigger other than Path intersections.'],
   Mute:['Unmute','This part is already muted.'],
   // With one shape layer its row has no solo and no order.
   'Solo layer':['Layers panel','Add another layer first.'],'Layer order':['Layers panel','Add another layer first.'],

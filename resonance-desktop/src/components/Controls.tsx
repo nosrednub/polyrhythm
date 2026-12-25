@@ -1,7 +1,7 @@
 import {withoutChord} from '../engine/chords.ts'
 import {Progression,RunOptions,chordClock,spanChoice} from './Progression.tsx'
 // Loaded on first use (parts.tsx).
-import {Builder,HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,MotionOptions,UnfoldOptions,Markers,GeometryTargets,GroupLayers,ViewFigure,PointPresets,LapPoints,TriggerText,Voicings,SoundsOverview,Pattern,RhythmEditor} from '../parts.tsx'
+import {Builder,HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,BilliardsOptions,PartSlowly,MotionOptions,UnfoldOptions,Markers,GeometryTargets,GroupLayers,ViewFigure,PointPresets,LapPoints,TriggerText,Voicings,SoundsOverview,Pattern,RhythmEditor} from '../parts.tsx'
 import {homeCamera,straightPaths} from '../engine/ensemble.ts'
 import {Hint,ShapesPlace} from './Hint.tsx'
 import {customSeconds} from '../engine/library.ts'
@@ -237,6 +237,7 @@ export function Controls({score:s,scene=s,change,timing,jump,tab,setTab,stacked,
       </select></label>
       <p>{startText}</p>
       {plan&&jump&&<div className="row">{startChoices.map(to=><button key={to} onClick={()=>jump(to)}>{'Jump to '+to.toLowerCase()}</button>)}</div>}
+      <PartSlowly score={s} change={change} together={stacked?undefined:()=>jump?.('Together')}/>
       {s.layers.slice(0,s.count).some(v=>freeRunning(v)||v.phase!==0)&&<>
         <p>Restart the cycle with drift removed. Freeze keeps the current offsets. Glide returns to alignment over one cycle.</p>
         <div className="row">
@@ -534,6 +535,7 @@ export function Controls({score:s,scene=s,change,timing,jump,tab,setTab,stacked,
       </select></label><p>The shape every voice travels. Only the drawing changes.</p></>}
       {s.view==='Orrery'&&<OrreryOptions score={s} change={change}/>}
       {s.view==='Moiré'&&<MoireOptions score={s} change={change}/>}
+      {s.view==='Billiards'&&<BilliardsOptions score={s} change={change}/>}
       {view==='Epicycles'&&<>
         <label>Arm spin<Hint name="Arm spin"/><select value={s.armSpin??'Forward'} onChange={e=>change({armSpin:e.target.value==='Alternate'?'Alternate':undefined})}>
           <option value="Forward">Forward · every arm one way</option><option value="Alternate">Alternate · every other arm back</option>

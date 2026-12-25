@@ -841,3 +841,27 @@ Asked for by the user.
 
 - **Asked for by the user:** a binaural option for headphones. It is a device setting like Sound delay, so scenes, links and backups do not carry it, and Off (the default) builds no audio nodes and sounds as before.
 - **Limits.** This places notes in space; it is not binaural beats, and nothing claims a benefit. Web pages get no head tracking. In the four scenes measured at the final settings, loudness is within about 1 dB of stereo. Not yet heard on real earbuds or tried on an iPhone.
+
+## Slow Parting, chords that wait for a run, the Great table and backdrops (2026-12-24)
+
+Asked for by the user: pendulums that part slowly, chord changes brought by something other than time, views that come nearer, lines that unravel, a use for Corner to Corner's empty space, and backgrounds with a purpose. A saved copy of any of these scenes keeps the sound and look it was saved with.
+
+- **New scene, after Low Tide:** Slow Parting. Low Tide is unchanged. New optional field `greatTable`; absent, Billiards draws as before. Shuffle, Randomize and New scene never set it, and Pendulum Garden's Moon does not reach New scene's Harmonographs.
+- **Part slowly** changes only the open scene, in one step of Undo.
+
+| Scene | Before | Now | Why | To get the old one back |
+| --- | --- | --- | --- | --- |
+| Tidal Loom | Chord every quarter cycle (75 s); Tide | When a run comes home, every third run (still 75 s, first change on the slowest low string's strike); Moon | The run brings the chord, and the Moon shows it coming | Change chord: Every 1/4 cycle; Backdrop: Tide |
+| Cloister | Chord every lap by the clock; Chord light | When a run comes home (still 48 s, on the climb's top note); Moon | One climb, one moon, one chord | Change chord: Every lap; Backdrop: Chord light |
+| Fountain | Advance by Timer | Advance by Cycle, every second run (60 s) | The chord changes as the fall reaches the edge | Advance by: Timer, 60 s |
+| Rosette | Bass on 5 turns, chord every 48 s, I vi ii IV V | Bass on 3 turns, every third run (80 s), I vi IV I ii V | The swirls clear at thirds of the cycle, and the chord now changes there | Bass voice 1: Changes chord on and 5 turns; the old progression in Write progression |
+| Corner to Corner | Conductor Warm Bass, volume 60, on the innermost table | Felt Piano, volume 74, on the Great table | Most of the stage was empty, and the deep note at each chord was hard to hear on small speakers | Great table off; Voice 1: Warm Bass, volume 60 |
+| Venus Rose | Weave fade Whole cycle; Turn 60, Echo | Unravel; Closer look 40 at speed 80; Moon | Lines stay clear, and the view is fully back as each chord changes | Weave fade, Motion and Backdrop |
+| Resonant Chain | Whole cycle; Turn 60 | Unravel; Closer look 40 | The same; Tide stays | Weave fade and Motion |
+| Silk | Sway | Closer look 40 | To see between its fine rings | Motion: Sway |
+| Japanese Garden | No backdrop | Moon | A quiet garden by moonlight; the scene had nothing behind it | Backdrop: Currents |
+| Pendulum Garden | No backdrop | Moon | The ring fills as the pens lift and a new drawing begins | Backdrop: Currents |
+| Prism | No backdrop | Chord light | One beam split into the notes of its chord | Backdrop: Currents |
+
+- **Left plain on purpose:** Rosette and Silk (their patterns live on the contrast of fine lines, which light behind them hides), Ember Dance (its sparks need the dark, and Echo's copies confuse the liveliest scene) and Three against Two (for teaching).
+- **Tried and not kept:** First Rain with chords that wait for its runs. Notes rubbed against the pad a little past the calm bar, so it keeps its clock.

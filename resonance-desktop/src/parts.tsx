@@ -58,6 +58,10 @@ export const PieceRhythm=part(pieces,m=>m.PieceRhythm),PieceMusic=part(pieces,m=
 export const OrreryOptions=part(once(()=>import('./components/Orrery.tsx')),m=>m.OrreryOptions)
 // Moiré's Grating and Density, shown on the Moiré view only.
 export const MoireOptions=part(once(()=>import('./components/Moire.tsx')),m=>m.MoireOptions)
+// Billiards' Great table, shown on the Billiards view only.
+export const BilliardsOptions=part(once(()=>import('./components/Billiards.tsx')),m=>m.BilliardsOptions)
+// Part slowly, beside Start (Rhythm).
+export const PartSlowly=part(once(()=>import('./components/PartSlowly.tsx')),m=>m.PartSlowly)
 // Richer and Simpler, at the top of Feel.
 export const Richer=part(once(()=>import('./components/Richer.tsx')),m=>m.Richer,()=><Loading label="Richer"/>)
 // Every sound in this scene, in Sound.

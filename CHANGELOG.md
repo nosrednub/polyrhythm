@@ -4,6 +4,12 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- **Slow Parting**, a [new scene](docs/FEATURES.md#preset-menu--composition-menu-and-built-in-scenes): thirteen pendulums leave as one line and part so slowly that you can follow the wave for minutes. They pass through four lines, three and two, and are one line again after twelve minutes.
+- **[Part slowly](docs/FEATURES.md#part-slowly--part-slowly)**, in Rhythm beside Start, does the same for any scene of individual voices in one press, and says when the voices meet again.
+- **Corner to Corner fills the stage.** Its deep bass is now a ball that rolls round one [Great table](docs/FEATURES.md#great-table--great-table) as large as the stage and lands as the chord changes. It is a switch for any Billiards scene.
+- **Chords that wait for the music.** In Tidal Loom, Cloister, Fountain and Rosette the chord changes as a run of notes comes home, not on a clock.
+- **Backgrounds with a purpose.** The Moon brings each chord in Tidal Loom, Cloister, Japanese Garden, Pendulum Garden and Venus Rose, and Prism has a curtain of light for each note of its chord.
+- **Venus Rose and Resonant Chain** unravel each figure from its first line, and with Silk the view comes slowly nearer and draws back.
 - **[Headphones](docs/FEATURES.md#headphones--headphones)**, in Mix: binaural sound, with each note coming from its own place around your head. This device remembers it; turn it off for speakers and the car.
 - **Key works in every scene.** Changing the [key](docs/FEATURES.md#key-panel--key-and-pitch-under-the-stage) did nothing in scenes with written notes or chords, such as Silent Night. Now the tune, chords and bass all move, and the key you see is the key you hear.
 - **Silent Night** begins with the tune alone, gathers every part, and returns to the tune, over five rounds. Its new view, [Snowfall](docs/FEATURES.md#pieces-view--lake-snowfall-score-wheel-ground-clock-timeline-plate-and-seeds), draws notes as snowflakes in quiet colours under a star that grows with the music, and lays the rounds one under another so you can see what changes. [Rounds](docs/FEATURES.md#pieces-rhythm--piece-piece-path-open-midi-file-piece-tempo-and-the-variations) gives any piece the same arc.
