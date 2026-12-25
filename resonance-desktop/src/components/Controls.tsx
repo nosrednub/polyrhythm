@@ -422,7 +422,7 @@ export function Controls({score:s,scene=s,change,timing,jump,tab,setTab,stacked,
             {swellFades.map((n,j)=><option key={n} value={n}>{['Short','Medium','Long'][j]+' · '+n+' s'}</option>)}</select></label>}
         </div></>}
       </Fold>}
-      <Fold main name="Melody" holds={'Motion, shape, Attack, Release'+(sh?' · '+sh.title:'')}>
+      <Fold main name="Melody" of={sh?.title} holds="Motion, shape, Attack, Release">
       {(sh?!sh.content.ensemble:!s.ensemble&&!special||s.stack?.some(v=>v.content&&!v.content.ensemble))&&<label>Melodic motion<OwnMark state={sh?.state('mode')}/><Hint name="Melodic motion"/>
         <select value={own('mode')} onChange={e=>setOwn({mode:e.target.value as Score['mode']})}>
           {['Fixed','Rise','Fall','Bounce','Wander'].map(v=><option key={v}>{v}</option>)}</select></label>}
@@ -581,8 +581,8 @@ export function Controls({score:s,scene=s,change,timing,jump,tab,setTab,stacked,
         <p>A full 3D camera with tilt, turn and zoom is in Repeating groups (<ShapesPlace/>).</p>
       </>}
       </Fold>}
-      <Fold main name="Movement" holds={'Motion, Backdrop'+(sh?' · whole scene':'')}><MotionOptions score={s} change={change}/></Fold>
-      <Fold main name="Color & light" holds={'Palette, Trail, Bloom, Links'+(sh?' · '+sh.title:'')}>
+      <Fold main name="Movement" of={sh&&'whole scene'} holds="Motion, Backdrop"><MotionOptions score={s} change={change}/></Fold>
+      <Fold main name="Color & light" of={sh?.title} holds="Palette, Trail, Bloom, Links">
       {sh?<p className="shapeOwn">{sh.title} looks like the scene unless it keeps its own: a gold dot <OwnMark state="own"/> marks an own setting, and Reset look to scene gives back all of them, with Pitch layout, Copies share rings and Cue lead further down. Its view, path, camera and strike points are always its own.</p>:followed}
       {field('palette','Palette',Object.keys(palettes))}
       <div className="dials">{ownDial('trail','Trail',65)}{ownDial('glow','Bloom',72)}{ownDial('links','Links',20)}</div>
