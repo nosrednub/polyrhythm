@@ -25,6 +25,8 @@ export const entries=[
   ...tools('Music','Advance by|Chord sound|Strike pitch|Timer seconds','Repeating groups'),
   ...tools('Mix','Clear notes|Dry notes|Original|Deep resonance|Resonance|Struck notes|Ambience|Effects|Ducking|Recovery|Air|Bass root|Chord pad|Reverb|Delay|Feedback|Echo time|Wet filter|Chorus|Chorus rate|Reflections|Room size|Shimmer|Master volume|Headphones|Softer high notes|Sound delay'),
   // MIDI (Mix → MIDI): a keyboard or controller in, notes out to a DAW. All but Connect MIDI and DAW setup show once connected.
+  // Before MIDI output, so a piece finds Your playing first for Pianoteq.
+  ...tools('Music','Variation register|Pedal|Phrasing|Accompaniment|Your playing','Pieces'),
   ...tools('Mix','Connect MIDI|MIDI input|Keyboard sound|Record chords|Play chords into scene|Add to progression|Replace progression|Undo chord|Knobs and faders|MIDI output|Note routing|Keep chord bed|MIDI clock|MIDI channels|First channel|Chord bed channel|Panic|DAW setup'),
   ...tools('Visuals','Cue lead|Pitch layout|Palette|Bass currents|Pass time|Star field|Trail|Bloom|Links|Chains|Detail'),
   ...tools('Visuals','View|Play this view\'s rhythm|Orbit path|Orbit flattening|Copies share rings|Arm spin|Arm lengths|Whole figure|Seed spirals|Great table','Individual voices'),
@@ -44,7 +46,6 @@ export const entries=[
   ...tools('Visuals','Show rig|Line fade|Line width|Symmetry','Harmonograph'),
   // Pieces (Pieces.tsx): the piece, its path and variations, its sound, its parts and its drawing.
   ...tools('Rhythm','Piece|Piece path|Open MIDI file|Record what I play|Take|Keep as piece|Export MIDI file|Piece tempo|Variation voices|Variation rhythm|Rounds|New variations','Pieces'),
-  ...tools('Music','Variation register|Pedal|Phrasing|Accompaniment|Your playing','Pieces'),
   ...tools('Parts','Piece part|Reset piece part','Pieces'),
   ...tools('Visuals','Piece view|Name held chords|Rings shown','Pieces'),
   ...tools('Library','Open discovery|Discovery version|Recall options'),

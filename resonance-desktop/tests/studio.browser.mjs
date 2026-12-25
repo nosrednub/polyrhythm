@@ -2001,7 +2001,7 @@ test('Harmony walk timing: hidden in a Conversation and a Harmonograph, whose li
     ['Pendulum Garden',/One chord a drawing: each lasts 01:36, the whole walk 09:36\./]]){
     await preset(scene)
     await click('Music')
-    const walkBox=page.locator('details').filter({has:page.locator('summary',{hasText:'Harmony walk'})})
+    const walkBox=page.locator('details:not(.fold)').filter({has:page.locator('summary',{hasText:'Harmony walk'})})
     if(!await walkBox.evaluate(d=>d.open))await walkBox.locator('summary').click()
     assert.equal(await page.getByLabel('Walk timing',{exact:true}).count(),0,scene)
     assert.match(await walkBox.innerText(),line,scene)
@@ -5723,7 +5723,7 @@ test('panels that load on first use open and render: Sound designer, Harmony wal
   await page.locator('summary').filter({hasText:'Sound designer'}).click()
   await page.locator('.soundDesigner [data-help="Your sounds"]').waitFor()
   await page.locator('summary').filter({hasText:'Harmony walk'}).click()
-  await page.locator('details[open]').filter({has:page.locator('summary',{hasText:'Harmony walk'})}).locator('button').first().waitFor()
+  await page.locator('details[open]:not(.fold)').filter({has:page.locator('summary',{hasText:'Harmony walk'})}).locator('button').first().waitFor()
   await click('Mix')
   await button('Connect MIDI').waitFor()
   await settled()
