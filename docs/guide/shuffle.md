@@ -79,14 +79,14 @@ Press **Randomize**, or Shift+D. The Keep buttons in Shuffle options apply here 
 
 Press **New scene**. The scene plays while you choose, and each choice is heard at once.
 
-1. **How it moves:** the view or path.
+1. **How it moves:** any of the fifteen views, a path, a Conversation (**Iris**), a Harmonograph (**Rosette**) or a piano piece (**Wheel**).
 2. **Voices and symmetry:** how many, and how they are set out.
 3. **How they meet:** how often they come together. **Calm**, **Lively** or **Long journey**.
 4. **Harmony:** the key, a mood, the chords, and whether a bass changes them.
-5. **Sounds:** press **▶** to hear each family.
-6. **Colour and light.**
+5. **Sounds:** press **▶** to hear each family. **Chord swell** swells each new chord up from a deep bass note, then lets it fade.
+6. **Colour and light:** the palette, **Movement** (how the figure turns in space), **Backdrop** (what is behind it) and a name.
 
-**Skip** leaves a step to chance, **Back** and **Next** move between steps, and Undo works as usual. The badge says whether the scene is Calm or Lively. **Finish** keeps it as an ordinary scene; press [Save this scene](scenes.md#save-a-scene) if you want it in your list. **Cancel** returns to the scene you had.
+Anything you leave open is drawn for you. That includes movement, backdrop and swell for a view or path; Wheel, Iris and Rosette keep their own. **Skip** leaves a step to chance, **Back** and **Next** move between steps, and Undo works as usual. The badge says whether the scene is Calm or Lively. **Finish** keeps it as an ordinary scene; press [Save this scene](scenes.md#save-a-scene) if you want it in your list. **Cancel** returns to the scene you had.
 
 *To find any control named here, press `/` or use **Find a tool**, and type its name.*
 

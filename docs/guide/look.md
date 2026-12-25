@@ -8,7 +8,7 @@ Colour, light, movement, backgrounds and the camera. None of these change the mu
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="../screenshots/motion.jpg"><img src="../screenshots/motion.jpg" width="420" alt="Venus Rose turned in space, with curtains of light behind"></a><br><sub>Motion on Turn, with the Chord light backdrop.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/motion.jpg"><img src="../screenshots/motion.jpg" width="380" alt="Venus Rose turned in space, with curtains of light behind"></a><br><sub>Motion on Turn, with the Chord light backdrop.</sub></td>
 <td valign="top" width="50%"><a href="../screenshots/look.jpg"><img src="../screenshots/look.jpg" width="300" alt="Movement and background in the Visuals tab"></a><br><sub>Movement & background, in Visuals.</sub></td>
 </tr>
 </table>

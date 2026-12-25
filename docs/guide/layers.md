@@ -9,7 +9,7 @@ A scene can hold up to twelve shapes, one on top of another, each with its own r
 <table>
 <tr>
 <td valign="top" width="50%"><a href="../screenshots/layers.jpg"><img src="../screenshots/layers.jpg" width="220" alt="The Layers list with two shapes, the front one open to show its groups"></a><br><sub>Layers, with two shapes.</sub></td>
-<td valign="top" width="50%"><a href="../screenshots/edit-shapes.jpg"><img src="../screenshots/edit-shapes.jpg" width="480" alt="A shape being moved on the stage, with its frame and its settings on the right"></a><br><sub>Edit, with a frame round the shape.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/edit-shapes.jpg"><img src="../screenshots/edit-shapes.jpg" width="380" alt="A shape being moved on the stage, with its frame and its settings on the right"></a><br><sub>Edit, with a frame round the shape.</sub></td>
 </tr>
 </table>
 

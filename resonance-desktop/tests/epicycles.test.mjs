@@ -222,7 +222,7 @@ test('Whole figure shows all of the coming figure faintly, only when it closes, 
 })
 
 test('Epicycles is saved and validated, never drawn by Randomize, Discovery or New scene, and Keep look and Keep rhythm from it recall exactly',()=>{
-  assert.ok(!geometries.includes('Epicycles')&&everyView.includes('Epicycles')&&!makeViews.includes('Epicycles'))
+  assert.ok(!geometries.includes('Epicycles')&&everyView.includes('Epicycles')&&makeViews.includes('Epicycles'))
   const s=arms(recallDiscovery(76,55,5),{armSpin:'Alternate',armLengths:'Golden'})
   s.figureAhead=true
   assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(s)))),JSON.stringify(s))
@@ -255,4 +255,14 @@ test('Epicycles is saved and validated, never drawn by Randomize, Discovery or N
   // Pitch layout still decides the chain: High inside puts the high notes on the long arms.
   const high=arms({...roseWindow,pitchLayout:'High inside'}),chain=laneChain(high).filter(i=>high.layers[i].role!=='Bass')
   chain.forEach((i,k)=>assert.ok(!k||basePitch(high,i)<basePitch(high,chain[k-1])))
+})
+
+test('Epicycles: fast arms take more steps, so the pen draws curves and not corners, and the built-in scenes keep theirs',()=>{
+  const c=new Proxy({},{get:(_,k)=>k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{},set:()=>true})
+  const steps=turns=>{
+    const p=presets.find(p=>p.name==='Rose Window'),s={...p,layers:p.layers.map((l,i)=>i?{...l,turns:turns+i}:l)}
+    drawEpicycles(c,s,cycleBeats(s)*.9999,300,[],['#fff'],1);return epicyclesDrawn.points/.9999
+  }
+  const n=detailCaps.armPoints[0]
+  assert.ok(steps(20)<n+20);assert.ok(steps(100)/108>=40);assert.ok(steps(900)<3*n+20)
 })

@@ -60,6 +60,12 @@ test('manual: every picture is used, small, sized on the page and described',()=
     assert.ok((/alt="([^"]*)"/.exec(tag)?.[1]??'').length>10,name(file)+': alt text on '+tag)
     used.add(basename(src))
   }
+  // GitHub's text column is about 830 px wide, and each cell of a table adds 27 to its picture.
+  for(const file of pages)for(const [row] of read(file).matchAll(/<tr>.*?<\/tr>/gs)){
+    const widths=[...row.matchAll(/<img [^>]*width="(\d+)"/g)].map(m=>+m[1]+27),wide=widths.reduce((a,b)=>a+b,1)
+    assert.ok(wide<=830,name(file)+': a row of pictures is '+wide+' px wide, over 830: '+row.slice(0,120))
+    if(row.includes('width="50%"'))assert.ok(Math.max(...widths)<=415,name(file)+': a picture is wider than its half of the row: '+row.slice(0,120))
+  }
   const files=readdirSync(shots).filter(f=>!f.startsWith('.'))
   assert.deepEqual(files.filter(f=>!used.has(f)),[],'no page uses these: remove them, or their shot in scripts/screenshots.mjs')
   for(const f of files)assert.ok(statSync(join(shots,f)).size<=200*1024,f+' is over 200 KB')

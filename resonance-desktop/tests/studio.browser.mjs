@@ -3945,6 +3945,28 @@ test('New scene: Plate builds a Plate scene, and New scene from a Plate scene st
   assert.equal(await plate.getAttribute('aria-pressed'),'true')
   assert.equal(await maker.getByRole('button',{name:'Any motion',exact:true}).getAttribute('aria-pressed'),'false')
 })
+test('New scene: Ringing plays its own rhythm, and movement, background and chord swell are chosen there',async t=>{
+  const {page,button,score}=await studio(t,'Evensong',()=>{Math.random=()=>.4242})
+  const key='resonance.library.v1.last',raw=()=>page.evaluate(k=>localStorage.getItem(k),key)
+  const maker=page.locator('aside .maker'),own=name=>maker.getByRole('button',{name,exact:true})
+  async function choose(act){const before=await raw();await act();await page.waitForFunction(([k,b])=>localStorage.getItem(k)!==b,[key,before]);return score()}
+  // From a Ringing scene it starts on Ringing.
+  let s=await choose(()=>button('New scene').click())
+  await maker.first().waitFor()
+  assert.deepEqual([s.view,s.trigger,s.figure,await own('Motion Ringing').getAttribute('aria-pressed')],['Ringing','View',{method:1},'true'])
+  s=await choose(()=>own('Motion Orrery').click())
+  assert.deepEqual([s.view,s.orrery.fade],['Orrery','Rays only'])
+  await own('Step 5 · Sounds').click()
+  s=await choose(()=>own('Deep').click())
+  assert.equal(s.chordSwell,'Deep')
+  await own('Step 6 · Colour and light').click()
+  s=await choose(()=>own('Closer look').click())
+  assert.equal(s.motion.kind,'Closer look')
+  s=await choose(()=>own('Moon').click())
+  assert.deepEqual([s.view,s.motion.kind,s.backdrop,s.chordSwell],['Orrery','Closer look','Moon','Deep'])
+  await own('Finish').click()
+  await maker.first().waitFor({state:'detached'})
+})
 test('New scene: six steps change the stage, Finish keeps the scene through reload, Undo steps back a choice and Cancel restores the scene before',async t=>{
   // One seed for New scene every run (it draws its seed from Math.random), so each choice differs from what was drawn.
   const {page,button,score}=await studio(t,'Sixfold',()=>{Math.random=()=>.4242})
