@@ -965,18 +965,21 @@ function startProblem(reason:string){
 }
 // A finger on the bar moves the sheet with it: down a step (closed, or back to its usual height), up to enlarge.
 function SheetBar({title,tall,expand,close,children}:{title:string;tall:boolean;expand:(v:boolean)=>void;close:()=>void;children?:ReactNode}){
+  // The panel's height under the finger: --pull asks for it, and mobile.css keeps it in its limits.
   const from=useRef(NaN)
   const slide=(e:Press,done?:boolean)=>{
-    const by=e.clientY-from.current
-    if(isNaN(by))return
-    e.currentTarget.parentElement!.style.translate=done?'':'0 '+Math.max(0,by)+'px'
+    const want=from.current-e.clientY,panel=e.currentTarget.parentElement!
+    if(isNaN(want))return
+    if(!tall)panel.parentElement!.style.setProperty('--pull',want+'px')
+    const over=want-panel.offsetHeight
+    panel.style.translate=done?'':'0 '+Math.max(0,-over)+'px'
     if(!done)return
     from.current=NaN
     if(e.type!=='pointerup')return
-    if(by>40)tall?expand(false):close()
-    else if(by<-40)expand(true)
+    if(over<-40)tall?expand(false):close()
+    else if(over>40)expand(true)
   }
-  return <div className="sheetBar" onPointerDown={e=>{if(e.pointerType!=='mouse'&&e.isPrimary)from.current=e.clientY}}
+  return <div className="sheetBar" onPointerDown={e=>{if(e.pointerType!=='mouse'&&e.isPrimary)from.current=e.clientY+e.currentTarget.parentElement!.offsetHeight}}
     onPointerMove={e=>slide(e)} onPointerUp={e=>slide(e,true)} onPointerCancel={e=>slide(e,true)}>
     <button className="grip" aria-label={tall?'Shrink panel':'Enlarge panel'} aria-expanded={tall} onClick={()=>expand(!tall)}><i/></button>
     <strong>{title}</strong>

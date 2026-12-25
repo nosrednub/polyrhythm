@@ -2660,6 +2660,23 @@ test('Parts shows what a voice plays, changes it to a chosen note, and adds a gr
   await click('Notes in the phrase ›')
   assert.equal(await button('Rhythm').getAttribute('aria-pressed'),'true')
 })
+test('On desktop a section is open until you fold it, and stays as you leave it',async t=>{
+  const {page,click}=await studio(t,'Still Water',folded)
+  const kept=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.folds.v1')))
+  const heading=page.locator('.fold.main>summary').filter({hasText:'Strike points'})
+  await click('Rhythm')
+  assert.equal(await page.locator('.fold.main:not([open])').count(),0)
+  await heading.click()
+  assert.deepEqual(await kept(),['-Strike points'])
+  await click('Music');await click('Rhythm')
+  assert.equal(await page.locator('.fold.main:not([open])').count(),1)
+  // Jump to opens it without folding the others, and without remembering.
+  await click('Jump to Strike points')
+  assert.equal(await page.locator('.fold.main:not([open])').count(),0)
+  assert.deepEqual(await kept(),['-Strike points'])
+  await heading.click();await heading.click()
+  assert.deepEqual(await kept(),['Strike points'])
+})
 test('A fold stays as you leave it, also after a reload; one that Find a tool or Jump to opens is not remembered',async t=>{
   const {page,click}=await studio(t,'Still Water',folded)
   await click('Mix')

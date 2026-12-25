@@ -109,6 +109,12 @@ summary{color:var(--mint);cursor:pointer;font-size:13px}
 .fold>summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fold>summary small{display:inline;margin-left:8px;color:var(--dim);font-size:12px;letter-spacing:0;text-transform:none;font-weight:400}
 .fold>:nth-child(2){margin-top:14px}
+/* A whole section: on desktop a heading that folds, under a line. */
+@media(min-width:981px){
+  .fold.main{border-width:1px 0 0;border-radius:0;padding:18px 0 0;margin:18px 0;background:none}
+  .fold.main>summary{color:inherit;font-size:16px;font-weight:600}
+  .fold.main[open]>summary small{display:none}
+}
 .zen{background:#070d18}
 /* Zen's way back (ZenBar.tsx). Only its buttons take a press, and the pill's only while it shows. */
 .zenBar{position:fixed;inset:0;z-index:3;pointer-events:none;touch-action:none}

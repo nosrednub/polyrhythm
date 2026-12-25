@@ -112,12 +112,14 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### FOLDS · Less used settings, folded
 - where: desktop and phone: Rhythm, Parts, Music, Mix and Visuals
-- does: The settings used most stand first in each tab; the rest are under lines named for them, with what is inside beside the name: More rhythm (Quantize, Swing, Chaos; in Repeating groups Copies part, Restore drift, Lock speeds), More voice (name, role, scale degree, turns), More pitch, Bass & pad and All sounds (Music), More levels and Echo & space (Mix), More view, More light and Pitch & cues (Visuals). Closed at first, then as you leave them, in this browser (`resonance.folds.v1`, never in the scene). Find a tool and Jump to open the fold a control is in, and that is not remembered.
+- does: The settings used most stand first in each tab; the rest are under lines named for them. On a phone whole sections are one line too: Strike points, Cycle & tempo and Over time (Rhythm), Chords, Melody and Piece sound (Music), Your recording and Variations (a piece's Rhythm), MIDI (Mix), Movement and Color & light (Visuals). On desktop these are open, and their headings fold them. The other lines, each naming what is inside, are More rhythm (Quantize, Swing, Chaos; in Repeating groups Copies part, Restore drift, Lock speeds), More voice (name, role, scale degree, turns), More pitch, Bass & pad and All sounds (Music), More levels and Echo & space (Mix), More view, More light and Pitch & cues (Visuals). They start closed and stay as you leave them, in this browser (`resonance.folds.v1`, never in the scene). Find a tool and Jump to open the fold a control is in, and that is not remembered.
+- test: studio.browser.mjs :: On desktop a section is open until you fold it, and stays as you leave it
+- test: mobile.browser.mjs :: phone: a tab's sections are one line each, and Jump to opens one and folds the others
 - test: studio.browser.mjs :: A fold stays as you leave it, also after a reload; one that Find a tool or Jump to opens is not remembered
 
 ### TAB-MAP · Jump to row and tab scope
 - where: desktop: top of Rhythm, Parts, Music, Mix and Visuals · phone: the same, one line that scrolls sideways
-- does: Scrolls the tab to each of its sections (the Editing line says what the tab edits); the Bass & pad link shows only while that section does (chords on, not Notes only).
+- does: Scrolls the tab to each of its sections. On a phone it opens that section and folds the others, until the tab is opened again (the Editing line says what the tab edits); the Bass & pad link shows only while that section does (chords on, not Notes only).
 - find: Jump to
 - test: studio.browser.mjs :: Jump to scrolls each section of the long tabs into view and says what each tab edits
 - test: studio.browser.mjs :: Jump to a section still loading scrolls to it once it has drawn
@@ -1810,9 +1812,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PHONE-DOCK · Phone dock and panels
 - where: phone and narrow tablet
-- does: The stage on top, one panel at a time above a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals) with Enlarge, Shrink and Close; 44 px targets. The panel's top bar moves under a finger: swipe up to enlarge, down to go back to its usual height, down again to close. The dock, the small handle and × do the same by tap.
+- does: The stage on top, one panel at a time above a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals) with Enlarge, Shrink and Close; 44 px targets. The panel's top bar moves under a finger, and the panel stays at the height you leave it, up to where a strip of the stage still shows; pull past that and it takes the whole screen. Swipe down to go back, down again to close. The dock, the small handle and × do the same by tap.
 - controls: Scene | Enlarge panel | Shrink panel | Close panel
-- test: mobile.browser.mjs :: phone: a swipe on a panel's top bar enlarges it, brings it back and closes it, and the Editing line sits in the bar
+- test: mobile.browser.mjs :: phone: a panel's top bar pulls it taller, to the whole screen, back and closed, and the Editing line sits in the bar
 - test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
 - test: mobile.browser.mjs :: a touch tablet in landscape keeps the desktop layout with touch-sized controls
 
