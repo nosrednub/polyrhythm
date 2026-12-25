@@ -128,6 +128,13 @@
 .editorBody{min-width:0}
 .editScope button.crumb{border:0;background:none;padding:0;min-height:0;font:inherit;color:inherit;text-decoration:underline dotted #f2d6ac66;text-underline-offset:3px}
 .editScope button.crumb:hover{color:var(--mint)}
+/* In a scene of several shapes, the one the tab edits stands out. */
+.editScope button.shapeCrumb{padding:3px 10px;border:1px solid #d9c09a88;border-radius:999px;background:#d9c09a1f;color:#ffe9c4;font-weight:600;text-decoration:none}
+.editScope .crumb+button.shapeCrumb::before{content:none}
+.editScope .crumb:has(+.shapeCrumb){margin-right:7px}
+.editScope .shapeCrumb+.crumb{flex:0 1 auto;margin-left:3px}
+/* With Whole scene beside it, the scene's own name gives up its room. */
+.editScope:has(.wholeScene) .crumb:has(+.shapeCrumb){display:none}
 .editScope .wholeScene{flex:none;min-height:26px;padding:3px 10px;border-radius:999px;font-size:12px}
 /* Own settings of a shape (Music, Mix): a gold dot; hollow where an older scene still differs. */
 .ownMark{display:inline-block;width:7px;height:7px;margin:0 2px 1px 6px;border-radius:50%;background:#ffd08c;box-shadow:0 0 6px #ffd08c88;vertical-align:middle}

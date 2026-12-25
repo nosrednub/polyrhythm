@@ -25,7 +25,7 @@ const tips:Record<string,string>={
   'Step X %':'Horizontal distance per repeat as a percentage of the base radius.',
   'Step Y %':'Vertical distance per repeat as a percentage of the base radius.',
   // A shape picked in Layers: its own sound and mix (Music, Mix) and what the editor edits.
-  Editing:'What this tab edits: the scene, the shape picked in Layers, whether it holds voices or groups, and the voice, group or part open in Parts. Click the shape’s name for its properties; Whole scene goes back to the scene. With a shape picked, Music, Mix and Visuals show its own settings: a gold dot marks one it keeps, the rest follow the scene.',
+  Editing:'What this tab edits: the scene, the shape picked in Layers or by clicking it on the stage, whether it holds voices or groups, and the voice, group or part open in Parts. Click the shape’s name for its properties; Whole scene goes back to the scene. With a shape picked, Music, Mix and Visuals show its own settings: a gold dot marks one it keeps, the rest follow the scene.',
   'Whole scene':'Stop editing the shape picked in Layers and edit the scene again. Music, Mix and the look in Visuals then set what every shape follows, unless it keeps its own.',
   'Shape octave':'Move this shape up or down by octaves against the scene. Key, scale and chords stay the scene’s, so it stays in tune. Semitones in its properties sets other steps.',
   'Reset sound to scene':'Give this shape the scene’s Instrument and Second voice again, at the scene’s octave. It then follows them when they change.',
@@ -198,7 +198,7 @@ const tips:Record<string,string>={
   'Points per turn':'Strike every voice at one to four evenly spaced points a turn. Two points · both sides adds the opposite side, so slow voices play twice as often. Bass voices follow the points too. One point at 0° is Play point.',
   'Points per lap':'Repeating groups: every note strikes at one to four evenly spaced points a lap. On the Pendulum path Two points · both sides strikes at both ends of the swing. Every corner strikes at each corner of a polygon, star or drawn path of up to 24 points. One point is the single strike point as before.',
   'Rotate lap points':'Move the strike points along the path, in degrees of a lap. The points stay evenly spaced, and every note still returns once a lap.',
-  'Layers panel':'The shape layers of this scene, front first, like layers in an image editor. Select a row and Rhythm, Parts and Visuals edit that layer. Each row has an eye (shown or hidden), a speaker (heard or muted), Solo and a lock; the arrow opens its voice or pattern groups.',
+  'Layers panel':'The shape layers of this scene, front first, like layers in an image editor. Select a row, or click the shape on the stage, and Rhythm, Parts and Visuals edit that layer. Each row has an eye (shown or hidden), a speaker (heard or muted), Solo and a lock; the arrow opens its voice or pattern groups.',
   'Layer visibility':'The eye shows or hides a layer’s drawing. A hidden layer still plays; its motion keeps time, so it comes back in step. The speaker beside it mutes the sound.',
   'Mute layer':'The speaker mutes or unmutes a layer’s strikes. It stays drawn and keeps time. The chords, bass and pad carry on. Solo on a muted layer unmutes it.',
   'Solo layer':'Hear only the layers with a solo. Solos of voices or groups inside a layer count too. The chords, bass and pad carry on.',

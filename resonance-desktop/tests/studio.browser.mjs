@@ -4159,6 +4159,62 @@ function layerStrikes(scene,seconds=240){
   for(let n=0;n<seconds*10;n++){ctx.currentTime=n/10;player.tick()}
   return out
 }
+// STAGE-PICK. Places are in stage radii from the middle, at the scene's start.
+test('a click on the stage picks the shape it touches; voices, drags, locked and hidden shapes keep their ways',async t=>{
+  const {page,click,score}=await studio(t)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await page.waitForFunction(`${read}.name.startsWith('Discovery 14184')`)
+  await click('Rhythm')
+  const stage=page.locator('.artboard canvas'),picked=page.locator('.editScope .shapeCrumb'),status=page.locator('section>[role=status]')
+  const at=async([x,y])=>{const b=await stage.boundingBox(),R=Math.min(b.width,b.height)*.436;return [b.x+b.width/2+x*R,b.y+b.height/2+y*R]}
+  const hit=async p=>page.mouse.click(...await at(p))
+  // Past the wait for a second click, in the page's own time.
+  const settle=()=>page.evaluate(()=>new Promise(r=>setTimeout(r,450)))
+  const halo=[.5,.2],main=[-.3,-.35],voice=[0,-.24],empty=[-.9,-.9]
+  assert.equal(await picked.innerText(),'Main')
+  await hit(halo)
+  await picked.filter({hasText:'Halo'}).waitFor()
+  await status.filter({hasText:'Editing Halo'}).waitFor()
+  assert.equal(await page.locator('[data-layer="1"] .layerName').getAttribute('aria-pressed'),'true')
+  await page.locator('.inspector').getByText('Lap seconds').waitFor()
+  await hit(empty);await settle()
+  assert.equal(await picked.innerText(),'Halo')
+  // A voice of Main plays its note and leaves the pick alone.
+  await hit(voice);await settle()
+  assert.equal(await picked.innerText(),'Halo')
+  await hit(main)
+  await picked.filter({hasText:'Main'}).waitFor()
+  // A drag that starts on Main turns Halo's camera and picks nothing.
+  await hit(halo)
+  await picked.filter({hasText:'Halo'}).waitFor()
+  await click('Visuals');await click('3D')
+  const yaw=(await score()).stack.find(a=>a.id===1).content.camera.yaw,[x,y]=await at(main)
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+60,y+10,{steps:4});await page.mouse.up()
+  await page.waitForFunction(`${read}.stack.find(a=>a.id===1).content.camera.yaw!==${yaw}`)
+  await settle()
+  assert.equal(await picked.innerText(),'Halo')
+  await hit(main)
+  await picked.filter({hasText:'Main'}).waitFor()
+  await click('Undo');await click('Undo')
+  await page.waitForFunction(`!${read}.stack.find(a=>a.id===1).content.camera`)
+  // Locked: named, not picked. Hidden: passed over.
+  await page.locator('[data-layer="1"]').getByRole('button',{name:/^Lock /}).click()
+  await hit(halo)
+  await status.filter({hasText:'Halo is locked. Pick it in Layers.'}).waitFor()
+  assert.equal(await picked.innerText(),'Main')
+  await page.locator('[data-layer="1"]').getByRole('button',{name:/^Unlock /}).click()
+  await page.locator('[data-layer="1"]').getByRole('button',{name:/^Hide /}).click()
+  await hit(halo);await settle()
+  assert.equal(await picked.innerText(),'Main')
+  await page.locator('[data-layer="1"]').getByRole('button',{name:'Show Halo',exact:true}).click()
+  // A double click is Zen, and picks nothing.
+  await page.mouse.dblclick(...await at(halo))
+  await page.locator('main.zen').waitFor()
+  await settle()
+  await click('Exit Zen')
+  assert.equal(await picked.innerText(),'Main')
+})
 test('Layers: 14184 shows two rows, picks the pendulum, hides, mutes, solos, reorders and locks it, and Undo restores each step',async t=>{
   const {page,click,button,score}=await studio(t)
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`

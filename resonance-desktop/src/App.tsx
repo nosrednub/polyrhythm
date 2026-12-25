@@ -43,7 +43,7 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveUp,livePedal,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ViewOffer,ZenBar,loadCreate,loadHeadphones,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
+import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ViewOffer,ZenBar,loadCreate,loadHeadphones,loadMidi,loadPick,loadShare,loadSharing,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -230,7 +230,7 @@ export default function App(){
   }
   useEffect(()=>{
     player.trim=readDelay()/1000
-    const cleanup=mountOrbits(sky.current!,player,timer.current!,bar.current!,false,partial.current!,chord.current!,{every:every.current!,meet:meet.current!})
+    const cleanup=mountOrbits(sky.current!,player,timer.current!,bar.current!,false,partial.current!,chord.current!,{every:every.current!,meet:meet.current!},(...click)=>touched.current(...click))
     const lifecycle=watchLifecycle(player,message=>{note('lifecycle '+message);play(false);say(message)})
     const debug=mountDebug(player,sky.current!)
     bank().then(setSaved).catch(()=>say('Preset storage unavailable'))
@@ -581,6 +581,18 @@ export default function App(){
     say('Editing '+next.title+(next.lock?' · locked':''))
   }
   // Edit shapes (Layers header): the selected layer's frame on the stage and its properties in the editor.
+  // A click on the stage no voice took picks the shape it touches, as its row in Layers does.
+  const touched=useRef<NonNullable<Parameters<typeof mountOrbits>[8]>>(()=>{})
+  touched.current=(e,x,y,paint)=>{
+    if(!score.stack?.[1]||editing||zen||nightOn.current||makingNow.current)return
+    void loadPick().then(m=>m.clicked(sky.current!,e,taps.current,paint,x,y,artLayers(player.score),shape=>{
+      if(shape.lock)say(shape.title+' is locked. Pick it in Layers.')
+      else if(shape.id===layer.id)return
+      // A panel hidden for a wider stage stays hidden.
+      else if(sidePanels()&&hidden.editor){pickLayer(shape.id,undefined,true);say('Editing '+shape.title)}
+      else pickLayer(shape.id)
+    }))
+  }
   function edit(on:boolean){
     if(on&&makingNow.current)settleMaker()
     draw(false);showDesign(on)

@@ -841,3 +841,11 @@ Asked for by the user.
 
 - **Asked for by the user:** a binaural option for headphones. It is a device setting like Sound delay, so scenes, links and backups do not carry it, and Off (the default) builds no audio nodes and sounds as before.
 - **Limits.** This places notes in space; it is not binaural beats, and nothing claims a benefit. Web pages get no head tracking. In the four scenes measured at the final settings, loudness is within about 1 dB of stereo. Not yet heard on real earbuds or tried on an iPhone.
+
+## Click a shape on the stage (2026-12-24)
+
+Asked for by the user, who clicked a pendulum on the stage and found Rhythm still on Main.
+
+- **New:** in a scene of several shapes, a click the voices do not take picks the shape under it. It used to do nothing. A single shape, a voice (it plays its note), a camera drag, a double click (Zen) and Edit shapes work as before.
+- **Locked shapes** are not picked from the stage; the status names them. Layers still picks them.
+- With a shape picked, the Editing line leaves out the scene's name on desktop too, and the arrangement on a phone, so the shape's name is whole.

@@ -112,7 +112,8 @@
   .sheetBar .crumb:first-child:has(+button){display:none}
   .sheetBar .crumb:first-child+button::before{content:none}
   .sheetBar .crumb{max-width:none}
-  .sheetBar button.crumb{flex:0 1 auto;min-width:44px;padding:0;color:#f2d6ac;text-align:left}
+  .sheetBar button.crumb{flex:0 0 auto;max-width:9em;min-width:44px;min-height:36px;padding:3px 12px}
+  .sheetBar .editScope:has(.wholeScene) .kind{display:none}
   .penBar{left:8px;right:8px;transform:none;flex-wrap:wrap;justify-content:center;white-space:normal;row-gap:4px}
 
   .workspace:not(.zen) .dock{display:flex;position:relative;z-index:3;order:3;flex:none;background:#131b25;border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom)}

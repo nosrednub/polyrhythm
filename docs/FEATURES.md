@@ -1741,8 +1741,15 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Harmony has one home in Music: the scene's reaches the shapes that follow, a picked shape keeps its own, and it shows with chords off
 - test: mobile.browser.mjs :: phone: a picked shape shows its own Music, Mix and Visuals in the sheet, the Editing line names it above the scroll, and Whole scene goes back
 
+### STAGE-PICK · Click a shape on the stage to edit it
+- where: desktop and phone: the stage, in a scene of several shapes
+- does: A click or tap on a shape picks it, as its row in Layers does: the Editing line names it in gold, the status says "Editing Halo", and the editor shows its settings (from Feel, Rhythm opens; a phone's panel stays as it was). It works on every view and path, in the camera and under Motion: the shape whose drawing is nearest, up to 12 px from a mouse and 20 px from a finger, and the front one where two are as near. A voice still claims the click first and plays its note. A drag turns the camera and picks nothing, and a double click or tap is Zen. Hidden shapes are passed over; a locked one lets the click through to a shape behind it and, alone, is only named. It rests in Zen, Night mode, New scene and Edit shapes. Panels you have hidden stay hidden.
+- test: pick.test.mjs :: a line stands out from the glow around it, and an even glow or an empty stage does not
+- test: studio.browser.mjs :: a click on the stage picks the shape it touches; voices, drags, locked and hidden shapes keep their ways
+- test: mobile.browser.mjs :: a tap on a shape picks it on a phone, and the sheet's top bar names it whole
+
 ### EDIT-SCOPE · Editing line and Whole scene
-- where: desktop: the top of the editor panel, above every tab · phone: in the sheet's top bar, after the tab's name; it stays in sight while the tab scrolls. With a shape picked it leaves out the scene's name, which is above the stage
+- where: desktop: the top of the editor panel, above every tab · phone: in the sheet's top bar, after the tab's name; it stays in sight while the tab scrolls. With a shape picked it leaves out the scene's name, which is above the stage. The shape's name is in a gold outline
 - does: Says what the open tab edits: the scene's name, then the shape picked in Layers (in a scene of several shapes; "· locked" when locked), or "whole scene" (Feel, and Music and Mix with the main layer), its arrangement, such as Repeating groups, in Rhythm and Visuals, then the voice, voice group, group, Conversation part or pen open in Parts. The shape's name opens its properties (Edit shapes). Whole scene, shown while a shape is picked, picks the main layer again. Long names end in … and show whole on hover; the scene's name gives way first. Replaces the "Editing · Halo ↗" button of 2026-12-22, which showed only in scenes with shapes.
 - find: Editing | Whole scene
 - test: studio.browser.mjs :: Shape sound and mix: Halo keeps its own Music and Mix settings, marked and named, through reload, Undo, a backup and a share link, and Reset follows the scene again

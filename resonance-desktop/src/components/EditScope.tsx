@@ -10,7 +10,7 @@ export function EditScope({scene,shape,locked,scope,part,whole,open}:{scene:stri
     <span className="crumbs">
       <span className="crumb" title={scene}>{scene}</span>
       {shape&&<button className="crumb shapeCrumb" title={'Open the properties of '+shape} onClick={open}>{shape}{locked?' · locked':''}</button>}
-      {scope&&<span className="crumb">{scope}</span>}
+      {scope&&<span className="crumb kind">{scope}</span>}
       {part&&<span className="crumb" title={part}>{part}</span>}
     </span>
     {whole&&<button className="wholeScene" onClick={whole}>Whole scene</button>}

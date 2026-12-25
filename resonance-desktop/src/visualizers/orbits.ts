@@ -1,4 +1,5 @@
-import {artClock,artLayers,artTransform} from '../engine/art.ts'
+import {artClock,artLayers,artTransform,type ArtLayer} from '../engine/art.ts'
+import type {PaintShape} from './pick.ts'
 import {drawEnsemble} from './ensemble.ts'
 import {stageView,type LensView} from './registry.ts'
 import {talkNow} from '../engine/voice.ts'
@@ -16,7 +17,8 @@ import {DetailGovernor,detailCaps,alignGlow,holdStill} from './detail.ts'
 
 // every and meet (the studio's readouts): how often the full alignment comes round, and who meets next.
 export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLElement,progress:HTMLElement,fixed=false,partial?:HTMLElement,chordLabel?:HTMLElement,
-  lines?:{every?:HTMLElement;meet?:HTMLElement}){
+  // missed: a click no voice took, and how to draw one shape alone on another canvas (pick.ts).
+  lines?:{every?:HTMLElement;meet?:HTMLElement},missed?:(e:MouseEvent,x:number,y:number,paint:PaintShape)=>void){
   const view=canvas.ownerDocument?.defaultView
   const frame=view?view.requestAnimationFrame.bind(view):requestAnimationFrame
   const screen=canvas.getContext('2d')!,tau=2*Math.PI
@@ -103,7 +105,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
   }
   // Cache a short window of the same events the audio scheduler will consume.
   const forecasts=new Map<number,{list:Crossing[];until:number;previous:number;source:Player['score']}>()
-  let auditionPoints:number[][]=[]
+  let auditionPoints:number[][]=[],paint:PaintShape=()=>{}
   // Motion (lens.ts): turns this canvas's figure, once a scene here has moved.
   let turning:ReturnType<LensView['follow']>|undefined
   // Plate, Seeds, Epicycles and Billiards: what each layer's view keeps between frames on this canvas (its
@@ -244,8 +246,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     const plain=c
     c.save();c.translate(w/2,h/2)
     const moves=!lake&&(s.motion||turning)?stageView('lens'):undefined
-    const lens=moves&&(turning??=moves.follow())(c,s,w,h,clock,b,detail<2,fixed?0:stamp??0)
-    if(lens)c=lens as unknown as CanvasRenderingContext2D
+    const aim=()=>{const l=moves&&(turning??=moves.follow())(c,s,w,h,clock,b,detail<2,fixed?0:stamp??0);if(l)c=l as unknown as CanvasRenderingContext2D;return l}
+    const lens=aim()
     auditionPoints=[]
     const stack=artLayers(s)
     // Forecasts of shape layers no longer in the scene go, with the scene they hold.
@@ -253,8 +255,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
     if(plateCaches.size>stack.length)for(const key of plateCaches.keys())if(!stack.some(a=>a.id===key))plateCaches.delete(key)
     if(seedCaches.size>stack.length)for(const key of seedCaches.keys())if(!stack.some(a=>a.id===key))seedCaches.delete(key)
     if(armCaches.size>stack.length)for(const key of armCaches.keys())if(!stack.some(a=>a.id===key))armCaches.delete(key)
-    for(const art of stack){
-      if(art.hidden)continue
+    const shape=(art:ArtLayer)=>{
       const layer=artClock(s,art)
       for(let j=art.repeats-1;j>=0;j--){
         const tr=artTransform(art,j)
@@ -273,6 +274,8 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
         }
       }
     }
+    for(const art of stack)if(!art.hidden)shape(art)
+    paint=(to,id)=>{const on=c;c=to;aim();stack.filter(a=>a.id===id).forEach(shape);c=on}
     c=plain
     c.restore()
     if(echo&&sheet){
@@ -791,6 +794,7 @@ export function mountOrbits(canvas:HTMLCanvasElement,player:Player,timer:HTMLEle
       if(d<=best){best=d;i=j;layer=art}
     })
     if(i>=0)void player.audition(i,layer).catch(()=>{timer.textContent='Audio blocked'})
+    else missed?.(e,e.offsetX-w/2,e.offsetY-h/2,paint)
   }
   draw()
   return ()=>{if(view)view.cancelAnimationFrame(id);else cancelAnimationFrame(id);resize.disconnect();canvas.onclick=null}

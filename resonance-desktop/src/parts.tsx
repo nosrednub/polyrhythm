@@ -12,6 +12,9 @@ export const loadCreate=once(()=>import('./engine/create.ts'))
 export const loadHeadphones=once(()=>import('./engine/headphones.ts'))
 export const loadMidi=once(()=>import('./engine/midi.ts'))
 
+// Which shape a click on the stage touches.
+export const loadPick=once(()=>import('./visualizers/pick.ts'))
+
 // Find a tool's index (the field is in the first download, Finder.tsx).
 export const loadFinder=once(()=>import('./components/ToolFinder.tsx'))
 // Tips for every control (the table of tips is large): they start loading as the studio first draws.

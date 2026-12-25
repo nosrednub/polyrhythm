@@ -209,6 +209,20 @@ test('touch emulation lost during a test comes back, and the touch layout with i
   await page.waitForFunction(()=>window.pointerLog.some(x=>x.includes('false')))
   await audit(page,'touch restored')
 })
+test("a tap on a shape picks it on a phone, and the sheet's top bar names it whole",async t=>{
+  const {page,panel}=await studio(t)
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name.startsWith('Discovery 14184'))
+  await panel('Rhythm')
+  const name=page.locator('.sheetBar .shapeCrumb'),b=await page.locator('.artboard canvas').boundingBox(),R=Math.min(b.width,b.height)*.436
+  assert.equal(await name.innerText(),'Main')
+  await page.touchscreen.tap(b.x+b.width/2+.5*R,b.y+b.height/2+.2*R)
+  await name.filter({hasText:'Halo'}).waitFor()
+  assert.ok(await name.evaluate(el=>el.scrollWidth<=el.clientWidth),'the name is not cut')
+  // The panel stays open on the pendulum's own Rhythm.
+  await page.locator('.inspector').getByText('Lap seconds').waitFor()
+  await audit(page,'picked on the stage')
+})
 test('picking a view on a phone offers its own rhythm on the stage',async t=>{
   const {page,tap,score}=await studio(t,'phone','Still Water')
   await page.getByRole('button',{name:'Choose Pendulums',exact:true}).tap()

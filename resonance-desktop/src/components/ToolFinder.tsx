@@ -120,7 +120,7 @@ export const aliases:Record<string,string>={
   'Save as new sound':'save patch keep my sound','Update sound':'save changes overwrite patch','Export sound':'download file share patch json',
   'Import sound':'upload load open file patch json','Delete sound':'remove trash patch','Rename sound':'name title patch',
   'Duplicate sound':'copy clone variation patch','Use as instrument':'apply choose set main instrument all parts every part whole scene inherit',
-  'Layers panel':'layer list photoshop stack shapes pick choose select which layer edit layer foreground background front back',
+  'Layers panel':'click tap a shape on the stage to select it edit pendulum layer list photoshop stack shapes pick choose select which layer edit layer foreground background front back',
   'Layer visibility':'eye hide layer show layer hidden visible invisible drawing shape layer off',
   'Mute layer':'speaker mute shape silence layer quiet shape layer sound off unmute hear',
   'Solo layer':'solo shape hear only this layer listen alone isolate','Lock layer':'lock protect freeze edits read only padlock keep safe',
