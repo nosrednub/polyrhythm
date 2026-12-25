@@ -2,7 +2,7 @@
 
 # The scene library
 
-What each built-in scene is, and why you might choose it. There are forty-six: forty, and six for Christmas at the end of the list.
+What each built-in scene is, and why you might choose it. There are sixty-two: forty of our own, sixteen pieces of [classical piano](#classical-piano), and six for Christmas at the end of the list.
 
 **Where:** **Open a scene**, top left. **Scene** on a phone. The book beside a scene's name tells its whole story.
 
@@ -27,6 +27,7 @@ What each built-in scene is, and why you might choose it. There are forty-six: f
 ## Where to begin
 
 - **To relax:** Still Water, Low Tide, First Rain, Broken Chords in C.
+- **For piano music you may know:** [Classical piano](#classical-piano), perhaps Gymnopédie No. 1 or the Moonlight.
 - **To hear how it works:** Three against Two, then Five · Seven · Eleven.
 - **To watch:** Venus Rose, Mandala, Sunflower, Silk.
 - **To leave playing:** Long Arc, Many Voices, One Breath, The Great Convergence.
@@ -94,6 +95,40 @@ These play a piece, with voices improvising over it. See [Pieces and playing liv
 | **Ground in G Minor** | Eight chords after Handel's Passacaglia go round while voices join and leave |
 | **Broken Chords in C** | The first eight bars of Bach's Prelude in C under two slow, high voices |
 | **Prelude in C** | The opening of the same prelude, played as written and slowed down |
+
+## Classical piano
+
+Sixteen well-known pieces, in a group of their own in **Open a scene**, listed by composer. Each plays its score as written on the Grand Piano. The speeds and pictures are ours.
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="../screenshots/scene-moonlight.jpg"><img src="../screenshots/scene-moonlight.jpg" width="380" alt="The Moonlight on the stage: notes planted like seeds in a flower, with a pale moon behind"></a><br><sub>Moonlight Sonata: first movement</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/scene-waltz.jpg"><img src="../screenshots/scene-waltz.jpg" width="380" alt="The Waltz on the stage: notes as arcs on rings, with a hand going round once a bar"></a><br><sub>Waltz in A minor</sub></td>
+</tr>
+</table>
+
+| Piece | Composer | Once through | View | What it is like |
+| --- | --- | --- | --- | --- |
+| **Prelude in C, BWV 846** | Bach | 2 min 25 s | Seeds | One broken chord a bar and no tune; calm and clear |
+| **Passacaille in G minor, HWV 432** | Handel | 6 min 44 s | Ground clock | Four bars of falling harmony, then fifteen variations on them; stately |
+| **Moonlight Sonata: first movement** | Beethoven | 5 min 18 s | Seeds, with the Moon behind | A low song over a ripple that hardly stops; dark and quiet |
+| **Pathétique Sonata: Adagio cantabile** | Beethoven | 4 min 18 s | Score wheel | A simple tune over a soft murmur; warm |
+| **Waltz in A minor, B. 150** | Chopin | 2 min 15 s | Score wheel | A plain waltz; wistful |
+| **Prelude in E minor, Op. 28 No. 4** | Chopin | 2 min 0 s | Ground clock | A tune that barely moves while the chords sink under it; sad |
+| **Prelude in B minor, Op. 28 No. 6** | Chopin | 1 min 46 s | Score wheel | The left hand sings like a cello; sombre |
+| **Prelude in D♭, Op. 28 No. 15** | Chopin | 5 min 14 s | Snowfall | The Raindrop: one note repeats nearly all through; gentle, with a dark middle |
+| **Prelude in C minor, Op. 28 No. 20** | Chopin | 1 min 18 s | Plate | Thirteen bars of slow, full chords; solemn |
+| **Träumerei, Op. 15 No. 7** | Schumann | 2 min 5 s | Seeds | A daydream of childhood; tender |
+| **Consolation No. 3, S. 172** | Liszt | 4 min 12 s | Seeds | A long song over a humming bass; peaceful |
+| **The Seasons: January** | Tchaikovsky | 4 min 41 s | Snowfall | A winter evening by the hearth; cosy |
+| **Gymnopédie No. 1** | Satie | 2 min 21 s | Seeds | Two soft chords rock and a tune floats over them; unhurried |
+| **Gymnopédie No. 2** | Satie | 3 min 22 s | Score wheel | The same rocking, with harmony that wanders; unsettled |
+| **Gymnopédie No. 3** | Satie | 3 min 6 s | Snowfall | A bare tune in A minor; the gravest of the three |
+| **Gnossienne No. 1** | Satie | 5 min 14 s | Plate | A winding tune over a chord that sways; strange and still |
+
+**‹** and **›** beside Play do not step through these; choose them from the list. To let voices improvise over one, set **Piece path** to **Variations** in Rhythm and raise **Variation voices**: see [Pieces and playing live](pieces.md#let-the-voices-improvise).
+
+[Where the notes come from](../pieces/SOURCES.md) lists the source of each score, and what was checked and what was not. [Notes on the group](../compositions/classical.md) has the tempos and colours.
 
 ## Christmas
 

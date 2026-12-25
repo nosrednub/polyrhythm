@@ -23,7 +23,16 @@ Pressing Wheel in another scene changes its key, tempo and chords to the piece's
 Use **Piece** in Rhythm.
 
 - **With variations in mind:** Ground in G minor, Broken Chords in C, Prelude in C, Slow Waltz in D, Silent Night, Greensleeves.
-- **Classical piano scores:** Satie's Gymnopédies 1 to 3, Bach's Prelude in C, Chopin's Preludes Op. 28 Nos. 4, 6, 15 and 20, Schumann's Träumerei, Liszt's Consolation No. 3, the slow movement of Beethoven's Pathétique sonata, and January from Tchaikovsky's The Seasons. [Where the scores come from](../pieces/SOURCES.md).
+- **Classical piano:** sixteen scores, also ready-made as scenes under **Classical piano** in Open a scene ([the list](scene-library.md#classical-piano)):
+  - Bach's Prelude in C, and Handel's Passacaille in G minor.
+  - The first movement of Beethoven's Moonlight sonata, and the slow movement of his Pathétique.
+  - Chopin's Waltz in A minor, and his Preludes Op. 28 Nos. 4, 6, 15 and 20.
+  - Schumann's Träumerei, Liszt's Consolation No. 3, and January from Tchaikovsky's The Seasons.
+  - Satie's Gymnopédies 1 to 3, and Gnossienne No. 1.
+
+The newest are the Passacaille, the Moonlight, the Waltz and the Gnossienne. [Where the scores come from](../pieces/SOURCES.md) lists the source of each one. It also says how far the four newest were read against a printed page or the composer's own handwriting.
+
+**Looking for the Handel-Halvorsen Passacaglia?** What plays here is Handel's own keyboard Passacaille, not Halvorsen's arrangement for strings. We found no freely licensed score of the arrangement that had been checked against a printed edition.
 
 **Piece path** says what happens to it:
 

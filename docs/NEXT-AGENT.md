@@ -80,7 +80,7 @@ From the user's big review (they use the app through the day as a calming measur
 - **Pieces,** the fifth arrangement:
   - Variations on a ground; Play as written, which also opens your own MIDI files; Perform with a MIDI keyboard;
   - Score wheel, Ground clock and Timeline views;
-  - twelve public-domain or CC-BY scores from Mutopia. Sources and licences are in [docs/pieces/SOURCES.md](pieces/SOURCES.md), and the plan in [docs/plans/pieces.md](plans/pieces.md).
+  - sixteen public-domain, CC0 or CC-BY scores: twelve from Mutopia and four from PDMX, read against a print. Sources and licences are in [docs/pieces/SOURCES.md](pieces/SOURCES.md), and the plan in [docs/plans/pieces.md](plans/pieces.md).
 
 ## Open asks for the user (don't decide alone)
 

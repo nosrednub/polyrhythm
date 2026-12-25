@@ -38,7 +38,7 @@ On a phone the stage is on top and one row of buttons at the bottom opens one pa
 ## Play, pause and move about
 
 - **Play** or **Pause**: the button under the stage, or `Space`.
-- **↺** starts the scene again. **‹** and **›** open the previous or next scene in the list. **Mute** silences everything.
+- **↺** starts the scene again. **‹** and **›** open the previous or next built-in scene. **Mute** silences everything.
 - **Slower** and **Faster**, above the stage, change how fast time passes, from 1/256× to 32×. The pitch of the notes stays the same.
 - **The timeline**, under the stage, is one lap, from one full alignment to the next. A gold tick is a full alignment and a light tick a partial one. Drag along it, or press **⏮** (Previous alignment) and **⏭** (Next alignment) to jump from tick to tick. **↶10** (Replay) goes back ten seconds, and **◎** (Alignment glow) draws a soft ring as every voice meets. None of these change the scene.
 

@@ -9,7 +9,7 @@ Resonance makes slow, patterned music you can watch. Each voice moves on its own
 ## Start in three steps
 
 1. **Listen.** Open Resonance, turn your volume down, and press **Play**.
-2. **Choose.** Pick another scene from **Open a scene** at the top left (**Scene** on a phone), or press **Shuffle** for a new one.
+2. **Choose.** Pick another scene from **Open a scene** at the top left (**Scene** on a phone), where **Classical piano** has a group of its own, or press **Shuffle** for a new one.
 3. **Change it.** On the **Feel** tab, turn a dial or press **Richer**. **Undo** takes back any change.
 
 Looking for something? Press `/` in the app and type what you want, such as *bass* or *camera*.

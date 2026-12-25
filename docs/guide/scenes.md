@@ -15,7 +15,7 @@ A scene is everything you see and hear: the shapes, notes, sounds, chords, mix a
 </tr>
 </table>
 
-Choose one from **Open a scene** at the top. Your own saved scenes come first, marked ★, then the built-in scenes, then six for Christmas. **‹** and **›** beside Play step through the list. [The scene library](scene-library.md) says what each one is.
+Choose one from **Open a scene** at the top. Your own saved scenes come first, marked ★, then the built-in scenes, then sixteen pieces of [classical piano](scene-library.md#classical-piano), then six for Christmas. **‹** and **›** beside Play step through the built-in and Christmas scenes. [The scene library](scene-library.md) says what each one is.
 
 In Find a tool this menu is called **Composition**.
 

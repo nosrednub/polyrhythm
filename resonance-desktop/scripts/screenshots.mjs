@@ -130,6 +130,8 @@ const shots={
   'scene-veni-emmanuel':view('Veni Emmanuel','4×',14),
   'scene-shchedryk':view('Shchedryk','2×',9),
   'scene-fountain':view('Fountain','2×',14),
+  'scene-moonlight':view('Beethoven · Moonlight Sonata: first movement','2×',40),
+  'scene-waltz':view('Chopin · Waltz in A minor, B. 150','2×',30),
 
   // One picture a view, each on the scene that suits it.
   'view-orbits':view('Celestial Clockwork','1×',7),
