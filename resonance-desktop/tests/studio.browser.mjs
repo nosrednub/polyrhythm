@@ -1008,6 +1008,8 @@ test('Part slowly respaces the voices, says when they meet and is one Undo; Grea
   assert.deepEqual((await score()).layers.slice(0,10).map(l=>l.turns).sort((a,b)=>a-b),Array.from({length:10},(_,i)=>50+i))
   await page.getByText('These voices already part slowly',{exact:false}).waitFor()
   assert.ok(await button('Part slowly').isDisabled())
+  // The playhead goes to where the voices are together in the scene as it is now.
+  await page.getByText(/^Together · (00|09):00 into the scene$/).waitFor()
   await click('Undo')
   await page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].seconds===n,before.seconds)
   assert.deepEqual(await score(),before)

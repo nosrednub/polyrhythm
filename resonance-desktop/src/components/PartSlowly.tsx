@@ -6,7 +6,7 @@ import {Hint} from './Hint.tsx'
 // Rhythm → Cycle & tempo, beside Start: Part slowly (engine/partSlowly.ts). Loaded on first use (parts.tsx).
 export function PartSlowly({score:s,change,together}:{score:Score;change:(patch:Partial<Score>)=>void;together?:()=>void}){
   const p=partSlowly(s)
-  if(!p)return null
+  if(!p)return <><div className="row"><button disabled>Part slowly</button><Hint name="Part slowly"/></div><p>Needs two or more voices besides the bass.</p></>
   const next={...s,...p.patch},meet=timeLabel(alignClock(next,0).period*60/playbackBpm(next))
   return <>
     <div className="row"><button disabled={!p.patch} onClick={()=>{change(p.patch!);together?.()}}>Part slowly</button><Hint name="Part slowly"/></div>
