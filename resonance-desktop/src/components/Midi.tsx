@@ -1,6 +1,6 @@
 import {useContext,useEffect,useState} from 'react'
 import {Hint} from './Hint.tsx'
-import {section} from './Jump.tsx'
+import {Fold} from './Fold.tsx'
 import {InstrumentSelect} from './InstrumentOptions.tsx'
 import {SoundsContext,nameOf} from './soundHub.ts'
 import {voicingName,type Score} from '../engine/score.ts'
@@ -18,8 +18,7 @@ export function Midi({link,score,connect,write,say}:{link:MidiLink;score:Score;c
   const channels=Array.from({length:16},(_,i)=>i+1)
   const status={off:'Not connected.',asking:'Waiting for the browser to allow MIDI…',on:'Connected · '+inputs.length+(inputs.length===1?' input · ':' inputs · ')+outputs.length+(outputs.length===1?' output':' outputs'),
     denied:link.note,unsupported:'This browser has no Web MIDI. Use Chrome, Edge or Firefox on a computer.'}[link.state]
-  return <>
-    <hr/><strong {...section('MIDI')}>MIDI keyboard & DAW</strong>
+  return <Fold main name="MIDI" holds="Keyboard, Pianoteq, DAW">
     <p>Play the scene’s sounds from a MIDI keyboard, record chords into Music, turn knobs to move Feel and Mix, or send every note to a DAW. Settings stay in this browser, not in the scene.</p>
     <div className="row"><button className={on?'':'accent'} onClick={connect}>Connect MIDI</button><Hint name="Connect MIDI"/></div>
     <p className="midiStatus">{status}</p>
@@ -87,11 +86,12 @@ export function Midi({link,score,connect,write,say}:{link:MidiLink;score:Score;c
     <details className="dawHelp">
       <summary>DAW setup</summary>
       <p><span className="dawName">Mac:</span> open Audio MIDI Setup, choose Window → Show MIDI Studio, double-click IAC Driver and turn on Device is online. Then choose IAC Driver Bus 1 as MIDI output here.</p>
+      <p><span className="dawName">Pianoteq:</span> open it on its own, and in its Devices settings turn on IAC Driver Bus 1 as a MIDI input. Choose MIDI only here, so only the piano sounds. Turn Keep chord bed off for the piano alone. In a piece, set Your playing (Music) to Silent and let Pianoteq hear your keyboard too. Inside a DAW, load it as the instrument of a track and follow that DAW’s step.</p>
       <p><span className="dawName">Logic Pro:</span> make a Software Instrument track with the plug-in you want, and turn on its record button or input monitoring. Logic hears every MIDI input, IAC included.</p>
       <p><span className="dawName">Bitwig:</span> in Settings → Controllers add a Generic MIDI Keyboard with IAC Driver Bus 1 as input, or set a track’s input to that port and arm it.</p>
       <p><span className="dawName">Ableton Live:</span> in Settings → Link, Tempo & MIDI turn on Track for the IAC input. Set a MIDI track’s input to it and Monitor to In.</p>
       <p><span className="dawName">Windows:</span> install loopMIDI, add a port, and choose it here and in the DAW.</p>
       <p>Choose MIDI only to hear only the DAW. MIDI clock lets a DAW set to follow external clock keep the scene’s tempo. Panic stops any note left ringing.</p>
     </details>
-  </>
+  </Fold>
 }

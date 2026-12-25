@@ -878,3 +878,19 @@ Asked for by the user: pendulums that part slowly, chord changes brought by some
 
 - **Left plain on purpose:** Rosette and Silk (their patterns live on the contrast of fine lines, which light behind them hides), Ember Dance (its sparks need the dark, and Echo's copies confuse the liveliest scene) and Three against Two (for teaching).
 - **Tried and not kept:** First Rain with chords that wait for its runs. Notes rubbed against the pad a little past the calm bar, so it keeps its clock.
+
+## Click a shape on the stage (2026-12-24)
+
+Asked for by the user, who clicked a pendulum on the stage and found Rhythm still on Main.
+
+- **New:** in a scene of several shapes, a click the voices do not take picks the shape under it. It used to do nothing. A single shape, a voice (it plays its note), a camera drag, a double click (Zen) and Edit shapes work as before.
+- **Locked shapes** are not picked from the stage; the status names them. Layers still picks them.
+- With a shape picked, the Editing line leaves out the scene's name on desktop too, and the arrangement on a phone, so the shape's name is whole.
+
+## Shorter phone panels (2026-12-24)
+
+Asked for by the user: "Easier ways to manage the settings without so much scrolling or sprawl."
+
+- **Changed on phones:** Strike points, Cycle & tempo, Over time, Chords, Melody, Movement, Color & light, MIDI and a piece's Piece sound, Your recording and Variations start as one line each. Find a tool, Jump to and "Strike points are in Rhythm" open them. Desktop shows them open, as before.
+- **Changed:** a short swipe up on a panel's top bar makes the panel taller by as much, and it stays there. It used to fill the screen at once; now a longer pull does, and so does a tap on the handle.
+- Nothing is removed. `resonance.folds.v1` keeps its form; a section closed on desktop is kept as "-name".

@@ -43,7 +43,7 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveUp,livePedal,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ZenBar,loadClassical,loadCreate,loadHeadphones,loadMidi,loadShare,loadSharing,loadShuffle,loadSoft} from './parts.tsx'
+import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ViewOffer,ZenBar,loadClassical,loadCreate,loadHeadphones,loadMidi,loadPick,loadShare,loadSharing,loadShuffle,loadSoft} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -143,6 +143,7 @@ export default function App(){
   }
   function change(patch:Partial<Score>){
     if(layer.lock){inform(lockedText(layer));return}
+    if(patch.view)offer(layer.id+patch.view)
     // The main layer is the scene: its look (Visuals) reaches the shapes that follow it.
     if(!layer.content){setScore(shareScene(score,patch,shapeApart));return}
     const shared:Partial<Score>={}
@@ -168,6 +169,8 @@ export default function App(){
   // Editing (above every tab): the scene, the picked shape and the part open in Parts.
   const [part,namePart]=useState<string>()
   const artProps={score,layer,select,update,change,pointTool,setPointTool}
+  // The view last picked, and for which shape: the stage offers its own rhythm (ViewOffer).
+  const [picked,offer]=useState('')
   const globalTab=tab==='Music'||tab==='Mix'||tab==='Feel'
   // What the first countdown counts to, where it has a tip.
   const returns=score.conversation||score.harmonograph||score.ensemble||score.piece?undefined:armsReturn(score)?'Arms return':'Full alignment'
@@ -234,7 +237,7 @@ export default function App(){
   }
   useEffect(()=>{
     player.trim=readDelay()/1000
-    const cleanup=mountOrbits(sky.current!,player,timer.current!,bar.current!,false,partial.current!,chord.current!,{every:every.current!,meet:meet.current!})
+    const cleanup=mountOrbits(sky.current!,player,timer.current!,bar.current!,false,partial.current!,chord.current!,{every:every.current!,meet:meet.current!},(...click)=>touched.current(...click))
     const lifecycle=watchLifecycle(player,message=>{note('lifecycle '+message);play(false);say(message)})
     const debug=mountDebug(player,sky.current!)
     bank().then(setSaved).catch(()=>say('Preset storage unavailable'))
@@ -302,7 +305,7 @@ export default function App(){
     if(restart){trail.current=leave(trail.current,here(),s);keepTrail()}
     // Another scene opened from outside (Shuffle, a preset, a link) ends New scene.
     if(restart&&makingNow.current&&!building.current)setMaking(null)
-    if(restart){h.past=[];h.future=[];select(0);focusGroup(undefined);draw(false);showDesign(false)}
+    if(restart){h.past=[];h.future=[];select(0);offer('');focusGroup(undefined);draw(false);showDesign(false)}
     else if(!h.gesture?.taken){
       if(h.gesture)h.gesture.taken=true
       h.past.push(player.score)
@@ -585,6 +588,18 @@ export default function App(){
     say('Editing '+next.title+(next.lock?' · locked':''))
   }
   // Edit shapes (Layers header): the selected layer's frame on the stage and its properties in the editor.
+  // A click on the stage no voice took picks the shape it touches, as its row in Layers does.
+  const touched=useRef<NonNullable<Parameters<typeof mountOrbits>[8]>>(()=>{})
+  touched.current=(e,x,y,paint)=>{
+    if(!score.stack?.[1]||editing||zen||nightOn.current||makingNow.current)return
+    void loadPick().then(m=>m.clicked(sky.current!,e,taps.current,paint,x,y,artLayers(player.score),shape=>{
+      if(shape.lock)say(shape.title+' is locked. Pick it in Layers.')
+      else if(shape.id===layer.id)return
+      // A panel hidden for a wider stage stays hidden.
+      else if(sidePanels()&&hidden.editor){pickLayer(shape.id,undefined,true);say('Editing '+shape.title)}
+      else pickLayer(shape.id)
+    }))
+  }
   function edit(on:boolean){
     if(on&&makingNow.current)settleMaker()
     draw(false);showDesign(on)
@@ -854,6 +869,7 @@ export default function App(){
         onDoubleClick={e=>{if(e.timeStamp-taps.current.toggled>700)focus(v=>!v)}} ref={sky} aria-label="Harmonic orbits"/>
       {editing&&(drawing?<Pen {...artProps} close={()=>draw(false)}/>:!layer.lock&&<Handles {...artProps}/>)}
       {score.motion&&!editing&&!zen&&<HoldStill stage/>}
+      {picked===layer.id+(active.view??'')&&!editing&&!zen&&<ViewOffer score={active} change={change} dismiss={()=>offer('')}/>}
       {/* Phones: while Edit shapes is on, a chip on the stage ends it (the Edit toggle may be out of sight). */}
       {editing&&!drawing&&<button className="doneEditing" onClick={()=>{edit(false);say('Done editing '+layer.title)}}>Done editing</button>}
       {/* Desktop: hide or show each side panel. A hidden panel leaves a labelled handle here. */}
@@ -959,18 +975,21 @@ function startProblem(reason:string){
 }
 // A finger on the bar moves the sheet with it: down a step (closed, or back to its usual height), up to enlarge.
 function SheetBar({title,tall,expand,close,children}:{title:string;tall:boolean;expand:(v:boolean)=>void;close:()=>void;children?:ReactNode}){
+  // The panel's height under the finger: --pull asks for it, and mobile.css keeps it in its limits.
   const from=useRef(NaN)
   const slide=(e:Press,done?:boolean)=>{
-    const by=e.clientY-from.current
-    if(isNaN(by))return
-    e.currentTarget.parentElement!.style.translate=done?'':'0 '+Math.max(0,by)+'px'
+    const want=from.current-e.clientY,panel=e.currentTarget.parentElement!
+    if(isNaN(want))return
+    if(!tall)panel.parentElement!.style.setProperty('--pull',want+'px')
+    const over=want-panel.offsetHeight
+    panel.style.translate=done?'':'0 '+Math.max(0,-over)+'px'
     if(!done)return
     from.current=NaN
     if(e.type!=='pointerup')return
-    if(by>40)tall?expand(false):close()
-    else if(by<-40)expand(true)
+    if(over<-40)tall?expand(false):close()
+    else if(over>40)expand(true)
   }
-  return <div className="sheetBar" onPointerDown={e=>{if(e.pointerType!=='mouse'&&e.isPrimary)from.current=e.clientY}}
+  return <div className="sheetBar" onPointerDown={e=>{if(e.pointerType!=='mouse'&&e.isPrimary)from.current=e.clientY+e.currentTarget.parentElement!.offsetHeight}}
     onPointerMove={e=>slide(e)} onPointerUp={e=>slide(e,true)} onPointerCancel={e=>slide(e,true)}>
     <button className="grip" aria-label={tall?'Shrink panel':'Enlarge panel'} aria-expanded={tall} onClick={()=>expand(!tall)}><i/></button>
     <strong>{title}</strong>

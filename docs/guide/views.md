@@ -8,6 +8,8 @@ A view is the shape a scene moves in. This page shows each one, and says what it
 
 Changing the view changes the picture and, in some views, how often a voice plays. The notes, chords and sounds stay.
 
+Most views also have a rhythm of their own. When you pick one, the stage offers **Play this view's rhythm**. Press it to hear the scene played by that shape, and press the same button to go back. **×** hides the offer. The button is also under **View** in **Visuals**. It shows only where it changes what plays, so not on Plate, Seeds, Epicycles, Orrery or Moiré.
+
 ## The five kinds of scene
 
 | Heading on the left | What it is | Shapes |

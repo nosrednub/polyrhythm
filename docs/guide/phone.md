@@ -24,7 +24,9 @@ The same studio, with one panel at a time. This page covers finding things on a 
 
 ## Touch
 
-- Swipe up on a panel's top bar to make it taller. Swipe down to shrink it, and again to close it. **×** closes it too.
+- Pull a panel's top bar up to make it taller; it stays where you leave it. Pull farther, or tap the small handle, for the whole screen. Swipe down to shrink it, and again to close it. **×** closes it too.
+- Each tab shows its main settings, and a line for each other section, such as **Strike points** or **Chords**. Tap a line to open it. A name in the **Jump to** row opens that section and closes the others.
+- In a scene of several shapes, tap a shape to edit it. Tapping a voice plays its note.
 - Press and hold a control to read what it does.
 - Tap the stage twice for only the picture. Tap twice again to come back.
 - The timeline is under the countdowns while no panel is open. Drag it with a finger.

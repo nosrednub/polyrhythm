@@ -10,6 +10,7 @@ import {libraryCredit,libraryScores,libraryEntry,loadLibraryScore,libraryFailed}
 import {Hint} from './Hint.tsx'
 import {PieceOptions} from './PieceOptions.tsx'
 import {slider} from './Slider.tsx'
+import {Fold} from './Fold.tsx'
 import {section} from './Jump.tsx'
 import {PartMixer,type PartFocus} from './PartMixer.tsx'
 
@@ -65,7 +66,7 @@ export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?
       <input ref={file} type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void open(f)}}/></div>
     <p role={problem?'alert':undefined}>{problem||'A standard MIDI file (.mid) of a piece you own or a public-domain one, read on this device; nothing is uploaded. It plays as written (the left hand is the lower track), and its chords, read a bar at a time, let Variations sing over it.'}</p>
     {slider('Piece tempo',s.bpm,12,160,bpm=>change({bpm}),' BPM')}
-    <hr/><strong {...section('Variations')}>Variations</strong>
+    <Fold main name="Variations" holds="Voices, rhythm, Rounds">
     {slider('Variation voices',p.voices,0,maxPieceVoices,v=>edit(s,change,{voices:v}))}
     <label>Variation rhythm<Hint name="Variation rhythm"/><select value={p.rhythm} onChange={e=>edit(s,change,{rhythm:e.target.value})}>
       {pieceRhythms.map(r=><option key={r.name} value={r.name}>{r.name} · {r.per.join(', ')} every two bars</option>)}
@@ -79,6 +80,7 @@ export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?
     <p>{!chords?'Variation voices need chords, and this score has none.':p.path==='Play'?'Variation voices rest while the piece plays as written.':voices
       ?'Each voice sings one chord tone per chord, the lowest voice fastest, a whole number of notes a ground, so they all meet again at its downbeat. New variations changes which tones and which variations run twice as fast; the ground never changes.'
       :'Raise Variation voices to let voices sing over the ground.'}</p>
+    </Fold>
   </>
 }
 // Record what I play (perform.ts keeps the takes, so they outlast this panel).
@@ -93,7 +95,7 @@ function TakeRecorder({score:s,change}:{score:Score;change:Change}){
   const now=()=>performance.now()/1000,t=takes[picked]??takes[takes.length-1]
   const about=(notes:number,seconds:number)=>timeLabel(seconds)+' · '+notes+(notes===1?' note':' notes')
   return <>
-    <hr/><strong {...section('Your recording')}>Your recording</strong>
+    <Fold main name="Your recording" holds="Record, Keep as piece, Export">
     <p>Your timing is kept exactly, never moved to a grid: beats are counted at the tempo you hear, from your first key, or in the piece’s bars if it is playing.</p>
     <div className="row"><button className={taking?'live':''} aria-pressed={!!taking} onClick={()=>taking?stopTake(now())
       :startTake(Math.max(12,Math.min(160,Math.round(playbackBpm(s)))),pieceSource(s.piece!).meter,now())}>{taking?'Stop recording':'Record what I play'}</button><Hint name="Record what I play"/></div>
@@ -109,13 +111,12 @@ function TakeRecorder({score:s,change}:{score:Score;change:Change}){
       takeKept(t,'Exported '+t.name)
     }}>Export MIDI file</button><Hint name="Export MIDI file"/></div>
     <p>Keep as piece replaces the scene’s piece, and Undo brings it back. Takes stay here until you close the page.</p>
-    <hr/>
+    </Fold>
   </>
 }
 export function PieceMusic({score:s,change}:{score:Score;change:Change}){
   const p=s.piece!,register=pieceRegisters.find(([,lo,hi])=>lo===p.low&&hi===p.high),pedal=piecePedalKind(p),own=p.work==='file'&&!!p.file?.pedal?.length
-  return <>
-    <hr/><strong {...section('Piece sound')}>Piece sound</strong>
+  return <Fold main name="Piece sound" holds="Register, Pedal, Phrasing">
     <label>Variation register<Hint name="Variation register"/><select value={register?register[0]:'own'} onChange={e=>{
       const r=pieceRegisters.find(([n])=>n===e.target.value)
       if(r)edit(s,change,{low:r[1],high:r[2]})
@@ -139,7 +140,7 @@ export function PieceMusic({score:s,change}:{score:Score;change:Change}){
       <option value="Silent">Silent · another app plays it</option>
     </select></label>
     <p>{p.hands==='Silent'?'Your keys make no sound here; the stage still draws them. Let Pianoteq or a DAW listen to the same keyboard for the sound, and send this scene’s notes there with MIDI output (Mix → MIDI).':'Keys played on a connected MIDI keyboard sound with the Keyboard sound in Mix → MIDI.'}</p>
-  </>
+  </Fold>
 }
 const viewText:Record<typeof pieceViews[number],string>={
   Lake:'Lights come down out of the night to their places on the water and land on their beats. The hills across the lake are the bars played so far, and the sky takes the colour of the harmony.',

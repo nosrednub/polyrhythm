@@ -69,7 +69,7 @@ How an entry reaches its control (the index in `src/components/ToolFinder.tsx`, 
 - **Where the note shows.** In the editor, above the open tab. On a phone, notes for Library and Scene entries, header tools and the other arrangement show under the header instead, because the Scene panel or the ⋯ tools hide the editor; closing that panel clears the note. A note for a header tool already in sight (Undo, Redo) stays under the header until the next edit or search.
 - **Hidden side panels.** On desktop the scene rail and the editor can be hidden (Scene panel, Editor panel). Opening an editor tab shows the editor, Library, Scene and other-arrangement entries show the scene rail, and any note shown in the editor shows the editor, so an entry always lands on a visible control. The Scene panel and Editor panel entries focus the tab at the stage corner; on phones they focus the dock (Scene, or the open tab).
 - **Special routing.** Bass root and Chord pad open Music (Chord progression) when there is no progression or the pattern plays Notes only; Ducking and Recovery open Music without a progression.
-- **Aliases** (`aliases`) are extra plain words searched with the name and tab, e.g. `'Pace':'slower faster slow down speed up tempo…'`. Every query word must match. A name match ranks above an alias match, and the entry's own name always ranks first.
+- **Aliases** (`aliases`) are extra plain words searched with the name and tab, e.g. `'Pace':'slower faster slow down speed up tempo…'`. Every query word must match, apart from a, an and the. A name match ranks above an alias match, and the entry's own name always ranks first.
 - **Labels.** Each result shows its tab ("Shape properties" for Design; "Header" or "Shuffle options" for Shuffle).
 
 To add an entry: add the name to a `tools()` call for its tab and family; make sure the control has `<Hint name="Name"/>` (or that exact button text, or `data-tool="Name"` for header tools); add plain-word aliases; add a prerequisite if the control can be hidden; add the Help tip; add the name to a `find:` line below. The guard tests tell you which of these is missing.
@@ -89,6 +89,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: Find a tool notes are on screen from the Scene panel, the ⋯ tools and the editor
 - test: studio.browser.mjs :: finder opens advanced controls and explains inactive options without changing a scene
 - test: studio.browser.mjs :: Find a tool reaches Feel by plain words
+- test: studio.browser.mjs :: Find a tool knows the words asked for: trigger points, loading, keys and pitch, Pianoteq
 - test: studio.browser.mjs :: Find a tool knows plain words for camera angles, colours, groups, saving and sparser scenes
 - test: mobile.browser.mjs :: find a tool with the on-screen keyboard opens the right panel
 - test: features.test.mjs :: every Find a tool entry is in docs/FEATURES.md and every listed name is a live entry
@@ -116,13 +117,15 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### FOLDS · Less used settings, folded
 - where: desktop and phone: Rhythm, Parts, Music, Mix and Visuals
-- does: The settings used most stand first in each tab; the rest are under lines named for them, with what is inside beside the name: More rhythm (Quantize, Swing, Chaos; in Repeating groups Copies part, Restore drift, Lock speeds), More voice (name, role, scale degree, turns), More pitch, Bass & pad and All sounds (Music), More levels and Echo & space (Mix), More view, More light and Pitch & cues (Visuals). Closed at first, then as you leave them, in this browser (`resonance.folds.v1`, never in the scene). Find a tool and Jump to open the fold a control is in, and that is not remembered.
+- does: The settings used most stand first in each tab; the rest are under lines named for them. On a phone whole sections are one line too: Strike points, Cycle & tempo and Over time (Rhythm), Chords, Melody and Piece sound (Music), Your recording and Variations (a piece's Rhythm), MIDI (Mix), Movement and Color & light (Visuals). On desktop these are open, and their headings fold them. The other lines, each naming what is inside, are More rhythm (Quantize, Swing, Chaos; in Repeating groups Copies part, Restore drift, Lock speeds), More voice (name, role, scale degree, turns), More pitch, Bass & pad and All sounds (Music), More levels and Echo & space (Mix), More view, More light and Pitch & cues (Visuals). They start closed and stay as you leave them, in this browser (`resonance.folds.v1`, never in the scene). Find a tool and Jump to open the fold a control is in, and that is not remembered.
 - guide: getting-started.md
+- test: studio.browser.mjs :: On desktop a section is open until you fold it, and stays as you leave it
+- test: mobile.browser.mjs :: phone: a tab's sections are one line each, and Jump to opens one and folds the others
 - test: studio.browser.mjs :: A fold stays as you leave it, also after a reload; one that Find a tool or Jump to opens is not remembered
 
 ### TAB-MAP · Jump to row and tab scope
 - where: desktop: top of Rhythm, Parts, Music, Mix and Visuals · phone: the same, one line that scrolls sideways
-- does: Scrolls the tab to each of its sections (the Editing line says what the tab edits); the Bass & pad link shows only while that section does (chords on, not Notes only).
+- does: Scrolls the tab to each of its sections. On a phone it opens that section and folds the others, until the tab is opened again (the Editing line says what the tab edits); the Bass & pad link shows only while that section does (chords on, not Notes only).
 - guide: getting-started.md
 - find: Jump to
 - test: studio.browser.mjs :: Jump to scrolls each section of the long tabs into view and says what each tab edits
@@ -425,9 +428,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### HELP-TIPS · Help tips
 - where: desktop: hover a control, focus it with the keyboard, or click its ? · phone: tap a ? or long-press a button
-- does: Explains each control in a tooltip; Escape hides it. A mouse click shows no tip for the control it focuses, and no hover tip until the pointer moves, so tips never cover the controls under a click. A ? hovered or pressed before the tips have loaded explains itself once they arrive.
+- does: Explains each control in a tooltip; Escape hides it. A mouse click shows no tip for the control it focuses, and no hover tip until the pointer moves, so tips never cover the controls under a click. A drag (the timeline, a dial) shows none while the button is held. A ? hovered or pressed before the tips have loaded explains itself once they arrive.
 - guide: getting-started.md
 - test: studio.browser.mjs :: a click shows no tip over the controls under it; the ?, keyboard focus and hover still explain
+- test: studio.browser.mjs :: dragging the timeline keeps its tip away; hovering it again explains it
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: mobile.browser.mjs :: double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press
 - test: features.test.mjs :: every Find a tool entry has a Help tip
@@ -969,6 +973,17 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: markers.test.mjs :: pendulum center sounds on both passes and edges only on reversal
 - test: view-rhythms.test.mjs :: under Follow geometry Orbits matches Ripples and Pendulums matches Strings unless a scene stores its own targets
 
+### VIEW-OFFER · Play this view's rhythm
+- where: desktop and phone: on the stage after picking another view, and Visuals, under View
+- does: One press turns Note trigger to View rhythm, so the view on the stage sets the rhythm; the same button then goes back to the trigger it came from (Back to Play point). Each press is one Undo step, and nothing changes until you press. It shows only where it would move a strike in this scene: never on Plate, Seeds, Epicycles, Orrery or Moiré, never on Cascade with a single voice group or Ringing without voices at one speed, and never on patterns, a Conversation, a Harmonograph or a piece. On the stage, × hides it, and it stays away in Zen, Night mode and Edit shapes.
+- guide: views.md
+- find: Play this view's rhythm
+- test: view-offer.test.mjs :: every view with a rhythm of its own offers it, and the others never do
+- test: view-offer.test.mjs :: the offer is made only where it would move a strike, and never over a pattern or its own rhythm
+- test: view-offer.test.mjs :: a figure turned to nothing starts afresh, and one already chosen is kept
+- test: studio.browser.mjs :: picking a view offers its own rhythm on the stage: one press plays it, one Undo step, and back
+- test: mobile.browser.mjs :: picking a view on a phone offers its own rhythm on the stage
+
 ### VIEW-RHYTHM · View rhythm (Bell, Bow, Gate tilt, Wavefront, Terraces, Breath, Knot, Slope, Voices per fraction, Method)
 - where: desktop and phone: Rhythm, Note trigger = View rhythm (one dial per view; Figure ratio buttons on Lissajous, Slope on Billiards, Voices per fraction on Farey, Method and Ring together on Ringing)
 - does: Gives each view a rhythm from its own shape at Play point's density. Pendulums: a long-short bell lilt; Strings: a bow lilt that grows from the fastest to the slowest voice of each group (both two strikes a turn). Once a turn: Orbits' Gate tilt rolls a line-up evenly by speed, Ripples' Wavefront rolls it quickening outward, Cascade's Terraces land each voice group as one chord, group by group, Spokes' Breath plays every voice at one ring on the way in, and Lissajous' Knot (Figure ratio 2:1 to 5:4) walks each voice through a cell of long and short gaps. Billiards' Slope (2:3, 3:4, 3:5 or 4:5) strikes every cushion a ball meets, p against q and a corner once, over p + q − 1 turns. Farey's Voices per fraction (All, 1, 2 or 3; saved as `figure.share`) keeps the play point and chooses who plays: where several voices meet at a fraction of the cycle, only the slowest 1, 2 or 3 of them sound, and a voice that would be left with nothing keeps every turn. Ringing's Method (Off, Plain hunt or Plain Bob; saved as `figure.method`) is change ringing: voices with the same turns and start angle are a band, each turn is one row, every bell once and then a rest, and between rows neighbours swap, until the bells come round after 2n rows (Plain hunt) or 2n(n − 1) (Plain Bob, four bells or more); a voice alone at its speed keeps the play point. Ring together gives every melody voice the same turns and start, and Plain hunt if Method is Off. Bass voices keep the plain gate; Plate keeps the play point. Choosing View rhythm sets Gate tilt, Wavefront and Terraces to 45°, Breath to 90°, Figure ratio to 3:2, Slope to 2:3, Voices per fraction to 1 and Method to Plain hunt; scenes saved without those fields keep the play point on those views. Diamonds, cue rings and Spokes' rings sit where the figure strikes; Partial and Full alignment count to the first strike after a line-up, and the Full alignment of Knot, Slope and Method to the figure's return. Under Method, Partial counts the band's leads (the first bell leading again), not its rows.
@@ -1101,9 +1116,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### GROUP-DRIFT · Spacing and drift
 - where: desktop and phone: Rhythm (Repeating groups)
-- does: Spacing leaves room between copies; Note drift fans a phrase, Group drift shifts groups; Lock speeds and Restore drift.
+- does: Spacing leaves room between copies; Note drift fans a phrase, Group drift shifts groups (shown to two decimals, stored in full); Lock speeds and Restore drift.
 - guide: rhythm.md
 - find: Spacing | Note drift | Group drift | Lock speeds | Restore drift
+- test: studio.browser.mjs :: Group drift reads at most two decimals and keeps the drift it was given
 - test: ensemble.test.mjs :: note drift and group drift can be used separately, copies repeat the same rates
 - test: ensemble.test.mjs :: the default pattern returns to its starting spacing after 100 laps
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
@@ -1298,7 +1314,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### KEY-PANEL · Key and pitch, under the stage
 - where: desktop and phone: the key in the row under the stage ("D Minor ▾", Tonality). A phone held sideways has no such row, so Find a tool opens Transpose in Music there.
-- does: Opens a small panel with the Key and Transpose as steps down or up of an octave, a whole tone or a half tone, the present shift in words, and Back to as written. The steps add up, within two octaves either way. It writes the same settings as Key and Transpose in Music, for the whole scene, whatever shape is picked. The key named, here and in Music, is the one heard, Transpose included. Choosing another sets the scene's home note; in a scene with written notes or chords of its own (a piece, a carol, edited chords), which a home note cannot move, it sets Transpose by the nearest way instead (`toKey`).
+- does: Opens a small panel with the Key and Transpose as steps down or up of a half tone, a whole tone, a 3rd (4 half tones), a 5th (7) or an octave, the present shift in words, and Back to as written. The steps add up, within two octaves either way, and never change the scale. It writes the same settings as Key and Transpose in Music, for the whole scene, whatever shape is picked. The key named, here and in Music, is the one heard, Transpose included. Choosing another sets the scene's home note; in a scene with written notes or chords of its own (a piece, a carol, edited chords), which a home note cannot move, it sets Transpose by the nearest way instead (`toKey`).
 - guide: notes-and-chords.md
 - find: Key and pitch
 - test: transpose.test.mjs :: Key moves every built-in scene, tune, chords and bass together, and the old key brings the scene back
@@ -1504,7 +1520,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### MIDI-CONNECT · Connect MIDI and DAW setup
 - where: desktop and phone: Mix, MIDI (Jump to MIDI), below Space & depth. Browsers without Web MIDI (Safari, iPhone) show a plain note.
-- does: Connect MIDI asks the browser for MIDI only when pressed, starts the audio in the same click, and lists inputs and outputs (pressed again, it looks for new devices). The other MIDI controls show once connected. DAW setup explains the IAC Driver (Mac), Logic Pro, Bitwig, Ableton Live and loopMIDI (Windows). Settings and knob maps stay in this browser, never in scenes or backups; a scene sounds exactly as before while MIDI is off.
+- does: Connect MIDI asks the browser for MIDI only when pressed, starts the audio in the same click, and lists inputs and outputs (pressed again, it looks for new devices). The other MIDI controls show once connected. DAW setup explains the IAC Driver (Mac), Pianoteq, Logic Pro, Bitwig, Ableton Live and loopMIDI (Windows). Settings and knob maps stay in this browser, never in scenes or backups; a scene sounds exactly as before while MIDI is off.
 - guide: midi.md
 - find: Connect MIDI | DAW setup
 - test: midi.test.mjs :: audio-clock times become Web MIDI timestamps, and velocity is always a note-on
@@ -1940,8 +1956,16 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: studio.browser.mjs :: Harmony has one home in Music: the scene's reaches the shapes that follow, a picked shape keeps its own, and it shows with chords off
 - test: mobile.browser.mjs :: phone: a picked shape shows its own Music, Mix and Visuals in the sheet, the Editing line names it above the scroll, and Whole scene goes back
 
+### STAGE-PICK · Click a shape on the stage to edit it
+- where: desktop and phone: the stage, in a scene of several shapes
+- does: A click or tap on a shape picks it, as its row in Layers does: the Editing line names it in gold, the status says "Editing Halo", and the editor shows its settings (from Feel, Rhythm opens; a phone's panel stays as it was). It works on every view and path, in the camera and under Motion: the shape whose drawing is nearest, up to 12 px from a mouse and 20 px from a finger, and the front one where two are as near. A voice still claims the click first and plays its note. A drag turns the camera and picks nothing, and a double click or tap is Zen. Hidden shapes are passed over; a locked one lets the click through to a shape behind it and, alone, is only named. It rests in Zen, Night mode, New scene and Edit shapes. Panels you have hidden stay hidden.
+- guide: layers.md
+- test: pick.test.mjs :: a line stands out from the glow around it, and an even glow or an empty stage does not
+- test: studio.browser.mjs :: a click on the stage picks the shape it touches; voices, drags, locked and hidden shapes keep their ways
+- test: mobile.browser.mjs :: a tap on a shape picks it on a phone, and the sheet's top bar names it whole
+
 ### EDIT-SCOPE · Editing line and Whole scene
-- where: desktop: the top of the editor panel, above every tab · phone: in the sheet's top bar, after the tab's name; it stays in sight while the tab scrolls. With a shape picked it leaves out the scene's name, which is above the stage
+- where: desktop: the top of the editor panel, above every tab · phone: in the sheet's top bar, after the tab's name; it stays in sight while the tab scrolls. With a shape picked it leaves out the scene's name, which is above the stage. The shape's name is in a gold outline
 - does: Says what the open tab edits: the scene's name, then the shape picked in Layers (in a scene of several shapes; "· locked" when locked), or "whole scene" (Feel, and Music and Mix with the main layer), its arrangement, such as Repeating groups, in Rhythm and Visuals, then the voice, voice group, group, Conversation part or pen open in Parts. The shape's name opens its properties (Edit shapes). Whole scene, shown while a shape is picked, picks the main layer again. Long names end in … and show whole on hover; the scene's name gives way first. Replaces the "Editing · Halo ↗" button of 2026-12-22, which showed only in scenes with shapes.
 - guide: layers.md
 - find: Editing | Whole scene
@@ -2009,10 +2033,10 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### PHONE-DOCK · Phone dock and panels
 - where: phone and narrow tablet
-- does: The stage on top, one panel at a time above a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals) with Enlarge, Shrink and Close; 44 px targets. The panel's top bar moves under a finger: swipe up to enlarge, down to go back to its usual height, down again to close. The dock, the small handle and × do the same by tap.
+- does: The stage on top, one panel at a time above a dock (Scene, Feel, Rhythm, Parts, Music, Mix, Visuals) with Enlarge, Shrink and Close; 44 px targets. The panel's top bar moves under a finger, and the panel stays at the height you leave it, up to where a strip of the stage still shows; pull past that and it takes the whole screen. Swipe down to go back, down again to close. The dock, the small handle and × do the same by tap.
 - guide: phone.md
 - controls: Scene | Enlarge panel | Shrink panel | Close panel
-- test: mobile.browser.mjs :: phone: a swipe on a panel's top bar enlarges it, brings it back and closes it, and the Editing line sits in the bar
+- test: mobile.browser.mjs :: phone: a panel's top bar pulls it taller, to the whole screen, back and closed, and the Editing line sits in the bar
 - test: mobile.browser.mjs :: phone: every editor and the desktop control inventory are reachable by touch
 - test: mobile.browser.mjs :: a touch tablet in landscape keeps the desktop layout with touch-sized controls
 

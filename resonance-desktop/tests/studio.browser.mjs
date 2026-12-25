@@ -333,6 +333,42 @@ test('View rhythm shows the Bell and Bow dials and stores the figure',async t=>{
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.bow===0)
   assert.deepEqual((await score()).figure,{...figureStart,bell:31,bow:0})
 })
+// VIEW-OFFER: an offer, never automatic.
+test('picking a view offers its own rhythm on the stage: one press plays it, one Undo step, and back',async t=>{
+  const {page,click,button,field,score}=await studio(t,'Still Water'),stored=f=>page.waitForFunction(f)
+  const chip=page.locator('.viewOffer'),play=chip.getByRole('button',{name:"Play this view's rhythm"})
+  assert.equal(await chip.count(),0,'nothing is offered before a view is picked')
+  await button('Choose Pendulums').click()
+  await play.waitFor()
+  assert.equal((await score()).trigger??'Top','Top','picking a view leaves the rhythm alone')
+  await play.click()
+  await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].trigger==='View')
+  await click('Undo')
+  await play.waitFor()
+  assert.equal((await score()).view,'Pendulums')
+  assert.equal((await score()).trigger??'Top','Top')
+  // Back returns to the trigger it came from, from the stage or from Visuals.
+  await click('Rhythm')
+  await field('Note trigger').selectOption('Geometry')
+  await play.click()
+  await chip.getByRole('button',{name:'Back to Follow geometry'}).waitFor()
+  await click('Visuals')
+  await page.locator('.inspector').getByRole('button',{name:'Back to Follow geometry'}).click()
+  await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].trigger==='Geometry')
+  // Plate has no rhythm of its own, so nothing is offered in either place.
+  await field('View').selectOption('Plate')
+  await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view==='Plate')
+  await page.locator('.inspector').getByRole('button',{name:"Play this view's rhythm"}).waitFor({state:'detached'})
+  assert.equal(await chip.count(),0)
+  // × hides it on the stage until another view is picked.
+  await field('View').selectOption('Strings')
+  await chip.getByRole('button',{name:'Hide this offer'}).click()
+  assert.equal(await chip.count(),0)
+  await field('View').selectOption('Ripples')
+  await play.waitFor()
+  await click('Zen')
+  await chip.waitFor({state:'detached'})
+})
 // Farey (docs/FEATURES.md, VIEWS and VIEW-RHYTHM): Mediant opens on it, and Voices per fraction shares its strikes out.
 test('Farey: Mediant draws its circles, Voices per fraction thins the strikes, and it survives a reload',async t=>{
   const {page,click,score}=await studio(t,'Mediant'),stored=share=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.share===n,share)
@@ -682,6 +718,21 @@ test('the timeline scrubs, steps between alignments and replays, by pointer and 
   }
   await search.fill('')
 })
+test('dragging the timeline keeps its tip away; hovering it again explains it',async t=>{
+  const {page}=await studio(t),{mouse}=page,tip=page.getByRole('tooltip')
+  const r=await page.locator('.timeline .scrub').boundingBox(),y=r.y+r.height/2
+  await mouse.move(r.x+40,y);await tip.filter({hasText:'This lap'}).waitFor()
+  await mouse.down();await tip.waitFor({state:'detached'})
+  for(const x of [48,90,150,240])await mouse.move(r.x+x,y)
+  const before=await page.locator('.scrub').getAttribute('aria-valuenow')
+  assert.ok(+before>0,'the drag moves the playhead')
+  // A hover tip waits 400 ms: a later timer in the page runs after it, however slow the machine.
+  await page.evaluate(()=>new Promise(done=>setTimeout(done,450)))
+  assert.equal(await tip.count(),0,'no tip over the countdowns while dragging')
+  await mouse.up()
+  await mouse.move(r.x+240,y-200);await mouse.move(r.x+200,y,{steps:4})
+  await tip.filter({hasText:'This lap'}).waitFor()
+})
 test('Unfold brings voices or groups in over whole cycles, marks the timeline, undoes, reloads, and hides where it has no meaning',async t=>{
   const {page,click,field,score,preset}=await studio(t,'Low Tide')
   const stored=u=>page.waitForFunction(u=>JSON.stringify(JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].unfold??null)===u,JSON.stringify(u))
@@ -920,6 +971,14 @@ test('finder opens advanced controls and explains inactive options without chang
   await search.fill('Zoom')
   await page.locator('.results button').first().click()
   await page.locator('[aria-label="Zoom"]:focus').waitFor()
+})
+test('Group drift reads at most two decimals and keeps the drift it was given',async t=>{
+  const {page,click}=await studio(t,'Low Tide')
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await page.locator('[data-layer="1"] .layerName').click();await click('Rhythm')
+  const drift=page.getByRole('slider',{name:'Group drift',exact:true}),stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].stack[1].content.ensemble.drift)
+  await page.locator('.dial').filter({has:drift}).filter({hasText:'6.67%'}).waitFor()
+  assert.equal(await stored(),2000/3)
 })
 // Copies part (docs/FEATURES.md, COPIES-PART).
 test('Copies part: turn it on, set the reunion, save it, and turn it off again',async t=>{
@@ -1944,7 +2003,7 @@ test('Harmony walk timing: hidden in a Conversation and a Harmonograph, whose li
     ['Pendulum Garden',/One chord a drawing: each lasts 01:36, the whole walk 09:36\./]]){
     await preset(scene)
     await click('Music')
-    const walkBox=page.locator('details').filter({has:page.locator('summary',{hasText:'Harmony walk'})})
+    const walkBox=page.locator('details:not(.fold)').filter({has:page.locator('summary',{hasText:'Harmony walk'})})
     if(!await walkBox.evaluate(d=>d.open))await walkBox.locator('summary').click()
     assert.equal(await page.getByLabel('Walk timing',{exact:true}).count(),0,scene)
     assert.match(await walkBox.innerText(),line,scene)
@@ -2415,6 +2474,14 @@ test('Find a tool knows plain words for camera angles, colours, groups, saving a
     for(const name of names)assert.ok(found.includes(name),'"'+word+'" should offer '+name+'; found '+found.join(', '))
   }
 })
+test('Find a tool knows the words asked for: trigger points, loading, keys and pitch, Pianoteq',async t=>{
+  const {page}=await studio(t,'Long Arc'),search=page.getByRole('searchbox',{name:'Find a tool'}),first=page.locator('.results button').first()
+  for(const [words,name] of [['add trigger point','Points per turn'],['load preset','Composition'],['load a preset','Composition'],['save preset','Save as preset'],['change the key','Key'],['5th','Transpose'],
+    ['lower the scale','Transpose'],['pianoteq','MIDI output'],['logic pro','MIDI output'],['screensaver','Night mode'],['partial alignment','Next alignment']]){
+    await search.fill(words);await first.waitFor()
+    assert.equal(await first.evaluate(b=>b.firstChild.textContent.trim()),name,words)
+  }
+})
 // Find a tool (review 2026-12-22, #8 and #9): the header, the transport, Speed and Composition have
 // entries of their own, the renamed Parts tab keeps its old words, and common plain words land.
 const headerTools=['Undo','Redo','Guide','Night mode','Zen','Fullscreen','Record','Clean output','New scene','Randomize scene',
@@ -2596,7 +2663,7 @@ test('Key and pitch, under the stage, moves the key and the whole scene in steps
   assert.equal((await score()).root,7)
   assert.match(await key.textContent(),/^G /)
   let now=0
-  for(const [name,by] of [['Down an octave',-12],['Down a whole tone',-2],['Down a half tone',-1],['Up a half tone',1],['Up a whole tone',2],['Up an octave',12],['Up a half tone',1]]){
+  for(const [name,by] of [['Down an octave',-12],['Down a 5th',-7],['Down a 3rd',-4],['Up a 5th',7],['Up a 3rd',4],['Down a whole tone',-2],['Down a half tone',-1],['Up a half tone',1],['Up a whole tone',2],['Up an octave',12],['Up a half tone',1]]){
     await click(name);await stored(now+=by)
   }
   assert.match(await panel.textContent(),/Up a half tone/)
@@ -2644,6 +2711,23 @@ test('Parts shows what a voice plays, changes it to a chosen note, and adds a gr
   assert.equal(await menu('Group part').inputValue(),String(groups))
   await click('Notes in the phrase ›')
   assert.equal(await button('Rhythm').getAttribute('aria-pressed'),'true')
+})
+test('On desktop a section is open until you fold it, and stays as you leave it',async t=>{
+  const {page,click}=await studio(t,'Still Water',folded)
+  const kept=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.folds.v1')))
+  const heading=page.locator('.fold.main>summary').filter({hasText:'Strike points'})
+  await click('Rhythm')
+  assert.equal(await page.locator('.fold.main:not([open])').count(),0)
+  await heading.click()
+  assert.deepEqual(await kept(),['-Strike points'])
+  await click('Music');await click('Rhythm')
+  assert.equal(await page.locator('.fold.main:not([open])').count(),1)
+  // Jump to opens it without folding the others, and without remembering.
+  await click('Jump to Strike points')
+  assert.equal(await page.locator('.fold.main:not([open])').count(),0)
+  assert.deepEqual(await kept(),['-Strike points'])
+  await heading.click();await heading.click()
+  assert.deepEqual(await kept(),['Strike points'])
 })
 test('A fold stays as you leave it, also after a reload; one that Find a tool or Jump to opens is not remembered',async t=>{
   const {page,click}=await studio(t,'Still Water',folded)
@@ -4166,6 +4250,62 @@ function layerStrikes(scene,seconds=240){
   for(let n=0;n<seconds*10;n++){ctx.currentTime=n/10;player.tick()}
   return out
 }
+// STAGE-PICK. Places are in stage radii from the middle, at the scene's start.
+test('a click on the stage picks the shape it touches; voices, drags, locked and hidden shapes keep their ways',async t=>{
+  const {page,click,score}=await studio(t)
+  const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await page.waitForFunction(`${read}.name.startsWith('Discovery 14184')`)
+  await click('Rhythm')
+  const stage=page.locator('.artboard canvas'),picked=page.locator('.editScope .shapeCrumb'),status=page.locator('section>[role=status]')
+  const at=async([x,y])=>{const b=await stage.boundingBox(),R=Math.min(b.width,b.height)*.436;return [b.x+b.width/2+x*R,b.y+b.height/2+y*R]}
+  const hit=async p=>page.mouse.click(...await at(p))
+  // Past the wait for a second click, in the page's own time.
+  const settle=()=>page.evaluate(()=>new Promise(r=>setTimeout(r,450)))
+  const halo=[.5,.2],main=[-.3,-.35],voice=[0,-.24],empty=[-.9,-.9]
+  assert.equal(await picked.innerText(),'Main')
+  await hit(halo)
+  await picked.filter({hasText:'Halo'}).waitFor()
+  await status.filter({hasText:'Editing Halo'}).waitFor()
+  assert.equal(await page.locator('[data-layer="1"] .layerName').getAttribute('aria-pressed'),'true')
+  await page.locator('.inspector').getByText('Lap seconds').waitFor()
+  await hit(empty);await settle()
+  assert.equal(await picked.innerText(),'Halo')
+  // A voice of Main plays its note and leaves the pick alone.
+  await hit(voice);await settle()
+  assert.equal(await picked.innerText(),'Halo')
+  await hit(main)
+  await picked.filter({hasText:'Main'}).waitFor()
+  // A drag that starts on Main turns Halo's camera and picks nothing.
+  await hit(halo)
+  await picked.filter({hasText:'Halo'}).waitFor()
+  await click('Visuals');await click('3D')
+  const yaw=(await score()).stack.find(a=>a.id===1).content.camera.yaw,[x,y]=await at(main)
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+60,y+10,{steps:4});await page.mouse.up()
+  await page.waitForFunction(`${read}.stack.find(a=>a.id===1).content.camera.yaw!==${yaw}`)
+  await settle()
+  assert.equal(await picked.innerText(),'Halo')
+  await hit(main)
+  await picked.filter({hasText:'Main'}).waitFor()
+  await click('Undo');await click('Undo')
+  await page.waitForFunction(`!${read}.stack.find(a=>a.id===1).content.camera`)
+  // Locked: named, not picked. Hidden: passed over.
+  await page.locator('[data-layer="1"]').getByRole('button',{name:/^Lock /}).click()
+  await hit(halo)
+  await status.filter({hasText:'Halo is locked. Pick it in Layers.'}).waitFor()
+  assert.equal(await picked.innerText(),'Main')
+  await page.locator('[data-layer="1"]').getByRole('button',{name:/^Unlock /}).click()
+  await page.locator('[data-layer="1"]').getByRole('button',{name:/^Hide /}).click()
+  await hit(halo);await settle()
+  assert.equal(await picked.innerText(),'Main')
+  await page.locator('[data-layer="1"]').getByRole('button',{name:'Show Halo',exact:true}).click()
+  // A double click is Zen, and picks nothing.
+  await page.mouse.dblclick(...await at(halo))
+  await page.locator('main.zen').waitFor()
+  await settle()
+  await click('Exit Zen')
+  assert.equal(await picked.innerText(),'Main')
+})
 test('Layers: 14184 shows two rows, picks the pendulum, hides, mutes, solos, reorders and locks it, and Undo restores each step',async t=>{
   const {page,click,button,score}=await studio(t)
   const read=`JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]`
@@ -5585,7 +5725,7 @@ test('panels that load on first use open and render: Sound designer, Harmony wal
   await page.locator('summary').filter({hasText:'Sound designer'}).click()
   await page.locator('.soundDesigner [data-help="Your sounds"]').waitFor()
   await page.locator('summary').filter({hasText:'Harmony walk'}).click()
-  await page.locator('details[open]').filter({has:page.locator('summary',{hasText:'Harmony walk'})}).locator('button').first().waitFor()
+  await page.locator('details[open]:not(.fold)').filter({has:page.locator('summary',{hasText:'Harmony walk'})}).locator('button').first().waitFor()
   await click('Mix')
   await button('Connect MIDI').waitFor()
   await settled()

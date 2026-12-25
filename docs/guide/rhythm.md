@@ -56,7 +56,7 @@ Whole numbers always come home together at the end of the cycle.
 
 - For repeating groups, **Points per lap** has the same choices, and **Every corner** on a shape with corners.
 
-**View rhythm** gives most views a rhythm of their own, each with one dial or menu: **Bell angle** (Pendulums), **Bow angle** (Strings), **Gate tilt** (Orbits), **Wavefront** (Ripples), **Terraces** (Cascade), **Breath** (Spokes), **Figure ratio** (Lissajous), **Slope** (Billiards), **Voices per fraction** (Farey) and **Method**, with **Ring together** (Ringing). Plate, Seeds, Epicycles, Orrery and Moiré keep the play point.
+**View rhythm** (or [**Play this view's rhythm**](views.md), as you pick a view) gives most views a rhythm of their own, each with one dial or menu: **Bell angle** (Pendulums), **Bow angle** (Strings), **Gate tilt** (Orbits), **Wavefront** (Ripples), **Terraces** (Cascade), **Breath** (Spokes), **Figure ratio** (Lissajous), **Slope** (Billiards), **Voices per fraction** (Farey) and **Method**, with **Ring together** (Ringing). Plate, Seeds, Epicycles, Orrery and Moiré keep the play point.
 
 ## Start together, or apart
 

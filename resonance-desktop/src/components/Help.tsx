@@ -25,7 +25,7 @@ const tips:Record<string,string>={
   'Step X %':'Horizontal distance per repeat as a percentage of the base radius.',
   'Step Y %':'Vertical distance per repeat as a percentage of the base radius.',
   // A shape picked in Layers: its own sound and mix (Music, Mix) and what the editor edits.
-  Editing:'What this tab edits: the scene, the shape picked in Layers, whether it holds voices or groups, and the voice, group or part open in Parts. Click the shape’s name for its properties; Whole scene goes back to the scene. With a shape picked, Music, Mix and Visuals show its own settings: a gold dot marks one it keeps, the rest follow the scene.',
+  Editing:'What this tab edits: the scene, the shape picked in Layers or by clicking it on the stage, whether it holds voices or groups, and the voice, group or part open in Parts. Click the shape’s name for its properties; Whole scene goes back to the scene. With a shape picked, Music, Mix and Visuals show its own settings: a gold dot marks one it keeps, the rest follow the scene.',
   'Whole scene':'Stop editing the shape picked in Layers and edit the scene again. Music, Mix and the look in Visuals then set what every shape follows, unless it keeps its own.',
   'Shape octave':'Move this shape up or down by octaves against the scene. Key, scale and chords stay the scene’s, so it stays in tune. Semitones in its properties sets other steps.',
   'Reset sound to scene':'Give this shape the scene’s Instrument and Second voice again, at the scene’s octave. It then follows them when they change.',
@@ -198,7 +198,7 @@ const tips:Record<string,string>={
   'Points per turn':'Strike every voice at one to four evenly spaced points a turn. Two points · both sides adds the opposite side, so slow voices play twice as often. Bass voices follow the points too. One point at 0° is Play point.',
   'Points per lap':'Repeating groups: every note strikes at one to four evenly spaced points a lap. On the Pendulum path Two points · both sides strikes at both ends of the swing. Every corner strikes at each corner of a polygon, star or drawn path of up to 24 points. One point is the single strike point as before.',
   'Rotate lap points':'Move the strike points along the path, in degrees of a lap. The points stay evenly spaced, and every note still returns once a lap.',
-  'Layers panel':'The shape layers of this scene, front first, like layers in an image editor. Select a row and Rhythm, Parts and Visuals edit that layer. Each row has an eye (shown or hidden), a speaker (heard or muted), Solo and a lock; the arrow opens its voice or pattern groups.',
+  'Layers panel':'The shape layers of this scene, front first, like layers in an image editor. Select a row, or click the shape on the stage, and Rhythm, Parts and Visuals edit that layer. Each row has an eye (shown or hidden), a speaker (heard or muted), Solo and a lock; the arrow opens its voice or pattern groups.',
   'Layer visibility':'The eye shows or hides a layer’s drawing. A hidden layer still plays; its motion keeps time, so it comes back in step. The speaker beside it mutes the sound.',
   'Mute layer':'The speaker mutes or unmutes a layer’s strikes. It stays drawn and keeps time. The chords, bass and pad carry on. Solo on a muted layer unmutes it.',
   'Solo layer':'Hear only the layers with a solo. Solos of voices or groups inside a layer count too. The chords, bass and pad carry on.',
@@ -224,6 +224,7 @@ const tips:Record<string,string>={
   'About this scene':'Why this scene exists, what to listen and watch for, a few changes to try, and the settings that make it what it is. Press a setting to open its control. Press a change again to put it back.',
   'Composition':'Open a complete sound and visual scene. Yours come first in the list. Sixteen pieces of classical piano, from Bach to Satie, have a group of their own, and six Christmas scenes come last. Save this scene first if you want to keep your edits.',
   'Note trigger':'Play point sounds once per turn. Follow geometry changes timing with the view. Custom points lets you place and move triggers; Points per turn and Rotate points set them for you. View rhythm gives each view a rhythm of its own, from its shape, at the same number of notes as Play point (Plate keeps the play point).',
+  "Play this view's rhythm":'Lets the shape on the stage set the rhythm, so another view plays another pattern. It turns Note trigger, in Rhythm, to View rhythm; press again to go back. It shows only where it changes what plays: Plate, Seeds, Epicycles, Orrery and Moiré have no rhythm of their own.',
   'Bell angle':'View rhythm on Pendulums: where the bell sits, in degrees of a turn from the centre. 0° is even; wider angles give a stronger long-short lilt. The bass keeps the centre.',
   'Bow angle':'View rhythm on Strings: where the bow meets the slowest string of each group, in degrees of a turn from the centre. Faster strings sit closer to the centre, so the lilt grows from string to string.',
   'Gate tilt':'View rhythm on Orbits: how far past the top the slowest voice of each group plays, in degrees of a turn. Faster voices play nearer the top, so a line-up becomes an even roll. 0° is Play point.',
@@ -365,7 +366,7 @@ const tips:Record<string,string>={
   'Replace progression':'Make the recorded chords the whole progression in Music.',
   'Undo chord':'Remove the last recorded chord from the list.',
   'Knobs and faders':'Map knobs and faders to Pace, Density, Depth, Space, Warmth, Drift, Reverb, Shimmer, Chorus and Master volume. Press Learn, then move one. Each keyboard keeps its own map in this browser.',
-  'MIDI output':'Send every note to this port: a DAW through the IAC Driver on a Mac or loopMIDI on Windows, or a hardware synth.',
+  'MIDI output':'Send every note to this port: Pianoteq or a DAW through the IAC Driver on a Mac or loopMIDI on Windows, or a hardware synth.',
   'Note routing':'Internal sounds plays notes here only. MIDI only sends them and silences them here. Both does both.',
   'Keep chord bed':'With MIDI only, keep the sustained bass and pad sounding here.',
   'MIDI clock':'Send MIDI clock, 24 pulses a beat at the playback BPM, with Start and Stop, so a DAW can follow the tempo.',
@@ -373,7 +374,7 @@ const tips:Record<string,string>={
   'First channel':'The channel notes start from.',
   'Chord bed channel':'Send the sustained bass and pad on their own channel, held for each chord. Off sends none.',
   'Panic':'Stop every note sent: note-offs, then sustain off, All sound off and All notes off on all 16 channels.',
-  'DAW setup':'How to route notes into Logic Pro, Bitwig, Ableton Live or another DAW.',
+  'DAW setup':'How to route notes into Pianoteq, Logic Pro, Bitwig, Ableton Live or another DAW.',
   'Voice name':'Give this voice a name so you can identify it in the voice grid.',
   'Turns pattern':'Enter a whole number per voice, separated by spaces or colons. Each number sets the turns in one cycle.',
   'Output':'Choose the recorded frame size or capture stereo audio only.',
@@ -412,14 +413,14 @@ const tips:Record<string,string>={
   'Shuffle now':'Build a new scene with these options. Same as Shuffle.',
   'More like this':'A new number with this scene’s mood, arrangement, key and about as many notes. A Conversation gives another Conversation with a similar ring family, Agreement and canons; a Harmonograph another with about as many pens and the same ratios. Keep sound and Keep look apply too.',
   'Reset options':'Return to plain Shuffle: any mood and arrangement, 20 to 30 notes, nothing kept.',
-  'Scene panel':'Hide or show the left panel (Composition, Library and shapes) for a wider stage. Shortcut [. Hidden, it leaves a Scene tab at the stage edge. On a phone, Scene in the dock opens it, and a swipe down on its top bar closes it.',
+  'Scene panel':'Hide or show the left panel (Composition, Library and shapes) for a wider stage. Shortcut [. Hidden, it leaves a Scene tab at the stage edge. On a phone, Scene in the dock opens it, and a swipe down on its top bar closes it; pull it up for a taller panel.',
   'Editor panel':'Hide or show the right panel (the editor tabs and Master volume) for a wider stage. Shortcut ]. Hidden, it leaves an Editor tab at the stage edge. On a phone, the tabs in the dock open it, and a swipe down on its top bar closes it.',
   Zen:'Hide everything but the stage. Move the mouse or tap once for the scene name, Play and Exit Zen. Z or Escape also brings the panels back, and on a computer each gold edge opens its side.',Fullscreen:'Fill the display with the visualization. Escape exits.',
   'Exit Zen':'Return to the studio controls.', 'Open Scene panel':'Leave Zen with only the left panel open.', 'Open Editor panel':'Leave Zen with only the right panel open.', 'Clean output':'Open a separate window containing only the visualization.',
   'Close output':'Close the separate visualization window.', '● Record':'Open the experimental recording controls.',
   'Done editing':'Turn Edit shapes off: the frame and its handles leave the stage, so a drag on the stage no longer moves the shape. Closing the panel does the same.',
   'Night mode':'Screen saver, Wind down or Sleep sounds over this scene, with a timer. Exit Night returns the scene as it was.',
-  'Jump to':'Scroll this tab to a section. The Editing line above says what the tab edits.',
+  'Jump to':'Scroll this tab to a section. On a phone, that section opens and the others fold. The Editing line above says what the tab edits.',
   'Reset preset':'Reload the selected composition and discard unsaved edits.',
   'Save as preset':'Save this scene: keep a named copy in this browser. It joins your own at the top of Open a scene.',
   Feel:'Change the whole scene with six plain dials and a row of moods. Every other tab keeps the detailed controls.',
@@ -436,7 +437,7 @@ const tips:Record<string,string>={
   Parts:'Edit one part: a voice, a group, a Conversation part or a pen. Its sound, level and solo, and for a voice its pitch, steps and timing. Shape layers are in Layers, in the scene rail.',Visuals:'Change the geometry, color and light.',
   'Voice note':'The note this voice plays as the scene starts, chords and Transpose included. Choose another here: it changes this voice alone. While a scene’s chords move, the note moves with them. For a Bass voice this sets Bass interval, for the others Scale degree index, or Pitch shift in Steps for a note the degree cannot reach.',
   'Add group':'Add another group to the pattern, as Groups in Rhythm does, and open it here.',
-  'Key and pitch':'Change the key, or move the whole scene down or up by a half tone, a whole tone or an octave. The same settings as Key and Transpose in Music.',
+  'Key and pitch':'Change the key, or move the whole scene down or up by a half tone, a whole tone, a 3rd, a 5th or an octave. The scale stays the same. The same settings as Key and Transpose in Music.',
   'Add voice':'Add a voice after the others, on a note no voice plays yet: the next one up where the chords allow.',Duplicate:'Copy this voice and its pattern into the next slot.',
   Remove:'Remove the selected voice and move later voices inward.',Inward:'Move this voice one place earlier in the voice list. Its lane moves too when Pitch layout is Voice order.',Outward:'Move this voice one place later in the voice list. Its lane moves too when Pitch layout is Voice order.',
   'Clear solos':'Restore all voices in this layer except muted ones. Solos in other shapes still apply.', Solo:'Listen to this voice and any other solos without the pad, bass or shapes that have no solo.',
@@ -516,7 +517,7 @@ export function Tooltips(){
     let press=0,held=false,start=[0,0]
     // A mouse click shows no tip for the control it focuses, and no hover tip until the pointer
     // moves again, so a tip never covers the controls right under a click (a button that moves
-    // under a still pointer included). The ? hints, keyboard focus and Find a tool still show tips.
+    // under a still pointer included), nor while a button is held (the timeline, a dial). The ? hints, keyboard focus and Find a tool still show tips.
     let quiet=false,pressed:Element|null=null
     const down=(e:PointerEvent)=>{
       hide();clearTimeout(press);held=false
@@ -527,7 +528,7 @@ export function Tooltips(){
       if(next)press=window.setTimeout(()=>{held=true;text=next;current=el;place(el)},550)
     }
     const moved=(e:PointerEvent)=>{
-      if(e.pointerType==='mouse'){if(quiet&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>4)quiet=false;return}
+      if(e.pointerType==='mouse'){if(quiet&&!e.buttons&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>4)quiet=false;return}
       if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)clearTimeout(press)
     }
     // Decide from the events' own timestamps, not from when the timer happened to run: on a busy
@@ -535,6 +536,7 @@ export function Tooltips(){
     // which would swallow an ordinary tap. A press shorter than the threshold always clicks.
     const up=(e:PointerEvent)=>{
       clearTimeout(press)
+      if(e.pointerType==='mouse')start=[e.clientX,e.clientY]
       if(held&&e.timeStamp-touched<550){held=false;if(current&&text)hide()}
     }
     const swallow=(e:MouseEvent)=>{if(held){held=false;e.preventDefault();e.stopPropagation()}}
@@ -550,7 +552,7 @@ export function Tooltips(){
       if(touched&&performance.now()-touched<1500&&!(target instanceof Element&&target.closest('.hint')))return
       const el=target.closest<HTMLElement>('[data-help],button,summary,input,select,[role=slider]')
       // Boundary events can arrive before the pointermove that ends the quiet spell.
-      if(quiet&&e instanceof MouseEvent&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>4)quiet=false
+      if(quiet&&e instanceof MouseEvent&&!e.buttons&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>4)quiet=false
       if(quiet&&!(target instanceof Element&&target.closest('.hint'))&&(e.type==='mouseover'||
         pressed&&(pressed.contains(target)||target.contains(pressed)||!!pressed.closest('label')?.contains(target))))return
       if(!el){hide();return}
@@ -581,7 +583,8 @@ export function Tooltips(){
     document.addEventListener('mouseover',show)
     document.addEventListener('focusin',show)
     document.addEventListener('focusout',hide)
-    document.addEventListener('pointerdown',down)
+    // Captured: the timeline and the shape handles keep their press to themselves.
+    document.addEventListener('pointerdown',down,true)
     document.addEventListener('pointermove',moved)
     document.addEventListener('pointerup',up)
     document.addEventListener('pointercancel',up)
@@ -598,7 +601,7 @@ export function Tooltips(){
       document.removeEventListener('focusin',show)
       document.removeEventListener('focusout',hide)
       clearTimeout(press)
-      document.removeEventListener('pointerdown',down)
+      document.removeEventListener('pointerdown',down,true)
       document.removeEventListener('pointermove',moved)
       document.removeEventListener('pointerup',up)
       document.removeEventListener('pointercancel',up)

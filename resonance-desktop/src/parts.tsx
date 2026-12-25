@@ -15,6 +15,9 @@ export const loadHeadphones=once(()=>import('./engine/headphones.ts'))
 export const loadSoft=once(()=>import('./engine/soft.ts'))
 export const loadMidi=once(()=>import('./engine/midi.ts'))
 
+// Which shape a click on the stage touches.
+export const loadPick=once(()=>import('./visualizers/pick.ts'))
+
 // Find a tool's index (the field is in the first download, Finder.tsx).
 export const loadFinder=once(()=>import('./components/ToolFinder.tsx'))
 // Tips for every control (the table of tips is large): they start loading as the studio first draws.
@@ -79,7 +82,7 @@ const points=once(()=>import('./components/Points.tsx'))
 export const Markers=part(points,m=>m.Markers),GeometryTargets=part(points,m=>m.GeometryTargets)
 // Points per turn and per lap, View rhythm's dial and what each Note trigger does (Strike points).
 const strikes=once(()=>import('./components/Markers.tsx'))
-export const PointPresets=part(strikes,m=>m.PointPresets),LapPoints=part(strikes,m=>m.LapPoints),ViewFigure=part(strikes,m=>m.ViewFigure),TriggerText=part(strikes,m=>m.TriggerText)
+export const PointPresets=part(strikes,m=>m.PointPresets),LapPoints=part(strikes,m=>m.LapPoints),ViewFigure=part(strikes,m=>m.ViewFigure),TriggerText=part(strikes,m=>m.TriggerText),ViewOffer=part(strikes,m=>m.ViewOffer,()=>null)
 // Turns pattern (Rhythm) and Step pattern (Parts), each in its own fold.
 export const RhythmEditor=part(once(()=>import('./components/RhythmEditor.tsx')),m=>m.RhythmEditor)
 export const Pattern=part(once(()=>import('./components/Pattern.tsx')),m=>m.Pattern)

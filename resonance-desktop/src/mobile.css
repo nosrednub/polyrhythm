@@ -42,7 +42,7 @@
    panels at the bottom, and one panel (scene or editor) open at a time. */
 @media(max-width:980px){
   html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-  .workspace:not(.zen){--sheet:clamp(250px,46dvh,calc(100dvh - 250px));
+  .workspace:not(.zen){--sheet:clamp(250px,max(46dvh,min(var(--pull,0px),100dvh - 330px)),calc(100dvh - 250px));
     display:flex;flex-direction:column;height:100dvh;min-height:0;max-width:none;
     padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
   .workspace header{flex:none;flex-wrap:wrap;height:auto;row-gap:6px;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px}
@@ -102,6 +102,10 @@
   .libraryBody{position:static;width:auto;max-width:none;max-height:none;margin-top:6px;box-shadow:none}
   .scenePicker .library summary{max-width:none}
   .inspector{padding:16px 14px}
+  /* A closed fold is one line, as tall as a finger. */
+  :is(.fold,.inspector>details){margin:10px 0;padding:0 12px}
+  :is(.fold,.inspector>details)[open]{padding-bottom:12px}
+  :is(.fold,.inspector>details)>summary{line-height:44px}
   /* The Editing line sits in the bar, after the tab's name; its ? still says Editing. */
   .sheetBar:has(.editScope) strong{flex:none}
   .sheetBar .editScope{flex:1;padding:0;gap:4px;border:0;background:none}
@@ -112,7 +116,8 @@
   .sheetBar .crumb:first-child:has(+button){display:none}
   .sheetBar .crumb:first-child+button::before{content:none}
   .sheetBar .crumb{max-width:none}
-  .sheetBar button.crumb{flex:0 1 auto;min-width:44px;padding:0;color:#f2d6ac;text-align:left}
+  .sheetBar button.crumb{flex:0 0 auto;max-width:9em;min-width:44px;min-height:36px;padding:3px 12px}
+  .sheetBar .editScope:has(.wholeScene) .kind{display:none}
   .penBar{left:8px;right:8px;transform:none;flex-wrap:wrap;justify-content:center;white-space:normal;row-gap:4px}
 
   .workspace:not(.zen) .dock{display:flex;position:relative;z-index:3;order:3;flex:none;background:#131b25;border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom)}

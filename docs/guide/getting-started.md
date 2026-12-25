@@ -59,7 +59,7 @@ Press `/` or click **Find a tool**, and type what you want: *slower*, *bass*, *c
 
 - Hover over a **?** for a short explanation. On a phone, press and hold the control.
 - The long tabs start with a **Jump to** row that goes to each section.
-- Less used settings are folded under lines such as **More rhythm** or **Echo & space**. Click one to open it; it stays as you leave it.
+- Less used settings are folded under lines such as **More rhythm** or **Echo & space**. Click one to open it; it stays as you leave it. The headings of the longer sections, such as **Strike points** and **Chords**, fold too.
 
 ## Try something, safely
 

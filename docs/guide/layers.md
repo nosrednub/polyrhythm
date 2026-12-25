@@ -19,9 +19,9 @@ Press **Add shape** and choose one, **Draw path** or **Shuffled shape**. **Dupli
 
 ## Pick, hide, mute or lock a shape
 
-Click a shape's name to pick it. Every tab then edits that shape, and **Editing** at the top says so. **Whole scene** there goes back.
+Click a shape's name to pick it, or click the shape itself on the stage. Every tab then edits that shape, and **Editing** at the top names it in a gold outline. **Whole scene** there goes back.
 
-In each row, the eye hides the picture, the speaker silences the sound, **S** plays it alone, and the lock protects it from changes. The arrow opens its groups. **Send back** and **Bring forward** change which is on top; so does dragging the small picture. `F2` renames.
+In each row, the eye hides the picture, the speaker silences the sound, **S** plays it alone, and the lock protects it from changes. A locked shape is picked here, not on the stage. The arrow opens its groups. **Send back** and **Bring forward** change which is on top; so does dragging the small picture. `F2` renames.
 
 ## Move and size a shape
 

@@ -8,9 +8,9 @@ Which notes play: the key, how high the scene sits, the scale, and the chords th
 
 ## Change the key, or move everything lower or higher
 
-<a href="../screenshots/key-and-pitch.jpg"><img src="../screenshots/key-and-pitch.jpg" width="320" alt="The Key and pitch panel with a key menu and buttons for an octave, a whole tone and a half tone"></a><br><sub>Key and pitch, under the stage.</sub>
+<a href="../screenshots/key-and-pitch.jpg"><img src="../screenshots/key-and-pitch.jpg" width="320" alt="The Key and pitch panel with a key menu and buttons that move the scene down or up"></a><br><sub>Key and pitch, under the stage.</sub>
 
-Press the key under the stage. **Key** changes the key. The buttons move the whole scene down or up by an octave, a whole tone or a half tone. **Back to as written** undoes all of it.
+Press the key under the stage. **Key** changes the key. The buttons move the whole scene down or up by a half tone, a whole tone, a 3rd, a 5th or an octave. The scale stays the same, so a minor scene stays minor. **Back to as written** undoes all of it.
 
 Works in every scene, chords you wrote yourself included. If the notes are too high or piercing, this is the quickest fix.
 
