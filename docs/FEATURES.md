@@ -67,7 +67,7 @@ How an entry reaches its control (the index in `src/components/ToolFinder.tsx`, 
 - **Where the note shows.** In the editor, above the open tab. On a phone, notes for Library and Scene entries, header tools and the other arrangement show under the header instead, because the Scene panel or the ⋯ tools hide the editor; closing that panel clears the note. A note for a header tool already in sight (Undo, Redo) stays under the header until the next edit or search.
 - **Hidden side panels.** On desktop the scene rail and the editor can be hidden (Scene panel, Editor panel). Opening an editor tab shows the editor, Library, Scene and other-arrangement entries show the scene rail, and any note shown in the editor shows the editor, so an entry always lands on a visible control. The Scene panel and Editor panel entries focus the tab at the stage corner; on phones they focus the dock (Scene, or the open tab).
 - **Special routing.** Bass root and Chord pad open Music (Chord progression) when there is no progression or the pattern plays Notes only; Ducking and Recovery open Music without a progression.
-- **Aliases** (`aliases`) are extra plain words searched with the name and tab, e.g. `'Pace':'slower faster slow down speed up tempo…'`. Every query word must match. A name match ranks above an alias match, and the entry's own name always ranks first.
+- **Aliases** (`aliases`) are extra plain words searched with the name and tab, e.g. `'Pace':'slower faster slow down speed up tempo…'`. Every query word must match, apart from a, an and the. A name match ranks above an alias match, and the entry's own name always ranks first.
 - **Labels.** Each result shows its tab ("Shape properties" for Design; "Header" or "Shuffle options" for Shuffle).
 
 To add an entry: add the name to a `tools()` call for its tab and family; make sure the control has `<Hint name="Name"/>` (or that exact button text, or `data-tool="Name"` for header tools); add plain-word aliases; add a prerequisite if the control can be hidden; add the Help tip; add the name to a `find:` line below. The guard tests tell you which of these is missing.
@@ -86,6 +86,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: mobile.browser.mjs :: phone: Find a tool notes are on screen from the Scene panel, the ⋯ tools and the editor
 - test: studio.browser.mjs :: finder opens advanced controls and explains inactive options without changing a scene
 - test: studio.browser.mjs :: Find a tool reaches Feel by plain words
+- test: studio.browser.mjs :: Find a tool knows the words asked for: trigger points, loading, keys and pitch, Pianoteq
 - test: studio.browser.mjs :: Find a tool knows plain words for camera angles, colours, groups, saving and sparser scenes
 - test: mobile.browser.mjs :: find a tool with the on-screen keyboard opens the right panel
 - test: features.test.mjs :: every Find a tool entry is in docs/FEATURES.md and every listed name is a live entry
@@ -379,8 +380,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### HELP-TIPS · Help tips
 - where: desktop: hover a control, focus it with the keyboard, or click its ? · phone: tap a ? or long-press a button
-- does: Explains each control in a tooltip; Escape hides it. A mouse click shows no tip for the control it focuses, and no hover tip until the pointer moves, so tips never cover the controls under a click. A ? hovered or pressed before the tips have loaded explains itself once they arrive.
+- does: Explains each control in a tooltip; Escape hides it. A mouse click shows no tip for the control it focuses, and no hover tip until the pointer moves, so tips never cover the controls under a click. A drag (the timeline, a dial) shows none while the button is held. A ? hovered or pressed before the tips have loaded explains itself once they arrive.
 - test: studio.browser.mjs :: a click shows no tip over the controls under it; the ?, keyboard focus and hover still explain
+- test: studio.browser.mjs :: dragging the timeline keeps its tip away; hovering it again explains it
 - test: studio.browser.mjs :: guide resets, shortcuts and help remain usable on desktop
 - test: mobile.browser.mjs :: double tap enters Zen, Exit Zen is visible on touch, and tooltips open from the ? or a long press
 - test: features.test.mjs :: every Find a tool entry has a Help tip
@@ -980,8 +982,9 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### GROUP-DRIFT · Spacing and drift
 - where: desktop and phone: Rhythm (Repeating groups)
-- does: Spacing leaves room between copies; Note drift fans a phrase, Group drift shifts groups; Lock speeds and Restore drift.
+- does: Spacing leaves room between copies; Note drift fans a phrase, Group drift shifts groups (shown to two decimals, stored in full); Lock speeds and Restore drift.
 - find: Spacing | Note drift | Group drift | Lock speeds | Restore drift
+- test: studio.browser.mjs :: Group drift reads at most two decimals and keeps the drift it was given
 - test: ensemble.test.mjs :: note drift and group drift can be used separately, copies repeat the same rates
 - test: ensemble.test.mjs :: the default pattern returns to its starting spacing after 100 laps
 - test: studio.browser.mjs :: drift, path, camera, mix, chord clocks and speed survive a saved preset reload
@@ -1159,7 +1162,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### KEY-PANEL · Key and pitch, under the stage
 - where: desktop and phone: the key in the row under the stage ("D Minor ▾", Tonality). A phone held sideways has no such row, so Find a tool opens Transpose in Music there.
-- does: Opens a small panel with the Key and Transpose as steps down or up of an octave, a whole tone or a half tone, the present shift in words, and Back to as written. The steps add up, within two octaves either way. It writes the same settings as Key and Transpose in Music, for the whole scene, whatever shape is picked. The key named, here and in Music, is the one heard, Transpose included. Choosing another sets the scene's home note; in a scene with written notes or chords of its own (a piece, a carol, edited chords), which a home note cannot move, it sets Transpose by the nearest way instead (`toKey`).
+- does: Opens a small panel with the Key and Transpose as steps down or up of a half tone, a whole tone, a 3rd (4 half tones), a 5th (7) or an octave, the present shift in words, and Back to as written. The steps add up, within two octaves either way, and never change the scale. It writes the same settings as Key and Transpose in Music, for the whole scene, whatever shape is picked. The key named, here and in Music, is the one heard, Transpose included. Choosing another sets the scene's home note; in a scene with written notes or chords of its own (a piece, a carol, edited chords), which a home note cannot move, it sets Transpose by the nearest way instead (`toKey`).
 - find: Key and pitch
 - test: transpose.test.mjs :: Key moves every built-in scene, tune, chords and bass together, and the old key brings the scene back
 - test: transpose.test.mjs :: Key and pitch: every sum of its steps in range is valid, named in words, and survives a backup and a link
@@ -1344,7 +1347,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### MIDI-CONNECT · Connect MIDI and DAW setup
 - where: desktop and phone: Mix, MIDI (Jump to MIDI), below Space & depth. Browsers without Web MIDI (Safari, iPhone) show a plain note.
-- does: Connect MIDI asks the browser for MIDI only when pressed, starts the audio in the same click, and lists inputs and outputs (pressed again, it looks for new devices). The other MIDI controls show once connected. DAW setup explains the IAC Driver (Mac), Logic Pro, Bitwig, Ableton Live and loopMIDI (Windows). Settings and knob maps stay in this browser, never in scenes or backups; a scene sounds exactly as before while MIDI is off.
+- does: Connect MIDI asks the browser for MIDI only when pressed, starts the audio in the same click, and lists inputs and outputs (pressed again, it looks for new devices). The other MIDI controls show once connected. DAW setup explains the IAC Driver (Mac), Pianoteq, Logic Pro, Bitwig, Ableton Live and loopMIDI (Windows). Settings and knob maps stay in this browser, never in scenes or backups; a scene sounds exactly as before while MIDI is off.
 - find: Connect MIDI | DAW setup
 - test: midi.test.mjs :: audio-clock times become Web MIDI timestamps, and velocity is always a note-on
 - test: studio.browser.mjs :: MIDI out: Low Tide sends ordered notes and clock to a fake output, a pause ends every note and Panic sends all notes off

@@ -86,6 +86,7 @@ export function Midi({link,score,connect,write,say}:{link:MidiLink;score:Score;c
     <details className="dawHelp">
       <summary>DAW setup</summary>
       <p><span className="dawName">Mac:</span> open Audio MIDI Setup, choose Window → Show MIDI Studio, double-click IAC Driver and turn on Device is online. Then choose IAC Driver Bus 1 as MIDI output here.</p>
+      <p><span className="dawName">Pianoteq:</span> open it on its own, and in its Devices settings turn on IAC Driver Bus 1 as a MIDI input. Choose MIDI only here, so only the piano sounds. Turn Keep chord bed off for the piano alone. In a piece, set Your playing (Music) to Silent and let Pianoteq hear your keyboard too. Inside a DAW, load it as the instrument of a track and follow that DAW’s step.</p>
       <p><span className="dawName">Logic Pro:</span> make a Software Instrument track with the plug-in you want, and turn on its record button or input monitoring. Logic hears every MIDI input, IAC included.</p>
       <p><span className="dawName">Bitwig:</span> in Settings → Controllers add a Generic MIDI Keyboard with IAC Driver Bus 1 as input, or set a track’s input to that port and arm it.</p>
       <p><span className="dawName">Ableton Live:</span> in Settings → Link, Tempo & MIDI turn on Track for the IAC input. Set a MIDI track’s input to it and Monitor to In.</p>

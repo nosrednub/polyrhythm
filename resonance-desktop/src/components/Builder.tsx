@@ -43,7 +43,7 @@ export function Builder({score:s,change,tab}:{score:Score;tab:string;change:(pat
   function drifting(key:'drift'|'noteDrift',label:string){
     const value=p![key]??0
     return parting?<Dial label={label} min={0} max={parting.laps*2} unit={' laps'} value={Math.round(value*parting.laps/10000)} set={n=>patch({[key]:Math.round(n*10000/parting.laps)})}/>
-      :<Dial label={label} min={0} max={2500} format={bp=>String(bp/100)} unit="%" value={value} set={n=>patch({[key]:n})}/>
+      :<Dial label={label} min={0} max={2500} format={bp=>String(Math.round(bp)/100)} unit="%" value={value} set={n=>patch({[key]:n})}/>
   }
   const own=(key:'by'|'laps',label:string,most:number,min:number)=>count('parting',label,most,min,parting![key],n=>patch({parting:{...parting!,[key]:n}}))
   const total=population(p)

@@ -48,7 +48,9 @@ export const entries=[
   ...tools('Parts','Piece part|Reset piece part','Pieces'),
   ...tools('Visuals','Piece view|Name held chords|Rings shown','Pieces'),
   ...tools('Library','Open discovery|Discovery version|Recall options'),
-  // Saving and backups: anywhere in the scene rail (the Scene panel on phones).
+  // The Composition menu, at the top of the scene rail (the Scene panel on phones): before saving, so 'load preset' finds it first.
+  ...tools('Scene','Composition'),
+  // Saving and backups: anywhere in the scene rail.
   ...tools('Scene','Save as preset|Reset preset|Favorite|Export backup|Import backup'),
   // The header: Shuffle, its options panel and scene history.
   // Hide or show the side panels: tabs at the stage corners on desktop, the dock on phones.
@@ -63,8 +65,6 @@ export const entries=[
   ...tools('Stage','Play|Restart|Previous composition|Next composition|Mute all|Speed|About this scene|Key and pitch'),
   // The timeline between the countdowns and the transport (Timeline.tsx).
   ...tools('Stage','Timeline|Previous alignment|Next alignment|Replay|Alignment glow'),
-  // The Composition menu, at the top of the scene rail (the Scene panel on phones).
-  ...tools('Scene','Composition'),
   // New scene, beside Shuffle: a guided path of six steps (Maker.tsx).
   ...tools('Shuffle','New scene'),
   // Layers, in the scene rail (the Scene panel on phones): pick, show, mute, solo, lock and order shape layers and their groups.
@@ -87,7 +87,7 @@ export const aliases:Record<string,string>={
   // The header and the transport.
   Undo:'step back revert last edit mistake take back ctrl z cmd z',Redo:'again step forward reapply ctrl shift z',
   Guide:'tour tutorial help walkthrough intro introduction learn how to start steps studio guide keyboard shortcuts keys hotkeys',
-  'Night mode':'night sleep timer screen saver wind down bedtime dim dark sleep sounds rest',
+  'Night mode':'night sleep timer screen saver screensaver wind down bedtime dim dark sleep sounds rest',
   Zen:'focus distraction free hide panels everything stage only minimal clean view gold edge glow pill',Fullscreen:'full screen whole screen maximize maximise bigger projector',
   Record:'record video export video capture webm movie film audio recording screen recording save video',
   'Clean output':'obs stream streaming projector second window clean window output capture broadcast',
@@ -95,14 +95,14 @@ export const aliases:Record<string,string>={
   'Previous composition':'previous preset prior scene composition built in transport',
   Timeline:'scrub seek drag playhead position lap progress bar time travel go back rewind fast forward reverse jump moment cycle',
   'Previous alignment':'rewind go back back to last alignment previous meeting jump back earlier moment left arrow seek reverse see again',
-  'Next alignment':'skip ahead next meeting jump forward fast forward seek right arrow upcoming alignment',
+  'Next alignment':'partial full skip ahead next meeting jump forward fast forward seek right arrow upcoming alignment',
   Replay:'replay again rewind ten seconds go back 10 seconds back a little shift left instant replay see again',
   'Alignment glow':'alignment cue ring mark flash full alignment show meetings highlight glow when voices meet',
   'Next composition':'next preset following scene composition built in transport',
   'Mute all':'mute unmute silence quiet sound off output everything transport',
   Speed:'playback speed faster slower double half tempo time stretch slow motion menu',
   'About this scene':'story description describe explain why reason meaning purpose learn what is this what to listen for watch for try this settings used book info information about composition',
-  Composition:'open a scene preset presets built in scenes scene list menu choose scene open scene compositions examples christmas carol carols holiday advent silent night greensleeves emmanuel shchedryk bells bethlehem winter',
+  Composition:'open load a scene preset presets built in scenes scene list menu choose scene open scene compositions examples christmas carol carols holiday advent silent night greensleeves emmanuel shchedryk bells bethlehem winter',
   // Renamed 2026-12-22 (Layers tab → Parts): the old names still find them.
   'Part instrument':'layer instrument sound for this voice group part pen alone inherit bass organ drone sustain held sub strings','Group part':'group layer pick group which group edit group',
   'Sound designer':'sound design synth synthesizer patch timbre make a sound instrument editor design my own custom new instrument tone bells pads',
@@ -167,7 +167,7 @@ export const aliases:Record<string,string>={
   'Starting positions':'alignment offsets phases',
   'Start':'together apart begin beginning playhead line up lined up converge converging separate separating come together spread out watch meet first',
   'Jump to together':'skip seek playhead line up lined up meet reunion convergence now','Jump to apart':'skip seek playhead spread out scattered separated now','Fine drift':'free timing offset','Shift':'microtiming',
-  'Voice note':'change note pitch plays which note name this voice different note','Add group':'groups more new group','Key and pitch':'key tonality transpose drop lower raise half tone whole tone semitone octave down up change key whole scene',
+  'Voice note':'change note pitch plays which note name this voice different note','Add group':'groups more new group','Key and pitch':'3rd 5th third fifth scale too high key tonality transpose drop lower raise half tone whole tone semitone octave down up change key whole scene',
   'Add voice':'add voice layer new voice more voices next note','Remove':'voice layer','Role':'bass drum drums percussion melody','Travel':'reverse alternate ease',
   'Turns pattern':'custom rhythm ratios randomize','Pattern length':'step pattern rests accent',
   'Note trigger':'strike points geometry angular coincidence intersections play point view rhythm',
@@ -179,9 +179,9 @@ export const aliases:Record<string,string>={
   Method:'view rhythm ringing change ringing bells church tower plain hunt plain bob permutation order rows course swap figure',
   'Ring together':'ringing bells band same speed equal turns even rows one ring change ringing',
   'Voices per fraction':'view rhythm farey take turns share one voice each owner coprime doubling thin sparse figure',
-  'View triggers':'pendulum center edge targets','Trigger points':'custom moving markers diamonds',
-  'Points per turn':'left right both sides other side opposite two points three four more strikes more often where notes play trigger positions strike places sooner long paths slow voices',
-  'Points per lap':'left right both sides other side opposite ends pendulum swing two points three four every corner corners more strikes more often strike points gates diamonds trigger positions patterns groups',
+  'View triggers':'pendulum center edge targets','Trigger points':'add more insert strike point custom moving markers diamonds',
+  'Points per turn':'add more trigger points left right both sides other side opposite two points three four more strikes more often where notes play trigger positions strike places sooner long paths slow voices',
+  'Points per lap':'add more trigger points left right both sides other side opposite ends pendulum swing two points three four every corner corners more strikes more often strike points gates diamonds trigger positions patterns groups',
   'Rotate lap points':'rotate turn move points gates diamonds strike position shift pendulum path corner angle degrees patterns groups',
   'Rotate points':'rotate turn move points left right side top bottom angle degrees where strike position shift trigger place',
   'Advance by':'chord timing change chord hold strike cycle timer','Chord sound':'sustain resonate notes only',
@@ -207,19 +207,19 @@ export const aliases:Record<string,string>={
   'MIDI input':'midi keyboard controller device port in input piano keys','Keyboard sound':'midi keyboard play by hand instrument sound piano keys try sounds',
   'Record chords':'midi chords in record chords capture play chords keyboard progression write','Play chords into scene':'midi chords in live chord change current chord keyboard hold',
   'Add to progression':'midi recorded chords in append write progression','Replace progression':'midi recorded chords in replace write progression','Undo chord':'midi recorded chords remove last chord',
-  'Knobs and faders':'midi cc learn knob fader controller map mapping control change','MIDI output':'midi out daw logic bitwig ableton vst au iac loopmidi port send notes external synth',
+  'Knobs and faders':'midi cc learn knob fader controller map mapping control change','MIDI output':'pianoteq logic pro midi out daw logic bitwig ableton vst au iac loopmidi port send notes external synth',
   'Note routing':'midi only both internal sounds mute daw route','Keep chord bed':'midi only bass pad bed keep sound',
   'MIDI clock':'midi clock sync tempo daw start stop 24 ppqn','MIDI channels':'midi channel per voice per group per role bass channel',
   'First channel':'midi channel number','Chord bed channel':'midi pad chords bass bed channel sustain',
-  'Panic':'midi panic all notes off stuck notes stop hanging','DAW setup':'midi daw logic bitwig ableton vst au iac driver loopmidi windows mac how to setup help',
+  'Panic':'midi panic all notes off stuck notes stop hanging','DAW setup':'pianoteq pro midi daw logic bitwig ableton vst au iac driver loopmidi windows mac how to setup help',
   'Saved scenes':'presets favorites manage save export keep store','Rename':'preset favorite name title','Delete':'preset favorite remove',
   'Lap seconds':'speed duration tempo','Jump to':'sections contents overview map navigate scroll where find top whole scene this shape',
   'Save as preset':'save this scene keep store name my scene preset copy','Reset preset':'revert discard undo changes original reload',
-  'Favorite':'star save keep bookmark like snapshot','Export backup':'export download file save backup json move device',
+  'Favorite':'favorites favourites star save keep bookmark like snapshot','Export backup':'export download file save backup json move device',
   'Import backup':'import upload restore file backup load',
   'Groups':'add group more groups fewer groups remove group','Zoom':'camera 3D closer farther magnify','3D depth':'depth camera perspective folds distance','Camera tilt':'tilt angle perspective pitch up down above overhead view from above camera 3D',
   'Camera turn':'turn rotate spin yaw angle around orbit camera 3D',
-  'Orbit path':'square rectangle cross box straight sides corners round circle shape of the orbits rings track route voices travel','Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Octave range':'more octaves wider bigger larger range register spread span low high notes','Transpose':'half tone whole tone half step whole step semitone too high piercing shrill sharp notes lower deeper down up octave third fourth fifth interval pitch whole scene everything','Key':'tonic home note root transpose minor major',
+  'Orbit path':'square rectangle cross box straight sides corners round circle shape of the orbits rings track route voices travel','Orbit flattening':'tilt ellipse ellipses oval angle perspective squash','Twist':'rotate angle spiral','Octave range':'more octaves wider bigger larger range register spread span low high notes','Transpose':'drop key scale 3rd 4th 5th half tone whole tone half step whole step semitone too high piercing shrill sharp notes lower deeper down up octave third fourth fifth interval pitch whole scene everything','Key':'change tonic home note root transpose minor major',
   'Tuning':'432 440 444 528 hz hertz solfeggio healing frequency frequencies concert pitch a4 tune lower higher','Change chord':'when harmony moves run runs arpeggio complete comes home slowest voice lap how long a chord lasts','Chord swell':'chord change bass hit deep boom bloom shimmer swell rise fade magical accent breathe',
   'Swell fade':'chord swell length long short decay fade time',
   'Pad instrument':'chord pad bed sound strings string section choir voices reed organ harmonium glass harmonica warm rendered sustain sustained held drone background chords',

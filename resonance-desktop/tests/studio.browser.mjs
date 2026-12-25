@@ -681,6 +681,21 @@ test('the timeline scrubs, steps between alignments and replays, by pointer and 
   }
   await search.fill('')
 })
+test('dragging the timeline keeps its tip away; hovering it again explains it',async t=>{
+  const {page}=await studio(t),{mouse}=page,tip=page.getByRole('tooltip')
+  const r=await page.locator('.timeline .scrub').boundingBox(),y=r.y+r.height/2
+  await mouse.move(r.x+40,y);await tip.filter({hasText:'This lap'}).waitFor()
+  await mouse.down();await tip.waitFor({state:'detached'})
+  for(const x of [48,90,150,240])await mouse.move(r.x+x,y)
+  const before=await page.locator('.scrub').getAttribute('aria-valuenow')
+  assert.ok(+before>0,'the drag moves the playhead')
+  // A hover tip waits 400 ms: a later timer in the page runs after it, however slow the machine.
+  await page.evaluate(()=>new Promise(done=>setTimeout(done,450)))
+  assert.equal(await tip.count(),0,'no tip over the countdowns while dragging')
+  await mouse.up()
+  await mouse.move(r.x+240,y-200);await mouse.move(r.x+200,y,{steps:4})
+  await tip.filter({hasText:'This lap'}).waitFor()
+})
 test('Unfold brings voices or groups in over whole cycles, marks the timeline, undoes, reloads, and hides where it has no meaning',async t=>{
   const {page,click,field,score,preset}=await studio(t,'Low Tide')
   const stored=u=>page.waitForFunction(u=>JSON.stringify(JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].unfold??null)===u,JSON.stringify(u))
@@ -919,6 +934,14 @@ test('finder opens advanced controls and explains inactive options without chang
   await search.fill('Zoom')
   await page.locator('.results button').first().click()
   await page.locator('[aria-label="Zoom"]:focus').waitFor()
+})
+test('Group drift reads at most two decimals and keeps the drift it was given',async t=>{
+  const {page,click}=await studio(t,'Low Tide')
+  await page.goto(server.resolvedUrls.local[0]+'?d=14184&v=6')
+  await page.locator('[data-layer="1"] .layerName').click();await click('Rhythm')
+  const drift=page.getByRole('slider',{name:'Group drift',exact:true}),stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].stack[1].content.ensemble.drift)
+  await page.locator('.dial').filter({has:drift}).filter({hasText:'6.67%'}).waitFor()
+  assert.equal(await stored(),2000/3)
 })
 // Copies part (docs/FEATURES.md, COPIES-PART).
 test('Copies part: turn it on, set the reunion, save it, and turn it off again',async t=>{
@@ -2363,6 +2386,14 @@ test('Find a tool knows plain words for camera angles, colours, groups, saving a
     for(const name of names)assert.ok(found.includes(name),'"'+word+'" should offer '+name+'; found '+found.join(', '))
   }
 })
+test('Find a tool knows the words asked for: trigger points, loading, keys and pitch, Pianoteq',async t=>{
+  const {page}=await studio(t,'Long Arc'),search=page.getByRole('searchbox',{name:'Find a tool'}),first=page.locator('.results button').first()
+  for(const [words,name] of [['add trigger point','Points per turn'],['load preset','Composition'],['load a preset','Composition'],['save preset','Save as preset'],['change the key','Key'],['5th','Transpose'],
+    ['lower the scale','Transpose'],['pianoteq','MIDI output'],['logic pro','MIDI output'],['screensaver','Night mode'],['partial alignment','Next alignment']]){
+    await search.fill(words);await first.waitFor()
+    assert.equal(await first.evaluate(b=>b.firstChild.textContent.trim()),name,words)
+  }
+})
 // Find a tool (review 2026-12-22, #8 and #9): the header, the transport, Speed and Composition have
 // entries of their own, the renamed Parts tab keeps its old words, and common plain words land.
 const headerTools=['Undo','Redo','Guide','Night mode','Zen','Fullscreen','Record','Clean output','New scene','Randomize scene',
@@ -2544,7 +2575,7 @@ test('Key and pitch, under the stage, moves the key and the whole scene in steps
   assert.equal((await score()).root,7)
   assert.match(await key.textContent(),/^G /)
   let now=0
-  for(const [name,by] of [['Down an octave',-12],['Down a whole tone',-2],['Down a half tone',-1],['Up a half tone',1],['Up a whole tone',2],['Up an octave',12],['Up a half tone',1]]){
+  for(const [name,by] of [['Down an octave',-12],['Down a 5th',-7],['Down a 3rd',-4],['Up a 5th',7],['Up a 3rd',4],['Down a whole tone',-2],['Down a half tone',-1],['Up a half tone',1],['Up a whole tone',2],['Up an octave',12],['Up a half tone',1]]){
     await click(name);await stored(now+=by)
   }
   assert.match(await panel.textContent(),/Up a half tone/)
