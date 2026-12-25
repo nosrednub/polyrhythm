@@ -6,7 +6,7 @@ Sixteen pieces under **Classical piano** in Open a scene, between the built-in s
 | --- | --- | --- | --- | --- | --- | --- |
 | Prelude in C, BWV 846 | Bach | Seeds | Ember | 58 | 35 | 2 min 25 s |
 | Passacaille in G minor, HWV 432 | Handel | Ground clock | Ember | 76 | 128 | 6 min 44 s |
-| Moonlight Sonata: first movement | Beethoven | Lake | Dusk | 52 | 69 | 5 min 18 s |
+| Moonlight Sonata: first movement | Beethoven | Seeds, with the Moon behind | Dusk | 52 | 69 | 5 min 18 s |
 | Pathétique Sonata: Adagio cantabile | Beethoven | Score wheel | Liquid | 34 | 73 | 4 min 18 s |
 | Waltz in A minor, B. 150 | Chopin | Score wheel | Dusk | 108 | 81 | 2 min 15 s |
 | Prelude in E minor, Op. 28 No. 4 | Chopin | Ground clock | Dusk | 52 | 26 | 2 min 0 s |
@@ -28,7 +28,7 @@ Bars count pickups and repeats. Gnossienne No. 1 has no bar lines: its 81 groups
 - **Notes** are the score's. **Tempo** is ours, on the slow side of common practice.
 - **Pedal** follows the harmony. **Phrasing** is Breathing where a file has one loudness throughout, and in the waltz.
 - **Loudness**: the melody stands a little forward, and each piece has a level of its own so that they match. Measured over 40 s, they sit between -19.7 and -16.7 LUFS at the standard volume, beside -18.6 for the built-in Prelude in C. This was measured, not listened to.
-- **Look**: six views and quiet palettes, none of them the piano roll (Timeline). Only the Moonlight is on the Lake, with a low glow, because the Lake's own colours are strong.
+- **Look**: five views and quiet palettes. None is the piano roll (Timeline) or the Lake, whose bright falling lines the user found out of keeping. The Moonlight has the Moon backdrop.
 
 ## In the code
 

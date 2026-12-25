@@ -29,7 +29,7 @@ test('Classical piano: every public-domain score is a finished scene on the Gran
     // One loudness in the file: phrases breathe instead.
     if(new Set(s.piece.file.notes.map(n=>n[3])).size===1)assert.equal(s.piece.phrasing,'Breathing',s.name)
   }
-  assert.ok(new Set(views).size>=6&&!views.includes('Timeline'),'six looks, and no falling piano roll')
+  assert.ok(new Set(views).size>=5&&!views.includes('Timeline')&&!views.includes('Lake'),'five looks, and nothing that falls in bright lines')
   assert.ok(views.every((v,i)=>v!==views[i+1]||scenes[i].palette!==scenes[i+1].palette),'neighbours look different')
 })
 test('Classical piano stays out of the built-ins and of New scene, and no name or address is used twice',()=>{

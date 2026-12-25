@@ -417,7 +417,7 @@ export const stories:Record<string,Story>={
     reason:'A low song, a slow bass and a ripple of three that never stops. Beethoven asked for it to be played as delicately as can be.',
     why:'Three layers move at three speeds: the bass once or twice a bar, the song in long notes, the ripple twelve times a bar. Beethoven did not call it Moonlight. A poet did, years after he died. One pass takes {meet}.',
     listen:'The ripple is alone for four bars. Then the song enters on one repeated note, barely above it. In the middle the song falls silent and the ripple climbs. At the end the song sinks into the left hand.',
-    watch:'The ripple falls close together in the middle of the lake, the long bass notes on the left and the song on the right. The sky turns with the harmony.',
+    watch:'Every note plants a seed, and the ripple soon makes a whole flower of them. Behind it a pale moon goes round, full as it fills the ring and then thin again.',
     tries:[piece('Piece view',{view:'Score wheel'},'See each bar as a ring','The hand goes round once a bar and the bars stack like the rings of a tree.'),
       piece('Pedal',{pedal:'Off'},'Lift the pedal','The bass still holds, but the ripple dries out.'),
       speed(.75,'Play it slower still','More room between one layer and the next.')],facts:[12]},

@@ -14,8 +14,7 @@ const breathe:Partial<Piece>={phrasing:'Breathing'}
 const looks:Record<string,Look>={
   'bach-prelude-c':['Seeds','Ember',58,.76,breathe],
   'handel-passacaille':['Ground clock','Ember',76,.84],
-  // The Lake's own colours are strong: a low glow keeps them quiet.
-  'moonlight':['Lake','Dusk',52,.94,undefined,{glow:14}],
+  'moonlight':['Seeds','Dusk',52,.94,undefined,{backdrop:'Moon'}],
   'pathetique-adagio':['Score wheel','Liquid',34,.76,breathe],
   'chopin-waltz-a-minor':['Score wheel','Dusk',108,.82,breathe],
   'chopin-prelude-4':['Ground clock','Dusk',52,.78,breathe],
