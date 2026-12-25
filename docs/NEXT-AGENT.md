@@ -97,7 +97,7 @@ From the user's big review (they use the app through the day as a calming measur
   - Ringing: rounds climb from low to high, Partial alignment counts leads, Ring together changes speeds, and Plain Bob on many voices can take hours to come round;
   - Unfold: its names and three shapes, start levels (half, 30 %, bed 25 %), groups joining farthest round the lap first, hidden for phrased arrangements, In turn as the first choice for several shapes, eight minutes as the longest round, Partial alignment counting voices that are away;
   - takes and held-chord names use the keys as pressed, whatever Transpose says.
-- **Panels:** the user approved one home for each control (2026-12-23). Built: steps 1–4, 6–9 and 11–13 of [docs/plans/panels.md](plans/panels.md), the key popover, the voice's note, Open a scene and Save this scene. Steps 10 and 14–17 and question 9 still wait for a yes. Left over: phone Rhythm for Individual voices is 8 screens, Pieces' Rhythm and MIDI are not folded, and the README pictures of the scene panel are old.
+- **Panels:** the user approved one home for each control (2026-12-23). Built: steps 1–4, 6–9 and 11–13 of [docs/plans/panels.md](plans/panels.md), the key popover, the voice's note, Open a scene and Save this scene. Steps 10 and 14–17 and question 9 still wait for a yes. Left over: phone Rhythm for Individual voices is 8 screens, Pieces' Rhythm and MIDI are not folded.
 - **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant, Evensong, Daybreak, the Grand Piano, the chord swells, the chorus scenes, the fuller openings, or Shuffle v8 and Random v2. They are only measured.
 - **Repository size:** `Resonance-Player.html` is generated and committed on every change; untracking it would stop most of the growth. Whether the legacy `resonance/` folder can go is also the user's call.
 - **Pieces:**
@@ -124,7 +124,7 @@ From the user's big review (they use the app through the day as a calming measur
    - more composed pieces ([docs/compositions/](compositions/));
    - more of the arrangement timeline (ROADMAP M5), and whether Partial alignment should skip voices that are not playing yet.
 6. **Phone frame cost** of Venus Rose (10–12 ms median: what remains is the Echo backdrop's copy of the figure; a path with thousands of crossings must stay at one device pixel wide or less, or it is very slow to stroke), of dense Harmonographs with Symmetry, of Farey with many voices, of Ringing with 60 or more, and of Unfold (unmeasured).
-7. **README screenshots** are older than the fuller scenes, and none shows Three Choirs.
+7. **The manual** (README.md and `docs/guide/`) has room in Mix, Pieces and The scene library for the softer high notes and the classical piano scenes: write them up when they land.
 8. **Accessibility and contrast pass,** plus phone polish.
 
 ## How the work runs

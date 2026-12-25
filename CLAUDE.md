@@ -1,6 +1,6 @@
 # Resonance: working agreements
 
-Resonance is a generative polyrhythm studio (React + TypeScript + Vite PWA) in `resonance-desktop/`. `resonance/` is the legacy 0.3.0 app, kept for reference only. Start with [docs/NEXT-AGENT.md](docs/NEXT-AGENT.md) (current state, open asks, backlog). Read [README.md](README.md) for the product, [resonance-desktop/README.md](resonance-desktop/README.md) for the user guide and source map, and [resonance-desktop/HANDOFF.md](resonance-desktop/HANDOFF.md) for development notes.
+Resonance is a generative polyrhythm studio (React + TypeScript + Vite PWA) in `resonance-desktop/`. `resonance/` is the legacy 0.3.0 app, kept for reference only. Start with [docs/NEXT-AGENT.md](docs/NEXT-AGENT.md) (current state, open asks, backlog). Read [README.md](README.md) and [docs/guide/](docs/guide/getting-started.md) for the product and its manual, [resonance-desktop/README.md](resonance-desktop/README.md) for running it and the source map, and [resonance-desktop/HANDOFF.md](resonance-desktop/HANDOFF.md) for development notes.
 
 ## Never lose a feature
 
@@ -11,9 +11,10 @@ Resonance is a generative polyrhythm studio (React + TypeScript + Vite PWA) in `
   - a Help tip in `src/components/Help.tsx`;
   - a Find a tool entry and plain-word aliases in `src/components/ToolFinder.tsx`, plus a prerequisite if the control can be hidden;
   - the Guide (`src/components/Guide.tsx`) if a step covers that area;
+  - its page in the manual (`docs/guide/`, named on the block's `guide:` line), and the picture if it shows the control;
   - its tests.
 - The guards enforce this, and each failure says what to add:
-  - `tests/features.test.mjs` (engine);
+  - `tests/features.test.mjs` and `tests/manual.test.mjs` (engine);
   - the Find a tool sweeps in `tests/studio.browser.mjs` and `tests/mobile.browser.mjs`.
 - **Find a tool** (header search, `/`) is a core feature the user asked to keep. Every control should be reachable from it on desktop and phone, in both arrangements (Individual voices / Repeating groups).
 - Move a test with a relocated control. Keep its behaviour covered.
