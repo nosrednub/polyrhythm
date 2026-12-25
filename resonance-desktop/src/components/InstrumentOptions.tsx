@@ -1,9 +1,9 @@
-import {createContext,useContext,useEffect,useId,useRef,useState} from 'react'
+import {useContext,useEffect,useId,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {soundFamilies} from '../engine/audition.ts'
 import {bedSounds,type BedSound} from '../engine/beds.ts'
-import {isSoundRef,missingSoundBase,type SoundSpec} from '../engine/sounds.ts'
-import type {StoredSound} from '../engine/soundLibrary.ts'
+import {isSoundRef,missingSoundBase} from '../engine/sounds.ts'
+import {SoundsContext,nameOf} from './soundHub.ts'
 
 // Options for every instrument menu, by family. `first` adds a leading choice such as Inherit or Off,
 // shown as `firstLabel` when given.
@@ -13,24 +13,6 @@ export function InstrumentOptions({first,firstLabel}:{first?:string;firstLabel?:
     {soundFamilies.map(f=><optgroup key={f.name} label={f.name}>{f.sounds.map(([v])=><option key={v} value={v}>{v}</option>)}</optgroup>)}
   </>
 }
-// The user's sounds (Sound designer) for every instrument menu, and the designer's hooks.
-export interface SoundHub {
-  library:StoredSound[]
-  // The open scene's copies (userSounds), so a sound deleted from the library still shows.
-  scene?:Record<string,SoundSpec>
-  // Open the Sound designer in Music, starting from this instrument; n counts the requests.
-  design:(from?:string)=>void
-  request:{n:number;from?:string}
-  preview:(spec:SoundSpec,notes:number[],velocity?:number,spread?:number)=>Promise<number>
-  // A saved sound changed (or was deleted): the open scene's copy follows an update.
-  updated:(id:string,sound:SoundSpec)=>void
-  // Instrument menus: the scene's Instrument (what Inherit plays), and a preview of a menu
-  // value as the current chord, rolled; it stops the last one. Returns the notes played.
-  main?:string
-  listen?:(value:string,inherit?:string)=>Promise<number>
-  hush?:()=>void
-}
-export const SoundsContext=createContext<SoundHub>({library:[],design(){},request:{n:0},preview:async()=>0,updated(){}})
 export const designChoice='Design a sound…'
 // `as` is the value a row previews when it differs from its own (the MIDI keyboard's Scene instrument).
 type Choice={value:string;name:string;note?:string;quiet?:boolean;as?:string}
@@ -94,12 +76,6 @@ function Listen({label,value,groups,inherit,disabled,pick,children}:{label:strin
       choose={v=>{setOpen(false);pick(v);button.current?.focus({preventScroll:true})}}
       close={focus=>{setOpen(false);hub.hush?.();if(focus)button.current?.focus({preventScroll:true})}}/>,document.body)}
   </span>
-}
-// A sound's name for menus: a user sound by its name, never its id.
-export function nameOf(v:string,hub:SoundHub){
-  if(!isSoundRef(v))return v
-  const id=v.slice(5)
-  return hub.library.find(s=>s.id===id)?.sound.name??hub.scene?.[id]?.name??'a missing sound'
 }
 // Where the list opens: under ▶ (above it when there is more room there), a sheet on narrow screens.
 function placeBy(anchor:HTMLElement|null):React.CSSProperties{
