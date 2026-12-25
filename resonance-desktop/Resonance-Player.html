@@ -15488,9 +15488,9 @@ function drawEpicycles(c                         ,s      ,b       ,R       ,lane
   const t0=typeof performance!=='undefined'?performance.now():0,tau=2*Math.PI
   const chain=laneChain(s),len=epicycleLengths(s,chain.length),reach=R*epicycleReach,spb=playbackBpm(s)/60
   const {period,closed}=epicyclePeriod(s,b),local=since(s,b),m=Math.floor(local/period+1e-9),start=b-local+m*period
-  // Fast arms need more steps to stay round: 40 for each turn of the fastest, up to three times the usual.
+  // Fast arms need more steps to stay round: 40 for each turn of the fastest, up to three times the usual, and fewer as Detail drops.
   const cap=detailCaps.armPoints[detail],fastest=Math.max(0,...chain.map(i=>s.layers[i].turns??0))*period/cycleBeats(s)
-  const n=Math.round(Math.min(3*cap,Math.max(cap,40*fastest))),u=Math.min(1,Math.max(0,(b-start)/period))
+  const n=Math.round(Math.min(3*cap,Math.max(cap,40*fastest*cap/detailCaps.armPoints[0]))),u=Math.min(1,Math.max(0,(b-start)/period))
   const key=chain.join()+'|'+len.join()+'|'+period+'|'+n+'|'+(s.armSpin??'')
   if(!cache||cache.source!==source||source===undefined||cache.key!==key)cache={source,key,blocks:new Map()}
   const kept=cache

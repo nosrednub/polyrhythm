@@ -29,7 +29,7 @@ Twelve of the sixteen scores in `resonance-desktop/src/pieces/` come from the [M
 
 ## CC0 scores, read against a print
 
-Added 2026-12-24, with the user's approval to download public-domain note files. Each was shared on MuseScore by its maker under CC0 and is listed as `cc-zero` in the metadata of [PDMX](https://huggingface.co/datasets/openmusic/pdmx), a dataset of public-domain MusicXML, which is where the files were taken from. The licence is as PDMX records it: the MuseScore pages themselves were not opened. CC0 asks for no credit; it is given anyway.
+Added 2026-12-24, with the user's approval to download public-domain note files. Each was shared on MuseScore by its maker under CC0 and is listed as `cc-zero` in the metadata of [PDMX](https://huggingface.co/datasets/openmusic/pdmx), a dataset of public-domain MusicXML, which is where the files were taken from. The licence is as PDMX records it: the MuseScore pages themselves could not be read. PDMX also flags files whose own copyright line differs from their page (`license_conflict`, read in its Zenodo copy, record 15571083): the Handel, Chopin and Satie have no conflict, and the Beethoven is flagged only because its file says "OpenScore (CC0)", which is the same licence. CC0 asks for no credit; it is given anyway.
 
 | Piece | Score | PDMX file (MuseScore number) | Read against |
 | --- | --- | --- | --- |

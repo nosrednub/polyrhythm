@@ -107,6 +107,9 @@ From the user's big review (they use the app through the day as a calming measur
   - a soloed Conversation, Harmonograph or piece part rests the other shapes, as voice and group solos did (`soloShapes`);
   - Ringing: rounds climb from low to high, Partial alignment counts leads, Ring together changes speeds, and Plain Bob on many voices can take hours to come round;
   - Unfold: its names and three shapes, start levels (half, 30 %, bed 25 %), groups joining farthest round the lap first, hidden for phrased arrangements, In turn as the first choice for several shapes, eight minutes as the longest round, Partial alignment counting voices that are away;
+  - on a phone, a short swipe up on a panel's bar makes it taller instead of filling the screen, and whole sections start folded (Piece sound too);
+  - a click on the stage picks a shape when no voice takes it;
+  - Rosette's chords and bass, and Corner to Corner's bass sound, changed with the scenes of 2026-12-24;
   - takes and held-chord names use the keys as pressed, whatever Transpose says.
 - **Panels:** the user approved one home for each control (2026-12-23). Built: steps 1–4, 6–9 and 11–13 of [docs/plans/panels.md](plans/panels.md), the key popover, the voice's note, Open a scene and Save this scene. Steps 10 and 14–17 and question 9 still wait for a yes. Phone sections now fold; on a phone Mix is the longest tab left.
 - **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant, Evensong, Daybreak, the Grand Piano, the chord swells, the chorus scenes, the fuller openings, Slow Parting, the classical scenes, Softer high notes, Headphones, or Shuffle v8 and Random v2. They are only measured.

@@ -259,10 +259,12 @@ test('Epicycles is saved and validated, never drawn by Randomize, Discovery or N
 
 test('Epicycles: fast arms take more steps, so the pen draws curves and not corners, and the built-in scenes keep theirs',()=>{
   const c=new Proxy({},{get:(_,k)=>k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{},set:()=>true})
-  const steps=turns=>{
+  const steps=(turns,detail=0)=>{
     const p=presets.find(p=>p.name==='Rose Window'),s={...p,layers:p.layers.map((l,i)=>i?{...l,turns:turns+i}:l)}
-    drawEpicycles(c,s,cycleBeats(s)*.9999,300,[],['#fff'],1);return epicyclesDrawn.points/.9999
+    drawEpicycles(c,s,cycleBeats(s)*.9999,300,[],['#fff'],1,[],detail);return epicyclesDrawn.points/.9999
   }
   const n=detailCaps.armPoints[0]
   assert.ok(steps(20)<n+20);assert.ok(steps(100)/108>=40);assert.ok(steps(900)<3*n+20)
+  // Light draws in proportion, so a phone is spared.
+  assert.ok(steps(100,3)<.4*steps(100));assert.ok(steps(20,3)<detailCaps.armPoints[3]+20)
 })
