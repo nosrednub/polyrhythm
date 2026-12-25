@@ -43,7 +43,7 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveUp,livePedal,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ZenBar,loadCreate,loadHeadphones,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
+import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ViewOffer,ZenBar,loadCreate,loadHeadphones,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -143,6 +143,7 @@ export default function App(){
   }
   function change(patch:Partial<Score>){
     if(layer.lock){inform(lockedText(layer));return}
+    if(patch.view)offer(layer.id+patch.view)
     // The main layer is the scene: its look (Visuals) reaches the shapes that follow it.
     if(!layer.content){setScore(shareScene(score,patch,shapeApart));return}
     const shared:Partial<Score>={}
@@ -168,6 +169,8 @@ export default function App(){
   // Editing (above every tab): the scene, the picked shape and the part open in Parts.
   const [part,namePart]=useState<string>()
   const artProps={score,layer,select,update,change,pointTool,setPointTool}
+  // The view last picked, and for which shape: the stage offers its own rhythm (ViewOffer).
+  const [picked,offer]=useState('')
   const globalTab=tab==='Music'||tab==='Mix'||tab==='Feel'
   // What the first countdown counts to, where it has a tip.
   const returns=score.conversation||score.harmonograph||score.ensemble||score.piece?undefined:armsReturn(score)?'Arms return':'Full alignment'
@@ -295,7 +298,7 @@ export default function App(){
     if(restart){trail.current=leave(trail.current,here(),s);keepTrail()}
     // Another scene opened from outside (Shuffle, a preset, a link) ends New scene.
     if(restart&&makingNow.current&&!building.current)setMaking(null)
-    if(restart){h.past=[];h.future=[];select(0);focusGroup(undefined);draw(false);showDesign(false)}
+    if(restart){h.past=[];h.future=[];select(0);offer('');focusGroup(undefined);draw(false);showDesign(false)}
     else if(!h.gesture?.taken){
       if(h.gesture)h.gesture.taken=true
       h.past.push(player.score)
@@ -846,6 +849,7 @@ export default function App(){
         onDoubleClick={e=>{if(e.timeStamp-taps.current.toggled>700)focus(v=>!v)}} ref={sky} aria-label="Harmonic orbits"/>
       {editing&&(drawing?<Pen {...artProps} close={()=>draw(false)}/>:!layer.lock&&<Handles {...artProps}/>)}
       {score.motion&&!editing&&!zen&&<HoldStill stage/>}
+      {picked===layer.id+(active.view??'')&&!editing&&!zen&&<ViewOffer score={active} change={change} dismiss={()=>offer('')}/>}
       {/* Phones: while Edit shapes is on, a chip on the stage ends it (the Edit toggle may be out of sight). */}
       {editing&&!drawing&&<button className="doneEditing" onClick={()=>{edit(false);say('Done editing '+layer.title)}}>Done editing</button>}
       {/* Desktop: hide or show each side panel. A hidden panel leaves a labelled handle here. */}

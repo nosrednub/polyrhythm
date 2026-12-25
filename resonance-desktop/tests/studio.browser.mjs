@@ -332,6 +332,42 @@ test('View rhythm shows the Bell and Bow dials and stores the figure',async t=>{
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.bow===0)
   assert.deepEqual((await score()).figure,{...figureStart,bell:31,bow:0})
 })
+// VIEW-OFFER: an offer, never automatic.
+test('picking a view offers its own rhythm on the stage: one press plays it, one Undo step, and back',async t=>{
+  const {page,click,button,field,score}=await studio(t,'Still Water'),stored=f=>page.waitForFunction(f)
+  const chip=page.locator('.viewOffer'),play=chip.getByRole('button',{name:"Play this view's rhythm"})
+  assert.equal(await chip.count(),0,'nothing is offered before a view is picked')
+  await button('Choose Pendulums').click()
+  await play.waitFor()
+  assert.equal((await score()).trigger??'Top','Top','picking a view leaves the rhythm alone')
+  await play.click()
+  await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].trigger==='View')
+  await click('Undo')
+  await play.waitFor()
+  assert.equal((await score()).view,'Pendulums')
+  assert.equal((await score()).trigger??'Top','Top')
+  // Back returns to the trigger it came from, from the stage or from Visuals.
+  await click('Rhythm')
+  await field('Note trigger').selectOption('Geometry')
+  await play.click()
+  await chip.getByRole('button',{name:'Back to Follow geometry'}).waitFor()
+  await click('Visuals')
+  await page.locator('.inspector').getByRole('button',{name:'Back to Follow geometry'}).click()
+  await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].trigger==='Geometry')
+  // Plate has no rhythm of its own, so nothing is offered in either place.
+  await field('View').selectOption('Plate')
+  await stored(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].view==='Plate')
+  await page.locator('.inspector').getByRole('button',{name:"Play this view's rhythm"}).waitFor({state:'detached'})
+  assert.equal(await chip.count(),0)
+  // × hides it on the stage until another view is picked.
+  await field('View').selectOption('Strings')
+  await chip.getByRole('button',{name:'Hide this offer'}).click()
+  assert.equal(await chip.count(),0)
+  await field('View').selectOption('Ripples')
+  await play.waitFor()
+  await click('Zen')
+  await chip.waitFor({state:'detached'})
+})
 // Farey (docs/FEATURES.md, VIEWS and VIEW-RHYTHM): Mediant opens on it, and Voices per fraction shares its strikes out.
 test('Farey: Mediant draws its circles, Voices per fraction thins the strikes, and it survives a reload',async t=>{
   const {page,click,score}=await studio(t,'Mediant'),stored=share=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].figure?.share===n,share)

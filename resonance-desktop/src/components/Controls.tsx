@@ -1,7 +1,7 @@
 import {withoutChord} from '../engine/chords.ts'
 import {Progression,RunOptions,chordClock,spanChoice} from './Progression.tsx'
 // Loaded on first use (parts.tsx).
-import {Builder,HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,MotionOptions,UnfoldOptions,Markers,GeometryTargets,GroupLayers,ViewFigure,PointPresets,LapPoints,TriggerText,Voicings,SoundsOverview,Pattern,RhythmEditor} from '../parts.tsx'
+import {Builder,HarmonyWalk,SoundDesigner,TalkRhythm,TalkMusic,TalkVisuals,TalkParts,PenRhythm,PenMusic,PenVisuals,PenParts,PieceRhythm,PieceMusic,PieceVisuals,PieceParts,OrreryOptions,MoireOptions,MotionOptions,UnfoldOptions,Markers,GeometryTargets,GroupLayers,ViewFigure,ViewOffer,PointPresets,LapPoints,TriggerText,Voicings,SoundsOverview,Pattern,RhythmEditor} from '../parts.tsx'
 import {homeCamera,straightPaths} from '../engine/ensemble.ts'
 import {Hint,ShapesPlace} from './Hint.tsx'
 import {customSeconds} from '../engine/library.ts'
@@ -529,6 +529,7 @@ export function Controls({score:s,scene=s,change,timing,jump,tab,setTab,stacked,
       {!grouped&&!special&&<><strong {...section('Views')}>View</strong><label>View<Hint name="View"/><select value={s.view??'Orbits'} onChange={e=>change({view:e.target.value as Score['view']})}>
         <option>Orbits</option><option>Pendulums</option><option>Ripples</option><option>Strings</option><option>Lissajous</option><option>Cascade</option><option>Spokes</option><option>Plate</option><option>Seeds</option><option>Epicycles</option><option>Orrery</option><option>Moiré</option><option>Billiards</option><option>Farey</option><option>Ringing</option>
       </select></label>
+      <ViewOffer score={s} change={change}/>
       {orbiting&&<><label>Orbit path<Hint name="Orbit path"/><select value={s.orbitPath??'Circle'} onChange={e=>change({orbitPath:straightPaths.find(p=>p===e.target.value)})}>
         {['Circle',...straightPaths].map(p=><option key={p}>{p}</option>)}
       </select></label><p>The shape every voice travels. Only the drawing changes.</p></>}

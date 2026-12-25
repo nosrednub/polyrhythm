@@ -209,6 +209,23 @@ test('touch emulation lost during a test comes back, and the touch layout with i
   await page.waitForFunction(()=>window.pointerLog.some(x=>x.includes('false')))
   await audit(page,'touch restored')
 })
+test('picking a view on a phone offers its own rhythm on the stage',async t=>{
+  const {page,tap,score}=await studio(t,'phone','Still Water')
+  await page.getByRole('button',{name:'Choose Pendulums',exact:true}).tap()
+  const chip=page.locator('.viewOffer'),play=chip.getByRole('button',{name:"Play this view's rhythm"})
+  await play.waitFor()
+  // Whole on the stage, above the panel and clear of its edges.
+  const at=await chip.boundingBox(),stage=await page.locator('.artboard').boundingBox()
+  assert.ok(at.x>=stage.x&&at.x+at.width<=stage.x+stage.width&&at.y>=stage.y&&at.y+at.height<=stage.y+stage.height,JSON.stringify([at,stage]))
+  await audit(page,'offer')
+  await play.tap()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].trigger==='View')
+  await chip.getByRole('button',{name:'Back to Play point'}).tap()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].trigger==='Top')
+  assert.equal((await score()).view,'Pendulums')
+  await tap('Hide this offer')
+  assert.equal(await chip.count(),0)
+})
 test('phone: Pitch layout and Melody shape are reachable and saved',async t=>{
   const {page,panel,preset,score}=await studio(t,'phone','Prism')
   const field=name=>page.locator('label').filter({has:page.locator('[data-help="'+name+'"]')}).locator('select')

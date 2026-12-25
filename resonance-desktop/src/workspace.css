@@ -168,6 +168,11 @@
 .workspace .holdStill{position:absolute;left:12px;bottom:12px;z-index:2;min-height:36px;padding:6px 13px;border-radius:999px;font-size:12px;color:var(--dim);background:#10161ecc;border-color:#ffffff1c}
 .workspace .holdStill[aria-pressed=true]{color:#f2d6ac;border-color:#d9c09a55}
 @media(pointer:coarse){.workspace .holdStill{min-height:44px}}
+/* Play this view's rhythm, on the stage as a view is picked. */
+.viewOffer{position:absolute;right:12px;bottom:12px;z-index:2;display:flex;gap:1px;white-space:nowrap}
+.workspace .viewOffer button{min-height:36px;padding:6px 14px;font-size:13px;color:#f2d6ac;background:#10161eee;border-color:#d9c09a55;border-radius:999px 0 0 999px}
+.workspace .viewOffer button+button{padding:6px 13px;color:var(--dim);border-radius:0 999px 999px 0}
+@media(pointer:coarse){.workspace .viewOffer button{min-height:44px;min-width:44px}}
 /* Side panels: each hides on desktop for a wider stage ([ and ]). A tab at the stage's top
    corner hides its panel; a hidden panel leaves a taller, labelled tab that brings it back. */
 .panelToggle{display:none}

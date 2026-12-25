@@ -2,6 +2,7 @@ import {useMemo} from 'react'
 import {orbitShape,figureDefaults,knotRatios,slopeFamilies,pointCounts,pointLayout,pointsNow,withPoints,rotatePoints,strikeRate,ringMethods,ringBand} from '../engine/rhythm.ts'
 import {calm} from '../engine/calm.ts'
 import type {Score} from '../engine/score.ts'
+import {viewRhythm} from '../engine/view-offer.ts'
 import {gateCount,lapPointCounts} from '../engine/ensemble.ts'
 import {Hint} from './Hint.tsx'
 import {Dial} from './Dial.tsx'
@@ -96,6 +97,24 @@ export function ViewFigure({score:s,change}:{score:Score;change:(patch:Partial<S
   return <div className="dials">
     <Dial label={label} min={0} max={max} unit="°" value={s.figure?.[key]??figureDefaults[key]} set={v=>change({figure:{...s.figure,[key]:v}})}/>
   </div>
+}
+
+// Play this view's rhythm: offered where a view has one that would change what plays, with the way
+// back to the Note trigger it came from. Under View in Visuals, and on the stage as a view is picked.
+const triggerNames={Top:'Play point',Geometry:'Follow geometry',Custom:'Custom points',Angle:'Angular coincidence',Intersection:'Path intersections',View:'View rhythm'}
+// By the scene's voices, which the offer leaves alone.
+const cameFrom=new WeakMap<Score['layers'],Score['trigger']>()
+export function ViewOffer({score:s,change,dismiss}:{score:Score;change:(patch:Partial<Score>)=>void;dismiss?:()=>void}){
+  const patch=useMemo(()=>viewRhythm(s),[s.layers,s.count,s.trigger,s.view,s.figure,s.markers,s.targets,s.sweep,s.ensemble,s.conversation,s.harmonograph,s.piece,s.cycle,s.seconds,s.settle,s.epoch,s.grid,s.swing])
+  const back=!s.ensemble&&!s.conversation&&!s.harmonograph&&!s.piece&&s.trigger==='View'&&(cameFrom.has(s.layers)||!dismiss)
+  if(!patch&&!back)return null
+  const from=cameFrom.get(s.layers)??'Top'
+  const button=<button data-tool={dismiss?undefined:"Play this view's rhythm"} onClick={()=>{
+    if(patch){cameFrom.set(s.layers,s.trigger??'Top');change(patch)}else change({trigger:from})
+  }}>{patch?"Play this view's rhythm":'Back to '+triggerNames[from]}</button>
+  if(dismiss)return <div className="viewOffer" role="group" aria-label="View rhythm">{button}<button aria-label="Hide this offer" onClick={dismiss}>×</button></div>
+  return <><div className="row">{button}<Hint name="Play this view's rhythm"/></div>
+    <p>{patch?(s.view??'Orbits')+' has a rhythm of its own, from its shape. Now: '+triggerNames[s.trigger??'Top']+'.':(s.view??'Orbits')+' plays its own rhythm. Shape it in Rhythm, under Note trigger.'}</p></>
 }
 
 // Points per turn and Rotate points (rhythm.ts withPoints, rotatePoints): plain
