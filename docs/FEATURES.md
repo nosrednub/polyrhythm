@@ -1646,7 +1646,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 ### GREAT-TABLE · Great table
 - where: desktop and phone: Visuals → View, under View when it is Billiards (Individual voices)
 - does: A switch, off by default, for the Billiards view; Corner to Corner turns it on. The bass voice that brings the chords (else the slowest bass) leaves the small tables in the middle and rolls round one upright table nearly as large as the stage, wide on a desktop and tall on a phone. It lands on a rail as it strikes, so exactly as the chord changes, and light runs slowly along the rail from there. It starts in the top left corner and is back there with the others. Without a Bass voice nothing changes, and the text under the button says so. Only the drawing changes. Stored as `greatTable`; Keep look carries it.
-- guide: look.md
+- guide: views.md
 - find: Great table
 - test: billiards.test.mjs :: Great table: the chord leader rolls round the whole stage and lands as each chord changes; the rest is as before
 - test: studio.browser.mjs :: Part slowly respaces the voices, says when they meet and is one Undo; Great table shows on Billiards alone

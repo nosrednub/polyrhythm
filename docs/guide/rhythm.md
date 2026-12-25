@@ -62,6 +62,16 @@ Whole numbers always come home together at the end of the cycle.
 
 **Start** (Cycle & tempo) sets where the scene begins. **Together** begins as the voices line up, and you hear them part. **Apart** begins with them spread out, and you hear them come together. **Jump to together** and **Jump to apart** go to the next such moment now.
 
+## Part slowly
+
+Press **Part slowly**, under Start, in any scene of individual voices. The voices leave together as one line, open into a slow wave, pass through groups, and meet again exactly. The line under the button says how long that takes, from a few minutes to an hour.
+
+- The notes, sounds and picture stay as they are, and the pace and chords stay close.
+- It turns off **Quantize to beat** and any free timing.
+- **Undo** puts the scene back.
+
+To hear it ready-made, open **Slow Parting**. The button rests there, because its voices already part this way.
+
 ## Let voices join and leave
 
 <a href="../screenshots/unfold.jpg"><img src="../screenshots/unfold.jpg" width="320" alt="Unfold in Rhythm, set to Grow and settle"></a><br><sub>Unfold, in Rhythm under Over time.</sub>

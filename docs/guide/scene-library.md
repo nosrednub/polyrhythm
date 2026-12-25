@@ -2,7 +2,7 @@
 
 # The scene library
 
-What each built-in scene is, and why you might choose it. There are sixty-two: forty of our own, sixteen pieces of [classical piano](#classical-piano), and six for Christmas at the end of the list.
+What each built-in scene is, and why you might choose it. There are sixty-three: forty-one of our own, sixteen pieces of [classical piano](#classical-piano), and six for Christmas at the end of the list.
 
 **Where:** **Open a scene**, top left. **Scene** on a phone. The book beside a scene's name tells its whole story.
 
@@ -50,13 +50,16 @@ What each built-in scene is, and why you might choose it. There are sixty-two: f
 
 ## Strings, drops, pendulums and curves
 
+<a href="../screenshots/scene-slow-parting.jpg"><img src="../screenshots/scene-slow-parting.jpg" width="380" alt="Slow Parting on the stage: thirteen pendulums bent into one slow wave, with a pale moon behind"></a><br><sub>Slow Parting, the wave beginning to open.</sub>
+
 | Scene | What it is |
 | --- | --- |
-| **Tidal Loom** | Twenty-four strings, each a turn faster than its neighbour, weave waves |
+| **Tidal Loom** | Twenty-four strings, each a turn faster than its neighbour, weave waves. The chord changes as a run comes home, and the Moon shows it coming |
 | **Quiet Symmetry** | Thirty voices draw mirrored curves over ten minutes |
 | **First Rain** | Sixteen threads let go of their notes one by one, over a bowed bass |
 | **Crossing Light** | Eighteen strings, each singing where a moving light crosses it |
 | **Low Tide** | Ten pendulums over one chord; the chord moves when they are all home |
+| **Slow Parting** | Thirteen pendulums leave as one line and part so slowly that you can follow the wave. They pass through four lines, three and two, and are one line again after twelve minutes |
 | **Long Arc** | Thirty voices open from one point and meet only once, an hour later |
 | **Many Voices, One Breath** | Forty-eight voices in six arms, moving in and out like a breath ([notes](../compositions/many-voices-one-breath.md)) |
 
@@ -69,10 +72,10 @@ What each built-in scene is, and why you might choose it. There are sixty-two: f
 | **Singing Sand** | Sand on a ringing plate gathers where it is still, so each note draws a figure ([notes](../compositions/singing-sand.md)) |
 | **Sunflower** | Each voice drops seeds a golden angle apart until the head is whole ([notes](../compositions/sunflower.md)) |
 | **Rose Window**, **Mandala** | A chain of turning arms draws a six-sided rose each minute, or one eight-sided figure over five ([notes](../compositions/epicycles.md)) |
-| **Venus Rose** | Venus goes round 13 times while Earth goes round 8, and the line between them draws a rose ([notes](../compositions/orrery.md)) |
-| **Resonant Chain** | The seven planets of the star TRAPPIST-1, which keep simple ratios with their neighbours |
+| **Venus Rose** | Venus goes round 13 times while Earth goes round 8, and the line between them unravels into a rose, while the view comes slowly nearer ([notes](../compositions/orrery.md)) |
+| **Resonant Chain** | The seven planets of the star TRAPPIST-1, which keep simple ratios with their neighbours. Each pair winds its figure in turn |
 | **Silk**, **Rosette** | Fine gratings turn over each other, and huge slow rays or swirls appear between them ([notes](../compositions/moire.md)) |
-| **Corner to Corner**, **Carom** | Balls roll on tables and each cushion is a note: two against three, or three against four with two against five ([notes](../compositions/billiards.md)) |
+| **Corner to Corner**, **Carom** | Balls roll on tables and each cushion is a note: two against three, or three against four with two against five. In Corner to Corner the deep bass rolls round a table as large as the stage ([notes](../compositions/billiards.md)) |
 | **Mediant** | Twenty-two voices share out the fractions of a circle, one voice to each ([notes](../compositions/farey.md)) |
 | **Evensong** | Eight bells ring 112 orders, none twice, until they come round ([notes](../compositions/ringing.md)) |
 
@@ -82,8 +85,8 @@ What each built-in scene is, and why you might choose it. There are sixty-two: f
 | --- | --- |
 | **Daybreak** | A sunrise: piano and harp over a deep bass, then glass, then high bells, and all fade again |
 | **Three Choirs** | Sixty harp notes begin as one chord, become three choirs, and are one again ([notes](../compositions/chorus.md)) |
-| **Cloister** | Twenty notes walk round a square court, three abreast; the three slowly part and meet |
-| **Fountain** | Notes spill from the middle; one fall becomes four, then one again |
+| **Cloister** | Twenty notes walk round a square court, three abreast; the three slowly part and meet. Each climb brings a new chord |
+| **Fountain** | Notes spill from the middle; one fall becomes four, then one again. The chord changes as a fall reaches the edge |
 | **Sixfold** | One phrase runs round six turning octagons, each at a slightly different pace |
 
 ## Piano pieces

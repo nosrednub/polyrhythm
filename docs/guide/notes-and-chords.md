@@ -63,7 +63,9 @@ Open **Custom chords**. Choose the **Chord position**, a **Chord root**, and typ
 
 ## When the chord changes
 
-**Individual voices:** **Change chord** sets how often, from a small part of a cycle to a whole one, or when the voices come home, or on each note of a bass voice. For a bass that leads, see [Parts](parts.md#add-a-bass-that-leads).
+**Individual voices:** **Change chord** sets how often, from a small part of a cycle to a whole one, or on each note of a bass voice. For a bass that leads, see [Parts](parts.md#add-a-bass-that-leads).
+
+**When a run comes home**, at the end of the Change chord menu, makes the chord wait for the music instead of a clock: every voice has played before the harmony moves. **Every run** is the soonest; a larger number waits longer. Tidal Loom and Rosette work this way.
 
 **Repeating groups:** **Advance by** has four choices.
 
@@ -72,7 +74,7 @@ Open **Custom chords**. Choose the **Chord position**, a **Chord root**, and typ
 | **Strike** | When one chosen note plays. Its group, copy and note numbers move the gold ring |
 | **Hold** | Never |
 | **Timer** | After a set number of seconds |
-| **Cycle** | After a set part of a lap |
+| **Cycle** | After a set part of a lap, or **When a run comes home**, as the last note of a phrase lands. Cloister and Fountain work this way |
 
 **Chord sound** chooses what is heard under the notes: **Resonate** rings and fades, **Sustain** holds, and **Notes only** leaves just the moving notes. **Strike pitch** says which chord the changing note itself belongs to.
 
