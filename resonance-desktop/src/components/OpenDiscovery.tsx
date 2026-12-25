@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {discoveryVersions,type DiscoveryOptions,type DiscoveryVersion} from '../engine/discovery.ts'
-import {latestVersion,readTyped,shareInfo,versionLabel,type Link,type ShareInfo} from '../engine/share.ts'
+import {latestVersion,prepare,readTyped,shareInfo,versionLabel,type Link,type ShareInfo} from '../engine/share.ts'
 import type {Score} from '../engine/score.ts'
 import {Hint} from './Hint.tsx'
 
@@ -19,11 +19,12 @@ export function OpenDiscovery({score,openLink,say}:{score:Score;openLink:(link:L
   // A steered shuffle stores its options: its number with them rebuilds it exactly.
   const [steered,steer]=useState(false)
   const stored=storedFor(score.discoveryOptions,version)
-  return <form className="openDiscovery" data-tool="Open discovery" onSubmit={e=>{
+  return <form className="openDiscovery" data-tool="Open discovery" onSubmit={async e=>{
     e.preventDefault()
     const read=readTyped(text,version)
     if('error' in read){say(read.error);return}
     const {link}=read
+    if(link.kind==='classic')await prepare(link.name)
     openLink(steered&&link.kind==='discovery'&&!link.options&&link.version===version&&stored?{...link,options:stored}:link)
   }}>
     <label>Open discovery #<Hint name="Open discovery"/>

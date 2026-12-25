@@ -4,6 +4,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 
 ## Unreleased (2026-12-23)
 
+- **[Classical piano](docs/FEATURES.md#classical-piano--classical-piano-in-the-scene-menu)** has a group of its own in Open a scene: sixteen pieces, from Bach to Satie, played as written, each with its own look and story ([notes](docs/compositions/classical.md)). Four are new: the first movement of Beethoven's Moonlight, Satie's Gnossienne No. 1, Chopin's Waltz in A minor and Handel's whole Passacaille. The twelve others were only in Rhythm, under Piece.
 - **[Headphones](docs/FEATURES.md#headphones--headphones)**, in Mix: binaural sound, with each note coming from its own place around your head. This device remembers it; turn it off for speakers and the car.
 - **[Softer high notes](docs/FEATURES.md#soft-highs--softer-high-notes)**, in Mix: Soft or Softest takes the bite out of high notes. Low notes and the scene stay as they are, the overall loudness hardly changes, and this device remembers your choice.
 - **[New scene](docs/FEATURES.md#new-scene--new-scene-guided-creation) offers every view**, from Seeds to Ringing, and you can choose the movement, the background and a chord swell. Left open, each is drawn, so a new scene moves. Epicycles draws smooth curves however fast its arms turn.

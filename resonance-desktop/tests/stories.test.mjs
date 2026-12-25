@@ -11,9 +11,14 @@ import {recallRandom} from '../src/engine/randomize.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {before,settings,span,storyOf,tried} from '../src/engine/story.ts'
 import {stories} from '../src/engine/stories.ts'
+import {classical,classicalScene} from '../src/engine/classical.ts'
+import {readFileSync} from 'node:fs'
 import {toolFinder} from './feature-registry.mjs'
 
-const preset=name=>presets.find(p=>p.name===name)
+// The classical scenes load on first use; their stories stand beside the built-ins'.
+const classics=classical.map(x=>classicalScene(x.id,JSON.parse(readFileSync(new URL('../src/pieces/'+x.id+'.json',import.meta.url),'utf8'))))
+const told=[...presets,...classics]
+const preset=name=>told.find(p=>p.name===name)
 const {entries}=toolFinder()
 const family=s=>s.piece?'Pieces':s.conversation?'Conversation':s.harmonograph?'Harmonograph':s.ensemble?'Repeating groups':'Individual voices'
 const reachable=(name,s)=>entries.some(e=>e.name===name&&(!e.family||e.family===family(s)))
@@ -38,7 +43,8 @@ function numbers(s){
   return out
 }
 test('every built-in scene has a story, and no story is left over',()=>{
-  const names=presets.map(p=>p.name)
+  const names=told.map(p=>p.name)
+  assert.equal(new Set(names).size,names.length)
   for(const name of names){
     assert.ok(stories[name],name+' has no story. Add one entry to src/engine/stories.ts: why it exists, what to listen and watch for, and two or three things to try.')
     const {reason,why,listen,watch,tries}=stories[name]
@@ -105,8 +111,8 @@ test('what the stories claim beyond numbers holds in the score',()=>{
 })
 test('every setting and suggestion in a story opens a real control, and each suggestion can be tried and put back',()=>{
   const made=[1,2,3,40,500,14184].map(n=>recallDiscovery(n,50,7)).concat([69739,86].map(n=>recallDiscovery(n,50,6)),[1,12,20,2411].map(n=>recallRandom(n,50,1)),
-    presets.map(p=>({...p,name:'Mine'})),{...preset('Still Water'),count:2,slowdown:4,transpose:-5,start:'Apart'})
-  for(const s of [...presets,...made]){
+    told.map(p=>({...p,name:'Mine'})),{...preset('Still Water'),count:2,slowdown:4,transpose:-5,start:'Apart'})
+  for(const s of [...told,...made]){
     const list=settings(s),story=storyOf(s)
     assert.ok(list.length>3,s.name)
     assert.equal(new Set(list.map(x=>x.name)).size,list.length,s.name)
@@ -134,6 +140,9 @@ test('an edited built-in keeps its story and says it is yours; other scenes are 
   assert.equal(mine.why[0],stories['Low Tide'].reason)
   const own=storyOf({...s,name:'Evening'})
   assert.equal(own.kind,'made')
+  const waltz=preset('Waltz in A minor, B. 150')
+  assert.equal(storyOf({...waltz,bpm:80}).kind,'changed','a classical scene knows its own story too')
+  assert.equal(storyOf({...waltz,piece:{...waltz.piece,fileName:'Mine.mid'}}).kind,'made','another file under its name does not')
   assert.match(own.why.join(' '),/your own[\s\S]*eight chords, one every 64 seconds: Dm B♭ F C Dm Gm B♭ Am/)
   assert.match(storyOf(recallDiscovery(2,50,7)).why[0],/^Shuffle built this scene from the number 2/)
   assert.match(storyOf(recallRandom(12,50,1)).line,/no single moment when all meet/)

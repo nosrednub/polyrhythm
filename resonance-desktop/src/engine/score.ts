@@ -1382,7 +1382,7 @@ export function timeLabel(sec:number) {
 // The scene takes the work's key, tempo and chords (one custom chord a slot, so the
 // soft pad and the variation voices follow its harmony); its own bass plays the
 // bass, so the sustained bass is off.
-function pieceSetting(name:string,work:string,piece:Partial<Piece>,changes:Partial<Score>):Score{
+export function pieceSetting(name:string,work:string,piece:Partial<Piece>,changes:Partial<Score>):Score{
   const w=pieceWork(work)!
   return preset(name,{bpm:w.bpm,root:w.key,scale:w.scale,octave:3,sound:'Felt Piano',chaos:0,harmony:100,palette:'Dusk',
     ...pieceHarmony(workScore(work)),chordSpan:1,bass:0,pad:14,bassSound:'Bowed bass',

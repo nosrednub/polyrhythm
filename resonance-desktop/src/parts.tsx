@@ -9,6 +9,8 @@ import {viewLoads} from './visualizers/registry.ts'
 export const loadShare=once(()=>import('./engine/share.ts'))
 export const loadShuffle=once(()=>import('./engine/shuffle.ts'))
 export const loadCreate=once(()=>import('./engine/create.ts'))
+// The classical scenes in the main menu.
+export const loadClassical=once(()=>import('./engine/classical.ts'))
 export const loadHeadphones=once(()=>import('./engine/headphones.ts'))
 export const loadSoft=once(()=>import('./engine/soft.ts'))
 export const loadMidi=once(()=>import('./engine/midi.ts'))

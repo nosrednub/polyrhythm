@@ -846,3 +846,11 @@ Asked for by the user.
 
 - **Asked for by the user:** high notes could be too high and a little piercing. A device setting like Headphones, so scenes, links and backups do not carry it. Off (the default) builds no audio nodes and sounds as before.
 - **Limits.** Only strikes from A5 up change. Over the first 20 s of all 46 built-in scenes, and later in six of the highest, loudness stays within 1 dB of Off (the most is 0.6 dB, Three Choirs on Softest), but a single C7 is about 2 to 4 dB softer on Soft and 4 to 7 on Softest, because near C7 the note itself is what bites. Harsh overtones of lower notes stay. Not yet heard on real earbuds or a phone.
+
+## Classical piano in the scene menu (2026-12-24)
+
+Asked for by the user, who could not find the twelve scores in Rhythm → Piece.
+
+- **Added, nothing moved.** Sixteen scenes in a group between Built-in scenes and Christmas. They are not in `presets`: every built-in keeps its place, and New scene, Shuffle, Randomize, Previous and Next draw what they drew. The Piece menu keeps its scores and gains four.
+- **A saved or shared copy** is an ordinary Pieces scene that holds its notes, so it opens in older versions too. The short address (`?p=moonlight-sonata-first-movement`) needs this version; an older one says there is no composition by that name.
+- **Limits.** Loudness was measured, not heard. SOURCES.md says which bars were read against which print.

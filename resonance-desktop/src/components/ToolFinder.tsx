@@ -102,7 +102,7 @@ export const aliases:Record<string,string>={
   'Mute all':'mute unmute silence quiet sound off output everything transport',
   Speed:'playback speed faster slower double half tempo time stretch slow motion menu',
   'About this scene':'story description describe explain why reason meaning purpose learn what is this what to listen for watch for try this settings used book info information about composition',
-  Composition:'open a scene preset presets built in scenes scene list menu choose scene open scene compositions examples christmas carol carols holiday advent silent night greensleeves emmanuel shchedryk bells bethlehem winter',
+  Composition:'open a scene preset presets built in scenes scene list menu choose scene open scene compositions examples christmas carol carols holiday advent silent night greensleeves emmanuel shchedryk bells bethlehem winter classical piano serene slow bach prelude well-tempered handel passacaglia passacaille halvorsen beethoven moonlight sonata pathetique chopin waltz a minor raindrop schumann traumerei träumerei dreaming liszt consolation tchaikovsky seasons january satie gymnopedie gymnopédie gnossienne',
   // Renamed 2026-12-22 (Layers tab → Parts): the old names still find them.
   'Part instrument':'layer instrument sound for this voice group part pen alone inherit bass organ drone sustain held sub strings','Group part':'group layer pick group which group edit group',
   'Sound designer':'sound design synth synthesizer patch timbre make a sound instrument editor design my own custom new instrument tone bells pads',
@@ -266,7 +266,7 @@ export const aliases:Record<string,string>={
   'Line width':'thickness thin thick lines stroke pen width harmonograph',
   'Symmetry':'kaleidoscope copies rotate mirror mandala rotated harmonograph',
   // Pieces: slow piano music after public-domain works, a MIDI file, or a keyboard played live.
-  'Piece':'pieces piano classical song work composer passacaglia handel halvorsen ground bach prelude broken chords satie gymnopedie gymnopédie waltz chopin beethoven pathetique schumann traumerei träumerei liszt consolation tchaikovsky seasons january mutopia score public domain after serene',
+  'Piece':'pieces piano classical song work composer passacaglia handel halvorsen ground bach prelude broken chords satie gymnopedie gymnopédie waltz chopin beethoven pathetique schumann traumerei träumerei liszt consolation tchaikovsky seasons january moonlight sonata gnossienne passacaille mutopia score public domain after serene',
   'Piece path':'play as written variations perform live keyboard improvise mode how it plays',
   'Open MIDI file':'midi file import mid load song open file my own piece standard midi upload read',
   'Record what I play':'record my playing performance keyboard midi recording capture improvisation stop recording perform live',

@@ -102,8 +102,8 @@ From the user's big review (they use the app through the day as a calming measur
 - **Repository size:** `Resonance-Player.html` is generated and committed on every change; untracking it would stop most of the growth. Whether the legacy `resonance/` folder can go is also the user's call.
 - **Pieces:**
   - the first switch to Pieces overwrites the scene's key, tempo and chords (Undo restores them);
-  - the scores are reachable only through Rhythm → Piece;
-  - CC BY-SA scores (Gnossiennes, Field) were skipped on purpose.
+  - the scores are in Open a scene under Classical piano ([notes](compositions/classical.md)) as well as in Rhythm → Piece. Nobody has listened to them yet;
+  - CC BY-SA scores (Field) were skipped on purpose. [SOURCES.md](pieces/SOURCES.md#left-out) lists CC0 files that still need a print to check against.
 - **Wider sweep for Add voice:** older sweep-order scenes run out of new notes after a few Adds. Lifting that needs a new optional score field allowing a wider degree range.
 
 ## Backlog, in the order I'd take it

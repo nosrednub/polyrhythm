@@ -7,6 +7,7 @@
 // for a link goes by Export backup instead. The address bar holds the same
 // link (addressFor, src/address.ts), so copying it shares the open scene.
 import {discoveryVersions,recallDiscovery,type DiscoveryOptions,type DiscoveryVersion} from './discovery.ts'
+import {classical,openClassic,openedClassic} from './classical.ts'
 import {validateScore} from './library.ts'
 import {canonicalJson,linkScene,packScene,sceneLinkLimit,sceneLinkVersion,scenePayloadLimit,unpackScene} from './sceneLink.ts'
 import {presets,type Score} from './score.ts'
@@ -25,6 +26,8 @@ export const shareParams=['d','v','o','p','r','rv'] as const
 // A full-scene link: written in the fragment, read there or in the query.
 export const sceneParams=['sv','s'] as const
 export type Link={kind:'discovery';seed:number;version:DiscoveryVersion;options?:DiscoveryOptions}|{kind:'preset';name:string}
+  // A classical scene (classical.ts), whose notes load on first use: prepare fetches them.
+  |{kind:'classic';name:string}
   // Randomize (randomize.ts): ?r=123456&rv=1, with o= for its stored options.
   |{kind:'random';seed:number;version:RandomVersion;options?:RandomOptions}
   // A whole scene (sceneLink.ts), checked when the link is read.
@@ -61,7 +64,9 @@ export function readLink(search:string,hash=''):{link:Link}|{error:string}|undef
   const p=q.get('p')
   if(p!==null){
     const name=p.trim(),preset=presets.find(s=>nameSlug(s.name)===nameSlug(name))
-    return preset?{link:{kind:'preset',name:preset.name}}:
+    if(preset)return {link:{kind:'preset',name:preset.name}}
+    const classic=classical.find(x=>nameSlug(x.title)===nameSlug(name))
+    return classic?{link:{kind:'classic',name:classic.title}}:
       {error:'Link not opened: no composition '+(name?'“'+name.slice(0,40)+'”':'named')+'.'}
   }
   if(q.has('r')||q.has('rv'))return readRandom(q)
@@ -121,6 +126,11 @@ export function readTyped(text:string,version:DiscoveryVersion):{link:Link}|{err
   return readLink(search,hash)??{error:'Type a discovery number (0–99999) or paste a link.'}
 }
 
+// Fetches what a link or a scene needs before sceneOf and linkFor can read it: a classical scene's notes.
+export async function prepare(name?:string){
+  const x=classical.find(c=>c.title===name)
+  if(x)await openClassic(x.id).catch(()=>{})
+}
 // The scene a link opens, at the listener's own volume. Throws if it would not
 // pass validation, so nothing unreadable is opened or stored.
 export function sceneOf(link:Link,volume:number):Score{
@@ -129,6 +139,11 @@ export function sceneOf(link:Link,volume:number):Score{
     const preset=presets.find(s=>s.name===link.name)
     if(!preset)throw Error('Unknown composition')
     return preset
+  }
+  if(link.kind==='classic'){
+    const scene=openedClassic(link.name)
+    if(!scene)throw Error('Not loaded')
+    return {...scene,volume}
   }
   if(link.kind==='random'){
     const scene=recallRandom(link.seed,volume,link.version,link.options)
@@ -146,7 +161,7 @@ export function sceneOf(link:Link,volume:number):Score{
 }
 // Two scenes are the same for sharing when only the listener's volume differs
 // (a stacked shape layer keeps a copy of it, which plays no part).
-function same(a:Score,b:Score){
+export function same(a:Score,b:Score){
   const plain=(s:Score)=>canonicalJson(linkScene(s.stack?{...s,stack:s.stack.map(l=>l.content?{...l,content:{...l.content,volume:0}}:l)}:s))
   return plain(a)===plain(b)
 }
@@ -165,7 +180,8 @@ export function linkFor(score:Score):{link?:Link;exact:boolean}{
     }
     return {exact:false}
   }
-  const preset=presets.find(s=>s.name===score.name)
+  const preset=presets.find(s=>s.name===score.name),classic=openedClassic(score.name)
+  if(classic&&score.piece?.file)return {link:{kind:'classic',name:classic.name},exact:same(classic,score)}
   return preset?{link:{kind:'preset',name:preset.name},exact:same(preset,score)}:{exact:false}
 }
 // A random scene links to its seed and version, with its stored options when
@@ -185,7 +201,7 @@ export function urlFor(link:Link,page:string){
   const url=new URL(page)
   url.search='';url.hash=''
   if(link.kind==='scene')url.hash='sv='+sceneLinkVersion+'&s='+packScene(link.scene)
-  else if(link.kind==='preset')url.searchParams.set('p',nameSlug(link.name))
+  else if(link.kind==='preset'||link.kind==='classic')url.searchParams.set('p',nameSlug(link.name))
   else if(link.kind==='random'){
     url.searchParams.set('r',String(link.seed))
     url.searchParams.set('rv',String(link.version))
@@ -218,7 +234,7 @@ export function addressFor(score:Score,href:string){
   return bare.pathname+bare.search+bare.hash
 }
 export function linkTitle(link:Link){
-  return link.kind==='scene'?link.scene.name:link.kind==='preset'?link.name:link.kind==='random'?'Random #'+link.seed+' · r'+link.version:'Discovery '+link.seed+' · v'+link.version
+  return link.kind==='scene'?link.scene.name:link.kind==='preset'||link.kind==='classic'?link.name:link.kind==='random'?'Random #'+link.seed+' · r'+link.version:'Discovery '+link.seed+' · v'+link.version
 }
 
 export interface ShareInfo {url?:string;title:string;note:string;whole?:boolean;long?:boolean}
@@ -229,7 +245,7 @@ export function shareInfo(score:Score,page:string):ShareInfo{
   const {link,exact}=linkFor(score)
   if(!link||!exact)return wholeScene(score,page,link)
   const url=urlFor(link,page),title=linkTitle(link)
-  if(link.kind==='preset')return {url,title,note:'Opens the built-in composition '+link.name+'.'}
+  if(link.kind==='preset'||link.kind==='classic')return {url,title,note:'Opens the built-in composition '+link.name+'.'}
   if(link.kind==='random')return {url,title,note:'Opens this exact random scene'+(link.options?', kept parts included':'')+', at the listener’s own volume. '+
     'Anyone can also type Random '+link.seed+' r'+link.version+' into Open discovery'+(link.options?' for the plain draw.':'.')}
   if(link.kind!=='discovery')return wholeScene(score,page)
