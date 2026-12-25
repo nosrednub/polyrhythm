@@ -845,4 +845,4 @@ Asked for by the user.
 ## Softer high notes (2026-12-24)
 
 - **Asked for by the user:** high notes could be too high and a little piercing. A device setting like Headphones, so scenes, links and backups do not carry it. Off (the default) builds no audio nodes and sounds as before.
-- **Limits.** Only strikes from A5 up change. Over the first 20 s of all 46 built-in scenes loudness stays within 1 dB of Off (the most is 0.6 dB, Three Choirs on Softest), but a single C7 is about 2 to 4 dB softer on Soft and 4 to 7 on Softest, because near C7 the note itself is what bites. Harsh overtones of lower notes stay. Not yet heard on real earbuds or a phone.
+- **Limits.** Only strikes from A5 up change. Over the first 20 s of all 46 built-in scenes, and later in six of the highest, loudness stays within 1 dB of Off (the most is 0.6 dB, Three Choirs on Softest), but a single C7 is about 2 to 4 dB softer on Soft and 4 to 7 on Softest, because near C7 the note itself is what bites. Harsh overtones of lower notes stay. Not yet heard on real earbuds or a phone.

@@ -1411,7 +1411,7 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 
 ### SOFT-HIGHS · Softer high notes
 - where: desktop and phone: Mix, below the levels
-- does: Off, Soft or Softest. Takes the bite out of high notes: each strike from A5 up passes a low-pass of its own and starts more slowly (at least 14–24 ms on Soft, 18–34 on Softest), more so the higher it is. Lower notes, the scene and the timing stay as they are, and a whole scene keeps its loudness within 1 dB. It starts with the next note. Kept on this device, never in a scene. Off builds nothing. Works with Headphones and Night mode. Recordings sound as you hear them. The chord bed, Chord swell and hand-played notes are left as they are.
+- does: Off, Soft or Softest. Takes the bite out of high notes: each strike from A5 up passes a low-pass of its own and starts more slowly (an attack of at least 12 ms at C6 and 24 at C7 on Soft, 17 and 34 on Softest), more so the higher it is. Lower notes, the scene and the timing stay as they are, and a whole scene keeps its loudness within 1 dB. It starts with the next note. Kept on this device, never in a scene. Off builds nothing. Works with Headphones and Night mode. Recordings sound as you hear them. The chord bed, Chord swell and hand-played notes are left as they are.
 - find: Softer high notes
 - test: soft.test.mjs :: Off builds nothing; on, only high strikes get a low-pass and a slower attack, from the next strike
 - test: soft.test.mjs :: higher notes are softened more, and Softest more than Soft

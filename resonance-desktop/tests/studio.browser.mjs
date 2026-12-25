@@ -2131,8 +2131,8 @@ test('Softer high notes changes the notes while playing, is remembered on the de
   await page.locator('button[aria-label=Pause],button:text-is("Pause")').first().waitFor()
   const search=page.getByRole('searchbox',{name:'Find a tool'}),choice=page.getByRole('combobox',{name:'Softer high notes'})
   await search.fill('piercing')
-  await page.locator('.results button').filter({hasText:'Softer high notes'}).first().waitFor()
-  await search.press('Enter')
+  // Transpose answers to it too, and comes first.
+  await page.locator('.results button').filter({hasText:'Softer high notes'}).first().click()
   await choice.waitFor()
   assert.equal(await choice.inputValue(),'')
   const before=await stored(page),built=await page.evaluate(()=>window.lows.length)
