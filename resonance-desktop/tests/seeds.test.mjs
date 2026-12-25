@@ -370,7 +370,7 @@ test('Seeds draws every seed and socket, holds at most 3000 seeds, and every fra
 })
 
 test('Seeds is saved and validated, never drawn by Randomize, Discovery or New scene, and Keep look and Keep rhythm from it recall exactly',()=>{
-  assert.ok(!geometries.includes('Seeds')&&everyView.includes('Seeds')&&!makeViews.includes('Seeds'))
+  assert.ok(!geometries.includes('Seeds')&&everyView.includes('Seeds')&&makeViews.includes('Seeds'))
   const s=seeds(recallDiscovery(76,55,5))
   assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(s)))),JSON.stringify(s))
   assert.throws(()=>validateScore({...structuredClone(s),view:'Seed'}))

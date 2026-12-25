@@ -5,7 +5,7 @@ Read this first, then the root [CLAUDE.md](../CLAUDE.md), [README.md](../README.
 ## State
 
 - `main` is live at https://nosrednub.com/resonance/. Check the latest run with `gh run list`.
-- Forty-six built-in scenes (the last six are a Christmas group; Silent Night grows and returns over five rounds on the Snowfall view, and Star over Bethlehem uses Rays only, Line-up marks off and Closer look; Daybreak uses Rays only with the Moon) and fifteen Individual-voices views.
+- Forty-seven built-in scenes (the last six are a Christmas group; Silent Night grows and returns over five rounds on the Snowfall view, and Star over Bethlehem uses Rays only, Line-up marks off and Closer look; Daybreak uses Rays only with the Moon) and fifteen Individual-voices views.
 - Five arrangements: Individual voices, Repeating groups, Conversation, Harmonograph and Pieces.
 - First download: about 675 KB, close to a 680 KB budget (`tests/bundle.test.mjs`).
   - Every view beyond Orbits' own loads on first use through `src/visualizers/registry.ts` (loaders in `src/parts.tsx`); the portable player bundles them statically.
@@ -35,6 +35,7 @@ From the user's big review (they use the app through the day as a calming measur
 - **Panels:** new browser tests start with folds open (`tests/folds.mjs`); pass `folded` to start as a newcomer. Adding height above the Library means changing `max-height` of `.libraryBody` in `workspace.css`, or the first click on Favorite can miss.
 - **Six Christmas scenes** ([docs/compositions/christmas.md](compositions/christmas.md)): tunes in `carols.ts`; `Layer.written` keeps a tune's note while the chords move. Nobody has listened to them yet.
 - **Transpose** (`transpose`, `heard` in `src/engine/score.ts`): lowers or raises every pitch as it sounds, so chords, saved notes and the calm bar are untouched. Asked for because high notes could be piercing.
+- **Slow Parting, Part slowly and Great table** (`src/engine/partSlowly.ts`, `greatTable`, [REGRESSION.md](../resonance-desktop/REGRESSION.md)): Low Tide stays as it was. First Rain keeps its clocked chords: waiting for its runs rubs the pad past the calm bar. Rosette, Silk and Ember Dance have no backdrop on purpose. Nobody has listened to these yet.
 - **Volume:** opening a scene keeps the Master volume, and the output chain was rebuilt: `outLevel` in `src/engine/audio.ts`, about 14 dB louder at volume 55, never above −9 LUFS (loudest 3 s) or .85 peak at 100. Measure any scene with `node scripts/mixer.mjs --scenes "Name,#123"`.
 - **▶ on a pad** renders its notes ahead of the queue (`InstrumentBank.soon`): idle slices alone took seconds a note on a busy, slow page.
 - **Per-layer Visuals:** a shape can keep its own palette, trail, bloom and other look settings (`shareScene`, `shapeKeys` in `src/engine/art.ts`), and Sound designer offers "Use as instrument" for the picked shape.
@@ -80,7 +81,7 @@ From the user's big review (they use the app through the day as a calming measur
 - **Pieces,** the fifth arrangement:
   - Variations on a ground; Play as written, which also opens your own MIDI files; Perform with a MIDI keyboard;
   - Score wheel, Ground clock and Timeline views;
-  - twelve public-domain or CC-BY scores from Mutopia. Sources and licences are in [docs/pieces/SOURCES.md](pieces/SOURCES.md), and the plan in [docs/plans/pieces.md](plans/pieces.md).
+  - sixteen public-domain, CC0 or CC-BY scores: twelve from Mutopia and four from PDMX, read against a print. Sources and licences are in [docs/pieces/SOURCES.md](pieces/SOURCES.md), and the plan in [docs/plans/pieces.md](plans/pieces.md).
 
 ## Open asks for the user (don't decide alone)
 
@@ -97,13 +98,13 @@ From the user's big review (they use the app through the day as a calming measur
   - Ringing: rounds climb from low to high, Partial alignment counts leads, Ring together changes speeds, and Plain Bob on many voices can take hours to come round;
   - Unfold: its names and three shapes, start levels (half, 30 %, bed 25 %), groups joining farthest round the lap first, hidden for phrased arrangements, In turn as the first choice for several shapes, eight minutes as the longest round, Partial alignment counting voices that are away;
   - takes and held-chord names use the keys as pressed, whatever Transpose says.
-- **Panels:** the user approved one home for each control (2026-12-23). Built: steps 1–4, 6–9 and 11–13 of [docs/plans/panels.md](plans/panels.md), the key popover, the voice's note, Open a scene and Save this scene. Steps 10 and 14–17 and question 9 still wait for a yes. Left over: phone Rhythm for Individual voices is 8 screens, Pieces' Rhythm and MIDI are not folded, and the README pictures of the scene panel are old.
+- **Panels:** the user approved one home for each control (2026-12-23). Built: steps 1–4, 6–9 and 11–13 of [docs/plans/panels.md](plans/panels.md), the key popover, the voice's note, Open a scene and Save this scene. Steps 10 and 14–17 and question 9 still wait for a yes. Left over: phone Rhythm for Individual voices is 8 screens, Pieces' Rhythm and MIDI are not folded.
 - **Listening:** nobody has heard the pad instruments, Corner to Corner, Carom, Mediant, Evensong, Daybreak, the Grand Piano, the chord swells, the chorus scenes, the fuller openings, or Shuffle v8 and Random v2. They are only measured.
 - **Repository size:** `Resonance-Player.html` is generated and committed on every change; untracking it would stop most of the growth. Whether the legacy `resonance/` folder can go is also the user's call.
 - **Pieces:**
   - the first switch to Pieces overwrites the scene's key, tempo and chords (Undo restores them);
-  - the scores are reachable only through Rhythm → Piece;
-  - CC BY-SA scores (Gnossiennes, Field) were skipped on purpose.
+  - the scores are in Open a scene under Classical piano ([notes](compositions/classical.md)) as well as in Rhythm → Piece. Nobody has listened to them yet;
+  - CC BY-SA scores (Field) were skipped on purpose. [SOURCES.md](pieces/SOURCES.md#left-out) lists CC0 files that still need a print to check against.
 - **Wider sweep for Add voice:** older sweep-order scenes run out of new notes after a few Adds. Lifting that needs a new optional score field allowing a wider degree range.
 
 ## Backlog, in the order I'd take it
@@ -124,7 +125,7 @@ From the user's big review (they use the app through the day as a calming measur
    - more composed pieces ([docs/compositions/](compositions/));
    - more of the arrangement timeline (ROADMAP M5), and whether Partial alignment should skip voices that are not playing yet.
 6. **Phone frame cost** of Venus Rose (10–12 ms median: what remains is the Echo backdrop's copy of the figure; a path with thousands of crossings must stay at one device pixel wide or less, or it is very slow to stroke), of dense Harmonographs with Symmetry, of Farey with many voices, of Ringing with 60 or more, and of Unfold (unmeasured).
-7. **README screenshots** are older than the fuller scenes, and none shows Three Choirs.
+7. **The manual** (README.md and `docs/guide/`) has room in Mix, Pieces and The scene library for the softer high notes and the classical piano scenes: write them up when they land.
 8. **Accessibility and contrast pass,** plus phone polish.
 
 ## How the work runs

@@ -9,7 +9,10 @@ import {viewLoads} from './visualizers/registry.ts'
 export const loadShare=once(()=>import('./engine/share.ts'))
 export const loadShuffle=once(()=>import('./engine/shuffle.ts'))
 export const loadCreate=once(()=>import('./engine/create.ts'))
+// The classical scenes in the main menu.
+export const loadClassical=once(()=>import('./engine/classical.ts'))
 export const loadHeadphones=once(()=>import('./engine/headphones.ts'))
+export const loadSoft=once(()=>import('./engine/soft.ts'))
 export const loadMidi=once(()=>import('./engine/midi.ts'))
 
 // Which shape a click on the stage touches.
@@ -47,6 +50,9 @@ export const Handles=part(art,m=>m.Handles,()=>null)
 export const Pen=part(art,m=>m.Pen,()=>null)
 export const SoundDesigner=part(once(()=>import('./components/SoundDesigner.tsx')),m=>m.SoundDesigner,()=><Loading label="Sound designer"/>)
 export const HarmonyWalk=part(once(()=>import('./components/HarmonyWalk.tsx')),m=>m.HarmonyWalk,()=><Loading label="Harmony walk"/>)
+// Instrument menus and the ▶ list beside them (Music, Parts, Sound).
+const instruments=once(()=>import('./components/InstrumentOptions.tsx')),menu=()=><Loading label="Sounds" inline/>
+export const InstrumentSelect=part(instruments,m=>m.InstrumentSelect,menu),PadSelect=part(instruments,m=>m.PadSelect,menu)
 // Repeating groups: the pattern's Rhythm, chord cues, paths and camera.
 export const Builder=part(once(()=>import('./components/Builder.tsx')),m=>m.Builder)
 // Conversation and Harmonograph scenes' own editors.
@@ -61,6 +67,10 @@ export const PieceRhythm=part(pieces,m=>m.PieceRhythm),PieceMusic=part(pieces,m=
 export const OrreryOptions=part(once(()=>import('./components/Orrery.tsx')),m=>m.OrreryOptions)
 // Moiré's Grating and Density, shown on the Moiré view only.
 export const MoireOptions=part(once(()=>import('./components/Moire.tsx')),m=>m.MoireOptions)
+// Billiards' Great table, shown on the Billiards view only.
+export const BilliardsOptions=part(once(()=>import('./components/Billiards.tsx')),m=>m.BilliardsOptions)
+// Part slowly, beside Start (Rhythm).
+export const PartSlowly=part(once(()=>import('./components/PartSlowly.tsx')),m=>m.PartSlowly)
 // Richer and Simpler, at the top of Feel.
 export const Richer=part(once(()=>import('./components/Richer.tsx')),m=>m.Richer,()=><Loading label="Richer"/>)
 // Every sound in this scene, in Sound.

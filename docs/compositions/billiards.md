@@ -28,7 +28,8 @@ One crowded table was hard to read, so the tables are nested on one corner's axi
 ## Corner to Corner
 
 - Ten balls at 2:3 on 10 down to 1 circuits of a 4-minute cycle, the fastest lowest. No two share a speed, and all are home once, at the reunion.
-- 2:3 circuits all divide by six, so every 40 seconds all ten meet a cushion at once. The Warm Bass changes the chord there: E major, I vi IV I ii V.
+- 2:3 circuits all divide by six, so every 40 seconds all ten meet a cushion at once. A deep Felt Piano note changes the chord there: E major, I vi IV I ii V.
+- That bass is a ball too, on the **Great table**: upright, .82 by .79 of the stage, round all the others. At 1:3 it lands six times a cycle, once for each chord, and is in the far corner at halfway and home at the reunion. Light runs along the rail from each landing. Felt Piano in place of Warm Bass because a struck note marks the landing, and its overtones reach a phone's speaker.
 - One run up the register, Vibraphone, Harp, then Glass Bell, over a Soft Pad breathing between chords. About 1.9 strikes a second.
 
 ## Carom

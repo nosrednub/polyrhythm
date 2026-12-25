@@ -4,14 +4,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {crossings,cycleBeats,figureReturn,heardMeeting,phase,returnLead,slopeFamilies,slopeOf,traversePlaces,turns} from '../src/engine/rhythm.ts'
-import {presets,longArc,withVoices,note} from '../src/engine/score.ts'
+import {presets,longArc,withVoices,note,chordWindow} from '../src/engine/score.ts'
 import {recallDiscovery} from '../src/engine/discovery.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {analyze} from '../src/engine/musicality.ts'
 import {geometries,everyView} from '../src/engine/kits.ts'
 import {makeViews} from '../src/engine/create.ts'
 import {laneLocal} from '../src/visualizers/lanes.ts'
-import {billiardsLanes,billiardsOuter,billiardsDrawn,drawBilliards} from '../src/visualizers/billiards.ts'
+import {billiardsLanes,greatBall,billiardsOuter,billiardsDrawn,drawBilliards} from '../src/visualizers/billiards.ts'
 import {plateHits} from '../src/visualizers/plate.ts'
 import {onsets,fingerprint} from '../scripts/view-rhythms-golden.mjs'
 import {earlierScene} from './presets-0.10.mjs'
@@ -27,6 +27,8 @@ const scenes=[corner,carom,earlierScene('Low Tide'),recallDiscovery(69739,55,5)]
 // How far a strike is drawn from the nearest cushion of its table, as a share of the table.
 function gap(s,lanes,x){
   const l=lanes[x.i],[a,b]=laneLocal('Billiards',l,phase(s,x.i,x.beat),w,h,R)
+  // The Great table stands upright: a landing is on one of its four rails.
+  if(l.great)return Math.min(Math.abs(Math.abs(a)-l.great[0]),Math.abs(Math.abs(b)-l.great[1]))/l.r
   return Math.abs(Math.abs(a)+Math.abs(b)-l.r)/l.r
 }
 
@@ -39,8 +41,8 @@ test('Billiards strikes exactly as Orbits until a Slope is chosen, and every str
     const lanes=billiardsLanes(s,w,h,R),C=cycleBeats(s)
     for(const x of crossings(s,C,C*1.2))assert.ok(gap(s,lanes,x)<1e-6,s.name+' voice '+x.i)
     // Low notes inside, the bass innermost, no table past the stage.
-    assert.ok(lanes.every(l=>l.r>0&&l.r<=R*billiardsOuter+1e-9))
-    assert.ok(lanes.every(l=>!l.bass||lanes.every(m=>m.bass||l.r<m.r)))
+    assert.ok(lanes.every(l=>l.great||l.r>0&&l.r<=R*billiardsOuter+1e-9))
+    assert.ok(lanes.every(l=>!l.bass||l.great||lanes.every(m=>m.bass||l.r<m.r)))
   }
 })
 
@@ -102,14 +104,41 @@ test('Corner to Corner and Carom: calm, bass-led, home once a cycle, and saved a
       assert.ok(midi.every((m,k)=>!k||m>midi[k-1]),s.name+' '+midi)
     }
     // Every ball, the bass too, is in the top corner at the reunion.
-    for(const [i,l] of billiardsLanes(s,w,h,R).entries())assert.ok(Math.abs(laneLocal('Billiards',l,phase(s,i,C),w,h,R)[1]+l.r)<1e-6*R)
+    for(const [i,l] of billiardsLanes(s,w,h,R).entries()){
+      const [x,y]=laneLocal('Billiards',l,phase(s,i,C),w,h,R)
+      assert.ok(l.great?Math.hypot(x+l.great[0],y+l.great[1])<1e-6*R:Math.abs(y+l.r)<1e-6*R)
+    }
   }
   // Corner to Corner: all ten balls meet a cushion together with every chord.
   for(let k=0;k<6;k++)assert.equal(crossings(corner,k*20-1e-6,k*20+1e-6).length,corner.count)
 })
 
+test('Great table: the chord leader rolls round the whole stage and lands as each chord changes; the rest is as before',()=>{
+  for(const [W,H] of [[1300,800],[390,700]]){
+    const r=Math.min(W,H)*.4,lanes=billiardsLanes(corner,W,H,r),i=greatBall(corner),l=lanes[i],plain=billiardsLanes({...corner,greatTable:undefined},W,H,r)
+    assert.equal(i,0);assert.ok(corner.layers[i].changesChord)
+    assert.ok(l.great[0]>W*.38&&l.great[0]<W/2&&l.great[1]>H*.36&&l.great[1]<H/2,'as large as the stage, inside it')
+    assert.deepEqual(lanes.map(v=>v.great?0:v.r).slice(2),plain.map(v=>v.r).slice(2),'the ten balls keep their tables')
+    // Six landings a cycle, each at a change of chord, on a rail; the far corner at halfway.
+    const C=cycleBeats(corner);let at=0
+    for(let k=0;k<6;k++){
+      const change=chordWindow(corner,at).end;at=change
+      const [x,y]=laneLocal('Billiards',l,phase(corner,i,change),W,H,r),side=Math.abs(Math.abs(x)-l.great[0])<1e-6*W,end=Math.abs(Math.abs(y)-l.great[1])<1e-6*H
+      assert.ok(side||end);assert.equal(side&&end,k===2||k===5)
+      if(k===2)assert.ok(x>0&&y>0)
+    }
+    assert.ok(Math.abs(at-C)<1e-6)
+  }
+  // Without a bass voice, or off, nothing changes; the sound never does.
+  assert.equal(greatBall({...corner,greatTable:undefined}),-1)
+  assert.equal(greatBall({...corner,layers:corner.layers.map(l=>({...l,role:'Melody'}))}),-1)
+  assert.deepEqual(onsets({...corner,greatTable:undefined}),onsets(corner))
+  assert.throws(()=>validateScore({...corner,greatTable:'yes'}))
+  assert.equal(validateScore({...carom,greatTable:true}).greatTable,true)
+})
+
 test('Billiards draws at 88 voices, is validated, and is never drawn by Randomize, Discovery or New scene',()=>{
-  assert.ok(everyView.includes('Billiards')&&!geometries.includes('Billiards')&&!makeViews.includes('Billiards'))
+  assert.ok(everyView.includes('Billiards')&&!geometries.includes('Billiards')&&makeViews.includes('Billiards'))
   for(const n of Object.keys(slopeFamilies))assert.equal(validateScore(sloped(corner,+n)).figure.slope,+n)
   for(const slope of [4,6,6.5,10,'5'])assert.throws(()=>validateScore(sloped(corner,slope)),String(slope))
   for(const base of [longArc,corner]){

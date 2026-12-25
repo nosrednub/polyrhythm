@@ -47,8 +47,8 @@ export interface Lane {
   // of the arm inside it), its length r; spin 1 turns forward, −1 back; arm, its place in the chain.
   spin?:number;arm?:number
   // Billiards (billiards.ts billiardsLanes): the ball's slope p:q (rhythm.ts slopeOf) on a square table
-  // standing on a corner, half a diagonal r.
-  ball?:[number,number]
+  // standing on a corner, half a diagonal r. great: an upright table instead, half its width and height (Great table).
+  ball?:[number,number];great?:[number,number]
   // Farey and Ringing (fareyLanes, ringLanes, built at a beat): where the voice is at a phase.
   at?:(turn:number)=>[number,number]
 }
@@ -342,7 +342,9 @@ export function laneLocal(view:Geometry,l:Lane,turn:number,w:number,h:number,R:n
       // Across and along the table are triangle waves, p against q: from the top corner to the far
       // one in p + q − 1 turns, and home again.
       const [p,q]=l.ball??[1,1],fold=(n:number)=>{const v=n*turn/(p+q-1)/2;return 1-Math.abs(1-2*(v-Math.floor(v)))}
-      const u=fold(p),v=fold(q)
+      const u=fold(p),v=fold(q),g=l.great
+      // The great table: across its long side p-wise, from its top left corner.
+      if(g)return g[0]<g[1]?[(2*v-1)*g[0],(2*u-1)*g[1]]:[(2*u-1)*g[0],(2*v-1)*g[1]]
       return [(u-v)*l.r,(u+v-1)*l.r]
     }
     case 'Plate':{

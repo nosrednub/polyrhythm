@@ -5,7 +5,7 @@ import {keys,palettes,type Instrument,type Score} from '../engine/score.ts'
 import {PieceOptions} from './PieceOptions.tsx'
 import {libraryEntry,loadLibraryScore,libraryFailed} from '../pieces/index.ts'
 import {pieceRegisters,pieceRhythms} from '../engine/piece.ts'
-import {arrangementOf,voiceRange,unavailableChoice,unavailableFamily,progressionsFor,makeViews,makePaths,makeSymmetries,makePaces,makeSpaces,makeSteps,makeWays,
+import {arrangementOf,voiceRange,unavailableChoice,unavailableFamily,progressionsFor,makeViews,makePaths,makeSymmetries,makePaces,makeSpaces,makeMotions,makeBackdrops,makeSwells,makeSteps,makeWays,
   melodyFamilies,bassFamilies,padChoices,moods,walkKinds,walkColours,ringFamilies,type MakeChoices,type MakeShape} from '../engine/create.ts'
 
 // New scene: six steps that each change the open scene at once (App builds it
@@ -17,7 +17,7 @@ const notes=['Pick an arrangement and a view or path. The stage changes as you c
   'Calm, lively or a long journey: the cycle and the speed. Start and strike points too.',
   'Key, mood and the chords: a progression or a Harmony walk.',
   'Instrument families for the melody, bass and pad, and the space around them.',
-  'Palette and lines. Name the scene, then Finish: everything stays editable in the tabs.']
+  'Palette, movement, background and lines. Name the scene, then Finish: everything stays editable in the tabs.']
 // A piece's own words for the steps that differ.
 const pieceNotes:Record<number,string>={1:'Which piece, whether voices vary it, and how many.',2:'The rhythm of the variation voices. They all meet again at each ground’s downbeat.',3:'How high the variation voices sing. The key and chords are the piece’s own.'}
 type Set=<K extends keyof MakeChoices>(key:K,value:MakeChoices[K])=>void
@@ -132,12 +132,15 @@ export function Maker({making:m,score,set,go,skip,finish,cancel,listen}:{making:
       <small>Bass</small>{family(bassFamilies,'bass',n=>bassFamilies[n].voice,true)}
       <small>Pad</small>{family(padChoices,'pad',n=>padChoices[n].low,true)}
       <small>Space & depth</small>{chips('space',makeSpaces.map(v=>({value:v,label:v})))}
+      <small>Chord swell</small>{chips('swell',makeSwells.map(v=>({value:v,label:v==='Off'?'No swell':v})))}
     </>}
     {step===5&&<>
       <small>Palette</small>
       <div className="choices swatches">{Object.entries(palettes).map(([name,colours])=>
         <button key={name} aria-label={'Palette '+name} aria-pressed={c.palette===name} onClick={()=>set('palette',name)}>
           <i style={{background:'linear-gradient(90deg,'+colours.join(',')+')'}}/>{name}</button>)}</div>
+      <small>Movement</small>{chips('motion',makeMotions.map(v=>({value:v,label:v})))}
+      <small>Backdrop</small>{chips('backdrop',makeBackdrops.map(v=>({value:v,label:v})))}
       <small>Lines</small>{chips('chains',[{value:true,label:'Chains'},{value:false,label:'No chains'}].map(o=>({...o,why:why('chains')})))}
       <small>Copies share rings</small>{chips('shareRings',[{value:true,label:'Share rings'},{value:false,label:'Own rings'}].map(o=>({...o,why:why('shareRings')})))}
       <small>Camera</small>{chips('camera',(['2D','3D'] as const).map(v=>({value:v,label:v,why:why('camera')})))}

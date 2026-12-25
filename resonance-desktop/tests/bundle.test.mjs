@@ -16,12 +16,12 @@ import {moodNames} from '../src/engine/moods.ts'
 // them out, and the strike-point controls (Markers.tsx) and group parts, it measured 662 KB on 2026-12-23.
 const budget=680_000
 // Modules that load on first use. None may be pulled into the first download by a static import.
-const later=['src/components/KeyPanel.tsx','src/components/RhythmEditor.tsx','src/components/Pattern.tsx','src/engine/discovery.ts','src/engine/musicality.ts','src/engine/shuffle.ts','src/engine/richer.ts','src/components/Richer.tsx','src/engine/randomize.ts','src/engine/create.ts','src/engine/share.ts',
-  'src/engine/sceneLink.ts','src/engine/deflate.ts','src/engine/midi.ts','src/engine/nightScene.ts','src/engine/headphones.ts','src/engine/capture.ts',
+const later=['src/components/KeyPanel.tsx','src/components/InstrumentOptions.tsx','src/components/RhythmEditor.tsx','src/components/Pattern.tsx','src/engine/discovery.ts','src/engine/musicality.ts','src/engine/shuffle.ts','src/engine/richer.ts','src/components/Richer.tsx','src/engine/randomize.ts','src/engine/create.ts','src/engine/share.ts','src/engine/classical.ts',
+  'src/engine/sceneLink.ts','src/engine/deflate.ts','src/engine/midi.ts','src/engine/nightScene.ts','src/engine/headphones.ts','src/engine/soft.ts','src/engine/capture.ts',
   'src/components/Guide.tsx','src/components/Story.tsx','src/engine/story.ts','src/engine/stories.ts','src/components/Library.tsx','src/components/OpenDiscovery.tsx','src/components/ShufflePanel.tsx','src/components/Recorder.tsx',
   'src/components/Night.tsx','src/components/Maker.tsx','src/components/Midi.tsx','src/components/ArtEditor.tsx',
   'src/components/SoundDesigner.tsx','src/components/HarmonyWalk.tsx','src/components/Conversation.tsx','src/components/Harmonograph.tsx',
-  'src/components/Builder.tsx','src/components/Pieces.tsx','src/engine/smf.ts','src/visualizers/pieces.ts','src/visualizers/lake.ts','src/visualizers/orrery.ts','src/components/Orrery.tsx','src/components/Unfold.tsx','src/components/Points.tsx','src/components/Markers.tsx','src/components/GroupLayers.tsx','src/components/Voicings.tsx','src/components/SoundsOverview.tsx',
+  'src/components/Builder.tsx','src/components/Pieces.tsx','src/engine/partSlowly.ts','src/components/PartSlowly.tsx','src/components/Billiards.tsx','src/engine/smf.ts','src/visualizers/pieces.ts','src/visualizers/lake.ts','src/visualizers/orrery.ts','src/components/Orrery.tsx','src/components/Unfold.tsx','src/components/Points.tsx','src/components/Markers.tsx','src/components/GroupLayers.tsx','src/components/Voicings.tsx','src/components/SoundsOverview.tsx',
   'src/visualizers/billiards.ts','src/visualizers/moire.ts','src/components/Moire.tsx','src/visualizers/conversation.ts','src/visualizers/harmonograph.ts','src/visualizers/plate.ts',
   'src/visualizers/seeds.ts','src/visualizers/epicycles.ts','src/visualizers/farey.ts','src/visualizers/ringing.ts','src/visualizers/lens.ts','src/visualizers/pick.ts','src/visualizers/backdrop.ts','src/components/Motion.tsx','src/components/ZenBar.tsx']
 const root=new URL('../',import.meta.url).pathname

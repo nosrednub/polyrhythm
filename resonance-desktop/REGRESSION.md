@@ -842,6 +842,43 @@ Asked for by the user.
 - **Asked for by the user:** a binaural option for headphones. It is a device setting like Sound delay, so scenes, links and backups do not carry it, and Off (the default) builds no audio nodes and sounds as before.
 - **Limits.** This places notes in space; it is not binaural beats, and nothing claims a benefit. Web pages get no head tracking. In the four scenes measured at the final settings, loudness is within about 1 dB of stereo. Not yet heard on real earbuds or tried on an iPhone.
 
+## Softer high notes (2026-12-24)
+
+- **Asked for by the user:** high notes could be too high and a little piercing. A device setting like Headphones, so scenes, links and backups do not carry it. Off (the default) builds no audio nodes and sounds as before.
+- **Limits.** Only strikes from A5 up change. Over the first 20 s of all 46 built-in scenes, and later in six of the highest, loudness stays within 1 dB of Off (the most is 0.6 dB, Three Choirs on Softest), but a single C7 is about 2 to 4 dB softer on Soft and 4 to 7 on Softest, because near C7 the note itself is what bites. Harsh overtones of lower notes stay. Not yet heard on real earbuds or a phone.
+
+## Classical piano in the scene menu (2026-12-24)
+
+Asked for by the user, who could not find the twelve scores in Rhythm → Piece.
+
+- **Added, nothing moved.** Sixteen scenes in a group between Built-in scenes and Christmas. They are not in `presets`: every built-in keeps its place, and New scene, Shuffle, Randomize, Previous and Next draw what they drew. The Piece menu keeps its scores and gains four.
+- **A saved or shared copy** is an ordinary Pieces scene that holds its notes, so it opens in older versions too. The short address (`?p=moonlight-sonata-first-movement`) needs this version; an older one says there is no composition by that name.
+- **Limits.** Loudness was measured, not heard. SOURCES.md says which bars were read against which print.
+
+## Slow Parting, chords that wait for a run, the Great table and backdrops (2026-12-24)
+
+Asked for by the user: pendulums that part slowly, chord changes brought by something other than time, views that come nearer, lines that unravel, a use for Corner to Corner's empty space, and backgrounds with a purpose. A saved copy of any of these scenes keeps the sound and look it was saved with.
+
+- **New scene, after Low Tide:** Slow Parting. Low Tide is unchanged. New optional field `greatTable`; absent, Billiards draws as before. Shuffle, Randomize and New scene never set it, and Pendulum Garden's Moon does not reach New scene's Harmonographs.
+- **Part slowly** changes only the open scene, in one step of Undo.
+
+| Scene | Before | Now | Why | To get the old one back |
+| --- | --- | --- | --- | --- |
+| Tidal Loom | Chord every quarter cycle (75 s); Tide | When a run comes home, every third run (still 75 s, first change on the slowest low string's strike); Moon | The run brings the chord, and the Moon shows it coming | Change chord: Every 1/4 cycle; Backdrop: Tide |
+| Cloister | Chord every lap by the clock; Chord light | When a run comes home (still 48 s, on the climb's top note); Moon | One climb, one moon, one chord | Change chord: Every lap; Backdrop: Chord light |
+| Fountain | Advance by Timer | Advance by Cycle, every second run (60 s) | The chord changes as the fall reaches the edge | Advance by: Timer, 60 s |
+| Rosette | Bass on 5 turns, chord every 48 s, I vi ii IV V | Bass on 3 turns, every third run (80 s), I vi IV I ii V | The swirls clear at thirds of the cycle, and the chord now changes there | Bass voice 1: Changes chord on and 5 turns; the old progression in Write progression |
+| Corner to Corner | Conductor Warm Bass, volume 60, on the innermost table | Felt Piano, volume 74, on the Great table | Most of the stage was empty, and the deep note at each chord was hard to hear on small speakers | Great table off; Voice 1: Warm Bass, volume 60 |
+| Venus Rose | Weave fade Whole cycle; Turn 60, Echo | Unravel; Closer look 40 at speed 80; Moon | Lines stay clear, and the view is fully back as each chord changes | Weave fade, Motion and Backdrop |
+| Resonant Chain | Whole cycle; Turn 60 | Unravel; Closer look 40 | The same; Tide stays | Weave fade and Motion |
+| Silk | Sway | Closer look 40 | To see between its fine rings | Motion: Sway |
+| Japanese Garden | No backdrop | Moon | A quiet garden by moonlight; the scene had nothing behind it | Backdrop: Currents |
+| Pendulum Garden | No backdrop | Moon | The ring fills as the pens lift and a new drawing begins | Backdrop: Currents |
+| Prism | No backdrop | Chord light | One beam split into the notes of its chord | Backdrop: Currents |
+
+- **Left plain on purpose:** Rosette and Silk (their patterns live on the contrast of fine lines, which light behind them hides), Ember Dance (its sparks need the dark, and Echo's copies confuse the liveliest scene) and Three against Two (for teaching).
+- **Tried and not kept:** First Rain with chords that wait for its runs. Notes rubbed against the pad a little past the calm bar, so it keeps its clock.
+
 ## Click a shape on the stage (2026-12-24)
 
 Asked for by the user, who clicked a pendulum on the stage and found Rhythm still on Main.

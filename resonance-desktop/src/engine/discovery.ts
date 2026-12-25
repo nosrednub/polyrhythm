@@ -2201,7 +2201,7 @@ function choirV8(s:Score,chords:Voicing[],bands:V4Bands,x:V8Draws,notes:[number,
 // Voices, or notes and copies, of every layer.
 const partsOf=(s:Score)=>(s.ensemble?population(s.ensemble):s.count)+(s.stack?.reduce((n,a)=>n+(a.content?.ensemble?population(a.content.ensemble):a.content?.count??0),0)??0)
 // How it moves, what is behind it, and a swell on slow chords.
-function dressV8(s:Score,x:V8Draws):Score{
+export function dressV8(s:Score,x:Pick<V8Draws,'motion'|'amount'|'speed'|'backdrop'|'swell'|'fade'>):Score{
   // Six lines or more, pens by symmetry, stay flat: turning them redraws every line on every frame.
   const lines=(s.harmonograph?.pens??0)*(s.harmonograph?.symmetry??1),kind=lines<6?v6Weighted(x.motion,v8Motions):undefined,size=partsOf(s)
   if(kind)s.motion={kind,amount:40+Math.floor(x.amount*21),speed:30+Math.floor(x.speed*16)}

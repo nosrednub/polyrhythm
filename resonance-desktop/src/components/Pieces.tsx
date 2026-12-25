@@ -6,7 +6,7 @@ import {workPatch,scorePatch,takePatch} from '../engine/pieceScene.ts'
 import {takes,takeNow,takeSaid,startTake,stopTake,takeKept,watchTakes} from '../engine/perform.ts'
 import {download} from '../engine/capture.ts'
 import {readSmf,takeFile,SmfError} from '../engine/smf.ts'
-import {libraryScores,libraryEntry,loadLibraryScore,libraryFailed} from '../pieces/index.ts'
+import {libraryCredit,libraryScores,libraryEntry,loadLibraryScore,libraryFailed} from '../pieces/index.ts'
 import {Hint} from './Hint.tsx'
 import {PieceOptions} from './PieceOptions.tsx'
 import {slider} from './Slider.tsx'
@@ -53,7 +53,7 @@ export function PieceRhythm({score:s,change,say}:{score:Score;change:Change;say?
       <PieceOptions/>
       {p.file&&!shown&&<option value="file">{p.fileName??'Your file'}</option>}
     </select></label>
-    <p>{work?work.note+' Its chords are as commonly taught, so it is labelled “after”.':shown?shown.title+', '+shown.mood+'. As written, from the Mutopia Project edition typeset by '+shown.maintainer+' ('+(shown.licence==='Public Domain'?'public domain':'CC BY 3.0')+').'
+    <p>{work?work.note+' Its chords are as commonly taught, so it is labelled “after”.':shown?shown.title+', '+shown.mood+'. As written, '+libraryCredit(shown)+'.'
       :(p.fileName??'Your file')+': '+(p.file?.notes.length??0)+' notes, played from this device.'} One pass lasts {timeLabel(seconds)}.</p>
     <label>Piece path<Hint name="Piece path"/><select value={p.path??'Variations'} onChange={e=>edit(s,change,{path:e.target.value==='Variations'?undefined:e.target.value as Piece['path']})}>
       <option value="Variations">Variations · voices over the ground</option>

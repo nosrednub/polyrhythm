@@ -240,7 +240,7 @@ test('Silk and Rosette: Moiré pieces that meet the calm bar and save as they ar
 })
 
 test('Moiré is saved and validated, never drawn by Randomize, Discovery or New scene, and Keep look and Keep rhythm from it recall exactly',()=>{
-  assert.ok(!geometries.includes('Moiré')&&everyView.includes('Moiré')&&!makeViews.includes('Moiré'))
+  assert.ok(!geometries.includes('Moiré')&&everyView.includes('Moiré')&&makeViews.includes('Moiré'))
   const s=moire(recallDiscovery(76,55,5))
   assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(s)))),JSON.stringify(s))
   for(const options of [{grating:'Spokes'},{density:'Fine'},{grating:'Lines',density:'Coarse'},{}]){

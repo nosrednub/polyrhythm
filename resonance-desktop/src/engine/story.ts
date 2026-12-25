@@ -6,7 +6,8 @@ import {pieceWork} from './piece.ts'
 import {alignClock,chordLoop,crossings,orbitShape,slopeFamilies,ringMethods,turns} from './rhythm.ts'
 import {chordAt,chordLeader,chordLength,keys,octaveRanges,makeScore,playbackBpm,presets,speedLabel,withVoices,type Score} from './score.ts'
 import {canonicalJson} from './sceneLink.ts'
-import {opens} from './share.ts'
+import {classicOf} from './classical.ts'
+import {same} from './share.ts'
 import {sceneSound,isSoundRef} from './sounds.ts'
 import {stories,type Try} from './stories.ts'
 import {unfolds} from './unfold.ts'
@@ -87,6 +88,7 @@ function voiceRows(s:Score):Row[]{
     [7,'Arm spin',s.view==='Epicycles'&&(s.armSpin??'Forward'),'Which way the arms turn. Every other arm backwards folds the line into petals.'],
     [5.5,'Arm lengths',s.view==='Epicycles'&&(s.armLengths??'Harmonic'),'How much smaller each arm is than the one before it. It changes the petals, not the timing.'],
     [4.5,'Whole figure',s.view==='Epicycles'&&!!s.figureAhead&&'On','The whole figure waits faintly, and the pen traces it.'],
+    [6.8,'Great table',s.view==='Billiards'&&s.greatTable&&'On','The bass that brings the chords rolls round the whole stage and lands as it strikes.'],
     [6.8,'Seed spirals',s.view==='Seeds'&&s.seedSpirals&&'On','Light follows each spiral through the newest seed, so you can see the counting.'],
     [6.6,'Copies share rings',s.shareRings&&'On','Voices with equal speeds share a path, so copies turn as one figure.'],
     [6.4,'Orbit path',orbitShape(s),'The orbits have straight sides and soft corners. The timing is that of circles.'],
@@ -229,9 +231,9 @@ function suggestions(s:Score):Try[]{
 // kind: a built-in as made, a built-in you have changed (its own story, with the header line saying so), or any other scene.
 export interface SceneStory {kind:'built-in'|'changed'|'made';line:string;why:string[];listen:string;watch:string;tries:Try[];original?:Score}
 export function storyOf(s:Score):SceneStory{
-  const told=stories[s.name],original=told&&presets.find(p=>p.name===s.name)
+  const told=stories[s.name],original=told&&(presets.find(p=>p.name===s.name)??classicOf(s))
   if(told&&original){
-    const kept=opens({kind:'preset',name:s.name},s),say=(t:string)=>fill(t,original)
+    const kept=same(original,s),say=(t:string)=>fill(t,original)
     return {kind:kept?'built-in':'changed',line:kept?say(told.reason):'Your version. '+every(structure(s)),
       why:[...kept?[]:[say(told.reason)],say(told.why)],listen:say(told.listen),watch:say(told.watch),tries:told.tries,original}
   }

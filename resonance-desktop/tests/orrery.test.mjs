@@ -7,8 +7,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {crossings,cycleBeats,phase,rate,turns} from '../src/engine/rhythm.ts'
-import {presets,longArc,withVoices,note,playbackBpm} from '../src/engine/score.ts'
+import {alignClock,crossings,cycleBeats,phase,rate,turns} from '../src/engine/rhythm.ts'
+import {presets,longArc,withVoices,note,playbackBpm,chordLength} from '../src/engine/score.ts'
 import {discoveryV5,discoveryV6,recallDiscovery} from '../src/engine/discovery.ts'
 import {validateScore} from '../src/engine/library.ts'
 import {analyze} from '../src/engine/musicality.ts'
@@ -18,6 +18,7 @@ import {makeViews} from '../src/engine/create.ts'
 import {lanePoint,laneOrder,basePitch} from '../src/visualizers/lanes.ts'
 import {orreryLineCaps,orreryLanes,keplerSizes,orreryOuter,orreryPairs,orreryPlan,orreryLines,orreryConjunctions,orreryFade,orreryLoop,orreryTogether,drawOrrery} from '../src/visualizers/orrery.ts'
 import {plateHits} from '../src/visualizers/plate.ts'
+import {motionRound} from '../src/visualizers/lens.ts'
 import {mountOrbits} from '../src/visualizers/orbits.ts'
 import {detailCaps} from '../src/visualizers/detail.ts'
 import {onsets,fingerprint} from '../scripts/view-rhythms-golden.mjs'
@@ -150,7 +151,7 @@ test('Weave pairs, the line budget at every Detail level, and the fade',()=>{
     }
   }
   // Whole cycle: just after the reunion last cycle's figure fades out under the new one.
-  const v=orrery(venus),lv=orreryLanes(v,w,h,R),{pairs,samples}=orreryPlan(v,lv),C=cycleBeats(v),spb=playbackBpm(v)/60,fade=orreryFade(v)
+  const v=orrery({...venus,orrery:{weave:'With the outermost'}}),lv=orreryLanes(v,w,h,R),{pairs,samples}=orreryPlan(v,lv),C=cycleBeats(v),spb=playbackBpm(v)/60,fade=orreryFade(v)
   const old=t=>orreryLines(v,C+t*spb,pairs,samples).filter(l=>l.beat<C-1e-9)
   assert.equal(orreryLines(v,C*.5,pairs,samples).filter(l=>l.beat<0).length,0)
   assert.equal(old(.05).length,samples*pairs.length)
@@ -269,7 +270,7 @@ test('Orrery draws every line it plans, and every frame is finite at 88 voices',
 })
 
 test('the weave is drawn in hairlines on a fine screen, as bright as before, and the same after a seek',()=>{
-  const s=orrery(venus),lanes=orreryLanes(s,w,h,R),b=cycleBeats(s)*.43,{pairs}=orreryPlan(s,lanes)
+  const s=orrery({...venus,orrery:{weave:'With the outermost'}}),lanes=orreryLanes(s,w,h,R),b=cycleBeats(s)*.43,{pairs}=orreryPlan(s,lanes)
   // The weave's strokes: the first of the frame, one path of many lines each, with its width and brightness.
   const weave=(px,scene=s,...beats)=>{
     const strokes=[];let lines=0
@@ -316,18 +317,20 @@ test('Venus Rose and Resonant Chain: Orrery pieces on real orbital ratios that m
   assert.equal(venus.count,14)
   assert.deepEqual(venus.layers.slice(0,14).map(l=>l.turns),[5,10,63,58,53,48,43,38,33,28,23,18,13,8])
   assert.ok(venus.layers.slice(2,14).every(l=>(l.turns-8)%5===0))
-  assert.deepEqual(venus.orrery,{weave:'With the outermost'})
+  assert.deepEqual(venus.orrery,{weave:'With the outermost',fade:'Unravel'})
+  // The view comes nearer and is back out, whole, exactly as each chord changes and Venus passes.
+  const round=motionRound(venus,alignClock(venus,0));assert.ok(Math.abs(round*60/playbackBpm(venus)-48)<1e-6);assert.ok(Math.abs(chordLength(venus)-round)<1e-6)
   // Resonant Chain: TRAPPIST-1 b to h at 24, 15, 9, 6, 4, 3 and 2 turns: 8:5, 5:3, 3:2, 3:2, 4:3, 3:2,
   // and three voices inside them that begin the chain once more.
   assert.equal(chain.count,12)
   const t=chain.layers.slice(2,12).map(l=>l.turns)
   assert.deepEqual(t,[96,60,36,24,15,9,6,4,3,2])
   assert.deepEqual(t.slice(1).map((n,k)=>t[k]/n),[8/5,5/3,3/2,8/5,5/3,3/2,3/2,4/3,3/2])
-  assert.equal(chain.orrery,undefined)
+  assert.deepEqual(chain.orrery,{fade:'Unravel'})
 })
 
 test('Orrery is saved and validated, never drawn by Randomize, Discovery or New scene, and Keep look and Keep rhythm from it recall exactly',()=>{
-  assert.ok(!geometries.includes('Orrery')&&everyView.includes('Orrery')&&!makeViews.includes('Orrery'))
+  assert.ok(!geometries.includes('Orrery')&&everyView.includes('Orrery')&&makeViews.includes('Orrery'))
   const s=orrery(recallDiscovery(76,55,5))
   assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(s)))),JSON.stringify(s))
   for(const orreryOptions of [{weave:'All pairs'},{fade:'Short'},{fade:'Unravel'},{fade:'Rays only',marks:'Off'},{weave:'Off',fade:'Long'},{}]){

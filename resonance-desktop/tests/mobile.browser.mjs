@@ -240,6 +240,18 @@ test('picking a view on a phone offers its own rhythm on the stage',async t=>{
   await tap('Hide this offer')
   assert.equal(await chip.count(),0)
 })
+test('phone: Classical piano is a group of the Scene menu, and a piece opens and plays from it',async t=>{
+  const {page,tap,button,preset,panel}=await studio(t,'phone','Prism')
+  await panel('Scene')
+  const group=page.getByRole('combobox',{name:'Preset',exact:true}).locator('optgroup[label="Classical piano"]')
+  await group.waitFor({state:'attached'})
+  assert.equal(await group.locator('option').count(),16)
+  await preset('Chopin · Waltz in A minor, B. 150')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].name==='Waltz in A minor, B. 150')
+  await tap('Play')
+  await button('Pause').waitFor()
+  await audit(page,'phone classical scene')
+})
 test('phone: Pitch layout and Melody shape are reachable and saved',async t=>{
   const {page,panel,preset,score}=await studio(t,'phone','Prism')
   const field=name=>page.locator('label').filter({has:page.locator('[data-help="'+name+'"]')}).locator('select')

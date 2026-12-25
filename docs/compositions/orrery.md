@@ -44,7 +44,8 @@ Two woven planets in **conjunction**, lined up on the same side of the star, mak
 - **The planets.** Venus and Earth on Singing Bowl, the two top notes. Mercury on Celesta, inside a run of ten.
 - **The run.** Nine more voices that are not planets join Mercury on 63 down to 18 turns, five apart: Harp, Celesta, Glass Bell, one note each up the register. Every count is a multiple of five from Earth's 8, so each line to Earth has the same five-fold symmetry as the rose. The fastest is lowest and innermost.
 - **Harmony.** D major, I IV vi ii V, 48 s a chord. The V falls home to I at every reunion, as the pentagram closes.
-- **Weave.** With the outermost: Earth to Venus weaves the rose, and Earth to the others finer roses inside it.
+- **Weave.** With the outermost: Earth to Venus weaves the rose, and Earth to the others finer roses inside it. **Unravel** winds each rose once and takes it up from its first line, so the figure stays clear.
+- **The view.** Closer look comes nearer and draws back once a chord (48 s), so the whole figure shows as the Moon fills its ring and Venus passes.
 - **Pace.** 441 strikes in four minutes, about 1.8 a second.
 
 ## Resonant Chain
@@ -63,7 +64,8 @@ Two woven planets in **conjunction**, lined up on the same side of the star, mak
 - **The star.** Warm Bass on 5 turns changes the chord every 48 s, and a Soft Pad rings once a cycle, at the reunion.
 - **The planets.** One run up the register, b lowest and h highest: Vibraphone for the three inner voices and b, Harp for c, d and e, Glass Bell for f, g and h.
 - **Harmony.** E♭ major, I vi ii IV V, 48 s a chord.
-- **Weave.** Neighbours: nested loops, cardioid-like curves that glow as they cross.
+- **Weave.** Neighbours: nested loops, cardioid-like curves that glow as they cross, each unravelled from its first line.
+- **The view.** Closer look, before Tide's rising water.
 
 ## Not built: the Galilean moons
 

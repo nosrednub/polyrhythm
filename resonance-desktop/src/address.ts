@@ -26,7 +26,8 @@ export function useAddress(score:Score,open:(link:Link)=>boolean,say:(message:st
   const now=useRef({score,open});now.current={score,open}
   // Nothing is written until the link this page was opened with has been read.
   const ready=useRef(false),name=useRef(score.name),timer=useRef(0)
-  const write=useCallback(()=>void loadShare().then(({addressFor})=>{
+  const write=useCallback(()=>void loadShare().then(async({addressFor,prepare})=>{
+    await prepare(now.current.score.name)
     if(ready.current)put('here',addressFor(now.current.score,location.href))
   },()=>{}),[])
   useEffect(()=>{
@@ -37,8 +38,9 @@ export function useAddress(score:Score,open:(link:Link)=>boolean,say:(message:st
       // while the link is still being read stays.
       const visitor=!marked(),was=now.current.score
       if(visitor&&!loadShare.now())say('Opening link…')
-      void loadShare().then(({readLink,opens})=>{
+      void loadShare().then(async({readLink,opens,prepare})=>{
         const read=readLink(search,hash)
+        if(read&&'link' in read)await prepare((read.link as {name?:string}).name)
         const quiet=()=>say(v=>v==='Opening link…'?'Tap Play to begin':v)
         let same=false
         try{same=!!read&&'link' in read&&opens(read.link,was)}catch{/* open says why */}

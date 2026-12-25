@@ -305,7 +305,8 @@ test('drift, path, camera, mix, chord clocks and speed survive a saved preset re
   await preset('Low Tide')
   await page.reload()
   await preset('★ Test pattern')
-  assert.deepEqual(await menu('Preset').locator('optgroup').evaluateAll(g=>g.map(x=>x.label)),['Your saved scenes','Built-in scenes','Christmas'])
+  await menu('Preset').locator('optgroup[label="Classical piano"]').waitFor({state:'attached'})
+  assert.deepEqual(await menu('Preset').locator('optgroup').evaluateAll(g=>g.map(x=>x.label)),['Your saved scenes','Built-in scenes','Classical piano','Christmas'])
   assert.deepEqual(await score(),saved)
   assert.equal(await button('Repeating groups').getAttribute('aria-pressed'),'true')
 })
@@ -1056,6 +1057,29 @@ test('Plate: choose it, play, the strikes ring the plate and the sand moves, and
   assert.equal(await button('Choose Plate').getAttribute('aria-pressed'),'true')
 })
 // Seeds (docs/FEATURES.md, VIEWS): a sunflower head. Each strike drops a seed on the head.
+test('Part slowly respaces the voices, says when they meet and is one Undo; Great table shows on Billiards alone',async t=>{
+  const {page,click,button,score}=await studio(t,'Low Tide')
+  const before=await score()
+  await click('Rhythm')
+  await page.getByText('Leave together as one line and part slowly: 50 to 59 turns each cycle, a new wave every 01:00. The voices meet again after 09:00.',{exact:false}).waitFor()
+  await button('Part slowly').click()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].seconds===540)
+  assert.deepEqual((await score()).layers.slice(0,10).map(l=>l.turns).sort((a,b)=>a-b),Array.from({length:10},(_,i)=>50+i))
+  await page.getByText('These voices already part slowly',{exact:false}).waitFor()
+  assert.ok(await button('Part slowly').isDisabled())
+  await click('Undo')
+  await page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].seconds===n,before.seconds)
+  assert.deepEqual(await score(),before)
+  await click('Visuals')
+  assert.equal(await button('Great table').count(),0)
+  await click('Choose Billiards')
+  await page.getByText('Great table needs a Bass voice: add one in Parts.').waitFor()
+  await button('Great table').click()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].greatTable===true)
+  await button('Great table').click()
+  await page.waitForFunction(()=>!('greatTable' in JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0]))
+})
+
 test('Seeds: choose it, play, the strikes drop seeds on the head, Seed spirals lights them, and it survives a reload',async t=>{
   // The audio clock, moved on by hand: window.skew seconds ahead of the real one.
   const {page,click,button,score}=await studio(t,'Still Water',()=>{
@@ -2177,6 +2201,32 @@ test('Headphones gives notes a direction, is remembered on the device, and is fo
   await page.waitForFunction(()=>[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.textContent==='Headphones'))
   await button.click()
   await page.waitForFunction(()=>localStorage.getItem('resonance.headphones')===null)
+})
+test('Softer high notes changes the notes while playing, is remembered on the device, and is found by plain words',async t=>{
+  const {page,click}=await studio(t,'Three Choirs')
+  await page.addInitScript(()=>{
+    window.lows=[]
+    const make=BaseAudioContext.prototype.createBiquadFilter
+    BaseAudioContext.prototype.createBiquadFilter=function(){const f=make.call(this);window.lows.push(f);return f}
+  })
+  await page.reload()
+  await click('Play')
+  await page.locator('button[aria-label=Pause],button:text-is("Pause")').first().waitFor()
+  const search=page.getByRole('searchbox',{name:'Find a tool'}),choice=page.getByRole('combobox',{name:'Softer high notes'})
+  await search.fill('piercing')
+  // Transpose answers to it too, and comes first.
+  await page.locator('.results button').filter({hasText:'Softer high notes'}).first().click()
+  await choice.waitFor()
+  assert.equal(await choice.inputValue(),'')
+  const before=await stored(page),built=await page.evaluate(()=>window.lows.length)
+  await choice.selectOption('Softest')
+  await page.waitForFunction(n=>window.lows.length>n+2,built)
+  assert.equal((await stored(page)).last,before.last,'it belongs to the device, not the scene')
+  await page.reload()
+  await click('Mix')
+  assert.equal(await choice.inputValue(),'Softest')
+  await choice.selectOption('Off')
+  await page.waitForFunction(()=>localStorage.getItem('resonance.softHighs')===null)
 })
 test('Sound delay holds the picture back, is remembered, and is found by plain words',async t=>{
   const {page,click}=await studio(t,'Low Tide')
@@ -4002,6 +4052,28 @@ test('New scene: Plate builds a Plate scene, and New scene from a Plate scene st
   assert.equal(s.view,'Plate')
   assert.equal(await plate.getAttribute('aria-pressed'),'true')
   assert.equal(await maker.getByRole('button',{name:'Any motion',exact:true}).getAttribute('aria-pressed'),'false')
+})
+test('New scene: Ringing plays its own rhythm, and movement, background and chord swell are chosen there',async t=>{
+  const {page,button,score}=await studio(t,'Evensong',()=>{Math.random=()=>.4242})
+  const key='resonance.library.v1.last',raw=()=>page.evaluate(k=>localStorage.getItem(k),key)
+  const maker=page.locator('aside .maker'),own=name=>maker.getByRole('button',{name,exact:true})
+  async function choose(act){const before=await raw();await act();await page.waitForFunction(([k,b])=>localStorage.getItem(k)!==b,[key,before]);return score()}
+  // From a Ringing scene it starts on Ringing.
+  let s=await choose(()=>button('New scene').click())
+  await maker.first().waitFor()
+  assert.deepEqual([s.view,s.trigger,s.figure,await own('Motion Ringing').getAttribute('aria-pressed')],['Ringing','View',{method:1},'true'])
+  s=await choose(()=>own('Motion Orrery').click())
+  assert.deepEqual([s.view,s.orrery.fade],['Orrery','Rays only'])
+  await own('Step 5 · Sounds').click()
+  s=await choose(()=>own('Deep').click())
+  assert.equal(s.chordSwell,'Deep')
+  await own('Step 6 · Colour and light').click()
+  s=await choose(()=>own('Closer look').click())
+  assert.equal(s.motion.kind,'Closer look')
+  s=await choose(()=>own('Moon').click())
+  assert.deepEqual([s.view,s.motion.kind,s.backdrop,s.chordSwell],['Orrery','Closer look','Moon','Deep'])
+  await own('Finish').click()
+  await maker.first().waitFor({state:'detached'})
 })
 test('New scene: six steps change the stage, Finish keeps the scene through reload, Undo steps back a choice and Cancel restores the scene before',async t=>{
   // One seed for New scene every run (it draws its seed from Math.random), so each choice differs from what was drawn.
@@ -5935,6 +6007,29 @@ test('the built studio reopens offline, and its first-use panels and Shuffle sti
   assert.equal(await page.locator('.lazyFailed').count(),0)
 })
 // Pieces (docs/FEATURES.md, PIECES-ARRANGEMENT): the fifth arrangement keeps the others.
+test('Classical piano: a group of the main menu opens a finished scene that plays, tells its story, keeps a short address and reopens from it',async t=>{
+  const {page,button,click,menu,score}=await studio(t,'Still Water'),group=menu('Preset').locator('optgroup[label="Classical piano"]')
+  await group.waitFor({state:'attached'})
+  assert.deepEqual(await group.locator('option').evaluateAll(o=>[o.length,o[0].textContent,o.at(-1).textContent]),[16,'Bach · Prelude in C, BWV 846','Satie · Gnossienne No. 1'])
+  const opened=name=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))?.[0].name===n,name)
+  for(const [label,name,slug,notes] of [['Beethoven · Moonlight Sonata: first movement','Moonlight Sonata: first movement','moonlight-sonata-first-movement',1144],['Satie · Gnossienne No. 1','Gnossienne No. 1','gnossienne-no-1',822]]){
+    await menu('Preset').selectOption({label})
+    await opened(name)
+    assert.equal(await page.locator('.heading h1').innerText(),name)
+    assert.equal((await score()).piece.file.notes.length,notes)
+    // The address names the scene; it does not carry its notes.
+    await page.waitForFunction(p=>location.search==='?p='+p&&!location.hash,slug)
+  }
+  await click('Play')
+  await button('Pause').waitFor()
+  await click('Pause')
+  assert.match(await page.locator('body').innerText(),/no bar lines at all/,'its story stands by the name')
+  // Someone else's browser: the address alone opens it.
+  await page.evaluate(()=>localStorage.clear())
+  await page.goto('about:blank')
+  await page.goto(server.resolvedUrls.local[0]+'?p=gnossienne-no-1')
+  await opened('Gnossienne No. 1')
+})
 test('Pieces: choose it, play, see the Lake draw, and it survives a reload',async t=>{
   const {page,click,button,score}=await studio(t,'Still Water')
   const stored=check=>page.waitForFunction(check,undefined,{timeout:5000})

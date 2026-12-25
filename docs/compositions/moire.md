@@ -109,8 +109,9 @@ The richer piece, on **Spokes**.
   - Six carry gratings, on 26, 23, 20, 15, 12 and 9 turns, so arcs open three or five times a cycle.
   - Their swirls cross and part, and the whole figure returns once a cycle.
   - After each reunion the strikes climb from the innermost voice to the outermost, across all three instruments.
-- **The bass.** A Warm Bass on 5 turns changes the chord every 48 s, and a Soft Pad rings once a cycle, at the reunion.
-- **Harmony.** A♭ major, I vi ii IV V, bass-led.
+- **The bass.** A Warm Bass on 3 turns, and a Soft Pad once a cycle, at the reunion.
+- **Harmony.** A♭ major, I vi IV I ii V, bass-led. Each chord lasts 80 s: it waits for the slowest voice to come home three times (`chordRuns` 3), which is when the swirls clear a third of the way round, at two thirds and at the reunion.
+- **No backdrop.** The pattern lives on the contrast of fine lines, and any light behind them hides it. Silk has none for the same reason.
 - **Pace.** 216 strikes in four minutes, about 0.9 a second.
 
 ## Calm bar
