@@ -56,7 +56,9 @@ No note data was downloaded. Everything below was encoded from harmony that is c
 
 ### Public-domain scores, as written
 
-The Piece menu also lists twelve scores under **Public-domain scores, as written**. They were downloaded with the user's approval from the Mutopia Project (public domain, and one CC BY 3.0) and converted to note scores in `src/pieces/`; [docs/pieces/SOURCES.md](../pieces/SOURCES.md) lists each source, licence and typesetter:
+Four more, from CC0 files read against a print, came on 2026-12-24 (Moonlight, Gnossienne No. 1, Waltz in A minor, Handel's Passacaille), and all sixteen are scenes under [Classical piano](../compositions/classical.md).
+
+The Piece menu also listed twelve scores, at first, under **Public-domain scores, as written**. They were downloaded with the user's approval from the Mutopia Project (public domain, and one CC BY 3.0) and converted to note scores in `src/pieces/`; [docs/pieces/SOURCES.md](../pieces/SOURCES.md) lists each source, licence and typesetter:
 
 - Satie: Gymnopédies 1–3;
 - Bach: Prelude in C (all 35 bars);
@@ -66,7 +68,7 @@ The Piece menu also lists twelve scores under **Public-domain scores, as written
 - Beethoven: Pathétique Adagio cantabile;
 - Tchaikovsky: January from The Seasons.
 
-Each loads only when chosen, then lives in the scene like a MIDI file you open: it plays as written, at its own tempo, on the Score wheel a bar a turn. Its chords are read from its notes a bar at a time, so **Piece path: Variations** lets voices sing over it: the first time through as written, then with voices entering one by one. This works best over Satie and Bach, whose chords it reads exactly (Gmaj7/Dmaj7; C, Dm7/C, G7/B…). The Moonlight Sonata, Gnossiennes, Arietta, Field and Mendelssohn were not available on Mutopia under a licence we accept (they were missing, or CC BY-SA).
+Each loads only when chosen, then lives in the scene like a MIDI file you open: it plays as written, at its own tempo, on the Score wheel a bar a turn. Its chords are read from its notes a bar at a time, so **Piece path: Variations** lets voices sing over it: the first time through as written, then with voices entering one by one. This works best over Satie and Bach, whose chords it reads exactly (Gmaj7/Dmaj7; C, Dm7/C, G7/B…). The Gnossiennes, Arietta, Field and Mendelssohn were not available on Mutopia under a licence we accept (they were missing, or CC BY-SA).
 
 ### The chord tables encoded (to check against a source)
 
@@ -225,8 +227,7 @@ None of this replaces MIDI out. Pianoteq, Logic or Bitwig stay the way to use th
 - **Pieces in Layers.** The Layers panel names a piece's layer ("Pieces · 3 variation voices") and lists its parts (Bass, Inner, Melody and the voices that sing) as child rows with solo and mute. The Instrument usage line, Every sound in this scene and Use as instrument read and write each part's own sound.
 - **More works:**
   - Chopin's E minor prelude: left-hand chords that move one note at a time. A voice-leading lattice view would suit it.
-  - The Moonlight Sonata: a triplet ground.
-  - Gnossienne No. 1, and Chopin's Waltz in A minor.
+  - Halvorsen's own Passacaglia, if a clean score turns up.
 - **Perform extras:** an optional score-follow mode that advances the ground with you.
 - **Finer chord reading.** Chords are now read from a score's notes a bar at a time (`inferChords` in smf.ts), so Variations can sing over Satie, Bach or a MIDI file. They match Bach's and Satie's harmony exactly, but a chromatic Chopin prelude changes chords inside a bar, so voices over it rub more. Reading half bars, or following the bass, would help.
 - **Discovery.** Pieces is not in Shuffle, Randomize or Discovery v7, so every discovery number still recalls exactly. A future Discovery v8 could add it.

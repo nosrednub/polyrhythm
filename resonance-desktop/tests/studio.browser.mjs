@@ -305,7 +305,8 @@ test('drift, path, camera, mix, chord clocks and speed survive a saved preset re
   await preset('Low Tide')
   await page.reload()
   await preset('★ Test pattern')
-  assert.deepEqual(await menu('Preset').locator('optgroup').evaluateAll(g=>g.map(x=>x.label)),['Your saved scenes','Built-in scenes','Christmas'])
+  await menu('Preset').locator('optgroup[label="Classical piano"]').waitFor({state:'attached'})
+  assert.deepEqual(await menu('Preset').locator('optgroup').evaluateAll(g=>g.map(x=>x.label)),['Your saved scenes','Built-in scenes','Classical piano','Christmas'])
   assert.deepEqual(await score(),saved)
   assert.equal(await button('Repeating groups').getAttribute('aria-pressed'),'true')
 })
@@ -5795,6 +5796,29 @@ test('the built studio reopens offline, and its first-use panels and Shuffle sti
   assert.equal(await page.locator('.lazyFailed').count(),0)
 })
 // Pieces (docs/FEATURES.md, PIECES-ARRANGEMENT): the fifth arrangement keeps the others.
+test('Classical piano: a group of the main menu opens a finished scene that plays, tells its story, keeps a short address and reopens from it',async t=>{
+  const {page,button,click,menu,score}=await studio(t,'Still Water'),group=menu('Preset').locator('optgroup[label="Classical piano"]')
+  await group.waitFor({state:'attached'})
+  assert.deepEqual(await group.locator('option').evaluateAll(o=>[o.length,o[0].textContent,o.at(-1).textContent]),[16,'Bach · Prelude in C, BWV 846','Satie · Gnossienne No. 1'])
+  const opened=name=>page.waitForFunction(n=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))?.[0].name===n,name)
+  for(const [label,name,slug,notes] of [['Beethoven · Moonlight Sonata: first movement','Moonlight Sonata: first movement','moonlight-sonata-first-movement',1144],['Satie · Gnossienne No. 1','Gnossienne No. 1','gnossienne-no-1',822]]){
+    await menu('Preset').selectOption({label})
+    await opened(name)
+    assert.equal(await page.locator('.heading h1').innerText(),name)
+    assert.equal((await score()).piece.file.notes.length,notes)
+    // The address names the scene; it does not carry its notes.
+    await page.waitForFunction(p=>location.search==='?p='+p&&!location.hash,slug)
+  }
+  await click('Play')
+  await button('Pause').waitFor()
+  await click('Pause')
+  assert.match(await page.locator('body').innerText(),/no bar lines at all/,'its story stands by the name')
+  // Someone else's browser: the address alone opens it.
+  await page.evaluate(()=>localStorage.clear())
+  await page.goto('about:blank')
+  await page.goto(server.resolvedUrls.local[0]+'?p=gnossienne-no-1')
+  await opened('Gnossienne No. 1')
+})
 test('Pieces: choose it, play, see the Lake draw, and it survives a reload',async t=>{
   const {page,click,button,score}=await studio(t,'Still Water')
   const stored=check=>page.waitForFunction(check,undefined,{timeout:5000})

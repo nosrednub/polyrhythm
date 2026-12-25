@@ -841,3 +841,11 @@ Asked for by the user.
 
 - **Asked for by the user:** a binaural option for headphones. It is a device setting like Sound delay, so scenes, links and backups do not carry it, and Off (the default) builds no audio nodes and sounds as before.
 - **Limits.** This places notes in space; it is not binaural beats, and nothing claims a benefit. Web pages get no head tracking. In the four scenes measured at the final settings, loudness is within about 1 dB of stereo. Not yet heard on real earbuds or tried on an iPhone.
+
+## Classical piano in the scene menu (2026-12-24)
+
+Asked for by the user, who could not find the twelve scores in Rhythm → Piece.
+
+- **Added, nothing moved.** Sixteen scenes in a group between Built-in scenes and Christmas. They are not in `presets`: every built-in keeps its place, and New scene, Shuffle, Randomize, Previous and Next draw what they drew. The Piece menu keeps its scores and gains four.
+- **A saved or shared copy** is an ordinary Pieces scene that holds its notes, so it opens in older versions too. The short address (`?p=moonlight-sonata-first-movement`) needs this version; an older one says there is no composition by that name.
+- **Limits.** Loudness was measured, not heard. SOURCES.md says which bars were read against which print.

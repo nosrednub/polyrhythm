@@ -256,7 +256,7 @@ test('Pieces: the cache is bounded, and keys stay apart',()=>{
 })
 
 // Public-domain scores (docs/pieces/SOURCES.md): Mutopia MIDI files converted by smf.ts.
-const {libraryScores}=await import('../src/pieces/index.ts')
+const {libraryCredit,libraryScores}=await import('../src/pieces/index.ts')
 const {readdirSync}=await import('node:fs')
 const libraryScore=id=>JSON.parse(readFileSync(new URL('../src/pieces/'+id+'.json',import.meta.url),'utf8'))
 test('Public-domain scores: every one is listed with its source, validates as a piece, and has a sane range, tempo and length',async()=>{
@@ -264,11 +264,12 @@ test('Public-domain scores: every one is listed with its source, validates as a 
   assert.deepEqual(libraryScores.map(x=>x.id).sort(),files,'each JSON file is listed once in src/pieces/index.ts')
   for(const x of libraryScores){
     const f=libraryScore(x.id),bar=f.meter[0]*4/f.meter[1]
-    assert.match(x.source,/^https:\/\/www\.mutopiaproject\.org\/cgibin\/piece-info\.cgi\?id=\d+$/)
-    assert.ok(['Public Domain','CC BY 3.0'].includes(x.licence),x.id+': no share-alike or non-commercial licence')
+    assert.match(x.source,x.licence==='CC0'?/^https:\/\/huggingface\.co\/datasets\/openmusic\/pdmx$/:/^https:\/\/www\.mutopiaproject\.org\/cgibin\/piece-info\.cgi\?id=\d+$/)
+    assert.ok(['Public Domain','CC BY 3.0','CC0'].includes(x.licence),x.id+': no share-alike or non-commercial licence')
     assert.equal(f.fidelity,'as written')
     // Attribution travels with the notes (CC BY): composer, the Mutopia Project, the typesetter and the licence.
-    assert.ok(f.after.includes('Mutopia Project')&&f.after.includes(x.maintainer)&&f.after.includes(x.licence==='CC BY 3.0'?'CC BY 3.0':'public domain'),x.id)
+    if(x.licence==='CC0')assert.ok(f.after.includes(x.composer)&&f.after.includes('(CC0)')&&/MuseScore/.test(f.after)&&/\(CC0\)$/.test(libraryCredit(x))&&/^read against/.test(x.edition),x.id)
+    else assert.ok(f.after.includes('Mutopia Project')&&f.after.includes(x.maintainer)&&f.after.includes(x.licence==='CC BY 3.0'?'CC BY 3.0':'public domain'),x.id)
     // As the Piece menu applies it: chords read a bar at a time, the key from the file, the pad at rest.
     const {inferChords}=await import('../src/engine/smf.ts'),{pieceHarmony}=await import('../src/engine/piece.ts')
     const file={...f,chords:inferChords(f)}
@@ -276,8 +277,8 @@ test('Public-domain scores: every one is listed with its source, validates as a 
     assert.equal(s.progression.length,file.chords.length)
     const midis=f.notes.map(n=>n[2])
     assert.ok(Math.min(...midis)>=21&&Math.max(...midis)<=108,x.id+' on a piano')
-    assert.ok(f.tempo[0][1]>=30&&f.tempo[0][1]<=100,x.id+' slow: '+f.tempo[0][1])
-    assert.ok(f.length/bar>=12&&f.length/bar<=110,x.id+' bars: '+f.length/bar)
+    assert.ok(f.tempo[0][1]>=30&&f.tempo[0][1]<=112,x.id+' slow: '+f.tempo[0][1])
+    assert.ok(f.length/bar>=12&&f.length/bar<=128,x.id+' bars: '+f.length/bar)
     // Bass, inner voices and melody each play, and the piece sounds from its first beat.
     assert.ok(f.notes.filter(n=>n[4]===0).length&&f.notes.filter(n=>n[4]===2).length,x.id)
     assert.ok(crossings(s,0,4).length>0,x.id)
@@ -286,7 +287,7 @@ test('Public-domain scores: every one is listed with its source, validates as a 
 test('Public-domain scores: their keys, from each file\'s key signature',()=>{
   const keys=Object.fromEntries(libraryScores.map(x=>{const k=libraryScore(x.id).key;return [x.id,k.root+' '+k.scale]}))
   assert.deepEqual(keys,{'gymnopedie-1':'11 Minor','gymnopedie-2':'9 Minor','gymnopedie-3':'9 Minor','bach-prelude-c':'0 Major','chopin-prelude-4':'4 Minor','chopin-prelude-6':'11 Minor',
-    'chopin-prelude-15':'1 Major','chopin-prelude-20':'0 Minor','traumerei':'5 Major','consolation-3':'1 Major','pathetique-adagio':'8 Major','january':'9 Major'})
+    'chopin-prelude-15':'1 Major','chopin-prelude-20':'0 Minor','traumerei':'5 Major','consolation-3':'1 Major','pathetique-adagio':'8 Major','january':'9 Major','handel-passacaille':'7 Minor','moonlight':'1 Minor','chopin-waltz-a-minor':'9 Minor','gnossienne-1':'5 Minor'})
 })
 test('Public-domain scores: bar counts of the editions (Bach 35, Chopin No. 20 13 and No. 15 89, Träumerei 24 and a pickup)',()=>{
   const bars=id=>{const f=libraryScore(id);return f.length/(f.meter[0]*4/f.meter[1])}

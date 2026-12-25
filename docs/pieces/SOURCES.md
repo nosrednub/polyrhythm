@@ -1,6 +1,6 @@
 # Sources of the public-domain scores
 
-The scores in `resonance-desktop/src/pieces/` come from the [Mutopia Project](https://www.mutopiaproject.org/), which typesets music from public-domain editions and publishes the LilyPond source and MIDI file of each.
+Twelve of the sixteen scores in `resonance-desktop/src/pieces/` come from the [Mutopia Project](https://www.mutopiaproject.org/), which typesets music from public-domain editions and publishes the LilyPond source and MIDI file of each. The other four are [CC0 scores read against a print](#cc0-scores-read-against-a-print).
 
 - **Downloaded:** 2026-12-23, with the user's approval. The scores were chosen for slow, serene piano music.
 - **Licences kept:** Public Domain, and one CC BY 3.0, credited below. No CC BY-SA or non-commercial files were taken. (Mutopia's Gnossiennes, the Chopin nocturnes, most other preludes and Field's nocturne are CC BY-SA, so they were left out.)
@@ -26,6 +26,39 @@ The scores in `resonance-desktop/src/pieces/` come from the [Mutopia Project](ht
 ## Credit for the CC BY 3.0 score
 
 *Consolation No. 3, S. 172*, by Franz Liszt, was typeset by Ryan Prince for the Mutopia Project, from the Breitkopf & Härtel edition of 1850. It is licensed under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Resonance converted it from MIDI into its own note format; the notes are unchanged.
+
+## CC0 scores, read against a print
+
+Added 2026-12-24, with the user's approval to download public-domain note files. Each was shared on MuseScore by its maker under CC0 and is listed as `cc-zero` in the metadata of [PDMX](https://huggingface.co/datasets/openmusic/pdmx), a dataset of public-domain MusicXML, which is where the files were taken from. The licence is as PDMX records it: the MuseScore pages themselves were not opened. CC0 asks for no credit; it is given anyway.
+
+| Piece | Score | PDMX file (MuseScore number) | Read against |
+| --- | --- | --- | --- |
+| L. van Beethoven (1770–1827), Sonata Op. 27 No. 2, first movement | `moonlight.json` | OpenScore edition (5421848) | Chris Sawer's engraving, dedicated to the public domain (Mutopia-2004/02/03-276) |
+| E. Satie (1866–1925), Gnossienne No. 1 | `gnossienne-1.json` | 6024781 | Rouart, Lerolle, Paris 1913 (plate R.L. 9884), scanned by the Bibliothèque nationale de France |
+| F. Chopin (1810–1849), Waltz in A minor, B. 150 | `chopin-waltz-a-minor.json` | 6237086 | Chopin's autograph (Bibliothèque nationale de France) |
+| G. F. Handel (1685–1759), Passacaille from the Suite in G minor, HWV 432 | `handel-passacaille.json` | 5912365 (MIDI) | Kalmus print of the suites, pages 81 to 83 |
+
+### What was checked
+
+By eye, bar by bar, pitches and rhythm:
+
+- **Moonlight:** all 69 bars agree with Sawer's engraving. A second CC0 encoding agrees in 68. The one difference (bar 48, third beat and a third: E, not F♯) was settled by the engraving, and so was bar 39, where two other copies add a D♯ to the D.
+- **Gnossienne No. 1:** both pages of the 1913 print, 81 groups of four beats. One chord differs. The print has G for A♭ in the last chord of the first "Questionnez" group. Every parallel place has A♭, so A♭ is kept as a misprint corrected.
+- **Waltz:** the autograph is a draft, so it checks the notes but is not the text we play. The right hand agrees in all 57 written bars, apart from a trill at bar 16 and rests in bar 17 that our score does not have. The left hand is written only as far as bar 47. There the chords agree, except that the draft has two notes where ours has three in bar 18, and a lone D for the last chord of bar 47. Four bass notes are an octave away (bars 6, 14 and 30 lower in the draft, bar 47 higher); two separate encodings agree on ours, so they stay. Where the encodings disagree (bars 8, 36 and 40) the autograph decides, and bar 48 follows its twin, bar 8. Bars 48 to 57 of the left hand rest on the two encodings alone.
+- **Passacaille:** the theme and all fifteen variations. Three places in the MIDI file were corrected to the print: the first bass note of the last half bar of variation 9 (G, an octave higher), the run at the end of variation 11 (F♯ and E, not F and E♭), and seven ornaments the print does not have, taken out.
+
+### What is ours
+
+- Loudness. For Beethoven and Satie it follows the marks in the encodings. For Handel and Chopin, which have almost none, it is a slow rise and fall. The melody is a little louder than what goes with it.
+- Tempo.
+- Grace notes sound just before the beat. The waltz's trill is six even notes and its mordents are eighths of a beat. The Passacaille keeps the trills the file wrote out where the print marks one.
+- Repeats are played: the waltz has 81 bars, the Passacaille 128.
+- Bass, inner and melody parts, divided by staff and by note length.
+
+### Left out
+
+- **Halvorsen's Passacaglia** (1897, after Handel). No cleanly licensed score checked against an edition was found, so the piece here is Handel's own.
+- **Gnossienne No. 3, Bach's Adagio BWV 974 and Goldberg Aria, Debussy's Clair de lune and La fille aux cheveux de lin.** CC0 files exist, but none was compared with a print, so none is included.
 
 ## Checks
 

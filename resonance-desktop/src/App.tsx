@@ -43,7 +43,7 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveUp,livePedal,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ZenBar,loadCreate,loadHeadphones,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
+import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ZenBar,loadClassical,loadCreate,loadHeadphones,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -347,7 +347,7 @@ export default function App(){
       ()=>{if(waiting.current.delete(action))say('Could not load this tool. Check the connection and try again.')})
   }
   // Shuffle options as stored, once Shuffle's engine is here.
-  const shuffleKit=useModule(loadShuffle,options)
+  const shuffleKit=useModule(loadShuffle,options),classics=useModule(loadClassical,true)
   const settings=(m:NonNullable<typeof shuffleKit>)=>shuffling??m.readShuffleSettings()
   // New scene (Maker.tsx, engine/create.ts): the first build opens a scene (one Back
   // entry); each choice after is one undo step on it. Cancel goes Back. Its engine has loaded
@@ -786,11 +786,12 @@ export default function App(){
       <SheetBar title="Scene" tall={tall} expand={expand} close={()=>openSheet('')}/>
       <div className="scenePicker">
       <label className="composition"><small>Open a scene<Hint name="Composition"/></small>
-      <select aria-label="Preset" value={slot} onChange={e=>load(+e.target.value)}>
+      <select aria-label="Preset" value={slot} onChange={e=>{const v=e.target.value;+v+1?load(+v):classics!.openClassic(v).then(openScene,()=>say('This score could not be loaded.'))}}>
         {slot<0&&<option value={-1}>{score.name}</option>}
         {/* Your own first; the values stay places in the whole list. */}
         {!!saved.length&&<optgroup label="Your saved scenes">{saved.map((s,i)=><option key={i} value={presets.length+i}>★ {s.name}</option>)}</optgroup>}
         <optgroup label="Built-in scenes">{presets.slice(0,christmasFrom).map((s,i)=><option key={i} value={i}>{s.name}</option>)}</optgroup>
+        {classics&&<optgroup label="Classical piano">{classics.classical.map(x=><option key={x.id} value={x.id}>{x.composer} · {x.title}</option>)}</optgroup>}
         <optgroup label="Christmas">{presets.slice(christmasFrom).map((s,i)=><option key={i} value={christmasFrom+i}>{s.name}</option>)}</optgroup>
       </select></label>
       <div className="row saveActions"><button className="accent" data-tool="Save as preset" onClick={save}>Save this scene</button>
