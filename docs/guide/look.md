@@ -15,13 +15,13 @@ Colour, light, movement, backgrounds and the camera. None of these change the mu
 
 ## Make the picture move
 
-**Motion** (Movement & background) moves the whole figure in space: **Still**, **Sway**, **Turn**, **Tumble** or **Closer look**, which comes slowly nearer and draws back as the voices meet. **Lean** sets how far and **Motion speed** how fast.
+**Motion** (Movement & background) moves the whole figure in space: **Still**, **Sway**, **Turn**, **Tumble** or **Closer look**, which comes slowly nearer and draws back as the voices meet, as in Venus Rose and Silk. **Lean** sets how far and **Motion speed** how fast.
 
 **Hold still** stops it while the music plays on. It is here and on the stage. This device remembers it, and it starts on if your system asks for less motion.
 
 ## Choose a background
 
-**Backdrop** has five. **Currents** drift with the bass. **Chord light** hangs a curtain for each note of the chord. **Echo** sends soft copies of the figure out and home again. **Tide** draws a line of water for each voice. **Moon** sends a moon round behind, which fills the ring as each chord arrives.
+**Backdrop** has five. **Currents** drift with the bass. **Chord light** hangs a curtain for each note of the chord. **Echo** sends soft copies of the figure out and home again. **Tide** draws a line of water for each voice. **Moon** sends a moon round behind, which fills the ring as each chord arrives. To see them, open Venus Rose (Moon), Prism (Chord light) or Resonant Chain (Tide).
 
 Under **More light**, **Bass currents** sets how strong the currents are, **Pass time** how slowly they pass, and **Star field** how many stars there are.
 

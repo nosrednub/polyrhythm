@@ -59,7 +59,7 @@ You can go from one kind to another in the same scene. Each keeps its own edits,
 <table>
 <tr>
 <td valign="top" width="50%"><a href="../screenshots/view-polygon.jpg"><img src="../screenshots/view-polygon.jpg" width="380" alt="Sixfold on the Polygon path: six turning octagons"></a><br><sub><b>Polygon</b>, in Sixfold.</sub></td>
-<td valign="top" width="50%"><a href="../screenshots/view-square.jpg"><img src="../screenshots/view-square.jpg" width="380" alt="Cloister on the Square path: notes on nested squares"></a><br><sub><b>Square</b>, in Cloister.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/view-square.jpg"><img src="../screenshots/view-square.jpg" width="380" alt="Cloister on the Square path: notes on nested squares, with a moon behind"></a><br><sub><b>Square</b>, in Cloister.</sub></td>
 </tr>
 </table>
 
@@ -105,8 +105,9 @@ Open **Pendulum Garden**, or choose **Rosette**. Each pen swings on two pendulum
 | View | Look in Visuals for |
 | --- | --- |
 | Orbits | **Orbit path**: a circle, square, rectangle or cross; **Orbit flattening** under More view |
-| Orrery | **Weave** (which planets are joined), **Weave fade** (how long lines last; **Rays only** keeps none), **Line-up marks** |
+| Orrery | **Weave** (which planets are joined), **Weave fade** (how long lines last; **Unravel** winds one pair at a time, the clearest on a busy scene; **Rays only** keeps none), **Line-up marks** |
 | Moiré | **Grating** (rings, spokes or lines), **Line density** |
+| Billiards | **Great table**: the bass that brings the chords rolls round a table as large as the stage, and lands as the chord changes. It needs a [Bass voice](parts.md#add-a-bass-that-leads). On in Corner to Corner |
 | Epicycles | **Arm spin**, **Arm lengths**, **Whole figure** (shows the figure faintly from the start) |
 | Seeds | **Seed spirals**, under More view |
 | Repeating groups | **Sides**, **Twist**, **Travel** (Forward, Reverse, Alternate or Ease), **Strike line** (Straight or Curved) |
