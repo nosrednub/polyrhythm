@@ -503,7 +503,10 @@ test('phone: a panel\'s top bar pulls it taller, to the whole screen, back and c
   assert.ok(await page.locator('aside').isVisible())
   await drag(bar.locator('.grip'),0,240)
   await page.locator('aside').waitFor({state:'hidden'})
+  // A finger's pause: Chrome takes a tap that lands while a swipe is settling as a fling stop.
+  await page.waitForTimeout(500)
   await panel('Scene')
+  await page.locator('.sceneRail').waitFor()
   await drag(page.locator('.sceneRail .sheetBar strong'),0,70)
   await page.locator('.sceneRail').waitFor({state:'hidden'})
 })
