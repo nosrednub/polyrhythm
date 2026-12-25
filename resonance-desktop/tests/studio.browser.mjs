@@ -3369,6 +3369,11 @@ test('the address follows the open scene without adding history, a reload keeps 
   await page.reload()
   await page.waitForFunction(()=>!window.before&&history.state?.scene==='here')
   assert.deepEqual(await score(),edited)
+  // The browser can also come back at an older address with no mark at all: the edit still stays.
+  await page.evaluate(()=>{window.before=true;history.replaceState(null,'','?p=corner-to-corner')})
+  await page.reload()
+  await page.waitForFunction(()=>!window.before&&history.state?.scene==='here')
+  assert.deepEqual(await score(),edited)
   // Someone else's link, opened here: the edited scene is one Back away, and the Master volume stays.
   await page.getByRole('slider',{name:'Master volume',exact:true}).fill('37')
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('resonance.library.v1.last'))[0].volume===37)
@@ -3379,6 +3384,16 @@ test('the address follows the open scene without adding history, a reload keeps 
   await click('Back to previous scene')
   await stored('Corner to Corner')
   assert.deepEqual(await score(),{...edited,volume:37})
+  // A link whose reader did not arrive opens on the next reload.
+  await page.waitForURL(url=>url.hash.startsWith('#sv=1&s='))
+  await page.route('**/engine/share.ts*',route=>route.abort())
+  await page.goto(home+'?p=still-water')
+  await page.getByText('This link could not be opened. Showing your last scene.').waitFor()
+  await page.unroute('**/engine/share.ts*')
+  await page.reload()
+  await stored('Still Water')
+  await click('Back to previous scene')
+  await stored('Corner to Corner')
   // A link to the scene already open changes nothing: Back still leads where it did.
   const kept=await score()
   await page.goto('about:blank')

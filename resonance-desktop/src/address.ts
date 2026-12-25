@@ -16,10 +16,16 @@ function marked():Mark|undefined{
   const state=history.state as {scene?:Mark;at?:string}|null
   return state?.scene==='here'&&state.at!==address()?'behind':state?.scene
 }
+// A reload that crosses a rewrite can also come back at the old address with no mark at all. This tab
+// remembers that it wrote its address, so that reload keeps the stored scene, as 'behind' does.
+const wrote='resonance.address.v1'
+function ownReload(){
+  try{return !!sessionStorage.getItem(wrote)&&(performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined)?.type==='reload'}catch{return false}
+}
 function put(scene:Mark,url?:string){
   if(marked()===scene&&(url===undefined||url===address()))return
   // Safari refuses more than 100 changes in 30 seconds; the next change writes it.
-  try{history.replaceState({...history.state,scene,at:url??address()},'',url)}catch{/* keep the address as it is */}
+  try{history.replaceState({...history.state,scene,at:url??address()},'',url);sessionStorage.setItem(wrote,'1')}catch{/* keep the address as it is */}
 }
 // open(link) opens a scene over the last one, which stays on Back; false if it cannot be built.
 export function useAddress(score:Score,open:(link:Link)=>boolean,say:(message:string|((old:string)=>string))=>void){
@@ -33,10 +39,12 @@ export function useAddress(score:Score,open:(link:Link)=>boolean,say:(message:st
   useEffect(()=>{
     function land(search:string,hash:string){
       const done=()=>{ready.current=true;write()}
-      if(search.length<2&&hash.length<2||!ready.current&&marked()==='behind')return done()
+      if(search.length<2&&hash.length<2||!ready.current&&(marked()??(ownReload()?'behind':undefined))==='behind')return done()
       // Whether the link is the scene already open is asked of the scene it arrived on: one chosen
       // while the link is still being read stays.
       const visitor=!marked(),was=now.current.score
+      // A link still being read is not this tab's own: a reload before it opens reads it again.
+      if(visitor)try{sessionStorage.removeItem(wrote)}catch{/* no storage here */}
       if(visitor&&!loadShare.now())say('Opening link…')
       void loadShare().then(async({readLink,opens,prepare})=>{
         const read=readLink(search,hash)
