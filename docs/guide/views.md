@@ -24,29 +24,29 @@ You can go from one kind to another in the same scene. Each keeps its own edits,
 
 <table>
 <tr>
-<td valign="top" width="33%"><a href="../screenshots/view-orbits.jpg"><img src="../screenshots/view-orbits.jpg" width="260" alt="Orbits: dots on nested circles"></a><br><sub><b>Orbits.</b> Each voice goes round a circle and plays at the top.</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/view-pendulums.jpg"><img src="../screenshots/view-pendulums.jpg" width="260" alt="Pendulums: rods swinging from one bar"></a><br><sub><b>Pendulums.</b> Swing from side to side, and play twice a turn, in the middle.</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/view-strings.jpg"><img src="../screenshots/view-strings.jpg" width="260" alt="Strings: vertical strings bending in waves"></a><br><sub><b>Strings.</b> Tall strings sway. Also twice a turn, in the middle.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-orbits.jpg"><img src="../screenshots/view-orbits.jpg" width="240" alt="Orbits: dots on nested circles"></a><br><sub><b>Orbits.</b> Each voice goes round a circle and plays at the top.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-pendulums.jpg"><img src="../screenshots/view-pendulums.jpg" width="240" alt="Pendulums: rods swinging from one bar"></a><br><sub><b>Pendulums.</b> Swing from side to side, and play twice a turn, in the middle.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-strings.jpg"><img src="../screenshots/view-strings.jpg" width="240" alt="Strings: vertical strings bending in waves"></a><br><sub><b>Strings.</b> Tall strings sway. Also twice a turn, in the middle.</sub></td>
 </tr>
 <tr>
-<td valign="top" width="33%"><a href="../screenshots/view-ripples.jpg"><img src="../screenshots/view-ripples.jpg" width="260" alt="Ripples: rings spreading from pools"></a><br><sub><b>Ripples.</b> Each voice has its own pool. A note sends out a ring.</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/view-lissajous.jpg"><img src="../screenshots/view-lissajous.jpg" width="260" alt="Lissajous: thirty looping curves"></a><br><sub><b>Lissajous.</b> Voices follow looping curves.</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/view-cascade.jpg"><img src="../screenshots/view-cascade.jpg" width="260" alt="Cascade: drops falling down threads"></a><br><sub><b>Cascade.</b> A drop falls down each thread and plays as it lands.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-ripples.jpg"><img src="../screenshots/view-ripples.jpg" width="240" alt="Ripples: rings spreading from pools"></a><br><sub><b>Ripples.</b> Each voice has its own pool. A note sends out a ring.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-lissajous.jpg"><img src="../screenshots/view-lissajous.jpg" width="240" alt="Lissajous: thirty looping curves"></a><br><sub><b>Lissajous.</b> Voices follow looping curves.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-cascade.jpg"><img src="../screenshots/view-cascade.jpg" width="240" alt="Cascade: drops falling down threads"></a><br><sub><b>Cascade.</b> A drop falls down each thread and plays as it lands.</sub></td>
 </tr>
 <tr>
-<td valign="top" width="33%"><a href="../screenshots/view-spokes.jpg"><img src="../screenshots/view-spokes.jpg" width="260" alt="Spokes: voices moving in and out along spokes"></a><br><sub><b>Spokes.</b> Voices move in and out, and play at the rim.</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/view-plate.jpg"><img src="../screenshots/view-plate.jpg" width="260" alt="Plate: sand gathered in a pattern on a square plate"></a><br><sub><b>Plate.</b> Each note rings a plate, and sand runs to its still lines.</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/view-seeds.jpg"><img src="../screenshots/view-seeds.jpg" width="260" alt="Seeds: a sunflower head of dots"></a><br><sub><b>Seeds.</b> Each note plants a seed in a sunflower head.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-spokes.jpg"><img src="../screenshots/view-spokes.jpg" width="240" alt="Spokes: voices moving in and out along spokes"></a><br><sub><b>Spokes.</b> Voices move in and out, and play at the rim.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-plate.jpg"><img src="../screenshots/view-plate.jpg" width="240" alt="Plate: sand gathered in a pattern on a square plate"></a><br><sub><b>Plate.</b> Each note rings a plate, and sand runs to its still lines.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-seeds.jpg"><img src="../screenshots/view-seeds.jpg" width="240" alt="Seeds: a sunflower head of dots"></a><br><sub><b>Seeds.</b> Each note plants a seed in a sunflower head.</sub></td>
 </tr>
 <tr>
-<td valign="top" width="33%"><a href="../screenshots/view-epicycles.jpg"><img src="../screenshots/view-epicycles.jpg" width="260" alt="Epicycles: a chain of arms drawing an eight-sided figure"></a><br><sub><b>Epicycles.</b> A chain of arms draws one closed figure.</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/view-orrery.jpg"><img src="../screenshots/view-orrery.jpg" width="260" alt="Orrery: planets joined by lines that weave a rose"></a><br><sub><b>Orrery.</b> Planets, with lines between them that weave a pattern.</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/view-moire.jpg"><img src="../screenshots/view-moire.jpg" width="260" alt="Moiré: fans of soft light between fine rings"></a><br><sub><b>Moiré.</b> Fine gratings turn, and slow rays appear where they overlap.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-epicycles.jpg"><img src="../screenshots/view-epicycles.jpg" width="240" alt="Epicycles: a chain of arms drawing an eight-sided figure"></a><br><sub><b>Epicycles.</b> A chain of arms draws one closed figure.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-orrery.jpg"><img src="../screenshots/view-orrery.jpg" width="240" alt="Orrery: planets joined by lines that weave a rose"></a><br><sub><b>Orrery.</b> Planets, with lines between them that weave a pattern.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-moire.jpg"><img src="../screenshots/view-moire.jpg" width="240" alt="Moiré: fans of soft light between fine rings"></a><br><sub><b>Moiré.</b> Fine gratings turn, and slow rays appear where they overlap.</sub></td>
 </tr>
 <tr>
-<td valign="top" width="33%"><a href="../screenshots/view-billiards.jpg"><img src="../screenshots/view-billiards.jpg" width="260" alt="Billiards: balls bouncing on nested tables"></a><br><sub><b>Billiards.</b> Each ball plays the cushions it meets, several a trip.</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/view-farey.jpg"><img src="../screenshots/view-farey.jpg" width="260" alt="Farey: circles of many sizes round a rim"></a><br><sub><b>Farey.</b> The rim is one cycle. Each note lights the circle of its fraction.</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/view-ringing.jpg"><img src="../screenshots/view-ringing.jpg" width="260" alt="Ringing: strands braided round a ring"></a><br><sub><b>Ringing.</b> Strands braid round a ring, as church bells change places.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-billiards.jpg"><img src="../screenshots/view-billiards.jpg" width="240" alt="Billiards: balls bouncing on nested tables"></a><br><sub><b>Billiards.</b> Each ball plays the cushions it meets, several a trip.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-farey.jpg"><img src="../screenshots/view-farey.jpg" width="240" alt="Farey: circles of many sizes round a rim"></a><br><sub><b>Farey.</b> The rim is one cycle. Each note lights the circle of its fraction.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/view-ringing.jpg"><img src="../screenshots/view-ringing.jpg" width="240" alt="Ringing: strands braided round a ring"></a><br><sub><b>Ringing.</b> Strands braid round a ring, as church bells change places.</sub></td>
 </tr>
 </table>
 
@@ -58,8 +58,8 @@ You can go from one kind to another in the same scene. Each keeps its own edits,
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="../screenshots/view-polygon.jpg"><img src="../screenshots/view-polygon.jpg" width="400" alt="Sixfold on the Polygon path: six turning octagons"></a><br><sub><b>Polygon</b>, in Sixfold.</sub></td>
-<td valign="top" width="50%"><a href="../screenshots/view-square.jpg"><img src="../screenshots/view-square.jpg" width="400" alt="Cloister on the Square path: notes on nested squares"></a><br><sub><b>Square</b>, in Cloister.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/view-polygon.jpg"><img src="../screenshots/view-polygon.jpg" width="380" alt="Sixfold on the Polygon path: six turning octagons"></a><br><sub><b>Polygon</b>, in Sixfold.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/view-square.jpg"><img src="../screenshots/view-square.jpg" width="380" alt="Cloister on the Square path: notes on nested squares"></a><br><sub><b>Square</b>, in Cloister.</sub></td>
 </tr>
 </table>
 

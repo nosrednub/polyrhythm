@@ -20,10 +20,13 @@ Short answers to things that go wrong, and to things people ask.
 3. A scene of few notes is quiet by nature. Press **Richer** in Feel.
 4. Low notes can vanish on a small speaker. Try headphones, or move the scene up an octave in [Key and pitch](notes-and-chords.md#change-the-key-or-move-everything-lower-or-higher).
 
-## The notes are too high or sharp
+## High notes sound sharp
+
+In **Mix**, set **Softer high notes** to **Soft**, or **Softest** if that is not enough. This device remembers it for every scene. Turning up **Warmth** in [Feel](feel.md) also softens the open scene. If the notes are simply too high, see the next answer.
+
+## The notes are too high
 
 - Press the key under the stage, then **Down an octave** or a smaller step.
-- Turn up **Warmth** in [Feel](feel.md).
 - Choose a softer sound in **Music**, such as Felt Piano, Kalimba or Soft Pad.
 - If the scene was made wider, set **Octave range** (Music, More pitch) to **As written**.
 

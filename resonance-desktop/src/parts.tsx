@@ -10,6 +10,7 @@ export const loadShare=once(()=>import('./engine/share.ts'))
 export const loadShuffle=once(()=>import('./engine/shuffle.ts'))
 export const loadCreate=once(()=>import('./engine/create.ts'))
 export const loadHeadphones=once(()=>import('./engine/headphones.ts'))
+export const loadSoft=once(()=>import('./engine/soft.ts'))
 export const loadMidi=once(()=>import('./engine/midi.ts'))
 
 // Find a tool's index (the field is in the first download, Finder.tsx).
@@ -44,6 +45,9 @@ export const Handles=part(art,m=>m.Handles,()=>null)
 export const Pen=part(art,m=>m.Pen,()=>null)
 export const SoundDesigner=part(once(()=>import('./components/SoundDesigner.tsx')),m=>m.SoundDesigner,()=><Loading label="Sound designer"/>)
 export const HarmonyWalk=part(once(()=>import('./components/HarmonyWalk.tsx')),m=>m.HarmonyWalk,()=><Loading label="Harmony walk"/>)
+// Instrument menus and the ▶ list beside them (Music, Parts, Sound).
+const instruments=once(()=>import('./components/InstrumentOptions.tsx')),menu=()=><Loading label="Sounds" inline/>
+export const InstrumentSelect=part(instruments,m=>m.InstrumentSelect,menu),PadSelect=part(instruments,m=>m.PadSelect,menu)
 // Repeating groups: the pattern's Rhythm, chord cues, paths and camera.
 export const Builder=part(once(()=>import('./components/Builder.tsx')),m=>m.Builder)
 // Conversation and Harmonograph scenes' own editors.

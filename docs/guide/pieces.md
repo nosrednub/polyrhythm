@@ -10,9 +10,9 @@ Pressing Wheel in another scene changes its key, tempo and chords to the piece's
 
 <table>
 <tr>
-<td valign="top" width="33%"><a href="../screenshots/piece-lake.jpg"><img src="../screenshots/piece-lake.jpg" width="260" alt="The Lake: lights coming down on dark water with hills behind"></a><br><sub><b>Lake.</b> Each note comes down as a light.</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/scene-silent-night.jpg"><img src="../screenshots/scene-silent-night.jpg" width="260" alt="Snowfall: snowflakes settling in rows under a star"></a><br><sub><b>Snowfall.</b> Each note is a flake that settles.</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/piece-wheel.jpg"><img src="../screenshots/piece-wheel.jpg" width="260" alt="Score wheel: the notes of a piece round a spiral"></a><br><sub><b>Score wheel.</b> The score wound into a spiral.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/piece-lake.jpg"><img src="../screenshots/piece-lake.jpg" width="240" alt="The Lake: lights coming down on dark water with hills behind"></a><br><sub><b>Lake.</b> Each note comes down as a light.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/scene-silent-night.jpg"><img src="../screenshots/scene-silent-night.jpg" width="240" alt="Snowfall: snowflakes settling in rows under a star"></a><br><sub><b>Snowfall.</b> Each note is a flake that settles.</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/piece-wheel.jpg"><img src="../screenshots/piece-wheel.jpg" width="240" alt="Score wheel: the notes of a piece round a spiral"></a><br><sub><b>Score wheel.</b> The score wound into a spiral.</sub></td>
 </tr>
 </table>
 

@@ -2119,6 +2119,32 @@ test('Headphones gives notes a direction, is remembered on the device, and is fo
   await button.click()
   await page.waitForFunction(()=>localStorage.getItem('resonance.headphones')===null)
 })
+test('Softer high notes changes the notes while playing, is remembered on the device, and is found by plain words',async t=>{
+  const {page,click}=await studio(t,'Three Choirs')
+  await page.addInitScript(()=>{
+    window.lows=[]
+    const make=BaseAudioContext.prototype.createBiquadFilter
+    BaseAudioContext.prototype.createBiquadFilter=function(){const f=make.call(this);window.lows.push(f);return f}
+  })
+  await page.reload()
+  await click('Play')
+  await page.locator('button[aria-label=Pause],button:text-is("Pause")').first().waitFor()
+  const search=page.getByRole('searchbox',{name:'Find a tool'}),choice=page.getByRole('combobox',{name:'Softer high notes'})
+  await search.fill('piercing')
+  // Transpose answers to it too, and comes first.
+  await page.locator('.results button').filter({hasText:'Softer high notes'}).first().click()
+  await choice.waitFor()
+  assert.equal(await choice.inputValue(),'')
+  const before=await stored(page),built=await page.evaluate(()=>window.lows.length)
+  await choice.selectOption('Softest')
+  await page.waitForFunction(n=>window.lows.length>n+2,built)
+  assert.equal((await stored(page)).last,before.last,'it belongs to the device, not the scene')
+  await page.reload()
+  await click('Mix')
+  assert.equal(await choice.inputValue(),'Softest')
+  await choice.selectOption('Off')
+  await page.waitForFunction(()=>localStorage.getItem('resonance.softHighs')===null)
+})
 test('Sound delay holds the picture back, is remembered, and is found by plain words',async t=>{
   const {page,click}=await studio(t,'Low Tide')
   await click('Mix')

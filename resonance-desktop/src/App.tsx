@@ -20,7 +20,7 @@ import type {DiscoveryRequest} from './engine/discovery.ts'
 import {bank} from './engine/storage.ts'
 import {mountOrbits} from './visualizers/orbits.ts'
 import {editBank} from './engine/storage.ts'
-import {audioSession,watchLifecycle,canFullscreen,isTouch,keepAwake,longestDelay,readDelay,readHeadphones,writeDelay,writeHeadphones} from './mobile.ts'
+import {audioSession,watchLifecycle,canFullscreen,isTouch,keepAwake,longestDelay,readDelay,readHeadphones,readSoft,writeDelay,writeHeadphones,writeSoft} from './mobile.ts'
 import {mountDebug,note} from './debug.ts'
 import {useAddress} from './address.ts'
 import type {Link,ShareInfo} from './engine/share.ts'
@@ -34,7 +34,7 @@ import {scales,type Instrument} from './engine/score.ts'
 import {soundVersion} from './engine/sounds.ts'
 import {isBed} from './engine/beds.ts'
 import {bassInstruments,type SoundBase} from './engine/instruments.ts'
-import {SoundsContext,type SoundHub} from './components/InstrumentOptions.tsx'
+import {SoundsContext,type SoundHub} from './components/soundHub.ts'
 import {Audition,auditionNotes,auditionSound} from './engine/audition.ts'
 import {embedSounds} from './engine/sounds.ts'
 import {findSound,savedSounds,watchSounds} from './engine/soundLibrary.ts'
@@ -43,7 +43,7 @@ import {applyFeel,feelStatus,type FeelDial} from './engine/macros.ts'
 import {liveOn,liveOff,liveUp,livePedal,liveAllOff,watchTakes,takeSaid,takeAtRisk,stopTake} from './engine/perform.ts'
 import {stageView,viewsOf} from './visualizers/registry.ts'
 // Loaded on first use, then kept (parts.tsx, lazy.ts).
-import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ZenBar,loadCreate,loadHeadphones,loadMidi,loadShare,loadSharing,loadShuffle} from './parts.tsx'
+import {ArtEditor,Guide,Handles,HoldStill,KeyPanel,Library,Maker,Midi,Night,Pen,Recorder,SharePanel,ShufflePanel,StoryLine,StoryPanel,Tooltips,ZenBar,loadCreate,loadHeadphones,loadMidi,loadShare,loadSharing,loadShuffle,loadSoft} from './parts.tsx'
 import {Loading,Pending,useModule} from './lazy.ts'
 
 // The same scene, whatever Master volume it is heard at.
@@ -199,7 +199,7 @@ export default function App(){
   },[player,selected])
   const [saved,setSaved]=useState<Score[]>([])
   const [slot,choose]=useState(()=>presets.findIndex(v=>sameScene(v,baseline.current)))
-  const [soundDelay,setSoundDelay]=useState(readDelay),[headphones,setHeadphones]=useState(readHeadphones)
+  const [soundDelay,setSoundDelay]=useState(readDelay),[headphones,setHeadphones]=useState(readHeadphones),[soft,setSoft]=useState(readSoft)
   const [playing,play]=useState(false),[zen,focus]=useState(false),[mute,silence]=useState(false)
   const editing=design&&!zen
   const zenNow=useRef(zen);zenNow.current=zen
@@ -219,6 +219,13 @@ export default function App(){
     loadHeadphones().then(m=>{if(on)player.setHeadphones(m.makeSpace)},()=>say('Headphones could not load. Check the connection and switch it on again.'))
     return ()=>{on=false}
   },[headphones,player])
+  useEffect(()=>{
+    writeSoft(soft)
+    if(!soft)return player.setSoft()
+    let on=true
+    loadSoft().then(m=>{if(on)player.setSoft(m.soften(soft))},()=>say('Softer high notes could not load. Check the connection and choose it again.'))
+    return ()=>{on=false}
+  },[soft,player])
   // A phone stays awake while it plays (Night asks for itself), since its sound stops with its screen.
   useEffect(()=>playing&&night!=='on'&&isTouch()?keepAwake(status=>note('awake '+status)):undefined,[playing,night])
   function setSpeed(slowdown:number){
@@ -910,6 +917,8 @@ export default function App(){
       }} change={globalTab?patch=>setScore(shareScene(score,patch)):change}/>
       {tab==='Mix'&&<><hr/><div className="row"><button aria-pressed={headphones} onClick={()=>setHeadphones(!headphones)}>Headphones</button><Hint name="Headphones"/></div>
         <p>Each note comes from its own place around your head. Turn it off for speakers and the car.</p>
+        <label>Softer high notes<Hint name="Softer high notes"/><select aria-label="Softer high notes" value={soft} onChange={e=>setSoft(e.target.value as typeof soft)}>
+          <option value="">Off</option><option>Soft</option><option>Softest</option></select></label>
         <label className="slider">Sound delay<Hint name="Sound delay"/><span className="accentText">{soundDelay} ms</span>
         <input type="range" aria-label="Sound delay" min={0} max={longestDelay} step={10} value={soundDelay} onChange={e=>delaySound(+e.target.value)}/></label>
         <p>Hear notes after they strike, as in a car or on a Bluetooth speaker? Raise this until they meet.</p></>}

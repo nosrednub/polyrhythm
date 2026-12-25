@@ -13,6 +13,7 @@ import {isBed,tonesLoudness,type BedSound} from './beds.ts'
 import {isSoundRef,missingSoundBase,sceneSound,soundKey,soundModel,type SoundSpec} from './sounds.ts'
 import {NightGuard,nightCurve,nightOrder,nightOver,nightPitch,type NightSession,type NightSound,type NightTimer} from './night.ts'
 import type {Space} from './headphones.ts'
+import type {soften} from './soft.ts'
 
 // Rendered instruments (instruments.ts) play one buffer source per strike instead of oscillators.
 // The legacy names (legacyPartials, legacyWaves) keep their oscillator patches, so old scenes sound exactly the same.
@@ -864,6 +865,8 @@ export class Mixer {
   }
   // Headphones (headphones.ts), once switched on: where each strike comes from.
   space?:Space
+  // Softer high notes (soft.ts), once switched on: a high strike's own low-pass and shortest attack.
+  soft?:ReturnType<typeof soften>
   // The notes level of the scene (mix()), which the effects sends follow.
   notesLevel=0
   trigger(s:Score,i:number,k:number,t:number,b=0,harmony=s,art?:ArtLayer){
@@ -894,7 +897,9 @@ export class Mixer {
     const piano=!!main&&!!modelOf(main).damp,place=l.pan+(art?.pan??0)+(piano?midi-62:0)
     const out=this.shapeRoute(art),spaced=this.space?.route(out,place,midi)
     pan.pan.value=spaced?0:Math.max(-1,Math.min(1,place/100))
-    pan.connect(spaced??out)
+    // MIDI out and the duck keep the scene's attack.
+    const soft=drum?undefined:this.soft?.(a,midi),rise=Math.max(attackMs,soft?.attack??0)
+    ;(soft?pan.connect(soft.node):pan).connect(spaced??out)
     const patch=(instrument:string,level:number):Part[]=>
       (legacyPartials[instrument]??[[1,legacyWaves[instrument]?.45:1,1]]).map(([ratio,amp,length])=>
         ({ratio,amp:amp*level,length,instrument}))
@@ -928,7 +933,7 @@ export class Mixer {
       this.voices.delete(o);this.starts.delete(o);this.sources.delete(o)
       const i=group.indexOf(o)
       if(i>=0)group.splice(i,1)
-      if(!--active){pan.disconnect();this.strikes.delete(pan)}
+      if(!--active){pan.disconnect();soft?.node.disconnect();this.strikes.delete(pan)}
     }
     const density=s.ensemble?population(s.ensemble)*gateCount(s.ensemble)*playbackBpm(s)/s.bpm/s.ensemble.lap:0
     // A Conversation's level never depends on the voices it keeps for another arrangement.
@@ -942,7 +947,7 @@ export class Mixer {
         o.frequency.setValueAtTime(pitch*3*ratio,t)
         o.frequency.exponentialRampToValueAtTime(pitch*ratio,t+.06)
       }
-      const peak=t+(drum&&!night?.003:attackMs/1000)
+      const peak=t+(drum&&!night?.003:rise/1000)
       const end=peak+Math.max(.06,(drum?.34:s.release/1000)*length*gate)
       const level=.0016*l.volume*amp*velocity*balance
       g.gain.setValueAtTime(.00001,t)
@@ -963,7 +968,7 @@ export class Mixer {
       // The legacy partial of this length would end after release x length; the note rings
       // naturally for half of that, then falls with the legacy decay's time constant, so a long
       // Release never stretches a short instrument.
-      const attack=attackMs/1000,R=Math.max(.06,s.release/1000*length*gate)
+      const attack=rise/1000,R=Math.max(.06,s.release/1000*length*gate)
       let source:AudioBufferSourceNode|undefined
       const h=playNote(a,this.bank,{instrument:model,midi,velocity:under(model)?bodyVelocity:plan.hit.velocity,gain:.0016*l.volume*velocity*balance*share,absolute,when:t,
         attackSeconds:attack,gateSeconds:attack+.5*R,releaseSeconds:modelOf(model).damp?.(midi)??plan.hit.damp??R/11.5,onended:()=>{if(source)ended(source)}},pan)
@@ -982,7 +987,7 @@ export class Mixer {
       this.starts.set(source,t)
       this.sources.set(source,{start:t,cost:bufferCost,level:now=>h.level(now),release:(now,tc)=>h.release(now,tc)})
     }
-    if(this.shimmer&&!drum)this.halo(s,l,midi,t,velocity*balance,attackMs,gate,load)
+    if(this.shimmer&&!drum)this.halo(s,l,midi,t,velocity*balance*(soft?.glow??1),attackMs,gate,load)
   }
   // Sound designer: play one note of a sound at `when` through the notes bus, with the scene's
   // Release (x the sound's Tail). It is rendered first when not cached, phones included. The
@@ -1520,6 +1525,9 @@ export class Player {
   // Headphones: what makes a Space for this player's Mixer, or undefined for stereo. Strikes already sounding keep their place.
   headphones?:(ctx:BaseAudioContext)=>Space|undefined
   setHeadphones(make?:(ctx:BaseAudioContext)=>Space|undefined){this.headphones=make;this.place()}
+  // Softer high notes: how each high strike is softened, or undefined to leave them. It starts with the next strike.
+  soft?:Mixer['soft']
+  setSoft(soft?:Mixer['soft']){this.soft=soft;if(this.mixer)this.mixer.soft=soft}
   private place(){
     const m=this.mixer
     if(!m)return
@@ -1555,6 +1563,7 @@ export class Player {
     if(!this.mixer){
       this.mixer=new Mixer()
       this.mixer.tap=this.tap
+      this.mixer.soft=this.soft
       this.place()
       if(this.night)this.mixer.setNight(this.night.sound,this.night.timer,()=>this.endNight())
     }

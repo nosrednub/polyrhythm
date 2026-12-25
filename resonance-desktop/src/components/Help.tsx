@@ -351,6 +351,7 @@ const tips:Record<string,string>={
   Bloom:'Intensity of the soft light around each voice.',
   Links:'Brightness of lines between nearby voices. On Plate the sand joins the voices, so Links draws nothing.',
   Headphones:'Binaural sound for headphones and earbuds: each note comes from its own place on an arc in front of you, from one ear round to the other, and bass stays in the middle. It follows each voice\'s Pan. This device remembers it, and no scene is changed. Turn it off for speakers and the car. If your earbuds have a spatial setting of their own, use one or the other.',
+  'Softer high notes':'Takes the bite out of high notes: they start more gently and lose some of their edge, more so the higher they are. Low notes, the timing and the scene stay the same. Try Soft first. This device remembers it.',
   'Sound delay':'Makes the picture wait for a slow speaker, so each note sounds as it strikes. Resonance already allows for the delay the browser reports; a car or Bluetooth speaker often adds more. This device remembers it. Set it back to 0 for the phone\'s own speaker.',
   'Master volume':'Overall output level including bass, pad and effects. 100% is as loud as Resonance gets, and peaks are held below it. It stays where you set it when you open another scene.',
   'Connect MIDI':'Ask the browser for MIDI, then play a keyboard or controller here and send notes to a DAW. Works in Chrome, Edge and Firefox on a computer. Press again to look for new devices.',

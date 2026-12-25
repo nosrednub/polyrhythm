@@ -9,7 +9,7 @@ How loud each layer of sound is, how much room and echo there is, and settings f
 <table>
 <tr>
 <td valign="top" width="50%"><a href="../screenshots/mix.jpg"><img src="../screenshots/mix.jpg" width="300" alt="The Mix tab with its four presets and the level dials"></a><br><sub>Mix, from the top.</sub></td>
-<td valign="top" width="50%"><a href="../screenshots/headphones.jpg"><img src="../screenshots/headphones.jpg" width="300" alt="Headphones and Sound delay, further down in Mix"></a><br><sub>Headphones and Sound delay.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/headphones.jpg"><img src="../screenshots/headphones.jpg" width="300" alt="Headphones, Softer high notes and Sound delay, further down in Mix"></a><br><sub>Headphones, Softer high notes and Sound delay.</sub></td>
 </tr>
 </table>
 
@@ -48,6 +48,12 @@ Open **Echo & space**.
 ## Listen on headphones
 
 Turn on **Headphones**. Each note then comes from its own place around your head. Turn it off for speakers and the car, where it does not work. This device remembers it.
+
+## Take the edge off high notes
+
+Set **Softer high notes**, under Headphones, to **Soft** or **Softest**. High notes then start more gently and lose some of their bite, more so the higher they are. Low notes, the timing and the loudness of the scene stay as they are. Try Soft first. It begins with the next note, works in every scene, and this device remembers it. It does not change the held chords or notes you play on a MIDI keyboard.
+
+To move the notes themselves lower, see [Key and pitch](notes-and-chords.md#change-the-key-or-move-everything-lower-or-higher).
 
 ## Match the sound to the picture
 

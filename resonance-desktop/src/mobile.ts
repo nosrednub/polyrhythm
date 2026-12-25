@@ -1,6 +1,7 @@
 // Browser and device glue for phones and tablets. Kept out of the engine so the
 // portable player and the node tests never load it.
 import type {Player} from './engine/audio.ts'
+import type {Softness} from './engine/soft.ts'
 
 type SessionNavigator=Navigator&{audioSession?:{type:string}}
 const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
@@ -86,21 +87,22 @@ export function watchLifecycle(player:Player,paused:(message:string)=>void){
   }
 }
 
+// Settings of this device, never of a scene. Storage is optional; '' is the default, and keeps nothing.
+function kept(key:string){try{return localStorage.getItem(key)??''}catch{return ''}}
+function keep(key:string,v:string){try{if(v)localStorage.setItem(key,v);else localStorage.removeItem(key)}catch{/* storage is optional */}}
 // Sound delay (Mix): what this device's speaker adds beyond what the browser reports, in ms.
 const delayKey='resonance.soundDelay'
 export const longestDelay=600
-export function readDelay(){
-  try{return Math.max(0,Math.min(longestDelay,Math.round(+(localStorage.getItem(delayKey)??0))||0))}catch{return 0}
-}
-export function writeDelay(ms:number){
-  try{if(ms)localStorage.setItem(delayKey,String(ms));else localStorage.removeItem(delayKey)}catch{/* storage is optional */}
-}
+export function readDelay(){return Math.max(0,Math.min(longestDelay,Math.round(+kept(delayKey))||0))}
+export function writeDelay(ms:number){keep(delayKey,ms?String(ms):'')}
 // Headphones (Mix): each note from its own direction (engine/headphones.ts). Kept on the device, as it suits headphones and not a car.
 const headphonesKey='resonance.headphones'
-export function readHeadphones(){try{return localStorage.getItem(headphonesKey)==='on'}catch{return false}}
-export function writeHeadphones(on:boolean){
-  try{if(on)localStorage.setItem(headphonesKey,'on');else localStorage.removeItem(headphonesKey)}catch{/* storage is optional */}
-}
+export function readHeadphones(){return kept(headphonesKey)==='on'}
+export function writeHeadphones(on:boolean){keep(headphonesKey,on?'on':'')}
+// Softer high notes (Mix): how much of their bite high notes lose (engine/soft.ts); '' is Off.
+const softKey='resonance.softHighs'
+export function readSoft():Softness|''{const v=kept(softKey);return v==='Soft'||v==='Softest'?v:''}
+export function writeSoft(v:Softness|''){keep(softKey,v)}
 export const isTouch=()=>matchMedia('(hover:none) and (pointer:coarse)').matches
 
 // Keep the screen on while a phone plays, or Night anywhere (Screen Wake Lock). The browser drops the lock

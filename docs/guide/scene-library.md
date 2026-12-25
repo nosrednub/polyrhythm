@@ -8,19 +8,19 @@ What each built-in scene is, and why you might choose it. There are forty-six: f
 
 <table>
 <tr>
-<td valign="top" width="33%"><a href="../screenshots/scene-three-choirs.jpg"><img src="../screenshots/scene-three-choirs.jpg" width="260" alt="Three Choirs on the stage: dots on nested circles, each split into three"></a><br><sub>Three Choirs</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/scene-daybreak.jpg"><img src="../screenshots/scene-daybreak.jpg" width="260" alt="Daybreak on the stage: rays between planets with a moon behind"></a><br><sub>Daybreak</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/scene-star-over-bethlehem.jpg"><img src="../screenshots/scene-star-over-bethlehem.jpg" width="260" alt="Star over Bethlehem on the stage: a large star joined by rays to smaller lights"></a><br><sub>Star over Bethlehem</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/scene-three-choirs.jpg"><img src="../screenshots/scene-three-choirs.jpg" width="240" alt="Three Choirs on the stage: dots on nested circles, each split into three"></a><br><sub>Three Choirs</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/scene-daybreak.jpg"><img src="../screenshots/scene-daybreak.jpg" width="240" alt="Daybreak on the stage: rays between planets with a moon behind"></a><br><sub>Daybreak</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/scene-star-over-bethlehem.jpg"><img src="../screenshots/scene-star-over-bethlehem.jpg" width="240" alt="Star over Bethlehem on the stage: a large star joined by rays to smaller lights"></a><br><sub>Star over Bethlehem</sub></td>
 </tr>
 <tr>
-<td valign="top" width="33%"><a href="../screenshots/scene-veni-emmanuel.jpg"><img src="../screenshots/scene-veni-emmanuel.jpg" width="260" alt="Veni Emmanuel on the stage: two curved arms of notes on rings"></a><br><sub>Veni Emmanuel</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/scene-fountain.jpg"><img src="../screenshots/scene-fountain.jpg" width="260" alt="Fountain on the stage: notes falling outward from the middle"></a><br><sub>Fountain</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/scene-greensleeves.jpg"><img src="../screenshots/scene-greensleeves.jpg" width="260" alt="Greensleeves on the stage: a golden spiral of seeds"></a><br><sub>Greensleeves</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/scene-veni-emmanuel.jpg"><img src="../screenshots/scene-veni-emmanuel.jpg" width="240" alt="Veni Emmanuel on the stage: two curved arms of notes on rings"></a><br><sub>Veni Emmanuel</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/scene-fountain.jpg"><img src="../screenshots/scene-fountain.jpg" width="240" alt="Fountain on the stage: notes falling outward from the middle"></a><br><sub>Fountain</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/scene-greensleeves.jpg"><img src="../screenshots/scene-greensleeves.jpg" width="240" alt="Greensleeves on the stage: a golden spiral of seeds"></a><br><sub>Greensleeves</sub></td>
 </tr>
 <tr>
-<td valign="top" width="33%"><a href="../screenshots/scene-shchedryk.jpg"><img src="../screenshots/scene-shchedryk.jpg" width="260" alt="Shchedryk on the stage: fifteen swinging pendulums"></a><br><sub>Shchedryk</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/scene-silent-night.jpg"><img src="../screenshots/scene-silent-night.jpg" width="260" alt="Silent Night on the stage: snowflakes settling under a star"></a><br><sub>Silent Night</sub></td>
-<td valign="top" width="33%"><a href="../screenshots/scene-bleak-midwinter.jpg"><img src="../screenshots/scene-bleak-midwinter.jpg" width="260" alt="In the Bleak Midwinter on the stage: grains on a ringing plate like frost"></a><br><sub>In the Bleak Midwinter</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/scene-shchedryk.jpg"><img src="../screenshots/scene-shchedryk.jpg" width="240" alt="Shchedryk on the stage: fifteen swinging pendulums"></a><br><sub>Shchedryk</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/scene-silent-night.jpg"><img src="../screenshots/scene-silent-night.jpg" width="240" alt="Silent Night on the stage: snowflakes settling under a star"></a><br><sub>Silent Night</sub></td>
+<td valign="top" width="33%"><a href="../screenshots/scene-bleak-midwinter.jpg"><img src="../screenshots/scene-bleak-midwinter.jpg" width="240" alt="In the Bleak Midwinter on the stage: grains on a ringing plate like frost"></a><br><sub>In the Bleak Midwinter</sub></td>
 </tr>
 </table>
 

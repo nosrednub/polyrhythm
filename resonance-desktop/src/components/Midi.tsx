@@ -1,7 +1,8 @@
 import {useContext,useEffect,useState} from 'react'
 import {Hint} from './Hint.tsx'
 import {section} from './Jump.tsx'
-import {InstrumentSelect,SoundsContext,nameOf} from './InstrumentOptions.tsx'
+import {InstrumentSelect} from './InstrumentOptions.tsx'
+import {SoundsContext,nameOf} from './soundHub.ts'
 import {voicingName,type Score} from '../engine/score.ts'
 import {channelModes,knobTargets,routes,type ChannelMode,type MidiLink,type Route} from '../engine/midi.ts'
 

@@ -14,8 +14,8 @@ Three ways to make a scene from nothing. **Shuffle** gives a calm one at a press
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="../screenshots/shuffle.jpg"><img src="../screenshots/shuffle.jpg" width="400" alt="A shuffled scene playing in the studio"></a><br><sub>Discovery 1234, a shuffled scene.</sub></td>
-<td valign="top" width="50%"><a href="../screenshots/randomize.jpg"><img src="../screenshots/randomize.jpg" width="400" alt="The stage of a scene made by Randomize"></a><br><sub>A Randomize scene.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/shuffle.jpg"><img src="../screenshots/shuffle.jpg" width="380" alt="A shuffled scene playing in the studio"></a><br><sub>Discovery 1234, a shuffled scene.</sub></td>
+<td valign="top" width="50%"><a href="../screenshots/randomize.jpg"><img src="../screenshots/randomize.jpg" width="380" alt="The stage of a scene made by Randomize"></a><br><sub>A Randomize scene.</sub></td>
 </tr>
 </table>
 
