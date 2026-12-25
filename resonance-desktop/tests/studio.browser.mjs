@@ -132,7 +132,7 @@ test('the guide opens the layer tools it describes in a grouped scene',async t=>
   const {page,click,button}=await studio(t)
   await click('Guide')
   for(let i=0;i<3;i++)await click('Continue')
-  assert.ok(await button('Solo').isVisible(),await page.locator('.guide').innerText())
+  await button('Solo').waitFor()
 })
 test('every guide step opens the tab and panel of the controls it names, for voices, groups and a Conversation',async t=>{
   const {page,click,preset}=await studio(t,'Low Tide')

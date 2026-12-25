@@ -20,6 +20,7 @@ What changed in the studio (`resonance-desktop/`). Each line links its block in 
 - **[Unfold](docs/FEATURES.md#unfold--unfold-voices-join-stay-and-leave) works with several shapes.** Their parts join and leave on one journey: one shape after another, or all together (Shapes join, in Rhythm). Scenes you saved play as they did until you choose it.
 - **Daybreak** is clear too: a line lights as its voice plays and none stays behind, and a [moon](docs/FEATURES.md#backdrop--backdrop) behind it brings each chord. It sounds the same.
 - **A reload keeps your newest edit.** Reloading about half a second after a change could open the scene as it was before you edited it.
+- **A tap right after swiping a panel shut** always counts on a phone. Some browsers spent it on stopping the swipe.
 - The pictures in [Layers](docs/FEATURES.md#layers-panel--layers-shape-layers-and-their-groups) stand still, which saves work while a scene plays.
 - **[Key and pitch](docs/FEATURES.md#key-panel--key-and-pitch-under-the-stage).** Press the key under the stage to change it, or to drop or raise the whole scene by a half tone, a whole tone, a 3rd, a 5th or an octave.
 - **Shorter panels on a phone.** [Whole sections](docs/FEATURES.md#folds--less-used-settings-folded) are one line until you open them, Jump to opens one and folds the others, and you can [pull a panel taller](docs/FEATURES.md#phone-dock--phone-dock-and-panels) and leave it there. Rhythm for ten voices is under 2 screens of the panel, from 8. On desktop the sections stay open, and their headings fold them.

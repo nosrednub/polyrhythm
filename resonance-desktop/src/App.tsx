@@ -976,7 +976,17 @@ function startProblem(reason:string){
 // A finger on the bar moves the sheet with it: down a step (closed, or back to its usual height), up to enlarge.
 function SheetBar({title,tall,expand,close,children}:{title:string;tall:boolean;expand:(v:boolean)=>void;close:()=>void;children?:ReactNode}){
   // The panel's height under the finger: --pull asks for it, and mobile.css keeps it in its limits.
-  const from=useRef(NaN)
+  const from=useRef(NaN),bar=useRef<HTMLDivElement>(null)
+  // Chrome takes a quick swipe here for a scroll still gliding, and spends the next tap on stopping it.
+  // Claiming the swipe keeps that tap. A finger that hardly moves stays a tap on the bar's own buttons.
+  useEffect(()=>{
+    const el=bar.current!
+    let y=0
+    const down=(e:TouchEvent)=>{y=e.touches[0].clientY}
+    const move=(e:TouchEvent)=>{if(e.cancelable&&Math.abs(e.touches[0].clientY-y)>10)e.preventDefault()}
+    el.addEventListener('touchstart',down,{passive:true});el.addEventListener('touchmove',move,{passive:false})
+    return ()=>{el.removeEventListener('touchstart',down);el.removeEventListener('touchmove',move)}
+  },[])
   const slide=(e:Press,done?:boolean)=>{
     const want=from.current-e.clientY,panel=e.currentTarget.parentElement!
     if(isNaN(want))return
@@ -989,7 +999,7 @@ function SheetBar({title,tall,expand,close,children}:{title:string;tall:boolean;
     if(over<-40)tall?expand(false):close()
     else if(over>40)expand(true)
   }
-  return <div className="sheetBar" onPointerDown={e=>{if(e.pointerType!=='mouse'&&e.isPrimary)from.current=e.clientY+e.currentTarget.parentElement!.offsetHeight}}
+  return <div ref={bar} className="sheetBar" onPointerDown={e=>{if(e.pointerType!=='mouse'&&e.isPrimary)from.current=e.clientY+e.currentTarget.parentElement!.offsetHeight}}
     onPointerMove={e=>slide(e)} onPointerUp={e=>slide(e,true)} onPointerCancel={e=>slide(e,true)}>
     <button className="grip" aria-label={tall?'Shrink panel':'Enlarge panel'} aria-expanded={tall} onClick={()=>expand(!tall)}><i/></button>
     <strong>{title}</strong>
