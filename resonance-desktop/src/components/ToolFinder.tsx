@@ -126,7 +126,7 @@ export const aliases:Record<string,string>={
   'Solo layer':'solo shape hear only this layer listen alone isolate','Lock layer':'lock protect freeze edits read only padlock keep safe',
   'Layer order':'reorder drag move front back foreground background stack order z order bring forward send back up down',
   'Layer groups':'groups voice groups pattern groups expand collapse children bands bass arpeggio solo group mute group',
-  'New scene':'create wizard guided guide me step by step start fresh make build compose blank begin new simulation design my own choose everything walk through rosette harmonograph iris conversation plate cymatics sand piece piano wheel variations score',
+  'New scene':'create wizard guided guide me step by step start fresh make build compose blank begin new simulation design my own choose everything walk through rosette harmonograph iris conversation plate cymatics sand piece piano wheel variations score movement backdrop orrery seeds epicycles ringing',
   'Randomize scene':'random randomise randomize everything surprise dice roll wild chaos any settings all tabs new scene unchecked',
   'Pace':'slower faster slow down speed up tempo calmer quicker',
   'Richer':'more notes add notes complexity complex layers level add level thicker denser fuller busier more voices more groups build up',

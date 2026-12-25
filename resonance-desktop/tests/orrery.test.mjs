@@ -327,7 +327,7 @@ test('Venus Rose and Resonant Chain: Orrery pieces on real orbital ratios that m
 })
 
 test('Orrery is saved and validated, never drawn by Randomize, Discovery or New scene, and Keep look and Keep rhythm from it recall exactly',()=>{
-  assert.ok(!geometries.includes('Orrery')&&everyView.includes('Orrery')&&!makeViews.includes('Orrery'))
+  assert.ok(!geometries.includes('Orrery')&&everyView.includes('Orrery')&&makeViews.includes('Orrery'))
   const s=orrery(recallDiscovery(76,55,5))
   assert.equal(JSON.stringify(validateScore(JSON.parse(JSON.stringify(s)))),JSON.stringify(s))
   for(const orreryOptions of [{weave:'All pairs'},{fade:'Short'},{fade:'Unravel'},{fade:'Rays only',marks:'Off'},{weave:'Off',fade:'Long'},{}]){

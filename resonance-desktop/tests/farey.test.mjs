@@ -141,6 +141,6 @@ test('Farey and Billiards keep their figures side by side: both validate and tra
 test('Farey is saved and validated, never drawn by Randomize, Discovery or New scene, and Mediant meets the calm bar',()=>{
   assert.deepEqual(validateScore(structuredClone(mediant)),mediant)
   for(const share of [0,4,1.5,'1'])assert.throws(()=>validateScore({...structuredClone(mediant),figure:{share}}),String(share))
-  assert.ok(everyView.includes('Farey')&&!geometries.includes('Farey')&&!makeViews.includes('Farey'))
+  assert.ok(everyView.includes('Farey')&&!geometries.includes('Farey')&&makeViews.includes('Farey'))
   assert.equal(analyze(mediant).score,100)
 })

@@ -5,12 +5,13 @@
 // Discovery v6's builders (steeredV6), so every voice keeps a distinct note in
 // its group, rising inside to outside, on whole-number turns; the result is a
 // plain scene with no discovery number. Pure: no audio, no DOM.
-import {steeredV6,steerNotes,progressionBank,moods,settleHarmony,type Mood,type SteerFamily,type V6Steer} from './discovery.ts'
+import {dressV8,steeredV6,steerNotes,progressionBank,moods,settleHarmony,type Mood,type SteerFamily,type V6Steer} from './discovery.ts'
 import {paths,homeCamera,type Ensemble} from './ensemble.ts'
-import {presets,palettes,laneGroup,randomAt,chordLength,type Geometry,type Instrument,type Score,type Voicing,type bassPatches} from './score.ts'
-import {bandOf,groupBand,type Band} from './kits.ts'
+import {presets,palettes,laneGroup,randomAt,chordLength,motionKinds,backdropKinds,motionStart,type Geometry,type Instrument,type Score,type Voicing,type bassPatches} from './score.ts'
+import {bandOf,everyView,groupBand,type Band} from './kits.ts'
+import {swells} from './swell.ts'
 import {applyWalk,walkKinds,walkColours,type WalkKind,type WalkColour} from './walk.ts'
-import {withPoints,turnPoints} from './rhythm.ts'
+import {figureStart,withPoints,turnPoints} from './rhythm.ts'
 import {ringFamily,ringFamilies,maxRings,minRings,talkVoice,talkRoot,talkBed,conversationDefaults,type ConversationPart} from './iris.ts'
 import {harmonographDefaults,maxPens,penBassPart,penBedPart,type PenPart} from './pendulum.ts'
 import {pieceWorks,pieceWork,pieceRegisters,maxPieceVoices,type PiecePart,type PieceScore} from './piece.ts'
@@ -19,11 +20,17 @@ import {workPatch,scorePatch} from './pieceScene.ts'
 import {validateScore} from './library.ts'
 import {analyze,secondsPerBeat} from './musicality.ts'
 
-export const makeViews:Geometry[]=['Orbits','Pendulums','Strings','Lissajous','Cascade','Ripples','Spokes','Plate']
+export const makeViews=everyView
 // Plate, as Singing Sand sets it: a shorter ring so each figure clears, the
 // plate's shimmer in a mid room, and no Links (the sand joins the voices).
 // Sounds, Space & depth and the palette chosen later lay over it.
 export const plateCalm:Partial<Score>={release:3600,shimmer:30,chorus:10,reflections:24,roomSize:120,links:0,trail:50,glow:44,stars:24}
+// The views that come with a drawing or a rhythm of their own, as their built-in scenes set them: no Links over
+// the figure, and View rhythm where the view plays one. Strike points chosen later take the rhythm's place.
+const played=(figure:Score['figure']):Partial<Score>=>({trigger:'View',figure,links:0})
+export const viewCalm:Partial<Record<Geometry,Partial<Score>>>={Plate:plateCalm,Seeds:{seedSpirals:true,links:0},Epicycles:{figureAhead:true,links:0},
+  Orrery:{orrery:{weave:'Neighbours',fade:'Rays only'},links:0},Moiré:{links:0},
+  Billiards:played({slope:figureStart.slope}),Farey:played({share:figureStart.share}),Ringing:played({method:figureStart.method})}
 export const makePaths=paths
 export type MakeShape=Geometry|Ensemble['path']|'Iris'|'Rosette'|'Wheel'
 export type MakeArrangement='Voices'|'Patterns'|'Conversation'|'Harmonograph'|'Pieces'
@@ -31,10 +38,13 @@ export const makeWays=['Variations','As written'] as const
 export const makeSymmetries=['Arms','Mirrored','Octaves'] as const
 export const makePaces=['Calm','Lively','Long journey'] as const
 export const makeSpaces=['Dry','Room','Hall','Shimmer'] as const
+export const makeMotions=['Still',...motionKinds] as const
+export const makeBackdrops=['Currents',...backdropKinds] as const
+export const makeSwells=['Off',...swells] as const
 export const makeSteps=['Motion','Voices','Meeting','Harmony','Sounds','Colour'] as const
 // The choices each step sets (Skip clears them, so they are drawn). The name is kept.
 export const makeStepKeys:(keyof MakeChoices)[][]=[['shape'],['voices','groups','symmetry','rings','piece','way'],['pace','start','points','rhythm'],
-  ['key','mood','progression','walk','colour','bassLeads','register'],['melody','bass','pad','space'],['palette','chains','shareRings','camera']]
+  ['key','mood','progression','walk','colour','bassLeads','register'],['melody','bass','pad','space','swell'],['palette','motion','backdrop','chains','shareRings','camera']]
 // Instruments by register band (kits.ts), low to high. The bass band takes the bass choice.
 export const melodyFamilies:Record<string,Record<Exclude<Band,'bass'>,Instrument>>={
   'Felt keys':{low:'Felt Piano',arp:'Felt Piano',mid:'Celesta',high:'Celesta'},
@@ -73,9 +83,9 @@ export interface MakeChoices {
   // chosen), whether voices vary it (open: the piece's own way), their rhythm (3) and register (4)
   piece?:{id:string;title?:string;score?:PieceScore};way?:typeof makeWays[number];rhythm?:string;register?:string
   // 5 Sounds
-  melody?:string;bass?:string;pad?:string;space?:typeof makeSpaces[number]
+  melody?:string;bass?:string;pad?:string;space?:typeof makeSpaces[number];swell?:typeof makeSwells[number]
   // 6 Colour and light
-  palette?:string;chains?:boolean;shareRings?:boolean;camera?:'2D'|'3D'
+  palette?:string;motion?:typeof makeMotions[number];backdrop?:typeof makeBackdrops[number];chains?:boolean;shareRings?:boolean;camera?:'2D'|'3D'
   name?:string
 }
 export function arrangementOf(shape?:MakeShape):MakeArrangement|undefined{
@@ -128,11 +138,12 @@ function structure(seed:number,volume:number,c:MakeChoices):Score|undefined{
     const w=applyWalk(s,c.walk!,c.colour??'Triads',undefined,seed)
     return {progression:w.progression!,voicings:Object.values(w.voicings!) as Voicing[]}
   }
-  const symmetry=a==='Voices'?c.symmetry:undefined,G=c.groups
+  // A chain of arms draws clearest with few of them: nine in one group, unless asked for more.
+  const arms=c.shape==='Epicycles',symmetry=a==='Voices'?c.symmetry:undefined,G=c.groups??(arms&&!c.symmetry?1:undefined),wanted=c.voices??(arms?9:undefined)
   const family:SteerFamily|undefined=a==='Patterns'?'Patterns':G===1?'Rotations':symmetry==='Octaves'&&!unavailableChoice(c,'Octaves')?'Octaves':
     symmetry==='Arms'||symmetry==='Mirrored'||G!==undefined&&a==='Voices'?'Rotations':undefined
   const steer:V6Steer={family,arrangement:a==='Patterns'?'Patterns':'Voices',view:a==='Voices'?c.shape as Geometry:undefined,
-    path:a==='Patterns'?c.shape as Ensemble['path']:undefined,wanted:c.voices,groups:symmetry==='Mirrored'?2:G,
+    path:a==='Patterns'?c.shape as Ensemble['path']:undefined,wanted,groups:symmetry==='Mirrored'?2:G,
     mirror:symmetry==='Mirrored'&&!unavailableChoice(c,'Mirrored')?true:symmetry==='Arms'?false:undefined,
     slowness:a==='Patterns'?undefined:c.pace==='Calm'?3:c.pace==='Lively'?2:c.pace==='Long journey'?4:undefined,
     mood:c.mood,entry:c.progression,key:c.key,harmony:c.walk?walked:undefined}
@@ -243,7 +254,10 @@ function finish(seed:number,volume:number,c:MakeChoices):Score|undefined{
   if(!s)return
   const name=c.name?.trim()?c.name.trim().slice(0,60):autoName(s,c)
   s.name=name
-  if(s.view==='Plate'&&!s.ensemble)Object.assign(s,plateCalm)
+  if(a==='Voices'){
+    const {trigger,figure,...look}=viewCalm[s.view!]??{}
+    Object.assign(s,look,trigger&&!c.points?{trigger,figure}:{})
+  }
   // How they meet: Lively plays half as fast again; a long journey for groups plays at half speed.
   if(c.pace==='Lively'&&!s.piece)s.slowdown=1/1.5
   else if(c.pace==='Long journey'&&a==='Patterns')s.slowdown=2
@@ -267,6 +281,14 @@ function finish(seed:number,volume:number,c:MakeChoices):Score|undefined{
   if(c.chains!==undefined)s.chains=c.chains
   if(s.ensemble&&c.camera)s.camera=c.camera==='3D'?{...homeCamera}:undefined
   if(!s.camera)delete s.camera
+  // Movement, background and swell left open are drawn as Shuffle draws them; the other arrangements keep their model scene's.
+  if(!a||a==='Voices'||a==='Patterns'){
+    const at=(n:number)=>randomAt(seed,n)
+    dressV8(s,{motion:at(60),amount:at(61),speed:at(62),backdrop:at(63),swell:at(64),fade:at(65)})
+  }
+  if(c.motion)s.motion=c.motion==='Still'?undefined:motionStart(c.motion)
+  if(c.backdrop)s.backdrop=c.backdrop==='Currents'?undefined:c.backdrop
+  if(c.swell)Object.assign(s,c.swell==='Off'?{chordSwell:undefined,swellFade:undefined}:{chordSwell:c.swell,swellFade:14})
   return s
 }
 function sounds(s:Score,c:MakeChoices){

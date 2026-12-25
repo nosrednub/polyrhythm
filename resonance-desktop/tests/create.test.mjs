@@ -13,7 +13,7 @@ import {readFileSync} from 'node:fs'
 import {pieceWorks} from '../src/engine/piece.ts'
 import {harmonographDefaults} from '../src/engine/pendulum.ts'
 import {secondsPerBeat} from '../src/engine/musicality.ts'
-import {bandOf,groupBand} from '../src/engine/kits.ts'
+import {bandOf,everyView,groupBand} from '../src/engine/kits.ts'
 import {linkFor} from '../src/engine/share.ts'
 import {turnPoints} from '../src/engine/rhythm.ts'
 import {v6Arms} from '../src/engine/discovery.ts'
@@ -167,7 +167,29 @@ test('New scene: each choice shapes the scene: groups, symmetry, pace, start, po
   assert.match(unavailableChoice({shape:'Star'},'start'),/Individual voices/)
   assert.match(unavailableChoice({shape:'Orbits'},'camera'),/Repeating groups/)
   assert.equal(makeStepKeys.length,6)
-  assert.deepEqual(makeStepKeys.flat().sort(),['bass','bassLeads','camera','chains','colour','groups','key','melody','mood','pace','pad','palette','piece','points','progression','register','rhythm','rings','shape','shareRings','space','start','symmetry','voices','walk','way'])
+  assert.deepEqual(makeStepKeys.flat().sort(),['bass','bassLeads','camera','chains','colour','groups','key','melody','mood','pace','pad','palette','piece','points','progression','register','rhythm','rings','shape','shareRings','space','start','symmetry','voices','walk','way','motion','backdrop','swell'].sort())
+  // Movement, background and swell: as chosen, or drawn from the seed; two seeds differ, and none moves the notes.
+  const still=makeScene(seed,55,{shape:'Orbits',motion:'Still',backdrop:'Currents',swell:'Off'}).scene
+  assert.deepEqual([still.motion,still.backdrop,still.chordSwell],[undefined,undefined,undefined])
+  for(const shape of ['Orbits','Star','Iris','Rosette','Wheel']){
+    const s=makeScene(seed,55,{shape,motion:'Closer look',backdrop:'Moon',swell:'Soft'}).scene
+    assert.deepEqual([s.motion.kind,s.backdrop,s.chordSwell],['Closer look','Moon','Soft'],shape)
+  }
+  const drawn=Array.from({length:40},(_,n)=>makeScene(n,55,{shape:'Orbits'}).scene)
+  for(const k of ['motion','backdrop','chordSwell'])assert.ok(drawn.some(s=>s[k])&&drawn.some(s=>!s[k]),k+' is drawn, and not always')
+  assert.deepEqual(plain(makeScene(seed,55,{shape:'Orbits',motion:'Turn'}).scene.layers),plain(still.layers))
+})
+
+test('New scene: every view is offered, set as its built-in scene sets it, and strike points take the place of View rhythm',()=>{
+  assert.deepEqual(makeViews,everyView)
+  for(const [shape,trigger,figure] of [['Billiards','View',{slope:5}],['Farey','View',{share:1}],['Ringing','View',{method:1}],['Seeds'],['Epicycles'],['Orrery'],['Moiré']]){
+    const s=makeScene(4242,55,{shape}).scene
+    assert.equal(s.view,shape);assert.equal(s.links,0,shape)
+    if(trigger){assert.equal(s.trigger,trigger,shape);assert.deepEqual(s.figure,figure,shape)}
+    const p=makeScene(4242,55,{shape,points:3}).scene
+    assert.equal(p.trigger,'Custom',shape);assert.equal(turnPoints(p,0).length,3,shape);assert.equal(p.figure,undefined,shape)
+  }
+  assert.equal(makeScene(4242,55,{shape:'Orrery'}).scene.orrery.fade,'Rays only')
 })
 
 test('New scene: a later choice never moves an earlier one; a skipped step is drawn from the seed',()=>{

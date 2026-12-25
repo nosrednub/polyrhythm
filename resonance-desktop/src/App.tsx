@@ -375,9 +375,9 @@ export default function App(){
     if(making)return
     const kit=loadShuffle.now()
     if(!kit||!loadCreate.now())return later(()=>Promise.all([loadShuffle(),loadCreate()]),'openMaker')
-    // From a Plate scene, New scene starts on Plate (Shuffle never draws it).
-    const s=player.score,plate=s.view==='Plate'&&!s.ensemble&&!s.conversation&&!s.harmonograph
-    buildMaker({seed:kit.randomSeed(),choices:plate?{shape:'Plate'}:{},step:0,calm:true,fails:[],dropped:[]},true)
+    // From a view Shuffle never draws, Plate to Ringing, New scene starts on it.
+    const s=player.score,own=!s.ensemble&&!s.conversation&&!s.harmonograph&&!s.piece&&s.view&&s.view in maker().viewCalm?s.view:undefined
+    buildMaker({seed:kit.randomSeed(),choices:own?{shape:own}:{},step:0,calm:true,fails:[],dropped:[]},true)
   }
   function makeChoice<K extends keyof MakeChoices>(key:K,value:MakeChoices[K]){
     const m=makingNow.current
