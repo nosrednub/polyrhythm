@@ -116,6 +116,8 @@ export const bassPatches={
   'Reed organ':[.24,.1,.045,.04,.012,0,0,.009]
 }
 export const motionKinds=['Sway','Turn','Tumble','Closer look'] as const
+// How far and how fast each starts.
+export const motionStart=(kind:typeof motionKinds[number])=>({kind,amount:kind==='Sway'?50:kind==='Closer look'?40:60,speed:40})
 export const backdropKinds=['Chord light','Echo','Tide','Moon'] as const
 export const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 export const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
@@ -463,7 +465,7 @@ for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom'
 // list's order; reasons in REGRESSION.md, Motion and backdrops in built-in scenes.
 'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TM TC SC ST S- S- S- -- SC TC TT -- CT'.split(' ').forEach((v,i)=>{
   const p=presets[i],kind=motionKinds['STUC'.indexOf(v[0])],backdrop=backdropKinds['CETM'.indexOf(v[1])]
-  if(kind)p.motion={kind,amount:kind==='Sway'?50:kind==='Closer look'?40:60,speed:40}
+  if(kind)p.motion=motionStart(kind)
   if(backdrop)p.backdrop=backdrop
 })
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a

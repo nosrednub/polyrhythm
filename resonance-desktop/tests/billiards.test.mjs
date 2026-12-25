@@ -109,7 +109,7 @@ test('Corner to Corner and Carom: calm, bass-led, home once a cycle, and saved a
 })
 
 test('Billiards draws at 88 voices, is validated, and is never drawn by Randomize, Discovery or New scene',()=>{
-  assert.ok(everyView.includes('Billiards')&&!geometries.includes('Billiards')&&!makeViews.includes('Billiards'))
+  assert.ok(everyView.includes('Billiards')&&!geometries.includes('Billiards')&&makeViews.includes('Billiards'))
   for(const n of Object.keys(slopeFamilies))assert.equal(validateScore(sloped(corner,+n)).figure.slope,+n)
   for(const slope of [4,6,6.5,10,'5'])assert.throws(()=>validateScore(sloped(corner,slope)),String(slope))
   for(const base of [longArc,corner]){

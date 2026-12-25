@@ -1100,6 +1100,8 @@ const bassPatches={
   'Reed organ':[.24,.1,.045,.04,.012,0,0,.009]
 }
 const motionKinds=['Sway','Turn','Tumble','Closer look']         
+// How far and how fast each starts.
+const motionStart=(kind                           )=>({kind,amount:kind==='Sway'?50:kind==='Closer look'?40:60,speed:40})
 const backdropKinds=['Chord light','Echo','Tide','Moon']         
 const clearMix={notesLevel:160,ambienceLevel:40,effectsLevel:55,duckDepth:5,duckRecovery:650}
 const originalMix={notesLevel:100,ambienceLevel:100,effectsLevel:100,duckDepth:0,duckRecovery:650}
@@ -1447,7 +1449,7 @@ for(const [name,chordSwell,swellFade] of [['Corner to Corner','Deep',8],['Carom'
 // list's order; reasons in REGRESSION.md, Motion and backdrops in built-in scenes.
 'TT ST TT S- SC U- UE T- ST TE -- ST SC SC SC ST SC TC UC SC T- TC TC UE TC TE TT S- T- SC ST UC TC TM TC SC ST S- S- S- -- SC TC TT -- CT'.split(' ').forEach((v,i)=>{
   const p=presets[i],kind=motionKinds['STUC'.indexOf(v[0])],backdrop=backdropKinds['CETM'.indexOf(v[1])]
-  if(kind)p.motion={kind,amount:kind==='Sway'?50:kind==='Closer look'?40:60,speed:40}
+  if(kind)p.motion=motionStart(kind)
   if(backdrop)p.backdrop=backdrop
 })
 // Singing Sand (docs/compositions/singing-sand.md), on Plate: each voice is a wheel at a
@@ -6362,7 +6364,7 @@ function choirV8(s      ,chords          ,bands        ,x        ,notes         
 // Voices, or notes and copies, of every layer.
 const partsOf=(s      )=>(s.ensemble?population(s.ensemble):s.count)+(s.stack?.reduce((n,a)=>n+(a.content?.ensemble?population(a.content.ensemble):a.content?.count??0),0)??0)
 // How it moves, what is behind it, and a swell on slow chords.
-function dressV8(s      ,x        )      {
+function dressV8(s      ,x                                                                  )      {
   // Six lines or more, pens by symmetry, stay flat: turning them redraws every line on every frame.
   const lines=(s.harmonograph?.pens??0)*(s.harmonograph?.symmetry??1),kind=lines<6?v6Weighted(x.motion,v8Motions):undefined,size=partsOf(s)
   if(kind)s.motion={kind,amount:40+Math.floor(x.amount*21),speed:30+Math.floor(x.speed*16)}
@@ -15430,7 +15432,9 @@ function drawEpicycles(c                         ,s      ,b       ,R       ,lane
   const t0=typeof performance!=='undefined'?performance.now():0,tau=2*Math.PI
   const chain=laneChain(s),len=epicycleLengths(s,chain.length),reach=R*epicycleReach,spb=playbackBpm(s)/60
   const {period,closed}=epicyclePeriod(s,b),local=since(s,b),m=Math.floor(local/period+1e-9),start=b-local+m*period
-  const n=detailCaps.armPoints[detail],u=Math.min(1,Math.max(0,(b-start)/period))
+  // Fast arms need more steps to stay round: 40 for each turn of the fastest, up to three times the usual.
+  const cap=detailCaps.armPoints[detail],fastest=Math.max(0,...chain.map(i=>s.layers[i].turns??0))*period/cycleBeats(s)
+  const n=Math.round(Math.min(3*cap,Math.max(cap,40*fastest))),u=Math.min(1,Math.max(0,(b-start)/period))
   const key=chain.join()+'|'+len.join()+'|'+period+'|'+n+'|'+(s.armSpin??'')
   if(!cache||cache.source!==source||source===undefined||cache.key!==key)cache={source,key,blocks:new Map()}
   const kept=cache

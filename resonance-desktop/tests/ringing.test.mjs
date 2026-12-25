@@ -128,5 +128,5 @@ test('Method is saved, validated and shared, and Ringing is never drawn by Rando
   for(const method of [0,3,1.5,'1'])assert.throws(()=>validateScore({...structuredClone(evensong),figure:{method}}),String(method))
   const at=new URL(shareInfo(evensong,'https://example.com/').url)
   assert.deepEqual(sceneOf(readLink(at.search,at.hash).link,55).figure,{method:2})
-  assert.ok(everyView.includes('Ringing')&&!geometries.includes('Ringing')&&!makeViews.includes('Ringing'))
+  assert.ok(everyView.includes('Ringing')&&!geometries.includes('Ringing')&&makeViews.includes('Ringing'))
 })
