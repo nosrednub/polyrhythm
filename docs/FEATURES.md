@@ -1409,6 +1409,15 @@ To add an entry: add the name to a `tools()` call for its tab and family; make s
 - test: headphones.test.mjs :: a hard stop shuts what is still in the panners, and the next strike gets new ones
 - test: studio.browser.mjs :: Headphones gives notes a direction, is remembered on the device, and is found by plain words
 
+### SOFT-HIGHS · Softer high notes
+- where: desktop and phone: Mix, below the levels
+- does: Off, Soft or Softest. Takes the bite out of high notes: each strike from A5 up passes a low-pass of its own and starts more slowly (at least 14–24 ms on Soft, 18–34 on Softest), more so the higher it is. Lower notes, the scene and the timing stay as they are, and a whole scene keeps its loudness within 1 dB. It starts with the next note. Kept on this device, never in a scene. Off builds nothing. Works with Headphones and Night mode. Recordings sound as you hear them. The chord bed, Chord swell and hand-played notes are left as they are.
+- find: Softer high notes
+- test: soft.test.mjs :: Off builds nothing; on, only high strikes get a low-pass and a slower attack, from the next strike
+- test: soft.test.mjs :: higher notes are softened more, and Softest more than Soft
+- test: soft.test.mjs :: a player keeps the choice when its audio starts again, and Night keeps its longer attack
+- test: studio.browser.mjs :: Softer high notes changes the notes while playing, is remembered on the device, and is found by plain words
+
 ### SOUND-DELAY · Sound delay
 - where: desktop and phone: Mix, below the levels
 - does: The stage follows what is heard, not the audio clock: it waits for the output delay the browser reports, plus Sound delay (0–600 ms, kept on this device) for a car or Bluetooth speaker. Recordings and MIDI are not shifted.

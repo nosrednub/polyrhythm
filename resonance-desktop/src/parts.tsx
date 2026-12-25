@@ -10,6 +10,7 @@ export const loadShare=once(()=>import('./engine/share.ts'))
 export const loadShuffle=once(()=>import('./engine/shuffle.ts'))
 export const loadCreate=once(()=>import('./engine/create.ts'))
 export const loadHeadphones=once(()=>import('./engine/headphones.ts'))
+export const loadSoft=once(()=>import('./engine/soft.ts'))
 export const loadMidi=once(()=>import('./engine/midi.ts'))
 
 // Find a tool's index (the field is in the first download, Finder.tsx).

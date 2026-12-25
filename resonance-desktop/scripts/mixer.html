@@ -11,6 +11,7 @@
 <script type="module">
 import {Mixer,Player,outLevel,trims,strikePlan,strikeNotes,devicePolyphony,detectDevice,soundTail,bedLoops} from '/src/engine/audio.ts'
 import {Space} from '/src/engine/headphones.ts'
+import {soften} from '/src/engine/soft.ts'
 import {recallDiscovery} from '/src/engine/discovery.ts'
 import {latestVersion,readTyped,sceneOf} from '/src/engine/share.ts'
 import {playbackBpm,presets,makeScore,longArc,note,instruments,withVoices} from '/src/engine/score.ts'
@@ -211,6 +212,36 @@ function centroid(buf,from,to){
     for(let k=1;k<n/2;k++){const m=Math.hypot(re[k],im[k]);num+=m*k*rate/n;den+=m;all+=m*m;if(k*rate/n>=3000)high+=m*m}
   }
   return {hz:den?num/den:0,highDb:10*Math.log10(high/all)}
+}
+// Where a high note bites: 2.5-6 kHz.
+const harsh=[['hp',2500],['hp',2500],['lp',6000],['lp',6000]]
+// One high note a row, dry: what makes it pierce. Level (K-weighted) and energy in 2.5-6 kHz over its first 1.5 s; that
+// band against the whole note, over 1.5 s (share) and its first 40 ms (onset), dB; and when it is halfway up, ms.
+window.highs=async function(sounds,midis=[60,72,84,88,91,96,103],{soft,attack=8,velocity=100}={}){
+  const rows=[]
+  for(const sound of sounds)for(const midi of midis){
+    const s=plain(sound,velocity,{attack}),m=offlineMixer(at+1.6,{dry:true})
+    m.soft=soft?soften(soft):undefined
+    m.mix(s,false)
+    if(renderedInstruments.includes(sound))m.bank.render(sound,m.bank.anchor(midi),layerFor(note(s,0,0,0,s).velocity))
+    strike(m,s,0,midi,at)
+    const buf=await m.ctx.startRendering(),x=buf.getChannelData(0),db=v=>+(20*Math.log10(v+1e-9)).toFixed(1)
+    const band=filtered(x,harsh),from=at*rate
+    const rms=(v,n)=>Math.sqrt(v.subarray(from,from+n).reduce((e,y)=>e+y*y,0)/n)
+    let top=0,k=from
+    for(let i=from;i<from+.15*rate;i++)top=Math.max(top,Math.abs(x[i]))
+    while(Math.abs(x[k])<top/2)k++
+    rows.push({sound,midi,level:db(rms(kWeighted(x),1.5*rate)),harsh:db(rms(band,1.5*rate)),share:db(rms(band,1.5*rate)/rms(x,1.5*rate)),onset:db(rms(band,.04*rate)/rms(x,.04*rate)),rise:+((k-from)/rate*1000).toFixed(1)})
+  }
+  return rows
+}
+// Butterworth high- and low-passes, one after another.
+function filtered(x,list){
+  for(const [type,hz] of list){
+    const w=2*Math.PI*hz/rate,c=Math.cos(w),l=Math.sin(w)*Math.SQRT1_2,a0=1+l,b=type==='hp'?(1+c)/2/a0:(1-c)/2/a0
+    x=biquad(x,[b,type==='hp'?-2*b:2*b,b,-2*c/a0,(1-l)/a0])
+  }
+  return x
 }
 // A dense alignment (Long Arc's 30 voices at once) through the full chain, with and without
 // Night: peak, RMS, how many strikes sound, how far their starts spread, spectral centroid.
@@ -442,12 +473,13 @@ window.beds=async function(only){
   }
   return {rows,dense}
 }
+function biquad(x,[b0,b1,b2,a1,a2]){const y=new Float32Array(x.length);let p=0,q=0,r=0,s=0;for(let i=0;i<x.length;i++){const v=b0*x[i]+b1*p+b2*q-a1*r-a2*s;q=p;p=x[i];s=r;r=v;y[i]=v}return y}
+const kWeighted=x=>biquad(biquad(x,[1.53512485958697,-2.69169618940638,1.19839281085285,-1.69065929318241,.73248077421585]),[1,-2,1,-1.99004745483398,.99007225036621])
 // BS.1770 loudness: K-weighted, 400 ms blocks every 100 ms, gated (integrated), and the loudest 3 s.
 function loudness(buf,small=false){
-  const biquad=(x,[b0,b1,b2,a1,a2])=>{const y=new Float32Array(x.length);let p=0,q=0,r=0,s=0;for(let i=0;i<x.length;i++){const v=b0*x[i]+b1*p+b2*q-a1*r-a2*s;q=p;p=x[i];s=r;r=v;y[i]=v}return y}
   const hop=rate/10,n=Math.floor(buf.length/hop),power=new Float64Array(n)
   for(let c=0;c<2;c++){
-    let x=biquad(biquad(buf.getChannelData(c),[1.53512485958697,-2.69169618940638,1.19839281085285,-1.69065929318241,.73248077421585]),[1,-2,1,-1.99004745483398,.99007225036621])
+    let x=kWeighted(buf.getChannelData(c))
     // What a laptop or phone speaker keeps: above 200 Hz.
     if(small)x=biquad(x,[.98168,-1.96336,.98168,-1.96298,.96371])
     for(let k=0;k<n;k++){let e=0;for(let i=k*hop;i<(k+1)*hop;i++)e+=x[i]*x[i];power[k]+=e/hop}
@@ -459,18 +491,19 @@ function loudness(buf,small=false){
 }
 // A whole scene through the real Player and Mixer, faster than it plays: loudness, the peak and the
 // limiter's deepest and mean reduction, from `from` seconds into it.
-window.scene=async function(name,{seconds=30,from=0,volume,edit,headphones}={}){
+window.scene=async function(name,{seconds=30,from=0,volume,edit,headphones,soft}={}){
   const base=typeof name!=='string'?name:presets.find(p=>p.name===name)??sceneOf(readTyped(name,latestVersion).link,55)
   const s=fresh({...base,...volume===undefined?{}:{volume},...edit}),m=offlineMixer(seconds),p=new Player(s),ctx=m.ctx
   const start=p.anchor+from*playbackBpm(s)/60
   // Offline there is no wait for the browser's table of directions, so the test tone is skipped.
   if(headphones){m.space=new Space(ctx);m.space.ready=true}
+  m.soft=soft?soften(soft):undefined
   p.mixer=m;p.playing=true;m.minBudget=m.budget=2000;m.pulse=undefined
   m.mix(s,false);await m.bank.drain();p.seek(start)
   const cut=[]
   for(let t=.1;t<seconds-.05;t+=.1)ctx.suspend(t).then(async()=>{await m.bank.drain();m.joinLoops();p.tick();cut.push(m.output.reduction);ctx.resume()})
-  const buf=await ctx.startRendering()
-  return {name:s.name,volume:s.volume,...loudness(buf),small:loudness(buf,true).lufs,peak:+stats(buf).peak.toFixed(2),cut:+Math.min(...cut).toFixed(1),meanCut:+(cut.reduce((a,b)=>a+b,0)/cut.length).toFixed(1),late:m.renderedStats.fallbacks}
+  const buf=await ctx.startRendering(),pierce=[0,1].reduce((e,c)=>e+filtered(kWeighted(buf.getChannelData(c)),harsh).reduce((e,y)=>e+y*y,0),0)/buf.length
+  return {name:s.name,volume:s.volume,...loudness(buf),small:loudness(buf,true).lufs,peak:+stats(buf).peak.toFixed(2),cut:+Math.min(...cut).toFixed(1),meanCut:+(cut.reduce((a,b)=>a+b,0)/cut.length).toFixed(1),harsh:+(10*Math.log10(pierce+1e-12)).toFixed(1),late:m.renderedStats.fallbacks}
 }
 window.sceneNames=presets.map(p=>p.name)
 window.ready=true
